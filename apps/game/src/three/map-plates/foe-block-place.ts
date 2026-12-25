@@ -100,19 +100,25 @@ const overFoe = (ask: FoeBlockAsk, way: "above" | "below"): Placed => {
   return { way, line: spot(line, at.line), key: spot(key, at.key), tag: spot(tag, at.tag) };
 };
 
-const keyOverFoe = (ask: FoeBlockAsk): Placed & { isTogether: boolean } => {
+const keyAtFoe = (ask: FoeBlockAsk, way: "above" | "below"): Placed & { isTogether: boolean } => {
   const { own, foe, line, key, tag, room } = ask;
   const stands = standsAt(foe);
-  const tagTop = stands.top - POINT - tag.height;
-  const keyAt = { x: centred(foe.foot.x, key, room), y: tagTop - GAP - key.height };
+  const tagTop = way === "above" ? stands.top - POINT - tag.height : stands.bottom + POINT;
+  const keyTop = way === "above" ? tagTop - GAP - key.height : tagTop + tag.height + GAP;
+  const keyAt = { x: centred(foe.foot.x, key, room), y: keyTop };
   const isToTheRight = own.foot.x > foe.foot.x;
   const lineX = isToTheRight ? keyAt.x + key.width + GAP : keyAt.x - GAP - line.width;
   const besideKey = { x: lineX, y: keyAt.y + (key.height - line.height) / 2 };
   const fitsBesideKey = lineX >= room.left && lineX + line.width <= room.right;
   return {
-    way: "above",
+    way,
     isTogether: fitsBesideKey,
-    line: fitsBesideKey ? besideKey : { x: centred(foe.foot.x, line, room), y: stands.bottom + POINT },
+    line: fitsBesideKey
+      ? besideKey
+      : {
+          x: centred(foe.foot.x, line, room),
+          y: way === "above" ? stands.bottom + POINT : stands.top - POINT - line.height,
+        },
     key: keyAt,
     tag: { x: centred(foe.foot.x, tag, room), y: tagTop },
   };
@@ -181,13 +187,14 @@ export const placeFoeBlock = (ask: FoeBlockAsk): FoeBlockPlace => {
       .every((box) => isInside(box, ask.room) && !units.some((unit) => covers(box, unit)));
   const away = ask.foe.foot.x < ask.own.foot.x ? -1 : 1;
   const toward = away > 0 ? -1 : 1;
-  const { isTogether, ...keyFirst } = keyOverFoe(ask);
+  const { isTogether, ...keyFirst } = keyAtFoe(ask, "above");
+  const { isTogether: isTogetherBelow, ...keyUnder } = keyAtFoe(ask, "below");
   const over = overFoe(ask, "above");
   const ways = [
     ...(isTogether ? [keyFirst, over] : [over, keyFirst]),
     besideFoe(ask, away, LINE_FIRST),
     besideFoe(ask, away, KEY_FIRST),
-    overFoe(ask, "below"),
+    ...(isTogetherBelow ? [keyUnder, overFoe(ask, "below")] : [overFoe(ask, "below"), keyUnder]),
     besideFoe(ask, toward, KEY_FIRST),
     besideFoe(ask, toward, LINE_FIRST),
   ];

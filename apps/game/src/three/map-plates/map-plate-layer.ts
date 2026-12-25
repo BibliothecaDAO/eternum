@@ -2,6 +2,7 @@ import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { image, stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
 import type { UiViewStyle } from "@/three/ui/ui-view";
+import { areFightFiguresHeld, followFightHolds } from "@/ui/motion/fight-hold";
 import type { ID } from "@bibliothecadao/types";
 import { Camera, type Ray, Vector3 } from "three";
 
@@ -67,6 +68,7 @@ interface PlateEntry {
   says: string;
   position: Vector3;
   faces: Map<string, LabelFace>;
+  afterBlow?: MapPlate | "gone";
 }
 
 /** How much a thing's place is worth: yours, then what threatens you. */
@@ -124,6 +126,7 @@ export class MapPlateLayer {
   private fightAt: (FoeBlockPlace & { of: string }) | null = null;
   private fightTaken: readonly Rect[] = [];
   private readonly stopFollowingFight: () => void;
+  private readonly stopFollowingHolds: () => void;
 
   constructor(private readonly drawing: MapLabelDrawing) {
     this.shown = openGameView("labels", drawing.style);
@@ -133,6 +136,7 @@ export class MapPlateLayer {
       this.fight = block;
       this.invalidate();
     });
+    this.stopFollowingHolds = followFightHolds(() => this.tellWhatBlowsDid());
   }
 
   public setVisible(visible: boolean): void {
@@ -147,11 +151,11 @@ export class MapPlateLayer {
     return {
       setLabel: (input) => this.setEntry(keyOf(input.entityId), input),
       setPosition: (entityId, position) => this.moveEntry(keyOf(entityId), position),
-      removeLabel: (entityId) => this.removeEntries([keyOf(entityId)]),
-      removeMany: (entityIds) => this.removeEntries([...entityIds].map(keyOf)),
+      removeLabel: (entityId) => this.leave([keyOf(entityId)]),
+      removeMany: (entityIds) => this.leave([...entityIds].map(keyOf)),
       retainOnly: (entityIds) => {
         const keep = new Set([...entityIds].map(keyOf));
-        this.removeEntries(ownKeys().filter((key) => !keep.has(key)));
+        this.leave(ownKeys().filter((key) => !keep.has(key)));
       },
       clear: () => this.removeEntries(ownKeys()),
       setHover: (entityId) => this.setHovered(keyOf(entityId)),
@@ -214,10 +218,14 @@ export class MapPlateLayer {
   }
 
   public ownArmiesOnScreen(): Rect[] {
+    return this.unitsOnScreen(({ kind, relation }) => kind === "army" && relation === "own");
+  }
+
+  public unitsOnScreen(isAsked: (plate: MapPlate) => boolean = () => true): Rect[] {
     if (!this.drawnSize) return [];
     const { width: pageWidth, height: pageHeight } = this.drawnSize;
     return this.onScreen(pageWidth, pageHeight)
-      .filter(({ entry: { plate } }) => plate.kind === "army" && plate.relation === "own")
+      .filter(({ entry: { plate } }) => isAsked(plate))
       .map(({ entry, x, y }) => {
         const { width, height } = this.faceOf(entry, "token").size;
         if (!this.isTokenAtFeet(entry)) return { x: x - width / 2, y: y - height, width, height };
@@ -251,13 +259,20 @@ export class MapPlateLayer {
   public dispose(): void {
     this.entries.clear();
     this.stopFollowingFight();
+    this.stopFollowingHolds();
     this.fightShown.close();
     this.shown.close();
   }
 
   private setEntry(key: string, input: MapPlateInput): void {
     const says = JSON.stringify(input.plate);
-    if (this.entries.get(key)?.says === says) {
+    const standing = this.entries.get(key);
+    if (standing && areFightFiguresHeld(input.entityId)) {
+      standing.afterBlow = input.plate;
+      this.moveEntry(key, input.position);
+      return;
+    }
+    if (standing?.says === says) {
       this.moveEntry(key, input.position);
       return;
     }
@@ -270,6 +285,23 @@ export class MapPlateLayer {
       faces: new Map(),
     });
     this.invalidate();
+  }
+
+  private tellWhatBlowsDid(): void {
+    for (const { key, entityId, position, afterBlow } of [...this.entries.values()]) {
+      if (afterBlow === undefined || areFightFiguresHeld(entityId)) continue;
+      if (afterBlow === "gone") this.removeEntries([key]);
+      else this.setEntry(key, { entityId, position, plate: afterBlow });
+    }
+  }
+
+  private leave(keys: readonly string[]): void {
+    const isFighting = (key: string) => {
+      const entry = this.entries.get(key);
+      return entry !== undefined && areFightFiguresHeld(entry.entityId);
+    };
+    for (const key of keys.filter(isFighting)) this.entries.get(key)!.afterBlow = "gone";
+    this.removeEntries(keys.filter((key) => !isFighting(key)));
   }
 
   private moveEntry(key: string, position: Vector3): void {

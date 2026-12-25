@@ -101,10 +101,14 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
 
 const JOLT_REACH = 0.34;
 
-const joltedSign = ({ icon, jolt = 1 }: StoreFigure, size: number): UiBox => {
+const joltedSign = ({ icon, jolt = 1, flyTarget }: StoreFigure, size: number): UiBox => {
   const scale = 1 + JOLT_REACH * Math.sin(Math.PI * Math.min(1, jolt)) * (1 - jolt / 2);
   const shift = (-(scale - 1) * size) / 2;
-  return stack([art(icon, size)], { width: size, height: size, view: () => ({ x: shift, y: shift, scale }) });
+  return stack([stack([art(icon, size)], { width: size, height: size, view: () => ({ x: shift, y: shift, scale }) })], {
+    width: size,
+    height: size,
+    element: { tag: "span", attributes: { "data-fly-target": flyTarget } },
+  });
 };
 
 const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes: BarSizes): UiBox =>
@@ -117,7 +121,7 @@ const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes:
       tag: "span",
       label: store.line,
       tip: store.line,
-      attributes: { role: "img", "data-store": store.kind, "data-fly-target": store.flyTarget },
+      attributes: { role: "img", "data-store": store.kind },
     },
   });
 

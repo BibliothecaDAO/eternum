@@ -1,3 +1,4 @@
+import { useFightRuns } from "@/ui/motion/fight-hold";
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
@@ -32,7 +33,7 @@ import type { HudNavForm } from "../hud/hud-places";
 import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
-import { useVictoryWordStands } from "../sites/victory-burst";
+import { useVictoryBurstPlaying } from "../sites/victory-burst";
 import { armyLine, armyRow } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
@@ -44,7 +45,7 @@ import { dayPill, dayPlate, menuButton, phoneStock, questPill } from "./top-bar"
 import { FrameMinimap } from "./frame-minimap";
 import { finishedPill } from "./game-finished";
 import { useGameFinishedView } from "./use-game-finished-view";
-import { useArmySlots, useRolledStamina } from "./use-army-views";
+import { useArmiesBeforeBlow, useArmySlots, useRolledStamina } from "./use-army-views";
 import { boonMarks } from "./boon-marks";
 import { useDayView } from "./use-day-view";
 import { useFrame, useFrameForm, useFrameLook } from "./use-frame";
@@ -144,7 +145,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       onShop: shop,
     };
 
-  const armies = useDockArmies(shown);
+  const armies = useArmiesBeforeBlow(useDockArmies(shown));
   useRolledStamina(armies, roll);
   const { openArmy, pickArmy } = props;
   const pickThenOpen =
@@ -162,8 +163,10 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   );
   const armyPicked = desktop && armies.some(({ explorerId }) => explorerId === selectedId);
   const foePicked = useFoeBlockStore(({ block }) => block !== null);
-  const victoryStands = useVictoryWordStands();
-  const picked = foePicked || victoryStands ? "foe" : armyPicked ? "army" : placePicked ? "place" : "nothing";
+  const victoryPlays = useVictoryBurstPlaying();
+  const fightRuns = useFightRuns();
+  const picked =
+    foePicked || fightRuns || victoryPlays ? "foe" : armyPicked ? "army" : placePicked ? "place" : "nothing";
 
   const openSeason = () => openSurface("season");
   const visit = useVisitView(props.home, shown);

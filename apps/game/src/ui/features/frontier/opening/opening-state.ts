@@ -94,7 +94,7 @@ export function stepTutorialMachine(input: {
     return { nextShowing: null, confirmedMoment: null, newlyCompleted: [] };
   }
   const newlyCompleted = completedOnContext(ctx, showing, seen);
-  if (showing !== null && newlyCompleted.includes(showing)) {
+  if (showing !== null && newlyCompleted.includes(showing) && !("toldOnMap" in OPENING[showing])) {
     return { nextShowing: null, confirmedMoment: showing, newlyCompleted };
   }
   if (confirmed !== null) {

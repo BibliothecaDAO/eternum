@@ -14,6 +14,7 @@ import { TROOP_NUMBER_HEIGHT } from "@/three/constants/army-constants";
 import type { FightLoss, TroopNumberPlace } from "@/three/managers/fx-manager";
 import type { Aim } from "@/three/managers/path-renderer";
 import type { ArmyData } from "@/three/types/common";
+import { takeFightHold } from "@/ui/motion/fight-hold";
 
 import { type Vector3 } from "three";
 
@@ -178,11 +179,12 @@ export class WorldmapCombatPresentation {
   private lossOf({ id, position }: FightSide, { before, after }: BattleSideCount): FightLoss | undefined {
     const { troopNumbers } = this.deps;
     const overTheHex = { mine: false, at: position.clone().setY(position.y + TROOP_NUMBER_HEIGHT) };
-    return troopNumbers?.fightTells(
+    const told = troopNumbers?.fightTells(
       id,
       divideByPrecision(before) - divideByPrecision(after),
       troopNumbers.placeOf(id) ?? overTheHex,
     );
+    return told && releasingFigures(told, takeFightHold(id));
   }
 
   private expectDefeat({ id, falls }: FightSide): Defeat | undefined {
@@ -228,6 +230,17 @@ export class WorldmapCombatPresentation {
     return fighter ?? (side.held ? standIn({ army }) : undefined);
   }
 }
+
+const releasingFigures = (told: FightLoss, release: () => void): FightLoss => ({
+  blow: () => {
+    told.blow();
+    release();
+  },
+  over: () => {
+    told.over();
+    release();
+  },
+});
 
 const hexOf = ({ coord }: PlacedFighter): HexPosition => {
   const { x, y } = Position.fromContract(coord).getNormalized();

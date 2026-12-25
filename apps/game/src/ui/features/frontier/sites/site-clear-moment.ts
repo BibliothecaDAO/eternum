@@ -21,29 +21,27 @@ export const isFirstWin = (
 export const playSiteClear = ({
   clear,
   at,
-  over = at,
   isFirst = true,
-  armies,
+  units,
   blow,
   burst,
 }: {
   clear: SiteClear;
   /** The site's tile on screen. */
   at: { x: number; y: number };
-  over?: { x: number; y: number };
   isFirst?: boolean;
-  armies: () => readonly Rect[];
+  units: () => readonly Rect[];
   blow: Promise<void>;
   /** The scene's dust burst at the site (its playBurst chokepoint). */
   burst: () => void;
 }): void => {
-  victoryBurstDue(isFirst);
+  victoryBurstDue(clear);
   // The payout's counter holds from now, as its balance arrives with the story.
   if (clear.reward) payHome(clear.reward, at, blow);
   void blow.then(() => {
     playHaptic(1);
     burst();
-    showVictoryBurst(clear, isFirst ? over : at, armies(), isFirst);
+    showVictoryBurst(clear, at, units(), isFirst);
   });
 };
 

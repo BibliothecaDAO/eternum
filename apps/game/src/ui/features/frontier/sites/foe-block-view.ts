@@ -5,6 +5,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { image, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { STAMINA_SEGMENT } from "@/tokens";
+import { holdFightFigures } from "@/ui/motion/fight-hold";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact, formatShort } from "@bibliothecadao/types";
@@ -106,6 +107,7 @@ export const FoeBlockView = (drawn: FoeDuel) => {
   useLayoutEffect(() => {
     onAttack.current = () => {
       useFoeBlockStore.getState().fight(duel.foeId);
+      holdFightFigures([duel.ownId, duel.foeId]);
       verb.onAttack();
     };
   });

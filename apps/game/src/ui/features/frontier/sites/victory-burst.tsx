@@ -8,7 +8,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { stack, type UiBox } from "@/three/ui/ui-node";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import type { Rect } from "@/three/map-plates/map-plate-layout";
+import type { Rect, Size } from "@/three/map-plates/map-plate-layout";
 import { followOpenMapArea, PAGE_INSET, type ScreenArea } from "@/three/utils/labels/hud-clearance";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -23,45 +23,39 @@ import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
 const REWARD_ABOVE_FIGHT_PX = 45;
-const WORD_ABOVE_REWARD_PX = 60;
-const WORD_REACH_PX = 120;
+const WORD_ABOVE_REWARD_PX = 24;
+const UNTOLD = { won: null, opensPost: false } as const;
 
 interface Burst {
   clear: SiteClear;
   at: { x: number; y: number };
-  armies: readonly Rect[];
+  units: readonly Rect[];
   isFirst: boolean;
 }
 
-const useVictoryBurstStore = create<{ burst: Burst | "due" | null; isWordDue: boolean }>(() => ({
-  burst: null,
-  isWordDue: false,
+const useVictoryBurstStore = create<{ due: readonly SiteClear["siteId"][]; bursts: readonly Burst[] }>(() => ({
+  due: [],
+  bursts: [],
 }));
 
-export const victoryBurstDue = (isFirst = true): void =>
-  useVictoryBurstStore.setState({ burst: "due", isWordDue: isFirst });
+export const victoryBurstDue = ({ siteId }: SiteClear): void =>
+  useVictoryBurstStore.setState(({ due }) => ({ due: [...due, siteId] }));
 
-export const showVictoryBurst = (clear: SiteClear, at: Burst["at"], armies: Burst["armies"], isFirst = true): void =>
-  useVictoryBurstStore.setState({ burst: { clear, at, armies, isFirst }, isWordDue: isFirst });
+export const showVictoryBurst = (clear: SiteClear, at: Burst["at"], units: Burst["units"], isFirst = true): void =>
+  useVictoryBurstStore.setState(({ due, bursts }) => ({
+    due: due.filter((siteId) => siteId !== clear.siteId),
+    bursts: [...bursts, { clear, at, units, isFirst }],
+  }));
 
-const endVictoryBurst = (): void => useVictoryBurstStore.setState({ burst: null, isWordDue: false });
+const endVictoryBurst = (ended: Burst): void =>
+  useVictoryBurstStore.setState(({ bursts }) => ({ bursts: bursts.filter((burst) => burst !== ended) }));
 
-export const useVictoryBurstPlaying = (): boolean => useVictoryBurstStore((state) => state.burst !== null);
-
-export const useVictoryWordStands = (): boolean => useVictoryBurstStore((state) => state.isWordDue);
+export const useVictoryBurstPlaying = (): boolean =>
+  useVictoryBurstStore(({ due, bursts }) => due.length > 0 || bursts.length > 0);
 
 export const VictoryBurst = () => {
-  const burst = useVictoryBurstStore((state) => (state.burst === "due" ? null : state.burst));
-  useEffect(() => {
-    if (!burst) return;
-    const ends = setTimeout(endVictoryBurst, VICTORY_BURST_MS);
-    window.addEventListener("pointerdown", endVictoryBurst, { once: true, capture: true });
-    return () => {
-      clearTimeout(ends);
-      window.removeEventListener("pointerdown", endVictoryBurst, { capture: true });
-    };
-  }, [burst]);
-  return burst ? <BurstAtFight key={`${burst.clear.siteId}`} burst={burst} /> : null;
+  const bursts = useVictoryBurstStore((state) => state.bursts);
+  return bursts.map((burst) => <BurstAtFight key={`${burst.clear.siteId}`} burst={burst} />);
 };
 
 const BURST = "victory-burst";
@@ -75,7 +69,14 @@ const BurstAtFight = ({ burst }: { burst: Burst }) => {
   const [roll] = useState(() => new FigureRoll(wantsLessMotion));
   useEffect(() => {
     roll.play(BURST, startedAt, VICTORY_BURST_MS);
-  }, [roll, startedAt]);
+    const end = () => endVictoryBurst(burst);
+    const ends = setTimeout(end, VICTORY_BURST_MS);
+    if (burst.isFirst) window.addEventListener("pointerdown", end, { once: true, capture: true });
+    return () => {
+      clearTimeout(ends);
+      window.removeEventListener("pointerdown", end, { capture: true });
+    };
+  }, [burst, roll, startedAt]);
   useGameView(
     "labels",
     "frontier",
@@ -116,7 +117,6 @@ interface BurstFacts {
 const burstOf = (
   look: HudLook,
   { clear, won, opensPost, pageWidth, passedMs }: BurstFacts,
-  gap: number,
   wordless = false,
 ): UiBox => {
   const { bigTitle, chip, floating } = kitOf(look);
@@ -128,7 +128,7 @@ const burstOf = (
       pageWidth,
       wordless,
       notes: [reward, post].filter((note) => note !== false),
-      gap,
+      gap: 0,
       lastsMs: VICTORY_BURST_MS,
       passedMs,
       isStill: wantsLessMotion,
@@ -144,46 +144,51 @@ const burstOf = (
 const standingInOpenMap = (
   look: HudLook,
   facts: BurstFacts,
-  { at, armies, isFirst }: Burst,
+  { at, units, isFirst }: Burst,
   area: ScreenArea,
 ): UiBox => {
   const { scale } = gameLayers;
   const [left, top, right, bottom] = [area.left, area.top, area.right, area.bottom].map((edge) => edge / scale);
   const open = { width: right! - left!, height: bottom! - top! };
   const inset = PAGE_INSET / scale;
-  const placeOf = (shown: UiBox, stands: "above the fallen" | "on the fallen" = "above the fallen"): Rect => {
-    const { width, height } = sizeWithin(shown, Infinity);
-    const over = stands === "on the fallen" ? height / 2 : REWARD_ABOVE_FIGHT_PX + height;
-    const x = keptBetween(at.x / scale - left! - width / 2, inset, open.width - width - inset);
-    const y = keptBetween(at.y / scale - top! - over, 0, open.height - height);
-    return { x, y, width, height };
-  };
-  const usual = placeOf(burstOf(look, facts, WORD_ABOVE_REWARD_PX));
-  const word = {
-    ...usual,
-    x: left! + usual.x,
-    y: top! + usual.y,
-    height: sizeWithin(burstOf(look, { ...facts, won: null, opensPost: false }, 0), Infinity).height,
-  };
-  const raise = raiseOver(word, armies, scale);
-  const hasRoom = isFirst && raise <= Math.min(usual.y, WORD_REACH_PX);
   const isTold = facts.won !== null || facts.opensPost;
-  const shown = burstOf(look, facts, WORD_ABOVE_REWARD_PX + raise, !hasRoom && isTold);
-  const { x, y } = hasRoom
-    ? { x: usual.x, y: usual.y - raise }
-    : placeOf(shown, isTold ? "above the fallen" : "on the fallen");
-  return stack([{ ...shown, offset: [x, y] }], { ...open, offset: [left!, top!], clipped: true });
+  const reward = burstOf(look, facts, true);
+  const word = burstOf(look, { ...facts, ...UNTOLD });
+  const { width, height } = sizeWithin(isTold ? reward : word, Infinity);
+  const over = isTold ? REWARD_ABOVE_FIGHT_PX + height : height / 2;
+  const fallen = {
+    x: keptBetween(at.x / scale - left! - width / 2, inset, open.width - width - inset),
+    y: keptBetween(at.y / scale - top! - over, 0, open.height - height),
+  };
+  const wordAt = isFirst ? wordInTheMiddle(sizeWithin(word, Infinity), left! + open.width / 2, top! + fallen.y) : null;
+  const raised = wordAt && wordAt.y - raiseOver(wordAt, units, scale) - top!;
+  const hasRoom = wordAt !== null && raised !== null && raised >= 0;
+  return stack(
+    [
+      isTold && { ...reward, offset: [fallen.x, fallen.y] },
+      hasRoom && { ...word, element: isTold ? undefined : word.element, offset: [wordAt.x - left!, raised] },
+      !hasRoom && !isTold && { ...word, offset: [fallen.x, fallen.y] },
+    ],
+    { ...open, offset: [left!, top!], clipped: true },
+  );
 };
 
-const raiseOver = (word: Rect, armies: readonly Rect[], scale: number): number =>
-  armies
+const wordInTheMiddle = ({ width, height }: Size, middle: number, rewardTop: number): Rect => ({
+  x: middle - width / 2,
+  y: rewardTop - WORD_ABOVE_REWARD_PX - height,
+  width,
+  height,
+});
+
+const raiseOver = (word: Rect, units: readonly Rect[], scale: number): number =>
+  units
     .map(({ x, y, width, height }) => ({ x: x / scale, y: y / scale, width: width / scale, height: height / scale }))
-    .filter((army) => army.x < word.x + word.width && word.x < army.x + army.width)
+    .filter((unit) => unit.x < word.x + word.width && word.x < unit.x + unit.width)
     .toSorted((one, other) => other.y - one.y)
-    .reduce((raise, army) => {
+    .reduce((raise, unit) => {
       const top = word.y - raise;
-      const isCrossed = top < army.y + army.height && army.y < top + word.height;
-      return isCrossed ? word.y + word.height - army.y : raise;
+      const isCrossed = top < unit.y + unit.height && unit.y < top + word.height;
+      return isCrossed ? word.y + word.height - unit.y : raise;
     }, 0);
 
 const keptBetween = (value: number, least: number, most: number): number => Math.max(least, Math.min(value, most));

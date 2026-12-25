@@ -1033,7 +1033,6 @@ export interface OpeningRules {
   exploreStamina: number;
   dayLeftSeconds?: number;
   firstFight?: { tile: { col: number; row: number }; attacks: number | null };
-  firstWin?: { resource: ResourcesIds; amount: number };
   veil?: { boss: { attacks: number } | { attacks: null; needs: "castle" | "army" } | undefined };
 }
 
@@ -1154,13 +1153,6 @@ const OPENING_WORDS = {
       title: "Enemy found",
       line: ({ firstFight }: OpeningRules) =>
         firstFight?.attacks === null ? firstFightLine(null) : "Ready for your first fight.",
-    },
-    attack: {
-      title: "First victory",
-      line: ({ firstWin }: OpeningRules) =>
-        firstWin
-          ? `You won ${formatGain(firstWin.amount)} ${resourceName(firstWin.resource, false, firstWin.amount)}.`
-          : "",
     },
     oath: { title: "Oath chosen", line: "Your army's choice is made." },
     "daily-quest": { title: "Reward claimed", line: "Labor and Essence added." },

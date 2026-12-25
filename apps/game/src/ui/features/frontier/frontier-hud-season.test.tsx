@@ -462,7 +462,6 @@ it.each([
       expect(won?.textContent).toContain(
         wordTable.opening.completed.attack.line({
           ...OPENING_RULES,
-          firstWin: { resource: ResourcesIds.Essence, amount: 4_800 },
         }),
       );
       expect(lessonShownOnMap()).toBeNull();

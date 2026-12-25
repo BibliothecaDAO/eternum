@@ -1614,9 +1614,8 @@ export default class WorldmapScene extends WarpTravel {
         playSiteClear({
           clear: payout,
           at: projectHexToScreen(hex, this.camera),
-          over: this.betweenFighters(payout.explorerId, hex),
           isFirst: this.isFirstWinOf(payout.explorerId, payout.siteId),
-          armies: () => this.mapPlates.ownArmiesOnScreen(),
+          units: () => this.mapPlates.unitsOnScreen(),
           blow: this.combatPresentationRuntime.defeatOn(payout.siteId),
           burst: () => {
             const world = getWorldPositionForHex(hex);
@@ -1632,15 +1631,6 @@ export default class WorldmapScene extends WarpTravel {
     const winner = this.game.store.get("ExplorerTroops", { game_id: gameId, explorer_id: BigInt(explorerId) });
     const home = winner && armyHomeStructureId(winner);
     return home != null && isFirstWin(this.game.store, gameId, { siteId, home });
-  }
-
-  private betweenFighters(explorerId: ID, site: HexPosition): { x: number; y: number } {
-    const fallen = projectHexToScreen(site, this.camera);
-    const stood = this.game.store.entityOccupancy(configManager.getActiveGameId(), BigInt(explorerId));
-    if (!stood) return fallen;
-    const tile = Position.fromContract({ x: stood.col, y: stood.row }).getNormalized();
-    const army = projectHexToScreen({ col: tile.x, row: tile.y }, this.camera);
-    return { x: (army.x + fallen.x) / 2, y: Math.min(army.y, fallen.y) };
   }
 
   private registerBattleWorldUpdateSubscriptions(): void {

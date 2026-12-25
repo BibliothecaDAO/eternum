@@ -108,6 +108,7 @@ export const OPENING = {
     teacher: 1,
     parts: [],
     skipForVeteran: true,
+    toldOnMap: true,
     reachedWhen: (ctx) => ctx.hasWonFight,
     showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && ctx.enemyStands && !ctx.hasWonFight,
     completesWhen: (ctx) => ctx.hasWonFight,

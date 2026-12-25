@@ -3,6 +3,8 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { useKept } from "@/hooks/use-kept";
+import { useFightHeld } from "@/ui/motion/fight-hold";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
@@ -12,7 +14,7 @@ import { canIssueOrders, useIsWatching } from "@/utils/can-issue-orders";
 import { configManager, heldOaths } from "@bibliothecadao/eternum";
 import { type DeepArmyLife, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
 import { formatAmount, formatDuration, formatShortDuration, RESOURCE_PRECISION } from "@bibliothecadao/types";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { oathName, oathRule } from "../army/oath-details";
 import { openSlotsByStamina, type SlotStart } from "../deploy/deploy-plan";
@@ -25,6 +27,17 @@ import type { BaneCut } from "./bane-cut";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
 
 const staminaKey = (explorerId: number): string => `stamina-${explorerId}`;
+
+export const useArmiesBeforeBlow = (armies: readonly DockArmy[]): readonly DockArmy[] => {
+  const isHeld = useFightHeld();
+  const shown = useRef(new Map<number, DockArmy>());
+  const kept = armies.map((army) => (isHeld(army.explorerId) && shown.current.get(army.explorerId)) || army);
+  shown.current = new Map(kept.map((army) => [army.explorerId, army]));
+  return useKept(kept, sameArmies);
+};
+
+const sameArmies = (one: readonly DockArmy[], other: readonly DockArmy[]): boolean =>
+  one.length === other.length && one.every((army, index) => army === other[index]);
 
 export const useRolledStamina = (armies: readonly DockArmy[], roll: FigureRoll): void => {
   useEffect(() => {

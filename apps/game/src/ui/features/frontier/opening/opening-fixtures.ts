@@ -15,5 +15,4 @@ export const OPENING_RULES: OpeningRules = {
   exploreStamina: 20,
   dayLeftSeconds: 1_800,
   firstFight: { tile: { col: 12, row: 14 }, attacks: 2 },
-  firstWin: { resource: ResourcesIds.Labor, amount: 1_500 },
 };
