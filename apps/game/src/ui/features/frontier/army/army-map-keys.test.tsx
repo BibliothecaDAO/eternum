@@ -4,10 +4,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-vi.mock("@/hooks/helpers/use-query", () => ({ useQuery: () => ({ isMapView: true }) }));
-
+import type { GameClient } from "@bibliothecadao/eternum";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { DrawnMapKeys } from "@/testing/frontier/drawn-map-keys";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { words } from "@/ui/design-system/kit/words";
@@ -32,12 +32,19 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  installActiveGameClient({
+    waitForAction: async () => ({ status: "SUCCEEDED" }),
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    dispose: vi.fn(),
+  } as unknown as GameClient);
   pick(ARMY);
 });
 
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  disposeGameSyncSession();
   pick(null);
 });
 
@@ -53,7 +60,7 @@ const holding = (store: NativeFactStore, count: number) => [
 const stand = (stamina: number, held: number) => {
   const store = transferArmies(stamina);
   store.applyFacts(holding(store, held) as never);
-  const use_item = vi.fn(() => new Promise(() => undefined));
+  const use_item = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
   act(() =>
     root.render(
       <GameProvider
@@ -68,15 +75,14 @@ const stand = (stamina: number, held: number) => {
   return use_item;
 };
 
-const refill = (held: number) =>
-  [...host.querySelectorAll("button")].find(
-    ({ textContent }) => textContent === words.shop.itemShort("StaminaRefill", held),
-  );
+const keys = () => [...host.querySelectorAll("button")];
+const said = () => keys().map(({ textContent }) => textContent);
+const refill = words.shop.itemShort("StaminaRefill", 5);
 
 it("stands a Refill at the picked army that cannot explore, and uses one in a tap", async () => {
   const use_item = stand(1, 5);
-  expect(refill(5)).toBeDefined();
-  await act(async () => refill(5)!.click());
+  expect(said()).toEqual([refill]);
+  await act(async () => keys()[0]!.click());
   expect(use_item).toHaveBeenCalledOnce();
   expect(use_item).toHaveBeenCalledWith(expect.objectContaining({ itemKind: "StaminaRefill", explorerId: ARMY }));
 });
@@ -84,11 +90,11 @@ it("stands a Refill at the picked army that cannot explore, and uses one in a ta
 it("stands no Refill once the army has a goal or is let go", () => {
   stand(1, 5);
   act(() => pick(ARMY, { entityId: ARMY }));
-  expect(refill(5)).toBeUndefined();
+  expect(said()).toEqual([]);
   act(() => pick(ARMY));
-  expect(refill(5)).toBeDefined();
+  expect(said()).toEqual([refill]);
   act(() => pick(null));
-  expect(refill(5)).toBeUndefined();
+  expect(said()).toEqual([]);
 });
 
 it.each([
@@ -96,5 +102,5 @@ it.each([
   ["the player owns none", 1, 0],
 ])("stands no Refill while %s", (_, stamina, held) => {
   stand(stamina, held);
-  expect(host.querySelector("button")).toBeNull();
+  expect(said()).toEqual([]);
 });

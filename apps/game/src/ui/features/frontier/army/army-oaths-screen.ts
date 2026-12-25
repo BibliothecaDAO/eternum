@@ -86,18 +86,22 @@ const oathLine = ({ icon, name, effect, figure, unit }: HeldOath, { type, tone }
     },
   );
 
-const freeLine = (free: number, press: (() => void) | undefined, look: HudLook): UiBox =>
-  row(
+const freeLine = (free: number, press: (() => void) | undefined, look: HudLook): UiBox => {
+  const line = row(
     [
       ...Array.from({ length: free }, () =>
         row([image(iconUrl("plus"), PICTURE)], { element: { tag: "span", attributes: { "data-open": "" } } }),
       ),
       text(words.armyInspect.openOathSlot, look.type.strong, look.tone.ink, { lines: 1 }),
     ],
-    {
-      gap: 6,
-      align: "center",
-      height: press ? PRESSED_LINE[look.phone ? "phone" : "computer"] : LINE,
-      element: press && { tag: "button", label: words.armyInspect.openOathSlot, press },
-    },
+    { gap: 6, align: "center" },
   );
+  return kitOf(look).panel({
+    face: "bare",
+    height: press ? PRESSED_LINE[look.phone ? "phone" : "computer"] : LINE,
+    justify: "center",
+    label: press && words.armyInspect.openOathSlot,
+    press,
+    body: [line],
+  });
+};

@@ -25,6 +25,7 @@ interface PlainFace {
   side?: TroopSide;
   initial?: string;
   faded?: boolean;
+  bust?: boolean;
   marks?: Partial<Record<Corner, MarkOptions>>;
 }
 
@@ -44,12 +45,13 @@ const CORNERS = ["topLeft", "bottomLeft", "bottomRight"] as const satisfies read
 const OVERHANG = 4;
 const RIM_SHARE = 0.075;
 const FADED = 0.5;
+const BUST = { size: 90, width: 76, height: 46, foot: 52, left: -22 } as const;
 
 export const portraitOf =
   (look: UiLook) =>
   (url: string | null, own: boolean, size = 28, options: PortraitOptions = {}): UiBox => {
     const { tone, type } = look;
-    const { border, side, initial, faded = false, marks, rank, ...asked } = options;
+    const { border, side, initial, faded = false, bust = false, marks, rank, ...asked } = options;
     const tint = border ?? (own ? "accent" : undefined);
     const ring = look.disc.portrait[options.chosen ? "chosen" : "rest"];
     const rim = side || options.chosen || tint ? Math.max(2, Math.round(size * RIM_SHARE)) : ring.borderWidth!;
@@ -67,6 +69,7 @@ export const portraitOf =
           justify: "center",
         });
     const pressed = options.press || options.tip ? pressedBy(options) : undefined;
+    if (url && bust) return bustRising(url, pressed);
     if (rank) return rankedFace(url, size, { ...asked, rank }, pressed);
     return stack(
       [
@@ -91,6 +94,13 @@ export const portraitOf =
         : { width: size, height: size, silent: corners.length === 0 },
     );
   };
+
+const bustRising = (url: string, element: UiElement | undefined): UiBox =>
+  stack([image(url, BUST.size, { offset: [BUST.left, BUST.foot - BUST.size] })], {
+    width: BUST.width,
+    height: BUST.height,
+    element,
+  });
 
 const pressedBy = ({ press, tip, label, chosen }: PortraitPress | PortraitTip): UiElement => ({
   tag: "button",

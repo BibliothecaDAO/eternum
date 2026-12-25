@@ -6,7 +6,6 @@ import {
   column,
   image,
   row,
-  stack,
   text,
   type UiBox,
   type UiChildren,
@@ -62,7 +61,6 @@ export interface ArmyPanelView {
 
 const NARROW_PHONE = 400;
 const PORTRAIT = 52;
-const BUST = { size: 90, width: 76, height: 46, foot: 52, left: -22 } as const;
 const STAMINA_HEIGHT = 12;
 const UNDER_BAR = 24;
 
@@ -222,15 +220,11 @@ const armySigns = ({ army: { category, ethereal } }: ArmyPanelView, look: HudLoo
   ];
 };
 
-const armyPicture = ({ army: { art }, unit }: ArmyPanelView, look: HudLook): UiNode => {
-  const details = unit && unitDetailsTip(unit, look);
-  if (!isArmyFace(art)) return kitOf(look).portrait(iconUrl(art, 128), false, PORTRAIT, details);
-  return stack([image(iconUrl(art), BUST.size, { offset: [BUST.left, BUST.foot - BUST.size] })], {
-    width: BUST.width,
-    height: BUST.height,
-    element: details && { tag: "button", ...details },
+const armyPicture = ({ army: { art }, unit }: ArmyPanelView, look: HudLook): UiNode =>
+  kitOf(look).portrait(isArmyFace(art) ? iconUrl(art) : iconUrl(art, 128), false, PORTRAIT, {
+    ...(unit && unitDetailsTip(unit, look)),
+    bust: isArmyFace(art),
   });
-};
 
 const barTint = ({ side, owner }: ArmyPanelView): UiColor | undefined => {
   const holder = side ?? owner?.seat;

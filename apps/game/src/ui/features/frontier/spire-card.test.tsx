@@ -104,7 +104,8 @@ const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111"
     expect(button, label).not.toBeNull();
     await act(async () => button!.click());
   };
-  const answered = () => act(async () => new Promise((answers) => setTimeout(answers, 520)));
+  const answered = () =>
+    act(() => vi.waitFor(() => expect(host.querySelector('[data-answers="true"]')).not.toBeNull()));
   return { answered, host, key, sheet, depths, press, enter, research, unmount: () => act(() => root.unmount()) };
 };
 
@@ -291,7 +292,7 @@ describe("discovered expedition Spires", () => {
       );
       await hud.press(enterLayer);
       expect(hud.enter).not.toHaveBeenCalled();
-      act(() => hud.host.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
+      act(() => document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
       expect(hud.host.querySelector("[data-spire-commitment]")).toBeNull();
       await hud.press(enterLayer);
       await hud.answered();
@@ -452,7 +453,7 @@ it("surfaces the settling refusal inside the Spire card and keeps it open for re
     const enterButton = () =>
       host.querySelector<HTMLButtonElement>(`button[aria-label="${words.spire.enter} ${layerName(3)}"]`);
     expect(enterButton()).not.toBeNull();
-    await act(async () => new Promise((answers) => setTimeout(answers, 520)));
+    await act(() => vi.waitFor(() => expect(host.querySelector('[data-answers="true"]')).not.toBeNull()));
     await act(async () => enterButton()!.click());
     expect([...host.querySelectorAll("[data-kit-sheet]")].map((sheet) => sheet.getAttribute("aria-label"))).toEqual([
       words.spire.title,
