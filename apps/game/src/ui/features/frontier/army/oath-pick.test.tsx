@@ -166,7 +166,7 @@ it("waits while the clear's Victory burst is due at the blow and while it plays,
       </InGame>,
     ),
   );
-  act(() => victoryBurstDue());
+  act(() => victoryBurstDue({ siteId: 1, kind: "Camp", reward: null }));
   expect(document.querySelector("[data-oath-pick]")).toBeNull();
   act(() => window.dispatchEvent(new Event("pointerdown")));
   expect(document.querySelector("[data-oath-pick]")).toBeNull();

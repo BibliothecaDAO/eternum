@@ -456,16 +456,7 @@ it.each([
       await act(async () =>
         shownStore.applyFacts([clearedCampAt(enemyTile, { key: "0x72", entityId: SITE })] as never),
       );
-      const won = document.querySelector<HTMLElement>(
-        '[data-tutorial-dock="attack"][data-tutorial-status="completed"]',
-      );
-      expect(won?.textContent).toContain(
-        wordTable.opening.completed.attack.line({
-          ...OPENING_RULES,
-        }),
-      );
       expect(lessonShownOnMap()).toBeNull();
-      await act(async () => closeIn(won!)!.click());
       expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
 
       await act(async () => {

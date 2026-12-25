@@ -166,12 +166,17 @@ const standingInOpenMap = (
   return stack(
     [
       isTold && { ...reward, offset: [fallen.x, fallen.y] },
-      hasRoom && { ...word, element: isTold ? undefined : word.element, offset: [wordAt.x - left!, raised] },
+      hasRoom && { ...word, element: isTold ? WORD_BESIDE_REWARD : word.element, offset: [wordAt.x - left!, raised] },
       !hasRoom && !isTold && { ...word, offset: [fallen.x, fallen.y] },
     ],
     { ...open, offset: [left!, top!], clipped: true },
   );
 };
+
+const WORD_BESIDE_REWARD = {
+  tag: "div",
+  attributes: { "aria-hidden": "true", "data-victory-word": "" },
+} as const;
 
 const wordInTheMiddle = ({ width, height }: Size, middle: number, rewardTop: number): Rect => ({
   x: middle - width / 2,
