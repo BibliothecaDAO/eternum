@@ -248,6 +248,7 @@ it("turns an army toward its foe when its fight asks for its fighter, and preser
     armyPresentations: new Map(),
     armyModel: {
       setEntityFacing,
+      setEntityRing: vi.fn(),
       getInstanceData: vi.fn(() => ({ rotation: preservedRotation })),
       assignModelToEntity: vi.fn(),
       assignCosmeticToEntity: vi.fn(),

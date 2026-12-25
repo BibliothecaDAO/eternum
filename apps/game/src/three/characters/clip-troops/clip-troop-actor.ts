@@ -14,7 +14,13 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedScene } from "three/addons/utils/SkeletonUtils.js";
-import { ARMOUR_TINT, OWNER_CLOTH_COLOR, createTripoModelMaterial } from "../../materials/tripo-model-material";
+import {
+  ARMOUR_TINT,
+  OWNER_CLOTH_COLOR,
+  createTripoModelMaterial,
+  isTripoTroopNodeMaterial,
+  lightTroopMaterialForMap,
+} from "../../materials/tripo-model-material";
 import { disposeSkinnedSceneTemplates } from "../skinned-asset-resources";
 import { gltfLoader } from "../../utils/gltf-loader";
 import { qualityModelPath } from "../../utils/quality-model";
@@ -66,6 +72,21 @@ export async function loadClipTroopTemplate(model: ClipTroopModel): Promise<Clip
     share.release();
     throw error;
   }
+}
+
+export async function loadMapTroopTemplate(model: ClipTroopModel): Promise<ClipTroopTemplate> {
+  const troop = await loadClipTroopTemplate(model);
+  const litMaterials: Material[] = [];
+  troop.scene.traverse((object) => {
+    if (!(object instanceof Mesh) || !isTripoTroopNodeMaterial(object.material)) return;
+    object.material = lightTroopMaterialForMap(object.material);
+    litMaterials.push(object.material);
+  });
+  const dispose = () => {
+    litMaterials.forEach((material) => material.dispose());
+    troop.dispose();
+  };
+  return { ...troop, dispose };
 }
 
 async function loadTroopModel(file: string): Promise<Pick<GLTF, "scene" | "animations">> {

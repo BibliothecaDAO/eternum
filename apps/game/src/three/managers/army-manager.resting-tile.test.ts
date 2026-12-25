@@ -69,6 +69,7 @@ const managerWithForeignArmy = () => {
       assignModelToEntity: vi.fn(),
       assignCosmeticToEntity: vi.fn(),
       clearCosmeticForEntity: vi.fn(),
+      setEntityRing: vi.fn(),
       updateInstance: vi.fn((_entityId: number, _slot: number, position: Vector3) => drawnAt.push(position.clone())),
     },
     pathRenderer: { createPath: vi.fn(), removePath: vi.fn() },
