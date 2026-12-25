@@ -74,8 +74,8 @@ export const useSelectionCard = ({
   useEffect(() => {
     if (!wonOnTheMap) return;
     closeSelectedTile();
-    useFoeBlockStore.getState().fight(null);
   }, [wonOnTheMap, closeSelectedTile]);
+  useEffect(() => () => useFoeBlockStore.getState().fight(null), [selectedHex?.col, selectedHex?.row]);
   const receipt = cleared ? (look: HudLook) => receiptSection(receiptOf(cleared), look) : undefined;
   const at = `${selectedHex?.col},${selectedHex?.row}:${selectedBuildingHex?.innerCol},${selectedBuildingHex?.innerRow}`;
   const card = (kind: SelectionCardKind, sheet: ReactNode) => ({ key: `${kind}@${at}`, sheet });
