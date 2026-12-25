@@ -30,7 +30,7 @@ const gateScreen = ({ title, day, percent }: GateFacts, { width, height, phone }
             [
               bigTitle(title, { phone, tint: "lilac" }),
               day !== null && text(day, outlined(TYPE.heading), TONE.ink, { lines: 1 }),
-              text(words.doorway.entering, outlined(TYPE.label), TONE.gold, {
+              text(words.doorway.entering, outlined(phone ? TYPE.label : TYPE.strong), TONE.gold, {
                 lines: 1,
                 element: { tag: "span", attributes: { role: "status" } },
               }),

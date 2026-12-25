@@ -27,7 +27,12 @@ import { canIssueOrders, refusedBeforePlay } from "@/utils/can-issue-orders";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import { publishMapSelection } from "@/observability/map-selection";
 import { resolveSpawnActionPath, showArmyDeploymentTooltip } from "./worldmap-army-deployment";
-import { whenModelPreparationSettles } from "@/three/model-preparation";
+import {
+  tellFirstPicturesDrawn,
+  tellGroundStands,
+  tellProgramsReady,
+  whenModelPreparationSettles,
+} from "@/three/model-preparation";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { playUnitCommandSound, playUnitCommandSoundForWorldmapAction } from "@/audio/unit-command-audio";
@@ -4276,6 +4281,7 @@ export default class WorldmapScene extends WarpTravel {
       await this.presentTerrain(phase);
       recordGameEntryDuration("worldmap-first-terrain", performance.now() - startedAt);
       markGameEntryMilestone("worldmap-terrain-visible");
+      tellGroundStands();
       await this.waitForEntryModels();
     } finally {
       this.preparesOpeningView = false;
@@ -4311,7 +4317,7 @@ export default class WorldmapScene extends WarpTravel {
     if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS, warming)) === "timed-out") {
       console.warn(`[Worldmap] entry models still preparing after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
     }
-    await this.compilePipelines(this.scene, this.scene);
+    await this.compilePipelines(this.scene, this.scene, tellProgramsReady);
     this.preparesOpeningView = false;
     await this.drawFirstTimeWithWhatPlayBringsIn();
     markGameEntryMilestone("worldmap-models-ready");
@@ -4322,7 +4328,11 @@ export default class WorldmapScene extends WarpTravel {
     this.selectedHexManager.setPosition(centre.x, centre.z);
     this.armyManager.showTroopSamples(centre);
     try {
-      await drawFirstTimeInSteps(this.scene, () => this.drawWithShadows());
+      await drawFirstTimeInSteps(this.scene, async (share) => {
+        const wasDrawn = await this.drawWithShadows();
+        tellFirstPicturesDrawn(share);
+        return wasDrawn;
+      });
     } finally {
       this.showSelectedHexRing(useUIStore.getState().selectedHex);
       this.armyManager.hideTroopSamples();

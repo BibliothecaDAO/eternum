@@ -129,8 +129,8 @@ describe("the doorway", () => {
   });
 
   it("fills one bar across the track, the map's span following its model loads", () => {
-    const boot = (phase: Parameters<typeof doorwayView>[0]["phase"], modelShare?: number) =>
-      doorwayView({ source: "boot", phase: phase as never, audience: "player", modelShare }).percent;
+    const boot = (phase: Parameters<typeof doorwayView>[0]["phase"], viewShare?: number) =>
+      doorwayView({ source: "boot", phase: phase as never, audience: "player", viewShare }).percent;
     expect(doorwayView({ source: "entry", phase: "loading", audience: "player", signedIn: true }).percent).toBe(0);
     expect(doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }).percent).toBe(10);
     expect(boot("select_world")).toBe(25);
@@ -141,7 +141,7 @@ describe("the doorway", () => {
     expect(boot("ready")).toBe(100);
     // A spectator's bar is the map and play alone.
     expect(
-      doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator", modelShare: 1 }).percent,
+      doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator", viewShare: 1 }).percent,
     ).toBe(93);
   });
 

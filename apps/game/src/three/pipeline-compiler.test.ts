@@ -53,7 +53,20 @@ describe("createPipelineCompiler", () => {
 
     await compile(object, scene);
 
-    expect(compileAsync).toHaveBeenCalledWith(object, camera, scene);
+    expect(compileAsync).toHaveBeenCalledWith(object, camera, scene, undefined);
+  });
+
+  it("tells how much of the object's programs is ready", async () => {
+    const compile = createPipelineCompiler({
+      getRenderer: () => ({
+        compileAsync: async (_object, _camera, _scene, onProgress) =>
+          [1, 4].forEach((loaded) => onProgress?.({ loaded, total: 4 })),
+      }),
+      getCamera: () => new PerspectiveCamera(),
+    });
+    const told: number[] = [];
+    await compile(new Group(), new Scene(), (share) => told.push(share));
+    expect(told).toEqual([0.25, 1]);
   });
 
   it("says a compile blocks frames only on a WebGL backend without parallel shader compile", () => {
@@ -86,11 +99,11 @@ describe("createPipelineCompiler", () => {
     const firstDone = firstCompiler(first, scene);
     const secondDone = secondCompiler(second, scene);
     await vi.waitFor(() => expect(compileAsync).toHaveBeenCalledTimes(1));
-    expect(compileAsync).toHaveBeenLastCalledWith(first, camera, scene);
+    expect(compileAsync).toHaveBeenLastCalledWith(first, camera, scene, undefined);
     pending.shift()!();
     await firstDone;
     await vi.waitFor(() => expect(compileAsync).toHaveBeenCalledTimes(2));
-    expect(compileAsync).toHaveBeenLastCalledWith(second, camera, scene);
+    expect(compileAsync).toHaveBeenLastCalledWith(second, camera, scene, undefined);
     pending.shift()!();
     await secondDone;
   });

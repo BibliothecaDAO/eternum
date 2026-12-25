@@ -12,12 +12,21 @@ import {
 } from "three";
 import { beginModelPreparation } from "./model-preparation";
 
-export type PipelineCompiler = ((object: Object3D, targetScene: Scene) => Promise<void>) & {
+export type PipelineCompiler = ((
+  object: Object3D,
+  targetScene: Scene,
+  told?: (share: number) => void,
+) => Promise<void>) & {
   blocksFrames?: () => boolean;
 };
 
 export interface PipelineCompilingRenderer {
-  compileAsync?(object: Object3D, camera: Camera, targetScene?: Scene | null): Promise<unknown>;
+  compileAsync?(
+    object: Object3D,
+    camera: Camera,
+    targetScene?: Scene | null,
+    onProgress?: ((progress: Pick<ProgressEvent, "loaded" | "total">) => void) | null,
+  ): Promise<unknown>;
   initTexture?(texture: Texture): void;
   backend?: { isWebGPUBackend?: boolean; parallel?: unknown; [property: string]: unknown };
 }
@@ -32,7 +41,7 @@ export function createPipelineCompiler(input: {
   compileObjectAsync?: CompileObjectAsync;
 }): PipelineCompiler {
   let warnedMissingCompile = false;
-  const compile = async (object: Object3D, targetScene: Scene): Promise<void> => {
+  const compile: PipelineCompiler = async (object, targetScene, told) => {
     const renderer = input.getRenderer();
     if (!renderer?.compileAsync && !input.compileObjectAsync) {
       if (!warnedMissingCompile && import.meta.env?.DEV) {
@@ -48,7 +57,7 @@ export function createPipelineCompiler(input: {
       await serializeRendererCompile(targetRenderer, async () => {
         initializeObjectTextures(renderer, object);
         await withFrustumCullingDisabled(object, async () => {
-          await compileMainPass(renderer, input.compileObjectAsync, object, camera, targetScene);
+          await compileMainPass(renderer, input.compileObjectAsync, object, camera, targetScene, told);
         });
       });
     } finally {
@@ -67,12 +76,13 @@ async function compileMainPass(
   object: Object3D,
   camera: Camera,
   targetScene: Scene,
+  told?: (share: number) => void,
 ): Promise<void> {
   if (compileObjectAsync) {
     await compileObjectAsync(object, camera, targetScene);
     return;
   }
-  await renderer?.compileAsync?.(object, camera, targetScene);
+  await renderer?.compileAsync?.(object, camera, targetScene, told && (({ loaded, total }) => told(loaded / total)));
 }
 
 const hasCompilableGeometry = (object: Object3D): boolean => {
