@@ -129,6 +129,8 @@ export const FoeBlockView = (drawn: FoeDuel) => {
       ownTag: ownTag(look, latest.current, max),
     });
   }, [says, look, max, stand]);
-  useEffect(() => () => stand(null), [stand]);
+  useEffect(() => {
+    return () => stand(null);
+  }, [stand]);
   return null;
 };
