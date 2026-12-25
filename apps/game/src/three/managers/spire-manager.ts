@@ -506,6 +506,7 @@ const spirePlate = (): MapPlate => ({
 const NO_MAP_PLATES: MapPlateScope = {
   setLabel: () => {},
   setPosition: () => {},
+  setPlaceWithoutLabel: () => {},
   removeLabel: () => {},
   removeMany: () => {},
   retainOnly: () => {},

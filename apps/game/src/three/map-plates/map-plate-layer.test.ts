@@ -87,6 +87,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   });
 
   afterEach(() => {
+    useMapKeyStore.getState().stand(null);
     layer.dispose();
     leave();
     page.remove();
@@ -488,6 +489,15 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   const keyPiece = () =>
     column([], { width: 116, height: 36, element: { tag: "div", attributes: { "data-key-asked": "" } } });
 
+  const keyAt = (side: "left" | "top") => {
+    let at = 0;
+    expect(askedKey()).not.toBeNull();
+    for (let each = askedKey(); each && each !== page; each = each.parentElement)
+      at += parseFloat(each.style[side] || "0");
+    return at;
+  };
+  const keyLeft = () => keyAt("left");
+
   it("takes a finger on its key, and lets one beside the key through to the map", () => {
     layer
       .createScope("army")
@@ -573,6 +583,55 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     frame();
     expect(askedKey()).toBeNull();
     useMapKeyStore.getState().stand(null);
+  });
+
+  it.each([
+    [
+      "a settlement",
+      (position: Vector3) => layer.createScope("structure").setLabel({ entityId: 1, position, plate: realm }),
+    ],
+    ["an outpost", (position: Vector3) => layer.createScope("structure").setPlaceWithoutLabel(1, position)],
+  ])("stands a place's key clear of the whole of %s beside it, not of its label alone", (_, standThere) => {
+    vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
+    const beside = { col: 0, row: 0 };
+    const { x, z } = getWorldPositionForHex(beside);
+    layer.createScope("army").setLabel({
+      entityId: 2,
+      position: new Vector3(60, 0, 0),
+      plate: { ...army, relation: "own" },
+    });
+    useMapKeyStore.getState().stand({ armyId: 2, beside, piece: keyPiece() });
+    frame();
+    const alone = keyLeft();
+    const pixelsAt = (across: number) => ((new Vector3(across, 0, z).project(camera).x + 1) / 2) * 800;
+    expect(alone).toBeGreaterThan(pixelsAt(x));
+    standThere(new Vector3(x + 3, 2, z));
+    frame();
+    const right = keyLeft() + 116;
+    expect(right).toBeLessThanOrEqual(pixelsAt(x + 3 - 0.8));
+    layer.createScope("structure").removeLabel(1);
+    const onTheOtherSide = new Vector3(x - 3, 2, z);
+    layer.createScope("structure").setLabel({ entityId: 3, position: onTheOtherSide, plate: realm });
+    frame();
+    expect(keyLeft()).toBe(alone);
+  });
+
+  it("stands a place's key under the place, never over its own label, when both its sides are taken", () => {
+    vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
+    const beside = { col: 0, row: 0 };
+    const { x, z } = getWorldPositionForHex(beside);
+    const structures = layer.createScope("structure");
+    for (const [index, across] of [0, -3, 3].entries())
+      structures.setLabel({ entityId: index + 1, position: new Vector3(x + across, 2, z), plate: realm });
+    layer.createScope("army").setLabel({
+      entityId: 9,
+      position: new Vector3(60, 0, 0),
+      plate: { ...army, relation: "own" },
+    });
+    useMapKeyStore.getState().stand({ armyId: 9, beside, piece: keyPiece() });
+    frame();
+    const foot = ((1 - new Vector3(x, 0, z).project(camera).y) / 2) * 600;
+    expect(keyAt("top")).toBeGreaterThan(foot);
   });
 
   it("hides its labels while another scene is on screen", () => {

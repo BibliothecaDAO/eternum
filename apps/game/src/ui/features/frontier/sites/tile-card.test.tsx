@@ -35,6 +35,7 @@ import { areFightFiguresHeld, useFightHoldStore } from "@/three/combat/fight-hol
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import { DrawnFoeBlock } from "@/testing/frontier/drawn-foe-block";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
+import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
@@ -423,6 +424,26 @@ describe("after the player's attack, which the map tells: the army stays picked 
     expect(armyPanel(host)).toBeNull();
     expect(fightAtTheFoe(host)).toBeNull();
     noResult(host);
+    unmount();
+  });
+
+  it("stands no Attack while a sheet is open, answers no Enter for it, and stands it again once the sheet closes", () => {
+    const { host, attack, button, unmount } = renderCard("beside", "desktop");
+    act(() => useUIStore.getState().selectOnMap(ON_THE_SITE));
+    expect(button("Attack")).toBeDefined();
+    const sheet = createRoot(document.createElement("div"));
+    const OpenSheet = () => {
+      useMarkFrameOpen("Season");
+      return null;
+    };
+    act(() => sheet.render(<OpenSheet />));
+    expect(fightAtTheFoe(host)).toBeNull();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    expect(attack).not.toHaveBeenCalled();
+    act(() => sheet.unmount());
+    expect(button("Attack")).toBeDefined();
     unmount();
   });
 

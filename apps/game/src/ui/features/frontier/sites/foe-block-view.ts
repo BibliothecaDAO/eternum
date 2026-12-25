@@ -6,6 +6,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { image, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { STAMINA_SEGMENT } from "@/tokens";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { useIsSheetOpen } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact, formatShort } from "@bibliothecadao/types";
 
@@ -113,6 +114,7 @@ export const FoeBlockView = (drawn: FoeDuel) => {
   const { facing, verb, duel, pay, staminaMax } = drawn;
   const look = useFrameLook("frontier", useFrameForm());
   const stand = useFoeBlockStore((state) => state.stand);
+  const isSheetOpen = useIsSheetOpen();
   const max = staminaMax ?? duel.stamina.held ?? 1;
   const onAttack = () => {
     useFoeBlockStore.getState().fight(duel.foeId);
@@ -122,7 +124,7 @@ export const FoeBlockView = (drawn: FoeDuel) => {
   useLayoutEffect(() => {
     latestAttack.current = onAttack;
   });
-  useEnterConfirms(confirmedByEnter({ ...verb, onAttack }, isArmyLost(facing)));
+  useEnterConfirms(isSheetOpen ? undefined : confirmedByEnter({ ...verb, onAttack }, isArmyLost(facing)));
   const says = JSON.stringify([facing, verb, duel, pay, max, look.phone]);
   const latest = useRef(drawn);
   useLayoutEffect(() => {
@@ -130,7 +132,7 @@ export const FoeBlockView = (drawn: FoeDuel) => {
   });
   useEffect(() => {
     const { verb: asked, duel: fighters } = latest.current;
-    if (asked.inFlight) return stand(null);
+    if (asked.inFlight || isSheetOpen) return stand(null);
     stand({
       ownId: fighters.ownId,
       foeId: fighters.foeId,
@@ -139,7 +141,7 @@ export const FoeBlockView = (drawn: FoeDuel) => {
       tag: foeTag(look, latest.current),
       ownTag: ownTag(look, latest.current, max),
     });
-  }, [says, look, max, stand]);
+  }, [says, look, max, stand, isSheetOpen]);
   useEffect(() => {
     return () => stand(null);
   }, [stand]);
