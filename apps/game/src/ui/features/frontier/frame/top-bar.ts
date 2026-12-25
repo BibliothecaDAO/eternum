@@ -41,7 +41,7 @@ interface MenuButtonView {
 
 const barSizes = (width: number) =>
   width <= SMALLEST_PHONE
-    ? { icon: 32, pad: 0, side: 4, gap: 6, label: true }
+    ? { icon: 30, pad: 0, side: 4, gap: 6, label: true }
     : width <= SMALL_PHONE
       ? { icon: 30, pad: 2, side: 6, gap: 6, label: false }
       : { icon: 20, pad: 8, side: 14, gap: 8, label: false };

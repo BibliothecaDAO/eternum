@@ -323,7 +323,7 @@ const uprightFrame = (
   const underNotice = view.noticeFoot > 0 ? Math.max(0, view.noticeFoot + UNDER_BAR_GAP - barFoot) : 0;
   const menuAtTheTop = isMenuAtTheTop(view, seats);
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner);
-  const foot = typing ? 0 : safe.bottom - LEAST_MARGIN;
+  const foot = typing ? 0 : Math.max(0, safe.bottom - LEAST_MARGIN);
   const edge = bandOf(view, feet.filter(onTheEdge), width, height).map((node) =>
     stack([{ ...column([node], { width }), offset: [-safe.left, 0] as const }], { width: inner, height: FOOT_BAR }),
   );
