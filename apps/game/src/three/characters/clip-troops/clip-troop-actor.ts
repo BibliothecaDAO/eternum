@@ -15,7 +15,7 @@ import {
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedScene } from "three/addons/utils/SkeletonUtils.js";
 import { ARMOUR_TINT, OWNER_CLOTH_COLOR, createTripoModelMaterial } from "../../materials/tripo-model-material";
-import { disposeSkinnedSceneTemplates } from "../skinned-asset-resources";
+import { disposeSceneTemplates } from "@/three/utils/scene-templates";
 import { gltfLoader } from "../../utils/gltf-loader";
 import { qualityModelPath } from "../../utils/quality-model";
 import { releaseDrawnObject } from "../../utils/release-drawn-object";
@@ -45,7 +45,7 @@ export interface ClipTroopTemplate {
 
 const shareTroopModel = sharedByKey(loadTroopModel, (loading) => {
   void loading.then(
-    ({ scene }) => disposeSkinnedSceneTemplates([scene]),
+    ({ scene }) => disposeSceneTemplates([scene]),
     () => undefined,
   );
 });

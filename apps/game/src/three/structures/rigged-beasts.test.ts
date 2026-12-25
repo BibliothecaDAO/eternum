@@ -14,6 +14,7 @@ import {
   Scene,
   Skeleton,
   SkinnedMesh,
+  Texture,
   Uint16BufferAttribute,
   Vector3,
   VectorKeyframeTrack,
@@ -106,6 +107,24 @@ describe("rigged Frontier beasts runtime", () => {
       expect(riggedBeastRenderScale(spec.species, row.scale)).toBeGreaterThan(0);
       expect(riggedBeastHeight(spec.species, row.scale)).toBeGreaterThan(0.5);
     }
+  });
+
+  it("gives back every picture of a beast when the map closes, its glow as well as its colour", async () => {
+    const gltf = makeRiggedGltf("balrog");
+    const pictures = { map: new Texture(), emissiveMap: new Texture() };
+    gltf.scene.traverse((node) => {
+      if (node instanceof Mesh) Object.assign(node.material, pictures);
+    });
+    vi.spyOn(gltfLoader, "loadAsync").mockResolvedValue(gltf);
+    const givenBack: string[] = [];
+    for (const [name, picture] of Object.entries(pictures))
+      picture.addEventListener("dispose", () => givenBack.push(name));
+    const layer = new RiggedBeastLayer(new Scene(), { camera: new PerspectiveCamera() });
+    await layer.ensureSpecies("balrog");
+    expect(givenBack).toEqual([]);
+
+    layer.dispose();
+    expect(givenBack.toSorted()).toEqual(["emissiveMap", "map"]);
   });
 
   it("prewarms only the attack effects, and compiles a species' depth materials when it first loads", async () => {

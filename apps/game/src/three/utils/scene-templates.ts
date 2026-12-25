@@ -1,9 +1,9 @@
 import { Mesh, SkinnedMesh, type BufferGeometry, type Group, type Material, type Skeleton, type Texture } from "three";
 
-import { collectMaterialTextures } from "../utils/material-textures";
+import { collectMaterialTextures } from "./material-textures";
 
 /** Dispose a decoded template and every GPU resource it uniquely owns. */
-export function disposeSkinnedSceneTemplates(scenes: readonly Group[]): void {
+export function disposeSceneTemplates(scenes: readonly Group[]): void {
   const geometries = new Set<BufferGeometry>();
   const materials = new Set<Material>();
   const skeletons = new Set<Skeleton>();
