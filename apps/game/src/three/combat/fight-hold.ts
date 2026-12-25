@@ -13,10 +13,12 @@ const letGo = (press: { fighter: string }): void => {
     useFightHoldStore.setState(({ presses }) => ({ presses: presses.filter((each) => each !== press) }));
 };
 
-export const holdFightFigures = (fighters: readonly ID[]): void => {
+export const holdFightFigures = (fighters: readonly ID[]): (() => void) => {
   const held = fighters.map((fighter) => ({ fighter: `${fighter}` }));
   useFightHoldStore.setState(({ presses }) => ({ presses: [...presses, ...held] }));
-  setTimeout(() => held.forEach(letGo), RELEASE_AFTER_MS);
+  const release = () => held.forEach(letGo);
+  setTimeout(release, RELEASE_AFTER_MS);
+  return release;
 };
 
 const takenByFights = new WeakSet<{ fighter: string }>();
