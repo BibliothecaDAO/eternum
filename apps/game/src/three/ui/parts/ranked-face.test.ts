@@ -4,16 +4,16 @@ import { join } from "node:path";
 import { gloryTierName, gloryTiers } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { STOCK_FACE } from "@/three/constants/kit-pictures";
+import { rankRing, STOCK_FACE } from "@/three/constants/kit-pictures";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { appViewStyle } from "../ui-kit";
-import { APP_LOOK } from "../ui-look";
+import { APP_LOOK, APP_LOOKS } from "../ui-look";
 import { column, type UiBox, type UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
 import { portraitOf } from "./portrait";
 
-const RANKS = ["none", ...gloryTiers.map(({ id }) => id)] as const;
+const RANKS = gloryTiers.map(({ id }) => id);
 const FACE = "/knight.webp";
 const portrait = portraitOf(APP_LOOK);
 let view: UiView;
@@ -48,6 +48,12 @@ it("gives each rank a ring of its own, and a small face a cut of its own", () =>
     [34, 62].map((size) => picturesOf(portrait(FACE, false, size, { rank }))[1]!.url),
   );
   expect(new Set(rings).size).toBe(RANKS.length * 2);
+});
+
+it("frames a player without a rank in the kit's tile in the launcher, and in a plain ring in a match", () => {
+  const unranked = (look: typeof APP_LOOK) => picturesOf(portraitOf(look)(FACE, false, 34, { rank: "none" }));
+  expect(unranked(APP_LOOK).map(({ url }) => url)).not.toContain(rankRing("none", "small"));
+  expect(unranked(APP_LOOKS.match).map(({ url }) => url)).toEqual([FACE, rankRing("none", "small")]);
 });
 
 it("shows the game's own face where the player's is not known, never an empty ring", () => {

@@ -15,7 +15,6 @@ import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { countdownParts, words } from "@/ui/design-system/kit/words";
 
 import { useKeptOrder } from "../aspects/use-kept-order";
-import { ISLANDS_PATH } from "../places-route";
 import { gateInviteOf, offerOf } from "../invite/invite-facts";
 import { useOpenedLink } from "../invite/use-opened-link";
 import { usePlaceDoors } from "../use-place-doors";

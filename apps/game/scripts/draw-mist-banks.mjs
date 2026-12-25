@@ -2,9 +2,9 @@ import { execFileSync } from "node:child_process";
 
 const OUT = new URL("../public/images/launcher/", import.meta.url).pathname;
 const SIZE = { width: 768, height: 384 };
-const LIT = [255, 214, 168];
-const MIDDLE = [206, 166, 188];
-const SHADE = [112, 92, 170];
+const LIT = [104, 70, 158];
+const MIDDLE = [52, 29, 94];
+const SHADE = [20, 9, 43];
 const OCTAVES = 5;
 const BANKS = [11, 47, 83];
 
@@ -42,8 +42,8 @@ const thicknessAt = (x, y, seed) => {
   const bent = billowsAt(x * 2.5, y * 3, seed + 20) - 0.5;
   const billows = billowsAt(x * 3 + bent * 1.5, y * 5 + bent, seed) - 0.5;
   const reach = 1 - Math.hypot((x - 0.5) * 2, (y - 0.5) * 2);
-  const edge = smooth(0, 0.35, reach);
-  return { edge, body: reach * 0.8 + billows * 1.9 + 0.12, billows };
+  const edge = smooth(0, 0.22, reach);
+  return { edge, body: reach * 1.5 + billows * 1.7, billows };
 };
 
 const colourAt = (x, y, seed, { billows }) => {
@@ -61,7 +61,7 @@ const drawBank = (seed) => {
       const thickness = thicknessAt(x, y, seed);
       const at = (row * SIZE.width + column) * 4;
       colourAt(x, y, seed, thickness).forEach((channel, offset) => (pixels[at + offset] = channel));
-      pixels[at + 3] = thickness.edge * smooth(-0.1, 0.9, thickness.body) * 255;
+      pixels[at + 3] = smooth(0.02, 0.5, thickness.body) * thickness.edge * 255;
     }
   return pixels;
 };

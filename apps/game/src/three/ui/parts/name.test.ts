@@ -1,4 +1,3 @@
-import { gloryTierName } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -97,48 +96,17 @@ it("writes a long name in one line on a plate that grows as far as it may, and o
       line: "Hall",
       portraitUrl: null,
       tier: undefined,
-      plate: { width: 176, most, phone: true },
+      plate: { most, phone: true },
       href: "/",
       press: vi.fn(),
     });
     const [written] = laidOutLines(plate, plate.width!);
     return { width: plate.width!, ...written! };
   };
-  expect(drawnAt("Ivo", 1_000)).toMatchObject({ width: 176, lines: ["Ivo"] });
+  const least = drawnAt("Ivo", 1_000);
+  expect(least.lines).toEqual(["Ivo"]);
   const whole = drawnAt(LONG, 1_000);
   expect(whole.lines).toEqual([LONG]);
-  expect(whole.width).toBeGreaterThan(176);
-  expect(drawnAt(LONG, 180)).toMatchObject({ width: 180, lines: ["AldricOfTheLong…"], size: 12 });
-});
-
-it("writes a long name whole on the plate that leads back from its page", () => {
-  const plate = name({
-    name: LONG,
-    arrowUrl: "/back.png",
-    spoken: "Back",
-    plate: { width: 150, phone: true },
-    href: "/",
-    press: vi.fn(),
-  });
-  expect(
-    laidOutLines(plate, 150)
-      .flatMap(({ lines }) => lines)
-      .join(""),
-  ).toBe(LONG);
-});
-
-it("names a player on their plate whole, with the rank their ring shows", () => {
-  const plate = { width: 164, most: 164, phone: true };
-  show({
-    name: "Aldric_of_the_Shore",
-    line: "Hall",
-    portraitUrl: null,
-    tier: "gold",
-    plate,
-    href: "/",
-    press: vi.fn(),
-  });
-  const door = surface.querySelector("a")!;
-  expect(door.getAttribute("aria-label")).toBe(`Aldric_of_the_Shore, ${gloryTierName("gold")}, Hall`);
-  expect(door.textContent).toContain("Aldric_of_the_Shore");
+  expect(whole.width).toBeGreaterThan(least.width);
+  expect(drawnAt(LONG, 180)).toMatchObject({ width: 180, lines: ["AldricOfTheLongSho…"], size: 12 });
 });

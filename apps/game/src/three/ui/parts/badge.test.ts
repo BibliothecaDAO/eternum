@@ -42,3 +42,9 @@ it("stays silent without a label", () => {
   show({ word: "3" });
   expect(surface.textContent).toBe("");
 });
+
+it("wears gold for something new, and the red of a count for a number", () => {
+  const { news, mark } = APP_LOOK.surface;
+  expect(badge({ word: "!", isNews: true }).paint?.rendered).toBe(news!.rest.rendered);
+  expect(badge({ word: "3" }).paint?.rendered).toBe(mark!.rest.rendered);
+});

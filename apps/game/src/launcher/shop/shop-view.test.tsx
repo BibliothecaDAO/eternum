@@ -178,6 +178,7 @@ import {
   TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
 import { identityClient } from "@/hooks/context/identity-session";
+import type { DirectoryGame } from "@/shell/herald";
 import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
@@ -203,6 +204,7 @@ import { InGameShopCheckoutHost } from "./pay/in-game-checkout";
 import { nonEmpty } from "@/testing/non-empty";
 import dev from "../../../../../contracts/common/addresses/dev.json";
 import { shopRequestStep } from "../../../scripts/client-playtest/shop-request.mjs";
+import { useHasNewOffer } from "./new-offers";
 import { ShopView } from "./shop-view";
 
 const WALLET = "0x4a1";
@@ -429,6 +431,35 @@ it.each<[string, Partial<MomentRows>, string[]]>([
   await settled(() => expect(packsOn(page)).toEqual(["Welcome", ...opened, ...ALWAYS.slice(1)]));
   const boon = page.querySelector('[data-shop-pack="Boon"]');
   expect(boon?.textContent?.includes(words.shop.closesWithBoon) ?? false).toBe(opened.includes("Boon"));
+});
+
+const ShopDoor = () => <output data-marked={useHasNewOffer(LIVE_GAME as unknown as DirectoryGame)} />;
+const isShopMarked = async (moments: Partial<MomentRows>) => {
+  const answered = playerWith(moments);
+  const { page, leave } = await openLauncherPage({ "/": <ShopDoor /> }, { at: "/", land: false });
+  await settled(() => expect(answered).toContain("PackClaimed"));
+  await act(async () => {});
+  const marked = page.querySelector<HTMLElement>("[data-marked]")!.dataset.marked === "true";
+  await leave();
+  return marked;
+};
+const lookIntoTheShop = async (moments: Partial<MomentRows>, pack: string) => {
+  playerWith(moments);
+  const { page, leave } = await openShop();
+  await settled(() => expect(packsOn(page)).toContain(pack));
+  await leave();
+};
+
+it("marks the Shop from the moment a pack opens until the player has seen it there, each player apart", async () => {
+  const city = { castle: RealmLevels.City };
+  expect(await isShopMarked({})).toBe(false);
+  expect(await isShopMarked(city)).toBe(true);
+  await lookIntoTheShop(city, "City");
+  expect(await isShopMarked(city)).toBe(false);
+  expect(await isShopMarked({ ...city, bossBeaten: true })).toBe(true);
+  player.account = "0xb2";
+  expect(await isShopMarked(city)).toBe(true);
+  player.account = "0xa1";
 });
 
 it.each<[string, Partial<MomentRows>]>([

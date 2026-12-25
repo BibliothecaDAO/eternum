@@ -14,7 +14,6 @@ import {
 } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { act } from "react";
-import { Link } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 interface RosterRead {
@@ -578,18 +577,6 @@ it("shows another player's hall with their face and name, and no tab of theirs",
   expect(whereIs(page)).toBe(CHAT_PATH);
 });
 
-it("goes back from another player's page to where it was opened, and home when it was opened by its address", async () => {
-  const board = <Link to="/p/qc7af5">Rowan on the board</Link>;
-  const { page } = await openLauncherPage({ "/season": board, "/p/:player": <HallView /> }, { at: "/season" });
-  await press(page, "Rowan on the board");
-  expect(page.querySelector("[data-hall]")).not.toBeNull();
-  await press(page, `${words.back}, ${words.hall.title}`);
-  expect(buttonSaying(page, "Rowan on the board")).toBeDefined();
-  const { page: byAddress } = await openHall("/p/qc7af5");
-  await press(byAddress, `${words.back}, ${words.hall.title}`);
-  expect(whereIs(byAddress)).toBe("/");
-});
-
 it.each([
   { urgent: false, secondsLeft: 3 * 86_400, until: words.seasonReward.closesAt(formatDate(9)) },
   { urgent: true, secondsLeft: 2_400, until: words.seasonReward.timeLeftToLink(formatDuration(2_400)) },
@@ -781,12 +768,12 @@ it("rings the player's picture by their eternal Glory, their own and another's, 
   const member = { owner: "0x111", realm_id: 1, glory: "0", ancient_seal: false };
   reads.rosters = [{ data: { members: [{ ...member, eternal_glory: "150000000000000" }] } }];
   const other = await openHall("/p/qc7af5");
-  await settled(() => expect(ringsIn(other.page)).toEqual(["legend"]));
+  await settled(() => expect(ringsIn(other.page)).toEqual(["gold", "legend"]));
   await other.leave();
   reads.rosters = [{ data: { members: [member] } }];
   const unknown = await openHall("/p/qc7af5");
   await settled(() => expect(unknown.page.textContent).toContain(canonicalRealm(1).name));
-  expect(ringsIn(unknown.page)).toEqual([]);
+  expect(ringsIn(unknown.page)).toEqual(["gold"]);
   await unknown.leave();
   reads.games = reads.games.map((game) => ({ ...game, status: "Settled" }));
   const betweenSeasons = await openHall();

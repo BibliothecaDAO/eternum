@@ -7,7 +7,7 @@ export const SKINS_POSES = {
   phone: { target: [0, 0.2, 0], distance: 15.6, tilt: 76, turn: WARDROBE_TURN, fov: 50 },
 } as const satisfies Record<string, Pose>;
 
-const HEAD = 72;
+const HEAD = 78;
 const CLEAR_OF_PANEL = 14;
 const SIDE_ROOM = 0.92;
 const NEAREST = { desktop: 12.6, phone: 11 };

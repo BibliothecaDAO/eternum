@@ -12,7 +12,7 @@ const { placeBar } = kitOf(LOOK);
 beforeEach(giveTestPageAnInterfaceSurface);
 
 const doorTo = (word: string) => ({ word, iconUrl: `/${word}.webp`, href: `/${word}` });
-const BEFORE = [doorTo("near"), { ...doorTo("far"), line: "4th" }] as const;
+const BEFORE = [doorTo("near"), { ...doorTo("far"), news: "Fresh" }] as const;
 const AFTER = [doorTo("up"), { ...doorTo("down"), count: 7 }] as const;
 const SCREENS = [
   { width: 360, phone: true },
@@ -38,11 +38,11 @@ it.each(SCREENS)("keeps every word and sign inside its own piece at $width wide"
   clear();
 });
 
-it("opens each place by its own door, in the order they stand, and says how many wait", () => {
+it("opens each place by its own door, in the order they stand, and says how many wait and what is new", () => {
   const { links, open, press, surface, clear } = drawBar(SCREENS[1]!);
   for (const link of nonEmpty(links)) link.click();
   expect(open.mock.calls).toEqual([["/near"], ["/far"], ["/up"], ["/down"]]);
-  expect(links.map((link) => link.getAttribute("aria-label"))).toEqual(["near", "far", "up", "down, 7"]);
+  expect(links.map((link) => link.getAttribute("aria-label"))).toEqual(["near", "far, Fresh", "up", "down, 7"]);
   surface.querySelector("button")!.click();
   expect(press).toHaveBeenCalledOnce();
   clear();
@@ -88,33 +88,6 @@ it("marks the place the player stands in, and none at Home", () => {
     return marked;
   };
   expect([standing("/up"), standing(null)]).toEqual([["/up"], []]);
-});
-
-it("counts the sign over its middle button in its own height, and stands as high as the button without one", () => {
-  const heightWith = (signUrl?: string) => {
-    const play = { word: "Begin", press: () => {}, signUrl };
-    return placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, chosen: null, open: () => {} }, SCREENS[1]!)
-      .height!;
-  };
-  const { surface, clear } = drawPart(
-    LOOK,
-    placeBar(
-      {
-        label: "Ways",
-        play: { word: "Begin", press: () => {}, signUrl: "/sign.webp" },
-        before: BEFORE,
-        after: AFTER,
-        chosen: null,
-        open: () => {},
-      },
-      SCREENS[1]!,
-    ),
-  );
-  const middle = surface.querySelector<HTMLElement>("button")!;
-  expect(parseFloat(middle.style.height)).toBe(heightWith());
-  expect(parseFloat(middle.style.top)).toBe(heightWith("/sign.webp") - heightWith());
-  expect(heightWith("/sign.webp")).toBeGreaterThan(heightWith());
-  clear();
 });
 
 it.each(SCREENS)(

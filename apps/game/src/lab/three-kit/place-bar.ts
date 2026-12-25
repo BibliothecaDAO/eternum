@@ -9,7 +9,7 @@ import type { PartSamples } from "./gallery";
 const press = () => {};
 const SKINS = { word: "Dress", iconUrl: placePicture("skins"), href: "/looks" };
 const RACE = { word: "Racing", iconUrl: placePicture("season"), href: "/race" };
-const STORE = { word: "Goods", iconUrl: placePicture("shop"), href: "/store" };
+const STORE = { word: "Goods", iconUrl: placePicture("shop"), href: "/store", news: "Fresh" };
 const TALK = { word: "Speak", iconUrl: placePicture("chat"), href: "/talk", count: 3 };
 
 const SHUT = "Not begun";

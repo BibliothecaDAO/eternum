@@ -195,14 +195,6 @@ it("leads back to the islands when no season is ahead", async () => {
   expect(page.textContent).not.toContain(sharedWords.gameModeNames.eternum);
 });
 
-it("lets a player leave while the season is still being read", async () => {
-  served.answer = new Promise<Response>(() => {});
-  const { page, says, address } = await stand();
-  await says(words.chat.loading);
-  await press(page, words.back);
-  expect(address()).toBe(ISLANDS_PATH);
-});
-
 it("shows Pre-register waiting while the Orders are read", async () => {
   let answer = (_: { order: null; members: Record<number, number> }) => {};
   vi.mocked(identityClient.getOrderIntent).mockReturnValue(new Promise((resolve) => void (answer = resolve)));

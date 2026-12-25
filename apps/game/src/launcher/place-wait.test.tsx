@@ -1,9 +1,8 @@
 import { act, useState } from "react";
-import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
+import { leaveLauncherPages, openLauncherPage, press, pressEscape } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
 import { PLACE_TITLES } from "./place-titles";
@@ -41,37 +40,21 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-const drawAsABrowserDoesBetweenListeners = () => flushSync(() => {});
 const waitLong = () => act(async () => vi.advanceTimersByTime(300));
-const pressEscape = async () => {
-  document.addEventListener("keydown", drawAsABrowserDoesBetweenListeners, { capture: true, once: true });
-  await act(
-    async () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
-  );
-};
 
-it("shows nothing between two places that both stand, and names the one that is long to load, with Back alone", async () => {
+it("shows nothing between two places that both stand, and names the one that is long to load, with nothing to press", async () => {
   const page = await waitForShop();
   expect([page.querySelector("h1"), presses(page)]).toEqual([null, []]);
   await waitLong();
   expect(page.querySelector("h1")?.textContent).toBe(words.app.shop.toUpperCase());
-  expect(presses(page)).toEqual([words.back]);
+  expect(presses(page)).toEqual([]);
   await act(async () => vi.advanceTimersByTime(1_000));
-  expect(presses(page)).toEqual([words.back]);
+  expect(presses(page)).toEqual([]);
 });
 
-it.each([
-  [
-    "its press",
-    async (page: HTMLElement) => {
-      await waitLong();
-      await press(page, words.back);
-    },
-  ],
-  ["Escape", pressEscape],
-])("goes back to the place the player left, by %s", async (_, goBack) => {
+it("goes back to the place the player left by Escape", async () => {
   const page = await waitForShop();
-  await goBack(page);
+  await pressEscape();
   expect(presses(page)).toEqual([words.app.shop]);
 });
 
@@ -99,13 +82,6 @@ it("offers no way Home where Home itself failed", async () => {
   const { page } = await openLauncherPage({ "/": <PlaceWait name="home" /> }, { at: "/", width: 390, land: false });
   await fail();
   expect(presses(page)).toEqual([words.tryAgain]);
-});
-
-it("offers no Back where home itself loads and nothing was left", async () => {
-  const { page } = await openLauncherPage({ "/": <PlaceWait name="home" /> }, { at: "/", width: 390, land: false });
-  await waitLong();
-  expect(page.querySelector("h1")).not.toBeNull();
-  expect(presses(page)).toEqual([]);
 });
 
 const askAndWait = (order: "the wait first" | "the window first") => () => {

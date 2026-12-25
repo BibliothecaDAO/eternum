@@ -5,11 +5,11 @@ import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { lordsPurseTextOf, lordsTextOf } from "@/shell/value/ledger";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
-import { button, name, panel, placeBar, type PlaceDoor, placeSettings, price } from "@/three/ui/ui-kit";
+import { button, name, panel, placeBar, type PlaceDoor, price } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { column, row, stack, type UiBox, type UiChildren, type UiInsets, type UiNode } from "@/three/ui/ui-node";
+import { column, row, stack, type UiBox, type UiChildren, type UiInsets } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { PLACE_BAR, words } from "@/ui/design-system/kit/words";
+import { PLACE_BAR, type PlaceDoorName, words } from "@/ui/design-system/kit/words";
 
 import type { Purse } from "./use-purse";
 
@@ -21,14 +21,12 @@ export const insidePanel = (width: number, pad: UiInsets): number =>
 type Open = (path: string) => void;
 type PlayAtTheMiddle = Parameters<typeof placeBar>[0]["play"];
 
-type DoorName = Exclude<(typeof PLACE_BAR.inOrder)[number], "play">;
-
 export interface PlaceDoors {
-  doors: Record<DoorName, PlaceDoor>;
+  doors: Record<PlaceDoorName, PlaceDoor>;
   settings: PlaceDoor;
+  rank: string | null;
   player: { name: string; portraitUrl: string | null; tier: GloryTier | undefined } | null;
   signIn: (() => void) | null;
-  rank: string | null;
   follow: Open;
 }
 
@@ -46,7 +44,7 @@ export const underHead = (phone: boolean): { side: number; top: number } => {
   return { side, top: top + headHeight + STACK_GAP };
 };
 
-const doorPair = (doors: PlaceDoors["doors"], [first, second]: readonly [DoorName, DoorName]) =>
+const doorPair = (doors: PlaceDoors["doors"], [first, second]: readonly [PlaceDoorName, PlaceDoorName]) =>
   [doors[first], doors[second]] as const;
 
 export const placeDoorsBar = (
@@ -59,7 +57,7 @@ export const placeDoorsBar = (
       label: words.app.play,
       play,
       before: doorPair(doors, PLACE_BAR.before),
-      after: doorPair(doors, PLACE_BAR.after),
+      after: doorPair(doors, PLACE_BAR.after[screen.phone ? "phone" : "desktop"]),
       chosen,
       open: (href) => follow(href === chosen ? HOME_PATH : href),
     },
@@ -122,12 +120,15 @@ export const placeHead = (
   const gap = HEAD_GAP[phone ? "phone" : "desktop"];
   const inside = width - side * 2;
   const held = purse && [!phone && heldLords(purse, phone), heldFragments(purse, ways.follow, phone)];
-  const atRight = row(
-    [...(held ?? []), placeSettings({ ...ways.settings, phone, press: () => ways.follow(ways.settings.href) })],
-    { gap, align: "center" },
+  const settings = placeBar(
+    { corner: { ...ways.settings, press: () => ways.follow(ways.settings.href) } },
+    { width, phone },
   );
-  const most = inside - sizeWithin(atRight, inside).width - gap;
-  const across = row([whoStands(ways, most, phone, inHall) ?? row([]), atRight], {
+  const atRight = [...(held ?? []), settings];
+  const most = inside - sizeWithin(row(atRight, { gap }), inside).width - gap;
+  const player = whoStands(ways, most, phone, inHall) ?? row([]);
+  const across = row(phone ? [player, ...atRight] : [player, row(atRight, { gap, align: "center" })], {
+    gap,
     width: inside,
     height: phone ? headHeight : undefined,
     align: phone ? "center" : "start",

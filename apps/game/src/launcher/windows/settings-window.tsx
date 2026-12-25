@@ -13,11 +13,13 @@ import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { isCoarsePointer } from "@/utils/pointer";
 import { lazyComponent } from "@/utils/lazy-component";
 import { words } from "@/ui/design-system/kit/words";
+import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
 
 import { AlertsWindow } from "./alerts-window";
 import { DeletionWindow } from "./deletion-window";
 import { DevicesWindow } from "./devices-window";
 import { GraphicsWindow } from "./graphics-window";
+import { openInNewTab } from "./link-lines";
 import { NewsWindow } from "./news-window";
 import { ProfileWindow } from "./profile-window";
 import { settingsMenu, type SettingsPart, type SettingsPlayer } from "./settings-menu";
@@ -146,11 +148,13 @@ const SettingsMenu = ({
   onClose: () => void;
 }) => {
   const signIn = useRequestSignIn();
+  const hasAbout = useHudNavForm() === "desktop";
   const { offered, install } = useInstall();
   const newsRead = useNewestNoteRead();
   useSmallWindow(
     settingsMenu({
       player,
+      hasLinks: match !== undefined || !hasAbout,
       hasShortcuts: match !== undefined && !isCoarsePointer(),
       newsUnread: !newsRead,
       signIn: () => signIn(),
@@ -164,8 +168,6 @@ const SettingsMenu = ({
   );
   return null;
 };
-
-const openInNewTab = (address: string) => void window.open(address, "_blank", "noopener,noreferrer");
 
 const SignOutWindow = ({ onKeep }: { onKeep: () => void }) => {
   useSmallWindow(

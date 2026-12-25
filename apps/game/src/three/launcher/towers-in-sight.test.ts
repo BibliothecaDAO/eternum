@@ -31,7 +31,6 @@ const pages = [
   [360, 740],
   [390, 844],
 ] as const;
-const players = { "signed out": null, "signed in, their Order's sign over Play": 1 };
 const close = () => {};
 
 const raceWith = (begins: boolean): SeasonRace => ({
@@ -55,7 +54,7 @@ const raceWith = (begins: boolean): SeasonRace => ({
   result: null,
 });
 
-const roomLeftBy = (begins: boolean, order: number | null, screen: PlaceScreen): TowersRoom => {
+const roomLeftBy = (begins: boolean, screen: PlaceScreen): TowersRoom => {
   let left: TowersRoom | null = null;
   seasonScreen(
     {
@@ -66,7 +65,7 @@ const roomLeftBy = (begins: boolean, order: number | null, screen: PlaceScreen):
       },
       prize: "250,000",
       purse: null,
-      ways: { ...WAYS, order },
+      ways: WAYS,
     },
     { openBoard: close, openPast: close, openPrizes: close, openResult: close },
     screen,
@@ -115,20 +114,11 @@ beforeAll(() => {
 
 it.each(
   pages.flatMap(([width, height]) =>
-    Object.entries(players).flatMap(([who, order]) =>
-      [true, false].map((begins) => ({
-        width,
-        height,
-        who,
-        order,
-        begins,
-        days: begins ? "first days" : "later days",
-      })),
-    ),
+    [true, false].map((begins) => ({ width, height, begins, days: begins ? "first days" : "later days" })),
   ),
-)("frees all four heads and feet at $width by $height in the $days, $who", ({ width, height, order, begins }) => {
+)("frees all four heads and feet at $width by $height in the $days", ({ width, height, begins }) => {
   const screen = { width, height, phone: true };
-  const room = roomLeftBy(begins, order, screen);
+  const room = roomLeftBy(begins, screen);
   const camera = cameraIn(room, screen);
   const rowOnPage = (at: Vector3) => ((1 - at.project(camera).y) / 2) * height;
   const race = aspects.map(({ id: aspectId }) => ({ aspectId, height: 0, finished: false, toCome: null }));
@@ -153,7 +143,7 @@ it("shows no bare edge of the floor from as far back as the shortest page takes 
   const screen = { width: 360, height: 590, phone: true };
   const cells = createAspectRaceTerrainRequests(DEEP, LOOK).flatMap((page) => page.cells);
   const floor = cells.map(({ col, row }) => terrainHexToWorld(col, row));
-  const camera = cameraIn(roomLeftBy(true, 1, screen), screen);
+  const camera = cameraIn(roomLeftBy(true, screen), screen);
   for (const [x, y] of [
     [-1, 1],
     [1, 1],

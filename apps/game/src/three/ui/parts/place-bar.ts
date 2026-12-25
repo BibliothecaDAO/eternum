@@ -2,6 +2,7 @@ import { titled, type UiLook } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiTextStyle } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { badgeOf } from "./badge";
+import { placeCornerOf, type PlaceCornerOptions } from "./place-corner";
 import { placeFootOf, type PlaceFootOptions } from "./place-foot";
 import { plateOf } from "./plate";
 
@@ -56,6 +57,7 @@ const NARROW_PHONE = {
 } as const;
 const NARROW_UNDER = 376;
 const LEAST_LETTERS = 12;
+const NEWS_SIGN = "!";
 const BREAKS = /(?<=[-\s])/;
 
 const measuresAt = ({ width, phone }: PlaceBarScreen) => {
@@ -84,10 +86,13 @@ export const placeBarOf = (look: UiLook) => {
   const plate = plateOf(look);
   const badge = badgeOf(look);
   const placeFoot = placeFootOf(look);
+  const placeCorner = placeCornerOf(look);
 
   function placeBar(options: PlaceFootOptions, screen: PlaceBarScreen): UiBox;
+  function placeBar(options: PlaceCornerOptions, screen: PlaceBarScreen): UiBox;
   function placeBar(options: PlaceBarOptions, screen: PlaceBarScreen): UiBox;
-  function placeBar(options: PlaceBarOptions | PlaceFootOptions, screen: PlaceBarScreen): UiBox {
+  function placeBar(options: PlaceBarOptions | PlaceCornerOptions | PlaceFootOptions, screen: PlaceBarScreen): UiBox {
+    if ("corner" in options) return placeCorner(options, screen.phone);
     return "switching" in options ? placeFoot(options, screen) : homeBar(options, screen);
   }
 
@@ -122,7 +127,7 @@ export const placeBarOf = (look: UiLook) => {
     const { width, height, icon, iconTop, letters, wordFoot, lift } = door;
     const isOpen = opened || href === chosen;
     const style: UiTextStyle = { ...type.labelStrong, size: letters, line: Math.round(letters + 3) };
-    const said = count ? String(count) : news;
+    const said = count ? String(count) : news && NEWS_SIGN;
     const mark = said ? badge({ word: said, isNews: !count, size: "large" }) : null;
     const tile = plate(
       stack(
@@ -138,12 +143,15 @@ export const placeBarOf = (look: UiLook) => {
       ),
       { face: "placeDoor", chosen: isOpen },
     );
-    return stack([tile, mark && { ...mark, offset: [width - seat.right - (mark.width ?? 0), seat.top] }], {
-      key: href,
-      width,
-      height,
-      offset: [x, play.height - lift - height],
-    });
+    return stack(
+      [tile, mark && { ...mark, untouched: true, offset: [width - seat.right - (mark.width ?? 0), seat.top] }],
+      {
+        key: href,
+        width,
+        height,
+        offset: [x, play.height - lift - height],
+      },
+    );
   };
 
   const playTile = (

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cloneElement, type ReactElement } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
@@ -120,6 +121,14 @@ export const press = (page: Element, said: string): Promise<void> =>
       );
     button.click();
   });
+
+const drawAsABrowserDoesBetweenListeners = () => flushSync(() => {});
+export const pressEscape = async (): Promise<void> => {
+  document.addEventListener("keydown", drawAsABrowserDoesBetweenListeners, { capture: true, once: true });
+  await act(
+    async () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+  );
+};
 
 export const dialogIn = (page: Element): HTMLElement | null =>
   page.querySelector<HTMLElement>('[role="dialog"], [role="alertdialog"]');

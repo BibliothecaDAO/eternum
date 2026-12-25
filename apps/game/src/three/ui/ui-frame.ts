@@ -1,6 +1,7 @@
 import type { UiPlaced } from "./ui-layout";
 import type { UiPaint, UiText } from "./ui-node";
-import { tipsOf } from "./ui-tile";
+import { tipsOf, type UiRendered } from "./ui-tile";
+import { tileRim } from "./ui-tile-pen";
 import { textWidth } from "./ui-type";
 
 interface Area {
@@ -48,10 +49,13 @@ const cutBy = (tip: number, seen: Area, middle: number, half: number): number =>
   return -tip * (1 - Math.max(-above, -below, 0));
 };
 
+const rimOf = ({ tile, nine }: UiRendered, { width, height }: UiPlaced): number =>
+  tile ? tileRim({ width, height }) : (nine?.rim ?? height * RIM_SHARE);
+
 const staysInside = (seen: Area, frame: UiPlaced): boolean => {
   const { x, y, width, height, node } = frame;
   const drawn = node.kind === "box" ? node.paint?.rendered : undefined;
-  const rim = drawn ? (drawn.nine?.rim ?? height * RIM_SHARE) : 0;
+  const rim = drawn ? rimOf(drawn, frame) : 0;
   const middle = y + height / 2;
   const [left, right] = (drawn ? tipsOf(drawn, frame) : [0, 0]).map((tip) =>
     Math.max(rim, cutBy(tip, seen, middle, height / 2)),

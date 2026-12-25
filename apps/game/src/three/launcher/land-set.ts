@@ -6,6 +6,7 @@ import type { SpireLayerVariant } from "@/three/structures/spire-layer";
 import type { TerrainPropView } from "@/three/terrain/terrain-prop-view";
 
 import type { GroundName, Hex, Spot } from "./grounds";
+import type { FrontLight } from "./front-light";
 import type { MoodName } from "./moods";
 
 interface Standing {
@@ -47,11 +48,15 @@ export interface LandSet {
   pieces: readonly Piece[];
   troops: readonly Troop[];
   troopScale?: number;
-  towers: readonly (Standing & { progress: number; design?: number })[];
-  spires: readonly (Standing & { layer: SpireLayerVariant; bareGround?: true })[];
+  towers: readonly (Fronted & Standing & { progress: number; design?: number })[];
+  spires: readonly (Fronted & Standing & { layer: SpireLayerVariant; bareGround?: true })[];
   light?: { at: readonly [number, number, number]; tint: string; power: number; reach: number };
   beasts?: readonly (Standing & { species: FrontierSpecies })[];
   dress(stage: Stage): Promise<void>;
+}
+
+export interface Fronted {
+  front?: FrontLight & { from: readonly [right: number, up: number, near: number] };
 }
 
 export const realmBuilding = (family: string, tier: number) => `procedural:realm-building:${family}:${tier}`;

@@ -248,7 +248,7 @@ it("makes a button with an address a link", () => {
 
 it("holds a button until what it sent settles, and says its press", async () => {
   view.dispose();
-  const voices: string[] = [];
+  const voices: (string | undefined)[] = [];
   view = new UiView(surface, { ...appViewStyle(), onVoice: (voice) => voices.push(voice) });
   let settle = () => {};
   let sent = 0;
@@ -711,13 +711,13 @@ it("fades a list's own marks at each end that hides something, and at no other",
   expect(endsFaded()).toEqual(["top"]);
 });
 
-it("lights a glow around a cut piece it holds the keys on, and a line around a plain field", () => {
+it("lights the rim of a tile it holds the keys on, and a line around a plain field", () => {
   const marks: (string | undefined)[] = [];
   const { focus } = appViewStyle();
   const painter: UiPainter = {
     ...NOTHING_DRAWN,
-    plate: (_x, _y, _width, _height, { glow, border }) => {
-      if (glow?.color === focus) marks.push("glow");
+    plate: (_x, _y, _width, _height, { rendered, border }) => {
+      if (rendered?.tile?.face === "light") marks.push("rim");
       if (border === focus) marks.push("line");
     },
   };
@@ -728,7 +728,7 @@ it("lights a glow around a cut piece it holds the keys on, and a line around a p
     pressable.focus();
     view.draw(painter);
   }
-  expect(marks).toEqual(["glow", "line"]);
+  expect(marks).toEqual(["rim", "line"]);
 });
 
 it("lays out only the last of the screens it is given before it is drawn", () => {

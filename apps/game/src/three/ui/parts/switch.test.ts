@@ -55,7 +55,7 @@ it("takes no press while it is off limits", () => {
 });
 
 it("sounds like what the press turns it to", () => {
-  const heard: string[] = [];
+  const heard: (string | undefined)[] = [];
   view = new UiView(surface, { ...appViewStyle(), onVoice: (voice) => heard.push(voice) });
   press("switch", { on: false });
   press("switch", { on: true });

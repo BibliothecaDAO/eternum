@@ -1,11 +1,14 @@
-import { CHAT_PATH } from "@bibliothecadao/notifications";
 import { useEffect } from "react";
 import { create } from "zustand";
 
 import { playSound } from "@/audio/sound-cues";
+import { useIdentitySession } from "@/hooks/context/identity-session";
+import { useAppChatRooms } from "@/shell/chat/app-chat-place";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
 
-import { ChatStand } from "./chat-frame";
+import { useChatStrip } from "../match-chat/chat-strip";
+import { useChatKey } from "../match-chat/use-chat-key";
+import { ChatStand, useAtLowerRight } from "./chat-frame";
 import { AppChatWindow } from "./chat-window";
 
 const useChatDock = create<{ open: boolean }>(() => ({ open: false }));
@@ -16,27 +19,30 @@ const setDock = (open: boolean): void => {
   playSound(open ? "ui.modal_open" : "ui.modal_close");
 };
 
+const openDock = (): void => setDock(true);
 const closeDock = (): void => setDock(false);
 
-export const useDocksChat = (): boolean => useHudNavForm() === "desktop";
+const useDocksChat = (): boolean => useHudNavForm() === "desktop";
 
-export const useIsChatDocked = (): boolean => {
-  const docks = useDocksChat();
-  return useChatDock(({ open }) => open) && docks;
-};
+export const LauncherChat = () => useDocksChat() && <ChatAtLowerRight />;
 
-export const toggleChatDock = (): void => setDock(!useChatDock.getState().open);
-
-export const isChatDoor = (href: string): boolean => href === CHAT_PATH;
-
-const DOCKED = { place: "launcher", docked: true, called: 0 } as const;
-
-export const LauncherChat = () =>
-  useIsChatDocked() && (
-    <ChatStand.Provider value={DOCKED}>
+const ChatAtLowerRight = () => {
+  const { open } = useChatDock();
+  const isSignedIn = useIdentitySession().status === "signed-in";
+  const called = useChatKey(openDock, isSignedIn);
+  if (!open) return <LauncherChatStrip />;
+  return (
+    <ChatStand.Provider value={{ place: "launcher", docked: true, called }}>
       <AppChatWindow onClose={closeDock} />
     </ChatStand.Provider>
   );
+};
+
+const LauncherChatStrip = () => {
+  const [room] = useAppChatRooms();
+  useAtLowerRight(useChatStrip({ zoneId: room!.zoneId, open: openDock }));
+  return null;
+};
 
 export const AddressedChat = ({ onClose }: { onClose: () => void }) => {
   const docks = useDocksChat();
@@ -45,8 +51,8 @@ export const AddressedChat = ({ onClose }: { onClose: () => void }) => {
 
 const DocksAndLeaves = ({ leave }: { leave: () => void }) => {
   useEffect(() => {
-    setDock(true);
+    openDock();
     leave();
-  }, []);
+  }, [leave]);
   return null;
 };

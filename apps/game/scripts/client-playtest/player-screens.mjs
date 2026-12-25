@@ -78,7 +78,7 @@ const walletOf = (accounts) => (accounts.size === 1 ? `0x${[...accounts][0]}` : 
 const FEE_LINES = [wordAt("wallet.feeSponsored"), wordTemplateAt("wallet.networkFee", ["", ""]).split("  ")[0]];
 
 const LORDS_CHIP = `JSON.stringify(
-  document.querySelector('a[href="${WALLET_PAGE}"][aria-label$=" ${sharedWords.lords}"]')?.textContent.trim() ?? null,
+  document.querySelector('[role="img"][aria-label$=" ${sharedWords.lords}"]')?.textContent.trim() ?? null,
 )`;
 
 const fieldError = (browser) =>

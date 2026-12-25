@@ -2,7 +2,7 @@ import type { AspectId } from "@bibliothecadao/types";
 
 import type { IdentitySessionStatus } from "@/hooks/context/identity-session";
 import { words } from "@/ui/design-system/kit/words";
-import { useGamePlayerAspect, usePlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
+import { useChatPlaceReader, useChatPlayerAspect } from "@/ui/features/social/realtime-chat/hooks/chat-map";
 import { useChatPeople } from "@/ui/features/social/realtime-chat/hooks/use-chat-people";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { messageWords, placeOf } from "@/ui/features/social/realtime-chat/model/place";
@@ -17,8 +17,8 @@ export const useStripLine = (zoneId: string, status: IdentitySessionStatus): Str
   const reading = useRealtimeChatSelector((state) => roomReading(state, zoneId));
   const last = useRealtimeChatSelector((state) => lastHeard(state, zoneId));
   const people = useChatPeople();
-  const aspectOf = useGamePlayerAspect();
-  const readPlace = usePlaceReader();
+  const aspectOf = useChatPlayerAspect();
+  const readPlace = useChatPlaceReader();
   if (status === "loading") return { said: words.chat.loadingChat };
   if (status === "anonymous") return { said: words.chat.signInToChat };
   if (!last) return { said: reading };

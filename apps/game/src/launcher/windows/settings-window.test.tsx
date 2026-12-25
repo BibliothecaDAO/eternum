@@ -14,6 +14,7 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   l2Provider: () => chain,
 }));
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { DOCS_ADDRESS } from "@/config/app-address";
 import { COMMUNITY } from "@/shell/community";
 import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { patchNotes } from "@/shell/generated/patch-notes";
@@ -23,6 +24,8 @@ import { signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { words } from "@/ui/design-system/kit/words";
 
+import { toggleAbout } from "./about-open";
+import { AboutOverPlaces } from "./about-window";
 import { AppChatWindow } from "./chat-window";
 import { SettingsWindow } from "./settings-window";
 
@@ -72,15 +75,20 @@ it("offers no sign-in while the session is still being read, then opens the part
   expect(page.title()).toBe(words.accountDeletion.title);
 });
 
-it("opens every link of the footer that no row above holds beside the game, signed in or not", async () => {
+it.each([
+  ["Settings on a phone", 390, <SettingsWindow onClose={onClose} />],
+  ["About on a computer", 1440, <AboutOverPlaces />],
+])("opens every link of the footer beside the game from %s", async (_, width, place) => {
   visitor();
+  if (width === 1440) toggleAbout();
   const opened = vi.spyOn(window, "open").mockReturnValue(null);
-  await openSettings();
+  page = await openWindowInTestPage(place, "/", width);
   const { terms, privacy, credits } = words.footer.short;
   expect(document.querySelectorAll("[data-cut-words]")).toHaveLength(0);
-  for (const word of [...COMMUNITY.map(({ name }) => name), terms, privacy, credits, "realms.world"])
-    await page.press(word);
+  const said = [words.profile.guide, ...COMMUNITY.map(({ name }) => name), terms, privacy, credits, "realms.world"];
+  for (const word of said) await page.press(word);
   expect(opened.mock.calls.map(([address]) => address)).toEqual([
+    DOCS_ADDRESS,
     ...COMMUNITY.map(({ href }) => href),
     "/terms",
     "/privacy",
@@ -88,6 +96,19 @@ it("opens every link of the footer that no row above holds beside the game, sign
     "https://realms.world",
   ]);
   opened.mockRestore();
+});
+
+it("leaves the links to About on a computer, and holds them there in a match, which has no About", async () => {
+  visitor();
+  page = await openWindowInTestPage(<SettingsWindow onClose={onClose} />, "/", 1440);
+  expect(page.text()).not.toContain(words.profile.guide);
+  await page.close();
+  page = await openWindowInTestPage(
+    <SettingsWindow match={{ guide: DOCS_ADDRESS, leave: vi.fn() }} onClose={onClose} />,
+    "/",
+    1440,
+  );
+  expect(page.text()).toContain(words.profile.guide);
 });
 
 it("asks before it signs a player out, and keeps them signed in when they stay", async () => {

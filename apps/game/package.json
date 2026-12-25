@@ -21,6 +21,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
     "kit:take": "node scripts/take-kit-set.mjs",
+    "launcher:first-screen": "node scripts/shoot-first-screen.mjs",
+    "launcher:mist": "node scripts/draw-mist-banks.mjs",
     "lint:guards": "node ./scripts/lint-guards.mjs",
     "test:emptied-subjects": "node ./scripts/emptied-subjects.mjs",
     "test:import-cost": "node ./scripts/vitest-import-cost.mjs",

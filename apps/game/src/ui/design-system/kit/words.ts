@@ -3208,16 +3208,23 @@ const LAUNCHER_HOME_WORDS = {
   prizeReady: "Your prize is ready",
   prizeOnTheWay: "Your prize is on the way",
   newOffer: "New",
+  about: "About",
 } as const;
 
-const BAR_SIDES = { before: ["skins", "shop"], after: ["season", "chat"] } as const;
-export const PLACE_BAR = { ...BAR_SIDES, inOrder: [...BAR_SIDES.before, "play", ...BAR_SIDES.after] } as const;
-const PLACE_BAR_WORDS: Record<(typeof PLACE_BAR.inOrder)[number], string> = {
+const BAR_SIDES = {
+  before: ["skins", "shop"],
+  after: { phone: ["season", "chat"], desktop: ["season", "about"] },
+} as const;
+export const PLACE_BAR = BAR_SIDES;
+export type PlaceDoorName =
+  | (typeof BAR_SIDES.before)[number]
+  | (typeof BAR_SIDES.after)[keyof typeof BAR_SIDES.after][number];
+const PLACE_BAR_WORDS: Record<PlaceDoorName, string> = {
   skins: LAUNCHER_HOME_WORDS.skins,
   season: WORDS.season,
-  play: WORDS.play,
   shop: WORDS.shop,
   chat: CHAT_WORDS.chat,
+  about: LAUNCHER_HOME_WORDS.about,
 };
 const LAUNCHER_ISLANDS_WORDS = {
   closed: "Closed",

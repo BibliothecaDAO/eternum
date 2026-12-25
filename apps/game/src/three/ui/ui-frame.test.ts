@@ -4,10 +4,10 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { overTheirFrame } from "./ui-frame";
 import { UiLayout } from "./ui-layout";
-import { APP_LOOK } from "./ui-look";
+import { APP_LOOK, APP_LOOKS } from "./ui-look";
 import { column, image, row, text, type UiBox, type UiNode, type UiPaint } from "./ui-node";
 
-const { surface, type, tone, disc } = APP_LOOK;
+const { surface, type, tone, disc } = APP_LOOKS.match;
 const WORD = "Oakmoor";
 const SIGN = image("/images/sign.webp", 40);
 const PLATE = "plate-rest.webp";
@@ -61,4 +61,11 @@ it("leaves what a list hides and what a badge carries on its own ground alone", 
     paint: { fill: tone.bad, radius: 10 },
   });
   expect(overIn(surface.secondary.rest, badge)).toEqual([]);
+});
+
+it("lets a word stand as near a tile's edge as its thin rim allows, and names one that stands on it", () => {
+  const { rest } = APP_LOOK.surface.secondary;
+  const at = (down: number) => overIn(rest, { ...word, offset: [0, down] }, { height: 60 });
+  expect(at(20)).toEqual([]);
+  expect(at(26)).toHaveLength(1);
 });

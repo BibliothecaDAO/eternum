@@ -23,7 +23,6 @@ import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
 import { paragraphOf } from "./parts/paragraph";
-import { placeSettingsOf } from "./parts/place-settings";
 import { plateOf, type PlateOptions, roomIn } from "./parts/plate";
 import { floatingOf } from "./parts/floating";
 import { cardsOf } from "./parts/card";
@@ -411,7 +410,6 @@ export const kitOf = (look: UiLook) => {
     switch: switchOf(look),
     price: priceOf(look),
     placeBar: placeBarOf(look),
-    placeSettings: placeSettingsOf(look),
     wordPlate,
     ...overSceneOf(look),
     notice: noticeOf(look),
@@ -484,7 +482,6 @@ export const {
   notice,
   price,
   placeBar,
-  placeSettings,
   tip,
   frame,
   confirm,

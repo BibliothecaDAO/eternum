@@ -47,10 +47,11 @@ import { worldOrigin } from "@/three/world-origin";
 
 import { type Pose, setCameraToPose } from "./camera-pose";
 import { sceneLightOf } from "@/three/scene-light";
+import { lightFromTheFront } from "./front-light";
 import { type Growth, growthFile, type Land, landFile, pageOf, unpackGrowth, unpackLand } from "./ground-file";
 import { groundRequest, GROUNDS } from "./grounds";
 import { joinStill } from "./join-still";
-import type { LandSet, Piece } from "./land-set";
+import type { Fronted, LandSet, Piece } from "./land-set";
 import { MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
 import { raisePeaks } from "./peaks";
@@ -205,11 +206,15 @@ async function buildLand(
       .scale(new Vector3(scale, scale, scale))
       .setPosition(spotOf(at));
 
-  const standModel = async (model: StandingModel, at: Omit<Piece, "path">, finish?: () => void) => {
+  const standModel = async (model: StandingModel, at: Omit<Piece, "path"> & Fronted, finish?: () => void) => {
     releases.push(() => model.dispose());
     model.setCount(1);
     model.setMatrixAt(0, placeOf(at));
     finish?.();
+    if (at.front) {
+      const { from, ...light } = at.front;
+      lightFromTheFront([model.group], spotOf(at).add(new Vector3(...from)), light);
+    }
     await compile(model.group, scene);
     scene.add(model.group);
     updates.push((delta) => model.updateAnimations(delta));

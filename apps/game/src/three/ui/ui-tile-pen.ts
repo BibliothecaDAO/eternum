@@ -93,7 +93,7 @@ const shorter = ({ width, height }: Size): number => Math.min(width, height);
 
 export const tileCorner = (size: Size): number =>
   within(Math.round(shorter(size) * CORNER.share), CORNER.least, CORNER.most);
-const rimOf = (size: Size): number => within(shorter(size) * RIM.share, RIM.least, RIM.most);
+export const tileRim = (size: Size): number => within(shorter(size) * RIM.share, RIM.least, RIM.most);
 const isSliced = ({ face }: UiTile): boolean => face === "window" || face === "well";
 
 export const tileMargin = ({ face }: UiTile): number =>
@@ -217,7 +217,7 @@ const drawLight = (pen: Pen, size: Size, scale: number): void => {
 
 export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, stone: CanvasImageSource): void {
   const { face, state, crossed } = tile;
-  const rim = rimOf(size);
+  const rim = tileRim(size);
   const faceIn = rim + FACE_IN;
   const margin = tileMargin(tile);
   const isLit = face === "violet" && state !== "off";

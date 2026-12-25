@@ -180,7 +180,7 @@ const mount = async (width: number, ownHistory = false) => {
     { "/season": <SeasonView />, "/results/:id": <Opened />, "/p/:player": <Opened /> },
     { at: "/season", width, ownHistory },
   );
-  await vi.waitFor(() => expect(page.querySelector("h1")).not.toBeNull());
+  await vi.waitFor(() => expect(page.querySelector('[role="navigation"]')).not.toBeNull());
   return { container: page, unmount: leaveLauncherPages };
 };
 
@@ -238,13 +238,12 @@ const openShard = () =>
 const answered = (data: unknown) => ({ data, isError: false, isPending: false });
 const raceStatus = (container: HTMLElement) => container.querySelector("[data-season-race]")?.textContent;
 
-it("titles the page Season, names its day, and says when nobody is on the board", async () => {
+it("names the season's day, and says when nobody is on the board", async () => {
   openShard();
   roster.byAspect = { 1: NO_MEMBERS, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
   reads.directory = answered({ games: [FRONTIER] });
   const { container, unmount } = await mount(1440);
   try {
-    expect(container.querySelector("h1")?.textContent).toBe(words.desktopAppPlace.season);
     expect(raceStatus(container)).toContain("Season 1 · Day 4 of 30");
     await openBoard(container);
     await vi.waitFor(() =>

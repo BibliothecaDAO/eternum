@@ -17,6 +17,7 @@ import { MESSAGES_TAB } from "@/ui/features/social/realtime-chat/hooks/use-shown
 import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { directUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
+import { placeMeasures } from "../place-frame";
 import { usePlaceNotice } from "../use-place-view";
 import type { MessageCall } from "./chat-lines";
 import { type SmallWindow, windowWithin } from "./small-window";
@@ -28,7 +29,8 @@ const LIT_MS = 1_500;
 const GAP = 8;
 const SCROLLBAR_ROOM = 14;
 
-const IN_LAUNCHER = { width: 340, height: 440, right: 16, foot: 16 } as const;
+const IN_LAUNCHER = { width: 340, height: 440, right: 16 } as const;
+const BAR_ROOM = { width: 696, height: 118, air: 12 } as const;
 
 export const ChatStand = createContext<{ place: "launcher" | "match"; docked: boolean; called: number }>({
   place: "launcher",
@@ -65,13 +67,31 @@ const StandingWindow = ({ window }: { window: SmallWindow }) => {
 };
 
 const LauncherDockedChat = ({ content }: { content: ChatContent }) => {
-  usePlaceNotice(({ width, height }) => {
-    const { width: across, height: down, right, foot } = IN_LAUNCHER;
-    const panel = chatPanel(content, { width: across, height: down, phone: false });
-    return stack([{ ...panel, offset: [width - right - across, height - foot - down] }], { width, height });
+  useAtLowerRight(() => {
+    const { width, height } = IN_LAUNCHER;
+    return { ...chatPanel(content, { width, height, phone: false }), height };
   });
   return null;
 };
+
+export const useAtLowerRight = (draw: (width: number) => UiBox): void =>
+  usePlaceNotice((page) => {
+    const { width, right } = IN_LAUNCHER;
+    const { foot, height: barHeight } = { foot: placeMeasures(false).foot, height: BAR_ROOM.height };
+    const besideBar = (page.width - BAR_ROOM.width) / 2 - BAR_ROOM.air >= width + right;
+    const clear = besideBar ? foot : foot + barHeight + BAR_ROOM.air;
+    return stack(
+      [
+        column([draw(width)], {
+          height: page.height - clear,
+          width,
+          justify: "end",
+          offset: [page.width - right - width, 0],
+        }),
+      ],
+      page,
+    );
+  });
 
 const MatchDockedChat = ({ content }: { content: ChatContent }) => {
   useFramePart("chat", {

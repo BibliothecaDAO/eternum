@@ -18,8 +18,8 @@ const NO_FACE = { left: 0, top: 0, width: 1, height: 1 } as const;
 const NO_ENDS = [0, 0] as const;
 
 export const tileOf = (tile: UiTile, state: SkinState): UiRendered => {
-  const name = `tile:${tile.face}${tile.crossed ? ":crossed" : ""}`;
-  return { url: `${name}:${state}`, mask: `${name}:mask`, tile: { ...tile, state }, face: NO_FACE, ends: NO_ENDS };
+  const name = ["tile", tile.face, tile.crossed && "crossed"].filter(Boolean).join("-");
+  return { url: `${name}-${state}`, mask: `${name}-mask`, tile: { ...tile, state }, face: NO_FACE, ends: NO_ENDS };
 };
 
 const atHeight = (picture: UiRendered, height: number): UiRendered => {

@@ -114,15 +114,6 @@ it("leads to the islands by Play while a season runs", async () => {
   expect(address()).toBe(ISLANDS_PATH);
 });
 
-it.each([0, 11])(
-  "names today's quest by the player's day, the one after the directory's index %i",
-  async (day_index) => {
-    served.games = LAB_SCREENS["season-running"].games.map((game) => ({ ...game, day_index }));
-    const { says } = await stand(1440);
-    await says(words.launcherHome.onDay(words.opening.titles.quest(), day_index + 1));
-  },
-);
-
 it("names a player who chose no name as other players read them, never by the account's id", async () => {
   useIdentitySessionStore.setState({ session: UNNAMED });
   const { page, says } = await stand();

@@ -42,7 +42,7 @@ const FACTS: IslandsFacts = {
   picked: ONE,
   pick,
   failure: null,
-  purse: { lords: "99.9K", fragments: "99.9K" },
+  purse: { lords: 99_900n * 10n ** 18n, fragments: 99_900 },
   ways: WAYS,
 };
 
@@ -122,16 +122,8 @@ it("shows only that it loads while its games are read: no island, no game, no bu
   expect(saying(words.app.enter)).toBeUndefined();
   expect(surface.textContent).not.toContain(CLOSED);
   expect([...surface.querySelectorAll("nav a, [role=navigation] a")].map((door) => door.getAttribute("href"))).toEqual(
-    Object.values(WAYS.doors).map(({ href }) => href),
+    (["skins", "shop", "season", "about"] as const).map((door) => WAYS.doors[door].href),
   );
-});
-
-it.each(SIZES)("leads back home from its own name, at $width wide", (screen) => {
-  stand({}, screen);
-  const title = surface.querySelector("h1")!;
-  expect(title.textContent).toBe(words.launcherHome.games);
-  title.closest("a")!.click();
-  expect(WAYS.follow.mock.calls).toEqual([["/"]]);
 });
 
 const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];

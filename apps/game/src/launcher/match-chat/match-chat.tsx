@@ -31,17 +31,15 @@ export const MatchChat = ({ open, onOpenChange }: MatchChatProps) => {
     return () => setShellOpen(false);
   }, [open, setShellOpen]);
   return (
-    <>
+    <GameChatMap>
       {docked && !open && <ChatStrip zoneId={zoneId} open={() => onOpenChange(true)} />}
       {open && (
         <ChatStand.Provider value={{ place: "match", docked, called }}>
           {docked && <OpenedSounds />}
-          <GameChatMap>
-            <ChatWindow rooms={rooms} onClose={close} />
-          </GameChatMap>
+          <ChatWindow rooms={rooms} onClose={close} />
         </ChatStand.Provider>
       )}
-    </>
+    </GameChatMap>
   );
 };
 

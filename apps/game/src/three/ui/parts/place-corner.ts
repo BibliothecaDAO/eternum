@@ -6,14 +6,13 @@ import { plateOf } from "./plate";
 const PHONE = { width: 72, height: 58, icon: 31, iconTop: 4, letters: 12, wordFoot: 7 } as const;
 const DESKTOP = { width: 140, height: 52, icon: 33, gap: 7, letters: 16 } as const;
 
-interface PlaceSettingsOptions extends Omit<PlaceDoor, "count"> {
-  press: () => void;
-  phone: boolean;
+export interface PlaceCornerOptions {
+  corner: Pick<PlaceDoor, "word" | "iconUrl" | "href"> & { press: () => void };
 }
 
-export const placeSettingsOf =
+export const placeCornerOf =
   (look: UiLook) =>
-  ({ word, iconUrl, href, press, phone }: PlaceSettingsOptions): UiBox => {
+  ({ corner: { word, iconUrl, href, press } }: PlaceCornerOptions, phone: boolean): UiBox => {
     const { type, tone } = look;
     const plate = plateOf(look);
     const element: UiElement = { tag: "a", href, voice: "click", press };

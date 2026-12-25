@@ -6,7 +6,15 @@ import { column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-no
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { heldLords, inTheMiddle, type PlaceDoors, placeMeasures, placeOnBar, STACK_GAP } from "../place-frame";
+import {
+  heldLords,
+  inTheMiddle,
+  type PlaceDoors,
+  placeMeasures,
+  placeOnBar,
+  type PlaceRoom,
+  STACK_GAP,
+} from "../place-frame";
 import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 import { serviceFailure } from "../windows/service-failure";

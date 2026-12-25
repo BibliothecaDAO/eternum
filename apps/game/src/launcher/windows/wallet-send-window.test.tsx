@@ -21,6 +21,7 @@ vi.mock("@realms-world/chain", async (actual) => ({
   ekuboExactIn: quoting,
 }));
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
+import { WAYS } from "@/testing/place-ways";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { openLauncherPage, settled } from "@/testing/launcher-page";
 import { button } from "@/three/ui/ui-kit";
@@ -228,7 +229,7 @@ const HallWithSend = () => {
     placeUnderHead(
       {
         ways: WAYS,
-        purse: { lords: "100", fragments: null },
+        purse: { lords: 100n * 10n ** 18n, fragments: null },
         body: () => [button(words.hall.sendLords, () => setSending(true))],
       },
       screen,

@@ -547,7 +547,7 @@ export class UiView {
       painter.moved({ x: 0, y: 0, scale: 1, strength: depth }, () => painter.plate(x, y, width, height, leaving, clip));
     }
     const mist =
-      paint?.mist && !paint.rendered?.tile && this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node));
+      paint?.mist && !paint.rendered?.tile ? this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node)) : null;
     if (mist) painter.mist(x, y, width, height, mist.behind, clip);
     const { ink } = this;
     this.ink = paint?.letters ?? ink;

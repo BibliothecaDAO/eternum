@@ -80,8 +80,7 @@ const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>
 
 export const waitingScreen = (head: BeforeHead, screen: PlaceScreen): UiBox => {
   const { width, height } = screen;
-  return;
-  stack(
+  return stack(
     [
       stack([overScene(words.chat.loading, TONE.ink)], { width, height, align: "center", justify: "center" }),
       placeHead(head, screen),

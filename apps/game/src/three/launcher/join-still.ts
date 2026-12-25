@@ -1,6 +1,7 @@
 import { BufferAttribute, type BufferGeometry, Mesh, MeshStandardMaterial, type Object3D } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
+type ShoneMaterial = MeshStandardMaterial & { emissiveNode?: unknown };
 type PlainMesh = Mesh<BufferGeometry, MeshStandardMaterial>;
 
 const JOINED_FIELDS = ["position", "normal"] as const;
@@ -30,11 +31,24 @@ const isPainted = ({ map, normalMap, transparent, vertexColors, emissive }: Mesh
   !map && !normalMap && !transparent && !vertexColors && emissive.getHex() === 0;
 
 const finishOf = ({ material, castShadow, receiveShadow }: PlainMesh): string =>
-  [material.roughness, material.metalness, material.flatShading, material.side, castShadow, receiveShadow].join();
+  [
+    material.customProgramCacheKey(),
+    material.roughness,
+    material.metalness,
+    material.flatShading,
+    material.side,
+    castShadow,
+    receiveShadow,
+  ].join();
+
+const shineOf = (material: ShoneMaterial): Partial<ShoneMaterial> =>
+  material.emissiveNode
+    ? { emissiveNode: material.emissiveNode, customProgramCacheKey: material.customProgramCacheKey }
+    : {};
 
 function joined(meshes: readonly PlainMesh[]): Mesh {
   const [first] = meshes;
-  const material = first!.material.clone();
+  const material = Object.assign(first!.material.clone(), shineOf(first!.material));
   material.color.set(1, 1, 1);
   material.vertexColors = true;
   const mesh = new Mesh(mergeGeometries(meshes.map(colouredWhereItStands)), material);

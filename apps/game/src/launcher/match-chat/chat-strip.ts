@@ -19,7 +19,7 @@ interface ChatStripProps {
   open: () => void;
 }
 
-export const ChatStrip = ({ zoneId, open }: ChatStripProps) => {
+export const useChatStrip = ({ zoneId, open }: ChatStripProps): ((width: number) => UiBox) => {
   const { status } = useIdentitySession();
   const signIn = useRequestSignIn();
   const line = useStripLine(zoneId, status);
@@ -29,9 +29,12 @@ export const ChatStrip = ({ zoneId, open }: ChatStripProps) => {
     anonymous: () => signIn(),
     "signed-in": open,
   }[status];
-  useFramePart("chatStrip", {
-    build: ({ width }) => chatStrip({ line, unread: status === "signed-in" ? unread : 0, press }, width),
-  });
+  return (width) => chatStrip({ line, unread: status === "signed-in" ? unread : 0, press }, width);
+};
+
+export const ChatStrip = (strip: ChatStripProps) => {
+  const draw = useChatStrip(strip);
+  useFramePart("chatStrip", { build: ({ width }) => draw(width) });
   return null;
 };
 

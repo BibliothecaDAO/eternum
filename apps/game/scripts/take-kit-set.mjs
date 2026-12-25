@@ -6,7 +6,7 @@ import sharp from "sharp";
 
 const STATES = ["rest", "hover", "pressed", "chosen", "off", "mask"];
 const ALWAYS_WORN = ["close"];
-const PLACES = ["chat", "season", "settings", "shop", "skins"];
+const PLACES = ["about", "chat", "season", "settings", "shop", "skins"];
 const PICTURES = ["coins", "lords", "stone", ...PLACES.map((place) => `place-${place}`)];
 const SIGN = "sign-rest";
 const SMALL_RING = /^rank[a-z]+small-rest$/;

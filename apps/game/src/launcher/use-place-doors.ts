@@ -1,3 +1,4 @@
+import { CHAT_PATH } from "@bibliothecadao/notifications";
 import { formatOrdinal } from "@bibliothecadao/types";
 import { useNavigate } from "react-router-dom";
 
@@ -21,13 +22,14 @@ import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unre
 import type { PlaceDoors } from "./place-frame";
 import { useRaceRank } from "./race-rank";
 import { useHasNewOffer } from "./shop/new-offers";
-import { isChatDoor, toggleChatDock, useDocksChat, useIsChatDocked } from "./windows/launcher-chat";
+import { ABOUT_PATH, toggleAbout, useIsAboutOpen } from "./windows/about-open";
 
 const DOORS = {
   skins: { iconUrl: placePicture("skins"), word: words.placeBar.skins, href: COSMETICS_PATH },
   season: { iconUrl: placePicture("season"), word: words.placeBar.season, href: "/season" },
   shop: { iconUrl: placePicture("shop"), word: words.placeBar.shop, href: FRAGMENTS_PATH },
-  chat: { iconUrl: placePicture("chat"), word: words.placeBar.chat, href: "/chat" },
+  chat: { iconUrl: placePicture("chat"), word: words.placeBar.chat, href: CHAT_PATH },
+  about: { iconUrl: placePicture("about"), word: words.placeBar.about, href: ABOUT_PATH },
 } as const satisfies PlaceDoors["doors"];
 const SETTINGS: PlaceDoor = {
   iconUrl: placePicture("settings"),
@@ -55,19 +57,19 @@ export const usePlaceDoors = (): PlaceDoors => {
   const own = signedIn ? (chooseSeason(games, signedIn) ?? null) : null;
   const rank = useRaceRank(own);
   const hasNewOffer = useHasNewOffer(own);
-  const docksChat = useDocksChat();
-  const isChatDocked = useIsChatDocked();
+  const isAboutOpen = useIsAboutOpen();
   const unread = useRealtimeChatSelector(chatUnread);
   return {
     doors: {
       ...DOORS,
       shop: { ...DOORS.shop, news: hasNewOffer ? words.launcherHome.newOffer : undefined },
-      chat: { ...DOORS.chat, count: signedIn && !isChatDocked ? unread : 0, isOpen: isChatDocked },
+      chat: { ...DOORS.chat, count: signedIn ? unread : 0 },
+      about: { ...DOORS.about, isOpen: isAboutOpen },
     },
     settings: SETTINGS,
     rank: rank ? formatOrdinal(rank) : null,
     player: usePlayer(games),
     signIn: sessionStatus === "anonymous" ? () => requestSignIn() : null,
-    follow: (href) => (docksChat && isChatDoor(href) ? toggleChatDock() : navigate(href)),
+    follow: (href) => (href === ABOUT_PATH ? toggleAbout() : navigate(href)),
   };
 };

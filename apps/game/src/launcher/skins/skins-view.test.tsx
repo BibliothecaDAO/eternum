@@ -44,7 +44,7 @@ vi.mock("@/hooks/context/identity-session", async (original) => {
   const session = () => ({
     status: player.signedIn ? "signed-in" : "signed-out",
     session: player.signedIn
-      ? { session: { id: "signed-in-test" }, user: { image: null, name: "Aldric", realmsId: "0x123" } }
+      ? { session: { id: "signed-in-test" }, user: { id: "aldric-id", image: null, name: "Aldric", realmsId: "0x123" } }
       : null,
   });
   return {

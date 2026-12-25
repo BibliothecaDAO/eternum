@@ -121,10 +121,7 @@ it("draws a place clear of the phone's notch and home bar", async () => {
 });
 
 const seen = { place: "", window: "", act: "" };
-const dressOf = () =>
-  button("Go", () => {})
-    .paint!.rendered!.url.split("/")
-    .at(-2)!;
+const dressOf = () => (button("Go", () => {}).paint!.rendered!.tile ? "launcher" : "match");
 
 const Dressed = () => {
   usePlaceView(() => {

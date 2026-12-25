@@ -34,8 +34,8 @@ const tilePiece = (name: string): KitPiece => {
   const given = TILES[name];
   if (!given) throw new Error(`The launcher's set has no piece called ${name}`);
   const tile = { face: given.tile, crossed: given.crossed };
-  const [rest, hover, pressed, chosen, off] = SKIN_STATES.map((state) => tileOf(tile, state));
-  return { rest: rest!, hover, pressed, chosen, off };
+  const drawn = SKIN_STATES.map((state) => [state, tileOf(tile, state)] as const);
+  return { rest: tileOf(tile, "rest"), ...Object.fromEntries(drawn) };
 };
 
 export const kitPiece = (skin: SkinName, name: string): KitPiece =>
@@ -59,7 +59,7 @@ const picturePiece = (name: string): KitPiece => {
   return { rest: drawnIn("rest"), ...Object.fromEntries(states) };
 };
 
-type PlacePicture = "chat" | "season" | "settings" | "shop" | "skins";
+type PlacePicture = "about" | "chat" | "season" | "settings" | "shop" | "skins";
 export const placePicture = (place: PlacePicture): string => picture(`place-${place}`);
 export const COINS_PICTURE = picture("coins");
 export const LORDS_PICTURE = picture("lords");
