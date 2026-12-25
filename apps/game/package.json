@@ -36,6 +36,7 @@
     "capture:hud-lab": "node ./scripts/capture-hud-lab.mjs",
     "prove:windows": "node ./scripts/prove-lab-windows.mjs",
     "prove:hud": "node ./scripts/prove-hud-stills.mjs",
+    "render:army-faces": "node ./scripts/render-army-faces.mjs",
     "render:building-thumbnails": "node ./scripts/render-building-thumbnails.mjs",
     "test": "node ./scripts/run-vitest.mjs",
     "verify:assets": "vitest run --config vitest.assets.config.ts",

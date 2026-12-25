@@ -36,9 +36,10 @@ export type IconPixels = 64 | 128 | 256;
 export const iconMeanings = Object.keys(meanings) as IconMeaning[];
 
 type Meaning = { label: string; family: string; rotation?: number; orderId?: number; aspectId?: number } & (
-  | { art: string; token?: never; rewardChest?: never }
-  | { token: string; art?: never; rewardChest?: never }
-  | { rewardChest: string; art?: never; token?: never }
+  | { art: string; token?: never; rewardChest?: never; army?: never }
+  | { token: string; art?: never; rewardChest?: never; army?: never }
+  | { rewardChest: string; art?: never; token?: never; army?: never }
+  | { army: string; art?: never; token?: never; rewardChest?: never }
 );
 export function iconDefinition(name: IconMeaning): Meaning {
   const definition: Meaning = meanings[name];
@@ -62,6 +63,7 @@ export function aspectMeaning(aspect: AspectId): IconMeaning {
 export function iconUrl(name: IconMeaning, pixels: IconPixels = 64): string {
   const definition = iconDefinition(name);
   if (definition.rewardChest) return `/images/blitz-chests/${definition.rewardChest}.webp`;
+  if (definition.army) return `/images/armies/${definition.army}.webp`;
   return definition.token ? `/tokens/${definition.token}.svg` : `/icons/facets/${pixels}/${definition.art}.webp`;
 }
 

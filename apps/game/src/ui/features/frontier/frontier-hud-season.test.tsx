@@ -412,6 +412,7 @@ it.each([
       expect(armyButton).not.toBeNull();
       await act(async () => armyButton!.click());
       if (layout === "desktop") {
+        await act(async () => armyButton!.click());
         expect(document.querySelector('section[aria-label="100 Knights"]')).not.toBeNull();
       }
       expect(useOpeningStore.getState().showing).toBe("explore");
@@ -453,17 +454,7 @@ it.each([
       await act(async () =>
         shownStore.applyFacts([clearedCampAt(enemyTile, { key: "0x72", entityId: SITE })] as never),
       );
-      const won = document.querySelector<HTMLElement>(
-        '[data-tutorial-dock="attack"][data-tutorial-status="completed"]',
-      );
-      expect(won?.textContent).toContain(
-        wordTable.opening.completed.attack.line({
-          ...OPENING_RULES,
-          firstWin: { resource: ResourcesIds.Essence, amount: 4_800 },
-        }),
-      );
       expect(lessonShownOnMap()).toBeNull();
-      await act(async () => closeIn(won!)!.click());
       expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
 
       await act(async () => {

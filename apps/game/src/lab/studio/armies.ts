@@ -98,6 +98,7 @@ export class StudioArmies {
       getArmy: (entityId: ID) => this.armies.get(Number(entityId)),
       combatFighter: (entityId: ID, foe: Vector3, fallsInFight: boolean) =>
         this.clipTroops.fighter(Number(entityId), foe, fallsInFight),
+      isOnItsWay: () => false,
     };
   }
 

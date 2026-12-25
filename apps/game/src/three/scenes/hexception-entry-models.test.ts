@@ -165,7 +165,6 @@ const sceneShowing = (realm: typeof realmA) => {
     gridIsStale: false,
     lastRealmKey: `${realm.center.col},${realm.center.row}`,
     interactiveHexManager: { clearHexes: vi.fn(), addHex: vi.fn(), setBandBare: vi.fn(), applyPlotLook: vi.fn() },
-    highlightHexManager: { setLitPlotPalette: vi.fn() },
     proceduralTerrain: { preparePageAsync },
   });
   const show = (shown: typeof realmA) =>

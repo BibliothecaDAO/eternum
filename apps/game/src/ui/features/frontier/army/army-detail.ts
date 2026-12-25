@@ -8,6 +8,7 @@ import type { ArmyStaminaCosts } from "../deploy/troop-figures";
 
 export interface ArmyView {
   art: IconMeaning;
+  kind?: string;
   troops: number;
   category?: TroopType;
   figures?: TroopFigures;

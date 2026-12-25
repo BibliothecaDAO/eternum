@@ -15,11 +15,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
 import { LandRevealRing } from "./effects/endgame/land-reveal-ring";
-import {
-  createCampGlowMaterial,
-  createCampSmokeMaterial,
-  createCampWarPennantMaterial,
-} from "./structures/camp-materials";
+import { createCampGlowMaterial, createCampWarPennantMaterial } from "./structures/camp-materials";
 import { createRiggedBeastLayerMaterial } from "./structures/beast-layer-material";
 import { createDeepGateKit } from "./structures/deep-gate-kit";
 import { createHyperstructurePower } from "./structures/hyperstructure-power";
@@ -114,12 +110,7 @@ const SWEPT = {
   "terrain/terrain-fog-field.ts": () => meshesOf(new TerrainFogField().object3d),
   "structures/procgen-ground-light.ts": () => [createGroundLight("#f2a65a", 1.2)],
   "structures/camp-materials.ts": () =>
-    [
-      createCampGlowMaterial("occupied"),
-      createCampGlowMaterial("freed"),
-      createCampWarPennantMaterial(),
-      createCampSmokeMaterial(),
-    ].map(onPlane),
+    [createCampGlowMaterial("occupied"), createCampGlowMaterial("freed"), createCampWarPennantMaterial()].map(onPlane),
   "structures/procgen-finish.ts": () => [createStoneMaterial(), createTrimMaterial()].map(onPlane),
   "structures/procgen-glow-material.ts": () => [onPlane(createProcgenGlowMaterial(HYPERSTRUCTURE_CHANNEL_GLOW))],
   "structures/procgen-masonry-material.ts": () => [onPlane(createProcgenMasonryMaterial())],

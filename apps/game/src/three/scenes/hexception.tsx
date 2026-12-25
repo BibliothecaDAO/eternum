@@ -118,7 +118,6 @@ import {
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 import {
-  ActionType,
   type BuildingTiles,
   ResourceManager,
   configManager,
@@ -244,16 +243,6 @@ const BIOME_MATRIX_KEYS = [
   "TropicalRainForest",
   "Empty",
 ] as const;
-
-/** A plot lit for a building: where it may stand, the new ring's plots, or the one lit for the first build. */
-const plotHighlight = (hex: HexPosition) => ({
-  hex: { col: hex.col, row: hex.row },
-  actionType: ActionType.Build,
-  kind: "destination" as const,
-  isEndpoint: true,
-  isSharedRoute: false,
-  pathDepth: 1,
-});
 
 const emptyTerrainMatricesByBiome = (): Record<BiomeType | "Empty" | string, Matrix4[]> =>
   Object.fromEntries(BIOME_MATRIX_KEYS.map((key) => [key, []]));
@@ -633,8 +622,9 @@ export default class HexceptionScene extends HexagonScene {
     if (radius === null) return this.renderRestingHighlights();
     this.highlightHexManager.setTeachHex(null);
     const center = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
-    this.highlightHexManager.highlightHexes(
-      this.highlights.filter((hex) => getHexDistance(center, hex) === radius).map(plotHighlight),
+    this.highlightHexManager.markPlots(
+      this.highlights.filter((hex) => getHexDistance(center, hex) === radius),
+      "free_plot",
     );
     window.clearTimeout(this.newRingTimer);
     this.newRingTimer = window.setTimeout(() => {
@@ -645,7 +635,7 @@ export default class HexceptionScene extends HexagonScene {
   /** At rest the board lights one plot, for the realm's first build; else none. */
   private renderRestingHighlights(): void {
     const plot = useUIStore.getState().wantedBuild === null ? null : firstBuildPlot(this.highlights);
-    this.highlightHexManager.highlightHexes([]);
+    this.highlightHexManager.markPlots([], "free_plot");
     this.highlightHexManager.setTeachHex(plot);
   }
 
@@ -1255,7 +1245,7 @@ export default class HexceptionScene extends HexagonScene {
 
   private renderBuildingPlacementHighlights(): void {
     this.highlightHexManager.setTeachHex(null);
-    this.highlightHexManager.highlightHexes(this.pinnedPlots.map(plotHighlight));
+    this.highlightHexManager.markPlots(this.pinnedPlots, "picked_plot");
   }
 
   /**
@@ -1335,7 +1325,6 @@ export default class HexceptionScene extends HexagonScene {
   private applyPlotLook(): void {
     const look = plotLookOn(this.localBiome(this.centerColRow[0], this.centerColRow[1]));
     this.interactiveHexManager.applyPlotLook(look);
-    this.highlightHexManager.setLitPlotPalette(look.lit);
   }
 
   /** The terrain page request for the laid-out cells: only a cell with a building gets the packed structure pad. */

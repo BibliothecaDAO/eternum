@@ -17,9 +17,11 @@ import {
 } from "three/tsl";
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { DEEP_PALETTE } from "../terrain/deep-floor-material";
+import { formInKeyLight, rgbOf } from "../materials/figure-light";
 import { MIST_LOOKS } from "../terrain/terrain-mist-node";
 
 export type BeastLayer = 0 | 1 | 2 | 3;
+type DepthLayer = Exclude<BeastLayer, 0>;
 
 interface GlowRamp {
   readonly low: string;
@@ -32,23 +34,18 @@ interface LayerRamp extends GlowRamp {
 }
 
 const BEAST_LAYER_RAMPS = {
-  0: { low: "#7a4c28", mid: "#d9924c", hot: "#fff1d0", rim: 0.08 },
   1: { low: MIST_LOOKS.veil.top, mid: MIST_LOOKS.veil.light, hot: MIST_LOOKS.veil.rim, rim: 0.9 },
   2: { low: MIST_LOOKS.hollow.top, mid: MIST_LOOKS.hollow.light, hot: MIST_LOOKS.hollow.rim, rim: 1.05 },
   3: { low: "#8f5414", mid: DEEP_PALETTE.gold, hot: "#fff6d6", rim: 1.15 },
-} as const satisfies Record<BeastLayer, LayerRamp>;
+} as const satisfies Record<DepthLayer, LayerRamp>;
 
 const GLOW_COORD_SCALE = 0.01;
 
-function selectLayerNumber(layer: Node<"float">, values: Record<BeastLayer, number>) {
+function selectLayerNumber(layer: Node<"float">, values: Record<DepthLayer, number>) {
   return select(
     layer.greaterThan(2.5),
     float(values[3]),
-    select(
-      layer.greaterThan(1.5),
-      float(values[2]),
-      select(layer.greaterThan(0.5), float(values[1]), float(values[0])),
-    ),
+    select(layer.greaterThan(1.5), float(values[2]), float(values[1])),
   );
 }
 
@@ -59,11 +56,7 @@ function layerColour(layer: Node<"float">, stop: keyof GlowRamp) {
     select(
       layer.greaterThan(1.5),
       color(new Color(BEAST_LAYER_RAMPS[2][stop])),
-      select(
-        layer.greaterThan(0.5),
-        color(new Color(BEAST_LAYER_RAMPS[1][stop])),
-        color(new Color(BEAST_LAYER_RAMPS[0][stop])),
-      ),
+      color(new Color(BEAST_LAYER_RAMPS[1][stop])),
     ),
   );
 }
@@ -78,13 +71,15 @@ function createBeastPhoenixGlow(layer: Node<"float">) {
   const lowToMid = mix(layerColour(layer, "low"), layerColour(layer, "mid"), smoothstep(0.08, 0.65, heat));
   const ramped = mix(lowToMid, layerColour(layer, "hot"), smoothstep(0.65, 0.98, heat));
   const strength = selectLayerNumber(layer, {
-    0: BEAST_LAYER_RAMPS[0].rim,
     1: BEAST_LAYER_RAMPS[1].rim,
     2: BEAST_LAYER_RAMPS[2].rim,
     3: BEAST_LAYER_RAMPS[3].rim,
   });
   return ramped.mul(heat).mul(strength);
 }
+
+const authoredPaintOf = ({ map, color: tint }: MeshStandardMaterial) =>
+  map ? texture(map).rgb.mul(rgbOf(tint)) : rgbOf(tint);
 
 function authoredGlowOf(source: MeshStandardMaterial) {
   const emitted = color(source.emissive).mul(source.emissiveIntensity);
@@ -102,6 +97,8 @@ export function createRiggedBeastLayerMaterial(source: MeshStandardMaterial, lay
   material.side = source.side;
   material.transparent = false;
   material.depthWrite = true;
-  material.emissiveNode = createBeastPhoenixGlow(uniform(layer)).add(authoredGlowOf(source));
+  material.colorNode = formInKeyLight(authoredPaintOf(source));
+  const glow = authoredGlowOf(source);
+  material.emissiveNode = layer === 0 ? glow : createBeastPhoenixGlow(uniform(layer)).add(glow);
   return material;
 }

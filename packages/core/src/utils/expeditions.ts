@@ -120,6 +120,18 @@ const siteRing = (
   site: Pick<NativeRows["ExpeditionSite"], "game_id" | "col" | "row">,
 ): number => expeditionRing({ spacing: siteSpacing(store, site.game_id) }, site);
 
+export const campMight = (
+  store: Pick<NativeFactStore, "require">,
+  site: Pick<NativeRows["ExpeditionSite"], "game_id" | "col" | "row">,
+): number => {
+  const { DARK, SURFACE } = nativeRingConstants;
+  const troopsOf = (layer: number, ring: number) =>
+    store.require("RingRules", { game_id: site.game_id, layer, ring }).troops;
+  const held = troopsOf(siteDepth(store, site), siteRing(store, site));
+  const scale = Array.from({ length: DARK }, (_, index) => troopsOf(SURFACE, index + 1));
+  return scale.filter((troops) => troops <= held).length;
+};
+
 /** The expedition map is laid out in bands of `spacing` rows, four per day: surface, then Ethereal I to III. */
 const expeditionBand = (rules: Pick<ExpeditionRules, "spacing">, coord: { y: number }): number =>
   Math.floor(coord.y / rules.spacing);

@@ -97,13 +97,6 @@ export class ActionPaths {
     return resolveActionHighlightDescriptors(this.paths.values(), this.FELT_CENTER);
   }
 
-  getHighlightedHexes(): ActionPath[] {
-    return this.getHighlightDescriptors().map((descriptor) => ({
-      hex: descriptor.hex,
-      actionType: descriptor.actionType,
-    }));
-  }
-
   isHighlighted(row: number, col: number): boolean {
     return this.paths.has(ActionPaths.posKey({ col: col + this.FELT_CENTER, row: row + this.FELT_CENTER }));
   }

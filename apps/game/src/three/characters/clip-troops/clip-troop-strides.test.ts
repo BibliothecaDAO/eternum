@@ -1,9 +1,11 @@
 import { fileURLToPath } from "node:url";
+import type { TroopType } from "@bibliothecadao/types";
 import type { AnimationSampler, Node } from "@gltf-transform/core";
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { createModelIO } from "../../../../scripts/lib/model-io.mjs";
+import { troopReach } from "../../combat/fighters";
 import { CLIP_TROOP_MODELS, TROOP_CLIPS } from "./clip-troop-models";
 
 const SAMPLES = 240;
@@ -31,11 +33,17 @@ const sampleAt = (sampler: AnimationSampler, time: number): number[] => {
   return from.map((value, component) => value + (to[component] - value) * share);
 };
 
-const measureRunStride = async (file: string, worldScale: number) => {
+const FEET = /^(mixamorig:(Left|Right)(Foot|ToeBase)|Bip01_[LR]_(Toe0|Finger0))$/;
+
+const measurePace = async (file: string, worldScale: number, clipName: string) => {
   const root = (await readModel(file)).getRoot();
   const parents = new Map<Node, Node>();
   root.listNodes().forEach((node) => node.listChildren().forEach((child) => parents.set(child, node)));
-  const feet = root.listNodes().filter((node) => /^mixamorig:(Left|Right)(Foot|ToeBase)$/.test(node.getName()));
+  const onHooves = root.listNodes().some((node) => node.getName() === "Bip01_L_Toe0");
+  const feet = root.listNodes().filter((node) => {
+    const isHoof = node.getName().startsWith("Bip01");
+    return FEET.test(node.getName()) && isHoof === onHooves;
+  });
   const speedOf = (clip: string): number => {
     const animation = root.listAnimations().find((each) => each.getName() === clip)!;
     const tracks = new Map<Node, Partial<Record<"translation" | "rotation" | "scale", AnimationSampler>>>();
@@ -73,7 +81,7 @@ const measureRunStride = async (file: string, worldScale: number) => {
     }
     return (travel / duration) * worldScale;
   };
-  return speedOf(TROOP_CLIPS.run);
+  return speedOf(clipName);
 };
 
 describe("a foot troop's run stride", () => {
@@ -82,7 +90,27 @@ describe("a foot troop's run stride", () => {
       model.runStride ? [{ file: model.file, worldScale: model.worldScale, runStride: model.runStride }] : [],
     ),
   )("is the ground its planted foot covers in $file's run clip", async ({ file, worldScale, runStride }) => {
-    const measured = await measureRunStride(file, worldScale);
+    const measured = await measurePace(file, worldScale, TROOP_CLIPS.run);
     expect(Math.abs(measured / runStride - 1)).toBeLessThan(0.03);
   });
+});
+
+describe("a fight's walk to the foe", () => {
+  const TROOPS = Object.entries(CLIP_TROOP_MODELS).map(([category, model]) => ({ category, ...model }));
+
+  it.each(TROOPS)("has every clip of a fight in $file", async ({ category, file, walksUp }) => {
+    const root = (await readModel(file)).getRoot();
+    const clips = root.listAnimations().map((animation) => animation.getName());
+    const { rest, strike, blowTaken, fall } = TROOP_CLIPS;
+    expect(clips).toEqual(expect.arrayContaining([rest, strike, blowTaken, fall]));
+    expect(troopReach(category as TroopType) === "melee").toBe(walksUp !== undefined);
+  });
+
+  it.each(TROOPS.flatMap(({ file, worldScale, walksUp }) => (walksUp ? [{ file, worldScale, walksUp }] : [])))(
+    "goes at the pace of its planted foot in $file",
+    async ({ file, worldScale, walksUp }) => {
+      const measured = await measurePace(file, worldScale, walksUp.clip);
+      expect(Math.abs(measured / walksUp.unitsPerSecond - 1)).toBeLessThan(0.05);
+    },
+  );
 });

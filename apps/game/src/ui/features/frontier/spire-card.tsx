@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { deepDayAt, deepGateTiles, isWayDownOpen, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { SLOT_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { useGame } from "@/hooks/context/game-context";
@@ -81,17 +81,73 @@ export const useSelectedSpire = (): Spire | null => {
   return useTickSelection(SELECTED_SPIRE_MODELS, select);
 };
 
-export const useArmySpire = (explorerId: number): (() => void) | null => {
+export const useSpireAtArmy = (explorerId: number | null): Spire | null => {
   const { isMapView } = useQuery();
   const select = useCallback(
     (store: NativeFactStore, { blockTimestamp }: ChainTick) =>
-      isMapView ? (armyAtItsSpire(store, configManager.getActiveGameId(), explorerId, blockTimestamp) ?? null) : null,
+      isMapView && explorerId !== null
+        ? armyAtItsSpire(store, configManager.getActiveGameId(), explorerId, blockTimestamp)
+        : null,
     [isMapView, explorerId],
   );
-  const spire = useTickSelection(SPIRE_MODELS, select);
-  if (!spire) return null;
-  return () =>
-    useUIStore.getState().selectOnMap({ kind: "army", entityId: explorerId, tile: { col: spire.col, row: spire.row } });
+  return useTickSelection(SPIRE_MODELS, select);
+};
+
+export const isEnteredOnTheMap = ({ targetDepth }: Spire): boolean => targetDepth !== DEEP_DEPTH;
+
+const ANSWERS_AFTER_MS = 500;
+
+export const useAnswersSoon = (isAsked: boolean): boolean => {
+  const [answers, setAnswers] = useState(false);
+  useEffect(() => {
+    if (!isAsked) return;
+    const soon = setTimeout(() => setAnswers(true), ANSWERS_AFTER_MS);
+    return () => {
+      clearTimeout(soon);
+      setAnswers(false);
+    };
+  }, [isAsked]);
+  return answers;
+};
+
+const readWayDown = (store: NativeFactStore, spire: Spire, depth: SpireWay["depth"], proven: number): SpireWay => {
+  const gameId = configManager.getActiveGameId();
+  if (depth !== DEEP_DEPTH || !hasSharedDeep(store, gameId)) return { depth, why: null, open: true };
+  if (!isWayDownOpen(store, gameId, spire.realm.entity_id, proven))
+    return { depth, why: words.deep.wayDownClosed, open: false };
+  const block = readDeepOrderBlock(store, gameId, proven);
+  if (block === "syncing") return { depth, why: words.deep.syncing, open: false };
+  return { depth, why: block === "settling" ? words.deep.spireSettling : words.deep.wayDownOpen, open: true };
+};
+
+export const useIsWayOpen = (spire: Spire | null): boolean => {
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      spire !== null && readWayDown(store, spire, spire.targetDepth, defaultTick).open,
+    [spire],
+  );
+  return useTickSelection(SPIRE_MODELS, select);
+};
+
+export const useEnterSpire = (armyId: number | null, spire: Spire) => {
+  const { setup, account } = useGame();
+  const [failed, setFailed] = useState<{ context: string; failure: ActionFailure } | null>(null);
+  const context = `${armyId ?? ""}:${spire.col},${spire.row}:${spire.targetDepth}`;
+  const enter = (explorerId: number, depth: number) => {
+    setFailed(null);
+    return sendOnce("army", explorerId, { order: "move", keepCardOnFailure: true }, () =>
+      setup.systemCalls.enter_depth({ signer: account.account as unknown as Account, explorerId, depth }),
+    )
+      .then(playOnApplied("spire.enter"))
+      .catch((error: unknown) => {
+        setFailed({ context, failure: actionFailure(error, words.spire.enterFailed) });
+      });
+  };
+  return {
+    enter,
+    entering: useInFlight("army", armyId) !== undefined,
+    failure: failed?.context === context ? failed.failure : null,
+  };
 };
 
 export const RealmSpireSheet = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => {
@@ -105,8 +161,7 @@ const SpireSheet = ({ own, onClose }: { own: OwnSpireView | null; onClose: () =>
 };
 
 const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => {
-  const { setup, account } = useGame();
-  const { store, systemCalls } = setup;
+  const { store } = useGame().setup;
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const now = useCurrentBlockTimestamp();
   const proven = useCurrentDefaultTick();
@@ -127,8 +182,8 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
   const approach = useOrderAt(useApproachTile(spire, actor !== undefined && depthNow === sourceDepth && !beside));
 
   const sharedDeep = hasSharedDeep(store, gameId);
-  const depths = [spire.targetDepth].filter((depth) => depth <= spire.deepest);
-  const deepOffered = sharedDeep && depths.includes(DEEP_DEPTH);
+  const leadsTo = spire.targetDepth <= spire.deepest ? spire.targetDepth : undefined;
+  const deepOffered = sharedDeep && leadsTo === DEEP_DEPTH;
   const day =
     deepOffered && store.absenceKnown("DeepRules", { game_id: gameId }).known
       ? deepDayAt(store, gameId, proven)
@@ -142,44 +197,12 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
       : undefined;
   const wayDown = (depth: SpireWay["depth"]): SpireWay => {
     if (!actor || !position || !beside) return { depth, why: null, open: false };
-    if (depth === DEEP_DEPTH && sharedDeep) {
-      if (!isWayDownOpen(store, gameId, spire.realm.entity_id, proven))
-        return { depth, why: words.deep.wayDownClosed, open: false };
-      const block = readDeepOrderBlock(store, gameId, proven);
-      return {
-        depth,
-        why:
-          block === "syncing"
-            ? words.deep.syncing
-            : block === "settling"
-              ? words.deep.spireSettling
-              : words.deep.wayDownOpen,
-        open: block !== "syncing",
-      };
-    }
-    return { depth, why: null, open: true };
+    return readWayDown(store, spire, depth, proven);
   };
 
-  const [failed, setFailed] = useState<{ context: string; failure: ActionFailure } | null>(null);
-  const failureContext = `${actor?.explorerId ?? ""}:${spire.col},${spire.row}:${spire.targetDepth}`;
-  const failure = failed?.context === failureContext ? failed.failure : null;
-  const entering = useInFlight("army", actor?.explorerId ?? null) !== undefined;
+  const { enter, entering, failure } = useEnterSpire(actor?.explorerId ?? null, spire);
 
-  const enter = (army: DockArmy, depth: number) => {
-    setFailed(null);
-    return sendOnce("army", army.explorerId, { order: "move", keepCardOnFailure: true }, () =>
-      systemCalls.enter_depth({
-        signer: account.account as unknown as Account,
-        explorerId: army.explorerId,
-        depth,
-      }),
-    )
-      .then(playOnApplied("spire.enter"))
-      .catch((error: unknown) => {
-        setFailed({ context: failureContext, failure: actionFailure(error, words.spire.enterFailed) });
-      });
-  };
-
+  const answers = useAnswersSoon(true);
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
   const awayLine = (army: DockArmy): string | undefined => {
     if (depthNow !== sourceDepth) return words.spire.inDepth(army.label, layerName(depthNow));
@@ -202,14 +225,16 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
           go: () => requestOrderAt(approach.target),
         }
       : undefined,
-    ways: depthNow === sourceDepth ? depths.map(wayDown) : [],
+    leadsTo,
+    way: leadsTo !== undefined && depthNow === sourceDepth ? wayDown(leadsTo) : undefined,
     entering,
     failure,
     commits:
       actor && beside
         ? words.spire.commits(actor.label, words.dayLeft(expeditionDayEndsAt(rules, now) - now).reading)
         : undefined,
-    enter: (depth) => actor && enter(actor, depth),
+    answers,
+    enter: (depth) => answers && actor && enter(actor.explorerId, depth),
   };
   return <SpireSheet own={view} onClose={onClose} />;
 };

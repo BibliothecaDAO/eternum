@@ -18,7 +18,7 @@ import {
   type WorldFxPalette,
 } from "./world-fx-materials";
 
-type WorldFxParticleKind = "flame" | "smoke" | "spark";
+type WorldFxParticleKind = "flame" | "flash" | "ray" | "smoke" | "spark";
 
 export interface WorldFxParticleSpawn {
   effectId: number;
@@ -200,8 +200,7 @@ export class WorldFxParticlePool {
     const progress = clampUnit(slot.ageSeconds / slot.lifetimeSeconds);
     const opacity = resolveParticleOpacity(slot.kind, progress);
     const size = slot.size * resolveParticleGrowth(slot.kind, progress);
-    const width = slot.kind === "spark" ? size * 0.3 : size * (1 - progress * 0.22);
-    const height = slot.kind === "spark" ? size * 3.8 : size * (1 + progress * 1.15);
+    const [width, height] = resolveParticleShape(slot.kind, size, progress);
     this.position.set(slot.positionX, slot.positionY, slot.positionZ);
     this.rotationQuaternion.setFromAxisAngle(BILLBOARD_FORWARD, slot.rotation);
     this.rotationQuaternion.premultiply(this.billboardQuaternion);
@@ -403,7 +402,15 @@ function disposeMaterials(material: Material | Material[]): void {
   (Array.isArray(material) ? material : [material]).forEach((entry) => entry.dispose());
 }
 
+function resolveParticleShape(kind: WorldFxParticleKind, size: number, progress: number): [number, number] {
+  if (kind === "flash") return [size, size];
+  if (kind === "ray") return [size * 0.2, size];
+  if (kind === "spark") return [size * 0.3, size * 3.8];
+  return [size * (1 - progress * 0.22), size * (1 + progress * 1.15)];
+}
+
 function resolveParticleOpacity(kind: WorldFxParticleKind, progress: number): number {
+  if (kind === "flash" || kind === "ray") return Math.min(1, (1 - progress) / 0.6);
   const fadeIn = Math.min(1, progress / 0.12);
   if (kind === "smoke") return fadeIn * (1 - progress) ** 1.4 * 0.72;
   if (kind === "spark") return fadeIn * (1 - progress) ** 2;
@@ -411,6 +418,7 @@ function resolveParticleOpacity(kind: WorldFxParticleKind, progress: number): nu
 }
 
 function resolveParticleGrowth(kind: WorldFxParticleKind, progress: number): number {
+  if (kind === "flash" || kind === "ray") return 1;
   if (kind === "smoke") return 0.7 + progress * 1.8;
   if (kind === "spark") return 0.8 + progress * 0.25;
   return 0.72 + progress * 0.95;

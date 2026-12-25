@@ -9,9 +9,9 @@ describe("worldmap camera profile", () => {
     pitches.slice(1).forEach((pitch, index) => expect(pitch).toBeGreaterThan(pitches[index]));
   });
 
-  it("keeps the former close, medium and far looks at their distances", () => {
+  it("holds the close, starting and far looks at their distances", () => {
     expect(resolveWorldmapCameraPitchDegrees(10)).toBe(42);
-    expect(resolveWorldmapCameraPitchDegrees(20)).toBe(52);
+    expect(resolveWorldmapCameraPitchDegrees(WORLDMAP_CAMERA_ZOOM.defaultDistance)).toBe(52);
     expect(resolveWorldmapCameraPitchDegrees(45)).toBe(58);
   });
 

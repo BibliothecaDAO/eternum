@@ -11,7 +11,11 @@ import { nonEmpty } from "@/testing/non-empty";
 import { buildingModelPaths, BUILDINGS_GROUPS, getStructureModelPaths } from "./scene-constants";
 import { resolveBuildingModelSelection } from "../scenes/hexception-building-model";
 import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
-import { FALLEN_REALM_RUIN_PATH, FRONTIER_CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH } from "../structures/frontier-beast";
+import {
+  FALLEN_REALM_RUIN_PATH,
+  FRONTIER_CAMP_MODEL_PATHS,
+  SUPPLY_POST_MODEL_PATH,
+} from "../structures/frontier-beast";
 import { aspectWonderKitPath } from "../structures/realm-kit";
 import { PROCEDURAL_RIFT_TILE_PATH } from "../structures/reward-tile-kit";
 import { REALM_SUPPORT_PATHS } from "../structures/realm-support-kit";
@@ -40,7 +44,7 @@ it("draws every Frontier building, each painted model once, without changing oth
   for (const type of nonEmpty(FRONTIER_BUILDING_TYPES)) {
     expect(MODE_MODEL_PATHS.blitz.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][type]).toBe(baseBuildings[type]);
   }
-  expect(frontier.structureModelPaths[StructureType.Camp]).toEqual([FRONTIER_CAMP_MODEL_PATH]);
+  expect(frontier.structureModelPaths[StructureType.Camp]).toEqual([...FRONTIER_CAMP_MODEL_PATHS]);
   expect(frontier.structureModelPaths[StructureType.VeilBoss]).toEqual([SUPPLY_POST_MODEL_PATH]);
   expect(frontier.structureModelPaths[StructureType.Rift]).toEqual(getStructureModelPaths()[StructureType.Rift]);
   expect(frontier.structureModelPaths[StructureType.Realm]).toEqual(getStructureModelPaths()[StructureType.Realm]);

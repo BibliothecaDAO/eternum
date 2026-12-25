@@ -40,7 +40,6 @@ import {
   aspectName,
   type AspectId,
   formatAmount,
-  formatGain,
   formatDollars,
   formatExact,
   formatFigure,
@@ -767,13 +766,15 @@ const tooFarFrom = (site: string) => `Too far from the ${site}`;
  */
 const VERSUS = "VS";
 const FIGHT_WORDS = {
+  willWin: "You will win",
+  willLoseArmy: "You will lose this army",
   armyLost: "Your army is lost",
   pickArmy: "Select an army to attack with",
   slotRestarts: "Slot drops to 0 stamina. Oaths stay until day end.",
   /** Under the loss, in the panel's place, before it closes: what to do next. */
   armyLostNext: "Deploy a new army from your Realm.",
-  holds: "The guard survives",
-  armyHolds: "Their army survives",
+  holds: "The guard will survive",
+  armyHolds: "Their army will survive",
   defeated: "Defeated",
   withRefill: "With a Stamina Refill",
   attackFailed: "The attack failed.",
@@ -829,6 +830,8 @@ const SPIRE_WORDS = {
   enter: "Enter",
   /** The order on the spire's tile; its card then picks the Ethereal layer to enter. */
   order: "Enter the Spire",
+  enterLayer: (layer: string) => `Enter ${layer}`,
+  staysUntilDayEnd: "Stays until day end",
   foreign: "Another Realm's Spire",
   pickArmy: "Select an army beside the Spire",
   away: (army: string) => `${army} must be beside the Spire`,
@@ -1039,7 +1042,6 @@ export interface OpeningRules {
   dayLeftSeconds?: number;
   firstFight?: { tile: { col: number; row: number }; army: number; attacks: number | null };
   wheat?: WheatNeed;
-  firstWin?: { resource: ResourcesIds; amount: number };
   veil?: { boss: { attacks: number } | { attacks: null; needs: "castle" | "army" } | undefined };
 }
 
@@ -1178,13 +1180,6 @@ const OPENING_WORDS = {
       title: "Enemy found",
       line: ({ firstFight }: OpeningRules) =>
         firstFight?.attacks === null ? firstFightLine(null) : "Ready for your first fight.",
-    },
-    attack: {
-      title: "First victory",
-      line: ({ firstWin }: OpeningRules) =>
-        firstWin
-          ? `You won ${formatGain(firstWin.amount)} ${resourceName(firstWin.resource, false, firstWin.amount)}.`
-          : "",
     },
     oath: { title: "Oath chosen", line: "Your army's choice is made." },
     "daily-quest": { title: "Reward claimed", line: "Labor and Essence added." },
@@ -1375,7 +1370,7 @@ const ARMY_INSPECT_WORDS = {
     ally: "Ally",
     enemy: "Enemy",
   },
-  openOathSlot: "Open Oath slot",
+  openOathSlot: "Free Oath slot",
 } as const;
 
 const UNIT_DETAILS_WORDS = {
@@ -1442,11 +1437,6 @@ const FREE = "Free";
 
 /** Default army names: "Army" and its place. */
 const ARMY = "Army";
-
-/** A phone's picked army, in its action row (owner, 22 October 2026: mobile direction A): its token opens its card. */
-const PICKED_ARMY = {
-  details: (army: string) => `${army}: details`,
-} as const;
 
 const TRANSFER_TROOPS = {
   title: "Send troops",
@@ -1687,7 +1677,8 @@ const SHOP_WORDS = {
   copyLink: "Share link",
   copied: "Copied",
   refillGives: (gain: number) => `+${formatExact(gain)}`,
-  itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
+  itemShort: (kind: ShopItemKind, held: number) =>
+    held > 0 ? `${SHOP_ITEM_WORDS[kind].short} ×${formatExact(held)}` : `Get ${SHOP_ITEM_WORDS[kind].short}`,
   pass: sharedWords.ancientSeal,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${sharedWords.ancientSeal}`,
   bonusHeld: "You already have this quest bonus",
@@ -2640,7 +2631,6 @@ const RESEARCH_TREE = {
   },
   level: (level: number) => `level ${formatExact(level)}`,
   oathSlots: (count: number) => `${count} Oath ${count === 1 ? "slot" : "slots"}`,
-  oathsHeld: (held: number, slots: number) => `${formatExact(held)}/${formatExact(slots)}`,
   oathLocked: "Locked",
   oathEarn: `Clear a site that holds an ${SITE_OATH.label}, or use a ${SHRINE}`,
   effects: {
@@ -2764,7 +2754,6 @@ const RELIC_WORDS = {
   empty: "Empty",
   switchOn: "Activate",
   switching: "Activating…",
-  activeCount: (active: number, max: number) => `${formatExact(active)}/${formatExact(max)} active`,
   timeLeft: (left: string) => `${left} left`,
   unused: "unused",
   mergeHint: "Matching finds merge carried relics or extend active ones.",
@@ -3439,7 +3428,6 @@ const en = {
   armiesHere: armiesHere,
   free: FREE,
   army: ARMY,
-  pickedArmy: PICKED_ARMY,
   transferTroops: TRANSFER_TROOPS,
   reinforce: REINFORCE,
   armies: ARMIES,

@@ -2,15 +2,16 @@ import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
-import { sizeWithin, UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
+import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
+import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
+import { layerName } from "@bibliothecadao/types";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
 import { dayClock } from "../hud/day-clock";
-import { armyStrip, armyTray, tokenRow } from "./army-slots";
-import type { ArmyView } from "./army-view";
+import { armyLine, armyRow } from "./army-slots";
+import type { ArmyView, OpenSlotView, SlotView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
 import { dayPlate, menuButton, phoneStock, type QuestView } from "./top-bar";
@@ -20,6 +21,7 @@ const look = hudLook("frontier", false);
 const BOONS = "boons";
 const BOONS_HEIGHT = 32;
 const MINIMAP_HEIGHT = 304;
+const LEAST_ARMY_WIDTH = 56;
 
 const army = (id: number): ArmyView => ({
   kind: "army",
@@ -28,7 +30,6 @@ const army = (id: number): ArmyView => ({
   number: id,
   icon: undefined,
   stamina: undefined,
-  staminaText: "",
   troops: `${id},000`,
   side: "own",
   selected: false,
@@ -87,7 +88,7 @@ const desktop: FrameView = {
         {
           places: PLACES,
           switcher: SWITCHER,
-          armies: tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
+          armies: (room) => armyRow(look, [1, 2, 3, 4, 5, 6].map(army), room),
         },
         width,
       ),
@@ -125,6 +126,8 @@ it.each([
   const buttons = [...armies.querySelectorAll("button")].map((button) => pageTop(button));
   expect(buttons).toHaveLength(6);
   expect(new Set(buttons).size).toBe(1);
+  for (const button of nonEmpty([...armies.querySelectorAll("button")]))
+    expect(parseFloat(button.style.width)).toBeGreaterThanOrEqual(LEAST_ARMY_WIDTH);
   const foot = boxOf(drawn.surface.querySelector<HTMLElement>(`[aria-label="${words.hud.places}"]`)!);
   const map = boxOf(minimap);
   expect(foot.left >= map.right || foot.top >= map.foot).toBe(true);
@@ -133,20 +136,43 @@ it.each([
   expect(boxOf(minimap).foot).toBeLessThanOrEqual(height);
 });
 
-it.each([344, 374])("stands six armies in the middle of a phone's strip, each stamina bar inside it (%i)", (width) => {
-  const strip = armyStrip(look, [1, 2, 3, 4, 5, 6].map(army), width);
-  const placed = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  ).place(strip, 0, 0, width, 200);
-  const flat = (box: UiPlaced): UiPlaced[] => [box, ...box.children.flatMap(flat)];
-  const tokens = flat(placed).find(({ children }) => children.length === 6)!.children;
-  const [first, last] = [tokens[0]!, tokens[5]!];
-  expect(first.x).toBeCloseTo(width - last.x - last.width);
-  for (const token of nonEmpty(tokens))
-    for (const part of nonEmpty(flat(token)))
-      expect(part.x + part.width).toBeLessThanOrEqual(token.x + token.width + 0.5);
+const openSlot = (id: number): OpenSlotView => ({
+  kind: "open",
+  key: `slot-${id}`,
+  tip: words.startsOn(`Army ${id}`, "7/150", false),
+  stamina: { current: 7, max: 150, perExplore: 30 },
+  oaths: [],
+  keptOaths: 0,
+  lit: false,
+  deploy: () => {},
 });
+
+it.each([
+  ["armies", 344, army],
+  ["armies", 374, army],
+  ["open slots", 344, openSlot],
+  ["open slots", 374, openSlot],
+])(
+  "stands six %s in the middle of a phone's strip, each stamina bar inside it (%i)",
+  (_kind, width, slotOf: (id: number) => SlotView) => {
+    const strip = armyLine(
+      hudLook("frontier", true),
+      [1, 2, 3, 4, 5, 6].map((id) => slotOf(id)),
+      width,
+    );
+    const placed = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => column([]),
+    ).place(strip, 0, 0, width, 200);
+    const flat = (box: UiPlaced): UiPlaced[] => [box, ...box.children.flatMap(flat)];
+    const tokens = flat(placed).find(({ children }) => children.length === 6)!.children;
+    const [first, last] = [tokens[0]!, tokens[5]!];
+    expect(first.x).toBeCloseTo(width - last.x - last.width);
+    for (const token of nonEmpty(tokens))
+      for (const part of nonEmpty(flat(token)))
+        expect([part.x >= token.x - 0.5, part.x + part.width <= token.x + token.width + 0.5]).toEqual([true, true]);
+  },
+);
 
 describe("the top row of a computer", () => {
   const crownAt = (width: number, marks: number) => {
@@ -293,22 +319,52 @@ it.each([
 });
 
 describe("the phone's armies", () => {
+  it("name the layer an army stands in, and an army that is only watched", () => {
+    const phoneLook = hudLook("frontier", true);
+    const knights = armyFaceMeaning(ARMY_FACES[0]!);
+    const inTheVeil: ArmyView = { ...army(1), icon: knights, ethereal: 1 };
+    const watched: ArmyView = { ...army(2), selected: true, pick: undefined };
+    const drawn = drawPart(phoneLook, armyRow(phoneLook, [inTheVeil, { ...army(3), icon: knights }, watched], 360));
+    clear = drawn.clear;
+    const [veil, surface] = drawn.surface.querySelectorAll("button");
+    const layerShown = [veil, surface].map((entry) => entry!.querySelector(`[aria-label="${layerName(1)}"]`) !== null);
+    expect(layerShown).toEqual([true, false]);
+    const group = drawn.surface.querySelector(`[role="group"][aria-label="${watched.label}"]`)!;
+    expect([group.hasAttribute("data-selected"), group.hasAttribute("aria-pressed")]).toEqual([true, false]);
+  });
+
+  it("mark the army whose Oath waits, tell on an open slot how its army starts, and say when one is on its way", () => {
+    const phoneLook = hudLook("frontier", true);
+    const open = openSlot(2);
+    const sent: OpenSlotView = { ...open, key: "slot-3", filling: words.deploying };
+    const armies = [{ ...army(1), oathWaiting: true }, army(3)];
+    const drawn = drawPart(phoneLook, armyRow(phoneLook, [...armies, open, sent], 360));
+    clear = drawn.clear;
+    const [waiting, calm, slot, onItsWay] = drawn.surface.querySelectorAll("button");
+    expect([waiting, calm].map((each) => each!.hasAttribute("data-oath-waiting"))).toEqual([true, false]);
+    expect(slot!.querySelector('[role="tooltip"]')?.textContent).toBe(open.tip);
+    expect([slot, onItsWay].map((each) => each!.disabled)).toEqual([false, true]);
+    expect([onItsWay!.getAttribute("aria-label"), onItsWay!.getAttribute("aria-busy")]).toEqual([
+      words.deploying,
+      "true",
+    ]);
+    expect(onItsWay!.textContent).toContain("…");
+  });
+
   it("stay on the page under the open list of layers, each with the whole figure its poison costs it", () => {
     const phoneLook = hudLook("frontier", true);
     const poisoned: ArmyView = {
       ...army(1),
       drain: {
         line: words.deep.poisonPanel(300, "1m", "4m"),
-        short: words.deep.poisonCompact(300, "1m", "4m"),
         figure: words.deep.poisonToken(300),
-        share: 0.5,
       },
     };
     const view: FrameView = {
       ...desktop,
       form: "phone",
       partIn: () => null,
-      groups: { ...EMPTY, armies: ({ width }) => tokenRow(phoneLook, [poisoned], width) },
+      groups: { ...EMPTY, armies: ({ width }) => armyRow(phoneLook, [poisoned], width) },
       layers: {
         middle: 120,
         draw: (width) => column([], { width, height: 200, element: { tag: "div", label: words.mapView } }),
@@ -322,46 +378,6 @@ describe("the phone's armies", () => {
     expect([...(armies?.querySelectorAll("[data-poison] *") ?? [])].map((part) => part.textContent)).toContain(
       words.deep.poisonToken(300),
     );
-  });
-
-  it("names the whole tray after the picked army, its details and its Close inside", () => {
-    const phoneLook = hudLook("frontier", true);
-    let closed = 0;
-    const view = { army: army(1), verbs: [], details: () => {}, close: () => (closed += 1) };
-    const drawn = drawPart(phoneLook, armyTray(phoneLook, view, 374, 400));
-    clear = drawn.clear;
-    const tray = drawn.surface.querySelector<HTMLElement>(`[data-picked-army="${army(1).label}"]`);
-    expect(tray?.querySelector(`button[aria-label="${words.pickedArmy.details(army(1).label)}"]`)).not.toBeNull();
-    tray?.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)?.click();
-    expect(closed).toBe(1);
-  });
-
-  it("leaves a picked army with Oaths and one order its whole height on the shortest phone", () => {
-    const phoneLook = hudLook("frontier", true);
-    const view = {
-      army: { ...army(1), stamina: { current: 100, max: 240, perExplore: 20 }, staminaText: "100/240" },
-      oaths: row([], { height: 32 }),
-      verbs: [kitOf(phoneLook).button(words.spire.title, () => {}, { kind: "primary" })],
-      details: () => {},
-      close: () => {},
-    };
-    const offered: { room: number; whole: number }[] = [];
-    const tray = ({ width, room }: { width: number; room: number }) => {
-      const drawnIn = (most: number) => armyTray(phoneLook, view, width, most);
-      offered.push({ room, whole: sizeWithin(drawnIn(1000), width).height });
-      return drawnIn(room);
-    };
-    const phone: FrameView = {
-      ...desktop,
-      form: "phone",
-      picked: "army",
-      partIn: () => null,
-      groups: { ...EMPTY, tray },
-    };
-    clear = drawPart(phoneLook, frameScreen(phoneLook, phone, 360, 590)).clear;
-    const { room, whole } = nonEmpty(offered)[0];
-    expect(whole).toBeGreaterThan(190);
-    expect(whole).toBeLessThanOrEqual(room);
   });
 });
 
@@ -398,7 +414,7 @@ describe("the Veil boss on the frame", () => {
     groups: {
       ...desktop.groups,
       boons: null,
-      armies: ({ width }) => tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
+      armies: ({ width }) => armyRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
       boss: ({ width }) => ({ ...standing("boss", 56), width }),
       power: () => standing("power", 46),
     },

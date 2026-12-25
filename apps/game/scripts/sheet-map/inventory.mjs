@@ -6,7 +6,6 @@ import { dirname, resolve } from "node:path";
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const sources = [
   "three/managers/worldmap-interaction-palette.ts",
-  "three/managers/worldmap-highlight-view-policy.ts",
   "three/managers/hex-ring.ts",
   "three/managers/hover-hex-manager.ts",
   "three/managers/ownership-ring-layer.ts",

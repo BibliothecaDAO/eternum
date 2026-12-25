@@ -15,7 +15,6 @@ import {
 } from "@bibliothecadao/types";
 import { Box3, Group, Matrix4, Mesh, Vector3, type PerspectiveCamera, type Scene } from "three";
 
-import { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import type { Lens } from "@/three/map-finish";
 import { RiggedBeastEffects } from "@/three/structures/rigged-beast-effects";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
@@ -192,7 +191,6 @@ export class StudioStage {
   private dust: RiggedBeastEffects | null = null;
   private growth: { to: number; elapsed: number; shown: boolean; wait: number } | null = null;
   private armies: StudioArmies | null = null;
-  private combat: CombatPresentationCoordinator | null = null;
   private combatBridge: WorldmapCombatPresentation | null = null;
   private troops: Record<"attacker" | "defender", StudioTroop> = {
     attacker: { category: TroopType.Knight, tier: TroopTier.T1 },
@@ -265,7 +263,6 @@ export class StudioStage {
     scene.add(this.hyperstructure.group);
     this.armies = new StudioArmies(scene, terrain, compile);
     await this.armies.prepare();
-    this.combat = new CombatPresentationCoordinator(scene);
     await this.loadBeasts();
     this.combatBridge = new WorldmapCombatPresentation(this.combatDeps(this.armies.roster()));
     this.reset();
@@ -415,7 +412,6 @@ export class StudioStage {
     this.advanceExploration(delta);
     if (this.context && this.veil) this.veil.update(delta, this.context.terrain, this.context.camera);
     this.fellTheCaught();
-    this.combat?.update(delta);
     this.combatBridge?.update(delta);
     this.hyperstructure?.updateAnimations(delta);
     for (const realm of [...this.realms, ...this.castles]) if (realm.group.visible) realm.updateAnimations(delta);
@@ -426,7 +422,6 @@ export class StudioStage {
     this.stop();
     this.dust?.dispose();
     this.standard?.dispose();
-    this.combat?.dispose();
     this.armies?.dispose();
     for (const beast of this.beasts) {
       beast.actor?.root.removeFromParent();
@@ -725,7 +720,8 @@ export class StudioStage {
   private combatDeps(armyManager: WorldmapCombatPresentationDeps["armyManager"]): WorldmapCombatPresentationDeps {
     return {
       armyManager,
-      getCombatPresentation: () => this.combat ?? undefined,
+      showBlow: (blow) => this.dust?.blow(blow),
+      showArrow: (shot) => this.dust?.arrow(shot),
       getArmyDisplayPosition: (entityId) => this.armyHex(entityId),
       getStructureHexPosition: (entityId) => this.beastAt(Number(entityId))?.hex,
       structureFighter: (entityId, foe) => {

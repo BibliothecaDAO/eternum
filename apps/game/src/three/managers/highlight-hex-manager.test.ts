@@ -55,13 +55,9 @@ const gridSpace = {
 const step = (col: number, row: number, actionType = "Move") => ({
   hex: { col, row },
   actionType,
-  kind: actionType === "Explore" ? ("frontier" as const) : ("route" as const),
-  isEndpoint: actionType === "Explore",
-  isSharedRoute: false,
-  pathDepth: 1,
 });
 
-const drawnHexes = (manager: InstanceType<typeof HighlightHexManager>, layer = "route") =>
+const drawnHexes = (manager: InstanceType<typeof HighlightHexManager>, layer = "reach") =>
   manager
     .getDebugState()
     .plates.filter((plate) => plate.layer === layer)
@@ -91,11 +87,11 @@ describe("HighlightHexManager drawing a selection", () => {
 
     gsap.updateRoot((animationClock += 0.2));
     const midway = drawnHexes(manager);
-    expect(midway.filter((plate) => plate.endsWith("@0.92")).length).toBeGreaterThan(2_880);
+    expect(midway.filter((plate) => plate.endsWith("@0.98")).length).toBeGreaterThan(2_880);
     expect(midway.filter((plate) => plate.endsWith("@0.01")).length).toBeGreaterThan(30);
 
     gsap.updateRoot((animationClock += 0.3));
-    expect(drawnHexes(manager).filter((plate) => !plate.endsWith("@0.92"))).toEqual([]);
+    expect(drawnHexes(manager).filter((plate) => !plate.endsWith("@0.98"))).toEqual([]);
   });
 
   it("edges the land an army is strong and weak on, and clears the edges with the selection", () => {
@@ -124,10 +120,19 @@ describe("HighlightHexManager drawing a selection", () => {
     const { manager } = select([step(1, 0), step(2, 0)]);
 
     manager.highlightHexes([step(2, 0), step(3, 0)] as never);
-    expect(drawnHexes(manager)).toEqual(["2,0@0.92", "3,0@0.01"]);
+    expect(drawnHexes(manager)).toEqual(["2,0@0.98", "3,0@0.01"]);
 
     finishRollIn();
-    expect(drawnHexes(manager)).toEqual(["2,0@0.92", "3,0@0.92"]);
+    expect(drawnHexes(manager)).toEqual(["2,0@0.98", "3,0@0.98"]);
+  });
+
+  it("marks the order to send troops, to an own army or an own realm, by its edge alone and leaves the ground unfilled", () => {
+    const alone = select([step(1, 0)]).manager.getDebugState().reachEdgeSides;
+    const { manager } = select([step(1, 0), step(9, 0, "Help")]);
+
+    expect(drawnHexes(manager)).toEqual(["1,0@0.98"]);
+    expect(alone).toBeGreaterThan(0);
+    expect(manager.getDebugState().reachEdgeSides).toBe(alone * 2);
   });
 
   it("clears every hex when the selection ends", () => {
@@ -136,7 +141,7 @@ describe("HighlightHexManager drawing a selection", () => {
     manager.highlightHexes([]);
 
     expect(drawnHexes(manager)).toEqual([]);
-    expect(drawnHexes(manager, "frontier")).toEqual([]);
+    expect(manager.getDebugState().reachEdgeSides).toBe(0);
   });
 });
 
@@ -168,12 +173,9 @@ describe("HighlightHexManager teach highlight", () => {
     expect(new THREE.Color().fromBufferAttribute(colors, 0).getHex()).toBe(0xfff5d6);
     expect(new THREE.Color().fromBufferAttribute(colors, perCopy).getHex()).toBe(0xfffdf5);
 
-    manager.updateHighlightPulse(0.8);
-    expect(material.opacity).toBeCloseTo(0.28, 5);
-
     manager.highlightHexes([step(1, 0)] as never);
     finishRollIn();
-    expect(drawnHexes(manager)).toEqual(["1,0@0.92"]);
+    expect(drawnHexes(manager)).toEqual(["1,0@0.98"]);
     expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.56", "4,7@0.96"]);
 
     manager.highlightHexes([]);
@@ -188,7 +190,7 @@ describe("HighlightHexManager teach highlight", () => {
     finishRollIn();
     manager.setTeachHex(null);
     expect(drawnHexes(manager, "teach")).toEqual([]);
-    expect(drawnHexes(manager)).toEqual(["2,0@0.92"]);
+    expect(drawnHexes(manager)).toEqual(["2,0@0.98"]);
     expect(manager.getDebugState().teachCount).toBe(0);
 
     manager.dispose();

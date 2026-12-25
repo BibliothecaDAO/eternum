@@ -70,7 +70,9 @@ describe("the interface that opens as you play", () => {
       { ...OPENING_RULES, veil: { boss: { attacks: null, needs: "army" as const } } },
     ];
     const completableMoments = OPENING_MOMENTS.filter(
-      (moment) => "completesWhen" in OPENING[moment] || "completesWhileShowing" in OPENING[moment],
+      (moment) =>
+        !("toldOnMap" in OPENING[moment]) &&
+        ("completesWhen" in OPENING[moment] || "completesWhileShowing" in OPENING[moment]),
     );
     expect(Object.keys(wordTable.opening.completed).sort()).toEqual([...completableMoments].sort());
     for (const moment of OPENING_MOMENTS) {

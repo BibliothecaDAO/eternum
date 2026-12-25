@@ -24,7 +24,7 @@ describe("an action in flight", () => {
     expect(inFlight("army", 7)).toEqual({ order: "explore" });
 
     const attack = send();
-    expect(await sendOnce("army", 7, { order: "attack" }, attack)).toBeNull();
+    expect(await sendOnce("army", 7, { order: "attack", target: 9 }, attack)).toBeNull();
     expect(inFlight("army", 7)).toEqual({ order: "explore" });
     // Another army is not held by it.
     waitForAction.mockResolvedValueOnce(APPLIED);

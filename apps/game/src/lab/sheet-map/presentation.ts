@@ -192,13 +192,8 @@ export class MapSheetPresentation {
         {
           hex: h,
           actionType,
-          kind: index === 10 ? "route" : actionType === ActionType.Explore ? "frontier" : "destination",
-          isEndpoint: index !== 10,
-          isSharedRoute: false,
-          pathDepth: 1,
         },
       ]);
-      this.updates.push(() => highlight.updateHighlightPulse(Math.abs(Math.sin((performance.now() / 1000) * 2) / 16)));
       this.releases.push(() => highlight.dispose());
       return;
     }

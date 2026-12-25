@@ -17,6 +17,7 @@ import {
   resolveClipTroopModel,
   type ClipTroopArmyPresentation,
 } from "@/three/characters/clip-troops/clip-troop-army-layer";
+import { loadMapTroopTemplate } from "@/three/characters/clip-troops/clip-troop-actor";
 import type { Fighter } from "@/three/combat/fight-choreography";
 import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
 import { publishMapSelection } from "@/observability/map-selection";
@@ -33,6 +34,7 @@ import { isAnimationPositionVisible } from "@/three/utils/animation-visibility";
 import {
   ARMY_MODEL_SCALE,
   ARMY_PLATE_HEIGHT,
+  TROOP_NUMBER_HEIGHT,
   isClipTroopModelType,
   isShipModel,
   TROOP_TO_SHIP_MODEL,
@@ -83,7 +85,8 @@ import { getBattleTimerLeft, getCombatAngles } from "../utils/combat-directions"
 import { destroyArmyManagerOwnedResources } from "./army-manager-ownership-lifecycle";
 import type { FXManager, TroopNumberPlace } from "./fx-manager";
 import { armyPathColour } from "./army-path-colour";
-import { PathRenderer } from "./path-renderer";
+import { type Aim, PathRenderer } from "./path-renderer";
+import { HIGHLIGHT_LAYER_PALETTES } from "./worldmap-interaction-palette";
 import { resolveArmyCosmeticPresentation, resolveArmyPresentationPosition } from "./army-instance-presentation";
 import type { MapPlateScope } from "../map-plates/map-plate-layer";
 import { buildArmyPlate } from "../map-plates/map-plate-model";
@@ -170,6 +173,8 @@ interface AddArmyParams {
 
 type ExplorerTroopsComponentValue = NativeRows["ExplorerTroops"];
 
+const ATTACK_COLOUR = new Color(HIGHLIGHT_LAYER_PALETTES.attack.endpointColor);
+
 export class ArmyManager {
   private scene: Scene;
   private armyModel: ArmyModel;
@@ -219,6 +224,7 @@ export class ArmyManager {
   private readonly desiredClipTroopEntityIds = new Set<number>();
   private readonly readyClipTroopEntityIds = new Set<number>();
   private readonly clipTroopArmyLayer: ClipTroopArmyLayer;
+  private readonly armiesOfLastFights = new Set<ID>();
   private readonly clipTroopPresentations = new Map<number, ClipTroopArmyPresentation>();
   private readonly clipTroopPresentationBuffer: ClipTroopArmyPresentation[] = [];
   /** The route each of the player's armies was last ordered along, held until its facts move it (expectOrderedRoute). */
@@ -265,7 +271,7 @@ export class ArmyManager {
     this.contentLadder = resolveWorldmapContentLadder(this.currentCameraView);
     this.armyModel = new ArmyModel(scene, (col, row) => this.groundBiomeOrLand(col, row), compilePipelines);
     this.armyModel.setModelsVisible(this.contentLadder.armyModels);
-    this.clipTroopArmyLayer = new ClipTroopArmyLayer(scene, compilePipelines);
+    this.clipTroopArmyLayer = new ClipTroopArmyLayer(scene, compilePipelines, { loadTemplate: loadMapTroopTemplate });
     publishMapSelection({ drawnArmySkins: () => this.clipTroopArmyLayer.drawnPaints() });
     this.scale = new Vector3().setScalar(ARMY_MODEL_SCALE);
     this.renderChunkSize = renderChunkSize;
@@ -1188,6 +1194,7 @@ export class ArmyManager {
       rotation = new Euler(0, (rotationIndex * Math.PI) / 3, 0);
     }
 
+    this.armyModel.setEntityRing(numericId, army.isMine || army.isAlly ? this.pathColourOf(army) : null);
     this.armyModel.updateInstance(
       numericId,
       slot,
@@ -1273,6 +1280,7 @@ export class ArmyManager {
       plate: buildArmyPlate(
         {
           ...army,
+          troopCount: this.fxManager.troopsBeforeBlow(army.entityId)?.before ?? army.troopCount,
           watched: watchedSide(army.owner.address),
           frontier: configManager.isFrontier(),
           aspect: this.resolveHomeRealmHeraldry(army).realmAspect,
@@ -1562,6 +1570,7 @@ export class ArmyManager {
     const retained = new Set(this.getProjectedArmiesForChunk(startRow, startCol).map(({ entityId }) => entityId));
     this.movingArmySourceBuckets.forEach((_, entityId) => retained.add(entityId));
     this.debugSpawnedArmyIds.forEach((entityId) => retained.add(entityId));
+    this.armiesOfLastFights.forEach((entityId) => retained.add(entityId));
 
     const stalePresentations = [...this.armyPresentations.keys()].filter((entityId) => !retained.has(entityId));
     stalePresentations.forEach((entityId) => this.removeArmy(entityId, { defeated: false }));
@@ -1917,6 +1926,11 @@ export class ArmyManager {
     if (!this.armyPresentations.has(entityId)) return;
 
     const numericEntityId = this.toNumericId(entityId);
+    if (defeated && this.clipTroopArmyLayer.fallsInItsFight(numericEntityId)) {
+      this.armiesOfLastFights.add(entityId);
+      return;
+    }
+    this.armiesOfLastFights.delete(entityId);
     if (this.armyPresentations.get(entityId)?.isMine) presentResult(`army-gone:${numericEntityId}`);
 
     // Monitor memory usage before removing army
@@ -2034,6 +2048,15 @@ export class ArmyManager {
     }
     const worldRoute = route.map((tile) => this.getArmyWorldPositionInto(new Vector3(), tile));
     this.pathRenderer.showPreview(worldRoute, this.pathColourOf(army));
+  }
+
+  public showAims(aims: readonly Aim[]): void {
+    const terrain = this.hexagonScene?.getTerrainSurface() ?? FLAT_TERRAIN_SURFACE;
+    const onTheGround = (position: Vector3) => placePositionOnTerrain(position.clone(), terrain, 0.03);
+    this.pathRenderer.showAims(
+      aims.map((aim) => ({ ...aim, from: onTheGround(aim.from), to: onTheGround(aim.to) })),
+      ATTACK_COLOUR,
+    );
   }
 
   public onMovementStart(entityId: ID, callback: () => void): () => void {
@@ -2166,6 +2189,7 @@ export class ArmyManager {
   // Dev-only ghost tripwire: throttled audit that the manager's slot mirror
   // matches the army-model source of truth (see army-slot-auditor).
   private slotAuditFrameCounter = 0;
+  private platesAway: readonly number[] = [];
   private readonly loggedSlotViolations = new Set<string>();
 
   update(deltaTime: number, animationContext?: AnimationVisibilityContext, animationsPaused = false) {
@@ -2174,6 +2198,7 @@ export class ArmyManager {
     if (!animationsPaused) this.updateAnimatedArmyPresentation(deltaTime);
     this.updateClipTroopArmies(animationContext);
     if (!animationsPaused) this.clipTroopArmyLayer.update(deltaTime);
+    this.standMarksWithTroops(this.clipTroopArmyLayer.stepsFromRest());
 
     this.updateVisibleArmyPresentation();
     this.syncArmyBoundsForMovementState();
@@ -2193,9 +2218,19 @@ export class ArmyManager {
     }
   }
 
+  private standMarksWithTroops(steps: ReadonlyMap<number, Vector3>): void {
+    this.armyModel.standMarksWith(steps);
+    for (const entityId of new Set([...this.platesAway, ...steps.keys()])) {
+      const place = this.armyModel.getEntityWorldPosition(entityId);
+      const step = steps.get(entityId);
+      if (place) this.moveArmyCompactLabel(entityId, step ? place.add(step) : place);
+    }
+    this.platesAway = [...steps.keys()];
+  }
+
   private updateAnimatedArmyPresentation(deltaTime: number): void {
     // Update movements in ArmyModel
-    this.armyModel.updateMovements(deltaTime);
+    this.armyModel.updateMovements(deltaTime, this.clipTroopArmyLayer.armiesHeldByFights());
     this.requestMovingArmyShadowRefresh();
 
     this.pathRenderer.update(deltaTime);
@@ -2800,14 +2835,43 @@ ${
 
   private troopNumberPlaceOf({ hexCoords, isMine }: ArmyData): TroopNumberPlace {
     const at = this.getArmyWorldPositionInto(new Vector3(), hexCoords);
-    at.y += ARMY_PLATE_HEIGHT;
+    at.y += TROOP_NUMBER_HEIGHT;
     return { mine: isMine, at };
   }
 
   public combatFighter(entityId: ID, foe: Vector3, fallsInFight: boolean): Fighter | undefined {
     const army = this.toNumericId(entityId);
-    this.armyModel.setEntityFacing(army, foe);
-    return this.clipTroopArmyLayer.fighter(army, foe, fallsInFight);
+    const fighter = this.clipTroopArmyLayer.fighter(army, foe, fallsInFight);
+    return (
+      fighter && {
+        ...fighter,
+        faces: () => {
+          this.armyModel.setEntityFacing(army, foe);
+          fighter.faces();
+        },
+        fall: (fall) => {
+          fighter.fall(fall);
+          this.letGoOfFallenArmy(entityId);
+        },
+        fightOver: () => {
+          fighter.fightOver?.();
+          this.letGoOfFallenArmy(entityId);
+        },
+      }
+    );
+  }
+
+  private letGoOfFallenArmy(entityId: ID): void {
+    if (this.armiesOfLastFights.has(entityId)) this.removeArmy(entityId);
+  }
+
+  public refreshPlate(entityId: ID): void {
+    const army = this.armyPresentations.get(entityId);
+    if (army) this.refreshArmyCompactLabel(army);
+  }
+
+  public isOnItsWay(entityId: ID): boolean {
+    return this.armyModel.isEntityMoving(this.toNumericId(entityId));
   }
 
   /**

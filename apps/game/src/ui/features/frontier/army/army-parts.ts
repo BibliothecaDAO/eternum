@@ -18,7 +18,6 @@ import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { type Rank, words } from "@/ui/design-system/kit/words";
 
 const BAR_HEIGHT = 4;
-const OATH_SOCKET = 32;
 
 export const staminaBar = (
   stamina: StaminaBar | undefined,
@@ -81,43 +80,3 @@ export const amountChange = (
 
 export const troopChange = (now: number, after: number, look: HudLook): UiBox =>
   amountChange({ now, after, tint: look.tone.good, attributes: { "data-troop-change": "" } }, look);
-
-export const oathSocket = (
-  socket: { icon: IconMeaning; name: string; effect: string } | "open" | "locked",
-  look: HudLook,
-  press?: () => void,
-): UiBox => {
-  const { mark } = kitOf(look);
-  if (socket === "locked")
-    return told(
-      mark({ iconUrl: iconUrl("lock"), label: words.researchTree.oathLocked, size: OATH_SOCKET, state: "locked" }),
-      "data-locked",
-    );
-  if (socket === "open")
-    return told(
-      mark({
-        sign: "+",
-        label: press ? words.researchTree.oathEarn : words.armyInspect.openOathSlot,
-        size: OATH_SOCKET,
-        state: "open",
-        tint: "gold",
-        press,
-      }),
-      "data-open",
-    );
-  return told(
-    mark({
-      iconUrl: iconUrl(socket.icon),
-      label: socket.name,
-      tip: `${socket.name}: ${socket.effect}`,
-      size: OATH_SOCKET,
-      tint: "gold",
-    }),
-    "data-filled",
-  );
-};
-
-const told = (box: UiBox, attribute: string): UiBox => ({
-  ...box,
-  element: box.element && { ...box.element, attributes: { ...box.element.attributes, [attribute]: "" } },
-});

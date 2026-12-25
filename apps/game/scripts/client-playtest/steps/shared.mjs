@@ -859,7 +859,7 @@ export async function openTheArmyPanel(browser) {
   const army = await focusTheArmyFromItsDock(browser);
   if (!army) return { army };
   if (browser.read(SHEET_NAME) !== army) {
-    const details = browser.read(buttonLabelled(`^${exactly(army)}(: details)?$`));
+    const details = browser.read(buttonLabelled(`^${exactly(army)}$`));
     if (details) browser.tap(details.offset);
   }
   const sheet = await readUntil(
@@ -1299,12 +1299,10 @@ export async function focusTheReadiestArmy(browser, armies = browser.armies()) {
   return readiest.label;
 }
 
-const PICKED_IN_TRAY = `JSON.stringify(document.querySelector("[data-picked-army]")?.dataset.pickedArmy ?? null)`;
+export const PICKED_IN_ROW = `JSON.stringify(document.querySelector('[aria-label="Armies"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null)`;
 
 export async function pickArmy(browser, army) {
-  const inTray = browser.read(PICKED_IN_TRAY);
-  if (inTray === army) return;
-  if (inTray !== null) await closePickedArmy(browser);
+  if (browser.read(PICKED_IN_ROW) === army) return;
   browser.click(army);
   await readUntil(
     () => browser.read(SELECTED_ARMY),
@@ -1314,11 +1312,10 @@ export async function pickArmy(browser, army) {
   await cameraAtRest(browser);
 }
 
-export async function closePickedArmy(browser) {
-  browser.read(
-    `(() => { document.querySelector('[data-picked-army] button[aria-label="${HUD_WORDS.close}"]')?.click(); return true; })()`,
-  );
-  await waitFor(browser, () => browser.read(PICKED_IN_TRAY) === null, SHEET_WAIT_MS);
+export async function letThePickedArmyGo(browser) {
+  if (browser.read(PICKED_IN_ROW) === null) return;
+  browser.press("Escape");
+  await waitFor(browser, () => browser.read(PICKED_IN_ROW) === null, SHEET_WAIT_MS);
 }
 
 const SELECTED_ARMY = `JSON.stringify(window.__eternumMapSelection?.army ?? null)`;
@@ -1661,12 +1658,16 @@ export const hudPartsAtRest = (browser) => readUntilStill(() => hudParts(browser
 export const hudWithANewPart = (browser, before) =>
   readUntil(() => browser.hudLayout(), opensAPartBeyond(before), SHEET_WAIT_MS);
 
+const SPIRE_KEY = '[data-map-key="spire"]';
+
 const SPIRE_STATE = `JSON.stringify({
+  asks: Boolean(document.querySelector('${SPIRE_KEY}[data-answers="true"]')),
+  answers: document.querySelector('[data-kit-sheet]')?.dataset.answers !== "false",
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   depths: [...document.querySelectorAll("[data-spire-depth]")].map((row) => ({
     depth: row.dataset.spireDepth,
     line: row.dataset.spireWhy ?? null,
-    enabled: [...document.querySelectorAll("[data-kit-sheet] button")].some((button) => !button.disabled && button.getAttribute("aria-label") === ${JSON.stringify(`${wordAt("spire.enter")} `)} + row.dataset.spireDepth),
+    enabled: [...document.querySelectorAll("button")].some((button) => !button.disabled && button.getAttribute("aria-label") === ${JSON.stringify(`${wordAt("spire.enter")} `)} + row.dataset.spireDepth),
   })),
   commitment: document.querySelector("[data-spire-commitment]")?.textContent ?? null,
   text: document.querySelector("[data-kit-sheet]")?.innerText.replace(/\\s+/g, " ").trim() ?? null,
@@ -1674,30 +1675,31 @@ const SPIRE_STATE = `JSON.stringify({
   sent: (window.__labChain?.sent ?? []).map(({ hash, command }) => ({ hash, ...command })),
 })`;
 
-const SPIRE_BUTTON = `JSON.stringify([...document.querySelectorAll("button")].some((button) => button.textContent.trim() === "Spire"))`;
+const SPIRE_LEADS_TO = `JSON.stringify(document.querySelector('${SPIRE_KEY}')?.dataset.spireDepth ?? null)`;
 
 export async function readTheArmyPanel({ browser }) {
   return readUntil(
-    () => ({ state: browser.read(SPIRE_STATE), spireButton: browser.read(SPIRE_BUTTON) }),
-    (shown) => shown.spireButton || shown.state.sheet === "Spire",
+    () => ({ state: browser.read(SPIRE_STATE), leadsTo: browser.read(SPIRE_LEADS_TO) }),
+    (shown) => shown.leadsTo || shown.state.sheet === "Spire",
     SHEET_WAIT_MS,
   );
 }
 
 function armyPanelOffersSpire({ played }) {
   if (played.state.sheet === "Spire") return failed("selecting the army opened the spire's card", played);
-  return played.spireButton ? completed(played) : failed("the army's panel offers no Spire", played);
+  return played.leadsTo ? completed(played) : failed("no key stands at the army's Spire", played);
 }
 
 export async function pressSpire({ browser }) {
-  browser.click("Spire");
+  const layer = await readUntil(() => browser.read(SPIRE_LEADS_TO), Boolean, SPIRE_WAIT_MS);
+  browser.click(`${wordAt("spire.enter")} ${layer}`);
   return readTheSpireCard({ browser });
 }
 
 export async function readTheSpireCard({ browser }) {
   const state = await readUntil(
     () => browser.read(SPIRE_STATE),
-    (shown) => shown.sheet === "Spire",
+    (shown) => (shown.sheet === "Spire" && shown.answers) || shown.asks,
     SPIRE_WAIT_MS,
   );
   return { spire: "Spire", state };
@@ -1710,7 +1712,8 @@ const SPIRE_COMMITMENT = new RegExp(
 export function spireCardOffers(layer) {
   return ({ played, seen }) => {
     const shown = { ...played.state, pressed: seen.pressed };
-    if (shown.sheet !== "Spire") return failed(`Spire opened ${shown.sheet ?? "no card"}, not the spire's`, shown);
+    const isAsked = layer === layerName(3) ? shown.sheet === "Spire" : shown.asks;
+    if (!isAsked) return failed(`the Spire asks nothing before ${layer}: ${shown.sheet ?? "no card"} stands`, shown);
     if (!shown.army) return failed("Spire dropped the army", shown);
     const offered = shown.depths.map(({ depth, line, enabled }) => `${depth}|${line}|${enabled}`);
     const line = layer === layerName(3) ? wordAt("deep.wayDownOpen") : null;
@@ -2081,9 +2084,9 @@ export const REHEARSAL_WORDS = {
   explore: wordAt("explore"),
   attack: wordAt("deep.attack"),
   forecasts: {
-    lost: wordAt("fight.armyLost"),
+    lost: wordAt("fight.willLoseArmy"),
     holds: wordAt("fight.holds"),
-    victory: wordAt("fightResult.victory"),
+    victory: wordAt("fight.willWin"),
   },
   take: wordAt("deep.take"),
 };
@@ -2252,13 +2255,13 @@ export const readArmyStep = (number, { slots, stamina }) => ({
         (sheet) => sheet === null,
         SHEET_WAIT_MS,
       );
-      await closePickedArmy(browser);
+      await letThePickedArmyGo(browser);
     }
     const name = await readUntil(() => browser.read(dockArmyName(number)), Boolean, SHEET_WAIT_MS);
     const army =
       name &&
       (await readUntil(
-        () => browser.read(buttonLabelled(`^${exactly(name)}(: details)?$`)),
+        () => browser.read(buttonLabelled(`^${exactly(name)}$`)),
         (button) => button?.region.width > 0,
         SHEET_WAIT_MS,
       ));

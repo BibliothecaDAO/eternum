@@ -5,10 +5,6 @@ import { lessonHighlights, needsReframing } from "./lesson-highlights";
 const lit = (col: number, actionType: ActionType): ActionHighlightDescriptor => ({
   hex: { col, row: 0 },
   actionType,
-  kind: "frontier",
-  isEndpoint: true,
-  isSharedRoute: false,
-  pathDepth: 1,
 });
 const upToFive = ({ col }: { col: number }) => col <= 5;
 const dark = lit(5, ActionType.Explore);

@@ -237,7 +237,7 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
   });
 
   it("shows the loss in the panel's place when an attack cost the army its life, never the army's panel", async () => {
-    const settle = orderGiven({ order: "attack" });
+    const settle = orderGiven({ order: "attack", target: 9 });
     armyStands = false;
     await settle(APPLIED);
     expect(open()).toEqual(["army-lost"]);
@@ -252,7 +252,7 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
   });
 
   it.each([
-    ["an attack (a site, an army, a structure)", { order: "attack" as const }],
+    ["an attack (a site, an army, a structure)", { order: "attack" as const, target: 9 }],
     ["a Shrine or a Well used", { order: "use" as const }],
     ["a chest opened", { order: "use" as const }],
     ["the spire entered", { order: "move" as const }],
@@ -282,7 +282,7 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
   });
 
   it("after an order the game refused too: the army's panel, the refusal said by its toast", async () => {
-    const settle = orderGiven({ order: "attack" });
+    const settle = orderGiven({ order: "attack", target: 9 });
     await settle(REFUSED);
     expect(open()).toEqual(["army"]);
   });
@@ -367,7 +367,7 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
     ["picked another army", { kind: "army", entityId: 202, tile: "own" }],
     ["picked another tile for it", { kind: "army", entityId: ARMY, tile: { col: 9, row: 9 } }],
   ] as const)("keeps the player's newer choice when they %s while the order was out", async (_choice, newer) => {
-    const settle = orderGiven({ order: "attack" });
+    const settle = orderGiven({ order: "attack", target: 9 });
     act(() => useUIStore.getState().selectOnMap(newer as never));
     await settle(APPLIED);
     expect(selection()).toEqual(newer);

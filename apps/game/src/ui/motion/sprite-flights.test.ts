@@ -55,6 +55,16 @@ it("flies a coin from its tile to the counter, tells the landing once, and leave
   expect(landed).toHaveBeenCalledOnce();
 });
 
+it("never rises past a counter above its tile", () => {
+  flySprites({ from: TILE, to: counterAt(290, 10), icon: COIN, count: 1 });
+  const heights = Array.from({ length: 20 }, () => {
+    vi.advanceTimersByTime(25);
+    return coins()[0]?.y ?? 20;
+  });
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(20);
+  expect(heights).toEqual(heights.toSorted((one, other) => other - one));
+});
+
 it("sends a payout as a stream, one coin after the other", () => {
   flySprites({ from: TILE, to: counterAt(290, 10), icon: COIN, count: 4 });
   vi.advanceTimersByTime(30);

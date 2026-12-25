@@ -46,7 +46,7 @@ import {
   chooseLayer,
   chooseLayerUnlessShown,
   clickToResultStep,
-  closePickedArmy,
+  letThePickedArmyGo,
   deployFromTheDock,
   drawn,
   elementAt,
@@ -158,7 +158,7 @@ function diveToOwnArmy(place) {
     const dive = await chooseLayerUnlessShown(place)(context);
     const [army] = context.browser.armies();
     await pickArmy(context.browser, army.label);
-    await closePickedArmy(context.browser);
+    await letThePickedArmyGo(context.browser);
     return dive;
   };
 }

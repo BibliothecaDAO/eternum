@@ -90,7 +90,8 @@ async function standTroop(
       actor.object.position.copy(position);
       actor.object.rotation.set(0, foe ? worldYawBetween(position, foe, 0) : 0, 0);
     },
-    fighter: (foe) => clipTroopFighter(actor, subject.troop, foe),
+    fighter: (foe) =>
+      clipTroopFighter(actor, { category: subject.troop, walksUp: template.model.walksUp, faces: () => {} }, foe),
     clips: template.clips.map((clip) => ({
       name: clip.name,
       seconds: clip.duration,

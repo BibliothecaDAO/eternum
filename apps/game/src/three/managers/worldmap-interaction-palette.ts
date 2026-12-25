@@ -28,12 +28,16 @@ const TAKE_BESIDE: HighlightLayerPalette = {
   endpointColor: 0xffe49a,
 };
 
+const FREE_PLOT: HighlightLayerPalette = {
+  routeColor: 0xfff5d6,
+  endpointColor: 0xfffdf5,
+};
+
 type Rgba = readonly [number, number, number, number];
 
 export interface PlotLook {
   fill: Rgba;
   rim: Rgba;
-  lit: HighlightLayerPalette;
   hover: HoverVisualPalette;
 }
 
@@ -54,7 +58,6 @@ export function plotLookOn(biome: BiomeType): PlotLook {
   return {
     fill: [fill.r, fill.g, fill.b, 0.3],
     rim: [rim.r, rim.g, rim.b, 1],
-    lit: { routeColor: rim.getHex(), endpointColor: lit.getHex() },
     hover: { baseColor: rim.getHex(), rimColor: lit.getHex(), intensity: 0.55, visualMode: "fill" },
   };
 }
@@ -69,8 +72,8 @@ export const HIGHLIGHT_LAYER_PALETTES: Record<string, HighlightLayerPalette> = {
     endpointColor: 0x84f1ff,
   },
   attack: {
-    routeColor: 0xff6b3d,
-    endpointColor: 0xffab8a,
+    routeColor: 0xe5322d,
+    endpointColor: 0xff4a3d,
   },
   enter_depth: SPIRE,
   help: {
@@ -78,14 +81,13 @@ export const HIGHLIGHT_LAYER_PALETTES: Record<string, HighlightLayerPalette> = {
     endpointColor: 0xf7bbff,
   },
   use_site: TAKE_BESIDE,
+  free_plot: FREE_PLOT,
+  picked_plot: TAKE_BESIDE,
   create_army: {
     routeColor: 0x66d6ff,
     endpointColor: 0xb6ecff,
   },
-  teach: {
-    routeColor: 0xfff5d6,
-    endpointColor: 0xfffdf5,
-  },
+  teach: FREE_PLOT,
 };
 
 const HOVER_SELECTOR_BASE_COLOR = 0xff4fd8;
@@ -115,9 +117,11 @@ export function resolveHoverVisualPalette(params: {
   actionType?: ActionType | string | null;
 }): HoverVisualPalette {
   if (params.hasSelection && params.actionType) {
+    const onFoe = params.actionType === "attack";
+    const { routeColor, endpointColor } = HIGHLIGHT_LAYER_PALETTES.attack;
     return {
-      baseColor: HOVER_SELECTOR_BASE_COLOR,
-      rimColor: HOVER_SELECTOR_RIM_COLOR,
+      baseColor: onFoe ? routeColor : HOVER_SELECTOR_BASE_COLOR,
+      rimColor: onFoe ? endpointColor : HOVER_SELECTOR_RIM_COLOR,
       intensity: 0.48,
       visualMode: "fill",
     };

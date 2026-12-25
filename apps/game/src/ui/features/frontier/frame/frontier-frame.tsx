@@ -1,3 +1,5 @@
+import { useFightHoldStore } from "@/three/combat/fight-hold";
+import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { useQuery } from "@/hooks/helpers/use-query";
@@ -31,7 +33,8 @@ import type { HudNavForm } from "../hud/hud-places";
 import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
-import { armyStrip, tokenRow } from "./army-slots";
+import { useVictoryBurstPlaying } from "../sites/victory-burst";
+import { armyLine, armyRow } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
 import { footBar, layerMenu, placeButtons, sideBar } from "./places";
@@ -42,7 +45,7 @@ import { dayPill, dayPlate, menuButton, phoneStock, questPill } from "./top-bar"
 import { FrameMinimap } from "./frame-minimap";
 import { finishedPill } from "./game-finished";
 import { useGameFinishedView } from "./use-game-finished-view";
-import { useArmySlots, useRolledStamina } from "./use-army-views";
+import { useArmiesBeforeBlow, useArmySlots, useRolledStamina } from "./use-army-views";
 import { boonMarks } from "./boon-marks";
 import { useDayView } from "./use-day-view";
 import { useFrame, useFrameForm, useFrameLook } from "./use-frame";
@@ -53,6 +56,7 @@ import { storeFigure, useRolledStores } from "./use-store-figures";
 import { placeLines, useSwitchView } from "./use-switch-view";
 import { useTrayView } from "./use-tray-view";
 import { useViewerView, useVisitView } from "./use-watching";
+import { useLessonRests } from "./use-lesson-rests";
 import { viewerChip, viewerPanel, type ViewerView, visitFoot, watchedChip } from "./watching";
 
 const BAR_STORES = ["essence", "labor", "wheat"] as const satisfies readonly StoreKind[];
@@ -123,7 +127,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   useRolledStores(stores, roll);
   const shownBoons = useBoonsToday(shown);
   const storeCut = baneOn(shownBoons, "Worker");
-  const staminaCut = baneOn(shownBoons, "Traveller");
   const [openStore, setOpenStore] = useState<CardStore | null>(null);
   const storeFacts = useStoreCard(rules, own, openStore, () => setOpenStore(null));
   const realmFacts = shown &&
@@ -142,17 +145,28 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       onShop: shop,
     };
 
-  const armies = useDockArmies(shown);
+  const armies = useArmiesBeforeBlow(useDockArmies(shown));
   useRolledStamina(armies, roll);
-  const slots = useArmySlots(shown, armies, desktop ? props.openArmy : props.pickArmy, staminaCut);
-  const tray = useTrayView(!desktop && isMapView, armies, props.openArmy, staminaCut);
+  const { openArmy, pickArmy } = props;
+  const pickThenOpen =
+    pickArmy &&
+    ((explorerId: number) =>
+      openArmy && useUIStore.getState().entityActions.selectedEntityId === explorerId
+        ? openArmy(explorerId)
+        : pickArmy(explorerId));
+  const slots = useArmySlots(shown, armies, pickThenOpen);
+  const tray = useTrayView(!desktop && isMapView, armies);
 
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const placePicked = useUIStore(
     (state) => state.entityActions.selectedEntityId !== null || state.selectedHex !== null,
   );
-  const armyPicked = desktop ? armies.some(({ explorerId }) => explorerId === selectedId) : tray !== null;
-  const picked = armyPicked ? "army" : placePicked ? "place" : "nothing";
+  const armyPicked = desktop && armies.some(({ explorerId }) => explorerId === selectedId);
+  const foePicked = useFoeBlockStore(({ block }) => block !== null);
+  const victoryPlays = useVictoryBurstPlaying();
+  const fightRuns = useFightHoldStore(({ presses }) => presses.length > 0);
+  const lessonRests = useLessonRests(foePicked || fightRuns || victoryPlays, !armyPicked && !placePicked);
+  const picked = lessonRests ? "foe" : armyPicked ? "army" : placePicked ? "place" : "nothing";
 
   const openSeason = () => openSurface("season");
   const visit = useVisitView(props.home, shown);
@@ -242,12 +256,12 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                   {
                     places,
                     switcher: switchViews.switcher,
-                    armies: slots && tokenRow(look, slots.slots(rolling), width),
+                    armies: slots && ((room: number) => armyRow(look, slots.slots(rolling), room)),
                   },
                   width,
                 )
-            : slots && (({ width }) => armyStrip(look, slots.slots(rolling), width)),
-          tray: tray ? ({ width, room }) => tray(look, rolling, width, room) : null,
+            : slots && (({ width }) => armyLine(look, slots.slots(rolling), width)),
+          tray: tray ? ({ width }) => tray(look, width) : null,
           power: power ? () => powerBadge(power, day.clock.secondsLeft, look) : null,
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,
           realmCard:

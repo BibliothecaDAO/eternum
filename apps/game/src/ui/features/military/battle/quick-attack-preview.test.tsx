@@ -3,6 +3,11 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const waitForAction = vi.hoisted(() => vi.fn());
+vi.mock("@/sync/active-game-client", async (original) => ({
+  ...(await original<typeof import("@/sync/active-game-client")>()),
+  requireActiveGameClient: () => ({ waitForAction }),
+}));
 vi.mock("@/audio/unit-command-audio", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/unit-command-audio")>()),
   playUnitCommandSound: () => {},
@@ -15,7 +20,8 @@ import { bindChainTime } from "@/sync/chain-time-binding";
 import { createGameSyncObserver } from "@/sync/game-sync-observer";
 import { words } from "@/ui/design-system/kit/words";
 import { landOf, setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
+import { inFlight } from "@/hooks/store/use-actions-in-flight";
+import { COMBAT_DETAILS_SURFACE, usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { campBeside, otherArmyAt, placeSite, SITE, SITE_TILE } from "@/ui/features/frontier/sites/site-fixture";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
@@ -219,14 +225,22 @@ describe("Blitz's attack preview for the selected army", () => {
         addEventListener: () => {},
         removeEventListener: () => {},
       }));
+      let applied = (_: object) => {};
+      waitForAction.mockReturnValue(new Promise((resolve) => (applied = resolve)));
       const { attack, attackButton } = preview(100n);
 
       expect(attackButton().disabled).toBe(false);
       await act(async () => attackButton().click());
+      expect(inFlight("army", ARMY)).toEqual({ order: "attack", target: ENEMY });
+      expect(usePopoverStore.getState().surface).toBeNull();
+      const nextSurface = { id: COMBAT_DETAILS_SURFACE, content: null };
+      act(() => usePopoverStore.getState().openSurface(nextSurface));
+      await act(async () => applied({ hash: "0x1", block: 9, status: "SUCCEEDED" }));
 
       expect(attack).toHaveBeenCalledWith(expect.objectContaining({ aggressor_id: ARMY, defender_id: ENEMY }));
       expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
-      expect(usePopoverStore.getState().surface).toBeNull();
+      expect(usePopoverStore.getState().surface?.id).toBe(COMBAT_DETAILS_SURFACE);
+      expect(inFlight("army", ARMY)).toBeUndefined();
     },
   );
 });

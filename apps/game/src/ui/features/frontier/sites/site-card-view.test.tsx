@@ -132,13 +132,13 @@ describe("the Veil boss's card", () => {
     const outcome = () => dialog().querySelector("[data-fight-outcome]")?.textContent;
     show({ name: "Stormfall", besideArmy: army, fight: { troopsLost: 180, guardLeft: 0 }, verb: attack });
     expect(seenText(dialog()).startsWith(`Stormfall${VEIL_BOSSES.Hydra.name}`)).toBe(true);
-    expect(outcome()).toBe(wordTable.fightResult.victory);
+    expect(outcome()).toBe(wordTable.fight.willWin);
     showsItsWorthBehindTheQuestionMark();
     act(() => buttons().at(-1)!.click());
     expect(attack.onAttack).toHaveBeenCalledOnce();
 
     show({ besideArmy: army, fight: { troopsLost: 5_000, guardLeft: 900 }, verb: attack });
-    expect(outcome()).toBe(wordTable.fight.armyLost);
+    expect(outcome()).toBe(wordTable.fight.willLoseArmy);
   });
 
   it("opens the rest of its rules behind the question mark, and comes back to the card", () => {
@@ -173,7 +173,7 @@ describe("a guarded site's card", () => {
         />,
       ),
     );
-    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fightResult.victory);
+    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fight.willWin);
     expect(document.querySelector("[data-fight-reward]")?.textContent).toBe(formatShort(750, { signed: true }));
   });
 
@@ -197,7 +197,7 @@ describe("a guarded site's card", () => {
       ),
     );
     const card = document.querySelector(`section[aria-label='${BEASTS.troll.name}']`)!;
-    expect(card.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fightResult.victory);
+    expect(card.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fight.willWin);
     expect(seenText(card).match(/(?<!−)1,100/g)).toHaveLength(1);
     expect(card.querySelector("[data-fight-reward][data-dimmed]")).toBeNull();
     const sides = [...card.querySelectorAll("[data-fight-side]")].map((side) => side.getAttribute("aria-label"));
@@ -259,7 +259,7 @@ describe("a guarded site's card", () => {
     );
     const card = document.querySelector("section[aria-label='Ruin']")!;
     expect(pictures().filter((url) => url === iconUrl("beast-ammit", 128))).toHaveLength(1);
-    expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(wordTable.fight.armyLost);
+    expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(wordTable.fight.willLoseArmy);
     expect(card.textContent).toContain(wordTable.fight.slotRestarts);
     expect(card.querySelector("[data-fight-reward]")).toBeNull();
     expect(pictures()).not.toContain(iconUrl("troops", 128));
@@ -372,7 +372,7 @@ describe("a guarded site's card", () => {
         />,
       ),
     );
-    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fightResult.victory);
+    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fight.willWin);
     expect(document.querySelector("[data-fight-reward]")).toBeNull();
     expect(document.body.textContent).not.toContain("site");
   });

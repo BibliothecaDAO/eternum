@@ -506,7 +506,7 @@ async function enterTheDeep(context, shared, slot) {
   const { browser, extraScreenshot } = context;
   await focusTheArmyFromItsDock(browser);
   const panel = await readTheArmyPanel({ browser });
-  if (!panel.spireButton) return { blocked: "no army stands beside its realm's Spire", panel: panel.state };
+  if (!panel.leadsTo) return { blocked: "no army stands beside its realm's Spire", panel: panel.state };
   const { state } = await pressSpire({ browser });
   const deep = state.depths.find(({ depth }) => depth === DEEP_LAYER);
   if (!deep)

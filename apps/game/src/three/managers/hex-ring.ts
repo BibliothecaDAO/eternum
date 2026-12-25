@@ -128,7 +128,7 @@ export function createArrowGeometry(points: "up" | "down", size: number, y: numb
     .setIndex([0, 1, 2]);
 }
 
-export function createBandGeometry(outerRadius: number, innerRadius: number): THREE.BufferGeometry {
+function createBandGeometry(outerRadius: number, innerRadius: number): THREE.BufferGeometry {
   const outer = hexagonPoints(outerRadius);
   const inner = hexagonPoints(innerRadius);
   const positions: number[] = [];
