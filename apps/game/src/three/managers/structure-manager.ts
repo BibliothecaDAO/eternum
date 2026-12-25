@@ -219,6 +219,7 @@ const isClearedSite = ({ clearedSite, occupierType }: StructureSpatialRenderable
   clearedSite === true && occupierType !== TileOccupier.SupplyPost;
 
 const REALM_BANE_CAPACITY = 64;
+const HELD_AT_MOST_SECONDS = FALL_SHOWN_WITHIN_SECONDS + 1;
 const NO_REALM_BANE: ID = -1;
 
 export class StructureManager {
@@ -284,7 +285,7 @@ export class StructureManager {
   private previousVisibleIds: Set<ID> = new Set(); // Committed visible ownership; also drives point cleanup.
   private visibleStructureWindow?: VisibleStructureWindow;
   private readonly structureInfoCache = new Map<ID, StructureInfo>();
-  private readonly sitesHeldUntilTheirFall = new Map<ID, StructureInfo>();
+  private readonly sitesOfLastFights = new Map<ID, StructureInfo>();
   private readonly unpresentableStructures = new Set<ID>();
   private isDestroyed = false;
 
@@ -494,7 +495,7 @@ export class StructureManager {
   }
 
   private resolveStructureInfo(renderable: StructureSpatialRenderable): StructureInfo | undefined {
-    const held = this.sitesHeldUntilTheirFall.get(renderable.entityId);
+    const held = this.sitesOfLastFights.get(renderable.entityId);
     if (held) return held;
     if (isClearedSite(renderable)) return undefined;
 
@@ -1969,23 +1970,23 @@ export class StructureManager {
     if (!fallsInFight) return standing;
     if (!standing) return this.fighterOfClearedSite(entityId, foe, troops);
     const site = this.resolveStructureInfoByEntityId(entityId);
-    return site ? this.holdSiteUntilItsFall(site, standing) : standing;
+    return site ? this.holdSiteUntilItsBeastLies(site, standing) : standing;
   }
 
-  private holdSiteUntilItsFall(site: StructureInfo, beast: Fighter): Fighter {
-    this.sitesHeldUntilTheirFall.set(site.entityId, site);
+  private holdSiteUntilItsBeastLies(site: StructureInfo, beast: Fighter): Fighter {
+    this.sitesOfLastFights.set(site.entityId, site);
     const letGo = () => {
-      if (this.sitesHeldUntilTheirFall.get(site.entityId) !== site) return;
-      this.sitesHeldUntilTheirFall.delete(site.entityId);
+      if (this.sitesOfLastFights.get(site.entityId) !== site) return;
+      this.sitesOfLastFights.delete(site.entityId);
       this.riggedBeasts.unmount(site.entityId);
       if (!this.isDestroyed) this.refreshStructurePresentation(site.entityId);
     };
-    setTimeout(letGo, FALL_SHOWN_WITHIN_SECONDS * 1000);
+    setTimeout(letGo, HELD_AT_MOST_SECONDS * 1000);
     return {
       ...beast,
       fall: (rate) => {
         beast.fall(rate);
-        letGo();
+        setTimeout(letGo, (beast.timing.fallLiesAt / rate) * 1000);
       },
     };
   }
