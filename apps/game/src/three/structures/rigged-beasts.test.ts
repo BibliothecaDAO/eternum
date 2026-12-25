@@ -1,4 +1,5 @@
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
+import { ShadowRefreshPolicy } from "@/three/shadow-refresh-policy";
 import { beastOfModel } from "@bibliothecadao/types";
 import {
   AnimationClip,
@@ -359,6 +360,8 @@ describe("rigged Frontier beasts runtime", () => {
       compilePipelines: async () => {},
     });
     await layer.ensureSpecies("wyvern");
+    const shadows = new ShadowRefreshPolicy();
+    shadows.consumeRefresh(0, 0);
     layer.mount(42, {
       species: "wyvern",
       position: new Vector3(4, 0, 4),
@@ -366,6 +369,7 @@ describe("rigged Frontier beasts runtime", () => {
       catalogScale: beastOfModel("wyvern").scale,
       layer: 0,
     });
+    expect(shadows.consumeRefresh(0, 0)).toBe(true);
     const fighter = layer.fighter(42, new Vector3(0, 0, 4), true)!;
     layer.unmount(42);
     expect(mountedIds(layer)).toEqual([]);
@@ -374,8 +378,10 @@ describe("rigged Frontier beasts runtime", () => {
     fighter.fall(1);
     layer.update(2.9);
     expect(layer.group.children).toHaveLength(1);
+    expect(shadows.consumeRefresh(0, 0)).toBe(false);
     layer.update(0.2);
     expect(layer.group.children).toHaveLength(0);
+    expect(shadows.consumeRefresh(0, 0)).toBe(true);
     layer.dispose();
   });
 

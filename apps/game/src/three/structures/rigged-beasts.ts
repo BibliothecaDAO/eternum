@@ -28,6 +28,7 @@ import {
 } from "@/three/combat/fight-choreography";
 import { riggedBeastFighter, troopReach } from "@/three/combat/fighters";
 import { FightMotion } from "@/three/combat/fight-motion";
+import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { fallLandsTime, strikeHitTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
@@ -588,6 +589,7 @@ export class RiggedBeastActor {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.root.removeFromParent();
+    markShadowCastersChanged();
     releaseDrawnObject(this.root);
   }
 
@@ -768,6 +770,7 @@ export class RiggedBeastLayer {
     });
     actor.setPlacement(placement.position, placement.rotationY, placement.catalogScale, placement.layer);
     this.group.add(actor.root);
+    markShadowCastersChanged();
     this.actors.set(entityId, actor);
     return true;
   }
