@@ -202,12 +202,7 @@ export class MapPlateLayer {
       .filter(({ entry: { plate } }) => plate.kind === "army" && plate.relation === "own")
       .map(({ entry, x, y }) => {
         const { width, height } = this.faceOf(entry, "token").size;
-        this.point
-          .copy(entry.position)
-          .setY(entry.position.y - ARMY_PLATE_HEIGHT)
-          .project(this.drawn);
-        const foot = ((1 - this.point.y) / 2) * this.drawnSize!.height;
-        return { x: x - width / 2, y: y - height, width, height: height + foot - y };
+        return { x: x - width / 2, y: y - height, width, height };
       });
   }
 
