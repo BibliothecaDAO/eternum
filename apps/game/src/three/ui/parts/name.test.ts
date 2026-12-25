@@ -75,18 +75,20 @@ it("sets a large name smaller before it cuts it", () => {
 
 const LONG = "AldricOfTheLongShore";
 
-it.each(["small", "regular"] as const)("never cuts a %s name: smaller first, then a second line", (size) => {
-  const beside = text("22:19", APP_LOOK.type.label, APP_LOOK.tone.muted);
-  const writtenIn = (width: number) =>
-    laidOutLines(row([name({ name: LONG, size }), beside], { width, gap: 8 }), width)[0]!;
-  const least = textWidth(LONG, { ...APP_LOOK.type.strong, size: 12 });
-  const oneLine = writtenIn(least + textWidth("22:19", APP_LOOK.type.label) + 12);
-  expect(oneLine.lines).toEqual([LONG]);
-  expect(oneLine.size).toBeGreaterThanOrEqual(12);
-  const narrow = writtenIn(110);
-  expect(narrow.lines.length).toBeGreaterThan(1);
-  expect([narrow.lines.join(""), narrow.size]).toEqual([LONG, 12]);
-});
+it.each(["small", "regular"] as const)(
+  "writes a %s name on one line: smaller first, and only then ending in …",
+  (size) => {
+    const beside = text("22:19", APP_LOOK.type.label, APP_LOOK.tone.muted);
+    const writtenIn = (width: number) =>
+      laidOutLines(row([name({ name: LONG, size }), beside], { width, gap: 8 }), width)[0]!;
+    const least = textWidth(LONG, { ...APP_LOOK.type.strong, size: 12 });
+    const oneLine = writtenIn(least + textWidth("22:19", APP_LOOK.type.label) + 12);
+    expect(oneLine.lines).toEqual([LONG]);
+    expect(oneLine.size).toBeGreaterThanOrEqual(12);
+    const narrow = writtenIn(110);
+    expect(narrow).toMatchObject({ size: 12, lines: [expect.stringMatching(/^Aldric.*…$/)] });
+  },
+);
 
 it("writes a long name in one line on a plate that grows as far as it may, and only then ends it in …", () => {
   const drawnAt = (given: string, most: number) => {

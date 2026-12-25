@@ -64,7 +64,7 @@ export const namePlateOf =
                 air,
                 tint: tone.ink,
                 titled: true,
-                onOneLine: !drawn.isTitle,
+                onTwoLines: drawn.isTitle,
                 element: drawn.isTitle ? { tag: "h1" } : undefined,
               }),
               drawn.under,
