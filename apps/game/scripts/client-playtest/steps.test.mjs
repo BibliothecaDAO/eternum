@@ -925,7 +925,7 @@ describe("the HUD's layout on the map", () => {
   });
 
   it("fails words cut short or broken between their letters, naming them", () => {
-    expect(judged({ parts, unread: ["Homecoming"] }).reason).toBe("words cut short or broken: Homecoming");
+    expect(judged({ parts, unread: ["Watchtowers"] }).reason).toBe("words cut short or broken: Watchtowers");
   });
 
   it("fails a region holding more than seven parts, and holds one of seven", () => {

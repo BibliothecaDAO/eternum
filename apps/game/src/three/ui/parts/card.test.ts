@@ -163,7 +163,7 @@ it("tells a name broken between its letters from one whole on its lines", () => 
   const besideRims = (words: string, size: number) =>
     Math.ceil(textWidth(words, { ...APP_LOOK.type.labelStrong, size })) + 16;
 
-  expect(cutOn("Homecoming", besideRims("Homecoming", LEAST))).toEqual([]);
-  expect(cutOn("Homecoming", besideRims("Homecoming", LEAST) - 4)).toEqual(["Homecoming"]);
+  expect(cutOn("Watchtowers", besideRims("Watchtowers", LEAST))).toEqual([]);
+  expect(cutOn("Watchtowers", besideRims("Watchtowers", LEAST) - 4)).toEqual(["Watchtowers"]);
   expect(cutOn("Tall Towers", besideRims("Towers", LEAST))).toEqual([]);
 });
