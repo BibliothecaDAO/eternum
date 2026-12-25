@@ -16,7 +16,7 @@ import {
 } from "../ui-node";
 
 export const MAP_DISC_SIZE = 34;
-export const PICKED_RIM = { line: 2, radius: 9 } as const;
+const PICKED_RIM = { line: 2, radius: 9 } as const;
 const DISC_ICON = 24;
 const ACROSS = (MAP_DISC_SIZE * Math.sqrt(3)) / 2;
 const RING = 2;

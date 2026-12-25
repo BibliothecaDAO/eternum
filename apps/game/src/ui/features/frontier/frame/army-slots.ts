@@ -1,6 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { MarkOptions } from "@/three/ui/parts/mark";
-import { PICKED_RIM } from "@/three/ui/parts/map-label";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -25,6 +24,7 @@ const LINE_FIGURE = 46;
 const CROWDED_SIDE = 8;
 const CROWDED_FIGURE_FOOT = 38;
 const PICKED_RIM_HEIGHT = 42;
+const CROWDED_FIGURE_OVERLAP = 5;
 const CROWDED_BELOW = 96;
 const CROWDED_COUNT_AT = 12;
 const BUSTS: ReadonlySet<string> = new Set(["knight", "archer", "paladin"]);
@@ -128,7 +128,7 @@ const crowdedFigure = (look: HudLook, army: ArmyView, bar: number): UiBox => {
   const troop = troopOf(army.icon);
   if (troop === undefined || !BUSTS.has(troop))
     return row([markedPortrait(look, army, TOKEN_PORTRAIT, "topLeft")], { width: bar, justify: "center" });
-  const size = bar + 2 * (CROWDED_SIDE - 1 - PICKED_RIM.line);
+  const size = bar + 2 * CROWDED_FIGURE_OVERLAP;
   return stack([image(bustUrl(troop), size, { offset: [(bar - size) / 2, CROWDED_FIGURE_FOOT - size] })], {
     width: bar,
     height: TOKEN_PORTRAIT,
