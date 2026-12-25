@@ -15,7 +15,7 @@ export interface WalkUp {
 }
 
 export const TURN_SECONDS = 0.12;
-export const STANDS_BEFORE_FOE = 0.88;
+const STANDS_BEFORE_FOE = 0.88;
 const WALKS_WITHIN_SECONDS = 0.8;
 
 export function walkUpTo(from: Readonly<Vector3>, foe: Readonly<Vector3>, pace: OwnPace | undefined): WalkUp | null {

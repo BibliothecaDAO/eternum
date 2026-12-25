@@ -576,7 +576,7 @@ describe("an army in its skin", () => {
     const { layer } = layerWith(dressed);
     await layer.prewarmTemplates();
     layer.sync([army(1)]);
-    layer.fighter(1, new Vector3(1, 0, 0), false);
+    const fighter = layer.fighter(1, new Vector3(1, 0, 0), false)!;
     await vi.waitFor(() => {
       layer.sync([
         { ...army(1), skin },
@@ -584,6 +584,7 @@ describe("an army in its skin", () => {
       ]);
       expect(layer.drawnPaints()).toEqual({ 1: null, 2: skin.paint });
     });
+    fighter.fightOver!();
     layer.sync([{ ...army(1, "run"), skin }]);
     layer.sync([{ ...army(1, "run"), skin }]);
     expect(layer.drawnPaints()).toEqual({ 1: skin.paint });

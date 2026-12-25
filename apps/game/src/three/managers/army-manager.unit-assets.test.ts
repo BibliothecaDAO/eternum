@@ -99,6 +99,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
     clipTroopPresentations: new Map(),
     clipTroopArmyLayer: {
       stepsFromRest: () => new Map(),
+      armiesHeldByFights: () => new Set(),
       sync: (values: (typeof clipPresented)[number]) => {
         clipPresented.push(values.map((value) => ({ ...value })));
       },
@@ -123,6 +124,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
     requestMovingArmyShadowRefresh: vi.fn(),
     labelPool: { flushBatch: vi.fn() },
     slotAuditFrameCounter: 0,
+    platesAway: [],
     toNumericId: (id: number) => id,
     flushVisibleArmyPresentation: vi.fn(),
     updateVisibleArmyPresentation: vi.fn(),
@@ -224,7 +226,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   expect(clipPresented.at(-1)).toEqual([]);
 });
 
-it("turns an army toward its foe when its fight asks for its fighter, and preserves existing heading across refreshArmyInstance", () => {
+it("turns an army toward its foe when its fight begins, and preserves existing heading across refreshArmyInstance", () => {
   const setEntityFacing = vi.fn();
   const updateInstance = vi.fn();
   const fighter = vi.fn(() => undefined);
@@ -265,8 +267,9 @@ it("turns an army toward its foe when its fight asks for its fighter, and preser
     syncArmyAuxiliaryPresentation: vi.fn(),
   }) as ArmyManager;
 
-  manager.combatFighter(42, target, false);
-  manager.combatFighter(77, origin, true);
+  const fighters = [manager.combatFighter(42, target, false), manager.combatFighter(77, origin, true)];
+  expect(setEntityFacing).not.toHaveBeenCalled();
+  fighters.forEach((each) => each!.faces());
   expect(setEntityFacing).toHaveBeenNthCalledWith(1, 42, target);
   expect(setEntityFacing).toHaveBeenNthCalledWith(2, 77, origin);
   expect(fighter.mock.calls).toEqual([

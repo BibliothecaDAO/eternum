@@ -177,9 +177,9 @@ describe("WorldmapCombatPresentation", () => {
 
     expect(told).toEqual([]);
     h.runtime.update(0.45);
-    expect(told).toEqual(["foe 2 -233"]);
+    expect(told).toEqual(["own 1 -78"]);
     h.runtime.update(4);
-    expect(told).toEqual(["foe 2 -233", "own 1 -78", "1 let go", "1 over", "2 let go", "2 over"]);
+    expect(told).toEqual(["own 1 -78", "foe 2 -233", "1 let go", "1 over", "2 let go", "2 over"]);
   });
 
   it("skips a battle whose attacker or defender stands nowhere on the map", () => {
@@ -256,7 +256,7 @@ describe("WorldmapCombatPresentation", () => {
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
     let told = false;
     void h.runtime.defeatOn(2).then(() => (told = true));
-    h.runtime.update(0.01);
+    h.runtime.update(4);
     await vi.waitFor(() => expect(told).toBe(true));
   });
 
@@ -369,7 +369,7 @@ describe("WorldmapCombatPresentation", () => {
       expect(h.played).toEqual([]);
       h.runtime.update(0.1);
       h.runtime.update(4);
-      expect(h.played).toEqual(["army attack"]);
+      expect(h.played).toEqual(["army hit", "army attack"]);
     });
   });
 });

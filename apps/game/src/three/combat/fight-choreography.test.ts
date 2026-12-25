@@ -164,7 +164,7 @@ describe("a fight's choreography", () => {
       for (const { mine, timing, falls } of nonEmpty(sides)) {
         if (mine.strike && timing.walksUp) {
           const near = plan.attacker.walkUp ?? plan.defender.walkUp;
-          expect(mine.strike.at, name).toBeGreaterThanOrEqual(near!.endsAt);
+          expect(mine.strike.blowLandsAt, name).toBeGreaterThanOrEqual(near!.endsAt);
         }
         if (mine.blowTaken) expect(mine.hit?.at, name).toBe(mine.blowTaken.blowLandsAt);
         expect(mine.fall !== null, name).toBe(falls);
