@@ -2,9 +2,8 @@ import { createContext, useContext, useEffect, useState } from "react";
 
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { UiPageSize } from "@/three/ui/parts/page";
-import { COMPUTER_BAR } from "@/three/ui/parts/place-bar";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { button, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { button, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";

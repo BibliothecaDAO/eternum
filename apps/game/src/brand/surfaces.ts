@@ -1,7 +1,6 @@
 import { FONT_FACES, FONTS, SHELL_COLORS } from "@/tokens";
+import { loadingBar } from "@/three/ui/ui-loading-bar";
 import { AGE_LOCKUP, REALMS_MARK } from "@/ui/design-system/icon-meaning";
-
-import { loadingBar } from "./loading-bar";
 
 /**
  * The brand's surfaces that cannot import the token file: static pages served before or without the app, the docs

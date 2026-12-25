@@ -9,7 +9,7 @@ import {
   tileRimLayers,
   tileSlice,
   VIOLET,
-} from "@/three/ui/ui-tile-pen";
+} from "./ui-tile-pen";
 import { MIST_COLORS } from "@/tokens";
 
 const HEIGHT = 52;
@@ -19,16 +19,16 @@ const PICTURE = { width: 160, height: HEIGHT };
 const rounded = (value: number): number => Math.round(value * 100) / 100;
 const px = (value: number): string => `${rounded(value)}px`;
 
-export const gradient = (stops: readonly string[]): string => `linear-gradient(${stops.join(", ")})`;
+const gradient = (stops: readonly string[]): string => `linear-gradient(${stops.join(", ")})`;
 const gradientOf = (stops: Stops): string =>
   gradient(stops.map(([at, colour]) => (at % 1 === 0 ? colour : `${colour} ${at * 100}%`)));
 
-const rimFill = (fill: string | Stops, id: string): { fill: string; paint: string } =>
+const rimFill = (fill: string | Stops, slot: string): { fill: string; paint: string } =>
   typeof fill === "string"
     ? { fill, paint: "" }
     : {
-        fill: `url(#${id})`,
-        paint: `<linearGradient id='${id}' x2='0' y2='1'>${fill
+        fill: `url(#${slot})`,
+        paint: `<linearGradient id='${slot}' x2='0' y2='1'>${fill
           .map(([at, colour]) => `<stop offset='${at}' stop-color='${colour}'/>`)
           .join("")}</linearGradient>`,
       };
@@ -41,8 +41,8 @@ const rimPicture = (): string => {
     const points = tileOutline(PICTURE, inset).map(([x, y]) => `${rounded(x + margin)},${rounded(y + margin)}`);
     return `${paint}<polygon points='${points.join(" ")}' fill='${fill}'/>`;
   });
-  const shade = `drop-shadow(0 ${TILE_SHADOW.down}px ${TILE_SHADOW.blur / 2}px ${TILE_SHADOW.color})`;
-  const picture = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'><g style='filter:${shade}'>${layers.join("")}</g></svg>`;
+  const shade = [0, px(TILE_SHADOW.down), px(TILE_SHADOW.blur / 2), TILE_SHADOW.color].join(" ");
+  const picture = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'><g style='filter:drop-shadow(${shade})'>${layers.join("")}</g></svg>`;
   return `url("data:image/svg+xml,${picture.replaceAll("%", "%25").replaceAll("#", "%23")}")`;
 };
 
