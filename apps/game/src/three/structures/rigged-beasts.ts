@@ -30,6 +30,8 @@ import { riggedBeastFighter, troopReach } from "@/three/combat/fighters";
 import { fallLandsTime, strikeHitTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
+import { disposeSceneTemplates } from "@/three/utils/scene-templates";
+import { qualityModelPath } from "@/three/utils/quality-model";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { clipVariantsOf, pickClipVariant } from "../characters/clip-variants";
@@ -373,29 +375,13 @@ function resolveLayerMaterials(template: GLTF, layer: BeastLayer): Map<Material,
   return mapped;
 }
 
-export function disposeRiggedTemplate(root: Object3D): void {
-  const geometries = new Set<Mesh["geometry"]>();
-  const materials = new Set<Material & { map?: { dispose(): void } | null }>();
-  root.traverse((node) => {
-    if (!(node instanceof Mesh)) return;
-    geometries.add(node.geometry);
-    const list = Array.isArray(node.material) ? node.material : [node.material];
-    for (const material of list) materials.add(material as Material & { map?: { dispose(): void } | null });
-  });
-  const layerCache = (root.userData as { riggedLayerMaterials?: Partial<Record<BeastLayer, Map<Material, Material>>> })
-    .riggedLayerMaterials;
-  if (layerCache) {
-    for (const table of Object.values(layerCache)) {
-      if (!table) continue;
-      for (const material of table.values()) material.dispose();
-    }
-    delete (root.userData as { riggedLayerMaterials?: unknown }).riggedLayerMaterials;
-  }
-  for (const geometry of geometries) geometry.dispose();
-  for (const material of materials) {
-    material.map?.dispose();
-    material.dispose();
-  }
+export function disposeRiggedTemplate(root: Group): void {
+  const { riggedLayerMaterials: layers = {} } = root.userData as {
+    riggedLayerMaterials?: Partial<Record<BeastLayer, Map<Material, Material>>>;
+  };
+  for (const material of Object.values(layers).flatMap((layer) => [...layer.values()])) material.dispose();
+  delete root.userData.riggedLayerMaterials;
+  disposeSceneTemplates([root]);
 }
 
 export interface RiggedBeastActionOptions {
@@ -737,7 +723,7 @@ export class RiggedBeastLayer {
     const existing = this.templatePromises.get(species);
     if (existing) return existing;
 
-    const path = RIGGED_BEAST_SPECS[species].path;
+    const path = qualityModelPath(RIGGED_BEAST_SPECS[species].path);
     const loaded = gltfLoader
       .loadAsync(path)
       .then(async (gltf) => {

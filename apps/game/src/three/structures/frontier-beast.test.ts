@@ -95,7 +95,7 @@ describe("Frontier guard identity", () => {
       encoding: "utf8",
     })
       .map((file) => file.replace(/\\/g, "/"))
-      .filter((file) => /(^|\/)(beast-|stragglers\/)[^/]*\.glb$/.test(file))
+      .filter((file) => /(^|\/)(?<!\/low\/)(beast-|stragglers\/)[^/]*\.glb$/.test(file))
       .sort();
     expect(deliveries).toEqual(
       species.map((beast) => FRONTIER_BEASTS[beast].path.replace(/^\/models\/frontier\//, "")).sort(),

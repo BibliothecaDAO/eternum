@@ -13,7 +13,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { AnimationVisibilityContext } from "../types/animation";
 import { queueInstanceUpdate } from "../utils/instance-update-ranges";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
-import { disposeSkinnedSceneTemplates } from "../characters/skinned-asset-resources";
+import { disposeSceneTemplates } from "@/three/utils/scene-templates";
 import { createArcaneStoneMaterial, createRuneFlameMaterials } from "./reward-summoning-effects";
 import { RiftPresentation } from "./rift-presentation";
 import { RewardTileBatch, resolveRewardBatchKey } from "./reward-tile-batch";
@@ -127,7 +127,7 @@ export class RewardTileModel {
     this.rift.dispose();
     this.energy.glyph.dispose();
     this.energy.flame.dispose();
-    disposeSkinnedSceneTemplates([this.template.scene]);
+    disposeSceneTemplates([this.template.scene]);
     this.placements.clear();
   }
 

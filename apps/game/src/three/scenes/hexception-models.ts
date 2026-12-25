@@ -1,6 +1,7 @@
-import { Box3, Group, Mesh, type AnimationClip } from "three";
+import { Box3, Group, type AnimationClip } from "three";
 import { isNaturePlace, type StandingBuilding } from "../structures/nature-joins";
 import { hashCoordinates } from "../utils";
+import { disposeSceneTemplates } from "../utils/scene-templates";
 
 interface BuildingModel {
   model: Group;
@@ -53,7 +54,7 @@ export class HexceptionModels {
     const request = this.load(path)
       .then((model) => {
         if (this.disposed) {
-          disposeBuildingModel(model.model);
+          disposeSceneTemplates([model.model]);
           return;
         }
         this.models.set(path, model);
@@ -66,16 +67,7 @@ export class HexceptionModels {
 
   dispose(): void {
     this.disposed = true;
-    for (const { model } of this.models.values()) disposeBuildingModel(model);
+    disposeSceneTemplates([...this.models.values()].map(({ model }) => model));
     this.models.clear();
   }
-}
-
-export function disposeBuildingModel(model: Group): void {
-  model.traverse((child) => {
-    if (!(child instanceof Mesh)) return;
-    child.geometry.dispose();
-    const materials = Array.isArray(child.material) ? child.material : [child.material];
-    for (const material of materials) material.dispose();
-  });
 }

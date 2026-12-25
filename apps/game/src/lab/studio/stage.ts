@@ -30,7 +30,8 @@ import { RiggedBeastActor, disposeRiggedTemplate } from "@/three/structures/rigg
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
-import { disposeBuildingModel, prepareBuildingModel } from "@/three/scenes/hexception-models";
+import { disposeSceneTemplates } from "@/three/utils/scene-templates";
+import { prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { OrderStandard } from "@/three/structures/order-standard";
 import { resolveStructureRotationY } from "@/three/structures/structure-orientation";
 import { REALM_ASSETS, realmModelIndex } from "@/three/structures/realm-design";
@@ -440,7 +441,7 @@ export class StudioStage {
     }
     for (const model of [...this.buildings, ...this.finds.map((find) => find.model)]) {
       model.removeFromParent();
-      disposeBuildingModel(model);
+      disposeSceneTemplates([model]);
     }
     this.context = null;
   }

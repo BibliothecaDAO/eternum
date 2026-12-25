@@ -171,6 +171,7 @@ export class ProceduralTerrain {
   private readonly fogField: TerrainFogField;
   private readonly movementEffects: TerrainMovementEffects;
   private disposed = false;
+  private wildlifeSync: number | null = null;
   private isPropTileOccupied: (col: number, row: number) => boolean = () => false;
   private readonly compilePipelines?: PipelineCompiler;
   private readonly targetScene?: Scene;
@@ -535,7 +536,7 @@ export class ProceduralTerrain {
   refreshPropOccupancy(isOccupied: (col: number, row: number) => boolean): void {
     this.isPropTileOccupied = isOccupied;
     this.pages.forEach((page, key) => this.writeVisibleProps(key, page));
-    this.syncWildlife();
+    this.syncWildlifeInNextPicture();
   }
 
   drawPropsSeenFrom(camera: PerspectiveCamera, sun: DirectionalLight): TerrainPropView | null {
@@ -543,6 +544,14 @@ export class ProceduralTerrain {
     if (!this.propView.lookFrom(camera, sun)) return null;
     this.pages.forEach((page, key) => this.writeVisibleProps(key, page));
     return this.propView;
+  }
+
+  private syncWildlifeInNextPicture(): void {
+    if (this.wildlifeSync !== null) return;
+    this.wildlifeSync = requestAnimationFrame(() => {
+      this.wildlifeSync = null;
+      this.syncWildlife();
+    });
   }
 
   private syncWildlife(): void {
@@ -605,6 +614,7 @@ export class ProceduralTerrain {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.wildlifeSync !== null) cancelAnimationFrame(this.wildlifeSync);
     this.releaseAppearance();
     this.flushAllRetiredPageGroups();
     this.pages.forEach(disposePageGeometry);

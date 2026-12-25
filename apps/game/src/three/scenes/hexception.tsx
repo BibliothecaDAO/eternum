@@ -15,7 +15,8 @@ import { isNaturePlace, natureJoins, type StandingBuilding } from "../structures
 import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
 import { realmCastleKitPath, realmViewSource, realmWallKitPath } from "../structures/realm-view-kit";
-import { HexceptionModels, buildingTurnY, disposeBuildingModel, prepareBuildingModel } from "./hexception-models";
+import { disposeSceneTemplates } from "@/three/utils/scene-templates";
+import { HexceptionModels, buildingTurnY, prepareBuildingModel } from "./hexception-models";
 import { settledWithinVisibleTime } from "./visible-time-limit";
 import { SettlementAnimation } from "../structures/settlement-animation";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
@@ -655,7 +656,7 @@ export default class HexceptionScene extends HexagonScene {
     if (isRealmModelPath(heraldryPath)) withFlagCloth(gltf);
     const model = prepareBuildingModel(gltf.scene as Group);
     if (this.destroyed) {
-      disposeBuildingModel(model);
+      disposeSceneTemplates([model]);
       throw new Error(`Realm view was destroyed while loading ${path}`);
     }
     const meshes: Mesh[] = [];
