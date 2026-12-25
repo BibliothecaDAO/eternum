@@ -645,7 +645,6 @@ it("keeps a camp as it stood while its beast fights its last fight, and lets go 
   vi.useFakeTimers();
   const { store, site } = campBeside();
   placeSite(store);
-  chainAt(400);
   const projection = new WorldSpatialProjection({ store });
   projection.start();
   const beast = { fall: vi.fn(), timing: { fallLiesAt: 1.2 } };
@@ -654,10 +653,9 @@ it("keeps a camp as it stood while its beast fights its last fight, and lets go 
   const manager = Object.assign(Object.create(StructureManager.prototype), {
     store,
     worldSpatialProjection: projection,
-    structureInfoCache: new Map(),
+    structureInfoCache: new Map([[SITE, { entityId: SITE, structureType: StructureType.Camp }]]),
     sitesOfLastFights: new Map(),
     unpresentableStructures: new Set(),
-    updateTimedLabelTracking: vi.fn(),
     refreshStructurePresentation: refreshed,
     riggedBeasts: { fighter: () => beast, unmount },
   }) as Pick<StructureManager, "combatFighter"> & {

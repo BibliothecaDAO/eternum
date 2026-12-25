@@ -36,6 +36,7 @@ it("writes every far-view home to its own Settlement painting through the manage
   const manager = Object.assign(Object.create(StructureManager.prototype), {
     mode: { id: "frontier" },
     structureInfoCache: cached,
+    sitesOfLastFights: new Map(),
     worldSpatialProjection: { getStructure: marker },
     metrics: { structureInfoCacheHits: 0 },
   });
