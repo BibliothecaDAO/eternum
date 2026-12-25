@@ -63,7 +63,7 @@ export const storeCard = (look: HudLook, { line, spend, build, cut }: StoreCardV
                 [
                   rateCut
                     ? cutFigure(look, formatRate(rate), type.body, rateCut)
-                    : text(formatRate(rate), type.body, full ? tone.bad : tone.ink),
+                    : text(formatRate(rate), type.body, full ? tone.warn : tone.ink),
                   line.level !== undefined &&
                     line.level > 0 &&
                     text(words.researchTree.level(line.level), type.label, tone.muted),
@@ -129,7 +129,7 @@ const storeAsk = (
     const { spentAt } = FRONTIER_STORES[line.kind].made;
     const atRealm = spentAt === "realm";
     return [
-      chip(words.full, { tint: "bad" }),
+      chip(words.full, { tint: "warn" }),
       button(atRealm ? words.realm : words.deployWord, () => spend(spentAt), {
         size: "small",
         iconUrl: atRealm ? iconUrl("realm") : undefined,

@@ -77,7 +77,9 @@ describe("the status strip", () => {
     expect(storeLine({ ...wheat, amount: 5_975, tone: "amber", perHour: 302, fullIn: 300 })).toBe(
       "Wheat 5,975 of 6,000 (99%) · +5/min · Full in 5m",
     );
-    expect(storeLine({ ...wheat, amount: 6_000, perHour: 302, fullIn: 0 })).toBe("Wheat 6,000 of 6,000 · Full");
+    expect(storeLine({ ...wheat, amount: 6_000, tone: "amber", perHour: 302, fullIn: 0 })).toBe(
+      "Wheat 6,000 of 6,000 · Full",
+    );
     // No building makes it: no rate to say, and no moment it fills.
     expect(storeLine(wheat)).toBe("Wheat 1,771 of 6,000");
     // Essence has no limit.

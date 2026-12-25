@@ -98,13 +98,13 @@ const secondsUntilFull = (
 };
 
 export const nearFullShare = (amount: number | undefined, limit: number | undefined): number | undefined =>
-  amount !== undefined && limit !== undefined && limit > 0
+  amount !== undefined && limit !== undefined && amount < limit
     ? Math.min(0.99, Math.floor((amount / limit) * 100) / 100)
     : undefined;
 
 const storeTone = (amount: number | undefined, limit: number | undefined, fullIn: number | undefined): Tone => {
   if (fullIn === undefined) return "calm";
-  if (fullIn === 0) return "ember";
+  if (fullIn === 0) return "amber";
   return amount !== undefined && limit !== undefined && limit > 0 && amount / limit >= AMBER_FILL_SHARE
     ? "amber"
     : "calm";

@@ -52,7 +52,7 @@ it("shows the research level after the rate, and nothing before the first", () =
 });
 
 it("sends a full store to where it is spent, making nothing meanwhile", () => {
-  const card = draw({ kind: "labor", held: 18_000, tone: "ember" });
+  const card = draw({ kind: "labor", held: 18_000, tone: "amber" });
   expect(card.said()).toContain("0/min");
   expect(card.said()).toContain(words.full);
   card.press(words.realm);
