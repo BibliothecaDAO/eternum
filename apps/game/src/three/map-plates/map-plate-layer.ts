@@ -7,6 +7,7 @@ import { Camera, type Ray, Vector3 } from "three";
 
 import { areFightFiguresHeld, useFightHoldStore } from "../combat/fight-hold";
 import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
+import { FOE_POINTERS } from "../constants/kit-pictures";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { PLATE_CLEARANCE } from "../managers/structure-visible-presentation";
 import { hudColumnRects, openMapArea } from "../utils/labels/hud-clearance";
@@ -476,7 +477,7 @@ export class MapPlateLayer {
     };
     const pointer =
       place.way !== "beside" &&
-      stack([image(`/images/kit/foe-point-${pointsUp ? "up" : "down"}.webp`, pointWidth)], {
+      stack([image(FOE_POINTERS[pointsUp ? "up" : "down"], pointWidth)], {
         width: pointWidth,
         height: pointWidth,
         silent: true,
