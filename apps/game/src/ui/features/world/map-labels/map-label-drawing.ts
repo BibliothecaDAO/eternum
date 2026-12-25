@@ -14,7 +14,7 @@ import { rankedLine } from "@/ui/features/frontier/army/army-parts";
 import type { OrderTip } from "@/ui/features/frontier/hud/order-tip";
 import type { CombatMarkLook } from "@/ui/features/frontier/sites/combat-mark";
 import { hudModeOf } from "@/ui/layouts/hud-for";
-import { formatExact, formatShort } from "@bibliothecadao/types";
+import { formatAmount, formatExact } from "@bibliothecadao/types";
 
 import {
   type MapPlate,
@@ -186,13 +186,13 @@ const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => 
   );
 };
 
-const WHOLE_UP_TO = 10_000;
-
 const numberFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
   const { strength } = tokenReading(plate);
   if (!strength) return tokenFace(look, plate, selected);
-  const word = strength.count < WHOLE_UP_TO ? formatExact(strength.count) : formatShort(strength.count);
-  return column([kitOf(look).mapLabel.bareCount(word, selected ? "bright" : plateTint(plate))], {});
+  return column(
+    [kitOf(look).mapLabel.bareCount(formatAmount(strength.count), selected ? "bright" : plateTint(plate))],
+    {},
+  );
 };
 
 const dotFace = (look: HudLook, plate: MapPlate): UiBox => column([kitOf(look).mapLabel.sideDot(plateTint(plate))], {});
