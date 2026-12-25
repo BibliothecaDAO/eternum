@@ -4,21 +4,21 @@ import { trianglesOf } from "../test-utils/triangles";
 import { resolveProceduralCampKit } from "./camp-kit";
 import { campModelIndex, FRONTIER_CAMP_MODEL_PATHS } from "./frontier-beast";
 
-const RINGS = Array.from({ length: nativeRingConstants.DARK }, (_, index) => index + 1);
+const MIGHTS = Array.from({ length: nativeRingConstants.DARK }, (_, index) => index + 1);
 
-describe("a camp shows how strong its ring makes it", () => {
-  it("stands a richer camp in every ring further out, the Dark's the richest", () => {
-    const triangles = RINGS.map((ring) =>
-      trianglesOf(resolveProceduralCampKit(FRONTIER_CAMP_MODEL_PATHS[campModelIndex(ring)]!)!.scene),
+describe("a camp shows the troops its rules give it", () => {
+  it("stands a richer camp at every might", () => {
+    const triangles = MIGHTS.map((might) =>
+      trianglesOf(resolveProceduralCampKit(FRONTIER_CAMP_MODEL_PATHS[campModelIndex(might)]!)!.scene),
     );
 
     expect(triangles).toEqual([...new Set(triangles)].sort((a, b) => a - b));
     expect(triangles.at(-1)).toBeLessThan(4000);
-    expect(FRONTIER_CAMP_MODEL_PATHS).toHaveLength(RINGS.length);
+    expect(FRONTIER_CAMP_MODEL_PATHS).toHaveLength(MIGHTS.length);
   });
 
-  it("refuses a ring no camp is built for", () => {
-    expect(() => campModelIndex(0)).toThrow("No camp stands in ring 0");
-    expect(() => campModelIndex(nativeRingConstants.DARK + 1)).toThrow("No camp stands in ring 5");
+  it("refuses a might no camp is built for", () => {
+    expect(() => campModelIndex(0)).toThrow("No camp is built for might 0");
+    expect(() => campModelIndex(nativeRingConstants.DARK + 1)).toThrow("No camp is built for might 5");
   });
 });

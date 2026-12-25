@@ -33,23 +33,23 @@ import {
 } from "./outpost-kit-geometry";
 import type { FlagAnchor } from "./flag-anchors";
 import { createStoneMaterial } from "./procgen-finish";
+import { troddenGround } from "./trodden-ground";
 
 const CAMP_KIT_PREFIX = "procedural:camp:";
 
 interface CampMight {
   readonly stakes: number;
   readonly stakeRise: number;
-  readonly ribPairs: number;
   readonly towers: number;
   readonly pennants: number;
   readonly warGear: boolean;
 }
 
 const CAMP_MIGHTS = {
-  "ring-1": { stakes: 11, stakeRise: 0.75, ribPairs: 0, towers: 0, pennants: 0, warGear: false },
-  "ring-2": { stakes: 22, stakeRise: 1, ribPairs: 0, towers: 0, pennants: 1, warGear: true },
-  "ring-3": { stakes: 22, stakeRise: 1.4, ribPairs: 0, towers: 1, pennants: 2, warGear: true },
-  dark: { stakes: 26, stakeRise: 1.8, ribPairs: 3, towers: 2, pennants: 3, warGear: true },
+  poor: { stakes: 11, stakeRise: 0.75, towers: 0, pennants: 0, warGear: false },
+  armed: { stakes: 22, stakeRise: 1, towers: 0, pennants: 1, warGear: true },
+  fortified: { stakes: 22, stakeRise: 1.4, towers: 1, pennants: 2, warGear: true },
+  dreaded: { stakes: 26, stakeRise: 1.8, towers: 2, pennants: 3, warGear: true },
 } as const satisfies Record<string, CampMight>;
 
 type CampKind = keyof typeof CAMP_MIGHTS | "freed";
@@ -71,7 +71,7 @@ const PALETTE = {
   darkHideShade: "#5c1f19",
   darkHideInside: "#1a1512",
   bone: "#cfc4ad",
-  bleachedBone: "#f3ead2",
+  troddenEarth: "#7d603f",
   skullShade: "#a99e89",
   sootStone: "#464546",
   sootStoneDark: "#323133",
@@ -189,6 +189,7 @@ function assembleCampGltf(kind: CampKind, style: CampStyle, parts: CampParts): G
   return wrapProceduralGltf(scene);
 }
 
+const CAMP_GROUND_REACH = 0.84;
 const PENNANT_POLES = [
   [0.54, -0.44, 1.06],
   [-0.3, -0.66, 1.16],
@@ -197,6 +198,7 @@ const PENNANT_POLES = [
 const TOWER_PLACES = [-0.56, 0.56] as const;
 
 function buildOccupiedCamp(parts: CampParts, might: CampMight): void {
+  parts.body.push({ geometry: troddenGround(CAMP_GROUND_REACH), color: PALETTE.troddenEarth });
   addOccupiedPalisade(parts.body, might);
   addOccupiedGateBraziers(parts);
   addOccupiedHideTent(parts.body, 0.36, -0.32, -0.68);
@@ -209,7 +211,6 @@ function buildOccupiedCamp(parts: CampParts, might: CampMight): void {
   }
   for (const [x, z, height] of PENNANT_POLES.slice(0, might.pennants)) addOccupiedWarPennant(parts, x, z, height);
   for (const x of TOWER_PLACES.slice(0, might.towers)) addOccupiedWatchtower(parts, x, -0.36);
-  for (let pair = 0; pair < might.ribPairs; pair++) addOccupiedRibs(parts.body, pair);
 }
 
 function buildFreedCamp(parts: CampParts): void {
@@ -261,31 +262,6 @@ function addOccupiedWatchtower(parts: CampParts, cx: number, cz: number): void {
   addCylinder(parts.body, 0.07, 0.045, 0.06, 7, cx, deckY + 0.06, cz, PALETTE.chainIron, true);
   addGlowCone(parts.glow, cx, deckY + 0.08, cz, 0.06, 0.2, PALETTE.crimsonFlame, 1, 0.33 + cx);
   addGlowCone(parts.glow, cx, deckY + 0.08, cz, 0.036, 0.25, PALETTE.emberCore, 1, 0.71 + cx);
-}
-
-function addOccupiedRibs(body: SolidPart[], pair: number): void {
-  const z = -0.5 + pair * 0.36;
-  const size = 1.08 - pair * 0.14;
-  const bends = [
-    [0.76, 0, 0.06],
-    [0.9, 0.42, 0.054],
-    [0.86, 0.82, 0.044],
-    [0.74, 1.04, 0.032],
-    [0.56, 1.18, 0.016],
-  ] as const;
-  for (const side of [-1, 1]) {
-    for (const [index, [x, y, radius]] of bends.slice(0, -1).entries()) {
-      const [nextX, nextY] = bends[index + 1]!;
-      addTimber(
-        body,
-        [side * x, y * size, z],
-        [side * nextX, nextY * size, z],
-        radius,
-        index === 0 ? PALETTE.bone : PALETTE.bleachedBone,
-        6,
-      );
-    }
-  }
 }
 
 function addOccupiedPalisade(body: SolidPart[], { stakes, stakeRise }: CampMight): void {

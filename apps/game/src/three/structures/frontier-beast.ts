@@ -8,14 +8,14 @@ export { frontierBeast, type FrontierSpecies, type FrontierBeast } from "@biblio
 
 export const FALLEN_REALM_RUIN_PATH = ruinKitPath(0);
 export const FRONTIER_CAMP_MODEL_PATHS: readonly string[] = [
-  CAMP_KIT_PATHS["ring-1"],
-  CAMP_KIT_PATHS["ring-2"],
-  CAMP_KIT_PATHS["ring-3"],
-  CAMP_KIT_PATHS.dark,
+  CAMP_KIT_PATHS.poor,
+  CAMP_KIT_PATHS.armed,
+  CAMP_KIT_PATHS.fortified,
+  CAMP_KIT_PATHS.dreaded,
 ];
-export const campModelIndex = (ring: number): number => {
-  if (!FRONTIER_CAMP_MODEL_PATHS[ring - 1]) throw new Error(`No camp stands in ring ${ring}`);
-  return ring - 1;
+export const campModelIndex = (might: number): number => {
+  if (!FRONTIER_CAMP_MODEL_PATHS[might - 1]) throw new Error(`No camp is built for might ${might}`);
+  return might - 1;
 };
 export const SUPPLY_POST_MODEL_PATH = CAMP_KIT_PATHS.freed;
 

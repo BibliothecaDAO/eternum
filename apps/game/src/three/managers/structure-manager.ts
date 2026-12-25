@@ -15,7 +15,7 @@ import {
   realmWornSkinFamily,
   siteDisplayName,
   siteKindOf,
-  siteRing,
+  campMight,
   underBane,
   type SiteKind,
 } from "@bibliothecadao/eternum";
@@ -625,7 +625,7 @@ export class StructureManager {
       cosmeticAssetPaths: cosmetic.skin.assetPaths,
       usesFallbackCosmeticSkin: cosmetic.skin.isFallback,
       siteKind: this.resolveSiteKind(renderable.entityId, renderInfo.type),
-      siteRing: this.resolveSiteRing(renderable.entityId),
+      campMight: this.resolveCampMight(renderable.entityId),
       guardArmies: guardsToTell(this.resolveGuardArmies(guards), configManager.hasGuardSlots()),
       activeProductions: this.resolveActiveProductions(renderable.entityId),
       incomingTroopArrivals: this.incomingTroopArrivalsByStructure.get(renderable.entityId),
@@ -642,9 +642,9 @@ export class StructureManager {
     return site && !site.clear ? siteKindOf(structureType) : undefined;
   }
 
-  private resolveSiteRing(entityId: ID): number | undefined {
+  private resolveCampMight(entityId: ID): number | undefined {
     const site = this.store?.get("ExpeditionSite", { game_id: configManager.getActiveGameId(), entity_id: entityId });
-    return site && this.store ? siteRing(this.store, site) : undefined;
+    return site?.category === StructureType.Camp && this.store ? campMight(this.store, site) : undefined;
   }
 
   private resolveActiveProductions(entityId: ID): Array<{ buildingCount: number; buildingType: BuildingType }> {
@@ -1287,8 +1287,8 @@ export class StructureManager {
     if (structure.structureType === StructureType.Ruin) {
       return ruinVariantModelIndex(ruinVariantForHex(structure.hexCoords.col, structure.hexCoords.row));
     }
-    if (structure.structureType === StructureType.Camp && structure.siteRing !== undefined) {
-      return campModelIndex(structure.siteRing);
+    if (structure.structureType === StructureType.Camp && structure.campMight !== undefined) {
+      return campModelIndex(structure.campMight);
     }
     if (structure.frontierBeast) return SITE_LANDMARK_MODEL_INDEX;
     if (structure.structureType === StructureType.Hyperstructure) return 0;
@@ -2018,7 +2018,7 @@ export class StructureManager {
     const fallen = {
       ...this.buildSiteInfo(renderable, site.category as StructureType, 0n),
       frontierBeast: beast,
-      siteRing: siteRing(this.store, site),
+      campMight: site.category === StructureType.Camp ? campMight(this.store, site) : undefined,
     };
     this.placeStructure(fallen, this.resolveVisibleStructureRotationY(fallen));
     this.mountSiteBeast(fallen, beast);

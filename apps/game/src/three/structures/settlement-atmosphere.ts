@@ -192,7 +192,7 @@ export class SettlementAtmosphere {
       ),
     );
     material.positionNode = active.select(drifted, positionLocal);
-    material.opacityNode = edge.mul(phase.mul(Math.PI).sin()).mul(0.85);
+    material.opacityNode = edge.mul(phase.mul(Math.PI).sin()).mul(0.6);
     return material;
   }
 }
@@ -230,8 +230,8 @@ function buildEmitterGeometry(emitters: readonly Emitter[], effect: "motes" | "g
     tints: number[] = [],
     indices: number[] = [];
   for (const [index, emitter] of emitters.entries()) {
-    const count = effect === "glow" ? 2 : effect === "smoke" ? 6 : 8;
-    const radius = effect === "glow" ? (emitter.essence ? 0.15 : 0.11) : effect === "smoke" ? 0.16 : 0.005;
+    const count = effect === "glow" ? 2 : effect === "smoke" ? 12 : 8;
+    const radius = effect === "glow" ? (emitter.essence ? 0.15 : 0.11) : effect === "smoke" ? 0.06 : 0.005;
     const tint = emitter.essence ? [0.12, 1, 0.7] : [1, 0.35, 0.045];
     for (let particle = 0; particle < count; particle++) {
       const start = positions.length / 3;

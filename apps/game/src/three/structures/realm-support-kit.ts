@@ -18,12 +18,13 @@ import {
   addTrainingDummy,
   addWeaponRack,
   addWoodBarrel,
+  type AnimatedKitPart,
   type AnimatedKitParts,
   assembleAnimatedSupportBuildingGltf,
   clothMotion,
   wheatMotion,
 } from "./building-motion-material";
-import { beamBetween, cutStoneBlock, extrudedGable, piece, type AnimatedKitPart } from "./realm-kit-primitives";
+import { beamBetween, cutStoneBlock, extrudedGable, piece } from "./realm-kit-primitives";
 
 type RealmSupportKitId =
   | "storeroom"
