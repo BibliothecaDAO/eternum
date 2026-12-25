@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiColor, type UiNode, withAlpha } from "@/three/ui/ui-node";
+import { image, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { STAMINA_SEGMENT } from "@/tokens";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -23,8 +23,6 @@ import {
   winsLater,
 } from "./site-card-screen";
 
-const LINE_HEIGHT = 26;
-const TAG_HEIGHT = 24;
 const KEY_HEIGHT = 44;
 const KEY_WIDTH = 124;
 const STAMINA_LINE = 5;
@@ -46,50 +44,25 @@ export const foeBlockOf = (card: SiteCard): FoeDuel | null => {
   return { card, facing, verb, duel };
 };
 
-const plate = (
-  look: HudLook,
-  border: UiColor,
-  height: number,
-  children: readonly (UiNode | false | null | undefined)[],
-) =>
-  row(children, {
-    height,
-    pad: [0, 8, 0, 8],
-    gap: 4,
-    align: "center",
-    justify: "center",
-    paint: { fill: look.tone.raised, fillTo: look.tone.well, border, borderWidth: 1.5, radius: 7 },
-  });
-
-const MESSAGE_FILL = 0.72;
-
-const message = (look: HudLook, children: readonly (UiNode | false | null | undefined)[]) =>
-  row(children, {
-    height: LINE_HEIGHT,
-    pad: [0, 10, 0, 10],
-    gap: 4,
-    align: "center",
-    justify: "center",
-    paint: { fill: withAlpha(look.tone.well, MESSAGE_FILL), radius: LINE_HEIGHT / 2 },
-  });
-
-const change = (look: HudLook, before: number, after: number, afterColor: UiColor): readonly UiNode[] => [
+const change = (look: HudLook, before: number, after: number, turns: "good" | "bad"): readonly UiNode[] => [
   text(formatExact(before), look.type.strong, look.tone.ink, { lines: 1 }),
   text("→", look.type.strong, look.tone.muted, { lines: 1 }),
-  text(formatExact(after), look.type.strong, afterColor, { lines: 1 }),
+  text(formatExact(after), look.type.strong, look.tone[turns], { lines: 1 }),
 ];
 
 const outcomeLine = (look: HudLook, { card, facing, verb }: FoeDuel): UiBox => {
   const { type, tone } = look;
   const said = (words: string, color = tone.ink) => text(words, type.strong, color, { lines: 1 });
-  if (verb.refused) return message(look, [said(verb.refused, tone.bad)]);
-  if (isArmyLost(facing)) return message(look, [said(words.fight.willLoseArmy, tone.bad)]);
+  if (verb.refused) return kitOf(look).mapLabel.message([said(verb.refused, tone.bad)]);
+  if (isArmyLost(facing)) return kitOf(look).mapLabel.message([said(words.fight.willLoseArmy, tone.bad)]);
   if (!clears(facing)) {
     const attacks = winsLater(facing);
-    return message(look, [said(attacks === undefined ? words.fight.willHold : words.opening.winsIn(attacks))]);
+    return kitOf(look).mapLabel.message([
+      said(attacks === undefined ? words.fight.willHold : words.opening.winsIn(attacks)),
+    ]);
   }
   const { pay } = card;
-  return message(look, [
+  return kitOf(look).mapLabel.message([
     said(words.fight.willWin),
     pay && image(iconUrl(pay.icon), 22),
     pay && said(formatShort(pay.fits ?? pay.amount, { signed: true }), tone.bright),
@@ -107,27 +80,22 @@ const attackKey = (look: HudLook, { facing, verb }: FoeDuel, attack: () => void)
 });
 
 const ownTag = (look: HudLook, { facing, duel }: FoeDuel, max: number): UiBox => {
-  const { tone } = look;
   const { held = 0, cost } = duel.stamina;
   const left = armyLeft(facing);
-  return column(
-    [
-      row(change(look, facing.army.troops, left, left === 0 ? tone.bad : tone.good), {
-        gap: 4,
-        align: "center",
-        justify: "center",
-      }),
-      kitOf(look).bar({ value: held - cost, max, gain: cost, segment: STAMINA_SEGMENT, height: STAMINA_LINE }),
-    ],
-    {
-      pad: [2, 8, 4, 8],
-      paint: { fill: tone.raised, fillTo: tone.well, border: tone.good, borderWidth: 1.5, radius: 7 },
-    },
-  );
+  return kitOf(look).mapLabel.count(change(look, facing.army.troops, left, left === 0 ? "bad" : "good"), {
+    tint: "good",
+    under: kitOf(look).bar({
+      value: held - cost,
+      max,
+      gain: cost,
+      segment: STAMINA_SEGMENT,
+      height: STAMINA_LINE,
+    }),
+  });
 };
 
 const foeTag = (look: HudLook, { facing }: FoeDuel): UiBox =>
-  plate(look, look.tone.bad, TAG_HEIGHT, change(look, facing.guard, facing.fight.guardLeft, look.tone.bad));
+  kitOf(look).mapLabel.count(change(look, facing.guard, facing.fight.guardLeft, "bad"), { tint: "bad" });
 
 export const FoeBlockView = (drawn: FoeDuel) => {
   const { facing, verb, duel, card } = drawn;
@@ -143,17 +111,22 @@ export const FoeBlockView = (drawn: FoeDuel) => {
   });
   useEnterConfirms(confirmedByEnter(verb, isArmyLost(facing)));
   const says = JSON.stringify([facing, verb, duel, card.pay, max, look.phone]);
+  const latest = useRef(drawn);
+  useLayoutEffect(() => {
+    latest.current = drawn;
+  });
   useEffect(() => {
-    if (verb.inFlight) return stand(null);
+    const { verb: asked, duel: fighters } = latest.current;
+    if (asked.inFlight) return stand(null);
     stand({
-      ownId: duel.ownId,
-      foeId: duel.foeId,
-      line: outcomeLine(look, drawn),
-      key: attackKey(look, drawn, () => onAttack.current()),
-      tag: foeTag(look, drawn),
-      ownTag: ownTag(look, drawn, max),
+      ownId: fighters.ownId,
+      foeId: fighters.foeId,
+      line: outcomeLine(look, latest.current),
+      key: attackKey(look, latest.current, () => onAttack.current()),
+      tag: foeTag(look, latest.current),
+      ownTag: ownTag(look, latest.current, max),
     });
-  }, [says]);
+  }, [says, look, max, stand]);
   useEffect(() => () => stand(null), [stand]);
   return null;
 };

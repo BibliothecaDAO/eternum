@@ -24,6 +24,8 @@ const PLATE_RIM = 3;
 const WASH = { top: 0.6, foot: 0.45, radius: 4 } as const;
 const SIDE_BAR = 3;
 const BAR_GAP = 5;
+const COUNT_PLATE = { radius: 7, rim: 1.5, side: 8, height: 24 } as const;
+const MESSAGE = { fill: 0.72, height: 26, side: 10 } as const;
 const BAR_AT = 10;
 const PLATE_ROOM: UiInsets = [8, BAR_AT + SIDE_BAR + BAR_GAP, 8, BAR_AT];
 
@@ -47,6 +49,11 @@ interface MapTagOptions {
   height: number;
   plate?: "washed" | "dark";
   sidePad?: number;
+}
+
+interface MapCountOptions {
+  tint: UiTint;
+  under?: UiNode | false | null;
 }
 
 interface MapPlateOptions {
@@ -132,8 +139,28 @@ export const mapLabelOf = (look: UiLook) => {
     });
   };
 
+  const count = (figures: readonly (UiNode | false | null | undefined)[], { tint, under }: MapCountOptions): UiBox => {
+    const { radius, rim, side, height } = COUNT_PLATE;
+    return column([row(figures, { gap: 4, align: "center", justify: "center" }), under], {
+      height: under ? undefined : height,
+      justify: "center",
+      pad: under ? [2, side, 4, side] : [0, side, 0, side],
+      paint: { fill: tone.raised, fillTo: tone.well, border: tintOf(look, tint), borderWidth: rim, radius },
+    });
+  };
+
+  const message = (children: readonly (UiNode | false | null | undefined)[]): UiBox =>
+    row(children, {
+      height: MESSAGE.height,
+      pad: [0, MESSAGE.side, 0, MESSAGE.side],
+      gap: 4,
+      align: "center",
+      justify: "center",
+      paint: { fill: withAlpha(tone.well, MESSAGE.fill), radius: MESSAGE.height / 2 },
+    });
+
   const name = (words: string, tint: UiTint): UiNode =>
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
 
-  return { disc, tag, seat, opened, name };
+  return { disc, tag, seat, opened, name, count, message };
 };

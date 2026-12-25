@@ -93,7 +93,7 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     body: [
       row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store, style, sizes))], {
         align: "center",
-        gap: 7,
+        gap: 6,
       }),
     ],
   });
