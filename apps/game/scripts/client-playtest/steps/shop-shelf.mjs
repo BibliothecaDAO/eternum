@@ -3,7 +3,7 @@ import { VIEWPORT } from "../browser-session.mjs";
 import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
 import { inThePlace, PLAY_LINK } from "../player-entry.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
-import { follow, HOME_LINK, openFromHome } from "./home-doors.mjs";
+import { goHome, openFromHome } from "./home-doors.mjs";
 
 const SHELF_WAIT_MS = 15_000;
 const BAR_GAP = 12;
@@ -77,7 +77,7 @@ async function readTheShelves({ browser, extraScreenshot }) {
   } finally {
     resize(browser, own);
   }
-  await follow(browser, HOME_LINK);
+  await goHome(browser);
   return { shelves };
 }
 

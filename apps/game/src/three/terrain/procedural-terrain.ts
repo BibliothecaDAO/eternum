@@ -176,6 +176,7 @@ export class ProceduralTerrain {
   private readonly compilePipelines?: PipelineCompiler;
   private readonly targetScene?: Scene;
   private readonly lightPropsFrom: Vector3 | null;
+  private readonly pagesHeld: number | undefined;
   private readonly releaseAppearance: () => void;
 
   constructor({
@@ -186,6 +187,7 @@ export class ProceduralTerrain {
     scene,
     look,
     lightPropsFrom = null,
+    pagesHeld,
   }: {
     streaming?: boolean;
     deepFloor?: DeepFloorUniforms;
@@ -194,8 +196,10 @@ export class ProceduralTerrain {
     scene?: Scene;
     look?: TerrainLook;
     lightPropsFrom?: Vector3 | null;
+    pagesHeld?: number;
   } = {}) {
     this.lightPropsFrom = lightPropsFrom;
+    this.pagesHeld = pagesHeld;
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
     this.targetScene = scene;
@@ -263,7 +267,7 @@ export class ProceduralTerrain {
 
   async loadProps(): Promise<void> {
     this.requireActive();
-    if (!this.propPoolsPromise) this.propPoolsPromise = TerrainPropPools.load(this.lightPropsFrom);
+    if (!this.propPoolsPromise) this.propPoolsPromise = TerrainPropPools.load(this.lightPropsFrom, this.pagesHeld);
     const pools = await this.propPoolsPromise;
     if (this.disposed) {
       pools.dispose();

@@ -132,6 +132,7 @@ export class TerrainPropPools {
     private readonly catalogScene: Group,
     private readonly lowFlora: LowFlora | null,
     private readonly lightFrom: Vector3 | null,
+    private readonly pageSlots: number,
   ) {
     this.object3d.name = "terrain-prop-pools";
     this.rigidMaterial.name = "terrain-props-rigid";
@@ -143,9 +144,12 @@ export class TerrainPropPools {
     if (lowFlora) this.createLowPools(lowFlora.scene);
   }
 
-  static async load(lightFrom: Vector3 | null = null): Promise<TerrainPropPools> {
+  static async load(
+    lightFrom: Vector3 | null = null,
+    pageSlots = TERRAIN_PROP_POOL_PAGE_SLOTS,
+  ): Promise<TerrainPropPools> {
     const [catalog, lowFlora] = await Promise.all([loadTerrainPropCatalog(), lightFrom && loadLowFlora()]);
-    return new TerrainPropPools(catalog.scene, lowFlora, lightFrom);
+    return new TerrainPropPools(catalog.scene, lowFlora, lightFrom, pageSlots);
   }
 
   /** Updates one page and shifts any following live ranges; unused capacity never enters a draw. */
@@ -255,7 +259,7 @@ export class TerrainPropPools {
 
   private createPool(archetype: TerrainPropArchetypeId, shape: PropShape, source: Mesh): void {
     const slotCapacity = TERRAIN_PROP_PAGE_SLOT_CAPACITY[archetype];
-    const capacity = slotCapacity * TERRAIN_PROP_POOL_PAGE_SLOTS;
+    const capacity = slotCapacity * this.pageSlots;
     const ecology = new InstancedBufferAttribute(new Float32Array(capacity * ECOLOGY_FLOATS), ECOLOGY_FLOATS);
     const glow = new InstancedBufferAttribute(new Float32Array(capacity * GLOW_FLOATS), GLOW_FLOATS);
     const geometry = createOwnedPropGeometry(source.geometry, ecology, glow);
@@ -278,7 +282,7 @@ export class TerrainPropPools {
       glow,
       mesh,
       slotCapacity,
-      slots: Array.from({ length: TERRAIN_PROP_POOL_PAGE_SLOTS }, createEmptySlot),
+      slots: Array.from({ length: this.pageSlots }, createEmptySlot),
       source,
     });
     this.object3d.add(mesh);
@@ -413,7 +417,7 @@ function acquireSlot(pool: PropPool, archetype: TerrainPropArchetypeId, pageKey:
   const free = pool.slots.findIndex((slot) => slot.pageKey === null);
   if (free === -1) {
     throw new Error(
-      `Terrain prop pool ${archetype} holds ${TERRAIN_PROP_POOL_PAGE_SLOTS} pages and has no slot left for page ${pageKey}`,
+      `Terrain prop pool ${archetype} holds ${pool.slots.length} pages and has no slot left for page ${pageKey}`,
     );
   }
   return free;
@@ -423,7 +427,7 @@ function requireSlotCapacity(pool: PropPool, archetype: TerrainPropArchetypeId, 
   if (count <= pool.slotCapacity) return;
   throw new Error(
     `Terrain page ${pageKey} needs ${count} ${archetype} props; a page slot holds ${pool.slotCapacity} ` +
-      `(the pool holds ${pool.mesh.instanceMatrix.count} instances in ${TERRAIN_PROP_POOL_PAGE_SLOTS} slots)`,
+      `(the pool holds ${pool.mesh.instanceMatrix.count} instances in ${pool.slots.length} slots)`,
   );
 }
 

@@ -1,5 +1,5 @@
 import { type SHOP_PACKS, shopItemKindsFor, shopPacksOffered } from "@bibliothecadao/eternum/game-client";
-import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
@@ -8,10 +8,11 @@ import type { MomentOffers } from "@/shell/shop/open-moment-packs";
 import { type SealFragments, useSealFragments } from "@/shell/shop/seal-fragments";
 import { SEAL_CALL_WORDS, sealSales } from "@/shell/shop/seal-sales";
 import type { FragmentTill } from "@/shell/shop/shop-orders";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { ShopOpening } from "./use-shop-opening";
 
-export type ShopTab = "packs" | "fragments" | "items";
+export type ShopTab = keyof typeof words.shop.tabs;
 export type PackId = keyof typeof SHOP_PACKS;
 export type ShopView = ReturnType<typeof useShopView>;
 
@@ -28,8 +29,22 @@ interface ShopFacts extends FragmentTill {
   readonly buy: (order: ShopOrder) => void;
 }
 
+const FIRST_TAB: ShopTab = "packs";
+
+const isShopTab = (named: string): named is ShopTab => Object.hasOwn(words.shop.tabs, named);
+
+const useShopTab = () => {
+  const { hash, search } = useLocation();
+  const navigate = useNavigate();
+  const named = hash.slice(1);
+  return {
+    tab: isShopTab(named) ? named : FIRST_TAB,
+    chooseTab: (tab: ShopTab) => navigate({ search, hash: tab }, { replace: true }),
+  };
+};
+
 export const useShopView = (facts: ShopFacts) => {
-  const [tab, chooseTab] = useState<ShopTab>("packs");
+  const { tab, chooseTab } = useShopTab();
   const { game, holdings, season } = facts;
   const moments = facts.moments.data;
   const spend = useSealFragments(facts);
@@ -39,7 +54,7 @@ export const useShopView = (facts: ShopFacts) => {
   return {
     state: facts.state === "ready" && facts.moments.isFirstRead ? "loading" : facts.state,
     closedLine: facts.closedLine,
-    tab,
+    tab: sellsInDollars ? tab : FIRST_TAB,
     chooseTab,
     packs: [...(moments?.open ?? []), ...shopPacksOffered(season, gameId)],
     closedPacks: (canBuyNow && moments?.closed) || [],

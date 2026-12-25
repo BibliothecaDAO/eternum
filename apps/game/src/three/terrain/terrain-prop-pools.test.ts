@@ -95,6 +95,20 @@ describe("TerrainPropPools", () => {
     }
   });
 
+  it("holds room for a land's one page alone when told so, and refuses a second", async () => {
+    const land = await TerrainPropPools.load(null, 1);
+    try {
+      expect(poolMesh(land, "fern").instanceMatrix.count).toBe(TERRAIN_PROP_PAGE_SLOT_CAPACITY.fern);
+      land.writePage("land", instances("fern", 2));
+      expect(poolMesh(land, "fern").count).toBe(2);
+      expect(() => land.writePage("another", instances("fern", 1))).toThrow(
+        "Terrain prop pool fern holds 1 pages and has no slot left for page another",
+      );
+    } finally {
+      land.dispose();
+    }
+  });
+
   it("casts canopy shadows only at close zoom and leaves ground cover out of the shadow pass", () => {
     pools.setLod("near");
     expect(poolMesh(pools, "broadleaf").castShadow).toBe(true);

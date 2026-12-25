@@ -125,7 +125,7 @@ import {
   tileRegion,
   wheelIntoView,
 } from "./shared.mjs";
-import { follow, HOME_LINK, openFromHome } from "./home-doors.mjs";
+import { follow, goHome, openFromHome } from "./home-doors.mjs";
 import { shopShelfStep } from "./shop-shelf.mjs";
 import { roundTripsStep } from "./round-trips.mjs";
 import { shortPageStep } from "./short-page.mjs";
@@ -1082,7 +1082,7 @@ const equipFromHome =
     if (!offered) return { left, missing: `the ${skin} skin offers no ${word}` };
     browser.click(word);
     const worn = await readUntil(() => browser.read(wornSkin(wornCards)), Boolean, SKIN_WAIT_MS);
-    await follow(browser, HOME_LINK);
+    await goHome(browser);
     return { left, pressed: word, wornCards, worn };
   };
 
@@ -1116,7 +1116,7 @@ async function readTheArmySkins({ browser, extraScreenshot }) {
     extraScreenshot(paint);
     read.push({ paint, line, said: header.includes(line) });
   }
-  await follow(browser, HOME_LINK);
+  await goHome(browser);
   return { read };
 }
 

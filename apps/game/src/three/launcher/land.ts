@@ -164,6 +164,7 @@ async function buildLand(
     scene,
     look: { tuftRelief: TUFT_RELIEF, water: "water" in mood ? mood.water : null, land: "wildLand" },
     lightPropsFrom: lightModels ? resting.position : null,
+    pagesHeld: 1,
   });
   const lights = {
     sun: new DirectionalLight(),

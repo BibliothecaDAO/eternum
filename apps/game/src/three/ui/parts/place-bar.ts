@@ -28,7 +28,6 @@ interface PlaceBarOptions {
   play: PlacePlay | null;
   before: readonly [PlaceDoor, PlaceDoor];
   after: readonly [PlaceDoor, PlaceDoor];
-  chosen: string | null;
   open: (href: string) => void;
 }
 
@@ -97,18 +96,16 @@ export const placeBarOf = (look: UiLook) => {
     return "switching" in options ? placeFoot(options, screen) : homeBar(options, screen);
   }
 
-  const homeBar = ({ label, play, before, after, chosen, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
+  const homeBar = ({ label, play, before, after, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
     const measures = measuresAt(screen);
     const { door, gap } = measures;
     const width = barWidthOf(measures);
     const step = door.width + gap;
     return stack(
       [
-        ...before.map((each, index) => doorTile(each, measures, index * step, chosen, open)),
+        ...before.map((each, index) => doorTile(each, measures, index * step, open)),
         play && playTile(play, measures, before.length * step),
-        ...after.map((each, index) =>
-          doorTile(each, measures, width - (after.length - index) * step + gap, chosen, open),
-        ),
+        ...after.map((each, index) => doorTile(each, measures, width - (after.length - index) * step + gap, open)),
       ],
       {
         width,
@@ -119,14 +116,12 @@ export const placeBarOf = (look: UiLook) => {
   };
 
   const doorTile = (
-    { word, iconUrl, count, news, href, isOpen: opened = false }: PlaceDoor,
+    { word, iconUrl, count, news, href, isOpen = false }: PlaceDoor,
     { door, play, badge: seat }: Measures,
     x: number,
-    chosen: string | null,
     open: (href: string) => void,
   ): UiBox => {
     const { width, height, icon, iconTop, letters, wordFoot, lift } = door;
-    const isOpen = opened || href === chosen;
     const style: UiTextStyle = { ...type.labelStrong, size: letters, line: Math.round(letters + 3) };
     const said = count ? String(count) : news && NEWS_SIGN;
     const mark = said ? badge({ word: said, isNews: !count, size: "large" }) : null;
@@ -147,7 +142,7 @@ export const placeBarOf = (look: UiLook) => {
     return stack(
       [tile, mark && { ...mark, untouched: true, offset: [width - seat.right - (mark.width ?? 0), seat.top] }],
       {
-        key: href,
+        key: word,
         width,
         height,
         offset: [x, play.height - lift - height],

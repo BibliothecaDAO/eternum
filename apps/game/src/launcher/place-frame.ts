@@ -1,7 +1,7 @@
 import { formatExact, formatPurse, type GloryTier, sharedWords } from "@bibliothecadao/types";
 
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
-import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
+import { FRAGMENTS_SHELF_PATH } from "@/shell/shop/fragments-route";
 import { lordsPurseTextOf, lordsTextOf } from "@/shell/value/ledger";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
@@ -43,8 +43,14 @@ export const underHead = (phone: boolean): { side: number; top: number } => {
   return { side, top: top + headHeight + STACK_GAP };
 };
 
-const doorPair = (doors: PlaceDoors["doors"], [first, second]: readonly [PlaceDoorName, PlaceDoorName]) =>
-  [doors[first], doors[second]] as const;
+const litLeadsHome = (door: PlaceDoor, chosen: string | null): PlaceDoor =>
+  door.href === chosen ? { ...door, href: HOME_PATH, isOpen: true } : door;
+
+const doorPair = (
+  doors: PlaceDoors["doors"],
+  [first, second]: readonly [PlaceDoorName, PlaceDoorName],
+  chosen: string | null,
+) => [litLeadsHome(doors[first], chosen), litLeadsHome(doors[second], chosen)] as const;
 
 export const placeDoorsBar = (
   { doors, follow }: Pick<PlaceDoors, "doors" | "follow">,
@@ -55,10 +61,9 @@ export const placeDoorsBar = (
     {
       label: words.app.play,
       play,
-      before: doorPair(doors, PLACE_BAR.before),
-      after: doorPair(doors, PLACE_BAR.after[screen.phone ? "phone" : "desktop"]),
-      chosen,
-      open: (href) => follow(href === chosen ? HOME_PATH : href),
+      before: doorPair(doors, PLACE_BAR.before, chosen),
+      after: doorPair(doors, PLACE_BAR.after[screen.phone ? "phone" : "desktop"], chosen),
+      open: follow,
     },
     screen,
   );
@@ -72,10 +77,10 @@ const heldFragments = ({ fragments }: Purse, open: Open, phone: boolean): UiBox 
         label: sharedWords.fragments.other,
         held: { phone },
         add: {
-          word: words.app.shop,
-          href: FRAGMENTS_PATH,
+          word: words.shop.tabs.fragments,
+          href: FRAGMENTS_SHELF_PATH,
           iconUrl: iconUrl("plus"),
-          press: () => open(FRAGMENTS_PATH),
+          press: () => open(FRAGMENTS_SHELF_PATH),
         },
       });
 
@@ -90,14 +95,15 @@ export const heldLords = ({ lords }: Purse, phone: boolean): UiBox | null =>
       });
 
 const whoStands = ({ player, signIn, follow }: HeadWays, most: number, phone: boolean, inHall: boolean) => {
+  const href = inHall ? HOME_PATH : PROFILE_PATH;
   if (player)
     return name({
       ...player,
       line: words.hall.title,
       plate: { phone, most },
       chosen: inHall,
-      href: PROFILE_PATH,
-      press: () => follow(inHall ? HOME_PATH : PROFILE_PATH),
+      href,
+      press: () => follow(href),
     });
   return signIn && button(words.app.signIn, signIn, { iconUrl: iconUrl("person"), size: "large" });
 };

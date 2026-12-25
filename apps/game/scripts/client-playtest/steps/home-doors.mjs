@@ -3,7 +3,7 @@ import { readUntil } from "../wait.mjs";
 
 const LINK_WAIT_MS = 10_000;
 
-export const HOME_LINK = inThePlace('a[href="/"]');
+const HOME_LINK = inThePlace('a[href="/"]');
 
 export const follow = async (browser, link) => {
   const shown = `JSON.stringify(document.querySelector(${JSON.stringify(link)}) !== null)`;
@@ -12,7 +12,16 @@ export const follow = async (browser, link) => {
   return true;
 };
 
+const isShown = (browser, link) =>
+  browser.read(`JSON.stringify(document.querySelector(${JSON.stringify(link)}) !== null)`);
+
+export const goHome = async (browser) => {
+  if (browser.read("JSON.stringify(location.pathname)") === "/") return;
+  if (isShown(browser, HOME_LINK)) browser.run(["click", HOME_LINK]);
+  else browser.run(["back"]);
+};
+
 export const openFromHome = async (browser, door) => {
-  if (browser.read("JSON.stringify(location.pathname)") !== "/") await follow(browser, HOME_LINK);
+  await goHome(browser);
   return follow(browser, door);
 };

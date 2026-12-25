@@ -14,6 +14,7 @@ beforeEach(giveTestPageAnInterfaceSurface);
 const doorTo = (word: string) => ({ word, iconUrl: `/${word}.webp`, href: `/${word}` });
 const BEFORE = [doorTo("near"), { ...doorTo("far"), news: "Fresh" }] as const;
 const AFTER = [doorTo("up"), { ...doorTo("down"), count: 7 }] as const;
+const LIT = [{ ...AFTER[0], isOpen: true }, AFTER[1]] as const;
 const SCREENS = [
   { width: 360, phone: true },
   { width: 390, phone: true },
@@ -21,10 +22,10 @@ const SCREENS = [
   { width: 1440, phone: false },
 ];
 
-const drawBar = (screen: (typeof SCREENS)[number], chosen: string | null = null) => {
+const drawBar = (screen: (typeof SCREENS)[number], after: typeof AFTER | typeof LIT = AFTER) => {
   const [open, press] = [vi.fn(), vi.fn()];
   const play = { word: "Begin the season", press };
-  const bar = placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, chosen, open }, screen);
+  const bar = placeBar({ label: "Ways", play, before: BEFORE, after, open }, screen);
   const { surface, clear } = drawPart(LOOK, bar);
   const links = [...surface.querySelectorAll<HTMLElement>("a")];
   return { bar, open, press, surface, clear, links };
@@ -58,7 +59,7 @@ it.each(SCREENS)("lets a press beside its middle sign through to the page behind
 
 it("greys a middle button that cannot be pressed, and keeps the four doors where they stand without one", () => {
   const press = vi.fn();
-  const doors = { label: "Ways", before: BEFORE, after: AFTER, chosen: null, open: vi.fn() };
+  const doors = { label: "Ways", before: BEFORE, after: AFTER, open: vi.fn() };
   const drawn = (play: Parameters<typeof placeBar>[0]["play"]) => {
     const { surface, clear } = drawPart(LOOK, placeBar({ ...doors, play }, SCREENS[1]!));
     const middle = surface.querySelector("button");
@@ -79,15 +80,15 @@ it("greys a middle button that cannot be pressed, and keeps the four doors where
 });
 
 it("marks the place the player stands in, and none at Home", () => {
-  const standing = (chosen: string | null) => {
-    const { links, clear } = drawBar(SCREENS[3]!, chosen);
+  const standing = (after?: typeof LIT) => {
+    const { links, clear } = drawBar(SCREENS[3]!, after);
     const marked = links
       .filter((link) => link.getAttribute("aria-current") === "page")
       .map((link) => link.getAttribute("href"));
     clear();
     return marked;
   };
-  expect([standing("/up"), standing(null)]).toEqual([["/up"], []]);
+  expect([standing(LIT), standing()]).toEqual([["/up"], []]);
 });
 
 it.each(SCREENS)(
@@ -96,7 +97,7 @@ it.each(SCREENS)(
     const play = { word: "Farther-shorelines", press: () => {} };
     const { surface, clear } = drawPart(
       LOOK,
-      placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, chosen: null, open: () => {} }, screen),
+      placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, open: () => {} }, screen),
     );
     const button = surface.querySelector("button")!;
     const lines = [...button.querySelectorAll("span")].map((line) => line.textContent);

@@ -4,7 +4,7 @@ import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
 import { inThePlace } from "../player-entry.mjs";
 import { wordAt } from "../../words-table.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
-import { follow, HOME_LINK } from "./home-doors.mjs";
+import { follow, goHome } from "./home-doors.mjs";
 
 const SHORT_PAGE = { width: 360, height: 590 };
 const LEAST_IN_SIGHT = 80;
@@ -21,7 +21,6 @@ const PLACES = [
 ];
 
 const CLOSE_WINDOW = `[role="dialog"] button[aria-label="${wordAt("close")}"]`;
-const atHome = (browser) => browser.read("JSON.stringify(location.pathname)") === "/";
 
 const PAGE = `JSON.stringify((() => {
   const opened = [...document.querySelectorAll('[role="dialog"]')].at(-1);
@@ -63,7 +62,7 @@ const hasArrived = (page, { name, over }) =>
   page.size.join("x") === `${SHORT_PAGE.width}x${SHORT_PAGE.height}`;
 
 async function visit(browser, place) {
-  if (!atHome(browser)) await follow(browser, HOME_LINK);
+  await goHome(browser);
   if (place.door !== null) await follow(browser, place.door);
   await readUntil(
     () => browser.read(PAGE),

@@ -20,6 +20,7 @@ export const paidOrderOf = (order: ShopOrder): PaidOrder =>
 export const orderOfPaid = (paid: PaidOrder): ShopOrder => paid.target ?? paid.fragments;
 
 export const FRAGMENTS_PATH = "/shop";
+export const FRAGMENTS_SHELF_PATH = `${FRAGMENTS_PATH}#fragments`;
 
 export const shopGameOf = (search: string, games: readonly DirectoryGame[]): GameRef | null => {
   const season = chooseSeason(games, true);

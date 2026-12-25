@@ -181,6 +181,7 @@ import { identityClient } from "@/hooks/context/identity-session";
 import type { DirectoryGame } from "@/shell/herald";
 import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
+import { FRAGMENTS_SHELF_PATH } from "@/shell/shop/fragments-route";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { type MomentRows, momentSnapshot } from "@/shell/lab/lab-moment-rows";
 import { PAYMENT_IN_FLIGHT_KEY } from "@/shell/shop/payment-in-flight-key";
@@ -348,6 +349,14 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
+});
+
+it("turns to the Fragments shelf by the plus beside the player's Fragments", async () => {
+  const { page } = await openShop();
+  const shown = () => page.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+  expect(shown()).toBe(words.shop.tabs.packs);
+  await act(async () => page.querySelector<HTMLElement>(`a[href="${FRAGMENTS_SHELF_PATH}"]`)!.click());
+  expect(shown()).toBe(words.shop.tabs.fragments);
 });
 
 it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at %ipx", async (width) => {
