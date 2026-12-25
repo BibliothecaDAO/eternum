@@ -1,4 +1,4 @@
-import { deepMapSize, isDeepTile, isOnDeepMap } from "../utils/deep-geometry";
+import { deepMapSize, isDeepTile, isOnDeepMap, isSpireOpen } from "../utils/deep-geometry";
 import { armyCombatRefusal } from "../utils/army-opponents";
 import { armyOaths, oathAttackStamina } from "../utils/oaths";
 import { currentArmy } from "../utils/deep";
@@ -565,7 +565,7 @@ export class ArmyActionManager {
   private addDepthEntry(actionPaths: ActionPaths, startPos: HexPosition, nowSeconds: number) {
     const gameId = configManager.getActiveGameId();
     const spire = armyRealmSpire(this.store, gameId, this.entityId, nowSeconds);
-    if (!spire || !configManager.isCommandEnabled("EnterDepth")) return;
+    if (!spire || !configManager.isCommandEnabled("EnterDepth") || !isSpireOpen(this.store, spire, nowSeconds)) return;
     const onSpire = spire.col === startPos.col && spire.row === startPos.row;
     if (onSpire || !isAtExpeditionSpire(spire, { x: startPos.col, y: startPos.row })) return;
     actionPaths.set(ActionPaths.posKey(spire), [
