@@ -65,5 +65,5 @@ export const placeAtPlace = (
   const side = clearSide(place, ground, [...heldSide, ...SIDES]);
   if (side || !army) return side;
   const underArmy = spotAt("below", army, ground);
-  return isInside(underArmy, ground) ? { ...underArmy, way: "under-army" } : null;
+  return isInside(underArmy, ground) && isClear(underArmy, ground) ? { ...underArmy, way: "under-army" } : null;
 };

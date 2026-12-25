@@ -27,7 +27,7 @@ it("stands a key on the first side of its place that covers nothing one plays wi
   expect(placeAtPlace({ ...SPIRE, x: 220 }, { size, taken: [], room })?.way).toBe("left");
 });
 
-it("stands a key under the army's plate when no side of its place is clear, never over the army", () => {
+it("stands a key under the army's plate when no side of its place is clear, and none over the army or another unit", () => {
   const spire = { ...MIDDLE_SPIRE, y: 70 };
   const army = { x: 120, y: 160, width: 80, height: 90 };
   const wide = { width: 248, height: 92 };
@@ -37,6 +37,8 @@ it("stands a key under the army's plate when no side of its place is clear, neve
     way: "under-army",
   });
   expect(placeAtPlace(spire, { size: wide, taken: [army], room })).toBeNull();
+  const underIt = { x: 130, y: 270, width: 80, height: 80 };
+  expect(placeAtPlace(spire, { size: wide, taken: [army, underIt], room }, { army })).toBeNull();
   const low = { ...army, y: 440 };
   const besideLow = { ...MIDDLE_SPIRE, y: 420, height: 170 };
   const above = { x: 100, y: 350, width: 60, height: 60 };
