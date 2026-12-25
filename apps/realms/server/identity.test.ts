@@ -1755,24 +1755,24 @@ describe("identity Worker", () => {
 
     expect(
       await (
-        await inSeason(SEASON_ONE, { reached: ["barracks"], seen: ["barracks", "tutorial-skipped", "alerts-popup"] })
+        await inSeason(SEASON_ONE, { reached: ["barracks"], seen: ["barracks", "tutorial-skipped", "backup-offer"] })
       ).json(),
     ).toEqual({
       reached: ["barracks"],
-      seen: ["alerts-popup", "barracks", "tutorial-skipped"],
+      seen: ["backup-offer", "barracks", "tutorial-skipped"],
     });
-    expect(await (await inSeason(SEASON_TWO)).json()).toEqual({ reached: [], seen: ["alerts-popup"] });
-    expect(await (await browser.request("/api/opening")).json()).toEqual({ reached: [], seen: ["alerts-popup"] });
+    expect(await (await inSeason(SEASON_TWO)).json()).toEqual({ reached: [], seen: ["backup-offer"] });
+    expect(await (await browser.request("/api/opening")).json()).toEqual({ reached: [], seen: ["backup-offer"] });
 
     const [firstOpen, secondOpen] = GAME_OPENS;
     await inSeason(SEASON_ONE, { reached: [firstOpen] });
     expect(await (await inSeason(SEASON_TWO, { reached: [secondOpen] })).json()).toEqual({
       reached: [firstOpen, secondOpen],
-      seen: ["alerts-popup"],
+      seen: ["backup-offer"],
     });
     expect(await (await inSeason(SEASON_ONE)).json()).toEqual({
       reached: ["barracks", firstOpen, secondOpen],
-      seen: ["alerts-popup", "barracks", "tutorial-skipped"],
+      seen: ["backup-offer", "barracks", "tutorial-skipped"],
     });
 
     const newestNote = whatsNewLine("2026-12-08");
@@ -1780,7 +1780,7 @@ describe("identity Worker", () => {
     await inSeason(SEASON_ONE, { seen: [newestNote, gift] });
     expect(await (await browser.request("/api/opening")).json()).toEqual({
       reached: [firstOpen, secondOpen],
-      seen: ["alerts-popup", gift, newestNote],
+      seen: ["backup-offer", gift, newestNote],
     });
 
     const unseasoned = await browser.request("/api/opening", { body: { seen: ["barracks"] } });
@@ -1788,7 +1788,7 @@ describe("identity Worker", () => {
     expect((await inSeason("season-one")).status).toBe(400);
     expect(await (await inSeason(SEASON_TWO)).json()).toEqual({
       reached: [firstOpen, secondOpen],
-      seen: ["alerts-popup", gift, newestNote],
+      seen: ["backup-offer", gift, newestNote],
     });
   });
 

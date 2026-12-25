@@ -86,7 +86,6 @@
   "apps/game/src/ui/features/event-feed/feed-row-line.test.tsx": 4,
   "apps/game/src/ui/features/event-feed/notify.test.ts": 1,
   "apps/game/src/ui/features/event-feed/told-stories.test.tsx": 3,
-  "apps/game/src/ui/features/frontier/alerts-popup.test.tsx": 4,
   "apps/game/src/ui/features/frontier/army/army-inspect.test.tsx": 4,
   "apps/game/src/ui/features/frontier/army/army-opens.test.tsx": 1,
   "apps/game/src/ui/features/frontier/army/frontier-army.test.tsx": 12,
