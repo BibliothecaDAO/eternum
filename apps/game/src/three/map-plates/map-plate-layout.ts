@@ -15,6 +15,7 @@ export type Size = { width: number; height: number };
 export interface PlateThing {
   id: string;
   at: { x: number; y: number };
+  opensAt?: { x: number; y: number };
   token: Size;
   /** Its plate's size opened: its tile is hovered. Absent while it rests as its token (selected included). */
   opened?: Size;
@@ -137,6 +138,12 @@ const tokenPlaces = (thing: PlateThing, screen: PlateScreen): Rect[] => {
       shifts.map((dx) => besideColumns({ x: at.x - token.width / 2 + dx, y, ...token }, at.x, screen.columns)),
     );
 };
+const tokenOn = (at: { x: number; y: number }, token: Size): Rect => ({
+  x: at.x - token.width / 2,
+  y: at.y - token.height,
+  ...token,
+});
+
 /** How many rows a kept thing's token may rise over its own point before it stands there regardless. */
 const KEPT_ROWS = 2;
 
@@ -248,7 +255,7 @@ export const placePlates = (
   const places =
     hovered &&
     placesInPlaceOf(
-      hoveredToken!,
+      hovered.opensAt ? tokenOn(hovered.opensAt, hovered.token) : hoveredToken!,
       hovered.opened!,
       screen,
       drawn.filter((box) => box !== hoveredToken),

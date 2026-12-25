@@ -1641,12 +1641,14 @@ export default class WorldmapScene extends WarpTravel {
     refreshPlate();
     return {
       blow: (step) => {
+        if (troops.after === 0) this.mapPlates.standFallen(entityId);
         loss.blow(step);
         refreshPlate();
       },
       over: () => {
         loss.over();
         refreshPlate();
+        this.mapPlates.letFallenLeave(entityId);
       },
     };
   }

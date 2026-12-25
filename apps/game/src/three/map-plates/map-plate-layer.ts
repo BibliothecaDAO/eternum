@@ -25,7 +25,7 @@ import {
   type Rect,
   type Size,
 } from "./map-plate-layout";
-import { standsAtFeet, type MapPlate } from "./map-plate-model";
+import { type MapPlate, plateAtZero, standsAtFeet } from "./map-plate-model";
 
 /**
  * What a manager hands the layer for one of its things: where its token stands in the world (its label point, right
@@ -74,6 +74,11 @@ interface PlateEntry {
   position: Vector3;
   faces: Map<string, LabelFace>;
   afterBlow?: MapPlate | "gone";
+}
+
+interface Standing {
+  position: Vector3;
+  plate: Pick<MapPlate, "kind">;
 }
 
 interface UnitOnScreen {
@@ -133,6 +138,7 @@ export class MapPlateLayer {
   private lastLayoutAt = -Infinity;
   private readonly point = new Vector3();
   private readonly fightShown: ReturnType<typeof openGameView>;
+  private readonly fallen = new Set<string>();
   private fight: FoeBlock | null = null;
   private fightAt: (FoeBlockPlace & { of: string }) | null = null;
   private fightTaken: readonly Rect[] = [];
@@ -250,7 +256,7 @@ export class MapPlateLayer {
   private unitsOnScreenOf(pageWidth: number, pageHeight: number): UnitOnScreen[] {
     return this.onScreen(pageWidth, pageHeight).map(({ entry, x, y }) => {
       const { width, height } = this.faceOf(entry, "token").size;
-      if (!this.isTokenAtFeet(entry)) return { entry, rect: { x: x - width / 2, y: y - height, width, height } };
+      if (!standsAtFeet(entry.plate)) return { entry, rect: { x: x - width / 2, y: y - height, width, height } };
       const { foot, halfWidth, above } = this.standingOn(entry, pageWidth, pageHeight);
       const left = Math.min(x - width / 2, foot.x - halfWidth);
       const top = foot.y - above;
@@ -288,10 +294,29 @@ export class MapPlateLayer {
     this.shown.close();
   }
 
+  public standFallen(entityId: ID): void {
+    this.fallen.add(`${entityId}`);
+    for (const entry of [...this.entries.values()].filter((each) => `${each.entityId}` === `${entityId}`))
+      this.showPlate(entry, plateAtZero(entry.plate));
+  }
+
+  public letFallenLeave(entityId: ID): void {
+    if (this.fallen.delete(`${entityId}`)) this.tellWhatBlowsDid();
+  }
+
+  private isPlateKept(entityId: ID): boolean {
+    return areFightFiguresHeld(entityId) || this.fallen.has(`${entityId}`);
+  }
+
+  private showPlate(entry: PlateEntry, plate: MapPlate): void {
+    this.entries.set(entry.key, { ...entry, plate, says: JSON.stringify(plate), faces: new Map() });
+    this.invalidate();
+  }
+
   private setEntry(key: string, input: MapPlateInput): void {
     const says = JSON.stringify(input.plate);
     const standing = this.entries.get(key);
-    if (standing && areFightFiguresHeld(input.entityId)) {
+    if (standing && this.isPlateKept(input.entityId)) {
       standing.afterBlow = input.plate;
       this.moveEntry(key, input.position);
       return;
@@ -313,7 +338,7 @@ export class MapPlateLayer {
 
   private tellWhatBlowsDid(): void {
     for (const { key, entityId, position, afterBlow } of [...this.entries.values()]) {
-      if (afterBlow === undefined || areFightFiguresHeld(entityId)) continue;
+      if (afterBlow === undefined || this.isPlateKept(entityId)) continue;
       if (afterBlow === "gone") this.removeEntries([key]);
       else this.setEntry(key, { entityId, position, plate: afterBlow });
     }
@@ -322,7 +347,7 @@ export class MapPlateLayer {
   private leave(keys: readonly string[]): void {
     const isFighting = (key: string) => {
       const entry = this.entries.get(key);
-      return entry !== undefined && areFightFiguresHeld(entry.entityId);
+      return entry !== undefined && this.isPlateKept(entry.entityId);
     };
     for (const key of keys.filter(isFighting)) this.entries.get(key)!.afterBlow = "gone";
     this.removeEntries(keys.filter((key) => !isFighting(key)));
@@ -433,7 +458,7 @@ export class MapPlateLayer {
     return entry ? this.standingOn(entry, width, height) : null;
   }
 
-  private standingOn(entry: PlateEntry, width: number, height: number): StandingUnit {
+  private standingOn(entry: Standing, width: number, height: number): StandingUnit {
     const { x, z } = entry.position;
     const at = (point: Vector3) => {
       point.project(this.drawn);
@@ -527,9 +552,7 @@ export class MapPlateLayer {
     const piece = isShown && key && this.placeKey(key, width, height);
     if (!piece) return this.clearKey();
     this.isKeyStanding = true;
-    this.keyShown.view.show((pageWidth, pageHeight) =>
-      stack([piece], { width: pageWidth, height: pageHeight, untouched: true }),
-    );
+    this.keyShown.view.show((pageWidth, pageHeight) => stack([piece], { width: pageWidth, height: pageHeight }));
   }
 
   private placeKey({ armyId, beside, piece }: MapKey, width: number, height: number) {
@@ -567,10 +590,13 @@ export class MapPlateLayer {
     const isAtTile = ({ position }: PlateEntry) =>
       Math.abs(position.x - at.x) < HEX_SIZE / 2 && Math.abs(position.z - at.z) < HEX_SIZE / 2;
     const place = units.find(({ entry }) => entry.plate.kind === "structure" && isAtTile(entry));
-    if (!place) return null;
+    const bareTile = { position: new Vector3(at.x, 0, at.z), plate: { kind: "structure" } } as const;
+    const standing = this.standingOn(place?.entry ?? bareTile, width, height);
+    if (standing.foot.x < 0 || standing.foot.x > width) return null;
     const of = `${armyId}:${beside.col},${beside.row}`;
     const taken = units.filter((unit) => unit !== place).map(({ rect }) => rect);
-    const spot = placeAround(this.standingOn(place.entry, width, height), size, taken, room, this.keyWays.get(of));
+    const army = units.find(({ entry }) => entry.entityId === armyId && entry.plate.kind === "army");
+    const spot = placeAround(standing, size, taken, room, this.keyWays.get(of), army?.rect);
     if (!spot) return null;
     this.keyWays.clear();
     this.keyWays.set(of, spot.way);
@@ -590,25 +616,22 @@ export class MapPlateLayer {
     );
   }
 
-  private isTokenAtFeet(entry: PlateEntry): boolean {
-    return standsAtFeet(entry.plate) && this.viewOf(entry) === "token";
-  }
-
   private feetOf({ position: { x, z } }: PlateEntry, height: number): number {
     this.point.set(x, 0, z + HEX_SIZE * UNIT_REACH).project(this.drawn);
     return ((1 - this.point.y) / 2) * height;
   }
 
-  private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number }[] {
-    const placed: { entry: PlateEntry; x: number; y: number }[] = [];
+  private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number; top: number }[] {
+    const placed: { entry: PlateEntry; x: number; y: number; top: number }[] = [];
     for (const entry of this.entries.values()) {
       this.point.copy(entry.position).project(this.drawn);
       const x = ((this.point.x + 1) / 2) * width;
       const inFront = this.point.z < 1;
-      const y = this.isTokenAtFeet(entry)
+      const top = ((1 - this.point.y) / 2) * height;
+      const y = standsAtFeet(entry.plate)
         ? this.feetOf(entry, height) + this.faceOf(entry, "token").size.height + 1
-        : ((1 - this.point.y) / 2) * height;
-      if (inFront && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y });
+        : top;
+      if (inFront && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y, top });
     }
     return placed;
   }
@@ -625,11 +648,12 @@ export class MapPlateLayer {
   }
 
   private arrange(width: number, height: number): boolean {
-    const things: PlateThing[] = this.onScreen(width, height).map(({ entry, x, y }) => {
+    const things: PlateThing[] = this.onScreen(width, height).map(({ entry, x, y, top }) => {
       const asked = this.askedViewOf(entry);
       return {
         id: entry.key,
         at: { x, y },
+        opensAt: standsAtFeet(entry.plate) ? { x, y: top } : undefined,
         token: this.faceOf(entry, "token").size,
         opened: asked === "token" ? undefined : this.faceOf(entry, asked).size,
         priority: RELATION_PRIORITY[entry.plate.relation] + KIND_PRIORITY[entry.plate.kind],

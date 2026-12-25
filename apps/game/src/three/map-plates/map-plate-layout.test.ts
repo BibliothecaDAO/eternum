@@ -162,6 +162,15 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
     expect(after.get("far")).toEqual(before.get("far"));
   });
 
+  it("opens a plate at its own point, and rests the token at the feet as before wherever it cannot open there", () => {
+    const camp = (top: number) => thing("camp", 400, top + 60, 0, { opensAt: { x: 400, y: top } });
+    const hovered = (top: number) => ({ ...camp(top), opened: OPEN, openRank: 1 });
+    expect(placePlates([hovered(300)], SCREEN).spots.get("camp")).toEqual({ shape: "plate", x: 310, y: 300 - 78 });
+    const besideTheBar = placePlates([hovered(50)], SCREEN);
+    expect([...besideTheBar.closed]).toEqual(["camp"]);
+    expect(besideTheBar.spots).toEqual(placePlates([camp(50)], SCREEN).spots);
+  });
+
   describe("an opened plate replaces the token drawn for its thing (owner, 2026-10-19: 'why is the hover so far')", () => {
     it("keeps the hovered camp's plate and the order line apart, beside the selected army's resting token", () => {
       // The owner's pair at drawn sizes: the player's army selected (its token rests, ringed), the next tile's camp

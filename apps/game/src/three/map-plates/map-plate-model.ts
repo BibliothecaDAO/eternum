@@ -35,6 +35,11 @@ export interface PlateWatched {
   mark: { letter: string; ink: "dark" | "light" } | null;
 }
 
+export const plateAtZero = (plate: MapPlate): MapPlate =>
+  plate.kind === "army"
+    ? { ...plate, troops: { ...plate.troops, count: 0 } }
+    : { ...plate, guards: plate.guards?.map((guard) => ({ ...guard, count: 0 })) ?? null };
+
 export const plateTint = ({ relation, watched }: { relation: Side; watched?: PlateWatched }): UiColor =>
   ownerTint(watched ?? relation);
 

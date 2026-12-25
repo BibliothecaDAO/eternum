@@ -32,14 +32,14 @@ export const TROOP_ARMOUR_TINTS: Record<TroopTier, string> = {
 export const CLIP_TROOP_MODELS: Record<TroopType, ClipTroopModel> = {
   [TroopType.Knight]: {
     walksUp: { clip: TROOP_CLIPS.walk, unitsPerSecond: 0.84, stopsBefore: 1.1 },
-    strikeLandsAt: { attack: 0.43, attack_2: 1.15, attack_3: 0.57 },
+    strikeLandsAt: { attack: 0.5, attack_2: 1.15, attack_3: 0.6 },
     file: "troops/knight-t1.glb",
     worldScale: FOOT_WORLD_SCALE,
     contactShadowWidth: 0.85,
     runStride: 1.68,
   },
   [TroopType.Archer]: {
-    strikeLandsAt: { attack: 1.35, attack_3: 1.14 },
+    strikeLandsAt: { attack: 1.35, attack_2: 0.28, attack_3: 1.14 },
     file: "troops/archer-t1.glb",
     worldScale: FOOT_WORLD_SCALE,
     contactShadowWidth: 0.85,

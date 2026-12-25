@@ -295,6 +295,23 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect([viewOf("structure:1"), label("structure:1").dataset.selected]).toEqual(["open", "true"]);
   });
 
+  it("rests a hovered camp under the top bar as one still token, frame after frame", () => {
+    const camp: StructurePlate = { ...realm, name: "Camp", named: false, beast: "Troll", icon: "camp" };
+    const withGuard = (count: number): StructurePlate => ({ ...camp, guards: [{ type: "knight", tier: 1, count }] });
+    const structures = layer.createScope("structure");
+    const labelPointUnderTheBar = new Vector3(0, 5.6, 0);
+    structures.setLabel({ entityId: 1, position: labelPointUnderTheBar, plate: withGuard(901) });
+    frame();
+    const atRest = placeOf("structure:1");
+    structures.setHover(1);
+    const seen = [900, 899, 898, 897].map((count) => {
+      structures.setLabel({ entityId: 1, position: labelPointUnderTheBar, plate: withGuard(count) });
+      frame();
+      return { view: viewOf("structure:1"), at: placeOf("structure:1") };
+    });
+    expect(seen).toEqual(seen.map(() => ({ view: "token", at: atRest })));
+  });
+
   it("keeps the hovered thing's plate closed while a victory is told, and opens it after", () => {
     const structures = layer.createScope("structure");
     structures.setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });
@@ -362,6 +379,57 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(rows[2].textContent).toBe("60/120");
   });
 
+  describe("a fighter falling on the map", () => {
+    const at = new Vector3(0, 0, 0);
+    const camp: StructurePlate = { ...realm, name: "Camp", named: false, beast: "Troll", icon: "camp" };
+    const emptied: StructurePlate = { ...camp, guards: [] };
+    const count = (key: string) => label(key).querySelector("[data-count]")?.textContent;
+
+    it("reads 0 from the fatal blow until its fight is over, then leaves with what stood there", () => {
+      const sites = layer.createScope("structure");
+      sites.setLabel({ entityId: 5, position: at, plate: camp });
+      frame();
+      expect(count("structure:5")).toBe("900");
+      layer.standFallen(5);
+      sites.setLabel({ entityId: 5, position: at, plate: emptied });
+      frame();
+      expect(count("structure:5")).toBe("0");
+      sites.removeLabel(5);
+      frame();
+      expect(count("structure:5")).toBe("0");
+      layer.letFallenLeave(5);
+      frame();
+      expect(labels()).toEqual([]);
+    });
+
+    it("gives a place that still stands its token back once the fight is over", () => {
+      const sites = layer.createScope("structure");
+      sites.setLabel({ entityId: 5, position: at, plate: camp });
+      layer.standFallen(5);
+      sites.setLabel({ entityId: 5, position: at, plate: emptied });
+      layer.letFallenLeave(5);
+      frame();
+      expect(count("structure:5")).toBeUndefined();
+      expect(viewOf("structure:5")).toBe("token");
+    });
+
+    it("reads 0 at the blow of the player's own attack too, whose site left the game before it landed", () => {
+      const sites = layer.createScope("structure");
+      sites.setLabel({ entityId: 5, position: at, plate: camp });
+      useFightHoldStore.setState({ presses: [{ fighter: "5" }] });
+      sites.removeLabel(5);
+      frame();
+      expect(count("structure:5")).toBe("900");
+      layer.standFallen(5);
+      frame();
+      expect(count("structure:5")).toBe("0");
+      layer.letFallenLeave(5);
+      useFightHoldStore.setState({ presses: [] });
+      frame();
+      expect(labels()).toEqual([]);
+    });
+  });
+
   it("drops the labels of things no longer placed, and only its own scope's", () => {
     const armies = layer.createScope("army");
     const structures = layer.createScope("structure");
@@ -385,6 +453,25 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   const askedKey = () => page.querySelector<HTMLElement>("[data-key-asked]");
   const keyPiece = () =>
     column([], { width: 116, height: 36, element: { tag: "div", attributes: { "data-key-asked": "" } } });
+
+  it("takes a finger on its key, and lets one beside the key through to the map", () => {
+    layer
+      .createScope("army")
+      .setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
+    const button = column([], {
+      width: 116,
+      height: 44,
+      element: { tag: "button", press: () => {}, attributes: { "data-key-asked": "" } },
+    });
+    useMapKeyStore.getState().stand({ armyId: 2, piece: button });
+    frame();
+    expect(askedKey()!.style.pointerEvents).toBe("auto");
+    const surfaces = [...page.querySelectorAll<HTMLElement>("*")].filter(
+      (each) => each.contains(askedKey()) && each !== askedKey(),
+    );
+    expect(nonEmpty(surfaces).filter(({ style }) => style.pointerEvents === "auto")).toEqual([]);
+    useMapKeyStore.getState().stand(null);
+  });
 
   it("takes its keys down with the map, before another frame is drawn, and stands them again on the way back", () => {
     const armies = layer.createScope("army");
@@ -429,6 +516,22 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     frame();
     expect(layer.unitsOnScreen()).toHaveLength(1);
     expect(askedKey()).not.toBeNull();
+    useMapKeyStore.getState().stand(null);
+  });
+
+  it("stands a place's key at its hex when nothing is drawn on it, and none once the hex leaves the screen", () => {
+    vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
+    layer.createScope("army").setLabel({
+      entityId: 2,
+      position: new Vector3(2, 0, 0),
+      plate: { ...army, relation: "own" },
+    });
+    useMapKeyStore.getState().stand({ armyId: 2, beside: { col: 0, row: 0 }, piece: keyPiece() });
+    frame();
+    expect(askedKey()).not.toBeNull();
+    useMapKeyStore.getState().stand({ armyId: 2, beside: { col: 40, row: 0 }, piece: keyPiece() });
+    frame();
+    expect(askedKey()).toBeNull();
     useMapKeyStore.getState().stand(null);
   });
 

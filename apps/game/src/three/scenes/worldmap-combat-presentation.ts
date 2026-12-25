@@ -92,7 +92,8 @@ export class WorldmapCombatPresentation {
   }
 
   ownAttacks(): Aim[] {
-    return [...this.awaited, ...this.fights].flatMap(({ ownAttack }) => ownAttack ?? []);
+    const foeStillFights = [...this.fights].filter(({ player }) => player.holds("defender"));
+    return [...this.awaited, ...foeStillFights].flatMap(({ ownAttack }) => ownAttack ?? []);
   }
 
   replayIndexed({ battleData }: BattleEventSystemUpdate): void {
