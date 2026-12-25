@@ -23,6 +23,12 @@ const OUT = new URL("../public/images/launcher/", import.meta.url).pathname;
 const writeWebp = (from, name, quality) =>
   execFileSync("magick", [from, "-quality", `${quality}`, "-define", "webp:method=6", join(OUT, `${name}.webp`)]);
 
+const isLoadingScreenGone = () => {
+  const { place, bootCover } = document.documentElement.dataset;
+  const shell = document.getElementById("boot-shell");
+  return Boolean(place) && bootCover === undefined && (!shell || getComputedStyle(shell).visibility === "hidden");
+};
+
 const hideInterface = async () => {
   const { name } = performance.getEntriesByType("resource").find((file) => file.name.includes("/game-layers.ts"));
   const { launcherLayers } = await import(name);
@@ -41,7 +47,7 @@ const shoot = async (browser, [name, viewport], folder) => {
   const page = await browser.newPage({ viewport, deviceScaleFactor: PIXELS, ignoreHTTPSErrors: true });
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10_000));
   await page.goto(values.url, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => document.documentElement.dataset.place, null, { timeout: PLACE_MS });
+  await page.waitForFunction(isLoadingScreenGone, null, { timeout: PLACE_MS });
   await page.evaluate(hideInterface);
   await page.waitForFunction(framesDrawnBare, SETTLED_FRAMES, { polling: "raf", timeout: PLACE_MS });
   const shot = join(folder, `${name}.png`);
