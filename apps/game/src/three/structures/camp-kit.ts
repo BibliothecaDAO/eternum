@@ -36,15 +36,14 @@ interface CampMight {
   readonly stakes: number;
   readonly stakeRise: number;
   readonly towers: number;
-  readonly pennants: number;
   readonly warGear: boolean;
 }
 
 const CAMP_MIGHTS = {
-  poor: { stakes: 11, stakeRise: 0.75, towers: 0, pennants: 0, warGear: false },
-  armed: { stakes: 22, stakeRise: 1, towers: 0, pennants: 1, warGear: true },
-  fortified: { stakes: 22, stakeRise: 1.4, towers: 1, pennants: 2, warGear: true },
-  dreaded: { stakes: 26, stakeRise: 1.8, towers: 2, pennants: 3, warGear: true },
+  poor: { stakes: 11, stakeRise: 0.75, towers: 0, warGear: false },
+  armed: { stakes: 22, stakeRise: 1, towers: 0, warGear: true },
+  fortified: { stakes: 22, stakeRise: 1.4, towers: 1, warGear: true },
+  dreaded: { stakes: 26, stakeRise: 1.8, towers: 2, warGear: true },
 } as const satisfies Record<string, CampMight>;
 
 type CampKind = keyof typeof CAMP_MIGHTS | "freed";
@@ -173,11 +172,6 @@ const CAMP_BODY_FINISH = { tintVariance: 0.02, topWear: 0.022 } as const;
 const campFloor = (): SolidPart => ({ geometry: troddenGround(CAMP_GROUND_REACH), color: PALETTE.troddenEarth });
 
 export const createCampFloorGeometry = (): BufferGeometry => combineBodyParts([campFloor()], CAMP_BODY_FINISH);
-const PENNANT_POLES = [
-  [0.54, -0.44, 1.06],
-  [-0.3, -0.66, 1.16],
-  [0.14, -0.72, 1.3],
-] as const;
 const TOWER_PLACES = [-0.56, 0.56] as const;
 
 function buildOccupiedCamp(parts: CampParts, might: CampMight): void {
@@ -191,8 +185,8 @@ function buildOccupiedCamp(parts: CampParts, might: CampMight): void {
     addOccupiedTrophyRack(parts.body, -0.38, -0.3, 0.58);
     addOccupiedSpoils(parts.body);
     addOccupiedWarDrum(parts.body, 0.46, 0.34);
+    addOccupiedWarPennant(parts, 0.14, -0.72, 1.3);
   }
-  for (const [x, z, height] of PENNANT_POLES.slice(0, might.pennants)) addOccupiedWarPennant(parts, x, z, height);
   for (const x of TOWER_PLACES.slice(0, might.towers)) addOccupiedWatchtower(parts, x, -0.36);
 }
 

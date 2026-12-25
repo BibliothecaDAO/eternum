@@ -235,15 +235,6 @@ function buildSettlement(kit: RealmKitSides): void {
   addTroddenFloor(kit.keep);
   addTimberPalisade(kit.wall);
   addTimberGatePosts(kit.wall);
-  addWallBanners(kit.wall, {
-    slots: [
-      { x: -0.24, y: 0.36, z: 0.78 },
-      { x: 0.24, y: 0.36, z: 0.78 },
-    ],
-    width: 0.14,
-    railColor: BASE_PALETTE.timberDark,
-    withPost: true,
-  });
 
   addTimberCottage(kit.keep, {
     x: -0.28,
@@ -271,12 +262,7 @@ function buildSettlement(kit: RealmKitSides): void {
   addMarketStall(kit.keep, -0.38, 0.32, 0.28, BASE_PALETTE.canvas, BASE_PALETTE.canvasShade);
   addCampfireCourtyard(kit.keep, 0.04, 0.26);
   addCourtyardClutter(kit.keep, 0.46, 0.34);
-  addWallBanners(kit.keep, {
-    slots: [{ x: 0, y: 1.24, z: -0.36 }],
-    width: 0.3,
-    railColor: BASE_PALETTE.timber,
-    withPost: true,
-  });
+  addGreatBanner(kit.keep, { at: [0, 1.24, -0.36], railColor: BASE_PALETTE.timber, onPost: true });
 }
 
 function buildCity(kit: RealmKitSides): void {
@@ -306,24 +292,7 @@ function buildCity(kit: RealmKitSides): void {
   addMarketStall(kit.keep, -0.34, 0.26, 0.18, BASE_PALETTE.canvas, BASE_PALETTE.canvasLight);
   addMarketStall(kit.keep, 0.36, 0.32, -0.22, BASE_PALETTE.canvasShade, BASE_PALETTE.canvas);
   addChimney(kit.keep, 0.1, 1, -0.34);
-  addWallBanners(kit.keep, {
-    slots: [
-      { x: -0.56, y: 1.36, z: -0.3 },
-      { x: 0.52, y: 1.36, z: -0.34 },
-    ],
-    width: 0.27,
-    railColor: BASE_PALETTE.gold,
-    withPost: true,
-  });
-
-  addWallBanners(kit.wall, {
-    slots: [
-      { x: -0.38, y: 0.43, z: 0.71 },
-      { x: 0.38, y: 0.43, z: 0.71 },
-    ],
-    width: 0.145,
-    railColor: BASE_PALETTE.gold,
-  });
+  addGreatBanner(kit.keep, { at: [-0.56, 1.36, -0.3], railColor: BASE_PALETTE.gold, onPost: true });
 }
 
 function buildKingdom(kit: RealmKitSides): void {
@@ -367,24 +336,7 @@ function buildKingdom(kit: RealmKitSides): void {
   addBarbicanViaduct(kit.wall);
   addRearSlateHall(kit.keep);
   addChimney(kit.keep, -0.02, 1.04, -0.36);
-  addWallBanners(kit.keep, {
-    slots: [
-      { x: -0.28, y: 1.24, z: 0.13 },
-      { x: 0.28, y: 1.0, z: 0.17 },
-      { x: 0, y: 0.86, z: 0.15 },
-    ],
-    width: 0.24,
-    railColor: BASE_PALETTE.goldBright,
-  });
-
-  addWallBanners(kit.wall, {
-    slots: [
-      { x: -0.23, y: 0.58, z: 0.805 },
-      { x: 0.23, y: 0.58, z: 0.805 },
-    ],
-    width: 0.15,
-    railColor: BASE_PALETTE.goldBright,
-  });
+  addGreatBanner(kit.keep, { at: [-0.28, 1.24, 0.13], railColor: BASE_PALETTE.goldBright });
 }
 
 function buildEmpire(kit: RealmKitSides): void {
@@ -410,32 +362,8 @@ function buildEmpire(kit: RealmKitSides): void {
   addImperialSpireTurret(kit.keep, -0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0, -0.58, 1.32);
-  addWallBanners(kit.keep, {
-    slots: [
-      { x: -0.58, y: 1.1, z: 0.03 },
-      { x: 0.58, y: 1.1, z: 0.03 },
-    ],
-    width: 0.24,
-    railColor: BASE_PALETTE.goldBright,
-  });
-  addWallBanners(kit.keep, {
-    slots: [
-      { x: -0.68, y: 0.74, z: 0.56 },
-      { x: 0.68, y: 0.74, z: 0.56 },
-    ],
-    width: 0.2,
-    railColor: BASE_PALETTE.goldBright,
-  });
+  addGreatBanner(kit.keep, { at: [0, 1.17, 0.4], railColor: BASE_PALETTE.goldBright });
   addChimney(kit.keep, -0.36, 1.0, -0.42);
-
-  addWallBanners(kit.wall, {
-    slots: [
-      { x: -0.25, y: 0.72, z: 0.825 },
-      { x: 0.25, y: 0.72, z: 0.825 },
-    ],
-    width: 0.165,
-    railColor: BASE_PALETTE.goldBright,
-  });
 }
 
 function markMatte(geometry: BufferGeometry, matte: 0 | 1): BufferGeometry {
@@ -920,34 +848,29 @@ function addCornerTurrets(
   }
 }
 
-function addWallBanners(
+const GREAT_BANNER_WIDTH = 0.3;
+
+function addGreatBanner(
   parts: KitParts,
-  options: {
-    slots: readonly { readonly x: number; readonly y: number; readonly z: number }[];
-    width: number;
-    railColor: string;
-    withPost?: boolean;
-  },
+  {
+    at: [x, y, z],
+    railColor,
+    onPost = false,
+  }: { at: readonly [number, number, number]; railColor: string; onPost?: boolean },
 ): void {
-  const { slots, width, railColor, withPost = false } = options;
-  for (const { x, y, z } of slots) {
+  const railEnd = GREAT_BANNER_WIDTH / 2 + 0.03;
+  parts.masonry.push(
+    piece(new CylinderGeometry(0.014, 0.014, railEnd * 2, 8).rotateZ(Math.PI / 2), railColor, x, y + 0.01, z),
+    piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x - railEnd, y + 0.01, z),
+    piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x + railEnd, y + 0.01, z),
+  );
+  if (onPost) {
     parts.masonry.push(
-      piece(new CylinderGeometry(0.014, 0.014, width + 0.06, 8).rotateZ(Math.PI / 2), railColor, x, y + 0.01, z),
-      piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x - (width / 2 + 0.03), y + 0.01, z),
-      piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x + (width / 2 + 0.03), y + 0.01, z),
+      piece(new CylinderGeometry(0.018, 0.024, y + 0.06, 7), railColor, x, (y + 0.06) / 2, z - 0.014),
+      piece(new SphereGeometry(0.024, 7, 6), BASE_PALETTE.gold, x, y + 0.072, z - 0.014),
     );
-    if (withPost) {
-      parts.masonry.push(
-        piece(new CylinderGeometry(0.018, 0.024, y + 0.06, 7), railColor, x, (y + 0.06) / 2, z - 0.014),
-        piece(new SphereGeometry(0.024, 7, 6), BASE_PALETTE.gold, x, y + 0.072, z - 0.014),
-      );
-    }
-    parts.anchors.push({
-      top: [x, y, z + 0.014],
-      width,
-      facing: 0,
-    });
   }
+  parts.anchors.push({ top: [x, y, z + 0.014], width: GREAT_BANNER_WIDTH, facing: 0 });
 }
 
 function addSouthGatehouse(

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { nonEmpty } from "@/testing/non-empty";
+
 import { FightPlayer, fightOutcome, type Fighter, type FighterTiming } from "./fight-choreography";
 import { TURN_SECONDS } from "./walk-up";
 
@@ -153,13 +155,13 @@ describe("a fight's choreography", () => {
   );
 
   it.each(PAIRS)("skips no walk, hit or fall in any outcome: $name", ({ attacker, defender }) => {
-    for (const [name, fight] of Object.entries(FIGHTS)) {
+    for (const [name, fight] of nonEmpty(Object.entries(FIGHTS))) {
       const plan = planFight({ attacker, defender }, fight, first);
       const sides = [
         { mine: plan.attacker, timing: attacker, falls: fight.attackerFalls },
         { mine: plan.defender, timing: defender, falls: fight.defenderFalls },
       ];
-      for (const { mine, timing, falls } of sides) {
+      for (const { mine, timing, falls } of nonEmpty(sides)) {
         if (mine.strike && timing.walksUp) {
           const near = plan.attacker.walkUp ?? plan.defender.walkUp;
           expect(mine.strike.at, name).toBeGreaterThanOrEqual(near!.endsAt);
