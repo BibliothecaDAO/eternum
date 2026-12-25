@@ -217,13 +217,16 @@ export class WorldmapCombatPresentation {
   }
 
   private fighterOf(side: FightSide, foe: FightSide): Fighter | undefined {
+    const drawn = this.drawnFighterOf(side, foe);
+    if (drawn?.timing.reach !== "melee") return drawn;
+    return { ...drawn, strikeLands: () => this.deps.showBlow({ from: side.position, on: foe.position }) };
+  }
+
+  private drawnFighterOf(side: FightSide, foe: FightSide): Fighter | undefined {
     const army = side.army ?? this.deps.armyManager.getArmy(side.id);
     if (!army) return this.deps.structureFighter?.(side.id, foe.position, side.falls, side.troops);
     const fighter = this.deps.armyManager.combatFighter(side.id, foe.position, side.falls);
-    if (!fighter && !side.held) return undefined;
-    const drawn = fighter ?? standIn({ army });
-    if (drawn.timing.reach !== "melee") return drawn;
-    return { ...drawn, strikeLands: () => this.deps.showBlow({ from: side.position, on: foe.position }) };
+    return fighter ?? (side.held ? standIn({ army }) : undefined);
   }
 }
 
