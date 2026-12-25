@@ -1,3 +1,5 @@
+import type { DurableObjectStorage, DurableObjectTransaction } from "@cloudflare/workers-types";
+import { heldPayout, isOwedNow, needsPerson, type PayoutAnswer, type WaitingPayout } from "./payout-answers";
 import type { ConfirmedBlock, Withdrawal, HeldObligation } from "./ports";
 
 export interface RelayProgress {
@@ -26,6 +28,7 @@ export interface RelayStore {
   heldRecovery(): Promise<readonly HeldObligation[]>;
   hold(obligation: HeldObligation): Promise<void>;
   restoreWithdrawal(withdrawal: Withdrawal): Promise<void>;
+  noteAnswers(answers: readonly PayoutAnswer[]): Promise<void>;
 }
 
 /** The relay's cursor advances with durable obligations, so a restart loses neither a receipt nor a result. */
@@ -78,6 +81,7 @@ export class DurableRelayStore implements RelayStore {
         await tx.delete(obligationIndexKey(`withdrawal:${transactionHash}`, withdrawal.blockNumber ?? 0));
       }
       await tx.delete(`withdrawal:${transactionHash}`);
+      await tx.delete(waitingKey(transactionHash));
     });
   }
   awaitingProof() {
@@ -167,13 +171,19 @@ export class DurableRelayStore implements RelayStore {
         (row) => row.blockNumber === undefined || row.blockNumber >= start,
       );
       if (discardedPaidClaims.length) throw new Error("reset_discards_paid_claims");
+      const isDiscarded = (value: unknown) => obligationBlock(value) === undefined || obligationBlock(value)! >= start;
+      const discardedPayouts = [
+        ...(await listStoredValues<Withdrawal>(tx, "withdrawal:"))
+          .filter(isDiscarded)
+          .map((row) => row.transactionHash),
+        ...(await listStoredValues<HeldObligation>(tx, "held:"))
+          .filter(isDiscarded)
+          .map((row) => heldPayout(row).payout),
+      ];
+      for (const payout of discardedPayouts) await tx.delete(waitingKey(payout));
       for (const prefix of ["withdrawal:", "result:", "held:"]) {
         await tx.delete(`queue:${prefix}`);
-        await deleteStoredRows(
-          tx,
-          prefix,
-          (value) => obligationBlock(value) === undefined || obligationBlock(value)! >= start,
-        );
+        await deleteStoredRows(tx, prefix, isDiscarded);
       }
       await deleteStoredRows(tx, "queue-block:", (value) => Number(value) >= start);
       await deleteStoredRows(tx, "block:", (_value, key) => Number(key.slice(6)) >= start);
@@ -191,6 +201,22 @@ export class DurableRelayStore implements RelayStore {
       await tx.delete("lastTick");
       return progress;
     });
+  }
+  async noteAnswers(answers: readonly PayoutAnswer[]) {
+    const waiting = new Map((await this.waiting()).map((row) => [row.payout, row]));
+    const asked = answers.map(({ payout, reason }) => ({ payout, reason, needsPerson: needsPerson(reason ?? "") }));
+    const held = (await listStoredValues<HeldObligation>(this.storage, "held:")).map(heldPayout);
+    for (const answer of new Map([...asked, ...held].map((row) => [row.payout, row])).values()) {
+      const key = waitingKey(answer.payout);
+      const was = waiting.get(answer.payout);
+      if (!isOwedNow(answer)) {
+        if (was) await this.storage.delete(key);
+      } else if (was?.reason !== answer.reason || was.needsPerson !== answer.needsPerson)
+        await this.storage.put(key, { ...answer, since: was?.since ?? Math.floor(Date.now() / 1000) });
+    }
+  }
+  waiting() {
+    return listStoredValues<WaitingPayout>(this.storage, "waiting:");
   }
   async held() {
     return [...(await this.storage.list<HeldObligation>({ prefix: "held:", limit: 100 })).values()];
@@ -231,6 +257,7 @@ export class DurableRelayStore implements RelayStore {
   }
 }
 
+const waitingKey = (payout: string) => `waiting:${payout}`;
 const heldKey = (held: HeldObligation) => {
   if (held.kind === "row") return `held:row:${held.row.transactionHash}:${held.row.model}`;
   return `held:${held.kind === "receipt" ? held.receipt.transactionHash : held.withdrawal.transactionHash}`;

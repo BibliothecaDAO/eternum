@@ -133,10 +133,11 @@ any listed world is down.
 
 ## Payout alerts — the owner's Discord channel
 
-Production's box posts these from beside the co-signer, never through Cloudflare (`deploy/athanor/cosigner/alerts.ts`,
-every minute). Each change is posted, and again when it clears; delivery is at least once, so after a crash or a lost
-answer a message can arrive twice. On the box: `curl -s 127.0.0.1:<port>/health` (the co-signer's port in
-`/etc/payout-cosigner/config.json`), `journalctl -u payout-cosigner -u payout-alerts`.
+Production's box posts these from beside the co-signer (`deploy/athanor/cosigner/alerts.ts`, every minute). The relay
+keeps the list of payouts it owes and could not pay, `waiting` in `<play origin>/api/value/health`; no email is sent
+about it, these messages are its only alarm. Each change is posted, and again when it clears; delivery is at least once,
+so after a crash or a lost answer a message can arrive twice. On the box: `curl -s 127.0.0.1:<port>/health` (the
+co-signer's port in `/etc/payout-cosigner/config.json`), `journalctl -u payout-cosigner -u payout-alerts`.
 
 - **Wallet change held:** a player's Realms ID asked to be paid at a new wallet, and the co-signer refuses it for 24 h.
   If the player didn't ask for it (an identity or Cloudflare compromise), pause the ledger with the monitor or the
@@ -154,6 +155,14 @@ answer a message can arrive twice. On the box: `curl -s 127.0.0.1:<port>/health`
   The chain is not affected; what is lost is the newest copies, and the older ones stay. A deployment that held the box
   through both runs does this too, and the next run closes it. After fixing the cause,
   `sudo systemctl start shard-backup` runs it now: it is safe to rerun. "Succeeded" closes it.
+- **The box has not read a working relay:** ten minutes without a good answer from `<play origin>/api/value/health`, or
+  the relay's last check is over five minutes old. Read `shard` there, then the relay's log. "Works again" closes it.
+- **Payouts have waited:** the relay has tried to pay for 15 minutes. While any waits, others add no message; `waiting`
+  names them all, each with its reason and since when. `cosigner_unavailable` is a refused signature: read the
+  co-signer's journal and ask its ledger RPC first. "No payout waits any more" closes it. A player without a linked
+  wallet, a wallet change on its 24 h hold and a pool not unlocked yet are waits by the rules and never listed.
+- **Not paid until a person decides:** each such payout is named once, with its reason. A race prize must be paid within
+  seven days of the race's post: after that the race closes and the prize goes to the treasury.
 - **No message at all for a day of payouts** is not proof of health: `systemctl list-timers payout-alerts.timer` shows
   the last run, and a failed run (an unreachable Discord) is in `journalctl -u payout-alerts`.
 

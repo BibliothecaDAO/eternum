@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { RELAY_FRESH_SECONDS, type WaitingPayout } from "../../../apps/value-relay/src/payout-answers";
 import { rpcAt } from "../../../packages/value-ledger/src/rpc";
 import { privateFile, readConfig } from "./config";
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "../../../packages/value-ledger/src/payout-wallet";
@@ -13,12 +14,16 @@ const MESSAGE_LIMIT = 2_000;
 const HEADER = "Production payouts:";
 /** A Realms ID with more accounts names this many and counts the rest, so one alert always fits one message. */
 const ACCOUNTS_SHOWN = 3;
+const PAYOUTS_SHOWN = 3;
+const REASON_LIMIT = 120;
+const STUCK_SECONDS = 15 * 60;
 
 interface PayoutSnapshot {
   cosignerAnswers: boolean;
   ledgerPaused: boolean | null;
   wallets: WalletRecord[] | null;
   backedUp: boolean;
+  waiting: WaitingPayout[] | null;
 }
 /** The owner's channel: named by a hash of its webhook, so the state never holds the address, and the ledger it hears. */
 export interface Channel {
@@ -64,12 +69,21 @@ const SOURCES = {
       `The last two hourly backups did not succeed. The newest copy off the box is more than ${TWO_BACKUPS_MISSED_SECONDS / 3600} hours old.`,
     back: (since) => `The hourly backup succeeded; it was late from ${since}.`,
   },
+  relay: {
+    heard: "when the relay stops or cannot be read",
+    silentSeconds: 10 * 60,
+    silent: (since) =>
+      `The box has not read a working relay since ${since}. No withdrawal or prize is sure to be paid.`,
+    back: (since) => `The relay works again; it did not from ${since}.`,
+  },
 } satisfies Record<string, Source>;
 type SourceName = keyof typeof SOURCES;
 const HEARD = [
   "when a wallet change is held",
   "when the ledger is paused",
   ...Object.values(SOURCES).map((source) => source.heard),
+  `when a payout has waited for ${STUCK_SECONDS / 60} minutes`,
+  "when a payout needs a person",
 ];
 interface Silence {
   since: number;
@@ -81,6 +95,8 @@ interface AlertState {
   held: Record<string, { wallet: string; since: number }>;
   ledgerPaused: boolean;
   silences: Silences;
+  payoutsWait: boolean;
+  needPerson: string[];
   outbox: Alert[];
   wiredTo: string | null;
 }
@@ -92,6 +108,8 @@ const QUIET: AlertState = {
   held: {},
   ledgerPaused: false,
   silences: {},
+  payoutsWait: false,
+  needPerson: [],
   outbox: [],
   wiredTo: null,
 };
@@ -107,15 +125,18 @@ function nextAlerts(previous: AlertState, snapshot: PayoutSnapshot, now: number,
   const wallets = walletChanges(previous.held, snapshot.wallets);
   const ledger = ledgerPause(previous.ledgerPaused, snapshot.ledgerPaused);
   const sources = sourceSilences(previous.silences, answering(snapshot), now);
+  const payouts = payoutWaits(previous, snapshot.waiting, now);
   const owed = [
     ...wiring(previous, channel),
-    ...[...wallets.lines, ...ledger.lines, ...sources.lines].map((text) => ({ text })),
+    ...[...wallets.lines, ...ledger.lines, ...sources.lines, ...payouts.lines].map((text) => ({ text })),
   ];
   return {
     ...previous,
     held: wallets.held,
     ledgerPaused: ledger.paused,
     silences: sources.silences,
+    payoutsWait: payouts.payoutsWait,
+    needPerson: payouts.needPerson,
     outbox: [...previous.outbox, ...owed],
   };
 }
@@ -178,16 +199,21 @@ export async function postToDiscord(webhook: string, content: string, network: t
 }
 
 /** The box as the co-signer sees it: its own loopback health, the ledger it signs for, and its wallet history. */
-function readBox(config: { port: number; l2RpcUrl: string; ledgerAddress: string }, walletsPath: string) {
+function readBox(
+  config: { port: number; l2RpcUrl: string; ledgerAddress: string; identityUrl: string },
+  walletsPath: string,
+) {
   return async (watchedRealmsIds: string[]): Promise<PayoutSnapshot> => {
-    const [cosignerAnswers, ledgerPaused] = await Promise.all([
+    const [cosignerAnswers, ledgerPaused, waiting] = await Promise.all([
       cosignerHealthy(config.port),
       readLedgerPaused(config.l2RpcUrl, config.ledgerAddress),
+      readWaitingPayouts(config.identityUrl),
     ]);
     const wallets = readWalletsOrNull(walletsPath, watchedRealmsIds);
     return {
       cosignerAnswers,
       ledgerPaused,
+      waiting,
       wallets,
       backedUp: succeededWithin(BACKUP_SUCCEEDED, TWO_BACKUPS_MISSED_SECONDS),
     };
@@ -243,6 +269,7 @@ const answering = (snapshot: PayoutSnapshot): Record<SourceName, boolean> => ({
   ledger: snapshot.ledgerPaused !== null,
   wallets: snapshot.wallets !== null,
   backup: snapshot.backedUp,
+  relay: snapshot.waiting !== null,
 });
 
 function sourceSilences(previous: Silences, answers: Record<SourceName, boolean>, now: number) {
@@ -264,6 +291,34 @@ function sourceSilences(previous: Silences, answers: Record<SourceName, boolean>
     silences[name] = { since, announced: Boolean(was?.announced) || announce };
   }
   return { silences, lines };
+}
+
+function payoutWaits({ payoutsWait, needPerson }: AlertState, waiting: WaitingPayout[] | null, now: number) {
+  if (!waiting) return { payoutsWait, needPerson, lines: [] };
+  const retried = waiting.filter((payout) => !payout.needsPerson);
+  const stuck = waiting.filter(({ since }) => now - since >= STUCK_SECONDS);
+  const stuckRetried = stuck.filter((payout) => !payout.needsPerson);
+  const left = needPerson.filter((name) => waiting.some(({ payout }) => payout === name));
+  const fresh = stuck.filter((payout) => payout.needsPerson && !left.includes(payout.payout));
+  const lines: string[] = [];
+  if (!payoutsWait && stuckRetried.length > 0)
+    lines.push(
+      `Payouts have waited since ${utc(Math.min(...stuckRetried.map(({ since }) => since)))}: ${payoutNames(stuckRetried)}. The relay's health lists every one.`,
+    );
+  if (payoutsWait && retried.length === 0) lines.push("No payout waits any more.");
+  if (fresh.length > 0) lines.push(`Not paid until a person decides: ${payoutNames(fresh)}.`);
+  return {
+    payoutsWait: retried.length > 0 && (payoutsWait || stuckRetried.length > 0),
+    needPerson: [...left, ...fresh.map(({ payout }) => payout)],
+    lines,
+  };
+}
+function payoutNames(payouts: WaitingPayout[]) {
+  const names = payouts
+    .slice(0, PAYOUTS_SHOWN)
+    .map(({ payout, reason }) => `${payout} (${reason.slice(0, REASON_LIMIT)})`);
+  const more = payouts.length - names.length;
+  return `${names.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
 }
 
 /** The outbox in order, cut into runs of whole alerts that each fit one Discord message. */
@@ -298,6 +353,22 @@ async function readLedgerPaused(rpcUrl: string, ledgerAddress: string) {
       calldata: [],
     });
     return row.length === 1 ? BigInt(row[0]!) !== 0n : null;
+  } catch {
+    return null;
+  }
+}
+export async function readWaitingPayouts(relayOrigin: string, network: typeof fetch = fetch) {
+  try {
+    const response = await network(new URL("/api/value/health", relayOrigin), {
+      redirect: "manual",
+      signal: AbortSignal.timeout(10_000),
+    });
+    const { shard, waiting } = (await response.json()) as {
+      shard: { checked_at: number };
+      waiting: WaitingPayout[];
+    };
+    const isWorking = Date.now() / 1000 - shard.checked_at <= RELAY_FRESH_SECONDS;
+    return isWorking && Array.isArray(waiting) ? waiting : null;
   } catch {
     return null;
   }

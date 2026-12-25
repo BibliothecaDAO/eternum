@@ -4,6 +4,8 @@ import { raceRewardsAbi } from "../../../packages/value-ledger/src/race-rewards-
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "../../../packages/value-ledger/src/payout-wallet";
 import { CosignerRefusal, CosignerWait } from "./cosigner-client";
 import { memoryFinalFacts } from "./final-facts";
+import { memoryStorage } from "./fixtures/memory-storage";
+import { DurableRelayStore } from "./state";
 import { settleFinishedRaces, settleRace, type RaceReceipt, type RaceSettlement } from "./race-rewards";
 
 const rpc = vi.hoisted(() => ({
@@ -88,10 +90,12 @@ const walletsOf = async (owners: readonly string[]) =>
   Object.fromEntries(owners.map((owner) => [owner, wallets.get(owner) ?? null]));
 const receipts: RaceReceipt[] = [];
 const cosigner = { postRace: vi.fn(), payRace: vi.fn() };
+let store: DurableRelayStore;
 const ports = {
   cosigner,
   payoutWallets: vi.fn(walletsOf),
   keepReceipt: vi.fn(async (receipt: RaceReceipt) => void receipts.push(receipt)),
+  noteAnswers: (answers: Parameters<DurableRelayStore["noteAnswers"]>[0]) => store.noteAnswers(answers),
 };
 const run = (overrides: Partial<typeof ledger> = {}, owed = settlement) =>
   settleRace({ ...ledger, ...overrides }, owed, ports);
@@ -109,6 +113,7 @@ beforeEach(() => {
   wallets.clear();
   wallets.set("0xa5", "0xb5").set("0xa9", "0xb9");
   receipts.length = 0;
+  store = new DurableRelayStore(memoryStorage().storage);
   rpc.head.mockResolvedValue({ number: 10, hash: "0xaa", time: 2000 });
   rpc.read.mockResolvedValue(posted());
   rpc.batch.mockResolvedValue([]);
@@ -278,6 +283,65 @@ it.each(["cosigner_account_identity_changed", "cosigner_wallet_differs"] as cons
     expect(rpc.execute.mock.calls).toEqual([[[close]]]);
   },
 );
+
+const differs = "cosigner_wallet_differs";
+const waitingPrizes = async () =>
+  Object.fromEntries((await store.waiting()).map(({ payout, reason, needsPerson }) => [payout, [reason, needsPerson]]));
+const prize = (home: string) => `race prize, game 7, home ${home}`;
+
+it("lists a prize refused for good until it is signed or the race closes, never a missing wallet or a wait", async () => {
+  const rewards = [reward(5n, 10n, "0xa5"), reward(9n, 20n, "0xa9"), reward(11n, 5n, "0xa9")];
+  const pass = () => run({}, owing(rewards));
+  rpc.read.mockResolvedValue(posted({ total: "35" }));
+  wallets.set("0xa5", null);
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    throw home === "9" ? new CosignerWait() : new CosignerRefusal(differs);
+  });
+  await pass();
+  await pass();
+  expect(await waitingPrizes()).toEqual({ [prize("11")]: [differs, true] });
+  cosigner.payRace.mockResolvedValue(signature);
+  await pass();
+  expect(await waitingPrizes()).toEqual({});
+  cosigner.payRace.mockRejectedValue(new CosignerRefusal(differs));
+  await pass();
+  expect(Object.keys(await waitingPrizes())).toEqual([prize("11"), prize("9")]);
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
+  await pass();
+  expect(await waitingPrizes()).toEqual({});
+  expect(receipts[0]!.unpaid.filter(({ reason }) => reason === differs)).toHaveLength(2);
+});
+
+it("clears a refused prize the ledger shows paid, though no pass of its own signed it", async () => {
+  cosigner.payRace.mockRejectedValue(new CosignerRefusal(differs));
+  await run();
+  expect(Object.keys(await waitingPrizes())).toEqual([prize("5"), prize("9")]);
+  rpc.read.mockResolvedValue(posted({ paid: "10" }));
+  rpc.batch.mockResolvedValue([
+    ["0xb5", "10", "0"],
+    ["0x0", "0", "0"],
+  ]);
+  await run();
+  expect(Object.keys(await waitingPrizes())).toEqual([prize("9")]);
+});
+
+it("lists every refused prize though another home's failure or the payment itself ends the pass", async () => {
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    throw home === "5" ? new CosignerRefusal(differs) : new Error("cosigner_unavailable");
+  });
+  await expect(run()).rejects.toThrow("cosigner_unavailable");
+  expect(await waitingPrizes()).toEqual({
+    [prize("5")]: [differs, true],
+    [prize("9")]: ["cosigner_unavailable", false],
+  });
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (home === "5") throw new CosignerRefusal(differs);
+    return signature;
+  });
+  rpc.execute.mockRejectedValue(new Error("rpc down"));
+  await expect(run()).rejects.toThrow("rpc down");
+  expect(await waitingPrizes()).toEqual({ [prize("5")]: [differs, true] });
+});
 
 it("holds a wallet the player relinked between the relay's read and the co-signer's as a retry, never a sweep", async () => {
   cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {

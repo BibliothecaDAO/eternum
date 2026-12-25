@@ -1,3 +1,4 @@
+import { UNLOCK_EXCEEDED } from "./payout-answers";
 import type { Cosignature } from "@realms-world/value-ledger";
 import { RecordedSigner } from "./recorded-signer";
 import type { LedgerPayDecision } from "@realms-world/identity";
@@ -217,7 +218,7 @@ export const paymentFailure = (reason = "") => {
             : reason.includes("Ledger: invalid withdrawal")
               ? "ledger_invalid_withdrawal"
               : reason.includes("Ledger: unlock exceeded")
-                ? "ledger_unlock_exceeded"
+                ? UNLOCK_EXCEEDED
                 : "pay Frontier claim";
   return new RelayFailure({ operation });
 };

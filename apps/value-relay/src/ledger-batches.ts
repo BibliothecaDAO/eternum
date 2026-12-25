@@ -1,4 +1,5 @@
-import type { PayoutCosigner } from "./cosigner-client";
+import { CosignerRefusal, CosignerWait, type PayoutCosigner } from "./cosigner-client";
+import { UNLOCK_EXCEEDED } from "./payout-answers";
 import type { Cosignature } from "@realms-world/value-ledger";
 import { Effect } from "effect";
 import { Account, type Call, type RpcProvider } from "starknet";
@@ -158,14 +159,15 @@ const payAffordable = async (context: BatchContext, rows: readonly PayableClaim[
     }
     const amount = BigInt(row.withdrawal.amount);
     if (!payment) waiting.push(resultOf(row.withdrawal, "ledger_withdrawal_unreported"));
-    else if (amount > available) waiting.push(resultOf(row.withdrawal, "ledger_unlock_exceeded"));
+    else if (amount > available) waiting.push(resultOf(row.withdrawal, UNLOCK_EXCEEDED));
     else {
       try {
         const signature = await context.cosigner.pay(row.withdrawal, row.wallet);
         payable.push({ ...row, signature });
         budgets.set(key, available - amount);
-      } catch {
-        waiting.push(resultOf(row.withdrawal, "cosigner_unavailable"));
+      } catch (error) {
+        const isAnswer = error instanceof CosignerWait || error instanceof CosignerRefusal;
+        waiting.push(resultOf(row.withdrawal, isAnswer ? error.message : "cosigner_unavailable"));
       }
     }
   }
