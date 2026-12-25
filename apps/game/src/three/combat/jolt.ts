@@ -1,7 +1,5 @@
 import type { Object3D } from "three";
 
-import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
-
 const JOLT_BACK = 0.18;
 const PUSHED_FOR = 0.05;
 const RETURNS_FOR = 0.2;
@@ -15,7 +13,7 @@ export class Jolt {
   }
 
   start(): void {
-    if (!useWorldAppearanceStore.getState().reducedMotion) this.age = 0;
+    this.age = 0;
   }
 
   update(deltaSeconds: number): void {
