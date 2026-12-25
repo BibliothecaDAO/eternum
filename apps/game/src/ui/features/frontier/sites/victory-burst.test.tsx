@@ -99,12 +99,16 @@ it("writes Victory in the middle of the page and the reward over the fallen, and
 });
 
 it("tells a later win by its reward alone, beside the reward of the win before it", () => {
+  vi.useFakeTimers();
   const rewards = [1_200, 700].map((amount) => ({ resourceId: ResourcesIds.Wood, amount }));
   act(() => rewards.forEach((reward, index) => showVictoryBurst({ ...clearOf(reward), siteId: index }, AT, [], false)));
   expect([...document.querySelectorAll("[data-victory-burst]")].map(({ textContent }) => textContent)).toEqual(
     rewards.map(({ amount }) => `${formatGain(amount)}${resourceName(ResourcesIds.Wood, false, amount)}`),
   );
   expect(shownWord()).toBeNull();
+  act(() => vi.advanceTimersByTime(2_000));
+  expect(shownBurst()).toBeNull();
+  vi.useRealTimers();
 });
 
 it.each([
