@@ -316,7 +316,7 @@ async function main(argv) {
 
 /** The summary is written whatever happened: a failed start or a cancel leaves a structured reason beside the log. */
 export function finish({ options, output, owner, results, runDir }) {
-  const judged = options ? judgeRuns(results, options) : {};
+  const judged = options ? judgeRuns(results, options, output.game) : {};
   const gateFailures = judged.gateEvaluation?.failures ?? [];
   const failures = [...gateFailures, ...owner.releaseFailures.map((failure) => `release failed: ${failure}`)];
   if (output.failure) failures.unshift(`${output.failure.stage} failed: ${output.failure.error}`);
@@ -352,9 +352,12 @@ function describeSource() {
   return { commit: git("rev-parse", "HEAD"), branch: git("rev-parse", "--abbrev-ref", "HEAD"), changed };
 }
 
-function judgeRuns(results, options) {
+function judgeRuns(results, options, game) {
   const summary = summarizePlaytestResults(results);
-  const gateEvaluation = evaluatePlaytestSummary(summary, { entryReadyTimeoutMs: options.timeoutMs });
+  const gateEvaluation = evaluatePlaytestSummary(summary, {
+    entryReadyTimeoutMs: options.timeoutMs,
+    isLabGame: Boolean(game?.lab),
+  });
   return {
     byMode: summary.byMode,
     excluded: summary.excluded,
