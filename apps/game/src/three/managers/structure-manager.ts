@@ -42,6 +42,7 @@ import { resolveStructureRotationY } from "../structures/structure-orientation";
 import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../combat/fight-choreography";
 import { SettlementModel } from "../structures/settlement-model";
 import { FadingFloors } from "../structures/fading-floors";
+import { GroundLids } from "../structures/ground-lids";
 import { SitesGoingDown } from "../structures/sites-going-down";
 import { createStructureModel, type StructureModel } from "../structures/structure-model-factory";
 import { resolveSettlementRelationship } from "../structures/settlement-appearance";
@@ -83,7 +84,12 @@ import { resolveAllSkinGltfs } from "../cosmetics/skin-asset-source";
 import type { StructureInfo } from "../types";
 import type { AnimationVisibilityContext } from "../types/animation";
 import type { RenderChunkSize } from "../types/common";
-import { getWorldPositionForHexCoordsInto, hashCoordinates } from "../utils";
+import {
+  getHexForWorldPosition,
+  getWorldPositionForHex,
+  getWorldPositionForHexCoordsInto,
+  hashCoordinates,
+} from "../utils";
 import { CentralizedVisibilityManager } from "../utils/centralized-visibility-manager";
 import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geometry";
 import { getBattleTimerLeft } from "../utils/combat-directions";
@@ -248,6 +254,7 @@ export class StructureManager {
   private structureModelDrawCounts: Map<StructureModel, number> = new Map();
   private readonly sitesLeaving = new Set<ID>();
   private readonly fadingFloors = new FadingFloors();
+  private readonly groundLids = new GroundLids(() => this.resolveTerrainSurface());
   private readonly sitesGoingDown = new SitesGoingDown(this.fadingFloors);
   private dummy: Object3D = new Object3D();
   private currentChunk: string = MANAGER_UNCOMMITTED_CHUNK;
@@ -317,6 +324,8 @@ export class StructureManager {
     void compilePipelines?.(this.realmBanes.mesh, scene);
     scene.add(this.fadingFloors.mesh);
     void compilePipelines?.(this.fadingFloors.mesh, scene);
+    scene.add(this.groundLids.mesh);
+    void compilePipelines?.(this.groundLids.mesh, scene);
     this.worldSpatialProjection = worldSpatialProjection;
     this.runVisibleStructuresUpdate = createCoalescedAsyncUpdateRunner(() =>
       this.flushPendingVisibleStructureRefresh(),
@@ -328,6 +337,7 @@ export class StructureManager {
       camera: hexagonScene.getCamera(),
       compilePipelines,
       shadowsEnabled: hexagonScene.getShadowsEnabled(),
+      onSinks: (position) => this.coverMistAroundTile(position),
     });
     this.store = gameContext?.store as NativeFactStore | undefined;
     this.visibilityManager = visibilityManager;
@@ -862,6 +872,7 @@ export class StructureManager {
 
     this.realmBanes.dispose();
     this.fadingFloors.dispose();
+    this.groundLids.dispose();
     this.riggedBeasts?.dispose();
 
     this.forEachStructureModel((model) => {
@@ -1764,8 +1775,17 @@ export class StructureManager {
     }
 
     this.structureInstanceBindings.delete(entityId);
-    if (this.sitesLeaving.delete(entityId)) this.sitesGoingDown.add(bindings, () => this.giveBackPlaces(bindings));
+    if (this.sitesLeaving.delete(entityId)) this.lowerSite(bindings);
     else this.freeStructureInstanceSlots(bindings, dirtyModels);
+  }
+
+  private lowerSite(bindings: readonly StructureInstanceBinding[]): void {
+    this.sitesGoingDown.add(bindings, () => this.giveBackPlaces(bindings));
+    this.coverMistAroundTile(new Vector3(bindings[0].worldX, 0, bindings[0].worldZ));
+  }
+
+  private coverMistAroundTile(on: Readonly<Vector3>): void {
+    this.groundLids.coverMistAround(getWorldPositionForHex(getHexForWorldPosition(on)));
   }
 
   private giveBackPlaces(bindings: readonly StructureInstanceBinding[]): void {
@@ -1984,6 +2004,7 @@ export class StructureManager {
       return;
     }
 
+    this.groundLids.step(deltaTime);
     if (this.sitesGoingDown.step(deltaTime)) markShadowCastersChanged();
 
     if (!animationsPaused && this.contentLadder.structureModels) {

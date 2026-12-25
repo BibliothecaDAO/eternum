@@ -695,6 +695,7 @@ export interface RiggedBeastLayerOptions {
   readonly camera: Camera;
   readonly compilePipelines?: PipelineCompiler;
   readonly shadowsEnabled?: boolean;
+  readonly onSinks?: (position: Readonly<Vector3>) => void;
 }
 
 const phaseOffsetForEntity = (entityId: ID): number => ((Number(entityId) * 2.399963) % 3.1) + 0.1;
@@ -715,7 +716,7 @@ export class RiggedBeastLayer {
 
   constructor(
     private readonly scene: Scene,
-    options: RiggedBeastLayerOptions,
+    private readonly options: RiggedBeastLayerOptions,
   ) {
     this.group.name = "rigged-frontier-beasts";
     this.compilePipelines = options.compilePipelines;
@@ -796,7 +797,7 @@ export class RiggedBeastLayer {
     if (!actor) return;
     this.actors.delete(entityId);
     if (!this.visible) actor.dispose();
-    else if (actor.hasFallen()) this.sinking.add(actor);
+    else if (actor.hasFallen()) this.startSinking(actor);
     else if (actor.isPlayingDeath() || actor.awaitsDeath()) this.dying.add(actor);
     else actor.dispose();
   }
@@ -851,7 +852,7 @@ export class RiggedBeastLayer {
       actor.update(deltaSeconds, this.effects, false);
       if (actor.awaitsDeath() || (actor.isPlayingDeath() && !actor.isDeathFinished())) continue;
       this.dying.delete(actor);
-      if (actor.isPlayingDeath()) this.sinking.add(actor);
+      if (actor.isPlayingDeath()) this.startSinking(actor);
       else actor.dispose();
     }
     this.effects.update(deltaSeconds);
@@ -902,6 +903,11 @@ export class RiggedBeastLayer {
     if (this.effectsCompiled) return;
     this.effectsCompiled = true;
     await this.effects.compile(this.compilePipelines);
+  }
+
+  private startSinking(actor: RiggedBeastActor): void {
+    this.sinking.add(actor);
+    this.options.onSinks?.(actor.position);
   }
 
   private clearDying(): void {
