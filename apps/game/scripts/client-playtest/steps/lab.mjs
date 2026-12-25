@@ -1220,36 +1220,38 @@ const PLACES_ENTERED = `JSON.stringify(performance.getEntriesByType("mark")
   .filter((name) => name.startsWith("place:")))`;
 
 const OPENED_WITH = "place:opened-with:";
+const UNPACKS_TO_BC7 = `Boolean(document.createElement("canvas").getContext("webgl2")
+  ?.getExtension("EXT_texture_compression_bptc"))`;
 const HELD_AS_THE_SCREEN_LIFTED = `JSON.stringify((() => {
   const lift = performance.getEntriesByType("mark").find(({ name }) => name.startsWith("${OPENED_WITH}"));
   return {
     isPhone: /Android/.test(navigator.userAgent),
-    places: lift?.name.slice("${OPENED_WITH}".length).split(",") ?? [],
+    unpacksToBc7: ${UNPACKS_TO_BC7},
     bytes: lift?.detail?.graphicsBytes ?? 0,
   };
 })())`;
 const MB = 1024 * 1024;
-export const PHONE_GRAPHICS_BUDGET_MB = 125;
+export const PHONE_GRAPHICS_BUDGET_MB = 155;
+export const BC7_ADDS_MB = 10;
 
-export function faultInWhatAPhoneHolds({ isPhone, places, bytes }) {
+export function faultInWhatAPhoneHolds({ isPhone, unpacksToBc7, bytes }) {
   if (!isPhone) return null;
   if (!bytes) return "the client did not report what it held on the graphics chip as the first screen lifted";
-  if (places.join() !== "home") return `a phone's first screen waits for Home alone, not for ${places.join(", ")}`;
   const heldMb = Math.round(bytes / MB);
-  return heldMb > PHONE_GRAPHICS_BUDGET_MB
-    ? `a phone holds ${heldMb} MB on the graphics chip as the first screen lifts, over ${PHONE_GRAPHICS_BUDGET_MB} MB`
-    : null;
+  const addedMb = unpacksToBc7 ? BC7_ADDS_MB : 0;
+  if (heldMb <= PHONE_GRAPHICS_BUDGET_MB + addedMb) return null;
+  const budget = `${PHONE_GRAPHICS_BUDGET_MB} MB${addedMb ? ` and the ${addedMb} MB this card's BC7 pictures add` : ""}`;
+  return `a phone holds ${heldMb} MB on the graphics chip as the first screen lifts, over ${budget}`;
 }
 
-export function faultOnTheWayIn(entered, isPhone) {
+export function faultOnTheWayIn(entered) {
   const opened = entered.find((name) => name.startsWith(OPENED_WITH));
   if (!opened) return "the client did not report which places stood as the first screen lifted";
-  if (!isPhone && !opened.slice(OPENED_WITH.length).split(",").includes("islands"))
+  if (!opened.slice(OPENED_WITH.length).split(",").includes("islands"))
     return `the first screen lifted before Games stood: ${opened}`;
   const givenBack = entered.indexOf("place:given-back");
   const held = givenBack === -1 ? entered : entered.slice(0, givenBack);
-  const mayBeWaitedFor = ["place:waited:gate", ...(isPhone ? ["place:waited:islands"] : [])];
-  const waited = held.filter((name) => name.startsWith("place:waited:") && !mayBeWaitedFor.includes(name));
+  const waited = held.filter((name) => name.startsWith("place:waited:") && name !== "place:waited:gate");
   return waited.length ? `the player waited for a place on the way to the game: ${waited.join(", ")}` : null;
 }
 
@@ -1281,7 +1283,7 @@ async function resumeFromHome(context) {
   );
   const atTheLift = browser.read(HELD_AS_THE_SCREEN_LIFTED);
   const fault =
-    faultOnTheWayIn(browser.read(PLACES_ENTERED), atTheLift.isPhone) ??
+    faultOnTheWayIn(browser.read(PLACES_ENTERED)) ??
     faultInWhatAPhoneHolds(atTheLift) ??
     faultAsTheScreenLifted(browser.read(FIRST_SCREEN_LIFTED), browser.read(KIT_PICTURES_LOADED));
   if (fault) throw new Error(fault);

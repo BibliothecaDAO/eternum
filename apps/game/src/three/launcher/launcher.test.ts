@@ -163,8 +163,8 @@ it.each(["phone", "computer"] as const)(
 );
 
 it.each([
-  ["computer", [1, 1, 1], [0.17, 0.33, 0.5, 0.58, 0.67, 0.75, 0.83, 0.92, 1]],
-  ["phone", [1, 1, 0], [0.25, 0.5, 0.63, 0.75, 0.88, 1]],
+  ["computer", [1, 1, 1], [0.08, 0.17, 0.25, 0.38, 0.5, 0.63, 0.75, 0.88, 1]],
+  ["phone", [1, 1, 0], [0.13, 0.25, 0.44, 0.63, 0.81, 1]],
 ] as const)("has every place it can hold standing before the first one opens, on a %s", async (device, built, told) => {
   settleOn(device);
   const drawn: Scene[] = [];

@@ -7,9 +7,9 @@ export interface BuildModeStore {
   setPreviewBuilding: (previewBuilding: PreviewBuilding | null) => void;
   draggedPlots: HexPosition[];
   setDraggedPlots: (draggedPlots: HexPosition[]) => void;
-  /** The player's own realm's first build (first-build.ts): the local view lights an open plot for it. */
-  firstBuild: BuildingType | null;
-  setFirstBuild: (firstBuild: BuildingType | null) => void;
+  wantedBuild: BuildingType | null;
+  castleUpgrade: string | null;
+  callForRealm: (calls: Pick<BuildModeStore, "wantedBuild" | "castleUpgrade">) => void;
   existingBuildings: { col: number; row: number; type: BuildingType; entity?: string; resource?: ResourcesIds }[];
   setExistingBuildings: (
     existingBuildings: { col: number; row: number; type: BuildingType; entity?: string; resource?: ResourcesIds }[],
@@ -22,8 +22,9 @@ export const createBuildModeStoreSlice = (set: (partial: Partial<BuildModeStore>
   },
   draggedPlots: [],
   setDraggedPlots: (draggedPlots: HexPosition[]) => set({ draggedPlots }),
-  firstBuild: null,
-  setFirstBuild: (firstBuild: BuildingType | null) => set({ firstBuild }),
+  wantedBuild: null,
+  castleUpgrade: null,
+  callForRealm: (calls: Pick<BuildModeStore, "wantedBuild" | "castleUpgrade">) => set(calls),
   existingBuildings: [{ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1], type: BuildingType.ResourceLabor }],
   setExistingBuildings: (
     existingBuildings: { col: number; row: number; type: BuildingType; entity?: string; resource?: ResourcesIds }[],

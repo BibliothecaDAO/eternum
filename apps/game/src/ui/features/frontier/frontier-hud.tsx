@@ -34,7 +34,7 @@ import { selectLayer, useMapLayers } from "./hud/map-layers";
 import { AchievementsSheet } from "./achievements/achievements-sheet";
 import { CartSheet } from "./cart/cart-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy, usePlaceChangeClosesSurface } from "./hud/one-panel";
-import { useFirstBuild, useMarkFirstBuild } from "./build/first-build";
+import { RealmCalls } from "./build/realm-calls";
 import { HudBands } from "./hud/hud-bands";
 import { MatchShop } from "./shop/match-shop";
 import { ShopOpener } from "./shop/shop-opener";
@@ -42,7 +42,11 @@ import { DeepAttackHeadlines } from "@/ui/features/news-headlines";
 import { OpeningProvider } from "./opening/opening-context";
 import { useMarkMapLesson } from "./opening/map-lesson";
 import { OpeningNotice } from "./opening/opening-notice";
+import { canWin } from "./opening/opening";
+import type { TutorialDisplay } from "./opening/opening-state";
 import { useOpening } from "./opening/use-opening";
+import { openOnMap } from "@/play/navigation/open-place";
+import { Position } from "@bibliothecadao/eternum";
 import { useSiteAlertOffer } from "./opening/use-site-alert-offer";
 import { FrontierToday } from "./log/frontier-today";
 import { FrontierResearch } from "./research/frontier-research";
@@ -123,8 +127,6 @@ function FrontierHudBodyView({
   // A tap on the board names the realm the board draws, so its cards read that realm: on a visit, the visited one's.
   // A card's way to Research may name the node it opens on (the castle's own research, a building's gate).
   const [researchPick, setResearchPick] = useState<string | undefined>();
-  // The realm's first build: its board lights a plot for it and the build sheet opens on it; a visit marks none.
-  useMarkFirstBuild(useFirstBuild(visit ? null : realm));
   const card = useSelectionCard({
     realm: shown,
     onResearch: (node) => {
@@ -198,6 +200,7 @@ function FrontierHudBodyView({
               phone: !desktop,
               dismiss: opening.dismiss,
               skipAll: opening.skipAll,
+              show: showFight(lesson),
             }
           : null
       }
@@ -242,6 +245,7 @@ function FrontierHudBodyView({
       {railSheet}
       {realm && <DayDone rules={rules} realm={realm} visiting={Boolean(visit)} lessonOwed={opening.lessonOwed} />}
       <BuildingsInFlight />
+      <RealmCalls realm={own} />
       <FrontierOathPick realm={realm} />
       <VictoryBurst />
       <DeepAttackHeadlines />
@@ -288,6 +292,13 @@ function FrontierHudBodyView({
   );
   return <SeasonOver>{hud}</SeasonOver>;
 }
+
+const showFight = ({ moment, status, rules }: TutorialDisplay): (() => void) | undefined => {
+  const fight = rules.firstFight;
+  if (moment !== "attack" || status !== "showing" || !fight || !canWin(fight)) return undefined;
+  const camp = Position.fromContract({ x: fight.tile.col, y: fight.tile.row });
+  return () => openOnMap(camp, { kind: "army", entityId: fight.army, tile: null });
+};
 
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "day-done";
 

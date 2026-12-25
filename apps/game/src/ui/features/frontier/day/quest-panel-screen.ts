@@ -15,6 +15,7 @@ const ROOM = 10;
 interface QuestPanel {
   tint: UiTint;
   pictureUrl: string;
+  pictureWhole?: boolean;
   mark?: { url: string; label: string };
   kicker: string;
   title: string;
@@ -32,13 +33,14 @@ const cardWidth = (look: HudLook, width: number): number => Math.min(WIDEST, wid
 const pictureSize = (look: HudLook): number => PICTURE[look.phone ? "phone" : "desktop"];
 
 export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiBox => {
-  const { tint, pictureUrl, mark, kicker, title, label, controls, attributes, body } = panel;
+  const { tint, pictureUrl, pictureWhole, mark, kicker, title, label, controls, attributes, body } = panel;
   const kit = kitOf(look);
   const card = kit.card({
     width: cardWidth(look, width),
     pictureAt: "side",
     pictureSize: pictureSize(look),
     pictureUrl,
+    pictureWhole,
     pictureMark: mark && kit.mark({ iconUrl: mark.url, label: mark.label, size: 24, state: "open", tint }),
     kicker: look.phone ? undefined : kicker,
     title,

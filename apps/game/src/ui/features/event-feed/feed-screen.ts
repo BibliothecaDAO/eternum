@@ -149,7 +149,7 @@ export const toldLine = ({ parts }: Pick<ToldStory, "parts">, look: HudLook): Ui
 const isName = (part: ToldPart | undefined): part is Extract<ToldPart, { name: string }> =>
   typeof part === "object" && "name" in part;
 
-const isPicture = (part: ToldPart | undefined): part is Extract<ToldPart, { picture: IconMeaning }> =>
+export const isPicture = (part: ToldPart | undefined): part is Extract<ToldPart, { picture: IconMeaning }> =>
   typeof part === "object" && "picture" in part;
 
 const nameOf = (part: Extract<ToldPart, { name: string }>, look: HudLook): UiNode =>

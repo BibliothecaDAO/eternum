@@ -406,6 +406,7 @@ const answerLabPlayer = (
     readDefaultWallet: async () => null,
     joinedShare: async () => joined,
     giftedSealCodes: async () => ({ gifts: gifted }),
+    accountHistory: async () => ({ purchases: [], credits: [], gifts: [], redeemed: [] }),
     shopPaymentMethods: async () => LAB_PAYMENT_METHODS,
     createShare: async ({ kind, gameId, moment }) => `lab-${kind}-${gameId}-${moment}`,
     createInvite: async () => ({ code: `lab-aspect-${LAB_GAME.gameId}`, aspect: 1 }),

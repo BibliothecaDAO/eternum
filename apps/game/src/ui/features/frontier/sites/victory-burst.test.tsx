@@ -146,6 +146,26 @@ describe("beside the army that won", () => {
     expect(shown.getAttribute("aria-label")).toContain(words.fightResult.victory);
   });
 
+  describe("on a phone, where its plate meets the reward", () => {
+    const at = { x: 250, y: 260 };
+    const shownWith = (y: number) => {
+      act(() => onPage(360, 590));
+      act(() => showVictoryBurst(WOOD, at, [{ x: at.x - 60, y, width: 47, height: 300 }]));
+      return blockRect(shownBurst()!, gameLayers.scale);
+    };
+    const wordless = () => shownWith(-220);
+
+    it("lowers the reward under the end of its stamina bar", () => {
+      const usual = wordless();
+      expect(shownWith(usual.top + 8 - 300).top).toBeCloseTo(usual.top + 8);
+    });
+
+    it("lifts the reward over its top", () => {
+      const usual = wordless();
+      expect(shownWith(usual.bottom - 8).bottom).toBeCloseTo(usual.bottom - 8);
+    });
+  });
+
   it("stands the word on the fallen where no room is left over the army and no reward tells the win", () => {
     const paidNothing = clearOf(null);
     const army = { x: AT.x, y: 10, width: 50, height: placed(paidNothing, []).top };

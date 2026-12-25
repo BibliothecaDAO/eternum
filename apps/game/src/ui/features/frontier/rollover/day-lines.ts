@@ -2,10 +2,11 @@ import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { realmMeaning, troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
-import { rankName, scaledToUnits } from "@bibliothecadao/types";
+import { type QuestId, rankName, scaledToUnits } from "@bibliothecadao/types";
 
 import { oneStoryPerAction } from "../../event-feed/event-stories";
 import type { ToldPart, ToldStory } from "../../event-feed/told-stories";
+import { dayQuestFace } from "../day/day-quest-face";
 import type { DayBestLine, DayLine } from "./day-end-screen";
 
 const DAY_LINES = 3;
@@ -38,7 +39,7 @@ const oneKindEach = (stories: readonly ProcessedStoryEvent[]): ProcessedStoryEve
 
 interface DayBests {
   level: number | null;
-  questFinished: boolean;
+  questDone: QuestId | null;
   gone: ArmiesGone | null;
 }
 
@@ -49,11 +50,11 @@ export const levelReached = (stories: readonly ProcessedStoryEvent[]): number | 
   return levels.length > 0 ? Math.max(...levels) : null;
 };
 
-export const dayLinesOf = (told: readonly ToldStory[], { level, questFinished, gone }: DayBests): DayLine[] => {
+export const dayLinesOf = (told: readonly ToldStory[], { level, questDone, gone }: DayBests): DayLine[] => {
   const plain = [...told];
   const bests = [
     level === null ? null : castleLine(level),
-    questFinished ? QUEST_LINE : null,
+    questDone === null ? null : questLine(questDone),
     gone === null ? null : armiesLine(gone),
   ];
   return bests.flatMap((best) => best ?? plain.shift() ?? []);
@@ -67,7 +68,11 @@ const castleLine = (level: number): DayBestLine => ({
   parts: youDid(words.dayDone.upgradedTo(rankName(level))),
 });
 
-const QUEST_LINE: DayBestLine = { best: "quest", icon: "hourglass", parts: youDid(words.dayDone.finishedQuest) };
+const questLine = (quest: QuestId): DayBestLine => ({
+  best: "quest",
+  icon: dayQuestFace(quest).icon,
+  parts: youDid(words.dayDone.finishedQuest),
+});
 
 const armiesLine = ({ armies, troops, category, tier }: ArmiesGone): DayBestLine => ({
   best: "armies",
