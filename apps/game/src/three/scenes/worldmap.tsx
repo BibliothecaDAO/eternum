@@ -3694,11 +3694,14 @@ export default class WorldmapScene extends WarpTravel {
     return this.litHexes.map((hex) => projectHexToScreen(hex, this.camera));
   }
 
+  private lessonShown: MapLesson["kind"] | null = null;
+
   private showMapLesson(lesson: MapLesson | null): void {
     this.lightLessonTarget(lesson);
     this.refreshSelectedArmyOrders();
-    if (lesson?.kind === "attack" && this.selectedOrderableArmyId() !== null)
-      this.openTargetCardForSelectedArmy(lesson.tile);
+    const startsTheFight = lesson?.kind === "attack" && this.lessonShown !== "attack";
+    this.lessonShown = lesson?.kind ?? null;
+    if (startsTheFight && this.selectedOrderableArmyId() !== null) this.openTargetCardForSelectedArmy(lesson.tile);
   }
 
   private lightLessonTarget(lesson: MapLesson | null): void {
