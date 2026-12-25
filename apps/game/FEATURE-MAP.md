@@ -30,13 +30,13 @@ pay now. `--steps lab-achievements` opens both.
 The optional `--steps army-stock` preparation builds a Barracks through the realm board when the saved home needs
 reserve troops.
 
-Frontier fight cards and Events share **Victory**, **Army lost** and **Guard holds**. Events, the Log and Today name a
-site by its one name, the map label's (and a rename): "clientlane2 vs Ashford · Victory", "Ashford: Victory, lost 84,
-guard 154 to 0", "Ashford cleared", "Ashford found"; its guard's species is the fight's forces ("507 T1 Knight vs 154
-Oathsworn") and a find's kind. A roaming beast's card is titled by its species; the fight result retains that species'
-portrait after the guard clears. The Log shows recorded resource rewards and troop losses, even after the army is gone;
-a Log click returns to the recorded tile. Historical events remain readable. A Frontier founding line names the settler
-without its off-map settlement coordinate.
+A fight on the map says **You will win**, how many attacks it takes, **The guard will survive** or **You will lose this
+army**; Events say **Victory**, **Army lost** and **Guard holds**. Events, the Log and Today name a site by its one
+name, the map label's (and a rename): "clientlane2 vs Ashford · Victory", "Ashford: Victory, lost 84, guard 154 to 0",
+"Ashford cleared", "Ashford found"; its guard's species is the fight's forces ("507 T1 Knight vs 154 Oathsworn") and a
+find's kind. A roaming beast's card is titled by its species. The Log shows recorded resource rewards and troop losses,
+even after the army is gone; a Log click returns to the recorded tile. Historical events remain readable. A Frontier
+founding line names the settler without its off-map settlement coordinate.
 
 Every link inside a match (a Feed or Log row, a toast, the standings, the Season's Visit, Today's camp) opens its place
 through `play/navigation/open-place.ts`: the address carries the normalized hex (`/g/<chain>/<game>/map?col=&row=`, a
@@ -516,8 +516,8 @@ and the place bar (never under 12rem; past that it scrolls inside), under one ro
 on it closes a sheet), its verb in its foot; while one is open, the stores' row folds away. Chat is such a sheet too.
 Any screen held sideways below the desktop's width (a phone, a Fold's inner screen, a tablet) takes the sideways HUD:
 the places in a rail at the left, the rest in one column at the right, a sheet in that column. An upright tablet keeps
-the phone's bands, its sheets, the Oath pick and the picked army in a rail at the right, the realm card and the lesson
-dock in the column left of it, the lesson dock at the foot. The map's share per device:
+the phone's bands, its sheets and the Oath pick in a rail at the right, the realm card and the lesson dock in the column
+left of it, the lesson dock at the foot. The map's share per device:
 `playtest --steps lab-hud-devices --viewport <w>x<h>`, failing a state under 40%. Tapping a build plot keeps the realm
 camera still. The realm view zooms out until every plot of the castle’s reach fits the screen’s width, including an
 Empire on an upright phone. Chat's tabs are its rooms (Global; a game's own only where its mode keeps one, none for now)
@@ -964,10 +964,10 @@ build sheet. Research and building gems run from Common I to Legendary V; the mo
 Select an army to read its stamina and relics. Each relic kind has room for one relic, carried or active. Activating a
 carried relic moves it into use. Open `/lab/game?scenario=relics` to exercise activation. Season 1 removes LORDS
 refills, the LORDS purse, deposits and manual withdrawals. Existing balances retain the season-end sweep. Above the
-Deep, a held **Stamina Refill** item refills an army in one tap from **Refill** on the army's panel, the phone's picked
-army's stamina, or the order bar when an order is short. Each one gives 20% less than the last on that army that day;
-the panel says what the next one adds, and the other two buttons carry the figure (`/lab/game?scenario=refills` holds
-five). A held **Fill Relics** item fills every empty non-active relic slot with Tier I relics from the relic slots
+Deep, a held **Stamina Refill** item refills an army in one tap from **Refill** under the army on the map when it cannot
+explore, on the army's panel at any stamina, or on the order bar when an order is short. Each one gives 20% less than
+the last on that army that day; the panel and the order bar say what the next one adds (`/lab/game?scenario=refills`
+holds five). A held **Fill Relics** item fills every empty non-active relic slot with Tier I relics from the relic slots
 strip; and a held **Oath Reroll** item (or 40 Fragments) swaps one offered Oath in the Oath pick. Kit lab:
 `army-refill-ready`, `army-refill-short`.
 
@@ -1039,9 +1039,9 @@ pnpm --dir apps/game playtest:landing lab-ethereal-1
 It checks that the Spire offers the Veil alone, the signed command, army position, camera and the Veil's terrain, then
 clears selection overlays for the still. Each layer's look is proved by `--steps lab-layer-looks`.
 
-Relic forecast acceptance: `pnpm playtest --steps lab-relic-forecasts` starts `/lab/game?scenario=relics`, opens the
-camp card, switches on Blade and Ward from the army panel, then checks the changed exact forecast. The shared readers
-also cover Ward, expiry and incomplete snapshots in the site-card regressions.
+Relic forecast acceptance: `pnpm playtest --steps lab-relic-forecasts` starts `/lab/game?scenario=relics`, picks the
+camp, switches on Blade and Ward from the army panel, then checks the changed exact forecast on the map. The shared
+readers also cover Ward, expiry and incomplete snapshots in the site-card regressions.
 
 Map signs: an army's running relics ring it in each kind's colour (all kinds at once), and a Bane puts a crimson barbed
 ring under each of its armies and around its realm. While the viewer's own Faction is under a Bane the mist turns red
