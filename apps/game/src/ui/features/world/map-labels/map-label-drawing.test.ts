@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { getGameModeConfig } from "@/config/game-modes";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import type { ArmyPlate, MapPlate, StructurePlate } from "@/three/map-plates/map-plate-model";
+import { type ArmyPlate, type MapPlate, plateTint, type StructurePlate } from "@/three/map-plates/map-plate-model";
 import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
@@ -176,4 +176,15 @@ describe("a plate opened", () => {
     expect(combatOf(opened(realm))).toEqual([wordTable.combatMark.blade, wordTable.combatMark.bow]);
     expect(combatOf(opened(army))).toEqual([wordTable.combatMark.blade]);
   });
+});
+
+it("tells the picked army in gold, as its number and as its dot, and every other in its side's colour", () => {
+  const colourAs = (view: "number" | "dot", selected: boolean) =>
+    nodesIn(faceOf(army, view, selected)).flatMap((node) =>
+      node.kind === "text" ? [node.color] : node.kind === "box" && node.paint?.fill ? [node.paint.fill] : [],
+    );
+  const { bright } = look.tone;
+  const side = plateTint(army);
+  expect([colourAs("number", true), colourAs("dot", true)]).toEqual([[bright], [bright]]);
+  expect([colourAs("number", false), colourAs("dot", false)]).toEqual([[side], [side]]);
 });

@@ -5,6 +5,7 @@ import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-la
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
 import { cssOf, kitOf, MAP_DISC_SIZE as DISC } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import type { UiTint } from "@/three/ui/ui-look";
 import { STAMINA_SEGMENT } from "@/tokens";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -186,16 +187,16 @@ const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => 
   );
 };
 
+const countTint = (plate: MapPlate, selected: boolean): UiTint => (selected ? "bright" : plateTint(plate));
+
 const numberFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
   const { strength } = tokenReading(plate);
   if (!strength) return tokenFace(look, plate, selected);
-  return column(
-    [kitOf(look).mapLabel.bareCount(formatAmount(strength.count), selected ? "bright" : plateTint(plate))],
-    {},
-  );
+  return column([kitOf(look).mapLabel.bareCount(formatAmount(strength.count), countTint(plate, selected))], {});
 };
 
-const dotFace = (look: HudLook, plate: MapPlate): UiBox => column([kitOf(look).mapLabel.sideDot(plateTint(plate))], {});
+const dotFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox =>
+  column([kitOf(look).mapLabel.sideDot(countTint(plate, selected))], {});
 
 const openedFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
   const tint = plateTint(plate);
