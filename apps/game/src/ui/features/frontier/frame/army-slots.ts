@@ -127,7 +127,7 @@ const crowdedFigure = (look: HudLook, army: ArmyView, bar: number): UiBox => {
   const troop = troopOf(army.icon);
   if (troop === undefined || !BUSTS.has(troop))
     return row([markedPortrait(look, army, TOKEN_PORTRAIT, "topLeft")], { width: bar, justify: "center" });
-  const size = bar + 1.5 * CROWDED_SIDE;
+  const size = bar + 2 * (CROWDED_SIDE - 1 - PICKED_RIM.line);
   return stack([image(bustUrl(troop), size, { offset: [(bar - size) / 2, CROWDED_FIGURE_FOOT - size] })], {
     width: bar,
     height: TOKEN_PORTRAIT,
@@ -168,8 +168,8 @@ const crowdedEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
     body: [
       stack(
         [
-          crowdedFigure(look, slot, bar),
           slot.selected && pickedRim(look, width),
+          crowdedFigure(look, slot, bar),
           column(
             [
               kitOf(look).mapLabel.overPicture(slot.troops),
