@@ -2,12 +2,12 @@ import { deepAxialToTile, nativeQuestConstants as quest } from "@bibliothecadao/
 import { aspects, dailyQuests, Direction, getHexDistance, getNeighborHexes } from "@bibliothecadao/types";
 import { readFileSync } from "node:fs";
 import { boxOfFace, KEY_OF_FACE, labelFaces } from "../map-labels.mjs";
+import { FIGHT_PLACES } from "../offered-fight.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordTemplateAt } from "../../words-table.mjs";
 import { answerStandingPrompts, ENTRY_BUTTON, findGameEntry, OPEN_PLACE } from "../player-entry.mjs";
 import { SENT_ACTIONS } from "../chain-receipts.mjs";
 import {
-  FIGHT_PLACES,
   ASPECT_CHOICES,
   askedForAnAspect,
   BARRACKS,

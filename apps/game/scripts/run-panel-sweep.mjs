@@ -24,6 +24,7 @@ import {
   viewportForm,
 } from "./client-playtest/panel-sweep-audit.mjs";
 import { boxOfFace, labelFace, labelFaces } from "./client-playtest/map-labels.mjs";
+import { ATTACK_KEY, FIGHT_PLACES } from "./client-playtest/offered-fight.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { OPEN_PLACE } from "./client-playtest/player-entry.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
@@ -468,25 +469,15 @@ async function triggerArmyLostSheet(browser, selector) {
   selectArmy();
   await waitForArmyPicked(browser);
   const openedSite =
-    (await tapPlateUntilSheet(browser, labelFace(":711", "$="), "[data-kit-sheet]", [[70, 0]])) ||
+    (await tapPlateUntilSheet(browser, labelFace(":711", "$="), FIGHT_PLACES, [[70, 0]])) ||
     (await openNeighborSheet(browser, { anySheet: true }));
   if (!openedSite) return false;
-  let attacked = clickElementByExpression(
-    browser,
-    `() => [...document.querySelectorAll('[data-kit-sheet] button')].find((b) =>
-      /^Attack\\b/i.test((b.getAttribute("aria-label") || b.textContent || "").trim())
-    )`,
-  );
+  let attacked = clickElementByExpression(browser, `() => ${ATTACK_KEY}`);
   if (!attacked) {
     selectArmy();
     await waitForArmyPicked(browser);
-    await tapPlateUntilSheet(browser, labelFace(":711", "$="), "[data-kit-sheet]", [[70, 0]]);
-    attacked = clickElementByExpression(
-      browser,
-      `() => [...document.querySelectorAll('[data-kit-sheet] button')].find((b) =>
-        /^Attack\\b/i.test((b.getAttribute("aria-label") || b.textContent || "").trim())
-      )`,
-    );
+    await tapPlateUntilSheet(browser, labelFace(":711", "$="), FIGHT_PLACES, [[70, 0]]);
+    attacked = clickElementByExpression(browser, `() => ${ATTACK_KEY}`);
   }
   if (!attacked) return false;
   return waitForSelector(browser, selector, SHEET_WAIT_MS);

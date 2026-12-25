@@ -13,6 +13,7 @@ import release from "../../../../../contracts/l3/world-native/schema/release-def
 import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
 import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces } from "../map-labels.mjs";
+import { FIGHT_OFFERED } from "../offered-fight.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import {
@@ -25,7 +26,6 @@ import {
   DEEP_LAYER,
   DEEP_SITE_NAMES,
   HUD_WORDS,
-  MERGE_STATE,
   MERGE_WAIT_MS,
   ORDER_OUTCOME_WAIT_MS,
   PAN_BURSTS,
@@ -703,15 +703,11 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     else browser.tap(before.site);
   }
   const opened = await readUntil(
-    () => browser.read(MERGE_STATE),
-    (state) => state.buttons.some((label) => label.startsWith("Attack")),
+    () => browser.read(FIGHT_OFFERED),
+    ({ attacks }) => attacks,
     SHEET_WAIT_MS,
   );
-  const attackLabel = opened.buttons.find((label) => label.startsWith("Attack"));
-  if (!attackLabel) return { before, opened };
-  const forecast = browser.read(
-    `Array.from(document.querySelectorAll('[data-kit-sheet] [data-fight-side]'), node => node.getAttribute('aria-label'))`,
-  );
+  if (!opened.attacks) return { before, opened };
   extraScreenshot("deep-forecast-before-attack");
   const after = browser.read("window.__labChain?.sent.length ?? 0");
   const armyId = browser.observe().selection?.army?.id;
@@ -729,7 +725,7 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
         || document.querySelector("[data-fight-side='theirs']")?.getAttribute("aria-label")?.includes(" " + count(theirs) + " → "));
   })()`,
   );
-  browser.click(attackLabel);
+  browser.click("Attack");
   await readUntil(
     () =>
       browser.read(
@@ -750,7 +746,7 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     (state) => state.sheet === HELD_SITE.name,
     SHEET_WAIT_MS,
   );
-  return { forecast, watching: true };
+  return { forecast: opened.sides, watching: true };
 }
 
 const HELD_RING = 1;

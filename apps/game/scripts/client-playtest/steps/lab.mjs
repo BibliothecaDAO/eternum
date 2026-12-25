@@ -24,6 +24,7 @@ import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
 import { inThePlace, ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
 import { boxOfFace, labelFace, labelFaces, LABELS_LAYER } from "../map-labels.mjs";
+import { FIGHT_PLACES, OFFERED_FIGHT } from "../offered-fight.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
 import { judgeHudLayout, MAP_LEAST_SHARE } from "../hud-layout.mjs";
 import {
@@ -185,9 +186,9 @@ export const RELIC_FORECAST_STEPS = [
         .flatMap((row) => row.answered ?? [])
         .filter((row) => row.model === "ArmyRelicEffect")
         .map((row) => row.value);
-      return played.before.sides.length === 2 &&
-        played.after.sides.length === 2 &&
-        JSON.stringify(played.before.sides) !== JSON.stringify(played.after.sides) &&
+      return played.before.fight.sides.length === 2 &&
+        played.after.fight.sides.length === 2 &&
+        JSON.stringify(played.before.fight.sides) !== JSON.stringify(played.after.fight.sides) &&
         effects.some((effect) => effect.kind === "Blade" && effect.rank === 2) &&
         effects.some((effect) => effect.kind === "Ward" && effect.rank === 1)
         ? completed(played)
@@ -2213,13 +2214,13 @@ export const SITE_EFFECT_STEPS = [
       const state = FIGHT_STATE.replaceAll(`structure:${LAB_CAMP}`, `structure:${7 * 2 ** 32 + LAB_CAMP}`);
       const opened = await openTheCampsCardUntil(showsBothSides, state)(context);
       const text = context.browser.read(
-        `JSON.stringify([...document.querySelectorAll('[data-kit-sheet]')].filter(node => node.getBoundingClientRect().width).map(node => node.textContent).join(' '))`,
+        `JSON.stringify([...document.querySelectorAll('${FIGHT_PLACES}')].filter(node => node.getBoundingClientRect().width).map(node => node.textContent).join(' '))`,
       );
       return { opened, text };
     },
     watchMs: 0,
     verify: ({ played }) =>
-      played.opened.after.sides.some((side) => side.includes(formatExact(1_150))) &&
+      played.opened.after.fight.sides.some((side) => side.includes(formatExact(1_150))) &&
       [formatExact(1_875), formatShort(1_875)].some((pay) => played.text.includes(pay))
         ? completed(played)
         : failed("The camp must show 1,150 guards and the payout raised by a quarter", played),
@@ -2233,8 +2234,7 @@ const FIGHT_STATE = `JSON.stringify({
   army: window.__eternumMapSelection?.army ?? null,
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   buttons: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
-  attackHeld: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].every((button) => !button.textContent.trim().startsWith("Attack") || button.disabled),
-  sides: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("[data-fight-side]") ?? [])].map((side) => side.getAttribute("aria-label")),
+  fight: ${OFFERED_FIGHT},
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
   armyToken: document.querySelector('${labelFace(`army:${PICKED_ARMY}`)}')?.textContent ?? null,
   campToken: (() => {
@@ -2277,11 +2277,11 @@ async function panTheCampUnderTheCard(browser, state = FIGHT_STATE) {
 }
 
 function offersAttack(shown) {
-  return shown.buttons.some((text) => text.startsWith("Attack"));
+  return shown.fight.attacks;
 }
 
 function showsBothSides(shown) {
-  return shown.sides.length === 2;
+  return shown.fight.sides.length === 2;
 }
 
 function openTheCampsCardUntil(ready, requestedState) {
@@ -2303,9 +2303,10 @@ function farCardForecasts({ played }) {
   const { before, after } = played;
   if (!before.campToken) return failed("the map draws no token for the camp", played);
   if (!showsBothSides(after)) return failed("the camp's card shows no fight", played);
-  if (after.sides.some((side) => side.endsWith("—"))) return failed(`no forecast: ${after.sides.join(" · ")}`, played);
-  if (!after.attackHeld) return failed("Attack can be pressed from out of reach", played);
-  return completed({ sheet: after.sheet, sides: after.sides, buttons: after.buttons });
+  if (after.fight.sides.some((side) => side.endsWith("—")))
+    return failed(`no forecast: ${after.fight.sides.join(" · ")}`, played);
+  if (after.fight.canAttack) return failed("Attack can be pressed from out of reach", played);
+  return completed({ sheet: after.sheet, sides: after.fight.sides, buttons: after.buttons });
 }
 
 function fightCardOpenedCameraStill({ played }) {
@@ -2313,8 +2314,7 @@ function fightCardOpenedCameraStill({ played }) {
   if (!before.campToken) return failed("the map draws no token for the camp", played);
   if (!onADesktop() && !underTheCard(before.campToken))
     return failed("the camp could not be panned under where its card opens", played);
-  if (!after.buttons.some((text) => text.startsWith("Attack")))
-    return failed("the camp's card offers no Attack", played);
+  if (!after.fight.attacks) return failed("the camp's card offers no Attack", played);
   if (!before.camera) return failed("the page reports no camera", played);
   if (!sameHex(before.camera, after.camera))
     return failed(`opening the fight moved the camera from ${JSON.stringify(before.camera)}`, played);
@@ -2323,8 +2323,8 @@ function fightCardOpenedCameraStill({ played }) {
 
 async function attackTheCamp({ browser, extraScreenshot }) {
   const before = browser.read(FIGHT_STATE);
-  const attack = before.buttons.find((text) => text.startsWith("Attack"));
-  if (attack) browser.click(attack);
+  const attack = before.fight.attacks;
+  if (attack) browser.click("Attack");
   const after = await readUntil(
     () => browser.read(FIGHT_STATE),
     (shown) => shown.sent.includes("BattleGuard") && shown.campToken === null && shown.armyToken?.includes("4,011"),

@@ -1,7 +1,6 @@
 import {
   BARRACKS,
   BUILD_BARRACKS_STEP,
-  FIGHT_OFFERED,
   HUD_WORDS,
   LAB_CHAIN_LENGTH,
   NEIGHBOUR_RING,
@@ -28,6 +27,7 @@ import {
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
 import { boxOfFace, labelFace } from "../map-labels.mjs";
+import { FIGHT_OFFERED } from "../offered-fight.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
 

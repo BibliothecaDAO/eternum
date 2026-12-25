@@ -19,6 +19,7 @@ import { judgeClickToResult, measureClickToResult } from "../click-latency.mjs";
 import { proveResultOnScreen, startResultCapture } from "../result-capture.mjs";
 import { measureFrameChanges, recordFrames } from "../frames.mjs";
 import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, LABELS_LAYER } from "../map-labels.mjs";
+import { FIGHT_OFFERED } from "../offered-fight.mjs";
 import { judgePlates, PLATES_EXPRESSION } from "../plates.mjs";
 import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
 
@@ -283,17 +284,6 @@ export function battleTargetSteps(
     ),
   ];
 }
-
-export const FIGHT_PLACES = "[data-kit-sheet], [data-foe-block]";
-
-export const FIGHT_OFFERED = `JSON.stringify((() => {
-  const places = [...document.querySelectorAll("${FIGHT_PLACES}")];
-  const said = (node) => node.getAttribute("aria-label") || node.textContent.trim();
-  return {
-    attacks: places.some((place) => [...place.querySelectorAll("button")].some((button) => said(button) === "Attack")),
-    sides: places.flatMap((place) => [...place.querySelectorAll("[data-fight-side]")].map(said)),
-  };
-})())`;
 
 export async function attackFromTheSiteCard({ browser }, kind = "BattleGuard") {
   const army = browser.observe().selection?.army?.id;

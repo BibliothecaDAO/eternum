@@ -1,5 +1,6 @@
 import { sharedWords } from "@bibliothecadao/types";
 
+import { ATTACK_KEY } from "./client-playtest/offered-fight.mjs";
 import { wordAt } from "./words-table.mjs";
 
 /**
@@ -411,14 +412,14 @@ export const GAME_TASKS = {
     done: `!document.querySelector("[data-kit-sheet]")`,
   },
   "attack-forecast": {
-    goal: "An army's attack forecast on its target's card, Attack alone at the right, nothing sent",
+    goal: "An army's attack forecast beside its target, Attack offered, nothing sent",
     layouts: ["desktop"],
     view: "map",
     presses: [
       { name: "the army", within: '[aria-label="Armies"]', text: "^Army" },
       { name: "a tile it can attack, right-clicked", tile: ATTACK_TILE, button: "right" },
     ],
-    done: verbAloneAtRight("[data-kit-sheet] .ui-frame__body", "^Attack$"),
+    done: `Boolean(${ATTACK_KEY})`,
   },
   explore: {
     goal: "Explore a tile with an army",
