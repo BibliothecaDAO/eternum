@@ -27,7 +27,7 @@ interface FoeBlockAsk {
   room: { left: number; top: number; right: number; bottom: number };
 }
 
-export type FoeBlockWay = "above" | "beside" | "below";
+type FoeBlockWay = "above" | "beside" | "below";
 
 export interface FoeBlockPlace {
   way: FoeBlockWay;

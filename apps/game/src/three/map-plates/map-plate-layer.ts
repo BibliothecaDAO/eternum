@@ -499,7 +499,7 @@ export class MapPlateLayer {
     const { scale } = gameLayers;
     const own = fight && this.standingUnit(fight.ownId, width, height);
     const foe = fight && this.standingUnit(fight.foeId, width, height);
-    const isShown = fight && own && foe && this.visible && !this.hidden;
+    const isShown = fight && own && foe && isOnPage(foe, width, height) && this.visible && !this.hidden;
     if (!isShown) return this.clearFight();
     const sizeOf = (face: UiBox): Size => {
       const size = sizeWithin(face, Infinity);
@@ -605,7 +605,7 @@ export class MapPlateLayer {
     const place = units.find(({ entry }) => entry.plate.kind === "structure" && isAtTile(entry));
     const bareTile = { position: new Vector3(at.x, 0, at.z), plate: { kind: "structure" } } as const;
     const standing = this.standingOn(place?.entry ?? bareTile, width, height);
-    if (standing.foot.x < 0 || standing.foot.x > width) return null;
+    if (!isOnPage(standing, width, height)) return null;
     const of = `${armyId}:${beside.col},${beside.row}`;
     const taken = units.filter((unit) => unit !== place).map(({ rect }) => rect);
     const army = units.find(({ entry }) => entry.entityId === armyId && entry.plate.kind === "army");
@@ -691,6 +691,9 @@ export class MapPlateLayer {
     return true;
   }
 }
+
+const isOnPage = ({ foot }: StandingUnit, width: number, height: number): boolean =>
+  foot.x >= 0 && foot.x <= width && foot.y >= 0 && foot.y <= height;
 
 /**
  * How far along the ray it meets a thing's outline, or null where it passes by. A model seen from the camera covers the

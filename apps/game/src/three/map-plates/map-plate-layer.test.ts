@@ -521,7 +521,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     useMapKeyStore.getState().stand(null);
   });
 
-  it("takes a fight's block down with the map, before another frame is drawn", () => {
+  it("takes a fight's block down with the map, and once the foe leaves the screen", () => {
     const armies = layer.createScope("army");
     armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...army, relation: "own" } });
     armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: army });
@@ -531,6 +531,12 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     const block = () => page.querySelector("[data-foe-block]");
     expect(block()).not.toBeNull();
     layer.setVisible(false);
+    expect(block()).toBeNull();
+    layer.setVisible(true);
+    frame();
+    expect(block()).not.toBeNull();
+    armies.setPosition(3, new Vector3(60, 0, 0));
+    frame();
     expect(block()).toBeNull();
     useFoeBlockStore.getState().stand(null);
   });
