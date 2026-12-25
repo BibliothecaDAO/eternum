@@ -85,7 +85,7 @@ import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geo
 import { getBattleTimerLeft } from "../utils/combat-directions";
 import { presentedMineKind, readStandingFrontierBeast, siteFrontierBeast } from "@bibliothecadao/eternum";
 import { presentOrSkip } from "@/utils/presentation-miss";
-import type { FXManager } from "./fx-manager";
+import type { FXManager, TroopNumberPlace } from "./fx-manager";
 import {
   bindManagerChunkRuntimeState,
   recoverManagerChunkRuntimeAfterStall,
@@ -2094,11 +2094,16 @@ export class StructureManager {
     if (structure) this.refreshStructurePlate(structure);
   }
 
+  public troopNumberPlace(entityId: ID): TroopNumberPlace | undefined {
+    const structure = this.resolveStructureInfoByEntityId(entityId);
+    return structure && { mine: structure.isMine, at: this.resolveStructureCompactLabelPosition(structure).clone() };
+  }
+
   private playStructureGuardDifferenceFx(entityId: ID, previousGuards: GuardArmy[], currentGuards: GuardArmy[]) {
     if (previousGuards.length === 0 || currentGuards.length === 0) return;
 
-    const structure = this.resolveStructureInfoByEntityId(entityId);
-    if (!structure) return;
+    const place = this.troopNumberPlace(entityId);
+    if (!place) return;
 
     for (const newGuard of currentGuards) {
       const oldGuard = previousGuards.find((guard) => guard.slot === newGuard.slot);
@@ -2106,13 +2111,7 @@ export class StructureManager {
         continue;
       }
 
-      const diff = newGuard.count - oldGuard.count;
-      this.fxManager.playTroopDiffFx(
-        `guard:${entityId}:${newGuard.slot}`,
-        diff,
-        structure.isMine,
-        this.resolveStructureCompactLabelPosition(structure),
-      );
+      this.fxManager.playTroopDiffFx(entityId, newGuard.count - oldGuard.count, place);
     }
   }
 

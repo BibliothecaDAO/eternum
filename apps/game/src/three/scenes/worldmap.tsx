@@ -1149,6 +1149,11 @@ export default class WorldmapScene extends WarpTravel {
       getStructureHexPosition: (entityId) => this.getStructureHexPosition(entityId),
       structureFighter: (entityId, foe, fallsInFight, troops) =>
         this.structureManager?.combatFighter(entityId, foe, fallsInFight, troops),
+      troopNumbers: {
+        placeOf: (entityId) =>
+          this.armyManager.troopNumberPlace(entityId) ?? this.structureManager?.troopNumberPlace(entityId),
+        fightTells: (entityId, loss, place) => this.fxManager.fightTells(entityId, loss, place),
+      },
     });
 
     installWorldmapDebugHooks(window, {
@@ -1159,7 +1164,7 @@ export default class WorldmapScene extends WarpTravel {
         const testDiff = diff ?? (Math.random() > 0.5 ? 1 : -1) * Math.floor(Math.random() * 50 + 1);
         console.log(`[TestTroopDiffFx] Spawning FX at camera target with diff: ${testDiff}`);
         worldPos.y += 3;
-        this.fxManager.playTroopDiffFx("test", testDiff, true, worldPos);
+        this.fxManager.playTroopDiffFx(0, testDiff, { mine: true, at: worldPos });
       },
     });
 

@@ -69,11 +69,14 @@ it("names the building under the pointer, as the playtest reads it", () => {
   words.dispose();
 });
 
+const MINE = { mine: true, at: new Vector3() };
+const THEIRS = { mine: false, at: new Vector3() };
+
 it("writes the player's own loss in red, and another's plain", () => {
   const look = hudLook("frontier", false);
   const say = vi.spyOn(WorldWords.prototype, "say");
   const effects = new FXManager();
-  for (const mine of [true, false]) effects.playTroopDiffFx(`mine ${mine}`, -102, mine, new Vector3());
+  for (const mine of [true, false]) effects.playTroopDiffFx(Number(mine), -102, { mine, at: new Vector3() });
   effects.update(0.5, camera);
   const tints = say.mock.calls.map(([, , face]) => (face(look).children[0] as UiText).color);
   effects.destroy();
@@ -82,10 +85,10 @@ it("writes the player's own loss in red, and another's plain", () => {
 
 it("ends an army's last change of troops when its next one comes, and leaves another army's", () => {
   const effects = new FXManager();
-  effects.playTroopDiffFx("army 1", -325, true, new Vector3());
-  effects.playTroopDiffFx("army 2", -667, false, new Vector3());
+  effects.playTroopDiffFx(1, -325, MINE);
+  effects.playTroopDiffFx(2, -667, THEIRS);
   effects.update(1, camera);
-  effects.playTroopDiffFx("army 1", -102, true, new Vector3());
+  effects.playTroopDiffFx(1, -102, MINE);
   effects.update(0.5, camera);
   drawInterfaceFrame();
   const shown = [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent);
@@ -93,9 +96,48 @@ it("ends an army's last change of troops when its next one comes, and leaves ano
   expect(shown.toSorted()).toEqual(["-102", "-667"]);
 });
 
+it("leaves a loss to the fight that tells it: said at the blow, never at the row's change, and once", () => {
+  const effects = new FXManager();
+  const shownAfter = (seconds: number) => {
+    effects.update(seconds, camera);
+    drawInterfaceFrame();
+    return [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent);
+  };
+  const loss = effects.fightTells(1, 78, MINE);
+  effects.playTroopDiffFx(1, -78, MINE);
+  effects.playTroopDiffFx(2, -5, MINE);
+  expect(shownAfter(0.2)).toEqual(["-5"]);
+  loss.blow();
+  expect(shownAfter(0.2).toSorted()).toEqual(["-5", "-78"]);
+  loss.over();
+  effects.playTroopDiffFx(1, -3, MINE);
+  const after = shownAfter(0.2);
+  effects.destroy();
+  expect(after.toSorted()).toEqual(["-3", "-5"]);
+});
+
+it("adds up what one place loses in one moment, and leaves to a fight only the loss it tells", () => {
+  const effects = new FXManager();
+  const loss = effects.fightTells(7, 233, THEIRS);
+  effects.playTroopDiffFx(7, -40, THEIRS);
+  effects.playTroopDiffFx(7, -218, THEIRS);
+  effects.playTroopDiffFx(8, -40, THEIRS);
+  effects.playTroopDiffFx(8, -25, THEIRS);
+  const shown = () => {
+    effects.update(0.2, camera);
+    drawInterfaceFrame();
+    return [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent).toSorted();
+  };
+  expect(shown()).toEqual(["-25", "-65"]);
+  loss.blow();
+  const atTheBlow = shown();
+  effects.destroy();
+  expect(atTheBlow).toEqual(["-233", "-65"]);
+});
+
 it("tells how high a change of troops stands over its army once it has climbed", () => {
   const effects = new FXManager();
-  effects.playTroopDiffFx("army", -108, true, new Vector3());
+  effects.playTroopDiffFx(1, -108, MINE);
   effects.update(1.6, camera);
   drawInterfaceFrame();
   const { y } = placeOf("[data-troop-change]");
@@ -107,11 +149,11 @@ it("floats an army's change of troops up over it, then takes it off; none while 
   const change = "[data-troop-change]";
   const effects = new FXManager();
   const frame = (seconds: number) => (effects.update(seconds, camera), drawInterfaceFrame());
-  effects.playTroopDiffFx("army", 0, true, new Vector3());
+  effects.playTroopDiffFx(1, 0, MINE);
   frame(0.1);
   expect(said(change)).toBeNull();
 
-  effects.playTroopDiffFx("army", -1200, true, new Vector3());
+  effects.playTroopDiffFx(1, -1200, MINE);
   frame(0.1);
   expect(said(change)!.textContent).toBe("-1,200");
   const first = placeOf(change);
@@ -122,7 +164,7 @@ it("floats an army's change of troops up over it, then takes it off; none while 
   expect(said(change)).toBeNull();
 
   effects.setVisible(false);
-  effects.playTroopDiffFx("army", 40, true, new Vector3());
+  effects.playTroopDiffFx(1, 40, MINE);
   frame(0.5);
   expect(said(change)).toBeNull();
   effects.destroy();
