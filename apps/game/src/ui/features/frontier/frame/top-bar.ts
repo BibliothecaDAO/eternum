@@ -219,7 +219,7 @@ const questAttributes = (view: QuestView): Record<string, string> => ({
   ...(view.waits && { "data-waits": "" }),
 });
 
-const WHOLE_HEIGHT = { phone: 66, computer: 52 } as const;
+const WHOLE_HEIGHT = 66;
 
 export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name" | "none"): UiBox => {
   const { tone, type } = look;
@@ -228,7 +228,7 @@ export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name"
   const whole = detail === "all";
   return kitOf(look).chip("", {
     pill: true,
-    height: whole ? WHOLE_HEIGHT[look.phone ? "phone" : "computer"] : undefined,
+    height: whole ? WHOLE_HEIGHT : undefined,
     label: view.label,
     press: view.press,
     expanded: view.open,
