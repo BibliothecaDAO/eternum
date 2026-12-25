@@ -108,19 +108,15 @@ export const useRelicDock = (explorerId: number, readOnly = false): RelicDockVie
     };
   };
 
-  const standing =
-    relics.byKind.find(({ kind }) => kind === picked) ??
-    relics.byKind.find(({ carriedRank }) => carriedRank > 0) ??
-    relics.byKind.find(({ active }) => active !== null);
+  const pressed = relics.byKind.find(({ kind }) => kind === picked);
   return {
-    active: relics.running.length,
     slots: relics.byKind.map((slot) => ({
       kind: slot.kind,
       label: slotLabel(slot),
       tier: tierOf(slot),
       standing: slotStanding(slot, rules),
-      pick: () => setPicked((current) => (!holdsAny && current === slot.kind ? null : slot.kind)),
+      pick: () => setPicked((current) => (current === slot.kind ? null : slot.kind)),
     })),
-    selected: standing ? selectedOf(standing) : null,
+    selected: pressed ? selectedOf(pressed) : null,
   };
 };

@@ -1342,7 +1342,7 @@ const ARMY_INSPECT_WORDS = {
     ally: "Ally",
     enemy: "Enemy",
   },
-  openOathSlot: "Open Oath slot",
+  openOathSlot: "Free Oath slot",
 } as const;
 
 const UNIT_DETAILS_WORDS = {
@@ -1654,7 +1654,8 @@ const SHOP_WORDS = {
   copyLink: "Share link",
   copied: "Copied",
   refillGives: (gain: number) => `+${formatExact(gain)}`,
-  itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
+  itemShort: (kind: ShopItemKind, held: number) =>
+    held > 0 ? `${SHOP_ITEM_WORDS[kind].short} ×${formatExact(held)}` : `Get ${SHOP_ITEM_WORDS[kind].short}`,
   pass: sharedWords.ancientSeal,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${sharedWords.ancientSeal}`,
   bonusHeld: "You already have this quest bonus",
@@ -2744,7 +2745,6 @@ const RELIC_WORDS = {
   empty: "Empty",
   switchOn: "Activate",
   switching: "Activating…",
-  activeCount: (active: number, max: number) => `${formatExact(active)}/${formatExact(max)} active`,
   timeLeft: (left: string) => `${left} left`,
   unused: "unused",
   mergeHint: "Matching finds merge carried relics or extend active ones.",

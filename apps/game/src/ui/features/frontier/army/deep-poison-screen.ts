@@ -3,37 +3,32 @@ import { formatDuration, formatShortDuration, RESOURCE_PRECISION, tierNumeral } 
 
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox } from "@/three/ui/ui-node";
+import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { words, type Rank } from "@/ui/design-system/kit/words";
 
 import { art, INFO_MARK } from "../frame/frame-marks";
 
 const troopsOf = (precise: bigint): number => Number(precise) / RESOURCE_PRECISION;
 
-export const deepPoison = (drain: DeepArmyLife, look: HudLook, width: number): UiBox => {
+export const deepPoison = (drain: DeepArmyLife, look: HudLook): UiBox => {
   const { type, tone } = look;
   const loss = troopsOf(drain.lossPerTick);
   const cadence = formatShortDuration(drain.tickSeconds);
   const line = words.deep.poisonPanel(loss, cadence, formatDuration(drain.secondsLeft));
-  return column(
+  return row(
     [
-      row(
-        [
-          art("poison", 16),
-          text(line, type.label, tone.poison, { grow: 1, shrink: true }),
-          drain.breakdown &&
-            kitOf(look).mark({
-              ...INFO_MARK,
-              label: words.deep.poisonBreakdownLabel,
-              tip: breakdownCard(drain.breakdown, loss, cadence, look),
-            }),
-        ],
-        { gap: 4, align: "center" },
-      ),
-      kitOf(look).bar({ value: drain.ticksToEmpty, max: drain.ticksInDay, tint: tone.poison, width }),
+      art("poison", 16),
+      text(line, type.label, tone.poison, { grow: 1, shrink: true }),
+      drain.breakdown &&
+        kitOf(look).mark({
+          ...INFO_MARK,
+          label: words.deep.poisonBreakdownLabel,
+          tip: breakdownCard(drain.breakdown, loss, cadence, look),
+        }),
     ],
     {
-      gap: 2,
+      gap: 6,
+      align: "center",
       element: {
         tag: "div",
         label: line,

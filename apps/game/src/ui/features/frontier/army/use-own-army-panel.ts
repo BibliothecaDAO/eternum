@@ -87,14 +87,14 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
     bane: useBaneCut("Traveller") ?? undefined,
     oaths: useOathsView(explorerId),
     relics: useRelicDock(explorerId),
-    fillRelics: fill && ((look) => heldItemButton(fill, look)),
     refill: refill && {
       control: (look) => heldItemButton(refill, look, nextRefill ? words.shop.refillGives(nextRefill) : undefined),
     },
     asking: deletion.asking,
-    foot: (look) => [
+    keys: (look) => [
       deletion.askButton(look),
       column([], { grow: 1 }),
+      fill && heldItemButton(fill, look),
       openSpire && kitOf(look).button(words.spire.title, openSpire, { kind: "primary", iconUrl: iconUrl("spire") }),
     ],
     close,
