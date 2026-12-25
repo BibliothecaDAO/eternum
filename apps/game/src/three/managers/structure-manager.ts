@@ -39,7 +39,7 @@ import { RewardTileModel } from "../rewards/reward-tile-model";
 import { resolveRewardNightAmount } from "../rewards/reward-lighting";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
-import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../combat/fight-choreography";
+import { type Fighter } from "../combat/fight-choreography";
 import { SettlementModel } from "../structures/settlement-model";
 import { FadingFloors } from "../structures/fading-floors";
 import { GroundLids } from "../structures/ground-lids";
@@ -230,7 +230,6 @@ const isClearedSite = ({ clearedSite, occupierType }: StructureSpatialRenderable
   clearedSite === true && occupierType !== TileOccupier.SupplyPost;
 
 const REALM_BANE_CAPACITY = 64;
-const HELD_AT_MOST_SECONDS = FALL_SHOWN_WITHIN_SECONDS + 1;
 const NO_REALM_BANE: ID = -1;
 
 export class StructureManager {
@@ -2042,7 +2041,6 @@ export class StructureManager {
       this.riggedBeasts.unmount(site.entityId);
       if (!this.isDestroyed) this.refreshStructurePresentation(site.entityId);
     };
-    setTimeout(letGo, HELD_AT_MOST_SECONDS * 1000);
     return {
       ...beast,
       fightOver: () => {

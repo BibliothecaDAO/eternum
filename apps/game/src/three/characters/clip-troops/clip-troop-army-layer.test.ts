@@ -419,7 +419,7 @@ describe("the clip troop army layer", () => {
     expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(nextWalkYaw);
   });
 
-  it("keeps an army its fight will fell standing after the game removes it, until the fight's fall, or five seconds", async () => {
+  it("keeps an army its fight will fell standing after the game removes it, until the fight's fall or its end", async () => {
     const scene = new Scene();
     const layer = new ClipTroopArmyLayer(scene, undefined, {
       loadTemplate: async () => fakeClipTroopTemplate(["idle", "attack", "hit", "death"]),
@@ -441,12 +441,12 @@ describe("the clip troop army layer", () => {
     for (let frame = 0; frame < 30; frame += 1) layer.update(0.1);
     expect(drawnClip(scene, 1)).toBeUndefined();
 
-    layer.fighter(2, new Vector3(), true);
+    const brokenOff = layer.fighter(2, new Vector3(), true)!;
     layer.fall(2);
     layer.sync([]);
-    layer.update(4.9);
+    layer.update(9);
     expect(bodyX(2)).toBe(1);
-    layer.update(0.2);
+    brokenOff.fightOver!();
     layer.update(0.3);
     expect(bodyX(2)).toBe(4);
   });

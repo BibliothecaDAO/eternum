@@ -229,7 +229,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
 it("turns an army toward its foe when its fight begins, and preserves existing heading across refreshArmyInstance", () => {
   const setEntityFacing = vi.fn();
   const updateInstance = vi.fn();
-  const fighter = vi.fn(() => undefined);
+  const fighter = vi.fn(() => ({ faces: () => {} }));
   const preservedRotation = new Euler(0, 1.35, 0);
   const origin = new Vector3(1, 0, 2);
   const target = new Vector3(5, 0, 2);

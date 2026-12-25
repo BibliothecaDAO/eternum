@@ -1625,10 +1625,14 @@ export default class WorldmapScene extends WarpTravel {
     );
   }
 
+  private isShown(): boolean {
+    return !this.isSwitchedOff && this.sceneManager.getCurrentScene() === SceneName.WorldMap;
+  }
+
   private registerBattleWorldUpdateSubscriptions(): void {
     this.addWorldUpdateSubscription(
       this.worldUpdateListener.BattleEvent.onBattleUpdate((update: BattleEventSystemUpdate) => {
-        this.combatPresentationRuntime.replayIndexed(update);
+        if (this.isShown()) this.combatPresentationRuntime.replayIndexed(update);
         const { attackerId, defenderId } = update.battleData;
         if (attackerId && defenderId) {
           this.addCombatRelationship(attackerId, defenderId);
@@ -4525,6 +4529,7 @@ export default class WorldmapScene extends WarpTravel {
     });
     this.applyWorldmapSceneExitProjection(nextSceneName);
     this.mapPlates.setVisible(false);
+    this.combatPresentationRuntime.breakOffFights();
     this.fxManager.clear();
     this.invalidateWorldmapSwitchOffTransitions();
     // A dive through a spire ends with the map: it writes the shared camera and canvas no more.

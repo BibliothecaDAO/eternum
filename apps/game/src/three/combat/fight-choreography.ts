@@ -10,7 +10,6 @@ const HIT_BEAT_SECONDS = 0.25;
 const HIT_SECONDS = 0.8;
 const OWN_BLOW_BEAT_SECONDS = 0.15;
 const FALL_SECONDS = 1.3;
-export const FALL_SHOWN_WITHIN_SECONDS = 5;
 
 interface StrikeClip {
   clip: string;
@@ -200,9 +199,15 @@ export interface Fighter {
   fightOver?(): void;
 }
 
+interface Beat {
+  at: number;
+  play: () => void;
+  endsTheFight?: true;
+}
+
 export class FightPlayer {
   readonly plan: FightPlan;
-  private readonly beats: { at: number; play: () => void }[];
+  private readonly beats: Beat[];
   private elapsed = 0;
 
   constructor(fighters: Record<FightSide, Fighter>, outcome: FightOutcome, random: () => number = Math.random) {
@@ -228,12 +233,14 @@ export class FightPlayer {
     this.elapsed += deltaSeconds;
     while (this.beats.length > 0 && this.beats[0].at <= this.elapsed) this.beats.shift()!.play();
   }
+
+  breakOff(): void {
+    for (const beat of this.beats.splice(0)) if (beat.endsTheFight) beat.play();
+    this.elapsed = this.plan.endsAt;
+  }
 }
 
-function beatsOf(
-  { walkUp, strike, blowTaken, hit, fall, walkHome, freeAt }: SideBeats,
-  fighter: Fighter,
-): { at: number; play: () => void }[] {
+function beatsOf({ walkUp, strike, blowTaken, hit, fall, walkHome, freeAt }: SideBeats, fighter: Fighter): Beat[] {
   return [
     { at: 0, play: () => fighter.faces() },
     ...(walkUp ? [{ at: walkUp.at, play: () => fighter.walkUp(walkUp.walk) }] : []),
@@ -247,6 +254,6 @@ function beatsOf(
       : []),
     ...(fall ? [{ at: fall.at, play: () => fighter.fall(fall.rate) }] : []),
     ...(walkHome ? [{ at: walkHome.at, play: () => fighter.walkHome(walkHome.walk) }] : []),
-    { at: freeAt, play: () => fighter.fightOver?.() },
+    { at: freeAt, play: () => fighter.fightOver?.(), endsTheFight: true },
   ];
 }

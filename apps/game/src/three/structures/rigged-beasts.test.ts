@@ -422,7 +422,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
-  it("lets a beast its fight will fell fall by itself five seconds on when the fight's fall never comes", async () => {
+  it("holds a beast its fight will fell standing however long the fight waits, and lets it go when the fight is broken off", async () => {
     const marked = (name: string, mark: number) =>
       new AnimationClip(name, 1.5, [new NumberKeyframeTrack("mixamorigHips.position[y]", [0, 1.5], [mark, mark])]);
     const clips = { idle: 0, attack: 1, hit: 4, death: 5 };
@@ -443,12 +443,14 @@ describe("rigged Frontier beasts runtime", () => {
       layer: 0,
     });
     const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
-    layer.fighter(1, new Vector3(0, 0, 4), true);
-    layer.update(4.9);
+    const fighter = layer.fighter(1, new Vector3(0, 0, 4), true)!;
+    layer.update(9);
     expect(playing()).toBe(clips.idle);
-    layer.update(0.2);
+    fighter.fightOver!();
     layer.update(0.5);
-    expect(playing()).toBe(clips.death);
+    expect(playing()).toBe(clips.idle);
+    layer.unmount(1);
+    expect(layer.group.children).toHaveLength(0);
     layer.dispose();
   });
 

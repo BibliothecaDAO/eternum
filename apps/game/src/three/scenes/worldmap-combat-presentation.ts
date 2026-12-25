@@ -1,13 +1,7 @@
 import { divideByPrecision, Position, type BattleEventSystemUpdate, type PlacedFighter } from "@bibliothecadao/eternum";
 import { type HexPosition, type ID, type TroopType } from "@bibliothecadao/types";
 
-import {
-  type BattleSideCount,
-  FALL_SHOWN_WITHIN_SECONDS,
-  FightPlayer,
-  fightOutcome,
-  type Fighter,
-} from "@/three/combat/fight-choreography";
+import { type BattleSideCount, FightPlayer, fightOutcome, type Fighter } from "@/three/combat/fight-choreography";
 import { blowOf, type Blow } from "@/three/combat/blow";
 import { troopReach } from "@/three/combat/fighters";
 import { TROOP_NUMBER_HEIGHT } from "@/three/constants/army-constants";
@@ -79,9 +73,6 @@ interface Defeat {
 const UNCOVERED_DRAWN_WITHIN_SECONDS = 1;
 const COMES_TO_STAND_WITHIN_SECONDS = 2;
 
-const shownByAtLatest = (fell: Promise<void>): Promise<void> =>
-  Promise.race([fell, new Promise<void>((shown) => setTimeout(shown, FALL_SHOWN_WITHIN_SECONDS * 1000))]);
-
 export class WorldmapCombatPresentation {
   private readonly awaited = new Set<AwaitedFight>();
   private readonly fights = new Set<PlayingFight>();
@@ -90,8 +81,7 @@ export class WorldmapCombatPresentation {
   constructor(private readonly deps: WorldmapCombatPresentationDeps) {}
 
   defeatOn(entityId: ID): Promise<void> {
-    const fell = this.defeats.get(entityId);
-    return fell ? shownByAtLatest(fell) : Promise.resolve();
+    return this.defeats.get(entityId) ?? Promise.resolve();
   }
 
   ownAttacks(): Aim[] {
@@ -146,6 +136,13 @@ export class WorldmapCombatPresentation {
       fight.player.update(deltaSeconds);
       if (fight.player.isOver) this.fights.delete(fight);
     }
+  }
+
+  breakOffFights(): void {
+    for (const fight of this.awaited) fight.begin();
+    this.awaited.clear();
+    for (const { player } of this.fights) player.breakOff();
+    this.fights.clear();
   }
 
   private beginAwaitedFights(deltaSeconds: number): void {

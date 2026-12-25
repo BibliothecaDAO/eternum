@@ -20,12 +20,7 @@ import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import type { AnimationVisibilityContext } from "@/three/types/animation";
-import {
-  FALL_SHOWN_WITHIN_SECONDS,
-  type Fighter,
-  type FighterTiming,
-  type Reach,
-} from "@/three/combat/fight-choreography";
+import { type Fighter, type FighterTiming, type Reach } from "@/three/combat/fight-choreography";
 import { riggedBeastFighter, troopReach } from "@/three/combat/fighters";
 import { FightMotion } from "@/three/combat/fight-motion";
 import { TURN_SECONDS, type goToFoe, type OwnPace, type WalkUp } from "@/three/combat/walk-up";
@@ -441,7 +436,6 @@ export class RiggedBeastActor {
   private inFight = false;
   private walksInFight = false;
   private fallsInFight = false;
-  private fallWaitedSeconds = 0;
   private standing = 1;
   private disposed = false;
 
@@ -585,7 +579,6 @@ export class RiggedBeastActor {
 
   public awaitFall(): void {
     this.fallsInFight = true;
-    this.fallWaitedSeconds = 0;
   }
 
   public fall(rate = 1, targetPosition?: Readonly<Vector3>): void {
@@ -619,10 +612,6 @@ export class RiggedBeastActor {
 
   public update(deltaSeconds: number, effects: RiggedBeastEffects | null, emitAura = true): void {
     this.mixer.update(this.motion.update(deltaSeconds));
-    if (this.fallsInFight) {
-      this.fallWaitedSeconds += deltaSeconds;
-      if (this.fallWaitedSeconds >= FALL_SHOWN_WITHIN_SECONDS) this.fall(1, this.combatTarget ?? undefined);
-    }
     if (this.returnToIdleAfterOneShot && this.playing && !this.playing.isRunning()) {
       this.returnToIdleAfterOneShot = false;
       this.playAction("idle", { forceRestart: true });
@@ -841,8 +830,16 @@ export class RiggedBeastLayer {
   public fighter(entityId: ID, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
     const actor = this.actors.get(entityId);
     if (!actor) return undefined;
-    if (fallsInFight) actor.awaitFall();
-    return riggedBeastFighter(actor, actor.reachByLook, foe);
+    const fighter = riggedBeastFighter(actor, actor.reachByLook, foe);
+    if (!fallsInFight) return fighter;
+    actor.awaitFall();
+    return {
+      ...fighter,
+      fightOver: () => {
+        actor.abandonFight();
+        fighter.fightOver?.();
+      },
+    };
   }
 
   public forEachMountedEntityId(callback: (entityId: ID) => void): void {

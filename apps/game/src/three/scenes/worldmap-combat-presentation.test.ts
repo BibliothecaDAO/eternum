@@ -260,17 +260,49 @@ describe("WorldmapCombatPresentation", () => {
     await vi.waitFor(() => expect(told).toBe(true));
   });
 
-  it("tells of a defeat its fight never plays, as when the map stops drawing mid-fight, within five seconds", async () => {
-    vi.useFakeTimers();
+  it("ends every fight and tells its defeat when the map is left, the ones still waiting their turn too", async () => {
     const h = createHarness();
+    const told: string[] = [];
+    h.armyManager.combatFighter.mockImplementation((id: number) => ({
+      ...recordingFighter(`army ${id}`, h.played),
+      fightOver: () => told.push(`army ${id} let go`),
+    }));
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
+    h.runtime.replayIndexed(battle(1, 3, ...DEFENDER_KILLED_UNANSWERED));
+    h.runtime.update(0.1);
+    void h.runtime.defeatOn(2).then(() => told.push("2 lost"));
+    void h.runtime.defeatOn(3).then(() => told.push("3 lost"));
+    h.runtime.breakOffFights();
+    await vi.waitFor(() => expect(told).toHaveLength(6));
+    expect([...told].sort()).toEqual([
+      "2 lost",
+      "3 lost",
+      "army 1 let go",
+      "army 1 let go",
+      "army 2 let go",
+      "army 3 let go",
+    ]);
+    const playedByThen = [...h.played];
+    h.runtime.update(8);
+    expect(h.played).toEqual(playedByThen);
+  });
+
+  it("holds a defeat back until its own fight, third in a row at one camp, has struck the blow", async () => {
+    const h = createHarness();
+    for (const army of [1, 4]) h.runtime.replayIndexed(battle(army, 2, ...DRAW));
+    h.runtime.replayIndexed(battle(5, 2, ...DEFENDER_KILLED_UNANSWERED));
     let told = false;
     void h.runtime.defeatOn(2).then(() => (told = true));
-    await vi.advanceTimersByTimeAsync(4_900);
-    expect(told).toBe(false);
-    await vi.advanceTimersByTimeAsync(100);
-    expect(told).toBe(true);
-    vi.useRealTimers();
+    let seconds = 0;
+    while (!h.played.includes("army 2 death")) {
+      await Promise.resolve();
+      expect(told).toBe(false);
+      h.runtime.update(0.1);
+      seconds += 0.1;
+      expect(seconds).toBeLessThan(20);
+    }
+    h.runtime.update(4);
+    await vi.waitFor(() => expect(told).toBe(true));
   });
 
   it("begins a fight once its fighters are out of the one before it, and stand where they were going", () => {

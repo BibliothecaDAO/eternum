@@ -2,7 +2,7 @@ import { type TroopSkin, type TroopTier, TroopType } from "@bibliothecadao/types
 import { Vector3, type Euler, type Scene } from "three";
 import type { PipelineCompiler } from "../../pipeline-compiler";
 import { armyGroundSpeed } from "../../constants/army-constants";
-import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../../combat/fight-choreography";
+import { type Fighter } from "../../combat/fight-choreography";
 import { clipTroopFighter } from "../../combat/fighters";
 import { TURN_SECONDS } from "../../combat/walk-up";
 import { worldYawBetween } from "../../utils/unit-facing";
@@ -43,11 +43,6 @@ interface ArmyActorRecord {
   fate: "standing" | "falls in its fight" | "falling";
 }
 
-interface AwaitedFall {
-  record: ArmyActorRecord;
-  waitedSeconds: number;
-}
-
 interface FallenTroop {
   actor: ClipTroopActor;
   lyingSeconds: number;
@@ -76,7 +71,7 @@ export interface ClipTroopArmyLayerOptions {
 export class ClipTroopArmyLayer {
   private readonly actors = new Map<number, ArmyActorRecord>();
   private readonly fallen = new Set<FallenTroop>();
-  private readonly awaitingFall = new Map<number, AwaitedFall>();
+  private readonly awaitingFall = new Map<number, ArmyActorRecord>();
   private readonly templates = new Map<string, TemplateNeed>();
   private readonly desiredEntityIds = new Set<number>();
   private readonly samples = new Map<ClipTroopTemplate, ClipTroopActor>();
@@ -145,11 +140,7 @@ export class ClipTroopArmyLayer {
   update(deltaSeconds: number): void {
     this.actors.forEach(({ actor }) => actor.update(deltaSeconds));
     this.fallen.forEach((troop) => this.layToRest(troop, deltaSeconds));
-    this.awaitingFall.forEach((awaited, entityId) => {
-      awaited.record.actor.update(deltaSeconds);
-      awaited.waitedSeconds += deltaSeconds;
-      if (awaited.waitedSeconds >= FALL_SHOWN_WITHIN_SECONDS) this.layDown(entityId, awaited.record);
-    });
+    this.awaitingFall.forEach(({ actor }) => actor.update(deltaSeconds));
   }
 
   fighter(entityId: number, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
@@ -172,14 +163,12 @@ export class ClipTroopArmyLayer {
       fightOver: () => {
         record.fights -= 1;
         record.holdsItsPlace = false;
+        if (this.awaitingFall.get(entityId) === record && fallsInFight) this.layDown(entityId, record);
       },
       fall: (rate) => {
         fighter.fall(rate);
         record.fate = "falling";
-        const awaited = this.awaitingFall.get(entityId);
-        if (awaited?.record !== record) return;
-        this.awaitingFall.delete(entityId);
-        this.layDown(entityId, record, false);
+        if (this.awaitingFall.get(entityId) === record) this.layDown(entityId, record, false);
       },
     };
   }
@@ -202,7 +191,7 @@ export class ClipTroopArmyLayer {
     const record = this.actors.get(entityId);
     if (!record) return;
     this.actors.delete(entityId);
-    if (record.fate === "falls in its fight") this.awaitingFall.set(entityId, { record, waitedSeconds: 0 });
+    if (record.fate === "falls in its fight") this.awaitingFall.set(entityId, record);
     else this.layDown(entityId, record, record.fate === "standing");
   }
 
@@ -212,7 +201,7 @@ export class ClipTroopArmyLayer {
       record.actor.dispose();
       this.actors.delete(entityId);
     });
-    this.awaitingFall.forEach(({ record }) => record.actor.dispose());
+    this.awaitingFall.forEach(({ actor }) => actor.dispose());
     this.awaitingFall.clear();
     this.fallen.forEach(({ actor }) => actor.dispose());
     this.fallen.clear();
@@ -241,7 +230,7 @@ export class ClipTroopArmyLayer {
     this.disposed = true;
     this.actors.forEach(({ actor }) => actor.dispose());
     this.actors.clear();
-    this.awaitingFall.forEach(({ record }) => record.actor.dispose());
+    this.awaitingFall.forEach(({ actor }) => actor.dispose());
     this.awaitingFall.clear();
     this.fallen.forEach(({ actor }) => actor.dispose());
     this.fallen.clear();
