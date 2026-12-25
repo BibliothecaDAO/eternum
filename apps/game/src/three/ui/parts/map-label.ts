@@ -25,6 +25,7 @@ const WASH = { top: 0.6, foot: 0.45, radius: 4 } as const;
 const SIDE_BAR = 3;
 const BAR_GAP = 5;
 const COUNT_PLATE = { radius: 7, rim: 1.5, side: 8, height: 24 } as const;
+const STRIP = { height: 18, radius: 5 } as const;
 const MESSAGE = { fill: 0.72, height: 26, side: 10 } as const;
 const BAR_AT = 10;
 const PLATE_ROOM: UiInsets = [8, BAR_AT + SIDE_BAR + BAR_GAP, 8, BAR_AT];
@@ -149,6 +150,15 @@ export const mapLabelOf = (look: UiLook) => {
     });
   };
 
+  const strip = (children: readonly (UiNode | false | null | undefined)[], width: number): UiBox =>
+    row(children, {
+      width,
+      height: STRIP.height,
+      align: "center",
+      justify: "center",
+      paint: { fill: tone.well, radius: STRIP.radius },
+    });
+
   const message = (children: readonly (UiNode | false | null | undefined)[]): UiBox =>
     row(children, {
       height: MESSAGE.height,
@@ -162,5 +172,5 @@ export const mapLabelOf = (look: UiLook) => {
   const name = (words: string, tint: UiTint): UiNode =>
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
 
-  return { disc, tag, seat, opened, name, count, message };
+  return { disc, tag, seat, opened, name, count, message, strip };
 };

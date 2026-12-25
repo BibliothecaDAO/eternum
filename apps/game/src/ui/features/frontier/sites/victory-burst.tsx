@@ -24,6 +24,7 @@ import type { SiteClear } from "./site-outcome";
 const VICTORY_BURST_MS = 1_500;
 const REWARD_ABOVE_FIGHT_PX = 45;
 const WORD_ABOVE_REWARD_PX = 60;
+const WORD_REACH_PX = 120;
 
 interface Burst {
   clear: SiteClear;
@@ -153,7 +154,7 @@ const standingInOpenMap = (look: HudLook, facts: BurstFacts, { at, armies }: Bur
     height: sizeWithin(burstOf(look, { ...facts, won: null, opensPost: false }, 0), Infinity).height,
   };
   const raise = raiseOver(word, armies, scale);
-  const hasRoom = raise <= usual.y;
+  const hasRoom = raise <= Math.min(usual.y, WORD_REACH_PX);
   const isTold = facts.won !== null || facts.opensPost;
   const shown = burstOf(look, facts, WORD_ABOVE_REWARD_PX + raise, !hasRoom && isTold);
   const { x, y } = hasRoom

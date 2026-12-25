@@ -23,7 +23,7 @@ const SLOT_BAR = { width: 72, height: 4 } as const;
 const LINE_FIGURE = 46;
 const CROWDED_FIGURE = 44;
 const CROWDED_BELOW = 96;
-const CROWDED_COUNT_AT = 26;
+const CROWDED_COUNT_AT = 20;
 const BUSTS: ReadonlySet<string> = new Set(["knight", "archer", "paladin"]);
 const TOKEN_BAR = 48;
 const KEPT_OATH = 14;
@@ -153,10 +153,10 @@ const crowdedEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
           row([lineFigure(look, slot, true)], { width: bar, justify: "center" }),
           column(
             [
-              text(slot.troops, look.type.labelStrong, look.tone.ink, { lines: 1 }),
+              kitOf(look).mapLabel.strip([text(slot.troops, look.type.labelStrong, look.tone.ink, { lines: 1 })], bar),
               row([{ ...staminaBar(slot.stamina, look, "good", LINE_BAR), grow: 1 }], { width: bar }),
             ],
-            { width: bar, align: "center", offset: [0, CROWDED_COUNT_AT] },
+            { width: bar, gap: 2, align: "center", offset: [0, CROWDED_COUNT_AT] },
           ),
         ],
         { width: bar, height: LINE_HEIGHT },
