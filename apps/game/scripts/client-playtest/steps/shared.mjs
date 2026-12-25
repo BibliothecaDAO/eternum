@@ -2084,9 +2084,9 @@ export const REHEARSAL_WORDS = {
   explore: wordAt("explore"),
   attack: wordAt("deep.attack"),
   forecasts: {
-    lost: wordAt("fight.armyLost"),
+    lost: wordAt("fight.willLoseArmy"),
     holds: wordAt("fight.holds"),
-    victory: wordAt("fightResult.victory"),
+    victory: wordAt("fight.willWin"),
   },
   take: wordAt("deep.take"),
 };

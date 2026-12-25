@@ -43,7 +43,7 @@ export const foeBlockOf = (card: SiteCard): FoeDuel | null => {
   const { verb, duel, army, boss } = card;
   const facing = fightOfCard(card);
   if (!army || boss || !facing || !duel || verb?.kind !== "attack") return null;
-  return { facing, verb, duel, staminaMax: army.staminaMax, pay: card.pay, holds: words.fight.willHold };
+  return { facing, verb, duel, staminaMax: army.staminaMax, pay: card.pay, holds: words.fight.holds };
 };
 
 const change = (look: HudLook, before: number, after: number, turns: "good" | "bad"): readonly UiNode[] => [

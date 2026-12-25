@@ -317,11 +317,11 @@ const outcomeTone = (facing: Facing, tone: HudLook["tone"]) => {
 };
 
 const outcomeWord = (facing: Facing, siteGuard: boolean): string => {
-  if (isArmyLost(facing)) return words.fight.armyLost;
+  if (isArmyLost(facing)) return words.fight.willLoseArmy;
   const attacks = winsLater(facing);
   if (!clears(facing) && attacks !== undefined) return words.opening.winsIn(attacks);
   if (!clears(facing)) return siteGuard ? words.fight.holds : words.fight.armyHolds;
-  return words.fightResult.victory;
+  return words.fight.willWin;
 };
 
 export const siteCardSays = (card: SiteCard): string | undefined => {
