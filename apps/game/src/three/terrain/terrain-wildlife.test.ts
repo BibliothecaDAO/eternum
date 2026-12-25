@@ -1,5 +1,5 @@
 import { BiomeType } from "@bibliothecadao/types";
-import { DirectionalLight, PerspectiveCamera } from "three";
+import { DirectionalLight, Mesh, PerspectiveCamera, type MeshStandardMaterial } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { nonEmpty } from "@/testing/non-empty";
@@ -64,6 +64,17 @@ it("shows animals nobody kept away as soon as they stand", async () => {
   await wildlife.load();
   const { count, loaded, fadedIn } = wildlife.getStats();
   expect([loaded > 1, loaded === count, fadedIn]).toEqual([true, true, 1]);
+  wildlife.dispose();
+});
+
+it("draws the striped herds in their own quiet tone, so they stand behind the armies", async () => {
+  const { wildlife } = meadowAnimals();
+  await wildlife.load();
+  const colours = new Set<string>();
+  wildlife.object3d.traverse((object) => {
+    if (object instanceof Mesh) colours.add((object.material as MeshStandardMaterial).color.toArray().join());
+  });
+  expect([...colours]).toEqual(["0.6,0.58,0.46"]);
   wildlife.dispose();
 });
 

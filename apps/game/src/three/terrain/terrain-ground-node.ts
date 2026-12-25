@@ -100,6 +100,8 @@ const LIGHT_PAINT = uniformArray(
   "color",
 );
 
+const TUFT_CONTRAST = 0.6;
+
 const FALLBACK_BIOME_MAP = createFallbackBiomeMap();
 const activeBiomeMap = textureLoad(FALLBACK_BIOME_MAP, ivec2(0, 0));
 const activeBiomeMapReady = uniform(0, "float");
@@ -418,7 +420,7 @@ const drifts = (point: Node<"vec2">): Node<"float"> =>
 function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuftRelief: number): void {
   const { at, drift, seen, tones, albedo } = brush;
   const shape = tufts(at);
-  const height = mix(0.6, shape.height, seen).mul(0.5).add(drift.mul(0.2)).add(0.22);
+  const height = mix(0.6, shape.height, seen.mul(TUFT_CONTRAST)).mul(0.5).add(drift.mul(0.2)).add(0.22);
   albedo.assign(ramp(tones, height));
   const parched = biome.equal(B(BiomeType.Shrubland)).select(0.4, kind.equal(G("grass")).select(0.2, 0));
   albedo.mulAssign(mix(vec3(1), DRY, smoothstep(0.05, 0.45, drift).mul(parched)));
@@ -437,7 +439,12 @@ function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuf
     lies.assign(smoothstep(0.12, 0.4, patches).mul(snowy));
     albedo.assign(mix(albedo, SNOW.mul(shape.height.mul(0.12).add(0.9)), lies));
   });
-  brush.slope.assign(shape.slope.mul(tuftRelief).mul(seen).mul(lies.mul(0.7).oneMinus()));
+  brush.slope.assign(
+    shape.slope
+      .mul(tuftRelief * TUFT_CONTRAST)
+      .mul(seen)
+      .mul(lies.mul(0.7).oneMinus()),
+  );
 }
 
 function paintDunes(brush: Brush, strength: Node<"float">): void {
