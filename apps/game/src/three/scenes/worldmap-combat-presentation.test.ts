@@ -20,7 +20,7 @@ function recordingFighter(name: string, played: string[], timing = KNIGHT_TIMING
   return {
     timing,
     strike: (clip) => played.push(`${name} ${clip}`),
-    jolt: () => {},
+    struck: () => {},
     flinch: () => played.push(`${name} hit`),
     fall: () => played.push(`${name} death`),
   };
@@ -98,7 +98,13 @@ describe("WorldmapCombatPresentation", () => {
     expect(h.showBlow).not.toHaveBeenCalled();
     h.runtime.update(0.2);
     expect(h.showBlow.mock.calls).toEqual([
-      [{ from: getWorldPositionForHex({ col: 1, row: 1 }), on: getWorldPositionForHex({ col: 2, row: 2 }) }],
+      [
+        {
+          from: getWorldPositionForHex({ col: 1, row: 1 }),
+          on: getWorldPositionForHex({ col: 2, row: 2 }),
+          isGreat: true,
+        },
+      ],
     ]);
   });
 
@@ -128,6 +134,7 @@ describe("WorldmapCombatPresentation", () => {
       army: 1,
       from: getWorldPositionForHex({ col: 1, row: 1 }),
       to: getWorldPositionForHex({ col: 2, row: 2 }),
+      isStriking: true,
     };
     expect(h.runtime.ownAttacks()).toEqual([attack]);
     h.runtime.update(0.2);
@@ -196,7 +203,10 @@ describe("WorldmapCombatPresentation", () => {
     expect(structureFighter).toHaveBeenCalledWith(2, getWorldPositionForHex({ col: 1, row: 1 }), true, undefined);
     expect(played).toEqual(["army attack", "beast attack", "army hit", "beast death"]);
     const [army, beast] = [getWorldPositionForHex({ col: 1, row: 1 }), getWorldPositionForHex(BEAST_POSITION)];
-    expect(h.showBlow.mock.calls).toEqual([[{ from: army, on: beast }], [{ from: beast, on: army }]]);
+    expect(h.showBlow.mock.calls).toEqual([
+      [{ from: army, on: beast, isGreat: true }],
+      [{ from: beast, on: army, isGreat: false }],
+    ]);
   });
 
   it("tells when the defender it just fought has fallen, and at once for a defender no fight is playing on", async () => {

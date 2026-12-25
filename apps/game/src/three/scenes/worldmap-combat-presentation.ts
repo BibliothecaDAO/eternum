@@ -8,6 +8,7 @@ import {
   fightOutcome,
   type Fighter,
 } from "@/three/combat/fight-choreography";
+import type { Blow } from "@/three/combat/blow";
 import { troopReach } from "@/three/combat/fighters";
 import { TROOP_NUMBER_HEIGHT } from "@/three/constants/army-constants";
 import type { FightLoss, TroopNumberPlace } from "@/three/managers/fx-manager";
@@ -24,11 +25,6 @@ type CombatPresentationArmies = {
   getArmy(entityId: ID): CombatArmy | undefined;
   combatFighter(entityId: ID, foe: Vector3, fallsInFight: boolean): Fighter | undefined;
 };
-
-export interface Blow {
-  from: Vector3;
-  on: Vector3;
-}
 
 export interface WorldmapCombatPresentationDeps {
   armyManager: CombatPresentationArmies;
@@ -111,7 +107,7 @@ export class WorldmapCombatPresentation {
       defender: this.lossOf(defender, battleData.defender),
     };
     const ownAttack = this.deps.troopNumbers?.placeOf(attacker.id)?.mine
-      ? { army: Number(attacker.id), from: attacker.position, to: defender.position }
+      ? { army: Number(attacker.id), from: attacker.position, to: defender.position, isStriking: false }
       : null;
     const begin = (fighters: Fighters) => this.play(fighters, outcome, defeats, losses, ownAttack);
     const drawnDefender = defender.held ? this.fighterOf(defender, attacker) : undefined;
@@ -168,7 +164,7 @@ export class WorldmapCombatPresentation {
       outcome,
     );
     this.fights.add({
-      ownAttack,
+      ownAttack: ownAttack && { ...ownAttack, isStriking: true },
       player,
       end: () => {
         losses.attacker?.over();
@@ -219,7 +215,10 @@ export class WorldmapCombatPresentation {
   private fighterOf(side: FightSide, foe: FightSide): Fighter | undefined {
     const drawn = this.drawnFighterOf(side, foe);
     if (drawn?.timing.reach !== "melee") return drawn;
-    return { ...drawn, strikeLands: () => this.deps.showBlow({ from: side.position, on: foe.position }) };
+    return {
+      ...drawn,
+      strikeLands: (isGreat) => this.deps.showBlow({ from: side.position, on: foe.position, isGreat }),
+    };
   }
 
   private drawnFighterOf(side: FightSide, foe: FightSide): Fighter | undefined {
@@ -248,8 +247,8 @@ const tellingItsFall = (fighter: Fighter, defeat: Defeat | undefined): Fighter =
 
 const tellingItsBlow = (fighter: Fighter, foeLoss: FightLoss | undefined): Fighter => ({
   ...fighter,
-  strikeLands: () => {
-    fighter.strikeLands?.();
+  strikeLands: (isGreat) => {
+    fighter.strikeLands?.(isGreat);
     foeLoss?.blow();
   },
 });
@@ -257,7 +256,7 @@ const tellingItsBlow = (fighter: Fighter, foeLoss: FightLoss | undefined): Fight
 const standIn = ({ army }: Pick<FightSide, "army">): Fighter => ({
   timing: { reach: army ? troopReach(army.category) : "melee", strikes: [], hitSeconds: 0, fallLiesAt: 0 },
   strike: () => {},
-  jolt: () => {},
+  struck: () => {},
   flinch: () => {},
   fall: () => {},
 });

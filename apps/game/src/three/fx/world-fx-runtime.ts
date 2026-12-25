@@ -23,7 +23,15 @@ interface WorldFxBurstCue {
   seed: number;
 }
 
-export type TransientWorldFxCue = WorldFxImpactCue | WorldFxBurstCue;
+export interface WorldFxBlowCue {
+  kind: "blow";
+  foot: Readonly<Vector3>;
+  isGreat: boolean;
+  position: Readonly<Vector3>;
+  seed: number;
+}
+
+export type TransientWorldFxCue = WorldFxImpactCue | WorldFxBurstCue | WorldFxBlowCue;
 
 interface WorldFxFlameEmitter {
   id: string;
@@ -94,9 +102,16 @@ const SMOKE_CAPACITY = 1_024;
 const RING_CAPACITY = 256;
 const MAX_DELTA_SECONDS = 0.05;
 const FLAME_INTERVAL_SECONDS = 0.055;
-const FLASH_LAYERS = 3;
-const FLASH_SIZE = 0.7;
-const FLASH_CLEARS_GROUND = 0.3;
+const BLOW_FLASH_SECONDS = 0.15;
+const BLOW_DUST_SECONDS = 0.3;
+const GREAT_BLOW = { flash: 1, puffs: 10 };
+const ANSWERING_BLOW = { flash: 0.6, puffs: 5 };
+const FLASH_LAYERS = [
+  { size: 1, tone: 0.2 },
+  { size: 0.7, tone: 1 },
+  { size: 0.5, tone: 1 },
+  { size: 0.5, tone: 1 },
+] as const;
 const WORLD_UP = new Vector3(0, 1, 0);
 
 class DefaultWorldFxRuntime implements WorldFxRuntime {
@@ -124,6 +139,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     requireFiniteVector(cue.position, `${cue.kind} position`);
     const effect = this.createEffect();
     if (cue.kind === "burst") this.spawnBurst(cue, effect.id);
+    else if (cue.kind === "blow") this.spawnBlow(cue, effect.id);
     else this.spawnImpact(cue, effect.id);
     this.refreshPools(0);
     return this.createEffectHandle(effect);
@@ -265,23 +281,22 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
       scale: scale * 1.4,
       tone,
     });
-    for (let layer = 1; layer <= FLASH_LAYERS; layer += 1)
-      this.additive.spawn({
-        effectId,
-        gravity: 0,
-        kind: "flame",
-        lifetimeSeconds: 0.3,
-        positionX,
-        positionY: positionY + scale * FLASH_SIZE * FLASH_CLEARS_GROUND,
-        positionZ,
-        rotation: 0,
-        size: (scale * FLASH_SIZE * layer) / FLASH_LAYERS,
-        spin: 0,
-        tone: 1,
-        velocityX: this.normal.x * 0.15,
-        velocityY: this.normal.y * 0.15,
-        velocityZ: this.normal.z * 0.15,
-      });
+    this.additive.spawn({
+      effectId,
+      gravity: 0,
+      kind: "flame",
+      lifetimeSeconds: 0.2,
+      positionX,
+      positionY,
+      positionZ,
+      rotation: 0,
+      size: scale * 0.58,
+      spin: 0,
+      tone: Math.max(0.65, tone),
+      velocityX: this.normal.x * 0.15,
+      velocityY: this.normal.y * 0.15,
+      velocityZ: this.normal.z * 0.15,
+    });
 
     for (let index = 0; index < 18; index += 1) this.spawnImpactSpark(cue, effectId, index, scale, tone);
     for (let index = 0; index < 5; index += 1) this.spawnImpactSmoke(cue, effectId, index, scale);
@@ -302,7 +317,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
       positionY: cue.position.y,
       positionZ: cue.position.z,
       rotation: angle,
-      size: scale * (0.07 + sampleUnit(cue.seed, index, 37) * 0.07),
+      size: scale * (0.045 + sampleUnit(cue.seed, index, 37) * 0.045),
       spin: (sampleUnit(cue.seed, index, 41) - 0.5) * 8,
       tone: Math.max(0.42, tone),
       velocityX: this.tangent.x * tangentSpeed + this.bitangent.x * bitangentSpeed + this.normal.x * normalSpeed,
@@ -330,6 +345,41 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
       velocityY: 0.16 + this.normal.y * 0.12,
       velocityZ: Math.sin(angle) * drift + this.normal.z * 0.12,
     });
+  }
+
+  private spawnBlow({ position, foot, isGreat, seed }: WorldFxBlowCue, effectId: number): void {
+    const { flash, puffs } = isGreat ? GREAT_BLOW : ANSWERING_BLOW;
+    const still = { effectId, spin: 0, velocityX: 0, velocityY: 0, velocityZ: 0, gravity: 0 };
+    for (const { size, tone } of FLASH_LAYERS)
+      this.additive.spawn({
+        ...still,
+        kind: "flash",
+        lifetimeSeconds: BLOW_FLASH_SECONDS,
+        positionX: position.x,
+        positionY: position.y,
+        positionZ: position.z,
+        rotation: 0,
+        size: flash * size,
+        tone,
+      });
+    for (let index = 0; index < puffs; index += 1) {
+      const angle = ((index + sampleUnit(seed, index, 97) * 0.6) / puffs) * Math.PI * 2;
+      const speed = 1.2 + sampleUnit(seed, index, 101) * 0.8;
+      this.smoke.spawn({
+        ...still,
+        kind: "smoke",
+        lifetimeSeconds: BLOW_DUST_SECONDS,
+        positionX: foot.x + Math.cos(angle) * 0.2,
+        positionY: foot.y + 0.12,
+        positionZ: foot.z + Math.sin(angle) * 0.2,
+        rotation: angle,
+        size: flash * 0.3,
+        tone: 0.8,
+        velocityX: Math.cos(angle) * speed,
+        velocityY: 0.2,
+        velocityZ: Math.sin(angle) * speed,
+      });
+    }
   }
 
   /** Puffs spread evenly round the point, thrown outward low and settling as they fade. */

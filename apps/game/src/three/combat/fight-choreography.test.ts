@@ -40,7 +40,7 @@ const first = () => 0;
 const silent = (timing: FighterTiming): Fighter => ({
   timing,
   strike: () => {},
-  jolt: () => {},
+  struck: () => {},
   flinch: () => {},
   fall: () => {},
 });
@@ -160,7 +160,7 @@ describe("a fight's choreography", () => {
     const fighter = (name: string, timing: FighterTiming): Fighter => ({
       timing,
       strike: (clip) => played.push(`${name} ${clip}`),
-      jolt: () => played.push(`${name} jolt`),
+      struck: (isGreat) => played.push(`${name} ${isGreat ? "knocked back" : "struck"}`),
       flinch: () => played.push(`${name} hit`),
       fall: () => played.push(`${name} death`),
     });
@@ -174,6 +174,12 @@ describe("a fight's choreography", () => {
     player.update(0.31);
     expect(played).toEqual(["attacker attack", "defender attack"]);
     player.update(0.32);
-    expect(played).toEqual(["attacker attack", "defender attack", "defender jolt", "attacker jolt", "attacker death"]);
+    expect(played).toEqual([
+      "attacker attack",
+      "defender attack",
+      "defender knocked back",
+      "attacker knocked back",
+      "attacker death",
+    ]);
   });
 });

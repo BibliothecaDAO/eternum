@@ -36,13 +36,14 @@ import { buildMovementSpline } from "../utils/spline-path";
  * armies walk, it draws in two meshes of one pass each: the chevrons (instanced) and every ring, pin and arrow (one
  * flat mesh).
  */
-export type PathDisplayState = "selected" | "hover" | "moving" | "preview" | "aim";
+export type PathDisplayState = "selected" | "hover" | "moving" | "preview" | "aim" | "striking";
 type PathMark = "trail" | "ring" | "arrow" | "pin" | "edge";
 
 export interface Aim {
   army: number;
   from: Vector3;
   to: Vector3;
+  isStriking: boolean;
 }
 
 const PATH_MARKS: Record<PathDisplayState, readonly PathMark[]> = {
@@ -52,6 +53,7 @@ const PATH_MARKS: Record<PathDisplayState, readonly PathMark[]> = {
   hover: ["arrow", "pin"],
   moving: ["pin"],
   aim: ["arrow", "edge"],
+  striking: ["edge"],
 };
 
 /** The preview's key among the paths: no army's id. */
@@ -95,7 +97,7 @@ export class PathRenderer {
   private readonly bounds = new Box3();
 
   private readonly activePaths = new Map<number, DrawnPath>();
-  private aims: DrawnPath[] = [];
+  private aims: (DrawnPath & Pick<Aim, "isStriking">)[] = [];
   private selectedEntityId: number | null = null;
   private hoveredEntityId: number | null = null;
 
@@ -162,12 +164,15 @@ export class PathRenderer {
   public showAims(aims: readonly Aim[], colour: Color): void {
     const alike =
       aims.length === this.aims.length &&
-      aims.every(({ army, from, to }, index) => {
-        const { entityId, tiles } = this.aims[index];
-        return army === entityId && from.equals(tiles[0]) && to.equals(tiles[1]);
+      aims.every(({ army, from, to, isStriking }, index) => {
+        const { entityId, tiles, isStriking: wasStriking } = this.aims[index];
+        return army === entityId && isStriking === wasStriking && from.equals(tiles[0]) && to.equals(tiles[1]);
       });
     if (alike) return;
-    this.aims = aims.map(({ army, from, to }) => drawnPath(army, [from, to], colour));
+    this.aims = aims.map(({ army, from, to, isStriking }) => ({
+      ...drawnPath(army, [from, to], colour),
+      isStriking,
+    }));
     this.markBatchesDirty();
   }
 
@@ -295,7 +300,7 @@ export class PathRenderer {
       this.bounds.union(path.bounds);
     };
     for (const path of this.activePaths.values()) write(path, this.stateOf(path.entityId));
-    for (const aim of this.aims) write(aim, "aim");
+    for (const aim of this.aims) write(aim, aim.isStriking ? "striking" : "aim");
     chevrons.finish();
     flat.finish();
     this.mesh.visible = !this.nothingDrawn();

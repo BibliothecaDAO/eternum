@@ -84,9 +84,9 @@ const nearEnd = (points: THREE.Vector3[], end: THREE.Vector3, radius: number) =>
 describe("an army's aim on the map", () => {
   const [from, , , foe] = walkEast();
 
-  it("draws a still line from the army and an edge on its foe's tile, and nothing once the fight is over", () => {
+  it("draws a still line from the army and an edge on its foe's tile, the edge alone while it strikes, and nothing once the fight is over", () => {
     const { scene, paths, frame } = renderer();
-    paths.showAims([{ army: 7, from, to: foe }], RED);
+    paths.showAims([{ army: 7, from, to: foe, isStriking: false }], RED);
     frame();
     const { chevrons, markPoints, markColours } = drawn(scene);
     expect(chevrons).toHaveLength(0);
@@ -97,6 +97,12 @@ describe("an army's aim on the map", () => {
     paths.update(3);
     expect(drawn(scene).markPoints).toEqual(markPoints);
 
+    paths.showAims([{ army: 7, from, to: foe, isStriking: true }], RED);
+    frame();
+    const struck = drawn(scene).markPoints;
+    expect(struck).toHaveLength(onTheFoe.length);
+    expect(nearEnd(struck, foe, 1)).toBe(true);
+
     paths.showAims([], RED);
     frame();
     expect(drawn(scene).markPoints).toHaveLength(0);
@@ -106,7 +112,7 @@ describe("an army's aim on the map", () => {
 describe("the marks sent to the screen", () => {
   it("sends every point's place and whole colour, its opacity with it", () => {
     const { scene, paths, frame } = renderer();
-    paths.showAims([{ army: 7, from: walkEast()[0], to: walkEast()[1] }], RED);
+    paths.showAims([{ army: 7, from: walkEast()[0], to: walkEast()[1], isStriking: false }], RED);
     frame();
     const { geometry } = scene.getObjectByName("army-path-marks") as THREE.Mesh;
     const points = geometry.drawRange.count;
@@ -118,7 +124,7 @@ describe("the marks sent to the screen", () => {
 
   it("keeps the arrow's dark rim slim all round its head", () => {
     const { scene, paths, frame } = renderer();
-    paths.showAims([{ army: 7, from: walkEast()[0], to: walkEast()[1] }], RED);
+    paths.showAims([{ army: 7, from: walkEast()[0], to: walkEast()[1], isStriking: false }], RED);
     frame();
     const { markPoints, markColours } = drawn(scene);
     const arrow = markPoints.map((point, index) => ({ point, red: same(markColours[index], RED) })).slice(0, -36);
