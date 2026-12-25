@@ -741,6 +741,55 @@ it("joins devices while the value stream is halted, reading the chain's manifest
   });
 });
 
+it("sends one join for a player who asks again while it waits, and a new one once it has ended", async () => {
+  const relay = new ValueRelay(
+    { storage: memoryStorage({}) } as unknown as DurableObjectState,
+    { ...operatorEnv({}), IDENTITY: {} } as never,
+  );
+  const operator = operatorOf(relay as never);
+  const join = { chainId: "0x1", realmsId: "0x4dcc", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
+  const failed = { error: { status: 503, code: "value_service_unavailable" } };
+  const entered = { entry: { deviceKey: "0xdead" } };
+  const heldJoin = () => {
+    let end!: { land: (transaction: string) => void; fail: (error: Error) => void };
+    const held = new Promise<string>((land, fail) => {
+      end = { land, fail };
+    });
+    joined.mockImplementationOnce(() => held);
+    return end;
+  };
+  joined.mockClear();
+
+  const first = heldJoin();
+  const failing = [operator.joinDevice(join), operator.joinDevice(join)];
+  await vi.waitFor(() => expect(joined).toHaveBeenCalledTimes(1));
+  first.fail(new Error("shard_receipt_unavailable"));
+  expect(await Promise.all(failing)).toEqual([failed, failed]);
+  expect(joined).toHaveBeenCalledTimes(1);
+
+  const second = heldJoin();
+  const entering = [operator.joinDevice(join), operator.joinDevice({ ...join, signature: ["0x7", "0x8"] })];
+  await vi.waitFor(() => expect(joined).toHaveBeenCalledTimes(2));
+  second.land("0xabc");
+  expect(await Promise.all(entering)).toEqual([entered, entered]);
+  expect(joined).toHaveBeenCalledTimes(2);
+
+  expect(await operator.joinDevice(join)).toEqual(entered);
+  expect(joined).toHaveBeenCalledTimes(3);
+});
+
+it("sends the joins of two players who use one device each on their own", async () => {
+  const relay = new ValueRelay(
+    { storage: memoryStorage({}) } as unknown as DurableObjectState,
+    { ...operatorEnv({}), IDENTITY: {} } as never,
+  );
+  const operator = operatorOf(relay as never);
+  const join = { chainId: "0x1", realmsId: "0x4dcc", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
+  joined.mockClear();
+  await Promise.all([operator.joinDevice(join), operator.joinDevice({ ...join, realmsId: "0x4dcd" })]);
+  expect(joined.mock.calls.map(([, , realmsId]) => realmsId).sort()).toEqual(["0x4dcc", "0x4dcd"]);
+});
+
 it("takes devices while its own was seen on the chain and no change failed since the last that passed", async () => {
   vi.useFakeTimers({ now: 1_000_000_000 });
   try {
