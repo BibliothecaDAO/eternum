@@ -48,6 +48,7 @@ interface OpeningEntry {
   readonly icon: IconMeaning;
   readonly teacher: OpeningTeacher;
   readonly parts: readonly string[];
+  readonly toldOnMap?: true;
   readonly asks?: { readonly sheet: string; readonly line: (rules: OpeningRules) => string };
   readonly skipForVeteran?: boolean;
   readonly reachedWhen: (ctx: OpeningContext) => boolean;

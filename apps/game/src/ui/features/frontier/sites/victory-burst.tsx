@@ -44,7 +44,7 @@ export const victoryBurstDue = ({ siteId }: SiteClear): void =>
 export const showVictoryBurst = (clear: SiteClear, at: Burst["at"], units: Burst["units"], isFirst = true): void =>
   useVictoryBurstStore.setState(({ due, bursts }) => ({
     due: due.filter((siteId) => siteId !== clear.siteId),
-    bursts: [...bursts, { clear, at, units, isFirst }],
+    bursts: [...bursts.filter((burst) => burst.clear.siteId !== clear.siteId), { clear, at, units, isFirst }],
   }));
 
 const endVictoryBurst = (ended: Burst): void =>
