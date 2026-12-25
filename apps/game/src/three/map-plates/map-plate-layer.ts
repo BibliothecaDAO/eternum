@@ -481,9 +481,8 @@ export class MapPlateLayer {
     });
   }
 
-  private standingUnit(id: ID, width: number, height: number): StandingUnit | null {
-    const entry = [...this.entries.values()].find(({ entityId }) => entityId === id);
-    return entry ? this.standingOn(entry, width, height) : null;
+  private entryOf(id: ID): PlateEntry | undefined {
+    return [...this.entries.values()].find(({ entityId }) => entityId === id);
   }
 
   private standingOn(entry: Standing, width: number, height: number): StandingUnit {
@@ -512,10 +511,13 @@ export class MapPlateLayer {
   private arrangeFight(width: number, height: number): void {
     const { fight } = this;
     const { scale } = gameLayers;
-    const own = fight && this.standingUnit(fight.ownId, width, height);
-    const foe = fight && this.standingUnit(fight.foeId, width, height);
-    const isShown = fight && own && foe && isOnPage(foe, width, height) && this.visible && !this.hidden;
-    if (!isShown) return this.clearFight();
+    const ownEntry = fight && this.entryOf(fight.ownId);
+    const foeEntry = fight && this.entryOf(fight.foeId);
+    if (!fight || !ownEntry || !foeEntry || !this.visible || this.hidden) return this.clearFight();
+    const own = this.standingOn(ownEntry, width, height);
+    const foe = this.standingOn(foeEntry, width, height);
+    if (!isOnPage(foe, width, height)) return this.clearFight();
+    const countBottom = this.countBottomOf(ownEntry, height);
     const sizeOf = (face: UiBox): Size => {
       const size = sizeWithin(face, Infinity);
       return { width: size.width * scale, height: size.height * scale };
@@ -533,7 +535,7 @@ export class MapPlateLayer {
       .filter(({ entry }) => entry.entityId !== fight.ownId && entry.entityId !== fight.foeId)
       .map(({ entry }) => this.standingOn(entry, width, height));
     others.push(...this.unitsWithoutLabel(width, height));
-    const place = placeFoeBlock({ own, foe, ...sizes, others, hud: hudColumnRects(), room, held });
+    const place = placeFoeBlock({ own, foe, ...sizes, countBottom, others, hud: hudColumnRects(), room, held });
     this.fightAt = { ...place, of };
     this.fightTaken = FIGHT_PIECES.map((name) => ({ ...place[name], ...sizes[name] }));
     const piece = (name: (typeof FIGHT_PIECES)[number]): UiBox => ({
@@ -662,9 +664,17 @@ export class MapPlateLayer {
     );
   }
 
-  private feetOf({ position: { x, z } }: PlateEntry, height: number): number {
-    this.point.set(x, 0, z + HEX_SIZE * UNIT_REACH).project(this.drawn);
-    return ((1 - this.point.y) / 2) * height;
+  private countBottomOf(entry: PlateEntry, height: number): number {
+    const { x, z } = entry.position;
+    const down = (reach: number): number => {
+      this.point.set(x, 0, z + HEX_SIZE * reach).project(this.drawn);
+      return ((1 - this.point.y) / 2) * height;
+    };
+    const tall = this.faceOf(entry, "token").size.height;
+    const lowerCorner = down(1);
+    const clearOfFeet = down(UNIT_REACH) + tall;
+    const lowestInItsHex = lowerCorner + tall / 2;
+    return Math.max(lowerCorner, Math.min(clearOfFeet, lowestInItsHex));
   }
 
   private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number; top: number }[] {
@@ -674,9 +684,7 @@ export class MapPlateLayer {
       const x = ((this.point.x + 1) / 2) * width;
       const inFront = this.point.z < 1;
       const top = ((1 - this.point.y) / 2) * height;
-      const y = standsAtFeet(entry.plate)
-        ? this.feetOf(entry, height) + this.faceOf(entry, "token").size.height + 1
-        : top;
+      const y = standsAtFeet(entry.plate) ? this.countBottomOf(entry, height) : top;
       if (inFront && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y, top });
     }
     return placed;

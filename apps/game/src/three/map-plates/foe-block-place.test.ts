@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { placeFoeBlock, type StandingUnit } from "./foe-block-place";
 
-const unit = (x: number, y: number): StandingUnit => ({ foot: { x, y }, halfWidth: 40, above: 60, below: 20 });
+const unit = (x: number, y: number): StandingUnit => ({
+  foot: { x, y },
+  halfWidth: 40,
+  above: 60,
+  below: 20,
+});
 const PIECES = {
   line: { width: 120, height: 30 },
   key: { width: 100, height: 40 },
@@ -9,7 +14,7 @@ const PIECES = {
   ownTag: { width: 80, height: 24 },
 };
 const room = { left: 0, top: 0, right: 800, bottom: 600 };
-const fight = { own: unit(200, 300), foe: unit(400, 300), ...PIECES, others: [], hud: [], room };
+const fight = { own: unit(200, 300), foe: unit(400, 300), ...PIECES, others: [], hud: [], countBottom: 330, room };
 
 describe("the block at a picked enemy", () => {
   it("stays where it stood while the player moves the map a little and its line comes to fit beside its key", () => {

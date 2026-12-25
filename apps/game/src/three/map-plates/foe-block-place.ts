@@ -24,6 +24,7 @@ interface FoeBlockAsk {
   key: Piece;
   tag: Piece;
   ownTag: Piece;
+  countBottom: number;
   others: readonly StandingUnit[];
   hud: readonly Rect[];
   held?: FoeBlockChoice;
@@ -170,16 +171,15 @@ const besideFoe = (ask: FoeBlockAsk, side: -1 | 1, order: typeof LINE_FIRST | ty
 const OWN_TAG_SLIDES = [0, 12, 24, 36, 48, 60] as const;
 
 const ownTagBeside = (ask: FoeBlockAsk, block: Placed): Spot => {
-  const { own, foe, ownTag, room } = ask;
+  const { own, foe, ownTag, countBottom, room } = ask;
   const army = standsAt(own);
   const away = foe.foot.x < own.foot.x ? 1 : -1;
   const taken = [
     ...(["line", "key", "tag"] as const).map((name) => boxOf(block[name], ask[name])),
     standsAt(foe),
-    army,
     ...ask.hud.map((rect) => boxOf(rect, rect)),
   ];
-  const under = army.bottom + 1;
+  const under = countBottom - ownTag.height;
   const over = army.top - 1 - ownTag.height;
   const spots = [under, over].flatMap((y) =>
     OWN_TAG_SLIDES.map((slide): Spot => ({ x: centred(own.foot.x + away * slide, ownTag, room), y })),

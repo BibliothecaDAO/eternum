@@ -11,6 +11,7 @@ import { gameLayers } from "@/three/game-ui/game-layers";
 import { words } from "@/ui/design-system/kit/words";
 import { nonEmpty } from "@/testing/non-empty";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
+import { HEX_SIZE } from "../constants/scene-constants";
 import { getWorldPositionForHex } from "../utils";
 import { HUD_COLUMN_MARK } from "../utils/labels/hud-clearance";
 import { column } from "@/three/ui/ui-node";
@@ -296,6 +297,40 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(isShown("army:2")).toBe(true);
   });
 
+  it.each([
+    { view: "close", zoom: 2.5 },
+    { view: "far", zoom: 0.5 },
+  ])(
+    "hangs a count and its forecast at one height, the number over its own tile, seen from $view",
+    ({ view, zoom }) => {
+      const seen = camera.clone();
+      seen.zoom = zoom;
+      seen.updateProjectionMatrix();
+      const armies = layer.createScope("army");
+      const untiered = { ...army, troops: { ...army.troops, tier: null } };
+      armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...untiered, relation: "own" } });
+      armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: untiered });
+      frame(seen);
+      const lowerCorner = ((1 - new Vector3(-2, 0, HEX_SIZE).project(seen).y) / 2) * 600;
+      const count = boxOf("army:2");
+      const bottom = count.y + count.height;
+      if (view === "close") expect(Math.abs(bottom - lowerCorner)).toBeLessThanOrEqual(1);
+      else expect(bottom).toBeGreaterThan(lowerCorner + 1);
+      expect(bottom - count.height / 2).toBeLessThanOrEqual(lowerCorner + 1);
+
+      const part = (name: string) =>
+        column([], { width: 60, height: 20, element: { tag: "div", attributes: { "data-part": name } } });
+      useFoeBlockStore
+        .getState()
+        .stand({ ownId: 2, foeId: 3, line: part("line"), key: part("key"), tag: part("tag"), ownTag: part("own") });
+      frame(seen);
+      const own = page.querySelector<HTMLElement>('[data-part="own"]')!;
+      const ownBottom = parseFloat(own.style.top) + 20;
+      useFoeBlockStore.getState().stand(null);
+      expect(Math.abs(ownBottom - bottom)).toBeLessThanOrEqual(1);
+    },
+  );
+
   it("opens the hovered thing's plate in its token's place; a selected one rests as its token, ringed", () => {
     const structures = layer.createScope("structure");
     structures.setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });
@@ -536,16 +571,16 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       .setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
     useMapKeyStore.getState().stand({ armyId: 2, piece: keyPiece() });
     frame();
-    const [x, y] = [keyAt("left"), keyAt("top")];
+    const under = { x: keyAt("left"), y: keyAt("top") };
     const rail = document.createElement("aside");
     Object.entries(HUD_COLUMN_MARK).forEach(([name, value]) => rail.setAttribute(name, value));
     rail.getBoundingClientRect = () =>
-      ({ x, y, width: 116, height: 36, left: x, right: x + 116, top: y, bottom: y + 36 }) as DOMRect;
+      ({ x: 0, y: 0, width: under.x + 30, height: 600, left: 0, right: under.x + 30, top: 0, bottom: 600 }) as DOMRect;
     document.body.append(rail);
     layer.placeOrderLine(null);
-    const [left, top] = [keyAt("left"), keyAt("top")];
-    expect(left + 116 <= x || left >= x + 116 || top + 36 <= y || top >= y + 36).toBe(true);
     rail.remove();
+    expect(keyAt("left")).toBeGreaterThanOrEqual(under.x + 30);
+    expect(keyAt("top")).toBeLessThan(under.y);
     useMapKeyStore.getState().stand(null);
   });
 
