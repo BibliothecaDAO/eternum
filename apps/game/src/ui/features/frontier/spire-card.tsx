@@ -110,6 +110,25 @@ export const useAnswersSoon = (isAsked: boolean): boolean => {
   return answers;
 };
 
+const readWayDown = (store: NativeFactStore, spire: Spire, depth: SpireWay["depth"], proven: number): SpireWay => {
+  const gameId = configManager.getActiveGameId();
+  if (depth !== DEEP_DEPTH || !hasSharedDeep(store, gameId)) return { depth, why: null, open: true };
+  if (!isWayDownOpen(store, gameId, spire.realm.entity_id, proven))
+    return { depth, why: words.deep.wayDownClosed, open: false };
+  const block = readDeepOrderBlock(store, gameId, proven);
+  if (block === "syncing") return { depth, why: words.deep.syncing, open: false };
+  return { depth, why: block === "settling" ? words.deep.spireSettling : words.deep.wayDownOpen, open: true };
+};
+
+export const useIsWayOpen = (spire: Spire | null): boolean => {
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      spire !== null && readWayDown(store, spire, spire.targetDepth, defaultTick).open,
+    [spire],
+  );
+  return useTickSelection(SPIRE_MODELS, select);
+};
+
 export const useEnterSpire = (armyId: number | null, spire: Spire) => {
   const { setup, account } = useGame();
   const [failed, setFailed] = useState<{ context: string; failure: ActionFailure } | null>(null);
@@ -178,22 +197,7 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
       : undefined;
   const wayDown = (depth: SpireWay["depth"]): SpireWay => {
     if (!actor || !position || !beside) return { depth, why: null, open: false };
-    if (depth === DEEP_DEPTH && sharedDeep) {
-      if (!isWayDownOpen(store, gameId, spire.realm.entity_id, proven))
-        return { depth, why: words.deep.wayDownClosed, open: false };
-      const block = readDeepOrderBlock(store, gameId, proven);
-      return {
-        depth,
-        why:
-          block === "syncing"
-            ? words.deep.syncing
-            : block === "settling"
-              ? words.deep.spireSettling
-              : words.deep.wayDownOpen,
-        open: block !== "syncing",
-      };
-    }
-    return { depth, why: null, open: true };
+    return readWayDown(store, spire, depth, proven);
   };
 
   const { enter, entering, failure } = useEnterSpire(actor?.explorerId ?? null, spire);
