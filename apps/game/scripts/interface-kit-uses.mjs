@@ -44,7 +44,7 @@ const kitElementsIn = (gallery) => {
 const kitExportsIn = (kit) => {
   const drawn = parsed(kit, "ui-kit.ts").find(
     ({ type, id, init }) =>
-      type === "VariableDeclarator" && id.type === "ObjectPattern" && init?.callee?.name === "kitOf",
+      type === "VariableDeclarator" && id.type === "ObjectPattern" && init?.callee?.name === "wornKit",
   );
   return new Map(pairsOf(drawn?.id ?? { properties: [] }).map(({ name, as }) => [as, name]));
 };

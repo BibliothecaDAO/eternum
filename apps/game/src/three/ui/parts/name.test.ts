@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
 
-import { kitOf, VIEW_STYLE } from "../ui-kit";
+import { kitOf, appViewStyle } from "../ui-kit";
 import { APP_LOOK, LEAST_TITLE } from "../ui-look";
 import { UiView } from "../ui-view";
 import { column, row, text } from "../ui-node";
@@ -23,7 +23,7 @@ beforeEach(() => {
   giveTestPageAnInterfaceSurface();
   surface = document.createElement("div");
   document.body.append(surface);
-  view = new UiView(surface, VIEW_STYLE);
+  view = new UiView(surface, appViewStyle());
 });
 
 afterEach(() => {

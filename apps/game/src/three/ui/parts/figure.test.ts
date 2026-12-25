@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { FigureRoll } from "../figure-roll";
-import { kitOf, VIEW_STYLE } from "../ui-kit";
+import { kitOf, appViewStyle } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { sizeWithin } from "../ui-layout";
 import type { UiBox, UiNode } from "../ui-node";
@@ -21,7 +21,7 @@ beforeEach(() => {
   giveTestPageAnInterfaceSurface();
   surface = document.createElement("div");
   document.body.append(surface);
-  view = new UiView(surface, VIEW_STYLE);
+  view = new UiView(surface, appViewStyle());
 });
 
 afterEach(() => {

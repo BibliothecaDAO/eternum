@@ -1,0 +1,98 @@
+{
+  "tone": {
+    "raised": "#34324d",
+    "well": "#161523"
+  },
+  "letters": {
+    "light": {
+      "ink": "#f6f2ff",
+      "muted": "#cfc7e6",
+      "edges": [
+        {
+          "color": "rgba(8,4,18,.9)",
+          "radius": 1.5,
+          "y": 1
+        }
+      ]
+    },
+    "chosen": {
+      "ink": "#ffe9b8",
+      "muted": "#ffd98a",
+      "edges": [
+        {
+          "color": "rgba(8,4,18,.9)",
+          "radius": 1.5,
+          "y": 1
+        }
+      ]
+    },
+    "off": {
+      "ink": "#9a94aa",
+      "muted": "#8a849a",
+      "edges": [
+        {
+          "color": "rgba(8,4,18,.9)",
+          "radius": 1.5,
+          "y": 1
+        }
+      ]
+    }
+  },
+  "surface": {
+    "placeLeft": {
+      "piece": "chevronleft",
+      "letters": "light",
+      "fill": "#42454f",
+      "sinks": 2,
+      "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
+        "off": {
+          "letters": "off"
+        }
+      }
+    },
+    "placeRight": {
+      "piece": "chevronright",
+      "letters": "light",
+      "fill": "#42454f",
+      "sinks": 2,
+      "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
+        "off": {
+          "letters": "off"
+        }
+      }
+    },
+    "placeMiddle": {
+      "piece": "centre",
+      "letters": "light",
+      "fill": "#42454f",
+      "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
+        "off": {
+          "letters": "off"
+        }
+      },
+      "sinks": 2
+    }
+  },
+  "disc": {
+    "add": {
+      "letters": "light",
+      "fill": "#7b47d0",
+      "sinks": 1,
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "piece": "medalglass"
+    }
+  }
+}

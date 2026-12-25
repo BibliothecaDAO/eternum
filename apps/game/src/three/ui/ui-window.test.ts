@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
 
-import { kitOf, button, TYPE, VIEW_STYLE } from "./ui-kit";
+import { kitOf, button, TYPE, appViewStyle } from "./ui-kit";
 import { sizeWithin, UiLayout, type UiPlaced } from "./ui-layout";
 import { hudLook } from "./hud-look";
 import { APP_LOOK, type UiLook } from "./ui-look";
@@ -11,7 +11,6 @@ import { column, stack, text, type UiNode } from "./ui-node";
 import { UiMistMemory } from "./ui-mist-memory";
 import { UiView } from "./ui-view";
 import { overPage } from "./ui-window";
-import { UI_SKIN } from "./ui-skin";
 
 const PAGE = { width: 1000, height: 600, phone: false, headInset: 0, footInset: 0 };
 const INK = [1, 1, 1, 1] as const;
@@ -62,7 +61,7 @@ beforeEach(() => {
   open = [];
   surface = document.createElement("div");
   document.body.append(surface);
-  view = new UiView(surface, VIEW_STYLE);
+  view = new UiView(surface, appViewStyle());
   show();
 });
 
@@ -183,7 +182,7 @@ it("gives a lone button the whole foot, and two buttons, or one beside a note, t
   const own = widthOfAct({ actions: [button("Back", () => {}), act] });
   expect(own).toBeLessThan(150);
   expect(widthOfAct({ actions: [act], note: text("Free", TYPE.body, INK) })).toBe(own);
-  expect(widthOfAct({ actions: [act] })).toBe(330 - UI_SKIN.window.corner * 2);
+  expect(widthOfAct({ actions: [act] })).toBe(330 - APP_LOOK.skin.window.corner * 2);
 });
 
 it("closes a list that asks for it on a press outside it, and leaves its opener's press to its opener", () => {
@@ -355,7 +354,7 @@ it.each([20, 60])("ends a foot's words %i high above the corner's bolt, beside a
   ).place(drawn, 0, 0, 340, 400);
   const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
   const words = every(placed).find((at) => at.node === note)!;
-  expect(placed.y + placed.height - (words.y + words.height)).toBeGreaterThanOrEqual(UI_SKIN.window.corner);
+  expect(placed.y + placed.height - (words.y + words.height)).toBeGreaterThanOrEqual(APP_LOOK.skin.window.corner);
 });
 
 it.each([{ actions: [] }, { actions: [button("Upgrade", () => {})] }])(
@@ -378,7 +377,7 @@ it.each([
   { pointer: "mouse", coarse: false, reached: 0 },
 ])("a small button and a chip answer a $pointer as high as it needs, around the plate drawn", ({ coarse, reached }) => {
   vi.stubGlobal("matchMedia", () => ({ matches: coarse }));
-  const pointed = new UiView(surface, VIEW_STYLE);
+  const pointed = new UiView(surface, appViewStyle());
   vi.unstubAllGlobals();
   const small = button("Reply", () => {}, { size: "small" });
   const chip = kitOf(APP_LOOK).chip("Mute", { press: () => {} });
@@ -411,7 +410,7 @@ it.each([true, false])("keeps a two-line title clear of the top rim (phone %s)",
   const title = every(placed).find((each) => each.node.element?.tag === "h2")!;
   const lineHeight = title.node.kind === "text" ? title.node.style.line : 0;
   expect(title.height).toBeGreaterThanOrEqual(lineHeight * 2);
-  expect(title.y).toBeGreaterThanOrEqual(UI_SKIN.window.rim + 10);
+  expect(title.y).toBeGreaterThanOrEqual(APP_LOOK.skin.window.rim + 10);
 });
 
 it("holds what stands over its body still, right above the list that scrolls", () => {

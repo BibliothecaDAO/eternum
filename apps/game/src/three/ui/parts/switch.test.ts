@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { VIEW_STYLE } from "../ui-kit";
+import { appViewStyle } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { column, type UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
@@ -18,7 +18,7 @@ beforeEach(() => {
   giveTestPageAnInterfaceSurface();
   surface = document.createElement("div");
   document.body.append(surface);
-  view = new UiView(surface, VIEW_STYLE);
+  view = new UiView(surface, appViewStyle());
 });
 
 afterEach(() => {
@@ -56,7 +56,7 @@ it("takes no press while it is off limits", () => {
 
 it("sounds like what the press turns it to", () => {
   const heard: string[] = [];
-  view = new UiView(surface, { ...VIEW_STYLE, onVoice: (voice) => heard.push(voice) });
+  view = new UiView(surface, { ...appViewStyle(), onVoice: (voice) => heard.push(voice) });
   press("switch", { on: false });
   press("switch", { on: true });
   expect(heard).toEqual(["on", "off"]);

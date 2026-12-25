@@ -3,7 +3,7 @@ import { titled, type UiLook } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiTextStyle } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { placeFootOf, type PlaceFootOptions } from "./place-foot";
-import { placePieceOf, type PlaceWay } from "./place-piece";
+import { placePieceOf } from "./place-piece";
 import { plateOf } from "./plate";
 
 export interface PlaceDoor {
@@ -39,24 +39,23 @@ interface PlaceBarScreen {
 
 const PHONE = {
   height: 72,
-  play: { width: 116, height: 84, letters: 22, besideWord: 26 },
-  gap: 4,
-  icon: 28,
+  play: { width: 154, height: 84, letters: 24, besideWord: 26 },
+  icon: 32,
   sign: { width: 49, height: 44, across: 31, above: 26 },
-  badge: [13, 2],
+  badge: [18, -2],
 } as const;
-const NARROW_PHONE = { ...PHONE, play: { ...PHONE.play, width: 108, letters: 20, besideWord: 24 } } as const;
+const NARROW_PHONE = { ...PHONE, play: { ...PHONE.play, width: 136, letters: 22, besideWord: 24 } } as const;
 const DESKTOP = {
   height: 84,
   play: { width: 300, height: 118, letters: 37, besideWord: 40 },
-  gap: 7,
   icon: 44,
   sign: { width: 60, height: 53, across: 38, above: 25 },
   badge: [35, -3],
 } as const;
 const NARROW_UNDER = 370;
 const WIDTH = { phoneMargin: 4, share: 0.75, least: 920, most: 1080 } as const;
-const STACKED = { iconTop: 9, wordFoot: 26 } as const;
+const STACKED = { iconTop: 0, wordFoot: 18 } as const;
+const DOOR = { above: 8, fromPoint: 0.24 } as const;
 const LEAST_LETTERS = 12;
 const BREAKS = /(?<=[-\s])/;
 const BESIDE = { gap: 10, letters: 18, spacing: 0.5 } as const;
@@ -81,7 +80,7 @@ const doorElement = ({ word, href, count }: PlaceDoor, open: (href: string) => v
 export const placeBarOf = (look: UiLook) => {
   const { type, tone } = look;
   const plate = plateOf(look);
-  const { placePiece, piece, picture } = placePieceOf(look);
+  const { piece, picture, pictureOverWord } = placePieceOf(look);
   const large: UiTextStyle = { ...type.labelStrong, size: BESIDE.letters, line: 22, spacing: BESIDE.spacing };
 
   const placeFoot = placeFootOf(look);
@@ -96,10 +95,11 @@ export const placeBarOf = (look: UiLook) => {
     const { label, play, before, after, chosen, open } = options;
     const { phone } = screen;
     const measures = measuresAt(screen);
-    const { height, gap, icon } = measures;
+    const { height, icon } = measures;
     const width = barWidthAt(screen);
-    const step = (width - measures.play.width) / 4;
-    const doorWidth = step - gap;
+    const point = Math.round(height * DOOR.fromPoint);
+    const doorWidth = ((width - measures.play.width) / 2 - point) / 2;
+    const doorHeight = height - 2 * DOOR.above;
     const signRise = play?.signUrl === undefined ? 0 : measures.sign.above;
     const top = signRise + (measures.play.height - height) / 2;
 
@@ -114,7 +114,7 @@ export const placeBarOf = (look: UiLook) => {
         ],
         {
           width: doorWidth,
-          height,
+          height: doorHeight,
           gap: BESIDE.gap,
           align: "center",
           justify: "center",
@@ -127,24 +127,28 @@ export const placeBarOf = (look: UiLook) => {
       countAt: measures.badge,
     });
 
-    const chevron = (door: PlaceDoor, way: PlaceWay, x: number): UiBox => {
+    const doorAt = (door: PlaceDoor, x: number): UiBox => {
       const chosenHere = door.href === chosen;
-      const size = { ...STACKED, width: doorWidth, height, icon };
-      const standing = {
-        way,
-        key: door.href,
-        offset: [x, top] as const,
-        chosen: chosenHere,
-        element: doorElement(door, open, chosenHere),
-      };
+      const size = { ...STACKED, width: doorWidth, height: doorHeight, icon };
       const view = viewOf(door);
-      return phone ? placePiece({ ...view, ...standing }, size) : piece([besideWord(view)], standing, size);
+      return piece(
+        phone ? pictureOverWord(view, size) : [besideWord(view)],
+        {
+          way: "door",
+          key: door.href,
+          offset: [x, top + DOOR.above],
+          chosen: chosenHere,
+          element: doorElement(door, open, chosenHere),
+        },
+        size,
+      );
     };
 
     return stack(
       [
-        ...before.map((door, index) => chevron(door, "left", index * step)),
-        ...after.map((door, index) => chevron(door, "right", width - (2 - index) * step + gap)),
+        plate(stack([], { width, height, offset: [0, top], element: { tag: "div" } }), { face: "placeBar" }),
+        ...before.map((door, index) => doorAt(door, point + index * doorWidth)),
+        ...after.map((door, index) => doorAt(door, width - point - (2 - index) * doorWidth)),
         play && playPlate(play, measures, [(width - measures.play.width) / 2, signRise]),
       ],
       {

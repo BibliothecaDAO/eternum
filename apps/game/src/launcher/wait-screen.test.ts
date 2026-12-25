@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { VIEW_STYLE } from "@/three/ui/ui-kit";
+import { appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 
 import { PLACE_TITLES } from "./place-titles";
@@ -20,7 +20,7 @@ beforeEach(() => {
   giveTestPageAnInterfaceSurface();
   surface = document.createElement("div");
   document.body.append(surface);
-  view = new UiView(surface, VIEW_STYLE);
+  view = new UiView(surface, appViewStyle());
 });
 
 afterEach(() => {

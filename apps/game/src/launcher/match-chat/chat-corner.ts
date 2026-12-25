@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { framePlaces } from "@/three/game-ui/frame-places";
 import { openGameView } from "@/three/game-ui/game-layers";
 import { hudLook } from "@/three/ui/hud-look";
-import { VIEW_STYLE } from "@/three/ui/ui-kit";
+import { appViewStyle } from "@/three/ui/ui-kit";
 import { column, stack } from "@/three/ui/ui-node";
 
 const WIDTH = 384;
@@ -15,7 +15,7 @@ const OPEN_HEIGHT = "--hud-chat-open";
 export const ChatCorner = ({ open }: { open: boolean }) => {
   useEffect(() => {
     const look = hudLook("blitz", false);
-    const { view, close } = openGameView("panel", VIEW_STYLE);
+    const { view, close } = openGameView("panel", appViewStyle());
     const show = () =>
       view.show((width, height) => {
         const space = { width: WIDTH, height: Math.min(MOST_HEIGHT, height * MOST_SHARE), look };

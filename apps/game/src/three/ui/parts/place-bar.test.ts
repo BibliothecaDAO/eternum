@@ -4,10 +4,10 @@ import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 
-import { hudLook } from "../hud-look";
 import { kitOf } from "../ui-kit";
+import { APP_LOOK } from "../ui-look";
 
-const LOOK = hudLook("frontier", true);
+const LOOK = APP_LOOK;
 const { placeBar } = kitOf(LOOK);
 beforeEach(giveTestPageAnInterfaceSurface);
 
@@ -38,13 +38,21 @@ it.each(SCREENS)("keeps every word and sign inside its own piece at $width wide"
   clear();
 });
 
-it("opens each place by its own chevron, in the order they stand, and says how many wait", () => {
+it("opens each place by its own door, in the order they stand, and says how many wait", () => {
   const { links, open, press, surface, clear } = drawBar(SCREENS[1]!);
   for (const link of nonEmpty(links)) link.click();
   expect(open.mock.calls).toEqual([["/near"], ["/far"], ["/up"], ["/down"]]);
   expect(links.map((link) => link.getAttribute("aria-label"))).toEqual(["near", "far", "up", "down, 7"]);
   surface.querySelector("button")!.click();
   expect(press).toHaveBeenCalledOnce();
+  clear();
+});
+
+it.each(SCREENS)("lets a press beside its middle sign through to the page behind, at $width wide", (screen) => {
+  const { surface, clear } = drawBar(screen);
+  const bar = surface.querySelector<HTMLElement>('[role="navigation"]')!;
+  expect(bar.style.pointerEvents).toBe("none");
+  expect(nonEmpty([...bar.children] as HTMLElement[]).map(({ style }) => style.pointerEvents)).not.toContain("none");
   clear();
 });
 
@@ -112,15 +120,15 @@ it("counts the sign over its middle button in its own height, and stands as high
 it.each(SCREENS)(
   "breaks a long middle word at its hyphen rather than write it too small to read, at $width wide",
   (screen) => {
-    const play = { word: "Far-shoreline", press: () => {} };
+    const play = { word: "Farther-shorelines", press: () => {} };
     const { surface, clear } = drawPart(
       LOOK,
       placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, chosen: null, open: () => {} }, screen),
     );
     const button = surface.querySelector("button")!;
     const lines = [...button.querySelectorAll("span")].map((line) => line.textContent);
-    expect(lines).toEqual(screen.phone ? ["Far-", "shoreline"] : ["Far-shoreline"]);
-    expect(button.getAttribute("aria-label")).toBe("Far-shoreline");
+    expect(lines).toEqual(screen.phone ? ["Farther-", "shorelines"] : ["Farther-shorelines"]);
+    expect(button.getAttribute("aria-label")).toBe("Farther-shorelines");
     clear();
   },
 );

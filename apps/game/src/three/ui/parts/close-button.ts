@@ -1,17 +1,16 @@
-import { kitPiece } from "../../constants/kit-pictures";
+import type { UiLook } from "../ui-look";
 import { row, type UiBox } from "../ui-node";
 
 const HEIGHT = 45;
-const CLOSE = kitPiece("close");
-const { width: WIDE, height: HIGH } = CLOSE.rest.face;
 
-export const closeButton = (label: string, close: () => void): UiBox => {
+export const closeButton = ({ close: drawn }: UiLook, label: string, close: () => void): UiBox => {
+  const { width, height } = drawn.rest.face;
   const mist = { tint: "surface", on: "button" } as const;
   return row([], {
-    width: Math.round((HEIGHT * WIDE) / HIGH),
+    width: Math.round((HEIGHT * width) / height),
     height: HEIGHT,
-    paint: { rendered: CLOSE.rest, pressed: { rendered: CLOSE.pressed }, mist },
-    hover: { rendered: CLOSE.hover, mist },
+    paint: { rendered: drawn.rest, pressed: { rendered: drawn.pressed }, mist },
+    hover: { rendered: drawn.hover, mist },
     element: { tag: "button", label, press: close },
   });
 };

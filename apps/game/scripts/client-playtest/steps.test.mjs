@@ -1742,7 +1742,7 @@ describe.each(Object.entries(PHONE_GRAPHICS_BUDGET.heldMb))("what a phone holds 
 });
 
 describe("the kit's pictures behind the first screen", () => {
-  const play = { url: "/images/kit/play-rest.webp", start: 300, end: 900 };
+  const play = { url: "/images/kit/launcher/play-rest.webp", start: 300, end: 900 };
 
   it("finds no fault when those asked for were there before it lifted, a player's own Order aside", () => {
     const order = { url: "/images/kit/order-fox.webp", start: 950, end: 1200 };
@@ -1752,7 +1752,7 @@ describe("the kit's pictures behind the first screen", () => {
 
   it("names a picture that came after the first screen lifted", () => {
     expect(faultAsTheScreenLifted(800, [play])).toBe(
-      "the first screen lifted before 1 of the pictures it asked for were there: /images/kit/play-rest.webp",
+      "the first screen lifted before 1 of the pictures it asked for were there: /images/kit/launcher/play-rest.webp",
     );
   });
 

@@ -12,7 +12,6 @@ import {
   type UiNode,
 } from "../ui-node";
 import type { UiPageSize } from "./page";
-import { UI_SKIN } from "../ui-skin";
 import type { windowsOf } from "../ui-window";
 import { plateOf } from "./plate";
 
@@ -92,7 +91,7 @@ export const messageCardOf = (look: UiLook, button: DrawButton, frame: DrawFrame
       width,
       maxHeight: page.height - PAGE_HEIGHT_EDGE,
       attributes: { "aria-modal": "true", ...attributes },
-      body: [column([pictureOf(options, width - 2 * UI_SKIN.window.inside), saidIn(options)], { gap: 10 })],
+      body: [column([pictureOf(options, width - 2 * look.skin.window.inside), saidIn(options)], { gap: 10 })],
       actions: [button(label, press, { kind: "primary", busy, grow: 1 })],
     });
   };

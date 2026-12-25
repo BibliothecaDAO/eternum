@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import kitLook from "@/three/constants/kit-look.json";
+import kitLook from "@/three/constants/kit/look.json";
 import { vi } from "vitest";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";

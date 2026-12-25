@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
+import { button, list, panel, TYPE, appViewStyle } from "./ui-kit";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import {
@@ -60,7 +60,7 @@ beforeEach(() => {
   giveTestPageAnInterfaceSurface();
   surface = document.createElement("div");
   document.body.append(surface);
-  view = new UiView(surface, VIEW_STYLE);
+  view = new UiView(surface, appViewStyle());
 });
 
 afterEach(() => {
@@ -249,7 +249,7 @@ it("makes a button with an address a link", () => {
 it("holds a button until what it sent settles, and says its press", async () => {
   view.dispose();
   const voices: string[] = [];
-  view = new UiView(surface, { ...VIEW_STYLE, onVoice: (voice) => voices.push(voice) });
+  view = new UiView(surface, { ...appViewStyle(), onVoice: (voice) => voices.push(voice) });
   let settle = () => {};
   let sent = 0;
   const send = () => {
@@ -300,7 +300,7 @@ const pointer = (type: string, target: Element, clientX: number, clientY: number
 it("says when a tip opens and when it closes, once each, so what it reads can be followed meanwhile", () => {
   const turns: boolean[] = [];
   view.dispose();
-  view = new UiView(surface, { ...VIEW_STYLE, tipTurned: (isOpen) => turns.push(isOpen) });
+  view = new UiView(surface, { ...appViewStyle(), tipTurned: (isOpen) => turns.push(isOpen) });
   const stock = (tip?: string) => column([], { width: 40, height: 40, element: { tag: "span", tip } });
   view.show(() => row([stock("Wood 10,012"), stock("Wheat 1,771"), stock()]));
   const [wood, wheat, bare] = [...surface.querySelectorAll("span")].filter((mark) => mark.style.width === "40px");
@@ -464,7 +464,7 @@ it.each([
   const page = document.body.appendChild(document.createElement("div"));
   vi.spyOn(page, "getBoundingClientRect").mockReturnValue({ top: at.top, bottom: window.innerHeight } as DOMRect);
   const told: number[][] = [];
-  const screen = new UiView(page, VIEW_STYLE);
+  const screen = new UiView(page, appViewStyle());
   screen.show((_width, _height, foot, head) => {
     told.push([foot, head]);
     return column([]);
@@ -713,7 +713,7 @@ it("fades a list's own marks at each end that hides something, and at no other",
 
 it("lights a glow around a cut piece it holds the keys on, and a line around a plain field", () => {
   const marks: (string | undefined)[] = [];
-  const { focus } = VIEW_STYLE;
+  const { focus } = appViewStyle();
   const painter: UiPainter = {
     ...NOTHING_DRAWN,
     plate: (_x, _y, _width, _height, { glow, border }) => {

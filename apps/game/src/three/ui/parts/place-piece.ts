@@ -4,12 +4,13 @@ import { type BadgeOptions, badgeOf } from "./badge";
 import { pickedRimOf } from "./picked-rim";
 import { plateOf } from "./plate";
 
-const PIECES = { left: "placeLeft", middle: "placeMiddle", right: "placeRight" } as const;
+const PIECES = { left: "placeLeft", middle: "placeMiddle", right: "placeRight", door: "placeDoor" } as const;
 const FAINT = 0.6;
 const WORD = { size: 12, line: 15 } as const;
 const CHOSEN_RIM = { side: 4, top: 3, foot: 5 } as const;
 
-export type PlaceWay = keyof typeof PIECES;
+type PieceWay = keyof typeof PIECES;
+export type PlaceWay = Exclude<PieceWay, "door">;
 
 interface PlacePieceSize {
   width: number;
@@ -20,7 +21,7 @@ interface PlacePieceSize {
 }
 
 interface PlacePieceOptions {
-  way: PlaceWay;
+  way: PieceWay;
   word: string;
   iconUrl: string;
   count?: BadgeOptions;
@@ -73,24 +74,26 @@ export const placePieceOf = (look: UiLook) => {
     { width, height }: Pick<PlacePieceSize, "width" | "height">,
   ): UiBox => plate(stack(inside, { key, width, height, offset, element }), { face: PIECES[way], chosen });
 
-  const placePiece = (options: PlacePieceOptions, size: PlacePieceSize): UiBox => {
-    const { word, chosen } = options;
-    const { width, height, icon, iconTop, wordFoot } = size;
+  const pictureOverWord = (
+    options: Omit<PlacePieceOptions, "way" | "element">,
+    { width, height, icon, iconTop, wordFoot }: PlacePieceSize,
+  ): UiBox[] => {
     const centred = (node: UiNode, top: number): UiBox => row([node], { width, justify: "center", offset: [0, top] });
+    return [
+      centred(picture(options, icon), iconTop),
+      centred(text(options.word, wordStyle, tone.ink, { lines: 1 }), height - wordFoot),
+    ];
+  };
+
+  const placePiece = (options: PlacePieceOptions, size: PlacePieceSize): UiBox => {
+    const { chosen } = options;
+    const { width, height } = size;
     const rim = chosen && {
       ...pickedRim(width - 2 * CHOSEN_RIM.side, height - CHOSEN_RIM.top - CHOSEN_RIM.foot),
       offset: [CHOSEN_RIM.side, CHOSEN_RIM.top] as const,
     };
-    return piece(
-      [
-        rim,
-        centred(picture(options, icon), iconTop),
-        centred(text(word, wordStyle, tone.ink, { lines: 1 }), height - wordFoot),
-      ],
-      { ...options, chosen: false },
-      size,
-    );
+    return piece([rim, ...pictureOverWord(options, size)], { ...options, chosen: false }, size);
   };
 
-  return { placePiece, piece, picture };
+  return { placePiece, piece, picture, pictureOverWord };
 };

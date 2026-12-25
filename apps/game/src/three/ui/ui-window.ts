@@ -4,7 +4,6 @@ import { closeButton } from "./parts/close-button";
 import { LEAST_TITLE, type UiLook } from "./ui-look";
 import { HEAD_KEY } from "./ui-mist-memory";
 import { sizeWithin } from "./ui-layout";
-import { UI_SKIN } from "./ui-skin";
 import type { UiMistTint } from "./ui-mist-look";
 import {
   colorOf,
@@ -33,7 +32,6 @@ interface UiPage {
 
 const DIM: UiColor = withAlpha(colorOf(MIST_HEX.surface.deep), 0.6);
 const TALL_TITLE_ROOM = 6;
-const { rim: RIM, corner: CORNER, inside: INSIDE } = UI_SKIN.window;
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
 
@@ -67,6 +65,7 @@ export const overPage = (page: UiPage, dialog: UiBox, close?: () => void): UiBox
 
 export const windowsOf = (look: UiLook) => {
   const { tone } = look;
+  const { rim: RIM, corner: CORNER, inside: INSIDE } = look.skin.window;
 
   const frame = ({
     title,
@@ -103,7 +102,7 @@ export const windowsOf = (look: UiLook) => {
   }): UiBox => {
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
-    const shut = closing && closeButton(closing.label, closing.close);
+    const shut = closing && closeButton(look, closing.label, closing.close);
     const heading =
       typeof title === "string" &&
       text(title, look.windowTitle(width ?? Infinity), tone.ink, {
