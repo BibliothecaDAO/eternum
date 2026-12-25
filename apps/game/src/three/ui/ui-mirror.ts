@@ -310,7 +310,7 @@ const isDrawn = ({ node, children }: UiPlaced): boolean =>
   node.kind !== "box" ||
   node.paint !== undefined ||
   node.hover !== undefined ||
-  children.some((child) => (!isTwin(child) || child.node.kind === "text") && isDrawn(child));
+  children.some((child) => !isUntouched(child) && (!isTwin(child) || child.node.kind === "text") && isDrawn(child));
 
 const takesPointer = (placed: UiPlaced): boolean =>
   isDrawn(placed) || (placed.node.element !== undefined && answersPointer(placed.node.element));

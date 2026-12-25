@@ -175,7 +175,7 @@ const spireKey = (view: SpireKeyView, look: HudLook): UiBox => {
     spoken: words.spire.enterLayer(layer),
     busy: entering ? words.onItsWay : undefined,
   });
-  return column([warningOf(view, look), { ...enterKey, ...ENTER }], {
+  return column([column([warningOf(view, look)], { align: "center", untouched: true }), { ...enterKey, ...ENTER }], {
     width: WARNING.width,
     height: WARNING.height + ENTER.height,
     align: "center",
