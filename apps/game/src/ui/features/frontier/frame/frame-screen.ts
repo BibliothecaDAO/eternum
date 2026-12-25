@@ -20,11 +20,10 @@ import {
   sideOf,
 } from "./hud-seats";
 import { armyFiguresRise } from "./army-slots";
+import { LEAST_MARGIN } from "./safe-area";
 import { barAcross } from "./top-bar";
 
 const GAP = 6;
-const LEAST_MARGIN = 8;
-const FOOT_BAR = 58;
 const UNDER_BAR_GAP = 8;
 const EDGE = 12;
 const BAR = 60;
@@ -341,9 +340,13 @@ const uprightFrame = (
   const menuAtTheTop = isMenuAtTheTop(view, seats);
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner);
   const foot = typing ? 0 : Math.max(0, safe.bottom - LEAST_MARGIN);
-  const edge = bandOf(view, feet.filter(onTheEdge), width, height).map((node) =>
-    stack([{ ...column([node], { width }), offset: [-safe.left, 0] as const }], { width: inner, height: FOOT_BAR }),
-  );
+  const edge = bandOf(view, feet.filter(onTheEdge), width, height).map((node) => {
+    const fromSideToSide = column([node], { width });
+    return stack([{ ...fromSideToSide, offset: [-safe.left, 0] as const }], {
+      width: inner,
+      height: heightWithin(fromSideToSide, width),
+    });
+  });
   const footTop = height - keyboard - foot - heightWithin(column(edge, { gap: GAP }), inner) - GAP;
   const least = Math.round(height * PAGE_SHARE);
   const aboveIn = (room: number, groups: readonly Standing[] = feet) =>
