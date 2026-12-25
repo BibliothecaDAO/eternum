@@ -374,7 +374,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
         positionZ: foot.z + Math.sin(angle) * 0.2,
         rotation: angle,
         size: flash * 0.55,
-        tone: 1,
+        tone: 0.2,
         velocityX: Math.cos(angle) * speed,
         velocityY: 0.2,
         velocityZ: Math.sin(angle) * speed,
