@@ -130,7 +130,7 @@ describe("the player's own army panel", () => {
   it("stands in the match's frame under the army's name, and its cross closes it", async () => {
     const { close } = open(transferArmies());
     expect(find("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("600 Knights");
-    expect(find("[data-army-step=stats] [role=meter]")?.getAttribute("aria-label")).toBe(words.stamina);
+    expect(find("[data-stamina-line] [role=meter]")?.getAttribute("aria-label")).toBe(words.stamina);
     await press(button(words.close));
     expect(close).toHaveBeenCalledOnce();
   });

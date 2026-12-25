@@ -11,6 +11,7 @@ import {
   type UiBox,
   type UiChildren,
   type UiColor,
+  type UiTextStyle,
   type UiNode,
 } from "@/three/ui/ui-node";
 import type { PlayerNameReading } from "@/hooks/use-player-profile";
@@ -24,7 +25,7 @@ import { aspectName, type AspectId, formatDuration, formatExact, layerName } fro
 import type { ArmyView } from "./army-detail";
 import { armyOaths, type ArmyOathsView } from "./army-oaths-screen";
 import { reachMark } from "../depth-art";
-import { type BaneCut, cutLine } from "../frame/bane-cut";
+import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
 import { relicDock, type RelicDockView } from "../relics/relic-dock-screen";
 import { combatMarkOf } from "../sites/combat-mark";
 import { unitDetailsTip } from "../troops/unit-details-screen";
@@ -63,6 +64,7 @@ const NARROW_PHONE = 400;
 const PORTRAIT = 52;
 const BUST = { size: 90, width: 76, height: 46, foot: 52, left: -22 } as const;
 const STAMINA_HEIGHT = 12;
+const UNDER_BAR = 24;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
@@ -194,7 +196,7 @@ const armyHead = (view: ArmyPanelView, { look, width }: FrameSpace, pictured: bo
           row(
             [
               kind !== undefined && text(kind, type.strong, tone.muted, { lines: 1, shrink: true }),
-              ...armySigns(view, look),
+              ...(pictured ? armySigns(view, look) : []),
             ],
             {
               gap: 6,
@@ -235,6 +237,9 @@ const barTint = ({ side, owner }: ArmyPanelView): UiColor | undefined => {
   return holder && holder !== "own" ? ownerTint(holder) : undefined;
 };
 
+const figure = ({ bane }: ArmyPanelView, look: HudLook, said: string, style: UiTextStyle, color: UiColor): UiNode =>
+  bane ? cutFigure(look, said, style, bane) : text(said, style, color, { lines: 1 });
+
 const staminaLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
   const { type, tone } = look;
   const { stamina, secondsToFull } = view.army;
@@ -256,14 +261,13 @@ const staminaLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
                 height: STAMINA_HEIGHT,
                 grow: 1,
               }),
-              text(words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink, { lines: 1 }),
+              figure(view, look, words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink),
             ],
             { gap: 6, align: "center", element: { tag: "span", attributes: { "data-stamina-line": "" } } },
           ),
           fills &&
-            text(`${words.fullIn} ${formatDuration(secondsToFull)}`, type.label, tone.muted, {
-              pad: [0, 0, 0, 24],
-              lines: 1,
+            row([figure(view, look, `${words.fullIn} ${formatDuration(secondsToFull)}`, type.label, tone.muted)], {
+              pad: [0, 0, 0, UNDER_BAR],
             }),
         ],
         { gap: 2, grow: 1 },

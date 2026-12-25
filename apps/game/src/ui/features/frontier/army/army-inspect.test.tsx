@@ -62,7 +62,7 @@ const headOf = (sheet: Element): string => {
   const relation = [...sheet.querySelectorAll("*")]
     .map((part) => part.textContent!)
     .find((said) => RELATIONS.includes(said as (typeof RELATIONS)[number]));
-  return [seenText(sheet.querySelector("h2")!), relation].filter(Boolean).join(" · ");
+  return [sheet.querySelector("h2")!.getAttribute("aria-label"), relation].filter(Boolean).join(" · ");
 };
 const orders = (within: Element): string[] =>
   [...within.querySelectorAll("button:not([aria-label])")].map((each) => seenText(each));

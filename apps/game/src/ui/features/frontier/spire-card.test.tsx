@@ -104,7 +104,8 @@ const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111"
     expect(button, label).not.toBeNull();
     await act(async () => button!.click());
   };
-  return { host, key, sheet, depths, press, enter, research, unmount: () => act(() => root.unmount()) };
+  const answered = () => act(async () => new Promise((answers) => setTimeout(answers, 520)));
+  return { answered, host, key, sheet, depths, press, enter, research, unmount: () => act(() => root.unmount()) };
 };
 
 /** A tap on the spire with the army selected: the map keeps the army and selects the spire's tile for it. */
@@ -115,7 +116,6 @@ afterEach(() => {
   spatialTiles.current = [];
   waitForAction.mockReset();
   waitForAction.mockResolvedValue({ hash: "0x1", block: 9, status: "SUCCEEDED" });
-  vi.useRealTimers();
   vi.restoreAllMocks();
   useUIStore.getState().selectOnMap(null);
   useAccountStore.setState({ account: null });
@@ -284,7 +284,6 @@ describe("discovered expedition Spires", () => {
       expect(armyRealmSpire(store, 1, ARMY, NOW)).toMatchObject({ ...spire, targetDepth: depth + 1 });
       const enterLayer = words.spire.enterLayer(title);
       const { category } = store.require("ExplorerTroops", { game_id: 1, explorer_id: ARMY }).troops;
-      vi.useFakeTimers();
       await hud.press(enterLayer);
       const left = words.dayLeft(expeditionDayEndsAt(rules, NOW) - NOW).reading;
       expect(hud.host.querySelector("[data-spire-commitment]")?.textContent).toBe(
@@ -295,7 +294,7 @@ describe("discovered expedition Spires", () => {
       act(() => hud.host.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
       expect(hud.host.querySelector("[data-spire-commitment]")).toBeNull();
       await hud.press(enterLayer);
-      await act(async () => vi.advanceTimersByTime(500));
+      await hud.answered();
       await hud.press(enterLayer);
       expect(hud.enter).toHaveBeenCalledTimes(1);
       expect(hud.enter).toHaveBeenCalledWith(expect.objectContaining({ explorerId: ARMY, depth: depth + 1 }));
@@ -356,7 +355,10 @@ it.each(["grown", "unopened", "settling"] as const)("sends Enter to the Deep whe
     const gateLine = words.deep.todayGate(aspectName(aspect));
     if (variant === "unopened") expect(hud.host.textContent).not.toContain(gateLine);
     else expect(hud.host.textContent).toContain(gateLine);
-    await hud.press(`${words.spire.enter} ${depth}`);
+    await hud.press(words.spire.enterLayer(depth));
+    expect(hud.enter).not.toHaveBeenCalled();
+    await hud.answered();
+    await hud.press(words.spire.enterLayer(depth));
     expect(hud.enter).toHaveBeenCalledOnce();
     expect(hud.enter).toHaveBeenCalledWith(expect.objectContaining({ explorerId: ARMY, depth: 3 }));
   } finally {
@@ -450,6 +452,7 @@ it("surfaces the settling refusal inside the Spire card and keeps it open for re
     const enterButton = () =>
       host.querySelector<HTMLButtonElement>(`button[aria-label="${words.spire.enter} ${layerName(3)}"]`);
     expect(enterButton()).not.toBeNull();
+    await act(async () => new Promise((answers) => setTimeout(answers, 520)));
     await act(async () => enterButton()!.click());
     expect([...host.querySelectorAll("[data-kit-sheet]")].map((sheet) => sheet.getAttribute("aria-label"))).toEqual([
       words.spire.title,

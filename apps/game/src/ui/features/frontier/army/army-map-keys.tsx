@@ -24,13 +24,12 @@ import { useFrameForm, useFrameLook } from "../frame/use-frame";
 import { useArmyOrder } from "../hud/army-order";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
 import { cannotExplore } from "../shop/held-item-press";
-import { isEnteredOnTheMap, useEnterSpire, useSelectedSpire, useSpireAtArmy } from "../spire-card";
+import { isEnteredOnTheMap, useAnswersSoon, useEnterSpire, useSelectedSpire, useSpireAtArmy } from "../spire-card";
 import { useArmyRefill } from "./army-refill";
 
 const REFILL_WIDTH = 116;
 const ENTER = { width: 158, height: 44 } as const;
 const WARNING = { width: 248, height: 48 } as const;
-const ANSWERS_AFTER_MS = 500;
 
 export const ArmyMapKeys = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
@@ -88,19 +87,13 @@ const RefillKey = ({ army }: { army: DockArmy }) => {
   return null;
 };
 
-type Asked = "no" | "just" | "yes";
-
 const SpireKey = ({ army, spire }: { army: DockArmy; spire: ExpeditionSpireView }) => {
   const look = useFrameLook("frontier", useFrameForm());
   const { store } = useGame().setup;
   const now = useCurrentBlockTimestamp();
   const { enter, entering, failure } = useEnterSpire(army.explorerId, spire);
-  const [asked, setAsked] = useState<Asked>("no");
-  useEffect(() => {
-    if (asked !== "just") return;
-    const answers = setTimeout(() => setAsked("yes"), ANSWERS_AFTER_MS);
-    return () => clearTimeout(answers);
-  }, [asked]);
+  const [isAsked, setAsked] = useState(false);
+  const answers = useAnswersSoon(isAsked);
   const isOpened = useSelectedSpire() !== null;
   const rules = readExpeditionRules(store, configManager.getActiveGameId());
   if (!rules) throw new Error("A spire stands only in an expedition game");
@@ -109,9 +102,9 @@ const SpireKey = ({ army, spire }: { army: DockArmy; spire: ExpeditionSpireView 
   const tile = { col: spire.col, row: spire.row };
   const press = () => {
     if (!isOnTheMap) useUIStore.getState().selectOnMap({ kind: "army", entityId: explorerId, tile });
-    else if (asked === "no") setAsked("just");
-    else if (asked === "yes") {
-      setAsked("no");
+    else if (!isAsked) setAsked(true);
+    else if (answers) {
+      setAsked(false);
       void enter(explorerId, spire.targetDepth);
     }
   };
@@ -121,12 +114,13 @@ const SpireKey = ({ army, spire }: { army: DockArmy; spire: ExpeditionSpireView 
   });
   const view: SpireKeyView = {
     depth: spire.targetDepth,
-    asked,
+    isAsked,
+    answers,
     entering,
     refusal: failure?.reason,
     commits: words.spire.commits(label, words.dayLeft(expeditionDayEndsAt(rules, now) - now).reading),
     press: () => latestPress.current(),
-    putBack: () => setAsked("no"),
+    putBack: () => setAsked(false),
   };
   const key = isOnTheMap || !isOpened ? { armyId: explorerId, beside: tile, piece: spireKey(view, look) } : null;
   useKeyOnTheMap("spire", key, [explorerId, view, look.phone]);
@@ -135,7 +129,8 @@ const SpireKey = ({ army, spire }: { army: DockArmy; spire: ExpeditionSpireView 
 
 interface SpireKeyView {
   depth: ExpeditionSpireView["targetDepth"];
-  asked: Asked;
+  isAsked: boolean;
+  answers: boolean;
   entering: boolean;
   refusal: string | undefined;
   commits: string;
@@ -144,9 +139,9 @@ interface SpireKeyView {
 }
 
 const spireKey = (view: SpireKeyView, look: HudLook): UiBox => {
-  const { depth, asked, entering, press, putBack } = view;
+  const { depth, isAsked, answers, entering, press, putBack } = view;
   const layer = layerName(depth);
-  const enterKey = kitOf(look).button(asked === "no" ? words.spire.enterLayer(layer) : words.spire.enter, press, {
+  const enterKey = kitOf(look).button(isAsked ? words.spire.enter : words.spire.enterLayer(layer), press, {
     kind: "primary",
     iconUrl: iconUrl(reachMark(depth)),
     spoken: words.spire.enterLayer(layer),
@@ -161,15 +156,15 @@ const spireKey = (view: SpireKeyView, look: HudLook): UiBox => {
     untouched: true,
     element: {
       tag: "div",
-      layer: asked === "no" ? undefined : { modal: false, close: putBack, closesOutside: true },
-      attributes: { "data-map-key": "spire", "data-spire-depth": layer, "data-asked": asked },
+      layer: isAsked ? { modal: false, close: putBack, closesOutside: true } : undefined,
+      attributes: { "data-map-key": "spire", "data-spire-depth": layer, "data-answers": String(answers) },
     },
   });
 };
 
-const warningOf = ({ asked, commits, refusal }: SpireKeyView, look: HudLook): UiBox => {
+const warningOf = ({ isAsked, commits, refusal }: SpireKeyView, look: HudLook): UiBox => {
   const { warning, refusal: refused, message } = kitOf(look).mapLabel;
-  if (asked !== "no") return { ...warning(commits), element: SAID };
+  if (isAsked) return { ...warning(commits), element: SAID };
   if (refusal !== undefined) return refused(refusal);
   return message([kitOf(look).read(words.spire.staysUntilDayEnd, { lines: 1 })]);
 };

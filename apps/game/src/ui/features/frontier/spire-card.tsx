@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { deepDayAt, deepGateTiles, isWayDownOpen, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { SLOT_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { useGame } from "@/hooks/context/game-context";
@@ -95,6 +95,21 @@ export const useSpireAtArmy = (explorerId: number | null): Spire | null => {
 
 export const isEnteredOnTheMap = ({ targetDepth }: Spire): boolean => targetDepth !== DEEP_DEPTH;
 
+const ANSWERS_AFTER_MS = 500;
+
+export const useAnswersSoon = (isAsked: boolean): boolean => {
+  const [answers, setAnswers] = useState(false);
+  useEffect(() => {
+    if (!isAsked) return;
+    const soon = setTimeout(() => setAnswers(true), ANSWERS_AFTER_MS);
+    return () => {
+      clearTimeout(soon);
+      setAnswers(false);
+    };
+  }, [isAsked]);
+  return answers;
+};
+
 export const useEnterSpire = (armyId: number | null, spire: Spire) => {
   const { setup, account } = useGame();
   const [failed, setFailed] = useState<{ context: string; failure: ActionFailure } | null>(null);
@@ -183,6 +198,7 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
 
   const { enter, entering, failure } = useEnterSpire(actor?.explorerId ?? null, spire);
 
+  const answers = useAnswersSoon(true);
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
   const awayLine = (army: DockArmy): string | undefined => {
     if (depthNow !== sourceDepth) return words.spire.inDepth(army.label, layerName(depthNow));
@@ -212,7 +228,8 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
       actor && beside
         ? words.spire.commits(actor.label, words.dayLeft(expeditionDayEndsAt(rules, now) - now).reading)
         : undefined,
-    enter: (depth) => actor && enter(actor.explorerId, depth),
+    answers,
+    enter: (depth) => answers && actor && enter(actor.explorerId, depth),
   };
   return <SpireSheet own={view} onClose={onClose} />;
 };

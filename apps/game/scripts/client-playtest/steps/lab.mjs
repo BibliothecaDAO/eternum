@@ -482,7 +482,7 @@ export const DISCOVERED_SPIRE_STEPS = [
     watchMs: 0,
     verify: ({ played }) => {
       const state = played.state;
-      return state.asked === "yes" &&
+      return state.asks &&
         state.army &&
         state.depths.length === 1 &&
         state.depths[0].depth === HOLLOW &&

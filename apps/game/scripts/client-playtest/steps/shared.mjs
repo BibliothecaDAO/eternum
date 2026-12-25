@@ -1663,7 +1663,8 @@ export const hudWithANewPart = (browser, before) =>
 const SPIRE_KEY = '[data-map-key="spire"]';
 
 const SPIRE_STATE = `JSON.stringify({
-  asked: document.querySelector('${SPIRE_KEY}')?.dataset.asked ?? null,
+  asks: Boolean(document.querySelector('${SPIRE_KEY}[data-answers="true"]')),
+  answers: document.querySelector('[data-kit-sheet]')?.dataset.answers !== "false",
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   depths: [...document.querySelectorAll("[data-spire-depth]")].map((row) => ({
     depth: row.dataset.spireDepth,
@@ -1700,7 +1701,7 @@ export async function pressSpire({ browser }) {
 export async function readTheSpireCard({ browser }) {
   const state = await readUntil(
     () => browser.read(SPIRE_STATE),
-    (shown) => shown.sheet === "Spire" || shown.asked === "yes",
+    (shown) => (shown.sheet === "Spire" && shown.answers) || shown.asks,
     SPIRE_WAIT_MS,
   );
   return { spire: "Spire", state };
@@ -1713,7 +1714,7 @@ const SPIRE_COMMITMENT = new RegExp(
 export function spireCardOffers(layer) {
   return ({ played, seen }) => {
     const shown = { ...played.state, pressed: seen.pressed };
-    const isAsked = layer === layerName(3) ? shown.sheet === "Spire" : shown.asked === "yes";
+    const isAsked = layer === layerName(3) ? shown.sheet === "Spire" : shown.asks;
     if (!isAsked) return failed(`the Spire asks nothing before ${layer}: ${shown.sheet ?? "no card"} stands`, shown);
     if (!shown.army) return failed("Spire dropped the army", shown);
     const offered = shown.depths.map(({ depth, line, enabled }) => `${depth}|${line}|${enabled}`);
