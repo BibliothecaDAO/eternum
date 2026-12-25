@@ -6,7 +6,6 @@ const NO_SCREEN = /\.test\.tsx?$|^apps\/game\/src\/(three\/ui|lab|testing|shell\
 export const SINGLE_USES = {
   hexagon: { comparedWith: "panel", reason: "The minimap's ground is hexagons; a panel has four corners" },
   mapMark: { comparedWith: "mark", reason: "The minimap's marks scale with the map; a mark has fixed sizes" },
-  mapLabel: { comparedWith: "chip", reason: "The labels over the map's armies and sites have one drawer" },
   messageCard: {
     comparedWith: "frame",
     reason: "Every message goes through one caller, launcher/windows/message-card",
