@@ -26,10 +26,8 @@ import { closeHudPopover } from "./hud-popover";
  *   selected army").
  *
  * - an order an army was given from a card, on that card's target (an attack, a site used, a chest opened, the spire
- *   entered, troops traded), gives the panel back to the army once it settles, applied or refused (owner,
- *   30 October 2026: "when I fight, since the army stays selected, I'd like the army panel to be opened after the fight
- *   ends"): useOrderSettledReturnsToTheArmy, which the HUD calls beside this, once the
- *   army's opener exists.
+ *   entered, troops traded), picks the army again once it settles, applied or refused:
+ *   useOrderSettledReturnsToTheArmy, which the HUD calls beside this, once the army's opener exists.
  *
  * A card a later panel stands over stays hidden until the selection opens another (`card` is the card's key, null while
  * the selection opens none). A surface stands over any card showing when it opens, whether the press let go of its
@@ -117,8 +115,8 @@ export const usePlaceChangeClosesSurface = (isMapView: boolean, openSurface: (su
 };
 
 /**
- * An order an army was given from a card, on that card's target, gives the panel back to the army when it settles: the
- * army's panel opens where selecting it opens it (returnTo), whether the order applied or was refused, so the card it
+ * An order an army was given from a card, on that card's target, picks the army on its own tile again when it settles
+ * (returnTo), whether the order applied or was refused, and opens no window: the map told the order, so the card it
  * was given from never outlives its job. The card stood on what the player picked: the army acting on a tile (a fight,
  * a site, the spire, a neighbour to trade troops with), or the target's own tile (a chest tapped on a phone). Only while
  * that pick still stands, or only the map let go of it (letGoByTheMap: its army lost, or its site cleared under the
@@ -132,7 +130,7 @@ export const useOrderSettledReturnsToTheArmy = (
   /** The card standing now (useSelectionCard's key), null while none. */
   card: string | null,
   ways: {
-    /** Gives the panel back to the army (useArmyPanelOpens' returnTo); false when the army is no longer on the map. */
+    /** Picks the army on its own tile again (useArmyPanelOpens' returnTo); false when the army is no longer on the map. */
     returnTo: (armyId: number) => boolean;
     /** Shows, in the panel's place, that the attack cost the army its life (ArmyLostSheet). */
     showLoss: () => void;
