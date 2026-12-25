@@ -163,8 +163,8 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
   const approach = useOrderAt(useApproachTile(spire, actor !== undefined && depthNow === sourceDepth && !beside));
 
   const sharedDeep = hasSharedDeep(store, gameId);
-  const depths = [spire.targetDepth].filter((depth) => depth <= spire.deepest);
-  const deepOffered = sharedDeep && depths.includes(DEEP_DEPTH);
+  const leadsTo = spire.targetDepth <= spire.deepest ? spire.targetDepth : undefined;
+  const deepOffered = sharedDeep && leadsTo === DEEP_DEPTH;
   const day =
     deepOffered && store.absenceKnown("DeepRules", { game_id: gameId }).known
       ? deepDayAt(store, gameId, proven)
@@ -221,7 +221,8 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
           go: () => requestOrderAt(approach.target),
         }
       : undefined,
-    ways: depthNow === sourceDepth ? depths.map(wayDown) : [],
+    leadsTo,
+    way: leadsTo !== undefined && depthNow === sourceDepth ? wayDown(leadsTo) : undefined,
     entering,
     failure,
     commits:
