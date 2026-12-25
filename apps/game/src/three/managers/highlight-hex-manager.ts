@@ -69,6 +69,8 @@ const looksTheSame = (drawn: ActionHighlightDescriptor | undefined, next: Action
 
 const isPlot = ({ actionType }: ActionHighlightDescriptor): boolean => actionType === ActionType.Build;
 
+const sendsTroops = ({ actionType }: ActionHighlightDescriptor): boolean => actionType === ActionType.Help;
+
 const isAlreadyDrawn = (
   descriptors: ActionHighlightDescriptor[],
   drawn: ReadonlyMap<string, ActionHighlightDescriptor>,
@@ -277,7 +279,8 @@ export class HighlightHexManager {
       getColor: () => this.plotEndpointColor(),
       getScale: () => this.endpointLayer.targetScale,
     });
-    this.populateLayer(this.reachLayer, reach, timeline, quietEntry, {
+    const filled = reach.filter((descriptor) => !sendsTroops(descriptor));
+    this.populateLayer(this.reachLayer, filled, timeline, quietEntry, {
       getColor: ({ actionType }) => new Color(resolveHighlightLayerPalette(actionType).routeColor),
       getScale: () => this.reachLayer.targetScale,
     });

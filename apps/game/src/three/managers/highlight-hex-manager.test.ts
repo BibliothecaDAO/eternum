@@ -126,6 +126,15 @@ describe("HighlightHexManager drawing a selection", () => {
     expect(drawnHexes(manager)).toEqual(["2,0@0.98", "3,0@0.98"]);
   });
 
+  it("marks the order to send troops, to an own army or an own realm, by its edge alone and leaves the ground unfilled", () => {
+    const alone = select([step(1, 0)]).manager.getDebugState().reachEdgeSides;
+    const { manager } = select([step(1, 0), step(9, 0, "Help")]);
+
+    expect(drawnHexes(manager)).toEqual(["1,0@0.98"]);
+    expect(alone).toBeGreaterThan(0);
+    expect(manager.getDebugState().reachEdgeSides).toBe(alone * 2);
+  });
+
   it("clears every hex when the selection ends", () => {
     const { manager } = select([step(1, 0), step(2, 0, "Explore")]);
 
