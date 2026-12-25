@@ -166,8 +166,18 @@ const enemyInView = (browser) => {
 
 const whatThePlayerSees = (browser) => ({ army: selectedArmy(browser), enemy: enemyInView(browser) });
 
+const letTheArmyGo = (browser) =>
+  readUntil(
+    () => {
+      browser.press("Escape");
+      return selectedArmy(browser);
+    },
+    (army) => army === null,
+    ANSWER_WAIT_MS,
+  );
+
 async function showTheEnemy({ browser, extraScreenshot }) {
-  browser.press("Escape");
+  await letTheArmyGo(browser);
   await panWithKeys(browser, ["KeyD"], PAN_AWAY_MS);
   await cameraAtRest(browser);
   const before = whatThePlayerSees(browser);
