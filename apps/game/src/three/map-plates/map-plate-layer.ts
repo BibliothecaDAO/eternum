@@ -6,6 +6,7 @@ import { FELT_CENTER } from "@bibliothecadao/eternum";
 import type { HexPosition, ID } from "@bibliothecadao/types";
 import { Camera, type Ray, Vector3 } from "three";
 
+import { hasFallen, letAllFallenGo, letFallenGo, tellFallen } from "../combat/fallen-fighters";
 import { areFightFiguresHeld, useFightHoldStore } from "../combat/fight-hold";
 import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
 import { FOE_POINTERS } from "../constants/kit-pictures";
@@ -166,7 +167,6 @@ export class MapPlateLayer {
   private countView: CountView = "token";
   private countViews: ReadonlyMap<string, CountView> = new Map();
   private readonly fightShown: ReturnType<typeof openGameView>;
-  private readonly fallen = new Set<string>();
   private fight: FoeBlock | null = null;
   private fightAt: (FoeBlockPlace & { of: string }) | null = null;
   private fightTaken: readonly Rect[] = [];
@@ -338,6 +338,7 @@ export class MapPlateLayer {
   }
 
   public dispose(): void {
+    letAllFallenGo();
     this.entries.clear();
     this.placesWithoutLabel.clear();
     this.stopFollowingFight();
@@ -353,16 +354,16 @@ export class MapPlateLayer {
       (each) => `${each.entityId}` === `${entityId}` && isLastToFall(each.plate),
     );
     if (falling.length === 0) return;
-    this.fallen.add(`${entityId}`);
+    tellFallen(entityId);
     for (const entry of falling) this.showPlate(entry, plateAtZero(entry.plate));
   }
 
   public letFallenLeave(entityId: ID): void {
-    if (this.fallen.delete(`${entityId}`)) this.tellWhatBlowsDid();
+    if (letFallenGo(entityId)) this.tellWhatBlowsDid();
   }
 
   private isPlateKept(entityId: ID): boolean {
-    return areFightFiguresHeld(entityId) || this.fallen.has(`${entityId}`);
+    return areFightFiguresHeld(entityId) || hasFallen(entityId);
   }
 
   private showPlate(entry: PlateEntry, plate: MapPlate): void {
