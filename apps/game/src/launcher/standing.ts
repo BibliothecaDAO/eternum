@@ -230,6 +230,15 @@ const giveEveryPlaceBack = (walker: Launcher | null): void => {
   performance.mark("place:given-back");
 };
 
+export const standMeadowBehindTheGate = async (isWanted: () => boolean): Promise<void> => {
+  try {
+    const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES.founding()]);
+    if (isWanted()) await walker.buildBehind(files, isWanted);
+  } catch (error) {
+    console.error("launcher_place_not_prepared", error);
+  }
+};
+
 export const prepareNeighbours = (name: PlaceName): void => {
   void openLauncher()
     .then((walker) =>

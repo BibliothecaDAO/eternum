@@ -159,6 +159,12 @@ export class Launcher {
     }
   }
 
+  async buildBehind(files: PlaceFiles, isWanted: () => boolean): Promise<void> {
+    if (await this.builtAhead(files)) return;
+    await this.load(files);
+    if (isWanted()) await this.build(files, isWanted);
+  }
+
   private async buildOneAhead(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
     await this.load(files);
     await this.untilQuiet(() => this.goal === files);
@@ -259,15 +265,18 @@ export class Launcher {
       isWanted,
       built: (share) => built(BUILT_BEFORE_DRAWN * share),
     });
-    const pose = place.stand(placeScreen());
-    setCameraToPose(camera, pose);
-    place.advance(0, pose);
-    built(BUILT_BEFORE_DRAWN);
-    if (isWanted()) await this.drawFirstTime(place, camera, isWanted, built, this.stopLoop ? nextFrame : breathe);
-    const standing = { files, phone, place, camera };
-    if (isWanted()) return this.keepUnseen(standing);
-    place.dispose();
-    return null;
+    let isKept = false;
+    try {
+      const pose = place.stand(placeScreen());
+      setCameraToPose(camera, pose);
+      place.advance(0, pose);
+      built(BUILT_BEFORE_DRAWN);
+      if (isWanted()) await this.drawFirstTime(place, camera, isWanted, built, this.stopLoop ? nextFrame : breathe);
+      isKept = isWanted();
+      return isKept ? this.keepUnseen({ files, phone, place, camera }) : null;
+    } finally {
+      if (!isKept) place.dispose();
+    }
   }
 
   private async drawFirstTime(

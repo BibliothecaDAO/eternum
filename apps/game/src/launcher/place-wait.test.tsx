@@ -42,6 +42,7 @@ afterEach(async () => {
 });
 
 const drawAsABrowserDoesBetweenListeners = () => flushSync(() => {});
+const waitLong = () => act(async () => vi.advanceTimersByTime(300));
 const pressEscape = async () => {
   document.addEventListener("keydown", drawAsABrowserDoesBetweenListeners, { capture: true, once: true });
   await act(
@@ -49,8 +50,10 @@ const pressEscape = async () => {
   );
 };
 
-it("names the place that loads and offers Back alone, from its first frame", async () => {
+it("shows nothing between two places that both stand, and names the one that is long to load, with Back alone", async () => {
   const page = await waitForShop();
+  expect([page.querySelector("h1"), presses(page)]).toEqual([null, []]);
+  await waitLong();
   expect(page.querySelector("h1")?.textContent).toBe(words.app.shop.toUpperCase());
   expect(presses(page)).toEqual([words.back]);
   await act(async () => vi.advanceTimersByTime(1_000));
@@ -58,7 +61,13 @@ it("names the place that loads and offers Back alone, from its first frame", asy
 });
 
 it.each([
-  ["its press", (page: HTMLElement) => press(page, words.back)],
+  [
+    "its press",
+    async (page: HTMLElement) => {
+      await waitLong();
+      await press(page, words.back);
+    },
+  ],
   ["Escape", pressEscape],
 ])("goes back to the place the player left, by %s", async (_, goBack) => {
   const page = await waitForShop();
@@ -94,6 +103,7 @@ it("offers no way Home where Home itself failed", async () => {
 
 it("offers no Back where home itself loads and nothing was left", async () => {
   const { page } = await openLauncherPage({ "/": <PlaceWait name="home" /> }, { at: "/", width: 390, land: false });
+  await waitLong();
   expect(page.querySelector("h1")).not.toBeNull();
   expect(presses(page)).toEqual([]);
 });
@@ -120,6 +130,7 @@ it.each([
       { at: ISLANDS, width: 1440, land: false },
     );
     await press(page, words.app.shop);
+    await waitLong();
     const title = PLACE_TITLES.founding.toUpperCase();
     expect(page.textContent).toContain(words.aspectStep.title);
     expect(page.textContent).not.toContain(title);

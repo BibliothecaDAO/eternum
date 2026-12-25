@@ -54,5 +54,5 @@ it("waits for Home on the drawn mist, not on the opening screen, after a match i
   await vi.waitFor(() => expect(covered).toHaveBeenCalled());
   expect(standPlace.mock.lastCall).toEqual([true]);
   expect(document.documentElement.dataset.bootCover).toBeUndefined();
-  expect(page.textContent!.toLowerCase()).toContain(words.launcherVictory.home.toLowerCase());
+  await vi.waitFor(() => expect(page.textContent!.toLowerCase()).toContain(words.launcherVictory.home.toLowerCase()));
 });
