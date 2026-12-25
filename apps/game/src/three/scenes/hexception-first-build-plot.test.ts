@@ -74,6 +74,7 @@ it("lights the plot for the realm's first build once the realm is shown, and not
   view.scene.presentGrid({}, StructureType.Realm);
   expect(view.litNow()).toEqual([]);
   expect(view.taughtNow()).toEqual(NEAR);
+  expect(view.leftToLightNow()).toEqual([NEAR]);
 });
 
 it("moves the mark to the next nearest plot when its plot is built on, and lights the one plot a ghost stands on", () => {
@@ -82,6 +83,7 @@ it("moves the mark to the next nearest plot when its plot is built on, and light
   view.scene.presentGrid({}, StructureType.Realm);
   view.scene.updateBuildingHighlight(NEAR, true);
   expect(view.taughtNow()).toEqual(MIDDLE);
+  expect(view.leftToLightNow()).toEqual([MIDDLE]);
   expect(view.isBare(NEAR)).toBe(true);
 
   view.scene.buildingPreview = { getPreviewBuilding: () => ({ type: BuildingType.ResourceKnightT1 }) };
