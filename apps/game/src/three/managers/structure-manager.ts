@@ -41,6 +41,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
 import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../combat/fight-choreography";
 import { SettlementModel } from "../structures/settlement-model";
+import { SitesGoingDown } from "../structures/sites-going-down";
 import { createStructureModel, type StructureModel } from "../structures/structure-model-factory";
 import { resolveSettlementRelationship } from "../structures/settlement-appearance";
 import { onSidesChanged, watchedSide } from "@/utils/entity-ownership";
@@ -75,7 +76,7 @@ import type {
 } from "@bibliothecadao/eternum/game-sync";
 import { BuildingType, ID, StructureType, TileOccupier, type TroopType } from "@bibliothecadao/types";
 import { STRUCTURE_GROUND_LIGHTS } from "../structures/structure-ground-lights";
-import { Box3, Object3D, Scene, Sphere, Vector3 } from "three";
+import { Box3, type Matrix4, Object3D, Scene, Sphere, Vector3 } from "three";
 import { findCosmeticById, resolveStructureCosmetic } from "../cosmetics";
 import { resolveAllSkinGltfs } from "../cosmetics/skin-asset-source";
 import type { StructureInfo } from "../types";
@@ -179,6 +180,7 @@ interface VisibleStructurePassSnapshot {
 interface StructureInstanceBinding {
   instanceIndex: number;
   model: StructureModel;
+  stood: Matrix4;
   worldX: number;
   worldZ: number;
 }
@@ -243,6 +245,8 @@ export class StructureManager {
   private structureInstanceFreeSlots: Map<StructureModel, number> = new Map();
   private hasWarnedStructureCapacityOverflow = false;
   private structureModelDrawCounts: Map<StructureModel, number> = new Map();
+  private readonly sitesLeaving = new Set<ID>();
+  private readonly sitesGoingDown = new SitesGoingDown();
   private dummy: Object3D = new Object3D();
   private currentChunk: string = MANAGER_UNCOMMITTED_CHUNK;
   private renderChunkSize: RenderChunkSize;
@@ -464,6 +468,7 @@ export class StructureManager {
       this.refreshStructurePlate(structure);
     } else {
       this.hexagonScene?.getGroundLights()?.goOut(groundLightKey(entityId));
+      if (this.structureInstanceBindings.has(entityId)) this.sitesLeaving.add(entityId);
       this.removeStructurePresentation(entityId);
     }
     this.requestVisibleStructuresRefreshForEntities([entityId]);
@@ -811,6 +816,7 @@ export class StructureManager {
       this.removeStructurePresentation(entityId);
     }
     this.riggedBeasts?.clear();
+    this.sitesGoingDown.finish();
     this.updateVisibleStructureModelCounts(dirtyModels);
     this.previousVisibleIds.clear();
     this.structureInfoCache.clear();
@@ -1704,7 +1710,7 @@ export class StructureManager {
     dirtyModels.add(model);
 
     const { x: worldX, z: worldZ } = this.dummy.position;
-    return { instanceIndex, model, worldX, worldZ };
+    return { instanceIndex, model, stood: this.dummy.matrix.clone(), worldX, worldZ };
   }
 
   // An overflow is a sizing bug, not a runtime condition: count it, warn once, and keep the pass alive.
@@ -1752,6 +1758,21 @@ export class StructureManager {
       return;
     }
 
+    this.structureInstanceBindings.delete(entityId);
+    if (this.sitesLeaving.delete(entityId)) this.sitesGoingDown.add(bindings, () => this.giveBackPlaces(bindings));
+    else this.freeStructureInstanceSlots(bindings, dirtyModels);
+  }
+
+  private giveBackPlaces(bindings: readonly StructureInstanceBinding[]): void {
+    const dirtyModels = new Set<StructureModel>();
+    this.freeStructureInstanceSlots(bindings, dirtyModels);
+    this.updateVisibleStructureModelCounts(dirtyModels);
+  }
+
+  private freeStructureInstanceSlots(
+    bindings: readonly StructureInstanceBinding[],
+    dirtyModels: Set<StructureModel>,
+  ): void {
     bindings.forEach(({ instanceIndex, model }) => {
       model.removeInstance(instanceIndex);
       const slots = this.structureInstanceSlots.get(model);
@@ -1764,7 +1785,6 @@ export class StructureManager {
       }
       dirtyModels.add(model);
     });
-    this.structureInstanceBindings.delete(entityId);
   }
 
   private updateVisibleStructureModelCounts(dirtyModels: Set<StructureModel>): void {
@@ -1958,6 +1978,8 @@ export class StructureManager {
     if (!this.isChunkVisible()) {
       return;
     }
+
+    if (this.sitesGoingDown.step(deltaTime)) markShadowCastersChanged();
 
     if (!animationsPaused && this.contentLadder.structureModels) {
       const context = this.resolveAnimationVisibilityContext(visibility);
