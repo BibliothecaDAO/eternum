@@ -280,6 +280,10 @@
 .day-card[data-cut="tall"] :is(.day-card__paid, .day-card__prize) {
   font-size: 44px;
 }
+.day-card[data-cut="tall"] .day-card__prize > img {
+  width: 44px;
+  height: 44px;
+}
 .day-card[data-cut="tall"] .day-card__who {
   grid-template-columns: 180px minmax(0, 1fr);
   column-gap: 32px;
