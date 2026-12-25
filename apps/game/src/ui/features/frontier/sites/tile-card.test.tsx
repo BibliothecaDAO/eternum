@@ -180,25 +180,28 @@ const TOLD_AT_THE_FOE = ["1,498→1,131", "1,100→601", words.opening.winsIn(3)
 const FORECAST = ["Army 1,498 → 1,131, −367 · 24% lost", `${BEASTS.troll.name} 1,100 → 601, −499 · 45% lost`];
 
 describe("the tile card", () => {
-  it("titles the site by its map name over its kind, names the guard, offers no Attack until an army is chosen, then attacks with the same tap", async () => {
-    const { host, attack, button, unmount } = renderCard("beside");
-    try {
-      const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
-      expect(card).not.toBeNull();
-      expect(seenText(card!.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.troll.name}+825`);
-      expect(host.querySelector(`[data-site-head] [aria-label="${BEASTS.troll.name} 1,100"]`)).not.toBeNull();
-      expect(button("Attack")).toBeUndefined();
+  it.each(["desktop", "phone"] as const)(
+    "titles the site by its map name over its kind on a %s, names the guard, offers no Attack until an army is chosen, then attacks with the same tap",
+    async (hud) => {
+      const { host, attack, button, unmount } = renderCard("beside", hud);
+      try {
+        const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
+        expect(card).not.toBeNull();
+        expect(seenText(card!.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.troll.name}+825`);
+        expect(host.querySelector(`[data-site-head] [aria-label="${BEASTS.troll.name} 1,100"]`)).not.toBeNull();
+        expect(button("Attack")).toBeUndefined();
 
-      act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
-      expect(host.querySelector("[data-site-head]")).toBeNull();
-      expect(atTheFoe(host)).toEqual(TOLD_AT_THE_FOE);
-      expect(button("Attack")?.disabled).toBe(false);
-      await act(async () => button("Attack")!.click());
-      expect(attack).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, structure_id: SITE }));
-    } finally {
-      unmount();
-    }
-  });
+        act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
+        expect(host.querySelector("[data-site-head]")).toBeNull();
+        expect(atTheFoe(host)).toEqual(TOLD_AT_THE_FOE);
+        expect(button("Attack")?.disabled).toBe(false);
+        await act(async () => button("Attack")!.click());
+        expect(attack).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, structure_id: SITE }));
+      } finally {
+        unmount();
+      }
+    },
+  );
 
   it("asks a player for an army, and shows a watcher the guard on no side's colour and asks for none", () => {
     const sideOn = ({ host }: ReturnType<typeof renderCard>) =>

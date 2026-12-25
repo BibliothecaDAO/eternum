@@ -2272,7 +2272,8 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private isToldAtTheFight(hexCoords: HexPosition): boolean {
-    if (useFightHoldStore.getState().presses.length > 0) return true;
+    const { presses, isVictoryTold } = useFightHoldStore.getState();
+    if (presses.length > 0 || isVictoryTold) return true;
     const { army, structure } = this.getHexagonEntity(hexCoords);
     const foeId = useFoeBlockStore.getState().block?.foeId;
     return foeId !== undefined && (foeId === army?.id || foeId === structure?.id);
@@ -2307,10 +2308,7 @@ export default class WorldmapScene extends WarpTravel {
     this.spireManager?.hover(site);
   }
 
-  private nameOrderAt(
-    hexCoords: HexPosition,
-    refusal = this.orderRefusals.get(ActionPaths.posKey(hexCoords, true)),
-  ): OrderTip | null {
+  private nameOrderAt(hexCoords: HexPosition, refusal = this.refusalToldAt(hexCoords)): OrderTip | null {
     const key = ActionPaths.posKey(hexCoords, true);
     const path = getLiveWorldmapEntityActions().actionPaths.get(key);
     const army = this.selectedArmyRow();
@@ -2332,6 +2330,12 @@ export default class WorldmapScene extends WarpTravel {
       site: site ? siteUseFacts(this.game.store, site, army, getBlockTimestamp().currentDefaultTick) : undefined,
       byRealm: getLiveWorldmapEntityActions().selectedEntityId != null && this.selectedArmyId() === null,
     });
+  }
+
+  private refusalToldAt(hexCoords: HexPosition): OrderRefusal | undefined {
+    const { army } = this.getHexagonEntity(hexCoords);
+    if (army && isAddressEqualToAccount(army.owner)) return undefined;
+    return this.orderRefusals.get(ActionPaths.posKey(hexCoords, true));
   }
 
   /** The selected army's troops row, or undefined when the selection is no army. */

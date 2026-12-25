@@ -3,6 +3,7 @@ import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useGameView } from "@/hooks/use-game-view";
 import { gameLayers } from "@/three/game-ui/game-layers";
+import { useFightHoldStore } from "@/three/combat/fight-hold";
 import { FigureRoll } from "@/three/ui/figure-roll";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -38,6 +39,10 @@ const useVictoryBurstStore = create<{ due: readonly SiteClear["siteId"][]; burst
   due: [],
   bursts: [],
 }));
+
+useVictoryBurstStore.subscribe(({ bursts }) =>
+  useFightHoldStore.setState({ isVictoryTold: bursts.some(({ isFirst }) => isFirst) }),
+);
 
 export const victoryBurstDue = ({ siteId }: SiteClear): void =>
   useVictoryBurstStore.setState(({ due }) => ({ due: [...due, siteId] }));

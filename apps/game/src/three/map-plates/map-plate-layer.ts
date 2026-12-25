@@ -137,7 +137,10 @@ export class MapPlateLayer {
       this.fight = block;
       this.invalidate();
     });
-    this.stopFollowingHolds = useFightHoldStore.subscribe(() => this.tellWhatBlowsDid());
+    this.stopFollowingHolds = useFightHoldStore.subscribe(() => {
+      this.tellWhatBlowsDid();
+      this.invalidate();
+    });
   }
 
   public setVisible(visible: boolean): void {
@@ -329,7 +332,9 @@ export class MapPlateLayer {
   /** How a thing asks to be drawn: its plate while it is hovered (not as it was selected), else its token. */
   private askedViewOf(entry: PlateEntry): LabelView {
     const isAsked = entry.key === this.hovered && entry.key !== this.restingHover;
-    return isAsked && !this.isInTheFight(entry.entityId) ? "open" : "token";
+    return isAsked && !this.isInTheFight(entry.entityId) && !useFightHoldStore.getState().isVictoryTold
+      ? "open"
+      : "token";
   }
 
   private isInTheFight(id: ID): boolean {

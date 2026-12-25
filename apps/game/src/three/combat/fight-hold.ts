@@ -3,7 +3,10 @@ import { create } from "zustand";
 
 const RELEASE_AFTER_MS = 5_000;
 
-export const useFightHoldStore = create<{ presses: readonly { fighter: string }[] }>(() => ({ presses: [] }));
+export const useFightHoldStore = create<{ presses: readonly { fighter: string }[]; isVictoryTold: boolean }>(() => ({
+  presses: [],
+  isVictoryTold: false,
+}));
 
 const letGo = (press: { fighter: string }): void => {
   if (useFightHoldStore.getState().presses.includes(press))

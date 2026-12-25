@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { formatGain, resourceName, ResourcesIds, sharedWords } from "@bibliothecadao/types";
+import { useFightHoldStore } from "@/three/combat/fight-hold";
 import { gameLayers } from "@/three/game-ui/game-layers";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { GameProvider } from "@/hooks/context/game-context";
@@ -96,6 +97,18 @@ it("writes Victory in the middle of the page and the reward over the fallen, and
   expect(blockRect(shown).bottom).toBeCloseTo(AT.y - LIFT);
   expect(blockRect(shownWord()!).bottom).toBeLessThanOrEqual(blockRect(shown).top);
   expect(document.querySelector("button")).toBeNull();
+});
+
+it("tells the map a victory stands for a first win alone, until it ends", () => {
+  vi.useFakeTimers();
+  const isTold = () => useFightHoldStore.getState().isVictoryTold;
+  burst(clearOf(null), [], false);
+  expect(isTold()).toBe(false);
+  burst(clearOf(null));
+  expect(isTold()).toBe(true);
+  act(() => vi.advanceTimersByTime(2_000));
+  expect(isTold()).toBe(false);
+  vi.useRealTimers();
 });
 
 it("tells a later win by its reward alone, beside the reward of the win before it", () => {
