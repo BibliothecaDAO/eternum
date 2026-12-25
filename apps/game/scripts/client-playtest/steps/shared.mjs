@@ -879,8 +879,8 @@ export async function openTheArmyPanel(browser) {
   };
 }
 
-export const buttonLabelled = (pattern) => `JSON.stringify((() => {
-  const button = [...document.querySelectorAll("button")]
+export const buttonLabelled = (pattern, among = "button") => `JSON.stringify((() => {
+  const button = [...document.querySelectorAll(${JSON.stringify(among)})]
     .find((candidate) => new RegExp(${JSON.stringify(pattern)}).test(candidate.getAttribute("aria-label") ?? candidate.textContent.trim()));
   if (!button) return null;
   const rect = button.getBoundingClientRect();

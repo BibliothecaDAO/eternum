@@ -5,12 +5,12 @@ import {
   type NativeRows,
   type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
-import { FRAGMENT_SPEND_COMMANDS } from "@bibliothecadao/types";
-import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
+import { FRAGMENT_SPEND_COMMANDS, getHexesWithinRadius } from "@bibliothecadao/types";
+import { armyRealmSpire, type FragmentSpendCommand, isAtExpeditionSpire } from "@bibliothecadao/eternum";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { armyBar } from "@/ui/features/frontier/hud/dock-armies";
-import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+import { SPIRE_ARMY, SPIRE_DAY_NOW } from "@/ui/features/frontier/spire-fixture";
 
 import { fragmentGiftEventId, type GiftedSealCode } from "@realms-world/identity";
 import { freshPlace, LAB_GAME, wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
@@ -63,7 +63,23 @@ const REPEATED_REFILLS = 5;
 export const refillsScenario = (): LabScenario => {
   const shop = shopScenario();
   shop.store.applyFacts([accountItemHeld(shop.player, "StaminaRefill", REPEATED_REFILLS)] as never);
-  return shop;
+  return { ...shop, later: stepClearOfTheSpire };
+};
+
+const stepClearOfTheSpire = (chain: NativeFactStore): LabFact[] => {
+  const army = chain.entityOccupancy(1, SPIRE_ARMY)!;
+  const spire = armyRealmSpire(chain, 1, SPIRE_ARMY, SPIRE_DAY_NOW)!;
+  const taken = new Set([...chain.rows("TileOccupancy")].map(({ col, row }) => `${col},${row}`));
+  const isClear = ({ col, row }: { col: number; row: number }) =>
+    !taken.has(`${col},${row}`) && !isAtExpeditionSpire(spire, { x: col, y: row });
+  const clear = getHexesWithinRadius(army.col, army.row, 3).find(
+    (hex) => isClear(hex) && chain.get("TileOpt", { game_id: 1, alt: false, col: hex.col, row: hex.row }),
+  );
+  if (!clear) throw new Error("No seen tile lies clear of the spire");
+  return [
+    { model: "TileOccupancy", key: chain.wireKeyOf("TileOccupancy", army)!, value: null },
+    { model: "TileOccupancy", key: "0x1ac1", value: wire({ ...army, col: clear.col, row: clear.row }) },
+  ];
 };
 
 const musteredInFirstSlot = (store: NativeFactStore, army: NativeRows["ExplorerTroops"], now: number): LabFact[] => {
