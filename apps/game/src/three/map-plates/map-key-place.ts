@@ -10,7 +10,7 @@ interface Room {
 
 const SIDES = ["right", "left", "above", "below"] as const;
 type Side = (typeof SIDES)[number];
-export type KeyWay = Side | "under-army";
+export type KeyWay = Side | "at-army";
 
 interface KeyPlace extends Spot {
   way: KeyWay;
@@ -64,6 +64,6 @@ export const placeAtPlace = (
   const heldSide = SIDES.filter((side) => side === held);
   const side = clearSide(place, ground, [...heldSide, ...SIDES]);
   if (side || !army) return side;
-  const underArmy = spotAt("below", army, ground);
-  return isInside(underArmy, ground) && isClear(underArmy, ground) ? { ...underArmy, way: "under-army" } : null;
+  const atArmy = placeAtArmy(army, { ...ground, taken: [...ground.taken, place] });
+  return atArmy && { ...atArmy, way: "at-army" };
 };
