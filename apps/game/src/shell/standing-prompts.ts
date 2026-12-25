@@ -19,6 +19,12 @@ const PROMPT_PLACES = {
   "backup-offer": "asked",
 } as const satisfies Record<StandingPrompt, PromptPlace>;
 
+export type HomePrompt = {
+  [Prompt in StandingPrompt]: (typeof PROMPT_PLACES)[Prompt] extends "home" ? Prompt : never;
+}[StandingPrompt];
+
+export const HOME_PROMPTS = STANDING_PROMPTS.filter((prompt): prompt is HomePrompt => PROMPT_PLACES[prompt] === "home");
+
 const useClearPlaces = create<Record<ClearPlace, boolean>>(() => ({ match: false, home: false }));
 
 export const useClearPlace = (place: ClearPlace, isClear: boolean): void =>

@@ -88,8 +88,8 @@ it("opens the prompts waiting on a banner in their written order, whichever was 
         <>
           <ClearPlace place="home" />
           <Banner id={banner} />
-          <Popup prompt="whats-new" due />
           <Popup prompt="invite-popup" due />
+          <Popup prompt="whats-new" due />
         </>,
       ),
     );
@@ -98,7 +98,7 @@ it("opens the prompts waiting on a banner in their written order, whichever was 
     return shown();
   };
   expect(await draw("stage")).toEqual(["stage"]);
-  expect(await draw(null)).toEqual(["invite-popup"]);
+  expect(await draw(null)).toEqual(["whats-new"]);
 });
 
 it("keeps a prompt waiting while an Aspect's banner stands, and a banner waiting while a prompt is open", async () => {
