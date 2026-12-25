@@ -33,6 +33,7 @@ const WIDE_RAIL = 440;
 const SIDEWAYS_FOOT = 72;
 const CHAT_LEAST = 260;
 const COLUMN_GAP = 12;
+const ARMY_FIGURES_RISE = 28;
 const TABLET_RAIL = 380;
 const SIDE_COLUMN = 360;
 const SIDE_RAIL = 64;
@@ -494,7 +495,7 @@ const desktopFrame = (
     });
     const marks = side === "middle" ? (atTop ? {} : HUD_FOOT_MARK) : atTop ? HUD_COLUMN_MARK : {};
     const held = column(fromTop(rows, atTop), {
-      gap: side === "middle" ? UNDER_BAR_GAP : COLUMN_GAP,
+      gap: side !== "middle" ? COLUMN_GAP : !atTop && stands("armies") ? ARMY_FIGURES_RISE : UNDER_BAR_GAP,
       align: side === "middle" ? "center" : side === "right" ? "end" : "start",
       ...(keepsRail && { width: railWidth, height: railHeight }),
       element: { tag: "div", attributes: { ...marks, ...(keepsRail && { "data-frontier-rail": "" }) } },
