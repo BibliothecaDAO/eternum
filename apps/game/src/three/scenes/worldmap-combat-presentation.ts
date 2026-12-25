@@ -91,6 +91,11 @@ export class WorldmapCombatPresentation {
     return this.defeats.get(entityId) ?? Promise.resolve();
   }
 
+  isInAFight(entityId: ID): boolean {
+    const isWaiting = [...this.awaited].some(({ sides }) => [sides.attacker, sides.defender].includes(entityId));
+    return isWaiting || this.idsHeldByFights().has(entityId);
+  }
+
   ownAttacks(): Aim[] {
     const foeStillFights = [...this.fights].filter(({ player }) => player.holds("defender"));
     return [...this.awaited, ...foeStillFights].flatMap(({ ownAttack }) => ownAttack ?? []);

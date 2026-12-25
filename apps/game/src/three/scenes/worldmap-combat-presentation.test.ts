@@ -205,11 +205,16 @@ describe("WorldmapCombatPresentation", () => {
     }));
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
     const edgedUntilFree = new Map<string, number>();
+    const winnerFightsUntil: string[] = [];
+    expect(h.runtime.isInAFight(1)).toBe(true);
     for (let step = 0; step < 100; step++) {
       h.runtime.update(0.05);
+      if (h.runtime.isInAFight(1)) winnerFightsUntil.push(h.played.at(-1)!);
       edgedUntilFree.set(h.played.at(-1)!, h.runtime.ownAttacks().length);
     }
     expect(h.played.slice(-2)).toEqual(["army 2 is free", "army 1 is free"]);
+    expect(winnerFightsUntil.at(-1)).toBe("army 2 is free");
+    expect(h.runtime.isInAFight(1)).toBe(false);
     expect([...edgedUntilFree].slice(-3)).toEqual([
       ["army 1 walks home", 1],
       ["army 2 is free", 0],

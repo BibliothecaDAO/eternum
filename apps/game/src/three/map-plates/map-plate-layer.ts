@@ -151,7 +151,7 @@ export class MapPlateLayer {
   private fightTaken: readonly Rect[] = [];
   private readonly keyShown: ReturnType<typeof openGameView>;
   private readonly keyWays = new Map<string, KeyWay>();
-  private isWalking: (entityId: ID) => boolean = () => false;
+  private isBusy: (entityId: ID) => boolean = () => false;
   private isKeyAwaited = false;
   private isKeyStanding = false;
   private readonly stopFollowingKey: () => void;
@@ -184,8 +184,8 @@ export class MapPlateLayer {
     this.clearKey();
   }
 
-  public followWalks(isWalking: (entityId: ID) => boolean): void {
-    this.isWalking = isWalking;
+  public followMoves(isBusy: (entityId: ID) => boolean): void {
+    this.isBusy = isBusy;
   }
 
   public createScope(namespace: string): MapPlateScope {
@@ -594,9 +594,9 @@ export class MapPlateLayer {
   }
 
   private takesAKey(id: ID): boolean {
-    const isWalking = this.isWalking(id);
-    this.isKeyAwaited ||= isWalking;
-    return !isWalking && !areFightFiguresHeld(id);
+    const isBusy = this.isBusy(id);
+    this.isKeyAwaited ||= isBusy;
+    return !isBusy && !areFightFiguresHeld(id);
   }
 
   private arrangeKey(width: number, height: number): void {

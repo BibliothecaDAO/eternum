@@ -686,7 +686,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     beforeEach(() => {
       vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
       walking.clear();
-      layer.followWalks((id) => walking.has(Number(id)));
+      layer.followMoves((id) => walking.has(Number(id)));
       const armies = layer.createScope("army");
       armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...army, relation: "own" } });
       armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: army });

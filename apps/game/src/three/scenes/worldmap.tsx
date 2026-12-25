@@ -1149,7 +1149,9 @@ export default class WorldmapScene extends WarpTravel {
       this.chunkWorkQueue,
       this.compilePipelines,
     );
-    this.mapPlates.followWalks((entityId) => this.armyManager.isArmyMoving(entityId));
+    this.mapPlates.followMoves(
+      (entityId) => this.armyManager.isArmyMoving(entityId) || this.combatPresentationRuntime.isInAFight(entityId),
+    );
     this.combatPresentationRuntime = new WorldmapCombatPresentation({
       armyManager: this.armyManager,
       showBlow: (blow) => this.fightsAreDrawn && this.playBlow(blow),
