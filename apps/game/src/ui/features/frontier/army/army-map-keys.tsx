@@ -25,7 +25,14 @@ import { useFrameForm, useFrameLook } from "../frame/use-frame";
 import { useArmyOrder } from "../hud/army-order";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
 import { cannotExplore } from "../shop/held-item-press";
-import { isEnteredOnTheMap, useAnswersSoon, useEnterSpire, useSelectedSpire, useSpireAtArmy } from "../spire-card";
+import {
+  isEnteredOnTheMap,
+  useAnswersSoon,
+  useEnterSpire,
+  useIsWayOpen,
+  useSelectedSpire,
+  useSpireAtArmy,
+} from "../spire-card";
 import { useArmyRefill } from "./army-refill";
 
 const REFILL_WIDTH = 116;
@@ -37,8 +44,9 @@ export const ArmyMapKeys = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const army = useDockArmies(realm).find(({ explorerId }) => explorerId === selectedId);
   const spire = useSpireAtArmy(army?.explorerId ?? null);
   const isBoundElsewhere = useIsBoundElsewhere(army?.explorerId ?? null, spire);
+  const isWayOpen = useIsWayOpen(spire);
   if (!army || isBoundElsewhere) return null;
-  return spire ? (
+  return spire && isWayOpen ? (
     <SpireKey key={`${army.explorerId}:${spire.col},${spire.row}`} army={army} spire={spire} />
   ) : (
     <RefillKey army={army} />

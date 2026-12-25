@@ -411,6 +411,10 @@ it("keeps the way down closed until the Aspect's Deep Shadow of the day is beate
     expect(hud.depths()).toEqual(closed);
     act(() => store.applyFacts([{ model: "DeepShadow", key, value: wire(beaten) }]));
     expect(hud.depths()).toEqual([{ depth: layerName(3), line: words.deep.wayDownOpen, enabled: true }]);
+    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
+    expect(hud.key()?.dataset.spireDepth).toBe(layerName(3));
+    act(() => store.applyFacts([{ model: "DeepShadow", key, value: wire({ ...beaten, beaten: false }) }]));
+    expect(hud.key()).toBeNull();
   } finally {
     hud.unmount();
   }
