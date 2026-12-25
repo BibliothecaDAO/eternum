@@ -154,3 +154,16 @@ it("keeps a long name 8 px clear of the card's rim, a step smaller where a word 
   expect(nameAt("Watchtowers", 40).size).toBe(LEAST);
   expect(nameAt("Tall Towers", besideRims("Tall Towers", 14) - 6)).toEqual({ size: 14, lines: 2 });
 });
+
+it("tells a name broken between its letters from one whole on its lines", () => {
+  const cutOn = (title: string, width: number) => {
+    show(row([card({ title, width, press: () => {} })], { width }));
+    return [...surface.querySelectorAll("[data-cut-words]")].map((words) => words.textContent);
+  };
+  const besideRims = (words: string, size: number) =>
+    Math.ceil(textWidth(words, { ...APP_LOOK.type.labelStrong, size })) + 16;
+
+  expect(cutOn("Homecoming", besideRims("Homecoming", LEAST))).toEqual([]);
+  expect(cutOn("Homecoming", besideRims("Homecoming", LEAST) - 4)).toEqual(["Homecoming"]);
+  expect(cutOn("Tall Towers", besideRims("Towers", LEAST))).toEqual([]);
+});

@@ -923,6 +923,10 @@ describe("the HUD's layout on the map", () => {
     expect(judged({ parts, spilled: ["Realm"] }).reason).toBe("content past its edge: Realm");
   });
 
+  it("fails words cut short or broken between their letters, naming them", () => {
+    expect(judged({ parts, unread: ["Homecoming"] }).reason).toBe("words cut short or broken: Homecoming");
+  });
+
   it("fails a region holding more than seven parts, and holds one of seven", () => {
     expect(judged({ parts, regions: { holdings: 4, commands: 7 } }).status).toBe("completed");
     expect(judged({ parts, regions: { holdings: 4, commands: 8 } }).reason).toBe("more than seven parts: commands (8)");
