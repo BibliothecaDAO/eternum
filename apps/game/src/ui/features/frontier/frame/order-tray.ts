@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { UiTint } from "@/three/ui/ui-look";
-import { row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -44,7 +44,10 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
         [
           row(
             [
-              ...costs.flatMap((cost) => costLine(look, cost)),
+              column(
+                costs.map((cost) => row(costLine(look, cost), { gap: 6, align: "center" })),
+                { gap: 2 },
+              ),
               risk && text(risk, look.type.strong, look.tone.bad),
               refill,
             ],

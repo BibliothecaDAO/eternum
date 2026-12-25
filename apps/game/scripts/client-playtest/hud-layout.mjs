@@ -72,6 +72,7 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
   // A part whose content runs past its right edge (a row too long for its card): a box that does not scroll grows its
   // scroll width by what spills out of it, and a scrolling box keeps its own overflow inside.
   const spilled = outermost.filter((element) => element.scrollWidth > element.clientWidth + 1).map(nameOf);
+  const unread = [...document.querySelectorAll("[data-cut-words]")].map((words) => words.textContent.trim());
   const minimap = shown(document.querySelector('section[aria-label="Minimap"]'));
   const REGIONS = {
     "top bar": 'header[aria-label="Game controls"]',
@@ -91,6 +92,7 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
     minimap: minimap ? box(minimap) : null,
     covered,
     spilled,
+    unread,
     regions,
   };
 })())`;
@@ -114,6 +116,7 @@ export function judgeHudLayout(layout) {
     minimap = null,
     covered = [],
     spilled = [],
+    unread = [],
     regions = {},
   } = layout ?? {};
   if (!viewport) return blocked("the HUD's layout was not read");
@@ -134,6 +137,7 @@ export function judgeHudLayout(layout) {
     ...(outside.length > 0 ? [`off the page: ${outside.map(([name]) => name).join(", ")}`] : []),
     ...(overlaps.length > 0 ? [`overlapping: ${overlaps.join(", ")}`] : []),
     ...(spilled.length > 0 ? [`content past its edge: ${spilled.join(", ")}`] : []),
+    ...(unread.length > 0 ? [`words cut short or broken: ${unread.join(", ")}`] : []),
     ...(covered.length > 0 ? [`covered controls: ${covered.join(", ")}`] : []),
     ...(crowded.length > 0
       ? [`more than seven parts: ${crowded.map(([region, count]) => `${region} (${count})`).join(", ")}`]

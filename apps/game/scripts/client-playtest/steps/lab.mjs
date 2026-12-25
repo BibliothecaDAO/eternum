@@ -93,6 +93,7 @@ import {
   onTheRealmsOwnMap,
   ORDER_LINE,
   openDailyQuestIfChip,
+  openTheBuildSheet,
   openPlace,
   openTheArmyPanel,
   openTheFeed,
@@ -597,9 +598,14 @@ export const PLAYER_PAGE_STEPS = [
   },
 ];
 
+const openTheRealmsBuildSheet = async (browser) => {
+  await goTo("Realm", "hex")({ browser });
+  await openTheBuildSheet(browser);
+};
+
 export const HUD_SHEET_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  ...HUD_SHEETS.map(([name, open]) => ({
+  ...[["build", openTheRealmsBuildSheet], ...HUD_SHEETS].map(([name, open]) => ({
     name: `sheet-${name}`,
     watchMs: 0,
     play: async ({ browser, extraScreenshot }) => {
