@@ -59,18 +59,14 @@ const shown = () => {
 const revealed = (cols: number[], row = 0): MinimapTile[] => cols.map((col) => ({ col, row, biome: 11 }));
 const EXPLORED = revealed([-6, -4, -2, 0, 2, 4, 6]);
 
-/**
- * The minimap's scale by camera distance for each look, as dev draws it (1.4 x 17 / distance x the look's zoom, held at
- * its closest): the desktop HUD's badges (zoom 1.75, closest 3.5), the phone's Map tab classic (zoom 1, closest 4).
- */
-const SCALES = {
+const SCALE_BY_LOOK_AND_CAMERA_DISTANCE = {
   badges: { 10: 3.5, 17: 2.45, 45: 0.9255556 },
   classic: { 10: 2.38, 17: 1.4, 45: 0.5288889 },
 } as const;
 const LOOK_NAMES = ["badges", "classic"] as const;
 
 describe.each(LOOK_NAMES)("the %s look", (lookName) => {
-  const scale = SCALES[lookName];
+  const scale = SCALE_BY_LOOK_AND_CAMERA_DISTANCE[lookName];
 
   it("frames the point the camera looks at and zooms with it, the moment the camera tells it", async () => {
     await show(EXPLORED, lookName);
