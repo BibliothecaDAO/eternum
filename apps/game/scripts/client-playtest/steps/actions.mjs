@@ -420,7 +420,7 @@ const gainSaidBy = (refill) => Number(refill.name.match(REFILL_AND_GAIN).at(-1).
 
 const OUTSIDE_A_SHEET = "button:not([data-kit-sheet] button)";
 
-const REFILL_ON_THE_MAP = buttonLabelled(REFILL_AND_GAIN, OUTSIDE_A_SHEET);
+const REFILL_ON_THE_MAP = buttonLabelled(`${REFILL_HELD}$`, OUTSIDE_A_SHEET);
 
 async function keysBesideTheSpire(browser, extraScreenshot) {
   await focusTheArmyFromItsDock(browser);
@@ -459,10 +459,9 @@ async function refillFromTheMap({ browser, extraScreenshot }) {
   await focusTheArmyFromItsDock(browser);
   const refill = await readUntil(() => browser.read(REFILL_ON_THE_MAP), Boolean, SHEET_WAIT_MS);
   extraScreenshot("refill-on-the-map");
-  const gives = { inTheSheet: inTheSheet && gainSaidBy(inTheSheet), onTheMap: refill && gainSaidBy(refill) };
-  const minuteRegained = gives.inTheSheet - gives.onTheMap;
-  if (!inTheSheet || !refill || minuteRegained < 0 || minuteRegained > 1) return { refill, held, gives };
-  reportTheFirstFrame(browser, "refilled-on-the-map", refilledOnTheMap(held + gives.inTheSheet));
+  if (!inTheSheet || !refill) return { inTheSheet, refill, held };
+  const gives = gainSaidBy(inTheSheet);
+  reportTheFirstFrame(browser, "refilled-on-the-map", refilledOnTheMap(held + gives));
   browser.tap(refill.offset);
   return { bought: refill.name, held, gives, watching: true, region: refill.region };
 }
