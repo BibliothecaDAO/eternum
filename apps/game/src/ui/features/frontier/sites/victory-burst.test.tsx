@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { formatGain, resourceName, ResourcesIds, sharedWords } from "@bibliothecadao/types";
+import { useFightHoldStore } from "@/three/combat/fight-hold";
 import { gameLayers } from "@/three/game-ui/game-layers";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { GameProvider } from "@/hooks/context/game-context";
@@ -58,8 +59,9 @@ const clearOf = (reward: SiteClear["reward"]): SiteClear => ({
   reward,
 });
 const shownBurst = () => document.querySelector<HTMLElement>("[data-victory-burst]");
-const burst = (clear: SiteClear, armies: Parameters<typeof showVictoryBurst>[2] = []) => {
-  act(() => showVictoryBurst(clear, AT, armies));
+const shownWord = () => document.querySelector<HTMLElement>("[data-victory-word]");
+const burst = (clear: SiteClear, units: Parameters<typeof showVictoryBurst>[2] = [], isFirst = true) => {
+  act(() => showVictoryBurst(clear, AT, units, isFirst));
   return shownBurst();
 };
 const boxOf = (element: HTMLElement) => {
@@ -86,94 +88,96 @@ const onPage = (width: number, height: number) => {
   vi.stubGlobal("innerHeight", height);
   gameLayers.resize({ width, height });
 };
-it("bursts Victory where the fight stood, as no panel and nothing a press can land on", () => {
+it("writes Victory in the middle of the page and the reward over the fallen, and takes no press", () => {
   const shown = burst(clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 }))!;
-  expect(shown.textContent).toBe(
-    `${words.fightResult.victory}${formatGain(1_200)}${resourceName(ResourcesIds.Wood, false, 1_200)}`,
-  );
+  expect(shownWord()!.textContent).toBe(words.fightResult.victory);
+  expect(blockRect(shownWord()!).centre).toBeCloseTo(512);
+  expect(shown.textContent).toBe(`${formatGain(1_200)}${resourceName(ResourcesIds.Wood, false, 1_200)}`);
   expect(blockRect(shown).centre).toBeCloseTo(AT.x);
   expect(blockRect(shown).bottom).toBeCloseTo(AT.y - LIFT);
+  expect(blockRect(shownWord()!).bottom).toBeLessThanOrEqual(blockRect(shown).top);
   expect(document.querySelector("button")).toBeNull();
+});
+
+it("tells the map a victory stands for a first win alone, until it ends", () => {
+  vi.useFakeTimers();
+  const isTold = () => useFightHoldStore.getState().isVictoryTold;
+  burst(clearOf(null), [], false);
+  expect(isTold()).toBe(false);
+  burst(clearOf(null));
+  expect(isTold()).toBe(true);
+  act(() => vi.advanceTimersByTime(2_000));
+  expect(isTold()).toBe(false);
+  vi.useRealTimers();
+});
+
+it("tells a later win by its reward alone, beside the reward of the win before it", () => {
+  vi.useFakeTimers();
+  const rewards = [1_200, 700].map((amount) => ({ resourceId: ResourcesIds.Wood, amount }));
+  act(() => rewards.forEach((reward, index) => showVictoryBurst({ ...clearOf(reward), siteId: index }, AT, [], false)));
+  expect([...document.querySelectorAll("[data-victory-burst]")].map(({ textContent }) => textContent)).toEqual(
+    rewards.map(({ amount }) => `${formatGain(amount)}${resourceName(ResourcesIds.Wood, false, amount)}`),
+  );
+  expect(shownWord()).toBeNull();
+  act(() => vi.advanceTimersByTime(2_000));
+  expect(shownBurst()).toBeNull();
+  vi.useRealTimers();
 });
 
 it.each([
   ["left", 5],
   ["right", 355],
-])("keeps the margin the map's words keep from a phone's %s edge", (_, x) => {
+])("keeps the reward's margin from a phone's %s edge", (_, x) => {
   act(() => onPage(360, 740));
-  act(() => showVictoryBurst(clearOf(null), { x, y: AT.y }, []));
+  act(() => showVictoryBurst(clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 }), { x, y: AT.y }, []));
   const { left, right } = blockRect(shownBurst()!, gameLayers.scale);
   expect(left).toBeGreaterThanOrEqual(8);
   expect(right).toBeLessThanOrEqual(352);
 });
 
-describe("beside the army that won", () => {
+describe("beside the units on the map", () => {
   const WOOD = clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 });
-  const placed = (clear: SiteClear, armies: Parameters<typeof showVictoryBurst>[2]) => blockRect(burst(clear, armies)!);
-  const armyAt = (x: number, y: number) => ({ x, y, width: 50, height: 100 });
+  const wordOver = (units: Parameters<typeof showVictoryBurst>[2]) => {
+    burst(WOOD, units);
+    return blockRect(shownWord()!);
+  };
+  const unitAt = (x: number, y: number) => ({ x, y, width: 50, height: 100 });
+
+  it("raises the word over each unit it would meet on its way up", () => {
+    const usual = wordOver([]);
+    const near = unitAt(usual.centre - 60, usual.top + 10);
+    const far = unitAt(usual.centre + 20, near.y - 40);
+    expect(wordOver([near]).bottom).toBeCloseTo(near.y);
+    expect(wordOver([far, near]).bottom).toBeCloseTo(far.y);
+  });
+
+  it("stays where it was beside a unit it does not cross", () => {
+    const usual = wordOver([]);
+    expect(wordOver([unitAt(usual.right + 5, usual.top)])).toEqual(usual);
+  });
+
+  const isClearOf = (
+    word: ReturnType<typeof blockRect>,
+    other: { x: number; y: number; width: number; height: number },
+  ) =>
+    word.right <= other.x ||
+    other.x + other.width <= word.left ||
+    word.bottom <= other.y ||
+    other.y + other.height <= word.top;
 
   it.each([
-    ["a reward under it", WOOD],
-    ["nothing under it", clearOf(null)],
-  ])("raises the word over the army's number and its loss, with %s", (_, clear) => {
-    const usual = placed(clear, []);
-    const army = armyAt(AT.x - 60, usual.top + 10);
-    const word = blockRect(burst(clearOf(null))!);
-    const raised = placed(clear, [army]);
-    expect(raised.top).toBeCloseTo(army.y - (word.bottom - word.top));
-    expect(raised.centre).toBeCloseTo(usual.centre);
-  });
-
-  it("raises it over a second army it would meet on its way up", () => {
-    const usual = placed(WOOD, []);
-    const near = armyAt(AT.x - 60, usual.top + 10);
-    const far = armyAt(AT.x + 20, near.y - 40);
-    expect(placed(WOOD, [far, near]).top).toBeCloseTo(placed(WOOD, [far]).top);
-  });
-
-  it("stays where it was beside an army it does not cross", () => {
-    const usual = placed(WOOD, []);
-    expect(placed(WOOD, [armyAt(usual.right + 5, usual.top)])).toEqual(usual);
-    expect(placed(WOOD, [armyAt(AT.x, usual.bottom + 5)])).toEqual(usual);
-  });
-
-  it("leaves the word out where no room is left over the army, the reward still over the fallen", () => {
-    const army = { x: AT.x, y: 10, width: 50, height: placed(WOOD, []).top };
-    const shown = burst(WOOD, [army])!;
-    expect(shown.textContent).toBe(`${formatGain(1_200)}${resourceName(ResourcesIds.Wood, false, 1_200)}`);
-    expect(blockRect(shown).bottom).toBeCloseTo(AT.y - LIFT);
-    expect(blockRect(shown).centre).toBeCloseTo(AT.x);
-    expect(shown.getAttribute("aria-label")).toContain(words.fightResult.victory);
-  });
-
-  describe("on a phone, where its plate meets the reward", () => {
-    const at = { x: 250, y: 260 };
-    const shownWith = (y: number) => {
-      act(() => onPage(360, 590));
-      act(() => showVictoryBurst(WOOD, at, [{ x: at.x - 60, y, width: 47, height: 300 }]));
-      return blockRect(shownBurst()!, gameLayers.scale);
-    };
-    const wordless = () => shownWith(-220);
-
-    it("lowers the reward under the end of its stamina bar", () => {
-      const usual = wordless();
-      expect(shownWith(usual.top + 8 - 300).top).toBeCloseTo(usual.top + 8);
-    });
-
-    it("lifts the reward over its top", () => {
-      const usual = wordless();
-      expect(shownWith(usual.bottom - 8).bottom).toBeCloseTo(usual.bottom - 8);
-    });
-  });
-
-  it("stands the word on the fallen where no room is left over the army and no reward tells the win", () => {
-    const paidNothing = clearOf(null);
-    const army = { x: AT.x, y: 10, width: 50, height: placed(paidNothing, []).top };
-    const shown = burst(paidNothing, [army])!;
-    const { top, bottom, centre } = blockRect(shown);
-    expect(shown.textContent).toBe(words.fightResult.victory);
-    expect([centre, (top + bottom) / 2]).toEqual([expect.closeTo(AT.x), expect.closeTo(AT.y)]);
-    expect(top).toBeGreaterThan(army.y + army.height);
+    ["a reward", WOOD],
+    ["no reward", clearOf(null)],
+  ])("stands the word in the free middle below, where no room is left above, with %s", (_, clear) => {
+    const area = areaOf(burst(clear)!);
+    const wall = { x: 487, y: area.top, width: 50, height: AT.y - area.top };
+    const shown = burst(clear, [wall])!;
+    const word = blockRect(shownWord() ?? shown);
+    expect((shownWord() ?? shown).textContent).toBe(words.fightResult.victory);
+    expect(word.centre).toBeCloseTo(512);
+    expect(word.top).toBeCloseTo(AT.y);
+    expect(word.bottom).toBeLessThanOrEqual(area.bottom);
+    expect(isClearOf(word, wall)).toBe(true);
   });
 });
 
@@ -182,7 +186,7 @@ it("writes the Fragments the Veil's boss leaves, which no reward row names", () 
   const { fragments } = boss.now;
   const shown = burst({ siteId: Number(boss.siteId), kind: "VeilBoss", reward: null })!;
   expect(fragments).toBeGreaterThan(0);
-  expect(shown.textContent).toBe(`${words.fightResult.victory}${formatGain(fragments)}${sharedWords.fragments.other}`);
+  expect(shown.textContent).toBe(`${formatGain(fragments)}${sharedWords.fragments.other}`);
 });
 
 it("goes by itself", () => {

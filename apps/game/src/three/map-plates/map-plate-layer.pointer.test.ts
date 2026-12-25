@@ -71,14 +71,18 @@ const layerWith = (...tiles: Vector3[]) => {
 const ZOOMS = [WORLDMAP_CAMERA_ZOOM.minDistance, 12, 14, 16.5, 20, 27, 35, WORLDMAP_CAMERA_ZOOM.maxDistance];
 const HEIGHTS = [0.05, 0.4, 0.7, 1.0, MODEL_TOP];
 
-it("tells where the player's own armies stand on screen, each with what floats over it", () => {
+it("tells where the player's own armies stand on screen, each with its token", () => {
   const tile = new Vector3(0, 0, 0);
   const layer = layerWith(tile);
   layer.createScope("army").setLabel({ entityId: 9, position: tile, plate: { ...plate, relation: "enemy" } });
   layer.update(cameraAt(20, tile.clone().setY(ARMY_PLATE_HEIGHT)), 1440, 900);
-  const [army, ...others] = layer.ownArmiesOnScreen(100);
+  const [army, ...others] = layer.ownArmiesOnScreen();
   expect(others).toEqual([]);
-  expect([army.x + army.width / 2, army.y, army.height]).toEqual([expect.closeTo(720), expect.closeTo(350), 100]);
+  expect([army.x + army.width / 2, army.y + army.height, army.height]).toEqual([
+    expect.closeTo(720),
+    expect.closeTo(450),
+    layer.armyTokenHeight(1),
+  ]);
 });
 
 describe("the thing under the pointer (owner, 2026-10-27: 'at a certain zoom level I cant get the hover modal')", () => {

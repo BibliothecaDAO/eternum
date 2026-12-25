@@ -1,3 +1,4 @@
+import { armyFaceMeaning } from "./army-face";
 import { homeIcon, homeKind, realmSkinPainting, type HomePaintingKind } from "./home-icons";
 import {
   ARMY_RELIC_KINDS,
@@ -8,6 +9,7 @@ import {
   STORE_PRODUCTS,
   bundleForFragments,
   StructureType,
+  TroopTier,
   TroopType,
   type ArmyRelicKind,
   type AspectId,
@@ -23,6 +25,7 @@ import {
   isGuardedSite,
   nativeGameModeOfFamily,
   readFrontierBeast,
+  realmAspect,
   type ArchivedStoryVariant,
   type FrontierSpecies,
 } from "@bibliothecadao/eternum";
@@ -254,8 +257,14 @@ export function readTroopMeaning(
   store: Pick<NativeFactStore, "get">,
   { game_id, home, troops }: Pick<HomeTroops, "game_id" | "home"> & { troops: Pick<Troops, "category" | "tier"> },
 ): IconMeaning {
-  const skin = homeTroopSkin(store, { game_id, home, troop: troops.category });
-  return skin ? troopSkinMeaning(skin) : troopMeaning(troops);
+  if (troops.tier !== TroopTier.T1) return troopMeaning(troops);
+  const realm = store.get("Structure", { game_id, entity_id: home });
+  return armyFaceMeaning({
+    troop: troops.category,
+    order: realm?.metadata.order || null,
+    aspect: realm ? realmAspect(store, realm) : null,
+    skin: homeTroopSkin(store, { game_id, home, troop: troops.category }),
+  });
 }
 
 /** Reward rank bands use the approved sealed/opened chest family, never the world's crate. */

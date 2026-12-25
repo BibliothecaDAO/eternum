@@ -9,18 +9,26 @@ export interface GroundLight {
   reach: number;
 }
 
+interface PlacedLight {
+  x: number;
+  z: number;
+  light: GroundLight;
+}
+
 const COVERS = 48;
 const TEXELS = 128;
 const BRIGHTEST = 8;
 const FOLLOW_STEP = 4;
 const FIRE_FLICKER = 0.12;
+const GOES_OUT_SECONDS = 0.5;
 
 export class GroundLights {
-  private readonly lights = new Map<string, { x: number; z: number; light: GroundLight }>();
+  private readonly lights = new Map<string, PlacedLight>();
+  private readonly goingOut = new Map<string, PlacedLight & { left: number }>();
   private readonly texels = new Uint8Array(TEXELS * TEXELS * 4);
   private readonly sums = new Float32Array(TEXELS * TEXELS * 3);
-  private readonly seeds = new Uint8Array(TEXELS * TEXELS);
-  private readonly strongest = new Float32Array(TEXELS * TEXELS);
+  private readonly beats = new Float32Array(TEXELS * TEXELS);
+  private readonly weights = new Float32Array(TEXELS * TEXELS);
   private readonly map = new DataTexture(this.texels, TEXELS, TEXELS, RGBAFormat, UnsignedByteType);
   private readonly corner = uniform(new Vector2(0, 0));
   private readonly flicker = uniform(FIRE_FLICKER);
@@ -39,6 +47,7 @@ export class GroundLights {
     const was = this.lights.get(key);
     if (was && was.x === x && was.z === z && was.light === light) return;
     this.lights.set(key, { x, z, light });
+    this.goingOut.delete(key);
     this.dirty = true;
   }
 
@@ -52,6 +61,22 @@ export class GroundLights {
 
   remove(key: string): void {
     if (this.lights.delete(key)) this.dirty = true;
+  }
+
+  goOut(key: string): void {
+    const lit = this.lights.get(key);
+    if (!lit) return;
+    this.lights.delete(key);
+    this.goingOut.set(key, { ...lit, left: 1 });
+  }
+
+  burnDown(seconds: number): void {
+    if (this.goingOut.size === 0) return;
+    for (const [key, dying] of this.goingOut) {
+      dying.left -= seconds / GOES_OUT_SECONDS;
+      if (dying.left <= 0) this.goingOut.delete(key);
+    }
+    this.dirty = true;
   }
 
   follow(x: number, z: number): void {
@@ -69,35 +94,43 @@ export class GroundLights {
     const edge = uv.min(uv.oneMinus());
     const inside = smoothstep(0, 0.1, edge.x.min(edge.y));
     const held = texture(this.map, uv);
-    const seed = held.a.mul(97);
-    const wave = sin(mapAnimationTime.mul(2.3).add(seed))
+    const beat = held.a.mul(Math.PI * 2);
+    const wave = sin(mapAnimationTime.mul(2.3).add(beat))
       .mul(0.6)
-      .add(sin(mapAnimationTime.mul(3.9).add(seed.mul(1.7))).mul(0.4));
+      .add(sin(mapAnimationTime.mul(3.9).add(beat.mul(1.7))).mul(0.4));
     return held.rgb.mul(BRIGHTEST).mul(inside).mul(wave.mul(this.flicker).add(1)).mul(this.strength);
   }
 
   read(x: number, z: number): { r: number; g: number; b: number } {
-    const col = Math.floor(((x - this.corner.value.x) / COVERS) * TEXELS);
-    const row = Math.floor(((z - this.corner.value.y) / COVERS) * TEXELS);
-    if (col < 0 || row < 0 || col >= TEXELS || row >= TEXELS) return { r: 0, g: 0, b: 0 };
-    const at = (row * TEXELS + col) * 4;
-    const [r, g, b] = [0, 1, 2].map((channel) => (this.texels[at + channel] / 255) * BRIGHTEST);
+    const [r, g, b] = [0, 1, 2].map((channel) => this.texelAt(x, z, channel) * BRIGHTEST);
     return { r, g, b };
+  }
+
+  readBeat(x: number, z: number): number {
+    return this.texelAt(x, z, 3);
   }
 
   dispose(): void {
     this.map.dispose();
   }
 
+  private texelAt(x: number, z: number, channel: number): number {
+    const col = Math.floor(((x - this.corner.value.x) / COVERS) * TEXELS);
+    const row = Math.floor(((z - this.corner.value.y) / COVERS) * TEXELS);
+    if (col < 0 || row < 0 || col >= TEXELS || row >= TEXELS) return 0;
+    return this.texels[(row * TEXELS + col) * 4 + channel] / 255;
+  }
+
   private write(): void {
     this.dirty = false;
     const sums = this.sums.fill(0);
-    const seeds = this.seeds.fill(0);
-    const strongest = this.strongest.fill(0);
+    const beats = this.beats.fill(0);
+    const weights = this.weights.fill(0);
     const texel = COVERS / TEXELS;
     const { x: cornerX, y: cornerZ } = this.corner.value;
-    for (const [key, { x, z, light }] of this.lights) {
-      const seed = seedOf(key);
+    const alight = [...this.lights].map(([key, placed]) => [key, { ...placed, left: 1 }] as const);
+    for (const [key, { x, z, light, left }] of [...alight, ...this.goingOut]) {
+      const beat = beatOf(key);
       const fromX = Math.max(0, Math.floor((x - light.reach - cornerX) / texel));
       const toX = Math.min(TEXELS - 1, Math.ceil((x + light.reach - cornerX) / texel));
       const fromZ = Math.max(0, Math.floor((z - light.reach - cornerZ) / texel));
@@ -105,17 +138,15 @@ export class GroundLights {
       for (let row = fromZ; row <= toZ; row += 1) {
         for (let col = fromX; col <= toX; col += 1) {
           const distance = Math.hypot(cornerX + (col + 0.5) * texel - x, cornerZ + (row + 0.5) * texel - z);
-          const falloff = Math.max(0, 1 - distance / light.reach) ** 2;
+          const falloff = Math.max(0, 1 - distance / light.reach) ** 2 * left;
           if (falloff === 0) continue;
           const at = (row * TEXELS + col) * 3;
           sums[at] += light.colour.r * falloff;
           sums[at + 1] += light.colour.g * falloff;
           sums[at + 2] += light.colour.b * falloff;
           const texelIndex = at / 3;
-          if (falloff > strongest[texelIndex]) {
-            strongest[texelIndex] = falloff;
-            seeds[texelIndex] = seed;
-          }
+          beats[texelIndex] += beat * falloff;
+          weights[texelIndex] += falloff;
         }
       }
     }
@@ -123,13 +154,13 @@ export class GroundLights {
       for (let channel = 0; channel < 3; channel += 1) {
         this.texels[index * 4 + channel] = Math.round(Math.min(1, sums[index * 3 + channel] / BRIGHTEST) * 255);
       }
-      this.texels[index * 4 + 3] = seeds[index];
+      this.texels[index * 4 + 3] = weights[index] === 0 ? 0 : Math.round(beats[index] / weights[index]);
     }
     this.map.needsUpdate = true;
   }
 }
 
-function seedOf(key: string): number {
+function beatOf(key: string): number {
   let hash = 2166136261;
   for (let index = 0; index < key.length; index += 1) hash = Math.imul(hash ^ key.charCodeAt(index), 16777619);
   return (hash >>> 0) % 256;

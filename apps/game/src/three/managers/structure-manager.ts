@@ -31,13 +31,14 @@ import {
 import { RiggedBeastLayer, riggedBeastHeight } from "../structures/rigged-beasts";
 import { projectionChangesForLayer } from "@bibliothecadao/eternum/game-sync";
 import { activeMapLayer } from "@/three/map-layer";
+import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { watchPlayerNames } from "@/hooks/use-player-profile";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { RewardTileModel } from "../rewards/reward-tile-model";
 import { resolveRewardNightAmount } from "../rewards/reward-lighting";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
-import type { Fighter } from "../combat/fight-choreography";
+import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../combat/fight-choreography";
 import { SettlementModel } from "../structures/settlement-model";
 import { createStructureModel, type StructureModel } from "../structures/structure-model-factory";
 import { resolveSettlementRelationship } from "../structures/settlement-appearance";
@@ -85,7 +86,7 @@ import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geo
 import { getBattleTimerLeft } from "../utils/combat-directions";
 import { presentedMineKind, readStandingFrontierBeast, siteFrontierBeast } from "@bibliothecadao/eternum";
 import { presentOrSkip } from "@/utils/presentation-miss";
-import type { FXManager } from "./fx-manager";
+import type { FXManager, TroopNumberPlace } from "./fx-manager";
 import {
   bindManagerChunkRuntimeState,
   recoverManagerChunkRuntimeAfterStall,
@@ -134,6 +135,7 @@ import {
 import { setCampWind } from "../structures/camp-materials";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
+import { TROOP_NUMBER_HEIGHT } from "../constants/army-constants";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 
 // Fixed buffer capacity per structure model — buffers never grow (StructureModel
@@ -218,6 +220,7 @@ const isClearedSite = ({ clearedSite, occupierType }: StructureSpatialRenderable
   clearedSite === true && occupierType !== TileOccupier.SupplyPost;
 
 const REALM_BANE_CAPACITY = 64;
+const HELD_AT_MOST_SECONDS = FALL_SHOWN_WITHIN_SECONDS + 1;
 const NO_REALM_BANE: ID = -1;
 
 export class StructureManager {
@@ -283,6 +286,7 @@ export class StructureManager {
   private previousVisibleIds: Set<ID> = new Set(); // Committed visible ownership; also drives point cleanup.
   private visibleStructureWindow?: VisibleStructureWindow;
   private readonly structureInfoCache = new Map<ID, StructureInfo>();
+  private readonly sitesOfLastFights = new Map<ID, StructureInfo>();
   private readonly unpresentableStructures = new Set<ID>();
   private isDestroyed = false;
 
@@ -458,6 +462,7 @@ export class StructureManager {
     if (structure) {
       this.refreshStructurePlate(structure);
     } else {
+      this.hexagonScene?.getGroundLights()?.goOut(groundLightKey(entityId));
       this.removeStructurePresentation(entityId);
     }
     this.requestVisibleStructuresRefreshForEntities([entityId]);
@@ -492,6 +497,8 @@ export class StructureManager {
   }
 
   private resolveStructureInfo(renderable: StructureSpatialRenderable): StructureInfo | undefined {
+    const held = this.sitesOfLastFights.get(renderable.entityId);
+    if (held) return held;
     if (isClearedSite(renderable)) return undefined;
 
     const cached = this.structureInfoCache.get(renderable.entityId);
@@ -1751,6 +1758,7 @@ export class StructureManager {
   }
 
   private updateVisibleStructureModelCounts(dirtyModels: Set<StructureModel>): void {
+    if (dirtyModels.size > 0) markShadowCastersChanged();
     dirtyModels.forEach((model) => {
       const slots = this.structureInstanceSlots.get(model) ?? [];
       while (slots.length > 0 && slots.at(-1) === undefined) {
@@ -1962,7 +1970,22 @@ export class StructureManager {
     troops?: TroopType,
   ): Fighter | undefined {
     const standing = this.riggedBeasts?.fighter(entityId, foe, fallsInFight);
-    return standing ?? (fallsInFight ? this.fighterOfClearedSite(entityId, foe, troops) : undefined);
+    if (!fallsInFight) return standing;
+    if (!standing) return this.fighterOfClearedSite(entityId, foe, troops);
+    const site = this.resolveStructureInfoByEntityId(entityId);
+    return site ? this.holdSiteUntilItsFightIsOver(site, standing) : standing;
+  }
+
+  private holdSiteUntilItsFightIsOver(site: StructureInfo, beast: Fighter): Fighter {
+    this.sitesOfLastFights.set(site.entityId, site);
+    const letGo = () => {
+      if (this.sitesOfLastFights.get(site.entityId) !== site) return;
+      this.sitesOfLastFights.delete(site.entityId);
+      this.riggedBeasts.unmount(site.entityId);
+      if (!this.isDestroyed) this.refreshStructurePresentation(site.entityId);
+    };
+    setTimeout(letGo, HELD_AT_MOST_SECONDS * 1000);
+    return { ...beast, fightOver: letGo };
   }
 
   private fighterOfClearedSite(
@@ -2094,11 +2117,19 @@ export class StructureManager {
     if (structure) this.refreshStructurePlate(structure);
   }
 
+  public troopNumberPlace(entityId: ID): TroopNumberPlace | undefined {
+    const structure = this.resolveStructureInfoByEntityId(entityId);
+    if (!structure) return undefined;
+    const at = getWorldPositionForHexCoordsInto(structure.hexCoords.col, structure.hexCoords.row, new Vector3());
+    placePositionOnTerrain(at, this.resolveTerrainSurface(), TROOP_NUMBER_HEIGHT);
+    return { mine: structure.isMine, at };
+  }
+
   private playStructureGuardDifferenceFx(entityId: ID, previousGuards: GuardArmy[], currentGuards: GuardArmy[]) {
     if (previousGuards.length === 0 || currentGuards.length === 0) return;
 
-    const structure = this.resolveStructureInfoByEntityId(entityId);
-    if (!structure) return;
+    const place = this.troopNumberPlace(entityId);
+    if (!place) return;
 
     for (const newGuard of currentGuards) {
       const oldGuard = previousGuards.find((guard) => guard.slot === newGuard.slot);
@@ -2106,13 +2137,7 @@ export class StructureManager {
         continue;
       }
 
-      const diff = newGuard.count - oldGuard.count;
-      this.fxManager.playTroopDiffFx(
-        `guard:${entityId}:${newGuard.slot}`,
-        diff,
-        structure.isMine,
-        this.resolveStructureCompactLabelPosition(structure),
-      );
+      this.fxManager.playTroopDiffFx(entityId, newGuard.count - oldGuard.count, place);
     }
   }
 

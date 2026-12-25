@@ -17,6 +17,7 @@ export const resourceIcon = (resourceId: ResourcesIds): string => iconUrl(resour
 
 export const flyToBankedCounter = ({
   resourceId,
+  amount,
   counter,
   from,
   count,
@@ -25,6 +26,7 @@ export const flyToBankedCounter = ({
   onLanded,
 }: {
   resourceId: ResourcesIds;
+  amount: number;
   counter: Element;
   from: { x: number; y: number };
   count: number;
@@ -32,7 +34,7 @@ export const flyToBankedCounter = ({
   leaves?: Promise<void>;
   onLanded?: () => void;
 }): void => {
-  const release = holdUntilLanding(bankedCounterTarget(resourceId));
+  const release = holdUntilLanding(bankedCounterTarget(resourceId), amount);
   let landed = false;
   const land = () => {
     if (landed) return;

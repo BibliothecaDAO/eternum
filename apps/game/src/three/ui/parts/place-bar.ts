@@ -89,9 +89,7 @@ export const placeBarOf = (look: UiLook) => {
   function placeBar(options: PlaceFootOptions, screen: PlaceBarScreen): UiBox;
   function placeBar(options: PlaceBarOptions, screen: PlaceBarScreen): UiBox;
   function placeBar(options: PlaceBarOptions | PlaceFootOptions, screen: PlaceBarScreen): UiBox {
-    return "switching" in options
-      ? placeFoot(options, screen.phone ? screen.width : undefined)
-      : homeBar(options, screen);
+    return "switching" in options ? placeFoot(options, screen) : homeBar(options, screen);
   }
 
   const homeBar = (options: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {

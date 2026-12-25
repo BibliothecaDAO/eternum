@@ -4,11 +4,12 @@ import { image, row, stack, type UiBox, type UiElement } from "../ui-node";
 import type { BadgeOptions } from "./badge";
 import { type PlaceWay, placePieceOf, slopeAcross } from "./place-piece";
 
-const GAP = 5;
-const PHONE = { height: 62, icon: 22, iconTop: 9, iconRise: 11, wordFoot: 25, wordRise: 13.5 } as const;
-const COMPUTER = { height: 84, icon: 30, iconTop: 13, iconRise: 14, wordFoot: 30, wordRise: 19.5 } as const;
+const GAP = -1;
+const GROUP_GAP = 8;
+const PHONE = { height: 58, icon: 36, iconTop: 1, iconRise: 11, wordFoot: 21, wordRise: 13.5 } as const;
+const COMPUTER = { height: 72, icon: 46, iconTop: 2, iconRise: 14, wordFoot: 23, wordRise: 19.5 } as const;
 const COMPUTER_PIECE = 100;
-const HELD = { height: 96, room: 8 } as const;
+const HELD = { height: 72, room: 0 } as const;
 const ARROW = 11;
 
 export interface FootPlace {
@@ -27,7 +28,7 @@ export interface PlaceFootOptions {
   switching: { places: readonly FootPlace[]; element: UiElement };
   before: readonly FootPlace[];
   after: readonly FootPlace[];
-  held?: UiBox | null;
+  held?: ((room: number) => UiBox) | null;
   element: UiElement;
 }
 
@@ -63,12 +64,12 @@ const widthOfEach = (ways: readonly PlaceWay[], room: number, height: number): n
   return (room - GAP * pairs.length + slopeAcross(height) * nested) / ways.length;
 };
 
-const joined = (stones: readonly Stone[], element: UiElement): Sized => {
+const joined = (stones: readonly Stone[], element?: UiElement, gap = GAP): Sized => {
   const height = Math.max(...stones.map(({ box }) => box.height));
   let width = 0;
   const placed = stones.map(({ way, box }, index) => {
     const before = stones[index - 1];
-    if (before) width += GAP - (turnsAway(before.way, way) ? 0 : slopeAcross(Math.min(before.box.height, box.height)));
+    if (before) width += gap - (turnsAway(before.way, way) ? 0 : slopeAcross(Math.min(before.box.height, box.height)));
     const offset = [width, (height - box.height) / 2] as const;
     width += box.width;
     return { ...box, offset };
@@ -115,24 +116,24 @@ export const placeFootOf = (look: UiLook) => {
     return { way: "middle", box: { ...piece([centred], { way: "middle" }, { width, height }), width, height } };
   };
 
-  return ({ switching, before, after, held, element }: PlaceFootOptions, across?: number): UiBox => {
+  return (
+    { switching, before, after, held, element }: PlaceFootOptions,
+    { phone, width: room }: { phone: boolean; width: number },
+  ): UiBox => {
     const [first, last] = [switching.places.length, switching.places.length + before.length];
     const places = [...switching.places, ...before, ...after];
-    const ways: PlaceWay[] =
-      across === undefined ? places.map((_, index) => (index < last ? "left" : "right")) : waysOf(places.length);
-    const size =
-      across === undefined
-        ? { ...COMPUTER, width: COMPUTER_PIECE }
-        : { ...PHONE, width: widthOfEach(ways, across, PHONE.height) };
+    const ways: PlaceWay[] = phone
+      ? waysOf(places.length)
+      : places.map((_, index) => (index < last ? "left" : "right"));
+    const size = phone
+      ? { ...PHONE, width: widthOfEach(ways, room, PHONE.height) }
+      : { ...COMPUTER, width: COMPUTER_PIECE };
     const stones = places.map((place, index) => stoneOf(place, ways[index]!, size));
-    return joined(
-      [
-        { way: "left", box: joined(stones.slice(0, first), switching.element) },
-        ...stones.slice(first, last),
-        ...(held ? [heldStone(held)] : []),
-        ...stones.slice(last),
-      ],
-      element,
-    );
+    const switched: Stone = { way: "left", box: joined(stones.slice(0, first), switching.element) };
+    if (!held) return joined([switched, ...stones.slice(first)], element);
+    const group = (some: readonly Stone[]): Stone => ({ way: "middle", box: joined(some) });
+    const sides = [group([switched, ...stones.slice(first, last)]), group(stones.slice(last))] as const;
+    const left = room - sides[0].box.width - sides[1].box.width - 2 * GROUP_GAP;
+    return joined([sides[0], heldStone(held(left)), sides[1]], element, GROUP_GAP);
   };
 };

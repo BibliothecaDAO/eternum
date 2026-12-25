@@ -11,6 +11,7 @@ export interface StoreFigure {
   line: string;
   tone: Tone;
   flyTarget: string;
+  jolt?: number;
   rate?: string;
   cut?: BaneCut;
 }

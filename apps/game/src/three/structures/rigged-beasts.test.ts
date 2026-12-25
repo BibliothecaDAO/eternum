@@ -1,4 +1,5 @@
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
+import { ShadowRefreshPolicy } from "@/three/shadow-refresh-policy";
 import { beastOfModel } from "@bibliothecadao/types";
 import {
   AnimationClip,
@@ -81,7 +82,7 @@ function makeRiggedGltf(species: FrontierSpecies): GLTF {
 
 function strikeAt(layer: RiggedBeastLayer, entityId: number, foe: Vector3): boolean {
   const fighter = layer.fighter(entityId, foe, false);
-  fighter?.strike("attack", 1);
+  fighter?.strike("attack", 1, null);
   return fighter !== undefined;
 }
 
@@ -134,7 +135,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
-  it("applies depth-layer glow materials on Veil/Hollow/Deep mounts and restores base material on Surface", async () => {
+  it("lights a beast on the map with a material of its own at every depth, and leaves one placed elsewhere as authored", async () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("golem"));
     const scene = new Scene();
     const camera = new PerspectiveCamera();
@@ -145,7 +146,7 @@ describe("rigged Frontier beasts runtime", () => {
 
     await layer.ensureSpecies("golem");
     const depthMaterials = new Set<unknown>();
-    for (const depth of [1, 2, 3] as const) {
+    for (const depth of [0, 1, 2, 3] as const) {
       layer.mount(10, {
         species: "golem",
         position: new Vector3(0, 0, 0),
@@ -157,17 +158,14 @@ describe("rigged Frontier beasts runtime", () => {
       expect(mesh.material).toBeInstanceOf(MeshStandardNodeMaterial);
       depthMaterials.add(mesh.material);
     }
-    expect(depthMaterials.size).toBe(3);
+    expect(depthMaterials.size).toBe(4);
 
-    layer.mount(10, {
-      species: "golem",
-      position: new Vector3(0, 0, 0),
-      rotationY: 0,
-      catalogScale: beastOfModel("golem").scale,
-      layer: 0,
-    });
-    const mesh = layer.group.children[0].children.find((child) => child instanceof Mesh) as Mesh;
-    expect(mesh.material).toBeInstanceOf(MeshStandardMaterial);
+    const template = makeRiggedGltf("golem");
+    const authored = (template.scene.children[0] as Mesh).material;
+    const elsewhere = new RiggedBeastActor(template, "golem");
+    elsewhere.setPlacement(new Vector3(), 0, 1);
+    expect((elsewhere.root.children[0] as Mesh).material).toBe(authored);
+    elsewhere.dispose();
     layer.dispose();
   });
 
@@ -344,7 +342,7 @@ describe("rigged Frontier beasts runtime", () => {
     };
 
     expect(after(() => fighter.flinch(1))).toBe(clips.hit);
-    expect(["attack", "attack_2", "attack_3"].map((clip) => after(() => fighter.strike(clip, 1)))).toEqual([
+    expect(["attack", "attack_2", "attack_3"].map((clip) => after(() => fighter.strike(clip, 1, null)))).toEqual([
       clips.attack,
       clips.attack_2,
       clips.attack_3,
@@ -362,6 +360,8 @@ describe("rigged Frontier beasts runtime", () => {
       compilePipelines: async () => {},
     });
     await layer.ensureSpecies("wyvern");
+    const shadows = new ShadowRefreshPolicy();
+    shadows.consumeRefresh(0, 0);
     layer.mount(42, {
       species: "wyvern",
       position: new Vector3(4, 0, 4),
@@ -369,6 +369,7 @@ describe("rigged Frontier beasts runtime", () => {
       catalogScale: beastOfModel("wyvern").scale,
       layer: 0,
     });
+    expect(shadows.consumeRefresh(0, 0)).toBe(true);
     const fighter = layer.fighter(42, new Vector3(0, 0, 4), true)!;
     layer.unmount(42);
     expect(mountedIds(layer)).toEqual([]);
@@ -377,8 +378,10 @@ describe("rigged Frontier beasts runtime", () => {
     fighter.fall(1);
     layer.update(2.9);
     expect(layer.group.children).toHaveLength(1);
+    expect(shadows.consumeRefresh(0, 0)).toBe(false);
     layer.update(0.2);
     expect(layer.group.children).toHaveLength(0);
+    expect(shadows.consumeRefresh(0, 0)).toBe(true);
     layer.dispose();
   });
 

@@ -38,6 +38,20 @@ describe("WorldFxRuntime", () => {
     runtime.dispose();
   });
 
+  it("shows a blow as one short star without dust, then nothing", async () => {
+    const runtime = createWorldFxRuntime({ camera: new PerspectiveCamera(), scene: new Scene() });
+    const shown = () => {
+      const { activeAdditiveParticles, activeRings, activeSmokeParticles } = runtime.getStats();
+      return { flash: activeAdditiveParticles, rings: activeRings, dust: activeSmokeParticles };
+    };
+    const blow = runtime.emit({ kind: "blow", isGreat: true, position: new Vector3(0.6, 0.5, 0) });
+    expect(shown()).toEqual({ flash: 11, rings: 0, dust: 0 });
+    for (let index = 0; index < 10; index += 1) runtime.update(1 / 60);
+    await blow.promise;
+    expect(shown()).toEqual({ flash: 0, rings: 0, dust: 0 });
+    runtime.dispose();
+  });
+
   it("makes a dust burst of the asked size visible at once and lets it settle", async () => {
     const runtime = createWorldFxRuntime({ camera: new PerspectiveCamera(), scene: new Scene() });
     const handle = runtime.emit({ kind: "burst", count: 24, position: new Vector3(2, 0.1, -1), seed: 5 });

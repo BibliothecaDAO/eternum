@@ -249,10 +249,6 @@ const BIOME_MATRIX_KEYS = [
 const plotHighlight = (hex: HexPosition) => ({
   hex: { col: hex.col, row: hex.row },
   actionType: ActionType.Build,
-  kind: "destination" as const,
-  isEndpoint: true,
-  isSharedRoute: false,
-  pathDepth: 1,
 });
 
 const emptyTerrainMatricesByBiome = (): Record<BiomeType | "Empty" | string, Matrix4[]> =>

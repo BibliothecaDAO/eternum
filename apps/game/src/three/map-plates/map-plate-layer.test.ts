@@ -5,6 +5,7 @@ import { useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
 import { drawInterfaceFrame } from "@/testing/drawn-frame";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { screen } from "@/testing/screen";
+import { useFightHoldStore } from "@/three/combat/fight-hold";
 import { gameLayers } from "@/three/game-ui/game-layers";
 import { words } from "@/ui/design-system/kit/words";
 import { nonEmpty } from "@/testing/non-empty";
@@ -267,6 +268,20 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     structures.setHover(1);
     frame();
     expect([viewOf("structure:1"), label("structure:1").dataset.selected]).toEqual(["open", "true"]);
+  });
+
+  it("keeps the hovered thing's plate closed while a victory is told, and opens it after", () => {
+    const structures = layer.createScope("structure");
+    structures.setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });
+    structures.setHover(1);
+    frame();
+    expect(viewOf("structure:1")).toBe("open");
+    useFightHoldStore.setState({ isVictoryTold: true });
+    frame();
+    expect(viewOf("structure:1")).toBe("token");
+    useFightHoldStore.setState({ isVictoryTold: false });
+    frame();
+    expect(viewOf("structure:1")).toBe("open");
   });
 
   for (const [namespace, plate] of [

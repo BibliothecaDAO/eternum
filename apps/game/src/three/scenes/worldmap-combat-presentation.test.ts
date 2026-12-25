@@ -1,9 +1,10 @@
 import { configManager, type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
-import { TroopTier, TroopType } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
+import { Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import type { Fighter, FighterTiming } from "@/three/combat/fight-choreography";
+import { STEP_IN } from "@/three/combat/fight-motion";
 
 import { getWorldPositionForHex } from "../utils";
 
@@ -20,6 +21,7 @@ function recordingFighter(name: string, played: string[], timing = KNIGHT_TIMING
   return {
     timing,
     strike: (clip) => played.push(`${name} ${clip}`),
+    struck: () => {},
     flinch: () => played.push(`${name} hit`),
     fall: () => played.push(`${name} death`),
   };
@@ -34,15 +36,15 @@ function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
     })),
     combatFighter: vi.fn((id: number): Fighter | undefined => recordingFighter(`army ${id}`, played)),
   } satisfies WorldmapCombatPresentationDeps["armyManager"];
-  const combatPresentation = { replayIndexed: vi.fn() } as unknown as CombatPresentationCoordinator;
+  const showBlow = vi.fn();
   const deps: WorldmapCombatPresentationDeps = {
     armyManager,
-    getCombatPresentation: () => combatPresentation,
+    showBlow,
     getArmyDisplayPosition: vi.fn((id: number) => ({ col: id, row: id })),
     getStructureHexPosition: vi.fn(() => undefined),
     ...over,
   };
-  return { runtime: new WorldmapCombatPresentation(deps), deps, armyManager, combatPresentation, played };
+  return { runtime: new WorldmapCombatPresentation(deps), deps, armyManager, showBlow, played };
 }
 
 const battle = (attackerId: number, defenderId: number, attackerAfter: number, defenderAfter: number) =>
@@ -88,21 +90,92 @@ describe("WorldmapCombatPresentation", () => {
     expect(h.played).toEqual(["army 1 attack", "army 2 death"]);
   });
 
-  it("shows an army's impact on its foe as its blow lands, with the striking army's troop", () => {
+  it("shows an army's impact on its foe as its blow lands, from where the army stands", () => {
     const h = createHarness();
     h.armyManager.getArmy.mockImplementation(() => ({ tier: TroopTier.T2, category: TroopType.Knight }));
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
 
     h.runtime.update(0.2);
-    expect(h.combatPresentation.replayIndexed).not.toHaveBeenCalled();
+    expect(h.showBlow).not.toHaveBeenCalled();
     h.runtime.update(0.2);
-    expect(h.combatPresentation.replayIndexed).toHaveBeenCalledTimes(1);
-    expect(h.combatPresentation.replayIndexed).toHaveBeenCalledWith({
-      origin: getWorldPositionForHex({ col: 1, row: 1 }),
-      target: getWorldPositionForHex({ col: 2, row: 2 }),
-      tier: TroopTier.T2,
-      troopType: TroopType.Knight,
+    expect(h.showBlow.mock.calls).toEqual([
+      [
+        {
+          from: getWorldPositionForHex({ col: 1, row: 1 }),
+          on: getWorldPositionForHex({ col: 2, row: 2 }),
+          isGreat: true,
+        },
+      ],
+    ]);
+  });
+
+  it("shows no blow on an Archer's target", () => {
+    const h = createHarness();
+    h.armyManager.combatFighter.mockImplementation(() =>
+      recordingFighter("archer", h.played, { ...KNIGHT_TIMING, reach: "ranged" }),
+    );
+    h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
+    h.runtime.update(2);
+    expect(h.played).toEqual(["archer attack", "archer death"]);
+    expect(h.showBlow).not.toHaveBeenCalled();
+  });
+
+  it("names the player's own attack from its battle to the end of its fight, and nobody else's", () => {
+    const h = createHarness({
+      troopNumbers: {
+        placeOf: (id) => ({ mine: id === 1, at: new Vector3() }),
+        fightTells: () => ({ blow: () => {}, over: () => {} }),
+      },
     });
+    h.runtime.replayIndexed(battle(3, 4, ...DRAW));
+    expect(h.runtime.ownAttacks()).toEqual([]);
+
+    h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
+    const attack = {
+      army: 1,
+      from: getWorldPositionForHex({ col: 1, row: 1 }),
+      to: getWorldPositionForHex({ col: 2, row: 2 }),
+      isStriking: true,
+    };
+    expect(h.runtime.ownAttacks()).toEqual([attack]);
+    h.runtime.update(0.2);
+    expect(h.runtime.ownAttacks()).toEqual([attack]);
+    h.runtime.update(20);
+    expect(h.runtime.ownAttacks()).toEqual([]);
+  });
+
+  it("tells each side's loss as the blow on it lands, and lets both fighters go before it lets go of their counts", () => {
+    const told: string[] = [];
+    const placeOf = vi.fn((id: number) => (id === 1 ? { mine: true, at: new Vector3(1, 2, 3) } : undefined));
+    const h = createHarness({
+      troopNumbers: {
+        placeOf,
+        fightTells: (id, loss, { mine }) => ({
+          blow: () => told.push(`${mine ? "own" : "foe"} ${id} -${loss}`),
+          over: () => told.push(`${id} over`),
+        }),
+      },
+    });
+    h.armyManager.getArmy.mockImplementation(() => ({ tier: TroopTier.T1, category: TroopType.Knight }));
+    h.armyManager.combatFighter.mockImplementation((id) => ({
+      ...recordingFighter(`army ${id}`, []),
+      fightOver: () => told.push(`${id} let go`),
+    }));
+    const { battleData } = battle(1, 2, 0, 0);
+    const troops = (before: number, after: number) => ({
+      before: before * RESOURCE_PRECISION,
+      after: after * RESOURCE_PRECISION,
+    });
+    h.runtime.replayIndexed({
+      battleData: { ...battleData, attacker: troops(1_704, 1_626), defender: troops(233, 0) },
+    } as unknown as BattleEventSystemUpdate);
+    placeOf.mockReturnValue(undefined);
+
+    expect(told).toEqual([]);
+    h.runtime.update(0.31);
+    expect(told).toEqual(["foe 2 -233"]);
+    h.runtime.update(2);
+    expect(told).toEqual(["foe 2 -233", "own 1 -78", "1 let go", "2 let go", "1 over", "2 over"]);
   });
 
   it("skips a battle whose attacker or defender stands nowhere on the map", () => {
@@ -134,9 +207,15 @@ describe("WorldmapCombatPresentation", () => {
 
     expect(structureFighter).toHaveBeenCalledWith(2, getWorldPositionForHex({ col: 1, row: 1 }), true, undefined);
     expect(played).toEqual(["army attack", "beast attack", "army hit", "beast death"]);
+    const [army, beast] = [getWorldPositionForHex({ col: 1, row: 1 }), getWorldPositionForHex(BEAST_POSITION)];
+    const besideTheBeast = army.clone().addScaledVector(beast.clone().sub(army).normalize(), STEP_IN);
+    expect(h.showBlow.mock.calls).toEqual([
+      [{ from: army, on: beast, isGreat: true }],
+      [{ from: beast, on: besideTheBeast, isGreat: false }],
+    ]);
   });
 
-  it("tells when the defender it just fought has fallen, and at once for a defender no fight is playing on", async () => {
+  it("tells when the defender it just fought lies on the ground, and at once for a defender no fight is playing on", async () => {
     const h = createHarness();
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
     const order: string[] = [];
@@ -148,6 +227,10 @@ describe("WorldmapCombatPresentation", () => {
     await Promise.resolve();
     expect(order).toEqual(["defender 9"]);
     h.runtime.update(0.2);
+    await Promise.resolve();
+    expect(h.played).toContain("army 2 death");
+    expect(order).toEqual(["defender 9"]);
+    h.runtime.update(2);
     await waited;
     expect(order).toEqual(["defender 9", "defender 2"]);
   });

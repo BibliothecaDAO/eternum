@@ -2,10 +2,14 @@ import type { ReactNode } from "react";
 import { create } from "zustand";
 import { refusedBeforePlay } from "@/utils/can-issue-orders";
 
+export const QUICK_ATTACK_SURFACE = "quick-attack";
+export const COMBAT_DETAILS_SURFACE = "combat-details";
+export const ATTACK_SURFACES: ReadonlySet<string> = new Set([QUICK_ATTACK_SURFACE, COMBAT_DETAILS_SURFACE]);
+
 const ACTION_SURFACES: ReadonlySet<string> = new Set([
   "market",
   "army-deployment",
-  "quick-attack",
+  QUICK_ATTACK_SURFACE,
   "order-preview",
   "help",
 ]);

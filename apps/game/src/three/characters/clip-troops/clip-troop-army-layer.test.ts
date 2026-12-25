@@ -1,6 +1,7 @@
 import { ASPECT_KNIGHT_SKINS, TroopTier, TroopType } from "@bibliothecadao/types";
 import { AnimationClip, type Color, Euler, Mesh, NumberKeyframeTrack, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
+import { STEP_IN } from "../../combat/fight-motion";
 import {
   armyGroundSpeedOf,
   ClipTroopArmyLayer,
@@ -291,13 +292,36 @@ describe("the clip troop army layer", () => {
     expect(fighter.timing).toMatchObject({ reach: "melee", hitSeconds: 1 });
     expect(fighter.timing.strikes).toEqual([{ clip: "attack", blowAt: expect.closeTo(0.15, 2), seconds: 1 }]);
     const bodyX = () => Math.round(drawnClip(scene, 1)!.getObjectByName("body")!.position.x);
-    fighter.strike("attack", 1);
+    fighter.strike("attack", 1, null);
     layer.update(0.3);
     expect(bodyX()).toBe(3);
     fighter.flinch(1);
     layer.update(0.3);
     expect(bodyX()).toBe(4);
     expect(layer.fighter(9, new Vector3(), false)).toBeUndefined();
+  });
+
+  it("tells how far an army has stepped toward its foe, and nothing of one that stands in its place", async () => {
+    const layer = new ClipTroopArmyLayer(new Scene(), undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle", "run", "attack", "hit"]),
+    });
+    for (let pass = 0; pass < 2; pass += 1) {
+      layer.sync([army(1), army(2, "idle", 4)]);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    layer.update(0.1);
+    expect(layer.stepsFromRest().size).toBe(0);
+
+    layer.fighter(1, new Vector3(4, 0, 0), false)!.strike("attack", 1, { meetsIn: 0.3, leavesIn: 0.6 });
+    for (let frame = 0; frame < 5; frame += 1) layer.update(0.1);
+    const steps = layer.stepsFromRest();
+    expect([...steps.keys()]).toEqual([1]);
+    expect(steps.get(1)!.x).toBeCloseTo(STEP_IN);
+    expect(steps.get(1)!.z).toBeCloseTo(0);
+
+    for (let frame = 0; frame < 8; frame += 1) layer.update(0.1);
+    expect(layer.stepsFromRest().size).toBe(0);
   });
 
   it("faces both attacker and defender toward each other in battle, holds battle facing while idle, and resumes walking heading on the next move", async () => {
@@ -322,7 +346,7 @@ describe("the clip troop army layer", () => {
     expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(marchYaw);
     expect(drawnClip(scene, 2)!.rotation.y).toBeCloseTo(defenderStartYaw);
 
-    layer.fighter(1, eastTarget, false)!.strike("attack", 1);
+    layer.fighter(1, eastTarget, false)!.strike("attack", 1, null);
     layer.fighter(2, westOrigin, false)!.flinch(1);
     layer.sync(armies);
     for (let frame = 0; frame < 5; frame += 1) layer.update(0.1);

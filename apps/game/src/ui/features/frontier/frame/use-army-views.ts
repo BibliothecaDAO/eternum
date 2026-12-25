@@ -3,6 +3,8 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { useKept } from "@/hooks/use-kept";
+import { useFightHoldStore } from "@/three/combat/fight-hold";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
@@ -12,7 +14,7 @@ import { canIssueOrders, useIsWatching } from "@/utils/can-issue-orders";
 import { configManager, heldOaths } from "@bibliothecadao/eternum";
 import { type DeepArmyLife, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
 import { formatAmount, formatDuration, formatShortDuration, RESOURCE_PRECISION } from "@bibliothecadao/types";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { oathName, oathRule } from "../army/oath-details";
 import { openSlotsByStamina, type SlotStart } from "../deploy/deploy-plan";
@@ -21,10 +23,23 @@ import { useOpenSlots } from "../deploy/use-deploy-plan";
 import { useOpeningStore } from "../opening/opening-store";
 import type { DockArmy } from "../hud/dock-armies";
 import { REFILL_BEAT_MS, takeWellRefill } from "../sites/well-refill";
-import type { BaneCut } from "./bane-cut";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
 
 const staminaKey = (explorerId: number): string => `stamina-${explorerId}`;
+
+export const useArmiesBeforeBlow = (armies: readonly DockArmy[]): readonly DockArmy[] => {
+  const presses = useFightHoldStore((state) => state.presses);
+  const shown = useRef(new Map<number, DockArmy>());
+  const kept = armies.map(
+    (army) =>
+      (presses.some(({ fighter }) => fighter === `${army.explorerId}`) && shown.current.get(army.explorerId)) || army,
+  );
+  shown.current = new Map(kept.map((army) => [army.explorerId, army]));
+  return useKept(kept, sameArmies);
+};
+
+const sameArmies = (one: readonly DockArmy[], other: readonly DockArmy[]): boolean =>
+  one.length === other.length && one.every((army, index) => army === other[index]);
 
 export const useRolledStamina = (armies: readonly DockArmy[], roll: FigureRoll): void => {
   useEffect(() => {
@@ -59,16 +74,10 @@ const oathMarks = (oaths: number): NamedMark[] =>
     tip: `${oathName(oath)}: ${oathRule(oath)}`,
   }));
 
-export const armyView = (
+const armyView = (
   army: DockArmy,
   roll: FigureRoll,
-  {
-    side,
-    selected,
-    oathWaiting,
-    pick,
-    staminaCut,
-  }: Pick<ArmyView, "side" | "selected" | "oathWaiting" | "pick" | "staminaCut">,
+  { side, selected, oathWaiting, pick }: Pick<ArmyView, "side" | "selected" | "oathWaiting" | "pick">,
 ): ArmyView => {
   const stamina = army.stamina && {
     ...army.stamina,
@@ -81,8 +90,6 @@ export const armyView = (
     number: army.number,
     icon: army.art,
     stamina,
-    staminaText: words.staminaReading(stamina && Math.round(stamina.current), stamina?.max),
-    staminaCut: army.stamina && army.stamina.current < army.stamina.max ? staminaCut : undefined,
     troops: formatAmount(army.troops),
     drain: army.drain && drainView(army.drain),
     ethereal: army.ethereal,
@@ -93,7 +100,7 @@ export const armyView = (
   };
 };
 
-export const useOathsWaiting = (): ((explorerId: number) => boolean) => {
+const useOathsWaiting = (): ((explorerId: number) => boolean) => {
   const { store } = useNativeFacts(["ArmyProgress"]);
   const gameId = configManager.getActiveGameId();
   return (explorerId) =>
@@ -109,7 +116,6 @@ export const useArmySlots = (
   realm: NativeRows["Structure"] | null,
   armies: readonly DockArmy[],
   openArmy: ((explorerId: number) => void) | undefined,
-  staminaCut: BaneCut | undefined,
 ): ArmySlots | null => {
   const ordersAllowed = useUIStore(canIssueOrders);
   const watching = useIsWatching();
@@ -149,7 +155,6 @@ export const useArmySlots = (
             side: own && !watching ? "own" : "none",
             selected: army.explorerId === selectedId,
             oathWaiting: oathWaiting(army.explorerId),
-            staminaCut,
             pick: own ? () => pick(army.explorerId) : undefined,
           }),
         ),

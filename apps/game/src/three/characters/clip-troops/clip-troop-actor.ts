@@ -14,7 +14,13 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedScene } from "three/addons/utils/SkeletonUtils.js";
-import { ARMOUR_TINT, OWNER_CLOTH_COLOR, createTripoModelMaterial } from "../../materials/tripo-model-material";
+import {
+  ARMOUR_TINT,
+  OWNER_CLOTH_COLOR,
+  createTripoModelMaterial,
+  isTripoTroopNodeMaterial,
+  lightTroopMaterialForMap,
+} from "../../materials/tripo-model-material";
 import { disposeSkinnedSceneTemplates } from "../skinned-asset-resources";
 import { gltfLoader } from "../../utils/gltf-loader";
 import { qualityModelPath } from "../../utils/quality-model";
@@ -23,6 +29,7 @@ import { sharedByKey } from "../../utils/shared-by-key";
 import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
 import type { FighterTiming } from "../../combat/fight-choreography";
+import { FightMotion } from "../../combat/fight-motion";
 import { fallLandsTime, strikeHitTime } from "../../utils/clip-moments";
 import { clipVariantsOf } from "../clip-variants";
 
@@ -67,6 +74,21 @@ export async function loadClipTroopTemplate(model: ClipTroopModel): Promise<Clip
   }
 }
 
+export async function loadMapTroopTemplate(model: ClipTroopModel): Promise<ClipTroopTemplate> {
+  const troop = await loadClipTroopTemplate(model);
+  const litMaterials: Material[] = [];
+  troop.scene.traverse((object) => {
+    if (!(object instanceof Mesh) || !isTripoTroopNodeMaterial(object.material)) return;
+    object.material = lightTroopMaterialForMap(object.material);
+    litMaterials.push(object.material);
+  });
+  const dispose = () => {
+    litMaterials.forEach((material) => material.dispose());
+    troop.dispose();
+  };
+  return { ...troop, dispose };
+}
+
 async function loadTroopModel(file: string): Promise<Pick<GLTF, "scene" | "animations">> {
   const gltf = await gltfLoader.loadAsync(qualityModelPath(file));
   gltf.scene.traverse((object) => {
@@ -101,6 +123,7 @@ export function castShadows(root: Object3D, enabled: boolean): void {
 
 export class ClipTroopActor {
   readonly object: Group;
+  readonly motion: FightMotion;
   readonly strikeClips: readonly string[];
   private readonly strikeLandsAt: Readonly<Record<string, number>> | undefined;
   private readonly mixer: AnimationMixer;
@@ -119,6 +142,7 @@ export class ClipTroopActor {
   ) {
     this.object = cloneSkinnedScene(template.scene) as Group;
     this.object.scale.setScalar(template.model.worldScale);
+    this.motion = new FightMotion(this.object);
     carryTroopColors(this.object, this.clothColor, this.armourTint);
     this.mixer = new AnimationMixer(this.object);
     this.actions = new Map(template.clips.map((clip) => [clip.name, createClipAction(this.mixer, clip)]));
@@ -188,7 +212,7 @@ export class ClipTroopActor {
   }
 
   update(deltaSeconds: number): void {
-    this.mixer.update(deltaSeconds);
+    this.mixer.update(this.motion.update(deltaSeconds));
   }
 
   wear(headgear: Headgear): void {

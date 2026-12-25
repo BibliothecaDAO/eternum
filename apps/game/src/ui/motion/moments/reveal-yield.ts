@@ -33,7 +33,7 @@ export const playRevealYield = ({
 }): void => {
   if (own) playChainedCollect(resourceId, now);
   const counter = own ? findBankedCounter(resourceId) : null;
-  if (counter) flyHome(resourceId, counter, from, now);
+  if (counter) flyHome({ resourceId, amount }, counter, from, now);
   // Under a unit a find says no amount (findGain): the resource's icon rises alone.
   riseSprite({ at: from, icon: resourceIcon(resourceId), label: findGain(amount) ?? "" });
 };
@@ -45,10 +45,15 @@ const playChainedCollect = (resourceId: ResourcesIds, now: number) => {
 };
 
 /** One reveal's icon home, unless a flight to that counter left within the last second or six are in the air. */
-const flyHome = (resourceId: ResourcesIds, counter: Element, from: { x: number; y: number }, now: number) => {
+const flyHome = (
+  { resourceId, amount }: { resourceId: ResourcesIds; amount: number },
+  counter: Element,
+  from: { x: number; y: number },
+  now: number,
+) => {
   const target = bankedCounterTarget(resourceId);
   if (inAir >= MAX_IN_AIR || now - (lastFlightAt.get(target) ?? Number.NEGATIVE_INFINITY) < MERGE_MS) return;
   lastFlightAt.set(target, now);
   inAir += 1;
-  flyToBankedCounter({ resourceId, counter, from, count: 1, popMs: POP_MS, onLanded: () => (inAir -= 1) });
+  flyToBankedCounter({ resourceId, amount, counter, from, count: 1, popMs: POP_MS, onLanded: () => (inAir -= 1) });
 };

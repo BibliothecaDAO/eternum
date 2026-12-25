@@ -50,6 +50,7 @@ interface OpeningEntry {
   readonly picture?: IconMeaning;
   readonly teacher: OpeningTeacher;
   readonly parts: readonly string[];
+  readonly toldOnMap?: true;
   readonly asks?: { readonly sheet: string; readonly line: (rules: OpeningRules) => string };
   readonly skipForVeteran?: boolean;
   readonly reachedWhen: (ctx: OpeningContext) => boolean;
@@ -110,6 +111,7 @@ export const OPENING = {
     teacher: 1,
     parts: [],
     skipForVeteran: true,
+    toldOnMap: true,
     reachedWhen: (ctx) => ctx.hasWonFight,
     showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && ctx.enemyStands && !ctx.hasWonFight,
     completesWhen: (ctx) => ctx.hasWonFight,

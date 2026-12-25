@@ -3,7 +3,7 @@ import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, SRGBColorSpac
 import type MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { expect, it, vi } from "vitest";
 import { nonEmpty } from "@/testing/non-empty";
-import { createTripoModelMaterial } from "../../materials/tripo-model-material";
+import { createTripoModelMaterial, lightTroopMaterialForMap } from "../../materials/tripo-model-material";
 import type { ClipTroopTemplate } from "./clip-troop-actor";
 import { dressTroopInSkin } from "./clip-troop-skin";
 
@@ -54,6 +54,19 @@ it("a skin repaints every part on the troop's own mesh, and leaves the owner's c
   expect(dressed.paint).toBe(SKIN.paint);
   expect(dressed.scene.getObjectByName("shield_logo")).toBeUndefined();
   expect(troop.scene.getObjectByName("shield_logo")).toBeDefined();
+});
+
+it("a troop lit for the map keeps that light under a skin, with a program apart from the same troop's in a place", async () => {
+  const [inAPlace, onTheMap] = [plainKnight(), plainKnight()];
+  nonEmpty(partsOf(onTheMap.scene)).forEach(({ mesh }) => (mesh.material = lightTroopMaterialForMap(mesh.material)));
+  const programsOf = async (troop: ClipTroopTemplate) =>
+    partsOf((await dressTroopInSkin(troop, SKIN, async () => new Texture())).scene).map(({ mesh }) =>
+      mesh.material.customProgramCacheKey(),
+    );
+
+  const [plain, lit] = [await programsOf(inAPlace), await programsOf(onTheMap)];
+  expect(plain).toHaveLength(Object.keys(SKIN.meshes).length);
+  expect(new Set([...plain, ...lit]).size).toBe(new Set(plain).size + new Set(lit).size);
 });
 
 it("a skin put away frees its own paint and nothing of the troop's", async () => {

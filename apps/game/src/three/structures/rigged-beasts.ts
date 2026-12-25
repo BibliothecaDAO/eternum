@@ -27,6 +27,8 @@ import {
   type Reach,
 } from "@/three/combat/fight-choreography";
 import { riggedBeastFighter, troopReach } from "@/three/combat/fighters";
+import { FightMotion } from "@/three/combat/fight-motion";
+import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { fallLandsTime, strikeHitTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
@@ -43,7 +45,7 @@ export const isBeastMotionAction = (name: string): name is BeastMotionAction =>
   BEAST_MOTION_ACTIONS.some((action) => action === name);
 
 export type RiggedAttackEffect =
-  | { readonly kind: "blow"; readonly at: number; readonly point: readonly [number, number, number] }
+  | { readonly kind: "blow"; readonly at: number }
   | {
       readonly kind: "breath";
       readonly bone: string;
@@ -99,10 +101,10 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1.7 / 0.85,
     idleHeight: 0.57,
     idleRate: 1,
-    attack: { kind: "blow", at: 0.97, point: [0.329, 0.077, 0.374] },
+    attack: { kind: "blow", at: 0.97 },
     attackVariants: {
-      attack_2: { kind: "blow", at: 1.5, point: [-0.029, 0.034, -0.254] },
-      attack_3: { kind: "blow", at: 2.73, point: [0.057, 0.001, 0.721] },
+      attack_2: { kind: "blow", at: 1.5 },
+      attack_3: { kind: "blow", at: 2.73 },
     },
   },
   cyclops: {
@@ -111,7 +113,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1.35,
     idleHeight: 0.577,
     idleRate: 0.75,
-    attack: { kind: "blow", at: 1.33, point: [-0.142, 0.143, 0.696] },
+    attack: { kind: "blow", at: 1.33 },
   },
   colossus: {
     species: "colossus",
@@ -119,7 +121,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 2,
     idleHeight: 0.66,
     idleRate: 1,
-    attack: { kind: "blow", at: 1.33, point: [-0.145, 0.343, 0.756] },
+    attack: { kind: "blow", at: 1.33 },
   },
   wyvern: {
     species: "wyvern",
@@ -167,7 +169,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 2,
     idleHeight: 0.583,
     idleRate: 1,
-    attack: { kind: "blow", at: 1.33, point: [-0.078, 0.28, 0.366] },
+    attack: { kind: "blow", at: 1.33 },
   },
   ettin: {
     species: "ettin",
@@ -175,7 +177,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 2.2,
     idleHeight: 0.533,
     idleRate: 1,
-    attack: { kind: "blow", at: 1.33, point: [-0.091, 0.241, 0.407] },
+    attack: { kind: "blow", at: 1.33 },
   },
   kappa: {
     species: "kappa",
@@ -183,7 +185,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1.8,
     idleHeight: 0.629,
     idleRate: 1,
-    attack: { kind: "blow", at: 1.33, point: [-0.125, 0.183, 0.405] },
+    attack: { kind: "blow", at: 1.33 },
   },
   balrog: {
     species: "balrog",
@@ -191,7 +193,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1.7,
     idleHeight: 0.663,
     idleRate: 0.5,
-    attack: { kind: "blow", at: 0.35, point: [0.15, 0.3, 0.4] },
+    attack: { kind: "blow", at: 0.35 },
   },
   minotaur: {
     species: "minotaur",
@@ -199,7 +201,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1.5,
     idleHeight: 0.583,
     idleRate: 0.45,
-    attack: { kind: "blow", at: 0.85, point: [0.038, 0.321, 0.619] },
+    attack: { kind: "blow", at: 0.85 },
   },
   ammit: {
     species: "ammit",
@@ -207,7 +209,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1,
     idleHeight: 0.827,
     idleRate: 0.75,
-    attack: { kind: "blow", at: 0.7, point: [0.075, 0.464, 0.392] },
+    attack: { kind: "blow", at: 0.7 },
   },
   basilisk: {
     species: "basilisk",
@@ -215,7 +217,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1.55,
     idleHeight: 0.743,
     idleRate: 1,
-    attack: { kind: "blow", at: 0.8, point: [-0.174, 0.279, 0.367] },
+    attack: { kind: "blow", at: 0.8 },
   },
   hydra: {
     species: "hydra",
@@ -223,7 +225,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1,
     idleHeight: 0.737,
     idleRate: 1,
-    attack: { kind: "blow", at: 0.73, point: [0.015, 0.256, 0.611] },
+    attack: { kind: "blow", at: 0.73 },
   },
   kitsune: {
     species: "kitsune",
@@ -231,7 +233,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1,
     idleHeight: 1.148,
     idleRate: 1,
-    attack: { kind: "blow", at: 1.13, point: [-0.002, 0.14, 0.455] },
+    attack: { kind: "blow", at: 1.13 },
   },
   tarrasque: {
     species: "tarrasque",
@@ -239,7 +241,7 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1,
     idleHeight: 0.94,
     idleRate: 1,
-    attack: { kind: "blow", at: 0.83, point: [0.088, 0.349, 0.717] },
+    attack: { kind: "blow", at: 0.83 },
   },
   banshee: {
     species: "banshee",
@@ -310,7 +312,6 @@ const CROSSFADE_SECONDS = 0.18;
 const SPELL_REACH = 3;
 const AURA_CULL_DISTANCE_SQ = 48 * 48;
 const UP_AXIS = new Vector3(0, 1, 0);
-const FORWARD_TMP = new Vector3();
 const POINT_TMP = new Vector3();
 const SNOUT_TMP = new Vector3();
 const TARGET_TMP = new Vector3();
@@ -350,8 +351,7 @@ function prepareRiggedBeastRoot(root: Object3D, castShadow = true): void {
   });
 }
 
-function resolveLayerMaterials(template: GLTF, layer: BeastLayer): Map<Material, Material> | null {
-  if (layer === 0) return null;
+function resolveLayerMaterials(template: GLTF, layer: BeastLayer): Map<Material, Material> {
   const userData = template.scene.userData as {
     riggedLayerMaterials?: Partial<Record<BeastLayer, Map<Material, Material>>>;
   };
@@ -415,6 +415,7 @@ const blowMoment = (attack: RiggedAttackEffect | undefined): number | undefined 
 export class RiggedBeastActor {
   public readonly spec: RiggedBeastSpec;
   public readonly root: Object3D;
+  public readonly motion: FightMotion;
   public readonly mixer: AnimationMixer;
   public readonly position = new Vector3();
   private readonly casterId = nextCasterId++;
@@ -425,7 +426,7 @@ export class RiggedBeastActor {
   private readonly auraBone: Object3D | null;
   private renderScale = 1;
   private restRotationY = 0;
-  private activeLayer: BeastLayer = 0;
+  private activeLayer: BeastLayer | "authored" = "authored";
   private combatTarget: Vector3 | null = null;
   private combatYaw: number | null = null;
   private playing: AnimationAction | null = null;
@@ -440,6 +441,7 @@ export class RiggedBeastActor {
     this.template = template;
     this.spec = RIGGED_BEAST_SPECS[species];
     this.root = SkeletonUtils.clone(template.scene);
+    this.motion = new FightMotion(this.root);
     prepareRiggedBeastRoot(this.root, options.castShadow ?? true);
     boundEveryPose(this.root, riggedBeastReach(this.spec));
     this.root.traverse((node) => {
@@ -456,19 +458,14 @@ export class RiggedBeastActor {
     }
   }
 
-  public setPlacement(
-    position: Readonly<Vector3>,
-    rotationY: number,
-    catalogScale: number,
-    layer: BeastLayer = 0,
-  ): void {
+  public setPlacement(position: Readonly<Vector3>, rotationY: number, catalogScale: number, layer?: BeastLayer): void {
     this.position.copy(position);
     this.restRotationY = rotationY;
     this.renderScale = riggedBeastRenderScale(this.spec.species, catalogScale);
     this.root.position.copy(position);
     this.root.scale.setScalar(this.renderScale);
     this.root.rotation.set(0, this.combatYaw ?? rotationY, 0);
-    if (this.activeLayer !== layer) {
+    if (layer !== undefined && this.activeLayer !== layer) {
       this.applyLayer(layer);
     }
   }
@@ -568,7 +565,7 @@ export class RiggedBeastActor {
   }
 
   public update(deltaSeconds: number, effects: RiggedBeastEffects | null, emitAura = true): void {
-    this.mixer.update(deltaSeconds);
+    this.mixer.update(this.motion.update(deltaSeconds));
     if (this.fallsInFight) {
       this.fallWaitedSeconds += deltaSeconds;
       if (this.fallWaitedSeconds >= FALL_SHOWN_WITHIN_SECONDS) this.fall(1, this.combatTarget ?? undefined);
@@ -592,6 +589,7 @@ export class RiggedBeastActor {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.root.removeFromParent();
+    markShadowCastersChanged();
     releaseDrawnObject(this.root);
   }
 
@@ -599,9 +597,7 @@ export class RiggedBeastActor {
     this.activeLayer = layer;
     const mapped = resolveLayerMaterials(this.template, layer);
     for (const [mesh, original] of this.baseMaterials) {
-      if (!mapped) {
-        mesh.material = original;
-      } else if (Array.isArray(original)) {
+      if (Array.isArray(original)) {
         mesh.material = original.map((material) => mapped.get(material) ?? material);
       } else {
         mesh.material = mapped.get(original) ?? original;
@@ -618,20 +614,11 @@ export class RiggedBeastActor {
     if (this.activeAction !== "attack" || !this.playing || !this.playing.isRunning()) return;
     const clip = this.playing.getClip().name;
     const attack = clip === "attack" ? this.spec.attack : this.spec.attackVariants?.[clip];
-    if (!attack || attack.kind === "weapon") return;
+    if (!attack || attack.kind === "weapon" || attack.kind === "blow") return;
     const scale = this.renderScale;
     const seconds = this.playing.time;
     const yaw = this.root.rotation.y;
 
-    if (attack.kind === "blow") {
-      if (this.effectShown || seconds < attack.at) return;
-      this.effectShown = true;
-      const [x, y, z] = attack.point;
-      POINT_TMP.set(x, y, z).multiplyScalar(scale).applyAxisAngle(UP_AXIS, yaw).add(this.position);
-      FORWARD_TMP.set(0, 0, 1).applyAxisAngle(UP_AXIS, yaw);
-      effects.impact(POINT_TMP, FORWARD_TMP, scale, "physical");
-      return;
-    }
     if (!this.attackBone) return;
     if (attack.kind === "breath") {
       if (seconds < attack.from || seconds > attack.to) return;
@@ -783,6 +770,7 @@ export class RiggedBeastLayer {
     });
     actor.setPlacement(placement.position, placement.rotationY, placement.catalogScale, placement.layer);
     this.group.add(actor.root);
+    markShadowCastersChanged();
     this.actors.set(entityId, actor);
     return true;
   }
@@ -868,16 +856,15 @@ export class RiggedBeastLayer {
 
   private async compileTemplateLayers(gltf: GLTF): Promise<void> {
     if (!this.compilePipelines) return;
-    await this.compilePipelines(gltf.scene, this.scene);
     const originals = new Map<Mesh, Material | Material[]>();
     gltf.scene.traverse((node) => {
       if (node instanceof Mesh) originals.set(node, node.material);
     });
     if (originals.size === 0) return;
-    const layerMaps = ([1, 2, 3] as const).map((depth) => resolveLayerMaterials(gltf, depth));
+    const layerMaps = ([0, 1, 2, 3] as const).map((depth) => resolveLayerMaterials(gltf, depth));
     try {
       for (const layer of layerMaps) {
-        if (!layer || layer.size === 0) continue;
+        if (layer.size === 0) continue;
         for (const [mesh, original] of originals) {
           mesh.material = Array.isArray(original)
             ? original.map((material) => layer.get(material) ?? material)

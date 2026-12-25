@@ -220,6 +220,7 @@
       },
       "entry": [
         "src/main.tsx!",
+        "src/ui/features/debug/kit-lab/render-army-face.ts!",
         "src/ui/features/debug/kit-lab/render-model.ts!",
         "src/three/launcher/ground-maker.ts!",
         "scripts/optimize-structure-models.mjs!",

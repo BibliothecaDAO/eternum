@@ -98,6 +98,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
     clipTroopPresentationBuffer: [],
     clipTroopPresentations: new Map(),
     clipTroopArmyLayer: {
+      stepsFromRest: () => new Map(),
       sync: (values: (typeof clipPresented)[number]) => {
         clipPresented.push(values.map((value) => ({ ...value })));
       },
@@ -115,6 +116,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
       getEntityGroundSpeed: () => (moving ? 2 : undefined),
       updateMovements: vi.fn(),
       flushInstanceUploads: vi.fn(),
+      standMarksWith: () => {},
     },
     fxManager: { update: vi.fn() },
     pathRenderer: { update: vi.fn() },
@@ -248,6 +250,7 @@ it("turns an army toward its foe when its fight asks for its fighter, and preser
     armyPresentations: new Map(),
     armyModel: {
       setEntityFacing,
+      setEntityRing: vi.fn(),
       getInstanceData: vi.fn(() => ({ rotation: preservedRotation })),
       assignModelToEntity: vi.fn(),
       assignCosmeticToEntity: vi.fn(),

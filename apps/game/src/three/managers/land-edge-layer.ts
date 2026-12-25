@@ -3,9 +3,8 @@ import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import { LAND_EDGE_HEX } from "@/tokens";
 import type { LandEdge } from "@bibliothecadao/eternum";
 import { DoubleSide, Mesh, MeshBasicMaterial, type Scene } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { HexSpace } from "../utils/utils";
-import { createArrowGeometry, createBandGeometry, layOnGround } from "./hex-ring";
+import { createArrowGeometry, layOnGround } from "./hex-ring";
 
 export interface LandEdgeHex {
   hex: { col: number; row: number };
@@ -22,15 +21,7 @@ const LOOKS = {
 
 const EDGES = Object.keys(LOOKS) as LandEdge[];
 
-const createEdgeShape = (points: "up" | "down") => {
-  const parts = [
-    createBandGeometry(HEX_SIZE * 0.98, HEX_SIZE * 0.82),
-    createArrowGeometry(points, HEX_SIZE * 0.15, -HEX_SIZE * 0.5),
-  ];
-  const shape = mergeGeometries(parts);
-  parts.forEach((part) => part.dispose());
-  return shape;
-};
+const createEdgeShape = (points: "up" | "down") => createArrowGeometry(points, HEX_SIZE * 0.15, -HEX_SIZE * 0.5);
 
 const sameEdges = (left: readonly LandEdgeHex[], right: readonly LandEdgeHex[]): boolean =>
   left.length === right.length &&

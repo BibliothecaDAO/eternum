@@ -40,7 +40,6 @@ import {
   aspectName,
   type AspectId,
   formatAmount,
-  formatGain,
   formatDollars,
   formatExact,
   formatFigure,
@@ -767,6 +766,9 @@ const tooFarFrom = (site: string) => `Too far from the ${site}`;
  */
 const VERSUS = "VS";
 const FIGHT_WORDS = {
+  willWin: "You will win",
+  willLoseArmy: "You will lose this army",
+  willHold: "The guard will survive",
   armyLost: "Your army is lost",
   pickArmy: "Select an army to attack with",
   slotRestarts: "Slot drops to 0 stamina. Oaths stay until day end.",
@@ -1039,7 +1041,6 @@ export interface OpeningRules {
   dayLeftSeconds?: number;
   firstFight?: { tile: { col: number; row: number }; army: number; attacks: number | null };
   wheat?: WheatNeed;
-  firstWin?: { resource: ResourcesIds; amount: number };
   veil?: { boss: { attacks: number } | { attacks: null; needs: "castle" | "army" } | undefined };
 }
 
@@ -1178,13 +1179,6 @@ const OPENING_WORDS = {
       title: "Enemy found",
       line: ({ firstFight }: OpeningRules) =>
         firstFight?.attacks === null ? firstFightLine(null) : "Ready for your first fight.",
-    },
-    attack: {
-      title: "First victory",
-      line: ({ firstWin }: OpeningRules) =>
-        firstWin
-          ? `You won ${formatGain(firstWin.amount)} ${resourceName(firstWin.resource, false, firstWin.amount)}.`
-          : "",
     },
     oath: { title: "Oath chosen", line: "Your army's choice is made." },
     "daily-quest": { title: "Reward claimed", line: "Labor and Essence added." },

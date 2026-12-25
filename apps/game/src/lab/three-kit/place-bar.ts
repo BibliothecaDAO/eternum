@@ -57,10 +57,11 @@ const footOn =
         after: [footPlace(TALK)],
         held: phone
           ? null
-          : row(
-              ["One", "Two", "Three"].map((word) => text(word, look.type.strong, look.tone.ink)),
-              { gap: 16 },
-            ),
+          : () =>
+              row(
+                ["One", "Two", "Three"].map((word) => text(word, look.type.strong, look.tone.ink)),
+                { gap: 16, pad: [0, 12, 0, 12] },
+              ),
         element: { tag: "div", label: "Ways in a match", attributes: { role: "navigation" } },
       },
       { width, phone },

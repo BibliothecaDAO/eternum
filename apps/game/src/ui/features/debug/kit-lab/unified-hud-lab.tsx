@@ -1,7 +1,7 @@
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { answerLabChat } from "@/shell/lab/lab-chat";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
+import { QUICK_ATTACK_SURFACE, usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useHudMode } from "@/hooks/use-hud-mode";
 import type { HudMode } from "@/tokens";
 import { SurfaceHost } from "@/ui/design-system/molecules/popover";
@@ -399,7 +399,7 @@ const AttackForecast = ({ store }: { store: NativeFactStore }) => {
     const site = structureMapPosition(store, store.require("Structure", { game_id: 1, entity_id: 7 }))!;
     const on = (id: number, col: number) => ({ id, hex: { x: col, y: site.y }, alt: false });
     usePopoverStore.getState().openSurface({
-      id: "quick-attack",
+      id: QUICK_ATTACK_SURFACE,
       content: (
         <QuickAttackPreview
           attacker={{ type: ActorType.Explorer, ...on(LAB_ARMY_ID, site.x + 1) }}

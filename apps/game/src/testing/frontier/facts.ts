@@ -1,7 +1,7 @@
 import type { GiftedSealCode, HeldRealm, JoinedShare } from "@realms-world/identity";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
-import type { WorldChatMessage } from "@bibliothecadao/types";
+import { orderAspect, ordersOfAspect, type AspectId, type WorldChatMessage } from "@bibliothecadao/types";
 import {
   nativeFactModels,
   nativeIdentifiers,
@@ -83,9 +83,19 @@ export const rowsOf = (store: NativeFactStore): LabFact[] =>
     [...store.entries(model)].map(([key, value]) => ({ model, key: wireKey(model, key), value: wire(value) })),
   );
 
+const ordersOfHomes = (chain: NativeFactStore) =>
+  [...chain.rows("HomeAspect")].flatMap(({ game_id, home, aspect }) => {
+    const realm = chain.get("Structure", { game_id, entity_id: home });
+    if (!realm || orderAspect(realm.metadata.order) !== null) return [];
+    const order = ordersOfAspect(aspect as AspectId)[0]!.orderId;
+    const key = chain.wireKeyOf("Structure", realm);
+    return [{ model: "Structure", key, value: wire({ ...realm, metadata: { ...realm.metadata, order } }) }];
+  });
+
 export const chainOf = (scenario: LabScenario): NativeFactStore => {
   const chain = new NativeFactStore();
   chain.applyFacts(rowsOf(scenario.store) as never);
+  chain.applyFacts(ordersOfHomes(chain) as never);
   chain.setSnapshot({ gameId: LAB_GAME.gameId, complete: true, actor: scenario.player, timestamp: scenario.startsAt });
   return chain;
 };
