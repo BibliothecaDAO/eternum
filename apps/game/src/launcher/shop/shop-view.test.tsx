@@ -352,6 +352,9 @@ afterEach(async () => {
 });
 
 it("turns to the Fragments shelf by the plus beside the player's Fragments", async () => {
+  directoryGames.games = [
+    { ...LIVE_GAME, player_state: { ancient_seal: false, welcome_pack: false, structures: [], fragments: 120 } },
+  ];
   const { page } = await openShop();
   const shown = () => page.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
   expect(shown()).toBe(words.shop.tabs.packs);
