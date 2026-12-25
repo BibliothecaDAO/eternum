@@ -1,3 +1,4 @@
+import { FELT_CENTER } from "@bibliothecadao/eternum";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,8 +11,10 @@ import { gameLayers } from "@/three/game-ui/game-layers";
 import { words } from "@/ui/design-system/kit/words";
 import { nonEmpty } from "@/testing/non-empty";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
+import { getWorldPositionForHex } from "../utils";
 import { HUD_COLUMN_MARK } from "../utils/labels/hud-clearance";
 import { column } from "@/three/ui/ui-node";
+import { useFoeBlockStore } from "./foe-block";
 import { useMapKeysStore } from "./map-keys";
 import { MapPlateLayer } from "./map-plate-layer";
 import type { ArmyPlate, StructurePlate } from "./map-plate-model";
@@ -376,6 +379,55 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(labelSaying("77")).toBeUndefined();
     expect(labelSaying("1,321")).toBeDefined();
     expect(labels()).toHaveLength(2);
+  });
+
+  const askedKey = () => page.querySelector<HTMLElement>("[data-key-asked]");
+  const keyPiece = () =>
+    column([], { width: 116, height: 36, element: { tag: "div", attributes: { "data-key-asked": "" } } });
+
+  it("takes its keys down with the map, before another frame is drawn, and stands them again on the way back", () => {
+    const armies = layer.createScope("army");
+    armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
+    useMapKeysStore.getState().stand("refill", { armyId: 2, piece: keyPiece() });
+    frame();
+    expect(askedKey()).not.toBeNull();
+    layer.setVisible(false);
+    expect(askedKey()).toBeNull();
+    layer.setVisible(true);
+    frame();
+    expect(askedKey()).not.toBeNull();
+    useMapKeysStore.getState().stand("refill", null);
+  });
+
+  it("takes a fight's block down with the map, before another frame is drawn", () => {
+    const armies = layer.createScope("army");
+    armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...army, relation: "own" } });
+    armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: army });
+    const part = () => column([], { width: 60, height: 20 });
+    useFoeBlockStore.getState().stand({ ownId: 2, foeId: 3, line: part(), key: part(), tag: part(), ownTag: part() });
+    frame();
+    const block = () => page.querySelector("[data-foe-block]");
+    expect(block()).not.toBeNull();
+    layer.setVisible(false);
+    expect(block()).toBeNull();
+    useFoeBlockStore.getState().stand(null);
+  });
+
+  it("stands a place's key at its hex while the army it is for is off the screen", () => {
+    const beside = { col: FELT_CENTER(), row: FELT_CENTER() };
+    const at = getWorldPositionForHex({ col: 0, row: 0 });
+    const { x, z } = at;
+    layer.createScope("structure").setLabel({ entityId: 1, position: new Vector3(x, 0, z), plate: realm });
+    layer.createScope("army").setLabel({
+      entityId: 2,
+      position: new Vector3(60, 0, 0),
+      plate: { ...army, relation: "own" },
+    });
+    useMapKeysStore.getState().stand("spire", { armyId: 2, beside, piece: keyPiece() });
+    frame();
+    expect(layer.ownArmiesOnScreen()).toEqual([]);
+    expect(askedKey()).not.toBeNull();
+    useMapKeysStore.getState().stand("spire", null);
   });
 
   it("hides its labels while another scene is on screen", () => {

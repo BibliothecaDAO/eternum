@@ -2623,7 +2623,6 @@ const RESEARCH_TREE = {
   },
   level: (level: number) => `level ${formatExact(level)}`,
   oathSlots: (count: number) => `${count} Oath ${count === 1 ? "slot" : "slots"}`,
-  oathsHeld: (held: number, slots: number) => `${formatExact(held)}/${formatExact(slots)}`,
   oathLocked: "Locked",
   oathEarn: `Clear a site that holds an ${SITE_OATH.label}, or use a ${SHRINE}`,
   effects: {
