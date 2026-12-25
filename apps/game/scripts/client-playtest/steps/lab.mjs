@@ -1216,7 +1216,7 @@ const FIRST_SCREEN_LIFTED = `JSON.stringify(performance.getEntriesByType("mark")
 export function faultAsTheScreenLifted(liftedAt, pictures) {
   if (liftedAt === null) return "the client did not report when the first screen lifted";
   if (!pictures.length) return "the page loaded no picture of the kit";
-  const late = pictures.filter(({ url, start, end }) => start < liftedAt && end > liftedAt && !url.includes("/order-"));
+  const late = pictures.filter(({ start, end }) => start < liftedAt && end > liftedAt);
   return late.length
     ? `the first screen lifted before ${late.length} of the pictures it asked for were there: ${late[0].url}`
     : null;
