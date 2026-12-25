@@ -42,12 +42,14 @@ const canStillAlert = (state: ThisDeviceState): boolean => state === "off" || st
 
 type AlertNotice =
   | { kind: "blocked" }
+  | { kind: "install" }
   | { kind: "brave-push-off" }
   | { kind: "failed"; error: unknown; retry: (() => void) | undefined }
   | { kind: "remind" };
 
 const deviceNoticeOf = (device: ReturnType<typeof useThisDevice>, remind: boolean): AlertNotice | null => {
   if (device.state === "blocked") return { kind: "blocked" };
+  if (device.state === "install") return { kind: "install" };
   if (device.failure === "brave-push-off") return { kind: "brave-push-off" };
   if (device.failure === "failed") return { kind: "failed", error: null, retry: undefined };
   return remind ? { kind: "remind" } : null;
@@ -61,7 +63,9 @@ const alertNoticesOf = (
   const deviceNotice = deviceNoticeOf(device, remind);
   if (preferences.status !== "error") return deviceNotice ? [deviceNotice] : [];
   const readFailed: AlertNotice = { kind: "failed", error: preferences.error, retry: () => void preferences.reload() };
-  return deviceNotice?.kind === "blocked" ? [deviceNotice, readFailed] : [readFailed];
+  return deviceNotice?.kind === "blocked" || deviceNotice?.kind === "install"
+    ? [deviceNotice, readFailed]
+    : [readFailed];
 };
 
 export const useAlertSettings = () => {

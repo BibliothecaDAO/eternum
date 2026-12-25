@@ -1823,6 +1823,7 @@ const ADD_TO_HOME_SCREEN = "Add to Home Screen";
 const ALERT_SETTINGS = {
   line: "Choose which alerts reach this device.",
   reminder: "Turn on alerts so you never miss an attack.",
+  installFirst: "On an iPhone, alerts need Realms on your Home Screen first.",
 } as const;
 const NOTIFICATION_SAVE_FAILED = "Could not save your alert settings.";
 const NOTIFICATION_ATTENTION = "Alerts on this device need attention.";
