@@ -14,8 +14,10 @@ import { art, part } from "./frame-marks";
 
 const TOKEN_PORTRAIT = 40;
 const UNDER_COUNT = 2;
+const LINE_SLACK = 2;
 const LINE_SIDE = 8;
-const DRAIN = { icon: 12, height: 20, at: [36, -26] as [number, number] } as const;
+const DRAIN = { height: 20, side: 3, top: -26 } as const;
+const HEAD_HALF_SHARE = 0.2;
 const FIGURE_OVERLAP = 5;
 const LINE = {
   phone: { entry: 72, height: 48, figureFoot: 38, rim: 42, countAt: 12, bar: 5, plus: 20 },
@@ -74,13 +76,15 @@ const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
   element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "", ...STANDS_OUT } },
 });
 
-const drainMark = (look: HudLook, drain: DrainView): UiBox => ({
-  ...kitOf(look).mapLabel.tag(
-    [art("poison", DRAIN.icon), text(drain.figure, look.type.label, look.tone.poison, { lines: 1 })],
-    { tint: look.tone.poison, height: DRAIN.height, plate: "dark", sidePad: 4 },
-  ),
+const drainMark = (look: HudLook, drain: DrainView, bar: number): UiBox => ({
+  ...kitOf(look).mapLabel.tag([text(drain.figure, look.type.label, look.tone.poison, { lines: 1 })], {
+    tint: look.tone.poison,
+    height: DRAIN.height,
+    plate: "dark",
+    sidePad: DRAIN.side,
+  }),
   ...toldDrain(drain),
-  offset: DRAIN.at,
+  offset: [Math.ceil(bar / 2 + figureSizeIn(bar) * HEAD_HALF_SHARE), DRAIN.top],
 });
 
 const lineFigure = (look: HudLook, { icon, side, number }: ArmyView, bar: number): UiBox => {
@@ -137,7 +141,7 @@ const armyEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
             ],
             { width: bar, gap: UNDER_COUNT, align: "center", offset: [0, lineOf(look).countAt] },
           ),
-          slot.drain && drainMark(look, slot.drain),
+          slot.drain && drainMark(look, slot.drain, bar),
           slot.ethereal !== undefined && layerMark(look, slot.ethereal),
           slot.oathWaiting && oathWaitingMark(look, bar - 24),
         ],
@@ -152,6 +156,7 @@ const openEntry = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
   const { plus, height } = lineOf(look);
   const bar = width - 2 * LINE_SIDE;
   const barTop = staminaTop(look);
+  const wordTop = barTop + LINE_SLACK - type.labelStrong.line;
   const isOnItsWay = slot.filling !== undefined;
   const sign = isOnItsWay
     ? row([text("…", type.heading, tone.gold)], { height: plus, align: "center" })
@@ -180,10 +185,11 @@ const openEntry = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
     body: [
       stack(
         [
-          column([sign, text(words.deployWord, type.labelStrong, tone.ink, { lines: 1 })], {
+          row([sign], { width: bar, justify: "center", offset: [0, wordTop + LINE_SLACK - plus] }),
+          row([text(words.deployWord, type.labelStrong, tone.ink, { lines: 1 })], {
             width: bar,
-            align: "center",
-            offset: [0, barTop - plus - type.labelStrong.line],
+            justify: "center",
+            offset: [0, wordTop],
           }),
           showsStart && {
             ...row([{ ...staminaBar(slot.stamina, look, "good", lineOf(look).bar), grow: 1 }], { width: bar }),

@@ -351,6 +351,23 @@ describe("the phone's armies", () => {
     expect(onItsWay!.textContent).toContain("…");
   });
 
+  it.each([344, 374])("tells each army's poison clear of the next army's sign on a row %i wide", (width) => {
+    const phoneLook = hudLook("frontier", true);
+    const drain = { line: words.deep.poisonPanel(300, "1m", "4m"), figure: words.deep.poisonToken(300) };
+    const armies = [1, 2, 3, 4, 5, 6].map((id) => ({ ...army(id), drain, icon: armyFaceMeaning(ARMY_FACES[0]!) }));
+    const drawn = drawPart(phoneLook, armyRow(phoneLook, armies, width));
+    clear = drawn.clear;
+    const plates = [...drawn.surface.querySelectorAll<HTMLElement>("[data-poison]")].map(boxOf);
+    const figures = [...drawn.surface.querySelectorAll<HTMLElement>("[data-stands-out]:not([data-poison])")].map(boxOf);
+    expect(plates).toHaveLength(6);
+    nonEmpty(plates).forEach((plate, at) => {
+      const middle = (figures[at]!.left + figures[at]!.right) / 2;
+      const next = figures[at + 1];
+      expect(plate.left).toBeGreaterThan(middle);
+      if (next) expect(plate.right).toBeLessThan((next.left + next.right) / 2);
+    });
+  });
+
   it("stay on the page under the open list of layers, each with the whole figure its poison costs it", () => {
     const phoneLook = hudLook("frontier", true);
     const poisoned: ArmyView = {
