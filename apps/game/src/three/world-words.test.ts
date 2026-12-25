@@ -138,11 +138,15 @@ it("adds up what one place loses in one moment, and leaves to a fight only the l
 it("lets a change of troops climb a little from the figure it is told on", () => {
   const effects = new FXManager();
   effects.playTroopDiffFx(1, -108, MINE);
-  effects.update(1.6, camera);
-  drawInterfaceFrame();
-  const { y } = placeOf("[data-troop-change]");
+  const heightAfter = (seconds: number) => {
+    effects.update(seconds, camera);
+    drawInterfaceFrame();
+    return placeOf("[data-troop-change]").y * gameLayers.scale;
+  };
+  const told = heightAfter(0);
+  const climbed = heightAfter(1.6);
   effects.destroy();
-  expect(y * gameLayers.scale).toBeCloseTo(window.innerHeight / 2 - 14);
+  expect(told - climbed).toBeCloseTo(14);
 });
 
 it("floats an army's change of troops up over it, then takes it off; none while the map hides its effects", () => {

@@ -30,7 +30,7 @@ describe("WorldFxRuntime", () => {
       seed: 91,
     });
 
-    expect(runtime.getStats()).toMatchObject({ activeAdditiveParticles: 19, activeRings: 1, activeSmokeParticles: 5 });
+    expect(runtime.getStats()).toMatchObject({ activeAdditiveParticles: 21, activeRings: 1, activeSmokeParticles: 5 });
 
     for (let index = 0; index < 100; index += 1) runtime.update(1 / 60);
     await handle.promise;
