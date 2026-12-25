@@ -31,6 +31,7 @@ import {
 import { RiggedBeastLayer, riggedBeastHeight } from "../structures/rigged-beasts";
 import { projectionChangesForLayer } from "@bibliothecadao/eternum/game-sync";
 import { activeMapLayer } from "@/three/map-layer";
+import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { watchPlayerNames } from "@/hooks/use-player-profile";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { RewardTileModel } from "../rewards/reward-tile-model";
@@ -1756,6 +1757,7 @@ export class StructureManager {
   }
 
   private updateVisibleStructureModelCounts(dirtyModels: Set<StructureModel>): void {
+    if (dirtyModels.size > 0) markShadowCastersChanged();
     dirtyModels.forEach((model) => {
       const slots = this.structureInstanceSlots.get(model) ?? [];
       while (slots.length > 0 && slots.at(-1) === undefined) {
