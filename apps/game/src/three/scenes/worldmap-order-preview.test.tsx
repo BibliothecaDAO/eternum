@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { holdFightFigures } from "@/three/combat/fight-hold";
 import { act, type ReactElement } from "react";
 import { deepScenario } from "@/lab/game/deep-scenario";
 import { createRoot } from "react-dom/client";
@@ -1109,6 +1110,28 @@ it.each([true, false])("opens a Deep site for the selected army on desktop=%s", 
   expect(scene.answerTapWithSelectedOrder(target)).toBe(true);
   expect(selected).toEqual([{ kind: "army", entityId: 201, tile: { col: site.col, row: site.row } }]);
   expect(usePopoverStore.getState().surface).toBeNull();
+});
+
+it("keeps another army's order line on every tile while a fight is shown, but for the fighters' own tiles", () => {
+  const { scene } = worldMap(true);
+  const [FIGHTER, FOE] = [8, 90];
+  const standing = [
+    { hex: { col: 7, row: 5 }, army: { id: FIGHTER } },
+    { hex: { col: 8, row: 5 }, structure: { id: FOE } },
+  ];
+  Object.assign(scene, {
+    getHexagonEntity: ({ col, row }: { col: number; row: number }) =>
+      standing.find(({ hex }) => hex.col === col && hex.row === row) ?? {},
+    nameOrderAt: () => ({ line: "Explore", cost: null }),
+    placeBesideTile: (hex: object) => hex,
+  });
+  const lineAt = (hex: { col: number; row: number }) =>
+    (scene as unknown as { placeOrderTip: (hex: object) => object | null }).placeOrderTip(hex);
+  const { letGo } = holdFightFigures([FIGHTER, FOE]);
+  expect(lineAt(BESIDE)).toEqual(BESIDE);
+  expect(standing.map(({ hex }) => lineAt(hex))).toEqual([null, null]);
+  letGo();
+  expect(standing.map(({ hex }) => lineAt(hex))).toEqual(standing.map(({ hex }) => hex));
 });
 
 it("aims a picked attack from the army to its foe, held while it is sent, until the fight has ended, the chosen light kept under the army", async () => {

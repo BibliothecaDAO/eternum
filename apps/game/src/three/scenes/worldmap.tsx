@@ -63,7 +63,7 @@ import { bindOwnershipRings } from "./worldmap-ownership-rings";
 import type { Aim } from "@/three/managers/path-renderer";
 import { bindMapSelection, selectedArmyTarget } from "./worldmap-map-selection";
 import { reportSelectedArmy } from "./worldmap-selected-army-report";
-import { useFightHoldStore } from "../combat/fight-hold";
+import { areFightFiguresHeld, useFightHoldStore } from "../combat/fight-hold";
 import { useFoeBlockStore } from "../map-plates/foe-block";
 import { ORDER_PREVIEW_SURFACE, OrderPreview } from "./worldmap-order-preview";
 import { StructureManager } from "@/three/managers/structure-manager";
@@ -2299,11 +2299,10 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private isToldAtTheFight(hexCoords: HexPosition): boolean {
-    const { presses, isVictoryTold } = useFightHoldStore.getState();
-    if (presses.length > 0 || isVictoryTold) return true;
+    if (useFightHoldStore.getState().isVictoryTold) return true;
     const { army, structure } = this.getHexagonEntity(hexCoords);
     const foeId = useFoeBlockStore.getState().block?.foeId;
-    return foeId !== undefined && (foeId === army?.id || foeId === structure?.id);
+    return [army?.id, structure?.id].some((id) => id !== undefined && (id === foeId || areFightFiguresHeld(id)));
   }
 
   /** A line of the scene's own words beside a tile, clear of the opened plates, as the order's line stands. */
