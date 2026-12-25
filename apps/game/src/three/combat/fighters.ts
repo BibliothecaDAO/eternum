@@ -27,6 +27,7 @@ export function clipTroopFighter(
     faces,
     walkUp: (walk) => actor.walkInFight(walk, goToFoe),
     walkHome: (walk) => actor.walkInFight(walk, goHome),
+    standAtHome: () => actor.standAtHome(),
     strike: play,
     strikeLands: () => actor.motion.meets(),
     struck: (isGreat) => actor.motion.struck(isGreat),
@@ -44,6 +45,7 @@ export function riggedBeastFighter(actor: RiggedBeastActor, reach: Reach, foe: R
     faces: () => actor.facesInFight(foe),
     walkUp: (walk) => actor.walkInFight(walk, goToFoe),
     walkHome: (walk) => actor.walkInFight(walk, goHome),
+    standAtHome: () => actor.standAtHome(),
     strike: (clip, rate) =>
       actor.playAction("attack", { clip, rate, targetPosition: foe, forceRestart: true, returnToIdle: true }),
     strikeLands: () => actor.motion.meets(),

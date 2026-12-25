@@ -211,6 +211,11 @@ export class ClipTroopActor {
     go(this.motion, walk, () => this.standInFight());
   }
 
+  standAtHome(): void {
+    this.motion.standAtHome();
+    this.standInFight();
+  }
+
   leaveFight(): void {
     this.walksInFight = false;
     this.motion.leave();

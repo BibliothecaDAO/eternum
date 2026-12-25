@@ -49,6 +49,13 @@ export class FightMotion {
     this.go([{ forward: 0, heading: 0, seconds: LEAVES_WITHIN }]);
   }
 
+  standAtHome(): void {
+    this.steps.length = 0;
+    this.pushAge = null;
+    this.heldFor = this.walked = this.heading = this.push = 0;
+    this.place();
+  }
+
   meets(): void {
     this.heldFor = CONTACT_HELD_FOR;
   }

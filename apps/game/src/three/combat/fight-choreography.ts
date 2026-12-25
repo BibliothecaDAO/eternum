@@ -196,6 +196,7 @@ export interface Fighter {
   flinch(rate: number): void;
   fall(rate: number): void;
   walkHome(walk: WalkUp): void;
+  standAtHome(): void;
   fightOver?(): void;
 }
 
@@ -210,7 +211,11 @@ export class FightPlayer {
   private readonly beats: Beat[];
   private elapsed = 0;
 
-  constructor(fighters: Record<FightSide, Fighter>, outcome: FightOutcome, random: () => number = Math.random) {
+  constructor(
+    private readonly fighters: Record<FightSide, Fighter>,
+    outcome: FightOutcome,
+    random: () => number = Math.random,
+  ) {
     this.plan = planFight({ attacker: fighters.attacker.timing, defender: fighters.defender.timing }, outcome, random);
     this.beats = (["attacker", "defender"] as const)
       .flatMap((side) => beatsOf(this.plan[side], fighters[side]))
@@ -229,12 +234,18 @@ export class FightPlayer {
     return this.elapsed < this.plan[side].freeAt;
   }
 
+  private isAfoot(side: FightSide): boolean {
+    const { fall } = this.plan[side];
+    return this.elapsed > 0 && this.holds(side) && (!fall || this.elapsed < fall.at);
+  }
+
   update(deltaSeconds: number): void {
     this.elapsed += deltaSeconds;
     while (this.beats.length > 0 && this.beats[0].at <= this.elapsed) this.beats.shift()!.play();
   }
 
   breakOff(): void {
+    for (const side of ["attacker", "defender"] as const) if (this.isAfoot(side)) this.fighters[side].standAtHome();
     for (const beat of this.beats.splice(0)) if (beat.endsTheFight) beat.play();
     this.elapsed = this.plan.endsAt;
   }

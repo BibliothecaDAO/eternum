@@ -23,6 +23,7 @@ function recordingFighter(name: string, played: string[], timing = KNIGHT_TIMING
     faces: () => {},
     walkUp: () => played.push(`${name} walks up`),
     walkHome: () => played.push(`${name} walks home`),
+    standAtHome: () => {},
     strike: (clip) => played.push(`${name} ${clip}`),
     struck: () => {},
     flinch: () => played.push(`${name} hit`),

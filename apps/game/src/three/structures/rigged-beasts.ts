@@ -563,6 +563,11 @@ export class RiggedBeastActor {
     });
   }
 
+  public standAtHome(): void {
+    this.walksInFight = false;
+    this.motion.standAtHome();
+  }
+
   public leaveFight(): void {
     this.inFight = false;
     if (!this.isPlayingDeath() && !this.isInCombat()) this.playAction("idle", { forceRestart: true });

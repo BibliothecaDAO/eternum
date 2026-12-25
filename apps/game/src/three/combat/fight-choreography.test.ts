@@ -49,6 +49,7 @@ const silent = (timing: FighterTiming): Fighter => ({
   faces: () => {},
   walkUp: () => {},
   walkHome: () => {},
+  standAtHome: () => {},
   strike: () => {},
   struck: () => {},
   flinch: () => {},
@@ -182,6 +183,7 @@ describe("a fight's choreography", () => {
       faces: () => played.push(`${name} faces`),
       walkUp: () => played.push(`${name} walks up`),
       walkHome: () => played.push(`${name} walks home`),
+      standAtHome: () => played.push(`${name} stands at home`),
       strike: (clip) => played.push(`${name} ${clip}`),
       struck: (isGreat) => played.push(`${name} ${isGreat ? "knocked back" : "struck"}`),
       flinch: () => played.push(`${name} hit`),
@@ -210,5 +212,35 @@ describe("a fight's choreography", () => {
       "knight is free",
     ]);
     expect([player.isOver, player.holds("attacker")]).toEqual([true, false]);
+  });
+
+  it("puts whoever still stands back in its place when the fight is broken off, and lets both go once", () => {
+    const told: string[] = [];
+    const fighter = (name: string, timing: FighterTiming): Fighter => ({
+      ...silent(timing),
+      standAtHome: () => told.push(`${name} stands at home`),
+      fightOver: () => told.push(`${name} is free`),
+    });
+    const begun = () =>
+      new FightPlayer({ attacker: fighter("knight", knight), defender: fighter("orc", orc) }, ANSWERED_KILL, first);
+    const brokenOffAfter = (seconds: number) => {
+      told.length = 0;
+      const player = begun();
+      player.update(seconds);
+      player.breakOff();
+      player.update(9);
+      return [...told].sort();
+    };
+    const orcFalls = begun().plan.defender.fall!.at;
+    const bothFree = ["knight is free", "orc is free"];
+    expect(brokenOffAfter(0)).toEqual(bothFree);
+    expect(brokenOffAfter(0.3)).toEqual([
+      "knight is free",
+      "knight stands at home",
+      "orc is free",
+      "orc stands at home",
+    ]);
+    expect(brokenOffAfter(orcFalls + 0.01)).toEqual(["knight is free", "knight stands at home", "orc is free"]);
+    expect(brokenOffAfter(30)).toEqual(bothFree);
   });
 });

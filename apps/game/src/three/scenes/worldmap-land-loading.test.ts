@@ -81,6 +81,7 @@ function openMap() {
     exploredTilesAwaitingPresentation: new Map(),
     exploredTilesGeneration: { bump: () => {} },
     fxManager: { clear: () => {} },
+    combatPresentationRuntime: { breakOffFights: () => {} },
     hydratedRefreshQueueState: createWorldmapHydratedRefreshQueueState(),
     hydratedRefreshSuppressionAreaKeys: new Set(),
     isSwitchedOff: false,

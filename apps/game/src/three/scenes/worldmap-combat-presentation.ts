@@ -286,6 +286,7 @@ const standIn = ({ army }: Pick<FightSide, "army">): Fighter => ({
   faces: () => {},
   walkUp: () => {},
   walkHome: () => {},
+  standAtHome: () => {},
   strike: () => {},
   struck: () => {},
   flinch: () => {},

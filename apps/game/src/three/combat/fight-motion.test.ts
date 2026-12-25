@@ -60,6 +60,22 @@ it("drops the steps left when it leaves, and is soon back in its place", () => {
   expect(then).not.toHaveBeenCalled();
 });
 
+it("stands at home at once, whatever it was doing", () => {
+  const { motion, figure, forward, playedFor } = standing();
+  const [body] = figure.children;
+  const then = vi.fn();
+  motion.turnFrom(1, 0.5);
+  motion.go([{ forward: 0.8, seconds: 0.4 }], then);
+  motion.struck(true);
+  playedFor(0.7);
+  motion.standAtHome();
+  expect([forward(), motion.forward, body.quaternion.y]).toEqual([0, 0, 0]);
+  playedFor(1);
+  expect(forward()).toBe(0);
+  expect(then).not.toHaveBeenCalled();
+  expect(figure.position.toArray()).toEqual([3, 0, 4]);
+});
+
 it("holds a struck figure still at the blow, then pushes it back by a great one alone", () => {
   const { motion, forward, playedFor } = standing();
   motion.struck(true);
