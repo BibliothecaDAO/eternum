@@ -50,6 +50,7 @@ import {
   MERGE_WAIT_MS,
   NEIGHBOUR_RING,
   PICKED_ARMY,
+  PICKED_IN_ROW,
   PLAYABLE_WAIT_MS,
   POINTER_PARKED,
   SCENE_WAIT_MS,
@@ -93,6 +94,7 @@ import {
   onTheRealmsOwnMap,
   ORDER_LINE,
   openDailyQuestIfChip,
+  openTheBuildSheet,
   openPlace,
   openTheArmyPanel,
   openTheFeed,
@@ -470,8 +472,6 @@ function readArmyStamina(browser) {
   })()`);
 }
 
-const PICKED_ARMY_NAME = `JSON.stringify(document.querySelector("[data-picked-army]")?.dataset.pickedArmy ?? document.querySelector('[aria-label="Armies"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null)`;
-
 export const DISCOVERED_SPIRE_STEPS = [
   enterOnMap(VEIL),
   LAB_SPIRE_STEPS[1],
@@ -482,7 +482,7 @@ export const DISCOVERED_SPIRE_STEPS = [
     watchMs: 0,
     verify: ({ played }) => {
       const state = played.state;
-      return state.sheet === "Spire" &&
+      return state.asks &&
         state.army &&
         state.depths.length === 1 &&
         state.depths[0].depth === HOLLOW &&
@@ -597,9 +597,14 @@ export const PLAYER_PAGE_STEPS = [
   },
 ];
 
+const openTheRealmsBuildSheet = async (browser) => {
+  await goTo("Realm", "hex")({ browser });
+  await openTheBuildSheet(browser);
+};
+
 export const HUD_SHEET_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  ...HUD_SHEETS.map(([name, open]) => ({
+  ...[["build", openTheRealmsBuildSheet], ...HUD_SHEETS].map(([name, open]) => ({
     name: `sheet-${name}`,
     watchMs: 0,
     play: async ({ browser, extraScreenshot }) => {
@@ -742,8 +747,8 @@ function mapShareRead({ played }) {
 async function openThePickedArmysPanel(browser) {
   const open = browser.read(ARMY_SHEET_NAME);
   if (open) return open;
-  const picked = browser.read(PICKED_ARMY_NAME);
-  const details = picked && browser.read(buttonLabelled(`^${exactly(picked)}(: details)?$`));
+  const picked = browser.read(PICKED_IN_ROW);
+  const details = picked && browser.read(buttonLabelled(`^${exactly(picked)}$`));
   if (!details) return null;
   browser.tap(details.offset);
   return readUntil(() => browser.read(ARMY_SHEET_NAME), Boolean, SHEET_WAIT_MS);

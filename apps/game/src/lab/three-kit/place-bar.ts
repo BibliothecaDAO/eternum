@@ -10,7 +10,7 @@ import type { PartSamples } from "./gallery";
 
 const press = () => {};
 const SKINS = { word: "Dress", iconUrl: placePicture("skins"), href: "/looks" };
-const RACE = { word: "Standing", iconUrl: placePicture("season"), href: "/race", line: "727th" };
+const RACE = { word: "Racing", iconUrl: placePicture("season"), href: "/race", line: "727th" };
 const STORE = { word: "Goods", iconUrl: placePicture("shop"), href: "/store" };
 const TALK = { word: "Speak", iconUrl: placePicture("chat"), href: "/talk", count: 3 };
 const signUrl = orderSign(orderMeaning(orders[0]!.orderId));
@@ -57,10 +57,11 @@ const footOn =
         after: [footPlace(TALK)],
         held: phone
           ? null
-          : row(
-              ["One", "Two", "Three"].map((word) => text(word, look.type.strong, look.tone.ink)),
-              { gap: 16 },
-            ),
+          : () =>
+              row(
+                ["One", "Two", "Three"].map((word) => text(word, look.type.strong, look.tone.ink)),
+                { gap: 16, pad: [0, 12, 0, 12] },
+              ),
         element: { tag: "div", label: "Ways in a match", attributes: { role: "navigation" } },
       },
       { width, phone },

@@ -202,17 +202,6 @@ import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs
 const pressTheStock = (browser) =>
   browser.read(`(() => { document.querySelector("[data-frame-realm]")?.click(); return true; })()`);
 
-const PICKED_ARMY_SHOWN = `JSON.stringify((() => {
-  const inTray = document.querySelector("[data-picked-army]");
-  const docked = document.querySelector('[aria-label="Armies"] button[aria-pressed="true"]');
-  const name = inTray?.dataset.pickedArmy ?? docked?.getAttribute("aria-label") ?? null;
-  const details = inTray?.querySelector('button[aria-label="' + name + ': details"]');
-  return {
-    selected: name !== null,
-    detailsShown: Boolean(details ?? document.querySelector('[data-kit-sheet][aria-label="' + name + '"]')),
-  };
-})())`;
-
 export const STEP_SETS = {
   ...FIRST_WIN_SETS,
   ...FIRST_TEN_SETS,
@@ -461,24 +450,13 @@ export const STEP_SETS = {
         play: async ({ browser, extraScreenshot }) => {
           const army = browser.read(dockArmyName(1));
           await pickArmy(browser, army);
-          const { selected, detailsShown } = await readUntil(
-            () => browser.read(PICKED_ARMY_SHOWN),
-            (shown) => shown.selected && shown.detailsShown,
-            SHEET_WAIT_MS,
-          );
-          return {
-            selected,
-            detailsShown,
-            shot: extraScreenshot("world-selected"),
-          };
+          const { army: picked, sheet } = await openTheArmyPanel(browser);
+          return { picked, sheet, shot: extraScreenshot("world-selected") };
         },
         verify: ({ played }) =>
-          played.selected && played.detailsShown
+          played.picked && played.sheet === played.picked
             ? completed(played)
-            : failed(
-                "Selecting the first army on World must highlight it and show its army panel or picked row",
-                played,
-              ),
+            : failed("A second press on the army picked on World must open its sheet", played),
       },
       {
         name: "realm-screen",

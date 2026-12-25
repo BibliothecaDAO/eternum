@@ -44,6 +44,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { campBeside, otherArmyAt, reloadSiteFacts, SITE, SITE_TILE } from "./sites/site-fixture";
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import {
   ActionPaths,
   ActionType,
@@ -179,6 +180,40 @@ describe("Frontier's selection sheet", () => {
       }
     },
   );
+
+  it.each([
+    { between: "stays on its tile", moves: false, opens: undefined },
+    { between: "picks another tile", moves: true, opens: words.supplyPost.title },
+  ])("after an attack won on the map the player $between: the won tile opens $opens", async ({ moves, opens }) => {
+    const store = clearedSite("VeilBoss", { occupied: false, reload: false });
+    tiles.current = [];
+    useAccountStore.setState({ account: { address: "0x111" } as never });
+    useUIStore.getState().setMapLayer(false);
+    const elsewhere = { ...SITE_TILE, col: SITE_TILE.col + 3 };
+    const pick = (hex: typeof SITE_TILE) => act(async () => useUIStore.getState().selectOnMap({ kind: "hex", hex }));
+    useUIStore.getState().selectOnMap({ kind: "hex", hex: elsewhere });
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    try {
+      await act(async () =>
+        root.render(
+          <GameProvider value={{ store } as never} account={{ address: "0x111" } as never}>
+            <FrontierSelectionSheet realm={null} onResearch={() => undefined} />
+          </GameProvider>,
+        ),
+      );
+      if (!moves) await pick(SITE_TILE);
+      await act(async () => useFoeBlockStore.getState().fight(SITE));
+      if (moves) await pick({ ...elsewhere, col: elsewhere.col + 1 });
+      if (moves) await pick(SITE_TILE);
+      expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(opens);
+      expect(useFoeBlockStore.getState().foughtId).toBeNull();
+    } finally {
+      act(() => root.unmount());
+      useUIStore.getState().selectOnMap(null);
+      useAccountStore.setState({ account: null });
+    }
+  });
 
   it.each([
     { reload: false, occupied: false, foreign: false, renamed: false },

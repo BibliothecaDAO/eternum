@@ -148,6 +148,7 @@ const flightTrack = (start: Point, finish: Point, popShare: number): Track => {
     x: (start.x + finish.x) / 2,
     y: Math.max(SPRITE_PX / 2, Math.min(start.y, finish.y) - lift),
   };
+  if (start.y - lift > finish.y) return risingTrack(start, finish, popShare);
   if (popShare === 0)
     return {
       times: [0, 0.5, 1],
@@ -166,6 +167,15 @@ const flightTrack = (start: Point, finish: Point, popShare: number): Track => {
     ease: [outQuart, inCubic, inCubic],
   };
 };
+
+const risingTrack = (start: Point, finish: Point, popShare: number): Track => ({
+  times: [0, popShare, 1],
+  x: [start.x, start.x, finish.x],
+  y: [start.y, start.y, finish.y],
+  scale: [0.6, popShare === 0 ? 0.6 : 1.15, 0.7],
+  strength: [0, popShare === 0 ? 0 : 1, 1],
+  ease: [outQuart, inCubic],
+});
 
 interface Flight {
   from: Point;

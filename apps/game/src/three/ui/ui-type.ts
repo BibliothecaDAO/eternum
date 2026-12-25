@@ -75,6 +75,9 @@ const UNSPACED_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p
 export const flowingWords = (value: string): string[] =>
   (value.match(SPACED_WORD) ?? []).flatMap((word) => (UNSPACED_SCRIPT.test(word) ? partsOf(wordBreaks, word) : [word]));
 
+export const everyWordIsWhole = (value: string, lines: readonly string[]): boolean =>
+  lines.length < 2 || partsOf(wordBreaks, value).every((word) => lines.some((line) => line.includes(word.trim())));
+
 function cutToWidth(value: string, style: UiTextStyle, width: number): string {
   const letters = lettersOf(value);
   let low = 0;

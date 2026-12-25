@@ -1,5 +1,4 @@
 import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
-import { ResourcesIds } from "@bibliothecadao/types";
 import type { OpeningRules } from "@/ui/design-system/kit/words";
 
 export const OPENING_RULES: OpeningRules = {
@@ -16,5 +15,4 @@ export const OPENING_RULES: OpeningRules = {
   dayLeftSeconds: 1_800,
   firstFight: { tile: { col: 12, row: 14 }, army: 21, attacks: 2 },
   wheat: { level: "out", farm: { kind: "payable" } },
-  firstWin: { resource: ResourcesIds.Labor, amount: 1_500 },
 };

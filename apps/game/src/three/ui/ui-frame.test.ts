@@ -12,6 +12,8 @@ const WORD = "Oakmoor";
 const SIGN = image("/images/sign.webp", 40);
 const PLATE = "plate-rest.webp";
 const word = text(WORD, type.label, tone.ink);
+const { rendered } = surface.secondary.rest;
+const CHEVRON = { rendered: { ...rendered!, tall: undefined, tips: [40, -40] as const } };
 const lowered = { ...word, offset: [0, 14] } as const;
 
 const overIn = (paint: UiPaint, inside: UiNode, box: Partial<UiBox> = {}): string[] => {
@@ -38,14 +40,12 @@ it("names the word that stands on a piece's lower rim", () => {
 it("names the word that runs out of a piece's end, and the picture that stands in its slope", () => {
   expect(overIn(surface.secondary.rest, word, { width: 50 })).toEqual([`${WORD} over ${PLATE}`]);
   const atTheEnd = { justify: "start", height: 60 } as const;
-  expect(overIn(surface.secondary.rest, SIGN, { ...atTheEnd, pad: [0, 0, 0, 20] })).toEqual([]);
-  expect(overIn(surface.secondary.rest, SIGN, atTheEnd)).toEqual([`sign.webp over ${PLATE}`]);
+  expect(overIn(CHEVRON, SIGN, { ...atTheEnd, pad: [0, 0, 0, 20] })).toEqual([]);
+  expect(overIn(CHEVRON, SIGN, atTheEnd)).toEqual([`sign.webp over ${PLATE}`]);
 });
 
 it("lets a word stand by a chevron's point and refuses it in the notch at the other end", () => {
-  const { rendered } = surface.secondary.rest;
-  const chevron = { rendered: { ...rendered!, tall: undefined, tips: [40, -40] as const } };
-  const at = (justify: "start" | "end") => overIn(chevron, word, { justify, pad: [0, 8, 0, 8] });
+  const at = (justify: "start" | "end") => overIn(CHEVRON, word, { justify, pad: [0, 8, 0, 8] });
   expect([at("start"), at("end")]).toEqual([[], [`${WORD} over ${PLATE}`]]);
 });
 

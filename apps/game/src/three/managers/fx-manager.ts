@@ -101,6 +101,7 @@ export class FXManager {
       },
       over: () => {
         blowLanded();
+        if (troops.after === 0) this.end(`troops:${entityId}`);
         told.fights -= 1;
         if (told.fights === 0) this.toldByFights.delete(entityId);
       },

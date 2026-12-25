@@ -92,10 +92,6 @@ const SHOP_CONFIRM_SWEEP = {
   "shop-confirm": "shop-confirm",
 } as const satisfies Record<"shop-confirm", PanelSweepId>;
 
-const PHONE_TRAY_SWEEP = {
-  "army-tray": "army-tray",
-} as const satisfies Record<"army-tray", PanelSweepId>;
-
 const DESKTOP_APP_PLACE_SWEEP = {
   play: "shell-play",
   season: "shell-season",
@@ -254,7 +250,6 @@ describe("panel sweep registry", () => {
       ...Object.values(SELECTION_CARD_SWEEP).flat(),
       ...Object.values(OVERLAY_SHEET_SWEEP),
       ...Object.values(SHOP_CONFIRM_SWEEP),
-      ...Object.values(PHONE_TRAY_SWEEP),
       ...Object.values(DESKTOP_APP_PLACE_SWEEP),
       ...Object.values(HALL_TAB_SWEEP),
       ...Object.values(SHELL_ROUTE_SWEEP).flat(),

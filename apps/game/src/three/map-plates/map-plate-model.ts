@@ -125,6 +125,12 @@ const rewardHolding = (reward: PlateReward | undefined): { amount: number; unit:
 
 export type MapPlate = ArmyPlate | StructurePlate;
 
+export const standsAtFeet = (plate: MapPlate): boolean => {
+  if (plate.watched) return false;
+  if (plate.kind === "army") return plate.troops.tier === null;
+  return plate.beast !== undefined && plate.crest === undefined && plate.distance === undefined;
+};
+
 /**
  * An owner as the manager names it, through the one name rule (readPlayerName); nobody's thing is the neutral side's.
  * The plate never makes a player's name.

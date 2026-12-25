@@ -8,12 +8,20 @@ import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
+import { holdFightFigures } from "@/three/combat/fight-hold";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { toast } from "@/ui/features/event-feed/notify";
 
 import { canIssueOrders, useIsWatching } from "@/utils/can-issue-orders";
 import { extractReadableErrorMessage } from "@/utils/error-message";
-import { ATTACK_FORECAST_MODELS, configManager, DEEP_PAYOUT_MODELS, getStructureName } from "@bibliothecadao/eternum";
+import {
+  ATTACK_FORECAST_MODELS,
+  configManager,
+  DEEP_PAYOUT_MODELS,
+  getStructureName,
+  StaminaManager,
+} from "@bibliothecadao/eternum";
+import { resolveExplorerTroops } from "@bibliothecadao/eternum/troop-stamina";
 import { words } from "@/ui/design-system/kit/words";
 import {
   safeInteger,
@@ -156,6 +164,11 @@ export const TileCard = ({
       boss={boss}
       verb={verb}
       watching={watching}
+      duel={
+        actor && stamina
+          ? { ownId: safeInteger(actor.army.explorer_id), foeId: targetId(selected), stamina }
+          : undefined
+      }
       onRealm={() => {
         onClose();
         goToPlace(false);
@@ -186,10 +199,10 @@ export const sendAttackOrder = async ({
   targetId: number;
   send: () => Promise<object>;
 }) => {
-  let sent = false;
+  let releaseFigures: (() => void) | undefined;
   try {
     await sendOnce("army", armyId, { order: "attack", target: defenderId }, () => {
-      sent = true;
+      releaseFigures = holdFightFigures([armyId, defenderId]);
       fightIsSent();
       playUnitCommandSound("attack");
       return send();
@@ -200,7 +213,9 @@ export const sendAttackOrder = async ({
       targetId: defenderId,
       line: extractReadableErrorMessage(error, words.attackNotSent),
     });
-    if (sent) toast.failed(error, words.attackNotSent);
+    if (!releaseFigures) return;
+    releaseFigures();
+    toast.failed(error, words.attackNotSent);
   }
 };
 
@@ -259,4 +274,9 @@ const attackerFigures = (store: NativeFactStore, army: NativeRows["ExplorerTroop
   troops: Number(army.troops.count / RESOURCE_PRECISION_BIGINT),
   category: army.troops.category,
   staminaCosts: armyStaminaCosts(store, army),
+  staminaMax: StaminaManager.getMaxStamina(
+    army.troops.category,
+    army.troops.tier,
+    resolveExplorerTroops(store, army, 0)?.staminaMax,
+  ),
 });

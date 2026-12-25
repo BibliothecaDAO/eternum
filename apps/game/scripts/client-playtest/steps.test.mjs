@@ -40,7 +40,7 @@ const verifyOf = (name) => SPECTATOR_STEPS.find((step) => step.name === name).ve
 describe("the Spire card's step", () => {
   const offers = (commitment) => {
     const depths = [{ depth: layerName(2), line: null, enabled: true }];
-    const state = { sheet: "Spire", army: "1,498 Knights", depths, commitment };
+    const state = { asks: true, army: "1,498 Knights", depths, commitment };
     return spireCardOffers(layerName(2))({ played: { state }, seen: { pressed: [] } }).status;
   };
 
@@ -606,7 +606,7 @@ describe("an order beside the army whose plate is open", () => {
     const browser = {
       armies: () => [{ label: army, stamina: 80 }],
       read: (expression) => {
-        if (expression.includes("data-picked-army")) return army;
+        if (expression.includes('button[aria-pressed="true"]')) return army;
         if (expression.includes("data-order-line")) return "Move";
         if (expression.includes('"army:"')) return {};
         return null;
@@ -922,6 +922,10 @@ describe("the HUD's layout on the map", () => {
 
   it("fails a part whose content runs past its edge, naming it", () => {
     expect(judged({ parts, spilled: ["Realm"] }).reason).toBe("content past its edge: Realm");
+  });
+
+  it("fails words cut short or broken between their letters, naming them", () => {
+    expect(judged({ parts, unread: ["Watchtowers"] }).reason).toBe("words cut short or broken: Watchtowers");
   });
 
   it("fails a region holding more than seven parts, and holds one of seven", () => {

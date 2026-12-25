@@ -13,20 +13,6 @@
       "action": "open-army"
     }
   },
-  "army-tray": {
-    "label": "Army Tray",
-    "category": "hud-surface",
-    "viewports": ["phone"],
-    "selector": "[data-picked-army]",
-    "local": {
-      "kind": "lab-game",
-      "scenario": "shop",
-      "action": "pick-army"
-    },
-    "dev": {
-      "action": "pick-army"
-    }
-  },
   "realm": {
     "label": "Realm",
     "category": "hud-surface",

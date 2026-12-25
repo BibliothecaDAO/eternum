@@ -1,10 +1,10 @@
 import { useState } from "react";
 
-import type { ArmyPanelView } from "./army-screen";
+import type { ArmyOathsView } from "./army-oaths-screen";
 import { heroText } from "./oath-details";
 import { useHeldOaths } from "./use-held-oaths";
 
-export const useOathsView = (explorerId: number): ArmyPanelView["oaths"] => {
+export const useOathsView = (explorerId: number): ArmyOathsView | null => {
   const held = useHeldOaths(explorerId);
   const [hint, setHint] = useState(false);
   if (!held) return null;

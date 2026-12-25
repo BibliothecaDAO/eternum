@@ -4,7 +4,7 @@ import { overTheirFrame } from "./ui-frame";
 import type { UiPlaced } from "./ui-layout";
 import { column, type UiElement, type UiInput, type UiMove, type UiNode, type UiSlider } from "./ui-node";
 import { tipsOf } from "./ui-tile";
-import { ELLIPSIS, fontOf } from "./ui-type";
+import { ELLIPSIS, everyWordIsWhole, fontOf } from "./ui-type";
 
 const PLACED_STYLE = {
   position: "absolute",
@@ -419,12 +419,11 @@ function pressed(event: MouseEvent, { href }: UiElement, press: () => void): voi
   press();
 }
 
-const isCut = ({ node, lines }: UiPlaced): boolean =>
-  node.kind === "text" &&
-  !node.writtenByPlayer &&
-  node.color[3] > 0 &&
-  !node.text.endsWith(ELLIPSIS) &&
-  lines.at(-1)?.endsWith(ELLIPSIS) === true;
+const isCut = ({ node, lines }: UiPlaced): boolean => {
+  if (node.kind !== "text" || node.writtenByPlayer || node.color[3] === 0) return false;
+  const endsShort = !node.text.endsWith(ELLIPSIS) && lines.at(-1)?.endsWith(ELLIPSIS) === true;
+  return endsShort || !everyWordIsWhole(node.text, lines);
+};
 
 function attributesOf(element: HTMLElement, placed: UiPlaced): Readonly<Record<string, string>> {
   const { node } = placed;

@@ -29,7 +29,6 @@ const stats = (army: Partial<ArmyView>) => {
     side: "own",
     army: { ...VETERAN_ARMY, ...army },
     oaths: null,
-    foot: () => [],
     close: () => {},
   } as const;
   const drawn = drawPart(LOOK, armyPanel(view, { look: LOOK, width: 380, height: 700 }));
@@ -39,10 +38,11 @@ const stats = (army: Partial<ArmyView>) => {
 
 it("reads the bar beside its figures, and when it is full while it fills", () => {
   const filling = stats({ stamina: { current: 169, max: 348, perExplore: 20 }, secondsToFull: SECONDS });
-  const meter = filling.querySelector(`[role="meter"][aria-label="${words.stamina}"]`)!;
+  const sheet = filling.closest("[data-kit-sheet]")!;
+  const meter = sheet.querySelector(`[role="meter"][aria-label="${words.stamina}"]`)!;
   expect([meter.getAttribute("aria-valuenow"), meter.getAttribute("aria-valuemax")]).toEqual(["169", "348"]);
-  expect(filling.querySelector("[data-stamina-line]")!.textContent).toBe("169/348");
-  expect(filling.closest("[data-kit-sheet]")!.textContent).toContain(`${words.fullIn} ${formatDuration(SECONDS)}`);
+  expect(sheet.querySelector("[data-stamina-line]")!.textContent).toBe("169/348");
+  expect(sheet.textContent).toContain(`${words.fullIn} ${formatDuration(SECONDS)}`);
   expect(
     stats({ stamina: { current: 348, max: 348, perExplore: 20 }, secondsToFull: 0 }).closest("[data-kit-sheet]")!
       .textContent,
@@ -58,7 +58,6 @@ it("heads an enemy's fight with its name and stamina, its portrait left to the f
       army: { ...VETERAN_ARMY, category: TroopType.Knight },
       oaths: null,
       combat: () => [forecast],
-      foot: () => [],
       close: () => {},
     },
     { look: LOOK, width: 380, height: 700 },
@@ -77,4 +76,10 @@ it("wears each troop's combat mark on its portrait, and none for an army of unkn
   for (const category of nonEmpty(Object.values(TroopType)))
     expect(marks(category)).toEqual([combatMarkOf(category).label]);
   expect(marks(undefined)).toEqual([]);
+});
+
+it("names an army on two lines, its count over its kind, and says both as one name", () => {
+  const head = stats({ kind: "Knights", troops: 1_498 }).querySelector("h2")!;
+  expect(head.getAttribute("aria-label")).toBe("Army");
+  expect([...head.querySelectorAll("*")].map((line) => line.textContent).filter(Boolean)).toEqual(["1,498", "Knights"]);
 });

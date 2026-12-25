@@ -16,6 +16,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { drawFramePlaceInTestPage } from "@/testing/game-interface";
 import { nonEmpty } from "@/testing/non-empty";
+import { seenText } from "@/testing/frontier/drawn-sheet";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -129,7 +130,7 @@ describe("the player's own army panel", () => {
   it("stands in the match's frame under the army's name, and its cross closes it", async () => {
     const { close } = open(transferArmies());
     expect(find("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("600 Knights");
-    expect(find("[data-army-step=stats] [role=meter]")?.getAttribute("aria-label")).toBe(words.stamina);
+    expect(find("[data-stamina-line] [role=meter]")?.getAttribute("aria-label")).toBe(words.stamina);
     await press(button(words.close));
     expect(close).toHaveBeenCalledOnce();
   });
@@ -182,7 +183,7 @@ describe("the panel's stamina", () => {
     expect(use_item.mock.calls[0]![0]).toMatchObject({ itemKind: "StaminaRefill", explorerId: ARMY });
   });
 
-  it("opens the shop from Refill ×0", async () => {
+  it("opens the shop when none is held", async () => {
     const store = transferArmies();
     holding(store, "StaminaRefill", 0);
     const { use_item, openShop } = open(store);
@@ -222,10 +223,11 @@ describe("the panel's Oaths", () => {
       const { hero, unit } = oathStatBadge(oath, base);
       return `${oathName(oath)}${hero}${unit}`;
     });
-    expect(all("[data-oath-effects] li").map((each) => each.textContent)).toEqual(spelled);
+    expect(all("[data-oath-slots] [data-filled]").map(seenText)).toEqual(spelled);
+    expect(all("[data-oath-slots] [data-open]")).toHaveLength(1);
 
     expect(find("[role=status]")).toBeNull();
-    await press(find("[data-oath-slots] [data-open]"));
+    await press(button(words.armyInspect.openOathSlot));
     expect(find("[role=status]")?.textContent).toBe(words.researchTree.oathEarn);
   });
 });
@@ -243,7 +245,7 @@ describe("the panel's relics", () => {
     ] as never);
     open(store);
     const rules = store.require("SliceRules", { game_id: 1 });
-    expect(find("[data-relics-summary]")?.textContent).toBe(words.relic.activeCount(1, 4));
+    expect(find("[data-relic-tray]")).toBeNull();
     expect(all("[data-relic-slot]").map((each) => each.dataset.relicSlot)).toEqual(RELIC_KINDS);
     expect(find("[data-relic-slot=Ward]")?.dataset.active).toBe("true");
     expect(find("[data-relic-slot=StaminaRegen]")?.dataset.empty).toBe("true");

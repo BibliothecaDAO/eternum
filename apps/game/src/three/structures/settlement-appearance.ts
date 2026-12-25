@@ -359,9 +359,11 @@ function createRealmBannerAtlas(): CanvasTexture {
   return atlas;
 }
 
+export const orderEmblemUrl = (orderId: number): string => iconUrl(orderMeaning(orderId), 256);
+
 export function loadOrderArtwork(): Promise<HTMLImageElement[]> {
   return (orderArtwork ??= Promise.all(
-    orders.map((order) => new ImageLoader().loadAsync(iconUrl(orderMeaning(order.orderId), 256))),
+    orders.map((order) => new ImageLoader().loadAsync(orderEmblemUrl(order.orderId))),
   ).catch((error) => {
     orderArtwork = undefined;
     throw error;

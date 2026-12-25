@@ -1,3 +1,4 @@
+import { ArmyMapKeys } from "./army/army-map-keys";
 import { FrontierFrame } from "./frame/frontier-frame";
 import { useFrameRoom } from "./frame/frame-room";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
@@ -142,19 +143,11 @@ function FrontierHudBodyView({
     onSurfaceChange(surface);
   }, [surface, onSurfaceChange]);
   const openShop = useCallback(() => setSurface("shop"), [setSurface]);
-  // Selecting one of the realm's armies opens its panel; a pick in the dock or Today goes the same way.
-  const armyPanel = useArmyPanelOpens(
-    visit ? null : realm,
-    () => {
-      setSurface("army");
-    },
-    desktop,
-  );
+  const armyPanel = useArmyPanelOpens(visit ? null : realm, () => setSurface("army"));
   useOrderSettledReturnsToTheArmy(card?.key ?? null, {
     returnTo: armyPanel.returnTo,
     showLoss: () => setSurface("army-lost"),
   });
-  const openArmy = armyPanel.pick;
   const pickArmy = usePickArmy();
   const layers = useMapLayers(rules, shown, visit ? null : realm);
   usePlaceChangeClosesSurface(isMapView, setSurface);
@@ -262,7 +255,7 @@ function FrontierHudBodyView({
       layers={layers}
       goRealm={goRealm}
       goSurface={goSurface}
-      openArmy={visit ? undefined : openArmy}
+      openArmy={visit ? undefined : armyPanel.open}
       pickArmy={pickArmy}
       chatUnread={unreadChat}
       home={realm}
@@ -281,6 +274,7 @@ function FrontierHudBodyView({
     <BaneDayProvider realm={shown}>
       <ShopOpener.Provider value={own ? openShop : null}>
         {frame}
+        {own && isMapView && <ArmyMapKeys realm={own} />}
         <FrameNotices />
         {questDock}
         {todayCard}

@@ -2,12 +2,13 @@ import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import type { UiBox } from "@/three/ui/ui-node";
 
 interface LaidOutText {
+  value: string;
   lines: readonly string[];
   size: number;
 }
 
 const textsOf = ({ node, lines, children }: UiPlaced): LaidOutText[] =>
-  node.kind === "text" ? [{ lines, size: node.style.size }] : children.flatMap(textsOf);
+  node.kind === "text" ? [{ value: node.text, lines, size: node.style.size }] : children.flatMap(textsOf);
 
 export const laidOutLines = (drawn: UiBox, width: number): LaidOutText[] => {
   const layout = new UiLayout(

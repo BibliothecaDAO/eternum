@@ -21,7 +21,7 @@ import { activeMapLayer } from "@/three/map-layer";
 import type { ReactNode } from "react";
 import { projectHexEastEdgeToScreen, projectHexToScreen } from "@/three/utils/project-hex-to-screen";
 import { playRevealYield } from "@/ui/motion/moments/reveal-yield";
-import { playSiteClear } from "@/ui/features/frontier/sites/site-clear-moment";
+import { isFirstWin, playSiteClear } from "@/ui/features/frontier/sites/site-clear-moment";
 import { sendSiteUse, siteUseFacts, usableSiteAt } from "@/ui/features/frontier/sites/use-site";
 import { canIssueOrders, refusedBeforePlay } from "@/utils/can-issue-orders";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
@@ -63,6 +63,8 @@ import { bindOwnershipRings } from "./worldmap-ownership-rings";
 import type { Aim } from "@/three/managers/path-renderer";
 import { bindMapSelection, selectedArmyTarget } from "./worldmap-map-selection";
 import { reportSelectedArmy } from "./worldmap-selected-army-report";
+import { useFightHoldStore } from "../combat/fight-hold";
+import { useFoeBlockStore } from "../map-plates/foe-block";
 import { ORDER_PREVIEW_SURFACE, OrderPreview } from "./worldmap-order-preview";
 import { StructureManager } from "@/three/managers/structure-manager";
 import { FrameBudgetWorkQueue, type FrameBudgetWorkLane } from "@/three/frame-budget-work-queue";
@@ -954,6 +956,10 @@ export default class WorldmapScene extends WarpTravel {
     () => this.mapPlates.placeOrderLine(null),
     (hex, line) => this.placeLineAt(hex, line),
   );
+  private readonly stopFollowingFights = [
+    useFoeBlockStore.subscribe(() => this.pointerOrderTip.refresh()),
+    useFightHoldStore.subscribe(() => this.pointerOrderTip.refresh()),
+  ];
   private readonly selectedArmyOrders = new SelectedArmyOrders({
     reach: (entityId) =>
       findArmyReach(requireActiveGameClient(), {
@@ -1614,7 +1620,8 @@ export default class WorldmapScene extends WarpTravel {
         playSiteClear({
           clear: payout,
           at: projectHexToScreen(hex, this.camera),
-          armies: () => this.mapPlates.ownArmiesOnScreen(),
+          isFirst: this.isFirstWinOf(payout.explorerId, payout.siteId),
+          units: () => this.mapPlates.unitsOnScreen(),
           blow: this.combatPresentationRuntime.defeatOn(payout.siteId),
           burst: () => {
             const world = getWorldPositionForHex(hex);
@@ -1646,6 +1653,13 @@ export default class WorldmapScene extends WarpTravel {
 
   private isShown(): boolean {
     return !this.isSwitchedOff && this.sceneManager.getCurrentScene() === SceneName.WorldMap;
+  }
+
+  private isFirstWinOf(explorerId: ID, siteId: ID): boolean {
+    const gameId = configManager.getActiveGameId();
+    const winner = this.game.store.get("ExplorerTroops", { game_id: gameId, explorer_id: BigInt(explorerId) });
+    const home = winner && armyHomeStructureId(winner);
+    return home != null && isFirstWin(this.game.store, gameId, { siteId, home });
   }
 
   private registerBattleWorldUpdateSubscriptions(): void {
@@ -2275,8 +2289,17 @@ export default class WorldmapScene extends WarpTravel {
   /** The tile's line where it sits on screen now; with an army selected in every mode, and always where the HUD names tiles. */
   private placeOrderTip(hexCoords: HexPosition): PlacedLine | null {
     if (!this.hudCarriesOrderVerb() && this.selectedArmyId() === null) return null;
+    if (this.isToldAtTheFight(hexCoords)) return null;
     const tip = this.nameOrderAt(hexCoords);
     return tip && this.placeBesideTile(hexCoords, tip);
+  }
+
+  private isToldAtTheFight(hexCoords: HexPosition): boolean {
+    const { presses, isVictoryTold } = useFightHoldStore.getState();
+    if (presses.length > 0 || isVictoryTold) return true;
+    const { army, structure } = this.getHexagonEntity(hexCoords);
+    const foeId = useFoeBlockStore.getState().block?.foeId;
+    return foeId !== undefined && (foeId === army?.id || foeId === structure?.id);
   }
 
   /** A line of the scene's own words beside a tile, clear of the opened plates, as the order's line stands. */
@@ -2308,10 +2331,7 @@ export default class WorldmapScene extends WarpTravel {
     this.spireManager?.hover(site);
   }
 
-  private nameOrderAt(
-    hexCoords: HexPosition,
-    refusal = this.orderRefusals.get(ActionPaths.posKey(hexCoords, true)),
-  ): OrderTip | null {
+  private nameOrderAt(hexCoords: HexPosition, refusal = this.refusalToldAt(hexCoords)): OrderTip | null {
     const key = ActionPaths.posKey(hexCoords, true);
     const path = getLiveWorldmapEntityActions().actionPaths.get(key);
     const army = this.selectedArmyRow();
@@ -2333,6 +2353,12 @@ export default class WorldmapScene extends WarpTravel {
       site: site ? siteUseFacts(this.game.store, site, army, getBlockTimestamp().currentDefaultTick) : undefined,
       byRealm: getLiveWorldmapEntityActions().selectedEntityId != null && this.selectedArmyId() === null,
     });
+  }
+
+  private refusalToldAt(hexCoords: HexPosition): OrderRefusal | undefined {
+    const { army } = this.getHexagonEntity(hexCoords);
+    if (army && isAddressEqualToAccount(army.owner)) return undefined;
+    return this.orderRefusals.get(ActionPaths.posKey(hexCoords, true));
   }
 
   /** The selected army's troops row, or undefined when the selection is no army. */
@@ -7610,6 +7636,7 @@ export default class WorldmapScene extends WarpTravel {
       fxManager: this.fxManager,
     });
     this.mapPlates.dispose();
+    this.stopFollowingFights.forEach((stop) => stop());
     this.pointerOrderTip.dispose();
     this.updateCameraTargetHexThrottled?.cancel();
     this.refreshVisualTerrainWindowThrottled?.cancel();

@@ -16,6 +16,7 @@ const PLATE_HEIGHT = 48;
 const BAR_HEIGHT = 52;
 const BAR_SHADE = { height: 64, power: 0.86, beyond: 24 } as const;
 const SMALLEST_PHONE = 370;
+const NARROW_PLATE = 56;
 const SMALL_PHONE = 440;
 
 export interface DayView {
@@ -40,9 +41,9 @@ interface MenuButtonView {
 
 const barSizes = (width: number) =>
   width <= SMALLEST_PHONE
-    ? { icon: 15, pad: 2, side: 8, gap: 4, label: true }
+    ? { icon: 30, pad: 0, side: 4, gap: 6, label: true }
     : width <= SMALL_PHONE
-      ? { icon: 18, pad: 2, side: 10, gap: 4, label: false }
+      ? { icon: 30, pad: 2, side: 6, gap: 6, label: false }
       : { icon: 20, pad: 8, side: 14, gap: 8, label: false };
 
 type BarSizes = ReturnType<typeof barSizes>;
@@ -82,7 +83,8 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     face: "button",
     chosen: realmOpen,
     height: PLATE_HEIGHT,
-    pad: [0, 16, 0, 16],
+    pad: [0, 6, 4, 4],
+    width: width - sizes.side * 2 - 2 * NARROW_PLATE - 3 * sizes.gap,
     align: "center",
     justify: "center",
     press,
@@ -91,22 +93,35 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     body: [
       row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store, style, sizes))], {
         align: "center",
+        gap: 6,
       }),
     ],
   });
 };
 
+const JOLT_REACH = 0.34;
+
+const joltedSign = ({ icon, jolt = 1, flyTarget }: StoreFigure, size: number): UiBox => {
+  const scale = 1 + JOLT_REACH * Math.sin(Math.PI * Math.min(1, jolt)) * (1 - jolt / 2);
+  const shift = (-(scale - 1) * size) / 2;
+  return stack([stack([art(icon, size)], { width: size, height: size, view: () => ({ x: shift, y: shift, scale }) })], {
+    width: size,
+    height: size,
+    element: { tag: "span", attributes: { "data-fly-target": flyTarget } },
+  });
+};
+
 const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes: BarSizes): UiBox =>
-  row([art(store.icon, sizes.icon), text(store.value, style, storeColor(look, store.tone))], {
-    gap: 4,
-    height: 28,
+  row([joltedSign(store, sizes.icon), text(store.value, style, storeColor(look, store.tone))], {
+    gap: 2,
+    height: 34,
     align: "center",
     pad: [0, sizes.pad, 0, sizes.pad],
     element: {
       tag: "span",
       label: store.line,
       tip: store.line,
-      attributes: { role: "img", "data-store": store.kind, "data-fly-target": store.flyTarget },
+      attributes: { role: "img", "data-store": store.kind },
     },
   });
 
@@ -147,7 +162,7 @@ export const dayPlate = (look: HudLook, { clock, open, press }: DayView, quest: 
     tip: dayTip(clock),
     iconUrl: iconUrl("sun"),
     size: "narrow",
-    tint: toneColor(look, clock.tone),
+    tint: clock.tone === "calm" ? undefined : toneColor(look, clock.tone),
     press,
     chosen: open,
     badge: quest ? questOnTheSun(quest) : undefined,
@@ -219,7 +234,7 @@ const questAttributes = (view: QuestView): Record<string, string> => ({
   ...(view.waits && { "data-waits": "" }),
 });
 
-const TWO_LINES = 52;
+const WHOLE_HEIGHT = 66;
 
 export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name" | "none"): UiBox => {
   const { tone, type } = look;
@@ -228,7 +243,7 @@ export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name"
   const whole = detail === "all";
   return kitOf(look).chip("", {
     pill: true,
-    height: whole ? TWO_LINES : undefined,
+    height: whole ? WHOLE_HEIGHT : undefined,
     label: view.label,
     press: view.press,
     expanded: view.open,

@@ -3,7 +3,7 @@ import { titled, type UiLook } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiTextStyle } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { placeFootOf, type PlaceFootOptions } from "./place-foot";
-import { leanOf, placePieceOf, type PlaceWay, slopeAcross } from "./place-piece";
+import { placePieceOf, type PlaceWay } from "./place-piece";
 import { plateOf } from "./plate";
 
 export interface PlaceDoor {
@@ -56,10 +56,10 @@ const DESKTOP = {
 } as const;
 const NARROW_UNDER = 370;
 const WIDTH = { phoneMargin: 4, share: 0.75, least: 920, most: 1080 } as const;
-const STACKED = { iconTop: 9, iconRise: 10, wordFoot: 26, wordRise: 17 } as const;
+const STACKED = { iconTop: 9, wordFoot: 26 } as const;
 const LEAST_LETTERS = 12;
 const BREAKS = /(?<=[-\s])/;
-const BESIDE = { rise: 0.14, gap: 10, letters: 18, spacing: 0.5 } as const;
+const BESIDE = { gap: 10, letters: 18, spacing: 0.5 } as const;
 
 const measuresAt = ({ width, phone }: PlaceBarScreen) => {
   if (!phone) return DESKTOP;
@@ -89,9 +89,7 @@ export const placeBarOf = (look: UiLook) => {
   function placeBar(options: PlaceFootOptions, screen: PlaceBarScreen): UiBox;
   function placeBar(options: PlaceBarOptions, screen: PlaceBarScreen): UiBox;
   function placeBar(options: PlaceBarOptions | PlaceFootOptions, screen: PlaceBarScreen): UiBox {
-    return "switching" in options
-      ? placeFoot(options, screen.phone ? screen.width : undefined)
-      : homeBar(options, screen);
+    return "switching" in options ? placeFoot(options, screen) : homeBar(options, screen);
   }
 
   const homeBar = (options: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
@@ -100,14 +98,12 @@ export const placeBarOf = (look: UiLook) => {
     const measures = measuresAt(screen);
     const { height, gap, icon } = measures;
     const width = barWidthAt(screen);
-    const depth = slopeAcross(height);
     const step = (width - measures.play.width) / 4;
-    const doorWidth = step - gap + depth;
-    const flat = doorWidth - depth;
+    const doorWidth = step - gap;
     const signRise = play?.signUrl === undefined ? 0 : measures.sign.above;
     const top = signRise + (measures.play.height - height) / 2;
 
-    const besideWord = ({ word, line, ...door }: ReturnType<typeof viewOf>, way: PlaceWay): UiBox =>
+    const besideWord = ({ word, line, ...door }: ReturnType<typeof viewOf>): UiBox =>
       row(
         [
           picture(door, icon),
@@ -117,12 +113,11 @@ export const placeBarOf = (look: UiLook) => {
           ]),
         ],
         {
-          width: flat,
+          width: doorWidth,
           height,
           gap: BESIDE.gap,
           align: "center",
           justify: "center",
-          offset: [leanOf(way, height, height * BESIDE.rise), 0],
         },
       );
 
@@ -143,13 +138,13 @@ export const placeBarOf = (look: UiLook) => {
         element: doorElement(door, open, chosenHere),
       };
       const view = viewOf(door);
-      return phone ? placePiece({ ...view, ...standing }, size) : piece([besideWord(view, way)], standing, size);
+      return phone ? placePiece({ ...view, ...standing }, size) : piece([besideWord(view)], standing, size);
     };
 
     return stack(
       [
         ...before.map((door, index) => chevron(door, "left", index * step)),
-        ...after.map((door, index) => chevron(door, "right", width - (2 - index) * step + gap - depth)),
+        ...after.map((door, index) => chevron(door, "right", width - (2 - index) * step + gap)),
         play && playPlate(play, measures, [(width - measures.play.width) / 2, signRise]),
       ],
       {

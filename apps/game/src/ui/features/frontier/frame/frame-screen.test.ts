@@ -2,14 +2,13 @@ import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
-import { sizeWithin, UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
+import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
 import { dayClock } from "../hud/day-clock";
-import { armyStrip, armyTray, tokenRow } from "./army-slots";
+import { armyLine, armyRow } from "./army-slots";
 import type { ArmyView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
@@ -20,6 +19,7 @@ const look = hudLook("frontier", false);
 const BOONS = "boons";
 const BOONS_HEIGHT = 32;
 const MINIMAP_HEIGHT = 304;
+const LEAST_ARMY_WIDTH = 56;
 
 const army = (id: number): ArmyView => ({
   kind: "army",
@@ -28,7 +28,6 @@ const army = (id: number): ArmyView => ({
   number: id,
   icon: undefined,
   stamina: undefined,
-  staminaText: "",
   troops: `${id},000`,
   side: "own",
   selected: false,
@@ -87,7 +86,7 @@ const desktop: FrameView = {
         {
           places: PLACES,
           switcher: SWITCHER,
-          armies: tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
+          armies: (room) => armyRow(look, [1, 2, 3, 4, 5, 6].map(army), room),
         },
         width,
       ),
@@ -125,6 +124,8 @@ it.each([
   const buttons = [...armies.querySelectorAll("button")].map((button) => pageTop(button));
   expect(buttons).toHaveLength(6);
   expect(new Set(buttons).size).toBe(1);
+  for (const button of nonEmpty([...armies.querySelectorAll("button")]))
+    expect(parseFloat(button.style.width)).toBeGreaterThanOrEqual(LEAST_ARMY_WIDTH);
   const foot = boxOf(drawn.surface.querySelector<HTMLElement>(`[aria-label="${words.hud.places}"]`)!);
   const map = boxOf(minimap);
   expect(foot.left >= map.right || foot.top >= map.foot).toBe(true);
@@ -134,7 +135,7 @@ it.each([
 });
 
 it.each([344, 374])("stands six armies in the middle of a phone's strip, each stamina bar inside it (%i)", (width) => {
-  const strip = armyStrip(look, [1, 2, 3, 4, 5, 6].map(army), width);
+  const strip = armyLine(look, [1, 2, 3, 4, 5, 6].map(army), width);
   const placed = new UiLayout(
     () => ({ first: 0, held: null }),
     () => column([]),
@@ -308,7 +309,7 @@ describe("the phone's armies", () => {
       ...desktop,
       form: "phone",
       partIn: () => null,
-      groups: { ...EMPTY, armies: ({ width }) => tokenRow(phoneLook, [poisoned], width) },
+      groups: { ...EMPTY, armies: ({ width }) => armyRow(phoneLook, [poisoned], width) },
       layers: {
         middle: 120,
         draw: (width) => column([], { width, height: 200, element: { tag: "div", label: words.mapView } }),
@@ -322,46 +323,6 @@ describe("the phone's armies", () => {
     expect([...(armies?.querySelectorAll("[data-poison] *") ?? [])].map((part) => part.textContent)).toContain(
       words.deep.poisonToken(300),
     );
-  });
-
-  it("names the whole tray after the picked army, its details and its Close inside", () => {
-    const phoneLook = hudLook("frontier", true);
-    let closed = 0;
-    const view = { army: army(1), verbs: [], details: () => {}, close: () => (closed += 1) };
-    const drawn = drawPart(phoneLook, armyTray(phoneLook, view, 374, 400));
-    clear = drawn.clear;
-    const tray = drawn.surface.querySelector<HTMLElement>(`[data-picked-army="${army(1).label}"]`);
-    expect(tray?.querySelector(`button[aria-label="${words.pickedArmy.details(army(1).label)}"]`)).not.toBeNull();
-    tray?.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)?.click();
-    expect(closed).toBe(1);
-  });
-
-  it("leaves a picked army with Oaths and one order its whole height on the shortest phone", () => {
-    const phoneLook = hudLook("frontier", true);
-    const view = {
-      army: { ...army(1), stamina: { current: 100, max: 240, perExplore: 20 }, staminaText: "100/240" },
-      oaths: row([], { height: 32 }),
-      verbs: [kitOf(phoneLook).button(words.spire.title, () => {}, { kind: "primary" })],
-      details: () => {},
-      close: () => {},
-    };
-    const offered: { room: number; whole: number }[] = [];
-    const tray = ({ width, room }: { width: number; room: number }) => {
-      const drawnIn = (most: number) => armyTray(phoneLook, view, width, most);
-      offered.push({ room, whole: sizeWithin(drawnIn(1000), width).height });
-      return drawnIn(room);
-    };
-    const phone: FrameView = {
-      ...desktop,
-      form: "phone",
-      picked: "army",
-      partIn: () => null,
-      groups: { ...EMPTY, tray },
-    };
-    clear = drawPart(phoneLook, frameScreen(phoneLook, phone, 360, 590)).clear;
-    const { room, whole } = nonEmpty(offered)[0];
-    expect(whole).toBeGreaterThan(190);
-    expect(whole).toBeLessThanOrEqual(room);
   });
 });
 
@@ -398,7 +359,7 @@ describe("the Veil boss on the frame", () => {
     groups: {
       ...desktop.groups,
       boons: null,
-      armies: ({ width }) => tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
+      armies: ({ width }) => armyRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
       boss: ({ width }) => ({ ...standing("boss", 56), width }),
       power: () => standing("power", 46),
     },

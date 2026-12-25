@@ -119,6 +119,21 @@ it("leaves a loss to the fight that tells it: said at the blow, never at the row
   expect(after.toSorted()).toEqual(["-3", "-5"]);
 });
 
+it("keeps a fallen one's loss up while it falls, and takes it off as its fight is over", () => {
+  const effects = new FXManager();
+  const shown = () => {
+    effects.update(0.2, camera);
+    drawInterfaceFrame();
+    return [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent);
+  };
+  const loss = effects.fightTells(7, { before: 233, after: 0 }, THEIRS);
+  loss.blow(HERE);
+  expect(shown()).toEqual(["-233"]);
+  loss.over();
+  expect(shown()).toEqual([]);
+  effects.destroy();
+});
+
 it("adds up what one place loses in one moment, and leaves to a fight only the loss it tells", () => {
   const effects = new FXManager();
   const loss = effects.fightTells(7, { before: 233, after: 0 }, THEIRS);

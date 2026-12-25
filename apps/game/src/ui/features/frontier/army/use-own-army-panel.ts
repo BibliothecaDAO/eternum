@@ -21,7 +21,6 @@ import { useArmyFillPress } from "../relics/use-army-fill-press";
 import { useRelicDock } from "../relics/use-relic-dock";
 import { heldItemButton } from "../shop/held-item-button";
 import { useHeldItemOnArmy } from "../shop/use-held-item";
-import { useArmySpire } from "../spire-card";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { useArmyRefill } from "./army-refill";
 import type { ArmyPanelView } from "./army-screen";
@@ -77,7 +76,6 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
   const { explorerId, ethereal, nextRefill } = army;
   const refill = useArmyRefill(army);
   const fill = useHeldItemOnArmy("FillRelics", explorerId, useArmyFillPress(explorerId, ethereal));
-  const openSpire = useArmySpire(explorerId);
   const deletion = useArmyDelete(explorerId, close);
   return {
     side: "own",
@@ -87,16 +85,11 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
     bane: useBaneCut("Traveller") ?? undefined,
     oaths: useOathsView(explorerId),
     relics: useRelicDock(explorerId),
-    fillRelics: fill && ((look) => heldItemButton(fill, look)),
     refill: refill && {
       control: (look) => heldItemButton(refill, look, nextRefill ? words.shop.refillGives(nextRefill) : undefined),
     },
     asking: deletion.asking,
-    foot: (look) => [
-      deletion.askButton(look),
-      column([], { grow: 1 }),
-      openSpire && kitOf(look).button(words.spire.title, openSpire, { kind: "primary", iconUrl: iconUrl("spire") }),
-    ],
+    keys: (look) => [deletion.askButton(look), column([], { grow: 1 }), fill && heldItemButton(fill, look)],
     close,
   };
 };
