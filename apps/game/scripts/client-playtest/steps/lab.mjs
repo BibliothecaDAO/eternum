@@ -23,7 +23,7 @@ import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
 import { inThePlace, ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
-import { boxOfFace, labelFace, labelFaces, LABELS_LAYER } from "../map-labels.mjs";
+import { boxOfFace, labelFace, labelFaces, LABELS_LAYER, tileOfFace } from "../map-labels.mjs";
 import { FIGHT_PLACES, OFFERED_FIGHT } from "../offered-fight.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
 import { judgeHudLayout, MAP_LEAST_SHARE } from "../hud-layout.mjs";
@@ -59,7 +59,7 @@ import {
   SHEET_WAIT_MS,
   SKIN_WAIT_MS,
   SPIRE_WAIT_MS,
-  TOKEN_ABOVE_TILE_PX,
+  TILE_BELOW_TOKEN_PX,
   VEIL,
   ZOOM_IN_NOTCHES,
   ZOOM_WAIT_MS,
@@ -2237,14 +2237,7 @@ const FIGHT_STATE = `JSON.stringify({
   fight: ${OFFERED_FIGHT},
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
   armyToken: document.querySelector('${labelFace(`army:${PICKED_ARMY}`)}')?.textContent ?? null,
-  campToken: (() => {
-    const token = ${boxOfFace(`document.querySelector('${labelFace(`structure:${LAB_CAMP}`)}')`)};
-    if (!token) return null;
-    return [
-      Math.round(token.left + token.width / 2 - innerWidth / 2),
-      Math.round(token.top + token.height / 2 + ${TOKEN_ABOVE_TILE_PX} - innerHeight / 2),
-    ];
-  })(),
+  campToken: ${tileOfFace(`document.querySelector('${labelFace(`structure:${LAB_CAMP}`)}')`, TILE_BELOW_TOKEN_PX)},
 })`;
 
 async function pickTheArmyAndReadTheCamera({ browser }) {

@@ -137,6 +137,8 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(beastToken.getAttribute("aria-label")).toBe(`${words.combatMark.blade}, Wyvern 2,800`);
     expect(beastToken.querySelector(`[data-combat-mark="${words.combatMark.blade}"]`)).not.toBeNull();
     expect(label("army:2").textContent).toContain("T1");
+    expect(label("structure:1").hasAttribute("data-at-feet")).toBe(true);
+    expect(label("army:2").hasAttribute("data-at-feet")).toBe(false);
     structures.setHover(1);
     frame();
     expect([...label("structure:1").querySelectorAll("[data-label-row]")].map((row) => row.textContent)).toEqual([

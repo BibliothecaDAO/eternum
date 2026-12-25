@@ -18,7 +18,7 @@ import { allApplied, gameShardOf, receiptsOf, SENT_ACTIONS, sentSince } from "..
 import { judgeClickToResult, measureClickToResult } from "../click-latency.mjs";
 import { proveResultOnScreen, startResultCapture } from "../result-capture.mjs";
 import { measureFrameChanges, recordFrames } from "../frames.mjs";
-import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, LABELS_LAYER } from "../map-labels.mjs";
+import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, LABELS_LAYER, tileOfFace } from "../map-labels.mjs";
 import { FIGHT_OFFERED } from "../offered-fight.mjs";
 import { judgePlates, PLATES_EXPRESSION } from "../plates.mjs";
 import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
@@ -337,7 +337,7 @@ export async function findTheAttack(browser, armyAt) {
 
 const SITE_REACH_PX = 200;
 
-const SITE_TOKEN_ABOVE_TILE_PX = 60;
+const TILE_BELOW_SITE_TOKEN_PX = 50;
 
 function attackAims(browser, armyAt) {
   const army = browser.observe().selection?.army?.id;
@@ -1836,7 +1836,7 @@ export async function parkThePointer(browser) {
   await readUntilStill(() => browser.read(HOVER_MARKS), SHEET_WAIT_MS);
 }
 
-export const TOKEN_ABOVE_TILE_PX = 100;
+export const TILE_BELOW_TOKEN_PX = 90;
 
 export const DEEP_SITE_NAMES = deepSites.map(({ id, key, family, name }) => ({
   id,
@@ -1930,20 +1930,14 @@ export const MERGE_STATE = `JSON.stringify({
 
 const tilesUnderTokens = (
   kind,
-  abovePx,
+  belowPx,
 ) => `JSON.stringify(Object.fromEntries([...document.querySelectorAll('${labelFaces(kind)}')]
   .filter((face) => face.dataset.labelFace === "token" && face.getClientRects().length > 0)
-  .map((face) => {
-    const token = face.getBoundingClientRect();
-    return [${KEY_OF_FACE}(face).split(":")[1], [
-      Math.round(token.left + token.width / 2 - innerWidth / 2),
-      Math.round(token.top + token.height / 2 + ${abovePx} - innerHeight / 2),
-    ]];
-  })))`;
+  .map((face) => [${KEY_OF_FACE}(face).split(":")[1], ${tileOfFace("face", belowPx)}])))`;
 
-export const ARMY_TILES = tilesUnderTokens("army", TOKEN_ABOVE_TILE_PX);
+export const ARMY_TILES = tilesUnderTokens("army", TILE_BELOW_TOKEN_PX);
 
-const SITE_TILES = tilesUnderTokens("structure", SITE_TOKEN_ABOVE_TILE_PX);
+const SITE_TILES = tilesUnderTokens("structure", TILE_BELOW_SITE_TOKEN_PX);
 
 export async function pickTheSpireArmy({ browser }) {
   const armies = browser.armies();

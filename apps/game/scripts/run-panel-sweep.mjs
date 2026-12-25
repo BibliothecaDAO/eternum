@@ -23,7 +23,7 @@ import {
   SWEEP_VIEWPORTS,
   viewportForm,
 } from "./client-playtest/panel-sweep-audit.mjs";
-import { boxOfFace, labelFace, labelFaces } from "./client-playtest/map-labels.mjs";
+import { labelFace, labelFaces, tileOfFace } from "./client-playtest/map-labels.mjs";
 import { ATTACK_KEY, FIGHT_PLACES } from "./client-playtest/offered-fight.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { OPEN_PLACE } from "./client-playtest/player-entry.mjs";
@@ -351,14 +351,9 @@ async function pickFirstArmy(browser, selector) {
 }
 
 function plateOffset(browser, selector, belowPlate = SITE_MODEL_BELOW_PLATE) {
-  return browser.read(`JSON.stringify((() => {
-    const rect = ${boxOfFace(`document.querySelector(${JSON.stringify(selector)})`)};
-    if (!rect) return null;
-    return [
-      Math.round(rect.left + rect.width / 2 - window.innerWidth / 2),
-      Math.round(rect.bottom + ${belowPlate} - window.innerHeight / 2),
-    ];
-  })())`);
+  return browser.read(
+    `JSON.stringify(${tileOfFace(`document.querySelector(${JSON.stringify(selector)})`, belowPlate)})`,
+  );
 }
 
 async function tapPlateUntilSheet(browser, plateSelector, sheetSelector, fallbackOffsets = []) {

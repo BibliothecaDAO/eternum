@@ -1,7 +1,7 @@
 import { deepAxialToTile, nativeQuestConstants as quest } from "@bibliothecadao/eternum/game-client";
 import { aspects, dailyQuests, Direction, getHexDistance, getNeighborHexes } from "@bibliothecadao/types";
 import { readFileSync } from "node:fs";
-import { boxOfFace, KEY_OF_FACE, labelFaces } from "../map-labels.mjs";
+import { boxOfFace, KEY_OF_FACE, labelFaces, tileOfFace } from "../map-labels.mjs";
 import { FIGHT_PLACES } from "../offered-fight.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordTemplateAt } from "../../words-table.mjs";
@@ -74,7 +74,7 @@ const DEEP_SITE_PLATES = `JSON.stringify(${DEEP_SITE_FACES}.flatMap((face) => {
     if (!box) return [];
     if (box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight) return [];
     return [{ key: ${KEY_OF_FACE}(face),
-      token: [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.bottom + ${SITE_MODEL_BELOW_PLATE} - innerHeight / 2)] }];
+      token: ${tileOfFace("face", SITE_MODEL_BELOW_PLATE)} }];
   }))`;
 
 const DEEP_SITE_CARD = `JSON.stringify((() => {

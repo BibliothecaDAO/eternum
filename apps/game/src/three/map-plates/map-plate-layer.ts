@@ -449,6 +449,7 @@ export class MapPlateLayer {
         attributes: {
           "data-map-label": key,
           "data-relation": plate.relation,
+          ...(standsAtFeet(plate) && { "data-at-feet": "" }),
           "data-selected": String(entry.entityId === this.selected),
           ...(watched && { "data-seat": String(watched.seat ?? "none") }),
         },

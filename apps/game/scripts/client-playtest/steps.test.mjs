@@ -1188,7 +1188,7 @@ it("the camp fight proof completes once the card opens with its Attack, the came
   const verify = STEP_SETS["lab-camp-fight"].steps.find((step) => step.name === "open-the-fight").verify;
   const camera = { col: 1, row: 2 };
   const before = { campToken: [0, 180], camera };
-  const after = { camera, buttons: ["Attack"], sheet: "Camp" };
+  const after = { camera, fight: { attacks: true, canAttack: true, sides: [] }, sheet: null, buttons: [] };
   expect(verify({ played: { before, after } }).status).toBe("completed");
 });
 
