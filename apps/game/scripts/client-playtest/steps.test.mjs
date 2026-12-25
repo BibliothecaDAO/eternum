@@ -20,6 +20,7 @@ import {
   faultInWhatAPhoneHolds,
   faultOnTheWayIn,
   leftForHome,
+  BC7_ADDS_MB,
   PHONE_GRAPHICS_BUDGET_MB,
   openedTheFarPlace,
 } from "./steps/lab.mjs";
@@ -1708,7 +1709,8 @@ describe("a card below the fold of a drawn sheet", () => {
 });
 
 describe("what a phone holds as the first screen lifts", () => {
-  const held = (megabytes, isPhone = true) => faultInWhatAPhoneHolds({ isPhone, bytes: megabytes * 1024 * 1024 });
+  const held = (megabytes, { isPhone = true, unpacksToBc7 = false } = {}) =>
+    faultInWhatAPhoneHolds({ isPhone, unpacksToBc7, bytes: megabytes * 1024 * 1024 });
 
   it("may fill its budget", () => {
     expect(held(PHONE_GRAPHICS_BUDGET_MB)).toBeNull();
@@ -1720,12 +1722,20 @@ describe("what a phone holds as the first screen lifts", () => {
     );
   });
 
+  it("may hold what BC7 adds on a card that unpacks to it, and no more", () => {
+    const budgetMb = PHONE_GRAPHICS_BUDGET_MB + BC7_ADDS_MB;
+    expect(held(budgetMb, { unpacksToBc7: true })).toBeNull();
+    expect(held(budgetMb + 1, { unpacksToBc7: true })).toBe(
+      `a phone holds ${budgetMb + 1} MB on the graphics chip as the first screen lifts, over ${PHONE_GRAPHICS_BUDGET_MB} MB and the ${BC7_ADDS_MB} MB this card's BC7 pictures add`,
+    );
+  });
+
   it("is refused when the client says nothing", () => {
     expect(held(0)).toBe("the client did not report what it held on the graphics chip as the first screen lifted");
   });
 
   it("is not asked of a computer", () => {
-    expect(held(900, false)).toBeNull();
+    expect(held(900, { isPhone: false })).toBeNull();
   });
 });
 

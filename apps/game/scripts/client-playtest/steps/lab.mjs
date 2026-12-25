@@ -1220,23 +1220,28 @@ const PLACES_ENTERED = `JSON.stringify(performance.getEntriesByType("mark")
   .filter((name) => name.startsWith("place:")))`;
 
 const OPENED_WITH = "place:opened-with:";
+const UNPACKS_TO_BC7 = `Boolean(document.createElement("canvas").getContext("webgl2")
+  ?.getExtension("EXT_texture_compression_bptc"))`;
 const HELD_AS_THE_SCREEN_LIFTED = `JSON.stringify((() => {
   const lift = performance.getEntriesByType("mark").find(({ name }) => name.startsWith("${OPENED_WITH}"));
   return {
     isPhone: /Android/.test(navigator.userAgent),
+    unpacksToBc7: ${UNPACKS_TO_BC7},
     bytes: lift?.detail?.graphicsBytes ?? 0,
   };
 })())`;
 const MB = 1024 * 1024;
 export const PHONE_GRAPHICS_BUDGET_MB = 155;
+export const BC7_ADDS_MB = 10;
 
-export function faultInWhatAPhoneHolds({ isPhone, bytes }) {
+export function faultInWhatAPhoneHolds({ isPhone, unpacksToBc7, bytes }) {
   if (!isPhone) return null;
   if (!bytes) return "the client did not report what it held on the graphics chip as the first screen lifted";
   const heldMb = Math.round(bytes / MB);
-  return heldMb > PHONE_GRAPHICS_BUDGET_MB
-    ? `a phone holds ${heldMb} MB on the graphics chip as the first screen lifts, over ${PHONE_GRAPHICS_BUDGET_MB} MB`
-    : null;
+  const addedMb = unpacksToBc7 ? BC7_ADDS_MB : 0;
+  if (heldMb <= PHONE_GRAPHICS_BUDGET_MB + addedMb) return null;
+  const budget = `${PHONE_GRAPHICS_BUDGET_MB} MB${addedMb ? ` and the ${addedMb} MB this card's BC7 pictures add` : ""}`;
+  return `a phone holds ${heldMb} MB on the graphics chip as the first screen lifts, over ${budget}`;
 }
 
 export function faultOnTheWayIn(entered) {
