@@ -35,18 +35,21 @@ Herald is behind the node by more than 2 blocks (degraded) or more than 10 (down
 
 ## node:<chain> — a world's node memory
 
-The node uses half of the host's memory or more (degraded) or three quarters (down), or no node runs in its slice
-(down), or the shard's metrics collector has not sampled it for a minute (degraded). Nothing limits the node's memory,
-so it grows until the host runs out.
+The node uses a quarter of the host's memory or more (degraded) or two fifths (down), or no node runs in its slice
+(down), or the shard's metrics collector has not sampled it for a minute (degraded). A node is capped at 48 GB, about
+half of the host: at the cap it is killed and starts again by itself. A node started before the cap came has none and
+grows until the host runs out: `sudo docker inspect -f '{{.HostConfig.Memory}}' realms-dev-madara-1` says 0.
 
 1. `curl -s https://herald.dev-realms.party/health`: `node` holds the last sample (`memory_bytes`, `host_memory_bytes`,
    `sampled_at`); `null` means Herald cannot read the collector's file.
 2. `sudo docker stats --no-stream realms-dev-madara-1 realms-dev-metrics-1`: the node's memory now, and whether the
    collector runs.
 3. `sudo docker logs --since 1h realms-dev-madara-1 2>&1 | tail -50`.
-4. Never stop or restart a node whose memory grows: starting again, it reads back all it had not written to disk, which
-   can take more memory than the box has, and it does not come back. Give it room instead: stop the builds and tests on
-   the box (`sudo docker stats --no-stream`, `top -o %MEM`), and tell the owner.
+4. A capped node needs nothing from you: tell the owner that it grows, and why it does is the thing to find. Never stop
+   or restart a node without the cap, and never cap one that runs without `--flush-every-n-blocks=1000`: starting again,
+   it reads back all it had not written to disk, which can take more memory than the box has, and it does not come back.
+   Give that one room instead: stop the builds and tests on the box (`sudo docker stats --no-stream`, `top -o %MEM`),
+   and tell the owner.
 5. A node that died and does not come back is repaired, as below.
 
 ### A node that does not start

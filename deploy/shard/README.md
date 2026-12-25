@@ -28,10 +28,12 @@ HOST_GID=1000
 ```
 
 Use image digests from the same release. The pinned node image and chain template come with the package. The host must
-have enough memory for node, Herald, database, metrics and the stamping runtime. Compose sets no memory limit: the node
-runs alone in its own systemd slice (`node-<shard>.slice`), outside every resource limit, so the metrics collector can
-read its memory, and the other services run unconfined. The RPC is one process that stamps each play inline with the
-native prover.
+have enough memory for node, Herald, database, metrics and the stamping runtime. The node runs alone in its own systemd
+slice (`node-<shard>.slice`), so the metrics collector can read its memory, and is capped at 48 GB with no swap: at the
+cap it is killed and starts again by itself, before it can take the memory of everything else on the box. That is safe
+only because it writes to disk every 1,000 blocks, so a start has little to read back; never cap a node that runs
+without `--flush-every-n-blocks=1000`. The other services run unconfined. The RPC is one process that stamps each play
+inline with the native prover.
 
 Deployment runs `docker compose run --rm --no-deps prepare` before creating the stack, so the RPC file bind exists and
 Docker cannot replace a missing key with a directory. Manual starts must use that order too.

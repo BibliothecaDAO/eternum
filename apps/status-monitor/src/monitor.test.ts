@@ -904,9 +904,9 @@ it("alerts on a node's memory share, a stopped node, and a sample it cannot trus
   const health = (node: unknown) =>
     response({ service: "herald", success: true, confirmed_block: 10, undecodable_events: 0, node });
   for (const [node, status] of [
-    [{ sampled_at: now, memory_bytes: 47e9, host_memory_bytes: 96e9 }, "up"],
-    [{ sampled_at: now, memory_bytes: 48e9, host_memory_bytes: 96e9 }, "degraded"],
-    [{ sampled_at: now, memory_bytes: 72e9, host_memory_bytes: 96e9 }, "down"],
+    [{ sampled_at: now, memory_bytes: 23e9, host_memory_bytes: 96e9 }, "up"],
+    [{ sampled_at: now, memory_bytes: 24e9, host_memory_bytes: 96e9 }, "degraded"],
+    [{ sampled_at: now, memory_bytes: 39e9, host_memory_bytes: 96e9 }, "down"],
     [{ sampled_at: now, memory_bytes: null, host_memory_bytes: 96e9 }, "down"],
     [{ sampled_at: now - 61, memory_bytes: 2e9, host_memory_bytes: 96e9 }, "degraded"],
     [null, "degraded"],

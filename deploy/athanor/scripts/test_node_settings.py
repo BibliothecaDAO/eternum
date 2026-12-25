@@ -11,7 +11,8 @@ class NodeSettingsTest(unittest.TestCase):
         self.assertEqual(slower["services"]["prepare"]["environment"]["BLOCK_TIME"], "2s")
         node = compose["services"]["madara"]
         self.assertTrue(node["image"].endswith("cc7b33c60e0963ca079fd68940624935f428caa978f66426d88b1704f58111b7"))
-        for key in ("mem_limit", "memswap_limit", "cpuset", "cpus", "cpu_quota", "ulimits", "pids_limit"):
+        self.assertEqual([int(node[key]) for key in ("mem_limit", "memswap_limit")], [48 * 1024**3] * 2)
+        for key in ("cpuset", "cpus", "cpu_quota", "ulimits", "pids_limit"):
             self.assertNotIn(key, node)
         self.assertEqual(node["cgroup_parent"], "node-athanor-smoke.slice")
         self.assertEqual(compose["services"]["metrics"]["environment"]["NODE_SLICE"], "node-athanor-smoke.slice")
