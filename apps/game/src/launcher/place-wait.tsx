@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { NavigationType, useNavigate, useNavigationType } from "react-router-dom";
 
+import { useMonotonicLoadingProgress } from "@/game-entry/loading-progress";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { leavePageOnEscape } from "@/utils/page-layers";
 
@@ -28,8 +29,15 @@ const useIsLong = (name: PlaceName): boolean => {
   return long === name;
 };
 
+const usePercentReached = (name: PlaceName): number => {
+  const placeShare = useStandingPlace((state) => state.share);
+  const matchPercent = useMonotonicLoadingProgress();
+  return name === "gate" ? matchPercent : Math.floor(placeShare * 100);
+};
+
 export const PlaceWait = ({ name }: { name: PlaceName }) => {
   const isLong = useIsLong(name);
+  const percent = usePercentReached(name);
   const hasFailed = useStandingPlace(({ trouble }) => trouble !== null);
   const back = useWayBack(name);
   const underWindow = useIsWindowOpen();
@@ -42,9 +50,9 @@ export const PlaceWait = ({ name }: { name: PlaceName }) => {
       (screen: PlaceScreen) => {
         const home = name === "home" ? null : () => navigate(HOME_PATH);
         const failed = hasFailed ? { retry: () => void enterPlace(name), home } : null;
-        return waitScreen({ name, isLong, underWindow, back, failed }, screen);
+        return waitScreen({ name, isLong, percent, underWindow, back, failed }, screen);
       },
-      [name, isLong, underWindow, back, hasFailed, navigate],
+      [name, isLong, percent, underWindow, back, hasFailed, navigate],
     ),
   );
   return null;

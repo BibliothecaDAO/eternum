@@ -145,7 +145,7 @@ const isAskedFor = (name: PlaceName): boolean => useStandingPlace.getState().wan
 
 async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
   const isOpening = opensTheLauncher(name);
-  useStandingPlace.setState({ trouble: null, share: isOpening ? OPENING_SHARE.begun : 0.3 });
+  useStandingPlace.setState({ trouble: null, share: isOpening ? OPENING_SHARE.begun : 0 });
   const others = isOpening ? loadOthers(name) : null;
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
@@ -153,10 +153,9 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
     if (name === "gate" && useStandingPlace.getState().opened && !walker.buildsWhileAMatchLoads)
       return await waitInTheMist(walker, isWanted);
     if (others) await prepareOpening(walker, name, others, isWanted);
-    else useStandingPlace.setState({ share: 0.5 });
     if (!isWanted()) return;
     const place = await walker.goTo(files, {
-      loaded: () => useStandingPlace.setState(({ share }) => ({ share: Math.max(share, 0.8) })),
+      progressed: (reached) => useStandingPlace.setState(({ share }) => ({ share: Math.max(share, reached) })),
       covered: () => {
         performance.mark(`place:waited:${name}`);
         useStandingPlace.setState({ standing: null, drawn: true });
@@ -234,7 +233,7 @@ export async function leaveLand(): Promise<void> {
 
 const giveVisitedPlacesBack = (walker: Launcher | null): void => {
   walker?.leaveLand();
-  performance.mark("place:given-back");
+  performance.mark(walker?.lastMatchWasOverBudget ? "place:given-back:over-budget" : "place:given-back");
 };
 
 export const prepareNeighbours = (name: PlaceName): void => {

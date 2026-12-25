@@ -67,6 +67,9 @@
         --ink: #1b1207;
         --veil: #0a0806;
         --shade: #000000;
+        --bar-track: #0b0812;
+        --bar-edge: rgba(217, 212, 238, 0.4);
+        --bar-fill: linear-gradient(#ffe08a, #eda32c);
         --face-display: "Realms Letterpress SC", serif;
         --face-body: "Exo 2", system-ui, sans-serif;
       }
@@ -158,9 +161,9 @@
         max-width: 262px;
         height: 10px;
         overflow: hidden;
-        border: 1px solid color-mix(in srgb, var(--amber) 80%, var(--shade));
+        border: 1px solid var(--bar-edge);
         border-radius: 5px;
-        background: var(--ink);
+        background: var(--bar-track);
       }
 
       #boot-shell i::after {
@@ -168,7 +171,7 @@
         display: block;
         width: 100%;
         height: 100%;
-        background: linear-gradient(var(--gold2), var(--amber));
+        background: var(--bar-fill);
         transform: scaleX(var(--boot-share, 0.1));
         transform-origin: left;
         transition: transform 600ms ease-out;

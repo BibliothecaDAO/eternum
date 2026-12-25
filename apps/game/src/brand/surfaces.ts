@@ -1,3 +1,4 @@
+import KIT_LOOK from "@/three/constants/kit-look.json";
 import { FONT_FACES, FONTS, SHELL_COLORS } from "@/tokens";
 import { AGE_LOCKUP, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 
@@ -11,12 +12,12 @@ type Face = keyof typeof FONTS;
 
 type Surface =
   /** A page or stylesheet: its block between the brand markers, and its theme-color meta where it has one. */
-  | { kind: "css"; path: string; faces: readonly Face[]; fonts?: string; colors?: "own" }
+  | { kind: "css"; path: string; faces: readonly Face[]; fonts?: string; colors?: "own"; bar?: true }
   /** A data file a surface imports: the colours, faces and marks. */
   | { kind: "json"; path: string };
 
 export const BRAND_SURFACES: readonly Surface[] = [
-  { kind: "css", path: "apps/game/index.html", faces: ["display", "body"] },
+  { kind: "css", path: "apps/game/index.html", faces: ["display", "body"], bar: true },
   { kind: "css", path: "apps/game/public/404.html", faces: ["display", "body"] },
   // Only precached files load offline, and the faces are not precached.
   { kind: "css", path: "apps/game/public/offline.html", faces: [] },
@@ -76,12 +77,18 @@ const cssBlock = (surface: Extract<Surface, { kind: "css" }>, indent: string) =>
     START,
     ":root {",
     ...(surface.colors === "own" ? [] : Object.entries(SHELL_COLORS).map(([name, hex]) => `  --${name}: ${hex};`)),
+    ...(surface.bar ? Object.entries(barColours()).map(([name, colour]) => `  --bar-${name}: ${colour};`) : []),
     ...surface.faces.map((face) => `  --face-${face}: ${FONTS[face]};`),
     "}",
     ...surface.faces.flatMap((face) => fontFaceRules(face, surface.fonts ?? "/fonts/")),
     END,
   ];
   return lines.join(`\n${indent}`);
+};
+
+const barColours = () => {
+  const { track, edge, fill } = KIT_LOOK.bar;
+  return { track, edge, fill: `linear-gradient(${fill.gold.join(", ")})` };
 };
 
 const fontFaceRules = (face: Face, base: string) =>

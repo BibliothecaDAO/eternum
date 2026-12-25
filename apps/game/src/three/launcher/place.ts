@@ -41,7 +41,7 @@ export interface PlaceBuilding {
 }
 
 export interface PlaceFiles<Built extends Place = Place> {
-  readonly staysOnAPhone?: true;
+  readonly staysOnAPhone?: "always" | "within the budget";
   load(): Promise<void>;
   forget(): void;
   build(building: PlaceBuilding): Promise<Built>;

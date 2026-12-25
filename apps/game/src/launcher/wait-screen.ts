@@ -5,11 +5,13 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { EDGE } from "./place-frame";
 import { PLACE_TITLES } from "./place-titles";
+import { FIRST_SCREEN_BAR, shareBar } from "./share-bar";
 import type { PlaceName } from "./standing";
 
 interface WaitView {
   name: PlaceName;
   isLong: boolean;
+  percent: number;
   underWindow: boolean;
   back: (() => void) | null;
   failed: { retry: () => void; home: (() => void) | null } | null;
@@ -22,7 +24,7 @@ const failedLoad = ({ retry, home }: NonNullable<WaitView["failed"]>): UiChildre
 ];
 
 export const waitScreen = (
-  { name, isLong, underWindow, back, failed }: WaitView,
+  { name, isLong, percent, underWindow, back, failed }: WaitView,
   { width, height, phone }: PlaceScreen,
 ): UiBox => {
   const edge = EDGE[phone ? "phone" : "desktop"];
@@ -33,7 +35,11 @@ export const waitScreen = (
           column(
             [
               !underWindow &&
-                bigTitle(PLACE_TITLES[name], { phone, tint: "lilac", waits: failed ? undefined : isLong }),
+                bigTitle(PLACE_TITLES[name], {
+                  phone,
+                  tint: "lilac",
+                }),
+              !underWindow && !failed && column([isLong && shareBar(PLACE_TITLES[name], percent)], FIRST_SCREEN_BAR),
               ...(failed ? failedLoad(failed) : []),
             ],
             {

@@ -45,7 +45,7 @@ it.each(SCREENS)("writes every place's title whole at $width wide, waiting and a
     expectWhole(
       screen,
       title,
-      waitScreen({ name: place, isLong: true, underWindow: false, back: () => {}, failed: null }, screen),
+      waitScreen({ name: place, isLong: true, percent: 50, underWindow: false, back: () => {}, failed: null }, screen),
     );
     expectWhole(screen, title, placeUnderHead({ title, ways: WAYS, purse: PURSE, body: () => [] }, screen));
     expectWhole(screen, title, placeFrame({ title, purse: PURSE, open: () => {}, body: column([]) }, screen));

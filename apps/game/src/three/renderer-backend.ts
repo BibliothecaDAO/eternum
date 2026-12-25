@@ -140,6 +140,7 @@ export interface RendererSurfaceLike {
   dispose(): void;
   getMRT?(): unknown;
   getRenderTarget?(): RenderTarget | null;
+  hasFeature?(name: string): boolean;
   info: RendererInfoLike;
   initTexture?(texture: Texture): void;
   outputColorSpace?: string;

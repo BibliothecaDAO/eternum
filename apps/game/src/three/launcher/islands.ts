@@ -206,5 +206,5 @@ export const withSigns = (land: PlaceFiles): PlaceFiles<IslandsPlace> => ({
 
 export const islandsPlace: PlaceFiles<IslandsPlace> = {
   ...withSigns(bySize(islandsAt(true), islandsAt(false))),
-  staysOnAPhone: true,
+  staysOnAPhone: "within the budget",
 };

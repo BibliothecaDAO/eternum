@@ -161,5 +161,5 @@ export const homePlace: PlaceFiles = {
   ...landPlace(homeLand(), restingPose, {
     opening: ({ phone }) => ({ pose: COVER_POSES[phone ? "phone" : "desktop"], seconds: 2 }),
   }),
-  staysOnAPhone: true,
+  staysOnAPhone: "always",
 };

@@ -18,6 +18,7 @@ import {
   VEIL_BOSSES,
 } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
+import PHONE_GRAPHICS_BUDGET from "../../../src/three/phone-graphics-budget.json" with { type: "json" };
 import { REVEALED_TILE_CHANGE_MIN, blocked, completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
@@ -1242,15 +1243,13 @@ const HELD_IN_THE_MATCH = `JSON.stringify({
   unpacksToBc7: ${UNPACKS_TO_BC7},
   bytes: JSON.parse(window.__playtest.heldByTheRenderers()).bytes,
 })`;
-export const PHONE_GRAPHICS_BUDGET_MB = { "as the first screen lifts": 155, "in the match": 205 };
-export const BC7_ADDS_MB = 10;
 
 export function faultInWhatAPhoneHolds(when, { isPhone, unpacksToBc7, bytes }) {
   if (!isPhone) return null;
   if (!bytes) return `the client did not report what it holds on the graphics chip ${when}`;
   const heldMb = Math.round(bytes / MB);
-  const budgetMb = PHONE_GRAPHICS_BUDGET_MB[when];
-  const addedMb = unpacksToBc7 ? BC7_ADDS_MB : 0;
+  const budgetMb = PHONE_GRAPHICS_BUDGET.heldMb[when];
+  const addedMb = unpacksToBc7 ? PHONE_GRAPHICS_BUDGET.bc7AddsMb : 0;
   if (heldMb <= budgetMb + addedMb) return null;
   const budget = `${budgetMb} MB${addedMb ? ` and the ${addedMb} MB this card's BC7 pictures add` : ""}`;
   return `a phone holds ${heldMb} MB on the graphics chip ${when}, over ${budget}`;
@@ -1261,10 +1260,11 @@ export function faultOnTheWayIn(entered) {
   if (!opened) return "the client did not report which places stood as the first screen lifted";
   if (!opened.slice(OPENED_WITH.length).split(",").includes("islands"))
     return `the first screen lifted before Games stood: ${opened}`;
-  const givenBack = entered.indexOf("place:given-back");
-  const stays = ["place:waited:home", "place:waited:islands"];
+  const givenBack = entered.findIndex((name) => name.startsWith("place:given-back"));
+  const mayWaitForGames = (at) => entered.lastIndexOf("place:given-back:over-budget", at) !== -1;
+  const stays = (name, at) => name === "place:waited:home" || (name === "place:waited:islands" && !mayWaitForGames(at));
   const mayBeWaitedFor = (name, at) =>
-    name === "place:waited:gate" || (givenBack !== -1 && at > givenBack && !stays.includes(name));
+    name === "place:waited:gate" || (givenBack !== -1 && at > givenBack && !stays(name, at));
   const waited = entered.filter((name, at) => name.startsWith("place:waited:") && !mayBeWaitedFor(name, at));
   return waited.length ? `the player waited for a place on the way to the game: ${waited.join(", ")}` : null;
 }
