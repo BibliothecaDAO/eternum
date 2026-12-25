@@ -442,9 +442,10 @@ const asWornNow = <Name extends keyof KitParts>(part: Name): KitParts[Name] => {
   return drawn as unknown as KitParts[Name];
 };
 
-const wornParts = Object.fromEntries(
-  (Object.keys(APP_KITS.launcher) as (keyof KitParts)[]).map((part) => [part, asWornNow(part)]),
-) as unknown as KitParts;
+const wornKit = () =>
+  Object.fromEntries(
+    (Object.keys(APP_KITS.launcher) as (keyof KitParts)[]).map((part) => [part, asWornNow(part)]),
+  ) as unknown as KitParts;
 
 export const appLook = (): UiLook => APP_LOOKS[wornSkin.now()];
 export const appViewStyle = (): UiViewStyle => APP_KITS[wornSkin.now()].viewStyle;
@@ -495,4 +496,4 @@ export const {
   shade,
   outlined,
   bigTitle,
-} = wornParts;
+} = wornKit();

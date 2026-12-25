@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { kitUses, loneElements, stillLone } from "./interface-kit-uses.mjs";
 
 const gallery = "const GALLERY = { bar: bars, menu: menus, switch: switches, tip: tips } satisfies Samples;";
-const kit = "export const { bar, menu, switch: switchNode, tip } = kitOf(APP_LOOK);";
+const kit = "export const { bar, menu, switch: switchNode, tip } = wornKit();";
 const screen = (path, source) => ({ path: `apps/game/src/${path}`, source });
 const ofApp = `import { bar, switchNode } from "@/three/ui/ui-kit";`;
 const ofMatch = `import { kitOf } from "@/three/ui/ui-kit";`;
