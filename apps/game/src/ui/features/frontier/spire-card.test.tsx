@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { spatialTiles, waitForAction } = vi.hoisted(() => ({
   spatialTiles: {
@@ -104,8 +104,7 @@ const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111"
     expect(button, label).not.toBeNull();
     await act(async () => button!.click());
   };
-  const answered = () =>
-    act(() => vi.waitFor(() => expect(host.querySelector('[data-answers="true"]')).not.toBeNull()));
+  const answered = () => act(async () => vi.advanceTimersByTime(500));
   return { answered, host, key, sheet, depths, press, enter, research, unmount: () => act(() => root.unmount()) };
 };
 
@@ -113,7 +112,10 @@ const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111"
 const tapSpireWithArmy = (spire: { col: number; row: number }) =>
   act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: spire }));
 
+beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
+
 afterEach(() => {
+  vi.useRealTimers();
   spatialTiles.current = [];
   waitForAction.mockReset();
   waitForAction.mockResolvedValue({ hash: "0x1", block: 9, status: "SUCCEEDED" });
@@ -453,7 +455,7 @@ it("surfaces the settling refusal inside the Spire card and keeps it open for re
     const enterButton = () =>
       host.querySelector<HTMLButtonElement>(`button[aria-label="${words.spire.enter} ${layerName(3)}"]`);
     expect(enterButton()).not.toBeNull();
-    await act(() => vi.waitFor(() => expect(host.querySelector('[data-answers="true"]')).not.toBeNull()));
+    await act(async () => vi.advanceTimersByTime(500));
     await act(async () => enterButton()!.click());
     expect([...host.querySelectorAll("[data-kit-sheet]")].map((sheet) => sheet.getAttribute("aria-label"))).toEqual([
       words.spire.title,

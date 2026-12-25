@@ -222,7 +222,7 @@ const armySigns = ({ army: { category, ethereal } }: ArmyPanelView, look: HudLoo
 
 const armyPicture = ({ army: { art }, unit }: ArmyPanelView, look: HudLook): UiNode =>
   kitOf(look).portrait(isArmyFace(art) ? iconUrl(art) : iconUrl(art, 128), false, PORTRAIT, {
-    ...(unit && unitDetailsTip(unit, look)),
+    ...(unit ? unitDetailsTip(unit, look) : {}),
     bust: isArmyFace(art),
   });
 

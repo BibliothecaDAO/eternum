@@ -48,6 +48,12 @@ afterEach(() => {
   pick(null);
 });
 
+const resting = (store: NativeFactStore, amount: number) => {
+  const slot = store.require("RealmSlot", { game_id: 1, structure_id: 7, slot: 0 });
+  const stamina = { ...slot.stamina, amount: String(amount) };
+  return { model: "RealmSlot", key: store.wireKeyOf("RealmSlot", slot), value: { ...slot, stamina } };
+};
+
 const holding = (store: NativeFactStore, count: number) => [
   ...sellingFragments(store),
   {
@@ -58,8 +64,8 @@ const holding = (store: NativeFactStore, count: number) => [
 ];
 
 const stand = (stamina: number, held: number) => {
-  const store = transferArmies(stamina);
-  store.applyFacts(holding(store, held) as never);
+  const store = transferArmies();
+  store.applyFacts([...holding(store, held), resting(store, stamina)] as never);
   const use_item = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
   act(() =>
     root.render(
@@ -80,7 +86,7 @@ const said = () => keys().map(({ textContent }) => textContent);
 const refill = words.shop.itemShort("StaminaRefill", 5);
 
 it("stands a Refill at the picked army that cannot explore, and uses one in a tap", async () => {
-  const use_item = stand(1, 5);
+  const use_item = stand(0, 5);
   expect(said()).toEqual([refill]);
   await act(async () => keys()[0]!.click());
   expect(use_item).toHaveBeenCalledOnce();
@@ -88,7 +94,7 @@ it("stands a Refill at the picked army that cannot explore, and uses one in a ta
 });
 
 it("stands no Refill once the army has a goal or is let go", () => {
-  stand(1, 5);
+  stand(0, 5);
   act(() => pick(ARMY, { entityId: ARMY }));
   expect(said()).toEqual([]);
   act(() => pick(ARMY));
@@ -99,7 +105,7 @@ it("stands no Refill once the army has a goal or is let go", () => {
 
 it.each([
   ["the army can explore", RESTED, 5],
-  ["the player owns none", 1, 0],
+  ["the player owns none", 0, 0],
 ])("stands no Refill while %s", (_, stamina, held) => {
   stand(stamina, held);
   expect(said()).toEqual([]);
