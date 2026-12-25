@@ -140,7 +140,10 @@ const countTag = (look: HudLook, reading: TokenReading, count: number, side: UiC
   return kitOf(look).mapLabel.count(
     [
       crest !== null && kitOf(look).mapLabel.crest(iconUrl(aspectMeaning(crest)), look.aspect[crest]),
-      combat && image(iconUrl(combat.icon), TAG_SIGN),
+      combat &&
+        row([image(iconUrl(combat.icon), TAG_SIGN)], {
+          element: { tag: "span", attributes: { "data-combat-mark": combat.label } },
+        }),
       countOf(look, count, "labelStrong"),
     ],
     { tint: selected ? "bright" : side, under: stamina && staminaLine(look, stamina, look.tone.good) },

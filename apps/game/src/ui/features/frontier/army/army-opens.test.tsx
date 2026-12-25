@@ -111,12 +111,14 @@ const pickInDock = () =>
       .click(),
   );
 
-/** A phone's picked army in the action row: its token, which opens its card. */
-const details = () => host.querySelector<HTMLButtonElement>('button[aria-label="5,000 Knights: details"]');
+const details = () =>
+  host.querySelector<HTMLButtonElement>(
+    '[aria-label="Armies"] button[aria-label="5,000 Knights"][aria-pressed="true"]',
+  );
 const refillNamed = (label: string) =>
   [...host.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === label);
-const staminaMeter = () =>
-  details()!.parentElement!.querySelector<HTMLElement>('[role="meter"][aria-label="Stamina"]')!;
+const staminaMeter = () => panel()!.querySelector<HTMLElement>('[role="meter"][aria-label="Stamina"]')!;
+const openDetails = () => act(async () => details()!.click());
 const leaveStamina = (store: Awaited<ReturnType<typeof renderHud>>, amount: number) => {
   const slot = store.require("RealmSlot", { game_id: 1, structure_id: 7, slot: 0 });
   const stamina = { ...slot.stamina, amount: String(amount) };
@@ -146,21 +148,20 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     await select(ARMY);
     expect(panel()).toBeNull();
     expect(details()).not.toBeNull();
-    expect(host.querySelector('[aria-label="Armies"] button[aria-label="5,000 Knights"]')).toBeNull();
 
-    await act(async () => details()!.click());
+    await openDetails();
     expect(panel()!.textContent).toContain("Full in");
     await closePanel();
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
   });
 
-  it("shows the picked army’s stamina and one way to open its details", async () => {
+  it("shows the picked army’s stamina in its details, one press on its token away", async () => {
     await renderHud();
     await select(ARMY);
+    expect(host.querySelectorAll('button[aria-label="5,000 Knights"]')).toHaveLength(1);
+    await openDetails();
     expect(staminaMeter().getAttribute("aria-valuenow")).toBe("90");
     expect(staminaMeter().getAttribute("aria-valuemax")).toBe("150");
-    expect(host.querySelectorAll('button[aria-label="5,000 Knights: details"]')).toHaveLength(1);
-    expect(details()!.textContent).toContain("5,000 Knights");
   });
 
   it("leaves the camera alone when a picked army's details open, and moves it for a pick in the dock", async () => {
@@ -186,9 +187,9 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     const store = await renderHud();
     await act(async () => store.applyFacts(sellingFragments(store) as never));
     await select(ARMY);
+    await openDetails();
     expect(refillNamed(words.shop.itemShort("StaminaRefill", 0))).toBeUndefined();
     await leaveStamina(store, 0);
-    await select(ARMY);
     expect(refillNamed(words.shop.itemShort("StaminaRefill", 0))).toBeDefined();
     await act(async () => store.applyFacts([realmLords(40)] as never));
     expect(refillNamed(words.shop.itemShort("StaminaRefill", 0))).toBeDefined();
@@ -206,7 +207,6 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
       Number(staminaMeter().getAttribute("aria-valuemax")) - Number(staminaMeter().getAttribute("aria-valuenow"));
     const refill = refillNamed(`${words.shop.itemShort("StaminaRefill", 2)} ${words.shop.refillGives(room)}`);
     expect(refill?.disabled).toBe(false);
-    expect(host.querySelector("[data-kit-sheet]")).toBeNull();
   });
 
   it("opens the shop from Refill ×0", async () => {
@@ -214,6 +214,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     await act(async () => store.applyFacts(sellingFragments(store) as never));
     await leaveStamina(store, 0);
     await select(ARMY);
+    await openDetails();
     await act(async () => refillNamed(words.shop.itemShort("StaminaRefill", 0))!.click());
     expect(document.querySelector("[data-kit-sheet][data-shop-page]")?.getAttribute("aria-label")).toBe(
       words.shop.title,
@@ -298,57 +299,42 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
   });
 });
 
-describe.each([["desktop", true]])("the army's panel on a %s", (_, desktop) => {
-  beforeEach(() => layout(desktop));
+describe("the army's panel on a desktop", () => {
+  beforeEach(() => layout(true));
 
-  it("opens when the map selects the army, with its readings and no army bar under it", async () => {
+  it("stays closed for a pick on the map or in the dock, and opens for a second press on the picked army", async () => {
     await renderHud();
-    expect(panel()).toBeNull();
-
     await select(ARMY);
-    expect(panel()!.textContent).toContain("Full in");
-    expect(host.querySelector('button[aria-label="Army"]')).toBeNull();
-
-    // Closed, the army stays selected, so the next tap on the map orders it.
-    await closePanel();
+    expect(panel()).toBeNull();
+    await select(null);
+    await pickInDock();
     expect(panel()).toBeNull();
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
-  });
 
-  it("opens once for a pick of an army in the dock, and reopens for a pick of the army already selected", async () => {
-    await renderHud();
-    // Each opening lets go of the tapped tile once: one arbitration, not one per path.
     const opens = vi.spyOn(useUIStore.getState(), "closeSelectedTile");
     await pickInDock();
-    expect(panel()).not.toBeNull();
-    expect(opens).toHaveBeenCalledOnce();
-
-    await closePanel();
-    opens.mockClear();
-    await pickInDock();
-    expect(panel()).not.toBeNull();
+    expect(panel()!.textContent).toContain("Full in");
     expect(opens).toHaveBeenCalledOnce();
     opens.mockRestore();
+    await closePanel();
+    expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
   });
 
   it("stays closed through the army's own facts changing and the same army selected again", async () => {
     const store = await renderHud();
     await select(ARMY);
+    await pickInDock();
     await closePanel();
 
     await leaveStamina(store, 70);
     await select(ARMY);
     expect(panel()).toBeNull();
-
-    // Let go and selected afresh, it opens.
-    await select(null);
-    await select(ARMY);
-    expect(panel()).not.toBeNull();
   });
 
   it("stays closed through a visit started and left with the army still selected", async () => {
     const store = await renderHud();
     await select(ARMY);
+    await pickInDock();
     await closePanel();
 
     active.installActiveGameClient({

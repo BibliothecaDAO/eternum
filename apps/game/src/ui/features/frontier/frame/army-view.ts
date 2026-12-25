@@ -1,11 +1,8 @@
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 
 import type { TroopSide } from "@/three/ui/parts/map-label";
-import type { UiNode } from "@/three/ui/ui-node";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
-
-import type { BaneCut } from "./bane-cut";
 
 export interface NamedMark {
   icon: IconMeaning;
@@ -27,8 +24,6 @@ export interface ArmyView {
   number: number | undefined;
   icon: IconMeaning | undefined;
   stamina: StaminaBar | undefined;
-  staminaText: string;
-  staminaCut?: BaneCut;
   troops: string;
   drain?: DrainView;
   ethereal?: EtherealLayer;
@@ -51,11 +46,3 @@ export interface OpenSlotView {
 }
 
 export type SlotView = ArmyView | OpenSlotView;
-
-export interface PickedArmyView {
-  army: ArmyView;
-  oaths?: UiNode;
-  verbs: readonly UiNode[];
-  details: () => void;
-  close: () => void;
-}

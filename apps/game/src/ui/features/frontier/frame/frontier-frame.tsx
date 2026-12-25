@@ -127,7 +127,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   useRolledStores(stores, roll);
   const shownBoons = useBoonsToday(shown);
   const storeCut = baneOn(shownBoons, "Worker");
-  const staminaCut = baneOn(shownBoons, "Traveller");
   const [openStore, setOpenStore] = useState<CardStore | null>(null);
   const storeFacts = useStoreCard(rules, own, openStore, () => setOpenStore(null));
   const realmFacts = shown &&
@@ -155,8 +154,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       openArmy && useUIStore.getState().entityActions.selectedEntityId === explorerId
         ? openArmy(explorerId)
         : pickArmy(explorerId));
-  const slots = useArmySlots(shown, armies, pickThenOpen, staminaCut);
-  const tray = useTrayView(!desktop && isMapView, armies, props.openArmy, staminaCut);
+  const slots = useArmySlots(shown, armies, pickThenOpen);
+  const tray = useTrayView(!desktop && isMapView, armies);
 
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const placePicked = useUIStore(
@@ -268,7 +267,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                   width,
                 )
             : slots && (({ width }) => armyLine(look, slots.slots(rolling), width)),
-          tray: tray ? ({ width, room }) => tray(look, rolling, width, room) : null,
+          tray: tray ? ({ width }) => tray(look, width) : null,
           power: power ? () => powerBadge(power, day.clock.secondsLeft, look) : null,
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,
           realmCard:

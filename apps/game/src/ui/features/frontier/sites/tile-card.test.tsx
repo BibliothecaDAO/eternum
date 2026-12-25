@@ -32,9 +32,8 @@ import { useArmyPanelOpens } from "../army/army-opens";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "../hud/one-panel";
 import { campBeside, placeSite, relicEffectFact, SITE, SITE_TILE } from "./site-fixture";
 import { TileCard } from "./tile-card";
+import { DrawnFoeBlock } from "@/testing/frontier/drawn-foe-block";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
-import { picturesInFramePlace } from "@/testing/game-interface";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
@@ -148,6 +147,7 @@ const renderCard = (army: "beside" | "far", hud?: "desktop" | "phone") => {
         account={{ address: "0x111" } as never}
       >
         <DrawnSheet />
+        <DrawnFoeBlock />
         {hud ? (
           <MemoryRouter>
             <InTheHud
@@ -172,6 +172,10 @@ const fightSides = (host: HTMLElement) =>
   [...host.querySelectorAll("[data-fight-side]")]
     .map((side) => side.getAttribute("aria-label"))
     .filter((l) => l?.includes("→"));
+const atTheFoe = (host: HTMLElement) =>
+  ["ownTag", "tag", "line"].map((piece) => host.querySelector(`[data-foe-block="${piece}"]`)?.textContent);
+const toldLine = (host: HTMLElement) => atTheFoe(host)[2];
+const TOLD_AT_THE_FOE = ["1,498→1,131", "1,100→601", words.opening.winsIn(3)];
 /** The fixture army's attack on the camp from beside it: what the card shows near or far. */
 const FORECAST = ["Army 1,498 → 1,131, −367 · 24% lost", `${BEASTS.troll.name} 1,100 → 601, −499 · 45% lost`];
 
@@ -186,9 +190,8 @@ describe("the tile card", () => {
       expect(button("Attack")).toBeUndefined();
 
       act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
-      expect(
-        picturesInFramePlace("sheet", { phone: true }).filter((url) => url === iconUrl("beast-troll", 128)),
-      ).toHaveLength(1);
+      expect(host.querySelector("[data-site-head]")).toBeNull();
+      expect(atTheFoe(host)).toEqual(TOLD_AT_THE_FOE);
       expect(button("Attack")?.disabled).toBe(false);
       await act(async () => button("Attack")!.click());
       expect(attack).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, structure_id: SITE }));
@@ -257,7 +260,7 @@ describe("the tile card", () => {
   it("forecasts the fight for an army out of reach with no order leading beside it, Attack held back as too far", () => {
     const beside = renderCard("beside");
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
-    expect(fightSides(beside.host)).toEqual(FORECAST);
+    expect(atTheFoe(beside.host)).toEqual(TOLD_AT_THE_FOE);
     beside.unmount();
 
     const { host, button, unmount } = renderCard("far");
@@ -284,30 +287,31 @@ describe("an attack in flight on the tile card", () => {
     return { ...card, settle: (outcome: unknown) => act(async () => settle(outcome)) };
   };
 
-  it("keeps repeat presses on Attacking… until the action's own outcome arrives", async () => {
-    const { button, settle, unmount } = attackInFlight();
+  it("sends one attack for repeat presses and takes the key away until the action's own outcome arrives", async () => {
+    const { attack, button, settle, unmount } = attackInFlight();
     await act(async () => {
-      // Both presses land before the card draws again: the second finds the army taken.
-      button("Attack")!.click();
-      button("Attack")!.click();
+      const key = button("Attack")!;
+      key.click();
+      key.click();
     });
-    expect(button("Attacking…")?.disabled).toBe(true);
+    expect(attack).toHaveBeenCalledOnce();
+    expect(button("Attack")).toBeUndefined();
     expect(inFlight("army", 201)).toEqual({ order: "attack", target: SITE });
     // The send returned long ago; only the outcome ends the wait.
     await act(async () => {});
-    expect(button("Attacking…")?.disabled).toBe(true);
+    expect(button("Attack")).toBeUndefined();
     await settle(APPLIED);
     expect(inFlight("army", 201)).toBeUndefined();
     expect(button("Attack")?.disabled).toBe(false);
     unmount();
   });
 
-  it("keeps reading Attacking… when the sheet is closed and opened again before the outcome", async () => {
+  it("keeps the key away when the sheet is closed and opened again before the outcome", async () => {
     const first = attackInFlight();
     await act(async () => first.button("Attack")!.click());
     first.unmount();
     const again = renderCard("beside");
-    expect(again.button("Attacking…")?.disabled).toBe(true);
+    expect(again.button("Attack")).toBeUndefined();
     await first.settle(APPLIED);
     expect(again.button("Attack")?.disabled).toBe(false);
     again.unmount();
@@ -317,15 +321,15 @@ describe("an attack in flight on the tile card", () => {
     const { host, button, settle, unmount } = attackInFlight();
     await act(async () => button("Attack")!.click());
     await settle({ hash: "0x1", block: 9, status: "REJECTED", revertReason: CHAIN_REASON });
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(sharedWords.revert.refused);
+    expect(toldLine(host)).toBe(sharedWords.revert.refused);
     expect(inFlight("army", 201)).toBeUndefined();
     expect(button("Attack")?.disabled).toBe(false);
     // The next attack takes the line away.
     let apply: (outcome: unknown) => void = () => {};
     waitForAction.mockReturnValue(new Promise((resolve) => (apply = resolve)));
     await act(async () => button("Attack")!.click());
-    expect(button("Attacking…")?.disabled).toBe(true);
-    expect(host.querySelector('[role="status"]')).toBeNull();
+    expect(button("Attack")).toBeUndefined();
+    expect(toldLine(host)).toBeUndefined();
     await act(async () => apply(APPLIED));
     unmount();
   });
@@ -334,7 +338,7 @@ describe("an attack in flight on the tile card", () => {
     const { host, attack, button, unmount } = attackInFlight();
     attack.mockRejectedValueOnce(new Error("The shard refused the request"));
     await act(async () => button("Attack")!.click());
-    expect(host.querySelector('[role="status"]')?.textContent).toBe("The shard refused the request");
+    expect(toldLine(host)).toBe("The shard refused the request");
     expect(button("Attack")?.disabled).toBe(false);
     unmount();
   });
@@ -345,9 +349,7 @@ describe("an attack in flight on the tile card", () => {
     act(
       () => void (moved = sendOnce("army", 201, { order: "move" }, () => Promise.resolve({ transaction_hash: "0x2" }))),
     );
-    expect(button("Sending…")?.disabled).toBe(true);
-    await act(async () => button("Sending…")!.click());
-    expect(button("Sending…")?.disabled).toBe(true);
+    expect(button("Attack")).toBeUndefined();
     await settle(APPLIED);
     expect(await moved).toBe("0x2");
     expect(button("Attack")?.disabled).toBe(false);
@@ -607,7 +609,7 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
     const { host, store, button, unmount } = renderCard("beside");
     act(() => useUIStore.getState().selectOnMap(ON_THE_SITE));
     await act(async () => button("Attack")!.click());
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(sharedWords.revert.refused);
+    expect(toldLine(host)).toBe(sharedWords.revert.refused);
     act(() => store.applyFacts([...ARMY_GONE, gone("Guard", "0x73")] as never));
     expect(selection()).toEqual(ON_THE_SITE);
     noResult(host);
@@ -619,12 +621,9 @@ it("refreshes the open forecast when only an army relic effect arrives", () => {
   const { host, store, unmount } = renderCard("beside");
   try {
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
-    expect(fightSides(host)).toEqual(FORECAST);
+    expect(atTheFoe(host).slice(0, 2)).toEqual(TOLD_AT_THE_FOE.slice(0, 2));
     act(() => store.applyFacts([relicEffectFact("Blade"), relicEffectFact("Ward")]));
-    expect(fightSides(host)).toEqual([
-      "Army 1,498 → 1,150, −348 · 23% lost",
-      `${BEASTS.troll.name} 1,100 → 551, −549 · 50% lost`,
-    ]);
+    expect(atTheFoe(host).slice(0, 2)).toEqual(["1,498→1,150", "1,100→551"]);
   } finally {
     unmount();
   }

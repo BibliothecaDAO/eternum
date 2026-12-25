@@ -23,7 +23,6 @@ import { useOpenSlots } from "../deploy/use-deploy-plan";
 import { useOpeningStore } from "../opening/opening-store";
 import type { DockArmy } from "../hud/dock-armies";
 import { REFILL_BEAT_MS, takeWellRefill } from "../sites/well-refill";
-import type { BaneCut } from "./bane-cut";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
 
 const staminaKey = (explorerId: number): string => `stamina-${explorerId}`;
@@ -75,16 +74,10 @@ const oathMarks = (oaths: number): NamedMark[] =>
     tip: `${oathName(oath)}: ${oathRule(oath)}`,
   }));
 
-export const armyView = (
+const armyView = (
   army: DockArmy,
   roll: FigureRoll,
-  {
-    side,
-    selected,
-    oathWaiting,
-    pick,
-    staminaCut,
-  }: Pick<ArmyView, "side" | "selected" | "oathWaiting" | "pick" | "staminaCut">,
+  { side, selected, oathWaiting, pick }: Pick<ArmyView, "side" | "selected" | "oathWaiting" | "pick">,
 ): ArmyView => {
   const stamina = army.stamina && {
     ...army.stamina,
@@ -97,8 +90,6 @@ export const armyView = (
     number: army.number,
     icon: army.art,
     stamina,
-    staminaText: words.staminaReading(stamina && Math.round(stamina.current), stamina?.max),
-    staminaCut: army.stamina && army.stamina.current < army.stamina.max ? staminaCut : undefined,
     troops: formatAmount(army.troops),
     drain: army.drain && drainView(army.drain),
     ethereal: army.ethereal,
@@ -109,7 +100,7 @@ export const armyView = (
   };
 };
 
-export const useOathsWaiting = (): ((explorerId: number) => boolean) => {
+const useOathsWaiting = (): ((explorerId: number) => boolean) => {
   const { store } = useNativeFacts(["ArmyProgress"]);
   const gameId = configManager.getActiveGameId();
   return (explorerId) =>
@@ -125,7 +116,6 @@ export const useArmySlots = (
   realm: NativeRows["Structure"] | null,
   armies: readonly DockArmy[],
   openArmy: ((explorerId: number) => void) | undefined,
-  staminaCut: BaneCut | undefined,
 ): ArmySlots | null => {
   const ordersAllowed = useUIStore(canIssueOrders);
   const watching = useIsWatching();
@@ -165,7 +155,6 @@ export const useArmySlots = (
             side: own && !watching ? "own" : "none",
             selected: army.explorerId === selectedId,
             oathWaiting: oathWaiting(army.explorerId),
-            staminaCut,
             pick: own ? () => pick(army.explorerId) : undefined,
           }),
         ),
