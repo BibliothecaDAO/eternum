@@ -34,6 +34,7 @@ const summaryOf = (lines: readonly DayLine[]) =>
         lines,
         onRetry: NOTHING,
         onContinue: NOTHING,
+        takesPress: true,
       },
       NOTHING,
       hudLook("frontier", true),

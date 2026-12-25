@@ -229,6 +229,7 @@ const { cardJpeg } = await import("@/utils/card-image");
 const { setViewportWidth } = await import("@/shell/frame/test-viewport");
 const { watchDayTurn } = await import("@/ui/features/world/components/expeditions/expedition-rollover");
 const { isMatchCalm } = await import("../hud/match-calm");
+const { useDayView } = await import("../frame/use-day-view");
 const { useGiftWaits } = await import("../gifts/gift-reveal");
 const { showVictoryBurst, VictoryBurst } = await import("../sites/victory-burst");
 
@@ -302,6 +303,12 @@ const totalsShown = () =>
 const phase = () => useDayEndStore.getState().phase;
 /** The summary's way into the new day, under Share your day. */
 const continueButton = () => buttonSeen(document.querySelector(SUMMARY)!, words.dayDone.beginDay(3))!;
+const pressOnceLive = async (find: () => HTMLButtonElement) => {
+  await vi.waitFor(() => expect(find().disabled).toBe(false));
+  await act(async () => find().click());
+};
+const pressContinue = () => pressOnceLive(continueButton);
+const pressShare = () => pressOnceLive(() => buttonSeen(document, words.dayShare.share)!);
 
 /** Opens the game with day 2 ended overnight, before the player played on, and reads the summary's totals. */
 const openTheGame = async () => {
@@ -350,8 +357,7 @@ it("sums the player's own day 2 as prod's history holds it, not the tail of the 
 
 it("shares day 2 as its card and a post: its best moment, the numbers it moved, and the player's own link", async () => {
   await openTheGame();
-  const share = buttonSeen(document, words.dayShare.share);
-  await act(async () => share!.click());
+  await pressShare();
   const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
   // A phone draws the tall cut.
   const shown = document.querySelector<HTMLElement>("[data-card-to-image='tall'] .day-card")!;
@@ -395,8 +401,7 @@ it("shares a phone's day through its own share sheet: the card, the post's line 
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { canShare: () => true, share }));
   try {
     await openTheGame();
-    const open = buttonSeen(document, words.dayShare.share);
-    await act(async () => open!.click());
+    await pressShare();
     const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
     // The image is made before the press, while the button says so.
     await vi.waitFor(() => expect(buttonSeen(sheet, words.share.share)?.disabled).toBe(false));
@@ -426,8 +431,7 @@ it("draws a desktop's day card in the wide cut, the one its link unfurls as, and
   setViewportWidth(1440);
   try {
     await openTheGame();
-    const share = buttonSeen(document, words.dayShare.share);
-    await act(async () => share!.click());
+    await pressShare();
     const cards = [...document.querySelectorAll<HTMLElement>("[data-card-to-image] .day-card")];
     expect(cards.map((card) => card.dataset.cut)).toEqual(["wide"]);
     await vi.waitFor(() => expect(cardJpeg).toHaveBeenLastCalledWith(cards[0], { width: 1200, height: 675 }));
@@ -573,6 +577,25 @@ describe("the gift reveal, once for each credit into the account", () => {
     act(() => mark.unmount());
   });
 
+  it("opens the waiting gift on a press of the Day, which lets the picked army go, and opens Today from then on", async () => {
+    const openToday = vi.fn();
+    const DayPressed = () => <button onClick={useDayView(RULES as never, false, openToday).press} />;
+    const dayHost = document.createElement("div");
+    const day = createRoot(dayHost);
+    const pressTheDay = () => act(async () => dayHost.querySelector("button")!.click());
+    holdThanks();
+    listGifts(...thanks(false));
+    pickAnArmy(81);
+    await enter();
+    await act(async () => day.render(<DayPressed />));
+    await pressTheDay();
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+    expect(openToday).not.toHaveBeenCalled();
+    await pressTheDay();
+    expect(openToday).toHaveBeenCalledOnce();
+    act(() => day.unmount());
+  });
+
   it("keeps an open gift open when a fight ends or an army is picked under it", async () => {
     holdThanks();
     listGifts(...thanks(false));
@@ -675,7 +698,7 @@ describe("history answering late as the day ends in the game", () => {
     expect(phase()).toBe("summary");
     await answer();
     expect(totalsShown()).toEqual(PROD_DAY_2);
-    act(() => continueButton().click());
+    await pressContinue();
     expect(phase()).toBe("nightfall");
   });
 
@@ -691,7 +714,7 @@ describe("history answering late as the day ends in the game", () => {
     await answer();
     expect(useDayEndStore.getState()).toMatchObject({ phase: "summary", arrival: "later" });
     expect(totalsShown()).toEqual(PROD_DAY_2);
-    act(() => continueButton().click());
+    await pressContinue();
     await seconds(DAY_END_TIMING.nightfall);
     expect(phase()).toBe("black");
     expect(window.localStorage.getItem(`frontier.day-done.1.${RECORDED_DAY.player}`)).toBe("1");
@@ -847,8 +870,7 @@ describe("a device arriving in a new day", () => {
       const card = document.querySelector(DAY_1)!;
       expect([...card.querySelectorAll("[data-total]")].map((cell) => cell.textContent)).toEqual(PROD_DAY_1);
 
-      const share = buttonSeen(card, words.dayShare.share)!;
-      await act(async () => share.click());
+      await pressShare();
       const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
       expect(document.querySelector("[data-card-to-image] .day-card__day")?.textContent).toBe("Day 1");
       expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 1 });
@@ -917,7 +939,7 @@ describe("a device arriving in a new day", () => {
   it("marks the day gone through only once Continue's black has the camera on the realm's new site", async () => {
     await openTheGameHere();
     expect(totalsShown()).toEqual(PROD_DAY_2);
-    act(() => continueButton().click());
+    await pressContinue();
     expect(phase()).toBe("nightfall");
     expect(window.localStorage.getItem(MARK)).toBeNull();
     await throughTheBlack();

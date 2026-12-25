@@ -33,6 +33,10 @@ export interface DaySummaryView {
   onContinue: () => void;
 }
 
+export interface ShownSummary extends DaySummaryView {
+  takesPress: boolean;
+}
+
 interface DayEndPage {
   width: number;
   height: number;
@@ -56,7 +60,7 @@ const SKIP_EDGE = 16;
 
 export const dayEndScreen = (
   phase: DayEndPhase,
-  summary: DaySummaryView | null,
+  summary: ShownSummary | null,
   skip: () => void,
   look: HudLook,
   page: DayEndPage,
@@ -65,7 +69,7 @@ export const dayEndScreen = (
   const marks = { "data-day-end": phase };
   if (phase === "summary" && summary) {
     const over = overPage({ ...page, phone: look.phone }, daySummary(summary, look, page));
-    const layer = { modal: true, back: summary.onContinue };
+    const layer = { modal: true, back: summary.takesPress ? summary.onContinue : () => {} };
     return { ...over, element: { ...over.element!, layer, attributes: marks } };
   }
   return stack([phase === "veil" && skipButton(skip, look, page)], {
@@ -85,8 +89,8 @@ const skipButton = (skip: () => void, look: HudLook, { width, height, headInset,
   });
 };
 
-const daySummary = (view: DaySummaryView, look: HudLook, page: DayEndPage): UiBox => {
-  const { endedDay, newDay, onShare, onContinue } = view;
+const daySummary = (view: ShownSummary, look: HudLook, page: DayEndPage): UiBox => {
+  const { endedDay, onShare, takesPress } = view;
   const { frame, button } = kitOf(look);
   return frame({
     title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
@@ -96,8 +100,8 @@ const daySummary = (view: DaySummaryView, look: HudLook, page: DayEndPage): UiBo
     actions: [
       column(
         [
-          onShare && button(words.dayShare.share, onShare, { iconUrl: iconUrl("share") }),
-          continueButton(newDay, onContinue, look),
+          onShare && button(words.dayShare.share, onShare, { iconUrl: iconUrl("share"), disabled: !takesPress }),
+          continueButton(view, look),
         ],
         { gap: 8 },
       ),
@@ -105,9 +109,10 @@ const daySummary = (view: DaySummaryView, look: HudLook, page: DayEndPage): UiBo
   });
 };
 
-const continueButton = (newDay: number | undefined, press: () => void, look: HudLook): UiBox => {
+const continueButton = ({ newDay, takesPress, onContinue }: ShownSummary, look: HudLook): UiBox => {
   const word = newDay === undefined ? words.continue : words.dayDone.beginDay(newDay);
-  const go = kitOf(look).button(word, press, { kind: "primary", iconUrl: iconUrl("play") });
+  const go = kitOf(look).button(word, onContinue, { kind: "primary", iconUrl: iconUrl("play"), disabled: !takesPress });
+  if (!takesPress) return go;
   return { ...go, element: { ...go.element!, attributes: { ...go.element!.attributes, "data-day-continue": "" } } };
 };
 
