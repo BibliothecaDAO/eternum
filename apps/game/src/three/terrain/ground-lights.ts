@@ -9,14 +9,22 @@ export interface GroundLight {
   reach: number;
 }
 
+interface PlacedLight {
+  x: number;
+  z: number;
+  light: GroundLight;
+}
+
 const COVERS = 48;
 const TEXELS = 128;
 const BRIGHTEST = 8;
 const FOLLOW_STEP = 4;
 const FIRE_FLICKER = 0.12;
+const GOES_OUT_SECONDS = 0.5;
 
 export class GroundLights {
-  private readonly lights = new Map<string, { x: number; z: number; light: GroundLight }>();
+  private readonly lights = new Map<string, PlacedLight>();
+  private readonly goingOut = new Map<string, PlacedLight & { left: number }>();
   private readonly texels = new Uint8Array(TEXELS * TEXELS * 4);
   private readonly sums = new Float32Array(TEXELS * TEXELS * 3);
   private readonly beats = new Float32Array(TEXELS * TEXELS);
@@ -39,6 +47,7 @@ export class GroundLights {
     const was = this.lights.get(key);
     if (was && was.x === x && was.z === z && was.light === light) return;
     this.lights.set(key, { x, z, light });
+    this.goingOut.delete(key);
     this.dirty = true;
   }
 
@@ -52,6 +61,22 @@ export class GroundLights {
 
   remove(key: string): void {
     if (this.lights.delete(key)) this.dirty = true;
+  }
+
+  goOut(key: string): void {
+    const lit = this.lights.get(key);
+    if (!lit) return;
+    this.lights.delete(key);
+    this.goingOut.set(key, { ...lit, left: 1 });
+  }
+
+  burnDown(seconds: number): void {
+    if (this.goingOut.size === 0) return;
+    for (const [key, dying] of this.goingOut) {
+      dying.left -= seconds / GOES_OUT_SECONDS;
+      if (dying.left <= 0) this.goingOut.delete(key);
+    }
+    this.dirty = true;
   }
 
   follow(x: number, z: number): void {
@@ -103,7 +128,8 @@ export class GroundLights {
     const weights = this.weights.fill(0);
     const texel = COVERS / TEXELS;
     const { x: cornerX, y: cornerZ } = this.corner.value;
-    for (const [key, { x, z, light }] of this.lights) {
+    const alight = [...this.lights].map(([key, placed]) => [key, { ...placed, left: 1 }] as const);
+    for (const [key, { x, z, light, left }] of [...alight, ...this.goingOut]) {
       const beat = beatOf(key);
       const fromX = Math.max(0, Math.floor((x - light.reach - cornerX) / texel));
       const toX = Math.min(TEXELS - 1, Math.ceil((x + light.reach - cornerX) / texel));
@@ -112,7 +138,7 @@ export class GroundLights {
       for (let row = fromZ; row <= toZ; row += 1) {
         for (let col = fromX; col <= toX; col += 1) {
           const distance = Math.hypot(cornerX + (col + 0.5) * texel - x, cornerZ + (row + 0.5) * texel - z);
-          const falloff = Math.max(0, 1 - distance / light.reach) ** 2;
+          const falloff = Math.max(0, 1 - distance / light.reach) ** 2 * left;
           if (falloff === 0) continue;
           const at = (row * TEXELS + col) * 3;
           sums[at] += light.colour.r * falloff;
