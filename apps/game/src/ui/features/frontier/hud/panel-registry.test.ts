@@ -61,7 +61,6 @@ const HUD_SURFACE_SWEEP = {
   settings: "settings",
   season: "season",
   army: "army",
-  "army-lost": "army-lost",
   shop: "shop",
   cart: "cart",
   achievements: "achievements",

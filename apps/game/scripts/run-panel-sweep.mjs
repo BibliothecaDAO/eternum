@@ -24,7 +24,6 @@ import {
   viewportForm,
 } from "./client-playtest/panel-sweep-audit.mjs";
 import { labelFace, labelFaces, tileOfFace } from "./client-playtest/map-labels.mjs";
-import { ATTACK_KEY, FIGHT_PLACES } from "./client-playtest/offered-fight.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { OPEN_PLACE } from "./client-playtest/player-entry.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
@@ -452,32 +451,6 @@ async function openReinforceSheet(browser, devTools, viewportKey, selector) {
   return waitForSelector(browser, selector, SHEET_WAIT_MS);
 }
 
-async function triggerArmyLostSheet(browser, selector) {
-  await closeOpenSurfaces(browser);
-  const selectArmy = () =>
-    clickElementByExpression(
-      browser,
-      `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) =>
-        !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
-      )`,
-    );
-  selectArmy();
-  await waitForArmyPicked(browser);
-  const openedSite =
-    (await tapPlateUntilSheet(browser, labelFace(":711", "$="), FIGHT_PLACES, [[70, 0]])) ||
-    (await openNeighborSheet(browser, { anySheet: true }));
-  if (!openedSite) return false;
-  let attacked = clickElementByExpression(browser, `() => ${ATTACK_KEY}`);
-  if (!attacked) {
-    selectArmy();
-    await waitForArmyPicked(browser);
-    await tapPlateUntilSheet(browser, labelFace(":711", "$="), FIGHT_PLACES, [[70, 0]]);
-    attacked = clickElementByExpression(browser, `() => ${ATTACK_KEY}`);
-  }
-  if (!attacked) return false;
-  return waitForSelector(browser, selector, SHEET_WAIT_MS);
-}
-
 async function performAction(browser, devTools, actionSpec, viewportKey, selector) {
   const { action } = actionSpec;
   if (action === "open-army") return openArmySheet(browser, viewportKey);
@@ -495,7 +468,6 @@ async function performAction(browser, devTools, actionSpec, viewportKey, selecto
   if (action === "open-deep-site") return openDeepSite(browser, selector);
   if (action === "open-neighbor-sheet") return openNeighborSheet(browser, actionSpec);
   if (action === "open-reinforce") return openReinforceSheet(browser, devTools, viewportKey, selector);
-  if (action === "trigger-army-lost") return triggerArmyLostSheet(browser, selector);
   return false;
 }
 
@@ -641,7 +613,7 @@ async function visitSurface({ devTools, viewportKey, results }, entry, source, v
 }
 
 async function auditOpened({ browser, viewportKey, outDir }, entry, source) {
-  if (entry.id !== "army-lost") await waitForPanelSettled(browser, entry.selector);
+  await waitForPanelSettled(browser, entry.selector);
   return captureAndAudit(browser, entry, viewportKey, source, outDir);
 }
 

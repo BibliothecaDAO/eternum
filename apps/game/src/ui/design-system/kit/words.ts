@@ -768,11 +768,8 @@ const VERSUS = "VS";
 const FIGHT_WORDS = {
   willWin: "You will win",
   willLoseArmy: "You will lose this army",
-  armyLost: "Your army is lost",
   pickArmy: "Select an army to attack with",
   slotRestarts: "Slot drops to 0 stamina. Oaths stay until day end.",
-  /** Under the loss, in the panel's place, before it closes: what to do next. */
-  armyLostNext: "Deploy a new army from your Realm.",
   holds: "The guard will survive",
   armyHolds: "Their army will survive",
   defeated: "Defeated",

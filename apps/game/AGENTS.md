@@ -50,10 +50,10 @@ it from here.
    keyboard's framing alone. One panel stands at a time: among Frontier's HUD surfaces, the map's selection card and the
    deploy order, opening one puts the others away (`useOnePanel`, `src/ui/features/frontier/hud/one-panel.ts:37`), and
    the playtest's `hud-layout` step fails a HUD part drawn over another. A notice over the map stands long enough to
-   read, then goes by itself. An army's loss is one: its notice closes after 3 s, sooner by its × or a new pick on the
-   map (`src/ui/features/frontier/army/army-lost.ts:11`, `:20`). Pages outside a match, such as Results, are left by
-   their own buttons (`placeFrame`, `src/launcher/place-frame.ts`). Not yet: Frontier's day turn. A summary that is
-   shown covers the map and takes every press until Continue, which Back presses too
+   read, then goes by itself. An army's loss has none: the map shows it fall and its count reach 0, its place in the row
+   turns to Deploy, and the Feed keeps it. Pages outside a match, such as Results, are left by their own buttons
+   (`placeFrame`, `src/launcher/place-frame.ts`). Not yet: Frontier's day turn. A summary that is shown covers the map
+   and takes every press until Continue, which Back presses too
    (`src/ui/features/frontier/rollover/day-end-screen.ts:46`, `src/hooks/store/use-day-end-store.ts:115`), and the day's
    turn then brings the camera onto the realm's new site, with or without a summary
    (`src/ui/features/world/components/expeditions/expedition-rollover.tsx:75`). The playtest's `lab-day-*` and
@@ -461,12 +461,12 @@ map in the same page, and in the lab, whose game opens by its link, once more to
 armies merged from the transfer card (pressed, then confirmed), `--steps lab-actions-transfer`, 500 troops sent from the
 same card to the other army, `--steps lab-actions-spire`, Enter Veil pressed twice at the spire's hex;
 `--steps lab-actions-fight`, the camp beside the army attacked from its card; `--steps lab-actions-fight-lost`, the same
-attack costing the army its life (`scenario=fight-lost`): the panel must show "Your army is lost", then close by itself
-with no army left selected; `--steps lab-actions-deploy`, a new army from the dock's Deploy (Max, then Deploy);
-`--steps lab-actions-research`, Well lore researched from Research (`scenario=research`); on `scenario=upkeep` (LORDS
-held, the army short of stamina), `--steps lab-actions-demolish`, a first-ring building's Delete then Confirm delete,
-`--steps lab-stores` (`scenario=stores`), a City's three troop kinds filling one store, the Kingdom refused, a Labor
-store built, the Kingdom paid and the Labor store deleted, each store's card read (tap a store on the Realm card); and
+attack costing the army its life (`scenario=fight-lost`): nothing may open, and no army may stay selected;
+`--steps lab-actions-deploy`, a new army from the dock's Deploy (Max, then Deploy); `--steps lab-actions-research`, Well
+lore researched from Research (`scenario=research`); on `scenario=upkeep` (LORDS held, the army short of stamina),
+`--steps lab-actions-demolish`, a first-ring building's Delete then Confirm delete, `--steps lab-stores`
+(`scenario=stores`), a City's three troop kinds filling one store, the Kingdom refused, a Labor store built, the Kingdom
+paid and the Labor store deleted, each store's card read (tap a store on the Realm card); and
 `--steps lab-actions-settle`, a season entered by a player not yet settled (`scenario=settle`, which opens on the home
 page: the run's first step is home's Play then the islands' Enter, timed through the doorway's SettleSeason to the game
 on the founded realm, and the boot is waited for after it). Each step declares the game command it sends (`sends`) and

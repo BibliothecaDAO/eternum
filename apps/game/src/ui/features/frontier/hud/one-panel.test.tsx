@@ -1,5 +1,4 @@
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { holdFightFigures } from "@/three/combat/fight-hold";
 import { LeftView } from "@/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -195,14 +194,11 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
             ? `reinforce@${picked.tile.col},${picked.tile.row}`
             : null;
     const { surface, openSurface, showsCard } = useOnePanel(card, false);
-    useOrderSettledReturnsToTheArmy(card, {
-      returnTo: (armyId) => {
-        if (!armyStands) return false;
-        useUIStore.getState().selectOnMap({ kind: "army", entityId: armyId, tile: "own" });
-        openSurface("army");
-        return true;
-      },
-      showLoss: () => openSurface("army-lost"),
+    useOrderSettledReturnsToTheArmy(card, (armyId) => {
+      if (!armyStands) return false;
+      useUIStore.getState().selectOnMap({ kind: "army", entityId: armyId, tile: "own" });
+      openSurface("army");
+      return true;
     });
     return (
       <>
@@ -237,40 +233,19 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
     act(() => useUIStore.getState().selectOnMap(null));
   });
 
-  it("shows the loss in the panel's place when an attack cost the army its life, never the army's panel", async () => {
+  it("opens nothing by itself when an attack cost the army its life: the map has told it", async () => {
     const settle = orderGiven({ order: "attack", target: 9 });
     armyStands = false;
     await settle(APPLIED);
-    expect(open()).toEqual(["army-lost"]);
-  });
-
-  it("tells the loss only once the map has shown the army's fight, though the chain settled it before", async () => {
-    const settle = orderGiven({ order: "attack", target: 9 });
-    const { letGo: fightIsOver } = holdFightFigures([ARMY, 9]);
-    armyStands = false;
-    await settle(APPLIED);
-    expect(open()).not.toContain("army-lost");
-
-    act(fightIsOver);
-    expect(open()).toEqual(["army-lost"]);
-  });
-
-  it("keeps the loss off what the player picked while the fight was shown", async () => {
-    const settle = orderGiven({ order: "attack", target: 9 });
-    const { letGo: fightIsOver } = holdFightFigures([ARMY, 9]);
-    armyStands = false;
-    await settle(APPLIED);
-
-    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 202, tile: { col: 6, row: 5 } }));
-    act(fightIsOver);
-    expect(open()).toEqual(["card@6,5"]);
+    expect(open()).toEqual(["card@4,5"]);
+    act(() => useUIStore.getState().selectOnMap(null));
+    expect(open()).toEqual([]);
   });
 
   it("tells nothing when a trade merged the army away: its sheet has done its job", async () => {
     const settle = orderGiven({ order: "move" });
     armyStands = false;
     await settle(APPLIED);
-    expect(open()).not.toContain("army-lost");
     expect(open()).not.toContain("army");
   });
 

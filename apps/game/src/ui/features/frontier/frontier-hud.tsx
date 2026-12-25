@@ -16,7 +16,6 @@ import { useRealmVisitNavigation, useVisitedRealm } from "./board/realm-visit";
 import { FrontierAspectPage } from "./aspect/aspect-page";
 import { useSpectatorWatch } from "./board/spectator-watch";
 import { useExpeditionRules, useFrontierRealm, useGoToFrontierPlace } from "./frontier-home";
-import { ArmyLostSheet } from "./army/army-lost";
 import { FrameNotices } from "./hud/frame-notices";
 import { useArmyPanelOpens, usePickArmy } from "./army/army-opens";
 import { FrontierArmy } from "./army/frontier-army";
@@ -144,10 +143,7 @@ function FrontierHudBodyView({
   }, [surface, onSurfaceChange]);
   const openShop = useCallback(() => setSurface("shop"), [setSurface]);
   const armyPanel = useArmyPanelOpens(visit ? null : realm, () => setSurface("army"));
-  useOrderSettledReturnsToTheArmy(card?.key ?? null, {
-    returnTo: armyPanel.returnTo,
-    showLoss: () => setSurface("army-lost"),
-  });
+  useOrderSettledReturnsToTheArmy(card?.key ?? null, armyPanel.returnTo);
   const pickArmy = usePickArmy();
   const layers = useMapLayers(rules, shown, visit ? null : realm);
   usePlaceChangeClosesSurface(isMapView, setSurface);
@@ -220,8 +216,6 @@ function FrontierHudBodyView({
       <AchievementsSheet realm={own} onClose={close} />
     ) : surface === "cart" && own ? (
       <CartSheet realm={own} onClose={close} />
-    ) : surface === "army-lost" ? (
-      <ArmyLostSheet onClose={close} />
     ) : surface === "shop" && own ? (
       <MatchShop onClose={close} />
     ) : surface === "research" && realm ? (

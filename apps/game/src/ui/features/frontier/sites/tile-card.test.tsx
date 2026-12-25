@@ -27,7 +27,6 @@ import { BEASTS, ResourcesIds, sharedWords, siteName, RESOURCE_PRECISION_BIGINT 
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { letGoOfClearedSite, letGoOfLostSelection } from "@/three/scenes/worldmap-lost-selection";
-import { ARMY_LOST_MS, ArmyLostSheet } from "../army/army-lost";
 import { useArmyPanelOpens } from "../army/army-opens";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "../hud/one-panel";
 import { campBeside, placeSite, relicEffectFact, SITE, SITE_TILE } from "./site-fixture";
@@ -97,10 +96,7 @@ const InTheHud = ({
   const onTheSite = useUIStore((state) => actsOnTheSite(state.mapSelection));
   const { surface, openSurface, showsCard } = useOnePanel(onTheSite ? "target" : null, !desktop);
   const { returnTo } = useArmyPanelOpens(realm, () => openSurface("army"));
-  useOrderSettledReturnsToTheArmy(onTheSite ? "target" : null, {
-    returnTo,
-    showLoss: () => openSurface("army-lost"),
-  });
+  useOrderSettledReturnsToTheArmy(onTheSite ? "target" : null, returnTo);
   return (
     <>
       <button type="button" onClick={() => openSurface("menu")}>
@@ -109,7 +105,6 @@ const InTheHud = ({
       {surface === "menu" && <section aria-label="Menu page" />}
       {showsCard && <TileCard {...card} />}
       {surface === "army" && <section aria-label="Army details" />}
-      {surface === "army-lost" && <ArmyLostSheet onClose={() => openSurface(null)} />}
     </>
   );
 };
@@ -529,7 +524,6 @@ describe("after the player's attack, which the map tells: the army stays picked 
     unmount();
   });
 
-  const lossSheet = () => document.querySelector("[data-army-lost]");
   const armyFalls = (store: ReturnType<typeof renderCard>["store"]) => {
     battleArrives([1_498, 0], [1_100, 1_028]);
     store.applyFacts(ARMY_GONE as never);
@@ -544,33 +538,19 @@ describe("after the player's attack, which the map tells: the army stays picked 
     expect(selection()).toBeNull();
   };
 
-  it.each([
-    { hud: "desktop", lands: armyFalls, case: "a desktop" },
-    { hud: "phone", lands: armyFalls, case: "a phone" },
-    { hud: "desktop", lands: armyFallsAndTheMapLetsGo, case: "a desktop, the map letting go of it first" },
-    { hud: "phone", lands: armyFallsAndTheMapLetsGo, case: "a phone, the map letting go of it first" },
-  ] as const)(
-    "shows a lost army's loss in the panel on $case, then closes it: no card of the target, no panel of a gone army",
-    async ({ hud, lands }) => {
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-      try {
-        const { host, unmount } = await attackThatLands(lands, { hud });
-        expect(lossSheet()?.textContent).toContain(words.fight.armyLostNext);
-        expect(fightAtTheFoe(host)).toBeNull();
-        expect(armyPanel(host)).toBeNull();
-        act(() => vi.advanceTimersByTime(ARMY_LOST_MS));
-        expect(lossSheet()).toBeNull();
-        expect(fightAtTheFoe(host)).toBeNull();
-        expect(armyPanel(host)).toBeNull();
-        unmount();
-      } finally {
-        vi.useRealTimers();
-      }
+  it.each(["desktop", "phone"] as const)(
+    "opens nothing on a %s once a lost army's map lets go: no card of the target, no panel of a gone army",
+    async (hud) => {
+      const { host, unmount } = await attackThatLands(armyFallsAndTheMapLetsGo, { hud });
+      expect(fightAtTheFoe(host)).toBeNull();
+      expect(armyPanel(host)).toBeNull();
+      expect(document.querySelector("[data-kit-sheet]")).toBeNull();
+      unmount();
     },
   );
 
   it.each(["desktop", "phone"] as const)(
-    "keeps a %s player's newer choice when they open Menu after the map let go of the lost army: Menu stays, no loss",
+    "keeps a %s player's newer choice when they open Menu after the map let go of the lost army: Menu stays",
     async (hud) => {
       const menuPage = () => document.querySelector('[aria-label="Menu page"]');
       const { unmount } = await attackThatLands(
@@ -581,12 +561,11 @@ describe("after the player's attack, which the map tells: the army stays picked 
         { hud },
       );
       expect(menuPage()).not.toBeNull();
-      expect(lossSheet()).toBeNull();
       unmount();
     },
   );
 
-  it("keeps the player's choice when they let go before the army fell and the map cleaned up: no loss over it", async () => {
+  it("keeps the player's choice when they let go before the army fell and the map cleaned up", async () => {
     const { unmount } = await attackThatLands(
       (store) => {
         armyFalls(store);
@@ -596,15 +575,13 @@ describe("after the player's attack, which the map tells: the army stays picked 
       { meanwhile: () => useUIStore.getState().selectOnMap(null) },
     );
     expect(selection()).toBeNull();
-    expect(lossSheet()).toBeNull();
     unmount();
   });
 
-  it("keeps the player's newer choice when the army falls after they picked another army: no loss over it", async () => {
+  it("keeps the player's newer choice when the army falls after they picked another army", async () => {
     const other = { kind: "army", entityId: 202, tile: "own" } as const;
     const { unmount } = await attackThatLands(armyFalls, { meanwhile: () => useUIStore.getState().selectOnMap(other) });
     expect(selection()).toEqual(other);
-    expect(lossSheet()).toBeNull();
     unmount();
   });
 

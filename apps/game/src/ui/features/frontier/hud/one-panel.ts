@@ -1,6 +1,5 @@
 import type { MapSelectionIntent } from "@/hooks/store/map-selection";
-import { onceFightIsShown } from "@/three/combat/fight-hold";
-import { onOutcome, onSent, type OrderInFlight } from "@/hooks/store/use-actions-in-flight";
+import { onOutcome, onSent } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LeftView } from "@/types";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -114,32 +113,24 @@ export const usePlaceChangeClosesSurface = (isMapView: boolean, openSurface: (su
 export const useOrderSettledReturnsToTheArmy = (
   /** The card standing now (useSelectionCard's key), null while none. */
   card: string | null,
-  ways: {
-    returnTo: (armyId: number) => boolean;
-    /** Shows, in the panel's place, that the attack cost the army its life (ArmyLostSheet). */
-    showLoss: () => void;
-  },
+  returnTo: (armyId: number) => boolean,
 ) => {
-  const now = useRef({ card, ways });
+  const now = useRef({ card, returnTo });
   useEffect(() => {
-    now.current = { card, ways };
+    now.current = { card, returnTo };
   });
   useEffect(() => {
-    const givenFrom = new Map<string, { pick: Pick; order: OrderInFlight; keepCardOnFailure?: boolean }>();
-    const stopSent = onSent("army", (key, { order, to, keepCardOnFailure }) => {
+    const givenFrom = new Map<string, { pick: Pick; keepCardOnFailure?: boolean }>();
+    const stopSent = onSent("army", (key, { to, keepCardOnFailure }) => {
       const pick = useUIStore.getState().mapSelection;
       if (now.current.card !== null && to === undefined && isCardOf(pick, key))
-        givenFrom.set(key, { pick, order, keepCardOnFailure });
+        givenFrom.set(key, { pick, keepCardOnFailure });
     });
     const stopSettled = onOutcome("army", (key, applied) => {
       const from = givenFrom.get(key);
       givenFrom.delete(key);
       if (!from || (!applied && from.keepCardOnFailure) || !stillStands(from.pick)) return;
-      const { returnTo, showLoss } = now.current.ways;
-      if (returnTo(Number(key)) || from.order !== "attack") return;
-      onceFightIsShown([Number(key)], () => {
-        if (stillStands(from.pick)) showLoss();
-      });
+      now.current.returnTo(Number(key));
     });
     return () => {
       stopSent();

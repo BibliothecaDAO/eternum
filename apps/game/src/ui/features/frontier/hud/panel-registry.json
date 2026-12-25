@@ -330,20 +330,6 @@
       "target": "Settings"
     }
   },
-  "army-lost": {
-    "label": "Army Lost",
-    "category": "hud-surface",
-    "viewports": ["desktop", "phone"],
-    "selector": "[data-army-lost]",
-    "local": {
-      "kind": "lab-game",
-      "scenario": "fight-lost",
-      "action": "trigger-army-lost"
-    },
-    "dev": {
-      "action": "lab-only"
-    }
-  },
   "plot": {
     "label": "Build Plot",
     "category": "selection-card",

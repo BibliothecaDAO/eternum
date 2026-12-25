@@ -179,47 +179,34 @@ export const FIGHT_ACTION_STEPS = [
 export const FIGHT_LOST_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
-  { name: "attack-lost", play: attackAndReadTheLoss, watchMs: 500, verify: lossShown },
-  { name: "loss-closes", play: readTheLossClose, watchMs: 500, verify: lossClosed },
+  { name: "attack-lost", play: attackAndLoseTheArmy, watchMs: 500, verify: lostWithNothingOpen },
 ];
 
-const armyLost = () => wordAt("fight.armyLost");
+const LOSS_WAIT_MS = 10_000;
+const NOTHING_OPENS_MS = 3_000;
 
-const LOSS_CLOSES_WAIT_MS = 6_000;
-
-async function attackAndReadTheLoss(context) {
+async function attackAndLoseTheArmy(context) {
+  const { browser } = context;
   const attacked = await attackFromTheSiteCard(context);
-  const shown = await readUntil(
-    () => context.browser.read(MERGE_STATE),
-    (state) => state.sheet === armyLost(),
-    SHEET_WAIT_MS,
-  );
-  return { ...attacked, sheet: shown.sheet, sent: shown.sent, destroyed: shown.destroyed };
+  const readTheLoss = () => ({
+    ...browser.read(MERGE_STATE),
+    selected: browser.observe().selection?.army ?? null,
+  });
+  const isLost = ({ destroyed, selected }) => destroyed.includes(attacked.army) && selected === null;
+  const lost = await readUntil(readTheLoss, isLost, LOSS_WAIT_MS);
+  const opened = await readUntil(readTheLoss, ({ sheet }) => sheet !== null, NOTHING_OPENS_MS);
+  return { ...attacked, sent: lost.sent, destroyed: lost.destroyed, selected: lost.selected, sheet: opened.sheet };
 }
 
-function lossShown({ played }) {
+function lostWithNothingOpen({ played }) {
   if (!played.sent?.includes("BattleGuard"))
     return failed(`no attack was sent (offered ${played.offered?.join(", ")})`);
   if (!played.destroyed?.includes(played.army)) return failed(`the chain did not answer ${played.army} lost`);
-  return played.sheet === armyLost()
-    ? completed({ army: played.army, sheet: played.sheet })
-    : failed(`expected "${armyLost()}" in the panel, saw ${played.sheet ?? "no sheet"}`);
-}
-
-async function readTheLossClose({ browser }) {
-  const shown = await readUntil(
-    () => browser.read(MERGE_STATE),
-    (state) => state.sheet === null,
-    LOSS_CLOSES_WAIT_MS,
-  );
-  return { sheet: shown.sheet, selected: browser.observe().selection?.army ?? null };
-}
-
-function lossClosed({ played }) {
-  if (played.sheet !== null) return failed(`expected the panel closed after the loss, saw ${played.sheet}`);
-  return played.selected === null
-    ? completed({ closed: true })
-    : failed(`expected no army selected after its loss, saw ${JSON.stringify(played.selected)}`);
+  if (played.selected !== null)
+    return failed(`expected no army selected after its loss, saw ${JSON.stringify(played.selected)}`);
+  return played.sheet === null
+    ? completed({ army: played.army })
+    : failed(`expected nothing to open after the loss, saw ${played.sheet}`);
 }
 
 export function mergeActionSteps() {

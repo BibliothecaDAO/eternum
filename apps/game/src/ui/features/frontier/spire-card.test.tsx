@@ -450,7 +450,7 @@ it("surfaces the settling refusal inside the Spire card and keeps it open for re
     const card = useSelectionCard({ realm, onResearch: () => undefined });
     const { surface, openSurface, showsCard } = useOnePanel(card?.key ?? null, false);
     const { returnTo } = useArmyPanelOpens(realm, () => openSurface("army"));
-    useOrderSettledReturnsToTheArmy(card?.key ?? null, { returnTo, showLoss: () => {} });
+    useOrderSettledReturnsToTheArmy(card?.key ?? null, returnTo);
     return (
       <>
         {surface && <section data-kit-sheet aria-label={surface} />}
