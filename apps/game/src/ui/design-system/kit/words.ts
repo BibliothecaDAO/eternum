@@ -3340,7 +3340,6 @@ const en = {
   castleUpgrade: CASTLE_UPGRADE_WORDS,
   events: EVENTS_WORDS,
   settings: SETTINGS_WORDS,
-  back: "Back",
   exit: EXIT,
   signInWord: SIGN_IN,
   explore: EXPLORE,

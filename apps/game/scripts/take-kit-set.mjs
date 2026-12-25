@@ -8,7 +8,6 @@ const STATES = ["rest", "hover", "pressed", "chosen", "off", "mask"];
 const ALWAYS_WORN = ["close"];
 const PLACES = ["about", "chat", "season", "settings", "shop", "skins"];
 const PICTURES = ["coins", "lords", "stone", ...PLACES.map((place) => `place-${place}`)];
-const SIGN = "sign-rest";
 const SMALL_RING = /^rank[a-z]+small-rest$/;
 const SMALL_RING_PX = 292;
 
@@ -18,11 +17,9 @@ const LOOKS = ["match"];
 const [taking, given] = process.argv.slice(2);
 if (!given || ![...LOOKS, "shared"].includes(taking))
   throw new Error(
-    "Usage: node scripts/take-kit-set.mjs match <folder with set.json, its pictures and its look.json>, or shared <folder with the signs, places and ranks>",
+    "Usage: node scripts/take-kit-set.mjs match <folder with set.json, its pictures and its look.json>, or shared <folder with the places and ranks>",
   );
 const from = resolve(given);
-
-const iconsFile = join(app, "asset-sources/facets/semantic-map.json");
 
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const write = async (file, value) =>
@@ -80,11 +77,8 @@ const takeLook = async (name) => {
 };
 
 const takeShared = async () => {
-  const orderSigns = Object.entries(read(iconsFile)).flatMap(([name, { orderId }]) =>
-    orderId === undefined ? [] : [name],
-  );
   const ranks = readdirSync(from).flatMap((file) => file.match(/^rank[a-z]+-rest(?=\.webp$)/)?.[0] ?? []);
-  const files = [SIGN, ...orderSigns, ...PICTURES, ...ranks];
+  const files = [...PICTURES, ...ranks];
   refuseGaps(files.filter((name) => !isDrawn(name)));
   for (const file of files) await takePicture(file, join(app, "public/images/kit"));
   console.log(`Took ${files.length} pictures both looks share`);

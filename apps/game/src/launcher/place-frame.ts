@@ -11,9 +11,8 @@ import { column, row, stack, type UiBox, type UiChildren, type UiInsets } from "
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { PLACE_BAR, type PlaceDoorName, words } from "@/ui/design-system/kit/words";
 
+import { HOME_PATH } from "./places-route";
 import type { Purse } from "./use-purse";
-
-const HOME_PATH = "/";
 
 export const insidePanel = (width: number, pad: UiInsets): number =>
   width - sizeWithin(panel({ face: "panel", pad, body: [] }), Infinity).width;

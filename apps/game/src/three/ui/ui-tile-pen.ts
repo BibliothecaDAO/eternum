@@ -85,7 +85,7 @@ const RIM_OVER: Partial<Record<SkinState, string>> = {
 };
 const PRESSED_DOWN = 2;
 const GLOWS: Partial<Record<SkinState, number>> = { hover: 1.7, pressed: 0.5 };
-export const TILE_LINES = { usual: "rgba(214,176,106,.3)", lit: "rgba(230,207,255,.55)" } as const;
+export const TILE_LINES = { usual: "rgba(214, 176, 106, 0.3)", lit: "rgba(230, 207, 255, 0.55)" } as const;
 const MASK = { metal: "#ff0000", face: "#00ff00" } as const;
 
 const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));

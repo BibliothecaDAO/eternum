@@ -3,6 +3,7 @@ import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
 import { matchPath } from "react-router-dom";
 
+export const HOME_PATH = "/";
 export const ISLANDS_PATH = SHELL_ROUTE_PATHS.islands;
 export const NEXT_SEASON_PATH = SHELL_ROUTE_PATHS["next-season"];
 

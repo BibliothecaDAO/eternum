@@ -23,7 +23,7 @@ vi.mock("@/hooks/store/use-account-store", () => ({
 vi.mock("@/ui/debug/boot-debug-panel", () => ({ BootDebugPanel: () => null }));
 
 import { StructureType } from "@bibliothecadao/types";
-import { ISLANDS_PATH } from "@/launcher/places-route";
+import { HOME_PATH } from "@/launcher/places-route";
 import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
 import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
 import { PlayRouteDoorway } from "./play-route-doorway";
@@ -122,9 +122,9 @@ it("says a game opened too early has not started, and lets it load once its star
   expect(dialogIn(page)).toBeNull();
 });
 
-it("leads back to the islands from a game that has not started", async () => {
+it("leads Home from a game that has not started", async () => {
   state.entry = gameStarting("frontier", now() + 3 * HOUR);
   const { page } = await stand();
-  await press(dialogIn(page)!, words.back);
-  expect(page.querySelector("[data-where]")?.textContent).toBe(ISLANDS_PATH);
+  await press(dialogIn(page)!, words.launcherVictory.home);
+  expect(page.querySelector("[data-where]")?.textContent).toBe(HOME_PATH);
 });

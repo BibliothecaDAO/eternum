@@ -11,7 +11,7 @@ import { clockLine } from "@/ui/design-system/kit/clock-chip";
 import { words } from "@/ui/design-system/kit/words";
 import type { DoorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 
-import { ISLANDS_PATH } from "../places-route";
+import { HOME_PATH } from "../places-route";
 import { DevicesWindow } from "../windows/devices-window";
 import { type SmallWindow, smallWindow } from "../windows/small-window";
 import { useDevices } from "../windows/use-devices";
@@ -64,7 +64,7 @@ const gateHold = (
       return hold(
         words.app.play,
         [doorway.notStarted, opensLine].filter(Boolean).join(" "),
-        big(words.back, "play", ways.leave, "primary"),
+        button(words.launcherVictory.home, ways.leave),
       );
     case "no-seat":
       return hold(doorway.entering, doorway.noSeat, big(words.app.watch, "eye", ways.watch ?? ways.leave, "primary"));
@@ -78,7 +78,7 @@ const gateHold = (
           )
         : hold(doorway.entering, blocker.line, retry("primary"));
     case "refused":
-      return hold(doorway.entering, blocker.line, big(words.back, "play", ways.leave, "primary"));
+      return hold(doorway.entering, blocker.line, button(words.launcherVictory.home, ways.leave));
     case "devices":
       return hold(doorway.entering, doorway.deviceLimit, big(doorway.removeDevice, "monitor", ways.devices, "primary"));
     case "removed":
@@ -118,7 +118,7 @@ export const GateHold = ({ view, opensAt, results, ...ways }: GateHoldProps) => 
     results: results === null ? null : () => navigate(results),
     devices: () => setListing(true),
     removed,
-    leave: () => navigate(ISLANDS_PATH),
+    leave: () => navigate(HOME_PATH),
   });
   if (listing && view.blocker?.kind === "devices")
     return <DevicesAtTheGate enter={ways.retry} onClose={() => setListing(false)} />;

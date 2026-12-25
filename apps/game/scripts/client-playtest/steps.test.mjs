@@ -1745,7 +1745,7 @@ describe("the kit's pictures behind the first screen", () => {
   const play = { url: "/images/kit/launcher/play-rest.webp", start: 300, end: 900 };
 
   it("finds no fault when those asked for were there before it lifted, a player's own Order aside", () => {
-    const order = { url: "/images/kit/order-fox.webp", start: 950, end: 1200 };
+    const order = { url: "/images/kit/lords.webp", start: 950, end: 1200 };
     const askedLater = { url: "/images/kit/coins.webp", start: 1100, end: 1300 };
     expect(faultAsTheScreenLifted(1000, [play, order, askedLater])).toBeNull();
   });

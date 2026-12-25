@@ -90,7 +90,7 @@ const loadingColours = () => ({
   "mist-ground": MIST_COLORS.ground,
   "mist-sky": gradient(MIST_COLORS.sky),
   "bar-well": gradient(MIST_COLORS.well),
-  "bar-fill": gradient(VIOLET.map(([at, colour]) => `${colour} ${at * 100}%`)),
+  "bar-fill": gradient(VIOLET.map(([at, colour]) => (at % 1 === 0 ? colour : `${colour} ${at * 100}%`))),
   "bar-line": TILE_LINES.lit,
 });
 

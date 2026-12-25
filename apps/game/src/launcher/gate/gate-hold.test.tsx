@@ -11,7 +11,7 @@ import { clockLine } from "@/ui/design-system/kit/clock-chip";
 import { words } from "@/ui/design-system/kit/words";
 import { doorwayView, type GameRefusal } from "@/ui/features/game-entry/doorway/doorway-view";
 
-import { ISLANDS_PATH } from "../places-route";
+import { HOME_PATH } from "../places-route";
 import { GateHold } from "./gate-hold";
 
 const GATE = "/g/0xa/5/map";
@@ -124,12 +124,12 @@ it.each<[GameRefusal, string]>([
   ["release", words.doorway.gameRefused],
   ["older-numbers", words.doorway.gameOnOlderNumbers],
   ["graphics-blocked", words.doorway.graphicsBlocked],
-])("says plainly why a game is refused (%s), with no retry, and leads back to the islands", async (refused, line) => {
+])("says plainly why a game is refused (%s), with no retry, and leads Home", async (refused, line) => {
   const { page, address } = await stand(doorwayView({ ...failing, refused }), null, 390);
   expect(dialogIn(page)!.textContent).toContain(line);
   expect(buttonSaying(page, words.tryAgain)).toBeUndefined();
-  await press(dialogIn(page)!, words.back);
-  expect(address()).toBe(ISLANDS_PATH);
+  await press(dialogIn(page)!, words.launcherVictory.home);
+  expect(address()).toBe(HOME_PATH);
 });
 
 it("offers a player with too many devices their devices alone, over the game they asked for", async () => {
@@ -150,13 +150,13 @@ it("offers a player with too many devices their devices alone, over the game the
 it.each([
   doorwayView({ source: "entry", phase: "waiting", audience: "player", signedIn: true }),
   doorwayView({ source: "boot", phase: "await_account", audience: "player", waiting: true }),
-])("says when a game that has not started opens, and leads back to the islands", async (view) => {
+])("says when a game that has not started opens, and leads Home", async (view) => {
   const now = 1_800_000_000;
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(now * 1000);
   const { page, address } = await stand(view, now + 9_000);
   expect(dialogIn(page)!.textContent).toContain(words.doorway.notStarted);
   expect(dialogIn(page)!.textContent).toContain(clockLine("starts", now + 9_000, now));
-  await press(dialogIn(page)!, words.back);
-  expect(address()).toBe(ISLANDS_PATH);
+  await press(dialogIn(page)!, words.launcherVictory.home);
+  expect(address()).toBe(HOME_PATH);
 });

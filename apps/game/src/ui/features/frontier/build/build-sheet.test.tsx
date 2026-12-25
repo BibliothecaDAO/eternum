@@ -7,7 +7,7 @@ import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet
 
 vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
-  AudioManager: { getInstance: () => ({ isInitialized: () => false }) },
+  AudioManager: { getInstance: () => ({ isInitialized: () => false, play: () => Promise.resolve(null) }) },
 }));
 
 import { GameProvider } from "@/hooks/context/game-context";

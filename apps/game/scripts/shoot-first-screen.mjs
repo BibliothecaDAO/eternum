@@ -35,8 +35,9 @@ const framesDrawn = (wanted) => {
   return globalThis.framesDrawn > wanted;
 };
 
-const drawBar = async ({ width, height, scale }) => {
-  const { drawTile, tileMargin } = await import("/src/three/ui/ui-tile-pen.ts");
+const TILE_PEN = "/src/three/ui/ui-tile-pen.ts";
+const drawBar = async ({ pen, width, height, scale }) => {
+  const { drawTile, tileMargin } = await import(pen);
   const canvas = document.createElement("canvas");
   const margin = tileMargin({ face: "well" });
   canvas.width = (width + margin * 2) * scale;
@@ -56,7 +57,7 @@ const shoot = async (browser, [name, viewport], folder) => {
   await page.screenshot({ path: shot });
   if (name === "desktop") {
     const bar = join(folder, "bar.png");
-    writeFileSync(bar, Buffer.from(await page.evaluate(drawBar, BAR), "base64"));
+    writeFileSync(bar, Buffer.from(await page.evaluate(drawBar, { pen: TILE_PEN, ...BAR }), "base64"));
     writeWebp(bar, "bar", 90);
   }
   await page.close();

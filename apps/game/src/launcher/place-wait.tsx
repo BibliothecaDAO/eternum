@@ -4,6 +4,7 @@ import { NavigationType, useNavigate, useNavigationType } from "react-router-dom
 import type { PlaceScreen } from "@/three/launcher/place";
 import { leavePageOnEscape } from "@/utils/page-layers";
 
+import { HOME_PATH } from "./places-route";
 import { enterPlace, type PlaceName, useStandingPlace } from "./standing";
 import { usePercentReached } from "./use-percent-reached";
 import { usePlaceView } from "./use-place-view";
@@ -11,7 +12,6 @@ import { waitScreen } from "./wait-screen";
 import { useIsWindowOpen } from "./windows/open-windows";
 
 const RING_AFTER_MS = 250;
-const HOME_PATH = "/";
 
 const useWayBack = (name: PlaceName): (() => void) | null => {
   const navigate = useNavigate();
