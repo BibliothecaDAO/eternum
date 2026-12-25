@@ -19,7 +19,7 @@ const MAX_FRAME_DELTA_SECONDS = 0.05;
 export async function startRaceBackend(
   input: RaceBackendInput,
   { antialias }: { antialias: boolean },
-): Promise<{ backend: RendererBackend & { renderer: RendererSurfaceLike }; display: RaceDisplay }> {
+): Promise<RendererBackend & { renderer: RendererSurfaceLike }> {
   let display: RaceDisplay | undefined;
   const { backend, renderer } = await initializeRendererBackendRuntime({
     envBuildMode: env.VITE_PUBLIC_RENDERER_BUILD_MODE,
@@ -36,18 +36,14 @@ export async function startRaceBackend(
   const [width, height] = input.size();
   backend.applyRenderVisuals({ pixelRatio: display.pixelRatio, shadows: display.shadows, width, height });
   configureGltfTextureSupport(renderer);
-  return { backend, display };
+  return backend;
 }
 
-export function runRaceLoop(
-  maxFps: number,
-  draw: (seconds: number) => void,
-  onError?: (error: unknown) => void,
-): () => void {
+export function runRaceLoop(draw: (seconds: number) => void, onError?: (error: unknown) => void): () => void {
   let timing = { lastTime: 0, lastFrameTime: 0 };
   let frame = requestAnimationFrame(function tick(time) {
     frame = requestAnimationFrame(tick);
-    const state = resolveRendererAnimationFrameState({ ...timing, getCurrentTime: () => time, targetFPS: maxFps });
+    const state = resolveRendererAnimationFrameState({ ...timing, getCurrentTime: () => time });
     timing = state;
     if (state.shouldSkipFrame) return;
     try {

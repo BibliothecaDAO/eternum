@@ -20,17 +20,14 @@ it("settles a first visit at High where the chosen renderer is WebGPU, and at Ba
   ).toEqual(createRenderProfile("high", true));
 });
 
-it("draws High as today's picture at 60 fps, Balanced as the old Balanced (ratio 1, 512 shadows), and Low as Balanced at 30 fps", () => {
+it("draws High as today's picture, and Balanced and Low as the old Balanced (ratio 1, 512 shadows)", () => {
   expect(createRenderProfile("high", true)).toMatchObject({
-    maxFps: 60,
     visuals: { pixelRatio: 1.25, shadowMapSize: 1024, shadows: true },
   });
   expect(createRenderProfile("balanced", true)).toMatchObject({
-    maxFps: 60,
     visuals: { pixelRatio: 1, shadowMapSize: 512, shadows: true },
   });
   expect(createRenderProfile("low", true)).toMatchObject({
-    maxFps: 30,
     visuals: { pixelRatio: 1, shadowMapSize: 512, shadows: true },
   });
 });
@@ -49,11 +46,11 @@ it("asks no more of the device at a lower level", () => {
   expect(low.shadowMapSize).toBeLessThanOrEqual(balanced.shadowMapSize);
 });
 
-const framesDrawnInOneSecond = (displayHz: number, targetFPS: number): number => {
+const framesDrawnInOneSecond = (displayHz: number, earlyMs = 0): number => {
   let drawn = 0;
   let timing = { lastTime: 0, lastFrameTime: 0 };
   for (let refresh = 0; refresh <= displayHz; refresh += 1) {
-    const now = 1_000 + (refresh * 1_000) / displayHz;
+    const now = 1_000 + (refresh * 1_000) / displayHz - (refresh % 2) * earlyMs;
     timing = runRendererAnimationTick({
       ...timing,
       getCurrentTime: () => now,
@@ -61,18 +58,15 @@ const framesDrawnInOneSecond = (displayHz: number, targetFPS: number): number =>
       isDestroyed: false,
       renderFrame: () => ((drawn += 1), true),
       requestNextFrame: () => {},
-      targetFPS,
     });
   }
   return drawn;
 };
 
-it.each([60, 120, 165, 240])("draws High and Balanced at 60 on a %i Hz display, and Low at 30", (displayHz) => {
-  const drawn = Object.fromEntries(
-    GRAPHICS_QUALITIES.map((quality) => [
-      quality,
-      framesDrawnInOneSecond(displayHz, createRenderProfile(quality, true).maxFps),
-    ]),
-  );
-  expect(drawn).toEqual({ low: 30, balanced: 60, high: 60 });
+it.each([60, 120, 165, 240])("draws at 60 on a %i Hz display", (displayHz) => {
+  expect(framesDrawnInOneSecond(displayHz)).toBe(60);
+});
+
+it("loses no picture on a 60 Hz display whose frames come a little early", () => {
+  expect(framesDrawnInOneSecond(60, 1)).toBe(60);
 });

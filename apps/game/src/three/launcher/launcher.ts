@@ -9,7 +9,7 @@ import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import { createPipelineCompiler } from "@/three/pipeline-compiler";
 import { runRaceLoop } from "@/three/race/race-backend";
 import PHONE_GRAPHICS_BUDGET from "@/three/phone-graphics-budget.json";
-import { drawsOnAPhone, placesHeld, settledGraphics, settledRenderProfile } from "@/three/render-profile";
+import { drawsOnAPhone, placesHeld, settledGraphics } from "@/three/render-profile";
 import { setWorldOrigin, worldOrigin } from "@/three/world-origin";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { pageOpenedAfter } from "@/utils/page-navigation";
@@ -380,7 +380,6 @@ export class Launcher {
     this.fitCamera();
     this.screen.standPlace(true);
     this.stopLoop ??= runRaceLoop(
-      settledRenderProfile().maxFps,
       (seconds) => this.draw(seconds),
       (error) => this.stopAfter(error),
     );

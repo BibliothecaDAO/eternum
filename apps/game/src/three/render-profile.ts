@@ -14,7 +14,6 @@ export interface RenderVisualProfile {
 }
 
 interface RenderProfile {
-  maxFps: number;
   interfaceMoves: boolean;
   lightModels: boolean;
   paintedNoise: boolean;
@@ -33,7 +32,6 @@ const ANIMATION = { animationCullDistance: 120 };
 
 const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
   low: {
-    maxFps: 30,
     interfaceMoves: false,
     lightModels: true,
     paintedNoise: true,
@@ -46,7 +44,6 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 512 },
   },
   balanced: {
-    maxFps: 60,
     interfaceMoves: true,
     lightModels: false,
     paintedNoise: false,
@@ -59,7 +56,6 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 2048 },
   },
   high: {
-    maxFps: 60,
     interfaceMoves: true,
     lightModels: false,
     paintedNoise: false,

@@ -9,7 +9,6 @@ interface RunRendererAnimationTickInput {
   onFrameSuccess?: () => void;
   renderFrame: (input: { currentTime: number; cycleProgress: number; deltaTime: number }) => boolean;
   requestNextFrame: () => void;
-  targetFPS: number;
   updateControls?: () => void;
   updateStatsPanel?: () => void;
 }
@@ -30,6 +29,8 @@ export interface RendererFrameFailureCircuit {
   recordSuccess(): void;
 }
 
+const MAX_FPS = 60;
+const FORGIVEN_EARLY_MS = 4;
 export const RENDERER_FRAME_FAILURE_REPORT_INTERVAL = 60;
 const RENDERER_FRAME_FAILURE_MAX_REPORT_INTERVAL = 3_600;
 
@@ -131,15 +132,14 @@ function shouldStopRendererAnimation(input: Pick<RunRendererAnimationTickInput, 
 }
 
 export function resolveRendererAnimationFrameState(
-  input: Pick<RunRendererAnimationTickInput, "getCurrentTime" | "lastTime" | "lastFrameTime" | "targetFPS">,
+  input: Pick<RunRendererAnimationTickInput, "getCurrentTime" | "lastTime" | "lastFrameTime">,
 ): RendererAnimationFrameState {
   const currentTime = input.getCurrentTime();
   const baselineTime = input.lastTime === 0 ? currentTime : input.lastTime;
   const previousFrameTime = input.lastFrameTime === 0 ? currentTime : input.lastFrameTime;
 
-  const frameTime = 1000 / input.targetFPS;
-  // Absorb floating-point rounding at exact refresh boundaries (for example 60 FPS on 60 Hz).
-  const completedIntervals = Math.floor((currentTime - baselineTime + 0.000001) / frameTime);
+  const frameTime = 1000 / MAX_FPS;
+  const completedIntervals = Math.floor((currentTime - baselineTime + FORGIVEN_EARLY_MS) / frameTime);
   if (completedIntervals === 0) {
     return {
       currentTime,
