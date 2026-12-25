@@ -5,7 +5,14 @@ import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import { ResourcesIds, StructureType, type TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
+import {
+  labBattleEvent,
+  labBattleSide,
+  type LabCommand,
+  type LabFact,
+  type LabScenario,
+  wire,
+} from "@/testing/frontier/facts";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 
 /** The camp the army cleared before the fight. */
@@ -142,7 +149,7 @@ export const fight = (
 };
 
 /** The guard's losses and the attacker's, in the lab's fight: the guard falls, the attacker loses a third of its count. */
-const ATTACKER_LOSS_DIVISOR = 3n;
+const LOSS_DIVISOR = 3n;
 
 export const fightScenario = (): LabScenario => {
   const spire = spireScenario();
@@ -166,18 +173,38 @@ export const fightLostScenario = (): LabScenario => {
   return {
     ...fight,
     answer: (command, chain, now) =>
-      command.kind === "BattleGuard" ? answerLostFight(command, chain) : fight.answer(command, chain, now),
+      command.kind === "BattleGuard" ? answerLostFight(command, chain, now) : fight.answer(command, chain, now),
   };
 };
 
-const answerLostFight = (command: LabCommand, chain: NativeFactStore): LabFact[] => {
-  const [attackerId] = command.span.slice(1).map((felt) => BigInt(felt));
-  const [armyKey] = [...chain.entries("ExplorerTroops")].find(([, row]) => row.explorer_id === attackerId)!;
+const answerLostFight = (command: LabCommand, chain: NativeFactStore, now: number): LabFact[] => {
+  const [attackerId, defenderId] = command.span.slice(1).map((felt) => BigInt(felt));
+  const [armyKey, army] = [...chain.entries("ExplorerTroops")].find(([, row]) => row.explorer_id === attackerId)!;
+  const [guardKey, guard] = [...chain.entries("Guard")].find(([, row]) => row.structure_id === defenderId)!;
+  const site = chain.entityOccupancy(1, Number(defenderId))!;
+  const guardLeft = guard.troops.count - guard.troops.count / LOSS_DIVISOR;
   const [tileKey] = [...chain.entries("TileOccupancy")].find(([, row]) => row.entity_id === attackerId)!;
   return [
     { model: "TileOccupancy", key: tileKey, value: null },
     { model: "ExplorerTroops", key: armyKey, value: null },
     { model: "ArmyDay", key: chain.wireKeyOf("ArmyDay", { game_id: 1, explorer_id: attackerId })!, value: null },
+    { model: "Guard", key: guardKey, value: wire({ ...guard, troops: { ...guard.troops, count: guardLeft } }) },
+    labBattleEvent({
+      attackerId,
+      defenderId,
+      attackerOwner: army.owner,
+      defenderOwner: 0,
+      winnerId: 0,
+      coord: { x: site.col, y: site.row },
+      attacker: labBattleSide(
+        chain.require("Structure", { game_id: 1, entity_id: army.owner }).owner,
+        army.troops,
+        army.troops.count,
+        0n,
+      ),
+      defender: labBattleSide("0x0", guard.troops, guard.troops.count, guardLeft),
+      timestamp: now,
+    }),
   ];
 };
 
@@ -200,7 +227,7 @@ const answerFight = (command: LabCommand, chain: NativeFactStore, now: number): 
         ...army,
         troops: {
           ...army.troops,
-          count: army.troops.count - army.troops.count / ATTACKER_LOSS_DIVISOR,
+          count: army.troops.count - army.troops.count / LOSS_DIVISOR,
           stamina: {
             Inline: {
               amount: stamina.Inline.amount - BigInt(rules.troop_stamina_config.stamina_attack_req),
