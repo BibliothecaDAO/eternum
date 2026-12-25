@@ -61,7 +61,7 @@ const HOME_POSES = {
   phone: { target: [0.05, 0.75, 0], distance: 11.9, tilt: 78, turn: 4, fov: 49 },
 } as const satisfies Record<string, Pose>;
 
-const HOME_CASTLE = { path: realmCastle(2), order: 6, scale: 1.9 };
+const HOME_CASTLE = { path: realmCastle("home"), order: 6, scale: 1.9 };
 const guard = (id: number, category: TroopType, nudge: Spot): Troop => ({
   id,
   category,

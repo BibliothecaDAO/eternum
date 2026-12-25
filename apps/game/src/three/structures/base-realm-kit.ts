@@ -58,6 +58,7 @@ const BASE_REALM_GLOW_KEY = "eternum-base-realm-glow-v1";
 const BASE_REALM_GLOW_INTENSITY = 1.48;
 const TAU = 6.2831853;
 const MATTE = "aMatte";
+const GREAT_BANNER_WIDTH = 0.3;
 
 class BaseRealmGlowNodeMaterial extends MeshStandardNodeMaterial {
   constructor() {
@@ -165,15 +166,17 @@ const BASE_REALM_META = {
 const BASE_REALM_BUILDERS = {
   [RealmLevels.Settlement]: buildSettlement,
   [RealmLevels.City]: buildCity,
-  [RealmLevels.Kingdom]: buildKingdom,
+  [RealmLevels.Kingdom]: (kit) => buildKingdom(kit, KINGDOM_DRESSING.map),
   [RealmLevels.Empire]: buildEmpire,
 } as const satisfies Record<RealmLevels, (kit: RealmKitSides) => void>;
 
 export const BASE_REALM_KIT_LEVELS = REALM_KIT_LEVELS;
 
-export function baseRealmKitPath(level: RealmLevels): string {
-  return `${BASE_REALM_KIT_PREFIX}${level}`;
+export function baseRealmKitPath(standing: RealmLevels | "home"): string {
+  return `${BASE_REALM_KIT_PREFIX}${standing}`;
 }
+
+const HOME_KINGDOM_KIT_PATH = baseRealmKitPath("home");
 
 export const BASE_REALM_ASSETS: readonly BaseRealmAssetMeta[] = BASE_REALM_KIT_LEVELS.map((level) => ({
   id: BASE_REALM_META[level].id,
@@ -183,7 +186,7 @@ export const BASE_REALM_ASSETS: readonly BaseRealmAssetMeta[] = BASE_REALM_KIT_L
   path: baseRealmKitPath(level),
 }));
 
-export function parseBaseRealmKitPath(path: string): RealmLevels | null {
+function parseBaseRealmKitPath(path: string): RealmLevels | null {
   if (!path.startsWith(BASE_REALM_KIT_PREFIX)) return null;
   const levelText = path.slice(BASE_REALM_KIT_PREFIX.length);
   if (!/^\d+$/.test(levelText)) return null;
@@ -192,27 +195,38 @@ export function parseBaseRealmKitPath(path: string): RealmLevels | null {
 }
 
 export function isBaseRealmKitPath(path: string): boolean {
-  return parseBaseRealmKitPath(path) !== null;
+  return path === HOME_KINGDOM_KIT_PATH || parseBaseRealmKitPath(path) !== null;
 }
 
 export function createBaseRealmKit(level: RealmLevels): GLTF {
   return assembleRealmKit(baseRealmKitBlueprint(level));
 }
 
-export function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
+export function baseRealmKitBlueprintAt(path: string): RealmKitBlueprint | null {
+  if (path === HOME_KINGDOM_KIT_PATH)
+    return blueprintOf("base-realm-home", (kit) => buildKingdom(kit, KINGDOM_DRESSING.home), false);
+  const level = parseBaseRealmKitPath(path);
+  return level === null ? null : baseRealmKitBlueprint(level);
+}
+
+function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
+  return blueprintOf(`base-realm-${BASE_REALM_META[level].id}`, BASE_REALM_BUILDERS[level], true);
+}
+
+function blueprintOf(name: string, build: (kit: RealmKitSides) => void, standsOnItsFloor: boolean): RealmKitBlueprint {
   const kit = emptyRealmKit();
-  BASE_REALM_BUILDERS[level](kit);
+  build(kit);
   for (const { geometry } of kit.whole.masonry) if (!geometry.getAttribute(MATTE)) markMatte(geometry, 0);
   return {
     ...kit,
     perimeter: BASE_REALM_PERIMETER,
-    dress: (geometry) => dressBaseRealmKit(`base-realm-${BASE_REALM_META[level].id}`, geometry),
+    dress: (geometry) => dressBaseRealmKit(name, geometry, standsOnItsFloor),
   };
 }
 
-function dressBaseRealmKit(name: string, geometry: RealmKitGeometry): GLTF {
+function dressBaseRealmKit(name: string, geometry: RealmKitGeometry, standsOnItsFloor: boolean): GLTF {
   const gltf = dressKitGltf(name, geometry);
-  gltf.scene.userData.standsOnItsFloor = true;
+  gltf.scene.userData.standsOnItsFloor = standsOnItsFloor;
   if (geometry.smokeAnchors.length > 0) {
     gltf.scene.userData.smokeAnchors = geometry.smokeAnchors;
   }
@@ -262,7 +276,12 @@ function buildSettlement(kit: RealmKitSides): void {
   addMarketStall(kit.keep, -0.38, 0.32, 0.28, BASE_PALETTE.canvas, BASE_PALETTE.canvasShade);
   addCampfireCourtyard(kit.keep, 0.04, 0.26);
   addCourtyardClutter(kit.keep, 0.46, 0.34);
-  addGreatBanner(kit.keep, { at: [0, 1.24, -0.36], railColor: BASE_PALETTE.timber, onPost: true });
+  addBanner(kit.keep, {
+    at: [0, 1.24, -0.36],
+    width: GREAT_BANNER_WIDTH,
+    railColor: BASE_PALETTE.timber,
+    onPost: true,
+  });
 }
 
 function buildCity(kit: RealmKitSides): void {
@@ -292,11 +311,38 @@ function buildCity(kit: RealmKitSides): void {
   addMarketStall(kit.keep, -0.34, 0.26, 0.18, BASE_PALETTE.canvas, BASE_PALETTE.canvasLight);
   addMarketStall(kit.keep, 0.36, 0.32, -0.22, BASE_PALETTE.canvasShade, BASE_PALETTE.canvas);
   addChimney(kit.keep, 0.1, 1, -0.34);
-  addGreatBanner(kit.keep, { at: [-0.56, 1.36, -0.3], railColor: BASE_PALETTE.gold, onPost: true });
+  addBanner(kit.keep, {
+    at: [-0.56, 1.36, -0.3],
+    width: GREAT_BANNER_WIDTH,
+    railColor: BASE_PALETTE.gold,
+    onPost: true,
+  });
 }
 
-function buildKingdom(kit: RealmKitSides): void {
-  addPavedFloor(kit.keep, ["#d3cfc4", "#bfbbb0", "#e2dfd5"]);
+interface KingdomDressing {
+  layFloor(kit: RealmKitSides): void;
+  hangOnTop(kit: RealmKitSides): void;
+}
+
+const KINGDOM_DRESSING = {
+  map: {
+    layFloor: ({ keep }) => addPavedFloor(keep, ["#d3cfc4", "#bfbbb0", "#e2dfd5"]),
+    hangOnTop: ({ keep }) => {
+      addChimney(keep, -0.02, 1.04, -0.36);
+      addBanner(keep, { at: [-0.28, 1.24, 0.13], width: GREAT_BANNER_WIDTH, railColor: BASE_PALETTE.goldBright });
+    },
+  },
+  home: {
+    layFloor: () => {},
+    hangOnTop: ({ wall }) => {
+      for (const x of [-0.23, 0.23])
+        addBanner(wall, { at: [x, 0.58, 0.805], width: 0.15, railColor: BASE_PALETTE.goldBright });
+    },
+  },
+} as const satisfies Record<"map" | "home", KingdomDressing>;
+
+function buildKingdom(kit: RealmKitSides, dressing: KingdomDressing): void {
+  dressing.layFloor(kit);
   addPointyHexCurtainWall(kit.wall, {
     height: 0.42,
     thickness: 0.1,
@@ -335,8 +381,7 @@ function buildKingdom(kit: RealmKitSides): void {
   addCentralKeepHall(kit.keep);
   addBarbicanViaduct(kit.wall);
   addRearSlateHall(kit.keep);
-  addChimney(kit.keep, -0.02, 1.04, -0.36);
-  addGreatBanner(kit.keep, { at: [-0.28, 1.24, 0.13], railColor: BASE_PALETTE.goldBright });
+  dressing.hangOnTop(kit);
 }
 
 function buildEmpire(kit: RealmKitSides): void {
@@ -362,7 +407,7 @@ function buildEmpire(kit: RealmKitSides): void {
   addImperialSpireTurret(kit.keep, -0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0, -0.58, 1.32);
-  addGreatBanner(kit.keep, { at: [0, 1.52, 0.4], railColor: BASE_PALETTE.goldBright });
+  addBanner(kit.keep, { at: [0, 1.52, 0.4], width: GREAT_BANNER_WIDTH, railColor: BASE_PALETTE.goldBright });
   addChimney(kit.keep, -0.36, 1.0, -0.42);
 }
 
@@ -848,17 +893,16 @@ function addCornerTurrets(
   }
 }
 
-const GREAT_BANNER_WIDTH = 0.3;
-
-function addGreatBanner(
+function addBanner(
   parts: KitParts,
   {
     at: [x, y, z],
+    width,
     railColor,
     onPost = false,
-  }: { at: readonly [number, number, number]; railColor: string; onPost?: boolean },
+  }: { at: readonly [number, number, number]; width: number; railColor: string; onPost?: boolean },
 ): void {
-  const railEnd = GREAT_BANNER_WIDTH / 2 + 0.03;
+  const railEnd = width / 2 + 0.03;
   parts.masonry.push(
     piece(new CylinderGeometry(0.014, 0.014, railEnd * 2, 8).rotateZ(Math.PI / 2), railColor, x, y + 0.01, z),
     piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x - railEnd, y + 0.01, z),
@@ -870,7 +914,7 @@ function addGreatBanner(
       piece(new SphereGeometry(0.024, 7, 6), BASE_PALETTE.gold, x, y + 0.072, z - 0.014),
     );
   }
-  parts.anchors.push({ top: [x, y, z + 0.014], width: GREAT_BANNER_WIDTH, facing: 0 });
+  parts.anchors.push({ top: [x, y, z + 0.014], width, facing: 0 });
 }
 
 function addSouthGatehouse(
