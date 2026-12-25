@@ -19,6 +19,7 @@ const look = hudLook("frontier", false);
 const BOONS = "boons";
 const BOONS_HEIGHT = 32;
 const MINIMAP_HEIGHT = 304;
+const LEAST_ARMY_WIDTH = 56;
 
 const army = (id: number): ArmyView => ({
   kind: "army",
@@ -123,6 +124,8 @@ it.each([
   const buttons = [...armies.querySelectorAll("button")].map((button) => pageTop(button));
   expect(buttons).toHaveLength(6);
   expect(new Set(buttons).size).toBe(1);
+  for (const button of armies.querySelectorAll("button"))
+    expect(parseFloat(button.style.width)).toBeGreaterThanOrEqual(LEAST_ARMY_WIDTH);
   const foot = boxOf(drawn.surface.querySelector<HTMLElement>(`[aria-label="${words.hud.places}"]`)!);
   const map = boxOf(minimap);
   expect(foot.left >= map.right || foot.top >= map.foot).toBe(true);

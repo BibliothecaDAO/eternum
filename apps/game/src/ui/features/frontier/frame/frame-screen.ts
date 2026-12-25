@@ -67,7 +67,6 @@ const FILLS: ReadonlySet<HudGroup> = new Set([
 const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
   minimap: 220,
   boss: 620,
-  armies: 620,
   questCard: 620,
   lesson: 620,
   notice: RAIL,
@@ -462,7 +461,7 @@ const desktopFrame = (
     return OPENED.has(group) ? openedRoom : railHeight;
   };
   const spaceOf = ({ group }: Standing, brief: Brief = BRIEFS[0]): GroupSpace => ({
-    width: ON_A_COMPUTER[group] ?? railWidth,
+    width: group === "armies" ? inner : (ON_A_COMPUTER[group] ?? railWidth),
     room: roomOf(group),
     brief,
     upright: true,
