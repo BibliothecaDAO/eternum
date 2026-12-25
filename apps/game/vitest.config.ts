@@ -32,6 +32,7 @@ const PAGE_TEST_FILES = [
   "src/three/world-words.test.ts",
   "src/three/scenes/worldmap-order-tip.test.ts",
   "src/three/managers/hover-label-manager.test.ts",
+  "src/three/map-plates/count-press.test.ts",
   "src/three/map-plates/map-plate-layer.test.ts",
   "src/three/launcher/*.test.ts",
   "src/three/managers/army-manager.defeated.test.ts",

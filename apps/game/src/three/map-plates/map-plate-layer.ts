@@ -54,7 +54,7 @@ export interface MapPlateScope {
   dispose(): void;
 }
 
-export type LabelView = "token" | "open";
+export type LabelView = "token" | "number" | "dot" | "open";
 
 export interface MapLabelDrawing {
   style: UiViewStyle;
@@ -98,7 +98,18 @@ const KIND_PRIORITY = { army: 8, structure: 5 } as const;
 const RELAYOUT_MS = 500;
 const UNIT_REACH = 0.42;
 const UNIT_HALF_WIDTH = { army: 0.42, structure: 0.84 } as const;
-const NUMBER_PRESS = { across: 16, down: 5 } as const;
+type CountView = Exclude<LabelView, "open">;
+const COUNT_VIEWS: readonly { view: CountView; fromTileWidth: number }[] = [
+  { view: "token", fromTileWidth: 104 },
+  { view: "number", fromTileWidth: 41 },
+  { view: "dot", fromTileWidth: 0 },
+];
+const TILE_WIDTH_TO_COME_BACK = 2;
+const NEXT_ROW = 1.5;
+const TILE_SIDE_END = 0.5;
+const ROOM_IN_TILE = 2;
+const FACE_FROM = 0.55;
+const LEAST_TOP_WITH_A_FACE = 1;
 const FIGHT_MARGIN = 12;
 const POINTER = { width: 16, height: 8 } as const;
 const FIGHT_PIECES = ["ownTag", "line", "tag", "key"] as const;
@@ -122,6 +133,12 @@ const OUTLINES: Record<MapPlate["kind"], Outline> = {
   structure: { halfWidth: (HEX_SIZE * Math.sqrt(3)) / 2, overTop: PLATE_CLEARANCE },
 };
 
+interface PlaceInTile {
+  foot: { x: number; y: number };
+  highest: number;
+  isNarrower: boolean;
+}
+
 export class MapPlateLayer {
   private readonly shown: ReturnType<typeof openGameView>;
   private readonly entries = new Map<string, PlateEntry>();
@@ -144,6 +161,9 @@ export class MapPlateLayer {
   private lastViewport = "";
   private lastLayoutAt = -Infinity;
   private readonly point = new Vector3();
+  private readonly look = new Vector3();
+  private countView: CountView = "token";
+  private countViews: ReadonlyMap<string, CountView> = new Map();
   private readonly fightShown: ReturnType<typeof openGameView>;
   private readonly fallen = new Set<string>();
   private fight: FoeBlock | null = null;
@@ -287,7 +307,7 @@ export class MapPlateLayer {
 
   private unitsOnScreenOf(pageWidth: number, pageHeight: number): UnitOnScreen[] {
     return this.onScreen(pageWidth, pageHeight).map(({ entry, x, y }) => {
-      const { width, height } = this.faceOf(entry, "token").size;
+      const { width, height } = this.faceOf(entry, this.restViewOf(entry)).size;
       if (!standsAtFeet(entry.plate)) return { entry, rect: { x: x - width / 2, y: y - height, width, height } };
       const { foot, halfWidth, above } = this.standingOn(entry, pageWidth, pageHeight);
       const left = Math.min(x - width / 2, foot.x - halfWidth);
@@ -298,7 +318,7 @@ export class MapPlateLayer {
 
   public armyTokenHeight(entityId: ID): number | null {
     const entry = this.entries.get(`army:${entityId}`);
-    return entry ? this.faceOf(entry, "token").size.height : null;
+    return entry ? this.faceOf(entry, this.restViewOf(entry)).size.height : null;
   }
 
   /**
@@ -415,7 +435,31 @@ export class MapPlateLayer {
     const isAsked = entry.key === this.hovered && entry.key !== this.restingHover;
     return isAsked && !this.isInTheFight(entry.entityId) && !useFightHoldStore.getState().isVictoryTold
       ? "open"
-      : "token";
+      : this.restViewOf(entry);
+  }
+
+  private restViewOf(entry: PlateEntry): LabelView {
+    return this.countViews.get(entry.key) ?? "token";
+  }
+
+  private stepCountsBack(width: number, height: number): void {
+    const eye = this.point.setFromMatrixPosition(this.drawn.matrixWorld);
+    const landAway = eye.y / this.look.setFromMatrixColumn(this.drawn.matrixWorld, 2).y;
+    const pixelsPerUnit = (this.drawn.projectionMatrix.elements[5]! * height) / 2 / landAway;
+    this.countView = countViewAt(Math.sqrt(3) * HEX_SIZE * pixelsPerUnit, this.countView);
+    const views = new Map(
+      [...this.entries.values()]
+        .filter(({ plate }) => standsAtFeet(plate))
+        .map((entry) => [entry.key, this.countViewIn(entry, width, height)] as const),
+    );
+    if ([...views].some(([key, view]) => this.countViews.get(key) !== view)) this.contentDirty = true;
+    this.countViews = views;
+  }
+
+  private countViewIn(entry: PlateEntry, width: number, height: number): CountView {
+    const from = COUNT_VIEWS.findIndex(({ view }) => view === this.countView);
+    const fitting = COUNT_VIEWS.slice(from).find(({ view }) => this.fitsItsTile(entry, view, width, height));
+    return fitting?.view ?? "dot";
   }
 
   private isInTheFight(id: ID): boolean {
@@ -424,7 +468,7 @@ export class MapPlateLayer {
 
   /** How a thing is drawn: as it asks, but its token where the layout could not open its plate clear of the others. */
   private viewOf(entry: PlateEntry): LabelView {
-    return this.closed.has(entry.key) ? "token" : this.askedViewOf(entry);
+    return this.closed.has(entry.key) ? this.restViewOf(entry) : this.askedViewOf(entry);
   }
 
   private invalidate(): void {
@@ -526,7 +570,7 @@ export class MapPlateLayer {
     const own = this.standingOn(ownEntry, width, height);
     const foe = this.standingOn(foeEntry, width, height);
     if (!isOnPage(foe, width, height)) return this.clearFight();
-    const countBottom = this.countBottomOf(ownEntry, width, height);
+    const countBottom = this.countFootOf(ownEntry, width, height).y;
     const sizeOf = (face: UiBox): Size => {
       const size = sizeWithin(face, Infinity);
       return { width: size.width * scale, height: size.height * scale };
@@ -686,23 +730,32 @@ export class MapPlateLayer {
     );
   }
 
-  private countBottomOf(entry: PlateEntry, width: number, height: number): number {
-    const { x, z } = entry.position;
-    const down = (reach: number): number => {
-      this.point.set(x, 0, z + HEX_SIZE * reach).project(this.drawn);
-      return ((1 - this.point.y) / 2) * height;
-    };
-    const tall = this.faceOf(entry, "token").size.height;
-    const clearOfFeet = down(UNIT_REACH) + tall;
-    const lowestPressed = down(this.reachDownBeside(entry, NUMBER_PRESS.across, width)) - NUMBER_PRESS.down;
-    return Math.min(Math.max(down(1), clearOfFeet), lowestPressed + tall / 2);
+  private countFootOf(entry: PlateEntry, width: number, height: number): { x: number; y: number } {
+    return this.placeInItsTile(entry, this.faceOf(entry, this.restViewOf(entry)).size, width, height).foot;
   }
 
-  private reachDownBeside({ position: { x, z } }: PlateEntry, across: number, width: number): number {
-    const middle = this.point.set(x, 0, z).project(this.drawn).x;
-    const beside = this.point.set(x + HEX_SIZE, 0, z).project(this.drawn).x;
-    const hexes = across / (((beside - middle) / 2) * width);
-    return Math.max(0, 1 - hexes / Math.sqrt(3));
+  private fitsItsTile(entry: PlateEntry, view: CountView, width: number, height: number): boolean {
+    const { size } = this.faceOf(entry, view);
+    const { foot, highest, isNarrower } = this.placeInItsTile(entry, size, width, height);
+    return isNarrower && foot.y - size.height >= highest;
+  }
+
+  private placeInItsTile({ position, plate }: PlateEntry, size: Size, width: number, height: number): PlaceInTile {
+    const at = (aside: number, reach: number, rise = 0): { x: number; y: number } => {
+      this.point.set(position.x + aside, rise, position.z + HEX_SIZE * reach).project(this.drawn);
+      return { x: ((this.point.x + 1) / 2) * width, y: ((1 - this.point.y) / 2) * height };
+    };
+    const middle = at(0, TILE_SIDE_END);
+    const hexes = (size.width / 2 + ROOM_IN_TILE) / (at(HEX_SIZE, TILE_SIDE_END).x - middle.x);
+    const reach = Math.max(TILE_SIDE_END, 1 - hexes / Math.sqrt(3));
+    const top = Math.max(LEAST_TOP_WITH_A_FACE, position.y - OUTLINES[plate.kind].overTop);
+    const ownFace = at(0, 0, top * FACE_FROM);
+    const headsInFront = at(0, NEXT_ROW, ARMY_MODEL_TOP);
+    return {
+      foot: { x: middle.x, y: Math.min(at(0, reach).y, headsInFront.y - ROOM_IN_TILE) },
+      highest: Math.max(at(0, -reach).y, ownFace.y),
+      isNarrower: hexes <= Math.sqrt(3) / 2,
+    };
   }
 
   private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number; top: number }[] {
@@ -712,13 +765,15 @@ export class MapPlateLayer {
       const x = ((this.point.x + 1) / 2) * width;
       const inFront = this.point.z < 1;
       const top = ((1 - this.point.y) / 2) * height;
-      const y = standsAtFeet(entry.plate) ? this.countBottomOf(entry, width, height) : top;
-      if (inFront && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y, top });
+      const at = standsAtFeet(entry.plate) ? this.countFootOf(entry, width, height) : { x, y: top };
+      if (inFront && at.x > -60 && at.x < width + 60 && at.y > -60 && at.y < height + 60)
+        placed.push({ entry, ...at, top });
     }
     return placed;
   }
 
   private layout(width: number, height: number): void {
+    this.stepCountsBack(width, height);
     if (this.contentDirty) {
       this.contentDirty = false;
       this.show();
@@ -737,8 +792,8 @@ export class MapPlateLayer {
         id: entry.key,
         at: { x, y },
         opensAt: standsAtFeet(entry.plate) ? { x, y: top } : undefined,
-        token: this.faceOf(entry, "token").size,
-        opened: asked === "token" ? undefined : this.faceOf(entry, asked).size,
+        token: this.faceOf(entry, this.restViewOf(entry)).size,
+        opened: asked === "open" ? this.faceOf(entry, asked).size : undefined,
         priority: RELATION_PRIORITY[entry.plate.relation] + KIND_PRIORITY[entry.plate.kind],
         // In view however crowded (the owner, 2026-10-20): the selected thing, the player's own armies, what is in battle.
         keep:
@@ -801,6 +856,14 @@ const outlineHit = (ray: Ray, labelPoint: Vector3, outline: Outline): number | n
   );
   const top = labelPoint.y - outline.overTop;
   return height >= -ROUNDING && height <= top + ROUNDING && aside <= outline.halfWidth + ROUNDING ? distance : null;
+};
+
+const countViewAt = (tileWidth: number, shown: CountView): CountView => {
+  const viewFor = (width: number) => COUNT_VIEWS.find(({ fromTileWidth }) => width >= fromTileWidth)!.view;
+  const isLess = (one: CountView, other: CountView) =>
+    COUNT_VIEWS.findIndex(({ view }) => view === one) > COUNT_VIEWS.findIndex(({ view }) => view === other);
+  const now = viewFor(tileWidth);
+  return isLess(shown, now) ? viewFor(tileWidth - TILE_WIDTH_TO_COME_BACK) : now;
 };
 
 const sameKeys = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>

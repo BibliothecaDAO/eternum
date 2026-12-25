@@ -14,7 +14,7 @@ import { rankedLine } from "@/ui/features/frontier/army/army-parts";
 import type { OrderTip } from "@/ui/features/frontier/hud/order-tip";
 import type { CombatMarkLook } from "@/ui/features/frontier/sites/combat-mark";
 import { hudModeOf } from "@/ui/layouts/hud-for";
-import { formatExact } from "@bibliothecadao/types";
+import { formatExact, formatShort } from "@bibliothecadao/types";
 
 import {
   type MapPlate,
@@ -60,16 +60,17 @@ export const mapLabelDrawing = (gameMode: GameModeId): MapDrawing => {
 };
 
 const labelFace = (look: HudLook, plate: MapPlate, view: LabelView, selected: boolean): UiBox => {
-  const face = view === "token" ? tokenFace(look, plate, selected) : openedFace(look, plate, selected);
+  const face = FACES[view](look, plate, selected);
+  const isOpen = view === "open";
   return {
     ...face,
     element: {
       tag: "div",
-      label: view === "token" ? tokenWords(tokenReading(plate)) : undefined,
+      label: isOpen ? undefined : tokenWords(tokenReading(plate)),
       attributes: {
-        "data-label-face": view,
+        "data-label-face": isOpen ? "open" : "token",
         "data-tint": cssOf(plateTint(plate)),
-        ...(view === "token" && { role: "img" }),
+        ...(!isOpen && { role: "img" }),
       },
     },
   };
@@ -185,6 +186,17 @@ const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => 
   );
 };
 
+const WHOLE_UP_TO = 10_000;
+
+const numberFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
+  const { strength } = tokenReading(plate);
+  if (!strength) return tokenFace(look, plate, selected);
+  const word = strength.count < WHOLE_UP_TO ? formatExact(strength.count) : formatShort(strength.count);
+  return column([kitOf(look).mapLabel.bareCount(word, selected ? "bright" : plateTint(plate))], {});
+};
+
+const dotFace = (look: HudLook, plate: MapPlate): UiBox => column([kitOf(look).mapLabel.sideDot(plateTint(plate))], {});
+
 const openedFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
   const tint = plateTint(plate);
   const rows = plateRows(plate).map((segments) =>
@@ -271,4 +283,11 @@ const troopsNode = (look: HudLook, troops: PlateTroops, tint: UiColor): UiBox =>
     ],
     { height: ROW_HEIGHT, align: "end" },
   );
+};
+
+const FACES: Record<LabelView, (look: HudLook, plate: MapPlate, selected: boolean) => UiBox> = {
+  token: tokenFace,
+  number: numberFace,
+  dot: dotFace,
+  open: openedFace,
 };

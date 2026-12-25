@@ -11,7 +11,6 @@ import { gameLayers } from "@/three/game-ui/game-layers";
 import { words } from "@/ui/design-system/kit/words";
 import { nonEmpty } from "@/testing/non-empty";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
-import { HEX_SIZE } from "../constants/scene-constants";
 import { getHexForWorldPosition, getWorldPositionForHex } from "../utils";
 import { HUD_COLUMN_MARK } from "../utils/labels/hud-clearance";
 import { column } from "@/three/ui/ui-node";
@@ -75,7 +74,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   };
   const boxOf = (key: string): Box => ({ ...placeOf(key), ...sizeOf(key) });
   const numberOf = (key: string) => {
-    const number = label(key).querySelector<HTMLElement>("[data-count]")!;
+    const number = label(key).querySelector<HTMLElement>("[data-count]") ?? faceIn(label(key));
     const at = placeOf(key);
     for (let each = number; each !== movedPart(key); each = each.parentElement!) {
       at.x += parseFloat(each.style.left || "0");
@@ -167,7 +166,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       },
     });
     armies.setLabel({ entityId: 2, position: new Vector3(3, 0, 0), plate: army });
-    frame();
+    frame(seenFrom(1.6));
     const beastToken = faceIn(label("structure:1"));
     expect(beastToken.textContent).toBe("2,800");
     expect(beastToken.getAttribute("aria-label")).toBe(`${words.combatMark.blade}, Wyvern 2,800`);
@@ -176,7 +175,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(label("structure:1").hasAttribute("data-at-feet")).toBe(true);
     expect(label("army:2").hasAttribute("data-at-feet")).toBe(false);
     structures.setHover(1);
-    frame();
+    frame(seenFrom(1.6));
     expect([...label("structure:1").querySelectorAll("[data-label-row]")].map((row) => row.textContent)).toEqual([
       "Woecrag Ruin",
       "Wyvern",
@@ -313,17 +312,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     return seen;
   };
   const untiered = { ...army, troops: { ...army.troops, tier: null } };
-
-  it("hangs a count with its lower edge on its tile's lower corner, seen from close", () => {
-    const seen = seenFrom(2.5);
-    layer
-      .createScope("army")
-      .setLabel({ entityId: 2, position: new Vector3(), plate: { ...untiered, relation: "own" } });
-    frame(seen);
-    const lowerCorner = ((1 - new Vector3(0, 0, HEX_SIZE).project(seen).y) / 2) * 600;
-    const { y, height } = boxOf("army:2");
-    expect(Math.abs(y + height - lowerCorner)).toBeLessThanOrEqual(1);
-  });
 
   it.each([0.4, 0.5, 0.6, 0.75, 0.9, 1.1, 1.35, 1.7, 2.1, 2.5, 3.2, 4])(
     "picks a count's own tile where its number is pressed, a thumb's slip off its middle, at zoom %f",
