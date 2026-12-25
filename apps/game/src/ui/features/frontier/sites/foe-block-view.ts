@@ -31,18 +31,20 @@ const STAMINA_LINE = 5;
 type Facing = NonNullable<ReturnType<typeof fightOfCard>>;
 type AttackVerb = Extract<SiteVerb, { kind: "attack" }>;
 
-interface FoeDuel {
-  card: SiteCard;
+export interface FoeDuel {
   facing: Facing;
   verb: AttackVerb;
   duel: NonNullable<SiteCard["duel"]>;
+  staminaMax: number | undefined;
+  pay: SiteCard["pay"];
+  holds: string;
 }
 
 export const foeBlockOf = (card: SiteCard): FoeDuel | null => {
   const { verb, duel, army, boss } = card;
   const facing = fightOfCard(card);
   if (!army || boss || !facing || !duel || verb?.kind !== "attack") return null;
-  return { card, facing, verb, duel };
+  return { facing, verb, duel, staminaMax: army.staminaMax, pay: card.pay, holds: words.fight.willHold };
 };
 
 const change = (look: HudLook, before: number, after: number, turns: "good" | "bad"): readonly UiNode[] => [
@@ -51,18 +53,15 @@ const change = (look: HudLook, before: number, after: number, turns: "good" | "b
   text(formatExact(after), look.type.strong, look.tone[turns], { lines: 1 }),
 ];
 
-const outcomeLine = (look: HudLook, { card, facing, verb }: FoeDuel): UiBox => {
+const outcomeLine = (look: HudLook, { facing, verb, pay, holds }: FoeDuel): UiBox => {
   const { type, tone } = look;
   const said = (words: string, color = tone.ink) => text(words, type.strong, color, { lines: 1 });
   if (verb.refused) return kitOf(look).mapLabel.refusal(verb.refused);
   if (isArmyLost(facing)) return kitOf(look).mapLabel.message([said(words.fight.willLoseArmy, tone.bad)]);
   if (!clears(facing)) {
     const attacks = winsLater(facing);
-    return kitOf(look).mapLabel.message([
-      said(attacks === undefined ? words.fight.willHold : words.opening.winsIn(attacks)),
-    ]);
+    return kitOf(look).mapLabel.message([said(attacks === undefined ? holds : words.opening.winsIn(attacks))]);
   }
-  const { pay } = card;
   return kitOf(look).mapLabel.message([
     said(words.fight.willWin),
     pay && image(iconUrl(pay.icon), 22),
@@ -99,10 +98,10 @@ const foeTag = (look: HudLook, { facing }: FoeDuel): UiBox =>
   kitOf(look).mapLabel.count(change(look, facing.guard, facing.fight.guardLeft, "bad"), { tint: "bad" });
 
 export const FoeBlockView = (drawn: FoeDuel) => {
-  const { facing, verb, duel, card } = drawn;
+  const { facing, verb, duel, pay, staminaMax } = drawn;
   const look = useFrameLook("frontier", useFrameForm());
   const stand = useFoeBlockStore((state) => state.stand);
-  const max = card.army?.staminaMax ?? duel.stamina.held ?? 1;
+  const max = staminaMax ?? duel.stamina.held ?? 1;
   const onAttack = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
     onAttack.current = () => {
@@ -112,7 +111,7 @@ export const FoeBlockView = (drawn: FoeDuel) => {
     };
   });
   useEnterConfirms(confirmedByEnter(verb, isArmyLost(facing)));
-  const says = JSON.stringify([facing, verb, duel, card.pay, max, look.phone]);
+  const says = JSON.stringify([facing, verb, duel, pay, max, look.phone]);
   const latest = useRef(drawn);
   useLayoutEffect(() => {
     latest.current = drawn;
