@@ -35,7 +35,7 @@ export const NewsCard = ({ close }: { close: () => void }) => {
   );
 };
 
-export const useNewsWindow = () => {
+const useNewsWindow = () => {
   const [open, setOpen] = useState(false);
   const unread = !useNewestNoteRead();
   return { unread, show: () => setOpen(true), window: open ? <NewsWindow onClose={() => setOpen(false)} /> : null };

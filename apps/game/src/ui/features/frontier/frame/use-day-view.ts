@@ -6,7 +6,6 @@ import { useCallback } from "react";
 
 import { useGiftWaits } from "../gifts/gift-reveal";
 import { type DayClock, shownDayClock } from "../hud/day-clock";
-import { useIsMatchCalm } from "../hud/match-calm";
 import type { DayView } from "./top-bar";
 
 const useShownDayClock = (rules: ExpeditionRules): DayClock => {
@@ -21,11 +20,10 @@ const calmTheMatchForItsGift = (): void => useUIStore.getState().selectOnMap(nul
 
 export const useDayView = (rules: ExpeditionRules, open: boolean, press: () => void): DayView => {
   const giftWaits = useGiftWaits();
-  const isCalm = useIsMatchCalm();
   return {
     clock: useShownDayClock(rules),
     giftWaits,
     open,
-    press: giftWaits && !isCalm ? calmTheMatchForItsGift : press,
+    press: giftWaits ? calmTheMatchForItsGift : press,
   };
 };

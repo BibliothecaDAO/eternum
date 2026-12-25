@@ -30,7 +30,7 @@ const useMarkTheDay = (waits: boolean): void =>
     return () => useWaitingGift.setState({ waits: false });
   }, [waits]);
 
-export const GiftReveal = ({ player }: { player: string | null }) => {
+export const GiftReveal = ({ player, waitsForCalm }: { player: string | null; waitsForCalm: boolean }) => {
   const owner = useOpeningOwner();
   const history = useAccountHistory(owner);
   const at = useGiftAccount(player);
@@ -48,7 +48,7 @@ export const GiftReveal = ({ player }: { player: string | null }) => {
     !checkingOut,
     gifts.fresh.map((gift) => gift.line),
   );
-  useMarkTheDay(prompt.waits);
+  useMarkTheDay(prompt.waits && waitsForCalm);
   const shown = gifts.fresh.filter((gift) => prompt.told.includes(gift.line));
   if (!prompt.open || shown.length === 0) return null;
   return <GiftRevealCard gifts={shown} questBonusPercent={questBonus} onCollect={prompt.close} />;

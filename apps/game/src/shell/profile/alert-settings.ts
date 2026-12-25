@@ -24,7 +24,7 @@ interface AlertGroup {
   rows: AlertRow[];
 }
 
-export const alertGroups = (choices: NotificationChoices): AlertGroup[] =>
+const alertGroups = (choices: NotificationChoices): AlertGroup[] =>
   (Object.keys(sharedWords.alerts.groups) as NotificationGroup[])
     .map((group) => ({
       group,

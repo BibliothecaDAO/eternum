@@ -577,6 +577,20 @@ describe("the gift reveal, once for each credit into the account", () => {
     act(() => mark.unmount());
   });
 
+  it("marks no gift on the Day while a tutorial step is owed: a press there could not open it", async () => {
+    const dayHost = document.createElement("div");
+    const mark = createRoot(dayHost);
+    await act(async () => mark.render(<GiftOnTheDay />));
+    holdThanks();
+    listGifts(...thanks(false));
+    pickAnArmy(81);
+    await enter();
+    expect(dayHost.textContent).toBe("true");
+    await act(async () => draw(false, true));
+    expect(dayHost.textContent).toBe("false");
+    act(() => mark.unmount());
+  });
+
   it("opens the waiting gift on a press of the Day, which lets the picked army go, and opens Today from then on", async () => {
     const openToday = vi.fn();
     const DayPressed = () => <button onClick={useDayView(RULES as never, false, openToday).press} />;

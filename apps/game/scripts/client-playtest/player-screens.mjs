@@ -8,7 +8,6 @@ import { shopButton } from "../shop-button.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
 import { PLAY_LINK } from "./player-entry.mjs";
-import { follow, HOME_LINK } from "./steps/home-doors.mjs";
 import { readUntil, watchFor } from "./wait.mjs";
 import { chooseHolding, openTheHoldings, SEND_TO, windowLines } from "./wallet-holdings.mjs";
 
@@ -303,7 +302,9 @@ async function openTheGameOnce({ browser, extraScreenshot }) {
     return now && now.countedAt >= now.pageAt && now.unsent === 0 && now;
   });
   if (!counted) return { failed: "this open was never counted and sent" };
-  await follow(browser, HOME_LINK);
+  browser.run(["back"]);
+  if (!(await until(() => browser.read('JSON.stringify(location.pathname === "/")'))))
+    return { failed: "Back from the match did not lead Home" };
   const shown = await until(
     () => browser.read(`Boolean(document.querySelector(${JSON.stringify(INVITE_PROMPT)}))`),
     counted.opens.length === gameOpens().length ? POPUP_WAIT_MS : POLL_MS * 4,

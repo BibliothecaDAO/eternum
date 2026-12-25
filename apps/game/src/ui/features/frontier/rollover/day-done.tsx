@@ -117,7 +117,7 @@ export const DayDone = ({
     <>
       <DayEnd summary={summary} />
       {summary && sheet}
-      <GiftReveal player={player} />
+      <GiftReveal player={player} waitsForCalm={clear && !isCalm} />
     </>
   );
 };
