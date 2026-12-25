@@ -5,6 +5,18 @@ import type { Rect } from "@/three/map-plates/map-plate-layout";
 import { playHaptic } from "@/ui/motion/motion-settings";
 import { showVictoryBurst, victoryBurstDue } from "./victory-burst";
 import { payoutSprites, type SiteClear } from "./site-outcome";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import type { ID } from "@bibliothecadao/types";
+
+export const isFirstWin = (
+  store: NativeFactStore,
+  gameId: number,
+  { siteId, home }: { siteId: ID; home: ID },
+): boolean =>
+  ![...store.rows("ExpeditionSite")].some(
+    ({ game_id, entity_id, clear }) =>
+      game_id === gameId && entity_id !== BigInt(siteId) && clear !== null && clear.home_id === BigInt(home),
+  );
 
 export const playSiteClear = ({
   clear,
