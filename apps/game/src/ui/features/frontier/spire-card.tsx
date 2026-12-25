@@ -121,10 +121,12 @@ const readWayDown = (store: NativeFactStore, spire: Spire, depth: SpireWay["dept
 };
 
 export const useIsWayOpen = (spire: Spire | null): boolean => {
-  const { store } = useGame().setup;
-  const proven = useCurrentDefaultTick();
-  useNativeRevision(SPIRE_MODELS);
-  return spire !== null && readWayDown(store, spire, spire.targetDepth, proven).open;
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      spire !== null && readWayDown(store, spire, spire.targetDepth, defaultTick).open,
+    [spire],
+  );
+  return useTickSelection(SPIRE_MODELS, select);
 };
 
 export const useEnterSpire = (armyId: number | null, spire: Spire) => {
