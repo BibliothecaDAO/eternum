@@ -18,6 +18,7 @@ import {
   VEIL_BOSSES,
 } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
+import PHONE_GRAPHICS_BUDGET from "../../../src/three/phone-graphics-budget.json" with { type: "json" };
 import { REVEALED_TILE_CHANGE_MIN, blocked, completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
@@ -1237,17 +1238,21 @@ const HELD_AS_THE_SCREEN_LIFTED = `JSON.stringify((() => {
   };
 })())`;
 const MB = 1024 * 1024;
-export const PHONE_GRAPHICS_BUDGET_MB = 155;
-export const BC7_ADDS_MB = 10;
+const HELD_IN_THE_MATCH = `JSON.stringify({
+  isPhone: /Android/.test(navigator.userAgent),
+  unpacksToBc7: ${UNPACKS_TO_BC7},
+  bytes: JSON.parse(window.__playtest.heldByTheRenderers()).bytes,
+})`;
 
-export function faultInWhatAPhoneHolds({ isPhone, unpacksToBc7, bytes }) {
+export function faultInWhatAPhoneHolds(when, { isPhone, unpacksToBc7, bytes }) {
   if (!isPhone) return null;
-  if (!bytes) return "the client did not report what it held on the graphics chip as the first screen lifted";
+  if (!bytes) return `the client did not report what it holds on the graphics chip ${when}`;
   const heldMb = Math.round(bytes / MB);
-  const addedMb = unpacksToBc7 ? BC7_ADDS_MB : 0;
-  if (heldMb <= PHONE_GRAPHICS_BUDGET_MB + addedMb) return null;
-  const budget = `${PHONE_GRAPHICS_BUDGET_MB} MB${addedMb ? ` and the ${addedMb} MB this card's BC7 pictures add` : ""}`;
-  return `a phone holds ${heldMb} MB on the graphics chip as the first screen lifts, over ${budget}`;
+  const budgetMb = PHONE_GRAPHICS_BUDGET.heldMb[when];
+  const addedMb = unpacksToBc7 ? PHONE_GRAPHICS_BUDGET.bc7AddsMb : 0;
+  if (heldMb <= budgetMb + addedMb) return null;
+  const budget = `${budgetMb} MB${addedMb ? ` and the ${addedMb} MB this card's BC7 pictures add` : ""}`;
+  return `a phone holds ${heldMb} MB on the graphics chip ${when}, over ${budget}`;
 }
 
 export function faultOnTheWayIn(entered) {
@@ -1255,9 +1260,12 @@ export function faultOnTheWayIn(entered) {
   if (!opened) return "the client did not report which places stood as the first screen lifted";
   if (!opened.slice(OPENED_WITH.length).split(",").includes("islands"))
     return `the first screen lifted before Games stood: ${opened}`;
-  const givenBack = entered.indexOf("place:given-back");
-  const held = givenBack === -1 ? entered : entered.slice(0, givenBack);
-  const waited = held.filter((name) => name.startsWith("place:waited:") && name !== "place:waited:gate");
+  const givenBack = entered.findIndex((name) => name.startsWith("place:given-back"));
+  const mayWaitForGames = (at) => entered.lastIndexOf("place:given-back:over-budget", at) !== -1;
+  const stays = (name, at) => name === "place:waited:home" || (name === "place:waited:islands" && !mayWaitForGames(at));
+  const mayBeWaitedFor = (name, at) =>
+    name === "place:waited:gate" || (givenBack !== -1 && at > givenBack && !stays(name, at));
+  const waited = entered.filter((name, at) => name.startsWith("place:waited:") && !mayBeWaitedFor(name, at));
   return waited.length ? `the player waited for a place on the way to the game: ${waited.join(", ")}` : null;
 }
 
@@ -1290,7 +1298,8 @@ async function resumeFromHome(context) {
   const atTheLift = browser.read(HELD_AS_THE_SCREEN_LIFTED);
   const fault =
     faultOnTheWayIn(browser.read(PLACES_ENTERED)) ??
-    faultInWhatAPhoneHolds(atTheLift) ??
+    faultInWhatAPhoneHolds("as the first screen lifts", atTheLift) ??
+    faultInWhatAPhoneHolds("in the match", browser.read(HELD_IN_THE_MATCH)) ??
     faultAsTheScreenLifted(browser.read(FIRST_SCREEN_LIFTED), browser.read(KIT_PICTURES_LOADED));
   if (fault) throw new Error(fault);
   return { entry, onMap, labels };

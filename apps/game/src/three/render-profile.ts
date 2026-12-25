@@ -14,7 +14,6 @@ export interface RenderVisualProfile {
 }
 
 interface RenderProfile {
-  maxFps: number;
   interfaceMoves: boolean;
   lightModels: boolean;
   paintedNoise: boolean;
@@ -33,7 +32,6 @@ const ANIMATION = { animationCullDistance: 120 };
 
 const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
   low: {
-    maxFps: 30,
     interfaceMoves: false,
     lightModels: true,
     paintedNoise: true,
@@ -46,7 +44,6 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 512 },
   },
   balanced: {
-    maxFps: 60,
     interfaceMoves: true,
     lightModels: false,
     paintedNoise: false,
@@ -59,7 +56,6 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 2048 },
   },
   high: {
-    maxFps: 60,
     interfaceMoves: true,
     lightModels: false,
     paintedNoise: false,
@@ -94,11 +90,19 @@ export function settleGraphics(device: GraphicsDevice): SettledGraphics {
   return settled;
 }
 
-const PLACES_HELD = { phone: 2, computer: 7 } as const;
+const PLACES_HELD = { phone: 3, computer: 7 } as const;
 
 export function placesHeld(): number {
+  return drawsOnAPhone() ? PLACES_HELD.phone : PLACES_HELD.computer;
+}
+
+export function buildsTheGate(): boolean {
+  return !drawsOnAPhone();
+}
+
+export function drawsOnAPhone(): boolean {
   if (!settled) throw new Error("The device is asked what it holds before the renderer chose its backend");
-  return settled.device.isPhone ? PLACES_HELD.phone : PLACES_HELD.computer;
+  return settled.device.isPhone;
 }
 
 export const settledGraphics = (): SettledGraphics | null => settled;

@@ -5,9 +5,11 @@
  */
 let inFlight = 0;
 let settleWaiters: Array<() => void> = [];
-/** Every load and compile this page has started, and how many of them have ended: the doorway's map progress. */
 let started = 0;
 let finished = 0;
+let groundStands = false;
+let programsReady = 0;
+let firstPicturesDrawn = 0;
 const listeners = new Set<() => void>();
 
 /** Marks one load or compile started; the returned function ends it, once. */
@@ -54,8 +56,43 @@ function releaseIfIdle(): void {
   waiters.forEach((resolve) => resolve());
 }
 
-/** The share of the model loads and compiles started so far that have ended, 1 when none has started or all are done. */
-export const modelPreparationShare = (): number => (started === 0 ? 1 : finished / started);
+const LEAST_LOADS = { ground: 15, models: 20 };
+
+const shareLoadedOf = (step: keyof typeof LEAST_LOADS): number => finished / Math.max(started, LEAST_LOADS[step]);
+
+export function openingViewShare(): number {
+  const ground = groundStands ? 1 : shareLoadedOf("ground");
+  const modelsReady = programsReady > 0 ? 1 : shareLoadedOf("models");
+  return (ground + (groundStands ? modelsReady : 0) + programsReady + firstPicturesDrawn) / 4;
+}
+
+export function beginOpeningView(): void {
+  countLoadsAnew();
+  groundStands = false;
+  programsReady = 0;
+  tellFirstPicturesDrawn(0);
+}
+
+export function tellGroundStands(): void {
+  countLoadsAnew();
+  groundStands = true;
+  listeners.forEach((listener) => listener());
+}
+
+function countLoadsAnew(): void {
+  started = inFlight;
+  finished = 0;
+}
+
+export function tellProgramsReady(share: number): void {
+  programsReady = share;
+  listeners.forEach((listener) => listener());
+}
+
+export function tellFirstPicturesDrawn(share: number): void {
+  firstPicturesDrawn = share;
+  listeners.forEach((listener) => listener());
+}
 
 /** Calls `listener` as a load or compile starts or ends; returns the unsubscribe. */
 export function subscribeModelPreparation(listener: () => void): () => void {

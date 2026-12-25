@@ -30,11 +30,10 @@ interface BigButtonOptions {
 }
 
 type TitleTint = keyof UiLook["title"];
-type BigTitlePlace = { phone: boolean; tint: TitleTint; waits?: boolean };
+type BigTitlePlace = { phone: boolean; tint: TitleTint };
 
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72, beside: 28 };
 const BUSY_MARK = 24;
-const WAIT_MARK = 32;
 const BEYOND_EDGE = 64;
 const TITLE = { phone: 44, desktop: 62 };
 const TITLE_EDGE = 12;
@@ -147,7 +146,7 @@ export const overSceneOf = (look: UiLook) => {
 
   const bigTitle = (line: string, place: BigTitlePlace | BurstPlace): UiBox => {
     if ("bursts" in place) return burstTitle(line, place);
-    const { phone, tint, waits } = place;
+    const { phone, tint } = place;
     const size = phone ? TITLE.phone : TITLE.desktop;
     const style = { ...type.place, size, line: Math.round(size * 1.1), spacing: 2 };
     const title = text(line.toUpperCase(), outlined(style, tint), titles[tint].ink, {
@@ -157,8 +156,7 @@ export const overSceneOf = (look: UiLook) => {
       leastBrokenSize: type.label.size,
       element: { tag: "h1" },
     });
-    const mark = waits !== undefined && column([waits && spinner(titles[tint].ink, WAIT_MARK)], { height: WAIT_MARK });
-    return column([title, mark], { gap: 16, align: "center", pad: [0, TITLE_EDGE, 0, TITLE_EDGE] });
+    return column([title], { align: "center", pad: [0, TITLE_EDGE, 0, TITLE_EDGE] });
   };
 
   const burstRing = (): UiBox => {

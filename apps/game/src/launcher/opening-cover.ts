@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect } from "react";
 
-import { useStandingPlace } from "./standing";
+import { type PlaceName, useStandingPlace } from "./standing";
+import { usePercentReached } from "./use-percent-reached";
 
 const COVER_MARK = "bootCover";
 const SHARE_VARIABLE = "--boot-share";
@@ -27,11 +28,16 @@ export const useCover = (cover: string | null): void =>
     };
   }, [cover]);
 
-export const useOpeningCover = (): void => {
+const writeShare = (share: number): void => {
+  const { style } = document.documentElement;
+  style.setProperty(SHARE_VARIABLE, String(Math.max(share, Number(style.getPropertyValue(SHARE_VARIABLE)))));
+};
+
+export const useOpeningCover = (name: PlaceName): void => {
   const cover = useStandingPlace(({ trouble, opened }) => (opened ? null : (trouble ?? OPENING)));
-  const share = useStandingPlace((state) => state.share);
+  const percent = usePercentReached(name);
   useCover(cover);
   useEffect(() => {
-    document.documentElement.style.setProperty(SHARE_VARIABLE, String(share));
-  }, [share]);
+    writeShare(percent / 100);
+  }, [percent]);
 };

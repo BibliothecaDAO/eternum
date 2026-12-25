@@ -11,6 +11,7 @@ import { bigTitle, outlined, shade, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
+import { shareBar } from "../share-bar";
 import { usePlaceView } from "../use-place-view";
 
 interface GateFacts {
@@ -29,12 +30,13 @@ const gateScreen = ({ title, day, percent }: GateFacts, { width, height, phone }
             [
               bigTitle(title, { phone, tint: "lilac" }),
               day !== null && text(day, outlined(TYPE.heading), TONE.ink, { lines: 1 }),
-              text(`${words.doorway.entering} · ${percent}%`, outlined(TYPE.label), TONE.gold, {
+              text(words.doorway.entering, outlined(phone ? TYPE.label : TYPE.strong), TONE.gold, {
                 lines: 1,
                 element: { tag: "span", attributes: { role: "status" } },
               }),
+              shareBar(words.doorway.entering, percent),
             ],
-            { gap: 4, align: "center" },
+            { gap: 8, align: "center" },
           ),
         ],
         { width, height, pad: [0, 0, 28, 0], align: "end", justify: "center" },

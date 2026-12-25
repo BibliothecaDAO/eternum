@@ -25,7 +25,7 @@ const SCENE_NAME = "kit-gallery";
 
 export async function mountGalleryStage(input: GalleryStageInput): Promise<GalleryStage> {
   const { host, surface, view, onError } = input;
-  const { backend, display } = await startRaceBackend({ ...input, size: () => sizeOfHost(host) }, { antialias: false });
+  const backend = await startRaceBackend({ ...input, size: () => sizeOfHost(host) }, { antialias: false });
   const { renderer } = backend;
   renderer.toneMapping = NoToneMapping;
   renderer.outputColorSpace = LinearSRGBColorSpace;
@@ -62,14 +62,10 @@ export async function mountGalleryStage(input: GalleryStageInput): Promise<Galle
       view.invalidate();
       stopLoop = paused
         ? null
-        : runRaceLoop(
-            display.maxFps,
-            (seconds) => {
-              view.advance(seconds);
-              present();
-            },
-            onError,
-          );
+        : runRaceLoop((seconds) => {
+            view.advance(seconds);
+            present();
+          }, onError);
     },
     dispose: () => {
       stopLoop?.();

@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs";
+
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
+
+import { advanceLoadingProgress, resetLoadingProgress } from "@/game-entry/loading-progress";
 
 import { useCover, useOpeningCover } from "./opening-cover";
 import { leaveLand, useStandingPlace } from "./standing";
@@ -45,7 +49,7 @@ it.each(["failed", "blocked"])(
 );
 
 const Opening = () => {
-  useOpeningCover();
+  useOpeningCover("home");
   return null;
 };
 
@@ -59,4 +63,27 @@ it("covers the first place alone: once one has opened, a place that loads or fai
   expect(cover()).toBeUndefined();
   await act(async () => useStandingPlace.setState({ trouble: "failed" }));
   expect(cover()).toBeUndefined();
+});
+
+const barShare = () => Number(document.documentElement.style.getPropertyValue("--boot-share"));
+
+const GateOpening = () => {
+  useOpeningCover("gate");
+  return null;
+};
+
+it("runs one bar through the first screen of a link, by what the match has loaded, and never back", async () => {
+  document.documentElement.setAttribute(
+    "style",
+    /<html [^>]*style="([^"]*)"/.exec(readFileSync("index.html", "utf8"))![1]!,
+  );
+  await show(<GateOpening />);
+  const seen = [barShare()];
+  for (const percent of [29, 62]) {
+    await act(async () => void advanceLoadingProgress(percent));
+    seen.push(barShare());
+  }
+  await act(async () => resetLoadingProgress());
+  await show(<Opening />);
+  expect([...seen, barShare()]).toEqual([0.1, 0.29, 0.62, 0.62]);
 });

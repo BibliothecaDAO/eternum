@@ -11,7 +11,7 @@ import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectoryGame } from "@/shell/herald";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import { modelPreparationShare, subscribeModelPreparation } from "@/three/model-preparation";
+import { beginOpeningView, openingViewShare, subscribeModelPreparation } from "@/three/model-preparation";
 import { BootDebugPanel } from "@/ui/debug/boot-debug-panel";
 
 import { seasonRealm } from "@/shell/season-pick";
@@ -47,6 +47,7 @@ export const PlayRouteDoorway = ({
   currentTaskLabel: string;
 }) => {
   useGameKeysOff();
+  useLayoutEffect(beginOpeningView, []);
   const location = useLocation();
   const route = parsePlayRoute(location);
   const requestSignIn = useRequestSignIn();
@@ -54,8 +55,8 @@ export const PlayRouteDoorway = ({
   const now = useWallClockSeconds();
   const realmCanOpen = useOwnsRealm(audience, entry);
   const failedScene = usePlayRouteReadinessStore((state) => state.sceneFailure?.scene ?? null);
-  const modelShare = useSyncExternalStore(subscribeModelPreparation, modelPreparationShare);
-  const stalled = useEntryStalled(`${phase}:${Math.floor(modelShare * 100)}`);
+  const viewShare = useSyncExternalStore(subscribeModelPreparation, openingViewShare);
+  const stalled = useEntryStalled(`${phase}:${Math.floor(viewShare * 100)}`);
   const view = doorwayView({
     source: "boot",
     phase,
@@ -66,7 +67,7 @@ export const PlayRouteDoorway = ({
     ended,
     refused,
     waiting: entry !== null && !ended && entryTime(entry, now) === "before",
-    modelShare,
+    viewShare,
     stalled,
   });
   return (

@@ -71,8 +71,7 @@ interface BootSide {
   /** The game ran on a release this client cannot read, which no retry changes. */
   refused?: GameRefusal;
   waiting?: boolean;
-  /** The share of the opening view's model loads and compiles done (model-preparation), while the map waits on them. */
-  modelShare?: number;
+  viewShare?: number;
   stalled?: boolean;
 }
 
@@ -122,7 +121,6 @@ const percentAt = (steps: DoorwayStep[], at: DoorwayStep, within: number): numbe
   return Math.round((100 * (before + STEP_SPANS[at] * within)) / total);
 };
 
-/** How far the map step has come: its boot phases first, then the opening view's model loads, which take the longest. */
 const MAP_PHASES: Partial<Record<PlayRouteBootPhase, number>> = {
   select_world: 0,
   setup_game: 0.05,
@@ -131,9 +129,9 @@ const MAP_PHASES: Partial<Record<PlayRouteBootPhase, number>> = {
   init_renderer: 0.25,
   wait_worldmap_ready: 0.3,
 };
-const mapShare = ({ phase, modelShare = 0 }: BootSide): number => {
+const mapShare = ({ phase, viewShare = 0 }: BootSide): number => {
   const start = MAP_PHASES[phase] ?? 0;
-  return phase === "wait_worldmap_ready" ? start + (1 - start) * modelShare : start;
+  return phase === "wait_worldmap_ready" ? start + (1 - start) * viewShare : start;
 };
 
 interface Place {

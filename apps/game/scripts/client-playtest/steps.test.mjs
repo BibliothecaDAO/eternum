@@ -1,6 +1,7 @@
 import { JSDOM } from "jsdom";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
+import PHONE_GRAPHICS_BUDGET from "../../src/three/phone-graphics-budget.json" with { type: "json" };
 import { describe, expect, it, vi } from "vitest";
 
 import { WORLDMAP_CAMERA_ZOOM } from "../../src/three/scenes/worldmap-camera-view-profile";
@@ -20,8 +21,6 @@ import {
   faultInWhatAPhoneHolds,
   faultOnTheWayIn,
   leftForHome,
-  BC7_ADDS_MB,
-  PHONE_GRAPHICS_BUDGET_MB,
   openedTheFarPlace,
 } from "./steps/lab.mjs";
 import { equipSegments, SPECTATOR_STEPS } from "./steps/play.mjs";
@@ -1713,30 +1712,30 @@ describe("a card below the fold of a drawn sheet", () => {
   });
 });
 
-describe("what a phone holds as the first screen lifts", () => {
+describe.each(Object.entries(PHONE_GRAPHICS_BUDGET.heldMb))("what a phone holds %s", (when, budgetMb) => {
   const held = (megabytes, { isPhone = true, unpacksToBc7 = false } = {}) =>
-    faultInWhatAPhoneHolds({ isPhone, unpacksToBc7, bytes: megabytes * 1024 * 1024 });
+    faultInWhatAPhoneHolds(when, { isPhone, unpacksToBc7, bytes: megabytes * 1024 * 1024 });
 
   it("may fill its budget", () => {
-    expect(held(PHONE_GRAPHICS_BUDGET_MB)).toBeNull();
+    expect(held(budgetMb)).toBeNull();
   });
 
   it("is refused over the budget, with the figure", () => {
-    expect(held(PHONE_GRAPHICS_BUDGET_MB + 1)).toBe(
-      `a phone holds ${PHONE_GRAPHICS_BUDGET_MB + 1} MB on the graphics chip as the first screen lifts, over ${PHONE_GRAPHICS_BUDGET_MB} MB`,
+    expect(held(budgetMb + 1)).toBe(
+      `a phone holds ${budgetMb + 1} MB on the graphics chip ${when}, over ${budgetMb} MB`,
     );
   });
 
   it("may hold what BC7 adds on a card that unpacks to it, and no more", () => {
-    const budgetMb = PHONE_GRAPHICS_BUDGET_MB + BC7_ADDS_MB;
-    expect(held(budgetMb, { unpacksToBc7: true })).toBeNull();
-    expect(held(budgetMb + 1, { unpacksToBc7: true })).toBe(
-      `a phone holds ${budgetMb + 1} MB on the graphics chip as the first screen lifts, over ${PHONE_GRAPHICS_BUDGET_MB} MB and the ${BC7_ADDS_MB} MB this card's BC7 pictures add`,
+    const onThisCardMb = budgetMb + PHONE_GRAPHICS_BUDGET.bc7AddsMb;
+    expect(held(onThisCardMb, { unpacksToBc7: true })).toBeNull();
+    expect(held(onThisCardMb + 1, { unpacksToBc7: true })).toBe(
+      `a phone holds ${onThisCardMb + 1} MB on the graphics chip ${when}, over ${budgetMb} MB and the ${PHONE_GRAPHICS_BUDGET.bc7AddsMb} MB this card's BC7 pictures add`,
     );
   });
 
   it("is refused when the client says nothing", () => {
-    expect(held(0)).toBe("the client did not report what it held on the graphics chip as the first screen lifted");
+    expect(held(0)).toBe(`the client did not report what it holds on the graphics chip ${when}`);
   });
 
   it("is not asked of a computer", () => {
@@ -1779,10 +1778,23 @@ describe("the places a player passes on the way to the game", () => {
     expect(faultOnTheWayIn([...passed, "place:waited:home"])).toBe(waitedFor("place:waited:home"));
   });
 
-  it("lets a phone wait for what it gave back for the match, but for nothing before it", () => {
-    const afterTheMatch = ["place:given-back", "place:waited:home", "place:waited:islands"];
+  it("lets a phone wait after a match for a place it gave back, but never for Home or Games", () => {
+    const afterTheMatch = ["place:given-back", "place:waited:gate", "place:waited:skins"];
     expect(faultOnTheWayIn([...passed, ...afterTheMatch])).toBeNull();
-    expect(faultOnTheWayIn([opened, "place:waited:islands", ...afterTheMatch])).toBe(waitedFor("place:waited:islands"));
+    expect(faultOnTheWayIn([opened, "place:waited:skins", ...afterTheMatch])).toBe(waitedFor("place:waited:skins"));
+    for (const kept of ["place:waited:home", "place:waited:islands"])
+      expect(faultOnTheWayIn([...passed, ...afterTheMatch, kept])).toBe(waitedFor(kept));
+  });
+
+  it("lets a phone wait for Games once a match over the budget gave it back, and only then", () => {
+    const afterALargeMatch = ["place:given-back:over-budget", "place:waited:islands"];
+    expect(faultOnTheWayIn([...passed, ...afterALargeMatch])).toBeNull();
+    expect(faultOnTheWayIn([...passed, "place:waited:islands", ...afterALargeMatch])).toBe(
+      waitedFor("place:waited:islands"),
+    );
+    expect(faultOnTheWayIn([...passed, "place:given-back:over-budget", "place:waited:home"])).toBe(
+      waitedFor("place:waited:home"),
+    );
   });
 
   it("finds a fault when the first screen lifted before Games stood, however late Games was pressed", () => {

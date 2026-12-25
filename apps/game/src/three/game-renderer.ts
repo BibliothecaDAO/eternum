@@ -252,17 +252,17 @@ export default class GameRenderer {
     }
 
     this.isAnimationLoopRunning = true;
-    this.runAnimationFrame();
+    this.runAnimationFrame(performance.now());
   }
 
-  private runAnimationFrame(): void {
+  private runAnimationFrame(frameTime: number): void {
     const shouldStopAnimationLoop = this.shouldStopAnimationLoop();
     if (!shouldStopAnimationLoop) {
       startGpuBackendFrame();
     }
 
     const timing = runRendererAnimationTick({
-      getCurrentTime: () => performance.now(),
+      getCurrentTime: () => frameTime,
       getCycleProgress: () => useUIStore.getState().cycleProgress || 0,
       isDestroyed: shouldStopAnimationLoop,
       lastTime: this.lastTime,
@@ -301,7 +301,6 @@ export default class GameRenderer {
         return rendered;
       },
       requestNextFrame: () => this.scheduleNextAnimationFrame(),
-      targetFPS: settledRenderProfile().maxFps,
       updateControls: () => {
         this.controls?.update();
       },
@@ -320,10 +319,10 @@ export default class GameRenderer {
       return;
     }
 
-    this.animationFrameHandle = requestAnimationFrame(() => {
+    this.animationFrameHandle = requestAnimationFrame((frameTime) => {
       this.animationFrameHandle = null;
       if (this.isAnimationLoopRunning) {
-        this.runAnimationFrame();
+        this.runAnimationFrame(frameTime);
       }
     });
   }

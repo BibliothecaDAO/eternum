@@ -135,8 +135,7 @@ export class UiStage {
     return {
       backend: renderer.backend,
       initTexture: (map) => renderer.initTexture?.(map),
-      compileAsync: async (object, camera, scene) =>
-        this.intoTarget(() => renderer.compileAsync?.(object, camera, scene)),
+      compileAsync: async (...asked) => this.intoTarget(() => renderer.compileAsync?.(...asked)),
     };
   }
 

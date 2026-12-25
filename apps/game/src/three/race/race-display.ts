@@ -3,7 +3,6 @@ import { createRenderProfile } from "@/three/render-profile";
 import { resolveRendererTargetPixelRatio } from "@/three/renderer-display-runtime";
 
 export interface RaceDisplay {
-  maxFps: number;
   pixelRatio: number;
   shadowMapSize: number;
   shadows: boolean;
@@ -14,10 +13,9 @@ export function raceDisplay(
   { quality, shadows }: GraphicsPreferences,
   devicePixelRatio: number,
 ): RaceDisplay {
-  const { maxFps, visuals } = createRenderProfile(quality, shadows);
+  const { visuals } = createRenderProfile(quality, shadows);
   const cap = (quality === "high" && device.look.highRacePixelRatio) || visuals.pixelRatio;
   return {
-    maxFps,
     pixelRatio: resolveRendererTargetPixelRatio({ devicePixelRatio, cap }),
     shadowMapSize: visuals.shadowMapSize,
     shadows,

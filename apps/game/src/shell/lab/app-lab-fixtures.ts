@@ -996,8 +996,8 @@ export const labCodeExpiry = () => Math.floor(Date.now() / 1000) + 300;
 export const LAB_SEASON_WAIT = 2 * 3600 + 4 * 60;
 
 export const LAB_DOORWAYS = {
-  map: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "player", modelShare: 0.57 }),
-  spectator: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator", modelShare: 0.62 }),
+  map: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "player", viewShare: 0.57 }),
+  spectator: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator", viewShare: 0.62 }),
   "sign-in": doorwayView({ source: "entry", phase: "account", audience: "player", signedIn: false }),
   waiting: doorwayView({ source: "entry", phase: "waiting", audience: "player", signedIn: true }),
   "no-seat": doorwayView({ source: "entry", phase: "no-seat", audience: "player", signedIn: true }),

@@ -1,5 +1,7 @@
-import { type Camera, type Object3D, Scene, type RenderTarget } from "three";
+import { Camera, Object3D, Scene, type RenderTarget } from "three";
 import { afterEach, expect, it, vi } from "vitest";
+
+import { createPipelineCompiler, type PipelineCompilingRenderer } from "@/three/pipeline-compiler";
 
 import { spinner } from "./parts/spinner";
 import { type UiLayer, UiStage } from "./ui-stage";
@@ -19,6 +21,8 @@ const stageThat = (keepsDrawing: boolean, page = { width: 100, height: 100, rati
     shadowMap: { enabled: true },
     initTexture: () => {},
     copyTextureToTexture: () => {},
+    compileAsync: async (...[, , , onProgress]: Parameters<NonNullable<PipelineCompilingRenderer["compileAsync"]>>) =>
+      [1, 4].forEach((loaded) => onProgress?.({ loaded, total: 4 })),
     getRenderTarget: () => target,
     setRenderTarget: (next: RenderTarget | null) => void (target = next),
     render: (_scene: Object3D, _camera: Camera) => {
@@ -46,6 +50,7 @@ const stageThat = (keepsDrawing: boolean, page = { width: 100, height: 100, rati
     keepsDrawing,
   });
   return {
+    stage,
     drawnIn: (frames: number) => {
       kept.length = 0;
       for (let frame = 0; frame < frames; frame += 1) stage.renderFrame(place);
@@ -101,4 +106,12 @@ it("keeps drawing while something waits with a turning ring, and rests once it i
 
 it("keeps no drawing where the interface moves", () => {
   expect(stageThat(false).drawnIn(5)).toEqual([]);
+});
+
+it("passes on how much of a scene's programs is ready", async () => {
+  const { stage } = stageThat(true);
+  const compile = createPipelineCompiler({ getRenderer: () => stage.sceneCompiler, getCamera: () => new Camera() });
+  const told: number[] = [];
+  await compile(new Object3D(), new Scene(), (share) => told.push(share));
+  expect(told).toEqual([0.25, 1]);
 });

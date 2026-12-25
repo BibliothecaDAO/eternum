@@ -6,10 +6,18 @@ import { GRAPHICS_QUALITIES, type GraphicsQuality } from "@/three/graphics-prefe
 import { settleGraphics } from "@/three/render-profile";
 import { appScreen } from "@/testing/app-screen";
 import { screen } from "@/testing/screen";
+import { setWorldOrigin, worldOrigin } from "@/three/world-origin";
+import * as pageNavigations from "@/utils/page-navigation";
 
 import type { Pose } from "./camera-pose";
+import PHONE_GRAPHICS_BUDGET from "../phone-graphics-budget.json";
 import { Launcher } from "./launcher";
 import type { PlaceFiles } from "./place";
+
+const thatStays = <Files extends PlaceFiles>(
+  files: Files,
+  staysOnAPhone: NonNullable<PlaceFiles["staysOnAPhone"]> = "always",
+): Files => Object.assign(files, { staysOnAPhone });
 
 const REST: Pose = { target: [0, 0, 0], distance: 10, tilt: 60, turn: 0, fov: 40 };
 
@@ -101,19 +109,38 @@ it("goes back to a place already seen at once, never loading or building it agai
 });
 
 it.each(GRAPHICS_QUALITIES)(
-  "holds two places on a phone at %s, giving back the one left longest ago",
+  "holds three places on a phone at %s, giving back a visited one before those that stay",
   async (quality) => {
     settleOn("phone", quality);
     const launcher = new Launcher(appScreen([]), "/emblem.png");
-    const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+    const [home, islands] = [thatStays(placeOf(() => {})), thatStays(placeOf(() => {}))];
+    const [shop, hall] = [placeOf(() => {}), placeOf(() => {})];
+    await launcher.goTo(islands);
     await launcher.goTo(home);
     await launcher.goTo(shop);
-    await launcher.goTo(home);
     await launcher.goTo(hall);
-    expect([home, shop, hall].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 1, 0]);
+    expect([home, islands, shop, hall].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 0, 1, 0]);
     launcher.leaveLand();
   },
 );
+
+it("stands a place that stayed through a match on its own origin, wherever the match moved it", async () => {
+  settleOn("phone");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, shop] = [thatStays(placeOf(() => {})), placeOf(() => {})];
+  await launcher.goTo(home);
+  const laidAround = worldOrigin();
+  launcher.leaveLand();
+  setWorldOrigin({ col: 1_300_000, row: 100_000 });
+  await launcher.goTo(home);
+  expect(home.built).toHaveBeenCalledOnce();
+  expect(worldOrigin()).toEqual(laidAround);
+  setWorldOrigin({ col: 1_300_000, row: 100_000 });
+  await launcher.goTo(shop);
+  await launcher.goTo(home);
+  expect(worldOrigin()).toEqual(laidAround);
+  launcher.leaveLand();
+});
 
 it("shows only the last place asked for when several are pressed in one travel", async () => {
   settleOn("computer");
@@ -176,14 +203,14 @@ it("has the places near the one shown standing before they are asked for", async
   expect(hall.disposed).toHaveBeenCalledTimes(1);
 });
 
-it("builds a place behind the one that stands on a phone that holds two, without leaving it", async () => {
-  settleOn("phone");
+it("builds a place behind the one that stands without leaving it", async () => {
+  settleOn("computer");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [home, gate, meadow] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
   await launcher.goTo(home);
   await launcher.goTo(gate);
   await launcher.buildBehind(meadow, () => true);
-  expect([home, gate, meadow].map(({ disposed }) => disposed.mock.calls.length)).toEqual([1, 0, 0]);
+  expect([home, gate, meadow].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 0, 0]);
   expect(meadow.shown).not.toHaveBeenCalled();
   const covered = vi.fn();
   await launcher.goTo(meadow, { covered });
@@ -191,27 +218,45 @@ it("builds a place behind the one that stands on a phone that holds two, without
   launcher.leaveLand();
 });
 
-it.each(["phone", "computer"] as const)(
-  "builds once a place pressed while it was being built ahead, on a %s",
-  async (device) => {
-    settleOn(device);
-    const launcher = new Launcher(appScreen([]), "/emblem.png");
-    const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
-    await launcher.goTo(home);
-    let isNear = true;
-    let loaded = () => {};
-    shop.load.mockImplementationOnce(() => new Promise<void>((done) => (loaded = done)));
-    const ahead = launcher.buildAhead(nearOf(shop), () => isNear);
-    await vi.waitFor(() => expect(shop.load).toHaveBeenCalled());
-    isNear = false;
-    const pressed = launcher.goTo(shop);
-    loaded();
-    expect((await pressed)?.scene).toBe(shop.scene);
-    await ahead;
-    expect(shop.built).toHaveBeenCalledTimes(1);
-    launcher.leaveLand();
-  },
-);
+it("tells how far a place is when it is asked for while it is still being built behind another", async () => {
+  settleOn("computer");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [gate, meadow] = [placeOf(() => {}), placeOf(() => {})];
+  await launcher.goTo(gate);
+  let loaded = () => {};
+  meadow.load.mockImplementationOnce(() => new Promise<void>((done) => (loaded = done)));
+  const behind = launcher.buildBehind(meadow, () => true);
+  await vi.waitFor(() => expect(meadow.load).toHaveBeenCalled());
+  const shares: number[] = [];
+  const asked = launcher.goTo(meadow, { progressed: (share) => shares.push(share) });
+  loaded();
+  await Promise.all([asked, behind]);
+  expect(shares.some((share) => share > 0.25 && share < 1)).toBe(true);
+  expect(shares.at(-1)).toBe(1);
+  expect(meadow.built).toHaveBeenCalledTimes(1);
+  launcher.leaveLand();
+});
+
+it("builds once a place pressed while it was being built ahead", async () => {
+  settleOn("computer");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, shop] = [placeOf(() => {}), thatStays(placeOf(() => {}))];
+  await launcher.goTo(home);
+  let isNear = true;
+  let loaded = () => {};
+  shop.load.mockImplementationOnce(() => new Promise<void>((done) => (loaded = done)));
+  const ahead = launcher.buildAhead(nearOf(shop), () => isNear);
+  await vi.waitFor(() => expect(shop.load).toHaveBeenCalled());
+  isNear = false;
+  const shares: number[] = [];
+  const pressed = launcher.goTo(shop, { progressed: (share) => shares.push(share) });
+  loaded();
+  expect((await pressed)?.scene).toBe(shop.scene);
+  await ahead;
+  expect([shares[0], shares.at(-1)]).toEqual([0.25, 1]);
+  expect(shop.built).toHaveBeenCalledTimes(1);
+  launcher.leaveLand();
+});
 
 it.each([
   ["computer", [1, 1, 1], [0.08, 0.17, 0.25, 0.38, 0.5, 0.63, 0.75, 0.88, 1]],
@@ -220,7 +265,7 @@ it.each([
   settleOn(device);
   const drawn: Scene[] = [];
   const launcher = new Launcher(appScreen(drawn), "/emblem.png");
-  const places = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})] as const;
+  const places = [placeOf(() => {}), thatStays(placeOf(() => {})), placeOf(() => {})] as const;
   const shares: number[] = [];
   await launcher.prepareCovered(places, (share) => shares.push(Math.round(share * 100) / 100));
   expect([shares, drawn]).toEqual([told, []]);
@@ -314,16 +359,123 @@ it("loads a place once when it is pressed while it is being built ahead", async 
   launcher.leaveLand();
 });
 
-it("never gives back a place already seen to build one ahead", async () => {
+it("builds no place ahead behind another on a phone, and gives none back for it", async () => {
   settleOn("phone");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
-  const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+  const [home, islands] = [thatStays(placeOf(() => {})), thatStays(placeOf(() => {}))];
+  const [shop, hall] = [placeOf(() => {}), placeOf(() => {})];
   await launcher.goTo(shop);
+  await launcher.goTo(hall);
   await launcher.goTo(home);
-  await launcher.buildAhead(nearOf(hall), () => true);
-  expect([hall.built, shop.disposed, shop.built].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 1]);
+  await launcher.buildAhead(nearOf(islands), () => true);
+  expect([islands.built, shop.disposed, hall.disposed].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 0]);
   launcher.leaveLand();
-  expect([hall.load, hall.forget, shop.forget].map(({ mock }) => mock.calls.length)).toEqual([1, 1, 0]);
+});
+
+it("gives Home and Games back for a match on a phone that lost its graphics, and builds Games only when it is pressed", async () => {
+  settleOn("phone");
+  vi.spyOn(pageNavigations, "pageOpenedAfter").mockReturnValue("gpu-lost");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, islands] = [thatStays(placeOf(() => {})), thatStays(placeOf(() => {}))];
+  await launcher.prepareCovered([home, islands], () => {});
+  expect([home, islands].map(({ built }) => built.mock.calls.length)).toEqual([1, 0]);
+  await launcher.goTo(home);
+  await launcher.goTo(islands);
+  launcher.leaveLand();
+  expect([home, islands].map(({ disposed }) => disposed.mock.calls.length)).toEqual([1, 1]);
+});
+
+it("keeps Home and Games on a phone through a match, and gives back what was visited", async () => {
+  settleOn("phone");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, islands] = [thatStays(placeOf(() => {})), thatStays(placeOf(() => {}))];
+  const gate = placeOf(() => {});
+  await launcher.prepareCovered([home, islands, gate], () => {});
+  await launcher.goTo(home);
+  await launcher.goTo(islands);
+  await launcher.goTo(gate);
+  launcher.leaveLand();
+  await launcher.goTo(home);
+  await launcher.goTo(islands);
+  expect([home, islands, gate].map(({ built }) => built.mock.calls.length)).toEqual([1, 1, 1]);
+  expect([home, islands, gate].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 0, 1]);
+  launcher.pause();
+});
+
+const MB = 1024 * 1024;
+const LINE_MB = PHONE_GRAPHICS_BUDGET.heldMb["as the mist lifts over a match"];
+
+const phoneAfterAMatchOf = async (heldMb: number, quality: GraphicsQuality = "low", unpacksToBc7 = false) => {
+  settleOn("phone", quality);
+  const screen = appScreen([]);
+  screen.renderer.hasFeature = (name) => unpacksToBc7 && name === "texture-compression-bc";
+  const launcher = new Launcher(screen, "/emblem.png");
+  const [home, islands] = [
+    thatStays(placeOf(() => {})),
+    thatStays(
+      placeOf(() => {}),
+      "within the budget",
+    ),
+  ];
+  const leaveAMatchOf = (mb: number) => {
+    screen.renderer.info.memory.total = mb * MB;
+    launcher.leaveLand();
+  };
+  await launcher.prepareCovered([home, islands], () => {});
+  await launcher.goTo(home);
+  leaveAMatchOf(heldMb);
+  await launcher.goTo(home);
+  await launcher.buildAhead(nearOf(islands), () => true);
+  const timesBuilt = () => [home, islands].map(({ built }) => built.mock.calls.length);
+  return { launcher, islands, screen, leaveAMatchOf, timesBuilt };
+};
+
+it("keeps Games through a match that holds no more than the budget", async () => {
+  const { launcher, islands, timesBuilt } = await phoneAfterAMatchOf(LINE_MB);
+  expect(islands.disposed).not.toHaveBeenCalled();
+  await launcher.goTo(islands);
+  expect(timesBuilt()).toEqual([1, 1]);
+  launcher.pause();
+});
+
+it("gives Games back for a match over the budget, and builds it again only when it is pressed, telling how far", async () => {
+  const { launcher, islands, leaveAMatchOf, timesBuilt } = await phoneAfterAMatchOf(LINE_MB + 1);
+  expect(islands.disposed).toHaveBeenCalledTimes(1);
+  leaveAMatchOf(LINE_MB);
+  await launcher.buildAhead(nearOf(islands), () => true);
+  expect(timesBuilt()).toEqual([1, 1]);
+  const shares: number[] = [];
+  await launcher.goTo(islands, { progressed: (share) => shares.push(share) });
+  expect(timesBuilt()).toEqual([1, 2]);
+  expect(shares).toEqual(shares.toSorted((left, right) => left - right));
+  expect([shares[0], shares.at(-1)]).toEqual([0.25, 1]);
+  launcher.pause();
+});
+
+it("frees the places that go before it holds the match to the budget", async () => {
+  const { launcher, islands, screen } = await phoneAfterAMatchOf(LINE_MB);
+  const shop = placeOf(() => {});
+  await launcher.goTo(shop);
+  screen.renderer.info.memory.total = (LINE_MB + 20) * MB;
+  shop.disposed.mockImplementation(() => (screen.renderer.info.memory.total = LINE_MB * MB));
+  launcher.leaveLand();
+  expect([shop, islands].map(({ disposed }) => disposed.mock.calls.length)).toEqual([1, 0]);
+});
+
+it("allows a card that unpacks to BC7 what that adds, and no more", async () => {
+  const onThisCardMb = LINE_MB + PHONE_GRAPHICS_BUDGET.bc7AddsMb;
+  const { islands, leaveAMatchOf, launcher } = await phoneAfterAMatchOf(onThisCardMb, "low", true);
+  expect(islands.disposed).not.toHaveBeenCalled();
+  leaveAMatchOf(onThisCardMb + 1);
+  expect(islands.disposed).toHaveBeenCalledTimes(1);
+  launcher.pause();
+});
+
+it("holds only Low to the match's budget", async () => {
+  const { launcher, islands, timesBuilt } = await phoneAfterAMatchOf(LINE_MB + 1, "balanced");
+  await launcher.goTo(islands);
+  expect(timesBuilt()).toEqual([1, 1]);
+  launcher.pause();
 });
 
 it("gives back a place never seen before the one just left", async () => {
@@ -392,4 +544,21 @@ it("keeps the first place covered until everything it shows is drawn, and waits 
   await launcher.goTo(shop, { stands });
   expect(stood).toEqual([home.scene, shop.scene]);
   launcher.leaveLand();
+});
+
+it("draws the mist before the first screen lifts onto it", async () => {
+  settleOn("phone");
+  const screen = appScreen([]);
+  let paint = () => {};
+  screen.interface.nextPaint = () => new Promise((painted) => (paint = painted));
+  const launcher = new Launcher(screen, "/emblem.png");
+  const order: string[] = [];
+  screen.interface.renderCovered = () => void order.push("mist");
+  const lifted = launcher.waitInTheMist().then(() => order.push("lifted"));
+  await vi.waitFor(() => expect(order[0]).toBe("mist"));
+  expect(order).not.toContain("lifted");
+  paint();
+  await lifted;
+  expect(order.at(-1)).toBe("lifted");
+  launcher.pause();
 });

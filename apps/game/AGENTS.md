@@ -383,15 +383,17 @@ each time: each leave failing short of Home, on a page loaded again or with the 
 return on the map's labels or plates read on entry missing, and every entry, here and in `lab-cosmetics`, on a first
 screen that lifted over a Home whose land is not in the picture, or before Games stood, or before a picture its bar
 asked for was there, and on a launcher place the player had to wait for, all but the gate, which stands while the match
-loads, and what a phone gave back for the match; the lab's account is known 0.6 s after the page, as on a real server;
-at a phone's width the page is a small phone, Chrome on Android with 2 GB that links shaders one at a time, which holds
-at most 155 MB of graphics as its first screen lifts (165 on a computer's card, which unpacks the figures' colour
-pictures to BC7 at twice a phone's ETC2: 157 there is 148 on an A20e); play it at `--viewport 390x844` too),
-`--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a Wonder realm entered from home: leave the map, equip the
-base skin from home's Skins, enter again and see the base realm model and mark, then press Auto to clear the pin back to
-automatic selection and enter again to see the Wonder model and mark again; on the way the Shop, signed in, must fill
-the page down to the bar with its first row's prices in sight, on a phone at 360, 384 and 390 wide, and on a phone page
-of 360×590 each place is visited in turn and fails on a control that is covered, or on Home, Games, Season or Skins
+loads on a computer and is the mist with its bar on a phone, and, after a match, what a phone gave back for it, which is
+never Home, and Games only when the match held more than its limit as the mist lifted; the lab's account is known 0.6 s
+after the page, as on a real server; at a phone's width the page is a small phone, Chrome on Android with 2 GB that
+links shaders one at a time, which holds no more graphics than `phone-graphics-budget.json` allows as its first screen
+lifts and in the match, Games given back over the limit for the lifted mist (the file gives a computer's card a little
+more, because it unpacks the figures' colour pictures to BC7 at twice a phone's ETC2); play it at `--viewport 390x844`
+too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a Wonder realm entered from home: leave the map, equip
+the base skin from home's Skins, enter again and see the base realm model and mark, then press Auto to clear the pin
+back to automatic selection and enter again to see the Wonder model and mark again; on the way the Shop, signed in, must
+fill the page down to the bar with its first row's prices in sight, on a phone at 360, 384 and 390 wide, and on a phone
+page of 360×590 each place is visited in turn and fails on a control that is covered, or on Home, Games, Season or Skins
 showing under 80 px of its land; `build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-round-trips`
 (from Home into the lab's match and back, five times: at each return the heap after a garbage collection, the page's
 nodes and listeners, and the GPU's memory as three.js counts it, failing when the last return holds over 10 MB more heap
