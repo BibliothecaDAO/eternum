@@ -77,7 +77,7 @@ export const DayDone = ({
       newDay: dayClock(rules, now).day,
       gains: { essence: totals.essence, labor: totals.labor, glory },
       history: played.history,
-      lines: dayLinesOf(told, { level: levelReached(played.stories), questFinished: played.questFinished, gone }),
+      lines: dayLinesOf(told, { level: levelReached(played.stories), questDone: played.questDone, gone }),
       onRetry: played.retry,
       onShare,
       onContinue: continueDay,
