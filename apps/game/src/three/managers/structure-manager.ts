@@ -95,7 +95,7 @@ import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geo
 import { getBattleTimerLeft } from "../utils/combat-directions";
 import { presentedMineKind, readStandingFrontierBeast, siteFrontierBeast } from "@bibliothecadao/eternum";
 import { presentOrSkip } from "@/utils/presentation-miss";
-import type { FXManager, TroopNumberPlace } from "./fx-manager";
+import type { FoughtTroops, FXManager, TroopNumberPlace } from "./fx-manager";
 import {
   bindManagerChunkRuntimeState,
   recoverManagerChunkRuntimeAfterStall,
@@ -232,6 +232,16 @@ const isClearedSite = ({ clearedSite, occupierType }: StructureSpatialRenderable
 const REALM_BANE_CAPACITY = 64;
 const NO_REALM_BANE: ID = -1;
 
+interface GuardsAwaitingBlow {
+  fought: FoughtTroops;
+  guards: GuardArmy[];
+}
+
+const guardsAfterBlow = ({ fought, guards }: GuardsAwaitingBlow): GuardArmy[] => {
+  const struck = guards.findLast(({ count }) => count === fought.before);
+  return guards.map((guard) => (guard === struck ? { ...guard, count: fought.after } : guard));
+};
+
 export class StructureManager {
   private scene: Scene;
   private readonly realmBanes = new BaneRing("realm-bane-ring", REALM_BANE_CAPACITY);
@@ -300,6 +310,7 @@ export class StructureManager {
   private visibleStructureWindow?: VisibleStructureWindow;
   private readonly structureInfoCache = new Map<ID, StructureInfo>();
   private readonly sitesOfLastFights = new Map<ID, StructureInfo>();
+  private readonly guardsAwaitingBlows = new Map<ID, GuardsAwaitingBlow>();
   private readonly unpresentableStructures = new Set<ID>();
   private isDestroyed = false;
 
@@ -703,12 +714,14 @@ export class StructureManager {
   private withGuardsAsFought(structure: StructureInfo): StructureInfo {
     const live = this.withLiveGuards(structure);
     const fought = this.fxManager.troopsBeforeBlow(structure.entityId);
-    if (!fought) return live;
-    const guards = live.guardArmies ?? structure.guardArmies;
-    const guardsBeforeBlow = guards?.map((guard) =>
-      guard.count === fought.after ? { ...guard, count: fought.before } : guard,
-    );
-    return { ...live, guardArmies: guardsBeforeBlow };
+    if (!fought) {
+      this.guardsAwaitingBlows.delete(structure.entityId);
+      return live;
+    }
+    const held = this.guardsAwaitingBlows.get(structure.entityId) ?? { fought, guards: live.guardArmies ?? [] };
+    const guards = held.fought === fought ? held.guards : guardsAfterBlow(held);
+    this.guardsAwaitingBlows.set(structure.entityId, { fought, guards });
+    return { ...live, guardArmies: guards };
   }
 
   /** Live strength and stamina follow the chain clock through the shared guard reader. */
