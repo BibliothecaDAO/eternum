@@ -25,10 +25,6 @@ import { closeHudPopover } from "./hud-popover";
  *   2026: "when i click this but then click another army without deploying we should close the deploy and bring up the
  *   selected army").
  *
- * - an order an army was given from a card, on that card's target (an attack, a site used, a chest opened, the spire
- *   entered, troops traded), picks the army again once it settles, applied or refused:
- *   useOrderSettledReturnsToTheArmy, which the HUD calls beside this, once the army's opener exists.
- *
  * A card a later panel stands over stays hidden until the selection opens another (`card` is the card's key, null while
  * the selection opens none). A surface stands over any card showing when it opens, whether the press let go of its
  * tile or not: an army standing on its realm's spire keeps the spire's card while it is selected, and the army's sheet
@@ -114,23 +110,10 @@ export const usePlaceChangeClosesSurface = (isMapView: boolean, openSurface: (su
   }, [isMapView, openSurface]);
 };
 
-/**
- * An order an army was given from a card, on that card's target, picks the army on its own tile again when it settles
- * (returnTo), whether the order applied or was refused, and opens no window: the map told the order, so the card it
- * was given from never outlives its job. The card stood on what the player picked: the army acting on a tile (a fight,
- * a site, the spire, a neighbour to trade troops with), or the target's own tile (a chest tapped on a phone). Only while
- * that pick still stands, or only the map let go of it (letGoByTheMap: its army lost, or its site cleared under the
- * card): a player who let go, picked another army or another tile meanwhile keeps that newer choice.
- * An order that takes the army to a tile (a move or an explore, the card's own Move beside a guard) keeps the card: its
- * next step (Attack) is there. Orders given with no card standing (a move on the map) leave the selection, and the next
- * order queued on it, as they are. An army an attack cost its life gets no panel: the panel shows the loss instead, then
- * closes (showLoss); an army merged away by its trade has nothing to tell, and its sheet closes itself.
- */
 export const useOrderSettledReturnsToTheArmy = (
   /** The card standing now (useSelectionCard's key), null while none. */
   card: string | null,
   ways: {
-    /** Picks the army on its own tile again (useArmyPanelOpens' returnTo); false when the army is no longer on the map. */
     returnTo: (armyId: number) => boolean;
     /** Shows, in the panel's place, that the attack cost the army its life (ArmyLostSheet). */
     showLoss: () => void;
