@@ -7,11 +7,27 @@ import gsap from "gsap";
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, Scene, Vector3 } from "three";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { layOnGround, layCopyOnGround } from "./hex-ring";
-import { HIGHLIGHT_LAYER_PALETTES, resolveHighlightLayerPalette } from "./worldmap-interaction-palette";
+import {
+  HIGHLIGHT_LAYER_PALETTES,
+  resolveHighlightLayerPalette,
+  type HighlightLayerPalette,
+} from "./worldmap-interaction-palette";
 import { LandEdgeLayer, type LandEdgeHex } from "./land-edge-layer";
-import { ReachEdgeLayer, type PlotMark, type ReachMark } from "./reach-edge-layer";
+import { ReachEdgeLayer, type LessonMark, type PlotMark, type ReachMark } from "./reach-edge-layer";
 
-const INNER_LIGHT_SCALE = 0.56;
+const LESSON_LIGHTS: Record<
+  LessonMark,
+  { opacity: number; scales: readonly { of: keyof HighlightLayerPalette; scale: number }[] }
+> = {
+  teach: {
+    opacity: 0.28,
+    scales: [
+      { of: "routeColor", scale: 0.96 },
+      { of: "endpointColor", scale: 0.56 },
+    ],
+  },
+  lesson_plot: { opacity: 0.45, scales: [{ of: "routeColor", scale: 0.88 }] },
+};
 const ROLLED_IN_TILES = 120;
 const ROLL_IN_SECONDS = 0.35;
 const FACE_STEPS = 4;
@@ -82,6 +98,7 @@ export class HighlightHexManager {
   private highlightTimeline: gsap.core.Timeline | null = null;
   private drawnDescriptors: ActionHighlightDescriptor[] = [];
   private teachHex: HexPosition | null = null;
+  private teachMark: LessonMark = "teach";
   private markedPlots: { hexes: readonly HexPosition[]; mark: PlotMark } = { hexes: [], mark: "free_plot" };
   private readonly rolloutConfig = {
     stepDelay: 0.018,
@@ -111,9 +128,9 @@ export class HighlightHexManager {
     });
     this.teachLayer = this.createLayer({
       color: 0xffffff,
-      opacity: 0.28,
+      opacity: LESSON_LIGHTS.teach.opacity,
       renderOrder: 8,
-      targetScale: 0.96,
+      targetScale: 1,
       lift: 0.035,
       toneMapped: false,
     });
@@ -168,12 +185,13 @@ export class HighlightHexManager {
     this.drawLayers(next, (descriptor) => !drawn.has(hexKey(descriptor)));
   }
 
-  setTeachHex(hex: { col: number; row: number } | null): void {
+  setTeachHex(hex: { col: number; row: number } | null, mark: LessonMark = "teach"): void {
     const next = hex ? { col: hex.col, row: hex.row } : null;
-    if (sameOptionalHex(this.teachHex, next)) {
+    if (sameOptionalHex(this.teachHex, next) && this.teachMark === mark) {
       return;
     }
     this.teachHex = next;
+    this.teachMark = mark;
     this.renderTeachHex();
   }
 
@@ -188,12 +206,14 @@ export class HighlightHexManager {
       this.resetLayer(this.teachLayer);
       return;
     }
-    const palette = HIGHLIGHT_LAYER_PALETTES.teach;
+    const palette = HIGHLIGHT_LAYER_PALETTES[this.teachMark];
+    const { opacity, scales } = LESSON_LIGHTS[this.teachMark];
     const { x, z } = this.space.positionForHex(this.teachHex);
-    this.drapeLayer(this.teachLayer, [
-      { x, z, scale: this.teachLayer.targetScale, color: new Color(palette.routeColor) },
-      { x, z, scale: INNER_LIGHT_SCALE, color: new Color(palette.endpointColor) },
-    ]);
+    this.teachLayer.material.opacity = opacity;
+    this.drapeLayer(
+      this.teachLayer,
+      scales.map(({ of, scale }) => ({ x, z, scale, color: new Color(palette[of]) })),
+    );
   }
 
   private drawEdges(): void {
@@ -202,7 +222,7 @@ export class HighlightHexManager {
     this.reachEdges.draw([
       ...this.drawnDescriptors.flatMap(({ hex, actionType }) => marked([hex], actionType)),
       ...marked(this.markedPlots.hexes, this.markedPlots.mark),
-      ...marked(this.teachHex ? [this.teachHex] : [], "teach"),
+      ...marked(this.teachHex ? [this.teachHex] : [], this.teachMark),
     ]);
   }
 

@@ -263,6 +263,8 @@ const CASTLE_UPGRADE = "castle-upgrade";
 const CASTLE_MARK_ASIDE = 0.6;
 const pausedKey = ({ col, row }: HexPosition): string => `paused:${col},${row}`;
 
+const isSamePlot = (one: HexPosition, other: HexPosition): boolean => one.col === other.col && one.row === other.row;
+
 export default class HexceptionScene extends HexagonScene {
   /** A realm's buildings sit on their own local lattice, never moved by the world map's floating origin. */
   protected override get hexSpace(): HexSpace {
@@ -634,8 +636,7 @@ export default class HexceptionScene extends HexagonScene {
 
   /** At rest the board lights one plot, for the realm's first build; else none. */
   private renderRestingHighlights(): void {
-    const plot = useUIStore.getState().wantedBuild === null ? null : firstBuildPlot(this.highlights);
-    this.lightPlots([], "free_plot", plot);
+    this.lightPlots([], "free_plot");
   }
 
   private async loadBuildingModel(path: string): Promise<{ model: Group; animations: AnimationClip[] }> {
@@ -1246,10 +1247,17 @@ export default class HexceptionScene extends HexagonScene {
     this.lightPlots(this.pinnedPlots, "picked_plot");
   }
 
-  private lightPlots(plots: readonly HexPosition[], mark: PlotMark, taught: HexPosition | null = null): void {
-    this.highlightHexManager.markPlots(plots, mark);
-    this.highlightHexManager.setTeachHex(taught);
-    this.interactiveHexManager.leaveToLight(taught ? [...plots, taught] : plots);
+  private lightPlots(plots: readonly HexPosition[], mark: PlotMark): void {
+    const lesson = this.lessonPlot();
+    const others = plots.filter((plot) => lesson === null || !isSamePlot(plot, lesson));
+    this.highlightHexManager.markPlots(others, mark);
+    this.highlightHexManager.setTeachHex(lesson, "lesson_plot");
+    this.interactiveHexManager.leaveToLight(lesson ? [...others, lesson] : others);
+  }
+
+  private lessonPlot(): HexPosition | null {
+    const plot = useUIStore.getState().wantedBuild === null ? null : firstBuildPlot(this.highlights);
+    return plot && this.pinnedPlots.some((pinned) => isSamePlot(pinned, plot)) ? null : plot;
   }
 
   /**

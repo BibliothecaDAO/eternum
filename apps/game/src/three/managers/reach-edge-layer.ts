@@ -4,7 +4,8 @@ import { ActionType } from "@bibliothecadao/eternum";
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, type Scene } from "three";
 import { resolveHighlightLayerPalette } from "./worldmap-interaction-palette";
 
-export type PlotMark = "free_plot" | "picked_plot" | "teach";
+export type LessonMark = "teach" | "lesson_plot";
+export type PlotMark = "free_plot" | "picked_plot" | LessonMark;
 export type ReachMark = ActionType | PlotMark;
 
 export interface ReachTile {
@@ -35,7 +36,7 @@ const inwardBy = (width: number): number => width / Math.sin(Math.PI / 3);
 const LIGHT_LINE = { from: 0, to: inwardBy(EDGE_WIDTH) };
 const DARK_LINE = { from: LIGHT_LINE.to, to: inwardBy(EDGE_WIDTH + DARK_LINE_WIDTH) };
 
-const PLOT_RANK: Record<PlotMark, number> = { free_plot: 0, teach: 1, picked_plot: 2 };
+const PLOT_RANK: Record<PlotMark, number> = { free_plot: 0, teach: 1, picked_plot: 2, lesson_plot: 3 };
 
 const placeKey = (x: number, z: number): string => `${Math.round(x * 10)},${Math.round(z * 10)}`;
 

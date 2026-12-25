@@ -1,6 +1,7 @@
 import type { ActionType } from "@bibliothecadao/eternum";
 import type { BiomeType } from "@bibliothecadao/types";
 import { Color, SRGBColorSpace } from "three";
+import kitLook from "@/three/constants/kit-look.json";
 import { requireBiomeColor } from "./biome-colors";
 
 export type WorldmapHoverVisualMode = "fill" | "outline";
@@ -32,6 +33,8 @@ const FREE_PLOT: HighlightLayerPalette = {
   routeColor: 0xfff5d6,
   endpointColor: 0xfffdf5,
 };
+
+const PRESS_THIS = new Color(kitLook.surface.primary.fill).getHex();
 
 type Rgba = readonly [number, number, number, number];
 
@@ -88,6 +91,7 @@ export const HIGHLIGHT_LAYER_PALETTES: Record<string, HighlightLayerPalette> = {
     endpointColor: 0xb6ecff,
   },
   teach: FREE_PLOT,
+  lesson_plot: { routeColor: PRESS_THIS, endpointColor: PRESS_THIS },
 };
 
 const HOVER_SELECTOR_BASE_COLOR = 0xff4fd8;

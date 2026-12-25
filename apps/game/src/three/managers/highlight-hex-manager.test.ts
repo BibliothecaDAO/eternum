@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import kitLook from "@/three/constants/kit-look.json";
 import { vi } from "vitest";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
@@ -193,6 +194,30 @@ describe("HighlightHexManager teach highlight", () => {
     expect(drawnHexes(manager)).toEqual(["2,0@0.98"]);
     expect(manager.getDebugState().teachCount).toBe(0);
 
+    manager.dispose();
+  });
+
+  it("fills the lesson's plot once with the violet of the kit's primary key, stronger than the map's lesson", () => {
+    const scene = new THREE.Scene();
+    const terrain = {
+      sampleSurface: () => ({ biome: null, height: 0.1, normal: [0, 1, 0] as const }),
+      sampleHeight: () => 0.1,
+    };
+    const manager = new HighlightHexManager(scene, terrain, gridSpace);
+    const violet = new THREE.Color(kitLook.surface.primary.fill).getHex();
+
+    manager.setTeachHex({ col: 4, row: 7 }, "lesson_plot");
+    const { geometry, material } = teachMesh(scene) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+    expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.88"]);
+    expect(new THREE.Color().fromBufferAttribute(geometry.getAttribute("color"), 0).getHex()).toBe(violet);
+    expect(material.opacity).toBeCloseTo(0.45, 5);
+
+    const edges = scene.getObjectByName("reach-edges") as THREE.Mesh;
+    expect(new THREE.Color().fromBufferAttribute(edges.geometry.getAttribute("color"), 0).getHex()).toBe(violet);
+
+    manager.setTeachHex({ col: 4, row: 7 });
+    expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.56", "4,7@0.96"]);
+    expect(material.opacity).toBeCloseTo(0.28, 5);
     manager.dispose();
   });
 });
