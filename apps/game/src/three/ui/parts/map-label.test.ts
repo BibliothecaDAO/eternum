@@ -38,6 +38,12 @@ it("bars an opened plate's side in its colour, selected or not", () => {
   expect([fills(false).length, fills(true).length]).toEqual([1, 1]);
 });
 
+it("keeps a picked plate as dark as the others and rings it in gold", () => {
+  const paint = (selected: boolean) => opened([], { tint: own, height: 32, selected }).paint!;
+  expect(paint(true).rendered).toEqual(look.surface.block.rest.rendered);
+  expect([paint(true).border, paint(false).border]).toEqual([look.tone.gold, look.surface.block.rest.border]);
+});
+
 it("leaves an opened plate's words the same room at both ends, its side's bar counted", () => {
   const plate = opened([], { tint: own, height: 32 });
   const [, right, , left] = plate.pad!;

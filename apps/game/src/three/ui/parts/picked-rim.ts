@@ -1,7 +1,7 @@
 import type { UiLook } from "../ui-look";
 import { stack, type UiBox } from "../ui-node";
 
-const RIM = { line: 2, radius: 9 } as const;
+export const PICKED_RIM = { line: 2, radius: 9 } as const;
 
 export const pickedRimOf =
   ({ tone }: UiLook) =>
@@ -10,5 +10,5 @@ export const pickedRimOf =
       width,
       height,
       silent: true,
-      paint: { border: tone.gold, borderWidth: RIM.line, radius: RIM.radius },
+      paint: { border: tone.gold, borderWidth: PICKED_RIM.line, radius: PICKED_RIM.radius },
     });
