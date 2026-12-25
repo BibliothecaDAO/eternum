@@ -18,10 +18,9 @@ const LINE_SIDE = 8;
 const DRAIN_AT = -26;
 const FIGURE_OVERLAP = 5;
 const LINE = {
-  phone: { height: 48, figureFoot: 38, rim: 42, countAt: 12, bar: 5, plus: 20 },
-  computer: { height: 64, figureFoot: 54, rim: 58, countAt: 26, bar: 6, plus: 26 },
+  phone: { entry: 72, height: 48, figureFoot: 38, rim: 42, countAt: 12, bar: 5, plus: 20 },
+  computer: { entry: 96, height: 64, figureFoot: 54, rim: 58, countAt: 26, bar: 6, plus: 26 },
 } as const;
-const LINE_ENTRY_WIDTH = 96;
 const BUSTS: ReadonlySet<string> = new Set(["knight", "archer", "paladin"]);
 const KEPT_OATH = 18;
 
@@ -183,7 +182,7 @@ const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox => {
   return armyEntry(look, slot, width);
 };
 export const armyRow = (look: HudLook, slots: readonly SlotView[], room: number): UiBox => {
-  const width = look.phone ? room : Math.min(room, LINE_ENTRY_WIDTH * slots.length);
+  const width = Math.min(room, lineOf(look).entry * slots.length);
   return row(
     slots.map((slot) => lineEntry(look, slot, width / slots.length)),
     { width, element: part({ tag: "div", label: words.armies, attributes: { role: "navigation" } }) },
