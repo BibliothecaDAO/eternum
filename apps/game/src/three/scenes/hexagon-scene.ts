@@ -1109,6 +1109,7 @@ export abstract class HexagonScene {
     }
 
     this.updateShadowRefresh(deltaTime);
+    this.getGroundLights()?.burnDown(deltaTime);
     this.getGroundLights()?.follow(this.controls.target.x, this.controls.target.z);
 
     PerformanceMonitor.end("scene.update");

@@ -24,6 +24,8 @@ import { ruinVariantForHex } from "../structures/ruin-kit";
 import { SettlementModel } from "../structures/settlement-model";
 import { createAsyncPassFence, createCoalescedAsyncUpdateRunner } from "./manager-update-convergence";
 import { StructureManager } from "./structure-manager";
+import { GroundLights } from "../terrain/ground-lights";
+import { STRUCTURE_GROUND_LIGHTS } from "../structures/structure-ground-lights";
 import { campBeside, placeSite, SITE, SITE_TILE } from "@/ui/features/frontier/sites/site-fixture";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import type { SiteKind } from "@bibliothecadao/eternum";
@@ -641,7 +643,7 @@ describe("Frontier camp and Outpost models", () => {
   });
 });
 
-it("keeps a camp as it stood while its beast fights its last fight, and lets go of it once the beast lies", () => {
+it("keeps a camp as it stood while its beast fights its last fight, and lets go of it once the beast lies, its fire going out", () => {
   vi.useFakeTimers();
   const { store, site } = campBeside();
   placeSite(store);
@@ -649,14 +651,20 @@ it("keeps a camp as it stood while its beast fights its last fight, and lets go 
   projection.start();
   const beast = { fall: vi.fn(), timing: { fallLiesAt: 1.2 } };
   const unmount = vi.fn();
-  const refreshed = vi.fn();
+  const removed = vi.fn();
+  const lights = new GroundLights();
+  lights.set(`structure:${SITE}`, 0, 0, STRUCTURE_GROUND_LIGHTS[StructureType.Camp]!);
+  const firelight = () => (lights.follow(0, 0), lights.read(0, 0).r);
+  const burning = firelight();
   const manager = Object.assign(Object.create(StructureManager.prototype), {
     store,
     worldSpatialProjection: projection,
     structureInfoCache: new Map([[SITE, { entityId: SITE, structureType: StructureType.Camp }]]),
     sitesOfLastFights: new Map(),
     unpresentableStructures: new Set(),
-    refreshStructurePresentation: refreshed,
+    removeStructurePresentation: removed,
+    requestVisibleStructuresRefreshForEntities: () => {},
+    hexagonScene: { getGroundLights: () => lights },
     riggedBeasts: { fighter: () => beast, unmount },
   }) as Pick<StructureManager, "combatFighter"> & {
     invalidateStructureInfo(id: number): void;
@@ -681,10 +689,16 @@ it("keeps a camp as it stood while its beast fights its last fight, and lets go 
   expect(beast.fall).toHaveBeenCalledWith(2);
   vi.advanceTimersByTime(590);
   expect(unmount).not.toHaveBeenCalled();
+  lights.burnDown(0.25);
+  expect(firelight()).toBe(burning);
   vi.advanceTimersByTime(20);
   expect(manager.resolveStructureInfoByEntityId(SITE)).toBeUndefined();
   expect(unmount).toHaveBeenCalledWith(SITE);
-  expect(refreshed).toHaveBeenCalledWith(SITE);
+  expect(removed).toHaveBeenCalledWith(SITE);
+  lights.burnDown(0.25);
+  expect(firelight() / burning).toBeCloseTo(0.5, 1);
+  lights.burnDown(0.25);
+  expect(firelight()).toBe(0);
   projection.dispose();
   vi.useRealTimers();
 });

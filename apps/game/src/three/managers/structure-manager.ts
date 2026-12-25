@@ -462,6 +462,7 @@ export class StructureManager {
     if (structure) {
       this.refreshStructurePlate(structure);
     } else {
+      this.hexagonScene?.getGroundLights()?.goOut(groundLightKey(entityId));
       this.removeStructurePresentation(entityId);
     }
     this.requestVisibleStructuresRefreshForEntities([entityId]);
