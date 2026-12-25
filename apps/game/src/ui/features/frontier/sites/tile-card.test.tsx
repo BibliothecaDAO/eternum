@@ -205,7 +205,8 @@ describe("the tile card", () => {
   });
 
   it.each(["Enter", "the key"])("readies the fight on the map for one attack sent by %s twice", async (way) => {
-    waitForAction.mockReturnValue(new Promise(() => {}));
+    let answer: (outcome: unknown) => void = () => {};
+    waitForAction.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const { attack, button } = renderCard("beside");
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
     const key = button("Attack")!;
@@ -220,6 +221,7 @@ describe("the tile card", () => {
     expect(attack).toHaveBeenCalledTimes(1);
     expect(useFoeBlockStore.getState().foughtId).toBe(SITE);
     expect(useFightHoldStore.getState().presses).toEqual([{ fighter: "201" }, { fighter: `${SITE}` }]);
+    await act(async () => answer(APPLIED));
   });
 
   it("lets both fighters' figures go when the game refuses the attack", async () => {
