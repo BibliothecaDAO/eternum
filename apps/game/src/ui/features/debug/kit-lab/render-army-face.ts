@@ -69,12 +69,18 @@ function fadedAtTheSides(drawn: HTMLCanvasElement): string {
   return sheet.toDataURL("image/png");
 }
 
+const SEEN_FROM_THE_FRONT = { sunFrom: [-3, 2, 10], sun: 1.5, sky: 2 } as const;
+
 function mapLights(): T.Object3D[] {
-  const sun = new T.DirectionalLight(ARMY_FACE_LIGHT.sunColor, ARMY_FACE_LIGHT.sunIntensity);
-  sun.position.set(-4.8, 9.6, 6.6);
+  const sun = new T.DirectionalLight(ARMY_FACE_LIGHT.sunColor, ARMY_FACE_LIGHT.sunIntensity * SEEN_FROM_THE_FRONT.sun);
+  sun.position.set(...SEEN_FROM_THE_FRONT.sunFrom);
   return [
     sun,
-    new T.HemisphereLight(ARMY_FACE_LIGHT.skyColor, ARMY_FACE_LIGHT.groundColor, ARMY_FACE_LIGHT.hemisphereIntensity),
+    new T.HemisphereLight(
+      ARMY_FACE_LIGHT.skyColor,
+      ARMY_FACE_LIGHT.groundColor,
+      ARMY_FACE_LIGHT.hemisphereIntensity * SEEN_FROM_THE_FRONT.sky,
+    ),
     new T.AmbientLight(ARMY_FACE_LIGHT.ambientColor, ARMY_FACE_LIGHT.ambientIntensity),
   ];
 }
