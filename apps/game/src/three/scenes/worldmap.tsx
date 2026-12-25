@@ -1153,7 +1153,7 @@ export default class WorldmapScene extends WarpTravel {
       troopNumbers: {
         placeOf: (entityId) =>
           this.armyManager.troopNumberPlace(entityId) ?? this.structureManager?.troopNumberPlace(entityId),
-        fightTells: (entityId, loss, place) => this.fxManager.fightTells(entityId, loss, place),
+        fightTells: (...told) => this.fxManager.fightTells(...told),
       },
     });
 

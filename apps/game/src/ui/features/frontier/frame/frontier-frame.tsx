@@ -56,6 +56,7 @@ import { storeFigure, useRolledStores } from "./use-store-figures";
 import { placeLines, useSwitchView } from "./use-switch-view";
 import { useTrayView } from "./use-tray-view";
 import { useViewerView, useVisitView } from "./use-watching";
+import { useLessonRests } from "./use-lesson-rests";
 import { viewerChip, viewerPanel, type ViewerView, visitFoot, watchedChip } from "./watching";
 
 const BAR_STORES = ["essence", "labor", "wheat"] as const satisfies readonly StoreKind[];
@@ -165,8 +166,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const foePicked = useFoeBlockStore(({ block }) => block !== null);
   const victoryPlays = useVictoryBurstPlaying();
   const fightRuns = useFightHoldStore(({ presses }) => presses.length > 0);
-  const picked =
-    foePicked || fightRuns || victoryPlays ? "foe" : armyPicked ? "army" : placePicked ? "place" : "nothing";
+  const lessonRests = useLessonRests(foePicked || fightRuns || victoryPlays, !armyPicked && !placePicked);
+  const picked = lessonRests ? "foe" : armyPicked ? "army" : placePicked ? "place" : "nothing";
 
   const openSeason = () => openSurface("season");
   const visit = useVisitView(props.home, shown);

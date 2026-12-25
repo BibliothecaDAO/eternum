@@ -41,7 +41,8 @@ const TITLE_EDGE = 12;
 
 const BURST = { width: 240, edge: 3, light: 74, middle: 28, opensMs: 700, from: 0.15 };
 const BURST_WORD = { least: 36, most: 56, share: 0.09, spacing: 0.06 };
-const DROP = { height: 40, lastsMs: 600, laterMs: 200 };
+const DROP = { height: 40, lastsMs: 600 };
+const NOTE_DROP = { height: 16, laterMs: 200 };
 const NOTES_GAP = 6;
 const STAYS_SHARE = 0.78;
 
@@ -182,9 +183,9 @@ export const overSceneOf = (look: UiLook) => {
     return { x: inward, y: inward, scale, strength: 1 - share };
   };
 
-  const dropping = (passedMs: number): UiMove => {
+  const dropping = (passedMs: number, height: number): UiMove => {
     const share = slowing(shareOf(passedMs, DROP.lastsMs));
-    return { x: 0, y: DROP.height * (share - 1), scale: 1, strength: share };
+    return { x: 0, y: height * (share - 1), scale: 1, strength: share };
   };
 
   const burstTitle = (word: string, options: BurstPlace): UiBox => {
@@ -200,13 +201,13 @@ export const overSceneOf = (look: UiLook) => {
         { color: withAlpha(tone.dark, 0.65), radius: 0, y: 3 },
       ],
     };
-    const drops = (child: UiNode, laterMs = 0): UiBox =>
-      column([child], { view: () => (isStill() ? STANDS : dropping(passedMs() - laterMs)) });
+    const drops = (child: UiNode, { height, laterMs }: { height: number; laterMs: number }): UiBox =>
+      column([child], { view: () => (isStill() ? STANDS : dropping(passedMs() - laterMs, height)) });
     const under = column(
-      notes.map((note) => drops(note, DROP.laterMs)),
+      notes.map((note) => drops(note, NOTE_DROP)),
       { gap: NOTES_GAP, align: "center" },
     );
-    const title = !wordless && drops(text(word, style, tone.gold, { lines: 1 }));
+    const title = !wordless && drops(text(word, style, tone.gold, { lines: 1 }), { height: DROP.height, laterMs: 0 });
     const words = column([title, notes.length > 0 && under], {
       gap,
       align: "center",

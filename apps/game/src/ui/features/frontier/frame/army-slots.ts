@@ -154,8 +154,8 @@ const pickedRim = (look: HudLook, width: number): UiBox => ({
 const crowdedEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
   const bar = width - 2 * CROWDED_SIDE;
   return kitOf(look).panel({
-    ...framedSlot({ key: `army-${slot.id}`, chosen: slot.selected, waiting: slot.oathWaiting, attributes: {} }),
-    face: slot.selected ? "quiet" : "cell",
+    ...framedSlot({ key: `army-${slot.id}`, chosen: false, waiting: slot.oathWaiting, attributes: {} }),
+    face: "cell",
     width,
     height: LINE_HEIGHT,
     pad: [0, 8, 0, 8],

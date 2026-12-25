@@ -140,6 +140,11 @@ const stripParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => {
   ];
 };
 
+export const lessonPictures = (aspect: AspectId): readonly string[] => [
+  iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64),
+  iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256),
+];
+
 const foldPortrait = ({ aspect }: EmissaryLesson, look: HudLook): UiBox =>
   kitOf(look).panel({
     face: "well",

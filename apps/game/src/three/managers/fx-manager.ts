@@ -69,7 +69,7 @@ export class FXManager {
     this.raise(entityId, diff + this.takeFromFights(entityId, -diff), place);
   }
 
-  public fightTells(entityId: ID, loss: number, place: TroopNumberPlace): FightLoss {
+  public fightTells(entityId: ID, loss: number, place: TroopNumberPlace, falls = false): FightLoss {
     const told = this.toldByFights.get(entityId) ?? { fights: 0, loss: 0 };
     this.toldByFights.set(entityId, told);
     told.fights += 1;
@@ -77,6 +77,7 @@ export class FXManager {
     return {
       blow: () => this.raise(entityId, -loss, place),
       over: () => {
+        if (falls) this.end(`troops:${entityId}`);
         told.fights -= 1;
         if (told.fights === 0) this.toldByFights.delete(entityId);
       },

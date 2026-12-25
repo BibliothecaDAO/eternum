@@ -40,7 +40,7 @@ export interface WorldmapCombatPresentationDeps {
   ) => Fighter | undefined;
   troopNumbers?: {
     placeOf(entityId: ID): TroopNumberPlace | undefined;
-    fightTells(entityId: ID, loss: number, place: TroopNumberPlace): FightLoss;
+    fightTells(entityId: ID, loss: number, place: TroopNumberPlace, falls: boolean): FightLoss;
   };
 }
 
@@ -185,6 +185,7 @@ export class WorldmapCombatPresentation {
       id,
       divideByPrecision(before) - divideByPrecision(after),
       troopNumbers.placeOf(id) ?? overTheHex,
+      falls,
     );
     return told && releasingFigures(told, takeFightHold(id), falls);
   }

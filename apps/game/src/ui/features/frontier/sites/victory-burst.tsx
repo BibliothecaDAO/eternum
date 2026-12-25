@@ -24,6 +24,7 @@ import type { SiteClear } from "./site-outcome";
 const VICTORY_BURST_MS = 1_500;
 const REWARD_ABOVE_FIGHT_PX = 45;
 const WORD_ABOVE_REWARD_PX = 24;
+const REWARD_CLEAR_PX = 16;
 const UNTOLD = { won: null, opensPost: false } as const;
 
 interface Burst {
@@ -156,12 +157,17 @@ const standingInOpenMap = (
   const word = burstOf(look, { ...facts, ...UNTOLD });
   const { width, height } = sizeWithin(isTold ? reward : word, Infinity);
   const over = isTold ? REWARD_ABOVE_FIGHT_PX + height : height / 2;
-  const fallen = {
-    x: keptBetween(at.x / scale - left! - width / 2, inset, open.width - width - inset),
-    y: keptBetween(at.y / scale - top! - over, 0, open.height - height),
+  const room = { top: top!, bottom: bottom! };
+  const standing = units.map((unit) => onPage(unit, scale));
+  const overFallen = {
+    x: left! + keptBetween(at.x / scale - left! - width / 2, inset, open.width - width - inset),
+    y: top! + keptBetween(at.y / scale - top! - over, 0, open.height - height) - REWARD_CLEAR_PX,
+    width,
+    height: height + REWARD_CLEAR_PX,
   };
-  const rewardAt = { x: left! + fallen.x, y: top! + fallen.y, width, height };
-  const taken = [...units.map((unit) => onPage(unit, scale)), ...(isTold ? [rewardAt] : [])];
+  const rewardAt = { ...overFallen, y: freeHeight(overFallen, standing, room) + REWARD_CLEAR_PX, height };
+  const fallen = { x: rewardAt.x - left!, y: rewardAt.y - top! };
+  const taken = isTold ? [...standing, rewardAt] : standing;
   const wanted = wordInTheMiddle(sizeWithin(word, Infinity), facts.pageWidth / 2, rewardAt.y);
   return stack(
     [
@@ -169,7 +175,7 @@ const standingInOpenMap = (
       isFirst && {
         ...word,
         element: isTold ? WORD_BESIDE_REWARD : word.element,
-        offset: [wanted.x - left!, freeHeight(wanted, taken, { top: top!, bottom: bottom! }) - top!],
+        offset: [wanted.x - left!, freeHeight(wanted, taken, room) - top!],
       },
       !isFirst && !isTold && { ...word, offset: [fallen.x, fallen.y] },
     ],
@@ -202,10 +208,11 @@ const freeHeight = (word: Rect, taken: readonly Rect[], { top, bottom }: { top: 
     y >= top &&
     y + word.height <= bottom &&
     inItsWay.every((other) => y + word.height <= other.y || other.y + other.height <= y);
-  const above = inItsWay.map((other) => other.y - word.height).filter((y) => y < word.y);
-  const below = [top, ...inItsWay.map((other) => other.y + other.height)].filter((y) => y > word.y);
-  const nearestFirst = [word.y, ...above.toSorted((a, b) => b - a), ...below.toSorted((a, b) => a - b)];
-  return nearestFirst.find(isFree) ?? top;
+  const besideOthers = inItsWay.flatMap((other) => [other.y - word.height, other.y + other.height]);
+  const nearestFirst = [word.y, top, ...besideOthers].toSorted(
+    (one, next) => Math.abs(one - word.y) - Math.abs(next - word.y),
+  );
+  return nearestFirst.find(isFree) ?? keptBetween(word.y, top, bottom - word.height);
 };
 
 const keptBetween = (value: number, least: number, most: number): number => Math.max(least, Math.min(value, most));
