@@ -124,7 +124,7 @@ it.each([
   const buttons = [...armies.querySelectorAll("button")].map((button) => pageTop(button));
   expect(buttons).toHaveLength(6);
   expect(new Set(buttons).size).toBe(1);
-  for (const button of armies.querySelectorAll("button"))
+  for (const button of nonEmpty([...armies.querySelectorAll("button")]))
     expect(parseFloat(button.style.width)).toBeGreaterThanOrEqual(LEAST_ARMY_WIDTH);
   const foot = boxOf(drawn.surface.querySelector<HTMLElement>(`[aria-label="${words.hud.places}"]`)!);
   const map = boxOf(minimap);
