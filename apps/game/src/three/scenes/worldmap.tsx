@@ -1615,7 +1615,7 @@ export default class WorldmapScene extends WarpTravel {
           clear: payout,
           at: projectHexToScreen(hex, this.camera),
           over: this.betweenFighters(payout.explorerId, hex),
-          isFirst: isFirstWin(this.game.store, configManager.getActiveGameId(), payout.siteId),
+          isFirst: this.isFirstWinOf(payout.explorerId, payout.siteId),
           armies: () => this.mapPlates.ownArmiesOnScreen(),
           blow: this.combatPresentationRuntime.defeatOn(payout.siteId),
           burst: () => {
@@ -1625,6 +1625,13 @@ export default class WorldmapScene extends WarpTravel {
         });
       }),
     );
+  }
+
+  private isFirstWinOf(explorerId: ID, siteId: ID): boolean {
+    const gameId = configManager.getActiveGameId();
+    const winner = this.game.store.get("ExplorerTroops", { game_id: gameId, explorer_id: BigInt(explorerId) });
+    const home = winner && armyHomeStructureId(winner);
+    return home != null && isFirstWin(this.game.store, gameId, { siteId, home });
   }
 
   private betweenFighters(explorerId: ID, site: HexPosition): { x: number; y: number } {

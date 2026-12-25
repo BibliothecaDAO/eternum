@@ -33,16 +33,22 @@ interface Burst {
   isFirst: boolean;
 }
 
-const useVictoryBurstStore = create<{ burst: Burst | "due" | null }>(() => ({ burst: null }));
+const useVictoryBurstStore = create<{ burst: Burst | "due" | null; isWordDue: boolean }>(() => ({
+  burst: null,
+  isWordDue: false,
+}));
 
-export const victoryBurstDue = (): void => useVictoryBurstStore.setState({ burst: "due" });
+export const victoryBurstDue = (isFirst = true): void =>
+  useVictoryBurstStore.setState({ burst: "due", isWordDue: isFirst });
 
 export const showVictoryBurst = (clear: SiteClear, at: Burst["at"], armies: Burst["armies"], isFirst = true): void =>
-  useVictoryBurstStore.setState({ burst: { clear, at, armies, isFirst } });
+  useVictoryBurstStore.setState({ burst: { clear, at, armies, isFirst }, isWordDue: isFirst });
 
-const endVictoryBurst = (): void => useVictoryBurstStore.setState({ burst: null });
+const endVictoryBurst = (): void => useVictoryBurstStore.setState({ burst: null, isWordDue: false });
 
 export const useVictoryBurstPlaying = (): boolean => useVictoryBurstStore((state) => state.burst !== null);
+
+export const useVictoryWordStands = (): boolean => useVictoryBurstStore((state) => state.isWordDue);
 
 export const VictoryBurst = () => {
   const burst = useVictoryBurstStore((state) => (state.burst === "due" ? null : state.burst));

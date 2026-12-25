@@ -25,7 +25,7 @@ export const playSiteClear = ({
   /** The scene's dust burst at the site (its playBurst chokepoint). */
   burst: () => void;
 }): void => {
-  victoryBurstDue();
+  victoryBurstDue(isFirst);
   // The payout's counter holds from now, as its balance arrives with the story.
   if (clear.reward) payHome(clear.reward, at, blow);
   void blow.then(() => {
