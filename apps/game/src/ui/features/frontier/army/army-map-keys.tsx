@@ -179,7 +179,6 @@ const spireKey = (view: SpireKeyView, look: HudLook): UiBox => {
     align: "center",
     justify: "end",
     gap: 2,
-    untouched: true,
     element: {
       tag: "div",
       layer: isAsked ? { modal: false, close: putBack, closesOutside: true } : undefined,

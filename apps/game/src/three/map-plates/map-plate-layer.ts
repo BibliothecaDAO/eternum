@@ -552,9 +552,7 @@ export class MapPlateLayer {
     const piece = isShown && key && this.placeKey(key, width, height);
     if (!piece) return this.clearKey();
     this.isKeyStanding = true;
-    this.keyShown.view.show((pageWidth, pageHeight) =>
-      stack([piece], { width: pageWidth, height: pageHeight, untouched: true }),
-    );
+    this.keyShown.view.show((pageWidth, pageHeight) => stack([piece], { width: pageWidth, height: pageHeight }));
   }
 
   private placeKey({ armyId, beside, piece }: MapKey, width: number, height: number) {

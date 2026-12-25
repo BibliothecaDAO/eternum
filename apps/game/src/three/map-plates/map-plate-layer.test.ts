@@ -454,6 +454,25 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   const keyPiece = () =>
     column([], { width: 116, height: 36, element: { tag: "div", attributes: { "data-key-asked": "" } } });
 
+  it("takes a finger on its key, and lets one beside the key through to the map", () => {
+    layer
+      .createScope("army")
+      .setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
+    const button = column([], {
+      width: 116,
+      height: 44,
+      element: { tag: "button", press: () => {}, attributes: { "data-key-asked": "" } },
+    });
+    useMapKeyStore.getState().stand({ armyId: 2, piece: button });
+    frame();
+    expect(askedKey()!.style.pointerEvents).toBe("auto");
+    const surfaces = [...page.querySelectorAll<HTMLElement>("*")].filter(
+      (each) => each.contains(askedKey()) && each !== askedKey(),
+    );
+    expect(nonEmpty(surfaces).filter(({ style }) => style.pointerEvents === "auto")).toEqual([]);
+    useMapKeyStore.getState().stand(null);
+  });
+
   it("takes its keys down with the map, before another frame is drawn, and stands them again on the way back", () => {
     const armies = layer.createScope("army");
     armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });

@@ -104,7 +104,7 @@ const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111"
     }));
   const press = async (label: string) => {
     const button = host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
-    expect(button, label).not.toBeNull();
+    expect(button?.style.pointerEvents, label).toBe("auto");
     await act(async () => button!.click());
   };
   const answered = () => act(async () => vi.advanceTimersByTime(500));
