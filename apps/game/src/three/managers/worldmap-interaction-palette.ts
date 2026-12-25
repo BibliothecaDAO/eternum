@@ -115,9 +115,11 @@ export function resolveHoverVisualPalette(params: {
   actionType?: ActionType | string | null;
 }): HoverVisualPalette {
   if (params.hasSelection && params.actionType) {
+    const onFoe = params.actionType === "attack";
+    const { routeColor, endpointColor } = HIGHLIGHT_LAYER_PALETTES.attack;
     return {
-      baseColor: HOVER_SELECTOR_BASE_COLOR,
-      rimColor: HOVER_SELECTOR_RIM_COLOR,
+      baseColor: onFoe ? routeColor : HOVER_SELECTOR_BASE_COLOR,
+      rimColor: onFoe ? endpointColor : HOVER_SELECTOR_RIM_COLOR,
       intensity: 0.48,
       visualMode: "fill",
     };
