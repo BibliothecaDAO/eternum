@@ -259,7 +259,7 @@ it("keeps the stores, the day and Menu whole at the top of a phone held sideways
     groups: {
       ...EMPTY,
       stock: (space) => phoneStock(phoneLook, bar, space.width),
-      clock: () => dayPlate(phoneLook, { clock, open: false, press: () => {} }, null),
+      clock: () => dayPlate(phoneLook, { clock, giftWaits: false, open: false, press: () => {} }, null),
       menu: () => menuButton(phoneLook, { open: false, press: () => {} }),
     },
   };
@@ -302,7 +302,7 @@ it.each([
     partIn: () => null,
     groups: {
       ...EMPTY,
-      clock: () => dayPlate(phoneLook, { clock, open: false, press: () => {} }, quest),
+      clock: () => dayPlate(phoneLook, { clock, giftWaits: false, open: false, press: () => {} }, quest),
       menu: () => menuButton(phoneLook, { open: false, press: () => {} }),
     },
   };

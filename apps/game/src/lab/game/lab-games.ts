@@ -133,7 +133,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "layer-sites-dusk": () => layerSitesScenario(0.98),
   /** The spire's game opened on the home page, entered by its card's Resume: a way back home there is the app's own. */
   "from-home": () => ({ ...withBarracks(spireScenario()), entersFromHome: true }),
-  "whats-new": () => ({ ...withBarracks(spireScenario()), asks: ["whats-new"] }),
+  "whats-new": () => ({ ...withBarracks(spireScenario()), asks: ["whats-new"], entersFromHome: true }),
   "wheat-short": () => wheatShort(withBarracks(spireScenario())),
   "wonder-skin": wonderSkinScenario,
   "devcon-skin": devconSkinScenario,
@@ -146,7 +146,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "army-skins-day-none": () => surfaceArmySkinsScenario(false, 0.5),
   "army-skins-dusk": () => surfaceArmySkinsScenario(true, 0.95),
   "army-skins-dusk-none": () => surfaceArmySkinsScenario(false, 0.95),
-  "bunker-ask": () => ({ ...withBarracks(spireScenario()), asks: ["starknet-bunker-ask"] }),
+  "bunker-ask": () => ({ ...withBarracks(spireScenario()), asks: ["starknet-bunker-ask"], entersFromHome: true }),
   actions: actionsScenario,
   "actions-empire": () => asEmpire(actionsScenario()),
   scouts: scoutsScenario,

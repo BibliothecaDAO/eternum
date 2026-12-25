@@ -33,7 +33,8 @@ export const waitScreen = (
           column(
             [
               !underWindow &&
-                bigTitle(PLACE_TITLES[name], { phone, tint: "lilac", waits: failed ? undefined : isLong }),
+                (isLong || failed) &&
+                bigTitle(PLACE_TITLES[name], { phone, tint: "lilac", waits: failed ? undefined : true }),
               ...(failed ? failedLoad(failed) : []),
             ],
             {
@@ -45,7 +46,7 @@ export const waitScreen = (
         ],
         { width, height, align: "center", justify: "center" },
       ),
-      !failed && back && row([button(words.back, back)], { pad: [edge, edge, edge, edge] }),
+      !failed && isLong && back && row([button(words.back, back)], { pad: [edge, edge, edge, edge] }),
     ],
     { width, height },
   );

@@ -230,6 +230,23 @@ const giveEveryPlaceBack = (walker: Launcher | null): void => {
   performance.mark("place:given-back");
 };
 
+const GATE_WAITS_AT_MOST_MS = 15_000;
+
+const buildMeadowBehindTheGate = async (isWanted: () => boolean): Promise<void> => {
+  try {
+    const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES.founding()]);
+    if (isWanted()) await walker.buildBehind(files, isWanted);
+  } catch (error) {
+    console.error("launcher_place_not_prepared", error);
+  }
+};
+
+export const standMeadowBehindTheGate = (isWanted: () => boolean): Promise<void> =>
+  Promise.race([
+    buildMeadowBehindTheGate(isWanted),
+    new Promise<void>((leave) => setTimeout(leave, GATE_WAITS_AT_MOST_MS)),
+  ]);
+
 export const prepareNeighbours = (name: PlaceName): void => {
   void openLauncher()
     .then((walker) =>

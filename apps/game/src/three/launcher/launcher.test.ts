@@ -68,6 +68,11 @@ it("draws the next place after a place failed in one frame", async () => {
   launcher.leaveLand();
 });
 
+const HALFWAY = "the place failed halfway";
+const failOnce = () => {
+  throw new Error(HALFWAY);
+};
+
 const settleOn = (device: "phone" | "computer", startingQuality: GraphicsQuality = "balanced") => {
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   settleGraphics({
@@ -122,6 +127,37 @@ it("shows only the last place asked for when several are pressed in one travel",
   launcher.leaveLand();
 });
 
+it("builds once a place asked for twice behind the one that stands, then walked to while it is built", async () => {
+  settleOn("phone");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [gate, meadow] = [placeOf(() => {}), placeOf(() => {})];
+  await launcher.goTo(gate);
+  let loaded = () => {};
+  meadow.load.mockImplementationOnce(() => new Promise<void>((done) => (loaded = done)));
+  let isFirstWanted = true;
+  const first = launcher.buildBehind(meadow, () => isFirstWanted);
+  await vi.waitFor(() => expect(meadow.load).toHaveBeenCalled());
+  isFirstWanted = false;
+  const second = launcher.buildBehind(meadow, () => true);
+  const reached = launcher.goTo(meadow);
+  loaded();
+  expect((await reached)?.scene).toBe(meadow.scene);
+  await Promise.all([first, second]);
+  expect(meadow.built).toHaveBeenCalledTimes(1);
+  launcher.leaveLand();
+});
+
+it("throws a place away when its build fails halfway, and builds it again when it is asked for again", async () => {
+  settleOn("phone");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [gate, meadow] = [placeOf(() => {}), placeOf(vi.fn().mockImplementationOnce(failOnce))];
+  await launcher.goTo(gate);
+  await expect(launcher.buildBehind(meadow, () => true)).rejects.toThrow(HALFWAY);
+  expect([gate, meadow].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 1]);
+  expect((await launcher.goTo(meadow))?.scene).toBe(meadow.scene);
+  launcher.leaveLand();
+});
+
 const nearOf = (...places: ReturnType<typeof placeOf>[]) => places.map((files) => async () => files);
 
 it("has the places near the one shown standing before they are asked for", async () => {
@@ -138,6 +174,21 @@ it("has the places near the one shown standing before they are asked for", async
   expect(shop.shown).toHaveBeenCalledTimes(1);
   launcher.leaveLand();
   expect(hall.disposed).toHaveBeenCalledTimes(1);
+});
+
+it("builds a place behind the one that stands on a phone that holds two, without leaving it", async () => {
+  settleOn("phone");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, gate, meadow] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+  await launcher.goTo(home);
+  await launcher.goTo(gate);
+  await launcher.buildBehind(meadow, () => true);
+  expect([home, gate, meadow].map(({ disposed }) => disposed.mock.calls.length)).toEqual([1, 0, 0]);
+  expect(meadow.shown).not.toHaveBeenCalled();
+  const covered = vi.fn();
+  await launcher.goTo(meadow, { covered });
+  expect([meadow.built.mock.calls.length, covered.mock.calls.length]).toEqual([1, 0]);
+  launcher.leaveLand();
 });
 
 it.each(["phone", "computer"] as const)(

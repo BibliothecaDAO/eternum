@@ -161,8 +161,8 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
 export const gainsOf = ({ essence, labor, glory }: DayGainsReading, look: HudLook): UiBox =>
   row(
     [
-      gain("essence", "essence", formatGain(essence), words.essence, look),
-      gain("labor", "labor", formatGain(labor), words.labor, look),
+      essence !== 0 && gain("essence", "essence", formatGain(essence), words.essence, look),
+      labor !== 0 && gain("labor", "labor", formatGain(labor), words.labor, look),
       gain("glory", "crown", formatAmount(glory), words.aspectPage.glory, look),
     ],
     { gap: 8 },

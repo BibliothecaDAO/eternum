@@ -160,6 +160,9 @@ const paid = (
   return { amountText: written, icon: resourceMeaning(id), name: resourceName(id, true) };
 };
 
+export const foundSite = (story: ProcessedStoryEvent, store: NativeFactStore): boolean =>
+  story.story === "ExplorationReward" && siteAt(story.storyPayload.coord, store) !== undefined;
+
 /** The site the revealed tile holds, as the game's facts keep it. */
 const siteAt = (coord: unknown, store: NativeFactStore) => {
   const place = coord as { x: unknown; y: unknown; alt: unknown } | undefined;

@@ -4,10 +4,10 @@ import { type InvitePopupAsk, useInvitePopup } from "@/shell/referrals/invite-as
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { words } from "@/ui/design-system/kit/words";
 
-import { MessageCard } from "@/launcher/windows/message-card";
+import { MessageCard } from "../windows/message-card";
 
-export const InvitePopup = ({ clear }: { clear: boolean }) => {
-  const ask = useInvitePopup(clear);
+export const InvitePopup = () => {
+  const ask = useInvitePopup();
   return ask && <InvitePopupCard ask={ask} />;
 };
 

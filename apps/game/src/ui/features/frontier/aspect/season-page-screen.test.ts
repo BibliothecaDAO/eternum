@@ -59,15 +59,11 @@ const raceOf = (over: Partial<Race> = {}): Race => ({
 let clear: (() => void) | undefined;
 afterEach(() => clear?.());
 
-const draw = (view: SeasonPageView, { width = 390, unread = false } = {}) => {
+const draw = (view: SeasonPageView, { width = 390 } = {}) => {
   giveTestPageAnInterfaceSurface();
   const look = hudLook("frontier", width < 600);
-  const pressed = { close: vi.fn(), chooseBoard: vi.fn(), show: vi.fn() };
-  const { close, chooseBoard, show } = pressed;
-  const drawn = drawPart(
-    look,
-    seasonPage(view, { close, chooseBoard, news: { unread, show } }, { look, width, height: 4_000 }),
-  );
+  const pressed = { close: vi.fn(), chooseBoard: vi.fn() };
+  const drawn = drawPart(look, seasonPage(view, pressed, { look, width, height: 4_000 }));
   clear = drawn.clear;
   const button = (name: string) =>
     [...drawn.surface.querySelectorAll<HTMLElement>("button")].find(
@@ -131,11 +127,10 @@ it("lists each player with their Glory and visits a rival from their row, never 
   expect(visit).toHaveBeenCalledTimes(1);
 });
 
-it("opens What's new from its button, and Go to Deep from the foot", () => {
+it("leads to the Deep from its foot, and tells no news of the game itself", () => {
   const go = vi.fn();
-  const { button, pressed } = draw(raceOf({ goToDeep: { go } }), { unread: true });
-  button(words.app.whatsNew)!.click();
-  expect(pressed.show).toHaveBeenCalledTimes(1);
+  const { button } = draw(raceOf({ goToDeep: { go } }));
+  expect(button(words.app.whatsNew)).toBeUndefined();
   button(words.aspectPage.goToDeep)!.click();
   expect(go).toHaveBeenCalledTimes(1);
 });

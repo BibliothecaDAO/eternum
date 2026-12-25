@@ -65,12 +65,18 @@ export const iconLine = (
     element: { tag: "p", attributes },
   });
 
-export const troopChange = (now: number, after: number, { type, tone }: HudLook): UiBox =>
+export const amountChange = (
+  { now, after, tint, attributes }: { now: number; after: number; tint: UiColor; attributes: UiElement["attributes"] },
+  { type, tone }: HudLook,
+): UiBox =>
   row(
     [
       text(formatExact(now), type.body, tone.ink),
       text("→", type.body, tone.muted),
-      text(formatExact(after), type.body, tone.good),
+      text(formatExact(after), type.body, tint),
     ],
-    { gap: 4, wrap: true, element: { tag: "span", attributes: { "data-troop-change": "" } } },
+    { gap: 4, wrap: true, element: { tag: "span", attributes } },
   );
+
+export const troopChange = (now: number, after: number, look: HudLook): UiBox =>
+  amountChange({ now, after, tint: look.tone.good, attributes: { "data-troop-change": "" } }, look);

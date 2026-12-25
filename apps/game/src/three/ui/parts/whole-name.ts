@@ -9,7 +9,7 @@ export interface WholeNameOptions {
   air?: number;
   tint: UiColor;
   titled?: boolean;
-  onOneLine?: boolean;
+  onTwoLines?: boolean;
   element?: UiElement;
 }
 
@@ -30,7 +30,7 @@ export const wholeNameOf =
     air = 0,
     tint,
     titled: isTitled = false,
-    onOneLine = false,
+    onTwoLines = false,
     element,
   }: WholeNameOptions): UiBox => {
     const downFrom = (style: UiTextStyle) =>
@@ -39,13 +39,13 @@ export const wholeNameOf =
       (style) => textWidth(name, style) <= room - air,
     );
     const lines =
-      fitting || onOneLine ? [name] : inTwo(name, (half) => textWidth(half, sized(type.strong, LEAST)) <= room);
+      fitting || !onTwoLines ? [name] : inTwo(name, (half) => textWidth(half, sized(type.strong, LEAST)) <= room);
     const widest = Math.max(...lines.map((line) => textWidth(line, sized(type.strong, LEAST))));
-    const inTheRoom = onOneLine ? LEAST : Math.min(LEAST, (LEAST * room) / (widest + 1));
+    const inTheRoom = onTwoLines ? Math.min(LEAST, (LEAST * room) / (widest + 1)) : LEAST;
     const style = fitting ?? sized(type.strong, inTheRoom);
     return column(
       lines.map((line) => text(line, style, tint, { lines: 1, shrink: true, writtenByPlayer: true })),
-      { width: room, pad: onOneLine ? [0, air, 0, 0] : undefined, element },
+      { width: room, pad: onTwoLines ? undefined : [0, air, 0, 0], element },
     );
   };
 

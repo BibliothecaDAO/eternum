@@ -271,7 +271,6 @@ const inviteAsk = () => sourceOf("../../src/shell/referrals/invite-ask.ts");
 export const openedAtKey = () => inviteAsk().match(/OPENED_AT_KEY = "([^"]+)"/)[1];
 export const openGapMinutes = () => Number(inviteAsk().match(/OPEN_GAP_MS = (\d+) \* 60_000/)[1]);
 const INVITE_PROMPT = '[role="dialog"][data-message="invite-popup"]';
-const ALERTS_PROMPT = '[role="dialog"][data-message="alerts-popup"]';
 const POPUP_WAIT_MS = 20_000;
 
 export const invitePopupStep = {
@@ -292,7 +291,6 @@ export const invitePopupStep = {
 };
 
 async function openTheGameOnce({ browser, extraScreenshot }) {
-  if (browser.read(`Boolean(document.querySelector(${JSON.stringify(ALERTS_PROMPT)}))`)) browser.press("Escape");
   const arrived = readAccountOpening(browser);
   if (arrived && arrived.countedAt < arrived.pageAt && arrived.pageAt - arrived.countedAt < openGapMinutes() * 60_000)
     return {
@@ -304,11 +302,14 @@ async function openTheGameOnce({ browser, extraScreenshot }) {
     return now && now.countedAt >= now.pageAt && now.unsent === 0 && now;
   });
   if (!counted) return { failed: "this open was never counted and sent" };
+  browser.run(["back"]);
+  if (!(await until(() => browser.read('JSON.stringify(location.pathname === "/")'))))
+    return { failed: "Back from the match did not lead Home" };
   const shown = await until(
     () => browser.read(`Boolean(document.querySelector(${JSON.stringify(INVITE_PROMPT)}))`),
     counted.opens.length === gameOpens().length ? POPUP_WAIT_MS : POLL_MS * 4,
   );
-  extraScreenshot(shown ? "popup" : "map");
+  extraScreenshot(shown ? "popup" : "home");
   const opening = { opens: readAccountOpening(browser).opens };
   if (!shown) return { ...opening, shown: false };
   if (!pressButton(browser, wordAt("referrals.invite"))) return { ...opening, shown, failed: "no Invite friends" };

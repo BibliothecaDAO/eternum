@@ -4,7 +4,6 @@ import { usePlayerNames } from "@/hooks/use-player-profile";
 import { faceOf } from "@/launcher/season/player-face";
 import { emptyBoardWords } from "@/launcher/season/race-parts";
 import type { RosterRow } from "@/launcher/season/season-screen";
-import { useNewsWindow } from "@/launcher/windows/news-card";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useFactView } from "@/hooks/use-fact-view";
@@ -119,15 +118,14 @@ function SeasonFrame({
   chooseBoard?: (aspect: AspectId | 0) => void;
   onClose: () => void;
 }) {
-  const news = useNewsWindow();
   useFrameSheet({
     label: words.seasonBoard.title,
     close: onClose,
-    build: (space) => seasonPage(view, { close: onClose, chooseBoard, news }, space),
+    build: (space) => seasonPage(view, { close: onClose, chooseBoard }, space),
     place: "page",
     size: useHudLayout() === "desktop" ? "wide" : "tall",
   });
-  return news.window;
+  return null;
 }
 
 const rosterRow = (row: GloryRow, names: ReturnType<typeof usePlayerNames>, onClose: () => void): RosterRow => {

@@ -1,7 +1,17 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { BadgeOptions } from "@/three/ui/parts/badge";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, stack, text, type UiBox, type UiColor, type UiNode, type UiTextStyle } from "@/three/ui/ui-node";
+import {
+  column,
+  image,
+  row,
+  stack,
+  text,
+  type UiBox,
+  type UiColor,
+  type UiNode,
+  type UiTextStyle,
+} from "@/three/ui/ui-node";
 import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -21,6 +31,7 @@ const SMALL_PHONE = 440;
 
 export interface DayView {
   clock: DayClock;
+  giftWaits: boolean;
   open: boolean;
   press: () => void;
 }
@@ -155,7 +166,14 @@ const questOnTheSun = ({ waits, label, count }: QuestView): BadgeOptions | undef
   return count && { word: count.shown, label: count.spoken, tint: "ink", face: "outlined" };
 };
 
-export const dayPlate = (look: HudLook, { clock, open, press }: DayView, quest: QuestView | null): UiBox =>
+const GIFT_ON_THE_SUN: BadgeOptions = { iconUrl: iconUrl("reward-chest"), label: words.gifts.one, size: "large" };
+
+const markOnTheSun = (giftWaits: boolean, quest: QuestView | null): BadgeOptions | undefined => {
+  if (giftWaits) return GIFT_ON_THE_SUN;
+  return quest ? questOnTheSun(quest) : undefined;
+};
+
+export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayView, quest: QuestView | null): UiBox =>
   kitOf(look).wordPlate({
     word: `${words.day} ${clock.day ?? sharedWords.unknown}`,
     label: words.todayWord,
@@ -165,7 +183,7 @@ export const dayPlate = (look: HudLook, { clock, open, press }: DayView, quest: 
     tint: clock.tone === "calm" ? undefined : toneColor(look, clock.tone),
     press,
     chosen: open,
-    badge: quest ? questOnTheSun(quest) : undefined,
+    badge: markOnTheSun(giftWaits, quest),
     attributes: {
       ...HUD_PART,
       "aria-expanded": String(open),
@@ -173,13 +191,27 @@ export const dayPlate = (look: HudLook, { clock, open, press }: DayView, quest: 
     },
   });
 
-export const dayPill = (look: HudLook, { clock, open, press }: DayView, ring: boolean): UiBox => {
+const giftSign = (): UiNode =>
+  image(iconUrl("reward-chest"), 20, {
+    element: { tag: "span", label: words.gifts.one, attributes: { role: "img" } },
+  });
+
+export const dayPill = (look: HudLook, { clock, giftWaits, open, press }: DayView, ring: boolean): UiBox => {
   const share = dayElapsedShare(clock);
   const { tone, type } = look;
   const left = words.dayLeftCompact(clock.secondsLeft);
   const day = clock.day ?? sharedWords.unknown;
   const mark = clock.tone === "ember" ? tone.bad : tone.gold;
   const spoken = `${words.day} ${day}`;
+  const timeLeft =
+    left !== "" &&
+    text(left, type.strong, mark, {
+      element: {
+        tag: "span",
+        label: `${spoken} · ${words.phraseText(words.dayLeft(clock.secondsLeft))}`,
+        attributes: { role: "timer", "data-tone": clock.tone },
+      },
+    });
   return kitOf(look).chip(spoken, {
     pill: true,
     label: words.todayWord,
@@ -195,16 +227,7 @@ export const dayPill = (look: HudLook, { clock, open, press }: DayView, ring: bo
         })
       : undefined,
     bar: ring || share === undefined ? undefined : { value: share, max: 1, tint: mark },
-    end:
-      left === ""
-        ? undefined
-        : text(left, type.strong, mark, {
-            element: {
-              tag: "span",
-              label: `${spoken} · ${words.phraseText(words.dayLeft(clock.secondsLeft))}`,
-              attributes: { role: "timer", "data-tone": clock.tone },
-            },
-          }),
+    end: row([giftWaits && giftSign(), timeLeft], { gap: 6, align: "center" }),
     attributes: { ...HUD_PART, ...HUD_HUNG_MARK },
   });
 };

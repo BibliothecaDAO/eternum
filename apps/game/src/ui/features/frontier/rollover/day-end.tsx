@@ -18,10 +18,27 @@ const FADE_SECONDS: Record<DarkPhase, number> = {
 
 const isDark = (phase: DayEndPhase): phase is DarkPhase => phase in FADE_SECONDS;
 
+const PRESS_AFTER_MS = 500;
+
+const useTakesPress = (isShown: boolean): boolean => {
+  const [takesPress, setTakesPress] = useState(false);
+  useEffect(() => {
+    if (!isShown) return;
+    const settled = setTimeout(() => setTakesPress(true), PRESS_AFTER_MS);
+    return () => {
+      clearTimeout(settled);
+      setTakesPress(false);
+    };
+  }, [isShown]);
+  return takesPress;
+};
+
 export const DayEnd = ({ summary }: { summary: DaySummaryView | null }) => {
   const { phase, skip } = useDayEndStore();
+  const takesPress = useTakesPress(phase === "summary" && summary !== null);
+  const shown = summary && { ...summary, takesPress };
   useSkipKeys(phase === "veil", skip);
-  useGameView("popup", "frontier", (look, page) => column([dayEndScreen(phase, summary, skip, look, page)]));
+  useGameView("popup", "frontier", (look, page) => column([dayEndScreen(phase, shown, skip, look, page)]));
   return isDark(phase) ? <BlackOverThePage phase={phase} /> : null;
 };
 

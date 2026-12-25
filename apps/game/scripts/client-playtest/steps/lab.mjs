@@ -1745,6 +1745,10 @@ const whatsNewShown = (browser, shown, waitMs) =>
     waitMs,
   );
 
+const WINDOW_OPEN = `JSON.stringify(document.querySelector('[role="dialog"]')?.getAttribute("aria-label") ?? null)`;
+
+const windowOpenedByItself = (browser) => readUntil(() => browser.read(WINDOW_OPEN), Boolean, WHATS_NEW_WAIT_MS);
+
 const noteRead = (browser, shown) =>
   readUntil(
     () => browser.read(NOTE_READ),
@@ -1752,24 +1756,18 @@ const noteRead = (browser, shown) =>
     WHATS_NEW_WAIT_MS,
   );
 
+export const LAB_WHATS_NEW = { ...labSpireGame("whats-new"), entersFromHome: true };
+
 export const WHATS_NEW_STEPS = [
   {
-    name: "note-on-entry",
-    play: async ({ browser }) => {
-      await waitFor(browser, (seen) => isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
-      const overTheLesson = await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS);
-      await skipTheTutorial(browser);
-      return { overTheLesson, lines: await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS) };
+    name: "note-on-home",
+    play: async (context) => {
+      await seeHomeDrawn(context);
+      return { lines: await whatsNewShown(context.browser, true, WHATS_NEW_WAIT_MS) };
     },
     watchMs: 500,
-    verify: ({ played, seen }) =>
-      !isIn(seen, "Map", "map")
-        ? inScene("map")({ seen })
-        : played.overTheLesson
-          ? failed("the newest note's card opened while a lesson was still up", played)
-          : played.lines?.length === 2
-            ? completed(played)
-            : failed("the newest note's card did not open over the map once the tutorial was over", played),
+    verify: ({ played }) =>
+      played.lines?.length === 2 ? completed(played) : failed("the newest note's card did not open on Home", played),
   },
   {
     name: "note-opens",
@@ -1781,7 +1779,7 @@ export const WHATS_NEW_STEPS = [
     watchMs: 500,
     verify: ({ played }) =>
       !played.note
-        ? failed("Open did not show the note over the map", played)
+        ? failed("Open did not show the note over Home", played)
         : played.card
           ? failed("the card stayed under its note", played)
           : completed(played),
@@ -1793,21 +1791,18 @@ export const WHATS_NEW_STEPS = [
       return { note: await noteRead(browser, false) };
     },
     watchMs: 500,
-    verify: ({ played, seen }) => (played.note ? failed("the note stayed open", played) : inScene("map")({ seen })),
+    verify: ({ played }) => (played.note ? failed("the note stayed open", played) : completed(played)),
   },
   {
-    name: "note-after-reload",
-    play: async (context) => {
-      const back = await reloadOn("Map", "map", "whats-new")(context);
-      return { ...back, lines: await whatsNewShown(context.browser, true, WHATS_NEW_WAIT_MS) };
+    name: "nothing-over-the-match",
+    play: async ({ browser, owner }) => {
+      const { onMap } = await openTheMatch({ browser, owner });
+      await skipTheTutorial(browser);
+      return { onMap, opened: await windowOpenedByItself(browser) };
     },
-    watchMs: 0,
+    watchMs: 500,
     verify: ({ played, seen }) =>
-      !played.reloaded
-        ? failed("the page did not load again", played)
-        : played.lines
-          ? failed("the note's card opened again after it was read and the page reloaded", played)
-          : inScene("map")({ seen }),
+      played.opened ? failed("a window opened by itself over the match", played) : inScene("map")({ seen }),
   },
 ];
 

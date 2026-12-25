@@ -9,6 +9,7 @@ import { DAY_END_TIMING, RESTING, useDayEndStore, type DayEndPhase } from "@/hoo
 import { seenText } from "@/testing/frontier/drawn-sheet";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { buttonSaying } from "@/testing/launcher-page";
 import { seeInterfaceFrame } from "@/testing/seen-frame";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -17,7 +18,7 @@ import { UiView } from "@/three/ui/ui-view";
 
 import { endedDay } from "../hud/day-clock";
 import { DayEnd } from "./day-end";
-import { type DaySummaryView, dayEndScreen } from "./day-end-screen";
+import { type ShownSummary, dayEndScreen } from "./day-end-screen";
 import { HUD_SHEET } from "@/tokens";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -43,7 +44,7 @@ describe("the day's end", () => {
     expect(endedDay({ ...rules, endAt: first.end }, second.end + 60)).toBeNull();
   });
 
-  const summary: DaySummaryView = {
+  const summary: ShownSummary = {
     endedDay: 12,
     newDay: 13,
     gains: { essence: 6_400, labor: undefined, glory: 900 },
@@ -52,8 +53,9 @@ describe("the day's end", () => {
     onRetry: () => {},
     onShare: () => {},
     onContinue: () => {},
+    takesPress: true,
   };
-  const surfaceOf = (phase: DayEndPhase, shown: DaySummaryView | null, skip = () => {}) => {
+  const surfaceOf = (phase: DayEndPhase, shown: ShownSummary | null, skip = () => {}) => {
     giveTestPageAnInterfaceSurface();
     const surface = document.createElement("div");
     document.body.append(surface);
@@ -90,6 +92,32 @@ describe("the day's end", () => {
     expect(onContinue).not.toHaveBeenCalled();
     window.history.back();
     await vi.waitFor(() => expect(onContinue).toHaveBeenCalledOnce());
+  });
+
+  it("takes no press in its first half second, when a press meant for the map would close it", () => {
+    vi.useFakeTimers();
+    standGameInterfaceInTestPage();
+    const root = createRoot(document.createElement("div"));
+    onTestFinished(() => {
+      act(() => root.unmount());
+      useDayEndStore.setState(RESTING);
+      vi.useRealTimers();
+    });
+    const onContinue = vi.fn();
+    act(() => {
+      useDayEndStore.setState({ ...RESTING, phase: "summary", summary: "shown" });
+      root.render(<DayEnd summary={{ ...summary, onContinue }} />);
+    });
+    const pressBegin = () => {
+      seeInterfaceFrame();
+      act(() => buttonSaying(document.body, words.dayDone.beginDay(13))!.click());
+    };
+    act(() => void vi.advanceTimersByTime(400));
+    pressBegin();
+    expect(onContinue).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(100));
+    pressBegin();
+    expect(onContinue).toHaveBeenCalledOnce();
   });
 
   it("covers the map from the day's end to the new day: Skip in the mist, the summary until Continue, nothing in the black", () => {

@@ -4,7 +4,8 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
+import { accountAnswers, ClearPlace, leaveThePage } from "@/shell/standing-prompts-fixture";
+import { useCountGameOpen } from "@/shell/referrals/invite-ask";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { loadOpening } from "@/ui/features/frontier/opening/opening-store";
@@ -30,6 +31,11 @@ let path = "";
 
 const Where = () => {
   path = useLocation().pathname;
+  return null;
+};
+
+const PlayedMatch = ({ clear }: { clear: boolean }) => {
+  useCountGameOpen(clear);
   return null;
 };
 
@@ -70,7 +76,9 @@ const draw = async (clear = true) => {
             element={
               <>
                 <Where />
-                <InvitePopup clear={clear} />
+                <PlayedMatch clear={clear} />
+                <ClearPlace place="home" />
+                <InvitePopup />
               </>
             }
           />
