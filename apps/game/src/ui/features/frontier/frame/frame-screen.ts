@@ -19,11 +19,11 @@ import {
   seatOf,
   sideOf,
 } from "./hud-seats";
+import { armyFiguresRise } from "./army-slots";
+import { LEAST_MARGIN } from "./safe-area";
 import { barAcross } from "./top-bar";
 
 const GAP = 6;
-const LEAST_MARGIN = 8;
-const FOOT_BAR = 58;
 const UNDER_BAR_GAP = 8;
 const EDGE = 12;
 const BAR = 60;
@@ -33,7 +33,6 @@ const WIDE_RAIL = 440;
 const SIDEWAYS_FOOT = 72;
 const CHAT_LEAST = 260;
 const COLUMN_GAP = 12;
-const ARMY_FIGURES_RISE = 28;
 const TABLET_RAIL = 380;
 const SIDE_COLUMN = 360;
 const SIDE_RAIL = 64;
@@ -185,7 +184,7 @@ export const frameScreen = (
 ): UiBox => {
   const standing = standingOn(look, view, seats);
   if (view.form === "desktop") return desktopFrame(look, view, standing, seats, width, height);
-  if (view.form === "sideways") return sidewaysFrame(look, view, standing, width, height);
+  if (view.form === "sideways") return sidewaysFrame(look, view, standing, seats, width, height);
   return uprightFrame(look, view, standing, seats, width, height);
 };
 
@@ -296,6 +295,23 @@ const bandOf = (view: FrameView, standing: readonly Standing[], width: number, h
   return bands;
 };
 
+const bandsUpFrom = (
+  look: HudLook,
+  view: FrameView,
+  standing: readonly Standing[],
+  seats: HudSeats,
+  width: number,
+  height: number,
+): UiNode[] => {
+  const armiesLine = standing.some(({ group }) => group === "armies") ? seatOf(view.form, "armies", seats)!.line : -1;
+  const isOver = ({ seat }: Standing) => seat.line > armiesLine;
+  const bands = (of: readonly Standing[]) => bandOf(view, of, width, height).toReversed();
+  const over = bands(standing.filter(isOver));
+  if (armiesLine < 0 || over.length === 0) return bands(standing);
+  const clearOfFigures = column(over, { gap: GAP, pad: [0, 0, armyFiguresRise(look), 0] });
+  return [clearOfFigures, ...bands(standing.filter((each) => !isOver(each)))];
+};
+
 const openedWithin =
   (most: number) =>
   (each: Standing): Standing =>
@@ -324,13 +340,17 @@ const uprightFrame = (
   const menuAtTheTop = isMenuAtTheTop(view, seats);
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner);
   const foot = typing ? 0 : Math.max(0, safe.bottom - LEAST_MARGIN);
-  const edge = bandOf(view, feet.filter(onTheEdge), width, height).map((node) =>
-    stack([{ ...column([node], { width }), offset: [-safe.left, 0] as const }], { width: inner, height: FOOT_BAR }),
-  );
+  const edge = bandOf(view, feet.filter(onTheEdge), width, height).map((node) => {
+    const fromSideToSide = column([node], { width });
+    return stack([{ ...fromSideToSide, offset: [-safe.left, 0] as const }], {
+      width: inner,
+      height: heightWithin(fromSideToSide, width),
+    });
+  });
   const footTop = height - keyboard - foot - heightWithin(column(edge, { gap: GAP }), inner) - GAP;
   const least = Math.round(height * PAGE_SHARE);
   const aboveIn = (room: number, groups: readonly Standing[] = feet) =>
-    column(bandOf(view, groups.filter(inside).map(openedWithin(room)), inner, height).toReversed(), { gap: GAP });
+    column(bandsUpFrom(look, view, groups.filter(inside).map(openedWithin(room)), seats, inner, height), { gap: GAP });
   const standingAbove = heightWithin(
     aboveIn(
       least,
@@ -377,6 +397,7 @@ const sidewaysFrame = (
   look: HudLook,
   view: FrameView,
   standing: readonly Standing[],
+  seats: HudSeats,
   width: number,
   height: number,
 ): UiBox => {
@@ -412,7 +433,7 @@ const sidewaysFrame = (
               ],
               { gap: GAP },
             ),
-            column([view.layers?.draw(LAYER_MENU.phone), ...bandOf(view, feet, SIDE_COLUMN, room).toReversed()], {
+            column([view.layers?.draw(LAYER_MENU.phone), ...bandsUpFrom(look, view, feet, seats, SIDE_COLUMN, room)], {
               gap: GAP,
             }),
             SIDE_COLUMN,
@@ -495,7 +516,7 @@ const desktopFrame = (
     });
     const marks = side === "middle" ? (atTop ? {} : HUD_FOOT_MARK) : atTop ? HUD_COLUMN_MARK : {};
     const held = column(fromTop(rows, atTop), {
-      gap: side !== "middle" ? COLUMN_GAP : !atTop && stands("armies") ? ARMY_FIGURES_RISE : UNDER_BAR_GAP,
+      gap: side !== "middle" ? COLUMN_GAP : !atTop && stands("armies") ? armyFiguresRise(look) + GAP : UNDER_BAR_GAP,
       align: side === "middle" ? "center" : side === "right" ? "end" : "start",
       ...(keepsRail && { width: railWidth, height: railHeight }),
       element: { tag: "div", attributes: { ...marks, ...(keepsRail && { "data-frontier-rail": "" }) } },

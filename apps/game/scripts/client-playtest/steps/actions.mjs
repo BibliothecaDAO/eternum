@@ -401,12 +401,15 @@ async function spendTheRefilledBar(browser) {
     window.__labChain.writeBlock([{ ...slot, value: { ...slot.value, stamina } }]);
     return true;
   })()`);
-  await readUntil(
+  await barFallsTo(browser, SPENT_TO);
+}
+
+const barFallsTo = (browser, most) =>
+  readUntil(
     () => browser.read(`Number(document.querySelector('${STAMINA_METER}')?.getAttribute("aria-valuenow"))`),
-    (held) => held >= SPENT_TO && held <= SPENT_TO + 1,
+    (held) => held <= most + 1,
     SHEET_WAIT_MS,
   );
-}
 
 const REFILL_AND_GAIN = `${REFILL_HELD} ${exactly(wordTemplateAt("shop.refillGives", ["GAIN"])).replace("GAIN", "([0-9,]+)")}$`;
 
@@ -415,19 +418,26 @@ const offeredRefill = (browser) =>
 
 const gainSaidBy = (refill) => Number(refill.name.match(REFILL_AND_GAIN).at(-1).replaceAll(",", ""));
 
-async function gainOnThePhoneTray(browser, extraScreenshot) {
+const OUTSIDE_A_SHEET = "button:not([data-kit-sheet] button)";
+
+const REFILL_ON_THE_MAP = buttonLabelled(`${REFILL_HELD}$`, OUTSIDE_A_SHEET);
+
+async function keysBesideTheSpire(browser, extraScreenshot) {
   await focusTheArmyFromItsDock(browser);
-  const refill = await offeredRefill(browser);
-  extraScreenshot("refill-on-the-tray");
-  return refill ? gainSaidBy(refill) : 0;
+  const spire = await readUntil(
+    () => browser.read(`Boolean(document.querySelector('[data-map-key="spire"]'))`),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("keys-beside-the-spire");
+  return { spire, refill: browser.read(REFILL_ON_THE_MAP) !== null };
 }
 
 const refillTheArmy =
   (prepare) =>
   async ({ browser, extraScreenshot }) => {
-    if (prepare) await prepare(browser);
-    const onTheTray =
-      !onADesktop() && browser.read(SHEET_NAME) === null ? await gainOnThePhoneTray(browser, extraScreenshot) : null;
+    const onTheMap = prepare ? await prepare(browser, extraScreenshot) : null;
+    if (onTheMap && (!onTheMap.spire || onTheMap.refill)) return { onTheMap };
     const panel = await openTheArmyPanel(browser);
     if (!panel.region) return { panel };
     const refill = await offeredRefill(browser);
@@ -435,20 +445,44 @@ const refillTheArmy =
     extraScreenshot("refill-offered");
     const held = browser.read(`Number(document.querySelector('${STAMINA_METER}')?.getAttribute("aria-valuenow"))`);
     const shown = { gives: gainSaidBy(refill), held };
-    if (!(shown.gives > 0) || (onTheTray !== null && onTheTray !== shown.gives))
-      return { panel, refill, shown, onTheTray };
+    if (!(shown.gives > 0)) return { panel, refill, shown };
     reportTheFirstFrame(browser, "refilled", staminaRefilled(shown.held + shown.gives));
     browser.tap(refill.offset);
-    return { bought: refill.name, shown, onTheTray, watching: true, region: panel.region };
+    return { bought: refill.name, shown, onTheMap, watching: true, region: panel.region };
   };
+
+async function refillFromTheMap({ browser, extraScreenshot }) {
+  browser.read(`(window.__labChain.passHours(1), true)`);
+  const held = await barFallsTo(browser, SPENT_TO);
+  const inTheSheet = await offeredRefill(browser);
+  await closeEverySheet(browser);
+  await focusTheArmyFromItsDock(browser);
+  const refill = await readUntil(() => browser.read(REFILL_ON_THE_MAP), Boolean, SHEET_WAIT_MS);
+  extraScreenshot("refill-on-the-map");
+  if (!inTheSheet || !refill) return { inTheSheet, refill, held };
+  const gives = gainSaidBy(inTheSheet);
+  reportTheFirstFrame(browser, "refilled-on-the-map", refilledOnTheMap(held + gives));
+  browser.tap(refill.offset);
+  return { bought: refill.name, held, gives, watching: true, region: refill.region };
+}
 
 const refillStep = (name, prepare) =>
   clickToResultStep(name, "UseItem", refillTheArmy(prepare), ({ played }) => played.watching && { watch: "refilled" });
 
 export const REPEATED_REFILL_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  refillStep("refill-1"),
-  ...["refill-2", "refill-3", "refill-4", "refill-5"].map((name) => refillStep(name, spendTheRefilledBar)),
+  refillStep("refill-1", keysBesideTheSpire),
+  ...["refill-2", "refill-3", "refill-4"].map((name) =>
+    refillStep(name, async (browser) => {
+      await spendTheRefilledBar(browser);
+    }),
+  ),
+  clickToResultStep(
+    "refill-5-on-the-map",
+    "UseItem",
+    refillFromTheMap,
+    ({ played }) => played.watching && { watch: "refilled-on-the-map" },
+  ),
 ];
 
 export const SHOP_ACTION_STEPS = [
@@ -457,16 +491,23 @@ export const SHOP_ACTION_STEPS = [
   clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
 ];
 
+const STAMINA_ANSWERED = `(window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1)
+    ?.answered.find(({ model }) => model === "RealmSlot")?.value.stamina.amount`;
+
+const refilledOnTheMap = (promised) => `(() => {
+  const minuteRegained = Number(${STAMINA_ANSWERED}) - ${promised};
+  return minuteRegained >= 0 && minuteRegained <= 1 && JSON.parse(${REFILL_ON_THE_MAP}) === null;
+})()`;
+
 const staminaRefilled = (promised) => `(() => {
-  const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1);
-  const bought = answer?.answered.find(({ model }) => model === "RealmSlot")?.value.stamina.amount;
+  const bought = ${STAMINA_ANSWERED};
   const meter = document.querySelector('${STAMINA_METER}');
   if (bought === undefined || !meter?.hasAttribute("aria-valuenow")) return false;
   const minuteRegained = Number(bought) - ${promised};
   return minuteRegained >= 0 && minuteRegained <= 1 && Number(meter.getAttribute("aria-valuenow")) >= Number(bought);
 })()`;
 
-async function getThePass({ browser, extraScreenshot }) {
+async function closeEverySheet(browser) {
   while (browser.read(SHEET_NAME) !== null) {
     browser.press("Escape");
     await readUntil(
@@ -475,6 +516,10 @@ async function getThePass({ browser, extraScreenshot }) {
       SHEET_WAIT_MS,
     );
   }
+}
+
+async function getThePass({ browser, extraScreenshot }) {
+  await closeEverySheet(browser);
   browser.tapPlace(HUD_WORDS.shop);
   const card = await readUntil(() => browser.read(SEAL_CARD), Boolean, SHEET_WAIT_MS);
   if (!card) return { card };

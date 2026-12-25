@@ -1869,6 +1869,7 @@ export class StructureManager {
   private updateStructureCompactLabel(structure: StructureInfo, position: Vector3): void {
     if (!this.contentLadder.labels || structure.supplyPost || structure.structureType === StructureType.DeepSite) {
       this.removeStructureCompactLabel(structure.entityId);
+      if (structure.supplyPost) this.plates.setPlaceWithoutLabel(structure.entityId, position);
       return;
     }
 

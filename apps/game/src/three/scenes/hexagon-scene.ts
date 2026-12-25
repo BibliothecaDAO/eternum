@@ -350,6 +350,7 @@ export abstract class HexagonScene {
   }
 
   public setInputSurface(surface: HTMLElement): void {
+    this.inputSurface = surface;
     this.inputManager.setSurface(surface);
   }
 
@@ -393,6 +394,8 @@ export abstract class HexagonScene {
   public deactivateInputSurface(): void {
     this.inputManager.deactivate();
   }
+
+  protected inputSurface: HTMLElement | null = null;
 
   private readonly throttledMouseMove = throttle(this.handleMouseMove.bind(this), 50);
 

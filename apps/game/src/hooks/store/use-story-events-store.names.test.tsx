@@ -234,20 +234,21 @@ it("tells a fight's story only once the map has shown its blow", async () => {
     await readsSettled(client);
     const { letGo: blowLands } = holdFightFigures([army, camp]);
     const knight = { category: "Knight", tier: "T1" };
+    const fight = labBattleEvent({
+      attackerId: army,
+      defenderId: camp,
+      attackerOwner: 7,
+      defenderOwner: 0,
+      winnerId: 0,
+      coord: { x: 4, y: 5 },
+      attacker: labBattleSide("0x5eed0b01", knight, 250n, 0n),
+      defender: labBattleSide("0x0", knight, 900n, 817n),
+      timestamp: 100,
+    });
+    const event_position = { block_number: 35, transaction_hash: "0xf1", transaction_index: 0, event_index: 0 };
     await act(async () =>
       acceptGameSyncStoryEvent(
-        labBattleEvent({
-          key: "0xf1",
-          attackerId: army,
-          defenderId: camp,
-          attackerOwner: 7,
-          defenderOwner: 0,
-          winnerId: 0,
-          coord: { x: 4, y: 5 },
-          attacker: labBattleSide("0x5eed0b01", knight, 250n, 0n),
-          defender: labBattleSide("0x0", knight, 900n, 817n),
-          timestamp: 100,
-        }) as never,
+        { ...fight, value: { ...(fight.value as object), event_position } } as never,
         { chainId: "0x1", worldAddress: "0xabc", gameId: 1 },
         { block: 35, preconfirmed: false },
       ),

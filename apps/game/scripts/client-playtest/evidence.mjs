@@ -712,7 +712,9 @@ export function evaluatePlaytestSummary(summary, options = {}) {
       if (step.verdict?.status === "failed")
         failures.push(describeRun(result, `${step.name} failed: ${step.verdict.reason}`));
       if (step.verdict?.status === "blocked")
-        warnings.push(describeRun(result, `${step.name} blocked: ${step.verdict.reason}`));
+        (options.isLabGame ? failures : warnings).push(
+          describeRun(result, `${step.name} blocked: ${step.verdict.reason}`),
+        );
       if (!step.verdict) failures.push(describeRun(result, `${step.name} has no verdict`));
     }
     for (const reload of result.reloads ?? []) {

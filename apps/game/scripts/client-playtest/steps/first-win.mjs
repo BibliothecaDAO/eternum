@@ -1,3 +1,4 @@
+import { formatGain, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import {
   BARRACKS,
   BUILD_BARRACKS_STEP,
@@ -26,7 +27,7 @@ import {
 } from "./shared.mjs";
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
-import { boxOfFace, labelFace } from "../map-labels.mjs";
+import { boxOfFace, labelCount, labelFace } from "../map-labels.mjs";
 import { FIGHT_OFFERED } from "../offered-fight.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
@@ -191,8 +192,32 @@ async function showTheEnemy({ browser, extraScreenshot }) {
 
 const isEnemyShown = ({ before, after }) => before.army === null && !before.enemy && after.army !== null && after.enemy;
 
+const WATCH_THE_WIN = `(() => {
+  const told = (window.__firstWinTold = { word: false, reward: "" });
+  const read = () => {
+    told.word ||= document.querySelector("[data-victory-word]") !== null;
+    told.reward = document.querySelector("[data-victory-burst]")?.textContent || told.reward;
+  };
+  new MutationObserver(read).observe(document.body, { childList: true, subtree: true, characterData: true });
+  return true;
+})()`;
+const WIN_TOLD = `JSON.stringify(window.__firstWinTold)`;
+
+const FIGHT_TOLD = `(() => {
+  const answered = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "BattleGuard").at(-1)?.answered ?? [];
+  const standing = answered.flatMap(({ model, value }) => {
+    if (!value?.troops || BigInt(value.troops.count) === 0n) return [];
+    if (model === "ExplorerTroops") return [["army:" + value.explorer_id, value.troops.count]];
+    return model === "Guard" ? [["structure:" + value.structure_id, value.troops.count]] : [];
+  });
+  return standing.length > 0 && standing.every(([key, count]) =>
+    document.querySelector('${labelCount("' + key + '")}')?.textContent ===
+      (BigInt(count) / ${RESOURCE_PRECISION}n).toLocaleString("en-US"));
+})()`;
+
 async function attackUntilWon({ browser, extraScreenshot }) {
   const startedAt = Date.now();
+  browser.eval(WATCH_THE_WIN);
   const lesson = await lessonIs(browser, "attack");
   extraScreenshot("attack-lesson");
   const enemyShown = await showTheEnemy({ browser, extraScreenshot });
@@ -209,9 +234,14 @@ async function attackUntilWon({ browser, extraScreenshot }) {
     fights.push({ attackStands, sent: sent - before, lesson: browser.read(LESSON)?.text });
     if (sent === before) break;
     extraScreenshot(`after-attack-${fights.length}`);
+    await readUntil(() => browser.read(FIGHT_TOLD), Boolean, ANSWER_WAIT_MS);
     await cameraAtRest(browser);
   }
-  const won = await lessonIs(browser, "attack", "completed");
+  const won = await readUntil(
+    () => browser.read(WIN_TOLD),
+    ({ word, reward }) => word && reward !== "",
+    LESSON_WAIT_MS,
+  );
   extraScreenshot("won");
   return {
     lesson,
@@ -224,11 +254,16 @@ async function attackUntilWon({ browser, extraScreenshot }) {
   };
 }
 
+const gainOf = ({ amount }) => formatGain(Number(amount) / RESOURCE_PRECISION);
+
 const wonWithItsReward = ({ played }) =>
-  played.clear?.reward && played.won?.status === "completed" && isEnemyShown(played.enemyShown)
+  played.clear?.reward &&
+  played.won?.word &&
+  played.won.reward.includes(gainOf(played.clear.reward)) &&
+  isEnemyShown(played.enemyShown)
     ? completed(played)
     : failed(
-        "Show must pick the army and bring the enemy back in view, the first enemy must fall and its reward be told",
+        "Show must pick the army and bring the enemy back in view, the first enemy must fall, and the map must say Victory with its reward",
         played,
       );
 

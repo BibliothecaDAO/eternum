@@ -1,4 +1,4 @@
-import type { StandingUnit, Spot } from "./foe-block-place";
+import type { Spot } from "./foe-block-place";
 import type { Rect, Size } from "./map-plate-layout";
 
 interface Room {
@@ -8,53 +8,62 @@ interface Room {
   bottom: number;
 }
 
-const KEY_WAYS = ["right", "left", "above", "below", "under-army"] as const;
-export type KeyWay = (typeof KEY_WAYS)[number];
+const SIDES = ["right", "left", "above", "below"] as const;
+type Side = (typeof SIDES)[number];
+export type KeyWay = Side | "at-army";
 
 interface KeyPlace extends Spot {
   way: KeyWay;
 }
 
+interface KeyGround {
+  size: Size;
+  taken: readonly Rect[];
+  room: Room;
+}
+
 const GAP = 4;
+const UNDER_FIRST = ["below", "right", "left", "above"] as const satisfies readonly Side[];
 
-const isInside = ({ x, y }: Spot, { width, height }: Size, room: Room): boolean =>
-  x >= room.left && x + width <= room.right && y >= room.top && y + height <= room.bottom;
+const isInside = ({ x, y }: Spot, { size, room }: KeyGround): boolean =>
+  x >= room.left && x + size.width <= room.right && y >= room.top && y + size.height <= room.bottom;
 
-const covered = ({ x, y }: Spot, { width, height }: Size, other: Rect): number =>
-  Math.max(0, Math.min(x + width, other.x + other.width) - Math.max(x, other.x)) *
-  Math.max(0, Math.min(y + height, other.y + other.height) - Math.max(y, other.y));
+const isClear = ({ x, y }: Spot, { size, taken }: KeyGround): boolean =>
+  !taken.some(
+    (other) =>
+      x < other.x + other.width && other.x < x + size.width && y < other.y + other.height && other.y < y + size.height,
+  );
 
-const coveredOf = (spot: Spot, size: Size, taken: readonly Rect[]): number =>
-  taken.reduce((sum, other) => sum + covered(spot, size, other), 0);
-
-export const placeUnder = (unit: Rect, size: Size, taken: readonly Rect[], room: Room): KeyPlace | null => {
-  const spot = { x: unit.x + (unit.width - size.width) / 2, y: unit.y + unit.height + GAP };
-  return isInside(spot, size, room) && coveredOf(spot, size, taken) === 0 ? { ...spot, way: "below" } : null;
+const spotAt = (side: Side, { x, y, width, height }: Rect, { size, room }: KeyGround): Spot => {
+  const middle = y + (height - size.height) / 2;
+  const centred = Math.max(room.left, Math.min(room.right - size.width, x + (width - size.width) / 2));
+  const spots: Record<Side, Spot> = {
+    right: { x: x + width + GAP, y: middle },
+    left: { x: x - GAP - size.width, y: middle },
+    above: { x: centred, y: y - GAP - size.height },
+    below: { x: centred, y: y + height + GAP },
+  };
+  return spots[side];
 };
 
-export const placeAround = (
-  { foot, halfWidth, above, below }: StandingUnit,
-  size: Size,
-  taken: readonly Rect[],
-  room: Room,
-  held?: KeyWay,
-  army?: Rect,
+const clearSide = (thing: Rect, ground: KeyGround, sides: readonly Side[]): KeyPlace | null => {
+  for (const way of sides) {
+    const spot = spotAt(way, thing, ground);
+    if (isInside(spot, ground) && isClear(spot, ground)) return { ...spot, way };
+  }
+  return null;
+};
+
+export const placeAtArmy = (army: Rect, ground: KeyGround): KeyPlace | null => clearSide(army, ground, UNDER_FIRST);
+
+export const placeAtPlace = (
+  place: Rect,
+  ground: KeyGround,
+  { held, army }: { held?: KeyWay; army?: Rect } = {},
 ): KeyPlace | null => {
-  const middle = foot.y + (below - above) / 2 - size.height / 2;
-  const centredOn = (x: number) => Math.max(room.left, Math.min(room.right - size.width, x - size.width / 2));
-  const spots: Record<KeyWay, Spot | undefined> = {
-    right: { x: foot.x + halfWidth + GAP, y: middle },
-    left: { x: foot.x - halfWidth - GAP - size.width, y: middle },
-    above: { x: centredOn(foot.x), y: foot.y - above - GAP - size.height },
-    below: { x: centredOn(foot.x), y: foot.y + below + GAP },
-    "under-army": army && { x: centredOn(army.x + army.width / 2), y: army.y + army.height + GAP },
-  };
-  const places = KEY_WAYS.flatMap((way) => {
-    const spot = spots[way];
-    return spot && isInside(spot, size, room) ? [{ way, spot, covers: coveredOf(spot, size, taken) }] : [];
-  });
-  const best =
-    places.find(({ way, covers }) => way === held && covers === 0) ??
-    places.toSorted((one, other) => one.covers - other.covers)[0];
-  return best ? { ...best.spot, way: best.way } : null;
+  const heldSide = SIDES.filter((side) => side === held);
+  const side = clearSide(place, ground, [...heldSide, ...SIDES]);
+  if (side || !army) return side;
+  const atArmy = placeAtArmy(army, { ...ground, taken: [...ground.taken, place] });
+  return atArmy && { ...atArmy, way: "at-army" };
 };

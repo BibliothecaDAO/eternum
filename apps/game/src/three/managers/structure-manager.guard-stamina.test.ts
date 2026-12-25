@@ -756,6 +756,20 @@ it("draws nothing on a cleared site: no model and no plate, and takes away the p
   projection.dispose();
 });
 
+it("tells the map's labels where an Outpost stands, which has no label of its own", () => {
+  const plates = { setLabel: vi.fn(), removeLabel: vi.fn(), setPlaceWithoutLabel: vi.fn() };
+  const manager = Object.assign(Object.create(StructureManager.prototype), {
+    plates,
+    realmBaneSlots: [],
+    compactLabelIds: new Set<number>(),
+    currentCameraView: CameraView.Medium,
+  }) as { updateStructureCompactLabel(structure: object, position: Vector3): void };
+  const at = new Vector3(3, 2, 1);
+  manager.updateStructureCompactLabel({ entityId: SITE, supplyPost: true, structureType: StructureType.VeilBoss }, at);
+  expect(plates.setLabel).not.toHaveBeenCalled();
+  expect(plates.setPlaceWithoutLabel).toHaveBeenCalledWith(SITE, at);
+});
+
 // Owner, 30 October 2026: "we can drop the stamina bar for enemies in frontier". A site's guards never move or explore.
 describe("a Frontier site's guards on its map plate", () => {
   const SITE_TYPES = {

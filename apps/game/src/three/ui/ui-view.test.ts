@@ -501,6 +501,8 @@ it("lets a press through a part that draws nothing and does nothing, and keeps o
       column([button("Send", () => {})], named("Round a button")),
       column([], { ...named("Plate"), paint: { fill: INK } }),
       column([mark], named("Round a picture")),
+      column([text("Wheat", TYPE.label, INK)], named("Round words")),
+      column([column([text("Wheat", TYPE.label, INK)], { untouched: true })], named("Round untouched words")),
       column([row([column([], { ...size, paint: { fill: INK } })])], named("Round a plate")),
       column([], named("Tells", { tip: "Wood" })),
       column([], named("Drags", { dragDown: () => {} })),
@@ -510,8 +512,8 @@ it("lets a press through a part that draws nothing and does nothing, and keeps o
   );
   const takes = (label: string) =>
     surface.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.style.pointerEvents === "auto";
-  expect(["Empty column", "Round a button"].map(takes)).toEqual([false, false]);
-  const taking = ["Plate", "Round a picture", "Round a plate", "Tells", "Drags", "Off", "Waits"];
+  expect(["Empty column", "Round a button", "Round untouched words"].map(takes)).toEqual([false, false, false]);
+  const taking = ["Plate", "Round a picture", "Round words", "Round a plate", "Tells", "Drags", "Off", "Waits"];
   expect(taking.filter(takes)).toEqual(taking);
   expect(surface.querySelector("button")!.style.pointerEvents).toBe("auto");
 });

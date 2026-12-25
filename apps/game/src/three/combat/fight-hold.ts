@@ -3,20 +3,29 @@ import { create } from "zustand";
 
 const NO_FIGHT_CAME_AFTER_MS = 5_000;
 
-export const useFightHoldStore = create<{ presses: readonly { fighter: string }[]; isVictoryTold: boolean }>(() => ({
+export type Attack = readonly [attacker: ID, target: ID];
+
+interface HeldFigures {
+  fighter: string;
+  attack: string;
+}
+
+const nameOf = (attack: Attack): string => attack.join(" on ");
+
+export const useFightHoldStore = create<{ presses: readonly HeldFigures[]; isVictoryTold: boolean }>(() => ({
   presses: [],
   isVictoryTold: false,
 }));
 
-const letGo = (press: { fighter: string }): void => {
+const letGo = (press: HeldFigures): void => {
   if (useFightHoldStore.getState().presses.includes(press))
     useFightHoldStore.setState(({ presses }) => ({ presses: presses.filter((each) => each !== press) }));
 };
 
-const takenByFights = new WeakSet<{ fighter: string }>();
+const takenByFights = new WeakSet<HeldFigures>();
 
-export const holdFightFigures = (fighters: readonly ID[]) => {
-  const held = fighters.map((fighter) => ({ fighter: `${fighter}` }));
+export const holdFightFigures = (attack: Attack) => {
+  const held = attack.map((fighter) => ({ fighter: `${fighter}`, attack: nameOf(attack) }));
   useFightHoldStore.setState(({ presses }) => ({ presses: [...presses, ...held] }));
   const leaveToTheFight = () => held.filter((press) => !takenByFights.has(press)).forEach(letGo);
   return {
@@ -25,18 +34,18 @@ export const holdFightFigures = (fighters: readonly ID[]) => {
   };
 };
 
-export const takeFightHold = (fighter: ID): (() => void) => {
+export const takeFightHold = (fighter: ID, attack: Attack): (() => void) => {
   const press = useFightHoldStore
     .getState()
-    .presses.find((each) => each.fighter === `${fighter}` && !takenByFights.has(each));
+    .presses.find(
+      (each) => each.fighter === `${fighter}` && each.attack === nameOf(attack) && !takenByFights.has(each),
+    );
   if (!press) return () => {};
   takenByFights.add(press);
   return () => letGo(press);
 };
 
 export const letGoOfAllFights = (): void => useFightHoldStore.setState({ presses: [] });
-
-export const areAnyFiguresHeld = (): boolean => useFightHoldStore.getState().presses.length > 0;
 
 export const areFightFiguresHeld = (fighter: ID): boolean =>
   useFightHoldStore.getState().presses.some((press) => press.fighter === `${fighter}`);

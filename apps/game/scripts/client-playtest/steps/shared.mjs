@@ -339,6 +339,8 @@ const SITE_REACH_PX = 200;
 
 const TILE_BELOW_SITE_TOKEN_PX = 50;
 
+const isARival = (army) => `Boolean(document.querySelector('[data-map-label="army:${army}"][data-relation="enemy"]'))`;
+
 function attackAims(browser, armyAt) {
   const army = browser.observe().selection?.army?.id;
   const fromTheArmy = ([x, y]) => Math.hypot(x - armyAt[0], y - armyAt[1]);
@@ -354,7 +356,14 @@ function attackAims(browser, armyAt) {
     const [x, y] = armyOnScreen(browser, army) ?? armyAt;
     return [x + dx, y + dy];
   });
-  return [...sites, ...ring];
+  const rivals = Object.entries(browser.read(ARMY_TILES))
+    .filter(([id, at]) => fromTheArmy(at) <= SITE_REACH_PX && browser.read(isARival(id)))
+    .map(
+      ([id, at]) =>
+        () =>
+          browser.read(ARMY_TILES)[id] ?? at,
+    );
+  return [...rivals, ...sites, ...ring];
 }
 
 export const armyToken = (army) => `JSON.stringify((() => {
@@ -879,8 +888,8 @@ export async function openTheArmyPanel(browser) {
   };
 }
 
-export const buttonLabelled = (pattern) => `JSON.stringify((() => {
-  const button = [...document.querySelectorAll("button")]
+export const buttonLabelled = (pattern, among = "button") => `JSON.stringify((() => {
+  const button = [...document.querySelectorAll(${JSON.stringify(among)})]
     .find((candidate) => new RegExp(${JSON.stringify(pattern)}).test(candidate.getAttribute("aria-label") ?? candidate.textContent.trim()));
   if (!button) return null;
   const rect = button.getBoundingClientRect();
@@ -1349,6 +1358,11 @@ export async function focusTheArmyFromItsDock(browser) {
 
 const ORDER_WORDS = `JSON.stringify((document.querySelector('[data-order-line]') ?? document.querySelector('section[aria-label="Explore"], section[aria-label="Move"]'))?.textContent ?? null)`;
 
+const refuseAFigureOverTheOrder = (browser) => {
+  const { standsOver } = browser.hudLayout();
+  if (standsOver.length > 0) throw new Error(`A figure or number stands over the order: ${standsOver.join(", ")}`);
+};
+
 export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
   const armyName = await focusTheArmyFromItsDock(browser);
   if (!armyName) return { offered: [], army: armyName };
@@ -1400,6 +1414,7 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
       if (offer === verb) {
         const order = browser.read(ORDER_WORDS);
         const before = extraScreenshot("before");
+        refuseAFigureOverTheOrder(browser);
         const pressedAt = browser.observe().now;
         browser.tap(at);
         return {

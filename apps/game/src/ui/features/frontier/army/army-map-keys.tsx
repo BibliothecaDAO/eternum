@@ -10,6 +10,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { useIsSheetOpen } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import {
   configManager,
@@ -70,7 +71,8 @@ const useIsBoundElsewhere = (armyId: number | null, spire: ExpeditionSpireView |
   return useNativeSelection(POSITION_MODELS, select);
 };
 
-const useKeyOnTheMap = (key: MapKey | null, says: readonly unknown[]) => {
+const useKeyOnTheMap = (asked: MapKey | null, says: readonly unknown[]) => {
+  const key = useIsSheetOpen() ? null : asked;
   const stand = useMapKeyStore((state) => state.stand);
   const latest = useRef(key);
   useLayoutEffect(() => {
@@ -173,7 +175,7 @@ const spireKey = (view: SpireKeyView, look: HudLook): UiBox => {
     spoken: words.spire.enterLayer(layer),
     busy: entering ? words.onItsWay : undefined,
   });
-  return column([warningOf(view, look), { ...enterKey, ...ENTER }], {
+  return column([column([warningOf(view, look)], { align: "center", untouched: true }), { ...enterKey, ...ENTER }], {
     width: WARNING.width,
     height: WARNING.height + ENTER.height,
     align: "center",

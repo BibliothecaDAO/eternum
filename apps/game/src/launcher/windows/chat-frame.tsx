@@ -61,7 +61,7 @@ const DockedChat = ({ content }: { content: ChatContent }) => {
   useFramePart("chat", {
     build: ({ width, height }) => chatPanel(content, { width, height, phone: false }),
   });
-  useMarkFrameOpen(content.title);
+  useMarkFrameOpen(content.title, undefined, true);
   useSheetCloses(content.close);
   return null;
 };

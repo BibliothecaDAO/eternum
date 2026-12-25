@@ -69,6 +69,16 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
       if (!reached) covered.push(name + ": " + (control.getAttribute("aria-label") || control.textContent.trim().slice(0, 24)));
     }
   }
+  const standsOver = outermost.flatMap((element) => {
+    const figures = [...element.querySelectorAll("[data-stands-out]")].map(shown).filter(Boolean);
+    const isUnder = (other, figure) => {
+      const shared = within(box(figure), box(shown(other)));
+      return shared.right - shared.left > 1 && shared.bottom - shared.top > 1;
+    };
+    return outermost
+      .filter((other) => other !== element && figures.some((figure) => isUnder(other, figure)))
+      .map((other) => nameOf(element) + " over " + nameOf(other));
+  });
   // A part whose content runs past its right edge (a row too long for its card): a box that does not scroll grows its
   // scroll width by what spills out of it, and a scrolling box keeps its own overflow inside.
   const spilled = outermost.filter((element) => element.scrollWidth > element.clientWidth + 1).map(nameOf);
@@ -93,6 +103,7 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
     covered,
     spilled,
     unread,
+    standsOver,
     regions,
   };
 })())`;
@@ -117,6 +128,7 @@ export function judgeHudLayout(layout) {
     covered = [],
     spilled = [],
     unread = [],
+    standsOver = [],
     regions = {},
   } = layout ?? {};
   if (!viewport) return blocked("the HUD's layout was not read");
@@ -138,6 +150,7 @@ export function judgeHudLayout(layout) {
     ...(overlaps.length > 0 ? [`overlapping: ${overlaps.join(", ")}`] : []),
     ...(spilled.length > 0 ? [`content past its edge: ${spilled.join(", ")}`] : []),
     ...(unread.length > 0 ? [`words cut short or broken: ${unread.join(", ")}`] : []),
+    ...(standsOver.length > 0 ? [`a figure or number stands over another part: ${standsOver.join(", ")}`] : []),
     ...(covered.length > 0 ? [`covered controls: ${covered.join(", ")}`] : []),
     ...(crowded.length > 0
       ? [`more than seven parts: ${crowded.map(([region, count]) => `${region} (${count})`).join(", ")}`]

@@ -1,3 +1,4 @@
+import { areFightFiguresHeld, holdFightFigures } from "@/three/combat/fight-hold";
 import { configManager, type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
 import { Vector3 } from "three";
@@ -138,6 +139,29 @@ describe("WorldmapCombatPresentation", () => {
     expect([told, h.played]).toEqual([["loss of 2"], ["archer attack", "archer hit"]]);
   });
 
+  it("holds the player's figures through a rival's fight on the same army, until the player's own blow", () => {
+    const told: string[] = [];
+    const h = createHarness({
+      troopNumbers: {
+        placeOf: () => undefined,
+        fightTells: (id) => ({
+          blow: () => told.push(`${id} hit, held: ${areFightFiguresHeld(1)}`),
+          over: () => {},
+        }),
+      },
+    });
+    holdFightFigures([1, 2]);
+    h.runtime.replayIndexed(battle(3, 1, ...DRAW));
+    h.runtime.replayIndexed(battle(1, 2, ...DRAW));
+    const heldWhile = (isTold: () => boolean) => {
+      for (let step = 0; step < 200 && !isTold(); step += 1) h.runtime.update(0.05);
+      return areFightFiguresHeld(1);
+    };
+    expect(heldWhile(() => told.length === 2)).toBe(true);
+    expect(told.map((each) => each.split(" ")[0]).toSorted()).toEqual(["1", "3"]);
+    expect(heldWhile(() => told.length === 4)).toBe(false);
+  });
+
   it("leaves a spell its own look: no arrow and no blow", () => {
     const h = createHarness();
     h.armyManager.combatFighter.mockImplementation(() =>
@@ -181,11 +205,16 @@ describe("WorldmapCombatPresentation", () => {
     }));
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
     const edgedUntilFree = new Map<string, number>();
+    const winnerFightsUntil: string[] = [];
+    expect(h.runtime.isInAFight(1)).toBe(true);
     for (let step = 0; step < 100; step++) {
       h.runtime.update(0.05);
+      if (h.runtime.isInAFight(1)) winnerFightsUntil.push(h.played.at(-1)!);
       edgedUntilFree.set(h.played.at(-1)!, h.runtime.ownAttacks().length);
     }
     expect(h.played.slice(-2)).toEqual(["army 2 is free", "army 1 is free"]);
+    expect(winnerFightsUntil.at(-1)).toBe("army 2 is free");
+    expect(h.runtime.isInAFight(1)).toBe(false);
     expect([...edgedUntilFree].slice(-3)).toEqual([
       ["army 1 walks home", 1],
       ["army 2 is free", 0],

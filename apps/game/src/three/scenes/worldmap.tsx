@@ -910,7 +910,7 @@ export default class WorldmapScene extends WarpTravel {
   };
   private previouslyHoveredHex: HexPosition | null = null;
   /** A hold (or a tap on a refused tile) put up a tile's facts, which the next tap takes down. */
-  private factsShown = false;
+  private tileFacts: AbortController | null = null;
   private lastHoverReconciliation: WorldmapHoverReconciliationSnapshot | null = null;
 
   // Performance simulation helper
@@ -1075,7 +1075,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private initializeWorldmapSceneServices(): void {
-    this.fxManager = new FXManager();
+    this.fxManager = new FXManager(() => this.mapPlates.platesOnScreen());
     this.proceduralTerrain = new WorldmapProceduralTerrain({
       compilePipelines: this.compilePipelines,
       scene: this.scene,
@@ -1148,6 +1148,9 @@ export default class WorldmapScene extends WarpTravel {
       this.chunkSize,
       this.chunkWorkQueue,
       this.compilePipelines,
+    );
+    this.mapPlates.followMoves(
+      (entityId) => this.armyManager.isArmyMoving(entityId) || this.combatPresentationRuntime.isInAFight(entityId),
     );
     this.combatPresentationRuntime = new WorldmapCombatPresentation({
       armyManager: this.armyManager,
@@ -2588,7 +2591,21 @@ export default class WorldmapScene extends WarpTravel {
   private showTileFacts(hexCoords: HexPosition): void {
     this.onHexagonMouseMove({ hexCoords, position: getWorldPositionForHex(hexCoords) });
     this.pointerOrderTip.hold(hexCoords);
-    this.factsShown = true;
+    this.tileFacts?.abort();
+    this.tileFacts = new AbortController();
+    const { signal } = this.tileFacts;
+    const onPress = ({ target }: Event) => {
+      if (target !== this.inputSurface) this.putTileFactsAway();
+    };
+    window.addEventListener("pointerdown", onPress, { capture: true, signal });
+    window.addEventListener("keydown", () => this.putTileFactsAway(), { capture: true, signal });
+  }
+
+  private putTileFactsAway(): void {
+    if (!this.tileFacts) return;
+    this.tileFacts.abort();
+    this.tileFacts = null;
+    this.onHexagonMouseMove(null);
   }
 
   /**
@@ -2597,10 +2614,7 @@ export default class WorldmapScene extends WarpTravel {
    */
   protected onHexagonClick(hexCoords: HexPosition | null) {
     this.pointerOrderTip.dropRefusal();
-    if (this.factsShown) {
-      this.factsShown = false;
-      this.onHexagonMouseMove(null);
-    }
+    this.putTileFactsAway();
     if (
       usePopoverStore.getState().openId === "army-deployment" &&
       resolveSpawnActionPath(hexCoords, getLiveWorldmapEntityActions().actionPaths)
@@ -8368,6 +8382,7 @@ export default class WorldmapScene extends WarpTravel {
     this.isSceneExitInteractionResetInProgress = true;
 
     try {
+      this.putTileFactsAway();
       this.selectedHexManager.resetPosition();
       if (nextSceneName !== SceneName.Hexception) this.state.selectOnMap(null);
       this.state.setHoveredHex(null);

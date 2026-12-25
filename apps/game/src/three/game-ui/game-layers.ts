@@ -16,7 +16,7 @@ const VOICES: Record<UiVoice, SoundId> = {
   off: "ui.toggle_off",
 };
 
-const GAME_LAYERS = ["labels", "frame", "panel", "popup", "notice", "tip"] as const;
+const GAME_LAYERS = ["labels", "losses", "frame", "panel", "popup", "notice", "tip"] as const;
 type GameLayerName = (typeof GAME_LAYERS)[number];
 
 interface GameLayer extends UiLayer {

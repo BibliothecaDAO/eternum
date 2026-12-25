@@ -513,8 +513,8 @@ The gate fails (exit 1) on no run played, a failed start or a cancel, a run that
 not played or failed, entry or world-interactive over 30 s, browser errors (only the lines naming the one transaction a
 step had refused are kept apart, as `provokedErrors`), or a `webgpu-auto` run that drew with WebGL2; in a browser joined
 by `--cdp`, a phone's, that fallback is a warning once it gives its reason. The machine's load does not fail a run: it
-only keeps a loaded run's timings out of the summary's medians. A blocked step and a page reload during a step are
-warnings, the reload with its cost.
+only keeps a loaded run's timings out of the summary's medians. A step blocked in a lab game fails too, since its scene
+offers every step; blocked in a live game it is a warning, and so is a page reload during a step, with its cost.
 
 The Surface, the Veil and the Hollow are three rings and the Dark, with no edge. Their whole look (the mist along each
 ring's line, the Dark, each layer's colour) is `src/three/terrain/map-rings.ts`; the ring's width is the release's.

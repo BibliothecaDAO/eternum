@@ -1,6 +1,6 @@
 import type { SafeArea } from "./frame-screen";
 
-const LEAST_MARGIN = 8;
+export const LEAST_MARGIN = 8;
 
 const safeAreaOf = (surface: HTMLElement): SafeArea => {
   const probe = document.createElement("div");

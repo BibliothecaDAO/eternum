@@ -70,6 +70,7 @@ const createPlateScope = () => {
       entries.set(Number(input.entityId), input);
     }),
     setPosition: vi.fn(),
+    setPlaceWithoutLabel: vi.fn(),
     removeLabel: vi.fn((entityId) => {
       entries.delete(Number(entityId));
     }),

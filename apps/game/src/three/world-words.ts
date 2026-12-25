@@ -6,6 +6,7 @@ import type { HudLook } from "./ui/hud-look";
 import { kitOf } from "./ui/ui-kit";
 import { sizeWithin } from "./ui/ui-layout";
 import { stack, type UiBox, type UiMove } from "./ui/ui-node";
+import type { Rect } from "./map-plates/map-plate-layout";
 import { centreBesideHud, hudColumnRects } from "./utils/labels/hud-clearance";
 
 export type WordsFace = (look: HudLook) => UiBox;
@@ -20,24 +21,46 @@ interface WorldWord {
   face: WordsFace;
   lift: number;
   anchor: ScreenPoint | null;
+  aside: number | null;
 }
+
+const ASIDE_GAP = 4;
+
+const stepAside = (word: Rect, plates: readonly Rect[]): number => {
+  const inItsWay = plates.filter(({ y, height }) => y < word.y + word.height && word.y < y + height);
+  const isFree = (step: number) =>
+    inItsWay.every(({ x, width }) => word.x + step + word.width <= x || x + width <= word.x + step);
+  const steps = inItsWay.flatMap(({ x, width }) => [
+    x - ASIDE_GAP - word.width - word.x,
+    x + width + ASIDE_GAP - word.x,
+  ]);
+  return [0, ...steps].filter(isFree).toSorted((one, other) => Math.abs(one) - Math.abs(other))[0] ?? 0;
+};
 
 const isSamePoint = (one: ScreenPoint | null, other: ScreenPoint | null): boolean =>
   one?.x === other?.x && one?.y === other?.y;
 
 export class WorldWords {
-  private readonly shown = openGameView("labels", kitOf(lookNow()).viewStyle);
+  private readonly shown: ReturnType<typeof openGameView>;
   private readonly words = new Map<string, WorldWord>();
   private readonly projected = new Vector3();
   private columns: readonly DOMRect[] = [];
   private changed = false;
+
+  constructor(
+    layer: "labels" | "losses" = "labels",
+    private readonly platesOnScreen: () => readonly Rect[] = () => [],
+  ) {
+    this.shown = openGameView(layer, kitOf(lookNow()).viewStyle);
+  }
 
   has(key: string): boolean {
     return this.words.has(key);
   }
 
   say(key: string, at: Vector3, face: WordsFace, lift = 0): void {
-    this.words.set(key, { at: at.clone(), face, lift, anchor: this.words.get(key)?.anchor ?? null });
+    const said = this.words.get(key);
+    this.words.set(key, { at: at.clone(), face, lift, anchor: said?.anchor ?? null, aside: said?.aside ?? null });
     this.changed = true;
   }
 
@@ -107,9 +130,15 @@ export class WorldWords {
         if (!word.anchor) return null;
         const { scale } = gameLayers;
         const centre = centreBesideHud(word.anchor, size.width, gameLayers.pageSize.width, this.columns);
+        const left = centre - size.width / 2;
+        const top = word.anchor.y - word.lift - size.height / 2;
+        word.aside ??= stepAside(
+          { x: left, y: top - size.height, width: size.width, height: size.height * 2 },
+          this.platesOnScreen(),
+        );
         return {
-          x: Math.round(centre - size.width / 2) / scale,
-          y: Math.round(word.anchor.y - word.lift - size.height / 2) / scale,
+          x: Math.round(left + word.aside) / scale,
+          y: Math.round(top) / scale,
           scale: 1 / scale,
         };
       },

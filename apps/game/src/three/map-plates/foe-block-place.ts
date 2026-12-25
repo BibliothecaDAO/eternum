@@ -1,3 +1,5 @@
+import type { Rect } from "./map-plate-layout";
+
 export interface Spot {
   x: number;
   y: number;
@@ -22,25 +24,35 @@ interface FoeBlockAsk {
   key: Piece;
   tag: Piece;
   ownTag: Piece;
+  countBottom: number;
   others: readonly StandingUnit[];
-  held?: number;
+  hud: readonly Rect[];
+  held?: FoeBlockChoice;
   room: { left: number; top: number; right: number; bottom: number };
 }
 
-export type FoeBlockWay = "above" | "beside" | "below";
+type FoeBlockWay = "above" | "beside" | "below";
+
+type FoeBlockChoice =
+  | "key-over"
+  | "all-over"
+  | "key-under"
+  | "all-under"
+  | "away-line-first"
+  | "away-key-first"
+  | "toward-line-first"
+  | "toward-key-first";
 
 export interface FoeBlockPlace {
   way: FoeBlockWay;
-  choice: number;
-  isClear: boolean;
-  ownTagIsClear: boolean;
+  choice: FoeBlockChoice;
   line: Spot;
   key: Spot;
   tag: Spot;
   ownTag: Spot;
 }
 
-type Placed = Omit<FoeBlockPlace, "choice" | "isClear" | "ownTag" | "ownTagIsClear">;
+type Placed = Omit<FoeBlockPlace, "choice" | "ownTag">;
 
 interface Box {
   left: number;
@@ -158,16 +170,16 @@ const besideFoe = (ask: FoeBlockAsk, side: -1 | 1, order: typeof LINE_FIRST | ty
 
 const OWN_TAG_SLIDES = [0, 12, 24, 36, 48, 60] as const;
 
-const ownTagBeside = (ask: FoeBlockAsk, block: Placed): { ownTag: Spot; ownTagIsClear: boolean } => {
-  const { own, foe, ownTag, room } = ask;
+const ownTagBeside = (ask: FoeBlockAsk, block: Placed): Spot => {
+  const { own, foe, ownTag, countBottom, room } = ask;
   const army = standsAt(own);
   const away = foe.foot.x < own.foot.x ? 1 : -1;
   const taken = [
     ...(["line", "key", "tag"] as const).map((name) => boxOf(block[name], ask[name])),
     standsAt(foe),
-    army,
+    ...ask.hud.map((rect) => boxOf(rect, rect)),
   ];
-  const under = army.bottom + 1;
+  const under = countBottom - ownTag.height;
   const over = army.top - 1 - ownTag.height;
   const spots = [under, over].flatMap((y) =>
     OWN_TAG_SLIDES.map((slide): Spot => ({ x: centred(own.foot.x + away * slide, ownTag, room), y })),
@@ -176,40 +188,52 @@ const ownTagBeside = (ask: FoeBlockAsk, block: Placed): { ownTag: Spot; ownTagIs
     const box = boxOf(spot, ownTag);
     return isInside(box, room) && !taken.some((each) => covers(box, each));
   });
-  return { ownTag: clear ?? spots[0]!, ownTagIsClear: clear !== undefined };
+  return clear ?? spots[0]!;
 };
 
 export const placeFoeBlock = (ask: FoeBlockAsk): FoeBlockPlace => {
-  const units = [standsAt(ask.own), standsAt(ask.foe)];
+  const hud = ask.hud.map((rect) => boxOf(rect, rect));
+  const taken = [standsAt(ask.own), standsAt(ask.foe), ...hud];
   const isClear = (place: Placed): boolean =>
     (["line", "key", "tag"] as const)
       .map((name) => boxOf(place[name], ask[name]))
-      .every((box) => isInside(box, ask.room) && !units.some((unit) => covers(box, unit)));
+      .every((box) => isInside(box, ask.room) && !taken.some((each) => covers(box, each)));
   const away = ask.foe.foot.x < ask.own.foot.x ? -1 : 1;
   const toward = away > 0 ? -1 : 1;
   const { isTogether, ...keyFirst } = keyAtFoe(ask, "above");
   const { isTogether: isTogetherBelow, ...keyUnder } = keyAtFoe(ask, "below");
-  const over = overFoe(ask, "above");
-  const ways = [
-    ...(isTogether ? [keyFirst, over] : [over, keyFirst]),
-    besideFoe(ask, away, LINE_FIRST),
-    besideFoe(ask, away, KEY_FIRST),
-    ...(isTogetherBelow ? [keyUnder, overFoe(ask, "below")] : [overFoe(ask, "below"), keyUnder]),
-    besideFoe(ask, toward, KEY_FIRST),
-    besideFoe(ask, toward, LINE_FIRST),
+  const places: Record<FoeBlockChoice, Placed> = {
+    "key-over": keyFirst,
+    "all-over": overFoe(ask, "above"),
+    "key-under": keyUnder,
+    "all-under": overFoe(ask, "below"),
+    "away-line-first": besideFoe(ask, away, LINE_FIRST),
+    "away-key-first": besideFoe(ask, away, KEY_FIRST),
+    "toward-line-first": besideFoe(ask, toward, LINE_FIRST),
+    "toward-key-first": besideFoe(ask, toward, KEY_FIRST),
+  };
+  const order: readonly FoeBlockChoice[] = [
+    ...(isTogether ? (["key-over", "all-over"] as const) : (["all-over", "key-over"] as const)),
+    "away-line-first",
+    "away-key-first",
+    ...(isTogetherBelow ? (["key-under", "all-under"] as const) : (["all-under", "key-under"] as const)),
+    "toward-key-first",
+    "toward-line-first",
   ];
+  const ways = order.map((choice) => ({ choice, place: places[choice] }));
   const others = ask.others.map(standsAt);
   const coveredOthers = (place: Placed): number =>
     (["line", "key", "tag"] as const)
       .map((name) => boxOf(place[name], ask[name]))
       .reduce((sum, box) => sum + others.reduce((part, other) => part + coveredBy(box, other), 0), 0);
-  const choices = ways.map((place, choice) => ({ place, choice })).filter(({ place }) => isClear(place));
+  const choices = ways.filter(({ place }) => isClear(place));
   const best =
     choices.find(({ choice }) => choice === ask.held) ??
     choices.toSorted((one, other) => coveredOthers(one.place) - coveredOthers(other.place))[0];
-  if (best) return { ...best.place, ...ownTagBeside(ask, best.place), choice: best.choice, isClear: true };
-  const inRoom = ways.findIndex((place) => isInside(boxOf(place.key, ask.key), ask.room));
-  const choice = inRoom < 0 ? ways.length - 1 : inRoom;
-  const place = ways[choice]!;
-  return { ...place, ...ownTagBeside(ask, place), choice, isClear: false };
+  const isKeyInReach = (place: Placed): boolean => {
+    const key = boxOf(place.key, ask.key);
+    return isInside(key, ask.room) && !hud.some((each) => covers(key, each));
+  };
+  const { place, choice } = best ?? ways.find(({ place }) => isKeyInReach(place)) ?? ways.at(-1)!;
+  return { ...place, ownTag: ownTagBeside(ask, place), choice };
 };

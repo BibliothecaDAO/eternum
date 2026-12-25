@@ -50,6 +50,7 @@ export class HoverLabelManager {
 
   private currentHoveredHex: HexPosition | null = null;
   private activeLabels: Partial<Record<HoverLabelType, ID>> = {};
+  private foundOnArrival: ReadonlySet<ID | undefined> = new Set();
 
   constructor(controllers: HoverLabelControllers, getHexagonEntityFn: (hexCoords: HexPosition) => HexagonEntities) {
     this.controllers = controllers;
@@ -61,12 +62,12 @@ export class HoverLabelManager {
    * tears down labels from the previously hovered tile.
    */
   onHexHover(hexCoords: HexPosition): HoverLabelReconcileResult {
-    if (this.isCurrentHoveredHex(hexCoords) && this.hasActiveLabels()) {
-      return this.refreshCurrentHover();
-    }
+    if (this.isCurrentHoveredHex(hexCoords)) return this.refreshCurrentHover();
 
     this.currentHoveredHex = hexCoords;
-    return this.reconcileHoveredHexLabels(hexCoords);
+    const found = this.getHexagonEntity(hexCoords);
+    this.foundOnArrival = new Set([found.army?.id, found.structure?.id]);
+    return this.reconcileHoveredHexLabels(found);
   }
 
   public reconcileHexHover(hexCoords: HexPosition): HoverLabelReconcileResult {
@@ -82,7 +83,7 @@ export class HoverLabelManager {
       return this.buildReconcileResult([]);
     }
 
-    return this.reconcileHoveredHexLabels(this.currentHoveredHex, { retryActiveLabels: true });
+    return this.reconcileHoveredHexLabels(this.getHexagonEntity(this.currentHoveredHex), { retryActiveLabels: true });
   }
 
   /**
@@ -124,15 +125,16 @@ export class HoverLabelManager {
   }
 
   private reconcileHoveredHexLabels(
-    hexCoords: HexPosition,
+    { army, structure }: HexagonEntities,
     options?: ReconcileHoveredHexLabelsOptions,
   ): HoverLabelReconcileResult {
-    const { army, structure } = this.getHexagonEntity(hexCoords);
+    const pointedAt = (entity: HoverLabelEntity | undefined) =>
+      entity && this.foundOnArrival.has(entity.id) ? entity.id : undefined;
     // Army and structure plates open in the map's one plate slot: a tile opens one, the army standing on it first, so
     // nothing else resolved there can close it.
     const results = [
-      this.toggleLabel("army", army?.id, options),
-      this.toggleLabel("structure", army ? undefined : structure?.id, options),
+      this.toggleLabel("army", pointedAt(army), options),
+      this.toggleLabel("structure", army ? undefined : pointedAt(structure), options),
     ];
     return this.buildReconcileResult(results);
   }

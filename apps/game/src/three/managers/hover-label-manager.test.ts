@@ -45,10 +45,15 @@ describe("HoverLabelManager", () => {
     });
   });
 
-  it("opens the label of an army that arrives on the tile already hovered", () => {
+  it("opens nothing for what appears under a resting pointer, until the pointer comes to it", () => {
     const { army, manager } = armyHovers([true], [undefined, 42]);
     manager.onHexHover(TILE);
-    expect(manager.hasActiveLabels()).toBe(false);
+    manager.reconcileHexHover(TILE);
+    expect(army.show).not.toHaveBeenCalled();
+    manager.onHexHover({ col: 1, row: 1 });
+    manager.onHexLeave();
+    army.show.mockClear();
+    army.show.mockReturnValue(true);
     manager.onHexHover(TILE);
     expect(army.show.mock.calls).toEqual([[42]]);
     expect(manager.hasActiveLabels()).toBe(true);

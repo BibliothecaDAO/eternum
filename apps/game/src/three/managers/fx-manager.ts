@@ -1,6 +1,7 @@
 import { formatExact, type ID } from "@bibliothecadao/types";
 import { type Camera, Vector3 } from "three";
 
+import type { Rect } from "../map-plates/map-plate-layout";
 import type { HudLook } from "../ui/hud-look";
 import { kitOf } from "../ui/ui-kit";
 import type { UiBox } from "../ui/ui-node";
@@ -57,10 +58,14 @@ const troopChangeFace =
   };
 
 export class FXManager {
-  private readonly words = new WorldWords();
+  private readonly words: WorldWords;
   private readonly changes = new Map<string, TroopChange>();
   private readonly toldByFights = new Map<ID, FightsOfOne>();
   private visible = true;
+
+  constructor(platesOnScreen: () => readonly Rect[] = () => []) {
+    this.words = new WorldWords("losses", platesOnScreen);
+  }
 
   public setVisible(visible: boolean): void {
     this.visible = visible;

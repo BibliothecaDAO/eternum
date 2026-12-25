@@ -198,7 +198,13 @@ describe("a realm's spire, from the player's path", () => {
         act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: "own" }));
         expect(hud.host.querySelector("[data-map-key]")).toBeNull();
         act(() => store.applyFacts([{ model: "ExpeditionSpire", key: wireKey, value: found }]));
-        expect(hud.host.querySelector("button")?.textContent).toBe(words.spire.enterLayer(layerName(1)));
+        const button = hud.host.querySelector("button")!;
+        expect(button.textContent).toBe(words.spire.enterLayer(layerName(1)));
+        const mapKey = hud.host.querySelector("[data-map-key]")!;
+        const takesAFinger = [mapKey, ...mapKey.querySelectorAll<HTMLElement>("*")].filter(
+          (each) => (each as HTMLElement).style.pointerEvents === "auto",
+        );
+        expect(takesAFinger).toEqual([button]);
       } finally {
         hud.unmount();
       }

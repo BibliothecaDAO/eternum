@@ -25,6 +25,15 @@ const KEPT_OATH = 18;
 
 const lineOf = ({ phone }: HudLook) => (phone ? LINE.phone : LINE.computer);
 
+const figureSizeIn = (bar: number): number => bar + 2 * FIGURE_OVERLAP;
+
+export const armyFiguresRise = (look: HudLook): number => {
+  const { entry, figureFoot } = lineOf(look);
+  return figureSizeIn(entry - 2 * LINE_SIDE) - figureFoot;
+};
+
+const STANDS_OUT = { "data-stands-out": "" } as const;
+
 const keptOathsMark = ({ keptOaths }: OpenSlotView): Record<string, string> =>
   keptOaths === 0 ? {} : { "data-kept-oaths": String(keptOaths) };
 
@@ -60,7 +69,7 @@ const oathWaitingMark = (look: HudLook, left: number): UiBox => ({
 });
 
 const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
-  element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "" } },
+  element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "", ...STANDS_OUT } },
 });
 
 const drainFigure = (look: HudLook, reading: string, icon: number, gap: number): UiBox =>
@@ -80,12 +89,15 @@ const lineFigure = (look: HudLook, { icon, side, number }: ArmyView, bar: number
     const portrait = kitOf(look).portrait(icon ? iconUrl(icon, 128) : null, false, TOKEN_PORTRAIT, { side, initial });
     return row([portrait], { width: bar, justify: "center" });
   }
-  const size = bar + 2 * FIGURE_OVERLAP;
-  return stack([image(iconUrl(icon), size, { offset: [(bar - size) / 2, lineOf(look).figureFoot - size] })], {
-    width: bar,
-    height: TOKEN_PORTRAIT,
-    silent: true,
+  const size = figureSizeIn(bar);
+  const figure = row([image(iconUrl(icon), size, { silent: true })], {
+    width: size,
+    height: size,
+    offset: [(bar - size) / 2, lineOf(look).figureFoot - size],
+    untouched: true,
+    element: { tag: "span", attributes: STANDS_OUT },
   });
+  return stack([figure], { width: bar, height: TOKEN_PORTRAIT });
 };
 
 const pickedRim = (look: HudLook, width: number): UiBox => ({

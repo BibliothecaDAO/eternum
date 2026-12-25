@@ -10,6 +10,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { DrawnMapKeys } from "@/testing/frontier/drawn-map-keys";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
+import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 
 import { ArmyMapKeys } from "./army-map-keys";
@@ -94,6 +95,24 @@ it("stands a Refill at the picked army that cannot explore, and uses one in a ta
   await act(async () => keys()[0]!.click());
   expect(use_item).toHaveBeenCalledOnce();
   expect(use_item).toHaveBeenCalledWith(expect.objectContaining({ itemKind: "StaminaRefill", explorerId: ARMY }));
+});
+
+const Opened = ({ isBesideTheMap }: { isBesideTheMap: boolean }) => {
+  useMarkFrameOpen("Opened", undefined, isBesideTheMap);
+  return null;
+};
+
+it("stands no key on the map while a sheet is open, and stands it again once the sheet closes", () => {
+  stand(0, 5);
+  const sheet = createRoot(document.createElement("div"));
+  act(() => sheet.render(<Opened isBesideTheMap={false} />));
+  expect(said()).toEqual([]);
+  act(() => sheet.render(<Opened isBesideTheMap />));
+  expect(said()).toEqual([refill]);
+  act(() => sheet.render(<Opened isBesideTheMap={false} />));
+  expect(said()).toEqual([]);
+  act(() => sheet.unmount());
+  expect(said()).toEqual([refill]);
 });
 
 it("stands no Refill once the army has a goal or is let go", () => {

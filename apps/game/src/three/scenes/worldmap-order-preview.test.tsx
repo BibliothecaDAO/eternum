@@ -444,6 +444,30 @@ it.each([ActionType.Explore, ActionType.Move, ActionType.Attack])(
   },
 );
 
+it.each([
+  { press: "a press off the map", event: () => new Event("pointerdown", { bubbles: true }) },
+  { press: "a key", event: () => new KeyboardEvent("keydown", { key: "Escape" }) },
+])("puts a held tile's facts away at $press, and keeps them while the map is dragged", ({ event }) => {
+  const map = document.body.appendChild(document.createElement("canvas"));
+  const pointed: unknown[] = [];
+  const { scene } = worldMap(true);
+  const held = Object.assign(scene, {
+    showTileFacts: (WorldmapScene.prototype as unknown as { showTileFacts: (hex: unknown) => void }).showTileFacts,
+    onHexagonMouseMove: (at: { hexCoords: unknown } | null) => pointed.push(at?.hexCoords ?? null),
+    inputSurface: map,
+    tileFacts: null,
+  }) as unknown as { showTileFacts: (hex: unknown) => void; pointerOrderTip: { hold: () => void } };
+  held.pointerOrderTip.hold = () => {};
+
+  held.showTileFacts(BESIDE);
+  map.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  expect(pointed).toEqual([BESIDE]);
+  document.body.dispatchEvent(event());
+  document.body.dispatchEvent(event());
+  expect(pointed).toEqual([BESIDE, null]);
+  map.remove();
+});
+
 it("on a Frontier phone, holding the spire opens its depth choice with the army kept and sends nothing", () => {
   screen(false);
   vi.spyOn(configManager, "isCommandEnabled").mockReturnValue(true);

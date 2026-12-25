@@ -589,8 +589,8 @@ describe("evaluatePlaytestSummary", () => {
     ]);
   });
 
-  it("fails a failed or unjudged step and warns on a blocked one", () => {
-    const evaluation = evaluatePlaytestSummary({
+  it("fails a failed or unjudged step, and a blocked one in a lab game, whose scene offers every step", () => {
+    const summary = {
       results: [
         {
           ...bootedRun,
@@ -603,12 +603,14 @@ describe("evaluatePlaytestSummary", () => {
           ],
         },
       ],
+    };
+    const failed = ["webgpu-auto #1: pan failed: the view barely changed", "webgpu-auto #1: menu has no verdict"];
+    const blockedStep = "webgpu-auto #1: explore-1 blocked: no tile beside the army offered Explore";
+    expect(evaluatePlaytestSummary(summary)).toMatchObject({ failures: failed, warnings: [blockedStep] });
+    expect(evaluatePlaytestSummary(summary, { isLabGame: true })).toMatchObject({
+      failures: [failed[0], blockedStep, failed[1]],
+      warnings: [],
     });
-    expect(evaluation.failures).toEqual([
-      "webgpu-auto #1: pan failed: the view barely changed",
-      "webgpu-auto #1: menu has no verdict",
-    ]);
-    expect(evaluation.warnings).toEqual(["webgpu-auto #1: explore-1 blocked: no tile beside the army offered Explore"]);
   });
 
   it("passes a run whose steps passed however loaded the machine was", () => {

@@ -289,7 +289,7 @@ function useOpeningReading(
       });
       const lineRules = readOpeningRules(store, rules, realm, stores, now);
       const fight = {
-        firstFight: ctx.hasWonFight ? undefined : readFirstFight(store, armies, sites.standing, now),
+        firstFight: ctx.hasWonFight ? undefined : readFirstFight(store, armies, sites.standing, { pickedId, now }),
         wheat,
         veil: readVeilFight(store, realm, armies, { boss, pickedId, now }),
       };
@@ -451,13 +451,15 @@ function readFirstFight(
   store: NativeFactStore,
   armies: readonly DockArmy[],
   standing: RealmSites["standing"],
-  now: number,
+  { pickedId, now }: { pickedId: unknown; now: number },
 ): OpeningRules["firstFight"] {
+  const picked = armies.filter(({ explorerId }) => explorerId === Number(pickedId));
+  const isArmyPicked = picked.length > 0;
   return easiest(
     standing.flatMap(({ game_id, entity_id, col, row }) =>
-      armies.flatMap(({ explorerId }) => {
+      (isArmyPicked ? picked : armies).flatMap(({ explorerId }) => {
         const attacks = attacksToWin(store, { game_id, entity_id: explorerId }, { game_id, entity_id }, now);
-        return attacks === undefined ? [] : [{ tile: { col, row }, army: explorerId, attacks }];
+        return attacks === undefined ? [] : [{ tile: { col, row }, army: explorerId, attacks, isArmyPicked }];
       }),
     ),
   );

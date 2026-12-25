@@ -305,6 +305,25 @@ export async function touchPoint(devTools, [x, y], ms) {
   await devTools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
 
+export function mouseDrag(browser, offset, [across, down], moves = 10) {
+  const [x, y] = screenPoint(offset);
+  browser.run(["batch", `mouse move ${x} ${y}`, "mouse down"]);
+  for (let move = 1; move <= moves; move += 1)
+    browser.run(["mouse", "move", String(x + (across * move) / moves), String(y + (down * move) / moves)]);
+  browser.run(["mouse", "up"]);
+}
+
+export async function touchDrag(devTools, offset, [across, down], moves = 10) {
+  const [x, y] = screenPoint(offset);
+  await devTools.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (let move = 1; move <= moves; move += 1) {
+    const share = move / moves;
+    const touchPoints = [{ x: x + across * share, y: y + down * share }];
+    await devTools.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints });
+  }
+  await devTools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
 /** That touch on the driven page, held while `devTools` stays open. */
 export const touchAtPhoneWidth = (devTools, width) =>
   devTools.send("Emulation.setTouchEmulationEnabled", touchEmulation(width));

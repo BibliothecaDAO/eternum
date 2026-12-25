@@ -96,6 +96,11 @@ export const tellHudRoomChanged = (): void => roomFollowers.forEach((changed) =>
 export const hudColumnRects = (root: ParentNode = document): DOMRect[] =>
   [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}]`)].map((column) => column.getBoundingClientRect());
 
+export const hudColumnPartRects = (root: ParentNode = document): DOMRect[] =>
+  [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}] > *`)]
+    .map((part) => part.getBoundingClientRect())
+    .filter(({ width, height }) => width > 0 && height > 0);
+
 export const PAGE_INSET = 8;
 
 const isWithin = (value: number, from: number, to: number): boolean => value >= from && value <= to;
