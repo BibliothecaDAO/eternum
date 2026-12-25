@@ -220,11 +220,12 @@ const armySigns = ({ army: { category, ethereal } }: ArmyPanelView, look: HudLoo
   ];
 };
 
-const armyPicture = ({ army: { art }, unit }: ArmyPanelView, look: HudLook): UiNode =>
-  kitOf(look).portrait(isArmyFace(art) ? iconUrl(art) : iconUrl(art, 128), false, PORTRAIT, {
-    ...(unit ? unitDetailsTip(unit, look) : {}),
-    bust: isArmyFace(art),
-  });
+const armyPicture = ({ army: { art }, unit }: ArmyPanelView, look: HudLook): UiNode => {
+  const bust = isArmyFace(art);
+  const url = bust ? iconUrl(art) : iconUrl(art, 128);
+  const options = unit ? { bust, ...unitDetailsTip(unit, look) } : { bust };
+  return kitOf(look).portrait(url, false, PORTRAIT, options);
+};
 
 const barTint = ({ side, owner }: ArmyPanelView): UiColor | undefined => {
   const holder = side ?? owner?.seat;

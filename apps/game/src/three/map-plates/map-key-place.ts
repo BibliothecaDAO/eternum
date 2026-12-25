@@ -8,10 +8,10 @@ interface Room {
   bottom: number;
 }
 
-export const KEY_WAYS = ["right", "left", "above", "below"] as const;
+const KEY_WAYS = ["right", "left", "above", "below"] as const;
 export type KeyWay = (typeof KEY_WAYS)[number];
 
-export interface KeyPlace extends Spot {
+interface KeyPlace extends Spot {
   way: KeyWay;
 }
 
