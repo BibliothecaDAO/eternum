@@ -1243,7 +1243,7 @@ export default class HexceptionScene extends HexagonScene {
     const lesson = this.lessonPlot();
     const others = plots.filter((plot) => lesson === null || !isSamePlot(plot, lesson));
     this.highlightHexManager.markPlots(others, mark);
-    this.highlightHexManager.setTeachHex(lesson, "lesson_plot");
+    this.highlightHexManager.setTeachHex(lesson);
     this.interactiveHexManager.leaveToLight(lesson ? [...others, lesson] : others);
   }
 

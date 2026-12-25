@@ -154,7 +154,7 @@ describe("HighlightHexManager teach highlight", () => {
       (child): child is THREE.Mesh => child instanceof THREE.Mesh && child.renderOrder === TEACH_RENDER_ORDER,
     )!;
 
-  it("lights one static non-pulsing hex with the teach colour, coexists with action highlights, and clears on null", () => {
+  it("lights one static non-pulsing hex, coexists with action highlights, and clears on null", () => {
     const terrain = {
       sampleSurface: () => ({ biome: null, height: 0.1, normal: [0, 1, 0] as const }),
       sampleHeight: () => 0.1,
@@ -165,27 +165,21 @@ describe("HighlightHexManager teach highlight", () => {
     manager.setTeachHex({ col: 4, row: 7 });
     const mesh = teachMesh(scene);
     const material = mesh.material as THREE.MeshBasicMaterial;
-    expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.56", "4,7@0.96"]);
+    expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.88"]);
     expect(material.depthWrite).toBe(false);
-    expect(material.opacity).toBeCloseTo(0.28, 5);
-
-    const colors = mesh.geometry.getAttribute("color");
-    const perCopy = colors.count / 2;
-    expect(new THREE.Color().fromBufferAttribute(colors, 0).getHex()).toBe(0xfff5d6);
-    expect(new THREE.Color().fromBufferAttribute(colors, perCopy).getHex()).toBe(0xfffdf5);
 
     manager.highlightHexes([step(1, 0)] as never);
     finishRollIn();
     expect(drawnHexes(manager)).toEqual(["1,0@0.98"]);
-    expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.56", "4,7@0.96"]);
+    expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.88"]);
 
     manager.highlightHexes([]);
     expect(drawnHexes(manager)).toEqual([]);
-    expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.56", "4,7@0.96"]);
+    expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.88"]);
 
     const positions = teachMesh(scene).geometry.getAttribute("position");
     for (let vertex = 0; vertex < positions.count; vertex++) expect(positions.getY(vertex)).toBeGreaterThan(0.1);
-    expect(manager.getDebugState().teachCount).toBe(2);
+    expect(manager.getDebugState().teachCount).toBe(1);
 
     manager.highlightHexes([step(2, 0)] as never);
     finishRollIn();
@@ -197,7 +191,7 @@ describe("HighlightHexManager teach highlight", () => {
     manager.dispose();
   });
 
-  it("fills the lesson's plot once with the violet of the kit's primary key, stronger than the map's lesson", () => {
+  it("fills the lesson's plot once with the violet of the kit's primary key", () => {
     const scene = new THREE.Scene();
     const terrain = {
       sampleSurface: () => ({ biome: null, height: 0.1, normal: [0, 1, 0] as const }),
@@ -206,7 +200,7 @@ describe("HighlightHexManager teach highlight", () => {
     const manager = new HighlightHexManager(scene, terrain, gridSpace);
     const violet = new THREE.Color(kitLook.surface.primary.fill).getHex();
 
-    manager.setTeachHex({ col: 4, row: 7 }, "lesson_plot");
+    manager.setTeachHex({ col: 4, row: 7 });
     const { geometry, material } = teachMesh(scene) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
     expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.88"]);
     expect(new THREE.Color().fromBufferAttribute(geometry.getAttribute("color"), 0).getHex()).toBe(violet);
@@ -215,9 +209,27 @@ describe("HighlightHexManager teach highlight", () => {
     const edges = scene.getObjectByName("reach-edges") as THREE.Mesh;
     expect(new THREE.Color().fromBufferAttribute(edges.geometry.getAttribute("color"), 0).getHex()).toBe(violet);
 
+    manager.dispose();
+  });
+
+  it("leaves a tile to its order's own colour while an army is picked, and lights it again after", () => {
+    const scene = new THREE.Scene();
+    const manager = new HighlightHexManager(scene, FLAT_TERRAIN_SURFACE, gridSpace);
+    const edgeColours = () => {
+      const colours = (scene.getObjectByName("reach-edges") as THREE.Mesh).geometry.getAttribute("color");
+      return new Set(
+        Array.from({ length: colours.count }, (_, at) => new THREE.Color().fromBufferAttribute(colours, at).getHex()),
+      );
+    };
+    const violet = new THREE.Color(kitLook.surface.primary.fill).getHex();
     manager.setTeachHex({ col: 4, row: 7 });
-    expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.56", "4,7@0.96"]);
-    expect(material.opacity).toBeCloseTo(0.28, 5);
+    manager.highlightHexes([step(4, 7, "Attack")] as never);
+    expect(drawnHexes(manager, "teach")).toEqual([]);
+    expect(edgeColours()).not.toContain(violet);
+
+    manager.highlightHexes([]);
+    expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.88"]);
+    expect(edgeColours()).toContain(violet);
     manager.dispose();
   });
 });

@@ -90,7 +90,6 @@ export const HIGHLIGHT_LAYER_PALETTES: Record<string, HighlightLayerPalette> = {
     routeColor: 0x66d6ff,
     endpointColor: 0xb6ecff,
   },
-  teach: FREE_PLOT,
   lesson_plot: { routeColor: PRESS_THIS, endpointColor: PRESS_THIS },
 };
 
