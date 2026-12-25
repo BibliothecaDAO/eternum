@@ -13,6 +13,8 @@ const mapLessonOf = (line: TutorialDisplay | null): MapLesson | null => {
 
 export const useMarkMapLesson = (line: TutorialDisplay | null): void => {
   const lesson = useKept(mapLessonOf(line), sameValue);
-  useEffect(() => showLessonOnMap(lesson), [lesson]);
-  useEffect(() => () => showLessonOnMap(null), []);
+  useEffect(() => {
+    showLessonOnMap(lesson);
+    return () => showLessonOnMap(null);
+  }, [lesson]);
 };
