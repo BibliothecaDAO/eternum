@@ -1,4 +1,4 @@
-import { FELT_CENTER } from "@bibliothecadao/eternum";
+import { configManager } from "@bibliothecadao/eternum";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -91,6 +91,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     leave();
     page.remove();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("stands a key under the army it is for, until the key goes or a fight stands on the map", () => {
@@ -414,8 +415,9 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   });
 
   it("stands a place's key at its hex while the army it is for is off the screen", () => {
-    const beside = { col: FELT_CENTER(), row: FELT_CENTER() };
-    const at = getWorldPositionForHex({ col: 0, row: 0 });
+    vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
+    const beside = { col: 0, row: 0 };
+    const at = getWorldPositionForHex(beside);
     const { x, z } = at;
     layer.createScope("structure").setLabel({ entityId: 1, position: new Vector3(x, 0, z), plate: realm });
     layer.createScope("army").setLabel({
