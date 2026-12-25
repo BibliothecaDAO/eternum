@@ -1,4 +1,5 @@
 import type { MapSelectionIntent } from "@/hooks/store/map-selection";
+import { onceFightIsShown } from "@/three/combat/fight-hold";
 import { onOutcome, onSent, type OrderInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LeftView } from "@/types";
@@ -135,7 +136,10 @@ export const useOrderSettledReturnsToTheArmy = (
       givenFrom.delete(key);
       if (!from || (!applied && from.keepCardOnFailure) || !stillStands(from.pick)) return;
       const { returnTo, showLoss } = now.current.ways;
-      if (!returnTo(Number(key)) && from.order === "attack") showLoss();
+      if (returnTo(Number(key)) || from.order !== "attack") return;
+      onceFightIsShown(Number(key), () => {
+        if (stillStands(from.pick)) showLoss();
+      });
     });
     return () => {
       stopSent();

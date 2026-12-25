@@ -36,3 +36,12 @@ export const areAnyFiguresHeld = (): boolean => useFightHoldStore.getState().pre
 
 export const areFightFiguresHeld = (fighter: ID): boolean =>
   useFightHoldStore.getState().presses.some((press) => press.fighter === `${fighter}`);
+
+export const onceFightIsShown = (fighter: ID, tell: () => void): void => {
+  if (!areFightFiguresHeld(fighter)) return tell();
+  const stop = useFightHoldStore.subscribe(() => {
+    if (areFightFiguresHeld(fighter)) return;
+    stop();
+    tell();
+  });
+};
