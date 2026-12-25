@@ -136,9 +136,13 @@ const tokenCorners = (look: HudLook, reading: TokenReading, tint: UiColor): read
 };
 
 const countTag = (look: HudLook, reading: TokenReading, count: number, side: UiColor, selected: boolean): UiBox => {
-  const { stamina, combat } = reading;
+  const { stamina, combat, crest } = reading;
   return kitOf(look).mapLabel.count(
-    [combat && image(iconUrl(combat.icon), TAG_SIGN), countOf(look, count, "labelStrong")],
+    [
+      crest !== null && image(iconUrl(aspectMeaning(crest)), TAG_SIGN),
+      combat && image(iconUrl(combat.icon), TAG_SIGN),
+      countOf(look, count, "labelStrong"),
+    ],
     { tint: selected ? "bright" : side, under: stamina && staminaLine(look, stamina, look.tone.good) },
   );
 };

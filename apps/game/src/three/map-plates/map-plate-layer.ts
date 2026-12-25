@@ -121,7 +121,7 @@ export class MapPlateLayer {
   private readonly point = new Vector3();
   private readonly fightShown: ReturnType<typeof openGameView>;
   private fight: FoeBlock | null = null;
-  private fightAt: FoeBlockPlace | null = null;
+  private fightAt: (FoeBlockPlace & { of: string }) | null = null;
   private fightTaken: readonly Rect[] = [];
   private readonly stopFollowingFight: () => void;
 
@@ -215,11 +215,16 @@ export class MapPlateLayer {
 
   public ownArmiesOnScreen(): Rect[] {
     if (!this.drawnSize) return [];
-    return this.onScreen(this.drawnSize.width, this.drawnSize.height)
+    const { width: pageWidth, height: pageHeight } = this.drawnSize;
+    return this.onScreen(pageWidth, pageHeight)
       .filter(({ entry: { plate } }) => plate.kind === "army" && plate.relation === "own")
       .map(({ entry, x, y }) => {
         const { width, height } = this.faceOf(entry, "token").size;
-        return { x: x - width / 2, y: y - height, width, height };
+        if (!this.isTokenAtFeet(entry)) return { x: x - width / 2, y: y - height, width, height };
+        const { foot, halfWidth, above } = this.standingOn(entry, pageWidth, pageHeight);
+        const left = Math.min(x - width / 2, foot.x - halfWidth);
+        const top = foot.y - above;
+        return { x: left, y: top, width: Math.max(width, halfWidth * 2), height: y - top };
       });
   }
 
@@ -362,7 +367,10 @@ export class MapPlateLayer {
 
   private standingUnit(id: ID, width: number, height: number): StandingUnit | null {
     const entry = [...this.entries.values()].find(({ entityId }) => entityId === id);
-    if (!entry) return null;
+    return entry ? this.standingOn(entry, width, height) : null;
+  }
+
+  private standingOn(entry: PlateEntry, width: number, height: number): StandingUnit {
     const { x, z } = entry.position;
     const at = (point: Vector3) => {
       point.project(this.drawn);
@@ -403,8 +411,13 @@ export class MapPlateLayer {
       tag: sizeOf(fight.tag),
       ownTag: sizeOf(fight.ownTag),
     };
-    const place = placeFoeBlock({ own, foe, ...sizes, room });
-    this.fightAt = place;
+    const of = `${fight.ownId}:${fight.foeId}`;
+    const held = this.fightAt?.of === of ? this.fightAt.choice : undefined;
+    const others = this.onScreen(width, height)
+      .filter(({ entry }) => entry.entityId !== fight.ownId && entry.entityId !== fight.foeId)
+      .map(({ entry }) => this.standingOn(entry, width, height));
+    const place = placeFoeBlock({ own, foe, ...sizes, others, room, held });
+    this.fightAt = { ...place, of };
     this.fightTaken = FIGHT_PIECES.map((name) => ({ ...place[name], ...sizes[name] }));
     const piece = (name: (typeof FIGHT_PIECES)[number]): UiBox => ({
       ...fight[name],

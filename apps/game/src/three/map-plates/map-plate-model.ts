@@ -126,9 +126,9 @@ const rewardHolding = (reward: PlateReward | undefined): { amount: number; unit:
 export type MapPlate = ArmyPlate | StructurePlate;
 
 export const standsAtFeet = (plate: MapPlate): boolean => {
-  if (plate.watched || plate.crest !== undefined) return false;
+  if (plate.watched) return false;
   if (plate.kind === "army") return plate.troops.tier === null;
-  return plate.beast !== undefined && plate.distance === undefined;
+  return plate.beast !== undefined && plate.crest === undefined && plate.distance === undefined;
 };
 
 /**

@@ -22,6 +22,8 @@ export interface FoeBlockAsk {
   key: Piece;
   tag: Piece;
   ownTag: Piece;
+  others: readonly StandingUnit[];
+  held?: number;
   room: { left: number; top: number; right: number; bottom: number };
 }
 
@@ -29,6 +31,7 @@ export type FoeBlockWay = "above" | "beside" | "below";
 
 export interface FoeBlockPlace {
   way: FoeBlockWay;
+  choice: number;
   isClear: boolean;
   ownTagIsClear: boolean;
   line: Spot;
@@ -37,7 +40,7 @@ export interface FoeBlockPlace {
   ownTag: Spot;
 }
 
-type Placed = Omit<FoeBlockPlace, "isClear" | "ownTag" | "ownTagIsClear">;
+type Placed = Omit<FoeBlockPlace, "choice" | "isClear" | "ownTag" | "ownTagIsClear">;
 
 interface Box {
   left: number;
@@ -96,6 +99,27 @@ const overFoe = (ask: FoeBlockAsk, way: "above" | "below"): Placed => {
   const spot = (piece: Piece, y: number): Spot => ({ x: centred(foe.foot.x, piece, room), y });
   return { way, line: spot(line, at.line), key: spot(key, at.key), tag: spot(tag, at.tag) };
 };
+
+const keyOverFoe = (ask: FoeBlockAsk): Placed => {
+  const { own, foe, line, key, tag, room } = ask;
+  const stands = standsAt(foe);
+  const tagTop = stands.top - POINT - tag.height;
+  const keyAt = { x: centred(foe.foot.x, key, room), y: tagTop - GAP - key.height };
+  const isToTheRight = own.foot.x > foe.foot.x;
+  const lineX = isToTheRight ? keyAt.x + key.width + GAP : keyAt.x - GAP - line.width;
+  const besideKey = { x: lineX, y: keyAt.y + (key.height - line.height) / 2 };
+  const fitsBesideKey = lineX >= room.left && lineX + line.width <= room.right;
+  return {
+    way: "above",
+    line: fitsBesideKey ? besideKey : { x: centred(foe.foot.x, line, room), y: stands.bottom + POINT },
+    key: keyAt,
+    tag: { x: centred(foe.foot.x, tag, room), y: tagTop },
+  };
+};
+
+const coveredBy = (one: Box, other: Box): number =>
+  Math.max(0, Math.min(one.right, other.right) - Math.max(one.left, other.left)) *
+  Math.max(0, Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top));
 
 const LINE_FIRST = ["line", "key", "tag"] as const;
 const KEY_FIRST = ["key", "tag", "line"] as const;
@@ -158,14 +182,25 @@ export const placeFoeBlock = (ask: FoeBlockAsk): FoeBlockPlace => {
   const toward = away > 0 ? -1 : 1;
   const ways = [
     overFoe(ask, "above"),
+    keyOverFoe(ask),
     besideFoe(ask, away, LINE_FIRST),
     besideFoe(ask, away, KEY_FIRST),
     overFoe(ask, "below"),
     besideFoe(ask, toward, KEY_FIRST),
     besideFoe(ask, toward, LINE_FIRST),
   ];
-  const clear = ways.find(isClear);
-  if (clear) return { ...clear, ...ownTagBeside(ask, clear), isClear: true };
-  const inRoom = ways.find((place) => isInside(boxOf(place.key, ask.key), ask.room)) ?? overFoe(ask, "below");
-  return { ...inRoom, ...ownTagBeside(ask, inRoom), isClear: false };
+  const others = ask.others.map(standsAt);
+  const coveredOthers = (place: Placed): number =>
+    (["line", "key", "tag"] as const)
+      .map((name) => boxOf(place[name], ask[name]))
+      .reduce((sum, box) => sum + others.reduce((part, other) => part + coveredBy(box, other), 0), 0);
+  const choices = ways.map((place, choice) => ({ place, choice })).filter(({ place }) => isClear(place));
+  const best =
+    choices.find(({ choice }) => choice === ask.held) ??
+    choices.toSorted((one, other) => coveredOthers(one.place) - coveredOthers(other.place))[0];
+  if (best) return { ...best.place, ...ownTagBeside(ask, best.place), choice: best.choice, isClear: true };
+  const inRoom = ways.findIndex((place) => isInside(boxOf(place.key, ask.key), ask.room));
+  const choice = inRoom < 0 ? ways.length - 1 : inRoom;
+  const place = ways[choice]!;
+  return { ...place, ...ownTagBeside(ask, place), choice, isClear: false };
 };

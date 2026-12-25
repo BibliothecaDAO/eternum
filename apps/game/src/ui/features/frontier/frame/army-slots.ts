@@ -23,7 +23,7 @@ const SLOT_BAR = { width: 72, height: 4 } as const;
 const LINE_FIGURE = 46;
 const CROWDED_FIGURE = 44;
 const CROWDED_BELOW = 96;
-const CROWDED_COUNT_AT = 25;
+const CROWDED_COUNT_AT = 26;
 const BUSTS: ReadonlySet<string> = new Set(["knight", "archer", "paladin"]);
 const TOKEN_BAR = 48;
 const KEPT_OATH = 14;
@@ -125,7 +125,7 @@ const lineFigure = (look: HudLook, army: ArmyView, isCrowded: boolean): UiBox =>
   return stack(
     [
       image(`/images/kit/bust-${troop}.webp`, isCrowded ? CROWDED_FIGURE : 54, {
-        offset: isCrowded ? [0, -14] : [-6, -15],
+        offset: isCrowded ? [0, -20] : [-6, -15],
       }),
     ],
     {
