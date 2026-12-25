@@ -112,6 +112,7 @@ export default class InstancedModel {
   private boundCompanionMeshes: InstancedMesh[] = [];
   /** How high the model stands over its origin: whatever is placed above it (its plate) clears this. */
   readonly height: number;
+  readonly standsOnItsFloor: boolean;
   timeOffsets: Float32Array;
   private contactShadowMesh?: InstancedMesh;
   private contactShadowScale = 1;
@@ -227,7 +228,8 @@ export default class InstancedModel {
       this.animation = gltf.animations[0];
     }
 
-    this.createContactShadowMesh(gltf);
+    this.standsOnItsFloor = Boolean(gltf.scene.userData.standsOnItsFloor);
+    if (!this.standsOnItsFloor) this.createContactShadowMesh(gltf);
     this.height = measureModelHeight(this.instancedMeshes);
   }
 

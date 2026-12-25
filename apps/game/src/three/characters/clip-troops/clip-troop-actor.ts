@@ -30,11 +30,12 @@ import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
 import type { FighterTiming } from "../../combat/fight-choreography";
 import { FightMotion } from "../../combat/fight-motion";
+import type { goToFoe, WalkUp } from "../../combat/walk-up";
 import { fallLandsTime, strikeHitTime } from "../../utils/clip-moments";
 import { clipVariantsOf } from "../clip-variants";
 
 export const RESTING_CLIP = TROOP_CLIPS.rest;
-export const LOOPING_TROOP_CLIPS: ReadonlySet<string> = new Set([TROOP_CLIPS.rest, TROOP_CLIPS.run]);
+export const LOOPING_TROOP_CLIPS: ReadonlySet<string> = new Set([TROOP_CLIPS.rest, TROOP_CLIPS.run, TROOP_CLIPS.walk]);
 const FINAL_CLIP = TROOP_CLIPS.fall;
 const CROSSFADE_SECONDS = 0.2;
 
@@ -133,6 +134,7 @@ export class ClipTroopActor {
   private readonly clothColor = new Color(0xffffff);
   private readonly armourTint = new Color(0xffffff);
   private playing: AnimationAction | null = null;
+  private walksInFight = false;
   private fallen = false;
   private disposed = false;
 
@@ -160,6 +162,10 @@ export class ClipTroopActor {
   }
 
   get isLocomoting(): boolean {
+    return !this.walksInFight && this.isLooping;
+  }
+
+  private get isLooping(): boolean {
     return this.playing !== null && LOOPING_TROOP_CLIPS.has(this.playing.getClip().name);
   }
 
@@ -171,7 +177,7 @@ export class ClipTroopActor {
     return this.playing?.getClip().name ?? null;
   }
 
-  get fightTiming(): Omit<FighterTiming, "reach"> {
+  get fightTiming(): Omit<FighterTiming, "reach" | "walksUp"> {
     const clipOf = (name: string) => this.actions.get(name)?.getClip();
     const death = clipOf(FINAL_CLIP);
     return {
@@ -202,13 +208,33 @@ export class ClipTroopActor {
     this.playing = next;
   }
 
+  walkInFight(walk: WalkUp, go: typeof goToFoe): void {
+    this.play(walk.clip);
+    this.setPlaybackRate(walk.rate);
+    this.walksInFight = true;
+    go(this.motion, walk, () => this.standInFight());
+  }
+
+  standAtHome(): void {
+    this.motion.standAtHome();
+    this.standInFight();
+  }
+
+  leaveFight(): void {
+    this.walksInFight = false;
+    this.motion.leave();
+  }
+
   setPlaybackRate(rate: number): void {
     if (this.playing) this.playing.timeScale = rate;
   }
 
-  fall(): void {
-    if (this.actions.has(FINAL_CLIP)) this.play(FINAL_CLIP);
-    else this.fallen = true;
+  fall(from = 0): void {
+    const death = this.actions.get(FINAL_CLIP);
+    this.fallen = death === undefined;
+    if (!death) return;
+    this.play(FINAL_CLIP);
+    death.time = from;
   }
 
   update(deltaSeconds: number): void {
@@ -245,6 +271,12 @@ export class ClipTroopActor {
     this.shieldLogo?.dispose();
     this.object.removeFromParent();
     releaseDrawnObject(this.object);
+  }
+
+  private standInFight(): void {
+    const stillWalks = this.walksInFight && this.isLooping;
+    this.walksInFight = false;
+    if (stillWalks) this.play(RESTING_CLIP);
   }
 
   private returnToRest(finished: AnimationAction): void {

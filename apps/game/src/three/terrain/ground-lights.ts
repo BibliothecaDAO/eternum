@@ -20,7 +20,7 @@ const TEXELS = 128;
 const BRIGHTEST = 8;
 const FOLLOW_STEP = 4;
 const FIRE_FLICKER = 0.12;
-const GOES_OUT_SECONDS = 0.5;
+export const GOES_OUT_SECONDS = 0.5;
 
 export class GroundLights {
   private readonly lights = new Map<string, PlacedLight>();

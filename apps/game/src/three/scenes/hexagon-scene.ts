@@ -1,6 +1,6 @@
 import { RainEffect } from "@/three/effects/rain-effect";
 import { createWorldFxRuntime, type WorldFxRuntime } from "@/three/fx/world-fx-runtime";
-import { blowCue, type Blow } from "@/three/combat/blow";
+import { arrowCue, blowCue, type Blow, type Shot } from "@/three/combat/blow";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { burstParticles, momentSpeed, type Intensity } from "@/ui/motion/motion-scale";
 import { placeKeyLight } from "@/three/effects/key-light";
@@ -1074,6 +1074,11 @@ export abstract class HexagonScene {
     this.worldFx.emit(blowCue(blow));
   }
 
+  protected playArrow(shot: Shot): void {
+    if (useWorldAppearanceStore.getState().reducedMotion) return;
+    this.worldFx.emit(arrowCue(shot));
+  }
+
   protected atmosphereEnvironment(): AtmosphereEnvironment {
     return "world";
   }
@@ -1099,7 +1104,6 @@ export abstract class HexagonScene {
     PerformanceMonitor.end("interactiveHexManager.update");
 
     this.updateLights();
-    this.updateHighlightPulse();
     this.thunderBoltManager.update();
     this.rainEffect.update(deltaTime, this.controls.target, this.weatherAtmosphereState);
     this.worldFx.update(deltaTime);
@@ -1165,12 +1169,6 @@ export abstract class HexagonScene {
     }
     if (this.lightHelper) this.lightHelper.update();
   }, 30);
-
-  private updateHighlightPulse(): void {
-    const elapsedTime = performance.now() / 1000;
-    const pulseFactor = Math.abs(Math.sin(elapsedTime * 2) / 16);
-    this.highlightHexManager.updateHighlightPulse(pulseFactor);
-  }
 
   private updateStormEffects(): void {
     const cycleProgress = this.state.cycleProgress || 0;

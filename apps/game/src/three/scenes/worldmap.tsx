@@ -215,7 +215,7 @@ import { reclaimsLandFromWater } from "@/three/terrain/terrain-settlement-ground
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import type { TerrainMovementInteraction } from "@/three/terrain/terrain-movement-effects";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
-import { FXManager } from "../managers/fx-manager";
+import { FXManager, type FightLoss, type FoughtTroops, type TroopNumberPlace } from "../managers/fx-manager";
 import { HoverLabelManager, type HoverLabelReconcileResult } from "../managers/hover-label-manager";
 import {
   shouldReconcileWorldmapHover,
@@ -1152,6 +1152,7 @@ export default class WorldmapScene extends WarpTravel {
     this.combatPresentationRuntime = new WorldmapCombatPresentation({
       armyManager: this.armyManager,
       showBlow: (blow) => this.fightsAreDrawn && this.playBlow(blow),
+      showArrow: (shot) => this.fightsAreDrawn && this.playArrow(shot),
       getArmyDisplayPosition: (entityId) => this.getArmyDisplayPosition(entityId),
       getStructureHexPosition: (entityId) => this.getStructureHexPosition(entityId),
       structureFighter: (entityId, foe, fallsInFight, troops) =>
@@ -1159,7 +1160,7 @@ export default class WorldmapScene extends WarpTravel {
       troopNumbers: {
         placeOf: (entityId) =>
           this.armyManager.troopNumberPlace(entityId) ?? this.structureManager?.troopNumberPlace(entityId),
-        fightTells: (...told) => this.fxManager.fightTells(...told),
+        fightTells: (entityId, troops, place) => this.tellFightOnPlate(entityId, troops, place),
       },
     });
 
@@ -1548,7 +1549,6 @@ export default class WorldmapScene extends WarpTravel {
   private bindWorldmapCameraViewLifecycle(): void {
     this.addCameraViewListener((view: CameraView) => {
       runWithFrameWorkOwner("zoom:interaction-overlays", () => {
-        this.highlightHexManager.setCameraView(view);
         this.interactiveHexManager.setCameraView(view);
       });
       runWithFrameWorkOwner("zoom:worldmap-shadows", () => {
@@ -1632,6 +1632,29 @@ export default class WorldmapScene extends WarpTravel {
     );
   }
 
+  private tellFightOnPlate(entityId: ID, troops: FoughtTroops, place: TroopNumberPlace): FightLoss {
+    const loss = this.fxManager.fightTells(entityId, troops, place);
+    const refreshPlate = () => {
+      this.armyManager.refreshPlate(entityId);
+      this.structureManager?.refreshPlate(entityId);
+    };
+    refreshPlate();
+    return {
+      blow: (step) => {
+        loss.blow(step);
+        refreshPlate();
+      },
+      over: () => {
+        loss.over();
+        refreshPlate();
+      },
+    };
+  }
+
+  private isShown(): boolean {
+    return !this.isSwitchedOff && this.sceneManager.getCurrentScene() === SceneName.WorldMap;
+  }
+
   private isFirstWinOf(explorerId: ID, siteId: ID): boolean {
     const gameId = configManager.getActiveGameId();
     const winner = this.game.store.get("ExplorerTroops", { game_id: gameId, explorer_id: BigInt(explorerId) });
@@ -1642,7 +1665,7 @@ export default class WorldmapScene extends WarpTravel {
   private registerBattleWorldUpdateSubscriptions(): void {
     this.addWorldUpdateSubscription(
       this.worldUpdateListener.BattleEvent.onBattleUpdate((update: BattleEventSystemUpdate) => {
-        this.combatPresentationRuntime.replayIndexed(update);
+        if (this.isShown()) this.combatPresentationRuntime.replayIndexed(update);
         const { attackerId, defenderId } = update.battleData;
         if (attackerId && defenderId) {
           this.addCombatRelationship(attackerId, defenderId);
@@ -4551,6 +4574,7 @@ export default class WorldmapScene extends WarpTravel {
     });
     this.applyWorldmapSceneExitProjection(nextSceneName);
     this.mapPlates.setVisible(false);
+    this.combatPresentationRuntime.breakOffFights();
     this.fxManager.clear();
     this.invalidateWorldmapSwitchOffTransitions();
     // A dive through a spire ends with the map: it writes the shared camera and canvas no more.

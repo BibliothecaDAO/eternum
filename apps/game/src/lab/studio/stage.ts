@@ -721,6 +721,7 @@ export class StudioStage {
     return {
       armyManager,
       showBlow: (blow) => this.dust?.blow(blow),
+      showArrow: (shot) => this.dust?.arrow(shot),
       getArmyDisplayPosition: (entityId) => this.armyHex(entityId),
       getStructureHexPosition: (entityId) => this.beastAt(Number(entityId))?.hex,
       structureFighter: (entityId, foe) => {

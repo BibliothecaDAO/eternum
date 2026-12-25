@@ -22,7 +22,9 @@ import {
 } from "../structures/frontier-beast";
 import { ruinVariantForHex } from "../structures/ruin-kit";
 import { SettlementModel } from "../structures/settlement-model";
+import { SitesGoingDown } from "../structures/sites-going-down";
 import { createAsyncPassFence, createCoalescedAsyncUpdateRunner } from "./manager-update-convergence";
+import { FXManager, type TroopNumberPlace } from "./fx-manager";
 import { StructureManager } from "./structure-manager";
 import { GroundLights } from "../terrain/ground-lights";
 import { STRUCTURE_GROUND_LIGHTS } from "../structures/structure-ground-lights";
@@ -82,6 +84,8 @@ const managerOver = (store: ReturnType<typeof realmWithGuard>, tier: number) => 
     currentCameraView: CameraView.Medium,
     compactLabelIds: new Set([REALM]),
     metrics: { structureInfoCacheHits: 0, structureInfoCacheMisses: 0, compactLabelsShown: 1 },
+    fxManager: new FXManager(),
+    guardsAwaitingBlows: new Map(),
     worldSpatialProjection: { getStructure: () => ({ entityId: REALM }) },
     sitesOfLastFights: new Map(),
     structureInfoCache: new Map([
@@ -214,6 +218,8 @@ describe("Frontier camp and Outpost models", () => {
       structureInstanceSlots: new Map(),
       structureInstanceFreeSlots: new Map(),
       structureModelDrawCounts: new Map(),
+      sitesLeaving: new Set(),
+      sitesGoingDown: new SitesGoingDown({ lay: () => null, fade: () => {} }),
       dummy,
       scratchPosition: new Vector3(),
       resolveVisibleStructureRotationY: () => 0,
@@ -663,6 +669,7 @@ it("keeps a camp as it stood while its beast fights its last fight, and lets go 
     sitesOfLastFights: new Map(),
     unpresentableStructures: new Set(),
     removeStructurePresentation: removed,
+    structureInstanceBindings: new Map(),
     requestVisibleStructuresRefreshForEntities: () => {},
     hexagonScene: { getGroundLights: () => lights },
     riggedBeasts: { fighter: () => beast, unmount },
@@ -685,8 +692,8 @@ it("keeps a camp as it stood while its beast fights its last fight, and lets go 
   expect(manager.resolveStructureInfoByEntityId(SITE)?.structureType).toBe(StructureType.Camp);
   expect(unmount).not.toHaveBeenCalled();
 
-  fighter.fall(2);
-  expect(beast.fall).toHaveBeenCalledWith(2);
+  fighter.fall({ rate: 2, from: 0 });
+  expect(beast.fall).toHaveBeenCalledWith({ rate: 2, from: 0 });
   vi.advanceTimersByTime(2_000);
   expect(unmount).not.toHaveBeenCalled();
   lights.burnDown(0.25);
@@ -730,6 +737,7 @@ it("draws nothing on a cleared site: no model and no plate, and takes away the p
     currentCameraView: CameraView.Medium,
     resolveStructureCompactLabelPosition: () => new Vector3(),
     requestVisibleStructuresRefreshForEntities: vi.fn(),
+    structureInstanceBindings: new Map(),
     plates,
     structuresWithActiveTimedLabels: new Set(),
     incomingTroopArrivalsByStructure: new Map(),
@@ -770,6 +778,8 @@ describe("a Frontier site's guards on its map plate", () => {
       currentCameraView: CameraView.Medium,
       compactLabelIds: new Set([SITE]),
       metrics: { structureInfoCacheHits: 0, structureInfoCacheMisses: 0, compactLabelsShown: 1 },
+      fxManager: new FXManager(),
+      guardsAwaitingBlows: new Map(),
       worldSpatialProjection: { getStructure: () => ({ entityId: SITE }) },
       sitesOfLastFights: new Map(),
       structureInfoCache: new Map([
@@ -813,4 +823,50 @@ describe("a Frontier site's guards on its map plate", () => {
       max: release.definition.rules.troop_stamina_config.stamina_knight_max,
     });
   });
+});
+
+it("shows a place's guards as they stood until each blow lands: a beaten slot stays beaten, two fights step down in turn", () => {
+  chainAt(400);
+  const fxManager = new FXManager();
+  const place: TroopNumberPlace = { mine: false, at: new Vector3() };
+  const guard = (slot: number, count: number) => ({ slot, category: "Knight", tier: 1, count });
+  let live = [guard(0, 0), guard(1, 1_700)];
+  const plates: StructurePlate[] = [];
+  const realm = {
+    entityId: REALM,
+    structureName: "Niziz",
+    structureType: StructureType.Realm,
+    level: 0,
+    hasWonder: false,
+    isMine: false,
+    isAlly: false,
+    incomingTroopArrivals: [],
+    owner: { address: 9n, ownerName: "Tamsin", guildName: "" },
+  };
+  const manager = Object.assign(Object.create(StructureManager.prototype), {
+    fxManager,
+    guardsAwaitingBlows: new Map(),
+    currentCameraView: CameraView.Medium,
+    compactLabelIds: new Set([REALM]),
+    placeRealmBane: vi.fn(),
+    isUnderBane: () => false,
+    withLiveGuards: () => ({ ...realm, guardArmies: live }),
+    resolveStructureInfoByEntityId: () => realm,
+    resolveStructureCompactLabelPosition: () => new Vector3(),
+    plates: { setLabel: ({ plate }: { plate: StructurePlate }) => plates.push(plate) },
+  }) as Pick<StructureManager, "refreshPlate">;
+  const counts = () => {
+    manager.refreshPlate(REALM);
+    return plates.at(-1)!.guards!.map(({ count }) => count);
+  };
+  const first = fxManager.fightTells(REALM, { before: 1_700, after: 1_622 }, place);
+  expect(counts()).toEqual([1_700]);
+  const second = fxManager.fightTells(REALM, { before: 1_622, after: 0 }, place);
+  live = [guard(0, 0), guard(1, 0)];
+  expect(counts()).toEqual([1_700]);
+  first.blow(new Vector3());
+  expect(counts()).toEqual([1_622]);
+  second.blow(new Vector3());
+  expect(counts()).toEqual([]);
+  fxManager.destroy();
 });

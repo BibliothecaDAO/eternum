@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Scene, Vector3 } from "three";
+import { type InstancedMesh, Matrix4, PerspectiveCamera, Scene, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { createWorldFxRuntime } from "./world-fx-runtime";
@@ -49,6 +49,46 @@ describe("WorldFxRuntime", () => {
     for (let index = 0; index < 10; index += 1) runtime.update(1 / 60);
     await blow.promise;
     expect(shown()).toEqual({ flash: 0, rings: 0, dust: 0 });
+    runtime.dispose();
+  });
+
+  it("draws a blow's star nearer the camera on the same line of sight, so no body hides it", () => {
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    camera.position.set(0, 10, 0);
+    camera.updateMatrixWorld();
+    const runtime = createWorldFxRuntime({ camera, scene });
+    runtime.emit({ kind: "blow", isGreat: true, position: new Vector3(0, 0.5, 0) });
+    const star = new Matrix4();
+    (scene.getObjectByName("world-fx-additive-particles") as InstancedMesh).getMatrixAt(0, star);
+    const at = new Vector3().setFromMatrixPosition(star);
+    expect([at.x, at.z]).toEqual([0, 0]);
+    expect(at.y).toBeCloseTo(1.4);
+    runtime.dispose();
+  });
+
+  it("flies an arrow from the bow to the foe in its time, then draws nothing", async () => {
+    const scene = new Scene();
+    const runtime = createWorldFxRuntime({ camera: new PerspectiveCamera(), scene });
+    const arrow = runtime.emit({
+      kind: "arrow",
+      position: new Vector3(0, 0.6, 0),
+      to: new Vector3(1, 0.5, 0),
+      seconds: 0.2,
+    });
+    const mesh = scene.getObjectByName("world-fx-arrows") as InstancedMesh;
+    const tipAt = () => {
+      const placed = new Matrix4();
+      mesh.getMatrixAt(0, placed);
+      return new Vector3().setFromMatrixPosition(placed);
+    };
+    expect([runtime.getStats().activeArrows, runtime.getStats().drawCalls, tipAt().x]).toEqual([1, 1, 0]);
+    for (let index = 0; index < 4; index += 1) runtime.update(0.025);
+    expect(tipAt().x).toBeCloseTo(0.5);
+    expect(tipAt().y).toBeGreaterThan(0.6);
+    for (let index = 0; index < 5; index += 1) runtime.update(0.025);
+    await arrow.promise;
+    expect([runtime.getStats().activeArrows, mesh.visible]).toEqual([0, false]);
     runtime.dispose();
   });
 

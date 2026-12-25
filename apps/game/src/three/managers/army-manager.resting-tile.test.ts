@@ -47,6 +47,7 @@ const managerWithForeignArmy = () => {
     staminaUnresolved: new Set(),
     contentLadder: { labels: false },
     labelPriorityContext: {},
+    fxManager: { troopsBeforeBlow: () => undefined },
     tempCompactLabelPosition: new Vector3(),
     selectedArmyForPath: null,
     toNumericId: (entityId: number) => entityId,

@@ -49,8 +49,7 @@ const board = () => {
     },
     reconcileAllBuildingInstances: () => {},
     highlightHexManager: {
-      highlightHexes: (descriptors: { hex: { col: number; row: number } }[]) =>
-        lit.push(descriptors.map(({ hex }) => hex)),
+      markPlots: (hexes: { col: number; row: number }[]) => lit.push(hexes),
       setTeachHex: (hex: { col: number; row: number } | null) => taught.push(hex),
     },
   });

@@ -82,7 +82,7 @@ function makeRiggedGltf(species: FrontierSpecies): GLTF {
 
 function strikeAt(layer: RiggedBeastLayer, entityId: number, foe: Vector3): boolean {
   const fighter = layer.fighter(entityId, foe, false);
-  fighter?.strike("attack", 1, null);
+  fighter?.strike("attack", 1);
   return fighter !== undefined;
 }
 
@@ -327,8 +327,8 @@ describe("rigged Frontier beasts runtime", () => {
     });
     const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
     const fighter = layer.fighter(1, new Vector3(0, 0, 4), false)!;
-    expect(fighter.timing.reach).toBe("melee");
-    expect(fighter.timing.strikes.map(({ clip, blowAt }) => [clip, blowAt])).toEqual([
+    expect(fighter.timing()).toMatchObject({ reach: "melee", walksUp: null });
+    expect(fighter.timing().strikes.map(({ clip, blowAt }) => [clip, blowAt])).toEqual([
       ["attack", 0.97],
       ["attack_2", 1.5],
       ["attack_3", 2.73],
@@ -342,12 +342,12 @@ describe("rigged Frontier beasts runtime", () => {
     };
 
     expect(after(() => fighter.flinch(1))).toBe(clips.hit);
-    expect(["attack", "attack_2", "attack_3"].map((clip) => after(() => fighter.strike(clip, 1, null)))).toEqual([
+    expect(["attack", "attack_2", "attack_3"].map((clip) => after(() => fighter.strike(clip, 1)))).toEqual([
       clips.attack,
       clips.attack_2,
       clips.attack_3,
     ]);
-    expect(after(() => fighter.fall(1))).toBe(clips.death);
+    expect(after(() => fighter.fall({ rate: 1, from: 0 }))).toBe(clips.death);
     layer.dispose();
   });
 
@@ -375,17 +375,54 @@ describe("rigged Frontier beasts runtime", () => {
     expect(mountedIds(layer)).toEqual([]);
     layer.update(2.5);
     expect(layer.group.children).toHaveLength(1);
-    fighter.fall(1);
-    layer.update(2.9);
+    fighter.fall({ rate: 1, from: 0 });
+    layer.update(1.9);
     expect(layer.group.children).toHaveLength(1);
     expect(shadows.consumeRefresh(0, 0)).toBe(false);
     layer.update(0.2);
-    expect(layer.group.children).toHaveLength(0);
+    const size = layer.group.children[0].scale.clone();
+    expect(layer.group.children[0].position.y).toBe(0);
+    layer.update(0.25);
+    expect(layer.group.children[0].position.y).toBeLessThan(-0.2);
+    expect(layer.group.children[0].scale).toEqual(size);
     expect(shadows.consumeRefresh(0, 0)).toBe(true);
+    layer.update(0.3);
+    expect(layer.group.children).toHaveLength(0);
     layer.dispose();
   });
 
-  it("lets a beast its fight will fell fall by itself three seconds on when the fight's fall never comes", async () => {
+  it("sinks a beast that already lies the moment its fight lets go of it", async () => {
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("troll"));
+    const layer = new RiggedBeastLayer(new Scene(), {
+      camera: new PerspectiveCamera(),
+      compilePipelines: async () => {},
+    });
+    await layer.ensureSpecies("troll");
+    layer.mount(42, {
+      species: "troll",
+      position: new Vector3(4, 0, 4),
+      rotationY: 0,
+      catalogScale: beastOfModel("troll").scale,
+      layer: 0,
+    });
+    const [beast] = layer.group.children;
+    const size = beast.scale.clone();
+    layer.fighter(42, new Vector3(0, 0, 4), true)!.fall({ rate: 1, from: 0 });
+    layer.update(2.5);
+    expect(beast.position.y).toBe(0);
+    layer.unmount(42);
+    layer.update(0.25);
+    expect(beast.scale).toEqual(size);
+    expect([beast.position.x, beast.position.z]).toEqual([4, 4]);
+    expect(beast.position.y).toBeLessThan(-0.2);
+    layer.update(0.15);
+    expect(beast.position.y).toBeCloseTo(-riggedBeastHeight("troll", beastOfModel("troll").scale), 5);
+    layer.update(0.3);
+    expect(layer.group.children).toHaveLength(0);
+    layer.dispose();
+  });
+
+  it("holds a beast its fight will fell standing however long the fight waits, and lets it go when the fight is broken off", async () => {
     const marked = (name: string, mark: number) =>
       new AnimationClip(name, 1.5, [new NumberKeyframeTrack("mixamorigHips.position[y]", [0, 1.5], [mark, mark])]);
     const clips = { idle: 0, attack: 1, hit: 4, death: 5 };
@@ -406,12 +443,14 @@ describe("rigged Frontier beasts runtime", () => {
       layer: 0,
     });
     const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
-    layer.fighter(1, new Vector3(0, 0, 4), true);
-    layer.update(2.9);
+    const fighter = layer.fighter(1, new Vector3(0, 0, 4), true)!;
+    layer.update(9);
     expect(playing()).toBe(clips.idle);
-    layer.update(0.2);
+    fighter.fightOver!();
     layer.update(0.5);
-    expect(playing()).toBe(clips.death);
+    expect(playing()).toBe(clips.idle);
+    layer.unmount(1);
+    expect(layer.group.children).toHaveLength(0);
     layer.dispose();
   });
 
@@ -433,7 +472,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.unmount(42);
     layer.setVisible(false);
     expect(layer.group.children).toHaveLength(0);
-    fighter.fall(1);
+    fighter.fall({ rate: 1, from: 0 });
     layer.setVisible(true);
     layer.update(1);
     expect(layer.group.children).toHaveLength(0);
@@ -527,12 +566,14 @@ describe("rigged Frontier beasts runtime", () => {
       } as never,
     });
 
-    layer.fighter(42, attackerPos, true)!.fall(1);
+    layer.fighter(42, attackerPos, true)!.fall({ rate: 1, from: 0 });
     layer.unmount(42);
     expect(mountedIds(layer)).toEqual([]);
     expect(layer.group.children).toHaveLength(1);
 
     layer.update(3.5);
+    expect(layer.group.children).toHaveLength(1);
+    layer.update(0.5);
     expect(layer.group.children).toHaveLength(0);
     layer.dispose();
   });

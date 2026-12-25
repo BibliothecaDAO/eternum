@@ -1,5 +1,5 @@
 import { Group, Object3D, Vector3, type Camera, type Scene } from "three";
-import { blowCue, type Blow } from "@/three/combat/blow";
+import { arrowCue, blowCue, type Blow, type Shot } from "@/three/combat/blow";
 import type { WorldFxPalette } from "@/three/fx/world-fx-materials";
 import { WorldFxParticlePool, type WorldFxParticleSpawn } from "@/three/fx/world-fx-pools";
 import { createWorldFxRuntime, type WorldFxRuntime, type WorldFxTone } from "@/three/fx/world-fx-runtime";
@@ -185,6 +185,10 @@ export class RiggedBeastEffects {
 
   public blow(blow: Blow): void {
     this.fx.emit(blowCue(blow));
+  }
+
+  public arrow(shot: Shot): void {
+    this.fx.emit(arrowCue(shot));
   }
 
   public impact(position: Readonly<Vector3>, normal: Readonly<Vector3>, scale: number, tone: WorldFxTone): void {

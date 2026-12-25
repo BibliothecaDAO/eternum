@@ -15,12 +15,13 @@ import {
   realmWornSkinFamily,
   siteDisplayName,
   siteKindOf,
+  campMight,
   underBane,
   type SiteKind,
 } from "@bibliothecadao/eternum";
 import { BaneRing, REALM_BANE_DIAMETER } from "./bane-ring";
 import {
-  FALLEN_REALM_VARIANT_MODEL_INDICES,
+  campModelIndex,
   FRONTIER_BEASTS,
   SITE_LANDMARK_MODEL_INDEX,
   frontierSiteComposition,
@@ -38,8 +39,11 @@ import { RewardTileModel } from "../rewards/reward-tile-model";
 import { resolveRewardNightAmount } from "../rewards/reward-lighting";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
-import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../combat/fight-choreography";
+import { type Fighter } from "../combat/fight-choreography";
 import { SettlementModel } from "../structures/settlement-model";
+import { FadingFloors } from "../structures/fading-floors";
+import { GroundLids } from "../structures/ground-lids";
+import { SitesGoingDown } from "../structures/sites-going-down";
 import { createStructureModel, type StructureModel } from "../structures/structure-model-factory";
 import { resolveSettlementRelationship } from "../structures/settlement-appearance";
 import { onSidesChanged, watchedSide } from "@/utils/entity-ownership";
@@ -74,19 +78,24 @@ import type {
 } from "@bibliothecadao/eternum/game-sync";
 import { BuildingType, ID, StructureType, TileOccupier, type TroopType } from "@bibliothecadao/types";
 import { STRUCTURE_GROUND_LIGHTS } from "../structures/structure-ground-lights";
-import { Box3, Object3D, Scene, Sphere, Vector3 } from "three";
+import { Box3, type Matrix4, Object3D, Scene, Sphere, Vector3 } from "three";
 import { findCosmeticById, resolveStructureCosmetic } from "../cosmetics";
 import { resolveAllSkinGltfs } from "../cosmetics/skin-asset-source";
 import type { StructureInfo } from "../types";
 import type { AnimationVisibilityContext } from "../types/animation";
 import type { RenderChunkSize } from "../types/common";
-import { getWorldPositionForHexCoordsInto, hashCoordinates } from "../utils";
+import {
+  getHexForWorldPosition,
+  getWorldPositionForHex,
+  getWorldPositionForHexCoordsInto,
+  hashCoordinates,
+} from "../utils";
 import { CentralizedVisibilityManager } from "../utils/centralized-visibility-manager";
 import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geometry";
 import { getBattleTimerLeft } from "../utils/combat-directions";
 import { presentedMineKind, readStandingFrontierBeast, siteFrontierBeast } from "@bibliothecadao/eternum";
 import { presentOrSkip } from "@/utils/presentation-miss";
-import type { FXManager, TroopNumberPlace } from "./fx-manager";
+import type { FoughtTroops, FXManager, TroopNumberPlace } from "./fx-manager";
 import {
   bindManagerChunkRuntimeState,
   recoverManagerChunkRuntimeAfterStall,
@@ -178,6 +187,7 @@ interface VisibleStructurePassSnapshot {
 interface StructureInstanceBinding {
   instanceIndex: number;
   model: StructureModel;
+  stood: Matrix4;
   worldX: number;
   worldZ: number;
 }
@@ -220,8 +230,17 @@ const isClearedSite = ({ clearedSite, occupierType }: StructureSpatialRenderable
   clearedSite === true && occupierType !== TileOccupier.SupplyPost;
 
 const REALM_BANE_CAPACITY = 64;
-const HELD_AT_MOST_SECONDS = FALL_SHOWN_WITHIN_SECONDS + 1;
 const NO_REALM_BANE: ID = -1;
+
+interface GuardsAwaitingBlow {
+  fought: FoughtTroops;
+  guards: GuardArmy[];
+}
+
+const guardsAfterBlow = ({ fought, guards }: GuardsAwaitingBlow): GuardArmy[] => {
+  const struck = guards.findLast(({ count }) => count === fought.before);
+  return guards.map((guard) => (guard === struck ? { ...guard, count: fought.after } : guard));
+};
 
 export class StructureManager {
   private scene: Scene;
@@ -242,6 +261,10 @@ export class StructureManager {
   private structureInstanceFreeSlots: Map<StructureModel, number> = new Map();
   private hasWarnedStructureCapacityOverflow = false;
   private structureModelDrawCounts: Map<StructureModel, number> = new Map();
+  private readonly sitesLeaving = new Set<ID>();
+  private readonly fadingFloors = new FadingFloors();
+  private readonly groundLids = new GroundLids(() => this.resolveTerrainSurface());
+  private readonly sitesGoingDown = new SitesGoingDown(this.fadingFloors);
   private dummy: Object3D = new Object3D();
   private currentChunk: string = MANAGER_UNCOMMITTED_CHUNK;
   private renderChunkSize: RenderChunkSize;
@@ -287,6 +310,7 @@ export class StructureManager {
   private visibleStructureWindow?: VisibleStructureWindow;
   private readonly structureInfoCache = new Map<ID, StructureInfo>();
   private readonly sitesOfLastFights = new Map<ID, StructureInfo>();
+  private readonly guardsAwaitingBlows = new Map<ID, GuardsAwaitingBlow>();
   private readonly unpresentableStructures = new Set<ID>();
   private isDestroyed = false;
 
@@ -308,6 +332,10 @@ export class StructureManager {
     this.scene = scene;
     scene.add(this.realmBanes.mesh);
     void compilePipelines?.(this.realmBanes.mesh, scene);
+    scene.add(this.fadingFloors.mesh);
+    void compilePipelines?.(this.fadingFloors.mesh, scene);
+    scene.add(this.groundLids.mesh);
+    void compilePipelines?.(this.groundLids.mesh, scene);
     this.worldSpatialProjection = worldSpatialProjection;
     this.runVisibleStructuresUpdate = createCoalescedAsyncUpdateRunner(() =>
       this.flushPendingVisibleStructureRefresh(),
@@ -319,6 +347,7 @@ export class StructureManager {
       camera: hexagonScene.getCamera(),
       compilePipelines,
       shadowsEnabled: hexagonScene.getShadowsEnabled(),
+      onSinks: (position) => this.coverMistAroundTile(position),
     });
     this.store = gameContext?.store as NativeFactStore | undefined;
     this.visibilityManager = visibilityManager;
@@ -463,6 +492,7 @@ export class StructureManager {
       this.refreshStructurePlate(structure);
     } else {
       this.hexagonScene?.getGroundLights()?.goOut(groundLightKey(entityId));
+      if (this.structureInstanceBindings.has(entityId)) this.sitesLeaving.add(entityId);
       this.removeStructurePresentation(entityId);
     }
     this.requestVisibleStructuresRefreshForEntities([entityId]);
@@ -624,6 +654,7 @@ export class StructureManager {
       cosmeticAssetPaths: cosmetic.skin.assetPaths,
       usesFallbackCosmeticSkin: cosmetic.skin.isFallback,
       siteKind: this.resolveSiteKind(renderable.entityId, renderInfo.type),
+      campMight: this.resolveCampMight(renderable.entityId),
       guardArmies: guardsToTell(this.resolveGuardArmies(guards), configManager.hasGuardSlots()),
       activeProductions: this.resolveActiveProductions(renderable.entityId),
       incomingTroopArrivals: this.incomingTroopArrivalsByStructure.get(renderable.entityId),
@@ -638,6 +669,11 @@ export class StructureManager {
   private resolveSiteKind(entityId: ID, structureType: StructureType): SiteKind | undefined {
     const site = this.store?.get("ExpeditionSite", { game_id: configManager.getActiveGameId(), entity_id: entityId });
     return site && !site.clear ? siteKindOf(structureType) : undefined;
+  }
+
+  private resolveCampMight(entityId: ID): number | undefined {
+    const site = this.store?.get("ExpeditionSite", { game_id: configManager.getActiveGameId(), entity_id: entityId });
+    return site?.category === StructureType.Camp && this.store ? campMight(this.store, site) : undefined;
   }
 
   private resolveActiveProductions(entityId: ID): Array<{ buildingCount: number; buildingType: BuildingType }> {
@@ -673,6 +709,19 @@ export class StructureManager {
       tier: troopTierIndex(troops.tier) + 1,
       count: divideByPrecision(Number(troops.count)),
     }));
+  }
+
+  private withGuardsAsFought(structure: StructureInfo): StructureInfo {
+    const live = this.withLiveGuards(structure);
+    const fought = this.fxManager.troopsBeforeBlow(structure.entityId);
+    if (!fought) {
+      this.guardsAwaitingBlows.delete(structure.entityId);
+      return live;
+    }
+    const held = this.guardsAwaitingBlows.get(structure.entityId) ?? { fought, guards: live.guardArmies ?? [] };
+    const guards = held.fought === fought ? held.guards : guardsAfterBlow(held);
+    this.guardsAwaitingBlows.set(structure.entityId, { fought, guards });
+    return { ...live, guardArmies: guards };
   }
 
   /** Live strength and stamina follow the chain clock through the shared guard reader. */
@@ -804,6 +853,7 @@ export class StructureManager {
       this.removeStructurePresentation(entityId);
     }
     this.riggedBeasts?.clear();
+    this.sitesGoingDown.finish();
     this.updateVisibleStructureModelCounts(dirtyModels);
     this.previousVisibleIds.clear();
     this.structureInfoCache.clear();
@@ -844,6 +894,8 @@ export class StructureManager {
     }
 
     this.realmBanes.dispose();
+    this.fadingFloors.dispose();
+    this.groundLids.dispose();
     this.riggedBeasts?.dispose();
 
     this.forEachStructureModel((model) => {
@@ -926,8 +978,8 @@ export class StructureManager {
         structureType === StructureType.Ruin ||
         structureType === StructureType.VeilBoss;
       if (!Number.isFinite(structureType) || !basePath || !isExploreShell) continue;
-      const indices =
-        structureType === StructureType.Ruin ? FALLEN_REALM_VARIANT_MODEL_INDICES : [SITE_LANDMARK_MODEL_INDEX];
+      const variants = structureType === StructureType.Ruin || structureType === StructureType.Camp;
+      const indices = variants ? [...paths.keys()] : [SITE_LANDMARK_MODEL_INDEX];
       for (const index of indices) {
         if (this.isDestroyed) return;
         if (this.structureModels.get(structureType)?.has(index)) continue;
@@ -1279,6 +1331,9 @@ export class StructureManager {
   private getBaseStructureModelIndex(structure: StructureInfo): number {
     if (structure.structureType === StructureType.Ruin) {
       return ruinVariantModelIndex(ruinVariantForHex(structure.hexCoords.col, structure.hexCoords.row));
+    }
+    if (structure.structureType === StructureType.Camp && structure.campMight !== undefined) {
+      return campModelIndex(structure.campMight);
     }
     if (structure.frontierBeast) return SITE_LANDMARK_MODEL_INDEX;
     if (structure.structureType === StructureType.Hyperstructure) return 0;
@@ -1694,7 +1749,7 @@ export class StructureManager {
     dirtyModels.add(model);
 
     const { x: worldX, z: worldZ } = this.dummy.position;
-    return { instanceIndex, model, worldX, worldZ };
+    return { instanceIndex, model, stood: this.dummy.matrix.clone(), worldX, worldZ };
   }
 
   // An overflow is a sizing bug, not a runtime condition: count it, warn once, and keep the pass alive.
@@ -1742,6 +1797,30 @@ export class StructureManager {
       return;
     }
 
+    this.structureInstanceBindings.delete(entityId);
+    if (this.sitesLeaving.delete(entityId)) this.lowerSite(bindings);
+    else this.freeStructureInstanceSlots(bindings, dirtyModels);
+  }
+
+  private lowerSite(bindings: readonly StructureInstanceBinding[]): void {
+    this.sitesGoingDown.add(bindings, () => this.giveBackPlaces(bindings));
+    this.coverMistAroundTile(new Vector3(bindings[0].worldX, 0, bindings[0].worldZ));
+  }
+
+  private coverMistAroundTile(on: Readonly<Vector3>): void {
+    this.groundLids.coverMistAround(getWorldPositionForHex(getHexForWorldPosition(on)));
+  }
+
+  private giveBackPlaces(bindings: readonly StructureInstanceBinding[]): void {
+    const dirtyModels = new Set<StructureModel>();
+    this.freeStructureInstanceSlots(bindings, dirtyModels);
+    this.updateVisibleStructureModelCounts(dirtyModels);
+  }
+
+  private freeStructureInstanceSlots(
+    bindings: readonly StructureInstanceBinding[],
+    dirtyModels: Set<StructureModel>,
+  ): void {
     bindings.forEach(({ instanceIndex, model }) => {
       model.removeInstance(instanceIndex);
       const slots = this.structureInstanceSlots.get(model);
@@ -1754,7 +1833,6 @@ export class StructureManager {
       }
       dirtyModels.add(model);
     });
-    this.structureInstanceBindings.delete(entityId);
   }
 
   private updateVisibleStructureModelCounts(dirtyModels: Set<StructureModel>): void {
@@ -1800,7 +1878,7 @@ export class StructureManager {
       position,
       plate: buildStructurePlate(
         {
-          ...this.withLiveGuards(structure),
+          ...this.withGuardsAsFought(structure),
           watched: watchedSide(structure.owner.address),
           frontier: configManager.isFrontier(),
         },
@@ -1949,6 +2027,9 @@ export class StructureManager {
       return;
     }
 
+    this.groundLids.step(deltaTime);
+    if (this.sitesGoingDown.step(deltaTime)) markShadowCastersChanged();
+
     if (!animationsPaused && this.contentLadder.structureModels) {
       const context = this.resolveAnimationVisibilityContext(visibility);
       const nightAmount = resolveRewardNightAmount(useUIStore.getState().cycleProgress);
@@ -1984,8 +2065,13 @@ export class StructureManager {
       this.riggedBeasts.unmount(site.entityId);
       if (!this.isDestroyed) this.refreshStructurePresentation(site.entityId);
     };
-    setTimeout(letGo, HELD_AT_MOST_SECONDS * 1000);
-    return { ...beast, fightOver: letGo };
+    return {
+      ...beast,
+      fightOver: () => {
+        beast.fightOver?.();
+        letGo();
+      },
+    };
   }
 
   private fighterOfClearedSite(
@@ -2005,7 +2091,11 @@ export class StructureManager {
       void this.preloadBeast(beast.beast);
       return undefined;
     }
-    const fallen = { ...this.buildSiteInfo(renderable, site.category as StructureType, 0n), frontierBeast: beast };
+    const fallen = {
+      ...this.buildSiteInfo(renderable, site.category as StructureType, 0n),
+      frontierBeast: beast,
+      campMight: site.category === StructureType.Camp ? campMight(this.store, site) : undefined,
+    };
     this.placeStructure(fallen, this.resolveVisibleStructureRotationY(fallen));
     this.mountSiteBeast(fallen, beast);
     const fighter = this.riggedBeasts.fighter(entityId, foe, true);
@@ -2084,6 +2174,11 @@ export class StructureManager {
   }
 
   /** Redraws a structure's plate from fresh facts, where it has one. */
+  public refreshPlate(entityId: ID): void {
+    const structure = this.resolveStructureInfoByEntityId(entityId);
+    if (structure) this.refreshStructurePlate(structure);
+  }
+
   private refreshStructurePlate(structure: StructureInfo): void {
     if (!this.compactLabelIds.has(structure.entityId)) return;
     this.updateStructureCompactLabel(structure, this.resolveStructureCompactLabelPosition(structure));

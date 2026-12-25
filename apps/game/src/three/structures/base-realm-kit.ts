@@ -4,9 +4,11 @@ import {
   BufferGeometry,
   ConeGeometry,
   CylinderGeometry,
+  Float32BufferAttribute,
   LatheGeometry,
   type Material,
   Mesh,
+  PlaneGeometry,
   SphereGeometry,
   TorusGeometry,
   Vector2,
@@ -30,13 +32,15 @@ import {
   varying,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
+import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
+import { troddenEdge, troddenGround } from "./trodden-ground";
 import {
+  type KitPart,
   assembleRealmKit,
   beamBetween,
   cutStoneBlock,
   dressKitGltf,
   extrudedGable,
-  type KitPart,
   type KitParts,
   piece,
   REALM_KIT_LEVELS,
@@ -53,6 +57,7 @@ const BASE_REALM_KIT_PREFIX = "procedural:base-realm:";
 const BASE_REALM_GLOW_KEY = "eternum-base-realm-glow-v1";
 const BASE_REALM_GLOW_INTENSITY = 1.48;
 const TAU = 6.2831853;
+const MATTE = "aMatte";
 
 class BaseRealmGlowNodeMaterial extends MeshStandardNodeMaterial {
   constructor() {
@@ -97,6 +102,9 @@ const BASE_PALETTE = {
   thatch: "#d3b579",
   thatchShade: "#b8965a",
   thatchRidge: "#9e7d47",
+  fence: "#a88358",
+  fenceShade: "#8c6a43",
+  earth: "#b89a68",
   canvas: "#c26c44",
   canvasLight: "#e7d8bc",
   canvasShade: "#8c4328",
@@ -194,6 +202,7 @@ export function createBaseRealmKit(level: RealmLevels): GLTF {
 export function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
   const kit = emptyRealmKit();
   BASE_REALM_BUILDERS[level](kit);
+  for (const { geometry } of kit.whole.masonry) if (!geometry.getAttribute(MATTE)) markMatte(geometry, 0);
   return {
     ...kit,
     perimeter: BASE_REALM_PERIMETER,
@@ -203,9 +212,15 @@ export function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
 
 function dressBaseRealmKit(name: string, geometry: RealmKitGeometry): GLTF {
   const gltf = dressKitGltf(name, geometry);
+  gltf.scene.userData.standsOnItsFloor = true;
   if (geometry.smokeAnchors.length > 0) {
     gltf.scene.userData.smokeAnchors = geometry.smokeAnchors;
   }
+  const masonryMesh = gltf.scene.getObjectByName(`${name}:masonry`) as Mesh;
+  (masonryMesh.material as Material).dispose();
+  masonryMesh.material = createProcgenMasonryMaterial(
+    varying(attribute<"float">(MATTE, "float")).setInterpolation("flat"),
+  );
   const glowMesh = gltf.scene.children.find(
     (child): child is Mesh => child instanceof Mesh && child.name.endsWith(":glow"),
   );
@@ -217,17 +232,9 @@ function dressBaseRealmKit(name: string, geometry: RealmKitGeometry): GLTF {
 }
 
 function buildSettlement(kit: RealmKitSides): void {
+  addTroddenFloor(kit.keep);
   addTimberPalisade(kit.wall);
   addTimberGatePosts(kit.wall);
-  addWallBanners(kit.wall, {
-    slots: [
-      { x: -0.24, y: 0.36, z: 0.78 },
-      { x: 0.24, y: 0.36, z: 0.78 },
-    ],
-    width: 0.14,
-    railColor: BASE_PALETTE.timberDark,
-    withPost: true,
-  });
 
   addTimberCottage(kit.keep, {
     x: -0.28,
@@ -238,6 +245,7 @@ function buildSettlement(kit: RealmKitSides): void {
     roofHeight: 0.32,
     yaw: 0.16,
     hasPorch: false,
+    smokes: true,
   });
   addTimberCottage(kit.keep, {
     x: 0.28,
@@ -248,14 +256,17 @@ function buildSettlement(kit: RealmKitSides): void {
     roofHeight: 0.33,
     yaw: -0.12,
     hasPorch: true,
+    smokes: false,
   });
 
   addMarketStall(kit.keep, -0.38, 0.32, 0.28, BASE_PALETTE.canvas, BASE_PALETTE.canvasShade);
   addCampfireCourtyard(kit.keep, 0.04, 0.26);
   addCourtyardClutter(kit.keep, 0.46, 0.34);
+  addGreatBanner(kit.keep, { at: [0, 1.24, -0.36], railColor: BASE_PALETTE.timber, onPost: true });
 }
 
 function buildCity(kit: RealmKitSides): void {
+  addPavedFloor(kit.keep, ["#efdcb4", "#dec89c", "#f8e9c8"]);
   addPointyHexCurtainWall(kit.wall, {
     height: 0.38,
     thickness: 0.095,
@@ -280,18 +291,12 @@ function buildCity(kit: RealmKitSides): void {
   addCitySideHouse(kit.keep, 0.38, -0.06);
   addMarketStall(kit.keep, -0.34, 0.26, 0.18, BASE_PALETTE.canvas, BASE_PALETTE.canvasLight);
   addMarketStall(kit.keep, 0.36, 0.32, -0.22, BASE_PALETTE.canvasShade, BASE_PALETTE.canvas);
-
-  addWallBanners(kit.wall, {
-    slots: [
-      { x: -0.38, y: 0.43, z: 0.71 },
-      { x: 0.38, y: 0.43, z: 0.71 },
-    ],
-    width: 0.145,
-    railColor: BASE_PALETTE.gold,
-  });
+  addChimney(kit.keep, 0.1, 1, -0.34);
+  addGreatBanner(kit.keep, { at: [-0.56, 1.36, -0.3], railColor: BASE_PALETTE.gold, onPost: true });
 }
 
 function buildKingdom(kit: RealmKitSides): void {
+  addPavedFloor(kit.keep, ["#d3cfc4", "#bfbbb0", "#e2dfd5"]);
   addPointyHexCurtainWall(kit.wall, {
     height: 0.42,
     thickness: 0.1,
@@ -330,18 +335,12 @@ function buildKingdom(kit: RealmKitSides): void {
   addCentralKeepHall(kit.keep);
   addBarbicanViaduct(kit.wall);
   addRearSlateHall(kit.keep);
-
-  addWallBanners(kit.wall, {
-    slots: [
-      { x: -0.23, y: 0.58, z: 0.805 },
-      { x: 0.23, y: 0.58, z: 0.805 },
-    ],
-    width: 0.15,
-    railColor: BASE_PALETTE.goldBright,
-  });
+  addChimney(kit.keep, -0.02, 1.04, -0.36);
+  addGreatBanner(kit.keep, { at: [-0.28, 1.24, 0.13], railColor: BASE_PALETTE.goldBright });
 }
 
 function buildEmpire(kit: RealmKitSides): void {
+  addPavedFloor(kit.keep, ["#fbf6ea", "#eae3d3", "#ffffff"]);
   addPointyHexCurtainWall(kit.wall, {
     height: 0.52,
     thickness: 0.11,
@@ -363,18 +362,51 @@ function buildEmpire(kit: RealmKitSides): void {
   addImperialSpireTurret(kit.keep, -0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0, -0.58, 1.32);
-
-  addWallBanners(kit.wall, {
-    slots: [
-      { x: -0.25, y: 0.72, z: 0.825 },
-      { x: 0.25, y: 0.72, z: 0.825 },
-    ],
-    width: 0.165,
-    railColor: BASE_PALETTE.goldBright,
-  });
+  addGreatBanner(kit.keep, { at: [0, 1.52, 0.4], railColor: BASE_PALETTE.goldBright });
+  addChimney(kit.keep, -0.36, 1.0, -0.42);
 }
 
-function addTimberPalisade(parts: KitParts): void {
+function markMatte(geometry: BufferGeometry, matte: 0 | 1): BufferGeometry {
+  const { count } = geometry.getAttribute("position");
+  return geometry.setAttribute(MATTE, new Float32BufferAttribute(new Float32Array(count).fill(matte), 1));
+}
+
+function mattePiece(geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0, yaw = 0): KitPart {
+  return piece(markMatte(geometry, 1), color, x, y, z, yaw);
+}
+
+const FLOOR_REACH = 0.78;
+const FLOOR_GATE_REACH = 0.14;
+const PAVING = { width: 0.17, depth: 0.13, joint: 0.014, top: 0.05 } as const;
+
+function addTroddenFloor(parts: KitParts): void {
+  parts.masonry.push(mattePiece(troddenGround(FLOOR_REACH, FLOOR_GATE_REACH), BASE_PALETTE.earth));
+}
+
+function addPavedFloor(parts: KitParts, stones: readonly [string, string, string]): void {
+  addTroddenFloor(parts);
+  const { width, depth, joint, top } = PAVING;
+  for (let row = -8; row <= 8; row++) {
+    for (let column = -6; column <= 6; column++) {
+      const x = (column + (row % 2 === 0 ? 0 : 0.5)) * width;
+      const z = row * depth;
+      if (Math.hypot(x, z) > troddenEdge(Math.atan2(x, z), FLOOR_REACH, FLOOR_GATE_REACH)) continue;
+      const slab = new PlaneGeometry(width - joint, depth - joint).rotateX(-Math.PI / 2);
+      const stone = stones[Math.abs(row * 7 + column * 5) % stones.length]!;
+      parts.masonry.push(mattePiece(slab, stone, x, top, z));
+    }
+  }
+}
+
+function addChimney(parts: RealmKitParts, x: number, y: number, z: number): void {
+  parts.masonry.push(
+    piece(cutStoneBlock(0.095, 0.26, 0.095), BASE_PALETTE.rubbleDark, x, y, z),
+    piece(cutStoneBlock(0.122, 0.034, 0.122), BASE_PALETTE.rubble, x, y + 0.14, z),
+  );
+  parts.smokeAnchors.push([x, y + 0.17, z]);
+}
+
+function addTimberPalisade(parts: RealmKitParts): void {
   for (let segIdx = 0; segIdx < POINTY_HEX_WALL_SEGMENTS.length; segIdx++) {
     const { from, to } = POINTY_HEX_WALL_SEGMENTS[segIdx]!;
     const dx = to[0] - from[0];
@@ -387,26 +419,26 @@ function addTimberPalisade(parts: KitParts): void {
       const sx = from[0] + dx * t;
       const sz = from[1] + dz * t;
       const height = 0.22 + ((i * 5 + segIdx * 3) % 4) * 0.02;
-      const color = (i + segIdx) % 2 === 0 ? BASE_PALETTE.timber : BASE_PALETTE.timberLight;
+      const color = (i + segIdx) % 2 === 0 ? BASE_PALETTE.fenceShade : BASE_PALETTE.fence;
       parts.masonry.push(
-        piece(new CylinderGeometry(0.025, 0.031, height, 6), color, sx, height / 2, sz),
-        piece(new ConeGeometry(0.025, 0.055, 6), BASE_PALETTE.timberDark, sx, height + 0.0275, sz),
+        mattePiece(new CylinderGeometry(0.025, 0.031, height, 6), color, sx, height / 2, sz),
+        mattePiece(new ConeGeometry(0.025, 0.055, 6), BASE_PALETTE.fenceShade, sx, height + 0.0275, sz),
       );
     }
     const mx = (from[0] + to[0]) / 2;
     const mz = (from[1] + to[1]) / 2;
     parts.masonry.push(
-      piece(new BoxGeometry(0.028, 0.026, length + 0.02), BASE_PALETTE.timberDark, mx, 0.08, mz, yaw),
-      piece(new BoxGeometry(0.028, 0.026, length + 0.02), BASE_PALETTE.timberDark, mx, 0.18, mz, yaw),
+      mattePiece(new BoxGeometry(0.028, 0.026, length + 0.02), BASE_PALETTE.fenceShade, mx, 0.08, mz, yaw),
+      mattePiece(new BoxGeometry(0.028, 0.026, length + 0.02), BASE_PALETTE.fenceShade, mx, 0.18, mz, yaw),
     );
   }
 }
 
-function addTimberGatePosts(parts: KitParts): void {
+function addTimberGatePosts(parts: RealmKitParts): void {
   for (const side of [-1, 1]) {
     parts.masonry.push(
-      piece(new CylinderGeometry(0.04, 0.048, 0.36, 7), BASE_PALETTE.timberDark, side * 0.22, 0.18, 0.68),
-      piece(new ConeGeometry(0.044, 0.06, 7), BASE_PALETTE.timber, side * 0.22, 0.39, 0.68),
+      mattePiece(new CylinderGeometry(0.04, 0.048, 0.36, 7), BASE_PALETTE.fenceShade, side * 0.22, 0.18, 0.68),
+      mattePiece(new ConeGeometry(0.044, 0.06, 7), BASE_PALETTE.fenceShade, side * 0.22, 0.39, 0.68),
     );
   }
 }
@@ -422,13 +454,23 @@ function addTimberCottage(
     roofHeight: number;
     yaw: number;
     hasPorch: boolean;
+    smokes: boolean;
   },
 ): void {
-  const { x, z, width, depth, wallHeight, roofHeight, yaw, hasPorch } = options;
-  const addLocal = (target: KitPart[], geometry: BufferGeometry, color: string, lx = 0, ly = 0, lz = 0, lyaw = 0) => {
+  const { x, z, width, depth, wallHeight, roofHeight, yaw, hasPorch, smokes } = options;
+  const addLocal = (
+    target: KitPart[],
+    geometry: BufferGeometry,
+    color: string,
+    lx = 0,
+    ly = 0,
+    lz = 0,
+    lyaw = 0,
+    matte: 0 | 1 = 0,
+  ) => {
     geometry.rotateY(lyaw).translate(lx, ly, lz);
     geometry.rotateY(yaw).translate(x, 0, z);
-    target.push({ geometry, color });
+    target.push({ geometry: matte ? markMatte(geometry, matte) : geometry, color });
   };
   const toWorld = (lx: number, ly: number, lz: number): readonly [number, number, number] => {
     const cos = Math.cos(yaw);
@@ -538,6 +580,8 @@ function addTimberCottage(
       side * halfSpan * 0.48,
       wallHeight + roofHeight * 0.47,
       0,
+      0,
+      1,
     );
     for (let course = 0; course < 2; course++) {
       const frac = 0.25 + course * 0.38;
@@ -549,6 +593,8 @@ function addTimberCottage(
         side * halfSpan * (0.2 + frac * 0.72),
         wallHeight + roofHeight * (0.8 - frac * 0.62),
         0,
+        0,
+        1,
       );
     }
   }
@@ -559,6 +605,8 @@ function addTimberCottage(
     0,
     wallHeight + roofHeight,
     0,
+    0,
+    1,
   );
 
   addLocal(parts.masonry, new BoxGeometry(0.105, 0.165, 0.034), BASE_PALETTE.timber, 0, 0.085, depth / 2 + 0.008);
@@ -645,7 +693,7 @@ function addTimberCottage(
     cz,
   );
   addLocal(parts.masonry, cutStoneBlock(0.122, 0.034, 0.122), BASE_PALETTE.rubble, cx, capY, cz);
-  parts.smokeAnchors.push(toWorld(cx, capY + 0.03, cz));
+  if (smokes) parts.smokeAnchors.push(toWorld(cx, capY + 0.03, cz));
 }
 
 function addMarketStall(
@@ -705,7 +753,6 @@ function addCampfireCourtyard(parts: RealmKitParts, x: number, z: number): void 
     piece(new ConeGeometry(0.028, 0.082, 6), BASE_PALETTE.emberOrange, x + 0.022, 0.056, z - 0.015),
     piece(new ConeGeometry(0.024, 0.074, 6), BASE_PALETTE.flameGold, x - 0.02, 0.05, z + 0.018),
   );
-  parts.smokeAnchors.push([x, 0.15, z]);
 
   parts.masonry.push(
     piece(new BoxGeometry(0.18, 0.022, 0.046), BASE_PALETTE.timberLight, x, 0.048, z + 0.155),
@@ -801,34 +848,29 @@ function addCornerTurrets(
   }
 }
 
-function addWallBanners(
+const GREAT_BANNER_WIDTH = 0.3;
+
+function addGreatBanner(
   parts: KitParts,
-  options: {
-    slots: readonly { readonly x: number; readonly y: number; readonly z: number }[];
-    width: number;
-    railColor: string;
-    withPost?: boolean;
-  },
+  {
+    at: [x, y, z],
+    railColor,
+    onPost = false,
+  }: { at: readonly [number, number, number]; railColor: string; onPost?: boolean },
 ): void {
-  const { slots, width, railColor, withPost = false } = options;
-  for (const { x, y, z } of slots) {
+  const railEnd = GREAT_BANNER_WIDTH / 2 + 0.03;
+  parts.masonry.push(
+    piece(new CylinderGeometry(0.014, 0.014, railEnd * 2, 8).rotateZ(Math.PI / 2), railColor, x, y + 0.01, z),
+    piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x - railEnd, y + 0.01, z),
+    piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x + railEnd, y + 0.01, z),
+  );
+  if (onPost) {
     parts.masonry.push(
-      piece(new CylinderGeometry(0.014, 0.014, width + 0.06, 8).rotateZ(Math.PI / 2), railColor, x, y + 0.01, z),
-      piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x - (width / 2 + 0.03), y + 0.01, z),
-      piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x + (width / 2 + 0.03), y + 0.01, z),
+      piece(new CylinderGeometry(0.018, 0.024, y + 0.06, 7), railColor, x, (y + 0.06) / 2, z - 0.014),
+      piece(new SphereGeometry(0.024, 7, 6), BASE_PALETTE.gold, x, y + 0.072, z - 0.014),
     );
-    if (withPost) {
-      parts.masonry.push(
-        piece(new CylinderGeometry(0.018, 0.024, y + 0.06, 7), railColor, x, (y + 0.06) / 2, z - 0.014),
-        piece(new SphereGeometry(0.024, 7, 6), BASE_PALETTE.gold, x, y + 0.072, z - 0.014),
-      );
-    }
-    parts.anchors.push({
-      top: [x, y, z + 0.014],
-      width,
-      facing: 0,
-    });
   }
+  parts.anchors.push({ top: [x, y, z + 0.014], width: GREAT_BANNER_WIDTH, facing: 0 });
 }
 
 function addSouthGatehouse(

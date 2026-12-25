@@ -2,8 +2,9 @@ import { type TroopSkin, type TroopTier, TroopType } from "@bibliothecadao/types
 import { Vector3, type Euler, type Scene } from "three";
 import type { PipelineCompiler } from "../../pipeline-compiler";
 import { armyGroundSpeed } from "../../constants/army-constants";
-import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../../combat/fight-choreography";
+import { type Fighter } from "../../combat/fight-choreography";
 import { clipTroopFighter } from "../../combat/fighters";
+import { TURN_SECONDS } from "../../combat/walk-up";
 import { worldYawBetween } from "../../utils/unit-facing";
 import { castShadows, ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
 import { CLIP_TROOP_MODELS, TROOP_ARMOUR_TINTS, TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
@@ -37,12 +38,9 @@ interface ArmyActorRecord {
   color?: string;
   shieldEmblemKey: string;
   combatYaw?: number;
+  fights: number;
+  holdsItsPlace: boolean;
   fate: "standing" | "falls in its fight" | "falling";
-}
-
-interface AwaitedFall {
-  record: ArmyActorRecord;
-  waitedSeconds: number;
 }
 
 interface FallenTroop {
@@ -73,7 +71,6 @@ export interface ClipTroopArmyLayerOptions {
 export class ClipTroopArmyLayer {
   private readonly actors = new Map<number, ArmyActorRecord>();
   private readonly fallen = new Set<FallenTroop>();
-  private readonly awaitingFall = new Map<number, AwaitedFall>();
   private readonly templates = new Map<string, TemplateNeed>();
   private readonly desiredEntityIds = new Set<number>();
   private readonly samples = new Map<ClipTroopTemplate, ClipTroopActor>();
@@ -142,32 +139,39 @@ export class ClipTroopArmyLayer {
   update(deltaSeconds: number): void {
     this.actors.forEach(({ actor }) => actor.update(deltaSeconds));
     this.fallen.forEach((troop) => this.layToRest(troop, deltaSeconds));
-    this.awaitingFall.forEach((awaited, entityId) => {
-      awaited.record.actor.update(deltaSeconds);
-      awaited.waitedSeconds += deltaSeconds;
-      if (awaited.waitedSeconds >= FALL_SHOWN_WITHIN_SECONDS) this.layDown(entityId, awaited.record);
-    });
   }
 
   fighter(entityId: number, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
     const record = this.actors.get(entityId);
     if (!record) return undefined;
-    const { position, rotation } = record.actor.object;
-    record.combatYaw = worldYawBetween(position, foe, rotation.y);
-    rotation.set(0, record.combatYaw, 0);
     if (fallsInFight) record.fate = "falls in its fight";
-    const fighter = clipTroopFighter(record.actor, record.category, foe);
+    record.fights += 1;
+    const { category, template, actor } = record;
+    const faces = () => {
+      record.holdsItsPlace = true;
+      turnToFoe(record, foe);
+    };
+    const fighter = clipTroopFighter(actor, { category, walksUp: template.model.walksUp, faces }, foe);
     return {
       ...fighter,
-      fall: (rate) => {
-        fighter.fall(rate);
+      walkHome: (walk) => {
+        record.holdsItsPlace = false;
+        fighter.walkHome(walk);
+      },
+      fightOver: () => {
+        record.fights -= 1;
+        record.holdsItsPlace = false;
+        if (fallsInFight && record.fate === "falls in its fight") record.fate = "standing";
+      },
+      fall: (fall) => {
+        fighter.fall(fall);
         record.fate = "falling";
-        const awaited = this.awaitingFall.get(entityId);
-        if (awaited?.record !== record) return;
-        this.awaitingFall.delete(entityId);
-        this.layDown(entityId, record, false);
       },
     };
+  }
+
+  armiesHeldByFights(): Set<number> {
+    return new Set([...this.actors].flatMap(([entityId, { holdsItsPlace }]) => (holdsItsPlace ? [entityId] : [])));
   }
 
   stepsFromRest(): Map<number, Vector3> {
@@ -184,8 +188,12 @@ export class ClipTroopArmyLayer {
     const record = this.actors.get(entityId);
     if (!record) return;
     this.actors.delete(entityId);
-    if (record.fate === "falls in its fight") this.awaitingFall.set(entityId, { record, waitedSeconds: 0 });
-    else this.layDown(entityId, record, record.fate === "standing");
+    if (record.fate !== "falling") record.actor.fall();
+    this.fallen.add({ actor: record.actor, lyingSeconds: 0 });
+  }
+
+  fallsInItsFight(entityId: number): boolean {
+    return this.actors.get(entityId)?.fate === "falls in its fight";
   }
 
   clearFallen(): void {
@@ -194,8 +202,6 @@ export class ClipTroopArmyLayer {
       record.actor.dispose();
       this.actors.delete(entityId);
     });
-    this.awaitingFall.forEach(({ record }) => record.actor.dispose());
-    this.awaitingFall.clear();
     this.fallen.forEach(({ actor }) => actor.dispose());
     this.fallen.clear();
   }
@@ -223,8 +229,6 @@ export class ClipTroopArmyLayer {
     this.disposed = true;
     this.actors.forEach(({ actor }) => actor.dispose());
     this.actors.clear();
-    this.awaitingFall.forEach(({ record }) => record.actor.dispose());
-    this.awaitingFall.clear();
     this.fallen.forEach(({ actor }) => actor.dispose());
     this.fallen.clear();
     this.samples.forEach((sample) => sample.dispose());
@@ -265,6 +269,8 @@ export class ClipTroopArmyLayer {
       template,
       category: presentation.category,
       shieldEmblemKey: "",
+      fights: 0,
+      holdsItsPlace: false,
       fate: "standing",
     };
     this.actors.set(presentation.entityId, record);
@@ -274,14 +280,6 @@ export class ClipTroopArmyLayer {
   private dye(record: ArmyActorRecord, color: string): void {
     record.color = color;
     record.actor.dye(color);
-  }
-
-  private layDown(entityId: number, record: ArmyActorRecord, startsFalling = true): void {
-    this.awaitingFall.delete(entityId);
-    if (startsFalling) record.actor.fall();
-    record.fate = "falling";
-    if (this.actors.get(entityId) === record) return;
-    this.fallen.add({ actor: record.actor, lyingSeconds: 0 });
   }
 
   private layToRest(troop: FallenTroop, deltaSeconds: number): void {
@@ -346,22 +344,32 @@ export class ClipTroopArmyLayer {
   }
 }
 
-const canChangeClothes = ({ actor, combatYaw, fate }: ArmyActorRecord): boolean =>
-  fate === "standing" && combatYaw === undefined && actor.isLocomoting;
+const canChangeClothes = ({ actor, combatYaw, fate, fights }: ArmyActorRecord): boolean =>
+  fights === 0 && fate === "standing" && combatYaw === undefined && actor.isLocomoting;
+
+function turnToFoe(record: ArmyActorRecord, foe: Readonly<Vector3>): void {
+  const { motion, object } = record.actor;
+  const before = object.rotation.y;
+  record.combatYaw = worldYawBetween(object.position, foe, before);
+  object.rotation.set(0, record.combatYaw, 0);
+  motion.turnFrom(before - record.combatYaw, TURN_SECONDS);
+}
 
 function applyPresentation(record: ArmyActorRecord, presentation: ClipTroopArmyPresentation): void {
   const { actor } = record;
   actor.object.position.copy(presentation.position);
+  const motion = record.holdsItsPlace ? TROOP_CLIPS.rest : presentation.motion;
+  if (motion !== TROOP_CLIPS.rest && record.combatYaw !== undefined) actor.leaveFight();
   if (!actor.isLocomoting) {
     if (record.combatYaw !== undefined) actor.object.rotation.set(0, record.combatYaw, 0);
     return;
   }
-  if (presentation.motion !== "idle") record.combatYaw = undefined;
+  if (motion !== TROOP_CLIPS.rest) record.combatYaw = undefined;
   if (record.combatYaw !== undefined) actor.object.rotation.set(0, record.combatYaw, 0);
   else if (presentation.rotation) actor.object.rotation.copy(presentation.rotation);
   else actor.object.rotation.set(0, 0, 0);
-  actor.play(presentation.motion);
-  actor.setPlaybackRate(strideRate(record.category, presentation));
+  actor.play(motion);
+  actor.setPlaybackRate(strideRate(record.category, { ...presentation, motion }));
 }
 
 function strideRate(category: TroopType, { motion, groundSpeed }: ClipTroopArmyPresentation): number {

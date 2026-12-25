@@ -126,6 +126,15 @@ describe("HighlightHexManager drawing a selection", () => {
     expect(drawnHexes(manager)).toEqual(["2,0@0.98", "3,0@0.98"]);
   });
 
+  it("marks the order to send troops, to an own army or an own realm, by its edge alone and leaves the ground unfilled", () => {
+    const alone = select([step(1, 0)]).manager.getDebugState().reachEdgeSides;
+    const { manager } = select([step(1, 0), step(9, 0, "Help")]);
+
+    expect(drawnHexes(manager)).toEqual(["1,0@0.98"]);
+    expect(alone).toBeGreaterThan(0);
+    expect(manager.getDebugState().reachEdgeSides).toBe(alone * 2);
+  });
+
   it("clears every hex when the selection ends", () => {
     const { manager } = select([step(1, 0), step(2, 0, "Explore")]);
 
@@ -163,9 +172,6 @@ describe("HighlightHexManager teach highlight", () => {
     const perCopy = colors.count / 2;
     expect(new THREE.Color().fromBufferAttribute(colors, 0).getHex()).toBe(0xfff5d6);
     expect(new THREE.Color().fromBufferAttribute(colors, perCopy).getHex()).toBe(0xfffdf5);
-
-    manager.updateHighlightPulse(0.8);
-    expect(material.opacity).toBeCloseTo(0.28, 5);
 
     manager.highlightHexes([step(1, 0)] as never);
     finishRollIn();
