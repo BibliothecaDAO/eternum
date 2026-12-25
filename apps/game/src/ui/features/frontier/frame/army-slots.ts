@@ -169,11 +169,16 @@ const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox => {
                 align: "center",
               },
             ),
-            slot.stamina &&
-              slot.stamina.current < slot.stamina.max &&
-              row([{ ...staminaBar(slot.stamina, look, "good", SLOT_BAR.height), grow: 1 }], {
-                width: SLOT_BAR.width,
-              }),
+            row(
+              [
+                slot.stamina &&
+                  slot.stamina.current < slot.stamina.max && {
+                    ...staminaBar(slot.stamina, look, "good", SLOT_BAR.height),
+                    grow: 1,
+                  },
+              ],
+              { width: SLOT_BAR.width, height: SLOT_BAR.height },
+            ),
           ],
           { align: "center" },
         ),
