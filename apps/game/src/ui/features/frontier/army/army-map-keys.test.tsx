@@ -25,6 +25,7 @@ let root: Root;
 const pick = (selectedEntityId: number | null, nextOrder: object | null = null) =>
   useUIStore.setState((ui) => ({
     isSpectating: false,
+    selectedHex: null,
     entityActions: { ...ui.entityActions, selectedEntityId, nextOrder: nextOrder as never },
   }));
 
@@ -101,6 +102,14 @@ it("stands no Refill once the army has a goal or is let go", () => {
   expect(said()).toEqual([refill]);
   act(() => pick(null));
   expect(said()).toEqual([]);
+});
+
+it("stands no Refill while another hex is picked for the army, and stands it again once that is let go", () => {
+  stand(0, 5);
+  act(() => useUIStore.setState({ selectedHex: { col: 1, row: 1 } }));
+  expect(said()).toEqual([]);
+  act(() => useUIStore.setState({ selectedHex: null }));
+  expect(said()).toEqual([refill]);
 });
 
 it.each([

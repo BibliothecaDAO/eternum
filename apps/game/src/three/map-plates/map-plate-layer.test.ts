@@ -15,7 +15,7 @@ import { getWorldPositionForHex } from "../utils";
 import { HUD_COLUMN_MARK } from "../utils/labels/hud-clearance";
 import { column } from "@/three/ui/ui-node";
 import { useFoeBlockStore } from "./foe-block";
-import { useMapKeysStore } from "./map-keys";
+import { useMapKeyStore } from "./map-keys";
 import { MapPlateLayer } from "./map-plate-layer";
 import type { ArmyPlate, StructurePlate } from "./map-plate-model";
 
@@ -99,7 +99,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
     const key = () => page.querySelector<HTMLElement>("[data-key-asked]");
     const piece = column([], { width: 116, height: 36, element: { tag: "div", attributes: { "data-key-asked": "" } } });
-    useMapKeysStore.getState().stand("refill", { armyId: 2, piece });
+    useMapKeyStore.getState().stand({ armyId: 2, piece });
     frame();
     expect(key()).not.toBeNull();
     useFightHoldStore.setState({ presses: [{ fighter: "2" }] });
@@ -108,7 +108,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     useFightHoldStore.setState({ presses: [] });
     frame();
     expect(key()).not.toBeNull();
-    useMapKeysStore.getState().stand("refill", null);
+    useMapKeyStore.getState().stand(null);
     frame();
     expect(key()).toBeNull();
   });
@@ -389,7 +389,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   it("takes its keys down with the map, before another frame is drawn, and stands them again on the way back", () => {
     const armies = layer.createScope("army");
     armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
-    useMapKeysStore.getState().stand("refill", { armyId: 2, piece: keyPiece() });
+    useMapKeyStore.getState().stand({ armyId: 2, piece: keyPiece() });
     frame();
     expect(askedKey()).not.toBeNull();
     layer.setVisible(false);
@@ -397,7 +397,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     layer.setVisible(true);
     frame();
     expect(askedKey()).not.toBeNull();
-    useMapKeysStore.getState().stand("refill", null);
+    useMapKeyStore.getState().stand(null);
   });
 
   it("takes a fight's block down with the map, before another frame is drawn", () => {
@@ -425,11 +425,11 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       position: new Vector3(60, 0, 0),
       plate: { ...army, relation: "own" },
     });
-    useMapKeysStore.getState().stand("spire", { armyId: 2, beside, piece: keyPiece() });
+    useMapKeyStore.getState().stand({ armyId: 2, beside, piece: keyPiece() });
     frame();
     expect(layer.ownArmiesOnScreen()).toEqual([]);
     expect(askedKey()).not.toBeNull();
-    useMapKeysStore.getState().stand("spire", null);
+    useMapKeyStore.getState().stand(null);
   });
 
   it("hides its labels while another scene is on screen", () => {

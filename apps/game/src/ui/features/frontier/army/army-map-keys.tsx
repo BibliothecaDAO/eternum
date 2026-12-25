@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useGame } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { type MapKey, type MapKeyName, useMapKeysStore } from "@/three/map-plates/map-keys";
+import { type MapKey, useMapKeyStore } from "@/three/map-plates/map-keys";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
@@ -12,12 +12,13 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import {
   configManager,
+  entityMapPosition,
   expeditionDayEndsAt,
   type ExpeditionSpireView,
   readExpeditionRules,
 } from "@bibliothecadao/eternum";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
-import { layerName } from "@bibliothecadao/types";
+import { type HexPosition, layerName } from "@bibliothecadao/types";
 
 import { reachMark } from "../depth-art";
 import { useFrameForm, useFrameLook } from "../frame/use-frame";
@@ -35,28 +36,39 @@ export const ArmyMapKeys = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const army = useDockArmies(realm).find(({ explorerId }) => explorerId === selectedId);
   const spire = useSpireAtArmy(army?.explorerId ?? null);
-  if (!army) return null;
-  return (
-    <>
-      <RefillKey army={army} />
-      {spire && <SpireKey key={`${army.explorerId}:${spire.col},${spire.row}`} army={army} spire={spire} />}
-    </>
+  const isBoundElsewhere = useIsBoundElsewhere(army?.explorerId ?? null, spire);
+  if (!army || isBoundElsewhere) return null;
+  return spire ? (
+    <SpireKey key={`${army.explorerId}:${spire.col},${spire.row}`} army={army} spire={spire} />
+  ) : (
+    <RefillKey army={army} />
   );
 };
 
-const useKeyOnTheMap = (name: MapKeyName, key: MapKey | null, says: readonly unknown[]) => {
-  const stand = useMapKeysStore((state) => state.stand);
+const isSameHex = (one: HexPosition | null | undefined, other: HexPosition | null | undefined): boolean =>
+  one?.col === other?.col && one?.row === other?.row;
+
+const useIsBoundElsewhere = (armyId: number | null, spire: ExpeditionSpireView | null): boolean => {
+  const { store } = useGame().setup;
+  const picked = useUIStore((state) => state.selectedHex);
+  if (!picked || armyId === null) return false;
+  const standsAt = entityMapPosition(store, configManager.getActiveGameId(), armyId);
+  return !isSameHex(picked, standsAt) && !isSameHex(picked, spire);
+};
+
+const useKeyOnTheMap = (key: MapKey | null, says: readonly unknown[]) => {
+  const stand = useMapKeyStore((state) => state.stand);
   const latest = useRef(key);
   useLayoutEffect(() => {
     latest.current = key;
   });
   const said = JSON.stringify([key !== null, ...says]);
   useEffect(() => {
-    stand(name, latest.current);
-  }, [name, said, stand]);
+    stand(latest.current);
+  }, [said, stand]);
   useEffect(() => {
-    return () => stand(name, null);
-  }, [name, stand]);
+    return () => stand(null);
+  }, [stand]);
 };
 
 const RefillKey = ({ army }: { army: DockArmy }) => {
@@ -83,7 +95,7 @@ const RefillKey = ({ army }: { army: DockArmy }) => {
         },
       }
     : null;
-  useKeyOnTheMap("refill", key, [army.explorerId, refill?.label, refill?.busy, refill?.disabled, look.phone]);
+  useKeyOnTheMap(key, [army.explorerId, refill?.label, refill?.busy, refill?.disabled, look.phone]);
   return null;
 };
 
@@ -123,7 +135,7 @@ const SpireKey = ({ army, spire }: { army: DockArmy; spire: ExpeditionSpireView 
     putBack: () => setAsked(false),
   };
   const key = isOnTheMap || !isOpened ? { armyId: explorerId, beside: tile, piece: spireKey(view, look) } : null;
-  useKeyOnTheMap("spire", key, [explorerId, view, look.phone]);
+  useKeyOnTheMap(key, [explorerId, view, look.phone]);
   return null;
 };
 

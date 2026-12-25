@@ -16,7 +16,7 @@ import { hudColumnRects, openMapArea } from "../utils/labels/hud-clearance";
 import { useFoeBlockStore, type FoeBlock } from "./foe-block";
 import { placeFoeBlock, type FoeBlockPlace, type StandingUnit } from "./foe-block-place";
 import { placeAround, placeUnder, type KeyWay } from "./map-key-place";
-import { useMapKeysStore, type MapKey, type MapKeyName } from "./map-keys";
+import { useMapKeyStore, type MapKey } from "./map-keys";
 import {
   placePlates,
   type OrderLineAsk,
@@ -136,18 +136,18 @@ export class MapPlateLayer {
   private fight: FoeBlock | null = null;
   private fightAt: (FoeBlockPlace & { of: string }) | null = null;
   private fightTaken: readonly Rect[] = [];
-  private readonly keysShown: ReturnType<typeof openGameView>;
+  private readonly keyShown: ReturnType<typeof openGameView>;
   private readonly keyWays = new Map<string, KeyWay>();
-  private keysTaken: readonly Rect[] = [];
-  private readonly stopFollowingKeys: () => void;
+  private isKeyStanding = false;
+  private readonly stopFollowingKey: () => void;
   private readonly stopFollowingFight: () => void;
   private readonly stopFollowingHolds: () => void;
 
   constructor(private readonly drawing: MapLabelDrawing) {
     this.shown = openGameView("labels", drawing.style);
     this.fightShown = openGameView("labels", drawing.style);
-    this.keysShown = openGameView("labels", drawing.style);
-    this.stopFollowingKeys = useMapKeysStore.subscribe(() => this.invalidate());
+    this.keyShown = openGameView("labels", drawing.style);
+    this.stopFollowingKey = useMapKeyStore.subscribe(() => this.invalidate());
     this.fight = useFoeBlockStore.getState().block;
     this.stopFollowingFight = useFoeBlockStore.subscribe(({ block }) => {
       this.fight = block;
@@ -166,7 +166,7 @@ export class MapPlateLayer {
     this.show();
     if (visible) return;
     this.clearFight();
-    this.clearKeys();
+    this.clearKey();
   }
 
   public createScope(namespace: string): MapPlateScope {
@@ -288,8 +288,8 @@ export class MapPlateLayer {
     this.entries.clear();
     this.stopFollowingFight();
     this.stopFollowingHolds();
-    this.stopFollowingKeys();
-    this.keysShown.close();
+    this.stopFollowingKey();
+    this.keyShown.close();
     this.fightShown.close();
     this.shown.close();
   }
@@ -457,9 +457,9 @@ export class MapPlateLayer {
     this.fightAt = null;
   }
 
-  private clearKeys(): void {
-    if (this.keysTaken.length > 0) this.keysShown.view.show(() => stack([], {}));
-    this.keysTaken = [];
+  private clearKey(): void {
+    if (this.isKeyStanding) this.keyShown.view.show(() => stack([], {}));
+    this.isKeyStanding = false;
   }
 
   private arrangeFight(width: number, height: number): void {
@@ -527,24 +527,18 @@ export class MapPlateLayer {
     };
   }
 
-  private arrangeKeys(width: number, height: number): void {
+  private arrangeKey(width: number, height: number): void {
     const isShown = this.visible && !this.hidden && !this.fight && !areAnyFiguresHeld();
-    const keys = isShown ? Object.entries(useMapKeysStore.getState().keys) : [];
-    const pieces = keys.flatMap(([name, key]) => {
-      const placed = key && this.placeKey(name as MapKeyName, key, width, height);
-      return placed ? [placed] : [];
-    });
-    if (pieces.length === 0) return this.clearKeys();
-    this.keysTaken = pieces.map(({ rect }) => rect);
-    this.keysShown.view.show((pageWidth, pageHeight) =>
-      stack(
-        pieces.map(({ piece }) => piece),
-        { width: pageWidth, height: pageHeight, untouched: true },
-      ),
+    const { key } = useMapKeyStore.getState();
+    const piece = isShown && key && this.placeKey(key, width, height);
+    if (!piece) return this.clearKey();
+    this.isKeyStanding = true;
+    this.keyShown.view.show((pageWidth, pageHeight) =>
+      stack([piece], { width: pageWidth, height: pageHeight, untouched: true }),
     );
   }
 
-  private placeKey(name: MapKeyName, { armyId, beside, piece }: MapKey, width: number, height: number) {
+  private placeKey({ armyId, beside, piece }: MapKey, width: number, height: number) {
     const { scale } = gameLayers;
     const measured = sizeWithin(piece, Infinity);
     const size = { width: measured.width * scale, height: measured.height * scale };
@@ -559,23 +553,17 @@ export class MapPlateLayer {
         units.filter((unit) => unit !== army).map(({ rect }) => rect),
         room,
       );
-    const spot = beside
-      ? this.placeBesideTile(name, { armyId, beside }, size, units, { width, height, room })
-      : underArmy();
+    const spot = beside ? this.placeBesideTile({ armyId, beside }, size, units, { width, height, room }) : underArmy();
     if (!spot) return null;
     return {
-      rect: { x: spot.x, y: spot.y, ...size },
-      piece: {
-        ...piece,
-        key: `map-key-${name}`,
-        width: measured.width,
-        offset: [Math.round(spot.x) / scale, Math.round(spot.y) / scale] as const,
-      },
+      ...piece,
+      key: beside ? "map-key-place" : "map-key-army",
+      width: measured.width,
+      offset: [Math.round(spot.x) / scale, Math.round(spot.y) / scale] as const,
     };
   }
 
   private placeBesideTile(
-    name: MapKeyName,
     { armyId, beside }: { armyId: ID; beside: HexPosition },
     size: Size,
     units: readonly UnitOnScreen[],
@@ -586,7 +574,7 @@ export class MapPlateLayer {
       Math.abs(position.x - at.x) < HEX_SIZE / 2 && Math.abs(position.z - at.z) < HEX_SIZE / 2;
     const place = units.find(({ entry }) => entry.plate.kind === "structure" && isAtTile(entry));
     if (!place) return null;
-    const of = `${name}:${armyId}:${beside.col},${beside.row}`;
+    const of = `${armyId}:${beside.col},${beside.row}`;
     const taken = units.filter((unit) => unit !== place).map(({ rect }) => rect);
     const spot = placeAround(this.standingOn(place.entry, width, height), size, taken, room, this.keyWays.get(of));
     if (!spot) return null;
@@ -638,7 +626,7 @@ export class MapPlateLayer {
     }
     this.layoutDirty = false;
     this.arrangeFight(width, height);
-    this.arrangeKeys(width, height);
+    this.arrangeKey(width, height);
     if (this.arrange(width, height)) this.show();
   }
 

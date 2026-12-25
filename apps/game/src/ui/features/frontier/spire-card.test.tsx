@@ -46,6 +46,7 @@ import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useArmyPanelOpens } from "./army/army-opens";
 import { armyName } from "./hud/dock-armies";
 import { ArmyMapKeys } from "./army/army-map-keys";
+import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { DrawnMapKeys } from "@/testing/frontier/drawn-map-keys";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./hud/one-panel";
@@ -271,6 +272,29 @@ describe("a realm's spire, from the player's path", () => {
 });
 
 describe("discovered expedition Spires", () => {
+  it("stands one key for a tired army beside its Spire: Enter, and no Refill beside it", () => {
+    const { store } = discoveredSpireDay(0);
+    const { troops, ...army } = store.require("ExplorerTroops", { game_id: 1, explorer_id: ARMY });
+    const tired = { ...army, troops: { ...troops, stamina: { ...troops.stamina, amount: 0n } } };
+    store.applyFacts([
+      ...sellingFragments(store),
+      {
+        model: "AccountItem",
+        key: "0x17e0",
+        value: { game_id: 1, account: "0x111", item_kind: "StaminaRefill", count: 5 },
+      },
+      { model: "ExplorerTroops", key: store.wireKeyOf("ExplorerTroops", army), value: tired },
+    ] as never);
+    const hud = renderHud(store);
+    try {
+      act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
+      const keys = [...hud.host.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"));
+      expect(keys).toEqual([words.spire.enterLayer("Veil")]);
+    } finally {
+      hud.unmount();
+    }
+  });
+
   it.each([0, 1] as const)("offers only the next layer from a discovered layer %i Spire", async (depth) => {
     const { store, spire, rules } = discoveredSpireDay(depth);
     const portal = store.get("TileOccupancy", { game_id: 1, alt: false, ...spire })!;
