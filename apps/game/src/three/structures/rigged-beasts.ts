@@ -561,12 +561,6 @@ export class RiggedBeastActor {
     return this.activeAction === "death";
   }
 
-  public isDeathFinished(): boolean {
-    const death = this.playing;
-    if (!this.isPlayingDeath() || !death) return false;
-    return !death.isRunning() || death.time >= death.getClip().duration - 0.02;
-  }
-
   public hasFallen(): boolean {
     return this.isPlayingDeath() && this.playing !== null && hasLanded(this.playing);
   }
@@ -850,7 +844,7 @@ export class RiggedBeastLayer {
     }
     for (const actor of this.dying) {
       actor.update(deltaSeconds, this.effects, false);
-      if (actor.awaitsDeath() || (actor.isPlayingDeath() && !actor.isDeathFinished())) continue;
+      if (actor.awaitsDeath() || (actor.isPlayingDeath() && !actor.hasFallen())) continue;
       this.dying.delete(actor);
       if (actor.isPlayingDeath()) this.startSinking(actor);
       else actor.dispose();

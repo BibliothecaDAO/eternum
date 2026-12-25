@@ -376,7 +376,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.update(2.5);
     expect(layer.group.children).toHaveLength(1);
     fighter.fall(1);
-    layer.update(2.9);
+    layer.update(1.9);
     expect(layer.group.children).toHaveLength(1);
     expect(shadows.consumeRefresh(0, 0)).toBe(false);
     layer.update(0.2);
