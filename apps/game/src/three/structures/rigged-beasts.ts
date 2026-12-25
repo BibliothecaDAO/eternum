@@ -27,7 +27,7 @@ import {
   type Reach,
 } from "@/three/combat/fight-choreography";
 import { riggedBeastFighter, troopReach } from "@/three/combat/fighters";
-import { Jolt } from "@/three/combat/jolt";
+import { FightMotion } from "@/three/combat/fight-motion";
 import { fallLandsTime, strikeHitTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
@@ -415,7 +415,7 @@ const blowMoment = (attack: RiggedAttackEffect | undefined): number | undefined 
 export class RiggedBeastActor {
   public readonly spec: RiggedBeastSpec;
   public readonly root: Object3D;
-  public readonly jolt: Jolt;
+  public readonly motion: FightMotion;
   public readonly mixer: AnimationMixer;
   public readonly position = new Vector3();
   private readonly casterId = nextCasterId++;
@@ -441,7 +441,7 @@ export class RiggedBeastActor {
     this.template = template;
     this.spec = RIGGED_BEAST_SPECS[species];
     this.root = SkeletonUtils.clone(template.scene);
-    this.jolt = new Jolt(this.root);
+    this.motion = new FightMotion(this.root);
     prepareRiggedBeastRoot(this.root, options.castShadow ?? true);
     boundEveryPose(this.root, riggedBeastReach(this.spec));
     this.root.traverse((node) => {
@@ -570,8 +570,7 @@ export class RiggedBeastActor {
   }
 
   public update(deltaSeconds: number, effects: RiggedBeastEffects | null, emitAura = true): void {
-    this.mixer.update(deltaSeconds);
-    this.jolt.update(deltaSeconds);
+    this.mixer.update(this.motion.update(deltaSeconds));
     if (this.fallsInFight) {
       this.fallWaitedSeconds += deltaSeconds;
       if (this.fallWaitedSeconds >= FALL_SHOWN_WITHIN_SECONDS) this.fall(1, this.combatTarget ?? undefined);

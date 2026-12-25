@@ -23,7 +23,13 @@ interface WorldFxBurstCue {
   seed: number;
 }
 
-export type TransientWorldFxCue = WorldFxImpactCue | WorldFxBurstCue;
+export interface WorldFxBlowCue {
+  kind: "blow";
+  isGreat: boolean;
+  position: Readonly<Vector3>;
+}
+
+export type TransientWorldFxCue = WorldFxImpactCue | WorldFxBurstCue | WorldFxBlowCue;
 
 interface WorldFxFlameEmitter {
   id: string;
@@ -94,9 +100,21 @@ const SMOKE_CAPACITY = 1_024;
 const RING_CAPACITY = 256;
 const MAX_DELTA_SECONDS = 0.05;
 const FLAME_INTERVAL_SECONDS = 0.055;
-const FLASH_LAYERS = 3;
-const FLASH_SIZE = 0.7;
-const FLASH_CLEARS_GROUND = 0.3;
+const BLOW_FLASH_SECONDS = 0.15;
+const GREAT_STAR = 0.9;
+const ANSWERING_STAR = 0.55;
+const STAR = [
+  { kind: "flash", size: 0.5, tone: 0.2, turn: 0 },
+  { kind: "flash", size: 0.32, tone: 1, turn: 0 },
+  { kind: "flash", size: 0.32, tone: 1, turn: 0 },
+  ...[1, 0.7, 1, 0.7].flatMap((reach, ray) => {
+    const turn = (ray * Math.PI) / 4 + 0.3;
+    return [
+      { kind: "ray", size: reach, tone: 0.2, turn } as const,
+      { kind: "ray", size: reach * 0.75, tone: 1, turn } as const,
+    ];
+  }),
+] as const;
 const WORLD_UP = new Vector3(0, 1, 0);
 
 class DefaultWorldFxRuntime implements WorldFxRuntime {
@@ -124,6 +142,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     requireFiniteVector(cue.position, `${cue.kind} position`);
     const effect = this.createEffect();
     if (cue.kind === "burst") this.spawnBurst(cue, effect.id);
+    else if (cue.kind === "blow") this.spawnBlow(cue, effect.id);
     else this.spawnImpact(cue, effect.id);
     this.refreshPools(0);
     return this.createEffectHandle(effect);
@@ -265,23 +284,22 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
       scale: scale * 1.4,
       tone,
     });
-    for (let layer = 1; layer <= FLASH_LAYERS; layer += 1)
-      this.additive.spawn({
-        effectId,
-        gravity: 0,
-        kind: "flame",
-        lifetimeSeconds: 0.3,
-        positionX,
-        positionY: positionY + scale * FLASH_SIZE * FLASH_CLEARS_GROUND,
-        positionZ,
-        rotation: 0,
-        size: (scale * FLASH_SIZE * layer) / FLASH_LAYERS,
-        spin: 0,
-        tone: 1,
-        velocityX: this.normal.x * 0.15,
-        velocityY: this.normal.y * 0.15,
-        velocityZ: this.normal.z * 0.15,
-      });
+    this.additive.spawn({
+      effectId,
+      gravity: 0,
+      kind: "flame",
+      lifetimeSeconds: 0.2,
+      positionX,
+      positionY,
+      positionZ,
+      rotation: 0,
+      size: scale * 0.58,
+      spin: 0,
+      tone: Math.max(0.65, tone),
+      velocityX: this.normal.x * 0.15,
+      velocityY: this.normal.y * 0.15,
+      velocityZ: this.normal.z * 0.15,
+    });
 
     for (let index = 0; index < 18; index += 1) this.spawnImpactSpark(cue, effectId, index, scale, tone);
     for (let index = 0; index < 5; index += 1) this.spawnImpactSmoke(cue, effectId, index, scale);
@@ -302,7 +320,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
       positionY: cue.position.y,
       positionZ: cue.position.z,
       rotation: angle,
-      size: scale * (0.07 + sampleUnit(cue.seed, index, 37) * 0.07),
+      size: scale * (0.045 + sampleUnit(cue.seed, index, 37) * 0.045),
       spin: (sampleUnit(cue.seed, index, 41) - 0.5) * 8,
       tone: Math.max(0.42, tone),
       velocityX: this.tangent.x * tangentSpeed + this.bitangent.x * bitangentSpeed + this.normal.x * normalSpeed,
@@ -330,6 +348,27 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
       velocityY: 0.16 + this.normal.y * 0.12,
       velocityZ: Math.sin(angle) * drift + this.normal.z * 0.12,
     });
+  }
+
+  private spawnBlow({ position, isGreat }: WorldFxBlowCue, effectId: number): void {
+    const star = isGreat ? GREAT_STAR : ANSWERING_STAR;
+    for (const { kind, size, tone, turn } of STAR)
+      this.additive.spawn({
+        effectId,
+        kind,
+        lifetimeSeconds: BLOW_FLASH_SECONDS,
+        positionX: position.x,
+        positionY: position.y,
+        positionZ: position.z,
+        rotation: turn,
+        size: star * size,
+        tone,
+        spin: 0,
+        velocityX: 0,
+        velocityY: 0,
+        velocityZ: 0,
+        gravity: 0,
+      });
   }
 
   /** Puffs spread evenly round the point, thrown outward low and settling as they fade. */

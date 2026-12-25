@@ -720,7 +720,7 @@ export class StudioStage {
   private combatDeps(armyManager: WorldmapCombatPresentationDeps["armyManager"]): WorldmapCombatPresentationDeps {
     return {
       armyManager,
-      showBlow: ({ from, on }) => this.dust?.impact(on.clone().setY(on.y + 0.7), from.clone().sub(on), 1.4, "physical"),
+      showBlow: (blow) => this.dust?.blow(blow),
       getArmyDisplayPosition: (entityId) => this.armyHex(entityId),
       getStructureHexPosition: (entityId) => this.beastAt(Number(entityId))?.hex,
       structureFighter: (entityId, foe) => {

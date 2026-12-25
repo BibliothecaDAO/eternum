@@ -23,7 +23,7 @@ import { sharedByKey } from "../../utils/shared-by-key";
 import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
 import type { FighterTiming } from "../../combat/fight-choreography";
-import { Jolt } from "../../combat/jolt";
+import { FightMotion } from "../../combat/fight-motion";
 import { fallLandsTime, strikeHitTime } from "../../utils/clip-moments";
 import { clipVariantsOf } from "../clip-variants";
 
@@ -102,7 +102,7 @@ export function castShadows(root: Object3D, enabled: boolean): void {
 
 export class ClipTroopActor {
   readonly object: Group;
-  readonly jolt: Jolt;
+  readonly motion: FightMotion;
   readonly strikeClips: readonly string[];
   private readonly strikeLandsAt: Readonly<Record<string, number>> | undefined;
   private readonly mixer: AnimationMixer;
@@ -121,7 +121,7 @@ export class ClipTroopActor {
   ) {
     this.object = cloneSkinnedScene(template.scene) as Group;
     this.object.scale.setScalar(template.model.worldScale);
-    this.jolt = new Jolt(this.object);
+    this.motion = new FightMotion(this.object);
     carryTroopColors(this.object, this.clothColor, this.armourTint);
     this.mixer = new AnimationMixer(this.object);
     this.actions = new Map(template.clips.map((clip) => [clip.name, createClipAction(this.mixer, clip)]));
@@ -191,8 +191,7 @@ export class ClipTroopActor {
   }
 
   update(deltaSeconds: number): void {
-    this.mixer.update(deltaSeconds);
-    this.jolt.update(deltaSeconds);
+    this.mixer.update(this.motion.update(deltaSeconds));
   }
 
   wear(headgear: Headgear): void {

@@ -40,7 +40,7 @@ const first = () => 0;
 const silent = (timing: FighterTiming): Fighter => ({
   timing,
   strike: () => {},
-  jolt: () => {},
+  struck: () => {},
   flinch: () => {},
   fall: () => {},
 });
@@ -84,6 +84,20 @@ describe("a fight's choreography", () => {
     expect(plan.attacker.hit?.at).toBeCloseTo(0.62);
     expect(plan.defender.hit).toBeNull();
     expect([plan.attacker.fall, plan.defender.fall]).toEqual([null, null]);
+  });
+
+  it("brings a melee opener to its foe until the answer sends it home, the one who answers staying in its place", () => {
+    const { attacker, defender } = planFight({ attacker: knight, defender: orc }, DRAW, first);
+    expect(attacker.strike!.stepsIn!.meetsIn).toBeCloseTo(0.32);
+    expect(attacker.strike!.stepsIn!.leavesIn).toBeCloseTo(defender.strike!.blowLandsAt);
+    expect([defender.strike!.stepsIn, defender.strike!.foeStandsNear]).toEqual([null, true]);
+
+    const unanswered = planFight({ attacker: knight, defender: orc }, UNANSWERED_KILL, first).attacker.strike!;
+    expect(unanswered.stepsIn!.leavesIn).toBe(unanswered.stepsIn!.meetsIn);
+
+    const shotAtFirst = planFight({ attacker: knight, defender: archer }, DRAW, first);
+    expect(shotAtFirst.defender.strike!.stepsIn).toBeNull();
+    expect(shotAtFirst.attacker.strike!.stepsIn!.meetsIn).toBeCloseTo(0.32);
   });
 
   it("lets a ranged defender fire first at a melee attacker, which answers a beat behind", () => {
@@ -160,7 +174,7 @@ describe("a fight's choreography", () => {
     const fighter = (name: string, timing: FighterTiming): Fighter => ({
       timing,
       strike: (clip) => played.push(`${name} ${clip}`),
-      jolt: () => played.push(`${name} jolt`),
+      struck: (isGreat) => played.push(`${name} ${isGreat ? "knocked back" : "struck"}`),
       flinch: () => played.push(`${name} hit`),
       fall: () => played.push(`${name} death`),
     });
@@ -174,6 +188,12 @@ describe("a fight's choreography", () => {
     player.update(0.31);
     expect(played).toEqual(["attacker attack", "defender attack"]);
     player.update(0.32);
-    expect(played).toEqual(["attacker attack", "defender attack", "defender jolt", "attacker jolt", "attacker death"]);
+    expect(played).toEqual([
+      "attacker attack",
+      "defender attack",
+      "defender knocked back",
+      "attacker knocked back",
+      "attacker death",
+    ]);
   });
 });

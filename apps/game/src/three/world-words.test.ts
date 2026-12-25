@@ -72,15 +72,17 @@ it("names the building under the pointer, as the playtest reads it", () => {
 const MINE = { mine: true, at: new Vector3() };
 const THEIRS = { mine: false, at: new Vector3() };
 
-it("writes the player's own loss in red, and another's plain", () => {
+it("writes a loss as strongly on either side, and the player's own gain in green", () => {
   const look = hudLook("frontier", false);
   const say = vi.spyOn(WorldWords.prototype, "say");
   const effects = new FXManager();
-  for (const mine of [true, false]) effects.playTroopDiffFx(Number(mine), -102, { mine, at: new Vector3() });
+  effects.playTroopDiffFx(1, -102, { mine: true, at: new Vector3() });
+  effects.playTroopDiffFx(2, -102, { mine: false, at: new Vector3() });
+  effects.playTroopDiffFx(3, 102, { mine: true, at: new Vector3() });
   effects.update(0.5, camera);
   const tints = say.mock.calls.map(([, , face]) => (face(look).children[0] as UiText).color);
   effects.destroy();
-  expect(tints).toEqual([look.tone.bad, look.tone.ink]);
+  expect(tints).toEqual([look.tone.ink, look.tone.ink, look.tone.good]);
 });
 
 it("ends an army's last change of troops when its next one comes, and leaves another army's", () => {

@@ -32,9 +32,25 @@ interface PlayedClip {
   rate: number;
 }
 
+interface PlayedStrike extends PlayedClip {
+  clip: string;
+  blowLandsAt: number;
+  endsAt: number;
+  isGreat: boolean;
+  stepsIn: StepIn | null;
+  foeStandsNear: boolean;
+}
+
+export interface StepIn {
+  meetsIn: number;
+  leavesIn: number;
+}
+
+export type LandedStrike = Pick<PlayedStrike, "isGreat" | "foeStandsNear">;
+
 interface SideBeats {
-  strike: (PlayedClip & { clip: string; blowLandsAt: number; endsAt: number }) | null;
-  struckAt: number | null;
+  strike: PlayedStrike | null;
+  blowTaken: PlayedStrike | null;
   hit: (PlayedClip & { endsAt: number }) | null;
   fall: (PlayedClip & { liesAt: number }) | null;
 }
@@ -49,7 +65,7 @@ function planFight(
   random: () => number = Math.random,
 ): FightPlan {
   const order = strikeOrder(timing, outcome);
-  const strikes = new Map<FightSide, NonNullable<SideBeats["strike"]>>();
+  const strikes = new Map<FightSide, PlayedStrike>();
   order.forEach((side, index) => {
     const { clip, blowAt, seconds, rate: windup } = quickStrike(timing[side].strikes, random);
     const previous = index === 0 ? undefined : strikes.get(order[index - 1]);
@@ -61,23 +77,52 @@ function planFight(
       ? Math.max(windup, seconds / FIGHT_SECONDS)
       : Math.max(windup, (seconds - blowAt) / Math.max(FIGHT_SECONDS - blowLandsAt, Number.EPSILON));
     const at = opens ? 0 : blowLandsAt - blowAt / rate;
-    strikes.set(side, { clip, at, rate, blowLandsAt, endsAt: at + seconds / rate });
+    const fells = side === "attacker" ? outcome.defenderFalls : outcome.attackerFalls;
+    strikes.set(side, {
+      clip,
+      at,
+      rate,
+      blowLandsAt,
+      endsAt: at + seconds / rate,
+      isGreat: opens || fells,
+      stepsIn: null,
+      foeStandsNear: false,
+    });
   });
+  bringTogether(timing, order, strikes);
   const beats = (side: FightSide): SideBeats => {
     const strike = strikes.get(side) ?? null;
-    const struckAt = strikes.get(FOE[side])?.blowLandsAt ?? null;
+    const blowTaken = strikes.get(FOE[side]) ?? null;
+    const struckAt = blowTaken?.blowLandsAt ?? null;
     const falls = side === "attacker" ? outcome.attackerFalls : outcome.defenderFalls;
     const answersLater = strike !== null && struckAt !== null && strike.blowLandsAt > struckAt;
     if (falls) {
       const at = answersLater ? strike.blowLandsAt : (struckAt ?? 0);
-      return { strike, struckAt, hit: null, fall: fallFrom(at, timing[side].fallLiesAt) };
+      return { strike, blowTaken, hit: null, fall: fallFrom(at, timing[side].fallLiesAt) };
     }
     const hit = struckAt === null || answersLater ? null : playedBy(struckAt, timing[side].hitSeconds);
-    return { strike, struckAt, hit, fall: null };
+    return { strike, blowTaken, hit, fall: null };
   };
   const attacker = beats("attacker");
   const defender = beats("defender");
   return { attacker, defender, endsAt: Math.max(endOf(attacker), endOf(defender)) };
+}
+
+function bringTogether(
+  timing: Record<FightSide, FighterTiming>,
+  [opener, answerer]: FightSide[],
+  strikes: Map<FightSide, PlayedStrike>,
+): void {
+  const opening = strikes.get(opener)!;
+  const answer = answerer && strikes.get(answerer)!;
+  if (timing[opener].reach === "melee") {
+    const meetsIn = opening.blowLandsAt - opening.at;
+    opening.stepsIn = { meetsIn, leavesIn: answer ? answer.blowLandsAt - opening.at : meetsIn };
+    if (answer) answer.foeStandsNear = true;
+  } else if (answer && timing[answerer].reach === "melee") {
+    const meetsIn = answer.blowLandsAt - answer.at;
+    answer.stepsIn = { meetsIn, leavesIn: meetsIn };
+  }
 }
 
 function strikeOrder(timing: Record<FightSide, FighterTiming>, outcome: FightOutcome): FightSide[] {
@@ -129,9 +174,9 @@ export function fightOutcome(attacker: BattleSideCount, defender: BattleSideCoun
 
 export interface Fighter {
   readonly timing: FighterTiming;
-  strike(clip: string, rate: number): void;
-  strikeLands?(): void;
-  jolt(): void;
+  strike(clip: string, rate: number, stepsIn: StepIn | null): void;
+  strikeLands?(strike: LandedStrike): void;
+  struck(isGreat: boolean): void;
   flinch(rate: number): void;
   fall(rate: number): void;
 }
@@ -158,15 +203,15 @@ export class FightPlayer {
   }
 }
 
-function beatsOf({ strike, struckAt, hit, fall }: SideBeats, fighter: Fighter): { at: number; play: () => void }[] {
+function beatsOf({ strike, blowTaken, hit, fall }: SideBeats, fighter: Fighter): { at: number; play: () => void }[] {
   return [
     ...(strike
       ? [
-          { at: strike.at, play: () => fighter.strike(strike.clip, strike.rate) },
-          { at: strike.blowLandsAt, play: () => fighter.strikeLands?.() },
+          { at: strike.at, play: () => fighter.strike(strike.clip, strike.rate, strike.stepsIn) },
+          { at: strike.blowLandsAt, play: () => fighter.strikeLands?.(strike) },
         ]
       : []),
-    ...(struckAt === null ? [] : [{ at: struckAt, play: () => fighter.jolt() }]),
+    ...(blowTaken ? [{ at: blowTaken.blowLandsAt, play: () => fighter.struck(blowTaken.isGreat) }] : []),
     ...(hit ? [{ at: hit.at, play: () => fighter.flinch(hit.rate) }] : []),
     ...(fall ? [{ at: fall.at, play: () => fighter.fall(fall.rate) }] : []),
   ];

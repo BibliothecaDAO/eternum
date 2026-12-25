@@ -2044,7 +2044,7 @@ export class ArmyManager {
     const terrain = this.hexagonScene?.getTerrainSurface() ?? FLAT_TERRAIN_SURFACE;
     const onTheGround = (position: Vector3) => placePositionOnTerrain(position.clone(), terrain, 0.03);
     this.pathRenderer.showAims(
-      aims.map(({ army, from, to }) => ({ army, from: onTheGround(from), to: onTheGround(to) })),
+      aims.map((aim) => ({ ...aim, from: onTheGround(aim.from), to: onTheGround(aim.to) })),
       ATTACK_COLOUR,
     );
   }

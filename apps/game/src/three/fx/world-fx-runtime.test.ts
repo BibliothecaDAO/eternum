@@ -30,11 +30,25 @@ describe("WorldFxRuntime", () => {
       seed: 91,
     });
 
-    expect(runtime.getStats()).toMatchObject({ activeAdditiveParticles: 21, activeRings: 1, activeSmokeParticles: 5 });
+    expect(runtime.getStats()).toMatchObject({ activeAdditiveParticles: 19, activeRings: 1, activeSmokeParticles: 5 });
 
     for (let index = 0; index < 100; index += 1) runtime.update(1 / 60);
     await handle.promise;
     expect(runtime.getStats()).toMatchObject({ activeAdditiveParticles: 0, activeRings: 0, activeSmokeParticles: 0 });
+    runtime.dispose();
+  });
+
+  it("shows a blow as one short star without dust, then nothing", async () => {
+    const runtime = createWorldFxRuntime({ camera: new PerspectiveCamera(), scene: new Scene() });
+    const shown = () => {
+      const { activeAdditiveParticles, activeRings, activeSmokeParticles } = runtime.getStats();
+      return { flash: activeAdditiveParticles, rings: activeRings, dust: activeSmokeParticles };
+    };
+    const blow = runtime.emit({ kind: "blow", isGreat: true, position: new Vector3(0.6, 0.5, 0) });
+    expect(shown()).toEqual({ flash: 11, rings: 0, dust: 0 });
+    for (let index = 0; index < 10; index += 1) runtime.update(1 / 60);
+    await blow.promise;
+    expect(shown()).toEqual({ flash: 0, rings: 0, dust: 0 });
     runtime.dispose();
   });
 

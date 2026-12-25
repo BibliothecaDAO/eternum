@@ -81,7 +81,7 @@ function makeRiggedGltf(species: FrontierSpecies): GLTF {
 
 function strikeAt(layer: RiggedBeastLayer, entityId: number, foe: Vector3): boolean {
   const fighter = layer.fighter(entityId, foe, false);
-  fighter?.strike("attack", 1);
+  fighter?.strike("attack", 1, null);
   return fighter !== undefined;
 }
 
@@ -344,7 +344,7 @@ describe("rigged Frontier beasts runtime", () => {
     };
 
     expect(after(() => fighter.flinch(1))).toBe(clips.hit);
-    expect(["attack", "attack_2", "attack_3"].map((clip) => after(() => fighter.strike(clip, 1)))).toEqual([
+    expect(["attack", "attack_2", "attack_3"].map((clip) => after(() => fighter.strike(clip, 1, null)))).toEqual([
       clips.attack,
       clips.attack_2,
       clips.attack_3,

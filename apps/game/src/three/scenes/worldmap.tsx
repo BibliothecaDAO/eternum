@@ -7968,7 +7968,14 @@ export default class WorldmapScene extends WarpTravel {
       const from = this.getArmyDisplayPosition(entityId);
       const to = this.getArmyDisplayPosition(target) ?? this.getStructureHexPosition(target);
       return from && to
-        ? [{ army: Number(entityId), from: getWorldPositionForHex(from), to: getWorldPositionForHex(to) }]
+        ? [
+            {
+              army: Number(entityId),
+              from: getWorldPositionForHex(from),
+              to: getWorldPositionForHex(to),
+              isStriking: false,
+            },
+          ]
         : [];
     });
   }
@@ -7985,7 +7992,12 @@ export default class WorldmapScene extends WarpTravel {
     if (army === null || !tile || !from) return null;
     const path = getLiveWorldmapEntityActions().actionPaths.get(ActionPaths.posKey(tile));
     return path && ActionPaths.getActionType(path) === ActionType.Attack
-      ? { army: Number(army), from: getWorldPositionForHex(from), to: getWorldPositionForHex(sceneHexOf(tile)) }
+      ? {
+          army: Number(army),
+          from: getWorldPositionForHex(from),
+          to: getWorldPositionForHex(sceneHexOf(tile)),
+          isStriking: false,
+        }
       : null;
   }
 
