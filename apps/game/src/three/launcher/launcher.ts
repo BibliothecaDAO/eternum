@@ -27,6 +27,7 @@ interface Told {
 }
 
 const PIECE_MS = { seen: 4, covered: 40 } as const;
+const LOADED_SHARE = 0.25;
 const BUILT_BEFORE_DRAWN = 0.5;
 const SCENE_NAME = "launcher";
 const CAMERA_REACH = { near: 0.1, far: 600 } as const;
@@ -91,7 +92,8 @@ export class Launcher {
     const done = held.map(() => ({ loaded: 0, built: 0 }));
     const tell = (index: number, part: Partial<{ loaded: number; built: number }>) => {
       Object.assign(done[index]!, part);
-      if (isWanted()) told(done.reduce((sum, { loaded, built }) => sum + (loaded + built) / 2, 0) / held.length);
+      const shareOf = ({ loaded, built }: (typeof done)[number]) => LOADED_SHARE * loaded + (1 - LOADED_SHARE) * built;
+      if (isWanted()) told(done.reduce((sum, place) => sum + shareOf(place), 0) / held.length);
     };
     const prepareOne = async (files: PlaceFiles, index: number) => {
       if (this.keptPlaceOf(files)) return tell(index, { loaded: 1, built: 1 });

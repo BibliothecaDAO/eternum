@@ -4,8 +4,12 @@ const QUANTIZE_SCALE = 100_000;
 const MIN_NORMAL_LENGTH_SQ = 1e-12;
 const CREASE_ANGLE_DEGREES = 42;
 
+export function flatCopyOf(geometry: BufferGeometry): BufferGeometry {
+  return geometry.index ? geometry.toNonIndexed() : new BufferGeometry().copy(geometry);
+}
+
 export function computeCreaseNormals(geometry: BufferGeometry): BufferGeometry {
-  const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+  const flat = flatCopyOf(geometry);
   const positions = flat.getAttribute("position");
   const vertexCount = positions.count;
   const faceCount = Math.floor(vertexCount / 3);

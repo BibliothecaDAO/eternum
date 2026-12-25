@@ -1,9 +1,17 @@
-import { Position, type BattleEventSystemUpdate, type PlacedFighter } from "@bibliothecadao/eternum";
+import { divideByPrecision, Position, type BattleEventSystemUpdate, type PlacedFighter } from "@bibliothecadao/eternum";
 import { type HexPosition, type ID, type TroopType } from "@bibliothecadao/types";
 
 import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
-import { FALL_SHOWN_WITHIN_SECONDS, FightPlayer, fightOutcome, type Fighter } from "@/three/combat/fight-choreography";
+import {
+  type BattleSideCount,
+  FALL_SHOWN_WITHIN_SECONDS,
+  FightPlayer,
+  fightOutcome,
+  type Fighter,
+} from "@/three/combat/fight-choreography";
 import { troopReach } from "@/three/combat/fighters";
+import { ARMY_PLATE_HEIGHT } from "@/three/constants/army-constants";
+import type { FightLoss, TroopNumberPlace } from "@/three/managers/fx-manager";
 import type { ArmyData } from "@/three/types/common";
 
 import { type Vector3 } from "three";
@@ -28,6 +36,10 @@ export interface WorldmapCombatPresentationDeps {
     fallsInFight: boolean,
     troops: TroopType | undefined,
   ) => Fighter | undefined;
+  troopNumbers?: {
+    placeOf(entityId: ID): TroopNumberPlace | undefined;
+    fightTells(entityId: ID, loss: number, place: TroopNumberPlace): FightLoss;
+  };
 }
 
 interface FightSide {
@@ -40,6 +52,7 @@ interface FightSide {
 }
 
 type Fighters = Record<"attacker" | "defender", Fighter>;
+type Losses = Record<"attacker" | "defender", FightLoss | undefined>;
 
 interface AwaitedFight {
   waitedSeconds: number;
@@ -49,7 +62,7 @@ interface AwaitedFight {
 
 interface PlayingFight {
   player: FightPlayer;
-  tellTheFallen: () => void;
+  end: () => void;
 }
 
 interface Defeat {
@@ -80,7 +93,11 @@ export class WorldmapCombatPresentation {
     if (!attacker || !defender) return;
 
     const defeats = [this.expectDefeat(attacker), this.expectDefeat(defender)] as const;
-    const begin = (fighters: Fighters) => this.play(fighters, outcome, defeats);
+    const losses = {
+      attacker: this.lossOf(attacker, battleData.attacker),
+      defender: this.lossOf(defender, battleData.defender),
+    };
+    const begin = (fighters: Fighters) => this.play(fighters, outcome, defeats, losses);
     const drawnDefender = defender.held ? this.fighterOf(defender, attacker) : undefined;
     const drawnAttacker = attacker.held ? this.fighterOf(attacker, defender) : undefined;
     if (attacker.held && defender.held) {
@@ -105,7 +122,7 @@ export class WorldmapCombatPresentation {
       fight.player.update(deltaSeconds);
       if (fight.player.seconds < fight.player.plan.endsAt) continue;
       this.fights.delete(fight);
-      fight.tellTheFallen();
+      fight.end();
     }
   }
 
@@ -123,21 +140,34 @@ export class WorldmapCombatPresentation {
     fighters: Fighters,
     outcome: ReturnType<typeof fightOutcome>,
     [attackerDefeat, defenderDefeat]: readonly [Defeat | undefined, Defeat | undefined],
+    losses: Losses,
   ): void {
     const player = new FightPlayer(
       {
-        attacker: tellingItsFall(fighters.attacker, attackerDefeat),
-        defender: tellingItsFall(fighters.defender, defenderDefeat),
+        attacker: tellingItsBlow(tellingItsFall(fighters.attacker, attackerDefeat), losses.defender),
+        defender: tellingItsBlow(tellingItsFall(fighters.defender, defenderDefeat), losses.attacker),
       },
       outcome,
     );
     this.fights.add({
       player,
-      tellTheFallen: () => {
+      end: () => {
+        losses.attacker?.over();
+        losses.defender?.over();
         attackerDefeat?.show();
         defenderDefeat?.show();
       },
     });
+  }
+
+  private lossOf({ id, position }: FightSide, { before, after }: BattleSideCount): FightLoss | undefined {
+    const { troopNumbers } = this.deps;
+    const overTheHex = { mine: false, at: position.clone().setY(position.y + ARMY_PLATE_HEIGHT) };
+    return troopNumbers?.fightTells(
+      id,
+      divideByPrecision(before) - divideByPrecision(after),
+      troopNumbers.placeOf(id) ?? overTheHex,
+    );
   }
 
   private expectDefeat({ id, falls }: FightSide): Defeat | undefined {
@@ -200,6 +230,14 @@ const tellingItsFall = (fighter: Fighter, defeat: Defeat | undefined): Fighter =
         },
       }
     : fighter;
+
+const tellingItsBlow = (fighter: Fighter, foeLoss: FightLoss | undefined): Fighter => ({
+  ...fighter,
+  strikeLands: () => {
+    fighter.strikeLands?.();
+    foeLoss?.blow();
+  },
+});
 
 const standIn = ({ army }: Pick<FightSide, "army">): Fighter => ({
   timing: { reach: army ? troopReach(army.category) : "melee", strikes: [], hitSeconds: 0, fallLiesAt: 0 },

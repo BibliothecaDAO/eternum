@@ -1,4 +1,4 @@
-import { formatExact } from "@bibliothecadao/types";
+import { formatExact, type ID } from "@bibliothecadao/types";
 import { type Camera, Vector3 } from "three";
 
 import { lookNow } from "../game-ui/look-now";
@@ -14,11 +14,19 @@ const APPEARS_BY = 0.15;
 const OVER_TOKEN = 76;
 const CLIMB = 14;
 
-interface TroopChange {
-  diff: number;
+export interface TroopNumberPlace {
   mine: boolean;
   at: Vector3;
+}
+
+interface TroopChange extends TroopNumberPlace {
+  diff: number;
   age: number;
+}
+
+export interface FightLoss {
+  blow(): void;
+  over(): void;
 }
 
 const goneShare = (age: number): number => Math.max(age - RISES_FOR, 0) / FADES_FOR;
@@ -46,6 +54,7 @@ export const troopChangeReach = (): number =>
 export class FXManager {
   private readonly words = new WorldWords();
   private readonly changes = new Map<string, TroopChange>();
+  private readonly toldByFights = new Map<ID, { fights: number; loss: number }>();
   private visible = true;
 
   public setVisible(visible: boolean): void {
@@ -62,12 +71,26 @@ export class FXManager {
     this.words.follow(camera);
   }
 
-  public playTroopDiffFx(of: string, diff: number, mine: boolean, at: Vector3): void {
-    if (diff === 0) return;
-    this.changes.set(`troops:${of}`, { diff, mine, at: at.clone(), age: 0 });
+  public playTroopDiffFx(entityId: ID, diff: number, place: TroopNumberPlace): void {
+    this.raise(entityId, diff + this.takeFromFights(entityId, -diff), place);
+  }
+
+  public fightTells(entityId: ID, loss: number, place: TroopNumberPlace): FightLoss {
+    const told = this.toldByFights.get(entityId) ?? { fights: 0, loss: 0 };
+    this.toldByFights.set(entityId, told);
+    told.fights += 1;
+    told.loss += loss;
+    return {
+      blow: () => this.raise(entityId, -loss, place),
+      over: () => {
+        told.fights -= 1;
+        if (told.fights === 0) this.toldByFights.delete(entityId);
+      },
+    };
   }
 
   public clear(): void {
+    this.toldByFights.clear();
     this.changes.clear();
     this.words.clear();
   }
@@ -75,6 +98,22 @@ export class FXManager {
   public destroy(): void {
     this.changes.clear();
     this.words.dispose();
+  }
+
+  private takeFromFights(entityId: ID, lost: number): number {
+    const told = this.toldByFights.get(entityId);
+    if (!told || lost <= 0) return 0;
+    const taken = Math.min(told.loss, lost);
+    told.loss -= taken;
+    return taken;
+  }
+
+  private raise(entityId: ID, diff: number, { mine, at }: TroopNumberPlace): void {
+    if (diff === 0) return;
+    const key = `troops:${entityId}`;
+    const shown = this.changes.get(key);
+    const sameMoment = shown?.age === 0 ? shown.diff : 0;
+    this.changes.set(key, { diff: sameMoment + diff, mine, at: at.clone(), age: 0 });
   }
 
   private end(key: string): void {
