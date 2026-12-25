@@ -1,13 +1,13 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { OPENING_RULES } from "./opening-fixtures";
-import { useMarkMapLesson } from "./map-lesson";
-import type { TutorialDisplay } from "./opening-state";
+import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
+import { useMarkMapLesson } from "@/ui/features/frontier/opening/map-lesson";
+import type { TutorialDisplay } from "@/ui/features/frontier/opening/opening-state";
 import { configManager } from "@bibliothecadao/eternum";
 import type { HexPosition } from "@bibliothecadao/types";
-import { MAP_CENTER, worldMapCamera } from "@/three/scenes/worldmap-camera.test-support";
-import { followLessonOnMap, type MapLesson } from "@/three/scenes/worldmap-lesson-request";
+import { MAP_CENTER, worldMapCamera } from "./worldmap-camera.test-support";
+import { followLessonOnMap, type MapLesson } from "./worldmap-lesson-request";
 
 afterEach(() => vi.restoreAllMocks());
 
