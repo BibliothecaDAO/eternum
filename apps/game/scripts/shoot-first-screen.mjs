@@ -27,9 +27,12 @@ const hideInterface = async () => {
   const { name } = performance.getEntriesByType("resource").find((file) => file.name.includes("/game-layers.ts"));
   const { launcherLayers } = await import(name);
   Object.defineProperty(launcherLayers, "shown", { get: () => [] });
+  launcherLayers.changed = true;
+  globalThis.isInterfaceBare = () => !launcherLayers.changed;
 };
 
-const framesDrawn = (wanted) => {
+const framesDrawnBare = (wanted) => {
+  if (!globalThis.isInterfaceBare()) return false;
   globalThis.framesDrawn = (globalThis.framesDrawn ?? 0) + 1;
   return globalThis.framesDrawn > wanted;
 };
@@ -40,7 +43,7 @@ const shoot = async (browser, [name, viewport], folder) => {
   await page.goto(values.url, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.documentElement.dataset.place, null, { timeout: PLACE_MS });
   await page.evaluate(hideInterface);
-  await page.waitForFunction(framesDrawn, SETTLED_FRAMES, { polling: "raf", timeout: PLACE_MS });
+  await page.waitForFunction(framesDrawnBare, SETTLED_FRAMES, { polling: "raf", timeout: PLACE_MS });
   const shot = join(folder, `${name}.png`);
   await page.screenshot({ path: shot });
   await page.close();
