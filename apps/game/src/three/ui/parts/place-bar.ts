@@ -1,6 +1,6 @@
 import { titled, type UiLook } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiTextStyle } from "../ui-node";
-import { textWidth } from "../ui-type";
+import { textOverhang, textWidth } from "../ui-type";
 import { badgeOf } from "./badge";
 import { placeCornerOf, type PlaceCornerOptions } from "./place-corner";
 import { placeFootOf, type PlaceFootOptions } from "./place-foot";
@@ -163,13 +163,21 @@ export const placeBarOf = (look: UiLook) => {
     const { width, height, letters, sidePad } = play;
     const usual = { ...titled(type.title), size: letters, line: Math.round(letters * 1.2) };
     const room = width - sidePad * 2;
-    const fitting = (part: string) => Math.min(letters, Math.floor((letters * room) / textWidth(part, usual)));
+    const inkWidth = (part: string) => {
+      const { left, right } = textOverhang(part, usual);
+      return left + textWidth(part, usual) + right;
+    };
+    const fitting = (part: string) => Math.min(letters, Math.floor((letters * room) / inkWidth(part)));
     const lines = fitting(word) < LEAST_LETTERS ? word.split(BREAKS) : [word];
     const size = Math.min(...lines.map(fitting));
     const style = { ...usual, size, line: Math.round(size * 1.2) };
+    const centredByItsInk = (part: string): UiBox => {
+      const { left, right } = textOverhang(part, style);
+      return row([text(part, style, disabled ? tone.muted : tone.ink, { lines: 1 })], { pad: [0, right, 0, left] });
+    };
     return plate(
       column(
-        lines.map((part) => text(part.trim(), style, disabled ? tone.muted : tone.ink, { lines: 1 })),
+        lines.map((part) => centredByItsInk(part.trim())),
         {
           key: "play",
           width,
