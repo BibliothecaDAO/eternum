@@ -381,7 +381,15 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
 
   describe("a fighter falling on the map", () => {
     const at = new Vector3(0, 0, 0);
-    const camp: StructurePlate = { ...realm, name: "Camp", named: false, beast: "Troll", icon: "camp" };
+    const guard = { type: "knight", tier: 1, count: 900 } as const;
+    const camp: StructurePlate = {
+      ...realm,
+      name: "Camp",
+      named: false,
+      beast: "Troll",
+      icon: "camp",
+      guards: [guard],
+    };
     const emptied: StructurePlate = { ...camp, guards: [] };
     const count = (key: string) => label(key).querySelector("[data-count]")?.textContent;
 
@@ -411,6 +419,18 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       frame();
       expect(count("structure:5")).toBeUndefined();
       expect(viewOf("structure:5")).toBe("token");
+    });
+
+    it("tells the guards still standing when only one of a place's guards falls", () => {
+      const places = layer.createScope("structure");
+      places.setLabel({ entityId: 5, position: at, plate: { ...camp, guards: [{ ...guard, count: 300 }, guard] } });
+      layer.standFallen(5);
+      places.setLabel({ entityId: 5, position: at, plate: { ...camp, guards: [{ ...guard, count: 0 }, guard] } });
+      frame();
+      expect(count("structure:5")).toBe("900");
+      layer.standFallen(5);
+      frame();
+      expect(count("structure:5")).toBe("0");
     });
 
     it("reads 0 at the blow of the player's own attack too, whose site left the game before it landed", () => {

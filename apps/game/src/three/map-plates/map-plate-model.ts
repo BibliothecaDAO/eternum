@@ -35,6 +35,9 @@ export interface PlateWatched {
   mark: { letter: string; ink: "dark" | "light" } | null;
 }
 
+export const isLastToFall = (plate: MapPlate): boolean =>
+  plate.kind === "army" || (plate.guards ?? []).filter(({ count }) => count > 0).length <= 1;
+
 export const plateAtZero = (plate: MapPlate): MapPlate =>
   plate.kind === "army"
     ? { ...plate, troops: { ...plate.troops, count: 0 } }

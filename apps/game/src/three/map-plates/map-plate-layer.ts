@@ -25,7 +25,7 @@ import {
   type Rect,
   type Size,
 } from "./map-plate-layout";
-import { type MapPlate, plateAtZero, standsAtFeet } from "./map-plate-model";
+import { isLastToFall, type MapPlate, plateAtZero, standsAtFeet } from "./map-plate-model";
 
 /**
  * What a manager hands the layer for one of its things: where its token stands in the world (its label point, right
@@ -295,9 +295,12 @@ export class MapPlateLayer {
   }
 
   public standFallen(entityId: ID): void {
+    const falling = [...this.entries.values()].filter(
+      (each) => `${each.entityId}` === `${entityId}` && isLastToFall(each.plate),
+    );
+    if (falling.length === 0) return;
     this.fallen.add(`${entityId}`);
-    for (const entry of [...this.entries.values()].filter((each) => `${each.entityId}` === `${entityId}`))
-      this.showPlate(entry, plateAtZero(entry.plate));
+    for (const entry of falling) this.showPlate(entry, plateAtZero(entry.plate));
   }
 
   public letFallenLeave(entityId: ID): void {
