@@ -8,6 +8,7 @@ import { formatDate, formatDuration, sharedWords } from "@bibliothecadao/types";
 import { frontierChanges, frontierNotes } from "@/shell/news/newest-note";
 import { identityClient } from "@/hooks/context/identity-session";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
+import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
 import { lordsTextOf } from "@/shell/value/ledger";
 import {
   SeasonRewardContext,
@@ -175,6 +176,19 @@ describe("what the account received", () => {
     await openReceived({ ...NO_HISTORY, credits: [giveaway("wallet", 100, SENT_AT, STARKNET_WALLET_GRANT.label)] });
     await says("100 Fragments");
     expect(page.text()).toContain(STARKNET_WALLET_GRANT.label);
+  });
+
+  it("names the season a past gift was for, and tells no number of a game that has no name", async () => {
+    const { chainId, game_id: gameId } = SEASON_ONE;
+    await openReceived({
+      ...NO_HISTORY,
+      credits: [
+        { ...giveaway("season", 100, SENT_AT), chainId, gameId },
+        { ...giveaway("unnamed", 250, SENT_AT - DAY), gameId: 9 },
+      ],
+    });
+    await says(`100 FragmentsGiveaway · ${words.seasonNamed(1)}`);
+    expect(page.text()).toMatch(/250 FragmentsGiveaway(?! ·)/);
   });
 
   it("calls only the last 7 days new at a first look, and anything that comes after it, whenever it is seen", async () => {

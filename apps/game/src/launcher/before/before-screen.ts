@@ -53,6 +53,7 @@ interface BeforeStand {
   purse: Purse | null;
   hasLanded: boolean;
   isChatOpen: boolean;
+  goneUnits: number;
   feetIn: (room: TowersRoom) => readonly TowerFoot[];
 }
 
@@ -65,17 +66,25 @@ const BESIDE_SCROLL = { desktop: 10, phone: 6 } as const;
 const SHORT_ROOM = 520;
 const { air: AIR, overTowers: OVER_TOWERS } = TOWERS_FRAME;
 
-const clockOf = ({ label, left }: NonNullable<BeforeFacts["countdown"]>) => ({
+const clockOf = ({ label, left }: NonNullable<BeforeFacts["countdown"]>, goneUnits: number) => ({
   label,
-  parts: UNITS.map((unit) => ({ figure: left[unit], unit: words.countdown.units[unit] })),
+  parts: UNITS.map((unit, place) => ({
+    figure: left[unit],
+    unit: words.countdown.units[unit],
+    gone: Math.min(1, Math.max(0, goneUnits - place)),
+  })).filter(({ gone }) => gone < 1),
 });
 
-const headOf = ({ title, countdown, opens, registered }: BeforeFacts, { width, phone, isShort }: LinesRoom): UiBox =>
+const headOf = (
+  { title, countdown, opens, registered }: BeforeFacts,
+  goneUnits: number,
+  { width, phone, isShort }: LinesRoom,
+): UiBox =>
   bigTitle(title, {
     over: "land",
     width,
     phone,
-    clock: countdown ? clockOf(countdown) : undefined,
+    clock: countdown ? clockOf(countdown, goneUnits) : undefined,
     under: [opens, isShort ? null : registered].filter((line) => line !== null),
   });
 
@@ -133,7 +142,7 @@ const towerNames = (facts: BeforeFacts, { pick }: BeforeDoors, feet: readonly To
 const beforeBody = (
   facts: BeforeFacts,
   doors: BeforeDoors,
-  { feetIn, isChatOpen }: BeforeStand,
+  { feetIn, isChatOpen, goneUnits }: BeforeStand,
   screen: PlaceScreen,
   { middleOfHead, ...room }: PlaceRoom & { middleOfHead: number },
 ): UiChildren => {
@@ -143,7 +152,7 @@ const beforeBody = (
   const isShort = phone && room.foot - room.top < SHORT_ROOM;
   const { left, right } = towersSides(screen);
   const titleWidth = phone ? right - left : middleOfHead;
-  const head = headOf(facts, { width: titleWidth, phone, isShort });
+  const head = headOf(facts, goneUnits, { width: titleWidth, phone, isShort });
   const headHeight = sizeWithin(head, titleWidth).height;
   const highestHead = headlineTop(screen);
   const headFoot = highestHead + headHeight;
