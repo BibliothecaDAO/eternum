@@ -11,13 +11,8 @@ import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
 import { MatchGate } from "./launcher/gate/match-gate";
 import { LinkPlace } from "./launcher/invite/link-place";
 import { PlacePage } from "./launcher/place-page";
-import { isPlaceAddress } from "./launcher/places-route";
-import { AddressedWindow } from "./launcher/windows/addressed-window";
-import { AboutOverPlaces } from "./launcher/windows/about-window";
-import { LauncherChat } from "./launcher/windows/launcher-chat";
 import { InstallCard } from "./launcher/windows/install-card";
-import { WalletAlert } from "./launcher/windows/wallet-alert";
-import { useInboxClosedOffPlaces } from "./launcher/windows/inbox-open";
+import { AccountWindows } from "./launcher/windows/account-windows";
 import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
 import { PwaInstallRuntime } from "./pwa/pwa-install-control";
@@ -169,19 +164,6 @@ export type AppShellModalKind = "sign-in";
 
 const AppPages = () => <Routes location={usePageBeneath()}>{appRoutes}</Routes>;
 
-const OverPlaces = () => {
-  const isPlace = isPlaceAddress(usePageBeneath().pathname);
-  useInboxClosedOffPlaces(isPlace);
-  return (
-    isPlace && (
-      <>
-        <LauncherChat />
-        <AboutOverPlaces />
-      </>
-    )
-  );
-};
-
 function App() {
   useKeyboardInset();
   return (
@@ -190,9 +172,7 @@ function App() {
         <PwaUpdateRuntime />
         <PwaInstallRuntime />
         <AppPages />
-        <OverPlaces />
-        <AddressedWindow />
-        <WalletAlert />
+        <AccountWindows />
         <InstallCard />
         <ConnectFlow />
       </QueryClientProvider>

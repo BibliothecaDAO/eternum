@@ -2,7 +2,7 @@ import { type AspectId, aspectName, FRIEND_FRAGMENTS } from "@bibliothecadao/typ
 
 import { PREREGISTRATION, prizeArt, prizeText } from "@/shell/play/preregistration-prizes";
 import { PREREGISTRATION_RULES_PATH } from "@/shell/play/preregistration-route";
-import { bigButton, button, paneGroup, paneLine, rule, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, button, notice, paneGroup, paneLine, rule, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiColor, type UiImage } from "@/three/ui/ui-node";
 import { fragmentsArt } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -72,10 +72,17 @@ const codeLine = ({ askCode }: BeforeDoors): UiBox =>
 
 const crestOf = (aspect: AspectId): UiImage => image(iconUrl(aspectMeaning(aspect), 128), CREST);
 
-const keptLines = (own: AspectId, { chosen, friendTicket }: BeforeFacts, isShort: boolean): UiChildren => [
+const refusalPlate = (line: string): UiBox =>
+  notice({ face: "boxed", tint: "warn", iconUrl: iconUrl("warning"), line, urgent: true });
+
+const keptLines = (own: AspectId, { chosen, friendTicket, refusal }: BeforeFacts, isShort: boolean): UiChildren => [
   paneLine({ key: "kept", lead: crestOf(own), title: words.preseason.registered, detail: aspectName(own) }),
+  ...(refusal === null ? changeLines(chosen === own, friendTicket, isShort) : [refusalPlate(refusal)]),
+];
+
+const changeLines = (isOwnPressed: boolean, friendTicket: string | null, isShort: boolean): UiChildren => [
   !isShort && read(words.preseason.changeTower, TONE.ink),
-  isShort && chosen === own && read(words.preseason.changeShort, TONE.ink),
+  isShort && isOwnPressed && read(words.preseason.changeShort, TONE.ink),
   friendTicket !== null && !isShort && read(friendTicket),
 ];
 

@@ -21,12 +21,13 @@ import { beforeLines, type LinesRoom } from "./before-lines";
 
 export interface BeforeFacts {
   title: string;
-  opens: string;
+  opens: string | null;
   registered: string | null;
   countdown: { label: string; left: CountdownParts } | null;
   chosen: AspectId | null;
   own: AspectId | null;
   members: ((aspect: AspectId) => number) | null;
+  refusal: string | null;
   friendTicket: string | null;
   invite: GateInvite | null;
   isLinkUnknown: boolean;
@@ -75,7 +76,7 @@ const headOf = ({ title, countdown, opens, registered }: BeforeFacts, { width, p
     width,
     phone,
     clock: countdown ? clockOf(countdown) : undefined,
-    under: [opens, ...(registered === null || isShort ? [] : [registered])],
+    under: [opens, isShort ? null : registered].filter((line) => line !== null),
   });
 
 const paneWidthIn = (screen: PlaceScreen): number =>

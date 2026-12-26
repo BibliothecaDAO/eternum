@@ -4,7 +4,7 @@ import { aspectName, type AspectId, catalogOrder } from "@bibliothecadao/types";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { pickedAspectIn } from "@/play/navigation/play-route";
+import { changesKeptAspect, pickedAspectIn } from "@/play/navigation/play-route";
 import { isRealmNumber } from "@/services/realm-entry";
 import type { DirectoryGame } from "@/shell/herald";
 import { useOrderIntent } from "@/shell/play/order-intent";
@@ -53,11 +53,12 @@ const devRealmLine = (value: string): string => {
   return `${name} · ${catalogOrder(order).fullOrderName} · ${resources.join(", ")}`;
 };
 
-const useSeasonSide = (game: GameRef, choosesAspect: boolean, picked: AspectId | null) => {
+const useSeasonSide = (game: GameRef, choosesAspect: boolean, search: string) => {
   const joined = useJoinedShare();
   const { intent } = useOrderIntent();
   const offered = choosesAspect && joined.status === "ready" ? aspectOffer(joined.joined, game) : null;
   const keptOrder = choosesAspect ? (intent.data?.order ?? null) : null;
+  const picked = choosesAspect && (keptOrder === null || changesKeptAspect(search)) ? pickedAspectIn(search) : null;
   const failures: (PlaceFailure | null)[] = [
     joined.status === "failed" ? { line: words.aspectStep.inviteUnread, retry: joined.retry } : null,
     intent.isError ? { line: words.aspectStep.keptUnread, retry: () => void intent.refetch() } : null,
@@ -65,7 +66,8 @@ const useSeasonSide = (game: GameRef, choosesAspect: boolean, picked: AspectId |
   return {
     offered,
     keptOrder,
-    side: seasonSide(choosesAspect ? picked : null, keptOrder, offered),
+    picked,
+    side: seasonSide(picked, keptOrder, offered),
     inviteRead: !choosesAspect || joined.status === "ready",
     known: !choosesAspect || (joined.status !== "loading" && intent.isSuccess),
     failure: choosesAspect ? (failures.find((failure) => failure !== null) ?? null) : null,
@@ -78,7 +80,6 @@ export const RealmFounding = (props: RealmFoundingProps) => {
   const ways = usePlaceDoors();
   const location = useLocation();
   const here = returnPathOf(location);
-  const pickedAspect = pickedAspectIn(location.search);
   const purse = usePurse();
   const stands = useGateAsks(asking);
   const [picked, setPicked] = useState<number | null>(null);
@@ -92,7 +93,15 @@ export const RealmFounding = (props: RealmFoundingProps) => {
   const isFrontier = entry.mode === "frontier";
   const choosesAspect = isFrontier && entry.aspect_members != null;
   const { homes, chosen, linked, ready, reread } = useHeldHomes(takenRealmIds, picked);
-  const { offered, keptOrder, side, inviteRead, known, failure } = useSeasonSide(game, choosesAspect, pickedAspect);
+  const {
+    offered,
+    keptOrder,
+    picked: pickedAspect,
+    side,
+    inviteRead,
+    known,
+    failure,
+  } = useSeasonSide(game, choosesAspect, location.search);
 
   if (!stands) return null;
 

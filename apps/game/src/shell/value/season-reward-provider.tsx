@@ -8,16 +8,11 @@ import { type SeasonEnd, useSeasonEnd, useSeasonEndPopup } from "./season-reward
 import { SeasonRewardContext, SeasonRewardReadContext } from "./season-reward-context";
 
 export const SeasonRewardProvider = ({ children }: { children: ReactNode }) => {
-  const identity = useIdentitySession();
-  if (identity.status !== "signed-in") return <>{children}</>;
-  return <SignedInSeasonRewardProvider>{children}</SignedInSeasonRewardProvider>;
-};
-
-const SignedInSeasonRewardProvider = ({ children }: { children: ReactNode }) => {
+  const signedIn = useIdentitySession().status === "signed-in";
   const { end, isRead } = useSeasonEnd();
   return (
     <SeasonRewardContext.Provider value={end?.reward ?? null}>
-      <SeasonRewardReadContext.Provider value={isRead}>
+      <SeasonRewardReadContext.Provider value={!signedIn || isRead}>
         {end && <SeasonEndPrompt end={end} />}
         {children}
       </SeasonRewardReadContext.Provider>

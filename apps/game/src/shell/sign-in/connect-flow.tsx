@@ -21,6 +21,7 @@ import { returnPathOf } from "../return-path";
 import { claimDefaultName, randomPortrait } from "./default-name";
 import { useConnectStore } from "./connect";
 import { opensDiscordApp } from "./discord-app";
+import { forgetPressedFaction } from "./pressed-faction";
 import { useSocialAttempt } from "./social-attempt";
 import { forgetSocialStart, pendingSocialStart, rememberSocialStart, type SocialPending } from "./social-pending";
 
@@ -74,6 +75,7 @@ export const ConnectFlow = () => {
       providers={providers}
       onClose={() => {
         returned.clear();
+        forgetPressedFaction();
         endPending();
         close();
       }}
@@ -344,6 +346,7 @@ const useGoOnOnceNamed = (named: boolean, pending: SocialPending | null, endPend
     const next = request?.next ?? pending?.next ?? null;
     close();
     endPending();
+    if (next) forgetPressedFaction();
     if (next && next !== `${location.pathname}${location.search}${location.hash}`) navigate(next);
   }, [close, endPending, location, named, navigate, pending, request]);
 };

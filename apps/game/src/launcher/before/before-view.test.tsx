@@ -13,6 +13,8 @@ import { nonEmpty } from "@/testing/non-empty";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
+import { ConnectFlow } from "@/shell/sign-in/connect-flow";
+import { useConnectStore } from "@/shell/sign-in/connect";
 import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { PlacePage } from "../place-page";
 
@@ -20,10 +22,7 @@ const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOS
 const served = { phases: [] as object[], games: [] as object[], answer: null as Promise<Response> | null, members: {} };
 const [first, second] = ordersOfAspect(2);
 
-beforeEach(() => {
-  served.answer = null;
-  served.games = [];
-  served.phases = [{ phase: "frontier", season: PREREGISTRATION.season, startsAt: inDays(3), endsAt: inDays(53) }];
+const signIn = () =>
   useIdentitySessionStore.setState({
     status: "signed-in",
     session: {
@@ -31,6 +30,15 @@ beforeEach(() => {
       user: { id: "0x2", realmsId: "0x2", address: null, name: "player", email: "player@test" },
     },
   });
+const signOut = () => useIdentitySessionStore.setState({ status: "anonymous", session: null });
+
+beforeEach(() => {
+  served.answer = null;
+  served.games = [];
+  served.phases = [{ phase: "frontier", season: PREREGISTRATION.season, startsAt: inDays(3), endsAt: inDays(53) }];
+  signIn();
+  localStorage.clear();
+  vi.spyOn(identityClient, "availableSignInProviders").mockResolvedValue([]);
   vi.spyOn(identityClient, "joinedShare").mockResolvedValue(null);
   vi.spyOn(identityClient, "getOrderIntent").mockResolvedValue({ order: null, members: {} });
   vi.stubGlobal("fetch", async (input: string | URL | Request) => {
@@ -50,11 +58,19 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   useIdentitySessionStore.setState({ status: "loading", session: null });
+  useConnectStore.setState({ request: null, nameDismissed: false });
 });
 
 const stand = async (width?: number) => {
   const { page } = await openLauncherPage(
-    { [NEXT_SEASON_PATH]: <PlacePage name="before" /> },
+    {
+      [NEXT_SEASON_PATH]: (
+        <>
+          <PlacePage name="before" />
+          <ConnectFlow />
+        </>
+      ),
+    },
     { at: NEXT_SEASON_PATH, width, land: false },
   );
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
@@ -220,15 +236,82 @@ it("says a choice that was not kept did not go through, and keeps it on Try agai
   expect(page.textContent).not.toContain(failureLine("season"));
 });
 
-it("shows the Faction the account had already chosen", async () => {
+it("says the season is open when a change is refused, and stays until the player goes on", async () => {
   const kept = ordersOfAspect(3)[0]!.orderId;
-  vi.spyOn(identityClient, "chooseOrder").mockRejectedValue(new IdentityRequestError(409, "aspect_chosen"));
-  const { says, tower, join } = await stand();
+  let refuse = () => {};
+  vi.spyOn(identityClient, "chooseOrder").mockReturnValue(
+    new Promise((_, reject) => void (refuse = () => reject(new IdentityRequestError(409, "aspect_chosen")))),
+  );
+  const { page, says, tower, pressTower, join, address } = await stand(360);
   await says(words.preseason.count(0));
   vi.mocked(identityClient.getOrderIntent).mockResolvedValue({ order: kept, members: {} });
   await join(2);
-  await says(words.preseason.registered);
+  served.phases = [];
+  await act(async () => refuse());
+  await says(words.preseason.seasonOpened(aspectName(3)));
   expect(tower(3)!.textContent).toContain(words.app.you);
+  await pressTower(2);
+  expect(page.textContent).toContain(words.preseason.seasonOpened(aspectName(3)));
+  expect(buttonSaying(page, words.preseason.changeFaction)).toBeUndefined();
+  expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+  await press(page, words.continue);
+  await settled(() => expect(address()).toBe(ISLANDS_PATH));
+});
+
+const pressSignedOut = async (aspect: AspectId) => {
+  signOut();
+  const opened = await stand(390);
+  await opened.join(aspect);
+  await settled(() => expect(dialogIn(document.body)).not.toBeNull());
+  return opened;
+};
+const keepsAnyOrder = () =>
+  vi.spyOn(identityClient, "chooseOrder").mockImplementation(async (order) => ({ order, members: { [order]: 1 } }));
+
+it("registers a player for the tower they pressed as soon as they have signed in, with no second press", async () => {
+  const choose = keepsAnyOrder();
+  const { page, says, tower } = await pressSignedOut(4);
+  expect(choose).not.toHaveBeenCalled();
+  await act(async () => signIn());
+  await says(words.preseason.registered);
+  expect(tower(4)!.textContent).toContain(words.app.you);
+  expect(buttonSaying(page, words.referrals.invite)).toBeDefined();
+  expect(choose).toHaveBeenCalledOnce();
+});
+
+it("registers them the same when the sign-in left the page and came back", async () => {
+  const choose = keepsAnyOrder();
+  await pressSignedOut(4);
+  await leaveLauncherPages();
+  useConnectStore.setState({ request: null });
+  signIn();
+  const { says, tower } = await stand(390);
+  await says(words.preseason.registered);
+  expect(tower(4)!.textContent).toContain(words.app.you);
+  expect(choose).toHaveBeenCalledOnce();
+});
+
+it("keeps the tower pressed and registers nobody when the sign-in is given up", async () => {
+  const choose = keepsAnyOrder();
+  const { page, says, tower } = await pressSignedOut(4);
+  await press(document.body, words.close);
+  await settled(() => expect(dialogIn(document.body)).toBeNull());
+  expect(tower(4)!.getAttribute("aria-pressed")).toBe("true");
+  await act(async () => signIn());
+  await says(words.preseason.register);
+  await settled(() => expect(buttonSaying(page, words.preseason.register)?.disabled).toBe(false));
+  expect(choose).not.toHaveBeenCalled();
+});
+
+it("leaves a player who was already registered in their own Faction", async () => {
+  const choose = keepsAnyOrder();
+  const { page, says, tower } = await pressSignedOut(4);
+  vi.mocked(identityClient.getOrderIntent).mockResolvedValue({ order: first!.orderId, members: {} });
+  await act(async () => signIn());
+  await says(words.preseason.registered);
+  await settled(() => expect(tower(2)!.getAttribute("aria-pressed")).toBe("true"));
+  expect(buttonSaying(page, words.preseason.changeFaction)).toBeUndefined();
+  expect(choose).not.toHaveBeenCalled();
 });
 
 it("leads back to the islands when no season is ahead", async () => {

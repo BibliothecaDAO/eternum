@@ -138,10 +138,11 @@ const openEntry = async ({
   width,
   spectating = false,
   picked = null,
-}: { width?: number; spectating?: boolean; picked?: AspectId | null } = {}) => {
+  changesKept = false,
+}: { width?: number; spectating?: boolean; picked?: AspectId | null; changesKept?: boolean } = {}) => {
   const { page } = await openLauncherPage(
     { [ENTRY]: <GameEntryModal isOpen game={GAME} isSpectateMode={spectating} /> },
-    { at: `${ENTRY}${new URL(buildEntryHref(GAME, picked), location.origin).search}`, width, land: false },
+    { at: `${ENTRY}${new URL(buildEntryHref(GAME, picked, changesKept), location.origin).search}`, width, land: false },
   );
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
   const createButton = () => buttonSaying(page, create);
@@ -490,6 +491,18 @@ describe("a friend's Aspect invite at a season home's founding", () => {
     await allOpen(page);
     expect(chosen(page)).toEqual([aspectName(1)]);
     await join(page, 2);
+  });
+
+  it("keeps a player who chose before the season in their own Aspect when a link led them in with another", async () => {
+    seasonHome(null);
+    keptOrder.order = ordersOfAspect(1)[0]!.orderId;
+    const { page } = await openEntry({ picked: 3 });
+    await allOpen(page);
+    expect(chosen(page)).toEqual([aspectName(1)]);
+    await leaveLauncherPages();
+    const changed = await openEntry({ picked: 3, changesKept: true });
+    await allOpen(changed.page);
+    expect(chosen(changed.page)).toEqual([aspectName(3)]);
   });
 
   it("holds every Aspect shut while the Order kept before the season cannot be read, and opens them once it answers", async () => {
