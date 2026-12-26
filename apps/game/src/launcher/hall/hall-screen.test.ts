@@ -1,10 +1,11 @@
 import { canonicalRealm } from "@bibliothecadao/eternum";
-import { formatOrdinal, gloryTiers, orders } from "@bibliothecadao/types";
+import { aspectName, aspects, formatOrdinal, gloryTiers, orders, rankName } from "@bibliothecadao/types";
 import sharp from "sharp";
 import { beforeAll, expect, it } from "vitest";
 
 import { picturesCutByTheirList } from "@/testing/cut-pictures";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { laidOutLines } from "@/testing/laid-out-lines";
 import { WAYS } from "@/testing/place-ways";
 import { rankRing } from "@/three/constants/kit-pictures";
 
@@ -23,7 +24,7 @@ const playerInSeason = (gloryRank: HallPlayer["gloryRank"], order: HallPlayer["o
   name: "Maelis",
   portraitUrl: null,
   aspect: null,
-  allegiance: null,
+  allegiance: [],
   order,
   endedSeason: null,
   sealed: false,
@@ -73,4 +74,25 @@ it.each(
     screen,
   );
   expect(picturesCutByTheirList(hall, screen, (url) => airOverRings.get(url) ?? 0)).toEqual([]);
+});
+
+it.each(
+  SCREENS.filter(({ phone }) => phone).flatMap((screen) =>
+    aspects.map(({ id }) => ({ screen, width: screen.width, id })),
+  ),
+)("writes Faction $id and the Realm's rank whole on a line each at $width wide", ({ screen, id }) => {
+  const said = [aspectName(id), rankName(0)];
+  const hall = hallScreen(
+    {
+      tab: "you",
+      player: { ...playerInSeason(gloryTiers[0]!.id, orders[0]!), aspect: id, allegiance: said, sealed: true },
+      realms: null,
+    },
+    { shown: ["you", "wins", "wallet", "friends"], choose: () => {}, fresh: 0, lordsWaiting: null },
+    NO_LINKS,
+    { purse: null, ways: WAYS, hasLanded: true },
+    screen,
+  );
+  const written = laidOutLines(hall, screen.width).filter(({ value }) => said.includes(value));
+  expect(written.map(({ lines }) => lines)).toEqual(said.map((line) => [line]));
 });

@@ -34,7 +34,7 @@ export interface HallPlayer {
   name: string | null;
   portraitUrl: string | null;
   aspect: AspectId | null;
-  allegiance: string | null;
+  allegiance: readonly string[];
   order: IOrder | null;
   endedSeason: string | null;
   sealed: boolean;
@@ -107,7 +107,7 @@ export const useHallPlayer = (account: string, own: boolean, seasonStanding: Sea
     name: profile.known ? readKnownPlayerName(account, profile.name).text : null,
     portraitUrl: profile.known ? playerPortraitUrl(account, profile.portrait) : null,
     aspect,
-    allegiance: [aspect === null ? null : aspectName(aspect), rank].filter(Boolean).join(" · ") || null,
+    allegiance: [aspect === null ? null : aspectName(aspect), rank].filter((part) => part !== null),
     order,
     endedSeason: season && isGameOver(season) ? seasonTitle(season) : null,
     sealed,

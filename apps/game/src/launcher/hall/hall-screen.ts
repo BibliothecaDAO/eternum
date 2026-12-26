@@ -313,10 +313,8 @@ const playerHead = (player: HallPlayer, screen: PlaceScreen): UiBox => {
             row([headName(player, written, screen.phone)], {
               element: { tag: "h2", attributes: { "data-player-name": "" } },
             }),
-          text(
-            player.allegiance ?? words.season.notOnBoard,
-            player.own ? TYPE.strong : TYPE.label,
-            player.own ? TONE.ink : TONE.muted,
+          ...allegianceLines(player, screen.phone).map((line) =>
+            text(line, player.own ? TYPE.strong : TYPE.label, player.own ? TONE.ink : TONE.muted),
           ),
           player.order && orderLine(player.order),
         ],
@@ -332,6 +330,11 @@ const playerHead = (player: HallPlayer, screen: PlaceScreen): UiBox => {
     ],
     { gap: HEAD.gap, pad: [HEAD.above[gloryRank ?? "none"], 0, HEAD.below, HEAD.wings], align: "center" },
   );
+};
+
+const allegianceLines = ({ allegiance }: HallPlayer, phone: boolean): readonly string[] => {
+  if (allegiance.length === 0) return [words.season.notOnBoard];
+  return phone ? allegiance : [allegiance.join(" · ")];
 };
 
 const headName = ({ name: called, own }: HallPlayer, room: number, phone: boolean): UiBox =>
