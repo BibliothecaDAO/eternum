@@ -17,7 +17,7 @@ const PICTURE = 100;
 
 interface ItemWindowProps {
   kind: ShopItemKind;
-  view: Pick<ShopView, "buyItem" | "fragments" | "sellsInDollars" | "canBuyNow" | "buy">;
+  view: Pick<ShopView, "buyItem" | "fragments" | "canBuyNow" | "inDollars">;
   onClose: () => void;
 }
 
@@ -55,18 +55,19 @@ export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
           busy: purchase.isSending ? words.shop.getting : undefined,
         }),
       ];
-    const bundle = view.sellsInDollars && view.canBuyNow ? bundleForFragments(missing) : null;
+    const bundle = view.canBuyNow ? bundleForFragments(missing) : null;
     if (!bundle)
       return [held, button(words.shop.payFragments(purchase.price), null, { size: "large", disabled: true })];
+    const payBundle = view.inDollars(bundle.fragments);
     return [
       failureText(words.shop.short(view.fragments, bundle.fragments, bundle.cents)),
       button(
         words.shop.getFragments(bundle.fragments, formatDollars(bundle.cents)),
         () => {
           onClose();
-          view.buy(bundle.fragments);
+          payBundle?.();
         },
-        { kind: "primary", size: "large" },
+        { kind: "primary", size: "large", disabled: payBundle === null },
       ),
     ];
   }

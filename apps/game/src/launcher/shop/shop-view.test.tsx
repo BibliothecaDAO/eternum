@@ -179,7 +179,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { identityClient } from "@/hooks/context/identity-session";
 import type { DirectoryGame } from "@/shell/herald";
-import { holdOnce } from "@/hooks/store/use-actions-in-flight";
+import { DOLLARS_FLIGHT, holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { FRAGMENTS_SHELF_PATH } from "@/shell/shop/fragments-route";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
@@ -964,6 +964,86 @@ it("holds the Seal's payments, dollars too, while one sent in the match waits fo
     await inGame;
   });
   expect(sealFragments(page)?.disabled).toBe(false);
+  expect(sealDollars(page)?.disabled).toBe(false);
+});
+
+const SEAL_ORDER = { kind: "seal" } as const;
+const welcomePrice = (page: Element) => priceOf(page, words.shop.packs.Welcome);
+
+it.each([
+  [words.shop.getting, SEAL_ORDER],
+  [words.shop.gifting, { ...SEAL_ORDER, gift: true }],
+])(
+  "sells no Seal for Fragments while one paid in dollars is %s, and leads back to that payment",
+  async (busy, target) => {
+    directoryGames.games = [gameBeforeItsStart(false, 2 * SEAL_FRAGMENTS)];
+    vi.spyOn(identityClient, "stripePayment").mockResolvedValue({ state: "delivering" });
+    const paid = JSON.parse(inFlight({ quoteId: "pi_1", hash: "pi_1", fragments: 0, rail: "stripe" }));
+    localStorage.setItem(KEPT, JSON.stringify({ ...paid, target }));
+    const { page } = await openShop();
+    await press(page, words.close);
+    await buy(page, words.shop.pass);
+    for (const label of [words.shop.forMe, words.shop.asGift]) {
+      await turnTo(dialogIn(page)!, label);
+      expect(buttonSaying(dialogIn(page)!, busy)?.disabled).toBe(true);
+      expect(sealFragments(page)).toBeUndefined();
+      expect(sealDollars(page)).toBeUndefined();
+    }
+    await press(page, words.value.checkAgain);
+    await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.deliveringItem));
+    expect(gameCommands.submitted).toEqual([]);
+  },
+);
+
+it("sells nothing in dollars, and no Seal for Fragments, while a wallet is still asked to pay for the Seal", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 2 * SEAL_FRAGMENTS)];
+  const wallet = Promise.withResolvers<void>();
+  const line = words.wallet.checkWallet;
+  const asked = holdOnce("dollars", DOLLARS_FLIGHT, { order: SEAL_ORDER, line }, () => wallet.promise);
+  const { page } = await openShop();
+  await buy(page, words.shop.pass);
+  await expectSealHeld(page, words.shop.getting);
+  expect(welcomePrice(page)?.disabled).toBe(true);
+  expect(page.textContent).toContain(line);
+  await act(async () => {
+    wallet.resolve();
+    await asked;
+  });
+  expect(sealFragments(page)?.disabled).toBe(false);
+  expect(sealDollars(page)?.disabled).toBe(false);
+  expect(welcomePrice(page)?.disabled).toBe(false);
+});
+
+it("holds the Seal while the bank is still asked about a card whose window was closed, and sells it again once declined", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 2 * SEAL_FRAGMENTS)];
+  paymentMethods.read = { starknet: true, evm: null, stripe: { publishableKey: "pk_test_1" }, layerswap: null };
+  const bank = Promise.withResolvers<{ error: { message: string } }>();
+  const confirmPayment = vi.fn(() => bank.promise);
+  const elements = () => ({ create: () => ({ mount: () => {}, unmount: () => {} }) });
+  vi.stubGlobal("Stripe", () => ({ elements, confirmPayment }));
+  vi.spyOn(identityClient, "createStripeIntent").mockResolvedValue({
+    intentId: "pi_1",
+    clientSecret: "pi_1_secret",
+    fragments: 0,
+    cents: SEAL_PRICE_CENTS,
+  });
+  const { page } = await openShop();
+  await buy(page, words.shop.pass);
+  await act(async () => sealDollars(page)!.click());
+  await settled(() => expect(page.querySelector('[data-pay-wallet="stripe"]')).not.toBeNull());
+  await act(async () => page.querySelector<HTMLElement>('[data-pay-wallet="stripe"]')!.click());
+  const card = () => document.querySelector<HTMLFormElement>("[data-stripe-checkout]");
+  await settled(() => expect(card()?.querySelector<HTMLButtonElement>('[type="submit"]')?.disabled).toBe(false));
+  await act(async () => card()!.requestSubmit());
+  expect(confirmPayment).toHaveBeenCalledOnce();
+  expect(nonEmpty([...card()!.querySelectorAll("button")]).every(({ disabled }) => disabled)).toBe(true);
+  await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  await settled(() => expect(card()).toBeNull());
+  await buy(page, words.shop.pass);
+  await expectSealHeld(page, words.shop.getting);
+  expect(welcomePrice(page)?.disabled).toBe(true);
+  await act(async () => bank.resolve({ error: { message: "declined" } }));
+  await settled(() => expect(sealFragments(page)?.disabled).toBe(false));
   expect(sealDollars(page)?.disabled).toBe(false);
 });
 

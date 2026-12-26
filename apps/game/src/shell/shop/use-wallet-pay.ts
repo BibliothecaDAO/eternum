@@ -22,7 +22,8 @@ import { EvmChainRefusedError, EvmFundsShortError, sendEvmPayment } from "./evm-
 import { shopRefusalOf, type ShopGameRef } from "./fragment-payment";
 import { orderFields, paidOrderOf, type ShopOrder } from "./fragments-route";
 import { sendLayerswapEvmDeposit, sendLayerswapSolanaDeposit } from "./layerswap-deposit";
-import type { CheckoutStage, PaymentInFlight } from "./payment-in-flight";
+import type { PaymentInFlight } from "./payment-in-flight";
+import { useDollarsHold } from "./payments-waiting";
 import type { OtherWallet } from "./privy-wallet";
 
 const SOURCES_STALE_MS = 30_000;
@@ -34,7 +35,6 @@ interface DirectEvmRail {
 interface WalletPayAsk {
   readonly wallet: OtherWallet;
   readonly game: ShopGameRef;
-  readonly checkout: CheckoutStage;
   readonly directEvm?: DirectEvmRail | undefined;
   readonly order: ShopOrder;
   readonly onPaid: (payment: PaymentInFlight) => void;
@@ -80,8 +80,8 @@ export type WalletPayView =
       readonly problem: WalletPayProblem | null;
     };
 
-export const useWalletPay = ({ wallet, game, order, directEvm, onPaid, checkout }: WalletPayAsk) => {
-  const { stage, setStage } = checkout;
+export const useWalletPay = ({ wallet, game, order, directEvm, onPaid }: WalletPayAsk) => {
+  const hold = useDollarsHold(order);
   const queryClient = useQueryClient();
   const [chosen, setChosen] = useState<string | null>(null);
   const [problem, setProblem] = useState<WalletPayProblem | null>(null);
@@ -97,14 +97,13 @@ export const useWalletPay = ({ wallet, game, order, directEvm, onPaid, checkout 
   const picked = sources.find((listed) => listed.key === chosen) ?? sources[0];
 
   const pay = async (listed: ListedSource) => {
-    if (stage !== "idle") return;
     setProblem(null);
-    setStage("sending");
     const reached: PayStep = { step: "price" };
     try {
-      onPaid(await payFrom(wallet, listed.source, purchase, { game, order, directEvm }, reached));
+      await hold.during(async () =>
+        onPaid(await payFrom(wallet, listed.source, purchase, { game, order, directEvm }, reached)),
+      );
     } catch (caught) {
-      setStage("idle");
       if (isWalletShort(caught)) readAgain();
       else setProblem(problemOf(caught, listed, reached.step));
     }
@@ -115,7 +114,7 @@ export const useWalletPay = ({ wallet, game, order, directEvm, onPaid, checkout 
     setChosen(key);
   };
   const press = () => void (picked && pay(picked));
-  const view = viewOf(list, picked, stage === "sending", problem);
+  const view = viewOf(list, picked, hold.isTaken, problem);
   return { view, choose, press, readAgain };
 };
 

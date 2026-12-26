@@ -3,7 +3,7 @@ import type { ShopPaymentMethods } from "@realms-world/identity";
 import { purchaseSummary, type ShopGameRef } from "@/shell/shop/fragment-payment";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
 import { PAY_TOKEN_MARKS, WALLET_PAY_CHAIN_MARKS } from "@/shell/shop/pay-marks";
-import { type PaymentInFlight, useCheckoutStage } from "@/shell/shop/payment-in-flight";
+import type { PaymentInFlight } from "@/shell/shop/payment-in-flight";
 import { type OtherWallet, type OtherWalletChains, PrivyWallets, usePayingWallet } from "@/shell/shop/privy-wallet";
 import {
   useWalletPay,
@@ -86,8 +86,7 @@ const WalletPays = ({
   onSwitch,
   onClose,
 }: OtherWalletWindowProps & { wallet: OtherWallet }) => {
-  const checkout = useCheckoutStage();
-  const pay = useWalletPay({ wallet, game, checkout, directEvm: methods.evm ?? undefined, order, onPaid });
+  const pay = useWalletPay({ wallet, game, directEvm: methods.evm ?? undefined, order, onPaid });
   const { cents, label } = purchaseSummary(order);
   const { view } = pay;
   if (view.kind === "pick" && view.problem?.kind === "declined")

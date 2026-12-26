@@ -84,12 +84,20 @@ type Priced =
   | { kind: "short"; fee: WalletFee }
   | { kind: "unpriced"; line: string };
 
+export interface SendHold {
+  readonly isTaken: boolean;
+  readonly during: <T>(send: (kept: () => void) => Promise<T>) => Promise<T | null>;
+}
+
+export const UNHELD: SendHold = { isTaken: false, during: (send) => send(() => {}) };
+
 export interface PasskeySendAsk {
   wallet: DefaultWallet;
   calls: Call[];
   onLanded: () => void;
   onSent?: (hash: string) => void;
   onUnconfirmed: () => void;
+  hold?: SendHold;
   lordsBought?: bigint;
   change?: WalletChangeProof;
 }
@@ -100,6 +108,7 @@ export const usePasskeySend = ({
   onLanded,
   onSent,
   onUnconfirmed,
+  hold = UNHELD,
   lordsBought = 0n,
   change,
 }: PasskeySendAsk) => {
@@ -134,17 +143,21 @@ export const usePasskeySend = ({
     try {
       const ready = await (stale ? prepare() : prepared.current!.send);
       if (feeRose(shown, ready.fee)) return setState({ kind: "failed", line: words.wallet.feeRose });
-      const sent = await sendFromDefaultWallet(
-        wallet,
-        ready.execution,
-        l2Provider(),
-        (hash) => {
-          setState({ kind: "confirming" });
-          onSent?.(hash);
-        },
-        closed,
-        change,
+      const sent = await hold.during((kept) =>
+        sendFromDefaultWallet(
+          wallet,
+          ready.execution,
+          l2Provider(),
+          (hash) => {
+            setState({ kind: "confirming" });
+            onSent?.(hash);
+            kept();
+          },
+          closed,
+          change,
+        ),
       );
+      if (sent === null) return setState({ kind: "ready" });
       if (sent.kind === "abandoned") return;
       if (sent.kind === "landed") return onLanded();
       if (sent.kind === "unconfirmed") return onUnconfirmed();
@@ -159,9 +172,10 @@ export const usePasskeySend = ({
     prepared.current = null;
   };
   const confirm = () => {
-    if (priced.kind === "priced" && state.kind !== "signing" && state.kind !== "confirming") void send(priced.fee);
+    if (priced.kind === "priced" && !hold.isTaken && state.kind !== "signing" && state.kind !== "confirming")
+      void send(priced.fee);
   };
-  return { priced, state, confirm, priceAgain };
+  return { priced, state, isHeld: hold.isTaken, confirm, priceAgain };
 };
 
 export const usePanelClosed = () => {

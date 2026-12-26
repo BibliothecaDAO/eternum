@@ -100,10 +100,10 @@ const openWanted = (wanted: WantedPurchase, view: Shelf, links: ShopLinks): void
     case "item":
       return view.buyItem && view.items.includes(wanted.item) ? links.askItem(wanted.item) : undefined;
     case "fragments":
-      return view.canBuyNow ? view.buy(wanted.fragments) : undefined;
+      return view.inDollars(wanted.fragments)?.();
     case "pack": {
       const isOffered = wanted.packId === "Welcome" || view.packs.some((packId) => packId === wanted.packId);
-      return view.canBuyNow && isOffered ? view.buy(packOrder(view, wanted.packId)) : undefined;
+      return isOffered ? view.inDollars(packOrder(view, wanted.packId))?.() : undefined;
     }
   }
 };

@@ -56,7 +56,8 @@ const shopTabs = ({ sellsInDollars, tab, chooseTab }: ShopView, phone: boolean):
     choices: (Object.keys(SHOP_TABS) as ShopTab[]).map((key) => ({ key, label: SHOP_TABS[key] })),
   });
 
-const newsOf = ({ unread, notice: line }: ShopView): UiBox[] => [
+const newsOf = ({ unread, asked, notice: line }: ShopView): UiBox[] => [
+  ...(asked ? [notice({ tint: "gold", ...asked })] : []),
   ...(unread ? [serviceFailure("season", unread.retry)] : []),
   ...(line === null ? [] : [notice({ tint: "muted", line })]),
 ];

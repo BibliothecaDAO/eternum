@@ -8,7 +8,6 @@ import { giftedSealPurchase } from "../play/gifted-seal-codes";
 import type { FragmentTill, ShopOrderCall } from "./shop-orders";
 
 export interface SealFragments {
-  readonly sending: SealCall | null;
   readonly failed: SealCall | null;
   readonly sold: (call: SealCall) => boolean;
   readonly buy: (call: SealCall) => Promise<void>;
@@ -26,7 +25,7 @@ const SEAL_ORDERS: Record<SealCall, ShopOrderCall> = {
 
 export const useSealFragments = ({ game, owner, holdings, send }: FragmentTill): SealFragments | null => {
   const queryClient = useQueryClient();
-  const { sending, refused: failed } = useSealPayment(game?.gameId ?? null);
+  const { refused: failed } = useSealPayment(game?.gameId ?? null);
   if (!game || holdings.fragments === null) return null;
 
   const buy = async (call: SealCall) => {
@@ -41,5 +40,5 @@ export const useSealFragments = ({ game, owner, holdings, send }: FragmentTill):
       () => undefined,
     );
   };
-  return { sending, failed, sold: (call) => holdings.sold.has(SEAL_CALL_COMMAND[call]), buy };
+  return { failed, sold: (call) => holdings.sold.has(SEAL_CALL_COMMAND[call]), buy };
 };

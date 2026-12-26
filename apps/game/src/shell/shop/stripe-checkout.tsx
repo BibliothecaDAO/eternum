@@ -10,6 +10,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { CheckoutFailure, type CheckoutStep } from "./checkout-failure";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
 import type { PaymentInFlight } from "./payment-in-flight";
+import { useDollarsHold } from "./payments-waiting";
 import { orderFields, paidOrderOf, type ShopOrder } from "./fragments-route";
 import { loadStripeJs, type StripeElements, type StripeInstance } from "./stripe-loader";
 
@@ -27,7 +28,7 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel }: Strip
   const elementsRef = useRef<StripeElements | null>(null);
   const [intent, setIntent] = useState<StripePaymentIntent | null>(null);
   const [ready, setReady] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const hold = useDollarsHold(order, words.fragmentsPage.stripeProcessing);
   const [decline, setDecline] = useState<string | null>(null);
   const [loadFailure, setLoadFailure] = useState<{ step: CheckoutStep; error: unknown } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -73,32 +74,18 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel }: Strip
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!stripeRef.current || !elementsRef.current || !intent || submitting) return;
+    const stripe = stripeRef.current;
+    const elements = elementsRef.current;
+    if (!stripe || !elements || !intent || hold.isTaken) return;
     setDecline(null);
-    setSubmitting(true);
     try {
-      const result = await stripeRef.current.confirmPayment({
-        elements: elementsRef.current,
-        redirect: "if_required",
-      });
-      if (result.error) {
-        setDecline(result.error.message ?? words.fragmentsPage.stripeUnavailable);
-        setSubmitting(false);
-        return;
-      }
-      onPaid({
-        quoteId: intent.intentId,
-        rail: "stripe",
-        ...paidOrderOf(order),
-        owner: null,
-        nonce: null,
-        hash: intent.intentId,
-        expiresAt: null,
-        at: Date.now(),
+      await hold.during(async () => {
+        const result = await stripe.confirmPayment({ elements, redirect: "if_required" });
+        if (result.error) setDecline(result.error.message ?? words.fragmentsPage.stripeUnavailable);
+        else onPaid(cardPaymentOf(intent, order));
       });
     } catch (caught) {
       setDecline(caught instanceof Error ? caught.message : words.fragmentsPage.stripeUnavailable);
-      setSubmitting(false);
     }
   };
 
@@ -123,12 +110,12 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel }: Strip
             size="lg"
             type="submit"
             icon={summary.icon}
-            disabled={!ready || submitting}
-            busy={submitting ? words.fragmentsPage.stripeProcessing : undefined}
+            disabled={!ready}
+            busy={hold.isTaken ? words.fragmentsPage.stripeProcessing : undefined}
           >
             {words.fragmentsPage.pay(summary.cents)}
           </AppButton>
-          <AppButton kind="quiet" onClick={onCancel}>
+          <AppButton kind="quiet" onClick={onCancel} disabled={hold.isTaken}>
             {cancelCheckoutLabel(order)}
           </AppButton>
         </div>
@@ -136,5 +123,16 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel }: Strip
     </AppPanel>
   );
 };
+
+const cardPaymentOf = ({ intentId }: StripePaymentIntent, order: ShopOrder): PaymentInFlight => ({
+  quoteId: intentId,
+  rail: "stripe",
+  ...paidOrderOf(order),
+  owner: null,
+  nonce: null,
+  hash: intentId,
+  expiresAt: null,
+  at: Date.now(),
+});
 
 export default StripeCheckout;

@@ -486,7 +486,9 @@ const quotedFrom = (family: "evm" | "solana", sourceAddress: string, source: Wal
 
 describe("Pay from your wallet", () => {
   it("lists every token the shop says this wallet can pay with, with its balance, the first chosen, and pays LORDS on the direct rail when the player chooses it", async () => {
-    const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const unanswered = Promise.withResolvers<never>();
+    const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockReturnValue(unanswered.promise);
     const layerswapSpy = vi.spyOn(identityClient, "quoteLayerswapPayment");
     const { host, listed } = await openWalletPay(
       privyEthereumWallet(switchingProvider({}).provider),
@@ -518,10 +520,13 @@ describe("Pay from your wallet", () => {
       expect.objectContaining({ rail: "evm", token: "lords", networkChainId: 1, fragments: 1_000 }),
     );
     expect(layerswapSpy).not.toHaveBeenCalled();
+    await act(async () => unanswered.reject(new Error("unanswered")));
   });
 
   it("holds every token and Pay while a payment is in flight, so one purchase never pays twice", async () => {
-    const quoteSpy = vi.spyOn(identityClient, "quoteLayerswapPayment").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const unanswered = Promise.withResolvers<never>();
+    const quoteSpy = vi.spyOn(identityClient, "quoteLayerswapPayment").mockReturnValue(unanswered.promise);
     const usdt = walletSource("BSC_MAINNET", "USDT");
     const { host } = await openWalletPay(privyEthereumWallet(switchingProvider({}).provider), [BASE_USDC, usdt]);
 
@@ -531,6 +536,27 @@ describe("Pay from your wallet", () => {
     expect(walletRow(host, "layerswap:BSC_MAINNET:USDT")!.disabled).toBe(true);
     await act(async () => waiting().click());
     expect(quoteSpy).toHaveBeenCalledOnce();
+    await act(async () => unanswered.reject(new Error("unanswered")));
+    await settled(() => expect(walletPay(host)?.disabled).toBe(false));
+  });
+
+  it("asks nothing more of a wallet still asked when its window was closed and opened again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const unanswered = Promise.withResolvers<never>();
+    const quoteSpy = vi.spyOn(identityClient, "quoteLayerswapPayment").mockReturnValue(unanswered.promise);
+    const wallet = privyEthereumWallet(switchingProvider({}).provider);
+    const first = await openWalletPay(wallet, [BASE_USDC]);
+    await act(async () => walletPay(first.host)!.click());
+    await settled(() => expect(quoteSpy).toHaveBeenCalledOnce());
+    await leaveLauncherPages();
+
+    const again = await openWalletPay(wallet, [BASE_USDC]);
+    expect(walletPay(again.host)).toBeNull();
+    expect(buttonSaying(again.host, words.wallet.checkWallet)?.disabled).toBe(true);
+    expect(buttonSaying(again.host, said.switchWallet)?.disabled).toBe(true);
+    await act(async () => unanswered.reject(new Error("declined")));
+    await act(async () => walletPay(again.host)!.click());
+    await settled(() => expect(quoteSpy).toHaveBeenCalledTimes(2));
   });
 
   it("says when the wallet holds no token that covers the price, and offers no Pay", async () => {
