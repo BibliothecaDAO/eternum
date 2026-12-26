@@ -1,8 +1,6 @@
-import { sizeWithin } from "../ui-layout";
 import { FINGER_PRESS, type UiLook } from "../ui-look";
-import { image, row, text, type UiBox, type UiTextStyle } from "../ui-node";
+import { image, row, text, type UiBox, type UiTextStyle, withAlpha } from "../ui-node";
 import { textWidth } from "../ui-type";
-import { plateOf } from "./plate";
 
 interface PriceAmount {
   iconUrl: string;
@@ -17,9 +15,13 @@ interface PriceOptions {
   wraps?: boolean;
 }
 
-interface HeldOptions extends Omit<PriceAmount, "short"> {
-  held: { phone: boolean };
+export interface PriceHolding extends Omit<PriceAmount, "short"> {
   add?: { word: string; href: string; iconUrl: string; press: () => void };
+}
+
+interface HoldingsOptions {
+  holdings: readonly PriceHolding[];
+  phone: boolean;
 }
 
 interface TagOptions {
@@ -32,9 +34,10 @@ interface TagOptions {
 const ICON_SIZE = 20;
 const TAG = { icon: 18, gap: 5, side: 10, largeFrom: 46 } as const;
 const HELD = {
-  phone: { height: 40, icon: 25, letters: 16, gap: 3, side: 7, least: 0, add: 24, plus: 13 },
-  desktop: { height: 52, icon: 33, letters: 19, gap: 8, side: 18, least: 122, add: 28, plus: 15 },
+  phone: { height: 32, icon: 20, letters: 14, gap: 4, side: 10, between: 12, add: 22, plus: 11 },
+  desktop: { height: 34, icon: 22, letters: 15, gap: 6, side: 12, between: 18, add: 22, plus: 11 },
 } as const;
+const STRIP = { dark: 0.72, radius: 6 } as const;
 
 export const priceOf = (look: UiLook) => {
   const { type, tone, disc, surface } = look;
@@ -68,39 +71,39 @@ export const priceOf = (look: UiLook) => {
       },
     );
 
-  const held = ({ iconUrl, value, label, held: { phone }, add }: HeldOptions): UiBox => {
-    const measures = HELD[phone ? "phone" : "desktop"];
-    const { height, icon, letters, gap, side } = measures;
+  const held = ({ holdings, phone }: HoldingsOptions): UiBox => {
+    const { height, icon, letters, gap, side, between, add: around, plus } = HELD[phone ? "phone" : "desktop"];
     const figures: UiTextStyle = { ...type.strong, size: letters, line: Math.round(letters * 1.25) };
-    const pressable =
-      add &&
-      row([image(add.iconUrl, measures.plus)], {
-        width: measures.add,
-        height: measures.add,
+    const more = ({ iconUrl, href, press, word }: NonNullable<PriceHolding["add"]>): UiBox =>
+      row([image(iconUrl, plus)], {
+        width: around,
+        height: around,
         align: "center",
         justify: "center",
         leastPress: FINGER_PRESS,
         paint: disc.add.rest,
         hover: disc.add.hover,
-        element: { tag: "a", href: add.href, press: add.press, voice: "click", label: add.word },
+        element: { tag: "a", href, press, voice: "click", label: word },
       });
-    const figure = row([image(iconUrl, icon), text(value, figures, tone.ink, { lines: 1 })], {
-      gap,
+    const holding = ({ iconUrl, value, label, add }: PriceHolding): UiBox =>
+      row(
+        [
+          row([image(iconUrl, icon), text(value, figures, tone.ink, { lines: 1 })], {
+            gap,
+            align: "center",
+            element: { tag: "span", label: `${value} ${label}`, attributes: { role: "img" } },
+          }),
+          add && more(add),
+        ],
+        { key: label, gap: gap + 2, align: "center" },
+      );
+    return row(holdings.map(holding), {
+      height,
+      gap: between,
       align: "center",
-      element: { tag: "span", label: `${value} ${label}`, attributes: { role: "img" } },
+      pad: [0, side, 0, side],
+      paint: { fill: withAlpha(tone.ground, STRIP.dark), radius: STRIP.radius },
     });
-    const wanted = sizeWithin(row([figure, pressable], { gap, pad: [0, side, 0, side] }), Infinity).width;
-    return plateOf(look)(
-      row([figure, pressable], {
-        key: label,
-        width: Math.max(measures.least, Math.ceil(wanted)),
-        height,
-        gap,
-        align: "center",
-        justify: "center",
-      }),
-      { face: "well" },
-    );
   };
 
   const onTag = ({ value, iconUrl, state, tag: { width, height } }: TagOptions): UiBox => {
@@ -125,8 +128,8 @@ export const priceOf = (look: UiLook) => {
     );
   };
 
-  return (options: PriceOptions | HeldOptions | TagOptions): UiBox => {
+  return (options: PriceOptions | HoldingsOptions | TagOptions): UiBox => {
     if ("tag" in options) return onTag(options);
-    return "held" in options ? held(options) : asked(options);
+    return "holdings" in options ? held(options) : asked(options);
   };
 };

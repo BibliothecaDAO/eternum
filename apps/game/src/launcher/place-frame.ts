@@ -5,6 +5,7 @@ import { FRAGMENTS_SHELF_PATH } from "@/shell/shop/fragments-route";
 import { lordsPurseTextOf, lordsTextOf } from "@/shell/value/ledger";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
+import type { PriceHolding } from "@/three/ui/parts/price";
 import { button, name, panel, placeBar, placeBarHang, type PlaceDoor, price } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiChildren, type UiInsets } from "@/three/ui/ui-node";
@@ -71,31 +72,36 @@ export const placeDoorsBar = (
     screen,
   );
 
-const heldFragments = ({ fragments }: Purse, open: Open, phone: boolean): UiBox | null =>
+const heldFragments = ({ fragments }: Purse, open: Open, phone: boolean): PriceHolding | null =>
   fragments === null
     ? null
-    : price({
+    : {
         iconUrl: iconUrl("fragment"),
         value: phone ? formatPurse(String(fragments)) : formatExact(fragments),
         label: sharedWords.fragments.other,
-        held: { phone },
         add: {
           word: words.shop.tabs.fragments,
           href: FRAGMENTS_SHELF_PATH,
           iconUrl: iconUrl("plus"),
           press: () => open(FRAGMENTS_SHELF_PATH),
         },
-      });
+      };
 
-export const heldLords = ({ lords }: Purse, phone: boolean): UiBox | null =>
+const heldLords = ({ lords }: Purse, phone: boolean): PriceHolding | null =>
   lords === null
     ? null
-    : price({
+    : {
         iconUrl: LORDS_PICTURE,
         value: phone ? lordsPurseTextOf(lords) : lordsTextOf(lords),
         label: sharedWords.lords,
-        held: { phone },
-      });
+      };
+
+const purseStrip = (told: readonly (PriceHolding | null | false)[], phone: boolean): UiBox | null => {
+  const holdings = told.filter((holding): holding is PriceHolding => Boolean(holding));
+  return holdings.length === 0 ? null : price({ holdings, phone });
+};
+
+export const lordsStrip = (purse: Purse, phone: boolean): UiBox | null => purseStrip([heldLords(purse, phone)], phone);
 
 const whoStands = ({ player, signIn, follow }: HeadWays, most: number, phone: boolean, inHall: boolean) => {
   const href = inHall ? HOME_PATH : PROFILE_PATH;
@@ -129,13 +135,15 @@ export const placeHead = (
   const gap = HEAD_GAP[phone ? "phone" : "desktop"];
   const inside = width - side * 2;
   const isInboxShown = !phone || !isSpending || purse?.fragments == null;
-  const held = purse && [
-    !phone && heldLords(purse, phone),
-    (!phone || isSpending) && heldFragments(purse, ways.follow, phone),
-  ];
+  const held =
+    purse &&
+    purseStrip(
+      [!phone && heldLords(purse, phone), (!phone || isSpending) && heldFragments(purse, ways.follow, phone)],
+      phone,
+    );
   const corner = (door: PlaceDoor) =>
     placeBar({ corner: { ...door, press: () => ways.follow(door.href) } }, { width, phone });
-  const atRight = [...(held ?? []), isInboxShown && corner(ways.inbox), corner(ways.settings)];
+  const atRight = [held, isInboxShown && corner(ways.inbox), corner(ways.settings)];
   const most = inside - sizeWithin(row(atRight, { gap }), inside).width - gap;
   const player = whoStands(ways, most, phone, inHall) ?? row([]);
   const across = row(phone ? [player, ...atRight] : [player, row(atRight, { gap, align: "center" })], {

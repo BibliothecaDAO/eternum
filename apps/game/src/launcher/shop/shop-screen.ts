@@ -7,7 +7,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import {
-  heldLords,
+  lordsStrip,
   inTheMiddle,
   type PlaceDoors,
   placeMeasures,
@@ -69,7 +69,7 @@ const underSettings = ({ purse }: ShopFrame, ask: () => void, { width, phone }: 
   const { side } = placeMeasures(phone);
   const code = CODE[phone ? "phone" : "desktop"];
   return row(
-    [row([phone && purse && heldLords(purse, true)]), { ...codeButton(ask), width: code.width, height: CODE_HEIGHT }],
+    [row([phone && purse && lordsStrip(purse, true)]), { ...codeButton(ask), width: code.width, height: CODE_HEIGHT }],
     { width: width - 2 * side, offset: [side, top - code.lift], align: "center", justify: "between" },
   );
 };
