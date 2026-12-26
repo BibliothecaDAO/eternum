@@ -13,7 +13,6 @@ import type { PlaceScreen } from "./place";
 import type { ThingName } from "./things";
 
 interface Standing {
-  stop?: string;
   thing?: ThingName;
   hex: Hex;
   nudge?: Spot;
@@ -34,7 +33,7 @@ export interface Troop extends Standing {
 }
 
 export interface Stage {
-  add(object: Object3D, thing?: ThingName, stop?: string): void;
+  add(object: Object3D, thing?: ThingName): void;
   each(update: (delta: number) => void): void;
   seen(look: (view: TerrainPropView) => void): void;
   heightAt(x: number, z: number): number;
@@ -45,23 +44,31 @@ export interface Stage {
   breathe(): Promise<void>;
 }
 
-export interface LandStop {
+export interface StopStage extends Stage {
+  overAll(object: Object3D): void;
+}
+
+export interface Furniture {
+  pieces?: readonly Piece[];
+  towers?: readonly (Fronted & Standing & { progress: number; design?: number })[];
+  spires?: readonly (Fronted & Standing & { layer: SpireLayerVariant; bareGround?: true })[];
+  dress?(stage: StopStage): Promise<void>;
+}
+
+export interface LandStop extends Furniture {
   view(screen: PlaceScreen): StopView;
   mood?: MoodName;
   hidesTheRest?: true;
 }
 
-export interface LandSet {
+export interface LandSet extends Required<Omit<Furniture, "dress">> {
   ground: GroundName;
   mood: MoodName;
   stops?: Readonly<Record<string, LandStop>>;
   heart?: Spot;
   open?: (x: number, z: number) => number;
-  pieces: readonly Piece[];
   troops: readonly Troop[];
   troopScale?: number;
-  towers: readonly (Fronted & Standing & { progress: number; design?: number })[];
-  spires: readonly (Fronted & Standing & { layer: SpireLayerVariant; bareGround?: true })[];
   light?: { at: readonly [number, number, number]; tint: string; power: number; reach: number };
   beasts?: readonly (Standing & { species: FrontierSpecies })[];
   dress(stage: Stage): Promise<void>;

@@ -64,6 +64,7 @@ interface StandingState {
   trouble: PlaceTrouble | null;
   opened: boolean;
   flies: boolean;
+  waits: boolean;
 }
 
 export const useStandingPlace = create<StandingState>()(() => ({
@@ -74,6 +75,7 @@ export const useStandingPlace = create<StandingState>()(() => ({
   trouble: null,
   opened: false,
   flies: false,
+  waits: false,
 }));
 
 export const useHasLanded = (): boolean => useStandingPlace(({ flies }) => !flies);
@@ -139,7 +141,7 @@ async function prepareOpening(
     if (isWanted()) useStandingPlace.setState({ share: begun + places * done.places + match * done.match });
   };
   await Promise.all([
-    walker.prepareCovered(files, (share) => tell({ places: share })),
+    walker.prepareCovered(files, name, (share) => tell({ places: share })),
     loadMatch().then(
       () => tell({ match: 1 }),
       () => undefined,
@@ -151,7 +153,7 @@ const isAskedFor = (name: PlaceName): boolean => useStandingPlace.getState().wan
 
 async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
   const isOpening = opensTheLauncher(name);
-  useStandingPlace.setState({ trouble: null, share: isOpening ? OPENING_SHARE.begun : 0 });
+  useStandingPlace.setState({ trouble: null, waits: false, share: isOpening ? OPENING_SHARE.begun : 0 });
   const others = isOpening ? loadOthers(name) : null;
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
@@ -165,12 +167,14 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
     const place = await walker.goTo(files, {
       stop: name,
       progressed: (reached) => useStandingPlace.setState(({ share }) => ({ share: Math.max(share, reached) })),
+      waits: () => useStandingPlace.setState({ waits: true }),
       covered: () => {
         performance.mark(`place:waited:${name}`);
         useStandingPlace.setState({ standing: null, drawn: true });
       },
       stands: (place, flies) => {
-        if (isWanted()) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1, flies });
+        if (isWanted())
+          useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1, flies, waits: false });
       },
       lands: () => {
         if (isAskedFor(name)) useStandingPlace.setState({ flies: false });

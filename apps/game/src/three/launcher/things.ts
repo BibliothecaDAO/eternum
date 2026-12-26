@@ -31,6 +31,8 @@ export interface Things {
   light(name: ThingName | null): void;
   point(name: ThingName | null): void;
   stood(): void;
+  take(objects: ReadonlyMap<ThingName, readonly Object3D[]>): void;
+  warm(draw: () => void): void;
   advance(seconds: number, pose: Pose): void;
   dispose(): void;
 }
@@ -67,6 +69,22 @@ const boxAround = (parts: readonly Mesh[]): Box3 => {
   }
   return box;
 };
+
+interface StandingThing {
+  name: ThingName;
+  objects: readonly Object3D[];
+  parts: readonly Mesh[];
+  box: Box3;
+}
+
+const thingsIn = (objects: ReadonlyMap<ThingName, readonly Object3D[]>): StandingThing[] =>
+  [...objects].map(([name, own]) => {
+    const parts = solidPartsOf(own);
+    return { name, objects: own, parts, box: boxAround(parts) };
+  });
+
+const isInSight = ({ visible, parent }: Object3D): boolean => visible && (parent === null || isInSight(parent));
+const isShown = ({ objects }: StandingThing): boolean => objects.some(isInSight);
 
 class ShapeNode extends TempNode<"vec4"> {
   readonly shape = new RenderTarget(WARMING_SIZE, WARMING_SIZE, {
@@ -152,10 +170,10 @@ export function standThings(
   objects: ReadonlyMap<ThingName, readonly Object3D[]>,
   soundPoint: () => void,
 ): Things {
-  const things = new Map([...objects].map(([name, own]) => [name, solidPartsOf(own)] as const));
-  const boxes = new Map([...things].map(([name, parts]) => [name, boxAround(parts)] as const));
+  const things = thingsIn(objects);
+  const partsOf = (standing: readonly StandingThing[]) => standing.flatMap(({ parts }) => parts);
   const node = new ShapeNode();
-  node.parts = [...things.values()].flat();
+  node.parts = partsOf(things);
   const power = uniform(0);
   const pixel = uniform(new Vector2(1, 1));
   const outline = outlineOf(node, pixel, power);
@@ -173,7 +191,7 @@ export function standThings(
   const light = (name: ThingName | null): void => {
     if (told && lit === told.name && name !== lit) told.leftAt = performance.now();
     lit = name;
-    if (name) node.parts = things.get(name) ?? [];
+    if (name) node.parts = partsOf(things.filter((thing) => thing.name === name && isShown(thing)));
   };
   const soundThePointed = (cameraRests: boolean): void => {
     if (lit && isNewlyPointed && cameraRests && !isTrembling(lit)) {
@@ -190,10 +208,11 @@ export function standThings(
       eye.updateProjectionMatrix();
       eye.updateMatrixWorld();
       ray.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), eye);
-      const isShown = (name: ThingName) => objects.get(name)!.some(({ visible }) => visible);
-      const reached = [...boxes].flatMap(([name, box]) =>
-        isShown(name) && ray.ray.intersectBox(box, spot) ? [{ name, away: spot.distanceTo(eye.position) }] : [],
-      );
+      const reached = things
+        .filter(isShown)
+        .flatMap(({ name, box }) =>
+          ray.ray.intersectBox(box, spot) ? [{ name, away: spot.distanceTo(eye.position) }] : [],
+        );
       return reached.toSorted((one, other) => one.away - other.away)[0]?.name ?? null;
     },
     light,
@@ -203,6 +222,18 @@ export function standThings(
     },
     stood() {
       node.isWarming = false;
+    },
+    take(more) {
+      things.push(...thingsIn(more));
+    },
+    warm(draw) {
+      const { isWarming, parts } = node;
+      const { visible } = outline;
+      Object.assign(node, { isWarming: true, parts: partsOf(things.filter(isShown)) });
+      outline.visible = true;
+      draw();
+      Object.assign(node, { isWarming, parts });
+      outline.visible = visible;
     },
     advance(seconds, pose) {
       soundThePointed(isSamePose(lastPose, pose));

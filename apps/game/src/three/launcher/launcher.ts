@@ -23,12 +23,20 @@ interface Standing {
   camera: PerspectiveCamera;
   laidAround: HexPosition;
   stop: string;
+  raising: Map<string, Promise<void>>;
+  raised: Set<string>;
 }
 
 type Built = (share: number) => void;
 
+interface Awaited {
+  stop: string;
+  built: Built;
+}
+
 interface Told {
   stop?: string;
+  waits?(): void;
   progressed?(share: number): void;
   covered?(): void;
   stands?(place: Place, isFlying: boolean): void;
@@ -40,6 +48,7 @@ const LOADED_SHARE = 0.25;
 const shareOf = ({ loaded, built }: { loaded: number; built: number }): number =>
   LOADED_SHARE * loaded + (1 - LOADED_SHARE) * built;
 const BUILT_BEFORE_DRAWN = 0.5;
+const STANDS_BEFORE_ITS_STOP = 0.6;
 const SCENE_NAME = "launcher";
 const CAMERA_REACH = { near: 0.1, far: 600 } as const;
 
@@ -65,6 +74,8 @@ export class Launcher {
   private standing: Standing | null = null;
   private goal: PlaceFiles | null = null;
   private goalBuilt: Built = () => {};
+  private awaited: Awaited | null = null;
+  private readonly waitForShow = new Set<() => void>();
   private readonly ahead = new Map<PlaceFiles, Promise<Standing | null>>();
   private readonly loads = new Map<PlaceFiles, Promise<void>>();
   private kept: readonly Standing[] = [];
@@ -111,7 +122,7 @@ export class Launcher {
     return Boolean(this.keptPlaceOf(files));
   }
 
-  async prepareCovered(places: readonly PlaceFiles[], told: (share: number) => void): Promise<void> {
+  async prepareCovered(places: readonly PlaceFiles[], stop: string, told: (share: number) => void): Promise<void> {
     const turn = ++this.turn;
     const isWanted = () => this.turn === turn;
     const held = places
@@ -127,8 +138,14 @@ export class Launcher {
       try {
         await this.load(files);
         tell(index, { loaded: 1 });
+        const isEntered = index === 0 && stop !== OUTSIDE;
+        const [land, room] = isEntered ? [STANDS_BEFORE_ITS_STOP, 1 - STANDS_BEFORE_ITS_STOP] : [1, 0];
         if (isWanted() && !this.keptPlaceOf(files))
-          await this.build(files, isWanted, (built) => tell(index, { built }));
+          await this.build(files, isWanted, (built) => tell(index, { built: land * built }));
+        const standing = this.keptPlaceOf(files);
+        if (isEntered && isWanted() && standing)
+          await this.raiseNow(standing, stop, (built) => tell(index, { built: land + room * built }));
+        if (isEntered) tell(index, { built: 1 });
       } catch (error) {
         console.error("launcher_place_not_prepared", error);
       }
@@ -141,10 +158,18 @@ export class Launcher {
     const isWanted = () => this.turn === turn;
     this.goal = files;
     this.goalBuilt = (share) => isWanted() && told.progressed?.(shareOf({ loaded: 1, built: share }));
+    const { stop = OUTSIDE } = told;
+    this.awaited = null;
     const kept = this.keptPlaceOf(files);
-    if (kept && this.canFlyWithin(kept)) return this.flyWithin(kept, told) as Wanted;
+    if (kept && this.canFlyWithin(kept)) {
+      if (!this.hasRaised(kept, stop)) told.waits?.();
+      await this.raiseNow(kept, stop, this.goalBuilt);
+      return isWanted() ? (this.flyWithin(kept, told) as Wanted) : null;
+    }
     if (kept) {
       await this.closeMist();
+      if (isWanted() && !this.hasRaised(kept, stop)) told.covered?.();
+      if (isWanted()) await this.raiseNow(kept, stop, this.goalBuilt);
       return isWanted() ? ((await this.arriveAt(kept, told)) as Wanted | null) : null;
     }
     await Promise.all([
@@ -154,7 +179,75 @@ export class Launcher {
     if (!isWanted()) return null;
     this.standing = null;
     const next = (await this.builtAhead(files)) ?? (await this.build(files, isWanted, this.goalBuilt));
+    if (next && isWanted()) await this.raiseNow(next, stop, this.goalBuilt);
     return next && isWanted() ? ((await this.arriveAt(next, told)) as Wanted | null) : null;
+  }
+
+  private hasRaised({ place, raised }: Standing, stop: string): boolean {
+    return raised.has(stop) || !place.stops?.toRaise.includes(stop);
+  }
+
+  private async raiseNow(standing: Standing, stop: string, built: Built): Promise<void> {
+    if (this.hasRaised(standing, stop)) return;
+    const awaited = { stop, built };
+    this.awaited = awaited;
+    setWorldOrigin(standing.laidAround);
+    try {
+      await this.raise(standing, stop);
+    } finally {
+      if (this.awaited === awaited) this.awaited = null;
+    }
+  }
+
+  private async raiseTheRest(standing: Standing): Promise<void> {
+    for (const stop of standing.place.stops?.toRaise ?? []) {
+      await this.untilFreeFor(standing, stop);
+      if (!this.kept.includes(standing)) return;
+      await this.raise(standing, stop).catch((error: unknown) => console.error("launcher_stop_not_raised", error));
+    }
+  }
+
+  private raise(standing: Standing, stop: string): Promise<void> {
+    if (this.hasRaised(standing, stop)) return Promise.resolve();
+    const { raising } = standing;
+    const begun = raising.get(stop) ?? this.raiseUnseen(standing, stop).finally(() => raising.delete(stop));
+    raising.set(stop, begun);
+    return begun;
+  }
+
+  private async raiseUnseen(standing: Standing, stop: string): Promise<void> {
+    const { place, camera, raised } = standing;
+    const { interface: ui } = this.screen;
+    const stops = place.stops!;
+    const inTurn = inPieces(() => (this.stopLoop ? PIECE_MS.seen : PIECE_MS.covered));
+    const breathe = async () => {
+      await inTurn();
+      await this.untilFreeFor(standing, stop);
+    };
+    const built = (share: number) => this.awaited?.stop === stop && this.awaited.built(share);
+    const room = await stops.raise(stop, breathe, (share) => built(BUILT_BEFORE_DRAWN * share));
+    if (!room) return;
+    await drawFirstTimeInSteps(room, async (share) => {
+      stops.drawUnseen(stop, (pose) => {
+        setCameraToPose(camera, pose);
+        ui.prepareFrame({ mainScene: place.scene, mainCamera: camera });
+      });
+      if (this.stopLoop) await nextFrame();
+      built(BUILT_BEFORE_DRAWN + (1 - BUILT_BEFORE_DRAWN) * share);
+      await breathe();
+      return true;
+    });
+    raised.add(stop);
+  }
+
+  private isFreeFor(standing: Standing, stop: string): boolean {
+    if (this.awaited) return this.awaited.stop === stop;
+    return Boolean(this.stopLoop) && this.standing === standing && this.travel.rests;
+  }
+
+  private async untilFreeFor(standing: Standing, stop: string): Promise<void> {
+    while (this.kept.includes(standing) && !this.isFreeFor(standing, stop))
+      await (this.stopLoop ? nextFrame() : new Promise<void>((shown) => void this.waitForShow.add(shown)));
   }
 
   private canFlyWithin(kept: Standing): boolean {
@@ -247,6 +340,7 @@ export class Launcher {
   pause(): void {
     this.turn += 1;
     this.goal = null;
+    this.awaited = null;
     if (this.stopLoop) this.travel.cut();
     this.stopDrawing();
     this.screen.standPlace(false);
@@ -362,7 +456,18 @@ export class Launcher {
       built(BUILT_BEFORE_DRAWN);
       if (isWanted()) await this.drawFirstTime(place, camera, isWanted, built, this.stopLoop ? nextFrame : breathe);
       isKept = isWanted();
-      return isKept ? this.keepUnseen({ files, phone, place, camera, laidAround: worldOrigin(), stop: OUTSIDE }) : null;
+      return isKept
+        ? this.keepUnseen({
+            files,
+            phone,
+            place,
+            camera,
+            laidAround: worldOrigin(),
+            stop: OUTSIDE,
+            raising: new Map(),
+            raised: new Set(),
+          })
+        : null;
     } finally {
       if (!isKept) place.dispose();
     }
@@ -404,7 +509,9 @@ export class Launcher {
     const turn = this.turn;
     void this.untilQuiet().then(() => {
       if (this.turn === turn) told.lands?.();
-      if (this.stopLoop && this.standing === standing) standing.place.rested?.();
+      if (!this.stopLoop || this.standing !== standing) return;
+      standing.place.rested?.();
+      void this.raiseTheRest(standing);
     });
     return standing.place;
   }
@@ -422,6 +529,8 @@ export class Launcher {
       (seconds) => this.draw(seconds),
       (error) => this.stopAfter(error),
     );
+    this.waitForShow.forEach((shown) => shown());
+    this.waitForShow.clear();
   }
 
   private stopDrawing(): void {

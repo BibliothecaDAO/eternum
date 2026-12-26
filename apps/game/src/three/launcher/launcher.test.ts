@@ -1,4 +1,4 @@
-import { Scene } from "three";
+import { Group, Scene } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { BACKEND_LOOKS } from "@/three/backend-looks";
@@ -268,7 +268,7 @@ it.each([
   const launcher = new Launcher(appScreen(drawn), "/emblem.png");
   const places = [placeOf(() => {}), thatStays(placeOf(() => {})), placeOf(() => {})] as const;
   const shares: number[] = [];
-  await launcher.prepareCovered(places, (share) => shares.push(Math.round(share * 100) / 100));
+  await launcher.prepareCovered(places, "home", (share) => shares.push(Math.round(share * 100) / 100));
   expect([shares, drawn]).toEqual([told, []]);
   await launcher.goTo(places[0]);
   await launcher.goTo(places[1]);
@@ -281,11 +281,11 @@ it("loads nothing again when the first screen comes back to places that still st
   settleOn("computer");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const places = [placeOf(() => {}), placeOf(() => {})] as const;
-  await launcher.prepareCovered(places, () => {});
+  await launcher.prepareCovered(places, "home", () => {});
   await launcher.goTo(places[0]);
   launcher.pause();
   const shares: number[] = [];
-  await launcher.prepareCovered(places, (share) => shares.push(share));
+  await launcher.prepareCovered(places, "home", (share) => shares.push(share));
   expect(shares).toEqual([0.5, 1]);
   expect(places.map(({ load, built }) => [load.mock.calls.length, built.mock.calls.length])).toEqual([
     [1, 1],
@@ -300,7 +300,7 @@ it("builds the places whose files are in while a slower one still loads", async 
   const [home, islands, shop] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
   let arrive = () => {};
   islands.load.mockImplementationOnce(() => new Promise<void>((done) => (arrive = done)));
-  const prepared = launcher.prepareCovered([home, islands, shop], () => {});
+  const prepared = launcher.prepareCovered([home, islands, shop], "home", () => {});
   await vi.waitFor(() => expect(shop.built).toHaveBeenCalledTimes(1));
   expect([home, islands].map(({ built }) => built.mock.calls.length)).toEqual([1, 0]);
   arrive();
@@ -314,7 +314,7 @@ it("keeps Home and all its neighbours through the gate and a match, and gives ev
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const opening = Array.from({ length: 6 }, () => placeOf(() => {}));
   const gate = placeOf(() => {});
-  await launcher.prepareCovered(opening, () => {});
+  await launcher.prepareCovered(opening, "home", () => {});
   await launcher.goTo(opening[0]!);
   await launcher.goTo(gate);
   launcher.pause();
@@ -330,7 +330,7 @@ it("opens the first place when another could not be prepared", async () => {
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
   shop.load.mockRejectedValueOnce(new Error("no answer"));
-  await launcher.prepareCovered([home, shop, hall], () => {});
+  await launcher.prepareCovered([home, shop, hall], "home", () => {});
   expect(refused.mock.calls.map(([name]) => name)).toEqual(["launcher_place_not_prepared"]);
   expect((await launcher.goTo(home))?.scene).toBe(home.scene);
   expect((await launcher.goTo(shop))?.scene).toBe(shop.scene);
@@ -378,7 +378,7 @@ it("gives Home and Games back for a match on a phone that lost its graphics, and
   vi.spyOn(pageNavigations, "pageOpenedAfter").mockReturnValue("gpu-lost");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [home, islands] = [thatStays(placeOf(() => {})), thatStays(placeOf(() => {}))];
-  await launcher.prepareCovered([home, islands], () => {});
+  await launcher.prepareCovered([home, islands], "home", () => {});
   expect([home, islands].map(({ built }) => built.mock.calls.length)).toEqual([1, 0]);
   await launcher.goTo(home);
   await launcher.goTo(islands);
@@ -391,7 +391,7 @@ it("keeps Home and Games on a phone through a match, and gives back what was vis
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [home, islands] = [thatStays(placeOf(() => {})), thatStays(placeOf(() => {}))];
   const gate = placeOf(() => {});
-  await launcher.prepareCovered([home, islands, gate], () => {});
+  await launcher.prepareCovered([home, islands, gate], "home", () => {});
   await launcher.goTo(home);
   await launcher.goTo(islands);
   await launcher.goTo(gate);
@@ -422,7 +422,7 @@ const phoneAfterAMatchOf = async (heldMb: number, quality: GraphicsQuality = "lo
     screen.renderer.info.memory.total = mb * MB;
     launcher.leaveLand();
   };
-  await launcher.prepareCovered([home, islands], () => {});
+  await launcher.prepareCovered([home, islands], "home", () => {});
   await launcher.goTo(home);
   leaveAMatchOf(heldMb);
   await launcher.goTo(home);
@@ -568,13 +568,28 @@ const landWithStops = () => {
   const land = placeOf(() => {});
   const rests: Record<string, Pose> = { home: REST, skins: { ...REST, target: [20, 0, 0] } };
   let stoodAt = "home";
+  const raised = vi.fn();
+  let raising: Promise<void> = Promise.resolve();
+  const holdRaising = () => {
+    let finish = () => {};
+    raising = new Promise<void>((done) => (finish = done));
+    return finish;
+  };
   const stops = {
+    toRaise: ["skins"],
+    raise: async (stop: string, breathe: () => Promise<void>) => {
+      raised(stop);
+      await raising;
+      await breathe();
+      return new Group();
+    },
+    drawUnseen: (stop: string, draw: (pose: Pose) => void) => draw(rests[stop]!),
     view: (stop: string) => ({ rest: rests[stop]! }),
     wear: () => {},
     standAt: (stop: string) => void (stoodAt = stop),
   };
   const build = async () => ({ ...(await land.build()), stops, stand: () => rests[stoodAt]! });
-  return { files: { ...land, build }, built: land.built, stoodAt: () => stoodAt };
+  return { files: { ...land, build }, built: land.built, raised, holdRaising, stoodAt: () => stoodAt };
 };
 
 const standOnStops = async (motionIsReduced = false) => {
@@ -615,5 +630,81 @@ it("stands at the stop with no flight when motion is reduced", async () => {
   const { launcher, screen, land } = await standOnStops(true);
   await launcher.goTo(land.files, { stop: "skins" });
   expect([screen.travel.flownTo, land.stoodAt()]).toEqual([null, "skins"]);
+  launcher.leaveLand();
+});
+
+const standOnUnraisedStops = async () => {
+  settleOn("phone");
+  const drawn: Scene[] = [];
+  const screen = appScreen(drawn);
+  const launcher = new Launcher(screen, "/emblem.png");
+  const land = landWithStops();
+  const finish = land.holdRaising();
+  await launcher.prepareCovered([land.files], "home", () => {});
+  await launcher.goTo(land.files, { stop: "home" });
+  const seenBefore = land.raised.mock.calls.length;
+  await vi.waitFor(() => expect(land.raised).toHaveBeenCalledWith("skins"));
+  return { launcher, screen, land, finish, seenBefore, drawn };
+};
+
+it("shows Home before it raises any other stop, and raises them by itself once Home rests, on a phone too", async () => {
+  const { launcher, land, finish, seenBefore } = await standOnUnraisedStops();
+  expect([seenBefore, land.stoodAt()]).toEqual([0, "home"]);
+  finish();
+  launcher.leaveLand();
+});
+
+it("keeps drawing Home while a stop pressed too early is raised, then flies to it, raising it once", async () => {
+  const { launcher, screen, land, finish, drawn } = await standOnUnraisedStops();
+  const [waits, stands] = [vi.fn(), vi.fn()];
+  const pressed = launcher.goTo(land.files, { stop: "skins", waits, stands });
+  drawn.length = 0;
+  await vi.waitFor(() => expect(drawn.length).toBeGreaterThan(1));
+  expect([waits, stands].map(({ mock }) => mock.calls.length)).toEqual([1, 0]);
+  expect([screen.travel.rests, screen.travel.look.mist, land.stoodAt()]).toEqual([true, 0, "home"]);
+  finish();
+  await pressed;
+  expect([stands.mock.calls.length, screen.travel.flownTo]).toEqual([1, "skins"]);
+  expect(land.raised).toHaveBeenCalledTimes(1);
+  launcher.leaveLand();
+});
+
+it("stays Home when Home is pressed again before the stop is raised", async () => {
+  const { launcher, screen, land, finish } = await standOnUnraisedStops();
+  const pressed = launcher.goTo(land.files, { stop: "skins" });
+  await launcher.goTo(land.files, { stop: "home" });
+  finish();
+  expect(await pressed).toBeNull();
+  expect([screen.travel.flownTo, land.stoodAt()]).toEqual([null, "home"]);
+  launcher.leaveLand();
+});
+
+it("raises the stop a page was opened at before the first screen lifts", async () => {
+  settleOn("phone");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const land = landWithStops();
+  const shares: number[] = [];
+  await launcher.prepareCovered([land.files], "skins", (share) => shares.push(share));
+  expect(land.raised.mock.calls).toEqual([["skins"]]);
+  expect([shares.toSorted((left, right) => left - right), shares.at(-1)]).toEqual([shares, 1]);
+  await launcher.goTo(land.files, { stop: "skins" });
+  expect([land.stoodAt(), land.raised.mock.calls.length]).toEqual(["skins", 1]);
+  launcher.leaveLand();
+});
+
+it("tells a stop that did not load, and raises it at the next press", async () => {
+  const told = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { launcher, screen, land } = await standOnStops();
+  await vi.waitFor(() => expect(land.raised).toHaveBeenCalled());
+  await vi.waitFor(() => expect(screen.travel.rests).toBe(true));
+  launcher.leaveLand();
+  const next = landWithStops();
+  next.raised.mockImplementationOnce(() => {
+    throw new Error("no answer");
+  });
+  await launcher.goTo(next.files);
+  await vi.waitFor(() => expect(told).toHaveBeenCalledWith("launcher_stop_not_raised", expect.any(Error)));
+  await launcher.goTo(next.files, { stop: "skins" });
+  expect([next.raised.mock.calls.length, screen.travel.flownTo]).toEqual([2, "skins"]);
   launcher.leaveLand();
 });

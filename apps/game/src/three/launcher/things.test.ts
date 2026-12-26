@@ -1,4 +1,4 @@
-import { BoxGeometry, Mesh, MeshBasicMaterial, Scene } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { standThings } from "./things";
@@ -78,5 +78,17 @@ it("stays silent under a finger, and while the camera flies", () => {
   things.point("castle");
   things.advance(0.016, { ...POSE, distance: 18 });
   expect(soundPoint.mock.calls).toEqual([[]]);
+  things.dispose();
+});
+
+it("answers for a thing that came later only while its room is seen", () => {
+  const things = standTwo();
+  const room = new Group().add(boxAt(6, 0));
+  room.visible = false;
+  things.take(new Map([["season", room.children]]));
+  const pressed = () => things.at(820, 500, POSE, SCREEN);
+  expect(pressed()).toBeNull();
+  room.visible = true;
+  expect(pressed()).toBe("season");
   things.dispose();
 });

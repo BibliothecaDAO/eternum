@@ -1,4 +1,4 @@
-import type { Scene } from "three";
+import type { Object3D, Scene } from "three";
 
 import { HUD_QUERIES } from "@/tokens";
 import type { Lens } from "@/three/map-finish";
@@ -28,10 +28,16 @@ export const wholeScreenOf = ({ headInset = 0, footInset = 0, ...clear }: PlaceS
   height: clear.height + headInset + footInset,
 });
 
+export interface LandStops extends Stops {
+  readonly toRaise: readonly string[];
+  raise(stop: string, breathe: () => Promise<void>, built: (share: number) => void): Promise<Object3D | null>;
+  drawUnseen(stop: string, draw: (pose: Pose) => void): void;
+}
+
 export interface Place {
   readonly scene: Scene;
   readonly things?: Things;
-  readonly stops?: Stops;
+  readonly stops?: LandStops;
   stand(screen: PlaceScreen): Pose;
   arrivesFrom?: Offset;
   lens?(pose: Pose): Lens;
