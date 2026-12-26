@@ -23,6 +23,12 @@ import { type LandSet, type Piece, realmBuilding, realmCastle, realmSupport } fr
 import { buildPier, hangLantern } from "./pier";
 import { type Place, type PlaceFiles, type PlaceScreen, wholeScreenOf } from "./place";
 
+const mistOnSea = (x: number, z: number, wide: number, tall: number) => ({
+  at: new Vector3(x, tall / 2, z),
+  wide,
+  tall,
+});
+
 const { Knight, Archer, Paladin } = TroopType;
 
 const put = (path: string, nudge: Spot, yaw = 0, scale = 1): Piece => ({ path, hex: [0, 0], nudge, yaw, scale });
@@ -135,9 +141,9 @@ const islandsLand = (phone: boolean): LandSet => {
       add(
         rollMist(
           [
-            { at: new Vector3(ports.frontier.at[0] - 3, 1, ports.frontier.at[1] - 5), wide: 14, tall: 3.4 },
-            { at: new Vector3(ports.frontier.at[0] + 3, 0.7, ports.frontier.at[1] - 5.6), wide: 12, tall: 3 },
-            { at: new Vector3(ports.frontier.at[0], 2.4, ports.frontier.at[1] - 7), wide: 13, tall: 5 },
+            mistOnSea(ports.frontier.at[0] - 3, ports.frontier.at[1] - 5, 14, 3.4),
+            mistOnSea(ports.frontier.at[0] + 3, ports.frontier.at[1] - 5.6, 12, 3),
+            mistOnSea(ports.frontier.at[0], ports.frontier.at[1] - 7, 13, 5),
           ],
           { color: "#8d5ad6", power: 0.55 },
         ),
@@ -149,14 +155,10 @@ const islandsLand = (phone: boolean): LandSet => {
         ),
       );
       add(
-        rollMist(
-          [
-            { at: new Vector3(-8, 1, -24), wide: 34, tall: 5 },
-            { at: new Vector3(12, 1, -26), wide: 34, tall: 6 },
-            { at: new Vector3(0, 0.4, -20), wide: 40, tall: 3 },
-          ],
-          { color: "#f1c9a8", power: 0.5 },
-        ),
+        rollMist([mistOnSea(-8, -24, 34, 5), mistOnSea(12, -26, 34, 6), mistOnSea(0, -20, 40, 3)], {
+          color: "#f1c9a8",
+          power: 0.5,
+        }),
       );
       add(
         floatMotes(new Vector3(ports.blitz.at[0], 0.2, ports.blitz.at[1]), new Vector3(7, 6, 6), 90, {
