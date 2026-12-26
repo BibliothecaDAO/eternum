@@ -29,7 +29,8 @@ import {
   wearsDefaultSkin,
   wornWardrobeFamily,
 } from "@/three/cosmetics/realm-skins";
-import type { ShownCastle, SoldierSkins } from "@/three/launcher/skins";
+import type { ShownCastle } from "@/three/launcher/castle-model";
+import type { SoldierSkins } from "@/three/launcher/skins";
 import type { SkinsSight } from "@/three/launcher/skins-stand";
 import { troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { castlePictureUrl, iconUrl } from "@/ui/design-system/icon-meaning";

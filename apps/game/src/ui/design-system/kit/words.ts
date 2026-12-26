@@ -251,6 +251,7 @@ const OFFLINE_BANNER = {
 } as const;
 const TRY_AGAIN = "Try again";
 const LATER = "Later";
+const LOCKED = "Locked";
 const OPEN = "Open";
 const CLOSE = "Close";
 const closeNamed = (name: string) => `Close ${name}`;
@@ -311,6 +312,7 @@ const COSMETICS_WORDS = {
   connectStarknetWallet: "Connect a Starknet wallet",
   connectWallet: "Connect wallet",
   wonderOnly: "Wonder Realms only",
+  locked: LOCKED,
   castle: "Castle",
   states: {
     worn: "Worn",
@@ -2687,7 +2689,7 @@ const RESEARCH_TREE = {
   },
   level: (level: number) => `level ${formatExact(level)}`,
   oathSlots: (count: number) => `${count} Oath ${count === 1 ? "slot" : "slots"}`,
-  oathLocked: "Locked",
+  oathLocked: LOCKED,
   oathEarn: `Clear a site that holds an ${SITE_OATH.label}, or use a ${SHRINE}`,
   effects: {
     stamina: (value: string) => `${value} max stamina`,

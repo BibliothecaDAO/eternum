@@ -63,7 +63,7 @@ const FIELDS = [
 const FLOATS_PER_FIELD = 4;
 const STRIDE = FIELDS.length * FLOATS_PER_FIELD;
 const FIRST_CAPACITY = 1024;
-const UNFADED: UiFade = { top: 0, above: 0, foot: 0, below: 0 };
+const UNFADED: UiFade = { from: 0, before: 0, to: 0, after: 0 };
 const CLEAR: UiColor = [0, 0, 0, 0];
 const WHOLE: UiColor = [1, 1, 1, 1];
 const TALLEST_LETTERS = 1.5;
@@ -602,10 +602,11 @@ export class UiCanvas implements UiPainter {
       bottom: y + bottom * scale,
       radius: radius * scale,
       fade: {
-        top: y + fade.top * scale,
-        above: fade.above * scale,
-        foot: y + fade.foot * scale,
-        below: fade.below * scale,
+        from: (fade.across ? x : y) + fade.from * scale,
+        before: fade.before * scale,
+        to: (fade.across ? x : y) + fade.to * scale,
+        after: fade.after * scale,
+        across: fade.across,
       },
     };
   }
@@ -644,7 +645,7 @@ export class UiCanvas implements UiPainter {
       shape,
       [clip.left, clip.top, clip.right, clip.bottom],
       [clip.radius, mark.hexagon ? 1 : 0, ...(mark.dash ?? [0, 0])],
-      [clip.fade.top, clip.fade.above, clip.fade.foot, clip.fade.below],
+      fadeField(clip.fade),
     ];
     fields.forEach((field, index) => this.data.set(field, this.count * STRIDE + index * FLOATS_PER_FIELD));
     this.count += 1;
@@ -785,12 +786,18 @@ export class UiCanvas implements UiPainter {
       const inCorner = mix(1, clamp(float(0.5).sub(beyond.mul(this.ratioNode)), 0, 1), step(0.001, outline!.x));
       const fromEnd = (distance: Node<"float">, band: Node<"float">) =>
         mix(1, clamp(distance.div(max(band, 0.001)), 0, 1), step(0.001, band));
-      const inList = fromEnd(point.y.sub(fade!.x), fade!.y).mul(fromEnd(fade!.z.sub(point.y), fade!.w));
+      const goesAcross = step(fade!.z.add(0.001), fade!.x);
+      const at = mix(point.y, point.x, goesAcross);
+      const onward = goesAcross.mul(-2).add(1);
+      const inList = fromEnd(at.sub(fade!.x).mul(onward), fade!.y).mul(fromEnd(fade!.z.sub(at).mul(onward), fade!.w));
       return vec4(shown.rgb, shown.a.mul(inClip).mul(inCorner).mul(inList).mul(this.strength));
     })();
     return material;
   }
 }
+
+const fadeField = ({ from, before, to, after, across }: UiFade): readonly number[] =>
+  across ? [to, after, from, before] : [from, before, to, after];
 
 type Vec2Node = Node<"vec2">;
 type Vec4Node = Node<"vec4">;

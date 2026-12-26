@@ -187,6 +187,12 @@ const standings = (container: HTMLElement) =>
     ]),
   );
 
+const lockedAmong = (container: HTMLElement, cards: string) =>
+  [...container.querySelectorAll<HTMLElement>(cards)].map((card) => [
+    card.dataset.skin ?? card.dataset.armySkin,
+    card.getAttribute("aria-label")!.includes(words.cosmetics.locked),
+  ]);
+
 const buttonNamed = (container: HTMLElement, name: string) =>
   [...container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === name);
 
@@ -275,6 +281,28 @@ describe("the skins at the castle", () => {
       starknet: "wallet",
       wonder: "wonder",
     });
+  });
+
+  it("marks as locked every castle and soldier a player does not own, signed in or out, and none they own", async () => {
+    const lockedCastles = (container: HTMLElement) =>
+      lockedAmong(container, "[data-skin]").flatMap(([skin, isLocked]) => (isLocked ? [skin] : []));
+    const lockedSoldiers = async (container: HTMLElement) => {
+      await act(async () => tabNamed(container, words.armySkins.army)!.click());
+      return lockedAmong(container, "[data-army-skin]").flatMap(([skin, isLocked]) => (isLocked ? [skin] : []));
+    };
+    directory.games = [];
+    const signedOut = await open();
+    expect(lockedCastles(signedOut).toSorted()).toEqual(["devcon", "devcon-golden", "season-1", "starknet", "wonder"]);
+    expect(await lockedSoldiers(signedOut)).toHaveLength(aspects.length + 1);
+
+    await leave();
+    player.signedIn = true;
+    directory.games = [season([realm({ aspect: 2 })], [STARKNET_REALM_SKIN, GIFT_ARCHER_SKIN.skin])];
+    const holder = await open();
+    expect(lockedCastles(holder).toSorted()).toEqual(["devcon", "devcon-golden", "season-1", "wonder"]);
+    const soldiers = await lockedSoldiers(holder);
+    expect(soldiers).toHaveLength(aspects.length);
+    expect(soldiers).not.toContain(GIFT_ARCHER_SKIN.paint);
   });
 
   it("shows the loading state and no skin until the directory has answered", async () => {

@@ -1,7 +1,7 @@
 import { isCoarsePointer } from "@/utils/pointer";
 
 import { overTheirFrame } from "./ui-frame";
-import type { UiPlaced } from "./ui-layout";
+import { slidesAcross, type UiPlaced } from "./ui-layout";
 import { column, type UiElement, type UiInput, type UiMove, type UiNode, type UiSlider } from "./ui-node";
 import { tipsOf } from "./ui-tile";
 import { ELLIPSIS, everyWordIsWhole, fontOf } from "./ui-type";
@@ -63,7 +63,7 @@ export class UiMirror {
   private readonly byFinger = isCoarsePointer();
   private readonly placedOf = new WeakMap<Element, UiPlaced>();
   private readonly written = new WeakMap<Element, Written>();
-  private readonly scrolled = new Map<string, { element: HTMLElement; pinned: HTMLElement | null }>();
+  private readonly scrolled = new Map<string, { element: HTMLElement; axis: "X" | "Y"; pinned: HTMLElement | null }>();
   private readonly moving = new Map<string, HTMLElement>();
   private readonly byId = new Map<string, HTMLElement>();
 
@@ -98,8 +98,8 @@ export class UiMirror {
   scroll(id: string, offset: number, pin: number): void {
     const twin = this.scrolled.get(id);
     if (!twin) return;
-    this.shift(twin.element, -offset);
-    if (twin.pinned) this.shift(twin.pinned, pin);
+    this.shift(twin.element, twin.axis, -offset);
+    if (twin.pinned) this.shift(twin.pinned, twin.axis, pin);
   }
 
   move(id: string, to: UiMove | null): void {
@@ -218,8 +218,8 @@ export class UiMirror {
     return written;
   }
 
-  private shift(element: HTMLElement, distance: number): void {
-    element.style.transform = `translateY(${distance}px)`;
+  private shift(element: HTMLElement, axis: "X" | "Y", distance: number): void {
+    element.style.transform = `translate${axis}(${distance}px)`;
     this.writtenOn(element).css = "";
   }
 
@@ -261,7 +261,7 @@ export class UiMirror {
   private writeScroller(element: HTMLElement, placed: UiPlaced, inside: Frame): void {
     const content = this.contentOf(element);
     this.writeStyle(content, CONTENT_CSS);
-    this.scrolled.set(placed.id, { element: content, pinned: null });
+    this.scrolled.set(placed.id, { element: content, axis: slidesAcross(placed) ? "X" : "Y", pinned: null });
     this.fill(content, placed.children, inside);
     const pinned = pinnedIn(placed);
     this.scrolled.get(placed.id)!.pinned = pinned ? (this.byId.get(pinned.id) ?? null) : null;

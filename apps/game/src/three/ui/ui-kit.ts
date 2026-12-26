@@ -18,6 +18,7 @@ import { noticeOf } from "./parts/notice";
 import { messageCardOf } from "./parts/message-card";
 import { nameOf } from "./parts/name";
 import { placeBarOf } from "./parts/place-bar";
+import { shelf as slidingShelf } from "./parts/shelf";
 import { spinner } from "./parts/spinner";
 import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
@@ -420,6 +421,7 @@ export const kitOf = (look: UiLook) => {
     button,
     iconButton,
     tabs: tabsOf(look),
+    shelf: slidingShelf,
     ...listOf(look),
     portrait,
     figure: figureOf(look),
@@ -500,6 +502,7 @@ export const {
   button,
   iconButton,
   tabs,
+  shelf,
   list,
   listRow,
   portrait,

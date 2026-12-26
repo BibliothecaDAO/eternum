@@ -146,10 +146,6 @@ export const WARDROBE_SKIN_FAMILIES: readonly WardrobeSkinFamily[] = DRAWN_REALM
   (code) => WARDROBE_FAMILY_BY_CODE[code],
 ).sort((left, right) => left.order - right.order);
 
-export const CASTLE_PICTURES = REALM_SKINS.flatMap(({ id, code, aspect }) =>
-  REALM_RANKS.map((rank) => ({ skin: id, code, aspect: aspect ?? null, rank })),
-);
-
 const isSkinWearableOnRealm = (skin: RealmSkin, facts: RealmSkinFacts): boolean =>
   skin.aspect === undefined || skin.aspect === facts.aspect;
 

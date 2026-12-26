@@ -1,26 +1,18 @@
-import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
-import { type AspectId, RealmLevels, type TroopSkin, TroopTier, type TroopType } from "@bibliothecadao/types";
+import { type TroopSkin, TroopTier, type TroopType } from "@bibliothecadao/types";
 import { Box3, Euler, type Group, Matrix4, type Object3D, Scene, Vector3 } from "three";
 
 import { SIDE_HEX } from "@/tokens";
 import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
-import { REALM_PATHS, realmModelIndex } from "@/three/structures/realm-design";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 
 import { eased, type Pose, poseBetween } from "./camera-pose";
+import { castleModelPath, type ShownCastle } from "./castle-model";
 import type { Spot } from "./grounds";
-import { realmCastle } from "./land-set";
 import type { Place, PlaceBuilding, PlaceScreen } from "./place";
 import { poseFraming, type SKINS_FRAMES, type SkinsSight } from "./skins-stand";
-
-export interface ShownCastle {
-  code: number;
-  aspect: AspectId | null;
-  rank: RealmLevels;
-}
 
 export type SoldierSkins = ReadonlyMap<TroopType, TroopSkin>;
 
@@ -51,14 +43,6 @@ const WALK_SECONDS = 1.1;
 const TURN_PER_PIXEL = 0.009;
 const SHOWS_ITSELF_FROM = -0.7;
 const SETTLES_IN_SECONDS = 0.22;
-const HOME_CASTLE = realmCastle("home");
-
-export const castleModelPath = (castle: ShownCastle | null): string => {
-  if (!castle) return HOME_CASTLE;
-  const { code, aspect, rank } = castle;
-  if (code === REALM_SKIN_FAMILIES.BASE_REALM_SKIN && rank === RealmLevels.Kingdom) return HOME_CASTLE;
-  return REALM_PATHS[realmModelIndex(rank, code === REALM_SKIN_FAMILIES.WONDER_REALM_SKIN, aspect, code)]!;
-};
 
 export async function standWardrobe(
   land: Place,

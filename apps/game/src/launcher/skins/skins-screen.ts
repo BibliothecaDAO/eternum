@@ -2,7 +2,7 @@ import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 import { formatExact } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, loadingRows, panel, read, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { badge, button, loadingRows, panel, read, shelf, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -45,6 +45,7 @@ const { SEAL_FRAGMENTS } = nativeFragmentConstants;
 const SEAL_IN_SHOP = `${FRAGMENTS_PATH}?buy=seal`;
 const STATES = words.cosmetics.states;
 const UNHELD = 0.62;
+const IN_SIGHT = 6;
 const ROW_GAP = 8;
 const OVER_PANEL = 16;
 const LAYOUT = {
@@ -112,6 +113,10 @@ const skinCard = (skin: SkinFace, width: number, screen: PlaceScreen): UiBox => 
     [
       image(pictureUrl, picture, { opacity: isHeld || picked ? 1 : UNHELD }),
       worn && { ...column([image(iconUrl("check"), line.icon + 2)]), offset: [picture - line.icon - 4, 0] as const },
+      !isHeld && {
+        ...badge({ iconUrl: iconUrl("lock"), size: "large", face: "outlined" }),
+        offset: [picture - 22, 0] as const,
+      },
     ],
     { width: picture, height: picture },
   );
@@ -128,7 +133,7 @@ const skinCard = (skin: SkinFace, width: number, screen: PlaceScreen): UiBox => 
     height,
     press: pick,
     voice: "click",
-    label: `${name}, ${state}`,
+    label: [name, !isHeld && words.cosmetics.locked, state].filter(Boolean).join(", "),
     attributes: { ...attributes, "aria-pressed": String(picked) },
     body: [inside],
   });
@@ -137,11 +142,16 @@ const skinCard = (skin: SkinFace, width: number, screen: PlaceScreen): UiBox => 
 const strip = (view: Wardrobe, width: number, screen: PlaceScreen): UiBox => {
   const { gap } = layoutOf(screen);
   const skins = view.section === "army" ? view.armySkins.map(armyFace) : view.cards.map(castleFace);
-  const each = (width - gap * (view.cards.length - 1)) / view.cards.length;
-  return row(
-    skins.map((skin) => skinCard(skin, each, screen)),
-    { gap, width, justify: "center" },
-  );
+  return shelf({
+    key: view.section,
+    label: view.section === "army" ? words.armySkins.army : words.cosmetics.castle,
+    width,
+    gap,
+    inSight: IN_SIGHT,
+    count: skins.length,
+    chosen: skins.findIndex(({ picked }) => picked),
+    cards: (cardWidth) => skins.map((skin) => skinCard(skin, cardWidth, screen)),
+  });
 };
 
 const sealButton = (isAffordable: boolean, { open }: SkinsLinks): UiBox =>

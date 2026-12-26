@@ -18,6 +18,7 @@ import { figureSamples } from "./figure";
 import { listRowSamples, listSamples } from "./list";
 import { markSamples } from "./mark";
 import { nameSamples } from "./name";
+import { shelfSamples } from "./shelf";
 import { tabsSamples } from "./tabs";
 import { clearFrameSamples, confirmSamples, frameSamples, messageCardSamples } from "./windows";
 import { barSamples } from "./bar";
@@ -79,6 +80,7 @@ const GALLERY = {
   codeBoxes: codeBoxesSamples,
   sizeRow: sizeRowSamples,
   tabs: tabsSamples,
+  shelf: shelfSamples,
   list: listSamples,
   listRow: listRowSamples,
   card: cardSamples,

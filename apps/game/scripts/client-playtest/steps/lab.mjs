@@ -106,6 +106,7 @@ import {
   parkThePointer,
   pickTheSpireArmy,
   playFromHome,
+  pressOnceDrawn,
   pressSpire,
   readTheSpireCard,
   regionOf,
@@ -1101,6 +1102,7 @@ const ARMY_SKIN_LINES = [
 
 async function readTheArmySkins({ browser, extraScreenshot }) {
   if (!(await openFromHome(browser, SKINS_DOOR))) return { missing: "home shows no way to the skins" };
+  await pressOnceDrawn(browser, "tab", wordAt("armySkins.army"));
   const read = [];
   for (const { paint, line } of ARMY_SKIN_LINES) {
     const card = `[data-army-skin="${paint}"]`;

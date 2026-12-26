@@ -1,8 +1,8 @@
 import { RealmLevels } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 import { isRealmModelPath } from "@/three/constants/scene-constants";
+import { castleModelPath } from "@/three/launcher/castle-model";
 import { kingdomLand } from "@/three/launcher/kingdom";
-import { castleModelPath } from "@/three/launcher/skins";
 import { BASE_REALM_KIT_LEVELS, baseRealmKitBlueprintAt, baseRealmKitPath } from "./base-realm-kit";
 import type { RealmKitBlueprint } from "./realm-kit-primitives";
 

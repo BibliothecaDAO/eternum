@@ -12,6 +12,7 @@ export interface UiPlaced {
   lines: readonly string[];
   children: readonly UiPlaced[];
   rowIndex: number | null;
+  contentWidth: number;
   contentHeight: number;
   tip: UiPlaced | null;
 }
@@ -67,7 +68,7 @@ export class UiLayout {
   place(given: UiNode, x: number, y: number, width: number, height: number, id = "ui"): UiPlaced {
     const node = drawnFor(this.asItFits(given, width), width, height);
     const inner = this.placeInside(node, x, y, width, height, id);
-    const [, , bottom] = node.kind === "box" ? padOf(node) : NO_PAD;
+    const [, right, bottom] = node.kind === "box" ? padOf(node) : NO_PAD;
     return {
       id,
       node,
@@ -78,6 +79,7 @@ export class UiLayout {
       lines: node.kind === "text" ? linesOf(node, width) : [],
       children: inner,
       rowIndex: null,
+      contentWidth: largest(inner.map((child) => child.x + child.width - x)) + right,
       contentHeight: node.kind === "rows" ? height : largest(inner.map((child) => child.y + child.height - y)) + bottom,
       tip: node.element?.tip ? this.placeTip(node.element.tip, `${id}/tip`) : null,
     };
@@ -280,7 +282,7 @@ export class UiLayout {
     let childY = area.y + (box.justify === "between" ? 0 : slack(box.justify, free));
     return box.children.map((child, index) => {
       const measured = this.measure(child, area.width);
-      const gives = child.kind === "box" && child.scroll !== undefined;
+      const gives = child.kind === "box" && child.scroll !== undefined && !child.scroll.across;
       const natural = gives ? { ...measured, height: Math.max(0, measured.height - beyond) } : measured;
       const stretched =
         child.width === undefined &&
@@ -295,6 +297,8 @@ export class UiLayout {
     });
   }
 }
+
+export const slidesAcross = ({ node }: UiPlaced): boolean => node.kind === "box" && node.scroll?.across === true;
 
 export const sizeWithin = (node: UiNode, width: number): Size =>
   new UiLayout(

@@ -1,9 +1,11 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { aspects } from "@bibliothecadao/types";
 import sharp from "sharp";
 
 import { normalizeMaster } from "../../../scripts/icons/normalize.mjs";
+import { everyCastle } from "./every-castle.mjs";
 import { runProof } from "./prove-run.mjs";
 import { renderBuildingModel } from "./render-building-thumbnails.mjs";
 
@@ -13,12 +15,12 @@ const game = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const folder = resolve(game, "public/images/castles");
 const [baseUrl = "https://127.0.0.1:4193", evidence = ".context/castle-pictures"] = process.argv.slice(2);
 
-async function listCastles() {
+async function listCastles(everyCastle, aspectIds) {
   const source = (path) => import(new URL(`/src/${path}`, location.origin).href);
-  const { CASTLE_PICTURES } = await source("three/cosmetics/realm-skins.ts");
-  const { castleModelPath } = await source("three/launcher/skins.ts");
+  const wardrobe = await source("three/cosmetics/realm-skins.ts");
+  const { castleModelPath } = await source("three/launcher/castle-model.ts");
   const { castlePictureUrl } = await source("ui/design-system/icon-meaning.ts");
-  return CASTLE_PICTURES.map(({ skin, ...castle }) => ({
+  return everyCastle(wardrobe, aspectIds).map(({ skin, ...castle }) => ({
     file: castlePictureUrl(skin, castle.rank),
     model: castleModelPath(castle),
   }));
@@ -35,7 +37,8 @@ await runProof(
   { parent: resolve(evidence), name: "castle-pictures", baseUrl, where: ({ name }) => ({ name }) },
   async (b, _out, records) => {
     b.run("open", `${baseUrl}/lab/kit/words`, "--ignore-https-errors");
-    const castles = await b.evaluate(`(${listCastles.toString()})()`);
+    const aspectIds = JSON.stringify(aspects.map(({ id }) => id));
+    const castles = await b.evaluate(`(${listCastles.toString()})(${everyCastle.toString()}, ${aspectIds})`);
     mkdirSync(folder, { recursive: true });
     for (const { file, model } of castles) {
       const drawn = await b.evaluate(

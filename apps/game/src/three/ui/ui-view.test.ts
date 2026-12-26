@@ -689,7 +689,7 @@ it("fades a list's own marks at each end that hides something, and at no other",
   const painter: UiPainter = {
     ...NOTHING_DRAWN,
     image: (_x, _y, _node, { fade }) => {
-      if (fade) ends.push(`${fade.above > 0 ? "top" : ""}${fade.below > 0 ? "foot" : ""}`);
+      if (fade) ends.push(`${fade.before > 0 ? "top" : ""}${fade.after > 0 ? "foot" : ""}`);
     },
   };
   const endsFaded = () => {

@@ -110,6 +110,7 @@ export interface UiBox extends UiPlacement {
   hover?: UiPaint;
   maxHeight?: number;
   scroll?: {
+    across?: boolean;
     maxHeight?: number;
     stands?: UiStanding;
     latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void };

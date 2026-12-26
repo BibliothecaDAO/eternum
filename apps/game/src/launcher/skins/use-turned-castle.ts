@@ -36,7 +36,7 @@ export const useTurnedCastle = (place: HomePlace | null, open: ((section: SkinsS
         show(held.sight);
       },
       pointermove: (event: PointerEvent) => {
-        if (!held) return void (event.pointerType === "mouse" && show(under(event), true));
+        if (!held) return void (event.pointerType === "mouse" && event.buttons === 0 && show(under(event), true));
         if (Math.abs(event.clientX - held.from) > FINGER_SLIPS) held.hasTurned = true;
         if (held.hasTurned) place.turn(event.clientX - held.x);
         held.x = event.clientX;

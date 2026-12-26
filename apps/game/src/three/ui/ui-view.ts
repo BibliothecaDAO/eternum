@@ -1,7 +1,7 @@
 import { settledGraphics } from "@/three/render-profile";
 import { DRAG_DOWN_CLOSES_PX, openModalLayer, openSheetLayer, refreshInertOutside } from "@/utils/page-layers";
 
-import { type RowsInView, type UiPlaced, type UiPlacedRows, UiLayout, withSent } from "./ui-layout";
+import { type RowsInView, type UiPlaced, type UiPlacedRows, slidesAcross, UiLayout, withSent } from "./ui-layout";
 import { pinnedIn, UiMirror, type UiTyped } from "./ui-mirror";
 import {
   inkedOn,
@@ -37,10 +37,11 @@ export interface UiClip {
 }
 
 export interface UiFade {
-  top: number;
-  above: number;
-  foot: number;
-  below: number;
+  from: number;
+  before: number;
+  to: number;
+  after: number;
+  across?: boolean;
 }
 
 export interface UiPainter {
@@ -124,10 +125,22 @@ interface Drag {
   startX: number;
   startY: number;
   dragDown: (() => void) | null;
-  lastY: number;
+  lastAt: number;
   lastTime: number;
   speed: number;
-  moved: boolean;
+  moved: "across" | "down" | null;
+}
+
+interface Travel {
+  across: number;
+  down: number;
+}
+
+interface Found {
+  placed: UiPlaced;
+  shift: number;
+  slid: number;
+  scrollers: string[];
 }
 
 const TOP_ROWS: RowsInView = { first: 0, held: null };
@@ -144,12 +157,13 @@ const TIP_EDGE_PX = 8;
 const FOCUS_TILE = tileOf({ face: "light" }, "rest");
 const POINTED_LIFT_PX = 3;
 const FOCUS_WIDTH_PX = 2;
+const ROUND_FOCUS_PX = 4;
 const FOCUS_GLOW_PX = 10;
 const EVERY_FACE = "Aa0";
 const CARET_WIDTH_PX = 1;
 const CARET_BLINK_MS = 530;
 const SELECTION_STRENGTH = 0.35;
-const FADE_PX = { top: 20, foot: 36 };
+const FADE_PX = { down: { before: 20, after: 36 }, across: { before: 32, after: 32 } } as const;
 const SCROLLBAR_WIDTH_PX = 4;
 const SCROLLBAR_MIN_PX = 28;
 
@@ -554,10 +568,11 @@ export class UiView {
     this.mirror.showInside(rows);
   }
 
-  private scrollBy(ids: readonly string[], distance: number, glide: boolean): boolean {
+  private scrollBy(ids: readonly string[], travel: Travel, glide: boolean): boolean {
     for (const id of ids) {
       const scroller = this.scrollers.get(id);
       if (!scroller) continue;
+      const distance = travel[slidesAcross(scroller.placed) ? "across" : "down"];
       const target = clamp(scroller.target + distance, 0, scrollRoom(scroller.placed));
       if (target === scroller.target) continue;
       scroller.target = target;
@@ -771,7 +786,28 @@ export class UiView {
     }, CARET_BLINK_MS);
   }
 
+  private drawAcross(painter: UiPainter, placed: UiPlaced, shift: number, clip: UiClip): void {
+    const { offset } = this.scrollers.get(placed.id) ?? { offset: 0 };
+    const by = { ...UNMOVED, x: -offset };
+    const { before, after } = FADE_PX.across;
+    const from = placed.x + offset;
+    const fade = {
+      from,
+      before: clamp(offset, 0, before),
+      to: from + placed.width,
+      after: clamp(scrollRoom(placed) - offset, 0, after),
+      across: true,
+    };
+    const { left, right } = edgesOf(placed, placed.y + shift, undefined);
+    const sides = { ...clip, left: left - ROUND_FOCUS_PX, right: right + ROUND_FOCUS_PX };
+    const inside = { ...seenFrom(by, overlap(clip, sides)), fade };
+    painter.moved(by, () => {
+      for (const child of placed.children) this.drawPlaced(painter, child, shift, inside);
+    });
+  }
+
   private drawScroller(painter: UiPainter, placed: UiPlaced, shift: number, clip: UiClip): void {
+    if (slidesAcross(placed)) return this.drawAcross(painter, placed, shift, clip);
     const { offset } = this.scrollers.get(placed.id) ?? { offset: 0 };
     const y = placed.y + shift;
     const inside = overlap(clip, { left: placed.x, top: y, right: placed.x + placed.width, bottom: y + placed.height });
@@ -779,10 +815,10 @@ export class UiView {
     const pin = pinned ? pinShift(placed, offset) : 0;
     const room = scrollRoom(placed);
     const fade = {
-      top: y,
-      above: pin > 0 ? 0 : clamp(offset, 0, FADE_PX.top),
-      foot: y + placed.height,
-      below: pin < 0 ? 0 : clamp(room - offset, 0, FADE_PX.foot),
+      from: y,
+      before: pin > 0 ? 0 : clamp(offset, 0, FADE_PX.down.before),
+      to: y + placed.height,
+      after: pin < 0 ? 0 : clamp(room - offset, 0, FADE_PX.down.after),
     };
     const list = { ...inside, fade };
     for (const child of placed.children) this.drawPlaced(painter, child, shift - offset, list);
@@ -819,9 +855,13 @@ export class UiView {
     const owner = this.tipped ? this.find(this.tipped) : null;
     this.markTipOwner(owner?.placed.tip ? this.mirror.elementOf(owner.placed.id) : null);
     if (!owner?.placed.tip) return;
-    const { placed, shift } = owner;
+    const { placed, shift, slid } = owner;
     const tip = placed.tip!;
-    const x = clamp(placed.x + (placed.width - tip.width) / 2, TIP_EDGE_PX, this.width - tip.width - TIP_EDGE_PX);
+    const x = clamp(
+      placed.x + slid + (placed.width - tip.width) / 2,
+      TIP_EDGE_PX,
+      this.width - tip.width - TIP_EDGE_PX,
+    );
     const above = placed.y + shift - tip.height - TIP_GAP_PX;
     const y = above >= 0 ? above : placed.y + shift + placed.height + TIP_GAP_PX;
     this.drawPlaced(painter, moved(tip, Math.round(x), Math.round(y)), 0, page);
@@ -834,26 +874,24 @@ export class UiView {
     this.tipOwner = owner;
   }
 
-  private find(id: string): { placed: UiPlaced; shift: number; scrollers: string[] } | null {
-    const search = (
-      placed: UiPlaced,
-      shift: number,
-      scrollers: string[],
-    ): { placed: UiPlaced; shift: number; scrollers: string[] } | null => {
-      if (placed.id === id) return { placed, shift, scrollers };
+  private find(id: string): Found | null {
+    const search = (placed: UiPlaced, shift: number, slid: number, scrollers: string[]): Found | null => {
+      if (placed.id === id) return { placed, shift, slid, scrollers };
       if (!id.startsWith(`${placed.id}/`)) return null;
       const scroller = this.scrollers.get(placed.id);
       const pinned = scroller ? pinnedIn(placed) : null;
       const isPinned = pinned !== null && (id === pinned.id || id.startsWith(`${pinned.id}/`));
       const pin = isPinned ? pinShift(placed, scroller!.offset) : 0;
       const inside = scroller ? [placed.id, ...scrollers] : scrollers;
+      const offset = scroller?.offset ?? 0;
+      const [down, across] = slidesAcross(placed) ? [0, offset] : [offset, 0];
       for (const child of placed.children) {
-        const found = search(child, shift - (scroller?.offset ?? 0) + pin, inside);
+        const found = search(child, shift - down + pin, slid - across, inside);
         if (found) return found;
       }
       return null;
     };
-    return this.root ? search(this.root, 0, []) : null;
+    return this.root ? search(this.root, 0, 0, []) : null;
   }
 
   private listen(): void {
@@ -925,9 +963,9 @@ export class UiView {
     const { x, y } = this.pointOn(event);
     return this.scrollersInReach()
       .map((id) => this.find(id)!)
-      .filter(({ placed, shift }) => {
-        const top = placed.y + shift;
-        return x >= placed.x && x < placed.x + placed.width && y >= top && y < top + placed.height;
+      .filter(({ placed, shift, slid }) => {
+        const [left, top] = [placed.x + slid, placed.y + shift];
+        return x >= left && x < left + placed.width && y >= top && y < top + placed.height;
       })
       .toSorted((one, other) => other.scrollers.length - one.scrollers.length)
       .map(({ placed }) => placed.id);
@@ -939,7 +977,9 @@ export class UiView {
     const unit = event.deltaMode === DELTA_LINE ? LINE_PX : event.deltaMode === DELTA_PAGE ? this.height : 1;
     const wheeled = this.mirror.placedAt(event.target, hearsWheel)?.node.element?.wheel;
     if (wheeled) return wheeled(event.deltaY * unit);
-    this.scrollBy(this.scrollersAt(event), event.deltaY * unit, true);
+    const down = event.deltaY * unit;
+    const isSideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    this.scrollBy(this.scrollersAt(event), { across: isSideways ? event.deltaX * unit : down, down }, true);
   }
 
   private holdSlider(event: Event): void {
@@ -977,9 +1017,11 @@ export class UiView {
     if (hauled) return this.startHaul(event, hauled());
     const pressed = this.mirror.placedAt(event.target);
     const slider = pressed && isSlider(pressed) && !pressed.node.disabled ? pressed.id : null;
-    if (event.pointerType === "mouse")
-      return slider && event.button === 0 ? this.startSliding(slider, event) : undefined;
-    const scrollers = this.scrollersAt(event);
+    const isMouse = event.pointerType === "mouse";
+    if (isMouse && slider && event.button === 0) return this.startSliding(slider, event);
+    const reached = this.scrollersAt(event);
+    const scrollers = isMouse ? reached.filter((id) => slidesAcross(this.scrollers.get(id)!.placed)) : reached;
+    if (isMouse && (event.button !== 0 || scrollers.length === 0)) return;
     for (const id of scrollers) {
       const scroller = this.scrollers.get(id)!;
       scroller.target = scroller.offset;
@@ -991,11 +1033,17 @@ export class UiView {
       startX: event.clientX,
       startY: event.clientY,
       dragDown: this.mirror.placedAt(event.target, dragsDown)?.node.element?.dragDown ?? null,
-      lastY: event.clientY,
+      lastAt: event.clientY,
       lastTime: event.timeStamp,
       speed: 0,
-      moved: false,
+      moved: null,
     };
+  }
+
+  private directionOf({ scrollers }: Drag, event: PointerEvent, across: number, down: number): Drag["moved"] {
+    const slides = scrollers.some((id) => slidesAcross(this.scrollers.get(id)!.placed));
+    if (slides && across >= DRAG_START_PX && across > down) return "across";
+    return event.pointerType !== "mouse" && down >= DRAG_START_PX ? "down" : null;
   }
 
   private startHaul({ pointerId: pointer, clientX: startX, clientY: startY }: PointerEvent, haul: Haul["haul"]): void {
@@ -1024,20 +1072,21 @@ export class UiView {
     const down = Math.abs(event.clientY - drag.startY);
     if (!drag.moved && drag.slider && across >= DRAG_START_PX && across > down)
       return this.startSliding(drag.slider, event);
-    if (!drag.moved && down < DRAG_START_PX) return;
+    const at = (direction: Drag["moved"]) => (direction === "across" ? event.clientX : event.clientY);
     if (!drag.moved) {
-      drag.moved = true;
-      drag.lastY = event.clientY;
+      drag.moved = this.directionOf(drag, event, across, down);
+      if (!drag.moved) return;
+      drag.lastAt = at(drag.moved);
       drag.lastTime = event.timeStamp;
       this.surface.setPointerCapture?.(event.pointerId);
       return;
     }
-    const distance = (drag.lastY - event.clientY) / this.drawnScale();
+    const distance = (drag.lastAt - at(drag.moved)) / this.drawnScale();
     const elapsed = Math.max(1, event.timeStamp - drag.lastTime) / 1000;
     drag.speed = drag.speed * 0.4 + (distance / elapsed) * 0.6;
-    drag.lastY = event.clientY;
+    drag.lastAt = at(drag.moved);
     drag.lastTime = event.timeStamp;
-    this.scrollBy(drag.scrollers, distance, false);
+    this.scrollBy(drag.scrollers, travelOf(drag.moved, distance), false);
   }
 
   private onPointerEnd(event: PointerEvent): void {
@@ -1055,11 +1104,16 @@ export class UiView {
     if (!drag || drag.pointer !== event.pointerId) return;
     this.drag = null;
     if (event.type === "pointerup" && drag.slider && !drag.moved) return this.slideTo(drag.slider, event);
-    this.swallowClick = drag.moved;
-    if (event.type === "pointerup" && drag.dragDown && event.clientY - drag.startY >= DRAG_DOWN_CLOSES_PX)
+    this.swallowClick = drag.moved !== null;
+    if (
+      event.type === "pointerup" &&
+      drag.dragDown &&
+      drag.moved !== "across" &&
+      event.clientY - drag.startY >= DRAG_DOWN_CLOSES_PX
+    )
       return drag.dragDown();
     const flung = event.type === "pointerup" && event.timeStamp - drag.lastTime <= 100;
-    if (drag.moved && flung) this.scrollBy(drag.scrollers, drag.speed * GLIDE_SECONDS, true);
+    if (drag.moved && flung) this.scrollBy(drag.scrollers, travelOf(drag.moved, drag.speed * GLIDE_SECONDS), true);
   }
 
   private endsBesideWindow(event: MouseEvent): boolean {
@@ -1136,10 +1190,10 @@ export class UiView {
       this.mirror.focus(`${pressed.id.slice(0, pressed.id.lastIndexOf("/"))}/${next}`);
       return;
     }
-    const distance = pageKeyDistance(event.key, this.height);
-    if (distance === null || !((event.target as Element).matches("button, a") || isDialog(pressed))) return;
+    const travel = pageKeyTravel(event.key, this.height);
+    if (travel === null || !((event.target as Element).matches("button, a") || isDialog(pressed))) return;
     const focused = this.focused ? this.find(this.focused) : null;
-    if (this.scrollBy(focused?.scrollers ?? this.scrollersInReach(), distance, true)) event.preventDefault();
+    if (this.scrollBy(focused?.scrollers ?? this.scrollersInReach(), travel, true)) event.preventDefault();
   }
 
   private onFocus(event: FocusEvent): void {
@@ -1161,16 +1215,20 @@ export class UiView {
   private reveal(id: string): void {
     const found = this.find(id);
     if (!found) return;
-    let top = found.placed.y + found.shift;
+    const moved: Travel = { across: 0, down: 0 };
     for (const scrollerId of found.scrollers) {
       const view = this.find(scrollerId)!;
       const scroller = this.scrollers.get(scrollerId)!;
-      const viewTop = view.placed.y + view.shift;
-      const toTop = top - FADE_PX.top - viewTop;
-      const toFoot = top + found.placed.height + FADE_PX.foot - (viewTop + view.placed.height);
-      const move = shortestMove(toTop, toFoot);
+      const axis = slidesAcross(view.placed) ? "across" : "down";
+      const fade = FADE_PX[axis];
+      const [part, seen] = [stretchOf(found, axis), stretchOf(view, axis)];
+      const from = part.from - moved[axis];
+      const move = shortestMove(
+        from - fade.before - seen.from,
+        from + part.long + fade.after - (seen.from + seen.long),
+      );
       const target = clamp(scroller.offset + move, 0, scrollRoom(scroller.placed));
-      top -= target - scroller.offset;
+      moved[axis] += target - scroller.offset;
       scroller.target = target;
     }
   }
@@ -1222,7 +1280,16 @@ const isSinking = (placed: UiPlaced | null): boolean =>
 const clamp = (value: number, least: number, most: number): number =>
   Math.max(least, Math.min(value, Math.max(least, most)));
 
-const scrollRoom = (placed: UiPlaced): number => Math.max(0, placed.contentHeight - placed.height);
+const scrollRoom = (placed: UiPlaced): number =>
+  Math.max(0, slidesAcross(placed) ? placed.contentWidth - placed.width : placed.contentHeight - placed.height);
+
+const travelOf = (direction: Drag["moved"], distance: number): Travel => ({
+  across: direction === "across" ? distance : 0,
+  down: direction === "down" ? distance : 0,
+});
+
+const stretchOf = ({ placed, shift, slid }: Found, axis: keyof Travel): { from: number; long: number } =>
+  axis === "across" ? { from: placed.x + slid, long: placed.width } : { from: placed.y + shift, long: placed.height };
 
 const latestOf = ({ node }: UiPlaced) => (node.kind === "box" ? node.scroll?.latest : undefined);
 
@@ -1366,13 +1433,14 @@ function pinShift(scroller: UiPlaced, offset: number): number {
   return clamp(top, 0, scroller.height - pinned.height) - top;
 }
 
-function pageKeyDistance(key: string, page: number): number | null {
-  if (key === "PageDown") return page * 0.9;
-  if (key === "PageUp") return -page * 0.9;
-  if (key === "ArrowDown") return LINE_PX;
-  if (key === "ArrowUp") return -LINE_PX;
-  if (key === "End") return Infinity;
-  return key === "Home" ? -Infinity : null;
+function pageKeyTravel(key: string, page: number): Travel | null {
+  const bothWays = (distance: number): Travel => ({ across: distance, down: distance });
+  if (key === "PageDown") return bothWays(page * 0.9);
+  if (key === "PageUp") return bothWays(-page * 0.9);
+  if (key === "ArrowDown") return { across: 0, down: LINE_PX };
+  if (key === "ArrowUp") return { across: 0, down: -LINE_PX };
+  if (key === "End") return bothWays(Infinity);
+  return key === "Home" ? bothWays(-Infinity) : null;
 }
 
 const FACE_LOADED_AT = 16;

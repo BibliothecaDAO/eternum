@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 
 import { useCosmeticStanding } from "@/shell/cosmetics/cosmetic-facts";
-import type { HomePlace, ShownCastle } from "@/three/launcher/skins";
+import type { ShownCastle } from "@/three/launcher/castle-model";
+import type { HomePlace } from "@/three/launcher/skins";
 
 import { ownLookOf } from "./use-skins-view";
 
