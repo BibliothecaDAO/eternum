@@ -8,8 +8,10 @@ import type { TerrainPropView } from "@/three/terrain/terrain-prop-view";
 import type { GroundName, Hex, Spot } from "./grounds";
 import type { FrontLight } from "./front-light";
 import type { MoodName } from "./moods";
+import type { ThingName } from "./things";
 
 interface Standing {
+  thing?: ThingName;
   hex: Hex;
   nudge?: Spot;
   lift?: number;
@@ -29,7 +31,7 @@ export interface Troop extends Standing {
 }
 
 export interface Stage {
-  add(object: Object3D): void;
+  add(object: Object3D, thing?: ThingName): void;
   each(update: (delta: number) => void): void;
   seen(look: (view: TerrainPropView) => void): void;
   heightAt(x: number, z: number): number;

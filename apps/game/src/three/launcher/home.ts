@@ -18,6 +18,7 @@ import { type LandSet, realmCastle, type Stage, type Troop } from "./land-set";
 import { fragmentSack, marketBarrel, marketCrate, marketStall } from "./market-stall";
 import { openChest } from "./open-chest";
 import type { PlaceFiles, PlaceScreen } from "./place";
+import type { ThingName } from "./things";
 import { wornCourt } from "./worn-court";
 
 const { Knight, Archer, Paladin } = TroopType;
@@ -82,12 +83,12 @@ const placedOn =
   (
     object: Object3D,
     [x, z]: Spot,
-    { yaw = 0, scale, lift = 0 }: { yaw?: number; scale?: number; lift?: number } = {},
+    { yaw = 0, scale, lift = 0, thing }: { yaw?: number; scale?: number; lift?: number; thing?: ThingName } = {},
   ) => {
     object.position.set(x, stage.heightAt(x, z) + lift, z);
     if (yaw !== 0) object.rotation.y = yaw;
     if (scale !== undefined) object.scale.setScalar(scale);
-    stage.add(object);
+    stage.add(object, thing);
     return object;
   };
 
@@ -95,12 +96,12 @@ const shopIsle = (stage: Stage, shop: Spot): void => {
   const put = placedOn(stage);
   const at = (right: number, near: number) => beside(shop, [right, near]);
   const wares = [
-    put(marketStall(2.9), at(0, -0.1), { yaw: 0.25, scale: 0.52 }),
-    put(marketBarrel(), at(-0.95, 0.4), { scale: 0.55 }),
-    put(marketBarrel(), at(-1.05, 0.75), { scale: 0.48 }),
-    put(marketCrate(), at(0.95, 0.35), { scale: 0.52 }),
-    put(fragmentSack(), at(0.6, 0.75), { scale: 0.45 }),
-    put(openChest(), at(0.15, 0.95), { yaw: 0.2, lift: 0.02 }),
+    put(marketStall(2.9), at(0, -0.1), { yaw: 0.25, scale: 0.52, thing: "shop" }),
+    put(marketBarrel(), at(-0.95, 0.4), { scale: 0.55, thing: "shop" }),
+    put(marketBarrel(), at(-1.05, 0.75), { scale: 0.48, thing: "shop" }),
+    put(marketCrate(), at(0.95, 0.35), { scale: 0.52, thing: "shop" }),
+    put(fragmentSack(), at(0.6, 0.75), { scale: 0.45, thing: "shop" }),
+    put(openChest(), at(0.15, 0.95), { yaw: 0.2, lift: 0.02, thing: "shop" }),
   ];
   const [lampX, lampZ] = at(0.05, 0.5);
   lightFromTheFront(wares, new Vector3(lampX, stage.heightAt(lampX, lampZ) + 0.85, lampZ), SHOP_LAMP);
@@ -121,7 +122,7 @@ const towerIsle = (stage: Stage, tower: Spot): void => {
   const put = placedOn(stage);
   const geometry = new CylinderGeometry(1.5, 1.5, 0.3, 6).rotateY(Math.PI / 6).toNonIndexed();
   const foot = combineParts([{ geometry, color: "#d9d4dd" }]);
-  put(finishedMesh(foot, createProcgenMasonryMaterial(), "tower foot"), tower, { lift: -0.05 });
+  put(finishedMesh(foot, createProcgenMasonryMaterial(), "tower foot"), tower, { lift: -0.05, thing: "season" });
 };
 
 const castleIsle = (stage: Stage, castle: Spot, reach: number): void => {
@@ -142,7 +143,14 @@ export const homeLand = (name: SizeName): LandSet => {
     mood: name === "phone" ? "harbour-phone" : "harbour",
     open: () => 0.8,
     pieces: [
-      { path: realmCastle("home"), hex: MIDDLE, nudge: beside(castle, [0, -2.1]), scale: size, order: CASTLE_ORDER },
+      {
+        path: realmCastle("home"),
+        hex: MIDDLE,
+        nudge: beside(castle, [0, -2.1]),
+        scale: size,
+        order: CASTLE_ORDER,
+        thing: "castle",
+      },
     ],
     troops: [
       soldier(1, Knight, beside(castle, stands.knight), 0.12),
@@ -150,8 +158,28 @@ export const homeLand = (name: SizeName): LandSet => {
       soldier(3, Archer, beside(castle, stands.archer), -0.3),
     ],
     troopScale: troops,
-    towers: [{ hex: MIDDLE, nudge: season, progress: 100, scale: tower, design: TOWER_DESIGN, front: TOWER_FRONT }],
-    spires: [{ hex: MIDDLE, nudge: spire, layer: "surface", scale: spireSize, bareGround: true, front: SPIRE_FRONT }],
+    towers: [
+      {
+        hex: MIDDLE,
+        nudge: season,
+        progress: 100,
+        scale: tower,
+        design: TOWER_DESIGN,
+        thing: "season",
+        front: TOWER_FRONT,
+      },
+    ],
+    spires: [
+      {
+        hex: MIDDLE,
+        nudge: spire,
+        layer: "surface",
+        scale: spireSize,
+        bareGround: true,
+        thing: "spire",
+        front: SPIRE_FRONT,
+      },
+    ],
     async dress(stage) {
       castleIsle(stage, castle, court);
       await stage.breathe();

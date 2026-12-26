@@ -2,7 +2,6 @@ import { PerspectiveCamera } from "three";
 
 import type { HexPosition } from "@bibliothecadao/types";
 
-import { HUD_QUERIES } from "@/tokens";
 import type { AppScreen } from "@/three/app-screen";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import { createPipelineCompiler } from "@/three/pipeline-compiler";
@@ -14,7 +13,7 @@ import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { pageOpenedAfter } from "@/utils/page-navigation";
 
 import { type Pose, setCameraToPose } from "./camera-pose";
-import type { Place, PlaceFiles, PlaceScreen } from "./place";
+import { type Place, type PlaceFiles, placeScreen } from "./place";
 
 interface Standing {
   files: PlaceFiles;
@@ -50,12 +49,6 @@ const inPieces = (pieceMs: () => number): (() => Promise<void>) => {
     until = performance.now() + pieceMs();
   };
 };
-
-const placeScreen = (): PlaceScreen => ({
-  width: window.innerWidth,
-  height: window.innerHeight,
-  phone: !window.matchMedia(HUD_QUERIES.desktop).matches,
-});
 
 const isOnControl = ({ target }: Event): boolean =>
   target instanceof Element && target.closest("a, button, input, textarea, select, [role]") !== null;

@@ -56,6 +56,7 @@ import { MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
 import { raisePeaks } from "./peaks";
 import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
+import { standThings, type ThingName, type Things } from "./things";
 
 const KEPT_SHADOW_GAP_MS = 200;
 const SHADOW_HALF = { least: 6, most: 20 };
@@ -176,7 +177,14 @@ async function buildLand(
   const looks: ((view: TerrainPropView) => void)[] = [];
   const releases = [...models.values()].map((gltf) => () => releaseMeshes(gltf.scene));
 
+  const named = new Map<ThingName, Object3D[]>();
+  const name = (thing: ThingName | undefined, objects: readonly Object3D[]) => {
+    if (thing) named.set(thing, [...(named.get(thing) ?? []), ...objects]);
+  };
+  let things: Things | undefined;
+
   const dispose = () => {
+    things?.dispose();
     releaseMeshes(scene);
     for (const giveBack of releases) giveBack();
     terrain.dispose();
@@ -218,6 +226,7 @@ async function buildLand(
     }
     await compile(model.group, scene);
     scene.add(model.group);
+    name(at.thing, [model.group]);
     updates.push((delta) => model.updateAnimations(delta));
   };
   const standBuilding = async (source: Group, at: Piece) => {
@@ -338,7 +347,10 @@ async function buildLand(
     const standDressing = async () => {
       const before = new Set(scene.children);
       await set.dress({
-        add: (object) => void scene.add(object),
+        add: (object, thing) => {
+          scene.add(object);
+          name(thing, [object]);
+        },
         each: (update) => void updates.push(update),
         seen: (look) => void looks.push(look),
         lightModels,
@@ -349,7 +361,13 @@ async function buildLand(
         breathe,
       });
       const dressing = () => scene.children.filter((object) => !before.has(object));
-      for (const joined of joinStill(dressing())) scene.add(joined);
+      for (const [thing, objects] of named) {
+        const joined = joinStill(objects.filter((object) => !before.has(object)));
+        joined.forEach((mesh) => scene.add(mesh));
+        name(thing, joined);
+      }
+      const ofThings = new Set([...named.values()].flat());
+      for (const joined of joinStill(dressing().filter((object) => !ofThings.has(object)))) scene.add(joined);
       await readyInTurn(dressing());
     };
     const drawnGround = [...terrain.object3d.children, ...scene.children].filter(
@@ -371,6 +389,7 @@ async function buildLand(
       built((index + 1) / pieces.length);
       await breathe();
     }
+    if (named.size > 0) things = standThings(scene, named);
   } catch (error) {
     dispose();
     throw error;
@@ -378,8 +397,12 @@ async function buildLand(
 
   return {
     scene,
+    things,
     stand,
-    shown: () => terrain.tintWhatStandsOnIt(),
+    shown: () => {
+      terrain.tintWhatStandsOnIt();
+      things?.stood();
+    },
     rested: () => {
       terrain.letAnimalsIn();
       shadowRefresh.markMovingCasters();
@@ -397,6 +420,7 @@ async function buildLand(
       if (view) for (const look of looks) look(view);
       for (const update of updates) update(delta);
       terrain.update(delta);
+      things?.advance(delta);
     },
     lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: mood.grade }),
     dispose,

@@ -7,10 +7,12 @@ import { usePlaceView } from "../use-place-view";
 import { HomePrompts } from "./home-prompts";
 import { homeScreen } from "./home-screen";
 import { useHomeFacts } from "./use-home-facts";
+import { thingWaysOf, usePressedThings } from "./use-pressed-things";
 
 export const HomeView = () => {
   const facts = useHomeFacts();
   const online = useOnline();
+  usePressedThings(thingWaysOf(facts));
   usePlaceView(
     useCallback(
       (screen: PlaceScreen) => homeScreen(online ? facts : { ...facts, news: null }, screen),

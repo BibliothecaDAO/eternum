@@ -6,7 +6,7 @@ import { column, row, stack, text, type UiBox, type UiChildren } from "@/three/u
 import { inviteCard, unknownLinkNotice } from "../invite/invite-card";
 import type { InviteFacts } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
-import { type PlaceDoors, placeDoorsBar, placeHead, placeMeasures } from "../place-frame";
+import { barFoot, type PlaceDoors, placeDoorsBar, placeHead, placeMeasures } from "../place-frame";
 import type { Purse } from "../use-purse";
 import type { HomeNews } from "./home-news";
 
@@ -67,7 +67,6 @@ const underTheHead = (facts: HomeFacts, { width, phone }: PlaceScreen): UiChildr
 
 const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const { doors, play } = facts;
-  const { foot } = placeMeasures(screen.phone);
   const note = play.note !== null && text(play.note, outlined(TYPE.strong), TONE.ink, { lines: 1, align: "center" });
   const shown = doors
     ? column(
@@ -85,7 +84,7 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   return stack([shown], {
     width: screen.width,
     height: screen.height,
-    pad: [0, 0, doors ? foot : FOOT_ALONE, 0],
+    pad: [0, 0, doors ? barFoot(screen.phone) : FOOT_ALONE, 0],
     align: "end",
     justify: "center",
   });

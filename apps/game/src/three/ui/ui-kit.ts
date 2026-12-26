@@ -426,7 +426,7 @@ export const kitOf = (look: UiLook) => {
 };
 
 export { cssOf } from "./parts/drawn";
-export { COMPUTER_BAR, type PlaceDoor } from "./parts/place-bar";
+export { COMPUTER_BAR, placeBarHang, type PlaceDoor } from "./parts/place-bar";
 export type { FootPlace } from "./parts/place-foot";
 export { MAP_DISC_SIZE } from "./parts/map-label";
 type Kit = ReturnType<typeof kitOf>;

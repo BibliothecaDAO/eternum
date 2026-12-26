@@ -5,7 +5,7 @@ import { FRAGMENTS_SHELF_PATH } from "@/shell/shop/fragments-route";
 import { lordsPurseTextOf, lordsTextOf } from "@/shell/value/ledger";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
-import { button, name, panel, placeBar, type PlaceDoor, price } from "@/three/ui/ui-kit";
+import { button, name, panel, placeBar, placeBarHang, type PlaceDoor, price } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiChildren, type UiInsets } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -37,6 +37,8 @@ export const STACK_GAP = 8;
 const HEAD_GAP = { phone: 6, desktop: 10 } as const;
 
 export const placeMeasures = (phone: boolean) => MEASURES[phone ? "phone" : "desktop"];
+
+export const barFoot = (phone: boolean): number => placeMeasures(phone).foot - placeBarHang(phone);
 
 export const underHead = (phone: boolean): { side: number; top: number } => {
   const { side, top, headHeight } = placeMeasures(phone);
@@ -183,7 +185,7 @@ export const placeOnBar = ({ body, play, chosen, ways, ...head }: PlaceOnBar, sc
   const { width, height, phone } = screen;
   const bar = placeDoorsBar(ways, { play, chosen }, screen);
   const barSize = sizeWithin(bar, width);
-  const barTop = height - placeMeasures(phone).foot - barSize.height;
+  const barTop = height - barFoot(phone) - barSize.height;
   return stack(
     [
       ...body({ top: underHead(phone).top, foot: barTop - STACK_GAP }),

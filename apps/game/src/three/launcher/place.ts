@@ -1,9 +1,11 @@
 import type { Scene } from "three";
 
+import { HUD_QUERIES } from "@/tokens";
 import type { Lens } from "@/three/map-finish";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 
 import type { Pose } from "./camera-pose";
+import type { Things } from "./things";
 import type { Offset, Opening } from "./travel";
 
 export interface PlaceScreen {
@@ -14,6 +16,12 @@ export interface PlaceScreen {
   footInset?: number;
 }
 
+export const placeScreen = (): PlaceScreen => ({
+  width: window.innerWidth,
+  height: window.innerHeight,
+  phone: !window.matchMedia(HUD_QUERIES.desktop).matches,
+});
+
 export const wholeScreenOf = ({ headInset = 0, footInset = 0, ...clear }: PlaceScreen): PlaceScreen => ({
   ...clear,
   height: clear.height + headInset + footInset,
@@ -21,6 +29,7 @@ export const wholeScreenOf = ({ headInset = 0, footInset = 0, ...clear }: PlaceS
 
 export interface Place {
   readonly scene: Scene;
+  readonly things?: Things;
   stand(screen: PlaceScreen): Pose;
   opening?(screen: PlaceScreen): Opening;
   arrivesFrom?: Offset;

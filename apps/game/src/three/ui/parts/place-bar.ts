@@ -37,23 +37,20 @@ interface PlaceBarScreen {
 }
 
 const DESKTOP = {
-  door: { width: 98, height: 100, icon: 66, iconTop: 6, letters: 16, wordFoot: 10, lift: 7 },
-  play: { width: 264, height: 118, letters: 42, sidePad: 40 },
-  gap: 10,
-  badge: { right: -9, top: -11 },
+  width: 700,
+  rail: 66,
+  play: { width: 212, height: 100, letters: 36, sidePad: 26 },
+  hang: 10,
+  door: { icon: 40, letters: 16, gap: 7, inset: 5 },
 } as const;
 const PHONE = {
-  door: { width: 58, height: 74, icon: 42, iconTop: 5, letters: 12.5, wordFoot: 8, lift: 8 },
-  play: { width: 118, height: 92, letters: 26, sidePad: 14 },
-  gap: 6,
-  badge: { right: -5, top: -10 },
+  width: 378,
+  rail: 64,
+  play: { width: 112, height: 84, letters: 25, sidePad: 13 },
+  hang: 7,
+  door: { icon: 38, letters: 12.5, gap: 0, inset: 4 },
 } as const;
-const NARROW_PHONE = {
-  ...PHONE,
-  door: { ...PHONE.door, width: 54 },
-  play: { ...PHONE.play, width: 106, letters: 24 },
-  gap: 5,
-} as const;
+const NARROW_PHONE = { ...PHONE, width: 348, play: { ...PHONE.play, width: 104, letters: 23 } } as const;
 const NARROW_UNDER = 376;
 const LEAST_LETTERS = 12;
 const NEWS_SIGN = "!";
@@ -65,8 +62,8 @@ const measuresAt = ({ width, phone }: PlaceBarScreen) => {
 };
 type Measures = ReturnType<typeof measuresAt>;
 
-const barWidthOf = ({ door, play, gap }: Measures): number => play.width + 4 * (door.width + gap);
-export const COMPUTER_BAR = { width: barWidthOf(DESKTOP), height: DESKTOP.play.height };
+export const COMPUTER_BAR = { width: DESKTOP.width, height: DESKTOP.play.height - DESKTOP.hang };
+export const placeBarHang = (phone: boolean): number => (phone ? PHONE : DESKTOP).hang;
 
 const doorElement = (
   { word, href, count, news }: Omit<PlaceDoor, "iconUrl">,
@@ -98,56 +95,58 @@ export const placeBarOf = (look: UiLook) => {
 
   const homeBar = ({ label, play, before, after, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
     const measures = measuresAt(screen);
-    const { door, gap } = measures;
-    const width = barWidthOf(measures);
-    const step = door.width + gap;
+    const { width, rail, hang } = measures;
+    const { width: middle, height } = measures.play;
+    const side = (width - middle) / 2;
+    const top = height - hang - rail;
+    const doorWidth = side / before.length;
+    const doorsFrom = (doors: readonly PlaceDoor[], start: number) =>
+      doors.map((each, index) =>
+        doorOn(each, measures, { at: [start + index * doorWidth, top], width: doorWidth, phone: screen.phone }, open),
+      );
     return stack(
       [
-        ...before.map((each, index) => doorTile(each, measures, index * step, open)),
-        play && playTile(play, measures, before.length * step),
-        ...after.map((each, index) => doorTile(each, measures, width - (after.length - index) * step + gap, open)),
+        plate(stack([], { key: "rail", width, height: rail, offset: [0, top] }), { face: "panel" }),
+        ...doorsFrom(before, 0),
+        ...doorsFrom(after, side + middle),
+        play && playTile(play, measures, side),
       ],
-      {
-        width,
-        height: measures.play.height,
-        element: { tag: "div", label, attributes: { role: "navigation" } },
-      },
+      { width, height, element: { tag: "div", label, attributes: { role: "navigation" } } },
     );
   };
 
-  const doorTile = (
+  const doorOn = (
     { word, iconUrl, count, news, href, isOpen = false }: PlaceDoor,
-    { door, play, badge: seat }: Measures,
-    x: number,
+    { rail, door }: Measures,
+    { at, width, phone }: { at: readonly [number, number]; width: number; phone: boolean },
     open: (href: string) => void,
   ): UiBox => {
-    const { width, height, icon, iconTop, letters, wordFoot, lift } = door;
-    const style: UiTextStyle = { ...type.labelStrong, size: letters, line: Math.round(letters + 3) };
+    const { icon, letters, gap, inset } = door;
+    const style: UiTextStyle = { ...type.labelStrong, size: letters, line: Math.round(letters + 2) };
     const said = count ? String(count) : news && NEWS_SIGN;
-    const mark = said ? badge({ word: said, isNews: !count, size: "large" }) : null;
-    const tile = plate(
-      stack(
-        [
-          row([image(iconUrl, icon)], { width, justify: "center", offset: [0, iconTop], lifts: true }),
-          row([text(word, style, tone.ink, { lines: 1 })], {
-            width,
-            justify: "center",
-            offset: [0, height - wordFoot - style.line],
-          }),
-        ],
-        { width, height, element: doorElement({ word, href, count, news }, open, isOpen) },
-      ),
-      { face: "placeDoor", chosen: isOpen },
+    const mark = said ? badge({ word: said, isNews: !count }) : null;
+    const picture = stack(
+      [
+        image(iconUrl, icon),
+        mark && { ...mark, untouched: true, offset: [icon - (mark.width ?? 0) / 2, phone ? 0 : -3] as const },
+      ],
+      { width: icon, height: icon, lifts: true },
     );
-    return stack(
-      [tile, mark && { ...mark, untouched: true, offset: [width - seat.right - (mark.width ?? 0), seat.top] }],
-      {
-        key: word,
-        width,
-        height,
-        offset: [x, play.height - lift - height],
-      },
-    );
+    const inside = [picture, text(word, style, isOpen ? tone.gold : tone.ink, { lines: 1 })];
+    const seat = { gap, align: "center", justify: "center", grow: 1 } as const;
+    const size = { width: width - inset * 2, height: rail - inset * 2 };
+    const face = stack([(phone ? column : row)(inside, { ...seat, ...size })], {
+      ...size,
+      offset: [inset, inset],
+    });
+    return stack([isOpen ? plate(face, { face: "placeDoor", chosen: true }) : face], {
+      key: word,
+      width,
+      height: rail,
+      offset: at,
+      hover: isOpen ? undefined : look.bare.hover,
+      element: doorElement({ word, href, count, news }, open, isOpen),
+    });
   };
 
   const playTile = (
