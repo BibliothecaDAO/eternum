@@ -19,6 +19,8 @@
   Cache-Control: no-cache
 /islands
   Cache-Control: no-cache
+/play
+  Cache-Control: no-cache
 /next-season
   Cache-Control: no-cache
 /season

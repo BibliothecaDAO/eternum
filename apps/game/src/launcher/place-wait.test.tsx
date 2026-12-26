@@ -11,7 +11,7 @@ import * as standing from "./standing";
 import { smallWindow } from "./windows/small-window";
 import { useSmallWindow } from "./windows/window-slot";
 
-const GAMES = "/games";
+const GAMES = "/play";
 const SHOP = "/shop";
 
 const Games = () => {

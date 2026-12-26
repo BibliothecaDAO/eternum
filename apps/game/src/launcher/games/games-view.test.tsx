@@ -3,6 +3,7 @@ import { sharedWords } from "@bibliothecadao/types";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import * as gameEntry from "@/game-entry-preload";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { buildEntryHref } from "@/play/navigation/play-route";
 import type { BlitzQueue } from "@/shell/blitz-queue/blitz-queue";
@@ -15,6 +16,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { useCrossing } from "../gate/crossing";
 import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
+import * as standing from "../standing";
 import { PlacePage } from "../place-page";
 
 const CLOSED = words.launcherGames.closed;
@@ -31,6 +33,7 @@ beforeEach(() => {
   served.phases = [];
   served.games = [];
   sent.length = 0;
+  vi.spyOn(gameEntry, "primeGameEntry").mockReturnValue();
   useIdentitySessionStore.setState({
     status: "signed-in",
     session: {
@@ -120,11 +123,11 @@ it.each([
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
-it("leads who played last season and never opened its Results to the next one, with Results beside it", async () => {
+it("leads who played last season and never opened its Results to the next one, with its Results an arrow away", async () => {
   served.phases = [{ phase: "frontier", season: 2, startsAt: inDays(3), endsAt: inDays(53) }];
   served.games = LAB_SCREENS["preseason-returning"].games;
   const { page, says, address } = await stand(390);
-  await says(words.seasonNamed(1));
+  await says(words.seasonNamed(2));
   expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
   await press(page, words.app.enter);
   expect(address()).toBe(NEXT_SEASON_PATH);
@@ -134,14 +137,16 @@ it("opens last season's Results from beside the next season", async () => {
   served.phases = [{ phase: "frontier", season: 2, startsAt: inDays(3), endsAt: inDays(53) }];
   served.games = LAB_SCREENS["preseason-returning"].games;
   const { page, says, address } = await stand();
-  await says(words.seasonNamed(1));
-  await press(page, words.seasonNamed(1));
+  await says(words.seasonNamed(2));
+  await pressArrow(page);
+  await settled(() => expect(pickedOn(page)).toContain(words.seasonNamed(1)));
   await press(page, words.app.results);
   expect(address()).toBe(resultsHref({ chainId: CHAIN, gameId: 3 }));
 });
 
 it("leads Frontier to the sealed gate while its season has not begun", async () => {
   served.phases = [{ phase: "frontier", season: 2, startsAt: inDays(3), endsAt: inDays(53) }];
+  served.queue = CLOSED_QUEUE;
   const { page, address } = await stand();
   await settled(() => expect(signOf(page, frontier)?.textContent).toMatch(/^Starts in/));
   await press(page, words.app.enter);
@@ -196,6 +201,8 @@ it("leads Enter to the Realm where no gate is built, the match entered at the pr
   served.games = RUNNING;
   const { page, address } = await stand(390);
   await settled(() => expect(entriesOn(page)[0]).toMatch(/\/hex/));
+  expect(gameEntry.primeGameEntry).toHaveBeenCalled();
+  expect(standing.buildMeadowBehindTheGate).not.toHaveBeenCalled();
   await press(page, words.app.enter);
   expect(address()).toMatch(/\/hex/);
   expect(useCrossing.getState().heldFor).toBeNull();

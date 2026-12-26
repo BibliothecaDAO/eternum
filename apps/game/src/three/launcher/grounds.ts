@@ -40,8 +40,6 @@ const coast = (meadow: number): Shape => ({
   },
 });
 
-export const GATE_SPIRE = [0, -6.5] as const satisfies Spot;
-
 const homeIsles = (
   { castle, spire, shop, season }: HomeIsles,
   race: Parameters<typeof outOfLongIsle>[2],
@@ -66,15 +64,6 @@ const SHAPES = {
   kingdom: coast(9.4),
   "first-stones": coast(8.6),
   "open-sea": { bounds: { col: [-60, 60], row: [-48, 20] }, biomeAt: () => BiomeType.DeepOcean },
-  gate: {
-    bounds: { col: [-24, 24], row: [-26, 20] },
-    biomeAt(x, z) {
-      if (z > 8.6 + Math.abs(x) * 0.12 + Math.sin(x) * 0.5) return Math.abs(x) < 3 ? BiomeType.Tundra : BiomeType.Taiga;
-      if (reach(x, z, GATE_SPIRE[0], GATE_SPIRE[1]) < 3.6) return BiomeType.Tundra;
-      if (Math.abs(x) < 2.2 && z > -5) return BiomeType.Tundra;
-      return null;
-    },
-  },
 } satisfies Record<string, Shape>;
 
 export type ShapeName = keyof typeof SHAPES;
@@ -96,11 +85,6 @@ export const GROUNDS = {
   campfire: { shape: "kingdom", taken: ["keep", "ship", "tower"], clear: (x, z) => Math.hypot(x, z - 3) < 11 },
   "first-stones": { shape: "first-stones", taken: ["keep", "ship"], clear: (x, z) => Math.hypot(x, z - 1) < 7 },
   "open-sea": { shape: "open-sea", taken: [], clear: () => true },
-  gate: {
-    shape: "gate",
-    taken: ["keep"],
-    clear: (x, z) => Math.abs(x) < 3.4 || Math.hypot(x - GATE_SPIRE[0], z - GATE_SPIRE[1]) < 5,
-  },
 } satisfies Record<string, Ground>;
 
 export type GroundName = keyof typeof GROUNDS;

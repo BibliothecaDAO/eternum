@@ -3,7 +3,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { WAYS } from "@/testing/place-ways";
-import { gateSignAt } from "@/three/launcher/game-gates";
 import type { GamesPlace } from "@/three/launcher/games";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { appViewStyle } from "@/three/ui/ui-kit";
@@ -51,8 +50,14 @@ const FACTS: GamesFacts = {
   ways: WAYS,
 };
 
-const signsUnderGates: GamesPlace["signAt"] = (game, screen) =>
-  gateSignAt(screen.phone ? "phone" : "desktop", game, screen);
+const SIGNS = {
+  phone: { frontier: [0.5, 0.76], blitz: [0.18, 0.29], eternum: [0.82, 0.29] },
+  desktop: { frontier: [0.5, 0.74], blitz: [0.15, 0.52], eternum: [0.85, 0.52] },
+} as const;
+const signsUnderGates: GamesPlace["signAt"] = (game, { width, height, phone }) => {
+  const [across, down] = SIGNS[phone ? "phone" : "desktop"][game];
+  return [across * width, down * height];
+};
 
 const stand = (facts: Partial<GamesFacts>, screen: (typeof SIZES)[number] = SIZES[1]) => {
   Object.assign(surface.style, { width: `${screen.width}px`, height: `${screen.height}px` });

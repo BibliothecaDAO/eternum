@@ -1,11 +1,11 @@
 import { type ComponentType, useEffect, useLayoutEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
 import { leavePageOnEscape } from "@/utils/page-layers";
 
 import { BeforeView } from "./before/before-view";
-import { letGoOfTheGate, useNavigateOffTheGate } from "./gate/crossing";
+import { leaveTheGate } from "./gate/crossing";
 import { FoundingView } from "./founding/founding-view";
 import { HallView } from "./hall/hall-view";
 import { HomeView } from "./home/home-view";
@@ -53,7 +53,7 @@ const usePlaceMark = (mark: "place" | "landed", name: PlaceName | null): void =>
   }, [mark, name]);
 
 const useHomeOnEscape = (name: PlaceName): void => {
-  const navigate = useNavigateOffTheGate();
+  const navigate = useNavigate();
   useEffect(() => {
     if (name !== "home") return leavePageOnEscape(() => navigate("/"));
   }, [name, navigate]);
@@ -77,7 +77,7 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
     endTravelTo(name);
   }, [key, name]);
   useEffect(() => {
-    if (name !== "gate") letGoOfTheGate();
+    if (name !== "gate") leaveTheGate();
     void enterPlace(name);
     return leavePlaces;
   }, [name]);

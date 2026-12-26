@@ -1,8 +1,7 @@
-import { useCallback } from "react";
-import { type NavigateFunction, type To, useMatch, useNavigate } from "react-router-dom";
+import { useMatch } from "react-router-dom";
 import { create } from "zustand";
 
-import { GAMES_PATH } from "../places-route";
+import { isEntryWaitingForEnter, noteEntryWaitsForEnter } from "@/utils/page-layers";
 
 type Crossing = "waiting" | "open" | "crossed";
 
@@ -25,13 +24,22 @@ export const useGameAtTheGate = (): string | null => {
   return at ? `${at.chain}:${at.game}` : null;
 };
 
-export const holdAtTheGate = (game: string): void => useCrossing.setState({ heldFor: game });
+export const holdAtTheGate = (game: string): void => {
+  noteEntryWaitsForEnter(true);
+  useCrossing.setState({ heldFor: game });
+};
 
-export const letGoOfTheGate = (): void =>
+export const letGoOfTheGate = (): void => {
+  noteEntryWaitsForEnter(false);
   useCrossing.setState(({ crossing }) => ({ heldFor: null, waitsToEnter: crossing === "waiting" }));
+};
 
-export const standAtTheGate = (): void =>
-  useCrossing.setState(({ heldFor }) => ({ crossing: "waiting", waitsToEnter: heldFor === null }));
+export const leaveTheGate = (): void => useCrossing.setState({ heldFor: null });
+
+export const standAtTheGate = (game: string | null): void => {
+  const heldFor = isEntryWaitingForEnter() ? game : null;
+  useCrossing.setState({ crossing: "waiting", heldFor, waitsToEnter: heldFor === null });
+};
 
 export const useWaitsToEnter = (): boolean => {
   const isHeld = useIsHeldAtTheGate();
@@ -41,19 +49,6 @@ export const useWaitsToEnter = (): boolean => {
 export const useIsHeldAtTheGate = (): boolean => {
   const game = useGameAtTheGate();
   return useCrossing(({ heldFor }) => heldFor !== null && heldFor === game);
-};
-
-export const useNavigateOffTheGate = (): ((to: To) => void) => {
-  const navigate: NavigateFunction = useNavigate();
-  const isHeld = useIsHeldAtTheGate();
-  const game = useGameAtTheGate();
-  return useCallback(
-    (to) => {
-      if (isHeld) navigate(GAMES_PATH, { replace: true, state: { picked: game } });
-      navigate(to);
-    },
-    [navigate, isHeld, game],
-  );
 };
 
 export const openMatchGate = (): void =>

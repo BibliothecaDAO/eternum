@@ -63,7 +63,7 @@ const setWindow = async (open: boolean) => {
   await settled();
 };
 
-const enterBy = async (href: string, from = "/games") => {
+const enterBy = async (href: string, from = "/play") => {
   window.history.pushState({}, "", from);
   window.history.pushState({}, "", href);
   root = createRoot(document.createElement("div"));

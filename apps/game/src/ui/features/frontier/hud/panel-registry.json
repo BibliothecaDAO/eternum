@@ -432,11 +432,11 @@
     "selector": "html[data-place='games'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
     "local": {
       "kind": "route",
-      "path": "/lab/app/season-running/games"
+      "path": "/lab/app/season-running/play"
     },
     "dev": {
       "kind": "route",
-      "path": "/games"
+      "path": "/play"
     }
   },
   "shell-next-season": {

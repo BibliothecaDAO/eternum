@@ -125,24 +125,6 @@ it.each(GRAPHICS_QUALITIES)(
   },
 );
 
-it("stands a place that stayed through a match on its own origin, wherever the match moved it", async () => {
-  settleOn("phone");
-  const launcher = new Launcher(appScreen([]), "/emblem.png");
-  const [home, shop] = [thatStays(placeOf(() => {})), placeOf(() => {})];
-  await launcher.goTo(home);
-  const laidAround = worldOrigin();
-  launcher.leaveLand();
-  setWorldOrigin({ col: 1_300_000, row: 100_000 });
-  await launcher.goTo(home);
-  expect(home.built).toHaveBeenCalledOnce();
-  expect(worldOrigin()).toEqual(laidAround);
-  setWorldOrigin({ col: 1_300_000, row: 100_000 });
-  await launcher.goTo(shop);
-  await launcher.goTo(home);
-  expect(worldOrigin()).toEqual(laidAround);
-  launcher.leaveLand();
-});
-
 it("shows only the last place asked for when several are pressed in one travel", async () => {
   settleOn("computer");
   const drawn: Scene[] = [];
@@ -591,6 +573,35 @@ const landWithStops = () => {
   const build = async () => ({ ...(await land.build()), stops, stand: () => rests[stoodAt]! });
   return { files: { ...land, build }, built: land.built, raised, holdRaising, stoodAt: () => stoodAt };
 };
+
+const MATCH_ORIGIN = { col: 1_300_032, row: 100_032 };
+
+it("stands land with more to lay on its own origin, wherever a match moved it", async () => {
+  settleOn("computer");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const { files } = landWithStops();
+  await launcher.goTo(files);
+  const laidAround = worldOrigin();
+  launcher.pause();
+  setWorldOrigin(MATCH_ORIGIN);
+  await launcher.goTo(files);
+  expect(worldOrigin()).toEqual(laidAround);
+  launcher.leaveLand();
+});
+
+it("leaves a match behind a place with nothing more to lay on the match's origin", async () => {
+  settleOn("computer");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [sea, meadow] = [placeOf(() => {}), placeOf(() => {})];
+  await launcher.goTo(sea);
+  const laidAround = worldOrigin();
+  setWorldOrigin(MATCH_ORIGIN);
+  await launcher.goTo(meadow);
+  await launcher.goTo(sea);
+  expect(worldOrigin()).toEqual(MATCH_ORIGIN);
+  setWorldOrigin(laidAround);
+  launcher.leaveLand();
+});
 
 const standOnStops = async (motionIsReduced = false) => {
   settleOn("computer");

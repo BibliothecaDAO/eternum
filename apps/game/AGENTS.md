@@ -275,7 +275,7 @@ pnpm --dir apps/game playtest --player <email>
 pnpm --dir apps/game playtest --base-url https://127.0.0.1:4174 --iterations 1   # a client you already serve
 ```
 
-Games (`/games`, home's **Play**) is three gates standing in the sea: Frontier's under its star, Blitz's and Eternum's
+Games (`/play`, home's **Play**) is three gates standing in the sea: Frontier's under its star, Blitz's and Eternum's
 closed in fog until they open. A player with a Realm sees it through Frontier's gate: the match loads behind the fog
 from the moment Games opens, its address already the Realm's (`/g/<chain>/<game>/hex`), held until **Enter**
 (`src/launcher/gate/crossing.ts`), which flies through the gate into the Realm; a player with none sees the meadow their

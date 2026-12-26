@@ -448,7 +448,7 @@ export class Launcher {
   private stand(standing: Standing): void {
     this.standing = this.keepSeen(standing);
     if (this.behind === standing) this.behind = null;
-    setWorldOrigin(standing.laidAround);
+    if (standing.place.stops) setWorldOrigin(standing.laidAround);
     standing.place.shown();
   }
 

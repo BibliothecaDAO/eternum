@@ -332,15 +332,15 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 - Games (`/play`) is three gates standing in the sea: Frontier's in the middle under its star, Blitz's and Eternum's
   beside it, closed in fog with a sign that says so until they open. With a Realm in the running season a computer shows
   it through Frontier's gate, and the address is already the Realm's; **Enter** clears the fog and flies through into
-  the Realm. Escape or **Home** leads Home. On a phone Enter goes to the Realm behind the mist. Without a Realm the gate
-  shows the meadow it is founded on, and Enter leads to Create your Realm; signed out, it asks for sign-in first. Once
-  your season has ended the button is **Results**. An open Blitz is picked by its own sign, and Enter is its match
-  queue.
+  the Realm. Escape or **Home** leads Home. On a phone the fog stays in the gate, and Enter goes to the Realm behind the
+  mist. Without a Realm the gate shows the meadow it is founded on, and Enter leads to Create your Realm; signed out, it
+  asks for sign-in first. Once your season has ended the button is **Results**. An open Blitz is picked by its own sign,
+  and Enter is its match queue.
 - With two or more games open, the middle sign has two arrows: each press picks the next game, its name and state (open
   now and its day, when it starts, when it ended) stand between them, and the one button enters it, or opens its
   **Results**; one that has not started cannot be entered yet, except the next season, whose **Enter** opens
   pre-registration (`/next-season`). Lab: `/lab/app/season-running/play`, `/lab/app/five-games/play`,
-  `/lab/app/blitz-open/play`.
+  `/lab/app/blitz-open/play`; your own Realm in the gate: `/lab/game?scenario=kingdom-from-home`, then **Play**.
 - A read that fails (the season's calendar, your games) says so with **Try again**.
 - Before the season (`/next-season`, from home's violet button and Games' **Enter**, while the calendar's Frontier phase
   has not started): the four Factions' towers in the sea with their members, a live countdown, the opening date, the

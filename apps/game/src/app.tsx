@@ -50,6 +50,7 @@ export const RETIRED_REDIRECTS = [
   ["/dominion", "/"],
   ["/sign-in", "/"],
   ["/shop/fragments", FRAGMENTS_PATH],
+  ["/islands", SHELL_ROUTE_PATHS.games],
 ] as const;
 
 export const RetiredRedirect = ({ to }: { to: string }) => {

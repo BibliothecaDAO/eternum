@@ -21,15 +21,15 @@ export const useGateAsks = (asking: boolean): boolean => {
   return useCrossing((state) => state.asking) && asking;
 };
 
-const GateOfGame = () => {
+const GateOfGame = ({ game }: { game: string | null }) => {
   const [mounted, setMounted] = useState(false);
   const crossing = useCrossing((state) => state.crossing);
   const asking = useCrossing((state) => state.asking);
   const isHeld = useIsHeldAtTheGate();
   useLayoutEffect(() => {
-    standAtTheGate();
+    standAtTheGate(game);
     setMounted(true);
-  }, []);
+  }, [game]);
   useEffect(() => {
     if (mounted && crossing === "open") return pictureMatchInTheGate();
   }, [mounted, crossing]);
@@ -52,4 +52,7 @@ const GateOfGame = () => {
   return mounted && !asking && crossing !== "crossed" ? <PlacePage name="gate" /> : null;
 };
 
-export const MatchGate = () => <GateOfGame key={useGameAtTheGate()} />;
+export const MatchGate = () => {
+  const game = useGameAtTheGate();
+  return <GateOfGame key={game} game={game} />;
+};

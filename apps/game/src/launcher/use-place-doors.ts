@@ -1,5 +1,6 @@
 import { CHAT_PATH } from "@bibliothecadao/notifications";
 import { formatOrdinal } from "@bibliothecadao/types";
+import { useNavigate } from "react-router-dom";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
@@ -19,7 +20,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
-import { useNavigateOffTheGate } from "./gate/crossing";
 import type { PlaceDoors } from "./place-frame";
 import { useRaceRank } from "./race-rank";
 import { useHasNewOffer } from "./shop/new-offers";
@@ -58,7 +58,7 @@ const usePlayer = (games: readonly DirectoryGame[]): PlaceDoors["player"] => {
 };
 
 export const usePlaceDoors = (): PlaceDoors => {
-  const navigate = useNavigateOffTheGate();
+  const navigate = useNavigate();
   const leaveWindow = useLeaveWindow();
   const requestSignIn = useRequestSignIn();
   const { games, signedIn, sessionStatus } = usePlayFacts();

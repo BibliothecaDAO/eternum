@@ -43,7 +43,8 @@ const PLACE_FILES = {
   season: homeFiles,
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
-const stopOf = (name: PlaceName): string => (name === "before" ? "season" : name);
+const SAME_STOP: Partial<Record<PlaceName, PlaceName>> = { before: "season", gate: "games" };
+const stopOf = (name: PlaceName): string => SAME_STOP[name] ?? name;
 
 const NEIGHBOURS: Partial<Record<PlaceName, readonly PlaceName[]>> = {
   home: ["games", "shop", "season", "hall"],

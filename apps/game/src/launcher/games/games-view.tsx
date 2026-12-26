@@ -28,7 +28,9 @@ export const GamesView = () => {
   const isAtTheGate = useStandingPlace(({ standing }) => standing?.name === "gate");
   const { signAt, tell } = useBuiltPlace(isAtTheGate ? "gate" : "games")!;
   const { games } = facts;
-  useEffect(() => tell(openGates(games)), [tell, games]);
+  useEffect(() => {
+    tell(openGates(games));
+  }, [tell, games]);
   useLandBehindTheGate(foundsBehind, isAtTheGate);
   usePlaceView(useCallback((screen: PlaceScreen) => gamesScreen(facts, screen, signAt), [facts, signAt]));
   return queue && <BlitzQueueWindow queue={queue} leave={leaveQueue} />;

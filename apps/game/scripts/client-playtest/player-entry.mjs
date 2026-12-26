@@ -161,7 +161,7 @@ const CLEAR_STORED_ZOOM_EXPRESSION = `JSON.stringify((() => {
   return stored;
 })())`;
 
-export const PLAY_LINK = inThePlace('a[href="/games"]');
+export const PLAY_LINK = inThePlace('a[href="/play"]');
 export const HOME_LINK = inThePlace('a[href="/"]:not([aria-current])');
 
 export const markGameEntryExpression = (game) => `JSON.stringify((() => {

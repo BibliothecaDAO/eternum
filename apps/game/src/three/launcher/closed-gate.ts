@@ -18,7 +18,7 @@ const POOLS = [
 const OPENS_IN_SECONDS = 1.6;
 const ASLEEP = 0.5;
 
-export interface GameGate {
+interface GameGate {
   group: Group;
   open(isOpen: boolean): void;
   advance(seconds: number): void;

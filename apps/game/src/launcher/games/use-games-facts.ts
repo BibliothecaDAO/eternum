@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { useMonotonicLoadingProgress } from "@/game-entry/loading-progress";
@@ -134,15 +134,18 @@ export const useGamesFacts = () => {
   const picked = games && pickedFrom(games, pickedKey);
   const resumed = itemsOf(facts).find(({ key, verb }) => key === picked?.key && verb === "resume")?.game;
   const waitsBehind = pathname === GAMES_PATH && !isBeneath && resumed !== undefined && buildsTheGate();
+  const isEnteredNext = resumed !== undefined;
+  useEffect(() => {
+    if (isEnteredNext) primeGameEntry();
+  }, [isEnteredNext]);
   useLayoutEffect(() => {
     if (!waitsBehind) return;
-    primeGameEntry();
-    holdAtTheGate(picked!.key);
     navigate(realmHref(resumed), { replace: true });
+    holdAtTheGate(picked!.key);
   }, [waitsBehind, picked, resumed, navigate]);
   const pick = (key: string) => navigate(GAMES_PATH, { replace: true, state: { picked: key } });
   const foundsBehind =
-    atTheGate === null && !waitsBehind && picked?.isOpen === true && games!.frontier.includes(picked);
+    atTheGate === null && !isEnteredNext && picked?.isOpen === true && games!.frontier.includes(picked);
   const screen: GamesFacts = {
     games,
     picked,

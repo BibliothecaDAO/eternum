@@ -45,10 +45,7 @@ const WorldLayer = () => (
       id="world"
       className="world-selector fixed antialiased top-0 left-0 z-0 w-screen h-dvh overflow-hidden ornate-borders pointer-events-none"
     >
-      {/* Game systems */}
       <GameSystems />
-
-      {/* HUD (heads-up display) elements */}
       {FLIGHT_TRACE_ENABLED ? (
         <Profiler id="hud" onRender={(id, phase, actualDuration) => traceFlightCommit(id, phase, actualDuration)}>
           <HUD />
@@ -56,8 +53,6 @@ const WorldLayer = () => (
       ) : (
         <HUD />
       )}
-
-      {/* Utility overlays */}
       <Tooltip />
       <BuildTag />
       <ArmyMovementLatencyOverlay />

@@ -29,7 +29,6 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 
 import { dispelled } from "./fog-dispel";
 
-export type FogPoint = readonly [x: number, y: number];
 export interface FogBox {
   wide: number;
   tall: number;
@@ -104,7 +103,7 @@ const paintedNoise = (): DataTexture => {
   return noisePicture;
 };
 
-export const fogNoise = (at: Node<"vec2">): Node<"float"> => texture(paintedNoise(), at.add(1).div(NOISE.span)).r;
+const fogNoise = (at: Node<"vec2">): Node<"float"> => texture(paintedNoise(), at.add(1).div(NOISE.span)).r;
 
 const cloudAt = (at: Node<"vec2">) => {
   const seconds = fogSeconds;

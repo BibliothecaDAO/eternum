@@ -160,7 +160,7 @@ const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
   "structures/beast-layer-material.ts": 1,
   "structures/ruin-model.ts": 2,
   "launcher/dressing.ts": 1,
-  "launcher/gate-fog.ts": 1,
+  "launcher/gate-fog.ts": 0,
   "launcher/mood-sky.ts": 0,
   "launcher/hall-trophies.ts": 1,
   "launcher/hall-dressing.ts": 1,
