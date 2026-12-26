@@ -412,7 +412,7 @@ const SHOP_ITEM_WORDS = {
   OathReroll: {
     name: "Oath Reroll",
     short: "Reroll",
-    detail: "Swap one offered Oath",
+    detail: "Swaps one offered Oath",
   },
   FillRelics: {
     name: "Fill Relics",
@@ -1687,7 +1687,7 @@ const SHOP_WORDS = {
   milestonePacks: "Milestone packs",
   itemDoes: {
     StaminaRefill: "Gives one army stamina back",
-    OathReroll: "Swaps one offered Oath",
+    OathReroll: SHOP_ITEM_WORDS.OathReroll.detail,
     FillRelics: "Fills an army's empty relic slots",
     Sword: SHOP_ITEM_WORDS.Sword.detail,
     Shield: SHOP_ITEM_WORDS.Shield.detail,

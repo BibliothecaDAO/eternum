@@ -28,7 +28,7 @@ const SOFT = {
   pad: [0, 0, 0, 0],
   words: [4, 0, 4, 0],
 } as const;
-const WASHED = { power: 0.13, picture: 48, gap: 12, pad: [4, 12, 4, 12] } as const;
+const WASHED = { power: 0.13, picture: 40, gap: 8, pad: [6, 8, 6, 8] } as const;
 const DENSE = { gap: 10, pad: [4, 10, 4, 10] } as const;
 
 const standing = (iconUrl: string): UiBox =>

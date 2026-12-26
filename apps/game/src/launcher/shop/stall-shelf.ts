@@ -231,14 +231,14 @@ const sealPayment = (view: ShopView, state: StallState): UiChildren => {
   ];
 };
 
-const giftLine = ({ isPaid }: NonNullable<ShopView["gift"]>): UiBox => {
+const giftLine = ({ isPaid }: NonNullable<ShopView["gift"]>, { phone }: Room): UiBox => {
   const { title, onItsWay, line } = words.shop.firstPurchase;
   const told = notice({
     face: "washed",
     tint: "gold",
     iconUrl: iconUrl(troopSkinMeaning(GIFT_ARCHER_SKIN), 128),
     title,
-    line: text(isPaid ? onItsWay : line, TYPE.label, TONE.ink, { lines: 2 }),
+    line: text(isPaid ? onItsWay : line, phone ? TYPE.tile : TYPE.label, TONE.ink, { lines: 2 }),
   });
   return { ...told, key: "gift", element: { tag: "div", attributes: { "data-shop-gift": "" } } };
 };
@@ -322,25 +322,25 @@ export const itemPress = (view: ShopView, item: ShopItemKind, { signIn, show }: 
 
 const itemWare = (view: ShopView, kind: ShopItemKind, state: StallState): Ware => {
   const held = view.itemsHeld?.[kind];
+  const holds = words.shop.itemDoes[kind];
+  const { name, detail } = words.shop.items[kind];
+  const payment = state.signIn || !view.buyItem ? null : () => state.payForItem(view, kind);
   return {
     key: `item-${kind}`,
     pictureUrl: iconUrl(shopItemMeaning(kind), 256),
-    name: words.shop.items[kind].name,
-    holds: words.shop.itemDoes[kind],
+    name,
+    holds,
     saving: held ? words.shop.heldCount(held) : undefined,
     price: formatExact(SHOP_ITEM_PRICE[kind]),
     inFragments: true,
     buy: itemPress(view, kind, state),
     waits: view.waitingFor(`item-${kind}`),
-    inside: () => [
-      read(words.shop.items[kind].detail),
-      ...(state.signIn || !view.buyItem ? [] : state.payForItem(view, kind)),
-    ],
+    inside: () => [(detail !== holds || !payment) && read(detail), ...(payment?.() ?? [])],
   };
 };
 
 export const stallShelf = (view: ShopView, state: StallState, room: Room): UiBox[] => {
-  const gift = view.gift ? [giftLine(view.gift)] : [];
+  const gift = view.gift ? [giftLine(view.gift, room)] : [];
   const items = view.items.map((kind) => itemWare(view, kind, state));
   if (!view.sellsInDollars) return [wareLines([sealWare(view, state), ...items], room, state)];
   if (view.tab === "packs")
