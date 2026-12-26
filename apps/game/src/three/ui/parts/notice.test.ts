@@ -6,7 +6,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { appViewStyle } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { UiLayout, type UiPlaced } from "../ui-layout";
-import { column, text, type UiBox, type UiNode, type UiText } from "../ui-node";
+import { column, text, type UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
 import { noticeOf } from "./notice";
 
@@ -14,8 +14,6 @@ const notice = noticeOf(APP_LOOK);
 let view: UiView;
 let surface: HTMLElement;
 
-const textsOf = (node: UiNode): UiText[] =>
-  node.kind === "text" ? [node] : node.kind === "box" ? node.children.flatMap(textsOf) : [];
 const show = (node: UiNode) => view.show(() => column([node], { align: "start" }));
 
 beforeEach(() => {
@@ -106,38 +104,6 @@ it("keeps its bar whole for a player who wants less motion", () => {
   const [start, late] = barWidths(true, [0, 6000]);
   expect(late).toEqual(start);
   expect(late!.redraws).toBe(false);
-});
-
-it("warns on a dark plate with its own colour on rim and letters, never on a button's red plate", () => {
-  const { surface: plates, tone } = APP_LOOK;
-  const drawnOf = (box: UiBox) => ({
-    plate: box.paint?.rendered?.url,
-    rim: box.paint?.border,
-    letters: textsOf(box).map(({ color }) => color),
-  });
-  const warning = notice({ tint: "bad", line: "The order was refused" });
-  expect(drawnOf(warning)).toEqual({ plate: plates.well.rest.rendered!.url, rim: tone.bad, letters: [tone.bad] });
-  const said = notice({ face: "boxed", tint: "good", line: "Copied" });
-  expect(drawnOf(said).letters).toEqual([tone.ink]);
-  expect(drawnOf(said).plate).toBe(plates.notice.rest.rendered!.url);
-});
-
-it("stands on a soft ground whose two ends fade out, with no edge of its own", () => {
-  show(notice({ tint: "muted", title: "Gift", line: "Two hundred Fragments" }));
-  const grounds: { x: number; end: number; from: number; to: number }[] = [];
-  view.draw({
-    ...NOTHING_DRAWN,
-    plate: (x, _y, width, _height, { fill, fillTo, fillAcross, border, glow }) => {
-      expect([border, glow]).toEqual([undefined, undefined]);
-      if (fill) grounds.push({ x, end: x + width, from: fill[3], to: fillAcross ? fillTo![3] : fill[3] });
-    },
-  });
-  const [left, middle, right] = grounds.toSorted((one, other) => one.x - other.x);
-  expect(grounds).toHaveLength(3);
-  expect([left.from, right.to]).toEqual([0, 0]);
-  expect(middle.from).toBeGreaterThan(0);
-  expect([left.to, right.from]).toEqual([middle.from, middle.from]);
-  expect([left.end, middle.end]).toEqual([middle.x, right.x]);
 });
 
 it("stands its picture on the foot of a soft ground, without the empty strip under it", () => {

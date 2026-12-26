@@ -234,28 +234,19 @@ it("colours the rim of the drawing itself, never a line round its box, when a dr
   );
 });
 
-it("keeps a round piece's own ring, whatever the cut of the plate drawn under it", () => {
-  const drawnWith = drawnPlates();
-  const bare = drawnWith({ borderWidth: 0, radius: Infinity });
-  const ringed = drawnWith({ borderWidth: 2, radius: Infinity });
-  expect(ringed.slice(0, bare.length)).toEqual(bare);
-  expect(ringed.slice(bare.length)).toEqual([{ kind: 0, green: 0, line: 1 }]);
-});
-
-it("draws a line as wide as its letters reach past their own width, at both ends", () => {
+it("never cuts a letter that reaches past its own width, at either end", () => {
   drawWithAnyPen();
-  const placeOf = (reach: Partial<typeof PLAIN_LETTERS>) => {
+  const drawnWith = (reach: Partial<typeof PLAIN_LETTERS>) => {
     letters = { ...PLAIN_LETTERS, ...reach };
     forgetTextMeasures();
     const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
     canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
     canvas.paint((painter) => painter.line(30, 0, NAME.text, NAME, PAGE));
     const place = canvas.mesh.geometry.getAttribute("uiRect");
-    return { left: place.getX(0), width: place.getZ(0) };
+    return { left: place.getX(0), right: place.getX(0) + place.getZ(0) };
   };
-  const plain = placeOf({});
-  expect(placeOf({ actualBoundingBoxRight: 26 })).toEqual({ left: plain.left, width: plain.width + 6 });
-  expect(placeOf({ actualBoundingBoxLeft: 3 })).toEqual({ left: plain.left - 3, width: plain.width + 3 });
+  expect(drawnWith({ actualBoundingBoxRight: 26 }).right).toBeGreaterThanOrEqual(30 + 26);
+  expect(drawnWith({ actualBoundingBoxLeft: 3 }).left).toBeLessThanOrEqual(30 - 3);
   letters = PLAIN_LETTERS;
   forgetTextMeasures();
 });

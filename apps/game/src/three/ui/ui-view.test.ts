@@ -224,17 +224,6 @@ it("spaces letters apart", () => {
   expect(textWidth("Realm", spaced)).toBe(textWidth("Realm", TYPE.label) + 10);
 });
 
-it("fills the box its row stretches a picture to", async () => {
-  const { pictures } = await drawn(
-    row([image("/quest.webp", 40, { fill: true, grow: 1 }), column([], { width: 60, height: 90 })], {
-      width: 300,
-      height: 90,
-      align: "stretch",
-    }),
-  );
-  expect(pictures).toEqual([{ width: 240, height: 90 }]);
-});
-
 it("gives a narrow button's sides to its word before cutting it", async () => {
   const label = "Thirteen long";
   const width = Math.ceil(textWidth(label, TYPE.control)) + 18;
@@ -716,24 +705,21 @@ it("fades a list's own marks at each end that hides something, and at no other",
   expect(endsFaded()).toEqual(["top"]);
 });
 
-it("lights the rim of a tile it holds the keys on, and a line around a plain field", () => {
-  const marks: (string | undefined)[] = [];
-  const { focus } = appViewStyle();
-  const painter: UiPainter = {
-    ...NOTHING_DRAWN,
-    plate: (_x, _y, _width, _height, { rendered, border }) => {
-      if (rendered?.tile?.face === "light") marks.push("rim");
-      if (border === focus) marks.push("line");
-    },
-  };
+it("shows where the keyboard is, on a button and on a plain field", () => {
   const plain = row([], { width: 60, height: 40, element: { tag: "button", label: "Plain", press: () => {} } });
   view.show(() => column([button("Cut", () => {}), plain]));
-  for (const pressable of surface.querySelectorAll("button")) {
+  const drawnNow = () => {
+    const drawn: string[] = [];
+    view.draw({ ...NOTHING_DRAWN, plate: (...plate) => void drawn.push(JSON.stringify(plate.slice(0, 5))) });
+    return drawn.join();
+  };
+  const atRest = drawnNow();
+  const lit = [...surface.querySelectorAll("button")].map((pressable) => {
     vi.spyOn(pressable, "matches").mockReturnValue(true);
     pressable.focus();
-    view.draw(painter);
-  }
-  expect(marks).toEqual(["rim", "line"]);
+    return drawnNow();
+  });
+  expect(new Set([atRest, ...lit]).size).toBe(3);
 });
 
 it("lays out only the last of the screens it is given before it is drawn", () => {

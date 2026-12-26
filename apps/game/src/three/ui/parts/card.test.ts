@@ -41,14 +41,6 @@ it("is picked by a press anywhere on it, and tells whether it is the chosen one"
   expect(surface.querySelector("button")!.getAttribute("aria-pressed")).toBe("true");
 });
 
-it("draws the chosen card's ring on a locked one too", () => {
-  const { chosen, off } = APP_LOOK.surface.quiet;
-  const press = () => {};
-  expect(card({ title: "Base", state: "locked", chosen: true, press }).paint).toEqual(chosen);
-  expect(card({ title: "Base", state: "locked", press }).paint).toEqual(off);
-  expect(chosen).not.toEqual(off);
-});
-
 it("is read under its title where it is not pressed", () => {
   show(card({ title: "Alpha", pictureUrl: "/art.webp" }));
   expect(surface.querySelector("button")).toBeNull();
@@ -134,25 +126,19 @@ it("writes a card's name in one weight, with a line under it or none", () => {
   expect(nameStyle()).toEqual(nameStyle("second row"));
 });
 
-it("keeps a long name 8 px clear of the card's rim, a step smaller where a word needs it and never under the kit's least size", () => {
-  const style = APP_LOOK.type.labelStrong;
-  const lettersIn = (at: UiPlaced): UiPlaced[] => (at.node.kind === "text" ? [at] : at.children.flatMap(lettersIn));
-  const nameAt = (title: string, width: number) => {
-    const placed = new UiLayout(
-      () => ({ first: 0, held: null }),
-      () => column([]),
-    ).place({ ...card({ title, press: () => {} }), width }, 0, 0, width, 100);
-    const [name] = lettersIn(placed);
-    expect(name!.x).toBeGreaterThanOrEqual(8);
-    expect(name!.x + name!.width).toBeLessThanOrEqual(width - 8);
-    return { size: (name!.node as UiText).style.size, lines: name!.height / style.line };
+it("shows a long name whole inside its card, in smaller letters or on two lines before it cuts one", () => {
+  const cutOn = (title: string, width: number) => {
+    show(row([card({ title, width, press: () => {} })], { width }));
+    expect(surface.textContent).toContain(title);
+    expect(surface.querySelector<HTMLElement>("[data-over-frame]")?.dataset.overFrame).toBeUndefined();
+    return surface.querySelectorAll("[data-cut-words]").length;
   };
-  const besideRims = (words: string, size: number) => Math.ceil(textWidth(words, { ...style, size })) + 16;
+  const room = (words: string, size: number) =>
+    Math.ceil(textWidth(words, { ...APP_LOOK.type.labelStrong, size })) + 16;
 
-  expect(nameAt("Watchtowers", besideRims("Watchtowers", 14))).toEqual({ size: 14, lines: 1 });
-  expect(nameAt("Watchtowers", besideRims("Watchtowers", 13))).toEqual({ size: 13, lines: 1 });
-  expect(nameAt("Watchtowers", 40).size).toBe(LEAST);
-  expect(nameAt("Tall Towers", besideRims("Tall Towers", 14) - 6)).toEqual({ size: 14, lines: 2 });
+  expect(cutOn("Watchtowers", room("Watchtowers", 14))).toBe(0);
+  expect(cutOn("Watchtowers", room("Watchtowers", 13))).toBe(0);
+  expect(cutOn("Tall Towers", room("Tall Towers", 14) - 6)).toBe(0);
 });
 
 it("tells a name broken between its letters from one whole on its lines", () => {

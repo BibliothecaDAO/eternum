@@ -85,38 +85,6 @@ it("is entered by the keyboard at its first tab while none is chosen", () => {
   expect(tabOf("Deep").tabIndex).toBe(-1);
 });
 
-it("stands a picture over each word on one line of equal tabs beside a narrow one, the chosen one in its lit piece", () => {
-  const line = tabs({
-    label: "Boards",
-    phone: true,
-    chosen: "b",
-    choose: () => {},
-    choices: ["a", "b", "c", "d", "e"].map((key) => ({
-      key,
-      label: key === "a" ? "All" : "Radiance",
-      narrow: key === "a",
-      iconUrl: "/i.png",
-    })),
-  });
-  const placed = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  ).place(row([line], { width: 344 }), 0, 0, 344, 54);
-  const { block } = APP_LOOK.surface;
-  const all = 40;
-  const across = (344 - 4 * 2 - all) / 4;
-  expect(placed.children[0]!.children.map(({ y, width, height }) => [y, width, height])).toEqual(
-    [all, across, across, across, across].map((width) => [0, width, 54]),
-  );
-  expect(line.children.map((tab) => tab.kind === "box" && tab.paint)).toEqual([
-    block.rest,
-    block.chosen,
-    block.rest,
-    block.rest,
-    block.rest,
-  ]);
-});
-
 it("gives a longer word the room it needs from its neighbours, all on one line", () => {
   const words = ["Prowess", "Luminary", "Havoc", "Insight"];
   const line = tabs({

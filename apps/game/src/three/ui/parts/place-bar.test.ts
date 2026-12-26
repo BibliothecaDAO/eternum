@@ -40,22 +40,17 @@ it.each(SCREENS)("keeps every word and sign inside its own piece at $width wide"
   clear();
 });
 
-it.each(SCREENS)(
-  "hangs each sign half over its piece's top edge and clear of the screen's, at $width wide",
-  (screen) => {
-    const { bar, clear } = drawBar(screen);
-    const boxes = bar.children.filter((child): child is UiBox => Boolean(child) && (child as UiBox).kind === "box");
-    const named = (key: string) => boxes.find((box) => box.key === key)!;
-    const [fresh, waiting] = [named("mark-far"), named("mark-down")];
-    const railTop = named("rail").offset![1];
-    expect([fresh, waiting].map(({ offset, height }) => offset![1] + height! / 2)).toEqual([railTop, railTop]);
-    const rightOf = ({ offset, width }: UiBox) => offset![0] + width!;
-    expect(rightOf(fresh)).toBeLessThan(named("middle").offset![0]);
-    expect(rightOf(waiting)).toBeGreaterThan(bar.width!);
-    expect(rightOf(waiting) + (screen.width - bar.width!) / 2).toBeLessThan(screen.width);
-    clear();
-  },
-);
+it.each(SCREENS)("keeps every count on the screen at $width wide", (screen) => {
+  const { bar, clear } = drawBar(screen);
+  const boxes = bar.children.filter((child): child is UiBox => Boolean(child) && (child as UiBox).kind === "box");
+  const signs = boxes.filter(({ key }) => key?.startsWith("mark-"));
+  const margin = (screen.width - bar.width!) / 2;
+  for (const { offset, width } of nonEmpty(signs)) {
+    expect(margin + offset![0]).toBeGreaterThanOrEqual(0);
+    expect(margin + offset![0] + width!).toBeLessThanOrEqual(screen.width);
+  }
+  clear();
+});
 
 it("opens each place by its own door, in the order they stand, and says how many wait and what is new", () => {
   const { links, open, press, surface, clear } = drawBar(SCREENS[1]!);

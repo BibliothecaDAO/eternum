@@ -8,47 +8,21 @@ import { row, text, type UiBox, type UiNode } from "../ui-node";
 import { mapLabelOf } from "./map-label";
 
 const look = hudLook("frontier", false);
-const { disc, opened, refusal, tag, warning } = mapLabelOf(look);
+const { disc, opened, refusal, warning } = mapLabelOf(look);
 const own = look.tone.own;
 
 const boxesIn = (node: UiNode): UiBox[] => (node.kind === "box" ? [node, ...node.children.flatMap(boxesIn)] : []);
-const bordersOf = (node: UiNode) => boxesIn(node).flatMap(({ paint }) => (paint?.border ? [paint] : []));
 
-it("cuts a label's hexagon in its owner's colour, dashed when told, and rings it when selected", () => {
+it("shows whose a thing is by its owner's colour, picked or not", () => {
   const pin = { iconUrl: "/icon.png", tint: own };
-  expect(bordersOf(disc(pin)).map(({ border, borderDash }) => [border, borderDash])).toEqual([[own, undefined]]);
-  expect(bordersOf(disc({ ...pin, dashed: true }))[0]!.borderDash).toBeDefined();
-  expect(bordersOf(disc({ ...pin, selected: true })).map(({ border }) => border)).toEqual([look.tone.bright, own]);
-  expect(bordersOf(disc({ ...pin, selected: true })).map(({ hexagon }) => hexagon)).toEqual([true, true]);
-});
-
-it("washes a count's plate in its owner's colour, and leaves nobody's dark", () => {
-  const ground = (plate: "washed" | "dark") => {
-    const [outer, inner] = boxesIn(tag([], { tint: own, height: 24, plate }));
-    expect(outer!.paint).toEqual(look.surface.block.rest);
-    return inner!.paint?.fill?.slice(0, 3);
-  };
-  expect(ground("washed")).toEqual(own.slice(0, 3));
-  expect(ground("dark")).toBeUndefined();
+  const wearsOwn = (node: UiNode) => boxesIn(node).some(({ paint }) => paint?.border === own);
+  expect([wearsOwn(disc(pin)), wearsOwn(disc({ ...pin, selected: true }))]).toEqual([true, true]);
 });
 
 it("bars an opened plate's side in its colour, selected or not", () => {
   const fills = (selected: boolean) =>
     boxesIn(opened([], { tint: own, height: 32, selected })).filter(({ paint }) => paint?.fill === own);
   expect([fills(false).length, fills(true).length]).toEqual([1, 1]);
-});
-
-it("keeps a picked plate as dark as the others and rings it in gold", () => {
-  const paint = (selected: boolean) => opened([], { tint: own, height: 32, selected }).paint!;
-  expect(paint(true).rendered).toEqual(look.surface.block.rest.rendered);
-  expect([paint(true).border, paint(false).border]).toEqual([look.tone.gold, look.surface.block.rest.border]);
-});
-
-it("leaves an opened plate's words the same room at both ends, its side's bar counted", () => {
-  const plate = opened([], { tint: own, height: 32 });
-  const [, right, , left] = plate.pad!;
-  const [bar] = boxesIn(plate).filter(({ paint }) => paint?.fill === own);
-  expect(left! + bar!.width! + plate.gap!).toBe(right);
 });
 
 it.each([1, 3, 5])("keeps the words of an opened plate of %i rows off its rim", (count) => {

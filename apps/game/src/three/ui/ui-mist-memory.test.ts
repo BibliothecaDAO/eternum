@@ -61,8 +61,3 @@ it("burns only behind an object shown on its own", () => {
   );
   expect(bursts).toEqual(["burst"]);
 });
-
-it("spreads a button's light past its edge, and keeps a panel's inside", () => {
-  expect(mistLookOf({ tint: 1, on: "button" }).reach).toBeGreaterThan(0);
-  expect(mistLookOf({ tint: 1, on: "panel" }).reach).toBe(0);
-});

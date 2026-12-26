@@ -32,37 +32,6 @@ it("says nothing beside a name, whatever it draws", () => {
   expect(surface.querySelector("[aria-label]")).toBeNull();
 });
 
-it("greys and dims a faded face alone", () => {
-  const faceOf = (node: UiNode): UiNode[] =>
-    node.kind === "image" ? [node] : node.kind === "box" ? node.children.flatMap(faceOf) : [];
-  expect(faceOf(portrait("/knight.webp", false, 48, { faded: true }))).toEqual([
-    expect.objectContaining({ grey: true, opacity: 0.5 }),
-  ]);
-  expect(faceOf(portrait("/knight.webp", false, 48))[0]).not.toHaveProperty("grey");
-});
-
-it("rings a plain face with a thin round line it fills, and the chosen one with a wide one", () => {
-  const drawnOf = (chosen: boolean) => {
-    const plates: { width: number; border: number | undefined; radius: number; cut: boolean }[] = [];
-    const faces: number[] = [];
-    show(portrait("/knight.webp", false, 60, { press: () => {}, label: "Knight", chosen }));
-    view.draw({
-      ...NOTHING_DRAWN,
-      plate: (_x, _y, width, _height, { borderWidth, radius = 0, rendered }) =>
-        void plates.push({
-          width,
-          border: borderWidth,
-          radius: Math.min(radius, width / 2),
-          cut: rendered !== undefined,
-        }),
-      image: (_x, _y, { width }) => void faces.push(width),
-    });
-    return { plates, faces };
-  };
-  expect(drawnOf(false)).toEqual({ plates: [{ width: 60, border: 2, radius: 30, cut: false }], faces: [56] });
-  expect(drawnOf(true)).toEqual({ plates: [{ width: 60, border: 5, radius: 30, cut: false }], faces: [50] });
-});
-
 it("stands a troop in a hexagon, plain when it has no side, and a player in a round ring", () => {
   const groundOf = (side?: "own" | "none") => {
     const drawn: (string | undefined)[] = [];

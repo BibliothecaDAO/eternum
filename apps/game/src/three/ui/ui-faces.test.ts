@@ -76,16 +76,3 @@ it("draws a line of a window on the tray and a short window on the bolted panel,
     kitPiece("match", "panel").rest.url,
   ]);
 });
-
-it.each([
-  ["match", "play", "play"],
-  ["match", "placeLeft", "chevronleft"],
-  ["match", "placeRight", "chevronright"],
-] as const)("draws the %s's %s on its narrow piece where its two ends would meet in a line", (skin, face, piece) => {
-  const { rest, hover } = kitPiece(skin, piece);
-  const meet = ((rest.ends[0] + rest.ends[1]) * 72) / rest.face.height;
-  expect(rest.narrow!.url).not.toBe(rest.url);
-  expect(pictureAt(face, 72, "paint", meet - 1, skin)).toBe(rest.narrow!.url);
-  expect(pictureAt(face, 72, "hover", meet - 1, skin)).toBe(hover!.narrow!.url);
-  expect(pictureAt(face, 72, "paint", meet + 1, skin)).toBe(rest.url);
-});

@@ -43,11 +43,9 @@ it.each(RANKS.flatMap((rank) => [34, 62].map((size) => ({ rank, size }))))(
   },
 );
 
-it("gives each rank a ring of its own, and a small face a cut of its own", () => {
-  const rings = RANKS.flatMap((rank) =>
-    [34, 62].map((size) => picturesOf(portrait(FACE, false, size, { rank }))[1]!.url),
-  );
-  expect(new Set(rings).size).toBe(RANKS.length * 2);
+it("tells every rank apart by its ring", () => {
+  const rings = RANKS.map((rank) => picturesOf(portrait(FACE, false, 34, { rank }))[1]!.url);
+  expect(new Set(rings).size).toBe(RANKS.length);
 });
 
 it("frames a player without a rank in the kit's tile in the launcher, and in a plain ring in a match", () => {

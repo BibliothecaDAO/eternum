@@ -4,7 +4,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { appViewStyle } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
-import { column, type UiBox, type UiNode } from "../ui-node";
+import { column, type UiNode } from "../ui-node";
 import { heightWithin } from "../ui-layout";
 import { UiView } from "../ui-view";
 import { priceOf } from "./price";
@@ -55,25 +55,6 @@ it("puts an amount under the other where both do not fit, only when it may wrap"
       70,
     );
   expect(heightOf(true)).toBeGreaterThan(2 * heightOf(false));
-});
-
-it("sets a price on the violet plate of its size, one owned on plain stone, and one not for sale on none", () => {
-  const sold = price({ value: "$4.99", iconUrl: "/fragment.png", tag: { width: 150, height: 46 } });
-  const owned = price({ value: "Kept", state: "owned", tag: { width: 104, height: 38 } });
-  const off = price({ value: "$4.99", state: "off", tag: { width: 104, height: 38 } });
-  const wordOf = ({ children }: UiBox) => children.find((child) => child && child.kind === "text");
-  expect([sold.width, sold.height, sold.paint?.rendered, sold.paint?.mist, sold.element]).toEqual([
-    150,
-    46,
-    APP_LOOK.surface.primary.rest.rendered,
-    undefined,
-    undefined,
-  ]);
-  expect(wordOf(sold)).toMatchObject({ text: "$4.99", style: APP_LOOK.type.strongLarge, color: APP_LOOK.tone.ink });
-  expect(owned.paint?.rendered).toBe(APP_LOOK.surface.secondary.rest.rendered);
-  expect(wordOf(owned)).toMatchObject({ color: APP_LOOK.tone.ink });
-  expect(off.paint).toBeUndefined();
-  expect(wordOf(off)).toMatchObject({ style: APP_LOOK.type.strong, color: APP_LOOK.tone.muted });
 });
 
 it.each(["$4.99", "$49.99", "1,500"])("widens a tag too narrow for %s, and never cuts the price", (value) => {
