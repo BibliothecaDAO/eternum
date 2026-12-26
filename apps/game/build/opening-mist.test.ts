@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 
+import type { MarkNews, MarkOrder } from "../src/opening-mist/mark-worker";
 import type { MistNews, MistOrder } from "../src/opening-mist/mist-worker";
 import { openingMistScript } from "./opening-mist";
 
@@ -10,19 +11,18 @@ const hasMist = () => "mist" in shell().dataset;
 const nextTurn = () => Promise.resolve();
 
 const openPage = async ({ drawsApart = true, isStill = false } = {}) => {
-  const asked: MistOrder[] = [];
-  let tell = (_news: MistNews) => {};
-  const ended = vi.fn<() => void>();
   class Drawing {
-    onmessage: ((news: { data: MistNews }) => void) | null = null;
-    terminate = ended;
+    asked: (MistOrder | MarkOrder)[] = [];
+    onmessage: ((news: { data: MistNews | MarkNews }) => void) | null = null;
+    terminate = vi.fn<() => void>();
     constructor() {
-      tell = (data) => this.onmessage?.({ data });
+      drawings.push(this);
     }
-    postMessage(order: MistOrder) {
-      asked.push(order);
+    postMessage(order: MistOrder | MarkOrder) {
+      this.asked.push(order);
     }
   }
+  const drawings: Drawing[] = [];
   vi.stubGlobal("Worker", Drawing);
   vi.stubGlobal("matchMedia", () => ({ matches: isStill }));
   vi.stubGlobal(
@@ -34,12 +34,21 @@ const openPage = async ({ drawsApart = true, isStill = false } = {}) => {
   root.dataset.bootState = "booting";
   root.dataset.bootCover = "opening";
   root.style.setProperty("--boot-share", "0.1");
-  document.body.innerHTML = '<div id="boot-shell"><canvas></canvas></div>';
-  if (drawsApart) Object.assign(document.querySelector("canvas")!, { transferControlToOffscreen: () => ({}) });
+  document.body.innerHTML = `<div id="boot-shell"><canvas class="boot-shell__mist"></canvas><div class="boot-shell__mark">
+    <img alt="Realms" /><canvas data-drawn-from="/mark.json"></canvas></div></div>`;
+  if (drawsApart)
+    for (const canvas of document.querySelectorAll("canvas"))
+      Object.assign(canvas, { transferControlToOffscreen: () => ({}) });
   new Function(await openingMistScript())();
   root.dataset.bootState = "app-ready";
   await nextTurn();
-  return { asked, tell, ended };
+  const [mist, mark] = drawings;
+  return {
+    asked: mist?.asked ?? [],
+    tell: (data: MistNews) => mist?.onmessage?.({ data }),
+    ended: mist?.terminate,
+    mark: { asked: mark?.asked ?? [], tell: (data: MarkNews) => mark?.onmessage?.({ data }), ended: mark?.terminate },
+  };
 };
 
 const lift = async () => {
@@ -66,20 +75,34 @@ it("keeps the mist shut until everything has loaded, then bursts it once and giv
   expect(asked.at(-1)).toEqual({ opens: true });
   tell("cleared");
   expect(ended).toHaveBeenCalledOnce();
-  expect(document.querySelector("canvas")).toBeNull();
+  expect(document.querySelector(".boot-shell__mist")).toBeNull();
   expect(shell().dataset.mist).toBe("gone");
 });
 
-it("tells the page when its mist is drawn whole, and still bursts it", async () => {
-  const { tell } = await openPage();
-  tell("drawn");
-  expect(shell().dataset.mist).toBe("");
-  tell("whole");
-  expect(shell().dataset.mist).toBe("whole");
+it("fills the logo with gold as far as the loading has come, then lets it leave with the screen", async () => {
+  const { mark } = await openPage();
+  expect(shell().dataset.mark).toBe("unlit");
+  expect(mark.asked[0]).toMatchObject({ mark: `${location.origin}/mark.json` });
+  mark.tell("drawn");
+  expect(shell().dataset.mark).toBe("drawn");
+  root.style.setProperty("--boot-share", "0.6");
+  await nextTurn();
+  expect(mark.asked.at(-1)).toEqual({ share: 0.6 });
   await lift();
-  expect([isScreenLifted(), hasMist()]).toEqual([true, true]);
-  tell("cleared");
-  expect(shell().dataset.mist).toBe("gone");
+  expect(mark.asked.at(-1)).toEqual({ opens: true });
+  mark.tell("gone");
+  expect(mark.ended).toHaveBeenCalledOnce();
+  expect(shell().dataset.mark).toBeUndefined();
+});
+
+it.each([
+  ["cannot draw it", {}, true],
+  ["asks for less motion", { isStill: true }, false],
+  ["cannot draw apart from the page", { drawsApart: false }, false],
+])("shows the flat logo in full gold where the device %s", async (_, device, isTried) => {
+  const { mark } = await openPage(device);
+  mark.tell("gone");
+  expect([mark.asked.length > 0, "mark" in shell().dataset]).toEqual([isTried, false]);
 });
 
 it("shuts the mist again when the screen is asked for before it has burst", async () => {

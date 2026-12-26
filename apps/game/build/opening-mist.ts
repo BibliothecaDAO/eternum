@@ -25,8 +25,17 @@ const mistWorker = async (): Promise<string> =>
     MIST_SHADER: await quoted("mist.frag.glsl"),
   });
 
+const markWorker = async (): Promise<string> =>
+  scriptOf("mark-worker.ts", {
+    VERTEX_SHADER: await quoted("mark.vert.glsl"),
+    MARK_SHADER: await quoted("mark.frag.glsl"),
+  });
+
 export const openingMistScript = async (): Promise<string> =>
-  scriptOf("mist-page.ts", { MIST_WORKER: JSON.stringify(await mistWorker()) });
+  scriptOf("mist-page.ts", {
+    MIST_WORKER: JSON.stringify(await mistWorker()),
+    MARK_WORKER: JSON.stringify(await markWorker()),
+  });
 
 export const openingMist = () =>
   ({

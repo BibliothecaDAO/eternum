@@ -16,6 +16,8 @@ export const REALMS_MARK = {
   small: "/images/logos/realms-small.webp",
 } as const;
 
+export const OPENING_MARK = "/images/logos/realms-mark.json";
+
 /** Each age's complete lockup (emblem, title and Realms stamp), with real alpha, for its painting or a dark field. */
 export const AGE_LOCKUP = {
   blitz: "/images/logos/blitz-lockup.webp",
