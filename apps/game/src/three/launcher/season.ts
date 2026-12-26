@@ -1,9 +1,7 @@
 import type { AspectId } from "@bibliothecadao/types";
-import { aspects, troopSkinFor, TroopTier, TroopType } from "@bibliothecadao/types";
-import { Euler, Group, Matrix4, PerspectiveCamera, Scene, Vector3 } from "three";
+import { aspects } from "@bibliothecadao/types";
+import { Group, Matrix4, PerspectiveCamera, Vector3 } from "three";
 
-import { SIDE_HEX } from "@/tokens";
-import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { ASPECT_HYPERSTRUCTURE_SEEDS, leaderIn, type RaceTowerEntry } from "@/three/race/race-towers";
 import { createTowersToCome } from "@/three/race/towers-to-come";
 import {
@@ -31,23 +29,22 @@ export interface TowerFoot {
 }
 
 export interface SeasonPlace extends Place {
-  standTowers(entries: readonly RaceTowerEntry[], goal: number, own: AspectId | null): void;
+  standTowers(entries: readonly RaceTowerEntry[], goal: number): void;
   feet(screen: PlaceScreen, room: TowersRoom): readonly TowerFoot[];
 }
 
 type SizeName = keyof typeof RACE_ISLES;
 
 const TOWERS = {
-  desktop: { step: 2.8, size: 1.2, foot: 1.2, knight: 1.45, names: 2.1 },
-  phone: { step: 2.1, size: 1.15, foot: 0.94, knight: 1.45, names: 1 },
-} as const satisfies Record<SizeName, { step: number; size: number; foot: number; knight: number; names: number }>;
+  desktop: { step: 2.8, size: 1.2, foot: 1.2, names: 2.1 },
+  phone: { step: 2.1, size: 1.15, foot: 0.94, names: 1 },
+} as const satisfies Record<SizeName, { step: number; size: number; foot: number; names: number }>;
 const SIGHTS = {
   desktop: { distance: 34, tilt: 66, turn: 0, fov: 22 },
   phone: { distance: 60, tilt: 66, turn: 0, fov: 24 },
 } as const satisfies Record<SizeName, Omit<Pose, "target">>;
 const SIGHT_HEIGHT = 1.5;
 const TOWER_FRONT = { from: [0.8, 3.4, 3.4], tint: "#ffe2b8", power: 46, reach: 10 } as const;
-const KNIGHT_AT = [0.62, 0.72] as const;
 const LOW_STONES_PROGRESS = 25;
 const UNDER_THE_SEA = -1000;
 const SETTLED_AFTER_SECONDS = 60;
@@ -55,7 +52,7 @@ const SETTLED_AFTER_SECONDS = 60;
 interface Race {
   whole: readonly TowerSpan[];
   spans(): readonly TowerSpan[];
-  stand(entries: readonly RaceTowerEntry[], goal: number, own: AspectId | null): void;
+  stand(entries: readonly RaceTowerEntry[], goal: number): void;
   dispose(): void;
 }
 
@@ -70,7 +67,7 @@ const towerSpots = (name: SizeName) => {
 };
 
 async function buildRace(stage: Stage, name: SizeName): Promise<Race> {
-  const { size, foot, knight, names } = TOWERS[name];
+  const { size, foot, names } = TOWERS[name];
   const spots = towerSpots(name);
   const [middle, across] = RACE_ISLES[name];
   const ground = stage.heightAt(middle, across) + 0.02;
@@ -111,40 +108,6 @@ async function buildRace(stage: Stage, name: SizeName): Promise<Race> {
   glow.visible = false;
   stage.add(lamp);
 
-  const parade = new Scene();
-  parade.scale.setScalar(knight);
-  const holder = new Group();
-  holder.add(parade);
-  stage.add(holder);
-  const troops = new ClipTroopArmyLayer(parade);
-  troops.setShadowsEnabled(true);
-  await troops.prewarmTemplates([TroopType.Knight]);
-  let ownSpot: (typeof spots)[number] | null = null;
-  stage.each((delta) => {
-    troops.sync(
-      ownSpot
-        ? [
-            {
-              entityId: 1,
-              category: TroopType.Knight,
-              tier: TroopTier.T1,
-              motion: "idle" as const,
-              groundSpeed: 0,
-              position: new Vector3(
-                ownSpot.x + foot * KNIGHT_AT[0],
-                ground + 0.08,
-                ownSpot.z + foot * KNIGHT_AT[1],
-              ).divideScalar(knight),
-              skin: troopSkinFor(TroopType.Knight, 1),
-              rotation: new Euler(0, 0.1, 0),
-              color: SIDE_HEX.own,
-            },
-          ]
-        : [],
-    );
-    troops.update(delta);
-  });
-
   const all = spots.map(
     ({ id, x, z }): TowerSpan => ({
       aspectId: id,
@@ -170,13 +133,11 @@ async function buildRace(stage: Stage, name: SizeName): Promise<Race> {
     whole: all,
     spans: () => (isRace ? all : [lone]),
     dispose() {
-      troops.dispose();
       toCome.dispose();
       models.forEach((model) => model.dispose());
     },
-    stand(entries, goal, own) {
+    stand(entries, goal) {
       isRace = entries.length > 0;
-      ownSpot = spots.find(({ id }) => id === own) ?? null;
       const leader = leaderIn(entries);
       const lit = spots.find(({ id }) => id === leader?.aspectId);
       glow.visible = lit !== undefined;

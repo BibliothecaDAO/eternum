@@ -182,7 +182,7 @@ const standTheRace = async () => {
     race,
     raise(height: number, leaderHeight = height) {
       const [leader, ...others] = standingsAt(height);
-      race.standTowers([{ ...leader!, height: leaderHeight }, ...others], GOAL, null);
+      race.standTowers([{ ...leader!, height: leaderHeight }, ...others], GOAL);
       race.advance(MOMENTS_TO_BUILD, REST);
     },
     isLeaderLit: () => race.scene.getObjectByName("leader-glow")!.visible,
@@ -225,7 +225,7 @@ it("stands bare feet until the standings are read, and lights a tower only when 
   lit.push(isLeaderLit());
   expect(lit).toEqual([false, false, false, true]);
   expect(seenFrom()).toEqual(seenUnread);
-  race.standTowers([], 0, null);
+  race.standTowers([], 0);
   expect(stonesDrawn(race.scene)).toHaveLength(1);
   expect(seenFrom()).toEqual(seenUnread);
   race.dispose();
@@ -243,7 +243,7 @@ it("stands the race again on a Home given back and built anew, and gives its tro
   for (let visit = 0; visit < 2; visit += 1) {
     const home = await homePlace.build(building);
     await home.stops!.raise("season", building.breathe);
-    home.standTowers(standingsAt(40), GOAL, null);
+    home.standTowers(standingsAt(40), GOAL);
     expect(home.feet(building.screen(), { head: 150, foot: 500, left: 10, right: 380 })).toHaveLength(aspects.length);
     raced.push([partsDrawn(home.scene), stonesDrawn(home.scene)]);
     givenBack.mockClear();
@@ -251,7 +251,7 @@ it("stands the race again on a Home given back and built anew, and gives its tro
     troopsGivenBack.push(givenBack.mock.calls.length);
   }
   expect(raced[1]).toEqual(raced[0]);
-  expect(troopsGivenBack).toEqual([3, 3]);
+  expect(troopsGivenBack).toEqual([2, 2]);
 });
 
 it("stands a land without its stops, then raises one unseen and shows it only there", async () => {

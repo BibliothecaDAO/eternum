@@ -45,11 +45,11 @@ export const SeasonView = () => {
   const { season, view, chooseBoard, towers, finishHeight, ownAspect, currentTitle } = useSeasonView(id);
   const { data: prizes, error: prizesUnread } = useSeasonPrizes(season?.status === "Live" ? season : null);
   useReportedFailure("season", prizesUnread);
-  const standings = view.state === "race" ? JSON.stringify([towers, finishHeight, ownAspect]) : null;
+  const standings = view.state === "race" ? JSON.stringify([towers, finishHeight]) : null;
   useEffect(() => {
     if (standings === null) return;
-    const [entries, goal, own] = JSON.parse(standings) as [typeof towers, number, typeof ownAspect];
-    place?.standTowers(entries, goal, own);
+    const [entries, goal] = JSON.parse(standings) as [typeof towers, number];
+    place?.standTowers(entries, goal);
   }, [place, standings]);
   const openBoard = (board: Parameters<typeof chooseBoard>[0]) => {
     chooseBoard(board);
