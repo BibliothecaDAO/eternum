@@ -24,6 +24,7 @@ import {
   liftFirstScreenOffTheGate,
   type PlaceName,
   prepareNeighbours,
+  useHasLanded,
   useStandingPlace,
 } from "./standing";
 import { useIsWindowOpen } from "./windows/open-windows";
@@ -41,15 +42,15 @@ const VIEWS: Record<PlaceName, ComponentType> = {
   season: SeasonView,
 };
 
-const usePlaceMark = (name: PlaceName | null): void =>
+const usePlaceMark = (mark: "place" | "landed", name: PlaceName | null): void =>
   useLayoutEffect(() => {
     if (name === null) return;
     const { dataset } = document.documentElement;
-    dataset.place = name;
+    dataset[mark] = name;
     return () => {
-      delete dataset.place;
+      delete dataset[mark];
     };
-  }, [name]);
+  }, [mark, name]);
 
 const useHomeOnEscape = (name: PlaceName): void => {
   const navigate = useNavigate();
@@ -86,7 +87,9 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
     if (stands) prepareNeighbours(name);
   }, [stands, name]);
   useHomeOnEscape(stands && !underWindow ? name : "home");
-  usePlaceMark(shown);
+  const hasLanded = useHasLanded();
+  usePlaceMark("place", shown);
+  usePlaceMark("landed", hasLanded ? shown : null);
   return (
     <>
       {View && <View />}
