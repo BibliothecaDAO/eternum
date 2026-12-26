@@ -1,5 +1,16 @@
 import { FINGER_PRESS, tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, fainter, image, row, stack, text, type UiBox, type UiColor, type UiElement } from "../ui-node";
+import {
+  column,
+  fainter,
+  image,
+  row,
+  stack,
+  text,
+  type UiBox,
+  type UiColor,
+  type UiElement,
+  type UiInsets,
+} from "../ui-node";
 import { textWidth } from "../ui-type";
 import { type BadgeOptions, cornerBadgeOf } from "./badge";
 import { plateOf } from "./plate";
@@ -40,7 +51,7 @@ const UNDER = {
   phoneGap: 2,
   phoneAir: 18,
 } as const;
-const WORDS_ONLY = { height: 36, letters: { phone: 14, desktop: 15 }, pad: [0, 16, 0, 16] } as const;
+const WORDS_ONLY = { height: 36, letters: { phone: 14, desktop: 15 }, side: { phone: 10, desktop: 16 } } as const;
 const CROWDED = { from: 4, phone: 12 } as const;
 const GAP = 4;
 const FAINT = 0.45;
@@ -71,7 +82,9 @@ export const tabsOf = (look: UiLook) => {
     const pictureOverWord = (choice: TabChoice<Key>, ink: UiColor): UiBox => {
       const strength = choice.disabled ? FAINT : 1;
       const at = phone ? "phone" : "desktop";
-      const { height, letters, pad } = pictured ? UNDER : WORDS_ONLY;
+      const { height, letters } = pictured ? UNDER : WORDS_ONLY;
+      const beside = WORDS_ONLY.side[at];
+      const pad: UiInsets = pictured ? UNDER.pad : [0, beside, 0, beside];
       const crowded = phone && !pictured && choices.length >= CROWDED.from;
       const size = crowded ? CROWDED.phone : letters[at];
       const written = { ...type.labelStrong, size, line: size + 3 };

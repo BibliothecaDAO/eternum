@@ -80,7 +80,7 @@ export const paneOf = (look: UiLook) => {
       {
         gap: GAP,
         align: "center",
-        pad: [4, SIDE, 4, SIDE],
+        pad: [4, end.length > 0 && !besideControls ? 0 : SIDE, 4, SIDE],
         grow: isWhole ? 1 : undefined,
         hover: isPressed ? look.bare.hover : undefined,
         element: isPressed

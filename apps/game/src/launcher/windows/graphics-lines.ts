@@ -17,7 +17,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { canPlayHaptics } from "@/ui/motion/motion-settings";
 import { pageNavigation } from "@/utils/page-navigation";
 
-const QUALITY_WIDTH = { phone: 220, computer: 250 } as const;
+const QUALITY_WIDTH = { phone: 185, computer: 250 } as const;
 const NO_RENDERER_YET: GraphicsDevice = {
   look: BACKEND_LOOKS.webgpu,
   compilesShadersSynchronously: false,
