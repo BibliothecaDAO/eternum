@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { stat } from "node:fs/promises";
+import { isAbsolute, resolve } from "node:path";
 import { build, type Plugin } from "vite";
 
 import { resolveRendererViteAliases } from "./renderer-vite-config";
@@ -11,7 +12,16 @@ interface GroundMaker {
   makeGroundFiles(): Promise<MadeFiles>;
 }
 
-export async function makeLauncherGrounds(root: string): Promise<MadeFiles> {
+interface MadeGrounds {
+  files: MadeFiles;
+  sources: readonly string[];
+  startedAt: number;
+}
+
+export const makeLauncherGrounds = async (root: string): Promise<MadeFiles> => (await makeGrounds(root)).files;
+
+async function makeGrounds(root: string): Promise<MadeGrounds> {
+  const startedAt = Date.now();
   const { output } = (await build({
     configFile: false,
     envFile: false,
@@ -28,18 +38,49 @@ export async function makeLauncherGrounds(root: string): Promise<MadeFiles> {
   })) as BuiltFiles;
   const source = Buffer.from(output[0].code).toString("base64");
   const maker = (await import(`data:text/javascript;base64,${source}`)) as GroundMaker;
-  return maker.makeGroundFiles();
+  return { files: await maker.makeGroundFiles(), sources: filesOf(output[0].moduleIds), startedAt };
+}
+
+const filesOf = (moduleIds: readonly string[]) => moduleIds.map((id) => id.split("?")[0]!).filter(isAbsolute);
+
+async function codeChangedSince({ sources, startedAt }: MadeGrounds): Promise<boolean> {
+  const changed = await Promise.all(
+    sources.map((source) =>
+      stat(source).then(
+        ({ mtimeMs }) => mtimeMs > startedAt,
+        () => true,
+      ),
+    ),
+  );
+  return changed.includes(true);
+}
+
+function groundsOfTheCodeAsItStands(root: string): () => Promise<MadeFiles> {
+  let latest: Promise<MadeGrounds> | null = null;
+  const forget = (grounds: Promise<MadeGrounds>) => {
+    if (latest === grounds) latest = null;
+  };
+  const make = () => {
+    const making = makeGrounds(root);
+    making.catch(() => forget(making));
+    return making;
+  };
+  return async () => {
+    const held = latest;
+    if (held && (await codeChangedSince(await held))) forget(held);
+    latest ??= make();
+    return (await latest).files;
+  };
 }
 
 export function servedLauncherGrounds(): Plugin {
-  let made: Promise<MadeFiles> | null = null;
   return {
     name: "launcher-grounds",
     apply: "serve",
     configureServer({ config, middlewares }) {
+      const currentGrounds = groundsOfTheCodeAsItStands(config.root);
       middlewares.use("/models/grounds", (request, response, next) => {
-        made ??= makeLauncherGrounds(config.root);
-        made.then((files) => {
+        currentGrounds().then((files) => {
           const file = files.get(`grounds${(request.url ?? "").split("?")[0]}`);
           if (!file) return next();
           response.setHeader("Content-Type", "application/octet-stream");
