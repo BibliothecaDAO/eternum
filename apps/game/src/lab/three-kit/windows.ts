@@ -58,3 +58,16 @@ export const messageCardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, widt
     ),
   ];
 };
+
+export const chevronSamples: PartSamples = ({ kit }) => [kit.chevron("up"), kit.chevron("down")];
+
+export const clearFrameSamples: PartSamples = ({ kit, width }) => [
+  kit.clearFrame({
+    label: "A see-through panel",
+    head: [kit.read("Its head")],
+    closing: { label: "Close", close: () => {} },
+    body: () => [kit.read(LINES[0]!)],
+    width,
+    height: 200,
+  }),
+];

@@ -18,7 +18,7 @@ import { replyOf } from "@/ui/features/social/realtime-chat/model/reply";
 import type { WorldChatMessage } from "@/ui/features/social/realtime-chat/model/types";
 import { useMute } from "@/ui/features/social/realtime-chat/hooks/use-mute";
 
-import { chatLine, ChatPlace, historyFailure, useChatTabs, useMessageCalls, useOnlineCue } from "./chat-frame";
+import { chatLine, ChatPlace, historyFailure, useChatTabs, useMessageCalls } from "./chat-frame";
 import { type ChatLine, chatLines, type LineActions, sentAt } from "./chat-lines";
 import { type ReadPlayer, useChatPlayers } from "./use-chat-players";
 import { useComposer } from "./use-composer";
@@ -44,7 +44,6 @@ export const RoomWindow = ({
   const mentionable = useChatMentions(room.zoneId);
   const links = useLinkQuestion();
   const tabs = useChatTabs(rooms, room.zoneId);
-  const online = useOnlineCue();
   const calls = useMessageCalls(chat.messages.at(-1)?.id);
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [answeredId, setAnsweredId] = useState<string | null>(null);
@@ -82,7 +81,7 @@ export const RoomWindow = ({
     return { reply, message: () => chatActions.openConversation(sender), mute, realm: map?.realmOf(sender) };
   };
 
-  const list = (): UiChildren => {
+  const list = (phone: boolean): UiChildren => {
     if (!chat.joined)
       return [chatLine(chat.reconnecting ? words.offlineBanner.reconnecting : words.chat.unavailableLine)];
     if (!chat.zone || chat.muted === null) return [chatLine(words.chat.loading)];
@@ -98,6 +97,7 @@ export const RoomWindow = ({
         me: mentionable.me,
         aspectByName: mentionable.aspectByName,
         opened: openedId,
+        canPoint: !phone,
         open: (id) => setOpenedId((now) => (now === id ? null : id)),
         actionsOf,
         openLink: links.open,
@@ -124,8 +124,7 @@ export const RoomWindow = ({
         title: words.chat.chat,
         name: room.label,
         close: onClose,
-        cue: online,
-        head: tabs,
+        tabs,
         list,
         latest,
         foot,

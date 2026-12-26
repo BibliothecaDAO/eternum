@@ -5,7 +5,7 @@ import type { RealtimeChatState, WorldChatMessage } from "./types";
 
 type ChatWithMessages = Pick<
   RealtimeChatState,
-  "worldZones" | "unreadWorldTotal" | "heldWorldMessages" | "removedMessageIds" | "identity" | "blockList"
+  "worldZones" | "heldWorldMessages" | "removedMessageIds" | "identity" | "blockList"
 >;
 
 const withoutQuote = (message: WorldChatMessage): WorldChatMessage => {
@@ -60,7 +60,6 @@ export const removeMessages = (
   return {
     removedMessageIds,
     heldWorldMessages,
-    unreadWorldTotal: chat.unreadWorldTotal - unread,
     worldZones: {
       ...chat.worldZones,
       [zoneId]: {

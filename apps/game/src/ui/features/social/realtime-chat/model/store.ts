@@ -277,11 +277,10 @@ const initialState: Omit<RealtimeChatStore, "actions"> = {
   chatRevealed: 0,
   worldZones: {},
   dmThreads: {},
-  unreadWorldTotal: 0,
   onlinePlayers: {},
   typingIndicators: {},
   pendingReadReceipts: [],
-  view: { kind: "room", zoneId: GLOBAL_CHAT_CHANNEL_ID },
+  view: { kind: "room", zoneId: null },
   blockList: null,
   heldWorldMessages: [],
   rooms: [],
@@ -577,7 +576,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
       loadDirectFirstPageIfNeeded(get(), threadId);
     },
     setActiveZone: (zoneId) => {
-      const { worldZones, unreadWorldTotal, activeZoneId } = get();
+      const { worldZones, activeZoneId } = get();
       if (!zoneId) {
         if (activeZoneId !== undefined) {
           set({ activeZoneId: undefined });
@@ -599,12 +598,9 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
         },
       };
 
-      const nextUnreadTotal = Math.max(unreadWorldTotal - zoneState.unreadCount, 0);
-
       set({
         activeZoneId: zoneId,
         worldZones: nextWorldZones,
-        unreadWorldTotal: nextUnreadTotal,
       });
     },
     openAlert: (alert) => {
@@ -679,7 +675,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
       if (get().activeThreadId !== threadId) set({ activeThreadId: threadId });
     },
     receiveWorldMessage: (zoneId, message, options) => {
-      const { worldZones, activeZoneId, unreadWorldTotal, identity, isShellOpen, blockList } = get();
+      const { worldZones, activeZoneId, identity, isShellOpen, blockList } = get();
       if (blockList === null) {
         set((state) => ({
           heldWorldMessages: [
@@ -723,7 +719,6 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
       }
 
       const unreadCount = isShellOpen && isActiveZone ? 0 : zoneState.unreadCount + (shouldIncrement ? 1 : 0);
-      const nextUnreadTotal = shouldIncrement ? unreadWorldTotal + 1 : unreadWorldTotal;
 
       set({
         worldZones: {
@@ -735,7 +730,6 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
             unreadCount,
           },
         },
-        unreadWorldTotal: nextUnreadTotal,
       });
     },
     receiveDirectMessage: (message, threadInfo) => {
@@ -831,7 +825,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
       });
     },
     markZoneAsRead: (zoneId) => {
-      const { worldZones, unreadWorldTotal } = get();
+      const { worldZones } = get();
       const zoneState = worldZones[zoneId];
       if (!zoneState || zoneState.unreadCount === 0) {
         return;
@@ -845,7 +839,6 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
             unreadCount: 0,
           },
         },
-        unreadWorldTotal: Math.max(unreadWorldTotal - zoneState.unreadCount, 0),
       });
     },
     // Read here, and told to the server when a receipt is due (receiptDue): it recounts its unread and tells every

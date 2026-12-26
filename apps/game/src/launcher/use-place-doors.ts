@@ -13,6 +13,7 @@ import type { DirectoryGame } from "@/shell/herald";
 import { chooseSeason, ownGloryTier } from "@/shell/season-pick";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
+import { usePageAddress } from "@/shell/frame/page-address";
 import { placePicture } from "@/three/constants/kit-pictures";
 import type { PlaceDoor } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
@@ -56,6 +57,7 @@ const usePlayer = (games: readonly DirectoryGame[]): PlaceDoors["player"] => {
 
 export const usePlaceDoors = (): PlaceDoors => {
   const navigate = useNavigate();
+  const address = usePageAddress();
   const requestSignIn = useRequestSignIn();
   const { games, signedIn, sessionStatus } = usePlayFacts();
   const own = signedIn ? (chooseSeason(games, signedIn) ?? null) : null;
@@ -69,7 +71,7 @@ export const usePlaceDoors = (): PlaceDoors => {
     doors: {
       ...DOORS,
       shop: { ...DOORS.shop, news: hasNewOffer ? words.launcherHome.newOffer : undefined },
-      chat: { ...DOORS.chat, count: signedIn ? unread : 0 },
+      chat: { ...DOORS.chat, count: signedIn ? unread : 0, isOpen: address === CHAT_PATH },
       about: { ...DOORS.about, isOpen: isAboutOpen },
     },
     settings: SETTINGS,

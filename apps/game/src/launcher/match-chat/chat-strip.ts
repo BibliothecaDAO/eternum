@@ -1,7 +1,7 @@
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useFramePart } from "@/hooks/use-frame-part";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import { icon, name as nameMark, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { chevron, icon, name as nameMark, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
@@ -16,10 +16,16 @@ const ICON = 22;
 interface ChatStripProps {
   zoneId: string;
   sign: string;
-  open: () => void;
+  isOpen?: boolean;
+  press: () => void;
 }
 
-export const useChatStrip = ({ zoneId, sign, open }: ChatStripProps): ((width: number) => UiBox) => {
+export const useChatStrip = ({
+  zoneId,
+  sign,
+  isOpen = false,
+  press: toggle,
+}: ChatStripProps): ((width: number) => UiBox) => {
   const { status } = useIdentitySession();
   const signIn = useRequestSignIn();
   const line = useStripLine(zoneId, status);
@@ -27,9 +33,9 @@ export const useChatStrip = ({ zoneId, sign, open }: ChatStripProps): ((width: n
   const press = {
     loading: undefined,
     anonymous: () => signIn(),
-    "signed-in": open,
+    "signed-in": toggle,
   }[status];
-  return (width) => chatStrip({ sign, line, unread: status === "signed-in" ? unread : 0, press }, width);
+  return (width) => chatStrip({ sign, isOpen, line, unread: status === "signed-in" ? unread : 0, press }, width);
 };
 
 export const ChatStrip = (strip: ChatStripProps) => {
@@ -40,22 +46,23 @@ export const ChatStrip = (strip: ChatStripProps) => {
 
 interface StripView {
   sign: string;
+  isOpen: boolean;
   line: StripLine;
   unread: number;
   press?: () => void;
 }
 
-const chatStrip = ({ sign, line: { from, said }, unread, press }: StripView, width: number): UiBox =>
+const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripView, width: number): UiBox =>
   panel({
     face: "button",
     label: words.chatWord,
     width,
     height: HEIGHT,
-    pad: [0, 20, 0, 20],
+    pad: [0, 12, 0, 12],
     press,
     badge: unread > 0 ? { word: String(unread), label: words.unreadChatMessages(unread) } : undefined,
     disabled: press === undefined,
-    attributes: { "data-chat-strip": "" },
+    attributes: { "data-chat-strip": "", "aria-expanded": String(isOpen) },
     body: [
       row(
         [
@@ -67,6 +74,7 @@ const chatStrip = ({ sign, line: { from, said }, unread, press }: StripView, wid
             grow: 1,
             writtenByPlayer: from !== undefined,
           }),
+          chevron(isOpen ? "down" : "up"),
         ],
         { gap: 8, align: "center", height: HEIGHT },
       ),

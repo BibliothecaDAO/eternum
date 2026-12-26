@@ -71,7 +71,8 @@ import {
   labBlitzQueue,
   LAB_SEASON_ROWS,
   LAB_SESSION,
-  LAB_GLOBAL_CHAT,
+  LAB_ROOM_CHAT,
+  LAB_TEAM_ROOM,
   LAB_EMAIL_CODE,
   chatPlayerId,
   LAB_ETERNAL_GLORY,
@@ -393,7 +394,11 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
   const previousSession = useIdentitySessionStore.getState().session;
   answerAppReads(screen, field);
   appQueryClient.setQueryData(GUARDIAN_QUERY.queryKey, LAB_GUARDIAN);
-  answerLabChat({ history: () => LAB_GLOBAL_CHAT, conversations: LAB_CONVERSATIONS });
+  answerLabChat({
+    gameRooms: [LAB_TEAM_ROOM],
+    history: (zoneId) => LAB_ROOM_CHAT[zoneId] ?? [],
+    conversations: LAB_CONVERSATIONS,
+  });
   const restoreIdentity = answerIdentity(screen);
   const restoreBalances = answerTokenBalances();
   const restoreWallet = answerWalletReads(new URLSearchParams(window.location.search).has("recovering"));

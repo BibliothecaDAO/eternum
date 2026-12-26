@@ -25,12 +25,12 @@ it("stands the closed chat once at the foot of a computer, and never on a phone,
   expect(strips(await stand(390))).toEqual([]);
 });
 
-it("opens the chat in the strip's place, and brings the strip back when the chat closes", async () => {
+it("opens the chat over the strip, which stays and closes it", async () => {
   player = signInTestPlayer();
   const page = await stand(1440);
   strips(page)[0]!.click();
-  await settled(() => expect(page.querySelector(`button[aria-label="${words.close}"]`)).not.toBeNull());
-  expect(strips(page)).toEqual([]);
-  page.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)!.click();
-  await settled(() => expect(strips(page)).toHaveLength(1));
+  await settled(() => expect(page.querySelector("[data-chat-pane]")).not.toBeNull());
+  expect(strips(page)).toHaveLength(1);
+  strips(page)[0]!.click();
+  await settled(() => expect(page.querySelector("[data-chat-pane]")).toBeNull());
 });

@@ -7,6 +7,7 @@ import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   type AspectId,
   ASPECT_KNIGHT_SKINS,
+  aspectChatRoom,
   aspectName,
   ordersOfAspect,
   StructureType,
@@ -52,6 +53,9 @@ const LAB = { chainId: "0x1ab", gameId: 1, name: "Lab" };
 const FAR = { tile: { col: 65, row: 4, alt: false }, owner: { player: "0xf0", realm: FAR_REALM } };
 const ALDRICS = [ALDRIC, "Aldric"] as const;
 const CORWINS = [CORWIN, "Corwin"] as const;
+const TEAM_ROOM = aspectChatRoom(LAB.chainId, 1, ALDRIC_ASPECT);
+const toTeam = (id: string, content: string, minute: number) =>
+  said(id, CORWINS, content, minute, undefined, TEAM_ROOM);
 const FIELD = `${words.chat.message} ${words.chat.globalRoom}`;
 const HELLO = said("m1", ALDRICS, "gg on the spire", 1);
 
@@ -192,15 +196,19 @@ describe("the strip on a computer", () => {
     expect([pane(), strip().textContent]).toEqual([null, `Aldric:${HELLO.content}`]);
   });
 
-  it("counts what arrives with chat closed, and nothing once it is open", async () => {
+  it("counts the lines written to the player's team with chat closed, and none of Global's", async () => {
+    server.teamRooms = [TEAM_ROOM];
     await enterMatch(1440);
-    await server.says(said("m2", CORWINS, "still there", 2), said("m3", CORWINS, "hello?", 3));
-    const unread = () => page().querySelector(`[aria-label="${words.unreadChatMessages(2)}"]`)?.textContent;
-    expect(strip().textContent).toBe("Corwin:hello?");
-    expect(unread()).toBe("2");
+    const unread = (count: number) =>
+      page().querySelector(`[aria-label="${words.unreadChatMessages(count)}"]`)?.textContent;
+    await server.says(said("m2", CORWINS, "still there", 2));
+    expect(unread(1)).toBeUndefined();
+    await server.says(toTeam("m3", "hold the river", 3), toTeam("m4", "I come", 4));
+    expect(strip().textContent).toBe("Corwin:I come");
+    expect(unread(2)).toBe("2");
     await openStrip();
     await closeChat();
-    expect(unread()).toBeUndefined();
+    expect([unread(1), unread(2)]).toEqual([undefined, undefined]);
   });
 
   it("skips a muted player's words, never the room's last from another", async () => {

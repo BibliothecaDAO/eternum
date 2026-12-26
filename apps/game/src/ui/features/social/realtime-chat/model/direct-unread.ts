@@ -1,3 +1,5 @@
+import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
+
 import type { DirectMessage, RealtimeChatState } from "./types";
 
 /**
@@ -45,5 +47,12 @@ export const receiptDue = (state: RealtimeChatState, threadId: string): DirectMe
 export const directUnread = (state: RealtimeChatState): number =>
   Object.keys(state.dmThreads).reduce((total, threadId) => total + threadUnread(state, threadId), 0);
 
-/** What is unread in chat altogether, rooms and conversations: every badge that counts chat reads it. */
-export const chatUnread = (state: RealtimeChatState): number => state.unreadWorldTotal + directUnread(state);
+export const countsForPlayer = (zoneId: string): boolean => zoneId !== GLOBAL_CHAT_CHANNEL_ID;
+
+const roomsUnread = ({ worldZones }: RealtimeChatState): number =>
+  Object.entries(worldZones).reduce(
+    (total, [zoneId, { unreadCount }]) => total + (countsForPlayer(zoneId) ? unreadCount : 0),
+    0,
+  );
+
+export const chatUnread = (state: RealtimeChatState): number => roomsUnread(state) + directUnread(state);

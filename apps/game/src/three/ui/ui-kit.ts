@@ -22,6 +22,8 @@ import { spinner } from "./parts/spinner";
 import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
+import { chevronOf } from "./parts/chevron";
+import { clearFrameOf } from "./parts/clear-frame";
 import { paneOf } from "./parts/pane";
 import { paragraphOf } from "./parts/paragraph";
 import { plateOf, type PlateOptions, roomIn } from "./parts/plate";
@@ -435,6 +437,8 @@ export const kitOf = (look: UiLook) => {
     floating: floatingOf(look),
     paragraph: paragraphOf(look),
     ...paneOf(look),
+    ...clearFrameOf(look),
+    chevron: chevronOf(look),
     tree: treeOf(look),
     menu: menuOf(look),
     ...fieldsOf(look),
@@ -445,7 +449,7 @@ export const kitOf = (look: UiLook) => {
 };
 
 export { cssOf } from "./parts/drawn";
-export { COMPUTER_BAR, placeBarHang, type PlaceDoor } from "./parts/place-bar";
+export { COMPUTER_BAR, PHONE_BAR_HEIGHT, placeBarHang, type PlaceDoor } from "./parts/place-bar";
 export { COMPUTER_CORNER } from "./parts/place-corner";
 export type { FootPlace } from "./parts/place-foot";
 export { MAP_DISC_SIZE } from "./parts/map-label";
@@ -511,6 +515,8 @@ export const {
   codeBoxes,
   sizeRow,
   menu,
+  chevron,
+  clearFrame,
   paneGroup,
   paneLine,
   paragraph,

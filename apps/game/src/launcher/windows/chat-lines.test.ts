@@ -24,6 +24,7 @@ const drawn = (litId: string | null, lines = LINES, me = "Maelis") =>
     me,
     aspectByName: new Map([["aldric", 3]]),
     opened: null,
+    canPoint: true,
     open: vi.fn(),
     actionsOf: () => ({}),
     openLink: vi.fn(),
@@ -32,19 +33,19 @@ const drawn = (litId: string | null, lines = LINES, me = "Maelis") =>
     litId,
     showQuoted: vi.fn(),
   }) as UiBox[];
-const LIT = JSON.stringify({ width: 3, paint: { fill: APP_LOOK.tone.gold } }).slice(1, -1);
-const litWords = (litId: string | null) => drawn(litId).map((box) => JSON.stringify(box).includes(LIT));
+const inkOf = (box: UiBox, word: string) => laidOutLines(box, 340).find(({ value }) => value === word)?.color;
 
-it("lights the words that name the player, and those a quote just showed", () => {
-  expect([litWords(null), litWords("m2")]).toEqual([
-    [true, false],
-    [true, true],
+it("lights the message a quote just showed, and no other", () => {
+  const isLit = (litId: string | null) => drawn(litId).map(({ paint }) => paint?.fill !== undefined);
+  expect([isLit(null), isLit("m2")]).toEqual([
+    [false, false],
+    [false, true],
   ]);
 });
 
-it("lights a message that names the player whatever the capitals", () => {
-  const [box] = drawn(null, [line("m1", "@maelis hold")], "MAELIS");
-  expect(JSON.stringify(box)).toContain(LIT);
+it("writes the player's own name in gold, whatever the capitals, and another's never", () => {
+  const [own, other] = drawn(null, [line("m1", "@maelis hold"), line("m2", "@Aldric hold")], "MAELIS");
+  expect([inkOf(own!, "@maelis"), inkOf(other!, "@Aldric")]).toEqual([APP_LOOK.tone.gold, APP_LOOK.aspect[3]]);
 });
 
 it("draws a named player's word in their Aspect's colour", () => {

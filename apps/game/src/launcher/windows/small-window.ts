@@ -1,4 +1,4 @@
-import type { Hang } from "../use-place-view";
+import type { WindowStand } from "../use-place-view";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { confirm, frame } from "@/three/ui/ui-kit";
 import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
@@ -11,10 +11,9 @@ const PAGE_HEIGHT_MARGIN = 32;
 const WINDOW_SIDES = 48;
 const WINDOW_HEAD_AND_FOOT = 144;
 
-export interface SmallWindow {
+export interface SmallWindow extends WindowStand {
   dialog: (size: UiPageSize) => UiBox;
   close?: () => void;
-  hang?: Hang;
 }
 
 interface WindowOptions {

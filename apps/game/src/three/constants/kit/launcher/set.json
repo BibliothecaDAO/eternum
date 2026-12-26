@@ -66,6 +66,9 @@
   "pane": {
     "tile": "pane"
   },
+  "clear": {
+    "tile": "clear"
+  },
   "slate": {
     "tile": "slate"
   }

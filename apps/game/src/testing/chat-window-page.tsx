@@ -2,6 +2,7 @@ import { act } from "react";
 
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 import { ChatWindow } from "@/launcher/windows/chat-window";
+import { words } from "@/ui/design-system/kit/words";
 import { GLOBAL_ROOM } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
 
@@ -22,7 +23,7 @@ export const readChat = (scope: () => ParentNode | null) => {
     openMessage: (id: string) =>
       act(async () =>
         [...message(id).querySelectorAll("button")]
-          .findLast((button) => !button.hasAttribute("aria-label") && button.textContent !== "")!
+          .findLast(({ textContent, ariaLabel }) => !ariaLabel && textContent && textContent !== words.chat.reply)!
           .click(),
       ),
     chip: (id: string) => message(id).querySelector<HTMLButtonElement>("[data-place-key]")!,

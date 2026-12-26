@@ -41,7 +41,7 @@ export interface PendingMessage {
  * never drawn in a room (owner, 28 October 2026: "its a bit weird mixing the dm with the global chat imo").
  */
 export type ChatView =
-  | { kind: "room"; zoneId: string }
+  | { kind: "room"; zoneId: string | null }
   | { kind: "messages" }
   | { kind: "conversation"; threadId: string };
 
@@ -89,7 +89,6 @@ export interface RealtimeChatState {
   chatRevealed: number;
   worldZones: Record<string, WorldChatZoneState>;
   dmThreads: Record<string, DirectMessageThreadState>;
-  unreadWorldTotal: number;
   onlinePlayers: Record<string, PlayerPresence>;
   typingIndicators: Record<string, DirectMessageTyping>;
   pendingReadReceipts: DirectMessageReadReceipt[];

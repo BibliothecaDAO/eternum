@@ -6,7 +6,6 @@ import { chatAlertOpening, useChatAlertPresses } from "@/pwa/chat-alert-press";
 import { usePushDeviceId } from "@/pwa/use-push-device-id";
 import { getActiveGame } from "@/runtime/world";
 import { configManager } from "@bibliothecadao/eternum";
-import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 
 import { useGrantedRooms } from "./hooks/use-granted-rooms";
 import { useRealtimeChatInitializer, useRealtimeChatSelector } from "./hooks/use-realtime-chat";
@@ -30,7 +29,7 @@ export const useGameChatRoom = () => {
     [game, gameZoneId, granted],
   );
   const zoneId = useRealtimeChatSelector((state) =>
-    rooms.some((room) => room.zoneId === state.activeZoneId) ? state.activeZoneId! : GLOBAL_CHAT_CHANNEL_ID,
+    rooms.some((room) => room.zoneId === state.activeZoneId) ? state.activeZoneId! : rooms[0]!.zoneId,
   );
   const initializer = useMemo<InitializeRealtimeClientParams | null>(
     () => (signedIn ? { baseUrl: window.location.origin, rooms: rooms.map((room) => room.zoneId) } : null),

@@ -19,7 +19,7 @@ import { listRowSamples, listSamples } from "./list";
 import { markSamples } from "./mark";
 import { nameSamples } from "./name";
 import { tabsSamples } from "./tabs";
-import { confirmSamples, frameSamples, messageCardSamples } from "./windows";
+import { chevronSamples, clearFrameSamples, confirmSamples, frameSamples, messageCardSamples } from "./windows";
 import { barSamples } from "./bar";
 import { hexagonSamples } from "./hexagon";
 import { mapLabelSamples } from "./map-label";
@@ -87,6 +87,8 @@ const GALLERY = {
   tree: treeSamples,
   menu: menuSamples,
   panel: panelSamples,
+  chevron: chevronSamples,
+  clearFrame: clearFrameSamples,
   paneLine: paneLineSamples,
   paneGroup: paneGroupSamples,
   frame: frameSamples,

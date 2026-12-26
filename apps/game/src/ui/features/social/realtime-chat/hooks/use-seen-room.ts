@@ -15,7 +15,10 @@ const onVisibility = (change: () => void) => {
 export const useSeenRoom = (device: string | null) => {
   const client = useRealtimeChatSelector((state) => state.client);
   const shown = useRealtimeChatSelector((state) =>
-    state.isShellOpen && state.view.kind === "room" && state.joinedZoneIds.includes(state.view.zoneId)
+    state.isShellOpen &&
+    state.view.kind === "room" &&
+    state.view.zoneId &&
+    state.joinedZoneIds.includes(state.view.zoneId)
       ? state.view.zoneId
       : null,
   );

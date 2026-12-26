@@ -1,0 +1,18 @@
+import type { UiLook } from "../ui-look";
+import { image, type UiImage } from "../ui-node";
+import { drawnUrl } from "./drawn";
+
+const SIDE = 22;
+const POINTS = { up: "M5 14l6-6 6 6", down: "M5 8l6 6 6-6" } as const;
+
+export const chevronOf =
+  (look: UiLook) =>
+  (points: keyof typeof POINTS): UiImage =>
+    image(
+      drawnUrl(
+        SIDE,
+        SIDE,
+        `<path d='${POINTS[points]}' fill='none' stroke='${look.skin.tone.gold}' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/>`,
+      ),
+      SIDE,
+    );

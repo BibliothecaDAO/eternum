@@ -16,6 +16,8 @@ import {
   StructureType,
   VICTORY_POINTS_MULTIPLIER,
   RealmLevels,
+  aspectChatRoom,
+  GLOBAL_CHAT_CHANNEL_ID,
 } from "@bibliothecadao/types";
 import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
@@ -23,6 +25,7 @@ import { STARKNET_WALLET_GRANT, starknetWalletGrantId } from "@realms-world/iden
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import type { AccountHistory, Session, ShareTally, ShopPaymentMethods, WalletStanding } from "@realms-world/identity";
 
+import { replyMetadata } from "@/ui/features/social/realtime-chat/model/reply";
 import { type DoorwayView, doorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
 
@@ -936,17 +939,39 @@ export const LAB_CHAT_PROFILES = new Map(
   ]),
 );
 
-export const LAB_GLOBAL_CHAT = [
-  ["Isolde", "anyone pushing Deep sites tonight?"],
-  ["Corwin", "frontier day 12, the spire is open"],
-  ["Aldric", "gg everyone, see you on the next day"],
-].map(([name, content], index) => ({
-  id: `lab-global-${index}`,
-  sender: { playerId: chatPlayerId(name), displayName: name },
-  zoneId: "world:global",
-  content,
-  createdAt: new Date((NOW - 900 + index * 120) * 1000).toISOString(),
-}));
+type LabSaid = readonly [name: string, content: string, answers?: number];
+
+const labRoomChat = (zoneId: string, key: string, said: readonly LabSaid[]) =>
+  said.map(([name, content, answers], index) => {
+    const answered = answers === undefined ? undefined : said[answers]!;
+    return {
+      id: `lab-${key}-${index}`,
+      sender: { playerId: chatPlayerId(name), displayName: name },
+      zoneId,
+      content,
+      metadata:
+        answered &&
+        replyMetadata({ id: `lab-${key}-${answers}`, playerId: chatPlayerId(answered[0]), content: answered[1] }),
+      createdAt: new Date((NOW - 900 + index * 120) * 1000).toISOString(),
+    };
+  });
+
+export const LAB_TEAM_ROOM = aspectChatRoom(LAB_CHAIN, 1, 2);
+
+export const LAB_ROOM_CHAT: Readonly<Record<string, ReturnType<typeof labRoomChat>>> = {
+  [GLOBAL_CHAT_CHANNEL_ID]: labRoomChat(GLOBAL_CHAT_CHANNEL_ID, "global", [
+    ["Isolde", "anyone pushing Deep sites tonight?"],
+    ["Corwin", "frontier day 12, the spire is open"],
+    ["Aldric", "gg everyone, see you on the next day"],
+  ]),
+  [LAB_TEAM_ROOM]: labRoomChat(LAB_TEAM_ROOM, "team", [
+    ["Isolde", "our Deep site by the river is losing troops, who is near?"],
+    ["Brannoc", "two of my armies are one day away"],
+    ["Corwin", "I can send 1,200 Knights now", 0],
+    ["Tybalt", "take the camp first, its guards are down to 300"],
+    ["Isolde", `@${LAB_SESSION.user.name} can you hold the river until dusk?`],
+  ]),
+};
 
 const labConversation = (name: string, unread: number, said: readonly string[]) => {
   const other = chatPlayerId(name);

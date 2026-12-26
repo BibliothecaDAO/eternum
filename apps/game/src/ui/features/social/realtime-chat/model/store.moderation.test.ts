@@ -66,11 +66,10 @@ it("drops a deleted message from the room, its unread and the replies that quote
     ...replyMetadata({ id: "bad", playerId: "0xb", content: "line bad" }),
     place: "kept",
   });
-  expect(chat().unreadWorldTotal).toBe(2);
+  expect(chat().worldZones[GLOBAL]!.unreadCount).toBe(2);
 
   remove("bad", "read");
   expect(shown()).toEqual(["muted", "answer"]);
-  expect(chat().unreadWorldTotal).toBe(1);
   expect(chat().worldZones[GLOBAL]!.unreadCount).toBe(1);
   const answer = chat().worldZones[GLOBAL]!.messages[1]!;
   expect(replyOf(answer.metadata)).toBeNull();
@@ -155,7 +154,7 @@ it("catches up with the room after a dropped connection: what was deleted goes, 
   arrives("answer", "0xc", replyMetadata({ id: "bad", playerId: "0xb", content: "line bad" }));
   await chat().actions.sendWorldMessage(GLOBAL, { zoneId: GLOBAL, content: "sent as it dropped" });
   await chat().actions.sendWorldMessage(GLOBAL, { zoneId: GLOBAL, content: "never reached the room" });
-  expect(chat().unreadWorldTotal).toBe(3);
+  expect(chat().worldZones[GLOBAL]!.unreadCount).toBe(3);
 
   hear({ type: "left:zone", zoneId: GLOBAL });
   hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
@@ -169,7 +168,7 @@ it("catches up with the room after a dropped connection: what was deleted goes, 
     "never reached the room",
     "sent as it dropped",
   ]);
-  expect(chat().unreadWorldTotal).toBe(4);
+  expect(chat().worldZones[GLOBAL]!.unreadCount).toBe(4);
 });
 
 it("shows after a dropped connection only what the room still has, the older lines as the player scrolls back", async () => {

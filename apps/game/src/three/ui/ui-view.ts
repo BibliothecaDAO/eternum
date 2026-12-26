@@ -199,6 +199,7 @@ export class UiView {
   private focused: string | null = null;
   private ink: UiInk | null = null;
   private raised = 0;
+  private isGroupPointed = false;
   private held: string | null = null;
   private heldPlaced: UiPlaced | null = null;
   private tipped: string | null = null;
@@ -597,6 +598,7 @@ export class UiView {
     }
     if (node.kind === "input") return this.drawInput(painter, { ...placed, node }, y, clip);
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
+    if (node.whenPointed && !this.isGroupPointed) return;
     if (!this.hasCome(painter, placed, shift, clip)) return;
     if (node.element?.layer?.modal && this.windowShare < 1)
       return this.drawMovingWindow(painter, placed, node, y, clip);
@@ -623,7 +625,8 @@ export class UiView {
     if (mist) painter.mist(x, y, width, height, mist, clip);
     const { ink } = this;
     this.ink = paint?.letters ?? ink;
-    const { raised } = this;
+    const { raised, isGroupPointed } = this;
+    if (node.pointedInside) this.isGroupPointed = this.isPointedInside(placed.id);
     if (pointedAt) this.raised = this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0);
     if (node.scroll) this.drawScroller(painter, placed, shift, clip);
     else {
@@ -638,6 +641,7 @@ export class UiView {
     }
     this.ink = ink;
     this.raised = raised;
+    this.isGroupPointed = isGroupPointed;
     if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint, clip);
   }
 
@@ -672,9 +676,14 @@ export class UiView {
     }
   }
 
-  private paintOf(id: string, { paint, hover, element }: UiBox): UiPaint | undefined {
+  private isPointedInside(id: string): boolean {
+    return [this.hovered, this.focused].some((at) => at !== null && isWithin(at, id));
+  }
+
+  private paintOf(id: string, { paint, hover, element, pointedInside }: UiBox): UiPaint | undefined {
     if (id === this.held && element?.press && paint?.pressed) return { ...paint, ...paint.pressed };
-    return id === this.hovered && hover ? { ...paint, ...hover } : paint;
+    const isPointed = pointedInside ? this.isPointedInside(id) : id === this.hovered;
+    return isPointed && hover ? { ...paint, ...hover } : paint;
   }
 
   private lettered(node: UiText): UiText {
