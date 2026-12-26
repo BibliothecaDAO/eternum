@@ -40,6 +40,17 @@ it("opens the chat over the strip, which stays and closes it", async () => {
   await settled(() => expect(page.querySelector("[data-chat-pane]")).toBeNull());
 });
 
+it.each(["anonymous", "loading"] as const)("folds a chat left open by a player who is now %s", async (status) => {
+  player = signInTestPlayer();
+  const page = await stand(1440);
+  strips(page)[0]!.click();
+  await settled(() => expect(page.querySelector("[data-chat-pane]")).not.toBeNull());
+  act(() => useIdentitySessionStore.setState({ status, session: null }));
+  await settled(() => expect(strips(page)[0]!.disabled).toBe(false));
+  strips(page)[0]!.click();
+  await settled(() => expect(page.querySelector("[data-chat-pane]")).toBeNull());
+});
+
 it("leaves the phone's bar within reach while the chat is open, and Escape closes the chat", async () => {
   player = signInTestPlayer();
   const close = vi.fn();

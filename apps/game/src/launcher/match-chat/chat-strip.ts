@@ -25,11 +25,12 @@ export const useChatStrip = ({ zoneId, sign, isOpen, press: toggle }: ChatStripP
   const signIn = useRequestSignIn();
   const line = useStripLine(zoneId, status);
   const unread = useRealtimeChatSelector(chatUnread);
-  const press = {
+  const open = {
     loading: undefined,
     anonymous: () => signIn(),
     "signed-in": toggle,
   }[status];
+  const press = isOpen ? toggle : open;
   return (width) => chatStrip({ sign, isOpen, line, unread: status === "signed-in" ? unread : 0, press }, width);
 };
 
