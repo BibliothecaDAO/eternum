@@ -2,9 +2,9 @@
 
 ## Patch notes
 
-Players read what changed in What's new's patch notes, one file per release under `content/patch-notes/`, written by the
-patch notes' editor at each release (that folder's `AGENTS.md`). A change does not add an entry of its own: say what a
-player meets in its pull request, and the editor takes it from there.
+Players read what changed in the inbox's News, its patch notes, one file per release under `content/patch-notes/`,
+written by the patch notes' editor at each release (that folder's `AGENTS.md`). A change does not add an entry of its
+own: say what a player meets in its pull request, and the editor takes it from there.
 
 ## Design rules
 
@@ -795,6 +795,6 @@ fails when a phone's top-bar store runs into the day clock, or when the shop has
 Shop place) or is a place on a phone; on hud-crowded it then shoots Today opened and closed, the Shop and the Menu (a
 desktop's Settings); on a phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its amount, and fails when the
 sheet does not sit on the keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amount short.
-`match-chat` opens Settings, its Sound and Graphics, then Chat with a 20-letter name, a mention, a reply and a shared
+`match-chat` opens Settings, its About Realms unfolded, then Chat with a 20-letter name, a mention, a reply and a shared
 place, presses a message, types with the keyboard up and fails when a step does not show what it opens, a word is cut
 short or the field stands under the keyboard.

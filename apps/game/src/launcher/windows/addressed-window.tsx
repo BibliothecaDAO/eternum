@@ -5,8 +5,8 @@ import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { lazyComponent } from "@/utils/lazy-component";
 
+import { readNewestNote } from "./inbox-open";
 import { AddressedChat } from "./launcher-chat";
-import { NewsWindow } from "./news-window";
 import { PrizeWalletWindow } from "./prize-wallet-window";
 import { windowAt } from "./window-address";
 
@@ -19,7 +19,7 @@ export const AddressedWindow = () => {
     case "chat":
       return <AddressedChat onClose={close} />;
     case "news":
-      return <NewsWindow onClose={close} />;
+      return <OpensNews leave={close} />;
     case "settings":
       return (
         <Suspense fallback={null}>
@@ -31,6 +31,14 @@ export const AddressedWindow = () => {
     default:
       return null;
   }
+};
+
+const OpensNews = ({ leave }: { leave: () => void }) => {
+  useEffect(() => {
+    readNewestNote();
+    leave();
+  }, [leave]);
+  return null;
 };
 
 const AskedPrizes = ({ next, onClose }: { next: string; onClose: () => void }) => {

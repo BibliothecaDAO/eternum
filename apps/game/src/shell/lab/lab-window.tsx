@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { CodeWindow } from "@/launcher/codes/code-window";
 import { PlacePage } from "@/launcher/place-page";
 import { AppChatWindow } from "@/launcher/windows/chat-window";
-import { NewsWindow } from "@/launcher/windows/news-window";
+import { InboxWindow } from "@/launcher/windows/inbox-window";
 import { PrizeWalletWindow } from "@/launcher/windows/prize-wallet-window";
 import { SettingsWindow } from "@/launcher/windows/settings-window";
 import { WalletBackupWindow } from "@/launcher/windows/wallet-backup-window";
@@ -17,7 +17,8 @@ import { LAB_PRIVY_APP_ID, LAB_SESSION } from "./app-lab-fixtures";
 const LAB_WINDOWS = {
   settings: SettingsWindow,
   chat: AppChatWindow,
-  news: NewsWindow,
+  inbox: (props) => <InboxWindow tab="gifts" {...props} />,
+  news: (props) => <InboxWindow tab="news" {...props} />,
   send: WalletSendWindow,
   prizes: PrizeWalletWindow,
   recovery: WalletRecoveryWindow,

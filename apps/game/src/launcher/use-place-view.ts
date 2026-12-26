@@ -14,7 +14,7 @@ import {
 import type { PlaceScreen } from "@/three/launcher/place";
 import { appViewStyle } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
-import { overPage } from "@/three/ui/ui-window";
+import { hungUnder, overPage } from "@/three/ui/ui-window";
 import { wornSkin } from "@/three/ui/worn-skin";
 
 const placeStyle = () => ({ ...appViewStyle(), isStill: wantsLessMotion });
@@ -79,7 +79,9 @@ export const usePlaceNotice = (draw: PlaceDrawing): void => useDrawnClearOfEdges
 export const useIsMatchInFront = (): boolean =>
   useSyncExternalStore(forwardLayers.follow, () => forwardLayers.read() === gameLayers);
 
-export const usePlaceWindow = (dialog: PlaceDrawing, close?: () => void): void => {
+export type Hang = (phone: boolean) => { top: number; side: number };
+
+export const usePlaceWindow = (dialog: PlaceDrawing, close?: () => void, hang?: Hang): void => {
   const layers = useSyncExternalStore(forwardLayers.follow, forwardLayers.read);
   const keyboard = useKeyboardHeight();
   const drawn = useCallback<PageDrawing>(
@@ -89,9 +91,12 @@ export const usePlaceWindow = (dialog: PlaceDrawing, close?: () => void): void =
         height: page.height - keyboard,
         footInset: Math.max(0, page.footInset - keyboard),
       };
-      return column([overPage(aboveKeyboard, dialog(clearPartOf(aboveKeyboard)), close)]);
+      const drawn = dialog(clearPartOf(aboveKeyboard));
+      return column([
+        hang ? hungUnder(aboveKeyboard, drawn, hang(page.phone), close) : overPage(aboveKeyboard, drawn, close),
+      ]);
     },
-    [dialog, close, keyboard],
+    [dialog, close, keyboard, hang],
   );
   useDrawnOver(OPENS.window, layers, drawn);
 };

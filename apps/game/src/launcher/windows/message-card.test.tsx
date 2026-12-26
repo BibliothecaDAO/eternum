@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useInstallState } from "@/pwa/install-state";
 import { PwaUpdateRuntime } from "@/pwa/pwa-update-prompt";
-import { frontierNotes } from "@/shell/news/newest-note";
 import { leaveLauncherPages, standWithNoLand } from "@/testing/launcher-page";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { releaseWaiting, withdrawRelease, workerServing } from "@/testing/waiting-release";
@@ -15,7 +14,6 @@ import { useStandingPlace } from "../standing";
 import { InstallCard } from "./install-card";
 import { LostPage } from "./lost-page";
 import { MessageCard } from "./message-card";
-import { NewsCard } from "./news-card";
 import { RedeemedCard } from "./reward-card";
 import { UpdateCard } from "./update-card";
 
@@ -128,18 +126,6 @@ it("tells an unknown address there is nothing here, and both its ways out lead h
     expect(globalThis.window.location.pathname).toBe("/");
     await window.close();
   }
-});
-
-it("opens the newest update's note from its card, then closes both", async () => {
-  const closed = vi.fn();
-  const window = await openWindowInTestPage(<NewsCard close={closed} />);
-  expect(window.text()).toContain(frontierNotes[0]!.summary);
-  await window.press(words.news.open);
-  expect(window.dialog()!.querySelector("article")?.getAttribute("aria-label")).toBe(frontierNotes[0]!.title);
-  expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
-  expect(closed).not.toHaveBeenCalled();
-  await window.press(words.close);
-  expect(closed).toHaveBeenCalledOnce();
 });
 
 const KNIGHT_SKINS = `${words.armySkins.sealSkins(4)}${words.armySkins.sealSkinsLine}`;

@@ -33,6 +33,7 @@ import { LostPage } from "@/launcher/windows/lost-page";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
 import { AboutOverPlaces } from "@/launcher/windows/about-window";
+import { InboxOverPlaces } from "@/launcher/windows/inbox-window";
 import { LauncherChat } from "@/launcher/windows/launcher-chat";
 import { LinkPlace } from "@/launcher/invite/link-place";
 import { PlacePage } from "@/launcher/place-page";
@@ -175,6 +176,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path="*" element={<LostPage />} />
         </Routes>
         <ConnectionNotice />
+        <InboxOverPlaces />
       </SeasonRewardProvider>
     </PageAddress.Provider>
   );

@@ -17,7 +17,6 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { DOCS_ADDRESS } from "@/config/app-address";
 import { COMMUNITY } from "@/shell/community";
 import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
-import { patchNotes } from "@/shell/generated/patch-notes";
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
 import { settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
@@ -191,28 +190,6 @@ it("says the wallet could not be read before an account goes, never that it is e
   await settled(() => expect(page.text()).toContain(words.wallet.walletUnread));
   expect(page.button(words.wallet.tryAgain)?.disabled).toBe(false);
   expect(page.button(words.accountDeletion.sendCode)?.disabled).toBe(false);
-});
-
-it("opens on the newest release, and turns to older ones and back", async () => {
-  visitor();
-  await openSettings();
-  await page.press(words.app.whatsNew);
-  const [newest, older] = patchNotes;
-  expect(page.text()).toContain(newest!.title);
-  expect(page.button(words.news.nextUpdate)?.disabled).toBe(true);
-  await page.press(words.news.olderUpdate);
-  expect(page.text()).toContain(older!.title);
-  await page.press(words.news.nextUpdate);
-  expect(page.text()).toContain(newest!.title);
-});
-
-it.each([
-  ["2026-01-01T00:00:00.000Z", true],
-  [undefined, false],
-])("marks the newest release unread only to an account it came after: made %s, %s", async (createdAt, marked) => {
-  player = signInTestPlayer({ createdAt });
-  await openSettings();
-  expect(page.text().includes(words.settings.newsUnread)).toBe(marked);
 });
 
 it("asks a visitor to sign in to chat", async () => {

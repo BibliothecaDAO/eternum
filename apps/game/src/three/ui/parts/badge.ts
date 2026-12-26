@@ -91,10 +91,11 @@ export const cornerBadgeOf = (look: UiLook) => {
   const badge = badgeOf(look);
   return (
     options: BadgeOptions,
-    { right, top = 0, stands = "alone" }: { right: number; top?: number; stands?: keyof typeof PAST_THE_SIDE },
+    { right, top = 0, stands = "alone" }: { right: number | "end"; top?: number; stands?: keyof typeof PAST_THE_SIDE },
   ): UiBox => {
     const mark = badge(options);
     const { width = 0, height = 0 } = mark;
-    return { ...mark, untouched: true, offset: [right + PAST_THE_SIDE[stands] - width, top - height / 2] };
+    const left = right === "end" ? 0 : right - width;
+    return { ...mark, untouched: true, offset: [left + PAST_THE_SIDE[stands], top - height / 2] };
   };
 };

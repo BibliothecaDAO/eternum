@@ -1,0 +1,72 @@
+import { formatContentDay } from "@bibliothecadao/types";
+
+import { DOCS_ADDRESS } from "@/config/app-address";
+import { frontierChanges, frontierNotes } from "@/shell/news/newest-note";
+import { PATCH_KINDS, type PatchChange, type PatchNote } from "@/shell/news/patch-note";
+import { icon, paneGroup, paneLine, paragraph, rule, TONE, TYPE } from "@/three/ui/ui-kit";
+import { column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
+
+const CHANGE_ICON = 32;
+const ARROW = 16;
+
+interface OpenNote {
+  open: string | null;
+  toggle: (date: string) => void;
+  newDate: string | null;
+}
+
+export const newsLines = (view: OpenNote): UiChildren =>
+  frontierNotes.flatMap((note, index) => [index > 0 && rule(), noteLine(note, view)]);
+
+const noteLine = (note: PatchNote, { open, toggle, newDate }: OpenNote): UiBox =>
+  paneLine({
+    key: note.date,
+    lead: iconUrl(frontierChanges(note)[0]!.icon),
+    title: note.title,
+    detail: note.summary,
+    mark: column(
+      [
+        note.date === newDate && text(words.inbox.isNew, TYPE.labelStrong, TONE.gold, { lines: 1 }),
+        text(formatContentDay(note.date), TYPE.label, TONE.muted, { lines: 1 }),
+      ],
+      { align: "end" },
+    ),
+    fold: { open: open === note.date, toggle: () => toggle(note.date), body: () => changesOf(note) },
+  });
+
+const changesOf = (note: PatchNote): UiChildren => {
+  const changes = frontierChanges(note);
+  const kinds = PATCH_KINDS.map((kind) => ({ kind, told: changes.filter((change) => change.kind === kind) })).filter(
+    ({ told }) => told.length > 0,
+  );
+  return [
+    ...(kinds.length === 1
+      ? kinds[0]!.told.map(changeRow)
+      : kinds.map(({ kind, told }) => paneGroup(words.news.kinds[kind], told.map(changeRow)))),
+    paragraph({ parts: [{ link: words.news.fullRules, href: DOCS_ADDRESS, iconUrl: iconUrl("external-link") }] }),
+  ];
+};
+
+const changeRow = ({ icon: picture, title, line, from, to }: PatchChange): UiBox =>
+  row(
+    [
+      icon(iconUrl(picture), CHANGE_ICON),
+      column(
+        [
+          text(title, TYPE.labelStrong, TONE.ink),
+          text(line, TYPE.label, TONE.muted),
+          from !== undefined && to !== undefined && move(from, to),
+        ],
+        { gap: 2, grow: 1 },
+      ),
+    ],
+    { gap: 10, pad: [4, 0, 4, 0] },
+  );
+
+const move = (from: string, to: string): UiBox =>
+  row([text(from, TYPE.label, TONE.muted), icon(iconUrl("arrow-right"), ARROW), text(to, TYPE.labelStrong, TONE.ink)], {
+    gap: 4,
+    align: "center",
+  });

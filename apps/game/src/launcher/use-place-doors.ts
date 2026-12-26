@@ -15,6 +15,7 @@ import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { placePicture } from "@/three/constants/kit-pictures";
 import type { PlaceDoor } from "@/three/ui/ui-kit";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
@@ -23,6 +24,8 @@ import type { PlaceDoors } from "./place-frame";
 import { useRaceRank } from "./race-rank";
 import { useHasNewOffer } from "./shop/new-offers";
 import { ABOUT_PATH, toggleAbout, useIsAboutOpen } from "./windows/about-open";
+import { useInboxCount } from "./windows/inbox-gifts";
+import { INBOX_PATH, toggleInbox, useInboxOpening } from "./windows/inbox-open";
 
 const DOORS = {
   skins: { iconUrl: placePicture("skins"), word: words.placeBar.skins, href: COSMETICS_PATH },
@@ -36,6 +39,8 @@ const SETTINGS: PlaceDoor = {
   word: words.profile.settings,
   href: SETTINGS_PATH,
 };
+
+const INBOX: PlaceDoor = { iconUrl: iconUrl("mail", 128), word: words.inbox.title, href: INBOX_PATH };
 
 const usePlayer = (games: readonly DirectoryGame[]): PlaceDoors["player"] => {
   const identity = useIdentitySession();
@@ -59,6 +64,8 @@ export const usePlaceDoors = (): PlaceDoors => {
   const hasNewOffer = useHasNewOffer(own);
   const isAboutOpen = useIsAboutOpen();
   const unread = useRealtimeChatSelector(chatUnread);
+  const waiting = useInboxCount();
+  const isInboxOpen = useInboxOpening() !== null;
   return {
     doors: {
       ...DOORS,
@@ -67,9 +74,14 @@ export const usePlaceDoors = (): PlaceDoors => {
       about: { ...DOORS.about, isOpen: isAboutOpen },
     },
     settings: SETTINGS,
+    inbox: { ...INBOX, count: waiting.gifts + waiting.news, isOpen: isInboxOpen },
     rank: rank ? formatOrdinal(rank) : null,
     player: usePlayer(games),
     signIn: sessionStatus === "anonymous" ? () => requestSignIn() : null,
-    follow: (href) => (href === ABOUT_PATH ? toggleAbout() : navigate(href)),
+    follow: (href) => {
+      if (href === ABOUT_PATH) return toggleAbout();
+      if (href === INBOX_PATH) return toggleInbox(waiting.gifts === 0 && waiting.news > 0 ? "news" : "gifts");
+      navigate(href);
+    },
   };
 };

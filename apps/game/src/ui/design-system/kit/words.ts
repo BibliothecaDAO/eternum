@@ -670,8 +670,6 @@ const SETTINGS_WORDS = {
   deviceInUse: "In use",
   deviceAdded: "A browser is added when you enter a game with it.",
   deviceAddedLater: "Added when you enter a game",
-  newsUnread: "New",
-  newsLine: "What changed in the last update",
   installLine: "Keep Realms as an app",
   aboutRealms: "About Realms",
   aboutLine: "Guide, community, terms",
@@ -2167,7 +2165,6 @@ const PROFILE_WORDS = {
   removeAsk: (device: string) => `Remove ${device}?`,
   removeCost: "Signs out device",
   thisDevice: "This device",
-  notAdded: "Not added yet",
   /** A device the account knows but that has no name yet. */
   device: (lastFour: string) => `Device ${lastFour}`,
   deviceRemoved: "This device was removed",
@@ -2408,16 +2405,29 @@ const INVITE_WORDS = {
 /** What's new: its patch notes, and the legal pages' date. */
 const NEWS_WORDS = {
   updated: "Updated",
-  /** A release's first section: what changed in every mode. */
-  allModes: "All modes",
   /** The kinds of change a mode's section groups. */
   kinds: { highlight: "Highlights", new: "New", balance: "Balance", fix: "Fixes" },
   /** The link from the patch notes to the game's full rules, on the docs site. */
   fullRules: "Full rules",
-  olderUpdate: "Older update",
-  nextUpdate: "Next update",
   open: OPEN,
   newest: (title: string, day: string) => `${title} · ${day}`,
+} as const;
+
+const INBOX_WORDS = {
+  title: "Inbox",
+  gifts: "To collect",
+  news: "News",
+  isNew: "New",
+  onTheWay: "On its way",
+  prizeWhy: (season: string) => `${season} prize`,
+  prizeGoes: "Goes to the wallet you link",
+  prizeSends: "Goes to your wallet by itself",
+  left: (time: string) => `${time} left`,
+  bunkerWhat: (fragments: number) => `${REALM} skin, ${formatCount(fragments, sharedWords.fragments)}`,
+  bunkerWhy: "Gift for linking a wallet",
+  bunkerGoes: "The skin goes to Skins",
+  empty: "Nothing to collect",
+  emptyLine: "Season prizes and gifts wait here for you.",
 } as const;
 
 /** The app's own states: install, update, offline, a page that does not exist. */
@@ -3538,6 +3548,7 @@ const en = {
   seasonReward: SEASON_REWARD_WORDS,
   invite: INVITE_WORDS,
   news: NEWS_WORDS,
+  inbox: INBOX_WORDS,
   appState: APP_STATE_WORDS,
   reopened: REOPENED_WORDS,
   formatArmyFoodRequirement: formatArmyFoodRequirement,

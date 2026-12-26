@@ -23,6 +23,7 @@ type PlayAtTheMiddle = Parameters<typeof placeBar>[0]["play"];
 export interface PlaceDoors {
   doors: Record<PlaceDoorName, PlaceDoor>;
   settings: PlaceDoor;
+  inbox: PlaceDoor;
   rank: string | null;
   player: { name: string; portraitUrl: string | null; tier: GloryTier | undefined } | null;
   signIn: (() => void) | null;
@@ -110,28 +111,31 @@ const whoStands = ({ player, signIn, follow }: HeadWays, most: number, phone: bo
   return signIn && button(words.app.signIn, signIn, { iconUrl: iconUrl("person"), size: "large" });
 };
 
-type HeadWays = Pick<PlaceDoors, "player" | "signIn" | "settings" | "follow">;
+type HeadWays = Pick<PlaceDoors, "player" | "signIn" | "settings" | "inbox" | "follow">;
 
 interface PlaceHead {
   ways: HeadWays;
   purse: Purse | null;
   inHall?: boolean;
+  isSpending?: boolean;
   under?: UiChildren;
 }
 
 export const placeHead = (
-  { ways, purse, inHall = false, under = [] }: PlaceHead,
+  { ways, purse, inHall = false, isSpending = false, under = [] }: PlaceHead,
   { width, phone }: PlaceScreen,
 ): UiBox => {
   const { side, top, headHeight } = placeMeasures(phone);
   const gap = HEAD_GAP[phone ? "phone" : "desktop"];
   const inside = width - side * 2;
-  const held = purse && [!phone && heldLords(purse, phone), heldFragments(purse, ways.follow, phone)];
-  const settings = placeBar(
-    { corner: { ...ways.settings, press: () => ways.follow(ways.settings.href) } },
-    { width, phone },
-  );
-  const atRight = [...(held ?? []), settings];
+  const isInboxShown = !phone || !isSpending || purse?.fragments == null;
+  const held = purse && [
+    !phone && heldLords(purse, phone),
+    (!phone || isSpending) && heldFragments(purse, ways.follow, phone),
+  ];
+  const corner = (door: PlaceDoor) =>
+    placeBar({ corner: { ...door, press: () => ways.follow(door.href) } }, { width, phone });
+  const atRight = [...(held ?? []), isInboxShown && corner(ways.inbox), corner(ways.settings)];
   const most = inside - sizeWithin(row(atRight, { gap }), inside).width - gap;
   const player = whoStands(ways, most, phone, inHall) ?? row([]);
   const across = row(phone ? [player, ...atRight] : [player, row(atRight, { gap, align: "center" })], {

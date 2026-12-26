@@ -1743,7 +1743,7 @@ const WHATS_NEW_SHOWN = `JSON.stringify((() => {
   return card && [...card.querySelectorAll("[data-message-line]")].map((line) => line.textContent);
 })())`;
 
-const NOTE_READ = `JSON.stringify(document.querySelector('[role="dialog"] article')?.getAttribute("aria-label") ?? null)`;
+const NOTE_READ = `JSON.stringify(document.querySelector('[role="dialog"] [data-row] [aria-expanded="true"]')?.textContent ?? null)`;
 
 const WHATS_NEW_WAIT_MS = 5_000;
 

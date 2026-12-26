@@ -1,7 +1,7 @@
 import { FINGER_PRESS, tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, fainter, image, row, text, type UiBox, type UiColor, type UiElement } from "../ui-node";
+import { column, fainter, image, row, stack, text, type UiBox, type UiColor, type UiElement } from "../ui-node";
 import { textWidth } from "../ui-type";
-import { type BadgeOptions, badgeOf } from "./badge";
+import { type BadgeOptions, cornerBadgeOf } from "./badge";
 import { plateOf } from "./plate";
 
 export interface TabChoice<Key> {
@@ -59,7 +59,7 @@ const steppedTo = <Key>(choices: readonly TabChoice<Key>[], index: number, press
 
 export const tabsOf = (look: UiLook) => {
   const { type, tone } = look;
-  const badge = badgeOf(look);
+  const cornerBadge = cornerBadgeOf(look);
 
   return <Key extends string | number>(options: TabsOptions<Key>): UiBox => {
     const { phone, label, choices, chosen, choose } = options;
@@ -78,10 +78,7 @@ export const tabsOf = (look: UiLook) => {
       const word = text(choice.label, written, fainter(ink, strength), { lines: 1 });
       const share = phone && pictured ? textWidth(choice.label, written) + UNDER.phoneAir : 1;
       return column(
-        [
-          choice.iconUrl !== undefined && image(choice.iconUrl, UNDER.picture, { opacity: strength }),
-          choice.badge ? row([word, badge(choice.badge)], { gap: 4, align: "center" }) : word,
-        ],
+        [choice.iconUrl !== undefined && image(choice.iconUrl, UNDER.picture, { opacity: strength }), word],
         {
           height,
           pad,
@@ -92,6 +89,13 @@ export const tabsOf = (look: UiLook) => {
           ...(choice.narrow ? { width: UNDER.narrow[at] } : { grow: share, growsFromItself: true }),
         },
       );
+    };
+
+    const withItsBadge = (face: UiBox, badge: BadgeOptions | undefined): UiBox => {
+      if (!badge) return face;
+      const { height, pad, leastSidePad, align, justify, children, ...outside } = face;
+      const word = column(children, { grow: 1, height, pad, leastSidePad, align, justify });
+      return { ...outside, ...stack([word, cornerBadge(badge, { right: "end" })], { height, justify: "end" }) };
     };
 
     const tab = (choice: TabChoice<Key>, index: number): UiBox => {
@@ -117,7 +121,7 @@ export const tabsOf = (look: UiLook) => {
         },
       };
       return plateOf(look)(
-        { ...pictureOverWord(choice, ink), key: `tab-${key}`, element },
+        { ...withItsBadge(pictureOverWord(choice, ink), choice.badge), key: `tab-${key}`, element },
         { face: pictured ? "block" : "light", chosen: lit, off: disabled },
       );
     };

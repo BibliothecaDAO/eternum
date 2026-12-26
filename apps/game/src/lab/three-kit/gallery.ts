@@ -1,7 +1,7 @@
 import type { kitOf } from "@/three/ui/ui-kit";
 import type { UiLook } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { badgeSamples } from "./badge";
+import { badgeSamples, cornerBadgeSamples } from "./badge";
 import {
   buttonSamples,
   emptyStateSamples,
@@ -34,6 +34,7 @@ import { treeSamples } from "./tree";
 import { paragraphSamples } from "./paragraph";
 import { floatingSamples } from "./floating";
 import { cardGridSamples, cardSamples } from "./card";
+import { paneGroupSamples, paneLineSamples } from "./pane";
 import { portraitSamples } from "./portrait";
 
 type Kit = ReturnType<typeof kitOf>;
@@ -56,6 +57,7 @@ const GALLERY = {
   iconButton: iconButtonSamples,
   chip: chipSamples,
   badge: badgeSamples,
+  cornerBadge: cornerBadgeSamples,
   mark: markSamples,
   portrait: portraitSamples,
   figure: figureSamples,
@@ -86,6 +88,8 @@ const GALLERY = {
   tree: treeSamples,
   menu: menuSamples,
   panel: panelSamples,
+  paneLine: paneLineSamples,
+  paneGroup: paneGroupSamples,
   frame: frameSamples,
   confirm: confirmSamples,
   messageCard: messageCardSamples,

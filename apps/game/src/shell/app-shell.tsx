@@ -6,6 +6,7 @@ import { resetLoadingProgress } from "@/game-entry/loading-progress";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { ConnectionNotice } from "@/launcher/connection-notice";
 import { isPlaceAddress } from "@/launcher/places-route";
+import { InboxOverPlaces } from "@/launcher/windows/inbox-window";
 import { UpdateCard } from "@/launcher/windows/update-card";
 
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
@@ -40,6 +41,7 @@ export const AppShell = () => {
       <Outlet />
       <ConnectionNotice />
       <UpdateCard />
+      {isPlaceAddress(pathname) && <InboxOverPlaces />}
       <AppMusic />
       {signedIn && (
         <Suspense fallback={null}>

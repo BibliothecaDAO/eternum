@@ -8,7 +8,6 @@ import { alertLines, deviceControl } from "./alert-lines";
 import { deletionLines } from "./deletion-lines";
 import { deviceLines } from "./device-lines";
 import { linkLines } from "./link-lines";
-import { releaseLines, type ReleaseNotes } from "./news-window";
 import { profileForm, type ProfileForm } from "./profile-window";
 import { shortcutLines } from "./shortcut-lines";
 import { smallWindow, type SmallWindow } from "./small-window";
@@ -22,7 +21,7 @@ const GROUPS_GAP = 10;
 const SCROLL_ROOM = 14;
 const FOLD_SIDES = 30;
 
-export type SettingsFold = "name" | "alerts" | "devices" | "news" | "deletion" | "shortcuts" | "about";
+export type SettingsFold = "name" | "alerts" | "devices" | "deletion" | "shortcuts" | "about";
 
 export interface SettingsPlayer {
   name: string;
@@ -41,8 +40,6 @@ interface SettingsSheet {
   player: SettingsPlayer | "unread" | null;
   sound: UiChildren;
   graphics: (phone: boolean) => UiChildren;
-  news: ReleaseNotes;
-  newsUnread: boolean;
   links: { guide: string; open: (address: string) => void } | null;
   hasShortcuts: boolean;
   open: SettingsFold | null;
@@ -98,7 +95,6 @@ const playerGroups = (view: SettingsSheet, width: number): UiChildren => {
   return [
     paneGroup(words.settings.account, accountLines(view, width)),
     paneGroup(words.footer.realms, [
-      newsLine(view),
       view.install && installLine(view.install),
       view.links && aboutLine(view, view.links),
       player && signOutLine(player),
@@ -175,19 +171,6 @@ const signInLine = ({ methods, email }: SettingsPlayer): UiBox =>
 
 const deviceCount = ({ devices }: DevicesView): UiNode | undefined =>
   devices ? told(devices.length === 0 ? words.settings.noDevice : String(devices.length)) : undefined;
-
-const newsLine = (view: SettingsSheet): UiBox =>
-  foldLine(
-    view,
-    "news",
-    {
-      lead: iconUrl("news"),
-      title: words.app.whatsNew,
-      detail: words.settings.newsLine,
-      mark: view.newsUnread ? told(words.settings.newsUnread, TONE.gold) : undefined,
-    },
-    () => releaseLines(view.news),
-  );
 
 const installLine = (install: () => void): UiBox =>
   paneLine({

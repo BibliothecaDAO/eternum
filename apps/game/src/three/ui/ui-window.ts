@@ -63,6 +63,21 @@ export const overPage = (page: UiPage, dialog: UiBox, close?: () => void): UiBox
   });
 };
 
+export const hungUnder = (
+  { width, height, headInset, footInset }: UiPage,
+  dialog: UiBox,
+  { top, side }: { top: number; side: number },
+  close?: () => void,
+): UiBox =>
+  stack([dialog], {
+    key: `under-${dialog.element?.label}`,
+    width,
+    height,
+    pad: [headInset + top, side, footInset, side],
+    justify: "end",
+    element: { tag: "div", layer: { modal: true, close } },
+  });
+
 export const windowsOf = (look: UiLook) => {
   const { tone } = look;
   const { rim: RIM, corner: CORNER, inside: INSIDE } = look.skin.window;

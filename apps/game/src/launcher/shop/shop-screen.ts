@@ -40,6 +40,7 @@ const shopPlace = ({ purse, ways }: ShopFrame, body: (room: PlaceRoom) => UiChil
     {
       ways,
       purse,
+      isSpending: true,
       chosen: ways.doors.shop.href,
       play: { word: words.app.play, href: ISLANDS_PATH, press: () => ways.follow(ISLANDS_PATH) },
       body,

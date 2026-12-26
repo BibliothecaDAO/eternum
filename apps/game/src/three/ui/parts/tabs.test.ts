@@ -5,7 +5,7 @@ import { nonEmpty } from "@/testing/non-empty";
 
 import { kitOf, appViewStyle } from "../ui-kit";
 import { UiLayout } from "../ui-layout";
-import { APP_LOOK } from "../ui-look";
+import { APP_LOOK, FINGER_PRESS } from "../ui-look";
 import { column, row } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { UiView } from "../ui-view";
@@ -151,7 +151,7 @@ it("gives every word of a phone's row of pictures the same room beside it, a sho
   expect(Math.max(...beside) - Math.min(...beside)).toBeLessThan(1);
 });
 
-it("shares the whole width among tabs that have no picture at all, on the plates of a button", () => {
+it("shares the whole width among tabs that have no picture, each within a finger's reach, the chosen one apart", () => {
   const line = tabs({
     label: "Shelves",
     phone: true,
@@ -164,15 +164,10 @@ it("shares the whole width among tabs that have no picture at all, on the plates
     () => column([]),
   ).place(row([line], { width: 344 }), 0, 0, 344, 44);
   const across = (344 - 2 * 4) / 3;
-  expect(placed.children[0]!.children.map(({ width, height }) => [width, height])).toEqual(
-    [across, across, across].map((width) => [width, 44]),
-  );
-  const { secondary } = APP_LOOK.surface;
-  expect(line.children.map((tab) => tab.kind === "box" && tab.paint)).toEqual([
-    secondary.chosen,
-    secondary.rest,
-    secondary.rest,
-  ]);
+  expect(placed.children[0]!.children.map(({ width }) => width)).toEqual([across, across, across]);
+  const [chosen, ...rest] = nonEmpty(line.children).map((tab) => (tab.kind === "box" ? tab : column([])));
+  expect(Math.max(chosen!.height ?? 0, chosen!.leastPress ?? 0)).toBeGreaterThanOrEqual(FINGER_PRESS);
+  for (const tab of rest) expect(tab.paint).not.toEqual(chosen!.paint);
 });
 
 it("keeps a row of words even until one comes too near its rim, which then takes its own room", () => {

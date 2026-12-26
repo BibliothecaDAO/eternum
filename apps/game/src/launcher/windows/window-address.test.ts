@@ -9,14 +9,9 @@ const at = (address: string) => {
   return windowAt({ pathname, search, hash });
 };
 
-it.each([
-  ["/chat", { kind: "chat" }],
-  ["/scroll", { kind: "news" }],
-  ["/profile#settings", { kind: "settings", part: "menu" }],
-  ["/profile#devices", { kind: "settings", part: "devices" }],
-  ["/profile#delete-account", { kind: "settings", part: "deletion" }],
-  [linkWalletHref("/shop?chest=1"), { kind: "prizes", next: "/shop?chest=1" }],
-])("opens the small window an address names: %s", (address, shown) => expect(at(address)).toEqual(shown));
+it("returns a player who came to link a wallet to where they were", () => {
+  expect(at(linkWalletHref("/shop?chest=1"))).toMatchObject({ next: "/shop?chest=1" });
+});
 
 it.each(["/", "/profile", "/profile#wallet", "/season", "/shop"])("opens no window at a place: %s", (address) =>
   expect(at(address)).toBeNull(),

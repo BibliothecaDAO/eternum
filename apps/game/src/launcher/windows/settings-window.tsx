@@ -6,7 +6,6 @@ import { signOutIdentitySession, useIdentitySession, useIdentitySessionStore } f
 import { useInstall } from "@/pwa/install-state";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { useRealmsPlayer } from "@/shell/herald";
-import { useNewestNoteRead } from "@/shell/news/newest-note";
 import { useOwnName } from "@/shell/own-name";
 import { useAlertSettings } from "@/shell/profile/alert-settings";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
@@ -17,7 +16,6 @@ import { isCoarsePointer } from "@/utils/pointer";
 import { removalQuestion } from "./devices-window";
 import { useGraphicsLines } from "./graphics-lines";
 import { openInNewTab } from "./link-lines";
-import { useReleaseNotes } from "./news-window";
 import { useProfileForm } from "./profile-window";
 import { settingsSheet, type SettingsFold, type SettingsPlayer } from "./settings-sheet";
 import { questionWindow, type SmallWindow } from "./small-window";
@@ -98,15 +96,11 @@ const SettingsSheet = ({
   const { offered, install } = useInstall();
   const sound = useSoundLines(match !== undefined);
   const graphics = useGraphicsLines();
-  const news = useReleaseNotes(open === "news");
-  const newsUnread = !useNewestNoteRead();
   useSmallWindow(
     settingsSheet({
       player,
       sound,
       graphics,
-      news,
-      newsUnread,
       links: match || !hasAbout ? { guide: match?.guide ?? DOCS_ADDRESS, open: openInNewTab } : null,
       hasShortcuts: match !== undefined && !isCoarsePointer(),
       open,

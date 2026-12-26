@@ -1,7 +1,7 @@
 # Patch notes
 
-What players read in What's new and on the docs site's changelog: one file per release, `<date>.md`, written once per
-release by the patch notes' editor (the docs owner), never appended to with a change as it lands.
+What players read in the inbox's News and on the docs site's changelog: one file per release, `<date>.md`, written once
+per release by the patch notes' editor (the docs owner), never appended to with a change as it lands.
 
 - **Who writes.** Only the editor. A change does not add itself here: at each release the editor reads what merged since
   the last one, keeps what a player meets, and reads every number from its preset (`config/source/<mode>/`) or contract

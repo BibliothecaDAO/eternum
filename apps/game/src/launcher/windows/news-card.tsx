@@ -1,12 +1,11 @@
 import { formatContentDay } from "@bibliothecadao/types";
-import { useState } from "react";
 
 import { frontierNotes, NEWEST_NOTE_LINE, useIsNewestNoteNews } from "@/shell/news/newest-note";
 import { useStandingPrompt } from "@/shell/standing-prompts";
 import { words } from "@/ui/design-system/kit/words";
 
 import { MessageCard } from "./message-card";
-import { NewsWindow } from "./news-window";
+import { readNewestNote } from "./inbox-open";
 
 export const NewsPrompt = () => {
   const isNews = useIsNewestNoteNews();
@@ -15,9 +14,11 @@ export const NewsPrompt = () => {
 };
 
 export const NewsCard = ({ close }: { close: () => void }) => {
-  const [reading, setReading] = useState(false);
-  if (reading) return <NewsWindow onClose={close} />;
   const note = frontierNotes[0]!;
+  const read = () => {
+    close();
+    readNewestNote();
+  };
   return (
     <MessageCard
       name="whats-new"
@@ -29,7 +30,7 @@ export const NewsCard = ({ close }: { close: () => void }) => {
         { text: words.news.newest(note.title, formatContentDay(note.date)), strong: true },
         { text: note.summary },
       ]}
-      action={{ label: words.news.open, press: () => setReading(true) }}
+      action={{ label: words.news.open, press: read }}
       close={close}
     />
   );

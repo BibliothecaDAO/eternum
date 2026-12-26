@@ -1,3 +1,4 @@
+import type { Hang } from "../use-place-view";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { confirm, frame } from "@/three/ui/ui-kit";
 import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
@@ -13,6 +14,7 @@ const WINDOW_HEAD_AND_FOOT = 144;
 export interface SmallWindow {
   dialog: (size: UiPageSize) => UiBox;
   close?: () => void;
+  hang?: Hang;
 }
 
 interface WindowOptions {

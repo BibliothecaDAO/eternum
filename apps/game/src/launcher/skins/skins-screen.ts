@@ -255,6 +255,7 @@ export const skinsScreen = ({ view, purse, ways }: SkinsFacts, links: SkinsLinks
     {
       ways,
       purse,
+      isSpending: true,
       chosen: ways.doors.skins.href,
       play: { word: words.app.play, href: ISLANDS_PATH, press: () => ways.follow(ISLANDS_PATH) },
       body: (room) => atTheCastle(view, links, screen, room),

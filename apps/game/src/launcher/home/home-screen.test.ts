@@ -2,7 +2,6 @@ import { formatExact, formatPurse, sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
 
-import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { lordsTextOf } from "@/shell/value/ledger";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
@@ -56,6 +55,7 @@ const FACTS: HomeFacts = {
   },
   doors: DOORS,
   settings: { iconUrl: placePicture("settings"), word: words.profile.settings, href: "/profile#settings" },
+  inbox: { iconUrl: placePicture("settings"), word: words.inbox.title, href: "#inbox", count: 2 },
   follow,
 };
 
@@ -125,12 +125,13 @@ it.each([360, 375, 384, 390])(
   },
 );
 
-it("shows LORDS on a computer alone, and Fragments, their shop and Settings at every size", () => {
+it("shows LORDS and Fragments on a computer alone, and the inbox with its count and Settings at every size", () => {
   for (const screen of nonEmpty(SIZES)) {
     stand({}, screen);
     expect(surface.textContent?.includes(lordsTextOf(320n * LORDS))).toBe(!screen.phone);
-    surface.querySelector<HTMLElement>(`a[aria-label="${words.app.shop}"]`)!.click();
-    expect(follow).toHaveBeenLastCalledWith(FRAGMENTS_PATH);
+    expect(surface.textContent?.includes(formatExact(1_250))).toBe(!screen.phone);
+    surface.querySelector<HTMLElement>(`a[aria-label="${words.inbox.title}, 2"]`)!.click();
+    expect(follow).toHaveBeenLastCalledWith(FACTS.inbox.href);
     [...surface.querySelectorAll("a")].find((link) => link.getAttribute("href") === FACTS.settings.href)!.click();
     expect(follow).toHaveBeenLastCalledWith(FACTS.settings.href);
   }

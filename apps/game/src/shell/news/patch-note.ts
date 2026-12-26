@@ -31,6 +31,3 @@ export type PatchNote = {
   summary: string;
   modes: Record<PatchMode, readonly PatchChange[]>;
 };
-
-export const changedSections = (note: PatchNote): PatchMode[] =>
-  PATCH_MODES.filter((mode) => note.modes[mode].length > 0);
