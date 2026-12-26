@@ -1511,7 +1511,7 @@ it("opens a visitor's pack once after they sign in, and settles", async () => {
   await buy(shop.page, words.shop.packs.Welcome);
   const readdress = window.history.replaceState.bind(window.history);
   const readdressed = vi.spyOn(window.history, "replaceState").mockImplementation((...to) => {
-    if (readdressed.mock.calls.length > 5) throw new Error("the Shop never settles");
+    if (readdressed.mock.calls.length > 50) throw new Error("the Shop never settles");
     readdress(...to);
   });
   await signIn(shop);
@@ -1521,8 +1521,13 @@ it("opens a visitor's pack once after they sign in, and settles", async () => {
   await shop.draw();
   expect(dialogIn(shop.page)).toBeNull();
   await sheetsSteppedBack();
+  await settled(() => expect(window.location.search).toBe(""));
+  const callsToSettle = readdressed.mock.calls.length;
   await shop.draw();
+  await sheetsSteppedBack();
   expect(dialogIn(shop.page)).toBeNull();
+  expect(window.location.search).toBe("");
+  expect(readdressed).toHaveBeenCalledTimes(callsToSettle);
   readdressed.mockRestore();
 });
 
