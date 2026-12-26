@@ -19,16 +19,20 @@ export const HALL_LIFT = 60;
 export const PLINTH = 0.86;
 export const DAIS = 0.5;
 
-const pair = (x: number, z: number, floor: number, tall: number, left = x) =>
-  [-left, x].map((across) => ({ at: [across, z] as const, floor, tall }));
+type StandPair = readonly [left: TrophyStand, right: TrophyStand];
+
+const pair = (x: number, z: number, floor: number, tall: number, left = x): StandPair => [
+  { at: [-left, z], floor, tall },
+  { at: [x, z], floor, tall },
+];
 
 const standsOf = (
-  [surface, dark]: TrophyStand[],
-  [veil, hollow]: TrophyStand[],
-  [deep, rivals]: TrophyStand[],
+  [surface, dark]: StandPair,
+  [veil, hollow]: StandPair,
+  [deep, rivals]: StandPair,
   realm: TrophyStand,
   seasons: TrophyStand,
-) => ({ realm, surface, dark, veil, hollow, deep, rivals, seasons }) as Record<HallThing, TrophyStand>;
+): Record<HallThing, TrophyStand> => ({ realm, surface, dark, veil, hollow, deep, rivals, seasons });
 
 export const HALL_STANDS: Record<HallSize, Record<HallThing, TrophyStand>> = {
   desktop: standsOf(
@@ -47,7 +51,9 @@ export const HALL_STANDS: Record<HallSize, Record<HallThing, TrophyStand>> = {
   ),
 };
 
-export const sizeOf = ({ phone }: PlaceScreen): HallSize => (phone ? "phone" : "desktop");
+export const STANDING_PLACES = (Object.keys(HALL_STANDS.desktop) as HallThing[]).filter((thing) => thing !== "seasons");
+
+const sizeOf = ({ phone }: PlaceScreen): HallSize => (phone ? "phone" : "desktop");
 
 const WHOLE: Record<HallSize, Pose> = {
   desktop: { target: [0, HALL_LIFT + 2.75, -4], distance: 13.6, tilt: 83, turn: 0, fov: 46 },
@@ -122,7 +128,7 @@ export const signAt = (thing: HallThing, pose: Pose, screen: PlaceScreen): SpotO
   return seenAt(new Vector3(x, up, z + 0.75), pose, screen);
 };
 
-const CORNER_OF_FIGURE = { out: 0.42, up: 0.96 } as const;
+const CORNER_OF_FIGURE = { out: 0.2, up: 1 } as const;
 
 export const cornerAt = (thing: HallThing, pose: Pose, screen: PlaceScreen): SpotOnScreen => {
   const size = sizeOf(screen);

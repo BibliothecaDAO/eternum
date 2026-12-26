@@ -1,5 +1,6 @@
 import { LEAST_TITLE, tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, text, type UiBox, type UiNode, unseen, withAlpha } from "../ui-node";
+import { nameOverThingOf, type NameOverThingOptions } from "./name-over-thing";
 import { namePlateOf, type NamePlateOptions } from "./name-plate";
 import { LEAST, wholeNameOf, type WholeNameOptions } from "./whole-name";
 
@@ -30,8 +31,9 @@ const WAITING_EMS = { across: 3.5, down: 0.75 } as const;
 
 export const nameOf =
   (look: UiLook, portrait: Portrait) =>
-  (options: NameOptions | NamePlateOptions | WholeNameOptions): UiBox => {
+  (options: NameOptions | NamePlateOptions | NameOverThingOptions | WholeNameOptions): UiBox => {
     if ("plate" in options) return namePlateOf(look)(options);
+    if ("overThing" in options) return nameOverThingOf(look)(options);
     if ("room" in options) return wholeNameOf(look)(options);
     return nameRow(look, portrait, options);
   };

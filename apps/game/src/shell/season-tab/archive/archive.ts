@@ -65,16 +65,17 @@ const ARCHIVES: readonly { file: SeasonArchive; board: HeraldFrontierLeaderboard
 const sameGame = (archive: SeasonArchive, game: GameRef) =>
   archive.chain_id === game.chainId.toLowerCase() && archive.game.game_id === game.gameId;
 
+const listed = (file: SeasonArchive): DirectoryGame => ({
+  ...file.game,
+  clock_scale: file.game.clock_scale ?? REAL_SPEED,
+  clock: { ...file.game.clock, scheduled_end_at: file.game.clock.scheduled_end_at ?? file.game.clock.end_at },
+  chainId: file.chain_id,
+});
+
+export const SEASON_ZERO: DirectoryGame = listed(seasonZero as SeasonArchive);
+
 /** The archived seasons as the directory would list them. */
-export const ARCHIVED_SEASONS: readonly DirectoryGame[] = [
-  ...ARCHIVES.map(({ file }) => ({
-    ...file.game,
-    clock_scale: file.game.clock_scale ?? REAL_SPEED,
-    clock: { ...file.game.clock, scheduled_end_at: file.game.clock.scheduled_end_at ?? file.game.clock.end_at },
-    chainId: file.chain_id,
-  })),
-  SEASON_ONE,
-];
+export const ARCHIVED_SEASONS: readonly DirectoryGame[] = [...ARCHIVES.map(({ file }) => listed(file)), SEASON_ONE];
 
 /**
  * An archived season's final board and the name it goes by in place of its number ("Playtest"); undefined for a game on
@@ -83,6 +84,12 @@ export const ARCHIVED_SEASONS: readonly DirectoryGame[] = [
 export const archivedSeason = (game: GameRef) => {
   const archive = ARCHIVES.find(({ file }) => sameGame(file, game));
   return archive && { board: archive.board, name: archive.name };
+};
+
+export const seasonZeroStanding = (row: number): { rank: number | null; lords: string } => {
+  const entry = (seasonZero as SeasonArchive).leaderboard.entries[row - 1];
+  if (!entry) throw new Error(`Season 0 has no row ${row}`);
+  return { rank: entry.sites_cleared.total > 0 ? entry.rank : null, lords: entry.rewards.lords };
 };
 
 const canonicalAddress = (address: string): string | null => {

@@ -5,7 +5,13 @@ import release from "../../../../../contracts/l3/world-native/schema/release-def
 import { gameRegistryRow } from "../../test-support/game-registry";
 import { dayAtIndex } from "../../utils/days";
 import { NativeFactStore } from "../native-fact-store";
-import { ACHIEVEMENT_PLACES, type AchievementName, readGloryStanding } from "./achievements";
+import {
+  ACHIEVEMENT_PLACES,
+  achievementCountsOf,
+  type AchievementName,
+  bestAchievements,
+  readGloryStanding,
+} from "./achievements";
 import { readRealmCart } from "./realm-cart";
 import { bossPowerStrength, readVeilBossStanding } from "./veil-boss-standing";
 
@@ -176,6 +182,20 @@ describe("a Realm's Glory", () => {
     expect(standing.of("ARCHIVIST")).toMatchObject({ count: 12, stepsDone: 1, next: { target: 25, glory: 200 } });
     expect(standing.of("CROWN")).toEqual({ name: "CROWN", count: 3, stepsDone: 3, steps: [1, 2, 3], next: null });
     expect(standing.of("SLAYER")).toMatchObject({ count: 0, stepsDone: 0, next: { target: 1, glory: 100 } });
+  });
+
+  it("keeps the best of every season, and names the season that first reached the step", () => {
+    const seasonOf = (season: number, fights: number, height: number) => ({
+      season,
+      counts: achievementCountsOf([{ achievement: 5, count: BigInt(fights) }], BigInt(height * UNIT)),
+    });
+    const best = bestAchievements([seasonOf(4, 40, 0), seasonOf(3, 34, 30), seasonOf(2, 3, 12)]);
+    const of = (name: AchievementName) =>
+      best.flatMap(({ achievements }) => achievements).find((each) => each.name === name);
+    expect(best.map(({ place }) => place)).toEqual(Object.keys(ACHIEVEMENT_PLACES));
+    expect(of("FIGHTER")).toMatchObject({ count: 40, stepsDone: 2, bestIn: 3 });
+    expect(of("ARCHIVIST")).toMatchObject({ count: 30, stepsDone: 2, bestIn: 3 });
+    expect(of("CROWN")).toMatchObject({ count: 0, stepsDone: 0, bestIn: null });
   });
 
   it("stops Renown at 150%", () => {

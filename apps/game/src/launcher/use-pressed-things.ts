@@ -1,32 +1,19 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { playSound } from "@/audio/sound-cues";
-import { PROFILE_PATH } from "@/shell/profile/settings-route";
-import { placeScreen } from "@/three/launcher/place";
+import { type Place, placeScreen } from "@/three/launcher/place";
 import type { ThingName } from "@/three/launcher/things";
 
-import { useStandingPlace } from "../standing";
-import { useIsWindowOpen } from "../windows/open-windows";
-import type { HomeFacts } from "./home-screen";
+import { useIsWindowOpen } from "./windows/open-windows";
 
 type ThingWays = Readonly<Partial<Record<ThingName, () => void>>>;
-
-export const thingWaysOf = ({ doors, play, follow }: HomeFacts) =>
-  doors &&
-  ({
-    castle: () => follow(PROFILE_PATH),
-    spire: play.press,
-    shop: () => follow(doors.shop.href),
-    season: () => follow(doors.season.href),
-  } satisfies ThingWays);
 
 const FINGER_SLIPS = 10;
 
 const isOnLand = ({ target }: Event): boolean =>
   target instanceof Element && target.closest("a, button, input, textarea, select, [role]") === null;
 
-export const usePressedThings = (ways: ThingWays | null, at: "home" | "season" | "before" = "home"): void => {
-  const place = useStandingPlace(({ standing }) => (standing?.name === at ? standing.place : null));
+export const usePressedThings = (place: Place | null, ways: ThingWays | null): void => {
   const isCovered = useIsWindowOpen();
   const leads = useRef(ways);
   useLayoutEffect(() => {

@@ -20,6 +20,8 @@ export interface MomentRows {
   claimed?: readonly NativeRows["PackClaimed"]["pack_id"][];
   boonsClaimed?: readonly number[];
   giftReceived?: boolean;
+  race?: { glory: string; contribution: string };
+  achievements?: readonly { achievement: number; count: string }[];
 }
 
 const momentRows = ({
@@ -36,6 +38,8 @@ const momentRows = ({
   claimed = [],
   boonsClaimed = [],
   giftReceived = false,
+  race = { glory: "2430000000000", contribution: "1240" },
+  achievements = [],
 }: MomentRows): Partial<Record<NativeModelName, readonly object[]>> => ({
   Structure: [
     {
@@ -60,9 +64,10 @@ const momentRows = ({
   ],
   GameRelease: [{ game_id: gameId, release_id: 52, created_release_id: 52 }],
   RaceMember: [
-    { game_id: gameId, entity_id: home, glory: "2430000000000", contribution: "1240" },
+    { game_id: gameId, entity_id: home, ...race },
     { game_id: gameId, entity_id: 999999, glory: "0", contribution: "211260" },
   ],
+  Achievement: achievements.map((counted) => ({ game_id: gameId, entity_id: home, ...counted })),
   VeilBoss: [
     {
       game_id: gameId,

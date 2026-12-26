@@ -1,6 +1,6 @@
 import { CHAT_PATH } from "@bibliothecadao/notifications";
 import type { Partner } from "@realms-world/identity";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
@@ -13,7 +13,6 @@ import { realmsIdOfPlayerKey, seasonOfPlayerPage } from "@/shell/profile/player-
 import { useOwnSeasonStanding, useSeasonStanding } from "@/shell/profile/season-standing";
 import { useFinishedGame } from "@/shell/season-tab/finished-game";
 import { nextOf } from "@/shell/return-path";
-import { openSheetLayer } from "@/utils/page-layers";
 import type { HallThing } from "@/three/launcher/hall-stands";
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { UiBox } from "@/three/ui/ui-node";
@@ -22,8 +21,9 @@ import { useMute } from "@/ui/features/social/realtime-chat/hooks/use-mute";
 
 import { CodeWindow } from "../codes/code-window";
 import { usePlaceDoors } from "../use-place-doors";
-import { useHasLanded } from "../standing";
+import { useBuiltPlace, useHasLanded } from "../standing";
 import { usePlaceView } from "../use-place-view";
+import { usePressedThings } from "../use-pressed-things";
 import { ISLANDS_PATH } from "../places-route";
 import { usePurse } from "../use-purse";
 import { LostCard } from "../windows/lost-card";
@@ -36,17 +36,19 @@ import {
   hallScreen,
   type HallTabs,
   hallStranger,
+  recordRead,
   unreadGuestHall,
 } from "./hall-screen";
 import { type HallFrame, loadingGuestHall, loadingHall } from "./hall-place";
-import { HALL_TAB_PATH, type HallTab, hallTabAt, trophyAt, trophyPath } from "./hall-tabs";
-import { usePressedTrophies } from "./use-pressed-trophies";
-import { useStandingTrophies } from "./use-standing-trophies";
+import { HALL_TAB_PATH, HALL_THINGS, type HallTab, hallTabAt, trophyAt, trophyPath } from "./hall-tabs";
+import { useStandingHall } from "./use-standing-hall";
 import { PrizeWalletWindow } from "../windows/prize-wallet-window";
 import { WalletBackupWindow } from "../windows/wallet-backup-window";
 import { WalletSendWindow } from "../windows/wallet-send-window";
 import { useHallFriends } from "./use-hall-friends";
 import { useHallInvite } from "./use-hall-invite";
+import { useHallPanes } from "./use-hall-panes";
+import { useOtherHallRecord, useOwnHallRecord, useSeenOnceLeft } from "./use-hall-record";
 import { type HallVisitor, useHallVisitor } from "./use-hall-visitor";
 import { useHallWallet } from "./use-hall-wallet";
 import { useHallWins } from "./use-hall-wins";
@@ -68,7 +70,7 @@ const OwnHall = () => {
 };
 
 const WaitingHall = ({ visitor }: { visitor: Exclude<HallVisitor, { state: "player" }> }) => {
-  useStandingTrophies(false, null, null);
+  useStandingHall(null, null, null);
   useHallView((frame, screen) =>
     visitor.state === "loading" ? loadingHall(frame, screen) : hallStranger(visitor, frame, screen),
   );
@@ -82,6 +84,9 @@ type HallWindow =
   | { kind: "prize-wallet" }
   | { kind: "partner"; partner: Partner };
 
+const trophyWays = (choose: (trophy: HallThing) => void) =>
+  Object.fromEntries(HALL_THINGS.map((trophy) => [trophy, () => choose(trophy)]));
+
 const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -89,30 +94,27 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const [fold, setFold] = useState<HallFold | null>(null);
   const player = useHallPlayer(account, true, useOwnSeasonStanding(account));
   const realms = useHeldRealmsView();
-  const wins = useHallWins(account, true);
+  const wins = useHallWins(account, owner);
   const wallet = useHallWallet(owner);
-  const friends = useHallFriends(owner);
+  const friends = useHallFriends();
   const { privyAppId } = usePartners(owner);
   const { wallet: ownWallet } = useDefaultWallet();
   useReturnOnceLinked();
   const tab = hallTabAt(location);
   const chosen = trophyAt(location);
   const invite = useHallInvite(tab === "friends");
-  const { trophies, seasons, signs } = useStandingTrophies(
-    true,
-    player.aspect,
-    tab === "achievements" ? chosen : "panel",
-  );
-  const open = useCallback((path: string) => navigate(path, { replace: true }), [navigate]);
+  const record = useOwnHallRecord(account, owner);
+  const won = recordRead(record);
+  const signs = useStandingHall(won, player.aspect, tab === "achievements" ? chosen : "panel");
+  useSeenOnceLeft(won?.trophies.find(({ place }) => tab === "achievements" && place === chosen) ?? null);
+  const { open, close: closePane } = useHallPanes(tab !== "achievements" || chosen !== null);
   const chooseTrophy = useCallback((trophy: HallThing) => open(trophyPath(trophy)), [open]);
-  usePressedTrophies(chooseTrophy);
-  useClosedOnEscape(tab !== "achievements" || chosen !== null, () => open(HALL_TAB_PATH.achievements));
+  usePressedThings(useBuiltPlace("hall"), trophyWays(chooseTrophy));
   const pages: Record<HallTab, HallPage> = {
     achievements: {
       tab: "achievements",
-      trophies,
-      seasons,
-      chosen: chosen === "seasons" ? chosen : (trophies.find((trophy) => trophy.place === chosen) ?? null),
+      record,
+      chosen,
       signs: signs && { at: signs, choose: chooseTrophy },
     },
     you: { tab: "you", player, realms },
@@ -122,9 +124,9 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   };
   const tabs: HallTabs = {
     shown: OWN_TABS,
-    fresh: trophies.reduce((count, { fresh }) => count + fresh.length, 0),
+    fresh: (won?.trophies ?? []).reduce((count, { fresh }) => count + fresh.length, 0),
     lordsWaiting: wallet.reward?.status === "waiting" ? wallet.reward.lords : null,
-    choose: (next) => navigate(HALL_TAB_PATH[next], { replace: true }),
+    choose: (next) => (next === "achievements" ? closePane() : open(HALL_TAB_PATH[next])),
   };
   const links: HallLinks = {
     open: (path) => navigate(path),
@@ -169,7 +171,7 @@ const ReadHall = ({ realmsId }: { realmsId: string }) => {
 };
 
 const UnreadHall = ({ retry }: { retry: (() => void) | null }) => {
-  useStandingTrophies(false, null, "panel");
+  useStandingHall(null, null, "panel");
   useHallView((frame, screen) => (retry ? unreadGuestHall(retry, frame, screen) : loadingGuestHall(frame, screen)));
   return null;
 };
@@ -184,8 +186,8 @@ const OtherHall = ({ account, realmsId, opened }: OtherHallProps) => {
   const navigate = useNavigate();
   const identity = useIdentitySession();
   const player = useHallPlayer(account, false, useSeasonStanding(account, false, opened));
-  useStandingTrophies(true, player.aspect, "panel");
-  const wins = useHallWins(account, false);
+  useStandingHall(recordRead(useOtherHallRecord(account)), player.aspect, "panel");
+  const wins = useHallWins(account, null);
   const { openConversation } = useRealtimeChatActions();
   const { muted, toggle } = useMute(realmsId);
   const nothing = () => {};
@@ -226,14 +228,4 @@ const useReturnOnceLinked = (): void => {
   useEffect(() => {
     if (returnTo && isLinked && !linkedOnArrival) navigate(returnTo, { replace: true });
   }, [linkedOnArrival, navigate, isLinked, returnTo]);
-};
-
-const useClosedOnEscape = (isOpen: boolean, close: () => void): void => {
-  const latest = useRef(close);
-  useEffect(() => {
-    latest.current = close;
-  });
-  useEffect(() => {
-    if (isOpen) return openSheetLayer("hall-pane", () => () => latest.current());
-  }, [isOpen]);
 };

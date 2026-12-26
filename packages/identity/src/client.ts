@@ -178,9 +178,13 @@ export const STANDING_PROMPTS = [
 ] as const;
 export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS] as const;
 export const whatsNewLine = (noteDate: string) => `whats-new-${noteDate}`;
+const ACHIEVEMENT_LINES = "achievement-";
+export const achievementLine = (name: string, step: number) =>
+  `${ACHIEVEMENT_LINES}${name.toLowerCase().replaceAll("_", "-")}-${step}`;
 export const isAccountOpeningMoment = (moment: string): boolean =>
   (ACCOUNT_OPENING_MOMENTS as readonly string[]).includes(moment) ||
   moment.startsWith(whatsNewLine("")) ||
+  moment.startsWith(ACHIEVEMENT_LINES) ||
   isGiftLine(moment);
 export const OPENING_SEASON_PATTERN = /^0x[0-9a-fA-F]{1,64}:[0-9]{1,10}$/;
 

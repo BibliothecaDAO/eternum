@@ -1,4 +1,4 @@
-import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
+import { SEASON_ONE_PLAYERS_PATH, SEASON_ZERO_PLAYER_PATH } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import type { HeraldAspectRoster, HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
 import {
@@ -67,7 +67,9 @@ import {
   LAB_SCREENS,
   LAB_SEASON_HISTORY,
   labBlitzQueue,
+  labPastSeasons,
   labSeasonSnapshot,
+  labSeenAchievements,
   LAB_SESSION,
   LAB_ROOM_CHAT,
   LAB_TEAM_ROOM,
@@ -436,7 +438,7 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
       }),
     "/api/guardian": () => json(LAB_GUARDIAN),
     "/api/blitz/queue": (_url, method) => json(labBlitzQueue(screen, method)),
-    "/games/1/snapshot": (url) => json(labSeasonSnapshot(url)),
+    "/games/1/snapshot": (url) => json(labSeasonSnapshot(screen, url)),
     "/games/1/history": () =>
       json({ complete_through_block: 1, items: history, limit: history.length, next_cursor: null }),
     [`/games/${LAB_FINISHED_BLITZ.game_id}/snapshot`]: () => json(LAB_FINISHED_BLITZ_ROWS),
@@ -446,8 +448,9 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
     [SEASON_ONE_PLAYERS_PATH]: () =>
       json({
         profiles: { 1: { name: "Volcanic", portrait: null }, [LAB_SEASON_ONE_ROW]: { name: "Maelis", portrait: null } },
-        own: LAB_SCREENS[screen].signedIn ? LAB_SEASON_ONE_ROW : null,
+        own: LAB_SCREENS[screen].signedIn ? labPastSeasons(screen).one : null,
       }),
+    [SEASON_ZERO_PLAYER_PATH]: () => json({ own: LAB_SCREENS[screen].signedIn ? labPastSeasons(screen).zero : null }),
     "/api/value/held-realms": () => {
       const held = LAB_HELD_REALMS[screen] ?? [];
       return json({ realms: held.map(({ realmId }) => realmId), held });
@@ -565,7 +568,7 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
 
 const labSeen = new Map<LabScreen, Set<string>>();
 const labOpening = (screen: LabScreen, seen: readonly string[]) => {
-  const held = labSeen.get(screen) ?? new Set<string>(ACCOUNT_OPENING_MOMENTS);
+  const held = labSeen.get(screen) ?? new Set<string>([...ACCOUNT_OPENING_MOMENTS, ...labSeenAchievements(screen)]);
   for (const moment of seen) held.add(moment);
   labSeen.set(screen, held);
   return { reached: [], seen: [...held] };

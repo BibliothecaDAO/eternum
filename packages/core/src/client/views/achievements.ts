@@ -26,6 +26,12 @@ export interface AchievementStanding {
   next: { target: number; glory: number } | null;
 }
 
+export type AchievementCounts = ReadonlyMap<AchievementName, bigint>;
+
+export interface BestAchievement extends AchievementStanding {
+  bestIn: number | null;
+}
+
 export interface GloryStanding {
   glory: number;
   renownPercent: number;
@@ -75,6 +81,36 @@ function achievementCount(
   return row.known ? { known: { raw: row.known.count } } : row;
 }
 
+export const achievementCountsOf = (
+  rows: readonly { achievement: number; count: bigint }[],
+  contribution: bigint,
+): AchievementCounts => {
+  const names = Object.values(ACHIEVEMENT_PLACES).flat();
+  const counted = rows.flatMap(({ achievement, count }) => {
+    const name = names.find((each) => rules[each] === achievement);
+    return name ? [[name, count] as const] : [];
+  });
+  return new Map([...counted, ["ARCHIVIST", contribution]]);
+};
+
+export const bestAchievements = (
+  seasons: readonly { season: number; counts: AchievementCounts }[],
+): { place: AchievementPlace; achievements: BestAchievement[] }[] => {
+  const inOrder = seasons.toSorted((one, other) => one.season - other.season);
+  const bestOf = (name: AchievementName): BestAchievement =>
+    inOrder.reduce<BestAchievement>(
+      (best, { season, counts }) => {
+        const standing = achievementStanding(name, counts.get(name) ?? 0n);
+        if (standing.count <= best.count) return best;
+        return { ...standing, bestIn: standing.stepsDone > best.stepsDone ? season : best.bestIn };
+      },
+      { ...achievementStanding(name, 0n), bestIn: null },
+    );
+  return (Object.entries(ACHIEVEMENT_PLACES) as [AchievementPlace, readonly AchievementName[]][]).map(
+    ([place, names]) => ({ place, achievements: names.map(bestOf) }),
+  );
+};
+
 function achievementStanding(name: AchievementName, raw: bigint): AchievementStanding {
   const targets = achievementTargets(name);
   const unit = targets[0]! >= RESOURCE_PRECISION ? RESOURCE_PRECISION : 1;
@@ -89,7 +125,7 @@ function achievementStanding(name: AchievementName, raw: bigint): AchievementSta
   };
 }
 
-const achievementTargets = (name: AchievementName): number[] => {
+export const achievementTargets = (name: AchievementName): number[] => {
   const first = (rules[name] - 1) * ROW_STEPS;
   return rules.ACHIEVEMENT_STEPS.slice(first, first + ROW_STEPS).filter((target) => target > 0);
 };

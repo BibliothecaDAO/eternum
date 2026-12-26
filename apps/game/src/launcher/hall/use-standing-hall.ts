@@ -7,20 +7,25 @@ import type { HallView } from "@/three/launcher/hall-stands";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 
 import { useBuiltPlace } from "../standing";
-import { type HallSeasons, type HallTrophy, sampleSeasons, sampleTrophies } from "./hall-standings";
+import { type HallRecord, TROPHY_PLACES } from "./hall-record";
 
 const SIGNS_WAIT_MS = 1200;
 
-const shownOf = (
-  trophies: readonly HallTrophy[],
-  { played, rank, glory }: HallSeasons,
-  aspect: AspectId | null,
-): HallShown => ({
+const colours = (aspect: AspectId | null): Pick<HallShown, "colour" | "signUrl"> => ({
+  colour: aspect === null ? null : ASPECT_HEX[aspect],
+  signUrl: aspect === null ? null : iconUrl(aspectMeaning(aspect), 256),
+});
+
+const NOTHING_WON: Pick<HallShown, "seasons" | "metals" | "news"> = {
+  seasons: { played: [], hasRank: false, hasGlory: false },
+  metals: Object.fromEntries(TROPHY_PLACES.map((place) => [place, "stone"])) as HallShown["metals"],
+  news: [],
+};
+
+const wonIn = ({ trophies, seasons: { played, rank, glory } }: HallRecord): typeof NOTHING_WON => ({
   seasons: { played, hasRank: rank !== null, hasGlory: glory !== null },
   metals: Object.fromEntries(trophies.map(({ place, metal }) => [place, metal])) as HallShown["metals"],
   news: trophies.filter(({ fresh }) => fresh.length > 0).map(({ place }) => place),
-  colour: aspect === null ? null : ASPECT_HEX[aspect],
-  signUrl: aspect === null ? null : iconUrl(aspectMeaning(aspect), 256),
 });
 
 const useSignsOnceWalked = (view: HallView): boolean => {
@@ -32,18 +37,22 @@ const useSignsOnceWalked = (view: HallView): boolean => {
   return view === null && walkedTo === null;
 };
 
-export const useStandingTrophies = (
-  isPlayer: boolean,
+export const useStandingHall = (
+  record: HallRecord | null,
   aspect: AspectId | null,
   view: HallView,
-): { trophies: readonly HallTrophy[]; seasons: HallSeasons; signs: GreatHall["spotsOf"] | null } => {
+): GreatHall["spotsOf"] | null => {
   const hall = useBuiltPlace("hall")?.hall ?? null;
-  const [asked] = useState(() => new URLSearchParams(window.location.search).get("hall"));
-  const trophies = useMemo(() => sampleTrophies(asked, isPlayer), [asked, isPlayer]);
-  const seasons = useMemo(() => sampleSeasons(asked, isPlayer), [asked, isPlayer]);
-  useEffect(() => hall?.show(shownOf(trophies, seasons, aspect)), [hall, trophies, seasons, aspect]);
-  useEffect(() => hall?.look(view), [hall, view]);
-  useEffect(() => () => hall?.look(null), [hall]);
+  const shown = useMemo(() => ({ ...(record ? wonIn(record) : NOTHING_WON), ...colours(aspect) }), [record, aspect]);
+  useEffect(() => {
+    hall?.show(shown);
+  }, [hall, shown]);
+  useEffect(() => {
+    hall?.look(view);
+  }, [hall, view]);
+  useEffect(() => {
+    return () => hall?.look(null);
+  }, [hall]);
   const isWalked = useSignsOnceWalked(view);
-  return { trophies, seasons, signs: hall && isWalked ? hall.spotsOf : null };
+  return hall && isWalked ? hall.spotsOf : null;
 };

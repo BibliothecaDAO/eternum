@@ -99,7 +99,8 @@ const DESKTOP_APP_PLACE_SWEEP = {
 } as const satisfies Record<DesktopAppPlace, PanelSweepId>;
 
 const HALL_TAB_SWEEP = {
-  you: "shell-profile",
+  achievements: "shell-profile",
+  you: "shell-profile-you",
   wins: "shell-profile-wins",
   wallet: "shell-profile-wallet",
   friends: "shell-referrals",

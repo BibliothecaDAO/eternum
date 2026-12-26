@@ -3,7 +3,14 @@ import { StructureType } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 
 import { seasonOneRealmOf, type SeasonOneArchive } from "../../../packages/core/src/sync/season-archives/season-one";
-import { boardPlayers, boardRealms, type KeptRealm, type StoredEvent, type StoredRow } from "./season-one-board";
+import {
+  boardPlayers,
+  boardRealms,
+  type KeptRealm,
+  seasonZeroPlayers,
+  type StoredEvent,
+  type StoredRow,
+} from "./season-one-board";
 
 const BOARD = readFileSync(
   new URL("../../../packages/core/src/sync/season-archives/season-one.json", import.meta.url),
@@ -82,6 +89,20 @@ it("names a row's account by its place in the file, and leaves out a Realm with 
   expect(boardPlayers([realm("0x1", "0"), realm("0x2", "9"), realm("0x3", "1", { realms_id: null })])).toEqual([
     [1, "0x2"],
     [3, "0x1"],
+  ]);
+});
+
+it("matches Season 0's accounts to their rows by address however it is written, and leaves out one with no Realms id", () => {
+  const board = [{ address: "0x0a1" }, { address: "0xb2" }, { address: "0xc3" }];
+  const accounts = [
+    { realms_id: "0x0c", season_zero_address: "0xc3" },
+    { realms_id: "0x0a", season_zero_address: "0xa1" },
+    { realms_id: null, season_zero_address: "0xb2" },
+    { realms_id: "0x0d", season_zero_address: "0xd4" },
+  ];
+  expect(seasonZeroPlayers(accounts, board)).toEqual([
+    [3, "0xc"],
+    [1, "0xa"],
   ]);
 });
 

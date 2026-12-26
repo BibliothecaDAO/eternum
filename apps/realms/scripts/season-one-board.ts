@@ -9,15 +9,20 @@ import { type HeraldGameDirectoryEntry, type HeraldRead, readHerald } from "@bib
 import type { AspectId } from "@bibliothecadao/types";
 import { normalizeStarknetAddress } from "@realms-world/identity";
 
+import seasonZero from "../../../packages/core/src/sync/season-archives/season-zero.json";
 import {
   seasonOneRealmOf,
   seasonOneRowOf,
   type SeasonOneArchive,
   type SeasonOneRealm,
 } from "../../../packages/core/src/sync/season-archives/season-one";
+import type { SeasonZeroAccount } from "./season-one-carry";
 
 const BOARD_FILE = new URL("../../../packages/core/src/sync/season-archives/season-one.json", import.meta.url).pathname;
-const PLAYERS_PATH = "/api/operator/season-one-players";
+const PLAYERS_PATHS = {
+  players: "/api/operator/season-one-players",
+  "season-zero-players": "/api/operator/season-zero-players",
+} as const;
 const WEI = 10n ** 18n;
 const PARTS_OF_A_LORDS = 10_000n;
 const COMPARED_REALMS = 40;
@@ -26,6 +31,7 @@ const USAGE = [
   "bun scripts/season-one-board.ts write <Season 1 archive> <origin>",
   "bun scripts/season-one-board.ts compare <Season 1 archive> <Herald>",
   "OPERATOR_TOKEN=<token> bun scripts/season-one-board.ts players <Season 1 archive> <origin>",
+  "OPERATOR_TOKEN=<token> bun scripts/season-one-board.ts season-zero-players <Season 0 archive> <origin>",
 ].join("\n");
 
 export interface KeptRealm {
@@ -254,19 +260,36 @@ const heraldReadsOf = ({
   [{ story: "SitePayout" }, Object.values<number>(sites satisfies Record<SiteKind, number>).reduce((a, b) => a + b, 0)],
 ];
 
-export const boardPlayers = (realms: readonly KeptRealm[]): [row: number, realmsId: string][] =>
+type PlayerRow = [row: number, realmsId: string];
+
+export const boardPlayers = (realms: readonly KeptRealm[]): PlayerRow[] =>
   inBoardOrder(realms).flatMap(({ realms_id }, index) =>
-    realms_id === null ? [] : [[index + 1, normalizeStarknetAddress(realms_id)] as [number, string]],
+    realms_id === null ? [] : [[index + 1, normalizeStarknetAddress(realms_id)] as PlayerRow],
   );
 
-const sendPlayers = async (archive: string, origin: string, token: string): Promise<boolean> => {
-  const players = boardPlayers(readKeptRows<KeptRealm>(join(archive, "realms.jsonl")));
-  const response = await fetch(`${origin}${PLAYERS_PATH}`, {
+export const seasonZeroPlayers = (
+  accounts: readonly SeasonZeroAccount[],
+  board: readonly { address: string }[] = seasonZero.leaderboard.entries,
+): PlayerRow[] => {
+  const rows = new Map(board.map(({ address }, index) => [BigInt(address), index + 1]));
+  return accounts.flatMap(({ realms_id, season_zero_address }) => {
+    const row = rows.get(BigInt(season_zero_address));
+    return realms_id === null || row === undefined ? [] : [[row, normalizeStarknetAddress(realms_id)] as PlayerRow];
+  });
+};
+
+const sendPlayers = async (
+  path: (typeof PLAYERS_PATHS)[keyof typeof PLAYERS_PATHS],
+  players: readonly PlayerRow[],
+  origin: string,
+  token: string,
+): Promise<boolean> => {
+  const response = await fetch(`${origin}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ players }),
   });
-  if (!response.ok) throw new Error(`${PLAYERS_PATH} answered ${response.status}`);
+  if (!response.ok) throw new Error(`${path} answered ${response.status}`);
   const { held } = (await response.json()) as { held: number };
   console.log(JSON.stringify({ sent: players.length, held }));
   return held > 0;
@@ -277,7 +300,14 @@ const main = async ([command, archive, address, ...extra]: string[]): Promise<bo
   if (!archive || !address || extra.length > 0) throw new Error(USAGE);
   if (command === "write") return writeBoard(archive, address);
   if (command === "compare") return compareWithHerald(archive, address);
-  if (command === "players" && token) return sendPlayers(archive, address, token);
+  if (command === "players" && token) {
+    const realms = readKeptRows<KeptRealm>(join(archive, "realms.jsonl"));
+    return sendPlayers(PLAYERS_PATHS[command], boardPlayers(realms), address, token);
+  }
+  if (command === "season-zero-players" && token) {
+    const accounts = readKeptRows<SeasonZeroAccount>(join(archive, "accounts.jsonl"));
+    return sendPlayers(PLAYERS_PATHS[command], seasonZeroPlayers(accounts), address, token);
+  }
   throw new Error(USAGE);
 };
 

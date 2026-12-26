@@ -1,7 +1,11 @@
 import { formatAmount, formatOrdinal, sharedWords } from "@bibliothecadao/types";
 
+import { useQuery } from "@tanstack/react-query";
+
+import { seasonZeroPlayerQuery } from "@/services/identity/season-zero-player";
 import { type DirectoryGame, gameRefOf, useLeaderboards, useRecentResults, useSeasonOne } from "@/shell/herald";
 import { ageOf } from "@/shell/play/ages";
+import { SEASON_ZERO, seasonZeroStanding } from "@/shell/season-tab/archive/archive";
 import { isSeasonOne, seasonOneLords, seasonOneRoster } from "@/shell/season-tab/archive/season-one";
 import { seasonPlayerAspect } from "@/shell/season";
 import { seasonRealm } from "@/shell/season-pick";
@@ -14,7 +18,8 @@ import { findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings
 import { onPodium, PODIUM, useBlitzStandingsOf } from "../victory/blitz-standings";
 import { useReportedFailure } from "../windows/service-failure";
 
-const SHOWN = 8;
+const NEWEST_SHOWN = 8;
+const SEASONS_KEPT = 50;
 const isTopRank = (rank: number): boolean => rank <= PODIUM;
 
 export interface HallWin {
@@ -34,14 +39,36 @@ export type HallWinsView =
   | { state: "failed"; retry: () => void }
   | { state: "played"; wins: readonly HallWin[] };
 
+const newestFirst = (games: readonly DirectoryGame[]): DirectoryGame[] =>
+  games.toSorted((left, right) => right.clock.end_at - left.clock.end_at);
+
+const withEverySeason = (
+  newest: readonly DirectoryGame[],
+  seasons: readonly DirectoryGame[],
+): readonly DirectoryGame[] => {
+  const keyOf = ({ chainId, game_id }: DirectoryGame) => `${chainId}:${game_id}`;
+  return newestFirst([...new Map([...newest, ...seasons].map((game) => [keyOf(game), game])).values()]);
+};
+
 const withSavedSeason = (games: readonly DirectoryGame[], saved: DirectoryGame): DirectoryGame[] =>
   seasonRealm(saved) === null
     ? [...games]
-    : [...games.filter((game) => !isSeasonOne(gameRefOf(game))), saved].toSorted(
-        (left, right) => right.clock.end_at - left.clock.end_at,
-      );
+    : newestFirst([...games.filter((game) => !isSeasonOne(gameRefOf(game))), saved]);
 
-const savedResultOf = (game: DirectoryGame) => {
+const useSeasonZeroWin = (realmsId: string | null) => {
+  const read = useQuery({ ...seasonZeroPlayerQuery(realmsId ?? ""), enabled: realmsId !== null });
+  const row = read.data?.own ?? null;
+  return { ...read, standing: row === null ? null : seasonZeroStanding(row) };
+};
+
+const seasonZeroResultOf = (standing: ReturnType<typeof seasonZeroStanding> | null) =>
+  standing && {
+    rank: standing.rank,
+    lords: wholeLords(standing.lords),
+    isPodium: standing.rank !== null && isTopRank(standing.rank),
+  };
+
+const seasonOneResultOf = (game: DirectoryGame) => {
   const home = isSeasonOne(gameRefOf(game)) ? seasonRealm(game) : null;
   const aspect = home && seasonPlayerAspect(game);
   if (!home || !aspect) return undefined;
@@ -49,24 +76,29 @@ const savedResultOf = (game: DirectoryGame) => {
   return member && { rank: member.rank, lords: seasonOneLords(home.entity_id), isPodium: isTopRank(member.rank) };
 };
 
-export const useHallWins = (account: string, own: boolean): HallWinsView => {
-  const history = useRecentResults(SHOWN, account);
+export const useHallWins = (account: string, ownRealmsId: string | null): HallWinsView => {
+  const newest = useRecentResults(NEWEST_SHOWN, account);
+  const seasons = useRecentResults(SEASONS_KEPT, account, true, "frontier");
   const seasonOne = useSeasonOne();
-  const onShards = history.data?.games ?? [];
-  const games = own ? withSavedSeason(onShards, seasonOne) : onShards;
+  const onShards = withEverySeason(newest.data?.games ?? [], seasons.data?.games ?? []);
+  const zero = useSeasonZeroWin(ownRealmsId);
+  const saved = ownRealmsId === null ? onShards : withSavedSeason(onShards, seasonOne);
+  const games = zero.standing ? newestFirst([...saved, SEASON_ZERO]) : saved;
   const boards = useLeaderboards(games);
   const blitzBoards = useBlitzStandingsOf(games);
   const now = useWallClockSeconds();
-  useReportedFailure("results", history.error);
-  if (history.isError) return { state: "failed", retry: () => void history.refetch() };
-  if (history.isPending) return { state: "loading" };
-  if (games.length === 0) return { state: "none" };
+  const failed = [newest, seasons, zero].filter(({ isError }) => isError);
+  useReportedFailure("results", newest.error ?? seasons.error ?? zero.error);
+  if (failed.length > 0) return { state: "failed", retry: () => failed.forEach((read) => void read.refetch()) };
+  if (newest.isPending || seasons.isPending) return { state: "loading" };
+  if (games.length === 0) return { state: ownRealmsId !== null && zero.isPending ? "loading" : "none" };
   const wins = games.map((game, index): HallWin => {
     const entries = boards[index]?.data?.entries;
     const entry = entries && findOwnEntry(entries, account);
     const blitz = blitzBoards[index]?.data?.find(({ player }) => player === BigInt(account));
     const result =
-      savedResultOf(game) ??
+      (game === SEASON_ZERO ? seasonZeroResultOf(zero.standing) : null) ??
+      seasonOneResultOf(game) ??
       (entry && { rank: entry.rank, lords: wholeLords(entry.rewards.lords), isPodium: isTopRank(entry.rank) }) ??
       (blitz && { rank: blitz.place, lords: 0, isPodium: onPodium(blitz) });
     return {
@@ -74,7 +106,7 @@ export const useHallWins = (account: string, own: boolean): HallWinsView => {
       title: gameTitle(game),
       ended: clockLine(null, game.clock.end_at, now),
       painting: ageOf(ageOfGame(game)).painting,
-      place: result ? formatOrdinal(result.rank) : sharedWords.unknown,
+      place: result && result.rank !== null ? formatOrdinal(result.rank) : sharedWords.unknown,
       isPodium: result?.isPodium ?? false,
       lords: result && result.lords > 0 ? formatAmount(result.lords) : null,
       href: resultsHref(gameRefOf(game)),

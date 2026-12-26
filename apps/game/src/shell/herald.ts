@@ -270,6 +270,11 @@ const readHistory = async (player: string | null) => {
   return games;
 };
 
+export const fetchGamesOf = async (player: string): Promise<DirectoryGame[]> => {
+  const [{ games }, settled] = await Promise.all([fetchDirectories(player), readHistory(player)]);
+  return [...games, ...gamesMissingFrom(games, settled)].filter(isOnChain);
+};
+
 const EVERY_SETTLED_GAME = {
   queryKey: [...HISTORY_QUERY_KEY, "all"],
   queryFn: () => readHistory(null),

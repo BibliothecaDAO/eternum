@@ -27,6 +27,10 @@ export interface SeasonOnePlayers {
   own: number | null;
 }
 
+export interface SeasonZeroPlayer {
+  own: number | null;
+}
+
 export interface IdentitySessionRecord {
   id: string;
   expiresAt: string | Date;

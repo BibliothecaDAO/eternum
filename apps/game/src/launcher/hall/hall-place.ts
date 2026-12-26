@@ -1,5 +1,5 @@
 import type { PlaceScreen } from "@/three/launcher/place";
-import { appLook, darkStrip, loadingRows, tabs } from "@/three/ui/ui-kit";
+import { loadingRows, panel, tabs } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -28,21 +28,22 @@ export interface HallPane {
   foot?: UiNode | null;
 }
 
-const lightPane = ({ shown, rows, foot }: HallPane, width: number, tallest: number): UiBox =>
-  column(
-    [
+const lightPane = ({ shown, rows, foot }: HallPane, width: number, tallest: number): UiBox => ({
+  ...panel({
+    face: "pane",
+    key: `pane-${shown}`,
+    section: true,
+    label: words.hall.title,
+    attributes: { role: "region", "data-hall": shown },
+    width,
+    body: [
       column(rows, { gap: ROW_GAP, pad: [INSIDE.end, INSIDE.side, foot ? 0 : INSIDE.end, INSIDE.side], scroll: {} }),
       foot && row([foot], { pad: [INSIDE.foot, INSIDE.side, INSIDE.end, INSIDE.side], justify: "center" }),
     ],
-    {
-      key: `pane-${shown}`,
-      comesWhole: shown,
-      width,
-      maxHeight: tallest,
-      paint: { ...appLook().surface.pane.rest, mist: { tint: "surface", on: "panel" } },
-      element: { tag: "section", label: words.hall.title, attributes: { "data-hall": shown } },
-    },
-  );
+  }),
+  comesWhole: shown,
+  maxHeight: tallest,
+});
 
 const paneRoom = ({ width: across, phone }: PlaceScreen) => {
   const { side } = placeMeasures(phone);
@@ -91,7 +92,12 @@ export const ownHallPlace = (
       const under = plates ? { top: top + TABS.height + TABS.gap, foot } : { top, foot };
       return [
         ...(signs?.(under) ?? []),
-        plates && row([tabs(plates)], { width: across, offset: [side, top], paint: darkStrip(appLook()) }),
+        plates &&
+          row([tabs({ ...plates, overScene: true })], {
+            width: across,
+            offset: [side, top],
+            element: pane || !plates.chosen ? undefined : { tag: "div", attributes: { "data-hall": plates.chosen } },
+          }),
         pane && paneStanding(pane, under, screen),
       ];
     },

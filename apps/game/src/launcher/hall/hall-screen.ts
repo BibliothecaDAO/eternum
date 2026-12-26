@@ -34,12 +34,13 @@ import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import { rankedPortrait, ROW_FACE } from "../ranked-portrait";
 import { serviceFailure } from "../windows/service-failure";
 import { guestHallPlace, type HallFrame, type HallPane, hallRowsWidth, ownHallPlace } from "./hall-place";
-import type { HallSeasons, HallTrophy } from "./hall-standings";
+import type { HallRecord } from "./hall-record";
 import type { HallTab } from "./hall-tabs";
 import { seasonRows, trophyRows, trophySigns } from "./hall-trophies-screen";
 import { inviteLines } from "./invite-lines";
 import type { HallFriend, HallFriendsView } from "./use-hall-friends";
 import type { HallInvite } from "./use-hall-invite";
+import type { HallRecordView } from "./use-hall-record";
 import type { HallVisitor } from "./use-hall-visitor";
 import type { BackupRow, HallWalletView, WalletLine } from "./use-hall-wallet";
 import type { HallWinsView } from "./use-hall-wins";
@@ -84,9 +85,8 @@ export interface HallLinks {
 export type HallPage =
   | {
       tab: "achievements";
-      trophies: readonly HallTrophy[];
-      seasons: HallSeasons;
-      chosen: HallTrophy | "seasons" | null;
+      record: HallRecordView;
+      chosen: HallThing | null;
       signs: TrophySigns | null;
     }
   | { tab: "you"; player: HallPlayer; realms: HeldRealmsView | null }
@@ -118,7 +118,7 @@ export const hallScreen = (
       pane: paneOf(page, links, screen),
       signs:
         page.tab === "achievements" && page.signs
-          ? (room) => trophySigns(page.trophies, page.signs!.at, page.signs!.choose, screen, room)
+          ? (room) => trophySigns(recordRead(page.record), page.signs!.at, page.signs!.choose, screen, room)
           : undefined,
     },
     hallPlates(page.tab, tabsOf, screen.phone),
@@ -126,8 +126,10 @@ export const hallScreen = (
     screen,
   );
 
+export const recordRead = (view: HallRecordView): HallRecord | null => (view.state === "read" ? view.record : null);
+
 const paneOf = (page: HallPage, links: HallLinks, screen: PlaceScreen): HallPane | null =>
-  page.tab === "achievements" && page.chosen === null
+  page.tab === "achievements" && page.chosen === null && page.record.state !== "failed"
     ? null
     : { shown: page.tab, rows: pageBody(page, links, screen), foot: pageAction(page, links) };
 
@@ -220,7 +222,7 @@ const tabBadge = (tab: HallTab, isShown: boolean, { fresh, lordsWaiting }: HallT
 function pageBody(page: HallPage, links: HallLinks, screen: PlaceScreen): UiChildren {
   switch (page.tab) {
     case "achievements":
-      return page.chosen === "seasons" ? seasonRows(page.seasons) : page.chosen ? trophyRows(page.chosen) : [];
+      return recordBody(page.record, page.chosen);
     case "you":
       return youBody(page.player, page.realms, links, screen);
     case "wins":
@@ -231,6 +233,14 @@ function pageBody(page: HallPage, links: HallLinks, screen: PlaceScreen): UiChil
       return friendsBody(page.friends, page.invite, screen);
   }
 }
+
+const recordBody = (view: HallRecordView, chosen: HallThing | null): UiChildren => {
+  if (view.state === "failed") return [serviceFailure("results", view.retry)];
+  if (view.state === "reading") return [loadingRows(words.homeStep.loading)];
+  if (chosen === "seasons") return seasonRows(view.record.seasons);
+  const trophy = view.record.trophies.find(({ place }) => place === chosen);
+  return trophy ? trophyRows(trophy) : [];
+};
 
 const footButton = (standing: UiBox, width: number): UiBox => ({ ...standing, width });
 
@@ -541,13 +551,12 @@ const friendsBody = (view: HallFriendsView, invite: HallInvite, screen: PlaceScr
   const isReading = (!view.friends && !view.retry) || invite.isMaking;
   if (isReading) return [loadingRows(words.referrals.friends)];
   return [
-    view.leader
+    view.isLeader
       ? text(words.referrals.leaderReward, TYPE.strong, TONE.gold, {
           element: { tag: "p", attributes: { "data-leader": "" } },
         })
       : text(words.referrals.reward, TYPE.strong, TONE.gold),
     ...inviteLines(invite),
-    ...(view.leader ? leaderCodes(view.leader) : []),
     ...friendRows(view, screen),
   ];
 };
@@ -560,11 +569,6 @@ const friendRows = ({ friends, earned, retry }: HallFriendsView, screen: PlaceSc
     friends.length === 0 && lineAlone(words.referrals.noFriends),
   ];
 };
-
-const leaderCodes = ({ codes, copying }: NonNullable<HallFriendsView["leader"]>): UiNode[] => [
-  ...codes.map((code) => giftRow(code, copying)),
-  ...(copying.failed ? [notice({ tint: "bad", line: words.invite.copyFailed, urgent: true })] : []),
-];
 
 const friendRow = (friend: HallFriend, screen: PlaceScreen): UiBox => {
   const { key, name: called, portraitUrl, gloryRank, isOnline, state, chat } = friend;

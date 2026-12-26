@@ -1,6 +1,6 @@
 import type { HallThing } from "@/three/launcher/hall-stands";
 
-import { ACHIEVEMENT_PLACES_IN_ORDER } from "./hall-standings";
+import { TROPHY_PLACES } from "./hall-record";
 import { nextOf } from "@/shell/return-path";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { PROFILE_PATH, PURCHASES_HASH, WALLET_PATH } from "@/shell/profile/settings-route";
@@ -27,7 +27,7 @@ export const hallTabAt = ({ pathname, hash, search }: Pick<Location, "pathname" 
   return TAB_BY_HASH[hash] ?? (nextOf(search) === null ? "achievements" : "wallet");
 };
 
-const HALL_THINGS: readonly HallThing[] = [...ACHIEVEMENT_PLACES_IN_ORDER, "seasons"];
+export const HALL_THINGS: readonly HallThing[] = [...TROPHY_PLACES, "seasons"];
 
 export const trophyPath = (thing: HallThing): string => `${PROFILE_PATH}#${thing}`;
 

@@ -14,17 +14,17 @@ import {
   TorusGeometry,
   Vector2,
 } from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { finishedMesh } from "@/three/structures/procgen-finish";
 import { createProcgenMasonryMaterial } from "@/three/structures/procgen-masonry-material";
 import { combineParts, piece } from "@/three/structures/realm-kit-primitives";
 
-import { createTrophyMetal } from "./hall-trophies";
+import { createTrophyMetal, joinedParts } from "./hall-trophies";
+import { PAST_SEASONS, type PastSeason } from "./past-seasons";
 
 export const TABLE = 0.66;
-
-export type PastSeason = 0 | 1;
+const FRONT = 0.46;
+const CROWN_SIZE = 0.9;
 
 export interface SeasonsShown {
   played: readonly PastSeason[];
@@ -44,18 +44,14 @@ const ABOVE_THE_MOSS = 2;
 const SHIELD = 0.8;
 const ENAMEL: Record<PastSeason, string> = { 0: "#1f5a63", 1: "#5a2350" };
 
-const joined = (parts: readonly BufferGeometry[]): BufferGeometry =>
-  mergeGeometries(
-    parts.map((part) => {
-      const bare = part.index ? part.toNonIndexed() : part;
-      bare.deleteAttribute("uv");
-      return bare;
-    }),
-  );
+const lit = (mesh: Mesh): Mesh => {
+  mesh.receiveShadow = true;
+  return mesh;
+};
 
 const shadowed = (mesh: Mesh): Mesh => {
-  mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
+  mesh.castShadow = true;
+  return lit(mesh);
 };
 
 const stoneTable = (): Mesh => {
@@ -97,7 +93,7 @@ const winnersCup = (): BufferGeometry => {
       .rotateZ(side > 0 ? -Math.PI * 0.6 : Math.PI * 0.45)
       .translate(side * 0.34, 0.68, 0),
   );
-  return joined([bowl, ...handles]);
+  return joinedParts([bowl, ...handles]);
 };
 
 const CROWN = { around: 0.27, band: 0.13, points: 8 } as const;
@@ -120,7 +116,7 @@ const gloryCrown = (): BufferGeometry => {
       new SphereGeometry(0.036, 12, 10).translate(at[0], band + tall + 0.02, at[1]),
     ];
   }).flat();
-  return joined([ring, ...rims, ...tips]);
+  return joinedParts([ring, ...rims, ...tips]);
 };
 
 const shieldShape = (scale: number): Shape => {
@@ -169,7 +165,7 @@ const NUMERALS: Record<PastSeason, () => Shape> = { 0: nought, 1: one };
 const seasonShield = (season: PastSeason): Group => {
   const { material, cast } = createTrophyMetal();
   cast("gold");
-  const metal = joined([raisedFrom(shieldShape(1), 0.05, 0), raisedFrom(NUMERALS[season](), 0.03, 0.09)]);
+  const metal = joinedParts([raisedFrom(shieldShape(1), 0.05, 0), raisedFrom(NUMERALS[season](), 0.03, 0.09)]);
   const enamel = new MeshStandardMaterial({
     color: ENAMEL[season],
     emissive: ENAMEL[season],
@@ -178,12 +174,12 @@ const seasonShield = (season: PastSeason): Group => {
   });
   return new Group().add(
     shadowed(new Mesh(metal, material)),
-    shadowed(new Mesh(raisedFrom(shieldShape(0.84), 0.03, 0.05), enamel)),
+    lit(new Mesh(raisedFrom(shieldShape(0.84), 0.03, 0.05), enamel)),
   );
 };
 
 const cushion = (): Mesh =>
-  shadowed(
+  lit(
     new Mesh(
       new SphereGeometry(0.36, 32, 16).scale(1, 0.24, 0.86),
       new MeshStandardMaterial({ color: "#3d2a66", roughness: 0.95 }),
@@ -196,12 +192,14 @@ export const laySeasonsTable = (scale: number): SeasonsTable => {
   cup.position.set(0, TABLE + CUP_FOOT, -0.42);
   cup.scale.setScalar(CUP);
   const crown = shadowed(new Mesh(gloryCrown(), crownMetal.material));
-  crown.position.set(0, TABLE + 0.16, 0.46);
+  crown.position.set(0, TABLE + 0.15, FRONT);
+  crown.scale.setScalar(CROWN_SIZE);
   const under = cushion();
-  under.position.set(0, TABLE + 0.08, 0.46);
-  const shields = ([0, 1] as const).map((season, index) => {
+  under.position.set(0, TABLE + 0.08, FRONT);
+  under.scale.set(CROWN_SIZE, 1, CROWN_SIZE);
+  const shields = PAST_SEASONS.map((season, index) => {
     const shield = seasonShield(season);
-    shield.position.set(SIDES[index]! * 0.66, TABLE + 0.42 * SHIELD, 0.06);
+    shield.position.set(SIDES[index]! * 0.68, TABLE + 0.42 * SHIELD, FRONT);
     shield.scale.setScalar(SHIELD);
     shield.rotation.set(-0.14, -SIDES[index]! * 0.34, 0);
     return { season, shield };

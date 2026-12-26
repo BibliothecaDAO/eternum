@@ -17,6 +17,7 @@ import {
   SphereGeometry,
   SRGBColorSpace,
   TextureLoader,
+  Sphere,
   Vector2,
   Vector3,
 } from "three";
@@ -392,6 +393,11 @@ export async function raiseBanner(emblemUrl: string, cloth: string, size: number
   return group;
 }
 
+const seenWithin = (geometry: PlaneGeometry, reach: number): PlaneGeometry => {
+  geometry.boundingSphere = new Sphere(new Vector3(), reach);
+  return geometry;
+};
+
 export function lightFire(
   size: number,
   tone: { deep: string; bright: string } = { deep: "#ff5a14", bright: "#ffd27a" },
@@ -416,19 +422,16 @@ export function lightFire(
   flames.colorNode = mix(tint(tone.deep, 2.2), tint(tone.bright, 4), heat);
   flames.opacityNode = heat.mul(shape);
   flames.scaleNode = uniform(new Vector2(size, size * 1.5)) as never;
-  const fire = new Mesh(new PlaneGeometry(1, 1), flames as never);
+  const fire = new Mesh(seenWithin(new PlaneGeometry(1, 1), size * 1.1), flames as never);
   fire.position.y = size * 0.62;
   const halo = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false });
   const glow = smoothstep(0.5, 0, uv().sub(0.5).length());
   halo.colorNode = tint(tone.deep).mul(sin(time.mul(9)).mul(0.06).add(0.9));
   halo.opacityNode = glow.mul(glow).mul(glow).mul(0.5);
   halo.scaleNode = uniform(new Vector2(size * 7, size * 7)) as never;
-  const aura = new Mesh(new PlaneGeometry(1, 1), halo as never);
+  const aura = new Mesh(seenWithin(new PlaneGeometry(1, 1), size * 5), halo as never);
   aura.position.y = size * 0.6;
-  for (const part of [fire, aura]) {
-    part.frustumCulled = false;
-    part.renderOrder = 16;
-  }
+  for (const part of [fire, aura]) part.renderOrder = 16;
   group.add(fire, aura);
   return group;
 }

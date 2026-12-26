@@ -5,12 +5,12 @@ import { useOrderIntent } from "@/shell/play/order-intent";
 import { usePlayFacts } from "@/shell/play/play-facts";
 import { useSeasonPrizes } from "@/shell/value/season-prizes";
 import { words } from "@/ui/design-system/kit/words";
-import { usePressedThings } from "../home/use-pressed-things";
 
 import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { useBuiltPlace, useHasLanded } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
+import { usePressedThings } from "../use-pressed-things";
 import { usePurse } from "../use-purse";
 import { closeDock, useIsChatOpenBeside } from "../windows/launcher-chat";
 import { useReportedFailure } from "../windows/service-failure";
@@ -72,15 +72,12 @@ export const SeasonView = () => {
     if (fold === "board" && view.state === "race") return openBoard(view.race.board);
     setOpened(fold);
   };
-  usePressedThings(
-    {
-      "tower-1": () => openBoard(1),
-      "tower-2": () => openBoard(2),
-      "tower-3": () => openBoard(3),
-      "tower-4": () => openBoard(4),
-    },
-    "season",
-  );
+  usePressedThings(place, {
+    "tower-1": () => openBoard(1),
+    "tower-2": () => openBoard(2),
+    "tower-3": () => openBoard(3),
+    "tower-4": () => openBoard(4),
+  });
   usePlaceView((screen) =>
     seasonScreen(
       {

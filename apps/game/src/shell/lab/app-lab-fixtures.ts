@@ -1,4 +1,8 @@
 import {
+  ACHIEVEMENT_PLACES,
+  type AchievementName,
+  type AchievementPlace,
+  achievementTargets,
   questBonusPercent,
   questBonusPercents,
   SEAL_PRICE_CENTS,
@@ -22,7 +26,7 @@ import {
 } from "@bibliothecadao/types";
 import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
-import { STARKNET_WALLET_GRANT, starknetWalletGrantId } from "@realms-world/identity";
+import { achievementLine, STARKNET_WALLET_GRANT, starknetWalletGrantId } from "@realms-world/identity";
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import type { AccountHistory, Session, ShareTally, ShopPaymentMethods, WalletStanding } from "@realms-world/identity";
 
@@ -33,6 +37,7 @@ import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
 import type { BlitzQueue } from "../blitz-queue/blitz-queue";
 import type { DirectoryGame } from "../herald";
 import { nativeFactSchemaIdentity } from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { nativeAchievementConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { ARCHIVED_SEASONS, archivedSeason } from "../season-tab/archive/archive";
 import { LAB_MAP_CENTER_OFFSET, type MomentRows, momentSnapshot } from "./lab-moment-rows";
@@ -450,6 +455,10 @@ export const LAB_SCREENS = {
   ),
   "skins-rich": accountHolding([REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN], { fragments: 1_240 }),
   "season-running": { signedIn: true, games: [seasonOfTheSamples(), liveBlitz(true), eternum] },
+  "hall-nothing": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "hall-half": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "hall-new": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "hall-everything": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "season-crowded": { signedIn: true, games: [crowdedFrontier(), liveBlitz(true), eternum] },
   // Frontier's season before its prize pool is published.
   "season-unpublished": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
@@ -1110,8 +1119,73 @@ const LAB_DEEP_SITES = {
   model: "DeepSite",
   rows: [{ key: "90", value: { entity_id: LAB_ATTACKED_SITE, kind: deepSites[3].id } }],
 };
-export const labSeasonSnapshot = (url: URL) => {
-  const snapshot = momentSnapshot(LAB_MOMENTS, url);
+interface LabHall {
+  shares: Readonly<Record<AchievementPlace, number>>;
+  glory: bigint;
+  fresh: readonly AchievementName[];
+  pastSeasons: { zero: number | null; one: number | null };
+}
+
+const NEVER_PLAYED = { zero: null, one: null };
+const PLAYED_BOTH = { zero: 4, one: 37 };
+const sharedAlike = (share: number): LabHall["shares"] =>
+  Object.fromEntries(Object.keys(ACHIEVEMENT_PLACES).map((place) => [place, share])) as LabHall["shares"];
+const SOME_WON = { realm: 1, surface: 0.6, dark: 0.4, veil: 1, hollow: 0.2, deep: 0, rivals: 0.6 };
+const SOME_GLORY = 2_430n * RESOURCE_PRECISION_BIGINT;
+
+const LAB_HALLS: Partial<Record<LabScreen, LabHall>> = {
+  "hall-nothing": { shares: sharedAlike(0), glory: 0n, fresh: [], pastSeasons: NEVER_PLAYED },
+  "hall-half": { shares: SOME_WON, glory: SOME_GLORY, fresh: [], pastSeasons: PLAYED_BOTH },
+  "hall-new": {
+    shares: SOME_WON,
+    glory: SOME_GLORY,
+    fresh: ["WELL_FINDER", "FIGHTER"],
+    pastSeasons: PLAYED_BOTH,
+  },
+  "hall-everything": { shares: sharedAlike(1), glory: SOME_GLORY, fresh: [], pastSeasons: PLAYED_BOTH },
+};
+const LAB_HALL_BY_DEFAULT: LabHall = {
+  shares: sharedAlike(0),
+  glory: SOME_GLORY,
+  fresh: [],
+  pastSeasons: { zero: null, one: 37 },
+};
+
+const labHallOf = (screen: LabScreen): LabHall => LAB_HALLS[screen] ?? LAB_HALL_BY_DEFAULT;
+
+const LAB_ACHIEVEMENTS: readonly AchievementName[] = Object.values(ACHIEVEMENT_PLACES).flat();
+
+const placeOfAchievement = (name: AchievementName) =>
+  (Object.keys(ACHIEVEMENT_PLACES) as AchievementPlace[]).find((place) =>
+    (ACHIEVEMENT_PLACES[place] as readonly AchievementName[]).includes(name),
+  )!;
+
+const labStepsOf = (name: AchievementName, { shares }: LabHall) =>
+  Math.floor(achievementTargets(name).length * shares[placeOfAchievement(name)]);
+
+const labCountOf = (name: AchievementName, hall: LabHall) =>
+  String(achievementTargets(name)[labStepsOf(name, hall) - 1] ?? 0);
+
+export const labPastSeasons = (screen: LabScreen) => labHallOf(screen).pastSeasons;
+
+export const labSeenAchievements = (screen: LabScreen): string[] => {
+  const hall = labHallOf(screen);
+  return LAB_ACHIEVEMENTS.filter((name) => !hall.fresh.includes(name)).map((name) =>
+    achievementLine(name, labStepsOf(name, hall)),
+  );
+};
+
+const labHallRows = (hall: LabHall): Pick<MomentRows, "race" | "achievements"> => ({
+  race: { glory: String(hall.glory), contribution: labCountOf("ARCHIVIST", hall) },
+  achievements: LAB_ACHIEVEMENTS.filter((name) => name !== "ARCHIVIST").map((name) => ({
+    achievement: nativeAchievementConstants[name],
+    count: labCountOf(name, hall),
+  })),
+});
+
+export const labSeasonSnapshot = (screen: LabScreen, url: URL) => {
+  const hall = LAB_HALLS[screen];
+  const snapshot = momentSnapshot({ ...LAB_MOMENTS, ...(hall && labHallRows(hall)) }, url);
   return { ...snapshot, models: snapshot.models.map((read) => (read.model === "DeepSite" ? LAB_DEEP_SITES : read)) };
 };
 

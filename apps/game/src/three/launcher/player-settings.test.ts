@@ -91,7 +91,7 @@ const partsDrawn = (root: Object3D): string[] => {
 };
 
 const MEADOW: LandSet = {
-  ground: "hall",
+  ground: "first-stones",
   mood: "gold",
   pieces: [],
   troops: [],
@@ -102,7 +102,7 @@ const MEADOW: LandSet = {
 
 const REST = { target: [0, 0, 0], distance: 12, tilt: 78, turn: 0, fov: 49 } as const;
 
-const serveGround = async (ground: "hall" | "home-phone") => {
+const serveGround = async (ground: "first-stones" | "home-phone") => {
   const page = prepareTerrainPage(groundRequest(ground));
   const land = await packLand(page);
   const served = new Map([
@@ -133,7 +133,7 @@ const drawNowhere = () => {
 
 const buildMeadow = async (chosen: GraphicsPreferences | null, stops?: LandSet["stops"]) => {
   onWebGL2(chosen);
-  await serveGround("hall");
+  await serveGround("first-stones");
   growFixtures();
   return landPlace({ ...MEADOW, stops }, () => REST).build(building);
 };

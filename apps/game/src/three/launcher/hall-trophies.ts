@@ -18,7 +18,6 @@ import {
   Shape,
   SkinnedMesh,
   SphereGeometry,
-  type Texture,
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -38,11 +37,11 @@ import {
 } from "three/tsl";
 import { MeshStandardNodeMaterial, type Node } from "three/webgpu";
 
-import { ASPECT_HYPERSTRUCTURE_SEEDS } from "@/three/race/aspect-race-world";
+import { ASPECT_HYPERSTRUCTURE_SEEDS } from "@/three/race/race-towers";
 import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
 import { gltfLoader } from "@/three/utils/gltf-loader";
-import { modelPath } from "@/three/utils/model-url";
+import { qualityModelPath } from "@/three/utils/quality-model";
 
 export type TrophyMetal = "stone" | "bronze" | "silver" | "gold";
 
@@ -54,11 +53,11 @@ const METALS: Record<TrophyMetal, { body: string; shine: number; rough: number }
 };
 
 const FIGURES = {
-  surface: { path: modelPath("troops/knight-t1.glb") },
+  surface: { path: "troops/knight-t1.glb" },
   dark: { path: FRONTIER_BEASTS.tarrasque.path },
   veil: { path: FRONTIER_BEASTS.hydra.path },
   hollow: { path: FRONTIER_BEASTS.wraith.path },
-  rivals: { path: modelPath("troops/paladin-t1.glb") },
+  rivals: { path: "troops/paladin-t1.glb" },
 } as const satisfies Partial<Record<AchievementPlace, { path: string }>>;
 
 export interface Trophy {
@@ -68,6 +67,15 @@ export interface Trophy {
 }
 
 const WIDEST = 0.86;
+
+export const joinedParts = (parts: readonly BufferGeometry[]): BufferGeometry =>
+  mergeGeometries(
+    parts.map((part) => {
+      const bare = part.index ? part.toNonIndexed() : part;
+      bare.deleteAttribute("uv");
+      return bare;
+    }),
+  );
 
 const litFrom = (way: readonly [number, number, number], seen: Node<"vec3">, tight: number) =>
   seen
@@ -158,7 +166,7 @@ const stillPart = (part: Mesh): BufferGeometry => {
 };
 
 const castFigure = async ({ path }: { path: string }) => {
-  const gltf = await gltfLoader.loadAsync(path);
+  const gltf = await gltfLoader.loadAsync(qualityModelPath(path));
   const posed = clone(gltf.scene);
   const idle = gltf.animations.find(({ name }) => /idle/i.test(name)) ?? gltf.animations[0];
   if (idle) {
@@ -218,16 +226,13 @@ const crownPlate = () => {
 
 const castThrone = (velvet: MeshStandardMaterial) => {
   const { material, cast } = createTrophyMetal();
-  const figure = new Group();
-  const add = (geometry: BufferGeometry, x: number, y: number, z: number, finish: Mesh["material"] = material) => {
-    const part = new Mesh(geometry, finish);
-    part.position.set(x, y, z);
-    figure.add(part);
-  };
+  const parts = { metal: [] as BufferGeometry[], velvet: [] as BufferGeometry[] };
+  const add = (geometry: BufferGeometry, x: number, y: number, z: number, finish: keyof typeof parts = "metal") =>
+    void parts[finish].push(geometry.translate(x, y, z));
   add(new BoxGeometry(1.2, 0.5, 0.95), 0, 0.25, 0);
-  add(new BoxGeometry(0.95, 0.16, 0.8), 0, 0.56, 0.05, velvet);
+  add(new BoxGeometry(0.95, 0.16, 0.8), 0, 0.56, 0.05, "velvet");
   add(new BoxGeometry(1.16, 1.9, 0.2), 0, 1.4, -0.42);
-  add(new BoxGeometry(0.84, 1.45, 0.08), 0, 1.35, -0.3, velvet);
+  add(new BoxGeometry(0.84, 1.45, 0.08), 0, 1.35, -0.3, "velvet");
   add(crownPlate(), 0, 2.34, -0.52);
   for (const { x, y } of CROWN_POINTS) add(new SphereGeometry(0.1, 16, 12), x, 2.34 + y, -0.42);
   for (const side of [-1, 1]) {
@@ -236,6 +241,10 @@ const castThrone = (velvet: MeshStandardMaterial) => {
     add(new CylinderGeometry(0.08, 0.1, 2.5, 12), side * 0.6, 1.3, -0.42);
     add(new SphereGeometry(0.14, 16, 12), side * 0.6, 2.62, -0.42);
   }
+  const figure = new Group().add(
+    new Mesh(joinedParts(parts.metal), material),
+    new Mesh(joinedParts(parts.velvet), velvet),
+  );
   return { figure, casts: [cast] };
 };
 

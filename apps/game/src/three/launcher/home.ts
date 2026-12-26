@@ -14,7 +14,7 @@ import type { Spot } from "./grounds";
 import { type GreatHall, greatHall, type HallGate } from "./hall";
 import { HOME_ISLES, TOWER_DESIGN } from "./home-isles";
 import { landPlace } from "./land";
-import type { LandSet, LandStop, Stage } from "./land-set";
+import type { LandSet, Stage } from "./land-set";
 import { fragmentSack, marketBarrel, marketCrate, marketStall } from "./market-stall";
 import { openChest } from "./open-chest";
 import type { PlaceFiles, PlaceScreen } from "./place";
@@ -157,7 +157,7 @@ const homeLand = (
   name: SizeName,
   hall: GreatHall,
   stands: () => HomeStands,
-  seasonsStop: () => Required<LandStop>,
+  seasonsStop: () => ReturnType<typeof seasonStop>["stop"],
 ): LandSet => {
   const { spire: spireSize, tower, court } = SIZES[name];
   const isles = HOME_ISLES[name];

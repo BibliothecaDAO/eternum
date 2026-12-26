@@ -525,7 +525,6 @@ const ACHIEVEMENTS = {
   renownRule: (each: number, most: number) => `+${ofAHundred(each)} per daily quest, up to ${ofAHundred(most)}`,
   done: "Done",
   fresh: "New",
-  onlyIn: (season: number) => `${sharedWords.seasonName(season)} only`,
   steps: (done: number, all: number) => `${formatExact(done)} of ${formatExact(all)} steps`,
   progress: (count: number, target: number) => `${formatShort(count)} / ${formatShort(target)}`,
   places: {
@@ -2307,8 +2306,6 @@ const WALLET_WORDS = {
   brambleLine: "A Starknet wallet for Chrome on a computer.",
   realmsWallet: "Realms wallet",
   starknetWallet: "Starknet wallet",
-  spendLords: "Spend LORDS in the Shop",
-  spendLordsLine: `Use your ${sharedWords.lords} on ${sharedWords.fragments.other}, the ${sharedWords.ancientSeal}, or packs before sending them out.`,
   prizesQuestion: "Where should your prizes go?",
   realmsWalletLine: "Opens with your face or fingerprint. No crypto app needed.",
   createWallet: "Create Realms wallet",
