@@ -226,12 +226,13 @@ describe("the army skins beside the castle's", () => {
   const lineOf = async (container: HTMLElement, paint: string) => {
     const button = armySkin(container, paint);
     await act(async () => (button.closest("button") ?? button.querySelector("button") ?? button).click());
-    return [words.armySkins.withTheSeal, words.armySkins.withFirstPurchase, ...LINES].filter((line) =>
+    return [WITH_THE_SEAL, words.armySkins.withFirstPurchase, ...LINES].filter((line) =>
       container.textContent!.includes(line),
     );
   };
   const KNIGHTS = sharedWords.frontierTroopNames[TroopType.Knight].other;
   const ARCHERS = sharedWords.frontierTroopNames[TroopType.Archer].other;
+  const WITH_THE_SEAL = words.armySkins.withTheSeal(4);
   const LINES = [
     words.armySkins.wornBy(KNIGHTS),
     words.armySkins.wornBy(ARCHERS),
@@ -246,7 +247,7 @@ describe("the army skins beside the castle's", () => {
       TROOP_SKINS.map(({ paint }) => [paint, "false"]),
     );
     expect(worn(container)).toEqual([]);
-    expect(await lineOf(container, ASPECT_KNIGHT_SKINS[3].paint)).toEqual([words.armySkins.withTheSeal]);
+    expect(await lineOf(container, ASPECT_KNIGHT_SKINS[3].paint)).toEqual([WITH_THE_SEAL]);
     expect(await lineOf(container, GIFT_ARCHER_SKIN.paint)).toEqual([words.armySkins.withFirstPurchase]);
   });
 

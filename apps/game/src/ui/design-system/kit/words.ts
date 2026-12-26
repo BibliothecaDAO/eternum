@@ -329,7 +329,6 @@ const KNIGHTS = sharedWords.frontierTroopNames.Knight;
 const GIFT_ARCHER_NAME = "Gilded Bone";
 const WITH_FIRST_PAYMENT = "with your first payment";
 const ARMY_SKIN_WORDS = {
-  title: "Army skins",
   knights: {
     1: "Sunforged Brass",
     2: "Alabaster Choir",
@@ -339,7 +338,7 @@ const ARMY_SKIN_WORDS = {
   archer: GIFT_ARCHER_NAME,
   wornBy: (troops: string) => `Worn by your ${troops}`,
   wornWhenPlaying: (aspect: string) => `Worn when you play ${aspect}`,
-  withTheSeal: `The ${sharedWords.ancientSeal} opens all 4`,
+  withTheSeal: (count: number) => `The ${sharedWords.ancientSeal} opens all ${formatExact(count)}`,
   withFirstPurchase: `Free ${WITH_FIRST_PAYMENT}`,
   army: "Army",
   sealShort: (missing: number) => `You need ${formatExact(missing)} more ${sharedWords.fragments.other}`,

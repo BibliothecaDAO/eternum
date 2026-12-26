@@ -143,7 +143,7 @@ const ARMY_SKINS: readonly ArmySkin[] = [
     skin: ASPECT_KNIGHT_SKINS[id],
     name: words.armySkins.knights[id],
     aspect: id,
-    whenMissing: words.armySkins.withTheSeal,
+    whenMissing: words.armySkins.withTheSeal(Object.values(ASPECT_KNIGHT_SKINS).length),
   })),
   {
     skin: GIFT_ARCHER_SKIN,

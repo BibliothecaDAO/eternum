@@ -46,15 +46,15 @@ import { qualityModelPath } from "@/three/utils/quality-model";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import { worldOrigin } from "@/three/world-origin";
 
-import { OUTSIDE, type Worn } from "./camera-flight";
+import { OUTSIDE } from "./camera-flight";
 import { type Pose, setCameraToPose } from "./camera-pose";
 import { sceneLightOf } from "@/three/scene-light";
 import { lightFromTheFront } from "./front-light";
 import { type Growth, growthFile, type Land, landFile, pageOf, unpackGrowth, unpackLand } from "./ground-file";
 import { groundRequest, GROUNDS } from "./grounds";
 import { joinStill } from "./join-still";
-import type { Fronted, Furniture, LandSet, Piece } from "./land-set";
-import { blendMoods, type Mood, MoodSky, sunWay } from "./mood-sky";
+import type { Fronted, LandSet, Piece } from "./land-set";
+import { MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
 import { raisePeaks } from "./peaks";
 import type { LandStops, Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
@@ -66,8 +66,6 @@ const HEARTH = { warmth: 0.75, power: 1.8 };
 const TUFT_RELIEF = 0.007;
 
 type LandModels = ReadonlyMap<string, GLTF>;
-
-type Step = () => Promise<void>;
 
 interface LandParts {
   models: LandModels;
@@ -119,10 +117,7 @@ const groundFile = async (path: string): Promise<ArrayBuffer> => {
   return response.arrayBuffer();
 };
 
-const hasFurniture = ({ pieces, towers, spires, dress }: Furniture): boolean =>
-  Boolean(pieces ?? towers ?? spires ?? dress);
-
-const loadModels = async ({ pieces = [] }: Furniture): Promise<LandModels> => {
+const loadModels = async ({ pieces }: LandSet): Promise<LandModels> => {
   const paths = [...new Set(pieces.filter(({ building }) => !building).map(({ path }) => path))];
   const load = async (path: string) => [path, await gltfLoader.loadAsync(path)] as const;
   const loadInTurn = async (built: readonly string[]) => {
@@ -143,18 +138,15 @@ const loadModels = async ({ pieces = [] }: Furniture): Promise<LandModels> => {
 
 const nextTask = () => new Promise<void>((resolve) => void setTimeout(resolve));
 
-interface Furnishing {
-  models: LandModels;
-  into: Scene | Group;
-  breathe(): Promise<void>;
-  isWanted(): boolean;
-}
+type Named = Map<ThingName, Object3D[]>;
 
-interface Furnished {
-  named: ReadonlyMap<ThingName, readonly Object3D[]>;
-  standing: readonly Step[];
-  standDressing: Step;
-  readyInTurn(objects: readonly Object3D[]): Promise<void>;
+const nameIn = (named: Named, thing: ThingName | undefined, objects: readonly Object3D[]): void => {
+  if (thing) named.set(thing, [...(named.get(thing) ?? []), ...objects]);
+};
+
+interface Dressing extends Pick<PlaceBuilding, "breathe" | "isWanted"> {
+  into: Scene | Group;
+  named: Named;
 }
 
 type StandingModel = {
@@ -172,7 +164,6 @@ async function buildLand(
   stand: (screen: PlaceScreen) => Pose,
 ): Promise<Place> {
   const mood = MOODS[set.mood];
-  let wornMood: Mood = mood;
   const { lightModels, keepsLandShadow, visuals } = settledRenderProfile();
   const { shadows, landShadowMapSize } = visuals;
   const scene = new Scene();
@@ -195,8 +186,8 @@ async function buildLand(
   const looks: ((view: TerrainPropView) => void)[] = [];
   const releases = [...models.values()].map((gltf) => () => releaseMeshes(gltf.scene));
 
+  const named: Named = new Map();
   let things: Things | undefined;
-  const rooms = new Map<string, Group>();
   let isGone = false;
 
   const dispose = () => {
@@ -211,30 +202,6 @@ async function buildLand(
   };
 
   const shadowRefresh = new ShadowRefreshPolicy();
-  let whatStands: readonly Object3D[] = [];
-  let stoodAt = OUTSIDE;
-  let isStill = true;
-  let shownStops = "";
-  let worn: Worn = { [OUTSIDE]: 1 };
-  const viewOf = (stop: string) => set.stops?.[stop]?.view(screen()) ?? { rest: stand(screen()) };
-  const showOnly = (stops: readonly string[]) => {
-    const hidesTheRest = (stop: string) => Boolean(set.stops?.[stop]?.hidesTheRest);
-    const showsTheRest = !stops.every(hidesTheRest);
-    for (const object of whatStands) object.visible = showsTheRest;
-    for (const [stop, room] of rooms) room.visible = stops.includes(stop);
-    shadowRefresh.markMovingCasters();
-  };
-  const wear = (next: Worn) => {
-    worn = next;
-    const stops = Object.keys(worn).toSorted();
-    wornMood = blendMoods(
-      stops.map((stop) => ({ mood: MOODS[set.stops?.[stop]?.mood ?? set.mood], weight: worn[stop]! })),
-    );
-    sky.wear(wornMood);
-    if (shownStops === stops.join()) return;
-    shownStops = stops.join();
-    showOnly(stops);
-  };
   const refreshShadow = ({ shadow, target }: DirectionalLight, delta: number) => {
     shadow.autoUpdate = delta === 0;
     if (keepsLandShadow) shadowRefresh.markCameraCell(Math.round(target.position.x), Math.round(target.position.z));
@@ -256,171 +223,150 @@ async function buildLand(
       .scale(new Vector3(scale, scale, scale))
       .setPosition(spotOf(at));
 
-  const furnish = (
-    { pieces = [], towers = [], spires = [], dress }: Furniture,
-    { models, into, breathe, isWanted }: Furnishing,
-  ): Furnished => {
-    const named = new Map<ThingName, Object3D[]>();
-    const name = (thing: ThingName | undefined, objects: readonly Object3D[]) => {
-      if (thing) named.set(thing, [...(named.get(thing) ?? []), ...objects]);
-    };
-    const each = (update: (delta: number) => void) =>
-      void updates.push((delta) => {
-        if (into.visible) update(delta);
-      });
-    const standModel = async (model: StandingModel, at: Omit<Piece, "path"> & Fronted, finish?: () => void) => {
-      releases.push(() => model.dispose());
-      model.setCount(1);
-      model.setMatrixAt(0, placeOf(at));
-      finish?.();
-      if (at.front) {
-        const { from, ...light } = at.front;
-        lightFromTheFront([model.group], spotOf(at).add(new Vector3(...from)), light);
-      }
-      await compile(model.group, scene);
-      into.add(model.group);
-      name(at.thing, [model.group]);
-      each((delta) => model.updateAnimations(delta));
-    };
-    const standBuilding = async (source: Group, at: Piece) => {
-      const model = prepareBuildingModel(source);
-      model.traverse((part) => {
-        if (part instanceof Mesh) part.castShadow = part.receiveShadow = true;
-      });
-      model.applyMatrix4(placeOf(at));
-      await compile(model, scene);
-      into.add(model);
-    };
-    const standPiece = async (piece: Piece) => {
-      if (piece.building) return standBuilding((await gltfLoader.loadAsync(piece.path)).scene, piece);
-      const gltf = models.get(piece.path);
-      if (!gltf) throw new Error(`The land was built before ${piece.path} was loaded`);
-      const model = createStructureModel(gltf, piece.path, 1, piece.path);
-      if (model instanceof SettlementModel) {
-        if (piece.order) model.setOrderAt(0, piece.order);
-        await model.prepare();
-      }
-      await standModel(model, piece);
-    };
-    const standTower = async ({ progress, design = 17, ...at }: NonNullable<Furniture["towers"]>[number]) => {
-      const model = new HyperstructureModel(1, await createHyperstructureKitInPieces(breathe));
-      return standModel(model, at, () =>
-        model.setConstructionAt(0, { entityId: design, progress, completed: progress === 100 }),
-      );
-    };
-    const standSpire = ({ layer, bareGround, ...at }: NonNullable<Furniture["spires"]>[number]) => {
-      const kit = createSpireKit(layer);
-      if (bareGround) withoutGroundLight(kit.scene);
-      return standModel(new SpireModel(kit, 1), at);
-    };
-    const readyInTurn = async (objects: readonly Object3D[]) => {
-      for (const object of objects) {
-        if (!isWanted()) return;
-        await compile(object, scene);
-        await breathe();
-      }
-    };
-    const joinIn = (objects: readonly Object3D[]): Mesh[] => {
-      const joined = joinStill(objects);
-      joined.forEach((mesh) => into.add(mesh));
-      return joined;
-    };
-    const standDressing = async () => {
-      const added: Object3D[] = [];
-      const over: Object3D[] = [];
-      await dress?.({
-        add: (object, thing) => {
-          into.add(object);
-          added.push(object);
-          name(thing, [object]);
-        },
-        overAll: (object) => void over.push(object),
-        each,
-        seen: (look) => void looks.push(look),
-        lightModels,
-        heightAt: surfaceAt,
-        toSun: sunWay(mood),
-        emblemUrl,
-        phone: screen().phone,
-        breathe,
-      });
-      const joined: Mesh[] = [];
-      for (const [thing, objects] of named) {
-        const ofThing = joinIn(objects.filter((object) => added.includes(object)));
-        joined.push(...ofThing);
-        name(thing, ofThing);
-      }
-      const ofThings = new Set([...named.values()].flat());
-      joined.push(...joinIn(added.filter((object) => !ofThings.has(object))));
-      await readyInTurn([...added, ...joined, ...over]);
-      if (over.length > 0) scene.add(...over);
-    };
-    const standing = [
-      ...pieces.map((piece) => () => standPiece(piece)),
-      ...towers.map((tower) => () => standTower(tower)),
-      ...spires.map((spire) => () => standSpire(spire)),
-    ];
-    return { named, standing, standDressing, readyInTurn };
+  const standModel = async (model: StandingModel, at: Omit<Piece, "path"> & Fronted, finish?: () => void) => {
+    releases.push(() => model.dispose());
+    model.setCount(1);
+    model.setMatrixAt(0, placeOf(at));
+    finish?.();
+    if (at.front) {
+      const { from, ...light } = at.front;
+      lightFromTheFront([model.group], spotOf(at).add(new Vector3(...from)), light);
+    }
+    await compile(model.group, scene);
+    scene.add(model.group);
+    nameIn(named, at.thing, [model.group]);
+    updates.push((delta) => model.updateAnimations(delta));
+  };
+  const standBuilding = async (source: Group, at: Piece) => {
+    const model = prepareBuildingModel(source);
+    model.traverse((part) => {
+      if (part instanceof Mesh) part.castShadow = part.receiveShadow = true;
+    });
+    model.applyMatrix4(placeOf(at));
+    await compile(model, scene);
+    scene.add(model);
+  };
+  const standPiece = async (piece: Piece) => {
+    if (piece.building) return standBuilding((await gltfLoader.loadAsync(piece.path)).scene, piece);
+    const gltf = models.get(piece.path);
+    if (!gltf) throw new Error(`The land was built before ${piece.path} was loaded`);
+    const model = createStructureModel(gltf, piece.path, 1, piece.path);
+    if (model instanceof SettlementModel) {
+      if (piece.order) model.setOrderAt(0, piece.order);
+      await model.prepare();
+    }
+    await standModel(model, piece);
+  };
+  const standTower = async ({ progress, design = 17, ...at }: LandSet["towers"][number]) => {
+    const model = new HyperstructureModel(1, await createHyperstructureKitInPieces(breathe));
+    return standModel(model, at, () =>
+      model.setConstructionAt(0, { entityId: design, progress, completed: progress === 100 }),
+    );
+  };
+  const standSpire = ({ layer, bareGround, ...at }: LandSet["spires"][number]) => {
+    const kit = createSpireKit(layer);
+    if (bareGround) withoutGroundLight(kit.scene);
+    return standModel(new SpireModel(kit, 1), at);
   };
 
-  const raise: LandStops["raise"] = async (stop, stopBreathes, told) => {
-    const furniture = set.stops?.[stop];
-    if (!furniture || rooms.has(stop)) return null;
+  const readyInTurn = async (
+    objects: readonly Object3D[],
+    { breathe, isWanted }: Pick<PlaceBuilding, "breathe" | "isWanted">,
+  ) => {
+    for (const object of objects) {
+      if (!isWanted()) return;
+      await compile(object, scene);
+      await breathe();
+    }
+  };
+  const standDressing = async (dress: LandSet["dress"], { into, named, breathe, isWanted }: Dressing) => {
+    const before = new Set(into.children);
+    await dress({
+      add: (object, thing) => {
+        into.add(object);
+        nameIn(named, thing, [object]);
+      },
+      each: (update) =>
+        void updates.push((delta) => {
+          if (into.visible) update(delta);
+        }),
+      seen: (look) => void looks.push(look),
+      lightModels,
+      heightAt: surfaceAt,
+      toSun: sunWay(mood),
+      emblemUrl,
+      phone: screen().phone,
+      breathe,
+    });
+    const dressing = () => into.children.filter((object) => !before.has(object));
+    for (const [thing, objects] of named) {
+      const joined = joinStill(objects.filter((object) => !before.has(object)));
+      joined.forEach((mesh) => into.add(mesh));
+      nameIn(named, thing, joined);
+    }
+    const ofThings = new Set([...named.values()].flat());
+    for (const joined of joinStill(dressing().filter((object) => !ofThings.has(object)))) into.add(joined);
+    await readyInTurn(dressing(), { breathe, isWanted });
+  };
+
+  const rooms = new Map<string, Group>();
+  let shown: readonly string[] = [OUTSIDE];
+  let stoodAt = OUTSIDE;
+  let isStill = true;
+  const viewOf = (stop: string) => set.stops?.[stop]?.view(screen()) ?? { rest: stand(screen()) };
+  const show = (stops: readonly string[]) => {
+    shown = stops;
+    for (const [stop, room] of rooms) {
+      if (room.visible === stops.includes(stop)) continue;
+      room.visible = !room.visible;
+      shadowRefresh.markMovingCasters();
+    }
+  };
+  const raise: LandStops["raise"] = async (stop, breathe) => {
+    const dress = set.stops?.[stop]?.dress;
+    if (!dress || rooms.has(stop)) return null;
     const room = new Group();
     room.name = stop;
     room.visible = false;
+    const namedHere: Named = new Map();
     try {
-      const ownModels = await loadModels(furniture);
-      const { named, standing, standDressing } = furnish(furniture, {
-        models: ownModels,
-        into: room,
-        breathe: stopBreathes,
-        isWanted: () => !isGone,
-      });
-      releases.push(...[...ownModels.values()].map((gltf) => () => releaseMeshes(gltf.scene)));
-      const steps = [...standing, standDressing];
-      for (const [index, standOne] of steps.entries()) {
-        if (isGone) break;
-        await standOne();
-        told((index + 1) / steps.length);
-        await stopBreathes();
-      }
-      if (isGone) {
-        releaseMeshes(room);
-        return null;
-      }
-      scene.add(room);
-      rooms.set(stop, room);
-      things?.take(named);
-      return room;
+      await standDressing(dress, { into: room, named: namedHere, breathe, isWanted: () => !isGone });
     } catch (error) {
       releaseMeshes(room);
       throw error;
     }
+    if (isGone) {
+      releaseMeshes(room);
+      return null;
+    }
+    scene.add(room);
+    rooms.set(stop, room);
+    things?.take(namedHere);
+    return room;
   };
   const drawUnseen: LandStops["drawUnseen"] = (stop, draw) => {
-    const wornBefore = worn;
-    wear({ [stop]: 1 });
+    const shownBefore = shown;
+    show([stop]);
     for (const update of updates) update(0);
     lights.sun.shadow.needsUpdate = true;
     const drawStop = () => draw(viewOf(stop).rest);
     if (things) things.warm(drawStop);
     else drawStop();
-    wear(wornBefore);
+    show(shownBefore);
   };
   const stops: LandStops | undefined = set.stops && {
-    toRaise: Object.entries(set.stops).flatMap(([stop, own]) => (hasFurniture(own) ? [stop] : [])),
+    toRaise: Object.entries(set.stops).flatMap(([stop, { dress }]) => (dress ? [stop] : [])),
     raise,
     drawUnseen,
     view: viewOf,
-    wear: (next) => {
+    show(inSight) {
       isStill = false;
-      wear(next);
+      show(inSight);
     },
-    standAt: (stop) => {
+    standAt(stop) {
       isStill = true;
       stoodAt = stop;
-      wear({ [stop]: 1 });
+      show([stop]);
     },
   };
 
@@ -503,13 +449,14 @@ async function buildLand(
     const drawnGround = [...terrain.object3d.children, ...scene.children].filter(
       (object) => object !== terrain.object3d && !(object instanceof Light) && showsSomething(object),
     );
-    const { named, standing, standDressing, readyInTurn } = furnish(set, { models, into: scene, breathe, isWanted });
-    const pieces: readonly Step[] = [
-      () => readyInTurn(drawnGround),
-      ...standing,
+    const pieces: readonly (() => Promise<void>)[] = [
+      () => readyInTurn(drawnGround, { breathe, isWanted }),
+      ...set.pieces.map((piece) => () => standPiece(piece)),
+      ...set.towers.map((tower) => () => standTower(tower)),
+      ...set.spires.map((spire) => () => standSpire(spire)),
       standTroops,
       standBeasts,
-      standDressing,
+      () => standDressing(set.dress, { into: scene, named, breathe, isWanted }),
     ];
     for (const [index, standOne] of pieces.entries()) {
       if (!isWanted()) break;
@@ -518,7 +465,6 @@ async function buildLand(
       built((index + 1) / pieces.length);
       await breathe();
     }
-    whatStands = scene.children.filter((object) => !(object instanceof Light) && object !== terrain.object3d);
     if (named.size > 0 || set.stops) things = standThings(scene, named, () => playSound("scene.point"));
   } catch (error) {
     dispose();
@@ -553,7 +499,7 @@ async function buildLand(
       terrain.update(delta);
       things?.advance(delta, pose);
     },
-    lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: wornMood.grade }),
+    lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: mood.grade }),
     dispose,
   };
 }

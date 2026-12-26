@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { CameraFlight, type StopView, type Worn } from "./camera-flight";
+import { CameraFlight, type StopView } from "./camera-flight";
 import type { Pose } from "./camera-pose";
 import { Travel } from "./travel";
 
@@ -8,28 +8,16 @@ const poseAt = (x: number, distance = 10): Pose => ({ target: [x, 0, 0], distanc
 const FRAME = 1 / 60;
 
 const landOfStops = () => {
-  const seen = { worn: {} as Worn, stoodAt: "home", cover: 0, darkest: 0 };
+  const seen = { shown: ["home"] as readonly string[], stoodAt: "home" };
   const views: Record<string, StopView> = {
     home: { rest: poseAt(0) },
     skins: { rest: poseAt(20) },
     shop: { rest: poseAt(-20) },
-    games: {
-      rest: poseAt(500),
-      door: {
-        arriving: [{ pose: poseAt(5), seconds: 1 }],
-        threshold: poseAt(8, 1),
-        within: poseAt(500, 3),
-        cover: (share) => {
-          seen.cover = share;
-          seen.darkest = Math.max(seen.darkest, share);
-        },
-      },
-    },
   };
   const stops = {
     view: (stop: string) => views[stop]!,
-    wear: (worn: Worn) => void (seen.worn = worn),
-    standAt: (stop: string) => void Object.assign(seen, { stoodAt: stop, worn: { [stop]: 1 } }),
+    show: (shown: readonly string[]) => void (seen.shown = shown),
+    standAt: (stop: string) => void Object.assign(seen, { stoodAt: stop, shown: [stop] }),
   };
   const travel = new Travel(() => false);
   const go = (from: string, to: string) =>
@@ -49,38 +37,17 @@ const landOfStops = () => {
   return { seen, travel, go, play, untilLanded, pose, restOf: (stop: string) => views[stop]!.rest };
 };
 
-it("flies from place to place without a cut, one sky turning into the next", () => {
+it("flies from place to place without a cut, what stands at both ends in sight on the way", () => {
   const { seen, travel, go, play, untilLanded, pose, restOf } = landOfStops();
   go("skins", "shop");
   play(0.8);
-  expect(Object.keys(seen.worn).toSorted()).toEqual(["shop", "skins"]);
-  expect(seen.worn.shop! + seen.worn.skins!).toBeCloseTo(1);
+  expect(seen.shown.toSorted()).toEqual(["shop", "skins"]);
   expect([travel.look.mist, travel.look.words]).toEqual([0, 1]);
   const xs = untilLanded();
   const longestStep = Math.max(...xs.slice(1).map((x, index) => Math.abs(x - xs[index]!)));
   expect(longestStep).toBeLessThan(1);
   expect(pose()).toEqual(restOf("shop"));
-  expect([seen.stoodAt, seen.worn]).toEqual(["shop", { shop: 1 }]);
-});
-
-it("goes through a door under its cover, in and out, and wears what is behind it only once inside", () => {
-  const { seen, go, play, untilLanded, pose, restOf } = landOfStops();
-  go("home", "games");
-  play(1.2);
-  expect(seen.worn).toEqual({ home: 1 });
-  const xs = untilLanded();
-  expect(Math.min(...xs.filter((x) => x > 100))).toBeCloseTo(500);
-  expect(seen.darkest).toBeGreaterThan(0.95);
-  expect([seen.cover, seen.stoodAt]).toEqual([0, "games"]);
-  seen.darkest = 0;
-  go("games", "shop");
-  play(0.3);
-  expect(seen.worn).toEqual({ games: 1 });
-  play(0.4);
-  expect(seen.worn.games).toBeUndefined();
-  untilLanded();
-  expect(seen.darkest).toBeGreaterThan(0.95);
-  expect(pose()).toEqual(restOf("shop"));
+  expect([seen.stoodAt, seen.shown]).toEqual(["shop", ["shop"]]);
 });
 
 it("turns round from where it is when another place is pressed on the way", () => {
@@ -88,22 +55,21 @@ it("turns round from where it is when another place is pressed on the way", () =
   go("home", "skins");
   play(0.8);
   const halfway = pose();
-  const worn = seen.worn;
   go("home", "home");
   expect(pose().target[0]).toBeCloseTo(halfway.target[0]);
   travel.advance(FRAME);
-  expect(seen.worn.skins).toBeCloseTo(worn.skins!, 1);
+  expect(seen.shown.toSorted()).toEqual(["home", "skins"]);
   untilLanded();
-  expect(seen.stoodAt).toBe("home");
+  expect([seen.stoodAt, seen.shown]).toEqual(["home", ["home"]]);
 });
 
-it("lands at once when it is cut, its door uncovered", () => {
+it("lands at once when it is cut", () => {
   const { seen, travel, go, play, pose, restOf } = landOfStops();
-  go("home", "games");
-  play(1.2);
+  go("home", "skins");
+  play(0.8);
   travel.cut();
-  expect([travel.rests, seen.stoodAt, seen.cover]).toEqual([true, "games", 0]);
-  expect(pose()).toEqual(restOf("games"));
+  expect([travel.rests, seen.stoodAt]).toEqual([true, "skins"]);
+  expect(pose()).toEqual(restOf("skins"));
 });
 
 it("closes the mist from where the camera is when the way leads to another land", () => {

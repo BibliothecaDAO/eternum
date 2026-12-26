@@ -161,15 +161,13 @@ it("builds nothing for the effects a land place does not show, nor a clearing of
 });
 
 it("stands a land without its stops, then raises one unseen and shows it only there", async () => {
-  const [statue, veil] = [new Object3D(), new Object3D()];
+  const statue = new Object3D();
   const turns = vi.fn();
   const land = await buildMeadow(null, {
     room: {
       view: () => ({ rest: REST }),
-      hidesTheRest: true,
       dress: async (stage) => {
         stage.add(statue);
-        stage.overAll(veil);
         stage.each(turns);
       },
     },
@@ -178,9 +176,9 @@ it("stands a land without its stops, then raises one unseen and shows it only th
   expect(land.stops!.toRaise).toEqual(["room"]);
   const isSeen = (object: Object3D): boolean => object.visible && (object.parent === null || isSeen(object.parent));
   expect(statue.parent).toBeNull();
-  await land.stops!.raise("room", building.breathe, () => {});
+  await land.stops!.raise("room", building.breathe);
   land.advance(0.016, REST);
-  expect([isSeen(statue), isSeen(veil), turns.mock.calls.length]).toEqual([false, true, 0]);
+  expect([isSeen(statue), turns.mock.calls.length]).toEqual([false, 0]);
   let seenWhileDrawn = false;
   land.stops!.drawUnseen("room", () => (seenWhileDrawn = isSeen(statue)));
   expect([seenWhileDrawn, isSeen(statue)]).toEqual([true, false]);

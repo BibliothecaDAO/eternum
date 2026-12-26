@@ -30,7 +30,7 @@ export const wholeScreenOf = ({ headInset = 0, footInset = 0, ...clear }: PlaceS
 
 export interface LandStops extends Stops {
   readonly toRaise: readonly string[];
-  raise(stop: string, breathe: () => Promise<void>, built: (share: number) => void): Promise<Object3D | null>;
+  raise(stop: string, breathe: () => Promise<void>): Promise<Object3D | null>;
   drawUnseen(stop: string, draw: (pose: Pose) => void): void;
 }
 

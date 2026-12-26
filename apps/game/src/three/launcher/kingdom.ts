@@ -72,19 +72,16 @@ const BANNERS = [
   [1.36, 1.82, -0.1],
 ] as const;
 
-export const kingdomLand = (
-  keep: Pick<Piece, "path" | "order" | "scale"> | null = CASTLE,
-  guarded = true,
-): LandSet => ({
-  ground: guarded ? "kingdom" : "wardrobe",
+export const kingdomLand = (): LandSet => ({
+  ground: "kingdom",
   mood: "gold",
   open: (x) => (x < -26 ? 0.12 : Math.min(1, 0.12 + (x + 26) / 34)),
   pieces: [
-    ...(keep ? [{ hex: STANDS.keep, ...keep }] : []),
+    { hex: STANDS.keep, ...CASTLE },
     ...TOWN,
-    ...(guarded ? [{ path: modelPath("units/ship.glb"), hex: STANDS.ship, yaw: 0.7, scale: 1.5 }] : []),
+    { path: modelPath("units/ship.glb"), hex: STANDS.ship, yaw: 0.7, scale: 1.5 },
   ],
-  troops: guarded ? GUARDS : [],
+  troops: GUARDS,
   towers: [{ hex: STANDS.tower, progress: 100, scale: 1.5 }],
   spires: [],
   async dress({ add, heightAt, toSun, emblemUrl, phone, lightModels, seen, breathe }) {
@@ -133,7 +130,7 @@ export const kingdomLand = (
         flicker: 0.35,
       }),
     );
-    for (const [x, z, yaw] of guarded ? BANNERS : []) {
+    for (const [x, z, yaw] of BANNERS) {
       const banner = await raiseBanner(emblemUrl, "#0f6b62", 0.4, toSun);
       banner.position.set(x, heightAt(x, z), z);
       banner.rotation.y = yaw;

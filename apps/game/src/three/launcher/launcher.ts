@@ -225,8 +225,9 @@ export class Launcher {
       await this.untilFreeFor(standing, stop);
     };
     const built = (share: number) => this.awaited?.stop === stop && this.awaited.built(share);
-    const room = await stops.raise(stop, breathe, (share) => built(BUILT_BEFORE_DRAWN * share));
+    const room = await stops.raise(stop, breathe);
     if (!room) return;
+    built(BUILT_BEFORE_DRAWN);
     await drawFirstTimeInSteps(room, async (share) => {
       stops.drawUnseen(stop, (pose) => {
         setCameraToPose(camera, pose);

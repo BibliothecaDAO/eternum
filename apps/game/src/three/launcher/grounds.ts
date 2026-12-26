@@ -41,15 +41,6 @@ const coast = (meadow: number): Shape => ({
   },
 });
 
-const WARDROBE_LANE = 7;
-const WARDROBE_TURN = 22;
-const isBeforeTheCastle = (x: number, z: number): boolean => {
-  const turn = (WARDROBE_TURN * Math.PI) / 180;
-  return (
-    x * Math.sin(turn) + z * Math.cos(turn) > 0 && Math.abs(x * Math.cos(turn) - z * Math.sin(turn)) < WARDROBE_LANE
-  );
-};
-
 const outOf = (x: number, z: number, { at, size }: Port) =>
   Math.hypot(x - at[0], z - at[1]) + wobble(x, z) * 0.45 - size;
 
@@ -126,11 +117,6 @@ export const GROUNDS = {
   "home-phone": { shape: "home-phone", taken: [], clear: (x, z) => isIsleClear(x, z, HOME_ISLES.phone) },
   kingdom: { shape: "kingdom", taken: ["keep", "ship", "tower"], clear: beforeTheKeep },
   campfire: { shape: "kingdom", taken: ["keep", "ship", "tower"], clear: (x, z) => Math.hypot(x, z - 3) < 11 },
-  wardrobe: {
-    shape: "kingdom",
-    taken: ["keep", "tower"],
-    clear: (x, z) => isBeforeTheCastle(x, z) || beforeTheKeep(x, z),
-  },
   "first-stones": { shape: "first-stones", taken: ["keep", "ship"], clear: (x, z) => Math.hypot(x, z - 1) < 7 },
   "islands-phone": {
     shape: "islands-phone",

@@ -585,7 +585,7 @@ const landWithStops = () => {
     },
     drawUnseen: (stop: string, draw: (pose: Pose) => void) => draw(rests[stop]!),
     view: (stop: string) => ({ rest: rests[stop]! }),
-    wear: () => {},
+    show: () => {},
     standAt: (stop: string) => void (stoodAt = stop),
   };
   const build = async () => ({ ...(await land.build()), stops, stand: () => rests[stoodAt]! });
