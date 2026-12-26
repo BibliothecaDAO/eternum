@@ -73,7 +73,7 @@ it("orders the Realms by Glory then age, and adds up what each one did", async (
     quests: 1,
     tiles: 1,
     seal: true,
-    lords: 2,
+    lords: 2.9,
     sites: { Camp: 0, Rift: 1, Ruin: 0, Beasts: 0, VeilBoss: 0, DeepShadow: 0 },
   });
 });

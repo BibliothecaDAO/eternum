@@ -14,7 +14,7 @@ import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { closeDock, useIsChatOpenBeside } from "../windows/launcher-chat";
 import { useReportedFailure } from "../windows/service-failure";
-import { boardLeftOpen } from "./board-left-open";
+import { arePastSeasonsLeftOpen, boardLeftOpen, leavePastSeasonsOpen } from "./board-left-open";
 import { seasonScreen } from "./season-screen";
 import { type SeasonFold } from "./season-race-screen";
 import { useSeasonView } from "./use-season-view";
@@ -34,7 +34,7 @@ export const SeasonView = () => {
   const hasLanded = useHasLanded();
   const [openedAt, setOpenedAt] = useState<OpenedAt>(() => ({
     season: id,
-    window: boardLeftOpen() === null ? null : "board",
+    window: boardLeftOpen() !== null ? "board" : arePastSeasonsLeftOpen() ? "past" : null,
   }));
   const isChatOpen = useIsChatOpenBeside();
   const opened = openedAt.season === id && !isChatOpen ? openedAt.window : null;
@@ -45,15 +45,27 @@ export const SeasonView = () => {
   const { season, view, chooseBoard, towers, finishHeight, ownAspect, currentTitle } = useSeasonView(id);
   const { data: prizes, error: prizesUnread } = useSeasonPrizes(season?.status === "Live" ? season : null);
   useReportedFailure("season", prizesUnread);
-  const standings = view.state === "race" ? JSON.stringify([towers, finishHeight]) : null;
+  const standings =
+    view.state === "race" && !view.race.end?.stood.length ? JSON.stringify([towers, finishHeight]) : null;
   useEffect(() => {
     if (standings === null) return;
     const [entries, goal] = JSON.parse(standings) as [typeof towers, number];
     place?.standTowers(entries, goal);
   }, [place, standings]);
+  const stood =
+    view.state === "race" && view.race.end?.stood.length
+      ? JSON.stringify(view.race.end.stood.map(({ share }) => share))
+      : null;
+  useEffect(() => {
+    if (stood !== null) place?.standPlayers(JSON.parse(stood) as number[]);
+  }, [place, stood]);
   const openBoard = (board: Parameters<typeof chooseBoard>[0]) => {
     chooseBoard(board);
     setOpened("board");
+  };
+  const backToPastSeasons = () => {
+    ways.follow(ways.doors.season.href);
+    leavePastSeasonsOpen();
   };
   const toggle = (fold: SeasonFold) => {
     if (opened === fold) return setOpened(null);
@@ -95,8 +107,7 @@ export const SeasonView = () => {
         toggle,
         joinFaction: season?.status === "Live" && ownAspect === null ? () => ways.follow(ISLANDS_PATH) : null,
         openNext: () => ways.follow(NEXT_SEASON_PATH),
-        backToCurrent:
-          currentTitle === null ? null : { season: currentTitle, open: () => ways.follow(ways.doors.season.href) },
+        backToCurrent: currentTitle === null ? null : { season: currentTitle, open: backToPastSeasons },
       },
       screen,
     ),

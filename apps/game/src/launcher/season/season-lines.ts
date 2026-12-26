@@ -1,4 +1,4 @@
-import { formatCount, type PrizePoolStanding } from "@bibliothecadao/types";
+import { formatCount, formatExact, type PrizePoolStanding } from "@bibliothecadao/types";
 
 import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import { button, paneGroup, paneLine, TONE, TYPE } from "@/three/ui/ui-kit";
@@ -11,11 +11,12 @@ import { POOL_SIGNS, wholeLords, wholePrizeOf } from "@/ui/features/frontier/ach
 import { playersOf, wornRaceParts } from "./race-parts";
 import type { RaceAtRest, RaceDoors, SeasonFold } from "./season-race-screen";
 import { resultInside } from "./season-result";
-import type { PastSeasonRow } from "./season-screen";
+import type { PastSeasonRow, SeasonEnd } from "./season-screen";
 
 interface Room {
   width: number;
   height: number;
+  inner?: number;
   phone: boolean;
 }
 
@@ -24,8 +25,14 @@ const BETWEEN_LINES = 6;
 const INSIDE_FOLD = 68;
 const PANE_AROUND = 60;
 const LINE = 46;
+const PANE_FOR_BEST = { first: 300, all: 360 } as const;
 const BOARD_AROUND = { tabs: 48, fold: 26, head: 20, title: 63 } as const;
 const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
+
+const bestInSight = ({ phone, height }: Room, best: SeasonEnd["best"]): SeasonEnd["best"] => {
+  if (!phone || height >= PANE_FOR_BEST.all) return best;
+  return best.slice(0, height >= PANE_FOR_BEST.first ? 1 : 0);
+};
 
 const poolLines = (pools: readonly PrizePoolStanding[]): UiBox[] =>
   pools.map(({ name, lords, share }) =>
@@ -35,6 +42,17 @@ const poolLines = (pools: readonly PrizePoolStanding[]): UiBox[] =>
       title: words.prizes.pools[name],
       detail: share === null ? words.prizes.joins[name] : `${wholeLords(share)} ${words.prizes.ifEndedNow}`,
       end: [text(wholeLords(lords), TYPE.strong, TONE.gold, { lines: 1 })],
+    }),
+  );
+
+const paidLines = (parts: NonNullable<SeasonEnd["paid"]>["parts"]): UiBox[] =>
+  parts.map(({ key, icon, title, detail, lords }) =>
+    paneLine({
+      key,
+      lead: art(icon),
+      title,
+      detail,
+      end: [text(formatExact(lords), TYPE.strong, TONE.gold, { lines: 1 })],
     }),
   );
 
@@ -66,7 +84,7 @@ const marked = (attribute: string, value: string, body: UiChildren): UiBox =>
 export const seasonLines = (
   { race, place, pools, past, opened, next }: Omit<RaceAtRest, "past"> & { past: readonly PastSeasonRow[] },
   doors: RaceDoors,
-  { width, height, phone }: Room,
+  { width, height, inner, phone }: Room,
 ): UiChildren => {
   const inside = width - INSIDE_FOLD;
   const fold = (name: SeasonFold, body: () => UiChildren) => ({
@@ -75,7 +93,8 @@ export const seasonLines = (
     body,
   });
   const { result } = race;
-  const others = [result, pools, past.length > 0].filter(Boolean).length;
+  const { end } = race;
+  const others = [result, pools, end?.paid, past.length > 0].filter(Boolean).length;
   const { tabs, fold: around, head, title } = BOARD_AROUND;
   const rowsRoom =
     height -
@@ -84,9 +103,10 @@ export const seasonLines = (
     tabs -
     around -
     (race.board === 0 ? 0 : head) +
-    (phone ? title : 0);
+    (phone && !race.over ? title : 0);
   const shown = race.cards.find(({ aspectId }) => aspectId === race.board);
   const finished = result?.state === "read" ? result.place : null;
+  const won = result?.state === "read" ? result.figures.find(({ icon: meaning }) => meaning === "lords") : undefined;
   const isShown = (name: SeasonFold) => !phone || opened === null || opened === name;
   const players = race.cards.reduce<number | null>(
     (sum, { members }) => (sum === null || members === null ? null : sum + members),
@@ -94,14 +114,15 @@ export const seasonLines = (
   );
   const field =
     race.cards.length === 0 || players === null ? playersOf(race) : formatCount(players, words.count.player);
-  const group = (lines: UiChildren) =>
-    phone && opened !== null
-      ? column(lines, { key: race.title, element: { tag: "section", label: race.title } })
-      : paneGroup(race.title, lines);
-  const parts = [
+  const shownBest = end ? bestInSight({ width, height, phone }, end.best) : [];
+  const back =
     doors.backToCurrent &&
-      opened === null &&
-      button(words.season.backTo(doors.backToCurrent.season), doors.backToCurrent.open, { iconUrl: art("crown") }),
+    button(words.season.backTo(doors.backToCurrent.season), doors.backToCurrent.open, { size: "small" });
+  const group = (lines: UiChildren) =>
+    phone && opened !== null && !race.over
+      ? column(lines, { key: race.title, element: { tag: "section", label: race.title } })
+      : paneGroup(race.title, lines, { end: back || undefined, maxHeight: race.over ? inner : undefined });
+  const parts = [
     next &&
       isShown("result") &&
       opened === null &&
@@ -130,15 +151,25 @@ export const seasonLines = (
           key: "result",
           lead: art("person"),
           title: words.recap.season,
-          detail: finished ? words.seasonReward.yourPlace(finished.value, finished.label) : undefined,
+          detail: finished
+            ? end
+              ? `${finished.value} ${finished.label}`
+              : words.seasonReward.yourPlace(finished.value, finished.label)
+            : undefined,
+          ...(end && won ? { end: [text(`${won.value} ${won.label}`, TYPE.strong, TONE.gold, { lines: 1 })] } : {}),
           fold: fold("result", () => [marked("data-result", result.state, [resultInside(result)])]),
         }),
       isShown("board") &&
         paneLine({
           key: "board",
           lead: art("leaderboard"),
-          title: race.cards.length > 0 ? words.season.gloryLeaderboard : words.standings,
-          detail: place && !race.over && field ? words.seasonBoard.yourPlaceOf(place, field) : field,
+          title:
+            race.cards.length === 0
+              ? words.standings
+              : race.over
+                ? words.seasonBoard.best
+                : words.season.gloryLeaderboard,
+          detail: end?.ranked ?? (place && !race.over && field ? words.seasonBoard.yourPlaceOf(place, field) : field),
           fold: fold("board", () => [
             marked(
               "data-roster",
@@ -156,6 +187,27 @@ export const seasonLines = (
               ),
             ),
           ]),
+        }),
+      shownBest.length > 0 &&
+        opened === null &&
+        column(
+          [
+            wornRaceParts().bestRows(shownBest, {
+              phone,
+              width: inside + 40,
+            }),
+          ],
+          { pad: [2, 0, 6, 0] },
+        ),
+      end?.paid &&
+        isShown("prizes") &&
+        paneLine({
+          key: "paid",
+          lead: LORDS_PICTURE,
+          title: words.seasonBoard.paid,
+          detail: words.seasonBoard.paidTo(formatCount(end.paid.players, words.count.player)),
+          end: [text(formatExact(end.paid.lords), TYPE.strong, TONE.gold, { lines: 1 })],
+          fold: fold("prizes", () => paidLines(end.paid!.parts)),
         }),
       pools &&
         isShown("prizes") &&

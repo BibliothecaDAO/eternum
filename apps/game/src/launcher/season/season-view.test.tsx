@@ -171,6 +171,7 @@ const pressSaying = async (container: HTMLElement, word: string) => {
 const tabSaying = (container: HTMLElement, word: string) =>
   [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === word)!;
 const openBoard = (container: HTMLElement) => pressSaying(container, words.season.gloryLeaderboard);
+const openBest = (container: HTMLElement) => pressSaying(container, words.seasonBoard.best);
 const openPast = (container: HTMLElement) => pressSaying(container, words.season.pastSeasons);
 const opens = (container: HTMLElement, path: string) =>
   vi.waitFor(() => expect(container.querySelector("[data-opened]")?.textContent).toBe(path));
@@ -372,7 +373,9 @@ it("with no season live, keeps Season 1's standings and the seasons before it", 
   reads.directory = answered({ games: [] });
   const { container, unmount } = await mount(390);
   try {
-    expect(raceStatus(container)).toContain("Season 1 · Ended 13 Dec");
+    expect(raceStatus(container)).toContain(
+      `${words.seasonBoard.progressAhead(5_075, "Luminary")} · ${words.play.ended} 13 Dec`,
+    );
     await openPast(container);
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual([
@@ -397,7 +400,7 @@ it("rings the pictures on a Glory board by eternal Glory, whatever the season's,
   reads.settled = answered([endedRace()]);
   const { container, unmount } = await mount(1440);
   try {
-    await openBoard(container);
+    await openBest(container);
     const rows = () => [...container.querySelectorAll('[data-roster="0"] ol > li')];
     await vi.waitFor(() => expect(rows()).toHaveLength(3));
     expect(rows().map(ringsIn)).toEqual([[], ["silver"], []]);
@@ -481,7 +484,7 @@ it("numbers a board's rows with Glory alone, a row at 0 keeping its player", asy
   reads.settled = answered([endedRace()]);
   const { container, unmount } = await mount(1440);
   try {
-    await openBoard(container);
+    await openBest(container);
     const rows = () => [...container.querySelectorAll('[data-roster="0"] ol > li')].map((row) => row.textContent);
     const figures = ["1djizus320", "2Volcanic260", "Canzi0"];
     await vi.waitFor(() => expect(rows()).toEqual(figures.map((row) => `${row}${words.aspectPage.glory}`)));
@@ -501,7 +504,7 @@ it("opens a player from a finished season's board on that season, and comes back
   reads.settled = answered([endedRace()]);
   const { container, unmount } = await mountInTheBrowsersHistory();
   try {
-    await openBoard(container);
+    await openBest(container);
     await vi.waitFor(() => expect(tabSaying(container, aspectName(1))).toBeDefined());
     press(tabSaying(container, aspectName(1)));
     const board = () => container.querySelector('[data-roster="1"]');
@@ -539,7 +542,7 @@ it("comes back to a player far down the board, and opens it from the top when pr
   reads.settled = answered([endedRace()]);
   const { container, unmount } = await mountInTheBrowsersHistory();
   try {
-    await openBoard(container);
+    await openBest(container);
     await vi.waitFor(() => expect(placesInSight(container)).toContain(1));
     scrollBoard(container, 5_000);
     const left = placesInSight(container);
@@ -550,9 +553,9 @@ it("comes back to a player far down the board, and opens it from the top when pr
     await vi.waitFor(() => expect(container.querySelector("[data-opened]")).not.toBeNull());
     press(container.querySelector<HTMLElement>("[data-opened]")!);
     await vi.waitFor(() => expect(placesInSight(container)).toEqual(left));
-    await openBoard(container);
+    await openBest(container);
     await vi.waitFor(() => expect(placesInSight(container)).toEqual([]));
-    await openBoard(container);
+    await openBest(container);
     await vi.waitFor(() => expect(placesInSight(container)).toContain(1));
   } finally {
     await unmount();
@@ -639,8 +642,27 @@ it("keeps the last season's final standings while the next is only announced", a
   reads.settled = answered([endedRace()]);
   const { container, unmount } = await mount(390);
   try {
-    expect(raceStatus(container)).toContain("Season 2 · Ended 15 Dec");
+    expect(raceStatus(container)).toContain(
+      `${words.seasonBoard.progressAhead(3_400, "Luminary")} · ${words.play.ended} 15 Dec`,
+    );
     expect(container.querySelector('[data-aspect-id="1"]')?.getAttribute("data-height")).toBe("7500");
+  } finally {
+    await unmount();
+  }
+});
+
+it("tells no winning margin for a season that ended with no Faction at the finish", async () => {
+  openShard();
+  const race = endedRace();
+  const unwon = {
+    ...race,
+    aspect_race: { ...race.aspect_race, heights: { 1: 4_100, 2: 100, 3: 6_400, 4: 0 }, winner: null },
+  };
+  reads.directory = answered({ games: [] });
+  reads.settled = answered([unwon]);
+  const { container, unmount } = await mount(1440);
+  try {
+    expect(raceStatus(container)).toBe(`${words.aspectPage.noFinisher}${words.play.ended} 15 Dec`);
   } finally {
     await unmount();
   }

@@ -17,7 +17,7 @@ const useSeasonEnd = (season: DirectoryGame) => {
   const board = useBoardOnlySeason(raced ? null : season);
   if (!raced) return { outcome: board?.outcome ?? null, result: board?.result ?? null, retry: retryOf(board?.roster) };
   const { winner } = aspectRaceStandings(raced.aspect_race, raced.aspect_members ?? null);
-  return { outcome: outcomeOf(winner), result: race, retry: retryOf(race) };
+  return { outcome: outcomeOf(winner, seasonTitle(raced)), result: race, retry: retryOf(race) };
 };
 
 const retryOf = (read: RosterState | ResultState | null | undefined) => (read?.state === "failed" ? read.retry : null);

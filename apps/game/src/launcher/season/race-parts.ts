@@ -248,12 +248,30 @@ export const racePartsOf = (look: UiLook) => {
     if (roster.state === "failed") return [failed(words.seasonError, roster.retry)];
     if (roster.state === "loading") return [loadingRows(words.homeStep.loading)];
     if (roster.rows.length === 0) return [emptyState(art("leaderboard"), roster.empty, actions.whenEmpty)];
-    const rankRoom = rankRoomOf(roster.rows);
-    const face = ROW_FACE[phone ? "phone" : "desktop"];
-    const nameRoom =
-      width - LIST_SIDES[1] - LIST_SIDES[3] - LIST_ROW_AROUND - rankRoom - CELL_GAP - figureRoom(roster.rows);
-    const playerCell = (entry: RosterRow) => playerName(entry, face, nameRoom - face.room - FACE_GAP);
+    const { rankRoom, playerCell, rowsOf } = rowsWithin(roster.rows, { phone, width }, stands);
     const own = roster.rows.find((entry) => entry.own);
+    const standingRow = (entry: RosterRow) => column([rowsOf(`own-${board}`, [entry], 1)], { pad: LIST_SIDES });
+    const forList = height === undefined || !own ? height : height - OWN_ROW - BOARD_GAP;
+    return [
+      column([rowsOf(`board-${board}`, roster.rows, rowsInSight(phone, forList, light ? 1 : undefined))], {
+        pad: LIST_SIDES,
+      }),
+      ...(own ? [light ? standingRow(own) : ownRow(own, rankCell(own.rank, rankRoom), playerCell(own))] : []),
+    ];
+  }
+
+  const bestRows = (rows: readonly RosterRow[], room: Pick<BoardRoom, "phone" | "width">): UiBox =>
+    column([rowsWithin(rows, room).rowsOf("best", rows, rows.length)], { pad: LIST_SIDES });
+
+  function rowsWithin(
+    rows: readonly RosterRow[],
+    { phone, width }: Pick<BoardRoom, "phone" | "width">,
+    stands?: RaceBoard["stands"],
+  ) {
+    const rankRoom = rankRoomOf(rows);
+    const face = ROW_FACE[phone ? "phone" : "desktop"];
+    const nameRoom = width - LIST_SIDES[1] - LIST_SIDES[3] - LIST_ROW_AROUND - rankRoom - CELL_GAP - figureRoom(rows);
+    const playerCell = (entry: RosterRow) => playerName(entry, face, nameRoom - face.room - FACE_GAP);
     const rowsOf = (key: string, entries: readonly RosterRow[], visibleRows: number) =>
       list({
         key,
@@ -273,14 +291,7 @@ export const racePartsOf = (look: UiLook) => {
         }),
         visibleRows,
       });
-    const standingRow = (entry: RosterRow) => column([rowsOf(`own-${board}`, [entry], 1)], { pad: LIST_SIDES });
-    const forList = height === undefined || !own ? height : height - OWN_ROW - BOARD_GAP;
-    return [
-      column([rowsOf(`board-${board}`, roster.rows, rowsInSight(phone, forList, light ? 1 : undefined))], {
-        pad: LIST_SIDES,
-      }),
-      ...(own ? [light ? standingRow(own) : ownRow(own, rankCell(own.rank, rankRoom), playerCell(own))] : []),
-    ];
+    return { rankRoom, playerCell, rowsOf };
   }
 
   const ownRow = (entry: RosterRow, rank: UiBox, player: UiBox): UiBox =>
@@ -356,5 +367,6 @@ export const racePartsOf = (look: UiLook) => {
     aspectRows,
     boardOnSheet,
     boardInside,
+    bestRows,
   };
 };

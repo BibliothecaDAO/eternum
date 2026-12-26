@@ -67,7 +67,25 @@ export interface PastSeasonRow {
   open: () => void;
 }
 
+export interface PaidPart {
+  key: string;
+  icon: IconMeaning;
+  title: string;
+  detail?: string;
+  lords: number;
+}
+
+export interface SeasonEnd {
+  ahead: string | null;
+  best: readonly RosterRow[];
+  ranked: string;
+  paid: { lords: number; players: number; parts: readonly PaidPart[] } | null;
+  stood: readonly { key: number; name: string; sites: number; share: number }[];
+}
+
 export interface SeasonRace {
+  end?: SeasonEnd;
+  ended?: string;
   title: string;
   day: string;
   status: string;
@@ -115,7 +133,13 @@ const foldsInAdvance = (facts: SeasonFacts, doors: RaceDoors, screen: PlaceScree
 
 const openedIn = ({ view, pools, opened }: SeasonFacts): SeasonFold | null => {
   if (view.state !== "race" || opened === null) return opened;
-  const stands = { result: view.race.result !== null, board: true, prizes: pools !== null, past: view.past.length > 0 };
+  const { result, end } = view.race;
+  const stands = {
+    result: result !== null,
+    board: true,
+    prizes: pools !== null || Boolean(end?.paid),
+    past: view.past.length > 0,
+  };
   return stands[opened] ? opened : null;
 };
 

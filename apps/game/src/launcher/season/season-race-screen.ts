@@ -1,4 +1,4 @@
-import { aspectName, formatExact, type PrizePoolStanding } from "@bibliothecadao/types";
+import { aspectName, formatExact, formatOrdinal, type PrizePoolStanding } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { TowerFoot } from "@/three/launcher/season";
@@ -14,7 +14,7 @@ import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status
 import { placeMeasures, type PlaceRoom } from "../place-frame";
 import { launcherChatTop } from "../windows/chat-frame";
 import { linesAtRest, seasonLines } from "./season-lines";
-import type { SeasonRace } from "./season-screen";
+import type { SeasonEnd, SeasonRace } from "./season-screen";
 import { namesSpread, towersApart, TOWERS_FRAME, towersLayout, towersSides } from "./towers-frame";
 
 export type SeasonFold = "result" | "board" | "prizes" | "past";
@@ -58,7 +58,12 @@ const { air: AIR, overTowers: OVER_TOWERS } = TOWERS_FRAME;
 
 const headlineOf = (race: SeasonRace) => {
   const { status, outcome, begins, cards } = race;
-  if (outcome) return { line: outcome.line, aspect: outcome.aspect, under: [status] };
+  if (outcome)
+    return {
+      line: outcome.line,
+      aspect: outcome.aspect,
+      under: [[race.end?.ahead, race.ended ?? status].filter(Boolean).join(" · ")],
+    };
   if (cards.length === 0) return { line: race.title, aspect: null, under: [status] };
   const goal = words.seasonBoard.firstTo(cards[0]!.finishHeight);
   if (begins) return { line: words.seasonBoard.begins, aspect: null, under: [goal, words.seasonBoard.raise] };
@@ -118,6 +123,7 @@ const roomOnPhone = (
   { width: page, height }: PlaceScreen,
   { top, foot }: PlaceRoom,
   opened: SeasonFold | null,
+  isOver: boolean,
 ): PaneRoom => ({
   top,
   foot,
@@ -125,7 +131,7 @@ const roomOnPhone = (
   most: Math.min(
     Math.round((foot - top) * PANE.phone.open),
     foot - top - PANE.phone.towers,
-    opened === null
+    opened === null && !isOver
       ? linesAtRest(page - (placeMeasures(true).side + PANE.phone.pad[1]) * 2) + PANE.phone.pad[0] * 2
       : Infinity,
   ),
@@ -169,7 +175,35 @@ const towersRoom = (screen: PlaceScreen, room: PlaceRoom, paneHeight: number): T
 };
 
 export const towersRoomUnread = (screen: PlaceScreen, room: PlaceRoom, opened: SeasonFold | null): TowersRoom =>
-  towersRoom(screen, room, roomOnPhone(screen, room, opened).most);
+  towersRoom(screen, room, roomOnPhone(screen, room, opened, false).most);
+
+type Named = { key: number; draw: (across: number) => UiBox };
+
+const playerName = ({ key, name, sites }: SeasonEnd["stood"][number], width: number, phone: boolean): UiBox =>
+  kitOf(appLook()).mapLabel.landmark({
+    rank: formatOrdinal(key),
+    word: name,
+    figure: phone ? formatExact(sites) : words.seasonBoard.sites(sites),
+    column: [],
+    aspect: null,
+    width,
+    phone,
+    label: `${formatOrdinal(key)}, ${name}, ${words.seasonBoard.sites(sites)}`,
+    press: null,
+  });
+
+const PODIUM = [2, 1, 3];
+
+const namesUnder = (race: SeasonRace, phone: boolean, doors: RaceDoors): readonly Named[] =>
+  race.end && race.end.stood.length > 0
+    ? PODIUM.flatMap((key) => race.end!.stood.filter((each) => each.key === key)).map((each) => ({
+        key: each.key,
+        draw: (across) => playerName(each, across, phone),
+      }))
+    : race.cards.map((card) => ({
+        key: card.aspectId,
+        draw: (across) => towerName(card, race.cards, across, phone, () => doors.openBoard(card.aspectId)),
+      }));
 
 export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScreen, room: RaceRoom): UiChildren => {
   const { race } = rest;
@@ -180,19 +214,20 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
   const titleWidth = headlineWidth(screen, room);
   const head = headline(race, titleWidth, phone);
   const headHeight = sizeWithin(head, titleWidth).height;
-  const paneWithin = (most: number) =>
+  const { pad } = phone ? PANE.phone : TOWERS_FRAME.desktop;
+  const paneWithin = (most: number, inner?: number) =>
     panel({
       face: "pane",
       section: true,
       label: words.app.season,
       width: paneWidth,
       maxHeight: most,
-      pad: phone ? PANE.phone.pad : TOWERS_FRAME.desktop.pad,
-      body: [column(seasonLines(rest, doors, { width: paneWidth, height: most, phone }), { scroll: {} })],
+      pad,
+      body: [column(seasonLines(rest, doors, { width: paneWidth, height: most, inner, phone }), { scroll: {} })],
     });
   const wholePane = (most: number) => sizeWithin({ ...paneWithin(most), maxHeight: undefined }, paneWidth).height;
-  const phoneRoom = roomOnPhone(screen, room, rest.opened);
-  const staysPut = rest.opened === null || rest.opened === "board";
+  const phoneRoom = roomOnPhone(screen, room, rest.opened, race.over);
+  const staysPut = !race.over && (rest.opened === null || rest.opened === "board");
   const towers = towersRoom(
     screen,
     room,
@@ -213,22 +248,20 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
   const wholeHeight = wholePane(paneRoom.most);
   const paneHeight = Math.min(paneMost, wholeHeight);
   const givesWay = rest.isChatOpen && wholeHeight > paneMost;
-  const apart = towersApart(feet) ?? (right - left) / Math.max(1, race.cards.length);
-  const names = namesSpread(apart, race.cards.length, phone);
+  const named = namesUnder(race, phone, doors);
+  const apart = towersApart(feet) ?? (right - left) / Math.max(1, named.length);
+  const names = namesSpread(apart, named.length, phone);
   return [
     { ...head, offset: [(width - titleWidth) / 2, headY] },
-    ...race.cards.map((card, index) => {
-      const at = feet.find(({ aspectId }) => aspectId === card.aspectId) ?? {
-        x: left + (index + 0.5) * apart,
-        y: foot,
-      };
+    ...named.map(({ key, draw }, index) => {
+      const at = feet.find(({ aspectId }) => aspectId === key) ?? { x: left + (index + 0.5) * apart, y: foot };
       return {
-        ...towerName(card, race.cards, names.width, phone, () => doors.openBoard(card.aspectId)),
+        ...draw(names.width),
         offset: [names.leftOf(at.x, index), at.y + nameUnder] as const,
       };
     }),
     !givesWay && {
-      ...paneWithin(paneMost),
+      ...paneWithin(paneMost, paneMost - pad[0] - pad[2]),
       offset: phone
         ? [side, room.foot - paneHeight]
         : [
