@@ -95,6 +95,15 @@ it("fills the logo with gold as far as the loading has come, then lets it leave 
   expect(shell().dataset.mark).toBeUndefined();
 });
 
+it("rests the logo between its frames once the mist finds the device slow", async () => {
+  const { tell, mark } = await openPage();
+  tell("drawn");
+  expect(mark.asked).not.toContainEqual({ rests: true });
+  tell("slow");
+  expect(mark.asked.at(-1)).toEqual({ rests: true });
+  expect(hasMist()).toBe(true);
+});
+
 it.each([
   ["cannot draw it", {}, true],
   ["asks for less motion", { isStill: true }, false],

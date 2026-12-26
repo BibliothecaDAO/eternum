@@ -36,6 +36,7 @@ const startWorker = <Order, News>(script: string, hear: (news: News) => void) =>
 const startMist = () => {
   if (!drawsApart) return null;
   const drawing = startWorker<MistOrder, MistNews>(MIST_WORKER, (news) => {
+    if (news === "slow") return mark?.order({ rests: true });
     const isLate = news === "drawn" && isLeaving();
     if (isLate || news === "cleared") stopMist();
     if (news === "cleared") shell.dataset.mist = "gone";

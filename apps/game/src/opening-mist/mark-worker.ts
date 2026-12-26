@@ -4,7 +4,7 @@ export interface MarkCanvas {
   box: number;
   mark: string;
 }
-export type MarkOrder = MarkCanvas | { pixels: number } | { share: number } | { opens: boolean };
+export type MarkOrder = MarkCanvas | { pixels: number } | { share: number } | { rests: true } | { opens: boolean };
 export type MarkNews = "drawn" | "gone";
 
 interface MarkDrawing {
@@ -29,6 +29,7 @@ const FLOATS_EACH = 9;
 const RISE = 0.06;
 const CATCHES_UP = 6;
 const WHOLE_WITHIN_S = 0.12;
+const REST = { turn: 0.012, share: 0.01, shortestMs: 40, longestMs: 150 } as const;
 const OPENING = { apart: 1.9, seconds: 0.6, facesInS: 0.2, fadesAfterS: 0.28, fadesInS: 0.3 } as const;
 
 type Flat = readonly [x: number, y: number];
@@ -156,6 +157,13 @@ const swaying = (seconds: number): Flat => {
   return [0.34 * Math.sin(seconds * 0.9) * begun, (0.05 * Math.sin(seconds * 0.6) - 0.1) * begun];
 };
 
+const restAfter = (seconds: number, shareLeft: number): number => {
+  const [[across, nod], [acrossNext, nodNext]] = [swaying(seconds), swaying(seconds + 0.1)];
+  const turnsIn100Ms = Math.hypot(acrossNext - across, nodNext - nod);
+  if (shareLeft > REST.share) return REST.shortestMs;
+  return Math.min(REST.longestMs, Math.max(REST.shortestMs, (100 * REST.turn) / turnsIn100Ms));
+};
+
 const opened = (seconds: number) => {
   const { apart, seconds: lasts, facesInS, fadesAfterS, fadesInS } = OPENING;
   const share = Math.min(1, Math.max(0, seconds / lasts));
@@ -166,7 +174,7 @@ const opened = (seconds: number) => {
   };
 };
 
-const asked: { share: number; opensAt: number | null } = { share: 0, opensAt: null };
+const asked: { share: number; rests: boolean; opensAt: number | null } = { share: 0, rests: false, opensAt: null };
 
 const startMark = async ({ canvas, box, mark }: MarkCanvas): Promise<void> => {
   const gl = canvas.getContext("webgl2", { antialias: true, failIfMajorPerformanceCaveat: true });
@@ -182,9 +190,12 @@ const startMark = async ({ canvas, box, mark }: MarkCanvas): Promise<void> => {
     share += (asked.share - share) * (1 - Math.exp((-CATCHES_UP * (now - lastAt)) / 1000));
     share = Math.max(share, eased(leaving / WHOLE_WITHIN_S));
     lastAt = now;
-    const [across, nod] = swaying((now - startedAt) / 1000);
+    const seconds = (now - startedAt) / 1000;
+    const [across, nod] = swaying(seconds);
     paint({ turn: [across * sways, nod * sways], rise: RISE, share, apart, shown });
-    requestAnimationFrame(draw);
+    if (asked.rests && asked.opensAt === null)
+      setTimeout(() => requestAnimationFrame(draw), restAfter(seconds, asked.share - share));
+    else requestAnimationFrame(draw);
   };
   draw();
   tell("drawn");
@@ -201,5 +212,6 @@ self.onmessage = ({ data }: MessageEvent<MarkOrder>) => {
     startMark(data).catch(() => tell("gone"));
   } else if ("pixels" in data) fit(data.pixels);
   else if ("share" in data) asked.share = data.share;
+  else if ("rests" in data) asked.rests = data.rests;
   else asked.opensAt = data.opens ? performance.now() : null;
 };
