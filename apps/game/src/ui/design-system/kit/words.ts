@@ -2172,7 +2172,6 @@ const PURCHASES_WORDS = {
   nothingBought: "Nothing bought yet.",
   refunded: "Refunded",
   codeRedeemed: "Code redeemed",
-  game: (gameId: number) => `Game ${formatExact(gameId)}`,
 } as const;
 
 const sendTitle = (symbol: string) => `Send ${symbol}`;

@@ -6,6 +6,7 @@ import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { DirectoryGame } from "../herald";
+import { ARCHIVED_SEASONS } from "../season-tab/archive/archive";
 import { gameTitle } from "../season-tab/game-title";
 import { purchaseSummary } from "../shop/fragment-payment";
 import type { DirectPurchaseTarget, ShopOrder } from "../shop/fragments-route";
@@ -59,8 +60,10 @@ const purchaseRow = (purchase: AccountPurchase): PurchaseRow[] => {
 };
 
 const gameNameOf = (games: readonly DirectoryGame[], credit: AccountCredit) => {
-  const game = games.find((entry) => entry.chainId === credit.chainId && entry.game_id === credit.gameId);
-  return game ? gameTitle(game) : words.purchases.game(credit.gameId);
+  const game = [...games, ...ARCHIVED_SEASONS].find(
+    (entry) => entry.chainId === credit.chainId && entry.game_id === credit.gameId,
+  );
+  return game && gameTitle(game);
 };
 
 const creditTarget = (credit: AccountCredit): DirectPurchaseTarget | null => {
@@ -92,7 +95,7 @@ const creditFace = (credit: AccountCredit): Pick<CreditRow, "icon" | "title" | "
 const creditRow = (credit: AccountCredit, games: readonly DirectoryGame[]): CreditRow[] => {
   const face = creditFace(credit);
   if (!face) return [];
-  const detail = `${credit.label} · ${gameNameOf(games, credit)}`;
+  const detail = [credit.label, gameNameOf(games, credit)].filter(Boolean).join(" · ");
   return [{ key: credit.id, at: credit.createdAt, ...face, detail }];
 };
 
