@@ -1,6 +1,6 @@
 import { HUD_SHEET } from "@/tokens";
 
-import { titled, type UiLook } from "../ui-look";
+import { onBigButton, type UiLook } from "../ui-look";
 import { sizeWithin } from "../ui-layout";
 import {
   colorOf,
@@ -94,7 +94,7 @@ export const overSceneOf = (look: UiLook) => {
     const { note, wide, press, disabled = false } = options;
     const ink = disabled ? tone.muted : tone.ink;
     const { word } = options;
-    const usualLetters = titled(type.title);
+    const usualLetters = onBigButton(type.title);
     const letters = note ? { ...usualLetters, line: usualLetters.size } : usualLetters;
     const usual = wide ? BIG_BUTTON.wide : phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
     const said = column(

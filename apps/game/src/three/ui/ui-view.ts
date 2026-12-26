@@ -1,3 +1,4 @@
+import { LETTERS_OF_EVERY_FACE } from "@/tokens";
 import { settledGraphics } from "@/three/render-profile";
 import { DRAG_DOWN_CLOSES_PX, openModalLayer, openSheetLayer, refreshInertOutside } from "@/utils/page-layers";
 
@@ -159,7 +160,6 @@ const POINTED_LIFT_PX = 3;
 const FOCUS_WIDTH_PX = 2;
 const ROUND_FOCUS_PX = 4;
 const FOCUS_GLOW_PX = 10;
-const EVERY_FACE = "Aa0";
 const CARET_WIDTH_PX = 1;
 const CARET_BLINK_MS = 530;
 const SELECTION_STRENGTH = 0.35;
@@ -386,7 +386,7 @@ export class UiView {
     for (const font of missing) this.fonts.set(font, false);
     const loads = missing.map((font) =>
       document.fonts
-        .load(font, EVERY_FACE)
+        .load(font, LETTERS_OF_EVERY_FACE)
         .catch((cause: unknown) => console.error("interface_font_failed", { font, cause })),
     );
     void Promise.all(loads).then(() => {

@@ -1,4 +1,4 @@
-import { titled, type UiLook } from "../ui-look";
+import { onBigButton, type UiLook } from "../ui-look";
 import {
   column,
   image,
@@ -215,7 +215,7 @@ export const placeBarOf = (look: UiLook) => {
     { width, height, letters, sidePad }: MiddleTile,
     x: number,
   ): UiBox => {
-    const usual = { ...titled(type.title), size: letters, line: Math.round(letters * LINE_SHARE) };
+    const usual = { ...onBigButton(type.title), size: letters, line: Math.round(letters * LINE_SHARE) };
     const room = width - sidePad * 2;
     const inkWidth = (part: string) => {
       const { left, right } = textOverhang(part, usual);

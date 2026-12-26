@@ -10,6 +10,7 @@ import { EMAIL_ART_INPUTS } from "../../../../packages/notifications/src/email-a
 import { headingFontFile, inputsDigest } from "../../../../packages/notifications/scripts/email-art-inputs.mjs";
 import DISPLAY_FONT from "./display-font.gen.json";
 import KIT from "./palette.json";
+import PLAIN_R from "./plain-r.gen.json";
 import { BRAND_SURFACES, writeSurface } from "./surfaces";
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
@@ -185,6 +186,14 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
       return writeSurface(surface, text) !== text;
     }).map((surface) => surface.path);
     expect(stale).toEqual([]);
+  });
+
+  it("serves the big buttons' R cut from the Cinzel the app serves (brand:plain-r)", () => {
+    const digest = (file: string) =>
+      createHash("sha256")
+        .update(readFileSync(`${PUBLIC}fonts/${file}`))
+        .digest("hex");
+    expect(PLAIN_R).toEqual({ source: digest("cinzel-semibold.woff2"), served: digest("realms-plain-r.woff2") });
   });
 
   it("serves the display face built from the one source the emails are lettered from (brand:display-font)", () => {

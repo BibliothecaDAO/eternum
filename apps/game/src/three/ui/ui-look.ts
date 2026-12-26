@@ -1,4 +1,4 @@
-import { APP_SHEET, APP_TYPE, ASPECT_HEX, FONTS, HUD_SHEET, TITLE_FACE } from "@/tokens";
+import { APP_SHEET, APP_TYPE, ASPECT_HEX, BIG_BUTTON_FACE, FONTS, HUD_SHEET, TITLE_FACE } from "@/tokens";
 import type { AspectId } from "@bibliothecadao/types";
 
 import { FACE_RADIUS, insideFrame, KIT_FACES, type UiFace, type UiFaces } from "./ui-faces";
@@ -108,6 +108,8 @@ export const titled = (style: UiTextStyle): UiTextStyle => ({
   family: TITLE_FACE,
   weight: APP_TYPE.game.weight,
 });
+
+export const onBigButton = (style: UiTextStyle): UiTextStyle => ({ ...titled(style), family: BIG_BUTTON_FACE });
 
 export const FINGER_PRESS = 44;
 export const LEAST_TITLE = 14;
