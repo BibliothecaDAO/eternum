@@ -330,7 +330,11 @@ function twinsOf(placed: UiPlaced, untouched = false): Twin[] {
 }
 
 function clickOf(described: UiElement | undefined, press: () => void): ((event: MouseEvent) => void) | null {
-  if (described?.press) return (event) => pressed(event, described, press);
+  if (described?.press)
+    return (event) => {
+      if (isOnInnerControl(event)) return;
+      pressed(event, described, press);
+    };
   if (described?.layer?.modal)
     return (event) => {
       if (event.target === event.currentTarget) described.layer?.close?.();
@@ -412,6 +416,12 @@ const linkAttributes = (href: string): Readonly<Record<string, string>> => ({
 
 const opensElsewhere = ({ ctrlKey, metaKey, shiftKey, altKey }: MouseEvent): boolean =>
   ctrlKey || metaKey || shiftKey || altKey;
+
+const isOnInnerControl = ({ target, currentTarget }: MouseEvent): boolean => {
+  const around = currentTarget as Element;
+  const control = (target as Element).closest("button, a");
+  return control !== null && control !== around && around.contains(control);
+};
 
 function pressed(event: MouseEvent, { href }: UiElement, press: () => void): void {
   if (href !== undefined && opensElsewhere(event)) return;

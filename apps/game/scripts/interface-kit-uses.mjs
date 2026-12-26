@@ -10,6 +10,11 @@ export const SINGLE_USES = {
     comparedWith: "frame",
     reason: "Every message goes through one caller, launcher/windows/message-card",
   },
+  clearFrame: {
+    comparedWith: "frame",
+    reason: "Chat alone stands see-through over the land, its tabs in place of a title",
+  },
+  speech: { comparedWith: "listRow", reason: "A player's words hold buttons of their own; a list's row is one press" },
   tree: { comparedWith: "list", reason: "Research alone draws lines from a card to the cards it opens" },
   menu: { comparedWith: "list", reason: "The names a chat line suggests, steered by the keys of its field" },
 };

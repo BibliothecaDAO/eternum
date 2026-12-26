@@ -49,17 +49,19 @@ const edgesOf = ({ phone, headInset, footInset }: UiPage): UiInsets => {
   return [top + headInset, right, bottom + footInset, left];
 };
 
-export const overPage = (page: UiPage, dialog: UiBox, close?: () => void): UiBox => {
+export const overPage = (page: UiPage, dialog: UiBox, close?: () => void, modal = true): UiBox => {
   const { width, height, phone } = page;
-  return stack([dialog], {
+  const layer = { modal, close };
+  const standing = modal ? dialog : { ...dialog, element: { ...dialog.element!, layer } };
+  return stack([standing], {
     key: `over-${dialog.element?.label}`,
     width,
     height,
     pad: edgesOf(page),
     align: phone ? "end" : "center",
     justify: "center",
-    paint: { fill: DIM },
-    element: { tag: "div", layer: { modal: true, close } },
+    paint: modal ? { fill: DIM } : undefined,
+    element: modal ? { tag: "div", layer } : undefined,
   });
 };
 

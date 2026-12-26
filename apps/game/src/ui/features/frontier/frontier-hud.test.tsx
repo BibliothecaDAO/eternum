@@ -20,7 +20,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
 import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
-import { aspects, BUILDINGS_CENTER } from "@bibliothecadao/types";
+import { aspectChatRoom, aspects, BUILDINGS_CENTER } from "@bibliothecadao/types";
 import {
   viewport,
   host,
@@ -71,13 +71,23 @@ const chatReading = () => ({
   unread: host.querySelector(`[aria-label="Places"] [aria-label="${words.unreadChatMessages(3)}"]`)?.textContent,
 });
 
+const TEAM_ROOM = aspectChatRoom("0x1ab9", 1, aspects[0].id);
+const teamRoomWith = (unreadCount: number) => ({
+  zoneId: TEAM_ROOM,
+  messages: [],
+  unreadCount,
+  hasMoreHistory: false,
+  isFetchingHistory: false,
+  pendingMessages: [],
+});
+
 it("keeps one chat connection and its unread count from desktop to phone and back, through the Frontier HUD", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   wire.made = 0;
   wire.close.mockClear();
   await renderHud();
-  await act(async () => useRealtimeChatStore.setState({ unreadWorldTotal: 3 }));
+  await act(async () => useRealtimeChatStore.setState({ worldZones: { [TEAM_ROOM]: teamRoomWith(3) } }));
   expect(chatReading()).toEqual({ connected: true, unread: "3" });
 
   await act(async () => viewport.set(390));

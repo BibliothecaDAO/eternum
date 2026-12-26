@@ -64,9 +64,10 @@ export const said = (
   content: string,
   minute: number,
   metadata?: object,
+  zoneId: string = GLOBAL_CHAT_CHANNEL_ID,
 ) => ({
   id,
-  zoneId: GLOBAL_CHAT_CHANNEL_ID,
+  zoneId,
   sender: { playerId, displayName },
   content,
   createdAt: sentAtMinute(minute),
@@ -110,6 +111,7 @@ export const openChatServer = () => {
     room: (_cursor: string | null): Answer => ({ messages: [], nextCursor: null }),
     conversation: (_threadId: string): Answer => ({ messages: [], nextCursor: null }),
     asked: [] as { path: string; cursor: string | null }[],
+    teamRooms: [] as string[],
     blocked: [] as string[],
     version: 0,
     blockReads: "now" as "now" | "held" | "down",
@@ -125,14 +127,16 @@ export const openChatServer = () => {
     roomSocket: () => ChatSocket.made.findLast(({ path }) => path.startsWith("/api/chat/rooms/"))!,
     connect: async (...threads: ReturnType<typeof listed>[]) => {
       await act(async () => server.inbox().open());
-      await server.inbox().receive(welcome(...threads));
+      const greeting = welcome(...threads);
+      await server.inbox().receive({ ...greeting, channels: [...greeting.channels, ...server.teamRooms] });
       await act(async () => server.roomSocket().open());
-      await server.roomSocket().receive({ type: "joined:zone", zoneId: GLOBAL_CHAT_CHANNEL_ID, canWrite: true });
+      const joined = [GLOBAL_CHAT_CHANNEL_ID, ...server.teamRooms];
+      await server.roomSocket().receive(...joined.map((zoneId) => ({ type: "joined:zone", zoneId, canWrite: true })));
     },
     says: (...lines: ReturnType<typeof said>[]) =>
       server
         .roomSocket()
-        .receive(...lines.map((message) => ({ type: "world:message", zoneId: GLOBAL_CHAT_CHANNEL_ID, message }))),
+        .receive(...lines.map((message) => ({ type: "world:message", zoneId: message.zoneId, message }))),
     published: () =>
       server
         .roomSocket()

@@ -4,13 +4,12 @@ import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAppChatRooms, useChatShown } from "@/shell/chat/app-chat-place";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { button, emptyState, loadingRows } from "@/three/ui/ui-kit";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { useShownPlace } from "@/ui/features/social/realtime-chat/hooks/use-shown-place";
 import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 
-import { ChatPlace } from "./chat-frame";
+import { ChatPlace, useChatSign } from "./chat-frame";
 import { ConversationWindow } from "./conversation-window";
 import { MessagesWindow } from "./messages-window";
 import { RoomWindow } from "./room-window";
@@ -47,11 +46,12 @@ const PlayerChat = ({ rooms, onClose }: ChatWindowProps) => {
 
 const VisitorChat = ({ status, onClose }: { status: "loading" | "anonymous"; onClose: () => void }) => {
   const signIn = useRequestSignIn();
+  const sign = useChatSign();
   const list = [
     status === "loading"
       ? loadingRows(words.chat.loadingChat)
       : emptyState(
-          iconUrl("chat"),
+          sign,
           words.chat.signInToChat,
           button(words.app.signIn, () => signIn(), { kind: "primary" }),
         ),

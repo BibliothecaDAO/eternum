@@ -5,6 +5,7 @@ export type TileFace =
   | "slate"
   | "window"
   | "pane"
+  | "clear"
   | "well"
   | "violet"
   | "red"
@@ -31,7 +32,7 @@ export type Stops = readonly (readonly [at: number, color: string])[];
 const CORNER = { share: 0.13, least: 5, most: 16 } as const;
 const RIM = { share: 0.042, least: 2.4, most: 6, inner: 0.55 } as const;
 const THIN_RIM = 1.8;
-const THIN: readonly TileFace[] = ["pane", "slate"];
+const THIN: readonly TileFace[] = ["pane", "clear", "slate"];
 const FACE_IN = 1.4;
 const LINE = { in: 4.6, over: 26, width: 1 } as const;
 const OUTLINE = { out: 1.8, color: "#140a05" } as const;
@@ -82,6 +83,7 @@ const VIOLET_FOOT: Stops = [
 const FLAT: Readonly<Record<Exclude<TileFace, "stone" | "slate" | "violet" | "light" | "lit">, string>> = {
   window: "#17131f",
   pane: "#1e1a2b",
+  clear: "rgba(20,15,30,.62)",
   well: "#0a0713",
   red: "#ee2f22",
   green: "#1f7a54",
@@ -125,7 +127,8 @@ const shorter = ({ width, height }: Size): number => Math.min(width, height);
 const tileCorner = (size: Size): number => within(Math.round(shorter(size) * CORNER.share), CORNER.least, CORNER.most);
 export const tileRim = (size: Size, face?: TileFace): number =>
   face && THIN.includes(face) ? THIN_RIM : within(shorter(size) * RIM.share, RIM.least, RIM.most);
-const isSliced = ({ face }: UiTile): boolean => face === "window" || face === "pane" || face === "well";
+const isSliced = ({ face }: UiTile): boolean =>
+  face === "window" || face === "pane" || face === "clear" || face === "well";
 
 export const tileMargin = ({ face }: UiTile): number =>
   face === "violet" || face === "light" ? MARGIN.lit : MARGIN.usual;
@@ -281,6 +284,15 @@ const drawRim = (pen: Pen, size: Size, scale: number, { face, state }: TileDrawn
   pen.restore();
 };
 
+const clearInside = (pen: Pen, size: Size, faceIn: number): void => {
+  pen.save();
+  pen.globalCompositeOperation = "destination-out";
+  tilePath(pen, size, faceIn);
+  pen.fillStyle = "#000000";
+  pen.fill();
+  pen.restore();
+};
+
 const drawGlow = (pen: Pen, size: Size, scale: number, power: number): void => {
   const away = (size.width + size.height) * 4;
   pen.save();
@@ -317,6 +329,7 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   if (isLit && shorter(size) > GLOW.over) drawGlow(pen, size, scale, GLOWS[state] ?? 1);
   if (state === "pressed") pen.translate(0, PRESSED_DOWN);
   drawRim(pen, size, scale, tile);
+  if (face === "clear") clearInside(pen, size, insets.face);
   tilePath(pen, size, insets.face);
   const overs = [
     state === "off" && UNDER_OFF,

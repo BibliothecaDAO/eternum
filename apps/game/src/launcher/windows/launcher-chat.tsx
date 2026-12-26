@@ -5,6 +5,7 @@ import { playSound } from "@/audio/sound-cues";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAppChatRooms } from "@/shell/chat/app-chat-place";
 import { placePicture } from "@/three/constants/kit-pictures";
+import type { UiBox } from "@/three/ui/ui-node";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
 
 import { useChatStrip } from "../match-chat/chat-strip";
@@ -31,17 +32,23 @@ const ChatAtLowerRight = () => {
   const { open } = useChatDock();
   const isSignedIn = useIdentitySession().status === "signed-in";
   const called = useChatKey(openDock, isSignedIn);
-  if (!open) return <LauncherChatStrip />;
+  const [room] = useAppChatRooms();
+  const strip = useChatStrip({
+    zoneId: room!.zoneId,
+    sign: placePicture("chat"),
+    isOpen: open,
+    press: open ? closeDock : openDock,
+  });
+  if (!open) return <ClosedChat strip={strip} />;
   return (
-    <ChatStand.Provider value={{ place: "launcher", docked: true, called }}>
+    <ChatStand.Provider value={{ place: "launcher", docked: true, called, strip }}>
       <AppChatWindow onClose={closeDock} />
     </ChatStand.Provider>
   );
 };
 
-const LauncherChatStrip = () => {
-  const [room] = useAppChatRooms();
-  useAtLowerRight(useChatStrip({ zoneId: room!.zoneId, sign: placePicture("chat"), open: openDock }));
+const ClosedChat = ({ strip }: { strip: (width: number) => UiBox }) => {
+  useAtLowerRight(strip);
   return null;
 };
 

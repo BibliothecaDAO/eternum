@@ -123,6 +123,8 @@ export interface UiBox extends UiPlacement {
   sent?: UiBox;
   leastPress?: number;
   lifts?: boolean;
+  pointedInside?: boolean;
+  whenPointed?: boolean;
 }
 
 export interface UiText extends UiPlacement {

@@ -1,5 +1,5 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, image, row, text, type UiBox, type UiNode, type UiTextStyle, withAlpha } from "../ui-node";
+import { column, image, row, text, type UiBox, type UiNode, type UiTextStyle } from "../ui-node";
 import { flowingWords } from "../ui-type";
 
 interface UiParagraphLink {
@@ -16,27 +16,16 @@ type UiParagraphOptions = Pick<UiBox, "key" | "width"> & {
   role?: "body" | "label";
   tint?: UiTint;
   lines?: number;
-  lit?: boolean;
 } & (
     | { parts: readonly UiParagraphPart[]; bullet?: boolean; press?: never }
     | { parts: readonly UiParagraphWords[]; bullet?: never; press: () => void }
   );
 
 const DOT = 5;
-const LIT = { bar: 3, gap: 9 } as const;
 
 export const paragraphOf =
   (look: UiLook) =>
-  ({
-    parts,
-    role = "body",
-    tint = "ink",
-    bullet = false,
-    press,
-    lines,
-    lit,
-    ...placement
-  }: UiParagraphOptions): UiBox => {
+  ({ parts, role = "body", tint = "ink", bullet = false, press, lines, ...placement }: UiParagraphOptions): UiBox => {
     const style = look.type[role];
 
     const words = (value: string, letters: UiTextStyle, color: UiTint): UiNode[] =>
@@ -64,10 +53,6 @@ export const paragraphOf =
     if (!bullet) {
       const drawn = {
         ...placement,
-        ...(press && {
-          paint: { fill: withAlpha(look.hover, 0), radius: look.radius.chip },
-          hover: { fill: look.hover },
-        }),
         element: press ? { tag: "button", press } : { tag: "p" },
       } satisfies Partial<UiBox>;
       const line = {
@@ -75,9 +60,7 @@ export const paragraphOf =
         align: "center",
         ...(lines !== undefined && { maxHeight: lines * style.line, clipped: true }),
       } satisfies Partial<UiBox>;
-      if (!lit) return row(said, { ...drawn, ...line });
-      const bar = column([], { width: LIT.bar, paint: { fill: look.tone.gold } });
-      return row([bar, row(said, { ...line, grow: 1 })], { ...drawn, gap: LIT.gap, align: "stretch" });
+      return row(said, { ...drawn, ...line });
     }
     const dot = column(
       [column([], { width: DOT, height: DOT, paint: { fill: tintOf(look, tint), radius: DOT / 2 } })],

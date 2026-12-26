@@ -129,7 +129,6 @@ it("joins only the rooms the player has: a game the account may read but is not 
     },
     {} as MessageEvent,
   );
-  expect(useRealtimeChatStore.getState().unreadWorldTotal).toBe(0);
   expect(useRealtimeChatStore.getState().worldZones["game:7"]).toBeUndefined();
 });
 

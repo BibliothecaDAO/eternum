@@ -12,10 +12,12 @@ import {
   openGameWindow,
 } from "@/three/game-ui/game-layers";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { appViewStyle } from "@/three/ui/ui-kit";
+import { appViewStyle, PHONE_BAR_HEIGHT } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { hungUnder, overPage } from "@/three/ui/ui-window";
 import { wornSkin } from "@/three/ui/worn-skin";
+
+import { placeMeasures, underHead } from "./place-frame";
 
 const placeStyle = () => ({ ...appViewStyle(), isStill: wantsLessMotion });
 
@@ -81,22 +83,37 @@ export const useIsMatchInFront = (): boolean =>
 
 export type Hang = (phone: boolean) => { top: number; side: number };
 
-export const usePlaceWindow = (dialog: PlaceDrawing, close?: () => void, hang?: Hang): void => {
+export interface WindowStand {
+  hang?: Hang;
+  onPhoneBar?: boolean;
+}
+
+const PHONE_BAR_ROOM = PHONE_BAR_HEIGHT + placeMeasures(true).foot;
+
+export const usePlaceWindow = (
+  dialog: PlaceDrawing,
+  close?: () => void,
+  { hang, onPhoneBar = false }: WindowStand = {},
+): void => {
   const layers = useSyncExternalStore(forwardLayers.follow, forwardLayers.read);
   const keyboard = useKeyboardHeight();
   const drawn = useCallback<PageDrawing>(
     (page) => {
+      const isOverBar = onPhoneBar && keyboard === 0;
       const aboveKeyboard = {
         ...page,
         height: page.height - keyboard,
-        footInset: Math.max(0, page.footInset - keyboard),
+        headInset: page.headInset + (isOverBar ? underHead(true).top : 0),
+        footInset: Math.max(0, page.footInset - keyboard) + (isOverBar ? PHONE_BAR_ROOM : 0),
       };
       const drawn = dialog(clearPartOf(aboveKeyboard));
       return column([
-        hang ? hungUnder(aboveKeyboard, drawn, hang(page.phone), close) : overPage(aboveKeyboard, drawn, close),
+        hang
+          ? hungUnder(aboveKeyboard, drawn, hang(page.phone), close)
+          : overPage(aboveKeyboard, drawn, close, !onPhoneBar),
       ]);
     },
-    [dialog, close, keyboard, hang],
+    [dialog, close, keyboard, hang, onPhoneBar],
   );
   useDrawnOver(OPENS.window, layers, drawn);
 };

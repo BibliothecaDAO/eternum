@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { useFramePart } from "@/hooks/use-frame-part";
+import { placePicture } from "@/three/constants/kit-pictures";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { button, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { button, clearFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
@@ -15,35 +16,40 @@ import {
 } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { MESSAGES_TAB } from "@/ui/features/social/realtime-chat/hooks/use-shown-place";
 import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
-import { directUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
+import { countsForPlayer, directUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
 import { placeMeasures } from "../place-frame";
 import { usePlaceNotice } from "../use-place-view";
 import type { MessageCall } from "./chat-lines";
-import { type SmallWindow, windowWithin } from "./small-window";
+import type { SmallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
-const ON_COMPUTER = { width: 520, height: 760, margin: 80 } as const;
-const ON_PHONE = { width: 16, height: 24 } as const;
+const AT_THE_FOOT = { width: 16, height: 12, most: 496 } as const;
 const LIT_MS = 1_500;
 const GAP = 8;
 const SCROLLBAR_ROOM = 14;
 
-const IN_LAUNCHER = { width: 340, height: 440, right: 16 } as const;
+const IN_LAUNCHER = { width: 340, height: 460, right: 16, head: 110 } as const;
 const BAR_AIR = 12;
 
-export const ChatStand = createContext<{ place: "launcher" | "match"; docked: boolean; called: number }>({
-  place: "launcher",
-  docked: false,
-  called: 0,
-});
+interface ChatStanding {
+  place: "launcher" | "match";
+  docked: boolean;
+  called: number;
+  strip?: (width: number) => UiBox;
+}
+
+export const ChatStand = createContext<ChatStanding>({ place: "launcher", docked: false, called: 0 });
+
+export const useChatSign = (): string =>
+  useContext(ChatStand).place === "match" ? iconUrl("chat") : placePicture("chat");
 
 interface ChatContent {
   title: string;
   name?: string;
   close: () => void;
-  cue?: UiChildren;
-  head?: (phone: boolean) => UiNode;
+  tabs?: (phone: boolean) => UiNode;
+  talksTo?: UiNode;
   list: (phone: boolean) => UiChildren;
   isEmpty?: boolean;
   latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void };
@@ -52,7 +58,7 @@ interface ChatContent {
 
 export const ChatPlace = ({ content, asked = null }: { content: ChatContent; asked?: SmallWindow | null }) => {
   const { place, docked } = useContext(ChatStand);
-  if (!docked) return <StandingWindow window={asked ?? standingChat(content)} />;
+  if (!docked) return <StandingWindow window={asked ?? standingChat(content, place)} />;
   return (
     <>
       {place === "match" ? <MatchDockedChat content={content} /> : <LauncherDockedChat content={content} />}
@@ -67,23 +73,27 @@ const StandingWindow = ({ window }: { window: SmallWindow }) => {
 };
 
 const LauncherDockedChat = ({ content }: { content: ChatContent }) => {
-  useAtLowerRight(() => {
-    const { width, height } = IN_LAUNCHER;
-    return { ...chatPanel(content, { width, height, phone: false }), height };
+  const { strip } = useContext(ChatStand);
+  const online = useOnlineCount();
+  useAtLowerRight((width, room) => {
+    const under = strip!(width);
+    const most = room - heightWithin(under, width) - GAP;
+    const panel = chatPanel(content, { width, height: Math.min(IN_LAUNCHER.height, most), phone: false }, online);
+    return column([panel, under], { gap: GAP });
   });
   return null;
 };
 
-export const useAtLowerRight = (draw: (width: number) => UiBox): void =>
+export const useAtLowerRight = (draw: (width: number, height: number) => UiBox): void =>
   usePlaceNotice((page) => {
-    const { width, right } = IN_LAUNCHER;
+    const { width, right, head } = IN_LAUNCHER;
     const { foot } = placeMeasures(false);
     const besideBar = (page.width - COMPUTER_BAR.width) / 2 - BAR_AIR >= width + right;
-    const clear = besideBar ? foot : foot + COMPUTER_BAR.height + BAR_AIR;
+    const height = page.height - (besideBar ? foot : foot + COMPUTER_BAR.height + BAR_AIR);
     return stack(
       [
-        column([draw(width)], {
-          height: page.height - clear,
+        column([draw(width, height - head)], {
+          height,
           width,
           justify: "end",
           offset: [page.width - right - width, 0],
@@ -102,33 +112,40 @@ const MatchDockedChat = ({ content }: { content: ChatContent }) => {
   return null;
 };
 
-const standingChat = (content: ChatContent): SmallWindow => ({
+const standingChat = (content: ChatContent, place: ChatStanding["place"]): SmallWindow => ({
   close: content.close,
-  dialog: (page) => chatPanel(content, standingSize(page)),
+  onPhoneBar: place === "launcher",
+  dialog: ({ width, height, phone }) =>
+    chatPanel(content, {
+      width: width - AT_THE_FOOT.width,
+      height: Math.min(place === "launcher" ? AT_THE_FOOT.most : Infinity, height - AT_THE_FOOT.height),
+      phone,
+    }),
 });
 
-const standingSize = ({ width, height, phone }: UiPageSize): UiPageSize =>
-  phone
-    ? { width: width - ON_PHONE.width, height: height - ON_PHONE.height, phone }
-    : { width: ON_COMPUTER.width, height: Math.min(ON_COMPUTER.height, height - ON_COMPUTER.margin), phone };
-
-const chatPanel = (content: ChatContent, { width, height, phone }: UiPageSize): UiBox => {
-  const { title, close, cue } = content;
-  const panelAround = (body: (inside: number) => UiChildren): UiBox =>
-    windowWithin({ title, close, cue, attributes: { "data-chat-pane": "" }, body }, { width, maxHeight: height });
-  const frameHeight = heightWithin(
-    panelAround(() => [column([])]),
+const chatPanel = (
+  content: ChatContent,
+  { width, height, phone }: UiPageSize,
+  inPlaceOfClose?: UiNode | false,
+): UiBox => {
+  const { title, close, tabs } = content;
+  const closing = inPlaceOfClose === undefined ? { label: words.close, close } : undefined;
+  return clearFrame({
+    label: title,
+    head: [row([tabs?.(phone)], { grow: 1 }), inPlaceOfClose],
+    closing,
     width,
-  );
-  return panelAround((inside) => [chatBody(content, { width: inside, height: height - frameHeight, phone })]);
+    height,
+    attributes: { "data-chat-pane": "" },
+    body: (inside) => [chatBody(content, { ...inside, phone })],
+  });
 };
 
 const chatBody = (
-  { title, name = title, head, list, isEmpty = false, latest, foot }: ChatContent,
+  { title, name = title, talksTo, list, isEmpty = false, latest, foot }: ChatContent,
   { width, height, phone }: UiPageSize,
 ): UiBox => {
-  const tabsRow = head?.(phone);
-  const footMost = height - GAP - (tabsRow ? heightWithin(tabsRow, width) + GAP : 0);
+  const footMost = height - GAP - (talksTo ? heightWithin(talksTo, width) + GAP : 0);
   const lines = column(list(phone), {
     gap: GAP,
     height,
@@ -137,7 +154,7 @@ const chatBody = (
     element: { tag: "ul", label: name },
   });
   const below = column(foot(), { gap: GAP, maxHeight: footMost });
-  return column([tabsRow, lines, below], { gap: GAP, maxHeight: height });
+  return column([talksTo, lines, below], { gap: GAP, maxHeight: height });
 };
 
 export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): ((phone: boolean) => UiBox) => {
@@ -147,7 +164,10 @@ export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): (
   const tab = (key: string, label: string, count: number) => ({
     key,
     label,
-    badge: count > 0 ? { word: String(count), label: `${count} ${words.chat.unread}` } : undefined,
+    badge:
+      count > 0
+        ? { word: countsForPlayer(key) ? String(count) : undefined, label: `${count} ${words.chat.unread}` }
+        : undefined,
   });
   return (phone) =>
     tabs({
@@ -162,9 +182,9 @@ export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): (
     });
 };
 
-export const useOnlineCue = (): UiChildren => {
+const useOnlineCount = (): UiNode | false => {
   const online = useRealtimeChatSelector((state) => Object.keys(state.onlinePlayers).length);
-  return online > 0 ? [text(`${online} ${words.chat.online}`, TYPE.label, TONE.muted, { lines: 1 })] : [];
+  return online > 0 && text(`${online} ${words.chat.online}`, TYPE.label, TONE.muted, { lines: 1 });
 };
 
 export const useMessageCalls = (newestId: string | undefined) => {

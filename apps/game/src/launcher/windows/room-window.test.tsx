@@ -103,9 +103,9 @@ it("offers a player's Message and Mute under their message alone, and closes on 
   await chat.openMessage("m1");
   expect(offered("m1")).toEqual([words.chat.reply, words.chat.message, words.chat.mute]);
   await act(async () => chat.message("m3").querySelector<HTMLButtonElement>('[aria-label="Corwin"]')!.click());
-  expect([offered("m1"), offered("m3").length]).toEqual([[], 3]);
+  expect([offered("m1"), offered("m3").length]).toEqual([[words.chat.reply], 3]);
   await act(async () => chat.message("m3").querySelector<HTMLButtonElement>('[aria-label="Corwin"]')!.click());
-  expect(offered("m3")).toEqual([]);
+  expect(offered("m3")).toEqual([words.chat.reply]);
 });
 
 it("opens a Realms link at once, and asks before any other, its whole address shown", async () => {

@@ -64,6 +64,25 @@
         }
       }
     },
+    "field": {
+      "piece": "clear",
+      "letters": "light",
+      "fill": "#0c0913",
+      "states": {
+        "chosen": {
+          "line": "#ffcf6b",
+          "lineWidth": 2
+        },
+        "off": {
+          "letters": "off"
+        }
+      }
+    },
+    "clear": {
+      "piece": "clear",
+      "letters": "light",
+      "fill": "rgba(20,15,30,.62)"
+    },
     "send": {
       "piece": "gold",
       "letters": "onMain",

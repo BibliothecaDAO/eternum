@@ -13,7 +13,7 @@ import { replyOf } from "@/ui/features/social/realtime-chat/model/reply";
 import type { DirectMessage } from "@/ui/features/social/realtime-chat/model/types";
 
 import { chatLine, ChatPlace, historyFailure, useChatTabs, useMessageCalls } from "./chat-frame";
-import { type ChatLine, chatLines, sentAt } from "./chat-lines";
+import { type ChatLine, chatLines, playerName, sentAt } from "./chat-lines";
 import { type ReadPlayer, useChatPlayers } from "./use-chat-players";
 import { useComposer } from "./use-composer";
 import { useLinkQuestion } from "./use-link-question";
@@ -37,7 +37,9 @@ export const ConversationWindow = ({
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [answeredId, setAnsweredId] = useState<string | null>(null);
 
-  const otherName = chat.other ? playerOf(chat.other).name : "";
+  const other = chat.other ? playerOf(chat.other) : null;
+  const otherName = other?.name ?? "";
+  const talksTo = other ? playerName(other) : undefined;
   const answered = chat.messages.find((message) => message.id === answeredId);
 
   const composer = useComposer({
@@ -95,7 +97,7 @@ export const ConversationWindow = ({
   const latest = { nearOldest: olderCursor ? () => void loadHistory(olderCursor) : undefined, moved: calls.moved };
 
   return (
-    <ChatPlace asked={links.asked} content={{ title: otherName, close: onClose, head: tabs, list, latest, foot }} />
+    <ChatPlace asked={links.asked} content={{ title: otherName, close: onClose, tabs, talksTo, list, latest, foot }} />
   );
 };
 

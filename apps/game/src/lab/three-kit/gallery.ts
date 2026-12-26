@@ -19,7 +19,7 @@ import { listRowSamples, listSamples } from "./list";
 import { markSamples } from "./mark";
 import { nameSamples } from "./name";
 import { tabsSamples } from "./tabs";
-import { confirmSamples, frameSamples, messageCardSamples } from "./windows";
+import { clearFrameSamples, confirmSamples, frameSamples, messageCardSamples } from "./windows";
 import { barSamples } from "./bar";
 import { hexagonSamples } from "./hexagon";
 import { mapLabelSamples } from "./map-label";
@@ -36,6 +36,7 @@ import { floatingSamples } from "./floating";
 import { cardGridSamples, cardSamples } from "./card";
 import { paneGroupSamples, paneLineSamples } from "./pane";
 import { portraitSamples } from "./portrait";
+import { quoteSamples, speechSamples } from "./speech";
 
 type Kit = ReturnType<typeof kitOf>;
 
@@ -87,6 +88,9 @@ const GALLERY = {
   tree: treeSamples,
   menu: menuSamples,
   panel: panelSamples,
+  clearFrame: clearFrameSamples,
+  quote: quoteSamples,
+  speech: speechSamples,
   paneLine: paneLineSamples,
   paneGroup: paneGroupSamples,
   frame: frameSamples,

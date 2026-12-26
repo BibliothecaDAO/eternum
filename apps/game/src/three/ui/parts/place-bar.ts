@@ -78,6 +78,7 @@ const measuresAt = ({ width, phone }: PlaceBarScreen) => {
 type Measures = ReturnType<typeof measuresAt>;
 
 export const COMPUTER_BAR = { width: DESKTOP.width, height: DESKTOP.middle.height - DESKTOP.hang };
+export const PHONE_BAR_HEIGHT = PHONE.middle.height - PHONE.hang;
 export const placeBarHang = (phone: boolean): number => (phone ? PHONE : DESKTOP).hang;
 
 const doorElement = (

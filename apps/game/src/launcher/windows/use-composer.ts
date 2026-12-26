@@ -1,7 +1,7 @@
 import { MESSAGE_MAX_LENGTH } from "@bibliothecadao/types";
 import { useContext, useState } from "react";
 
-import { button, iconButton, menu, name as nameMark, TONE, TYPE, typingField } from "@/three/ui/ui-kit";
+import { button, iconButton, menu, name as nameMark, TONE, TYPE, typingField, quote } from "@/three/ui/ui-kit";
 import { row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -18,7 +18,6 @@ import { replyMetadata } from "@/ui/features/social/realtime-chat/model/reply";
 import { ChatStand } from "./chat-frame";
 import { aspectTint, placeChip } from "./chat-lines";
 
-const SEND_KINDS = { launcher: "secondary", match: "primary" } as const;
 const MENTIONS = "chat-mentions";
 
 interface Answered {
@@ -40,7 +39,7 @@ interface ComposerOptions {
 
 export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
   const { conversation, to, players, disabled, answered, forgetAnswered } = options;
-  const { place: stands, docked, called } = useContext(ChatStand);
+  const { docked, called } = useContext(ChatStand);
   const map = useChatMap();
   const readPlace = useChatPlaceReader();
   const [place, setPlace] = useState<SharedPlace | null>(null);
@@ -101,7 +100,7 @@ export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
         typingField({
           label: `${words.chat.message} ${to}`,
           labelUnseen: true,
-          placeholder: words.chat.message,
+          placeholder: `${words.chat.message} ${to}`,
           value: draft,
           mostLetters: MESSAGE_MAX_LENGTH,
           disabled,
@@ -115,7 +114,7 @@ export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
           onCaret: setCaret,
           onKey,
         }),
-        button(words.chat.send, send, { kind: SEND_KINDS[stands], disabled: disabled || !content }),
+        button(words.chat.send, send, { kind: "send", disabled: disabled || !content }),
       ],
       { gap: 8, align: "end" },
     ),
@@ -164,11 +163,11 @@ const placeLine = (chip: UiBox, remove: () => void): UiBox =>
   });
 
 const answeredLine = ({ name, content }: Answered, forget: () => void): UiBox =>
-  row(
-    [
+  quote({
+    strong: true,
+    told: [
       nameMark({ name, size: "small", tint: "gold" }),
       text(content, TYPE.label, TONE.muted, { lines: 1, shrink: true, grow: 1, writtenByPlayer: true }),
       iconButton(words.chat.cancelReply, iconUrl("close"), forget, { kind: "quiet", size: "small" }),
     ],
-    { gap: 6, align: "center" },
-  );
+  });

@@ -1,6 +1,8 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
+import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
+
 import { AudioManager } from "@/audio/core/AudioManager";
 import { ALDRIC, CORWIN, DAGNA, listed, openChatServer, said, whispered } from "@/testing/chat-server";
 import { chatActions, openChatWindow, startChat } from "@/testing/chat-window-page";
@@ -81,16 +83,19 @@ describe("muting a player from their message in the room", () => {
     expect(chat.message("m1").textContent).toContain(muted);
     expect(chat.text()).not.toContain(FIRST.content);
     expect(offers(words.chat.message)).toBe(false);
+    await chat.openMessage("m3");
+    expect(chat.message("m1").textContent).not.toContain(words.chat.reply);
 
     await away();
     heard.mockClear();
     await server.says(said("m5", ALDRICS, "hello?", 5));
-    expect(useRealtimeChatStore.getState().unreadWorldTotal).toBe(0);
+    expect(useRealtimeChatStore.getState().worldZones[GLOBAL_CHAT_CHANNEL_ID]!.unreadCount).toBe(0);
     expect(heard).not.toHaveBeenCalled();
     await server.says(said("m6", CORWINS, "still there", 6));
-    expect(useRealtimeChatStore.getState().unreadWorldTotal).toBe(1);
+    expect(useRealtimeChatStore.getState().worldZones[GLOBAL_CHAT_CHANNEL_ID]!.unreadCount).toBe(1);
     expect(heard).toHaveBeenCalledOnce();
 
+    await act(async () => chat.message("m1").click());
     await pressExactly(unmute);
     expect(server.blocked).toEqual([]);
     expect(chat.text()).toContain(FIRST.content);
@@ -138,7 +143,8 @@ describe("chat starting, before it knows who is muted", () => {
     expect(chat.text()).not.toContain("muted during startup");
     expect(chat.text()).not.toContain(FIRST.content);
     expect(chat.lineIds()).toContain("m6");
-    expect(chat.tabs()[0]).toBe(`${global}1`);
+    expect(chat.tabs()[0]).toBe(global);
+    expect(chat.dialog()!.querySelector(`[aria-label="1 ${words.chat.unread}"]`)).not.toBeNull();
     expect(heard).toHaveBeenCalledOnce();
   });
 

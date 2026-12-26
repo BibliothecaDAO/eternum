@@ -1,6 +1,6 @@
 import { type UiLook, withPaneLetters } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode, withAlpha } from "../ui-node";
-import { drawnUrl } from "./drawn";
+import { chevronOf } from "./chevron";
 import { sizeWithin } from "../ui-layout";
 import { ruleOf } from "./rule";
 
@@ -28,7 +28,6 @@ interface PaneLineOptions {
 const LEAD = 26;
 const LEAST_LINE = 36;
 const MARK = 22;
-const CHEVRON = { open: "M5 14l6-6 6 6", shut: "M5 8l6 6 6-6" } as const;
 const GAP = 10;
 const SIDE = 6;
 const FAINT = 0.5;
@@ -37,12 +36,7 @@ const FOLD_STRENGTH = 0.45;
 export const paneOf = (look: UiLook) => {
   const { tone } = look;
   const letters = withPaneLetters(look);
-  const signOf = (open: boolean): string =>
-    drawnUrl(
-      MARK,
-      MARK,
-      `<path d='${CHEVRON[open ? "open" : "shut"]}' fill='none' stroke='${look.skin.tone.gold}' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/>`,
-    );
+  const chevron = chevronOf(look);
 
   const foldBody = (body: UiChildren): UiBox =>
     row(
@@ -75,7 +69,7 @@ export const paneOf = (look: UiLook) => {
         ),
         mark,
         besideControls && row([], { width: sizeWithin(controls, Infinity).width }),
-        fold && image(signOf(fold.open), MARK),
+        fold && chevron(fold.open ? "up" : "down"),
       ],
       {
         gap: GAP,

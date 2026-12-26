@@ -8,6 +8,12 @@ import {
 
 import { LAB_SESSION } from "./app-lab-fixtures";
 
+const PLAYERS_ONLINE = Array.from({ length: 24 }, (_, index) => ({
+  playerId: `0x9${index}`,
+  displayName: null,
+  isOnline: true,
+}));
+
 interface LabConversation {
   thread: DirectMessageThread;
   messages: readonly DirectMessage[];
@@ -101,7 +107,10 @@ export const answerLabChat = ({
       super();
       this.#zoneId = zoneId;
       const canWrite = !isLobbyRoom(zoneId);
-      setTimeout(() => this.#emit({ type: "joined:zone", zoneId, canWrite }), 50);
+      setTimeout(() => {
+        this.#emit({ type: "joined:zone", zoneId, canWrite });
+        this.#emit({ type: "presence:sync", players: PLAYERS_ONLINE });
+      }, 50);
     }
     send(data: string) {
       const sent = JSON.parse(data) as {

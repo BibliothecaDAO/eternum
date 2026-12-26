@@ -58,3 +58,14 @@ export const messageCardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, widt
     ),
   ];
 };
+
+export const clearFrameSamples: PartSamples = ({ kit, width }) => [
+  kit.clearFrame({
+    label: "A see-through panel",
+    head: [kit.read("Its head")],
+    closing: { label: "Shut it", close: press },
+    body: () => [kit.read(LINES[0]!)],
+    width,
+    height: 200,
+  }),
+];
