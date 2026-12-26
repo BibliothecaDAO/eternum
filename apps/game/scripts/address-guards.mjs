@@ -8,6 +8,7 @@ const WALLET_MODULES = [
   "launcher/shop/pay/token-row.ts",
   "launcher/shop/pay/wallets-window.tsx",
   "launcher/windows/add-backup.tsx",
+  "launcher/windows/gift-lines.ts",
   "launcher/windows/use-send-form.ts",
   "launcher/windows/wallet-backup-window.tsx",
   "launcher/windows/wallet-code-window.ts",

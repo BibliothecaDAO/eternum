@@ -8,7 +8,7 @@ import {
 } from "@bibliothecadao/types";
 import { isAccountOpeningMoment, OPENING_MOMENT_KEY_PATTERN, type Session } from "@realms-world/identity";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useIsFetching } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
@@ -50,8 +50,10 @@ import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { nonEmpty } from "@/testing/non-empty";
 import { useStandingPlace } from "@/launcher/standing";
 import { accountAnswers, leaveThePage } from "../standing-prompts-fixture";
+import { useIsSeasonRewardRead } from "./season-reward-context";
 import { SeasonRewardProvider } from "./season-reward-provider";
 
+const PAID_AT = 1_800_000_000;
 const mounted: (() => Promise<void>)[] = [];
 
 const ENDED_SEASON: DirectoryGame = {
@@ -151,6 +153,11 @@ const answerSettledHistory = () => {
   };
 };
 
+const PrizeRead = () => {
+  const isRead = useIsSeasonRewardRead();
+  const isAsking = useIsFetching() > 0;
+  return <output data-prize-read>{isAsking ? "asking" : String(isRead)}</output>;
+};
 const mountProvider = async (
   ledger: SeasonRewardLedgerRead,
   path = "/",
@@ -184,7 +191,9 @@ const mountProvider = async (
     root.render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[path]}>
-          <SeasonRewardProvider>{null}</SeasonRewardProvider>
+          <SeasonRewardProvider>
+            <PrizeRead />
+          </SeasonRewardProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -225,7 +234,7 @@ describe("deriveSeasonRewardState", () => {
     seasonTitle: "Season 1",
     lords: OWN_SHARE,
     payoutWallet: null,
-    ledger: { postedAt, closed: false, paid: null, transactionHash: null } satisfies SeasonRewardLedgerRead,
+    ledger: { postedAt, closed: false, paid: null, payment: null } satisfies SeasonRewardLedgerRead,
   };
 
   it("uses postedAt + RACE_CLAIM_WINDOW_SECONDS for waiting, urgent <24h, and expired windows", () => {
@@ -250,7 +259,7 @@ describe("deriveSeasonRewardState", () => {
     expect(
       deriveSeasonRewardState({
         ...base,
-        ledger: { postedAt: null, closed: false, paid: null, transactionHash: null },
+        ledger: { postedAt: null, closed: false, paid: null, payment: null },
         now: postedAt + 3600,
       }),
     ).toEqual({ status: "unposted", seasonTitle: "Season 1", wallet: null });
@@ -273,7 +282,7 @@ describe("deriveSeasonRewardState", () => {
         postedAt,
         closed: false,
         paid: { wallet, amount: 1_420n * 10n ** 18n },
-        transactionHash: "0xabc",
+        payment: { transactionHash: "0xabc", paidAt: PAID_AT },
       },
       explorerUrl: "https://voyager.online",
     });
@@ -282,6 +291,7 @@ describe("deriveSeasonRewardState", () => {
       lords: 1_420n * 10n ** 18n,
       wallet,
       transactionUrl: "https://voyager.online/tx/0xabc",
+      paidAt: PAID_AT,
     });
   });
 
@@ -291,7 +301,11 @@ describe("deriveSeasonRewardState", () => {
     expect(isTerminalLedgerRead(base.ledger, postedAt + 3600)).toBe(false);
     expect(isTerminalLedgerRead(base.ledger, postedAt + RACE_CLAIM_WINDOW_SECONDS)).toBe(true);
     expect(isTerminalLedgerRead({ ...base.ledger, closed: true }, postedAt + 3600)).toBe(true);
-    expect(isTerminalLedgerRead({ ...base.ledger, paid: { wallet: "0x1", amount: 1n } }, postedAt + 3600)).toBe(true);
+    const paid = { ...base.ledger, paid: { wallet: "0x1", amount: 1n } };
+    const paymentAt = (paidAt: number | null) => ({ ...paid, payment: { transactionHash: "0xabc", paidAt } });
+    expect(isTerminalLedgerRead(paymentAt(PAID_AT), postedAt + 3600)).toBe(true);
+    expect(isTerminalLedgerRead(paymentAt(null), postedAt + 3600)).toBe(false);
+    expect(isTerminalLedgerRead({ ...paid, closed: true }, postedAt + 3600)).toBe(false);
   });
 });
 
@@ -301,7 +315,7 @@ describe("the season end popup", () => {
     const postedAt = now - 10 * 3600;
     const deadline = postedAt + RACE_CLAIM_WINDOW_SECONDS;
 
-    await mountProvider({ postedAt, closed: false, paid: null, transactionHash: null }, "/");
+    await mountProvider({ postedAt, closed: false, paid: null, payment: null }, "/");
     const dialog = document.body.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain(words.seasonReward.waiting(lordsTextOf(OWN_SHARE)));
     expect(dialog?.querySelector("[data-lords]")?.getAttribute("data-lords")).toBe("waiting");
@@ -318,7 +332,7 @@ describe("the season end popup", () => {
           seasonTitle: "Season 1",
           lords: OWN_SHARE,
           payoutWallet: null,
-          ledger: { postedAt, closed: false, paid: null, transactionHash: null },
+          ledger: { postedAt, closed: false, paid: null, payment: null },
           now,
         }),
         readRewardPopupDismissal("0x5245414c4d53:3"),
@@ -326,7 +340,7 @@ describe("the season end popup", () => {
     ).toBe(false);
 
     const urgentPostedAt = now - (RACE_CLAIM_WINDOW_SECONDS - (11 * 3600 + 42 * 60));
-    await mountProvider({ postedAt: urgentPostedAt, closed: false, paid: null, transactionHash: null }, "/");
+    await mountProvider({ postedAt: urgentPostedAt, closed: false, paid: null, payment: null }, "/");
     const urgentDialog = document.body.querySelector('[role="dialog"]');
     expect(urgentDialog?.textContent).toContain(words.seasonReward.linkWalletNow);
     expect(urgentDialog?.textContent).toContain(
@@ -334,9 +348,25 @@ describe("the season end popup", () => {
     );
   });
 
+  it("counts the prize as read only once every read behind it came back, never after one that failed", async () => {
+    const paid = { wallet: "0x04a1", amount: OWN_SHARE };
+    const ledgerPaidAt = (paidAt: number | null) => ({
+      ...OPEN_LEDGER(),
+      paid,
+      payment: { transactionHash: "0xabc", paidAt },
+    });
+    const isRead = (page: HTMLElement) => page.querySelector("[data-prize-read]")!.textContent;
+    const refused = await mountProvider(ledgerPaidAt(PAID_AT));
+    await vi.waitFor(() => expect(isRead(refused)).toBe("false"));
+    const undated = await mountProvider(ledgerPaidAt(null), "/", true);
+    await vi.waitFor(() => expect(isRead(undated)).toBe("false"));
+    const answered = await mountProvider(ledgerPaidAt(PAID_AT), "/", true);
+    await vi.waitFor(() => expect(isRead(answered)).toBe("true"));
+  });
+
   it("still prompts once the season is settled and only the player's own history names their realm", async () => {
     const postedAt = Math.floor(Date.now() / 1000) - 3600;
-    await mountProvider({ postedAt, closed: false, paid: null, transactionHash: null }, "/", true);
+    await mountProvider({ postedAt, closed: false, paid: null, payment: null }, "/", true);
     await vi.waitFor(() =>
       expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain(
         words.seasonReward.waiting(lordsTextOf(OWN_SHARE)),
@@ -348,7 +378,7 @@ describe("the season end popup", () => {
     postedAt: Math.floor(Date.now() / 1000) - 3600,
     closed: false,
     paid: null,
-    transactionHash: null,
+    payment: null,
   });
   const LINKED = { ...SESSION, user: { ...SESSION.user, address: "0x04a1" } } as Session;
 
@@ -511,7 +541,12 @@ describe("the season end popup", () => {
 
   it("gives the LORDS paid, and then only leads to the season", async () => {
     const paid = { wallet: "0x04a1", amount: 240n * 10n ** 18n };
-    await mountProvider({ ...OPEN_LEDGER(), paid, transactionHash: "0xabc" }, "/", false, { session: LINKED });
+    await mountProvider(
+      { ...OPEN_LEDGER(), paid, payment: { transactionHash: "0xabc", paidAt: PAID_AT } },
+      "/",
+      false,
+      { session: LINKED },
+    );
     expect(popup()!.querySelector("[data-lords=paid]")?.textContent).toBe(
       `240 ${sharedWords.lords}${words.seasonReward.paidChip}`,
     );
@@ -561,7 +596,7 @@ describe("the season end popup", () => {
 
   it("stays away from the two pages it leads to: the wallet tab (#wallet or ?next=) and the Results", async () => {
     const now = Math.floor(Date.now() / 1000);
-    const ledger: SeasonRewardLedgerRead = { postedAt: now - 3600, closed: false, paid: null, transactionHash: null };
+    const ledger: SeasonRewardLedgerRead = { postedAt: now - 3600, closed: false, paid: null, payment: null };
     for (const itsPage of [
       WALLET_PATH,
       linkWalletHref("/shop"),

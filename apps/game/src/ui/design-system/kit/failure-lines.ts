@@ -11,6 +11,7 @@ export type Service =
   | "ledger"
   | "market"
   | "purchases"
+  | "gifts"
   | "friends";
 
 /** One line per service, in the glossary's shape ("Season did not answer."). */
@@ -28,6 +29,7 @@ const FAILURE_LINES: Record<Service, string> = {
   ledger: "Ledger unavailable.",
   market: "Market unavailable.",
   purchases: "Purchases unavailable.",
+  gifts: "Could not load your gifts.",
   friends: "Friends unavailable.",
 };
 

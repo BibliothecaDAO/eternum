@@ -141,7 +141,7 @@ export const paneOf = (look: UiLook) => {
         column(
           [
             text(title, letters.title, danger ? tone.bad : faint ? tone.muted : tone.ink, { lines: 2 }),
-            ...details.map((line) => text(line, letters.detail, tone.muted, { lines: 2 })),
+            ...details.map((line) => text(line, letters.detail, tone.muted, { lines: 3 })),
           ],
           { width: titleWidth, grow: isWhole ? 1 : undefined, justify: "center" },
         ),

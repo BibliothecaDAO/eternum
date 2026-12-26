@@ -1,4 +1,4 @@
-import { formatExact } from "@bibliothecadao/types";
+import { formatDate, formatExact } from "@bibliothecadao/types";
 import { isSameStarknetAddress, type WalletStanding } from "@realms-world/identity";
 
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
@@ -75,7 +75,11 @@ export const useHallWallet = (owner: string): HallWalletView => {
     reward,
     lines: history.data
       ? [
-          ...creditRowsOf(history.data, games).map((line) => ({ ...line, kind: "credit" as const })),
+          ...creditRowsOf(history.data, games).map((line) => ({
+            ...line,
+            detail: `${line.detail} · ${formatDate(line.at)}`,
+            kind: "credit" as const,
+          })),
           ...purchaseRowsOf(history.data).map((line) => ({ ...line, kind: "purchase" as const })),
         ].toSorted((left, right) => right.at - left.at)
       : null,

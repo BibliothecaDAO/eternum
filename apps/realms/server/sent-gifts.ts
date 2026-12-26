@@ -7,6 +7,7 @@ interface SentRecord {
   gameId: number | null;
   sentAt: number;
   reason: SentGift["reason"];
+  amount: number | null;
 }
 
 type ReadSent = (db: D1Database, owner: string) => Promise<SentRecord[]>;
@@ -14,12 +15,13 @@ type ReadSent = (db: D1Database, owner: string) => Promise<SentRecord[]>;
 export async function readSentGifts(db: D1Database, owner: string): Promise<SentGift[]> {
   const openedAt = await giftRevealOpenedAt(db);
   const sent = await Promise.all(SENDERS.map((read) => read(db, owner)));
-  return sent.flat().map(({ sender, chainId, gameId, sentAt, reason }) => ({
+  return sent.flat().map(({ sender, chainId, gameId, sentAt, reason, amount }) => ({
     credit: sender === SEAL_CREDIT ? SEAL_CREDIT : creditKeyOf(creditIdOf(sender)),
     chainId,
     gameId,
     past: sentAt < openedAt,
     reason,
+    ...(amount !== null && { fragments: { amount, sentAt } }),
   }));
 }
 
@@ -29,7 +31,12 @@ const giftRevealOpenedAt = async (db: D1Database): Promise<number> => {
   return opened.openedAt;
 };
 
-type SentRow = Omit<SentRecord, "reason"> & { label: string; otherId: string | null; otherName: string };
+type SentRow = Omit<SentRecord, "reason" | "amount"> & {
+  amount?: number;
+  label: string;
+  otherId: string | null;
+  otherName: string;
+};
 
 const recordsOf = async (
   statement: D1PreparedStatement,
@@ -41,6 +48,7 @@ const recordsOf = async (
     gameId: row.gameId,
     sentAt: row.sentAt,
     reason: reasonOf(row),
+    amount: row.amount ?? null,
   }));
 
 const purchasedFragments: ReadSent = (db, owner) =>
@@ -84,7 +92,7 @@ const sharePayoutsTo =
       db
         .prepare(
           `SELECT p."id" AS "sender", p."chain_id" AS "chainId", p."game_id" AS "gameId", p."paid_at" AS "sentAt",
-                  u."id" AS "otherId", u."name" AS "otherName"
+                  p."amount", u."id" AS "otherId", u."name" AS "otherName"
            FROM "share_payouts" p
            LEFT JOIN "user" u ON u."realmsId" = p."${receiver === "sharer" ? "friend" : "sharer"}"
            WHERE p."${receiver}" = ?1 AND p."receiver" = ?2 AND p."paid_at" IS NOT NULL`,

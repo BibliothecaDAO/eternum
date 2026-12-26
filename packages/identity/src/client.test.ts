@@ -551,6 +551,14 @@ describe("decoded identity boundary", () => {
       gifts: [
         { credit: "seal", chainId: "0x1", gameId: 7, past: false, reason: { kind: "friend", friend: null } },
         { credit: "00ab", chainId: null, gameId: null, past: true, reason: { kind: "label", label: "Giveaway" } },
+        {
+          credit: "00cd",
+          chainId: "0x1",
+          gameId: 7,
+          past: false,
+          reason: { kind: "friend", friend: "Mira" },
+          fragments: { amount: 600, sentAt: 1_800_000_000 },
+        },
       ],
       redeemed: [],
     };

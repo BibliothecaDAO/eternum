@@ -5,7 +5,7 @@ import { useCardOverPlace } from "@/launcher/windows/open-windows";
 import { SeasonEndCard } from "@/launcher/windows/season-end-card";
 
 import { type SeasonEnd, useSeasonEnd, useSeasonEndPopup } from "./season-reward";
-import { SeasonRewardContext } from "./season-reward-context";
+import { SeasonRewardContext, SeasonRewardReadContext } from "./season-reward-context";
 
 export const SeasonRewardProvider = ({ children }: { children: ReactNode }) => {
   const identity = useIdentitySession();
@@ -14,11 +14,13 @@ export const SeasonRewardProvider = ({ children }: { children: ReactNode }) => {
 };
 
 const SignedInSeasonRewardProvider = ({ children }: { children: ReactNode }) => {
-  const end = useSeasonEnd();
+  const { end, isRead } = useSeasonEnd();
   return (
     <SeasonRewardContext.Provider value={end?.reward ?? null}>
-      {end && <SeasonEndPrompt end={end} />}
-      {children}
+      <SeasonRewardReadContext.Provider value={isRead}>
+        {end && <SeasonEndPrompt end={end} />}
+        {children}
+      </SeasonRewardReadContext.Provider>
     </SeasonRewardContext.Provider>
   );
 };

@@ -29,7 +29,7 @@ import { seasonRealm } from "../season-pick";
 import { isSeasonOne } from "../season-tab/archive/season-one";
 import { resultsHref } from "../season-tab/results-link";
 import { useAccountOpening } from "../standing-prompts";
-import { environmentRaceRewards } from "./ledger";
+import { environmentRaceRewards, type RacePayment } from "./ledger";
 import { lordsWonIn, useSeasonPrizes } from "./season-prizes";
 import type { SeasonRewardState } from "./season-reward-context";
 import { useWallClockSeconds } from "../use-now";
@@ -44,7 +44,7 @@ export interface SeasonRewardLedgerRead {
   postedAt: number | null;
   closed: boolean;
   paid: { wallet: string; amount: bigint } | null;
-  transactionHash: string | null;
+  payment: RacePayment | null;
 }
 
 const PRIZE_STAGES = ["unposted", "waiting", "urgent"] as const;
@@ -77,9 +77,10 @@ export const deriveSeasonRewardState = (input: {
     return {
       seasonTitle,
       status: "paid",
+      paidAt: input.ledger.payment?.paidAt ?? null,
       lords: input.ledger.paid.amount,
       wallet: input.ledger.paid.wallet,
-      transactionUrl: input.ledger.transactionHash ? `${explorer}/tx/${input.ledger.transactionHash}` : null,
+      transactionUrl: input.ledger.payment ? `${explorer}/tx/${input.ledger.payment.transactionHash}` : null,
     };
   }
   if (lords === 0n) return null;
@@ -146,13 +147,19 @@ export const shouldShowRewardPopup = (
 
 export const seasonEndLine = (seasonStartsAt: number): string => whatsNewLine(`season-${seasonStartsAt}`);
 
+const awaitsPaymentDate = ({ paid, payment }: SeasonRewardLedgerRead): boolean =>
+  paid !== null && (payment?.paidAt ?? null) === null;
+
 export const isTerminalLedgerRead = (data: SeasonRewardLedgerRead | null | undefined, now: number): boolean => {
   if (data === null) return true;
-  if (data === undefined) return false;
+  if (data === undefined || awaitsPaymentDate(data)) return false;
   if (data.closed || data.paid !== null) return true;
   if (data.postedAt !== null && now >= data.postedAt + RACE_CLAIM_WINDOW_SECONDS) return true;
   return false;
 };
+
+const isLedgerRead = (data: SeasonRewardLedgerRead | null | undefined): boolean =>
+  data !== undefined && (data === null || !awaitsPaymentDate(data));
 
 const readRaceLedger = async (
   chainId: string,
@@ -171,15 +178,15 @@ const readRaceLedger = async (
     reader.raceSeason(chainId, seasonId),
     reader.raceReward(chainId, seasonId, home),
   ]);
-  const transactionHash =
+  const payment =
     paid && L2_LEDGER_DEPLOYMENT_BLOCK !== null
-      ? await reader.racePaymentTransaction(chainId, seasonId, home, L2_LEDGER_DEPLOYMENT_BLOCK).catch(() => null)
+      ? await reader.racePayment(chainId, seasonId, home, L2_LEDGER_DEPLOYMENT_BLOCK).catch(() => null)
       : null;
   return {
     postedAt: season.posted ? season.postedAt : null,
     closed: season.closed,
     paid,
-    transactionHash,
+    payment,
   };
 };
 
@@ -218,7 +225,7 @@ export interface SeasonEnd {
   rewardRead: boolean;
 }
 
-export const useSeasonEnd = (): SeasonEnd | null => {
+export const useSeasonEnd = (): { end: SeasonEnd | null; isRead: boolean } => {
   const identity = useIdentitySession();
   const directory = useDirectory();
   const settled = useSettledGames();
@@ -264,8 +271,11 @@ export const useSeasonEnd = (): SeasonEnd | null => {
     ledgerQuery.data.postedAt !== null;
   const now = useWallClockSeconds(ticking);
 
-  if (!candidate || !realm || aspect === null || !rosterQuery.data) return null;
-  return {
+  const areSeasonsRead = directory.data !== undefined && settled.data !== undefined && settled.isOwnRead;
+  if (!candidate || !realm || aspect === null) return { end: null, isRead: areSeasonsRead };
+  const isRead = areSeasonsRead && rosterQuery.data !== undefined && isLedgerRead(ledgerQuery.data);
+  if (!rosterQuery.data) return { end: null, isRead };
+  const end: SeasonEnd = {
     game: candidate,
     aspect,
     member: rosterQuery.data.find((row) => Number(row.entity_id) === realm.entity_id) ?? null,
@@ -279,6 +289,7 @@ export const useSeasonEnd = (): SeasonEnd | null => {
       now,
     }),
   };
+  return { end, isRead };
 };
 
 const useTellsSeasonEnd = (end: SeasonEnd): boolean => {

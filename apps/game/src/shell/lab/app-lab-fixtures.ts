@@ -9,6 +9,7 @@ import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-syn
 import {
   deepSites,
   FRAGMENT_SPEND_COMMANDS,
+  FRIEND_FRAGMENTS,
   type GloryTier,
   realmName,
   RESOURCE_PRECISION_BIGINT,
@@ -591,10 +592,21 @@ const LAB_DOME_HISTORY: AccountHistory = {
   redeemed: [],
 };
 
+const labFriendGift = (friend: string, daysAgo: number): AccountHistory["gifts"][number] => ({
+  credit: `lab-${friend}`,
+  chainId: LAB_CHAIN,
+  gameId: 1,
+  past: false,
+  reason: { kind: "friend", friend },
+  fragments: { amount: FRIEND_FRAGMENTS, sentAt: NOW - daysAgo * 86_400 },
+});
+
+const LAB_GIFTED_SCREENS: ReadonlySet<LabScreen> = new Set(["season-running", "reward-paid", "reward-waiting"]);
+
 export const labAccountHistory = (screen: LabScreen): AccountHistory =>
   screen === "dome-unlocked"
     ? LAB_DOME_HISTORY
-    : screen === "season-running"
+    : LAB_GIFTED_SCREENS.has(screen)
       ? {
           purchases: [
             {
@@ -645,8 +657,19 @@ export const labAccountHistory = (screen: LabScreen): AccountHistory =>
               label: "Giveaway",
               createdAt: NOW - 7_100,
             },
+            {
+              id: starknetWalletGrantId(REALMS_ID),
+              chainId: LAB_CHAIN,
+              gameId: 1,
+              kind: "fragments",
+              amount: LAB_WALLET_CREDIT.amount,
+              packId: null,
+              codeKind: null,
+              label: STARKNET_WALLET_GRANT.label,
+              createdAt: NOW - 12 * 86_400,
+            },
           ],
-          gifts: [],
+          gifts: [labFriendGift("Mira", 1), labFriendGift("Theo", 4), labFriendGift("Ysolde", 5)],
           redeemed: [{ kind: "seal", redeemedAt: NOW - 3 * 86_400 }],
         }
       : { purchases: [], credits: [], gifts: [], redeemed: [] };

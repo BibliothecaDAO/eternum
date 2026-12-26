@@ -1,5 +1,5 @@
 import { CODE_PURCHASES, type AccountCredit, type AccountHistory, type AccountPurchase } from "@realms-world/identity";
-import { formatDate, formatDollars } from "@bibliothecadao/types";
+import { formatDate, formatDollars, sharedWords } from "@bibliothecadao/types";
 import { isPackForSale } from "@bibliothecadao/eternum/game-client";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
@@ -18,6 +18,10 @@ export interface AccountHistoryRow {
   detail: string;
 }
 
+export interface CreditRow extends AccountHistoryRow {
+  fragments: number | null;
+}
+
 export interface PurchaseRow extends AccountHistoryRow {
   price: string;
   refunded: boolean;
@@ -25,10 +29,10 @@ export interface PurchaseRow extends AccountHistoryRow {
 
 export const purchaseRowsOf = ({ purchases }: AccountHistory): PurchaseRow[] => purchases.flatMap(purchaseRow);
 
-export const creditRowsOf = (
-  { credits, redeemed }: AccountHistory,
-  games: readonly DirectoryGame[],
-): AccountHistoryRow[] => [...credits.flatMap((credit) => creditRow(credit, games)), ...redeemed.map(redeemedRow)];
+export const creditRowsOf = ({ credits, redeemed }: AccountHistory, games: readonly DirectoryGame[]): CreditRow[] => [
+  ...credits.flatMap((credit) => creditRow(credit, games)),
+  ...redeemed.map(redeemedRow),
+];
 
 const orderOf = ({ target }: AccountPurchase): ShopOrder | null => {
   if (target.kind === "fragments") return target.fragments;
@@ -66,28 +70,38 @@ const creditTarget = (credit: AccountCredit): DirectPurchaseTarget | null => {
   return credit.codeKind ? CODE_PURCHASES[credit.codeKind] : null;
 };
 
-const creditFace = (credit: AccountCredit): Pick<AccountHistoryRow, "icon" | "title"> | null => {
-  if (credit.kind === "fragments") return { icon: "fragment", title: words.fragmentsPage.pack(credit.amount ?? 0) };
-  const target = creditTarget(credit);
-  if (!target) return null;
+export const fragmentsFace = (fragments: number): Pick<CreditRow, "icon" | "title" | "fragments"> => ({
+  icon: "fragment",
+  title: words.fragmentsPage.pack(fragments),
+  fragments,
+});
+
+const givenFace = (target: DirectPurchaseTarget): Pick<CreditRow, "icon" | "title"> => {
   const { icon, label } = purchaseSummary(target);
-  return { icon, title: credit.kind === "code" ? words.shop.giftCodeOf(label) : label };
+  return { icon, title: target.kind === "seal" ? sharedWords.ancientSeal : label };
 };
 
-const creditRow = (credit: AccountCredit, games: readonly DirectoryGame[]): AccountHistoryRow[] => {
+const creditFace = (credit: AccountCredit): Pick<CreditRow, "icon" | "title" | "fragments"> | null => {
+  if (credit.kind === "fragments") return fragmentsFace(credit.amount ?? 0);
+  const target = creditTarget(credit);
+  if (!target) return null;
+  const { icon, title } = givenFace(target);
+  return { icon, title: credit.kind === "code" ? words.shop.giftCodeOf(title) : title, fragments: null };
+};
+
+const creditRow = (credit: AccountCredit, games: readonly DirectoryGame[]): CreditRow[] => {
   const face = creditFace(credit);
   if (!face) return [];
-  const detail = `${credit.label} · ${gameNameOf(games, credit)} · ${formatDate(credit.createdAt)}`;
+  const detail = `${credit.label} · ${gameNameOf(games, credit)}`;
   return [{ key: credit.id, at: credit.createdAt, ...face, detail }];
 };
 
-const redeemedRow = ({ kind, redeemedAt }: AccountHistory["redeemed"][number]): AccountHistoryRow => {
-  const { icon, label } = purchaseSummary(CODE_PURCHASES[kind]);
+const redeemedRow = ({ kind, redeemedAt }: AccountHistory["redeemed"][number]): CreditRow => {
   return {
-    key: `code:${kind}`,
+    key: `code:${kind}:${redeemedAt}`,
     at: redeemedAt,
-    icon,
-    title: label,
-    detail: `${words.purchases.codeRedeemed} · ${formatDate(redeemedAt)}`,
+    ...givenFace(CODE_PURCHASES[kind]),
+    detail: words.purchases.codeRedeemed,
+    fragments: null,
   };
 };

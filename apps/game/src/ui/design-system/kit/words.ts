@@ -2052,6 +2052,9 @@ const GIFT_WORDS = {
   one: "A gift for you",
   several: "Gifts for you",
   friendReached: (friend: string | null) => `${friend ?? REFERRALS_WORDS.unnamed} beat their first ${VEIL_BOSS}`,
+  friendsReached: (friends: number) =>
+    `${formatCount(friends, { one: "friend", other: "friends" })} beat their first ${VEIL_BOSS}`,
+  inviteeReached: `You beat your first ${VEIL_BOSS}`,
   sharedWithInviter: (inviter: string | null) =>
     `You beat your first ${VEIL_BOSS}: +${FRIEND_REWARD} for you and ${inviter ?? "your friend"}.`,
   starknetWallet: "For connecting a Starknet wallet",
@@ -2463,19 +2466,23 @@ const NEWS_WORDS = {
 
 const INBOX_WORDS = {
   title: "Inbox",
-  gifts: "To collect",
+  received: "Received",
+  toCollect: "To collect",
   news: "News",
   isNew: "New",
   onTheWay: "On its way",
   prizeWhy: (season: string) => `${season} prize`,
-  prizeGoes: "Goes to the wallet you link",
-  prizeSends: "Goes to your wallet by itself",
+  prizeNeeds: "Needs a wallet",
+  prizeSends: "Sends on its own",
   left: (time: string) => `${time} left`,
-  bunkerWhat: (fragments: number) => `${REALM} skin, ${formatCount(fragments, sharedWords.fragments)}`,
-  bunkerWhy: "Gift for linking a wallet",
-  bunkerGoes: "The skin goes to Skins",
-  empty: "Nothing to collect",
-  emptyLine: "Season prizes and gifts wait here for you.",
+  bunkerWhy: "Link to get both",
+  prizePaid: (season: string) => `${season} prize · ${SEASON_REWARD_WORDS.paidChip}`,
+  sentToWallet: "Sent to your wallet",
+  seeTransfer: "See transfer",
+  several: (count: number, why: string) => `${formatCount(count, { one: "gift", other: "gifts" })} · ${why}`,
+  times: (title: string, count: number) => `${title} ×${formatExact(count)}`,
+  empty: "Nothing received yet",
+  emptyLine: "Season prizes and gifts show up here.",
 } as const;
 
 /** The app's own states: install, update, offline, a page that does not exist. */

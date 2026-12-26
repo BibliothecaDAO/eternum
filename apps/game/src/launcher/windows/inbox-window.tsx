@@ -10,7 +10,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { placeMeasures } from "../place-frame";
 import { giftLines } from "./gift-lines";
-import { useInboxCount, useInboxGifts } from "./inbox-gifts";
+import { markGiftsRead, unreadGifts, useInboxCount, useInboxGifts, useReadGifts } from "./inbox-gifts";
 import { closeInbox, type InboxOpening, useInboxOpening } from "./inbox-open";
 import { newsLines } from "./news-lines";
 import type { SmallWindow } from "./small-window";
@@ -32,12 +32,21 @@ export const InboxWindow = ({ tab: opensAt, isReading = false, onClose }: InboxO
   const isRead = useNewestNoteRead();
   const [wasRead, setWasRead] = useState(isRead);
   const gifts = useInboxGifts();
+  const read = useReadGifts();
+  const [readBefore, setReadBefore] = useState(read);
+  const [openGift, setOpenGift] = useState<string | null>(null);
+  const isGiftUnread = gifts.isAllRead && read !== null && (read.isFirstLook || unreadGifts(gifts, read) > 0);
   const count = useInboxCount();
   useEffect(() => {
     if (tab !== "news" || isRead) return;
     setWasRead(false);
     void markNewestNoteRead();
   }, [tab, isRead]);
+  useEffect(() => {
+    if (tab !== "gifts" || !isGiftUnread) return;
+    setReadBefore(read);
+    markGiftsRead(gifts);
+  }, [tab, isGiftUnread, read, gifts]);
   const linkWallet = () => {
     onClose();
     navigate(WALLET_PATH);
@@ -50,7 +59,7 @@ export const InboxWindow = ({ tab: opensAt, isReading = false, onClose }: InboxO
           label: words.inbox.title,
           phone,
           choices: [
-            { key: "gifts", label: words.inbox.gifts, badge: badge(count.gifts) },
+            { key: "gifts", label: words.inbox.received, badge: badge(count.gifts) },
             { key: "news", label: words.inbox.news, badge: badge(count.news) },
           ],
           chosen: tab,
@@ -58,7 +67,12 @@ export const InboxWindow = ({ tab: opensAt, isReading = false, onClose }: InboxO
         }),
       body: () =>
         tab === "gifts"
-          ? giftLines(gifts, linkWallet)
+          ? giftLines(gifts, {
+              read: readBefore,
+              open: openGift,
+              toggle: (key) => setOpenGift((now) => (now === key ? null : key)),
+              linkWallet,
+            })
           : newsLines({
               open,
               toggle: (date) => setOpen((now) => (now === date ? null : date)),

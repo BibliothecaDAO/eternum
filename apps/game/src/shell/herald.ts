@@ -253,7 +253,7 @@ export const useSettledGames = () => {
     () => everyone.data && [seasonOne, ...withOwnEntries(everyone.data, own.data ?? []).filter(isOnChain)],
     [everyone.data, own.data, seasonOne],
   );
-  return { ...everyone, data };
+  return { ...everyone, data, isOwnRead: own.data !== undefined };
 };
 
 const HISTORY_PAGE = 100;

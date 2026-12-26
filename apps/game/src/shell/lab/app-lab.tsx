@@ -345,8 +345,13 @@ const seedLabSeasonReward = (client: QueryClient, screen: LabScreen) => {
     postedAt,
     closed: false,
     paid: screen === "reward-paid" ? { wallet: LAB_PAYOUT_WALLETS[screen]!, amount: 1_420n * 10n ** 18n } : null,
-    transactionHash:
-      screen === "reward-paid" ? "0x07c1b2a3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d" : null,
+    payment:
+      screen === "reward-paid"
+        ? {
+            transactionHash: "0x07c1b2a3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d",
+            paidAt: now - 2 * 3_600,
+          }
+        : null,
   };
   client.setQueryData(seasonRewardRosterKey(LAB_CHAIN, ended.game_id, aspect), roster);
   client.setQueryData(seasonRewardLedgerKey(LAB_CHAIN, ended.game_id, realm.entity_id), ledger);

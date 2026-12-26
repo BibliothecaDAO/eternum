@@ -62,6 +62,7 @@ export const signInTestPlayer = ({
   const restoreReads = answerWalletReads(recovering);
   const leave = () => {
     restoreReads();
+    useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
     appQueryClient.clear();
     Reflect.deleteProperty(navigator, "credentials");
     vi.unstubAllGlobals();

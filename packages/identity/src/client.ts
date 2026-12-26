@@ -288,6 +288,7 @@ const sentGiftSchema = Schema.Struct({
   gameId: Schema.NullOr(Schema.Number),
   past: Schema.Boolean,
   reason: Schema.NullOr(giftReasonSchema),
+  fragments: Schema.optional(Schema.Struct({ amount: Schema.Number, sentAt: Schema.Number })),
 });
 export type SentGift = typeof sentGiftSchema.Type;
 const accountHistorySchema = Schema.Struct({

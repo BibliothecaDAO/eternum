@@ -28,10 +28,15 @@ export type SeasonRewardState =
     })
   | (PostedReward & {
       status: "paid";
+      paidAt: number | null;
       wallet: string;
       transactionUrl: string | null;
     });
 
 export const SeasonRewardContext = createContext<SeasonRewardState | null>(null);
 
+export const SeasonRewardReadContext = createContext(true);
+
 export const useCurrentSeasonReward = (): SeasonRewardState | null => useContext(SeasonRewardContext);
+
+export const useIsSeasonRewardRead = (): boolean => useContext(SeasonRewardReadContext);
