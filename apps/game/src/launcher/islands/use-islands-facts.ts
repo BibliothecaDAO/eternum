@@ -26,7 +26,7 @@ const NEXT_SEASON = "next-season";
 const dayOf = (game: DirectoryGame, now: number) => seasonDayLabel(directoryDay(game, now).day, seasonDaysOf(game));
 
 const stateOf = ({ game, verb }: PlayItem, now: number): string => {
-  if (verb === "results") return endedOn(game);
+  if (verb === "results") return endedOn(game) ?? words.play.ended;
   if (!isGameLive(game)) return countdownLine("starts", game.clock.start_main_at, now);
   return [words.blitzQueue.openNow, dayOf(game, now)].filter(Boolean).join(" · ");
 };

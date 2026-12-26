@@ -47,6 +47,7 @@ it("stays over Home until Home's bar is drawn with all its pictures", async () =
     light: () => {},
     point: () => {},
     standTowers: () => {},
+    standPlayers: () => {},
     feet: () => [],
   });
   const { page } = await openLauncherPage({ "/": <PlacePage name="home" /> }, { at: "/", width: 390 });

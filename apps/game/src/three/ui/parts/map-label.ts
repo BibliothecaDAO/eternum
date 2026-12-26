@@ -87,7 +87,8 @@ interface MapPlateOptions {
 }
 
 interface LandmarkOptions {
-  signUrl: string;
+  signUrl?: string;
+  rank?: string;
   mine?: string;
   word: string;
   figure: string;
@@ -246,7 +247,20 @@ export const mapLabelOf = (look: UiLook) => {
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
 
   const landmark = (options: LandmarkOptions): UiBox => {
-    const { signUrl, mine, word, figure, column: figures, aspect, width, phone, label, press, attributes } = options;
+    const {
+      signUrl,
+      rank,
+      mine,
+      word,
+      figure,
+      column: figures,
+      aspect,
+      width,
+      phone,
+      label,
+      press,
+      attributes,
+    } = options;
     const { sign, word: wordSize, figure: figureSize, height } = landmarkSizes(phone);
     const letters = (size: number) => outlinedIn(look)({ ...type.strong, size, line: Math.round(size * 1.15) });
     const said = (words: string, size: number, ink: UiTint) =>
@@ -255,10 +269,17 @@ export const mapLabelOf = (look: UiLook) => {
     const sharedSize = Math.min(figureSize, Math.floor((figureSize * width) / widest));
     return column(
       [
-        row([image(signUrl, sign), phone && mine !== undefined && said(mine, wordSize, "good")], {
-          gap: 4,
-          align: "center",
-        }),
+        row(
+          [
+            signUrl !== undefined && image(signUrl, sign),
+            rank !== undefined && said(rank, wordSize, "ink"),
+            phone && mine !== undefined && said(mine, wordSize, "good"),
+          ],
+          {
+            gap: 4,
+            align: "center",
+          },
+        ),
         row([
           said(word, wordSize, aspect === null ? "ink" : colorOf(aspectOnSea(aspect))),
           !phone && mine !== undefined && said(` · ${mine}`, wordSize, "good"),

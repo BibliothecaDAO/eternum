@@ -37,6 +37,11 @@ interface PicturedLineOptions extends PaneLineWords {
   attributes?: UiElement["attributes"];
 }
 
+interface PaneGroupOptions {
+  end?: UiNode;
+  maxHeight?: number;
+}
+
 const LEAD = 26;
 const LEAST_LINE = 36;
 const GAP = 10;
@@ -170,15 +175,20 @@ export const paneOf = (look: UiLook) => {
     return overItsFold(key, line, fold);
   };
 
-  const paneGroup = (word: string, lines: UiChildren): UiBox | null => {
+  const paneGroup = (word: string, lines: UiChildren, { end, maxHeight }: PaneGroupOptions = {}): UiBox | null => {
     const told = lines.filter((line): line is UiNode => Boolean(line));
     if (told.length === 0) return null;
+    const ruled = told.flatMap((line, index) => (index === 0 ? [line] : [ruleOf(look)(), line]));
     return column(
       [
-        row([text(word, letters.head, tone.gold, { element: { tag: "h2" }, lines: 1 })], { pad: [0, SIDE, 0, SIDE] }),
-        ...told.flatMap((line, index) => (index === 0 ? [line] : [ruleOf(look)(), line])),
+        row([text(word, letters.head, tone.gold, { element: { tag: "h2" }, lines: 1 }), end], {
+          pad: [0, SIDE, end ? 6 : 0, SIDE],
+          align: "center",
+          justify: "between",
+        }),
+        ...(maxHeight === undefined ? ruled : [column(ruled, { key: "lines", scroll: {} })]),
       ],
-      { key: word, element: { tag: "section", label: word } },
+      { key: word, maxHeight, element: { tag: "section", label: word } },
     );
   };
 

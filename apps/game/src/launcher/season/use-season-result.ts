@@ -3,6 +3,7 @@ import {
   aspectName,
   catalogOrder,
   formatAmount,
+  formatCount,
   formatExact,
   formatOrdinal,
   formatShort,
@@ -22,7 +23,8 @@ import {
   useRealmsPlayer,
 } from "@/shell/herald";
 import { usePlayerLink } from "@/shell/profile/player-route";
-import { aspectRaceStandings, seasonEnded, seasonPlayerHome, seasonTitle } from "@/shell/season";
+import { aspectRaceStandings, endedOn, seasonEnded, seasonPlayerHome, seasonTitle } from "@/shell/season";
+import { archivedSeason } from "@/shell/season-tab/archive/archive";
 import { useFinishedGame } from "@/shell/season-tab/finished-game";
 import { deedsOf, hasDeeds, type RaceHome, useRaceHome } from "@/shell/season-tab/race-home";
 import { shareLine } from "@/shell/season-tab/results-link";
@@ -33,7 +35,7 @@ import { earnedResource, findOwnEntry, wholeLords } from "@/ui/features/frontier
 import { shareResults } from "../share-results";
 import { useReportedFailure } from "../windows/service-failure";
 import { faceOf } from "./player-face";
-import type { ResultFigure, ResultState, RosterRow, RosterState, SeasonRace } from "./season-screen";
+import type { ResultFigure, ResultState, RosterRow, RosterState, SeasonEnd, SeasonRace } from "./season-screen";
 
 export const useFinishedSeason = (ref: Parameters<typeof useFinishedGame>[0]) => {
   const game = useFinishedGame(ref);
@@ -48,9 +50,9 @@ export const useFinishedSeason = (ref: Parameters<typeof useFinishedGame>[0]) =>
   };
 };
 
-export const outcomeOf = (winner: { id: AspectId; name: string } | null): SeasonRace["outcome"] =>
+export const outcomeOf = (winner: { id: AspectId; name: string } | null, season: string): SeasonRace["outcome"] =>
   winner
-    ? { line: words.aspectPage.won(winner.name), aspect: winner.id }
+    ? { line: words.seasonBoard.wonSeason(winner.name, season), aspect: winner.id }
     : { line: words.aspectPage.noFinisher, aspect: null };
 
 export const useRaceResult = (season: AspectSeasonGame | null): ResultState | null => {
@@ -67,7 +69,7 @@ const raceResultOf = (season: AspectSeasonGame, home: RaceHome): ResultState => 
   const { winner } = aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
   const field = words.recap.ofAspectRealms(formatAmount(home.members), aspectName(home.aspect));
   const title = seasonTitle(season);
-  const line = home.glory > 0 ? shareLine(title, home.rank, field) : `${title} · ${outcomeOf(winner)!.line}`;
+  const line = home.glory > 0 ? shareLine(title, home.rank, field) : `${title} · ${outcomeOf(winner, title)!.line}`;
   return {
     state: "read",
     aspect: home.aspect,
@@ -102,6 +104,7 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
   const entries = board.data?.entries ?? [];
   const own = findOwnEntry(entries, viewer ?? null);
   const winner = board.data && seasonWinner(board.data);
+  const wonBy = winner && typeof winner === "object" ? winner.address : null;
   const rowOf =
     (standings: HeraldFrontierLeaderboard) =>
     (entry: HeraldFrontierLeaderboardEntry): RosterRow => ({
@@ -123,13 +126,59 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
     over: true,
     begins: false,
     outcome:
-      winner && typeof winner === "object"
-        ? { line: words.aspectPage.won(names.text(winner.address)), aspect: null }
+      wonBy !== null
+        ? {
+            line: (archivedSeason(gameRefOf(season))?.name ? words.seasonBoard.wonThe : words.seasonBoard.wonSeason)(
+              names.text(wonBy),
+              seasonTitle(season),
+            ),
+            aspect: null,
+          }
         : null,
+    ended: endedOn(season),
+    end: board.data ? boardEndOf(board.data, names, wonBy) : undefined,
     cards: [],
     board: 0,
     roster: boardRoster(board, rowOf),
     result: board.data && own ? boardResultOf(season, board.data, own) : null,
+  };
+};
+
+export const BEST_PLAYERS = 3;
+
+const boardEndOf = (
+  board: HeraldFrontierLeaderboard,
+  names: ReturnType<typeof usePlayerNames>,
+  winner: string | null,
+): SeasonEnd => {
+  const best = board.entries.slice(0, BEST_PLAYERS);
+  const sitesOf = (entry: HeraldFrontierLeaderboardEntry | undefined) => entry?.sites_cleared.total ?? 0;
+  const lead = sitesOf(best[0]) - sitesOf(best[1]);
+  const awards = board.prize?.awards ?? [];
+  return {
+    ahead: best[1] && best[0]?.address === winner && lead > 0 ? words.seasonBoard.sitesAhead(lead) : null,
+    best: [],
+    ranked: words.seasonBoard.bySites(formatCount(board.entries.length, words.count.player)),
+    paid:
+      awards.length > 0
+        ? {
+            lords: awards.reduce((sum, { lords }) => sum + Number(lords), 0),
+            players: awards.length,
+            parts: awards.map(({ rank, address, lords }) => ({
+              key: address,
+              icon: "crown",
+              title: names.text(address),
+              detail: formatOrdinal(rank),
+              lords: Number(lords),
+            })),
+          }
+        : null,
+    stood: best.map((entry, index) => ({
+      key: index + 1,
+      name: names.text(entry.address),
+      sites: sitesOf(entry),
+      share: sitesOf(entry) / Math.max(1, sitesOf(best[0])),
+    })),
   };
 };
 
@@ -152,7 +201,7 @@ const orderOf = ({ order }: HeraldFrontierLeaderboardEntry) => {
   return { orderId, orderName };
 };
 
-const prizeText = (prize: number | null | undefined): string | undefined =>
+export const prizeText = (prize: number | null | undefined): string | undefined =>
   prize ? `${formatExact(prize)} ${sharedWords.lords}` : undefined;
 
 const boardResultOf = (

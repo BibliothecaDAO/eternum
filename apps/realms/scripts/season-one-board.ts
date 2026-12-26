@@ -19,6 +19,7 @@ import {
 const BOARD_FILE = new URL("../../../packages/core/src/sync/season-archives/season-one.json", import.meta.url).pathname;
 const PLAYERS_PATH = "/api/operator/season-one-players";
 const WEI = 10n ** 18n;
+const PARTS_OF_A_LORDS = 10_000n;
 const COMPARED_REALMS = 40;
 const HISTORY_PAGE = 100;
 const USAGE = [
@@ -84,7 +85,7 @@ export const boardRealms = async ({ realms, sealed, rows, events }: KeptSeason):
     level: realm.level,
     deepest: realm.deepest_depth,
     seal: sealed.has(BigInt(realm.owner)),
-    lords: Number(BigInt(realm.payout?.lords_wei ?? 0) / WEI),
+    lords: Number(BigInt(realm.payout?.lords_wei ?? 0) / (WEI / PARTS_OF_A_LORDS)) / Number(PARTS_OF_A_LORDS),
     ...byOwner.get(BigInt(realm.owner))!,
   }));
 };

@@ -7,7 +7,7 @@ interface BoardLeft {
   at: number;
 }
 
-const NOTE = { board: "seasonBoard", at: "seasonBoardAt" } as const;
+const NOTE = { board: "seasonBoard", at: "seasonBoardAt", past: "pastSeasons" } as const;
 
 export const leaveBoardOpen = ({ board, at }: BoardLeft): void => {
   noteOnThisStep(NOTE.board, board);
@@ -20,3 +20,7 @@ export const boardLeftOpen = (): BoardLeft | null => {
   const at = noteOfThisStep(NOTE.at);
   return board === undefined ? null : { board, at: typeof at === "number" ? at : 0 };
 };
+
+export const leavePastSeasonsOpen = (): void => noteOnThisStep(NOTE.past, 1);
+
+export const arePastSeasonsLeftOpen = (): boolean => noteOfThisStep(NOTE.past) === 1;

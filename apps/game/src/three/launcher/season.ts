@@ -30,6 +30,7 @@ export interface TowerFoot {
 
 export interface SeasonPlace extends Place {
   standTowers(entries: readonly RaceTowerEntry[], goal: number): void;
+  standPlayers(shares: readonly number[]): void;
   feet(screen: PlaceScreen, room: TowersRoom): readonly TowerFoot[];
 }
 
@@ -53,6 +54,7 @@ interface Race {
   whole: readonly TowerSpan[];
   spans(): readonly TowerSpan[];
   stand(entries: readonly RaceTowerEntry[], goal: number): void;
+  standPlayers(shares: readonly number[]): void;
   dispose(): void;
 }
 
@@ -124,19 +126,63 @@ async function buildRace(stage: Stage, name: SizeName): Promise<Race> {
     right: all.at(-1)!.right,
     foot: [middle, ground - 0.2, across + names],
   };
+  const podium = [0, -1, 1].map((side) => ({ x: middle + side * TOWERS[name].step, z: across }));
+  const podiumSpan = (index: number): TowerSpan => {
+    const { x, z } = podium[index]!;
+    return {
+      aspectId: aspects[index]!.id,
+      head: [x, ground + HYPERSTRUCTURE_HEIGHT * size, z],
+      left: [x - foot * 1.6, ground, z],
+      right: [x + foot * 1.6, ground, z],
+      foot: [x, ground - 0.2, z + names],
+    };
+  };
+  let players: readonly number[] = [];
   let isRace = true;
+  let isGone = false;
+  let areRaised = false;
+  let runners: readonly StandingTower[] = [];
   const standAlone = () => {
-    for (const model of models) model.group.visible = isRace === (model !== loneTower);
+    for (const [index, model] of models.entries()) model.group.visible = isRace === index < spots.length;
+    runners.forEach((runner, index) => {
+      const share = players[index + 1];
+      runner.group.visible = share !== undefined;
+      if (share === undefined) return;
+      runner.setConstructionAt(0, { entityId: TOWER_DESIGN, progress: Math.round(share * 100), completed: false });
+    });
+  };
+  const raiseRunners = async () => {
+    if (areRaised) return;
+    areRaised = true;
+    const [, ...beside] = podium;
+    runners = await Promise.all(beside.map((spot) => buildTower(TOWER_DESIGN, spot)));
+    if (isGone) return runners.forEach((runner) => runner.dispose());
+    runners.forEach(({ group }) => stage.add(group));
+    standAlone();
+    settleTowers();
   };
 
   return {
     whole: all,
-    spans: () => (isRace ? all : [lone]),
+    spans: () =>
+      players.length > 0 ? [1, 0, 2].filter((index) => index < players.length).map(podiumSpan) : isRace ? all : [lone],
     dispose() {
+      isGone = true;
       toCome.dispose();
       models.forEach((model) => model.dispose());
     },
+    standPlayers(shares) {
+      players = shares.slice(0, podium.length);
+      isRace = false;
+      toCome.show([]);
+      glow.visible = true;
+      glow.position.x = middle;
+      standAlone();
+      settleTowers();
+      void raiseRunners();
+    },
     stand(entries, goal) {
+      players = [];
       isRace = entries.length > 0;
       const leader = leaderIn(entries);
       const lit = spots.find(({ id }) => id === leader?.aspectId);
@@ -184,7 +230,7 @@ export const seasonStop = (name: SizeName): SeasonStop => {
   const unfitted = overTheIsle(name);
   let race: Race | null = null;
   let isGone = false;
-  let standings: Parameters<Race["stand"]> | null = null;
+  let standings: ((race: Race) => void) | null = null;
   let shareOfScreen: TowersRoom | null = null;
   let fitted: { key: string; pose: Pose } | null = null;
   const poseIn = (at: PlaceScreen): Pose => {
@@ -202,7 +248,7 @@ export const seasonStop = (name: SizeName): SeasonStop => {
       async dress(stage) {
         const built = await buildRace(stage, name);
         if (isGone) return built.dispose();
-        if (standings) built.stand(...standings);
+        standings?.(built);
         race = built;
       },
     },
@@ -215,8 +261,12 @@ export const seasonStop = (name: SizeName): SeasonStop => {
           place.dispose();
         },
         standTowers(...asked) {
-          standings = asked;
-          race?.stand(...asked);
+          standings = (built) => built.stand(...asked);
+          if (race) standings(race);
+        },
+        standPlayers(shares) {
+          standings = (built) => built.standPlayers(shares);
+          if (race) standings(race);
         },
         feet(clear, clearRoom) {
           const at = wholeScreenOf(clear);

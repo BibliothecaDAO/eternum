@@ -98,4 +98,9 @@ export const seasonOneDeeds = (row: number): RaceDeeds => {
   };
 };
 
-export const seasonOneLords = (row: number): number => realmOfRow(row).lords;
+export const seasonOneLords = (row: number): number => Math.floor(realmOfRow(row).lords);
+
+export const seasonOnePaid = (aspect: AspectId | null = null) => {
+  const paid = REALMS.filter((realm) => realm.lords > 0 && (aspect === null || realm.aspect === aspect));
+  return { lords: Math.round(paid.reduce((sum, { lords }) => sum + lords, 0)), players: paid.length };
+};

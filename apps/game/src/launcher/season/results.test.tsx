@@ -74,7 +74,7 @@ const boardEntry = (address: string, rank: number, total: number) => ({
   level: 0,
 });
 const names = { row: null as number | null };
-const prized = { is: false };
+const prized = { is: false, rank: 2 };
 
 const signIn = () =>
   useIdentitySessionStore.setState({
@@ -87,7 +87,7 @@ const signIn = () =>
 
 beforeEach(() => {
   names.row = null;
-  prized.is = false;
+  Object.assign(prized, { is: false, rank: 2 });
   Object.assign(shard, { isListed: false, isRace: false, isDown: false });
   appQueryClient.clear();
   useIdentitySessionStore.setState({ status: "anonymous", session: null });
@@ -112,7 +112,7 @@ beforeEach(() => {
           { ...boardEntry(OWN, 2, 60), rewards: { lords: "1500", essence: "0", labor: "0" } },
         ],
         prize: prized.is
-          ? { pool: "90000", top_n: 3, count: 2, awards: [{ rank: 2, address: OWN, lords: "30000" }] }
+          ? { pool: "90000", top_n: 3, count: 2, awards: [{ rank: prized.rank, address: OWN, lords: "30000" }] }
           : null,
       }),
       "/api/directory/history": () => ({ games: [], next: null, failures: [] }),
@@ -139,13 +139,14 @@ const openOn = async (page: HTMLElement, plate: string) => {
   await press(page, plate);
 };
 const openResult = (page: HTMLElement) => openOn(page, words.recap.season);
+const HAVOC_WON = words.seasonBoard.wonSeason("Havoc", words.seasonNamed(1));
 const boardIn = (page: HTMLElement) => page.querySelector("[data-roster]")?.textContent;
 
 it.each([390, 1440])("draws Season 1 from its saved board with no shard listed, at %ipx", async (width) => {
   const page = await open(SEASON_ONE, width);
-  await openOn(page, words.season.gloryLeaderboard);
+  await openOn(page, words.seasonBoard.best);
   await settled(() => expect(boardIn(page)).toContain("Volcanic"));
-  expect(page.querySelector("[data-outcome]")?.getAttribute("data-outcome")).toBe(words.aspectPage.won("Havoc"));
+  expect(page.querySelector("[data-outcome]")?.getAttribute("data-outcome")).toBe(HAVOC_WON);
   expect([...page.querySelectorAll("[data-aspect-id]")].map((card) => card.getAttribute("data-height"))).toEqual([
     "1077",
     "4925",
@@ -156,6 +157,22 @@ it.each([390, 1440])("draws Season 1 from its saved board with no shard listed, 
   expect(buttonSaying(page, words.recap.season)).toBeUndefined();
 });
 
+it("unfolds what Season 1 paid into its four Factions, the most paid first", async () => {
+  const page = await open(SEASON_ONE, 390);
+  await settled(() => expect(page.textContent).toContain("291,648"));
+  await press(page, words.seasonBoard.paid);
+  const parts = [
+    ["Havoc", 36, "198,842"],
+    ["Luminary", 33, "47,517"],
+    ["Insight", 21, "34,519"],
+    ["Prowess", 16, "10,770"],
+  ] as const;
+  const told = parts.map(
+    ([name, players, lords]) => `${name}${words.seasonBoard.paidTo(formatCount(players, words.count.player))}${lords}`,
+  );
+  await settled(() => expect(page.textContent).toContain(told.join("")));
+});
+
 it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds, and shares them", async () => {
   const share = vi.fn(async () => {});
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { share }));
@@ -164,7 +181,7 @@ it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds,
   const page = await open(SEASON_ONE);
   await openResult(page);
   const field = words.recap.ofAspectRealms("264", "Havoc");
-  await settled(() => expect(page.textContent).toContain(words.seasonReward.yourPlace("18th", field)));
+  await settled(() => expect(page.textContent).toContain(`18th ${field}`));
   for (const [value, caption] of [
     ["458", words.aspectPage.glory],
     ["5,228", sharedWords.lords],
@@ -184,8 +201,8 @@ it("draws the Playtest from its saved board, with no Aspect race and no season n
   const page = await open(PLAYTEST);
   await openOn(page, words.standings);
   await settled(() => expect(page.querySelectorAll("[data-roster] ol > li").length).toBeGreaterThan(0));
-  expect(page.textContent).toContain("Playtest · Ended 31 Oct");
-  expect(page.textContent).not.toMatch(/Season \d/);
+  expect(page.textContent).toContain(`${words.seasonBoard.sitesAhead(30)} · ${words.play.ended} 31 Oct`);
+  expect(page.querySelector("[data-outcome]")?.textContent).not.toMatch(/Season \d/);
   expect(page.querySelectorAll("[data-aspect-id]")).toHaveLength(0);
   expect(boardIn(page)).toContain(`166${words.result.sitesCleared}`);
 });
@@ -195,9 +212,7 @@ it("shows a player of a listed ended season their place and what they did", asyn
   signIn();
   const page = await open(LISTED);
   await openResult(page);
-  await settled(() =>
-    expect(page.textContent).toContain(words.seasonReward.yourPlace("2nd", words.recap.ofRealms("2"))),
-  );
+  await settled(() => expect(page.textContent).toContain(`2nd ${words.recap.ofRealms("2")}`));
   expect(resultIn(page)).toContain(`60${words.result.sitesCleared}`);
 });
 
@@ -210,6 +225,19 @@ it("tells a prize with the player who won it, and no prize of nothing", async ()
   await settled(() => expect(rows()).toHaveLength(2));
   expect(rows()[0]).not.toContain(sharedWords.lords);
   expect(rows()[1]).toContain(`30,000 ${sharedWords.lords}`);
+});
+
+it.each([
+  ["the board's first player won", false, words.seasonBoard.sitesAhead(30)],
+  ["the prize names another player the winner", true, null],
+])("tells how far ahead the winner was only when %s", async (_, isPrized, ahead) => {
+  shard.isListed = true;
+  Object.assign(prized, { is: isPrized, rank: 1 });
+  const page = await open(LISTED);
+  const under = [ahead, `${words.play.ended} 20 Nov`].filter(Boolean).join(" · ");
+  await settled(() =>
+    expect(page.querySelector("[data-outcome]")?.textContent).toMatch(new RegExp(`Season 1${under}$`)),
+  );
 });
 
 it("tells a prized player's prize apart from the LORDS they earned in play", async () => {
@@ -248,7 +276,7 @@ const Address = () => {
 
 it("opens the victory place at the address a season's match ends on", async () => {
   const { page } = await openLauncherPage({ "/results/:id": <ResultsPage /> }, { at: SEASON_ONE_END, land: false });
-  await settled(() => expect(page.textContent).toContain(words.aspectPage.won("Havoc")));
+  await settled(() => expect(page.textContent).toContain(HAVOC_WON));
   expect(page.querySelector("h1")?.textContent).toBe(words.seasonNamed(1).toUpperCase());
   expect(page.querySelector("[data-roster]")).toBeNull();
 });
