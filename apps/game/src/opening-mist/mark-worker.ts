@@ -24,12 +24,12 @@ const DEEP = 0.05;
 const BEVEL = 0.0017;
 const SHARPEST = 0.45;
 const ROUND_ABOVE = 0.75;
-const FLOATS = [3, 3, 2] as const;
-const FLOATS_EACH = 8;
+const FLOATS = [3, 3, 3] as const;
+const FLOATS_EACH = 9;
 const RISE = 0.06;
 const CATCHES_UP = 6;
 const WHOLE_WITHIN_S = 0.12;
-const LEFT_AFTER_S = 1;
+const OPENING = { apart: 1.9, seconds: 0.6, facesInS: 0.2, fadesAfterS: 0.28, fadesInS: 0.3 } as const;
 
 type Flat = readonly [x: number, y: number];
 
@@ -52,9 +52,13 @@ const raiseMark = ({ size: [width, height], points, lit, level, starts, ends, in
     next[end] = start;
     last[start] = end;
   });
-  const levels = starts.flatMap((start, line) =>
-    Array.from({ length: (starts[line + 1] ?? count) - start }, () => level[line]!),
-  );
+  const ofLine = (line: number) =>
+    Array.from({ length: (starts[line + 1] ?? count) - starts[line]! }, (_, step) => starts[line]! + step);
+  const levels = starts.flatMap((_, line) => ofLine(line).map(() => level[line]!));
+  const ways = starts.flatMap((_, line) => {
+    const isAboveTheName = ofLine(line).every((point) => at(point)[1] > 0);
+    return ofLine(line).map(() => (isAboveTheName ? 1 : -1));
+  });
   const sides = next.map((to, point): Flat => {
     const [[ax, ay], [bx, by]] = [at(point), at(to)];
     const long = Math.hypot(bx - ax, by - ay) || 1;
@@ -68,7 +72,7 @@ const raiseMark = ({ size: [width, height], points, lit, level, starts, ends, in
   const spots: number[] = [];
   const faces = [...index];
   const put = (point: number, [x, y]: Flat, z: number, [outX, outY]: Flat, up: number) => {
-    spots.push(x, y, z, outX, outY, up, lit[point]! / 255, levels[point]!);
+    spots.push(x, y, z, outX, outY, up, lit[point]! / 255, levels[point]!, ways[point]!);
     return spots.length / FLOATS_EACH - 1;
   };
   const inset = (point: number): Flat => {
@@ -103,7 +107,8 @@ interface MarkMoment {
   turn: Flat;
   rise: number;
   share: number;
-  shine: number;
+  apart: number;
+  shown: number;
 }
 
 const markPainter = (gl: WebGL2RenderingContext, drawing: MarkDrawing, box: number) => {
@@ -133,14 +138,15 @@ const markPainter = (gl: WebGL2RenderingContext, drawing: MarkDrawing, box: numb
   gl.enable(gl.DEPTH_TEST);
   const at = (name: string) => gl.getUniformLocation(program, name);
   gl.uniform1f(at("box"), box);
-  const places = { turn: at("turn"), rise: at("rise"), share: at("share"), shine: at("shine") };
-  return ({ turn, rise, share, shine }: MarkMoment): void => {
+  const places = { turn: at("turn"), rise: at("rise"), share: at("share"), apart: at("apart"), shown: at("shown") };
+  return ({ turn, rise, share, apart, shown }: MarkMoment): void => {
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(places.turn, ...turn);
     gl.uniform1f(places.rise, rise);
     gl.uniform1f(places.share, share);
-    gl.uniform1f(places.shine, shine);
+    gl.uniform1f(places.apart, apart);
+    gl.uniform1f(places.shown, shown);
     gl.drawElements(gl.TRIANGLES, faces.length, gl.UNSIGNED_SHORT, 0);
   };
 };
@@ -148,6 +154,16 @@ const markPainter = (gl: WebGL2RenderingContext, drawing: MarkDrawing, box: numb
 const swaying = (seconds: number): Flat => {
   const begun = eased(seconds / 1.6);
   return [0.34 * Math.sin(seconds * 0.9) * begun, (0.05 * Math.sin(seconds * 0.6) - 0.1) * begun];
+};
+
+const opened = (seconds: number) => {
+  const { apart, seconds: lasts, facesInS, fadesAfterS, fadesInS } = OPENING;
+  const share = Math.min(1, Math.max(0, seconds / lasts));
+  return {
+    apart: eased(share) * share * apart,
+    sways: 1 - eased(seconds / facesInS),
+    shown: 1 - eased((seconds - fadesAfterS) / fadesInS),
+  };
 };
 
 const asked: { share: number; opensAt: number | null } = { share: 0, opensAt: null };
@@ -160,17 +176,14 @@ const startMark = async ({ canvas, box, mark }: MarkCanvas): Promise<void> => {
   let [share, lastAt] = [0, startedAt];
   const draw = (): void => {
     const now = performance.now();
-    const leaving = asked.opensAt === null ? null : (now - asked.opensAt) / 1000;
-    if (leaving !== null && leaving > LEFT_AFTER_S) return tell("gone");
+    const leaving = asked.opensAt === null ? 0 : (now - asked.opensAt) / 1000;
+    const { apart, sways, shown } = opened(leaving - WHOLE_WITHIN_S);
+    if (shown === 0) return tell("gone");
     share += (asked.share - share) * (1 - Math.exp((-CATCHES_UP * (now - lastAt)) / 1000));
-    if (leaving !== null) share = Math.max(share, eased(leaving / WHOLE_WITHIN_S));
+    share = Math.max(share, eased(leaving / WHOLE_WITHIN_S));
     lastAt = now;
-    paint({
-      turn: swaying((now - startedAt) / 1000),
-      rise: RISE,
-      share,
-      shine: leaving === null ? 0.45 : 0.2 - leaving * 3,
-    });
+    const [across, nod] = swaying((now - startedAt) / 1000);
+    paint({ turn: [across * sways, nod * sways], rise: RISE, share, apart, shown });
     requestAnimationFrame(draw);
   };
   draw();
