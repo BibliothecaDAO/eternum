@@ -393,7 +393,7 @@ too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a Wonder realm 
 the base skin from home's Skins, enter again and see the base realm model and mark, then press Auto to clear the pin
 back to automatic selection and enter again to see the Wonder model and mark again; on the way the Shop, signed in, must
 fill the page down to the bar with its first row's prices in sight, on a phone at 360, 384 and 390 wide, and on a phone
-page of 360×590 each place is visited in turn and fails on a control that is covered, or on Home, Games, Season or Skins
+page of 360×590 each place is read on landing and fails on a control that is covered, or on Home, Games, Season or Skins
 showing under 80 px of its land; `build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-round-trips`
 (from Home into the lab's match and back, five times: at each return the heap after a garbage collection, the page's
 nodes and listeners, and the GPU's memory as three.js counts it, failing when the last return holds over 10 MB more heap

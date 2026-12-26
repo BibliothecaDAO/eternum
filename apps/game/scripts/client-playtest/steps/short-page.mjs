@@ -53,11 +53,11 @@ const PAGE = `JSON.stringify((() => {
     clear = Math.max(clear, y - from);
     from = y + 2;
   }
-  return { size: [innerWidth, innerHeight], place: document.documentElement.dataset.place ?? null, inWindow: opened !== undefined, controls: controls.length, covered, clear };
+  return { size: [innerWidth, innerHeight], landed: document.documentElement.dataset.landed ?? null, inWindow: opened !== undefined, controls: controls.length, covered, clear };
 })())`;
 
 const hasArrived = (page, { name, over }) =>
-  page?.place === (over ?? name) &&
+  page?.landed === (over ?? name) &&
   page.inWindow === (over !== undefined) &&
   page.size.join("x") === `${SHORT_PAGE.width}x${SHORT_PAGE.height}`;
 

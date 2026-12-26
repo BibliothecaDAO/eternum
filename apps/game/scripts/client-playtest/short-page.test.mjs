@@ -15,14 +15,16 @@ const PLACE_BEHIND = {
 };
 const SHOWN = { controls: 14, covered: [], clear: 150 };
 
-const launcher = ({ dead = [], shown = {}, breaksAt = null } = {}) => {
-  const page = { size: { ...PHONE }, path: "/", inWindow: false };
+const FLIGHT_MS = 1_200;
+
+const launcher = ({ dead = [], shown = {}, breaksAt = null, flightMs = FLIGHT_MS } = {}) => {
+  const page = { size: { ...PHONE }, path: "/", inWindow: false, landsAt: 0 };
   const click = (link) => {
     const href = /href="([^"]+)"/.exec(link)?.[1] ?? "close";
     if (dead.includes(href)) return;
     if (href === "close") page.inWindow = false;
     else if (href === "/chat") page.inWindow = true;
-    else page.path = href;
+    else Object.assign(page, { path: href, landsAt: Date.now() + flightMs });
   };
   return {
     page,
@@ -36,7 +38,9 @@ const launcher = ({ dead = [], shown = {}, breaksAt = null } = {}) => {
       const place = PLACE_BEHIND[page.path];
       if (place === breaksAt) throw new Error("the page broke");
       const { width, height } = page.size;
-      return { size: [width, height], place, inWindow: page.inWindow, ...SHOWN, ...shown[place] };
+      const flies = Date.now() < page.landsAt;
+      const seen = flies ? { controls: 7, covered: [], clear: 400 } : { ...SHOWN, ...shown[place] };
+      return { size: [width, height], landed: flies ? null : place, inWindow: page.inWindow, ...seen };
     },
   };
 };
@@ -76,6 +80,7 @@ it.each([
   ["a Chat that does not close", { dead: ["close"] }, "chat"],
   ["a place with no control", { shown: { shop: { controls: 0 } } }, "shop"],
   ["a covered control", { shown: { hall: { covered: ["Shop"] } } }, "hall"],
+  ["a flight that never lands", { flightMs: Infinity }, "islands"],
   ["a land hidden behind its panel", { shown: { season: { clear: 12 } } }, "season"],
 ])("refuses %s, and names its place", async (_, faults, name) => {
   const { status, reason } = await play(launcher(faults));
