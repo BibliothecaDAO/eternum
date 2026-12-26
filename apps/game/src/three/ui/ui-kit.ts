@@ -184,16 +184,13 @@ export const kitOf = (look: UiLook) => {
       attributes: disabled ? { ...attributes, disabled: "" } : attributes,
     };
     const inside = folds ? [row([...body, chevronOf(look)(folds)], { gap: 8, align: "center" })] : body;
-    const standing = plateOf(look)(
-      column(inside, { ...(folds && { justify: "center" }), ...placement, pad, element }),
-      {
-        face,
-        edge,
-        edgeWidth,
-        pointed,
-        chosen,
-      },
-    );
+    const standing = plateOf(look)(column(inside, { ...placement, pad, element }), {
+      face,
+      edge,
+      edgeWidth,
+      pointed,
+      chosen,
+    });
     if (!badge) return standing;
     const { key, width, height, grow } = placement;
     return stack([standing, cornerBadgeOf(look)(badge, { right: "end" })], {

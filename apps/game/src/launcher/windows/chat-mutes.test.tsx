@@ -95,6 +95,7 @@ describe("muting a player from their message in the room", () => {
     expect(useRealtimeChatStore.getState().worldZones[GLOBAL_CHAT_CHANNEL_ID]!.unreadCount).toBe(1);
     expect(heard).toHaveBeenCalledOnce();
 
+    await act(async () => chat.message("m1").click());
     await pressExactly(unmute);
     expect(server.blocked).toEqual([]);
     expect(chat.text()).toContain(FIRST.content);

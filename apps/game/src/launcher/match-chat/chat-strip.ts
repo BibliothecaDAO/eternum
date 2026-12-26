@@ -2,7 +2,7 @@ import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useFramePart } from "@/hooks/use-frame-part";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { icon, name as nameMark, panel, TONE, TYPE } from "@/three/ui/ui-kit";
-import { text, type UiBox } from "@/three/ui/ui-node";
+import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
@@ -53,6 +53,7 @@ const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripV
     label: words.chatWord,
     width,
     height: HEIGHT,
+    justify: "center",
     pad: [0, 12, 0, 12],
     press,
     badge: unread > 0 ? { word: String(unread), label: words.unreadChatMessages(unread) } : undefined,
@@ -60,13 +61,18 @@ const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripV
     folds: isOpen === undefined ? undefined : isOpen ? "down" : "up",
     attributes: { "data-chat-strip": "", ...(isOpen !== undefined && { "aria-expanded": String(isOpen) }) },
     body: [
-      icon(sign, ICON),
-      from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),
-      text(said, TYPE.body, from ? TONE.ink : TONE.muted, {
-        lines: 1,
-        shrink: true,
-        grow: 1,
-        writtenByPlayer: from !== undefined,
-      }),
+      row(
+        [
+          icon(sign, ICON),
+          from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),
+          text(said, TYPE.body, from ? TONE.ink : TONE.muted, {
+            lines: 1,
+            shrink: true,
+            grow: 1,
+            writtenByPlayer: from !== undefined,
+          }),
+        ],
+        { gap: 8, align: "center", grow: 1 },
+      ),
     ],
   });

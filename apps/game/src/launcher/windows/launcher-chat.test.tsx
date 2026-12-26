@@ -84,7 +84,10 @@ const HomeUnderWindows = () => (
 
 it("lights the bar's Chat while the chat is open, and a second press closes it for good", async () => {
   player = signInTestPlayer();
-  const { page } = await openLauncherPage({ "*": <HomeUnderWindows /> }, { at: "/", width: 390, land: false });
+  const { page } = await openLauncherPage(
+    { "*": <HomeUnderWindows /> },
+    { at: "/", width: 390, land: false, ownHistory: true },
+  );
   const chat = page.querySelector("button")!;
   const shows = (open: boolean) =>
     settled(() =>
