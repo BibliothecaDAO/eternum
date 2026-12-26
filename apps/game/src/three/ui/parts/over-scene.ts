@@ -178,6 +178,7 @@ export const overSceneOf = (look: UiLook) => {
       [
         row([signUrl !== undefined && image(signUrl, sign), text(said, letters, tone.gold, { lines: 1 })], {
           gap,
+          height: sign,
           align: "center",
         }),
         ...under.map((each) => text(each, lesser, tone.ink, { lines: 2, align: "center" })),

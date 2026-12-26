@@ -126,11 +126,11 @@ interface PlaceHead {
   under?: UiChildren;
 }
 
-export const placeHead = (
-  { ways, purse, inHall = false, isSpending = false, under = [] }: PlaceHead,
+const headEnds = (
+  { ways, purse, inHall = false, isSpending = false }: PlaceHead,
   { width, phone }: PlaceScreen,
-): UiBox => {
-  const { side, top, headHeight } = placeMeasures(phone);
+): { player: UiBox; atRight: UiBox } => {
+  const { side } = placeMeasures(phone);
   const gap = HEAD_GAP[phone ? "phone" : "desktop"];
   const inside = width - side * 2;
   const isInboxShown = !phone || !isSpending || purse?.fragments == null;
@@ -142,17 +142,39 @@ export const placeHead = (
     );
   const corner = (door: PlaceDoor) =>
     placeBar({ corner: { ...door, press: () => ways.follow(door.href) } }, { width, phone });
-  const atRight = [held, isInboxShown && corner(ways.inbox), corner(ways.settings)];
-  const most = inside - sizeWithin(row(atRight, { gap: BESIDE_GEAR }), inside).width - gap;
-  const player = whoStands(ways, most, phone, inHall) ?? row([]);
-  const across = row([player, row(atRight, { gap: BESIDE_GEAR, align: "center" })], {
-    gap,
+  const atRight = row([held, isInboxShown && corner(ways.inbox), corner(ways.settings)], {
+    gap: BESIDE_GEAR,
+    align: "center",
+  });
+  const most = inside - sizeWithin(atRight, inside).width - gap;
+  return { player: whoStands(ways, most, phone, inHall) ?? row([]), atRight };
+};
+
+const middleOfHead = (head: PlaceHead, screen: PlaceScreen): number => {
+  const { width, phone } = screen;
+  const { player, atRight } = headEnds(head, screen);
+  const widest = Math.max(sizeWithin(player, width).width, sizeWithin(atRight, width).width);
+  return width - 2 * (placeMeasures(phone).side + widest + HEAD_GAP[phone ? "phone" : "desktop"]);
+};
+
+export const placeHead = (head: PlaceHead, screen: PlaceScreen): UiBox => {
+  const { width, phone } = screen;
+  const { side, top, headHeight } = placeMeasures(phone);
+  const inside = width - side * 2;
+  const { player, atRight } = headEnds(head, screen);
+  const across = row([player, atRight], {
+    gap: HEAD_GAP[phone ? "phone" : "desktop"],
     width: inside,
     height: phone ? headHeight : undefined,
     align: phone ? "center" : "start",
     justify: "between",
   });
-  return column([across, ...under], { width: inside, gap: STACK_GAP, align: "start", offset: [side, top] });
+  return column([across, ...(head.under ?? [])], {
+    width: inside,
+    gap: STACK_GAP,
+    align: "start",
+    offset: [side, top],
+  });
 };
 
 export interface PlaceRoom {
@@ -183,7 +205,7 @@ interface PlaceUnderHead extends Omit<PlaceHead, "under"> {
 
 interface PlaceOnBar extends Omit<PlaceUnderHead, "body"> {
   ways: PlaceDoors;
-  body: (room: PlaceRoom) => UiChildren;
+  body: (room: PlaceRoom, middleOfHead: number) => UiChildren;
   chosen?: string;
 }
 
@@ -209,7 +231,7 @@ export const placeOnBar = ({ body, chosen, ways, ...head }: PlaceOnBar, screen: 
   const room = roomOnBar(screen);
   return stack(
     [
-      ...body(room),
+      ...body(room, middleOfHead({ ...head, ways }, screen)),
       placeHead({ ...head, ways }, screen),
       { ...bar, offset: [(width - sizeWithin(bar, width).width) / 2, room.foot + STACK_GAP] },
     ],

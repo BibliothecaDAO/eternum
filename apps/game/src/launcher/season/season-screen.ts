@@ -9,13 +9,14 @@ import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status
 import type { GloryRow } from "@/shell/season-tab/glory-rows";
 
 import { failurePlate } from "../place-failure";
-import { inTheMiddle, type PlaceDoors, placeOnBar, type PlaceRoom } from "../place-frame";
+import { inTheMiddle, type PlaceDoors, placeOnBar } from "../place-frame";
 import type { Purse } from "../use-purse";
 import {
   type FeetIn,
   type RaceAtRest,
   type RaceDoors,
   raceAtRest,
+  type RaceRoom,
   type SeasonFold,
   towersRoomUnread,
 } from "./season-race-screen";
@@ -97,7 +98,7 @@ interface SeasonFacts {
   hasLanded: boolean;
 }
 
-const onSeason = (facts: SeasonFacts, doors: RaceDoors, screen: PlaceScreen, room: PlaceRoom): UiChildren => {
+const onSeason = (facts: SeasonFacts, doors: RaceDoors, screen: PlaceScreen, room: RaceRoom): UiChildren => {
   const { view, feetIn, pools, opened, isChatOpen, next, ways } = facts;
   if (view.state !== "race") feetIn(towersRoomUnread(screen, room, opened));
   if (view.state === "loading") return [inTheMiddle(loadingRows(words.homeStep.loading, "ring"), screen, room)];
@@ -113,7 +114,7 @@ const loadedUnseen = (body: UiChildren): UiBox => stack(body, { silent: true, vi
 
 const FOLDS: readonly SeasonFold[] = ["result", "board", "prizes", "past"];
 
-const foldsInAdvance = (facts: SeasonFacts, doors: RaceDoors, screen: PlaceScreen, room: PlaceRoom): UiBox =>
+const foldsInAdvance = (facts: SeasonFacts, doors: RaceDoors, screen: PlaceScreen, room: RaceRoom): UiBox =>
   loadedUnseen(FOLDS.flatMap((opened) => onSeason({ ...facts, opened, feetIn: () => [] }, doors, screen, room)));
 
 const openedIn = ({ view, pools, opened }: SeasonFacts): SeasonFold | null => {
@@ -130,7 +131,8 @@ export const seasonScreen = (asked: SeasonFacts, doors: RaceDoors, screen: Place
       ways,
       purse,
       chosen: ways.doors.season.href,
-      body: (room) => {
+      body: (onBar, middleOfHead) => {
+        const room = { ...onBar, middleOfHead };
         const drawn = onSeason(facts, doors, screen, room);
         return facts.hasLanded
           ? [

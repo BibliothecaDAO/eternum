@@ -2,10 +2,12 @@ import { aspectName, aspects } from "@bibliothecadao/types";
 import { PerspectiveCamera, Vector3 } from "three";
 import { beforeAll, expect, it } from "vitest";
 
+import { placeMeasures } from "@/launcher/place-frame";
 import type { SeasonFold } from "@/launcher/season/season-race-screen";
 import { type SeasonRace, seasonScreen } from "@/launcher/season/season-screen";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { WAYS } from "@/testing/place-ways";
+import { hudScaleFor } from "@/three/game-ui/hud-scale";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import type { UiBox, UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -162,6 +164,74 @@ it.each(SCREENS.flatMap(([width, height]) => ([null, "board"] as const).map((ope
     expect(isBeside || title.offset![1] + said.height <= pane.offset![1]).toBe(true);
   },
 );
+
+const RICH = { lords: 1_234_567n * 10n ** 18n, fragments: 12_500 };
+const NAMED = { ...WAYS, player: { name: "Gwenllian Aberffraws", portraitUrl: null, tier: undefined } };
+
+const titleOver = (screen: PlaceScreen, facts: Partial<Parameters<typeof seasonScreen>[0]> = {}) => {
+  const rooms: TowersRoom[] = [];
+  const page = seasonScreen(
+    {
+      ...AT_REST,
+      feetIn: (room) => {
+        rooms.push(room);
+        return RACE.cards.map(({ aspectId }) => ({ aspectId, x: 0, y: room.foot, top: room.head }));
+      },
+      ...facts,
+    },
+    DOORS,
+    screen,
+  );
+  const title = titleIn(page)!;
+  const top = title.offset![1];
+  const said = sizeWithin({ ...title, width: undefined }, title.width!);
+  const { top: headTop, headHeight } = placeMeasures(screen.phone);
+  return {
+    top,
+    foot: top + said.height,
+    across: said.width,
+    towers: rooms[0]!.head,
+    headTop,
+    headFoot: headTop + headHeight,
+  };
+};
+
+const computerPage = (width: number, height: number): PlaceScreen => {
+  const scale = hudScaleFor(width, height, "launcher");
+  return { width: width / scale, height: height / scale, phone: false };
+};
+
+it.each([
+  [1024, 768],
+  [1280, 680],
+  [1440, 900],
+  [2560, 1080],
+])(
+  "stands the title whole on the top bar's line on a computer %s by %s, whoever plays and holds what",
+  (width, height) => {
+    const screen = computerPage(width, height);
+    const outcome = { aspect: 1, line: words.aspectPage.won(longestName) } as SeasonRace["outcome"];
+    for (const race of [RACE, { ...RACE, day: words.dayOfSeason("12", "50") }, { ...RACE, over: true, outcome }]) {
+      const view = { state: "race", race, past: [] } as const;
+      const [bare, full] = [titleOver(screen, { view }), titleOver(screen, { view, purse: RICH, ways: NAMED })];
+      expect(full).toEqual(bare);
+      expect((full.top + full.foot) / 2).toBeCloseTo((full.headTop + full.headFoot) / 2);
+    }
+    const start = { state: "race", race: { ...RACE, begins: true }, past: [] } as const;
+    const [bare, full] = [
+      titleOver(screen, { view: start }),
+      titleOver(screen, { view: start, purse: RICH, ways: NAMED }),
+    ];
+    expect(full).toEqual(bare);
+    expect(full.foot).toBeLessThan(full.towers);
+  },
+);
+
+it("stands a phone's title evenly between the top bar and the towers", () => {
+  const { top, foot, headFoot, towers } = titleOver({ width: 390, height: 844, phone: true });
+  expect(top - headFoot).toBeCloseTo(towers - foot);
+  expect(top).toBeGreaterThan(headFoot);
+});
 
 it("lets a phone's panel grow by its Join line into the water under the names", () => {
   const screen = { width: 390, height: 844, phone: true };

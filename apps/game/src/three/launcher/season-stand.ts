@@ -22,7 +22,7 @@ export interface TowerSpan {
 }
 
 const TRIES = 16;
-const AIR_BELOW = 0.5;
+const AIR_BELOW = { desktop: 0.5, phone: 1 } as const;
 const NEAR_ENOUGH = 0.4;
 const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 
@@ -63,7 +63,7 @@ export function towersInSight(spans: readonly TowerSpan[], from: Pose, screen: P
     const unit = (2 * pose.distance * Math.tan(radians(pose.fov / 2))) / screen.height;
     const across = (next.left + next.right - room.left - room.right) / 2;
     const spare = room.foot - room.head - (next.foot - next.head);
-    const down = next.foot - room.foot + spare * AIR_BELOW;
+    const down = next.foot - room.foot + spare * AIR_BELOW[screen.phone ? "phone" : "desktop"];
     pose = movedBy(pose, across * unit, -down * unit);
     if (Math.abs(closer - 1) < 0.002 && Math.abs(across) < NEAR_ENOUGH && Math.abs(down) < NEAR_ENOUGH) break;
   }

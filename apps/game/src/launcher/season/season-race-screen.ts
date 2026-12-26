@@ -40,6 +40,10 @@ export interface RaceAtRest {
   isChatOpen: boolean;
 }
 
+export interface RaceRoom extends PlaceRoom {
+  middleOfHead: number;
+}
+
 interface PaneRoom extends PlaceRoom {
   middle: number;
   most: number;
@@ -52,7 +56,6 @@ const PANE = {
 const AIR = 8;
 const OVER_TOWERS = 10;
 const NAME_ROOM = 76;
-const HEADLINE_ABOVE = { desktop: 14, phone: 6 } as const;
 const NAME_UNDER = { desktop: 6, phone: 3 } as const;
 const layoutOf = ({ phone }: PlaceScreen) => (phone ? "phone" : "desktop");
 
@@ -143,14 +146,20 @@ const roomOverChat = (screen: PlaceScreen, room: PlaceRoom, isChatOpen: boolean,
   };
 };
 
-const headlineWidth = ({ width, phone }: PlaceScreen): number =>
-  width - 2 * (placeMeasures(phone).side + PANE[phone ? "phone" : "desktop"].side);
+const headlineWidth = ({ width, phone }: PlaceScreen, { middleOfHead }: RaceRoom): number =>
+  phone ? width - 2 * (placeMeasures(phone).side + PANE.phone.side) : middleOfHead;
 
-const headlineRoom = (width: number, phone: boolean): number =>
-  sizeWithin(
-    bigTitle(words.app.season, { over: "land", under: [words.app.season, words.app.season], width, phone }),
-    width,
-  ).height;
+const headlineRoom = ({ width, phone }: PlaceScreen, lines: 1 | 2): number => {
+  const under = Array<string>(lines).fill(words.app.season);
+  return sizeWithin(bigTitle(words.app.season, { over: "land", under, width, phone }), width).height;
+};
+
+const headFoot = (phone: boolean): number => placeMeasures(phone).top + placeMeasures(phone).headHeight;
+
+const headlineTop = (screen: PlaceScreen): number => {
+  const { top, headHeight } = placeMeasures(screen.phone);
+  return screen.phone ? headFoot(true) + OVER_TOWERS : top + (headHeight - headlineRoom(screen, 1)) / 2;
+};
 
 const towersRoom = (screen: PlaceScreen, room: PlaceRoom, paneHeight: number): TowersRoom => {
   const { phone, width } = screen;
@@ -160,7 +169,7 @@ const towersRoom = (screen: PlaceScreen, room: PlaceRoom, paneHeight: number): T
   const right = phone ? width - left : width - side - PANE.desktop.width - PANE.desktop.side;
   const foot = phone ? room.foot - paneHeight - AIR : room.foot - 26;
   return {
-    head: room.top + HEADLINE_ABOVE[layout] + headlineRoom(headlineWidth(screen), phone) + OVER_TOWERS,
+    head: headlineTop(screen) + headlineRoom(screen, 2) + OVER_TOWERS,
     foot: foot - landmarkHeight(phone) - NAME_UNDER[layout],
     left,
     right,
@@ -170,17 +179,16 @@ const towersRoom = (screen: PlaceScreen, room: PlaceRoom, paneHeight: number): T
 export const towersRoomUnread = (screen: PlaceScreen, room: PlaceRoom, opened: SeasonFold | null): TowersRoom =>
   towersRoom(screen, room, roomOnPhone(screen, room, opened).most);
 
-export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScreen, room: PlaceRoom): UiChildren => {
+export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScreen, room: RaceRoom): UiChildren => {
   const { race } = rest;
   const { phone, width } = screen;
   const { side } = placeMeasures(phone);
   const layout = layoutOf(screen);
   const nameUnder = NAME_UNDER[layout];
   const paneWidth = phone ? width - side * 2 : PANE.desktop.width;
-  const titleWidth = headlineWidth(screen);
+  const titleWidth = headlineWidth(screen, room);
   const head = headline(race, titleWidth, phone);
   const headHeight = sizeWithin(head, titleWidth).height;
-  const highestHead = room.top + HEADLINE_ABOVE[layout];
   const paneWithin = (most: number) =>
     panel({
       face: "pane",
@@ -201,7 +209,8 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
   );
   const { left, right, foot } = towers;
   const feet = rest.feetIn(towers);
-  const headY = Math.max(highestHead, Math.min(...feet.map(({ top }) => top)) - OVER_TOWERS - headHeight);
+  const towersTop = feet.length > 0 ? Math.min(...feet.map(({ top }) => top)) : towers.head;
+  const headY = phone ? (headFoot(phone) + towersTop - headHeight) / 2 : headlineTop(screen);
   const headRight = (width + sizeWithin({ ...head, width: undefined }, titleWidth).width) / 2;
   const reachesPane = feet.length > 0 && headRight > width - side - paneWidth - AIR;
   const paneRoom = phone
