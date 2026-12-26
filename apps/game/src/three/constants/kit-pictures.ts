@@ -59,7 +59,7 @@ const picturePiece = (name: string): KitPiece => {
   return { rest: drawnIn("rest"), ...Object.fromEntries(states) };
 };
 
-type PlacePicture = "about" | "chat" | "season" | "settings" | "shop" | "skins";
+type PlacePicture = "about" | "chat" | "inbox" | "season" | "settings" | "shop" | "skins";
 export const placePicture = (place: PlacePicture): string => picture(`place-${place}`);
 export const COINS_PICTURE = picture("coins");
 export const LORDS_PICTURE = picture("lords");

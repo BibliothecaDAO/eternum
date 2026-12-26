@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
 import { useSheetSounds } from "@/ui/features/frontier/use-frame-sheet";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useGameChatRoom } from "@/ui/features/social/realtime-chat/game-chat";
 import { GameChatMap } from "@/ui/features/social/realtime-chat/hooks/game-chat-map";
 import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
@@ -32,7 +33,7 @@ export const MatchChat = ({ open, onOpenChange }: MatchChatProps) => {
   }, [open, setShellOpen]);
   return (
     <GameChatMap>
-      {docked && !open && <ChatStrip zoneId={zoneId} open={() => onOpenChange(true)} />}
+      {docked && !open && <ChatStrip zoneId={zoneId} sign={iconUrl("chat")} open={() => onOpenChange(true)} />}
       {open && (
         <ChatStand.Provider value={{ place: "match", docked, called }}>
           {docked && <OpenedSounds />}

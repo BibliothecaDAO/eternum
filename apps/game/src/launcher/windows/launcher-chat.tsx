@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { playSound } from "@/audio/sound-cues";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAppChatRooms } from "@/shell/chat/app-chat-place";
+import { placePicture } from "@/three/constants/kit-pictures";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
 
 import { useChatStrip } from "../match-chat/chat-strip";
@@ -40,7 +41,7 @@ const ChatAtLowerRight = () => {
 
 const LauncherChatStrip = () => {
   const [room] = useAppChatRooms();
-  useAtLowerRight(useChatStrip({ zoneId: room!.zoneId, open: openDock }));
+  useAtLowerRight(useChatStrip({ zoneId: room!.zoneId, sign: placePicture("chat"), open: openDock }));
   return null;
 };
 

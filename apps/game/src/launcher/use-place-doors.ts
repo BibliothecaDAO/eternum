@@ -15,7 +15,6 @@ import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { placePicture } from "@/three/constants/kit-pictures";
 import type { PlaceDoor } from "@/three/ui/ui-kit";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
@@ -40,7 +39,7 @@ const SETTINGS: PlaceDoor = {
   href: SETTINGS_PATH,
 };
 
-const INBOX: PlaceDoor = { iconUrl: iconUrl("mail", 128), word: words.inbox.title, href: INBOX_PATH };
+const INBOX: PlaceDoor = { iconUrl: placePicture("inbox"), word: words.inbox.title, href: INBOX_PATH };
 
 const usePlayer = (games: readonly DirectoryGame[]): PlaceDoors["player"] => {
   const identity = useIdentitySession();
