@@ -219,7 +219,7 @@ const packWare = (view: ShopView, packId: PackId): Ware => {
     line: packLine(view, packId),
     price: words.fragmentsPage.price(SHOP_PACKS[packId].cents),
     owned,
-    buy: view.canBuyNow ? () => view.buy(packOrder(view, packId)) : null,
+    buy: view.inDollars(packOrder(view, packId)),
     attributes: { "data-shop-pack": packId },
   };
 };
@@ -242,7 +242,7 @@ const bundleWare = (view: ShopView, product: keyof typeof STORE_PRODUCTS): Ware 
     name: `+${formatExact(fragments)}`,
     spoken: words.fragmentsPage.pack(fragments),
     price: words.fragmentsPage.price(cents),
-    buy: view.canBuyNow ? () => view.buy(fragments) : null,
+    buy: view.inDollars(fragments),
     attributes: { "data-fragment-bundle": String(fragments) },
   };
 };

@@ -5,6 +5,7 @@ import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
 import type { MomentOffers } from "@/shell/shop/open-moment-packs";
+import { usePaymentsWaiting } from "@/shell/shop/payments-waiting";
 import { type SealFragments, useSealFragments } from "@/shell/shop/seal-fragments";
 import { SEAL_CALL_WORDS, sealSales } from "@/shell/shop/seal-sales";
 import type { FragmentTill } from "@/shell/shop/shop-orders";
@@ -17,6 +18,7 @@ export type PackId = keyof typeof SHOP_PACKS;
 export type ShopView = ReturnType<typeof useShopView>;
 
 interface ShopFacts extends FragmentTill {
+  readonly account: string | null;
   readonly state: "loading" | "unread" | "ready";
   readonly closedLine: string | null;
   readonly notice: string | null;
@@ -51,6 +53,7 @@ export const useShopView = (facts: ShopFacts) => {
   const sellsInDollars = allowsWebCheckout();
   const canBuyNow = sellsInDollars && facts.sellsNow;
   const gameId = game?.gameId ?? null;
+  const waiting = usePaymentsWaiting(facts.account, gameId);
   return {
     state: facts.state === "ready" && facts.moments.isFirstRead ? "loading" : facts.state,
     closedLine: facts.closedLine,
@@ -65,11 +68,13 @@ export const useShopView = (facts: ShopFacts) => {
     questBonusPercent: facts.questBonusPercent,
     sellsInDollars,
     canBuyNow,
-    buy: facts.buy,
+    inDollars: (order: ShopOrder) => (canBuyNow && waiting.canAskDollars(order) ? () => facts.buy(order) : null),
+    isPaidFor: waiting.isKept,
+    asked: waiting.asked,
     sales: sealSales({
       held: holdings.seal,
-      me: sealCallOf(spend, "buy_seal"),
-      gift: sealCallOf(spend, "buy_gift_seal"),
+      me: { spend: sealSpend(spend, "buy_seal"), busy: waiting.sealWord },
+      gift: { spend: sealSpend(spend, "buy_gift_seal"), busy: waiting.sealWord },
       dollars: sellsInDollars,
     }),
     sealFailure: spend?.failed ? SEAL_CALL_WORDS[spend.failed].failed : null,
@@ -91,7 +96,4 @@ export const isSealSold = ({ sales, canBuyNow }: ShopView): boolean => {
   return sale !== null && (canBuyNow || sale.spend !== null);
 };
 
-const sealCallOf = (spend: SealFragments | null, call: SealCall) => ({
-  spend: spend?.sold(call) ? () => spend.buy(call) : null,
-  busy: spend?.sending ? SEAL_CALL_WORDS[spend.sending].busy : null,
-});
+const sealSpend = (spend: SealFragments | null, call: SealCall) => (spend?.sold(call) ? () => spend.buy(call) : null);

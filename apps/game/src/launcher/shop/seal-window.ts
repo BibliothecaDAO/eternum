@@ -29,9 +29,10 @@ interface SealWindowProps {
 }
 
 export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) => {
-  const { sales, fragments, questBonusPercent, canBuyNow, buy } = view;
+  const { sales, fragments, questBonusPercent, inDollars, isPaidFor } = view;
   const sale = sales[sealFor];
   const gone = sale === null;
+  const payDollars = sale && inDollars(sale.target);
   useEffect(() => {
     if (gone) onClose();
   }, [gone, onClose]);
@@ -78,12 +79,12 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
           }),
         sale?.dollars &&
           button(
-            words.fragmentsPage.pay(SEAL_PRICE_CENTS),
+            isPaidFor(sale.target) ? words.value.checkAgain : words.fragmentsPage.pay(SEAL_PRICE_CENTS),
             () => {
               onClose();
-              buy(sale.target);
+              payDollars?.();
             },
-            { kind: paysInFragments ? "secondary" : "primary", disabled: !canBuyNow || sale.busy !== null },
+            { kind: paysInFragments ? "secondary" : "primary", disabled: payDollars === null },
           ),
       ],
     }),

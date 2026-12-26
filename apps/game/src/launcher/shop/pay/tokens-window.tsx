@@ -10,6 +10,7 @@ import { purchaseSummary, type ShopGameRef, shopRefusalOf } from "@/shell/shop/f
 import { paidOrderOf, type ShopOrder } from "@/shell/shop/fragments-route";
 import { type FragmentQuote, PAY_TOKEN_ICONS, payTokensFor } from "@/shell/shop/pay-tokens";
 import type { PaymentInFlight } from "@/shell/shop/payment-in-flight";
+import { useDollarsHold } from "@/shell/shop/payments-waiting";
 import type { StarknetPayer } from "@/shell/shop/use-shop-checkout";
 import { costOf, isAffordable, unitsOf, useTokenPayments } from "@/shell/shop/use-token-payments";
 import type { WalletToken } from "@/shell/value/token-balance";
@@ -39,6 +40,8 @@ interface TokensWindowProps {
 
 export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, onClose }: TokensWindowProps) => {
   const asked = useRef<string | null>(null);
+  const isSent = useRef(false);
+  const hold = useDollarsHold(order);
   const [chosen, choose] = useState<WalletToken["key"] | null>(null);
   const price = useQuery({
     queryKey: ["fragmentPrice", game.chainId, game.gameId, order],
@@ -67,7 +70,7 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
     at: Date.now(),
   });
 
-  const head = payingFrom(from.name, from.address, onSwitch);
+  const head = payingFrom(from.name, from.address, hold.isTaken ? null : onSwitch);
   if (refusal !== null || price.isError)
     return (
       <PlainWindow
@@ -90,7 +93,7 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
   const { paying, payment } = reading;
   const body: UiChildren = [
     head,
-    ...tokenRows(reading, choose),
+    ...tokenRows(reading, hold.isTaken, choose),
     reading.failure && serviceFailure(reading.failure.service, reading.retry),
   ];
   const isShort = payment !== null && reading.payingHeld < payment.most;
@@ -102,11 +105,25 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
     body,
     calls: payment.calls satisfies Call[],
     verb: said.payIn(cents, paying.symbol),
-    onSent: (hash: string) => onPaid(paymentOf(quote, hash)),
+    onSent: (hash: string) => {
+      isSent.current = true;
+      onPaid(paymentOf(quote, hash));
+    },
     onLanded: () => undefined,
     onClose,
+    hold,
   };
-  if (from.passkey) return <PasskeyWindow key={paying.key} {...send} lordsBought={payment.lordsBought} />;
+  if (from.passkey)
+    return (
+      <PasskeyWindow
+        key={paying.key}
+        {...send}
+        onLost={() => {
+          if (!isSent.current) onPaid(paymentOf(quote, null));
+        }}
+        lordsBought={payment.lordsBought}
+      />
+    );
   return (
     <StarknetProvider>
       <OwnerWindow
@@ -145,6 +162,7 @@ const PlainWindow = ({ title, body, onClose }: { title: string; body: UiChildren
 
 const tokenRows = (
   { options, paying, payment }: ReturnType<typeof useTokenPayments>,
+  isHeld: boolean,
   choose: (key: WalletToken["key"]) => void,
 ): UiNode[] =>
   options.map((option) => {
@@ -157,7 +175,7 @@ const tokenRows = (
       detail: held === undefined ? undefined : said.holds(unitsOf(held, token)),
       price: estimate === null ? undefined : costOf(token, isChosen && payment ? payment.cost : estimate),
       chosen: isChosen,
-      disabled: !isAffordable(option),
+      disabled: isHeld || !isAffordable(option),
       choose: () => choose(token.key),
     });
   });

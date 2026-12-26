@@ -55,6 +55,7 @@ export const useVisitorShop = (want: (wanted: WantedPurchase) => void): ShopView
   return useShopView({
     ...facts,
     moments: { ...facts.moments, data: NEWCOMER_OFFERS },
+    account: null,
     owner: "",
     send: refuseVisitor,
     holdings: {
@@ -90,6 +91,7 @@ export const useLauncherShop = (account: string, owner: string) => {
 
   const view = useShopView({
     ...facts,
+    account,
     owner,
     send,
     holdings: {

@@ -52,6 +52,7 @@ export const useMatchShop = () => {
 
   return useShopView({
     game,
+    account: player,
     owner: (identity.status === "signed-in" && notificationOwnerOf(identity.session)) || "",
     send,
     holdings: {

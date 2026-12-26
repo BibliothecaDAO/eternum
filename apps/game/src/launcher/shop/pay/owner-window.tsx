@@ -52,7 +52,7 @@ const OwnerPays = ({
   ...asked
 }: OwnerWindowProps & OwnerSendAsk & { lastFailed: boolean }) => {
   const { connectors } = useConnect();
-  const { holder, wallet, outcome } = useOwnerSend(asked);
+  const { holder, wallet, outcome, isHeld } = useOwnerSend(asked);
   const refusal = wallet.error ?? (outcome?.kind === "refused" ? outcome.reason : null);
   const [setAside, putAside] = useState<string | null>(null);
   if (refusal === null && setAside !== null) putAside(null);
@@ -101,7 +101,7 @@ const OwnerPays = ({
                   title: choice.name,
                   detail: wallet.pending === choice.id ? words.wallet.opening : undefined,
                   press: () => void wallet.open(connector),
-                  disabled: wallet.signing,
+                  disabled: wallet.signing || isHeld,
                 }),
               ]
             : [];
@@ -117,7 +117,7 @@ const OwnerPays = ({
         busy:
           outcome?.kind === "confirming"
             ? words.value.confirming
-            : wallet.signing
+            : wallet.signing || isHeld
               ? words.wallet.checkWallet
               : undefined,
       }),

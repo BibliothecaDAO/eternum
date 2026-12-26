@@ -2,6 +2,7 @@ import { holdFightFigures } from "@/three/combat/fight-hold";
 import { type SentCommand, untilApplied } from "@/sync/action-outcome";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import type { BuildingType } from "@bibliothecadao/types";
+import type { ShopOrder } from "@/shell/shop/fragments-route";
 import { useMemo } from "react";
 import { create } from "zustand";
 
@@ -35,9 +36,11 @@ interface InFlight {
   seal: SealCall;
   relics: true;
   shopItem: ShopItemKind;
+  dollars: { order: ShopOrder; line: string };
 }
 export type SealCall = "buy_seal" | "buy_gift_seal";
 export const SHOP_ITEM_FLIGHT = "bag";
+export const DOLLARS_FLIGHT = "wallet";
 type Subject = keyof InFlight;
 type Key = string | number;
 

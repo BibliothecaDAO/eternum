@@ -3,7 +3,13 @@ import type { Call } from "starknet";
 
 import { useOwnWallet } from "@/hooks/context/default-wallet";
 import { lordsCentsTextOf } from "@/shell/value/ledger";
-import { type PasskeySendAsk, usePasskeySend, useSendAgain, useUncertainSend } from "@/shell/value/passkey-send";
+import {
+  type PasskeySendAsk,
+  type SendHold,
+  usePasskeySend,
+  useSendAgain,
+  useUncertainSend,
+} from "@/shell/value/passkey-send";
 import { button, loadingRows, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import type { UiButtonKind } from "@/three/ui/ui-look";
 import { text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -23,6 +29,8 @@ interface PasskeyQuestion {
   kind?: UiButtonKind;
   onLanded: () => void;
   onSent?: (hash: string) => void;
+  onLost?: () => void;
+  hold?: SendHold;
   lordsBought?: bigint;
   change?: WalletChangeProof;
   onCancel?: () => void;
@@ -62,7 +70,10 @@ const OwnerQuestion = ({ wallet, ...question }: PasskeyQuestion & { wallet: Defa
           {...question}
           wallet={wallet}
           lastFailed={uncertain.state.lastFailed}
-          onUnconfirmed={() => void uncertain.check()}
+          onUnconfirmed={() => {
+            question.onLost?.();
+            void uncertain.check();
+          }}
         />
       );
   }
@@ -124,7 +135,7 @@ const ReadyQuestion = ({
 };
 
 const confirmNodes = (
-  { priced, state, confirm, priceAgain }: ReturnType<typeof usePasskeySend>,
+  { priced, state, isHeld, confirm, priceAgain }: ReturnType<typeof usePasskeySend>,
   verb: string,
   kind: UiButtonKind,
 ): UiChildren => {
@@ -138,17 +149,19 @@ const confirmNodes = (
   return [
     failureText(state.kind === "failed" ? state.line : null),
     priced.kind === "priced" && feeLine(priced.fee),
-    button(verb, confirm, { kind, size: "large", busy: busyWord(priced.kind, state.kind) }),
+    button(verb, confirm, { kind, size: "large", busy: busyWord(priced.kind, state.kind, isHeld) }),
   ];
 };
 
 const busyWord = (
   priced: "pricing" | "priced",
   state: ReturnType<typeof usePasskeySend>["state"]["kind"],
+  isHeld: boolean,
 ): string | undefined => {
   if (priced === "pricing") return words.wallet.pricing;
   if (state === "signing") return words.wallet.confirmPasskey;
-  return state === "confirming" ? words.value.confirming : undefined;
+  if (state === "confirming") return words.value.confirming;
+  return isHeld ? words.wallet.checkWallet : undefined;
 };
 
 const feeLine = (fee: WalletFee | null): UiNode =>

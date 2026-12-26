@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 const held = vi.hoisted(() => new Map<bigint, bigint>());
 const cost = vi.hoisted(() => vi.fn());
 const unanswered = vi.hoisted(() => new Set<bigint>());
+const passkeySend = vi.hoisted(() => vi.fn());
 const readBalance = vi.hoisted(() =>
   vi.fn(async (token: bigint) => (unanswered.has(token) ? new Promise<bigint>(() => {}) : (held.get(token) ?? 0n))),
 );
@@ -19,6 +20,8 @@ vi.mock("@realms-world/chain", async (original) => ({
 vi.mock("@/ui/modules/identity/wallet-send", async (original) => ({
   ...(await original<typeof import("@/ui/modules/identity/wallet-send")>()),
   defaultWalletFeeOf: vi.fn(),
+  prepareDefaultWalletSend: vi.fn(async () => ({ execution: {}, fee: null })),
+  sendFromDefaultWallet: passkeySend,
 }));
 vi.mock("@/runtime/l2-rpc", async (original) => ({
   ...(await original<typeof import("@/runtime/l2-rpc")>()),
@@ -37,13 +40,14 @@ vi.mock("@/hooks/context/starknet-provider", () => ({
 
 import { MAINNET_TOKENS, splitLordsPayment } from "@realms-world/chain";
 
+import { DOLLARS_FLIGHT, holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { appQueryClient } from "@/runtime/query-client";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
-import { leaveLauncherPages, openLauncherPage, waitingOn } from "@/testing/launcher-page";
-import { identityClient } from "@/hooks/context/identity-session";
-import { StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
+import { buttonSaying, leaveLauncherPages, openLauncherPage, press, waitingOn } from "@/testing/launcher-page";
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
 import { useHoldings } from "@/shell/profile/wallet-holdings";
 import { useTokenBalances, WALLET_TOKENS } from "@/shell/value/token-balance";
 import { useLordsBalance } from "@/shell/value/use-lords-balance";
@@ -70,6 +74,8 @@ afterEach(async () => {
   held.clear();
   unanswered.clear();
   vi.clearAllMocks();
+  localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 const tile = (page: HTMLElement, token: keyof typeof MAINNET_TOKENS) =>
@@ -79,17 +85,17 @@ const tile = (page: HTMLElement, token: keyof typeof MAINNET_TOKENS) =>
 const openTiles = (page: HTMLElement) =>
   [...page.querySelectorAll<HTMLButtonElement>("[data-pay-token]:not(:disabled)")].map((button) => button.textContent);
 
-const mount = async () => {
+const mount = async (passkey = false, onPaid = () => {}) => {
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 999, cents: 999, quote: QUOTE });
   const { page } = await openLauncherPage(
     {
       "/shop": (
         <TokensWindow
-          from={{ address: "0x4a1", name: words.wallet.starknetWallet, passkey: false }}
+          from={{ address: "0x4a1", name: words.wallet.starknetWallet, passkey }}
           order={999}
           game={{ chainId: "0x52", gameId: 7 }}
           onAsking={() => () => {}}
-          onPaid={() => {}}
+          onPaid={onPaid}
           onSwitch={() => {}}
           onClose={() => {}}
         />
@@ -148,6 +154,61 @@ it("shows and opens the LORDS held while the other tokens are still being read",
   expect(tile(page, "lords").textContent).toContain(words.fragmentsPage.holds(10_000));
   expect(tile(page, "eth").textContent).toBe(MAINNET_TOKENS.eth.symbol);
   expect(tile(page, "lords").getAttribute("aria-pressed")).toBe("true");
+});
+
+const payable = words.fragmentsPage.payIn(999, MAINNET_TOKENS.lords.symbol);
+const openPayable = async (passkey: boolean, onPaid?: () => void) => {
+  const page = await mount(passkey, onPaid);
+  await vi.waitFor(() => expect(buttonSaying(page, payable)?.disabled).toBe(false));
+  return page;
+};
+const withRealmsWallet = () => {
+  const wallet = { address: "0x4a1", credentialId: "c", publicKeyX: "0x1", origin: "https://realms.test", rpId: "r" };
+  localStorage.setItem("realms.default-wallet", JSON.stringify(wallet));
+  vi.spyOn(identityClient, "getSession").mockResolvedValue(null);
+  useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
+  held.set(BigInt(MAINNET_TOKENS.lords.address), 10_000n * WEI);
+};
+
+it("asks the passkey no second time for a payment still going when its window was closed and opened again", async () => {
+  withRealmsWallet();
+  const sent = Promise.withResolvers<{ kind: "abandoned" }>();
+  passkeySend.mockReturnValue(sent.promise);
+  await press(await openPayable(true), payable);
+  await vi.waitFor(() => expect(passkeySend).toHaveBeenCalledOnce());
+  await leaveLauncherPages();
+  const again = await mount(true);
+  await vi.waitFor(() => expect(buttonSaying(again, words.wallet.checkWallet)?.disabled).toBe(true));
+  expect(buttonSaying(again, payable)).toBeUndefined();
+  await act(async () => sent.resolve({ kind: "abandoned" }));
+  await press(again, payable);
+  await vi.waitFor(() => expect(passkeySend).toHaveBeenCalledTimes(2));
+});
+
+it("keeps waiting for a passkey payment whose answer was lost, so nothing else is asked for it", async () => {
+  withRealmsWallet();
+  passkeySend.mockResolvedValue({ kind: "unconfirmed" });
+  const paid = vi.fn();
+  await press(await openPayable(true, paid), payable);
+  await vi.waitFor(() => expect(paid).toHaveBeenCalledOnce());
+  expect(paid).toHaveBeenCalledWith(expect.objectContaining({ quoteId: QUOTE.id, hash: null }));
+});
+
+it("asks no Starknet wallet, and leads to no other, while another payment is still asked", async () => {
+  const ready = installWallet("argentX", { account: "0x4a1" });
+  held.set(BigInt(MAINNET_TOKENS.lords.address), 10_000n * WEI);
+  const bank = Promise.withResolvers<void>();
+  const line = words.fragmentsPage.stripeProcessing;
+  const asked = holdOnce("dollars", DOLLARS_FLIGHT, { order: 999, line }, () => bank.promise);
+  const page = await mount();
+  await vi.waitFor(() => expect(buttonSaying(page, words.wallet.checkWallet)?.disabled).toBe(true));
+  expect(buttonSaying(page, words.fragmentsPage.walletPay.switchWallet)?.disabled).toBe(true);
+  await act(async () => {
+    bank.resolve();
+    await asked;
+  });
+  expect(buttonSaying(page, payable)?.disabled).toBe(false);
+  expect(ready.transactions()).toEqual([]);
 });
 
 it("picks no token for the player while an earlier one is unread, and never says the wallet is short before it knows", async () => {
