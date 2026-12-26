@@ -81,6 +81,12 @@ const onceNoStepBackIsUnderWay = (run: () => void) => {
   else window.addEventListener("popstate", () => setTimeout(() => onceNoStepBackIsUnderWay(run)), { once: true });
 };
 
+export const onceOffClosedSheets = (run: () => void): void => {
+  stepBackOffClosedSheets();
+  if (steppingBack.size === 0) run();
+  else onceNoStepBackIsUnderWay(() => onceOffClosedSheets(run));
+};
+
 export const noteOnThisStep = (name: string, value: number): void =>
   window.history.replaceState({ ...window.history.state, [name]: value }, "");
 

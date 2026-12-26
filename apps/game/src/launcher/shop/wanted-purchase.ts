@@ -11,7 +11,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { prefilledCode } from "@/shell/play/seal-code";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
-import { keepEntryThrough } from "@/utils/page-layers";
+import { keepEntryThrough, onceOffClosedSheets } from "@/utils/page-layers";
 
 import type { ShopTab } from "./use-shop-view";
 
@@ -59,6 +59,9 @@ export const useWantedPurchase = () => {
   const step = useLocation();
   const navigate = useNavigate();
   const [answeredStep, setAnsweredStep] = useState<string | null>(null);
+  const [taken, setTaken] = useState<WantedPurchase | null>(null);
+  const inAddress = wantedIn(step.search);
+  const wanted = step.key === answeredStep ? null : inAddress;
   const readdress = useCallback(
     (change: (params: URLSearchParams) => void, hash = step.hash) => {
       const params = new URLSearchParams(step.search);
@@ -75,9 +78,17 @@ export const useWantedPurchase = () => {
       answered.kind === "item" ? ITEMS_SHELF : step.hash,
     );
   }, [step, answeredStep, readdress]);
+  const forget = useCallback(() => setAnsweredStep(step.key), [step.key]);
+  const take = useCallback(() => {
+    forget();
+    onceOffClosedSheets(() => setTaken(wanted));
+  }, [forget, wanted]);
   return {
-    wanted: step.key === answeredStep ? null : wantedIn(step.search),
+    wanted,
+    take,
+    taken: inAddress === null ? taken : null,
+    putDown: useCallback(() => setTaken(null), []),
     want: useCallback((wanted: WantedPurchase) => readdress((params) => params.set(PARAM, keyOf(wanted))), [readdress]),
-    forget: useCallback(() => setAnsweredStep(step.key), [step.key]),
+    forget,
   };
 };

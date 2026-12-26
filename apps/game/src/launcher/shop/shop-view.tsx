@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { UiBox } from "@/three/ui/ui-node";
@@ -30,14 +30,15 @@ export const ShopView = () => (
 
 const ShopCounter = () => {
   const visitor = useHallVisitor();
-  const { wanted, want, forget } = useWantedPurchase();
+  const wish = useWantedPurchase();
+  const { wanted, want, forget } = wish;
   switch (visitor.state) {
     case "loading":
       return <LoadingShop />;
     case "stranger":
       return <VisitorShop visitor={visitor} wanted={wanted} want={want} forget={forget} />;
     case "player":
-      return <PlayerShop account={visitor.account} owner={visitor.owner} wanted={wanted} forget={forget} />;
+      return <PlayerShop account={visitor.account} owner={visitor.owner} {...wish} />;
   }
 };
 
@@ -69,14 +70,12 @@ const VisitorShop = ({ visitor, wanted, want, forget }: VisitorShopProps) => {
   );
 };
 
-interface PlayerShopProps {
+interface PlayerShopProps extends Omit<ReturnType<typeof useWantedPurchase>, "want"> {
   account: string;
   owner: string;
-  wanted: WantedPurchase | null;
-  forget: () => void;
 }
 
-const PlayerShop = ({ account, owner, wanted, forget }: PlayerShopProps) => {
+const PlayerShop = ({ account, owner, wanted, taken, take, putDown, forget }: PlayerShopProps) => {
   const { view, payment, unreadMoments } = useLauncherShop(account, owner);
   const [askingCode, setAskingCode] = useState(wanted?.kind === "code");
   const askCode = () => setAskingCode(true);
@@ -88,13 +87,13 @@ const PlayerShop = ({ account, owner, wanted, forget }: PlayerShopProps) => {
   const stall = useStallState(view);
   const stepsAside = useStepsAside(view);
   useShopFrame((facts, screen) => shopScreen(view, { askCode, stall, stepsAside }, facts, screen));
-  const reopened = useRef<WantedPurchase | null>(null);
   useEffect(() => {
-    if (!wanted) reopened.current = null;
-    if (!wanted || wanted === reopened.current || view.state !== "ready") return;
-    reopened.current = wanted;
-    forget();
-    openWanted(wanted, view, stall, askCode);
+    if (wanted && view.state === "ready") take();
+  }, [wanted, view.state, take]);
+  useEffect(() => {
+    if (!taken) return;
+    putDown();
+    openWanted(taken, view, stall, askCode);
   });
   return (
     <>

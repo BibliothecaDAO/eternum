@@ -1531,6 +1531,46 @@ it("opens a visitor's pack once after they sign in, and settles", async () => {
   readdressed.mockRestore();
 });
 
+const reload = async (shop: LauncherPage) => {
+  await shop.leave();
+  return openLauncherPage({ "/shop": <ShopView /> }, { at: "/shop", ownHistory: true });
+};
+
+it.each(["visitor", "player"])("offers a %s's pack once: a reload and Back never offer it again", async (who) => {
+  directoryGames.games = [gameBeforeItsStart(false, 0)];
+  pricesFragments();
+  if (who === "visitor") asVisitor();
+  window.history.replaceState(null, "", "/shop?buy=pack-Welcome");
+  const shop = await openLauncherPage({ "/shop": <ShopView /> }, { at: "/shop", ownHistory: true });
+  await settled(() => expect(dialogIn(shop.page)).not.toBeNull());
+  if (who === "visitor") await signIn(shop);
+  await settled(() => expect(payTokens(shop.page).length).toBeGreaterThan(0));
+  const again = await reload(shop);
+  expect(window.location.search).toBe("");
+  await settled(() => expect(priceOf(again.page, words.shop.packs.Welcome)?.disabled).toBe(false));
+  expect(dialogIn(again.page)).toBeNull();
+});
+
+it.each(["seal", "pack-Welcome", "fragments-500", `item-${LAST_ITEM}`])(
+  "asks for no payment by opening ?buy=%s, however often it is offered",
+  async (wish) => {
+    const wallet = installWallet("argentX", { account: WALLET });
+    pricesFragments();
+    const pay = delivers({ state: "delivered", fragments: 0 });
+    directoryGames.games = [gameBeforeItsStart(false, SHOP_ITEM_PRICE[LAST_ITEM], ["BuySeal", "BuyItem"])];
+    const isOffered = (page: Element) =>
+      wish.startsWith("item") ? isUnfolded(page, wish) : dialogIn(page) !== null && payTokens(page).length > 0;
+    const offer = async () => {
+      const shop = await openShop(`/shop?buy=${wish}`);
+      await settled(() => expect(isOffered(shop.page)).toBe(true));
+      await shop.leave();
+    };
+    await offer();
+    await offer();
+    expect([wallet.transactions(), pay.mock.calls, gameCommands.submitted, kept()]).toEqual([[], [], [], null]);
+  },
+);
+
 it.each([
   ["visitor", "buy=pack-Welcome"],
   ["visitor", "buy=seal"],
