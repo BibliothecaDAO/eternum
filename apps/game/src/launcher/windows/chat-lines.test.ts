@@ -1,13 +1,20 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { setTouchScreen, setViewportWidth } from "@/shell/frame/test-viewport";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
 import { APP_LOOK } from "@/three/ui/ui-look";
 import type { UiBox } from "@/three/ui/ui-node";
 
-import { type ChatLine, chatLines } from "./chat-lines";
+import { words } from "@/ui/design-system/kit/words";
+
+import { type ChatLine, chatLines, type LineActions } from "./chat-lines";
 
 beforeEach(() => giveTestPageAnInterfaceSurface());
+afterEach(() => {
+  setTouchScreen(false);
+  vi.unstubAllGlobals();
+});
 
 const line = (id: string, content: string): ChatLine => ({
   id,
@@ -17,16 +24,15 @@ const line = (id: string, content: string): ChatLine => ({
   isMuted: false,
 });
 const LINES = [line("m1", "@Maelis your army is at the gate"), line("m2", "write to ada@realms.test, Maelis")];
-const drawn = (litId: string | null, lines = LINES, me = "Maelis") =>
+const drawn = (litId: string | null, lines = LINES, me = "Maelis", actions: LineActions = {}) =>
   chatLines({
     lines,
     names: ["Maelis", "Aldric"],
     me,
     aspectByName: new Map([["aldric", 3]]),
     opened: null,
-    canPoint: true,
     open: vi.fn(),
-    actionsOf: () => ({}),
+    actionsOf: () => actions,
     openLink: vi.fn(),
     readPlace: vi.fn(),
     call: null,
@@ -63,4 +69,14 @@ it("keeps the name of who speaks and of who is quoted on one line, and tells the
     [speaks, 1],
     [quoted, 1],
   ]);
+});
+
+it.each([
+  ["a mouse", false, true],
+  ["a finger, which could press what it never sees", true, false],
+])("offers Reply on the line itself to %s", (_, isTouch, offered) => {
+  setViewportWidth(1180);
+  setTouchScreen(isTouch);
+  const [box] = drawn(null, [line("m1", "hold")], "Maelis", { reply: vi.fn() });
+  expect(laidOutLines(box!, 340).some(({ value }) => value === words.chat.reply)).toBe(offered);
 });

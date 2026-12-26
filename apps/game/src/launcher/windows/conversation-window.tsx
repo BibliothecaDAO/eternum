@@ -59,7 +59,7 @@ export const ConversationWindow = ({
     send: chat.sendMessage,
   });
 
-  const list = (phone: boolean): UiChildren => {
+  const list = (): UiChildren => {
     if (!chat.thread) return [chatLine(words.chat.loading)];
     const { historyError, isFetchingHistory, lastFetchedCursor } = chat.thread;
     const isEmpty = chat.messages.length === 0 && !isFetchingHistory && !historyError;
@@ -72,7 +72,6 @@ export const ConversationWindow = ({
         names: [],
         me: null,
         opened: openedId,
-        canPoint: !phone,
         open: (id) => setOpenedId((now) => (now === id ? null : id)),
         actionsOf: ({ id, senderId }) => ({
           mute: senderId === chat.other ? mute : undefined,

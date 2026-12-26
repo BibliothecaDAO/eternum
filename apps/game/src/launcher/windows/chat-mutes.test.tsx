@@ -83,6 +83,8 @@ describe("muting a player from their message in the room", () => {
     expect(chat.message("m1").textContent).toContain(muted);
     expect(chat.text()).not.toContain(FIRST.content);
     expect(offers(words.chat.message)).toBe(false);
+    await chat.openMessage("m3");
+    expect(chat.message("m1").textContent).not.toContain(words.chat.reply);
 
     await away();
     heard.mockClear();

@@ -1,3 +1,5 @@
+import { isCoarsePointer } from "@/utils/pointer";
+
 import type { UiLook } from "../ui-look";
 import { column, row, stack, type UiBox, type UiChildren, type UiElement } from "../ui-node";
 
@@ -41,12 +43,13 @@ export const speechOf = (look: UiLook) => {
     stack(
       [
         said,
-        answer && {
-          ...answer,
-          height: AIR * 2 + look.type.strong.line,
-          offset: [0, -AIR],
-          whenPointed: true,
-        },
+        answer &&
+          !isCoarsePointer() && {
+            ...answer,
+            height: AIR * 2 + look.type.strong.line,
+            offset: [0, -AIR],
+            whenPointed: true,
+          },
       ],
       {
         key,

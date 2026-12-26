@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
+import { useAppChatPlace } from "@/shell/chat/app-chat-place";
 import { useOwnName } from "@/shell/own-name";
 import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { usePlayFacts } from "@/shell/play/play-facts";
@@ -13,7 +14,6 @@ import type { DirectoryGame } from "@/shell/herald";
 import { chooseSeason, ownGloryTier } from "@/shell/season-pick";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
-import { usePageAddress } from "@/shell/frame/page-address";
 import { placePicture } from "@/three/constants/kit-pictures";
 import type { PlaceDoor } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
@@ -26,6 +26,7 @@ import { useHasNewOffer } from "./shop/new-offers";
 import { ABOUT_PATH, toggleAbout, useIsAboutOpen } from "./windows/about-open";
 import { useInboxCount } from "./windows/inbox-gifts";
 import { INBOX_PATH, toggleInbox, useInboxOpening } from "./windows/inbox-open";
+import { useLeaveWindow } from "./windows/leave-window";
 
 const DOORS = {
   skins: { iconUrl: placePicture("skins"), word: words.placeBar.skins, href: COSMETICS_PATH },
@@ -57,13 +58,14 @@ const usePlayer = (games: readonly DirectoryGame[]): PlaceDoors["player"] => {
 
 export const usePlaceDoors = (): PlaceDoors => {
   const navigate = useNavigate();
-  const address = usePageAddress();
+  const leaveWindow = useLeaveWindow();
   const requestSignIn = useRequestSignIn();
   const { games, signedIn, sessionStatus } = usePlayFacts();
   const own = signedIn ? (chooseSeason(games, signedIn) ?? null) : null;
   const rank = useRaceRank(own);
   const hasNewOffer = useHasNewOffer(own);
   const isAboutOpen = useIsAboutOpen();
+  const isChatOpen = useAppChatPlace(({ shown }) => shown > 0);
   const unread = useRealtimeChatSelector(chatUnread);
   const waiting = useInboxCount();
   const isInboxOpen = useInboxOpening() !== null;
@@ -71,7 +73,7 @@ export const usePlaceDoors = (): PlaceDoors => {
     doors: {
       ...DOORS,
       shop: { ...DOORS.shop, news: hasNewOffer ? words.launcherHome.newOffer : undefined },
-      chat: { ...DOORS.chat, count: signedIn ? unread : 0, isOpen: address === CHAT_PATH },
+      chat: { ...DOORS.chat, count: signedIn ? unread : 0, isOpen: isChatOpen },
       about: { ...DOORS.about, isOpen: isAboutOpen },
     },
     settings: SETTINGS,
@@ -82,6 +84,7 @@ export const usePlaceDoors = (): PlaceDoors => {
     follow: (href) => {
       if (href === ABOUT_PATH) return toggleAbout();
       if (href === INBOX_PATH) return toggleInbox(waiting.gifts === 0 && waiting.news > 0 ? "news" : "gifts");
+      if (href === CHAT_PATH && isChatOpen) return leaveWindow();
       navigate(href);
     },
   };

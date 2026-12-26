@@ -7,6 +7,7 @@ import { lazyComponent } from "@/utils/lazy-component";
 
 import { readNewestNote } from "./inbox-open";
 import { AddressedChat } from "./launcher-chat";
+import { useLeaveWindow } from "./leave-window";
 import { PrizeWalletWindow } from "./prize-wallet-window";
 import { windowAt } from "./window-address";
 
@@ -46,18 +47,4 @@ const AskedPrizes = ({ next, onClose }: { next: string; onClose: () => void }) =
     if (status === "anonymous") requestSignIn();
   }, [status, requestSignIn]);
   return <PrizeWalletWindow onLinked={() => navigate(next, { replace: true })} onClose={onClose} />;
-};
-
-const useLeaveWindow = () => {
-  const navigate = useNavigate();
-  return () => {
-    if (windowAt(window.location) === null) return;
-    if (hasStepBehind()) navigate(-1);
-    else navigate("/", { replace: true });
-  };
-};
-
-const hasStepBehind = (): boolean => {
-  const { idx = 0, kitSheets = [] } = (window.history.state ?? {}) as { idx?: number; kitSheets?: string[] };
-  return idx > 0 || kitSheets.length > 0;
 };

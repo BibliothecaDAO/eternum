@@ -75,13 +75,13 @@ export const RoomWindow = ({
       setAnsweredId(line.id);
       setOpenedId(null);
     };
-    const sender = opened?.sender.playerId;
-    if (!sender || sender === self) return { reply };
-    if (line.isMuted) return { mute };
-    return { reply, message: () => chatActions.openConversation(sender), mute, realm: map?.realmOf(sender) };
+    const { senderId, isMuted } = line;
+    if (isMuted) return { mute };
+    if (senderId === self) return { reply };
+    return { reply, message: () => chatActions.openConversation(senderId), mute, realm: map?.realmOf(senderId) };
   };
 
-  const list = (phone: boolean): UiChildren => {
+  const list = (): UiChildren => {
     if (!chat.joined)
       return [chatLine(chat.reconnecting ? words.offlineBanner.reconnecting : words.chat.unavailableLine)];
     if (!chat.zone || chat.muted === null) return [chatLine(words.chat.loading)];
@@ -97,7 +97,6 @@ export const RoomWindow = ({
         me: mentionable.me,
         aspectByName: mentionable.aspectByName,
         opened: openedId,
-        canPoint: !phone,
         open: (id) => setOpenedId((now) => (now === id ? null : id)),
         actionsOf,
         openLink: links.open,

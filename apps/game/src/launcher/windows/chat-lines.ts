@@ -62,7 +62,6 @@ interface LinesView {
   me: string | null;
   aspectByName?: ReadonlyMap<string, AspectId>;
   opened: string | null;
-  canPoint: boolean;
   open: (id: string) => void;
   actionsOf: (line: ChatLine) => LineActions;
   openLink: (url: URL) => void;
@@ -105,7 +104,7 @@ const chatLine = (line: ChatLine, view: LinesView): UiBox => {
   return speech({
     key: line.id,
     said,
-    answer: view.canPoint && !isOpened && reply ? button(words.chat.reply, reply, { size: "small" }) : undefined,
+    answer: !isOpened && reply ? button(words.chat.reply, reply, { size: "small" }) : undefined,
     lit: isOpened || view.litId === line.id,
     press,
     showWhen: view.call?.id === line.id ? String(view.call.times) : undefined,
