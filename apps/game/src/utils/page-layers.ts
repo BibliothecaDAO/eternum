@@ -96,10 +96,21 @@ export const changeAddress = (href: string, changed: () => void = () => {}) =>
     changed();
   });
 
+type EntryState = SheetHistoryState & { pageBehind?: boolean; waitsForEnter?: boolean };
+
 const heldOnEntry = () => {
-  const { pageBehind, kitSheets } = (window.history.state ?? {}) as SheetHistoryState & { pageBehind?: boolean };
-  return { ...(pageBehind && { pageBehind }), ...(kitSheets && { kitSheets }) };
+  const { pageBehind, kitSheets, waitsForEnter } = (window.history.state ?? {}) as EntryState;
+  return {
+    ...(pageBehind && { pageBehind }),
+    ...(kitSheets && { kitSheets }),
+    ...(waitsForEnter && { waitsForEnter }),
+  };
 };
+
+export const noteEntryWaitsForEnter = (waitsForEnter: boolean): void =>
+  window.history.replaceState({ ...window.history.state, waitsForEnter }, "");
+
+export const isEntryWaitingForEnter = (): boolean => heldOnEntry().waitsForEnter === true;
 
 export const keepEntryThrough = (replace: () => void) => {
   const held = heldOnEntry();

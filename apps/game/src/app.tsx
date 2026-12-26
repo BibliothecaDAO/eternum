@@ -8,6 +8,7 @@ import "./index.css";
 // The HUD sheet's classes, read by its elements and by the few app-wide surfaces drawn in its look (the tooltip).
 import "./ui/design-system/kit/hud-sheet.css";
 import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
+import { useIsHeldAtTheGate } from "./launcher/gate/crossing";
 import { MatchGate } from "./launcher/gate/match-gate";
 import { LinkPlace } from "./launcher/invite/link-place";
 import { PlacePage } from "./launcher/place-page";
@@ -17,7 +18,7 @@ import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
 import { PwaInstallRuntime } from "./pwa/pwa-install-control";
 import { appQueryClient } from "./runtime/query-client";
-import { AppShell } from "./shell/app-shell";
+import { AppShell, PlaceCompany } from "./shell/app-shell";
 import { IS_DEV_ENVIRONMENT } from "./shell/frame/environment";
 import { LostPage } from "./launcher/windows/lost-page";
 import { SettingsRedirect } from "./shell/profile/settings-redirect";
@@ -49,6 +50,7 @@ export const RETIRED_REDIRECTS = [
   ["/dominion", "/"],
   ["/sign-in", "/"],
   ["/shop/fragments", FRAGMENTS_PATH],
+  ["/islands", SHELL_ROUTE_PATHS.games],
 ] as const;
 
 export const RetiredRedirect = ({ to }: { to: string }) => {
@@ -56,12 +58,16 @@ export const RetiredRedirect = ({ to }: { to: string }) => {
   return <Navigate to={{ pathname: to, search, hash }} replace />;
 };
 
-const MatchRoute = ({ children }: { children: ReactNode }) => (
-  <>
-    <MatchGate />
-    <SceneRoute fallback={<AppFallback />}>{children}</SceneRoute>
-  </>
-);
+const MatchRoute = ({ children }: { children: ReactNode }) => {
+  const isHeld = useIsHeldAtTheGate();
+  return (
+    <>
+      <MatchGate />
+      {isHeld && <PlaceCompany />}
+      <SceneRoute fallback={null}>{children}</SceneRoute>
+    </>
+  );
+};
 
 const LazyRoute = ({ children }: { children: ReactNode }) => <Suspense fallback={<AppFallback />}>{children}</Suspense>;
 
@@ -69,7 +75,7 @@ export const appRoutes = (
   <>
     <Route element={<AppShell />}>
       <Route index element={<PlacePage name="home" />} />
-      <Route path={SHELL_ROUTE_PATHS.islands.slice(1)} element={<PlacePage name="islands" />} />
+      <Route path={SHELL_ROUTE_PATHS.games.slice(1)} element={<PlacePage name="games" />} />
       <Route path={SHELL_ROUTE_PATHS["next-season"].slice(1)} element={<PlacePage name="before" />} />
       {RETIRED_REDIRECTS.map(([path, to]) => (
         <Route key={path} path={path.slice(1)} element={<RetiredRedirect to={to} />} />

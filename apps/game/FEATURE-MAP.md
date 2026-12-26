@@ -127,7 +127,7 @@ run). The outpost proof below drives the runtime lab; live actions still need an
 
 Inside a Frontier match, `pnpm --dir apps/game playtest [--player <email>]` plays it as a spectator or a signed-in
 player and judges each step by what the page shows (`apps/game/AGENTS.md`); a player signs in through home's **Sign in**
-and enters by **Games** (`a[href="/islands"]`), then the link to the game (`/g/<chain>/<game>`).
+and enters by **Play** (`a[href="/play"]`), then the link to the game (`/g/<chain>/<game>`).
 
 ## Shell (outside a game)
 
@@ -321,30 +321,36 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 ### Play
 
 - Home (`/`) has one violet button, in the middle of the bar. Before a season it is **Pre-register**, or the season's
-  name once registered, and opens `/next-season`; else **Play**, which opens the islands (`/islands`); under it, the
-  season's day. A visitor on an invite link gets **Play** straight to sign-in and the season. Above it stands one piece
-  of news at most: a guard under attack or a prize won. The bar holds Skins and Shop before Play, Season and About after
-  it (a phone: Chat for About); the player's plate at the top left opens the Great Hall, and Settings stands at the top
-  right. The plus beside the player's Fragments opens the Shop on its Fragments shelf (`/shop#fragments`). The bar
-  stands in every place: its lit button pressed again, or Esc, leads Home. A computer's chat is one line at the lower
-  right that opens in its place (`launcher/windows/launcher-chat.tsx`). The Shop's button carries a gold sign while a
-  pack the player has not seen is open (`launcher/shop/new-offers.ts`).
-- The islands hold Frontier and Blitz. Frontier's button is **Enter**, or **Results** once your season has ended; signed
-  out, it asks for sign-in and then enters. Blitz is its match queue. A sign says when an island is not open yet.
-- With two or more Frontier games, the island's sign lists them all: each its name, its state (open now and its day,
-  when it starts, when it ended) and its own **Enter**, or **Results**; one that has not started cannot be entered yet,
-  except the next season, whose **Enter** opens pre-registration (`/next-season`). One game keeps the plain sign and the
-  one gold button. Lab: `/lab/app/two-games/islands`, `/lab/app/five-games/islands`.
+  name once registered, and opens `/next-season`; else **Play**, which opens Games (`/play`); under it, the season's
+  day. A visitor on an invite link gets **Play** straight to sign-in and the season. Above it stands one piece of news
+  at most: a guard under attack or a prize won. The bar holds Skins and Shop before Play, Season and About after it (a
+  phone: Chat for About); the player's plate at the top left opens the Great Hall, and Settings stands at the top right.
+  The plus beside the player's Fragments opens the Shop on its Fragments shelf (`/shop#fragments`). The bar stands in
+  every place: its lit button pressed again, or Esc, leads Home. A computer's chat is one line at the lower right that
+  opens in its place (`launcher/windows/launcher-chat.tsx`). The Shop's button carries a gold sign while a pack the
+  player has not seen is open (`launcher/shop/new-offers.ts`).
+- Games (`/play`) is three gates standing in the sea: Frontier's in the middle under its star, Blitz's and Eternum's
+  beside it, closed in fog with a sign that says so until they open. With a Realm in the running season a computer shows
+  it through Frontier's gate, and the address is already the Realm's; **Enter** clears the fog and flies through into
+  the Realm. Escape or **Home** leads Home. On a phone the fog stays in the gate, and Enter goes to the Realm behind the
+  mist. Without a Realm the gate shows the meadow it is founded on, and Enter leads to Create your Realm; signed out, it
+  asks for sign-in first. Once your season has ended the button is **Results**. An open Blitz is picked by its own sign,
+  and Enter is its match queue.
+- With two or more games open, the middle sign has two arrows: each press picks the next game, its name and state (open
+  now and its day, when it starts, when it ended) stand between them, and the one button enters it, or opens its
+  **Results**; one that has not started cannot be entered yet, except the next season, whose **Enter** opens
+  pre-registration (`/next-season`). Lab: `/lab/app/season-running/play`, `/lab/app/five-games/play`,
+  `/lab/app/blitz-open/play`; your own Realm in the gate: `/lab/game?scenario=kingdom-from-home`, then **Play**.
 - A read that fails (the season's calendar, your games) says so with **Try again**.
-- Before the season (`/next-season`, from home's violet button and the islands' **Enter**, while the calendar's Frontier
-  phase has not started): the four Factions' towers in the sea with their members, a live countdown, the opening date,
-  the players pre-registered, and a panel with **Pre-register**, **Prizes** (every prize level), **Rules**
+- Before the season (`/next-season`, from home's violet button and Games' **Enter**, while the calendar's Frontier phase
+  has not started): the four Factions' towers in the sea with their members, a live countdown, the opening date, the
+  players pre-registered, and a panel with **Pre-register**, **Prizes** (every prize level), **Rules**
   (`/pre-registration`) and **Have a code?**. Press a tower or its name to pick a Faction, then **Pre-register**, which
   asks a signed-out visitor to sign in; the game gives one of the Faction's Orders (`/api/order-intent`). Once kept, the
   panel says **You are pre-registered** and its violet button is **Invite friends**; pressing another tower turns it
-  into **Change Faction** until the season opens. A listed rehearsal has its own button. On the islands the next season
-  comes first for everyone; a Season 1 player's unopened results stand under it, with **Results**
-  (`/lab/app/preseason-returning/islands`). **Have a code?** opens the code window here, in the Shop and in the Great
+  into **Change Faction** until the season opens. A listed rehearsal has its own button. In Games the next season comes
+  first for everyone; a Season 1 player's unopened results are one arrow away, with **Results**
+  (`/lab/app/preseason-returning/play`). **Have a code?** opens the code window here, in the Shop and in the Great
   Hall's Friends; a Seal or pack it gives shows its gift card until **Collect**. Operator codes: `apps/realms` README,
   Free Ancient Seal codes. Lab: `/lab/app/preseason/next-season` (signed out), `/lab/app/preseason-member` (signed in,
   no Faction yet), `/lab/app/preseason-chosen` (Faction kept; code SEAL2345 redeems), `/lab/app/preseason-sealed` (code
@@ -510,7 +516,7 @@ play. Frontier has no Next up (owner, 4 November 2026: "Do cut next up indeed fo
 up switch there. Leaving by Settings' Leave game, by a phone's Menu, Exit or by Back frees the game's renderer and keeps
 its client: Back goes up one level at a time (an open window closes, the Realm goes to the Map, the Map goes Home),
 however often the view was changed and by link too (`play/navigation/match-history.ts`), a computer still has every
-launcher place standing there, and the islands' Enter boots the map again, its labels and plates as they were
+launcher place standing there, and Games' **Enter** boots the map again, its labels and plates as they were
 (`/lab/game?scenario=from-home`, `playtest --steps lab-reenter`). A loading picture on the way to home says **Going
 home**. Orders go from the map as in Blitz: hover a tile for its order, right-click to give it. On a phone it keeps its
 own bands (`frontier/hud/hud-bands.tsx`, `phone-top-bar.tsx`, `frontier-nav.tsx`): at the top, unobstructed left

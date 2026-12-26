@@ -104,7 +104,7 @@ export async function findGameEntry(browser, owner, timeoutMs, game) {
     return null;
   };
   const entry = await readUntil(readEntry, Boolean, timeoutMs, { everyMs: POLL_MS, pause: owner.sleep });
-  if (!entry) throw new Error(`The islands offer no way into game ${game.gameId}`);
+  if (!entry) throw new Error(`Games offers no way into game ${game.gameId}`);
   return entry;
 }
 
@@ -161,7 +161,7 @@ const CLEAR_STORED_ZOOM_EXPRESSION = `JSON.stringify((() => {
   return stored;
 })())`;
 
-export const PLAY_LINK = inThePlace('a[href="/islands"]');
+export const PLAY_LINK = inThePlace('a[href="/play"]');
 export const HOME_LINK = inThePlace('a[href="/"]:not([aria-current])');
 
 export const markGameEntryExpression = (game) => `JSON.stringify((() => {

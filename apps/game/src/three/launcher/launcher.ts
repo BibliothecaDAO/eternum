@@ -1,4 +1,4 @@
-import { PerspectiveCamera } from "three";
+import { PerspectiveCamera, type Texture } from "three";
 
 import type { HexPosition } from "@bibliothecadao/types";
 
@@ -14,7 +14,7 @@ import { pageOpenedAfter } from "@/utils/page-navigation";
 
 import { CameraFlight, OUTSIDE } from "./camera-flight";
 import { type Pose, setCameraToPose } from "./camera-pose";
-import { type Place, type PlaceFiles, placeScreen } from "./place";
+import { type Place, type PlaceFiles, type PlaceGate, placeScreen } from "./place";
 
 interface Standing {
   files: PlaceFiles;
@@ -50,6 +50,7 @@ const shareOf = ({ loaded, built }: { loaded: number; built: number }): number =
 const BUILT_BEFORE_DRAWN = 0.5;
 const STANDS_BEFORE_ITS_STOP = 0.6;
 const SCENE_NAME = "launcher";
+const PICTURE_WAITS_AT_MOST_MS = 2_000;
 const CAMERA_REACH = { near: 0.1, far: 600 } as const;
 
 const nextFrame = () => new Promise<void>((resolve) => void requestFrameOrTimeout(() => resolve()));
@@ -72,6 +73,7 @@ const MB = 1024 * 1024;
 
 export class Launcher {
   private standing: Standing | null = null;
+  private behind: Standing | null = null;
   private goal: PlaceFiles | null = null;
   private goalBuilt: Built = () => {};
   private awaited: Awaited | null = null;
@@ -166,8 +168,12 @@ export class Launcher {
       await this.raiseNow(kept, stop, this.goalBuilt);
       return isWanted() ? (this.flyWithin(kept, told) as Wanted) : null;
     }
+    if (kept && kept === this.standing && kept.stop === stop && this.stopLoop && this.hasOpened && this.travel.isOpen) {
+      told.stands?.(kept.place, false);
+      return this.settleOn(kept, told) as Wanted;
+    }
     if (kept) {
-      await this.closeMist();
+      await (kept === this.behind ? this.leavePlace() : this.closeMist());
       if (isWanted() && !this.hasRaised(kept, stop)) told.covered?.();
       if (isWanted()) await this.raiseNow(kept, stop, this.goalBuilt);
       return isWanted() ? ((await this.arriveAt(kept, told)) as Wanted | null) : null;
@@ -280,7 +286,33 @@ export class Launcher {
   }
 
   async leavePlace(): Promise<void> {
-    if (this.stopLoop) await this.travel.leave();
+    const { standing } = this;
+    if (!this.stopLoop) return;
+    if (standing?.place.gate && this.travel.canFly) await this.goThrough(standing, standing.place.gate);
+    else await this.travel.leave();
+  }
+
+  private async goThrough(standing: Standing, gate: PlaceGate): Promise<void> {
+    const isAt = () => Boolean(this.stopLoop) && this.standing === standing && this.travel.isOpen;
+    const until = performance.now() + PICTURE_WAITS_AT_MOST_MS;
+    while (isAt() && !gate.isPictured && performance.now() < until) await nextFrame();
+    if (!isAt()) return;
+    if (!gate.isPictured) return this.travel.leave();
+    this.travel.goIn();
+    gate.enter();
+    while (isAt() && !gate.isThrough) await nextFrame();
+  }
+
+  pictureMatch(isPictured: boolean): void {
+    this.screen.pictureMatch(isPictured);
+  }
+
+  async showBehind(files: PlaceFiles | null, isWanted: () => boolean): Promise<void> {
+    if (files) await this.buildBehind(files, isWanted);
+    if (!isWanted()) return;
+    this.behind = (files && this.keptPlaceOf(files)) ?? null;
+    this.behind?.place.shown();
+    this.fitCamera();
   }
 
   private async closeMist(): Promise<void> {
@@ -350,6 +382,7 @@ export class Launcher {
   leaveLand(): void {
     this.pause();
     this.standing = null;
+    this.behind = null;
     this.overBudget = false;
     this.giveBackWhatGoes();
     this.overBudget = settledGraphics()?.preferences.quality === "low" && this.graphicsBytes > this.matchBudgetBytes;
@@ -392,7 +425,7 @@ export class Launcher {
   }
 
   private keepOnly(count: number): void {
-    const leftLongestFirst = this.kept.filter((kept) => kept !== this.standing);
+    const leftLongestFirst = this.kept.filter((kept) => kept !== this.standing && kept !== this.behind);
     const visitedFirst = [
       ...leftLongestFirst.filter(({ files }) => !files.staysOnAPhone),
       ...leftLongestFirst.filter(({ files }) => files.staysOnAPhone),
@@ -414,7 +447,8 @@ export class Launcher {
 
   private stand(standing: Standing): void {
     this.standing = this.keepSeen(standing);
-    setWorldOrigin(standing.laidAround);
+    if (this.behind === standing) this.behind = null;
+    if (standing.place.stops) setWorldOrigin(standing.laidAround);
     standing.place.shown();
   }
 
@@ -564,15 +598,27 @@ export class Launcher {
   private drawPlace({ place, camera }: Standing, pose: Pose, seconds: number): void {
     const { screen } = this;
     setCameraToPose(camera, pose);
+    place.gate?.show(this.pictureBehind(seconds));
     place.advance(seconds, pose);
     screen.setLens(place.lens?.(pose) ?? null);
     screen.interface.renderFrame({ mainScene: place.scene, mainCamera: camera, sceneName: SCENE_NAME });
   }
 
+  private pictureBehind(seconds: number): Texture | null {
+    const { behind, screen } = this;
+    if (!behind || screen.matchPicture) return screen.matchPicture;
+    const { place, camera } = behind;
+    const pose = place.stand(placeScreen());
+    setCameraToPose(camera, pose);
+    place.advance(seconds, pose);
+    return screen.interface.renderBehind({ mainScene: place.scene, mainCamera: camera }, place.lens?.(pose));
+  }
+
   private fitCamera(): void {
-    const camera = this.standing?.camera;
-    if (!camera) return;
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
+    for (const standing of [this.standing, this.behind]) {
+      if (!standing) continue;
+      standing.camera.aspect = window.innerWidth / window.innerHeight;
+      standing.camera.updateProjectionMatrix();
+    }
   }
 }

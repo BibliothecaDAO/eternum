@@ -10,7 +10,7 @@ import {
   openedAtKey,
   cosmeticsLoadStep,
   invitePopupStep,
-  islandGamesStep,
+  enterEachGameStep,
   realmCardStep,
   supplyBuyStep,
   walletScreensStep,
@@ -94,13 +94,13 @@ describe("the realm card", () => {
   });
 });
 
-describe("the islands' games", () => {
+describe("the Games page's games", () => {
   const season = { offered: "/g/0x1/1", said: "Enter, Season 2", opened: "/g/0x1/1" };
   const fast = { offered: "/g/0x1/2", said: "Enter, Rehearsal", opened: "/g/0x1/2" };
 
   it("passes each Enter opening its own game, and fails one that opens another", () => {
-    expect(verdict(islandGamesStep, { entered: [season, fast] })).toBe("completed");
-    expect(verdict(islandGamesStep, { entered: [season, { ...fast, opened: season.opened }] })).toBe("failed");
+    expect(verdict(enterEachGameStep, { entered: [season, fast] })).toBe("completed");
+    expect(verdict(enterEachGameStep, { entered: [season, { ...fast, opened: season.opened }] })).toBe("failed");
   });
 });
 

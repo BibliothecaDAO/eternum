@@ -1,18 +1,31 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { sharedWords } from "@bibliothecadao/types";
+
 import { buildEntryHref } from "@/play/navigation/play-route";
 import { type BlitzQueue, useBlitzQueue, useBlitzQueueAction } from "@/shell/blitz-queue/blitz-queue";
 import { words } from "@/ui/design-system/kit/words";
 
-import type { IslandGame } from "./islands-screen";
+import type { OpenGame } from "./games-screen";
 
 const BLITZ_GAME = "blitz";
 
-const gamesOf = ({ open }: BlitzQueue["window"], join: () => void): readonly IslandGame[] =>
-  open ? [{ key: BLITZ_GAME, name: words.blitzQueue.openNow, entry: { word: words.app.enter, press: join } }] : [];
+const gamesOf = ({ open }: BlitzQueue["window"], join: () => void): readonly OpenGame[] =>
+  open
+    ? [
+        {
+          key: BLITZ_GAME,
+          name: sharedWords.gameModeNames.blitz,
+          state: words.blitzQueue.openNow,
+          sign: words.blitzQueue.openNow,
+          isOpen: true,
+          entry: { word: words.app.enter, press: join },
+        },
+      ]
+    : [];
 
-export const useBlitzIsland = (signedIn: boolean) => {
+export const useBlitzGames = (signedIn: boolean) => {
   const { data: queue } = useBlitzQueue(signedIn);
   const { mutate } = useBlitzQueueAction();
   const navigate = useNavigate();

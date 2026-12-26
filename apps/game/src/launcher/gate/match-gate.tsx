@@ -1,14 +1,10 @@
 import { useEffect, useLayoutEffect, useState } from "react";
-import { create } from "zustand";
 
 import { presentUncovered } from "@/three/presented-results";
 
 import { PlacePage } from "../place-page";
-import { leaveLand, standMeadowBehindTheGate, walkIntoMatch } from "../standing";
-
-type Crossing = "waiting" | "open" | "crossed";
-
-const useCrossing = create<{ crossing: Crossing; asking: boolean }>()(() => ({ crossing: "waiting", asking: false }));
+import { leaveLand, pictureMatchInTheGate, standMeadowBehindTheGate, walkIntoMatch } from "../standing";
+import { standAtTheGate, useCrossing, useGameAtTheGate, useIsHeldAtTheGate } from "./crossing";
 
 export const useGateAsks = (asking: boolean): boolean => {
   useLayoutEffect(() => {
@@ -25,19 +21,20 @@ export const useGateAsks = (asking: boolean): boolean => {
   return useCrossing((state) => state.asking) && asking;
 };
 
-export const openMatchGate = (): void =>
-  useCrossing.setState(({ crossing }) => (crossing === "waiting" ? { crossing: "open" } : { crossing }));
-
-export const MatchGate = () => {
+const GateOfGame = ({ game }: { game: string | null }) => {
   const [mounted, setMounted] = useState(false);
   const crossing = useCrossing((state) => state.crossing);
   const asking = useCrossing((state) => state.asking);
+  const isHeld = useIsHeldAtTheGate();
   useLayoutEffect(() => {
-    useCrossing.setState({ crossing: "waiting" });
+    standAtTheGate(game);
     setMounted(true);
-  }, []);
+  }, [game]);
   useEffect(() => {
-    if (!mounted || crossing !== "open") return;
+    if (mounted && crossing === "open") return pictureMatchInTheGate();
+  }, [mounted, crossing]);
+  useEffect(() => {
+    if (!mounted || crossing !== "open" || isHeld) return;
     let left = false;
     const cross = () => {
       if (!left) useCrossing.setState({ crossing: "crossed" });
@@ -46,11 +43,16 @@ export const MatchGate = () => {
     return () => {
       left = true;
     };
-  }, [mounted, crossing]);
+  }, [mounted, crossing, isHeld]);
   useLayoutEffect(() => {
     if (!mounted || crossing !== "crossed") return;
     void leaveLand();
     presentUncovered("entered");
   }, [mounted, crossing]);
   return mounted && !asking && crossing !== "crossed" ? <PlacePage name="gate" /> : null;
+};
+
+export const MatchGate = () => {
+  const game = useGameAtTheGate();
+  return <GateOfGame key={game} game={game} />;
 };

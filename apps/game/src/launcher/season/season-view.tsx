@@ -6,7 +6,7 @@ import { usePlayFacts } from "@/shell/play/play-facts";
 import { useSeasonPrizes } from "@/shell/value/season-prizes";
 import { words } from "@/ui/design-system/kit/words";
 
-import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
+import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { useBuiltPlace, useHasLanded } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
@@ -102,7 +102,7 @@ export const SeasonView = () => {
         chooseBoard,
         openBoard,
         toggle,
-        joinFaction: season?.status === "Live" && ownAspect === null ? () => ways.follow(ISLANDS_PATH) : null,
+        joinFaction: season?.status === "Live" && ownAspect === null ? () => ways.follow(GAMES_PATH) : null,
         openNext: () => ways.follow(NEXT_SEASON_PATH),
         backToCurrent: currentTitle === null ? null : { season: currentTitle, open: backToPastSeasons },
       },

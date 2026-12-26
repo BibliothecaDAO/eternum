@@ -25,6 +25,7 @@ import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
 import { chevronOf } from "./parts/chevron";
+import { type PanelSteps, stepsOf } from "./parts/steps";
 import { clearFrameOf } from "./parts/clear-frame";
 import { speechOf } from "./parts/speech";
 import { paneOf } from "./parts/pane";
@@ -120,6 +121,7 @@ interface UiInnerPanelOptions
   section?: boolean;
   badge?: BadgeOptions;
   folds?: "up" | "down";
+  steps?: PanelSteps;
   body: UiChildren;
 }
 
@@ -188,6 +190,7 @@ export const kitOf = (look: UiLook) => {
     attributes,
     pad: room,
     folds,
+    steps,
     ...placement
   }: UiInnerPanelOptions): UiBox => {
     const pad = room && roomIn(look, face, room);
@@ -203,7 +206,8 @@ export const kitOf = (look: UiLook) => {
       href: disabled ? undefined : href,
       attributes: disabled ? { ...attributes, disabled: "" } : attributes,
     };
-    const inside = folds ? [row([...body, chevronOf(look)(folds)], { gap: 8, align: "center" })] : body;
+    const folded = folds ? [row([...body, chevronOf(look)(folds)], { gap: 8, align: "center" })] : body;
+    const inside = steps ? [stepsOf(look)(folded, steps)] : folded;
     const standing = plateOf(look)(column(inside, { ...placement, pad, element }), {
       face,
       edge,

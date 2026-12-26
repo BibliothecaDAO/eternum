@@ -24,6 +24,15 @@ export const poseBetween = (from: Pose, to: Pose, share: number): Pose => ({
   fov: between(from.fov, to.fov, share),
 });
 
+export const wideEnough = (
+  { fov, ...pose }: Pose,
+  seenWhole: number,
+  { width, height }: { width: number; height: number },
+): Pose => {
+  const widen = Math.max(1, (seenWhole * height) / width);
+  return { ...pose, fov: (Math.atan(Math.tan((fov * Math.PI) / 360) * widen) * 360) / Math.PI };
+};
+
 export function setCameraToPose(camera: PerspectiveCamera, pose: Pose): void {
   const [x, y, z] = pose.target;
   const flat = Math.sin(radians(pose.tilt)) * pose.distance;

@@ -1762,7 +1762,7 @@ describe("the kit's pictures behind the first screen", () => {
 });
 
 describe("the places a player passes on the way to the game", () => {
-  const opened = "place:opened-with:home,islands,shop";
+  const opened = "place:opened-with:home,games,shop";
   const passed = [opened, "place:waited:gate"];
   const waitedFor = (place) => `the player waited for a place on the way to the game: ${place}`;
 
@@ -1771,7 +1771,7 @@ describe("the places a player passes on the way to the game", () => {
   });
 
   it("names Games when it was waited for, and a place waited for after a match", () => {
-    expect(faultOnTheWayIn([opened, "place:waited:islands"])).toBe(waitedFor("place:waited:islands"));
+    expect(faultOnTheWayIn([opened, "place:waited:games"])).toBe(waitedFor("place:waited:games"));
     expect(faultOnTheWayIn([...passed, "place:waited:home"])).toBe(waitedFor("place:waited:home"));
   });
 
@@ -1779,15 +1779,15 @@ describe("the places a player passes on the way to the game", () => {
     const afterTheMatch = ["place:given-back", "place:waited:gate", "place:waited:skins"];
     expect(faultOnTheWayIn([...passed, ...afterTheMatch])).toBeNull();
     expect(faultOnTheWayIn([opened, "place:waited:skins", ...afterTheMatch])).toBe(waitedFor("place:waited:skins"));
-    for (const kept of ["place:waited:home", "place:waited:islands"])
+    for (const kept of ["place:waited:home", "place:waited:games"])
       expect(faultOnTheWayIn([...passed, ...afterTheMatch, kept])).toBe(waitedFor(kept));
   });
 
   it("lets a phone wait for Games once a match over the budget gave it back, and only then", () => {
-    const afterALargeMatch = ["place:given-back:over-budget", "place:waited:islands"];
+    const afterALargeMatch = ["place:given-back:over-budget", "place:waited:games"];
     expect(faultOnTheWayIn([...passed, ...afterALargeMatch])).toBeNull();
-    expect(faultOnTheWayIn([...passed, "place:waited:islands", ...afterALargeMatch])).toBe(
-      waitedFor("place:waited:islands"),
+    expect(faultOnTheWayIn([...passed, "place:waited:games", ...afterALargeMatch])).toBe(
+      waitedFor("place:waited:games"),
     );
     expect(faultOnTheWayIn([...passed, "place:given-back:over-budget", "place:waited:home"])).toBe(
       waitedFor("place:waited:home"),

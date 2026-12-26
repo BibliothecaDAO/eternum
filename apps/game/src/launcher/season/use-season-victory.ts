@@ -6,7 +6,7 @@ import { resultsHref } from "@/shell/season-tab/results-link";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
-import { ISLANDS_PATH } from "../places-route";
+import { GAMES_PATH } from "../places-route";
 import type { VictoryFacts } from "../victory/victory-screen";
 import type { ResultState, RosterState } from "./season-screen";
 import { outcomeOf, useBoardOnlySeason, useRaceResult } from "./use-season-result";
@@ -34,7 +34,7 @@ export const useSeasonVictory = (season: DirectoryGame): VictoryFacts => {
       ? [...(own.place ? [own.place] : []), ...own.figures].map(({ value, label }) => ({ value, caption: label }))
       : [],
     failure: retry && { line: failureLine("results"), retry },
-    playAgain: () => navigate(ISLANDS_PATH),
+    playAgain: () => navigate(GAMES_PATH),
     home: () => navigate("/"),
     results: () => navigate(resultsHref(gameRefOf(season))),
     share: own?.share ?? null,

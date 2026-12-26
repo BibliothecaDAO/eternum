@@ -10,7 +10,7 @@ const STILL_MS = 1_000;
 const HOME = "home";
 
 export const DOORS = {
-  islands: wordAt("app.play"),
+  games: wordAt("app.play"),
   season: wordAt("app.season"),
   skins: wordAt("launcherHome.skins"),
   shop: wordAt("app.shop"),

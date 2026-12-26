@@ -6,7 +6,6 @@ import { latticeToWorld } from "@/three/utils/hex-lattice";
 import { fromRenderHex } from "@/three/world-origin";
 
 import { HOME_ISLES, type HomeIsles, isIsleClear, outOfIsle, outOfLongIsle, RACE_ISLES } from "./home-isles";
-import { type Island, ISLAND_PORTS, type Port } from "./island-ports";
 
 export type Spot = readonly [x: number, z: number];
 
@@ -41,32 +40,6 @@ const coast = (meadow: number): Shape => ({
   },
 });
 
-const outOf = (x: number, z: number, { at, size }: Port) =>
-  Math.hypot(x - at[0], z - at[1]) + wobble(x, z) * 0.45 - size;
-
-const islands = (ports: Record<Island, Port>): Shape => ({
-  bounds: { col: [-60, 60], row: [-48, 20] },
-  biomeAt(x, z) {
-    const frontier = outOf(x, z, ports.frontier);
-    const blitz = outOf(x, z, ports.blitz);
-    const eternum = outOf(x, z, ports.eternum);
-    if (frontier < 0)
-      return frontier > -0.9
-        ? BiomeType.Beach
-        : z < ports.frontier.at[1] - 1.2
-          ? BiomeType.Snow
-          : x < ports.frontier.at[0] + 0.6
-            ? BiomeType.Taiga
-            : BiomeType.Grassland;
-    if (blitz < 0)
-      return blitz > -0.9 ? BiomeType.Beach : blitz < -2.5 ? BiomeType.Scorched : BiomeType.TemperateDesert;
-    if (eternum < 0) return eternum > -1 ? BiomeType.Beach : BiomeType.TemperateDeciduousForest;
-    return Math.min(frontier, blitz, eternum) < 2.4 ? BiomeType.Ocean : BiomeType.DeepOcean;
-  },
-});
-
-export const GATE_SPIRE = [0, -6.5] as const satisfies Spot;
-
 const homeIsles = (
   { castle, spire, shop, season }: HomeIsles,
   race: Parameters<typeof outOfLongIsle>[2],
@@ -90,17 +63,7 @@ const SHAPES = {
   "home-phone": homeIsles(HOME_ISLES.phone, RACE_ISLES.phone, { col: [-34, 34], row: [-44, 30] }),
   kingdom: coast(9.4),
   "first-stones": coast(8.6),
-  "islands-phone": islands(ISLAND_PORTS.phone),
-  "islands-desktop": islands(ISLAND_PORTS.desktop),
-  gate: {
-    bounds: { col: [-24, 24], row: [-26, 20] },
-    biomeAt(x, z) {
-      if (z > 8.6 + Math.abs(x) * 0.12 + Math.sin(x) * 0.5) return Math.abs(x) < 3 ? BiomeType.Tundra : BiomeType.Taiga;
-      if (reach(x, z, GATE_SPIRE[0], GATE_SPIRE[1]) < 3.6) return BiomeType.Tundra;
-      if (Math.abs(x) < 2.2 && z > -5) return BiomeType.Tundra;
-      return null;
-    },
-  },
+  "open-sea": { bounds: { col: [-60, 60], row: [-48, 20] }, biomeAt: () => BiomeType.DeepOcean },
 } satisfies Record<string, Shape>;
 
 export type ShapeName = keyof typeof SHAPES;
@@ -121,21 +84,7 @@ export const GROUNDS = {
   kingdom: { shape: "kingdom", taken: ["keep", "ship", "tower"], clear: beforeTheKeep },
   campfire: { shape: "kingdom", taken: ["keep", "ship", "tower"], clear: (x, z) => Math.hypot(x, z - 3) < 11 },
   "first-stones": { shape: "first-stones", taken: ["keep", "ship"], clear: (x, z) => Math.hypot(x, z - 1) < 7 },
-  "islands-phone": {
-    shape: "islands-phone",
-    taken: ["keep"],
-    clear: (x, z) => outOf(x, z, ISLAND_PORTS.phone.blitz) < 0,
-  },
-  "islands-desktop": {
-    shape: "islands-desktop",
-    taken: ["keep"],
-    clear: (x, z) => outOf(x, z, ISLAND_PORTS.desktop.blitz) < 0,
-  },
-  gate: {
-    shape: "gate",
-    taken: ["keep"],
-    clear: (x, z) => Math.abs(x) < 3.4 || Math.hypot(x - GATE_SPIRE[0], z - GATE_SPIRE[1]) < 5,
-  },
+  "open-sea": { shape: "open-sea", taken: [], clear: () => true },
 } satisfies Record<string, Ground>;
 
 export type GroundName = keyof typeof GROUNDS;

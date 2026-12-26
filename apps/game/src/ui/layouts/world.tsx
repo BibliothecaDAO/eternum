@@ -7,6 +7,7 @@ import { SurfaceHost } from "../design-system/molecules/popover";
 import { Tooltip } from "../design-system/molecules/tooltip";
 import { ContextMenu } from "../features/world/components/context-menu/context-menu";
 import { GameChatConnection } from "@/ui/features/social/realtime-chat/game-chat";
+import { useIsHeldAtTheGate } from "@/launcher/gate/crossing";
 import { useHudMode } from "@/hooks/use-hud-mode";
 import { GameCycleEffects } from "../shared/components/game-cycle-effects";
 import { BlockTimestampPoller } from "../shared/components/block-timestamp-poller";
@@ -22,41 +23,44 @@ import { PlayOverlayManager } from "./play-overlay-manager";
 import { BuildTag } from "./build-tag";
 
 export const World = () => {
+  const isHeld = useIsHeldAtTheGate();
   return (
     <>
       {/* Background managers and effects (no UI) */}
       <BackgroundSystems />
 
       {/* Main world layer */}
-      <div
-        onClick={(e) => e.stopPropagation()}
-        onDoubleClick={(e) => e.stopPropagation()}
-        onMouseMove={(e) => e.stopPropagation()}
-        id="world"
-        className="world-selector fixed antialiased top-0 left-0 z-0 w-screen h-dvh overflow-hidden ornate-borders pointer-events-none"
-      >
-        {/* Game systems */}
-        <GameSystems />
-
-        {/* HUD (heads-up display) elements */}
-        {FLIGHT_TRACE_ENABLED ? (
-          <Profiler id="hud" onRender={(id, phase, actualDuration) => traceFlightCommit(id, phase, actualDuration)}>
-            <HUD />
-          </Profiler>
-        ) : (
-          <HUD />
-        )}
-
-        {/* Utility overlays */}
-        <Tooltip />
-        <BuildTag />
-        <ArmyMovementLatencyOverlay />
-        <ActionTimelineOverlay />
-        {DEV_MODE_ENABLED && <DevSyncOverlay />}
-      </div>
+      {!isHeld && <WorldLayer />}
     </>
   );
 };
+
+const WorldLayer = () => (
+  <>
+    <ExpeditionRollover />
+    <div
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onMouseMove={(e) => e.stopPropagation()}
+      id="world"
+      className="world-selector fixed antialiased top-0 left-0 z-0 w-screen h-dvh overflow-hidden ornate-borders pointer-events-none"
+    >
+      <GameSystems />
+      {FLIGHT_TRACE_ENABLED ? (
+        <Profiler id="hud" onRender={(id, phase, actualDuration) => traceFlightCommit(id, phase, actualDuration)}>
+          <HUD />
+        </Profiler>
+      ) : (
+        <HUD />
+      )}
+      <Tooltip />
+      <BuildTag />
+      <ArmyMovementLatencyOverlay />
+      <ActionTimelineOverlay />
+      {DEV_MODE_ENABLED && <DevSyncOverlay />}
+    </div>
+  </>
+);
 
 /**
  * Background systems that run without rendering UI.
@@ -67,7 +71,6 @@ const BackgroundSystems = () => (
     <ActionRunners />
     <BlockTimestampPoller />
     <GameCycleEffects />
-    <ExpeditionRollover />
   </>
 );
 

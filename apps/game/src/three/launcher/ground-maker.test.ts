@@ -25,7 +25,7 @@ const shipped = async (name: GroundName) => {
 const farthest = (from: Float32Array, to: Float32Array) =>
   from.reduce((worst, value, at) => Math.max(worst, Math.abs(value - to[at]!)), 0);
 
-it.each(["gate", "first-stones"] as const)(
+it.each(["kingdom", "first-stones"] as const)(
   "ships the %s's land and sea exactly as they were made ready",
   async (name) => {
     const { worked, land } = await shipped(name);

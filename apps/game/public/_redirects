@@ -8,8 +8,9 @@
 /dominion / 301
 /sign-in / 301
 /shop/fragments /shop 301
+/islands /play 301
 /s/:code / 200
-/islands / 200
+/play / 200
 /next-season / 200
 /season / 200
 /results/:id / 200

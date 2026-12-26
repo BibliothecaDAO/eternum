@@ -10,6 +10,7 @@ export const appScreen = (drawn: Scene[]) =>
     travel: new Travel(() => false),
     isLost: false,
     standPlace: () => {},
+    pictureMatch: () => {},
     setLens: () => {},
     interface: {
       advance: () => {},

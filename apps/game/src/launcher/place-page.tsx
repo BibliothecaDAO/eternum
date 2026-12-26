@@ -5,11 +5,11 @@ import { useBootDocumentState } from "@/ui/modules/boot-loader";
 import { leavePageOnEscape } from "@/utils/page-layers";
 
 import { BeforeView } from "./before/before-view";
+import { leaveTheGate } from "./gate/crossing";
 import { FoundingView } from "./founding/founding-view";
-import { GateView } from "./gate/gate-view";
 import { HallView } from "./hall/hall-view";
 import { HomeView } from "./home/home-view";
-import { IslandsView } from "./islands/islands-view";
+import { GamesView } from "./games/games-view";
 import { SeasonView } from "./season/season-view";
 import { ShopView } from "./shop/shop-view";
 import { SkinsView } from "./skins/skins-view";
@@ -31,8 +31,8 @@ import { useIsWindowOpen } from "./windows/open-windows";
 
 const VIEWS: Record<PlaceName, ComponentType> = {
   home: HomeView,
-  islands: IslandsView,
-  gate: GateView,
+  games: GamesView,
+  gate: GamesView,
   before: BeforeView,
   founding: FoundingView,
   victory: VictoryView,
@@ -77,6 +77,7 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
     endTravelTo(name);
   }, [key, name]);
   useEffect(() => {
+    if (name !== "gate") leaveTheGate();
     void enterPlace(name);
     return leavePlaces;
   }, [name]);

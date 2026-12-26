@@ -425,18 +425,18 @@
       "path": "/"
     }
   },
-  "shell-islands": {
+  "shell-games": {
     "label": "Games",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-place='islands'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "selector": "html[data-place='games'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
     "local": {
       "kind": "route",
-      "path": "/lab/app/season-running/islands"
+      "path": "/lab/app/season-running/play"
     },
     "dev": {
       "kind": "route",
-      "path": "/islands"
+      "path": "/play"
     }
   },
   "shell-next-season": {

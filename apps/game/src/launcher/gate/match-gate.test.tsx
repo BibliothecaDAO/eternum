@@ -1,18 +1,20 @@
 import { act, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
+import { leaveLauncherPages, openLauncherPage, pressEscape, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
+import { HOME_PATH } from "../places-route";
 import * as standing from "../standing";
-import { MatchGate, openMatchGate, useGateAsks } from "./match-gate";
+import { holdAtTheGate, leaveTheGate, letGoOfTheGate, openMatchGate, useCrossing } from "./crossing";
+import { MatchGate, useGateAsks } from "./match-gate";
 
 const GATE = "/g/0xa/5/map";
 
-const standGateWhile = async (gateStands: boolean, inFront: ReactNode = null) => {
+const standGateWhile = async (gateStands: boolean, inFront: ReactNode = null, ownHistory = false) => {
   vi.spyOn(standing, "prepareNeighbours").mockReturnValue();
   vi.spyOn(standing, "enterPlace").mockImplementation(async (name) => {
-    const place = { signAt: () => [180, 300] } as unknown as standing.StandingPlace["place"];
+    const place = { signAt: () => [180, 300], tell: () => {} } as unknown as standing.StandingPlace["place"];
     standing.useStandingPlace.setState({
       wanted: name,
       standing: gateStands ? { name, place } : null,
@@ -29,7 +31,7 @@ const standGateWhile = async (gateStands: boolean, inFront: ReactNode = null) =>
         </>
       ),
     },
-    { at: GATE, width: 390 },
+    { at: GATE, width: 390, ownHistory },
   );
   return page;
 };
@@ -37,6 +39,8 @@ const standGateWhile = async (gateStands: boolean, inFront: ReactNode = null) =>
 afterEach(async () => {
   await leaveLauncherPages();
   standing.useStandingPlace.setState(standing.useStandingPlace.getInitialState());
+  letGoOfTheGate();
+  useCrossing.setState(useCrossing.getInitialState());
   vi.restoreAllMocks();
 });
 
@@ -62,4 +66,57 @@ it("stays until the meadow stands behind it, then leaves the page to who asks", 
   expect([saysEntering(page), page.querySelector("h2")]).toEqual([true, null]);
   await act(async () => stands());
   expect([saysEntering(page), page.querySelector("h2")?.textContent]).toEqual([false, words.aspectStep.title]);
+});
+
+const isPlaceShown = () => standing.useStandingPlace.getState().wanted === "gate";
+
+it("holds a match that is ready until Enter is pressed, and never says it is entering before that", async () => {
+  holdAtTheGate("0xa:5");
+  const page = await standGateWhile(true);
+  await act(async () => openMatchGate());
+  expect([isPlaceShown(), saysEntering(page)]).toEqual([true, false]);
+  await act(async () => letGoOfTheGate());
+  await vi.waitFor(() => expect(isPlaceShown()).toBe(false));
+});
+
+it("says it is entering when Enter is pressed before the match is ready, then walks in by itself", async () => {
+  holdAtTheGate("0xa:5");
+  const page = await standGateWhile(true);
+  await act(async () => letGoOfTheGate());
+  await vi.waitFor(() => expect(saysEntering(page)).toBe(true));
+  expect(isPlaceShown()).toBe(true);
+  await act(async () => openMatchGate());
+  await vi.waitFor(() => expect(isPlaceShown()).toBe(false));
+});
+
+it("opens the match of another link at once, whatever game was held before", async () => {
+  holdAtTheGate("0xa:6");
+  window.history.pushState(null, "");
+  await standGateWhile(true);
+  await act(async () => openMatchGate());
+  await vi.waitFor(() => expect(isPlaceShown()).toBe(false));
+});
+
+it("goes Home on Escape from a held match", async () => {
+  holdAtTheGate("0xa:5");
+  const page = await standGateWhile(true);
+  await act(async () => openMatchGate());
+  await pressEscape();
+  await settled(() => expect(page.querySelector("[data-where]")?.textContent).toBe(HOME_PATH));
+  expect(useCrossing.getState().crossing).not.toBe("crossed");
+});
+
+it("waits for Enter again when Back returns to a gate that was left", async () => {
+  window.history.pushState(null, "", GATE);
+  holdAtTheGate("0xa:5");
+  const page = await standGateWhile(true, null, true);
+  await pressEscape();
+  await settled(() => expect(page.querySelector("[data-where]")?.textContent).toBe(HOME_PATH));
+  leaveTheGate();
+  await act(async () => window.history.back());
+  await settled(() => expect(isPlaceShown()).toBe(true));
+  await act(async () => openMatchGate());
+  expect([isPlaceShown(), saysEntering(page)]).toEqual([true, false]);
+  await act(async () => letGoOfTheGate());
+  await vi.waitFor(() => expect(isPlaceShown()).toBe(false));
 });

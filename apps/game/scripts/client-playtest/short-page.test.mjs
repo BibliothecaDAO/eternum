@@ -7,7 +7,7 @@ const PHONE = { width: 360, height: 740 };
 const SHORT = { width: 360, height: 590 };
 const PLACE_BEHIND = {
   "/": "home",
-  "/islands": "islands",
+  "/play": "games",
   "/season": "season",
   "/shop": "shop",
   "/cosmetics": "skins",
@@ -69,7 +69,7 @@ it("reads all seven places at the short size, then gives the page its own size b
   const browser = launcher();
   const { status, visits } = await play(browser);
   expect(status).toBe("completed");
-  expect(visits.map(({ name }) => name)).toEqual(["home", "islands", "season", "shop", "skins", "hall", "chat"]);
+  expect(visits.map(({ name }) => name)).toEqual(["home", "games", "season", "shop", "skins", "hall", "chat"]);
   expect(new Set(visits.map(({ size }) => size.join("x")))).toEqual(new Set([`${SHORT.width}x${SHORT.height}`]));
   expect(browser.page).toMatchObject({ size: PHONE, inWindow: false });
 });
@@ -80,7 +80,7 @@ it.each([
   ["a Chat that does not close", { dead: ["close"] }, "chat"],
   ["a place with no control", { shown: { shop: { controls: 0 } } }, "shop"],
   ["a covered control", { shown: { hall: { covered: ["Shop"] } } }, "hall"],
-  ["a flight that never lands", { flightMs: Infinity }, "islands"],
+  ["a flight that never lands", { flightMs: Infinity }, "games"],
   ["a land hidden behind its panel", { shown: { season: { clear: 12 } } }, "season"],
 ])("refuses %s, and names its place", async (_, faults, name) => {
   const { status, reason } = await play(launcher(faults));

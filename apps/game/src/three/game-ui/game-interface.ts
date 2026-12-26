@@ -1,3 +1,6 @@
+import type { Texture } from "three";
+
+import type { Lens } from "@/three/map-finish";
 import type { PipelineCompilingRenderer } from "@/three/pipeline-compiler";
 import { settledGraphics } from "@/three/render-profile";
 import type { RendererBackend, RendererFramePipeline, RendererSurfaceLike } from "@/three/renderer-backend";
@@ -97,6 +100,10 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
 
   prepareFrame({ mainScene, mainCamera }: RendererFramePipeline): void {
     this.stage.renderScene(mainScene, mainCamera);
+  }
+
+  renderBehind({ mainScene, mainCamera }: RendererFramePipeline, lens: Lens | null = null): Texture {
+    return this.stage.renderBehind(mainScene, mainCamera, lens);
   }
 
   dispose(): void {

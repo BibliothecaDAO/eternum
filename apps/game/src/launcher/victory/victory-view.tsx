@@ -11,7 +11,7 @@ import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
 import { useSeasonVictory } from "../season/use-season-victory";
-import { ISLANDS_PATH } from "../places-route";
+import { GAMES_PATH } from "../places-route";
 import { shareResults } from "../share-results";
 import { usePlaceView } from "../use-place-view";
 import { onPodium, useBlitzStandings } from "./blitz-standings";
@@ -60,7 +60,7 @@ const BlitzVictory = ({ game }: { game: DirectoryGame }) => {
         ]
       : [],
     failure: standings.isError ? { line: failureLine("results"), retry: () => void standings.refetch() } : null,
-    playAgain: () => navigate(ISLANDS_PATH),
+    playAgain: () => navigate(GAMES_PATH),
     home: () => navigate("/"),
     results: standings.data ? () => setListing(true) : null,
     share: mine && (() => shareResult(game, mine)),

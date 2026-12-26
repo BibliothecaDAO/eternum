@@ -1266,11 +1266,11 @@ export function faultInWhatAPhoneHolds(when, { isPhone, unpacksToBc7, bytes }) {
 export function faultOnTheWayIn(entered) {
   const opened = entered.find((name) => name.startsWith(OPENED_WITH));
   if (!opened) return "the client did not report which places stood as the first screen lifted";
-  if (!opened.slice(OPENED_WITH.length).split(",").includes("islands"))
+  if (!opened.slice(OPENED_WITH.length).split(",").includes("games"))
     return `the first screen lifted before Games stood: ${opened}`;
   const givenBack = entered.findIndex((name) => name.startsWith("place:given-back"));
   const mayWaitForGames = (at) => entered.lastIndexOf("place:given-back:over-budget", at) !== -1;
-  const stays = (name, at) => name === "place:waited:home" || (name === "place:waited:islands" && !mayWaitForGames(at));
+  const stays = (name, at) => name === "place:waited:home" || (name === "place:waited:games" && !mayWaitForGames(at));
   const mayBeWaitedFor = (name, at) =>
     name === "place:waited:gate" || (givenBack !== -1 && at > givenBack && !stays(name, at));
   const waited = entered.filter((name, at) => name.startsWith("place:waited:") && !mayBeWaitedFor(name, at));
@@ -1292,6 +1292,8 @@ async function seeHomeDrawn({ browser, extraScreenshot }) {
 export async function openTheMatch({ browser, owner }) {
   const { entry } = await findGameEntry(browser, owner, SHEET_WAIT_MS * 6, LAB_FROM_HOME);
   browser.run(["click", ENTRY_BUTTON]);
+  if (!(await arrives(browser, "Realm", "hex"))) return { entry, missing: "Enter did not land in the Realm" };
+  await goTo("Map", "map")({ browser });
   return { entry, onMap: await arrives(browser, "Map", "map") };
 }
 

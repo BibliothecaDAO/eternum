@@ -11,23 +11,23 @@ import * as standing from "./standing";
 import { smallWindow } from "./windows/small-window";
 import { useSmallWindow } from "./windows/window-slot";
 
-const ISLANDS = "/islands";
+const GAMES = "/play";
 const SHOP = "/shop";
 
-const Islands = () => {
+const Games = () => {
   const navigate = useNavigate();
   return <button onClick={() => navigate(SHOP)}>{words.app.shop}</button>;
 };
 
 const PLACES = {
   "/": <h1>{words.launcherVictory.home}</h1>,
-  [ISLANDS]: <Islands />,
+  [GAMES]: <Games />,
   [SHOP]: <PlaceWait name="shop" />,
 };
 
 const presses = (page: HTMLElement) => [...page.querySelectorAll("button, a")].map((button) => button.textContent);
 const waitForShop = async () => {
-  const { page } = await openLauncherPage(PLACES, { at: ISLANDS, width: 390, land: false });
+  const { page } = await openLauncherPage(PLACES, { at: GAMES, width: 390, land: false });
   await press(page, words.app.shop);
   return page;
 };
@@ -103,7 +103,7 @@ it.each([
   async (_, AskOverTheWait) => {
     const { page } = await openLauncherPage(
       { ...PLACES, [SHOP]: <AskOverTheWait /> },
-      { at: ISLANDS, width: 1440, land: false },
+      { at: GAMES, width: 1440, land: false },
     );
     await press(page, words.app.shop);
     await waitLong();

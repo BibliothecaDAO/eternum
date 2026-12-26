@@ -12,7 +12,7 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { dialogIn, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 
-import { ISLANDS_PATH } from "../places-route";
+import { GAMES_PATH } from "../places-route";
 import { VictoryView } from "./victory-view";
 
 const CHAIN = "0x5245414c4d53";
@@ -98,7 +98,7 @@ const open = async (width?: number) => {
 };
 
 it.each([1440, 390])(
-  "cheers the winner with their place and points, and leads back to the islands, at %s wide",
+  "cheers the winner with their place and points, and leads back to Games, at %s wide",
   async (width) => {
     shown.points = { "0xa1": 250n * unit, [OWN]: 1_255n * unit };
     const { page, says, address } = await open(width);
@@ -107,7 +107,7 @@ it.each([1440, 390])(
     await says("1,255");
     expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
     await press(page, words.launcherVictory.playAgain);
-    expect(address()).toBe(ISLANDS_PATH);
+    expect(address()).toBe(GAMES_PATH);
   },
 );
 

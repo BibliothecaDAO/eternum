@@ -14,7 +14,7 @@ import {
 
 import { combineParts, type KitPart, piece } from "@/three/structures/realm-kit-primitives";
 
-import { hangLantern } from "./pier";
+import { hangLantern } from "./lantern";
 import { speckleAt } from "./speckle";
 
 const OAK = "#7a4f2d";
