@@ -112,7 +112,7 @@ const OwnerPays = ({
     return [
       isOpening && text(words.wallet.checkWallet, TYPE.label, TONE.muted, { align: "center" }),
       button(verb, () => void wallet.open(holder), {
-        kind: "primary",
+        kind: "send",
         size: "large",
         busy:
           outcome?.kind === "confirming"

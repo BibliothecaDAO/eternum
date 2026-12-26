@@ -6,8 +6,8 @@ import { otherWalletChainsOf } from "@/shell/shop/fragment-payment";
 import type { Paying } from "@/shell/shop/use-shop-checkout";
 import type { usePayer } from "@/shell/value/use-payer";
 import { useWalletAction } from "@/shell/value/use-wallet-action";
-import { icon, listRow, loadingRows, TONE, TYPE } from "@/three/ui/ui-kit";
-import { text, type UiBox } from "@/three/ui/ui-node";
+import { icon, loadingRows, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
@@ -20,7 +20,6 @@ import { useSmallWindow } from "../../windows/window-slot";
 import { starknetPayerOf } from "./first-step";
 
 const WALLET_ICON = 34;
-const ARROW = 18;
 const CHAIN_MARKS = {
   ethereum: { name: words.fragmentsPage.rails.evm, mark: "brand-eth" },
   solana: { name: words.fragmentsPage.rails.solana, mark: "brand-sol" },
@@ -98,12 +97,29 @@ const walletRow = (
   press: () => void,
   { detail, end }: { detail?: string; end?: string } = {},
 ): UiBox =>
-  listRow({
+  panel({
     key,
-    lead: [icon(iconUrl(mark), WALLET_ICON)],
-    title,
-    detail,
-    end: [end !== undefined && text(end, TYPE.label, TONE.muted), icon(iconUrl("arrow-right"), ARROW)],
+    face: "bare",
+    height: 56,
+    justify: "center",
+    pad: [4, 12, 4, 10],
     press,
+    voice: "click",
     attributes: { "data-pay-wallet": key },
+    body: [
+      row(
+        [
+          icon(iconUrl(mark), WALLET_ICON),
+          column(
+            [
+              text(title, TYPE.strong, TONE.ink, { lines: 1 }),
+              detail !== undefined && text(detail, TYPE.label, TONE.muted),
+            ],
+            { grow: 1 },
+          ),
+          end !== undefined && text(end, TYPE.label, TONE.muted),
+        ],
+        { gap: 14, align: "center" },
+      ),
+    ],
   });

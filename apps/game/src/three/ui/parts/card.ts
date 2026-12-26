@@ -8,11 +8,13 @@ import {
   stack,
   text,
   type UiBox,
+  type UiChildren,
   type UiElement,
   type UiNode,
   type UiPaint,
   withAlpha,
 } from "../ui-node";
+import { foldOf } from "./fold";
 import { LEAST } from "./whole-name";
 
 interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
@@ -39,6 +41,7 @@ interface UiCardGridOptions {
   width: number;
   across: number;
   gap: number;
+  fold?: { under: number; body: UiChildren };
 }
 
 const PICTURE_SIZE = { top: 56, side: 60, plaque: 46 } as const;
@@ -196,15 +199,17 @@ export const cardsOf = (look: UiLook) => {
     );
   };
 
-  const cardGrid = (cards: readonly UiBox[], { width, across, gap }: UiCardGridOptions): UiBox => {
+  const cardGrid = (cards: readonly UiBox[], { width, across, gap, fold }: UiCardGridOptions): UiBox => {
     const cardWidth = (width - gap * (across - 1)) / across;
     const lines = Array.from({ length: Math.ceil(cards.length / across) }, (_, line) =>
       cards.slice(line * across, (line + 1) * across),
     );
     return column(
-      lines.map((line) => {
+      lines.map((line, at) => {
         const inLine = line.map((each) => ({ ...each, width: cardWidth }));
-        return row(inLine, { gap, align: "stretch" });
+        const cardsInLine = row(inLine, { gap, align: "stretch" });
+        const opensHere = fold && Math.floor(fold.under / across) === at;
+        return opensHere ? column([cardsInLine, foldOf(look).foldBody(fold.body)]) : cardsInLine;
       }),
       { gap },
     );

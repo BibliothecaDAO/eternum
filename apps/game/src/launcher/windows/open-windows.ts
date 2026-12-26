@@ -5,15 +5,20 @@ import { useAnnouncedBanner } from "@/shell/standing-prompts";
 
 import { useStandingPlace } from "../standing";
 
-const useOpenWindows = create<{ open: number }>(() => ({ open: 0 }));
+const useOpenWindows = create<{ open: number; seated: number }>(() => ({ open: 0, seated: 0 }));
 
 export const useIsWindowOpen = (): boolean => useOpenWindows(({ open }) => open > 0);
 
-export const useCountsAsOpen = (): void =>
+export const useIsSeatTaken = (): boolean => useOpenWindows(({ seated }) => seated > 0);
+
+const count = (windows: number, isSeated: boolean): void =>
+  useOpenWindows.setState(({ open, seated }) => ({ open: open + windows, seated: seated + (isSeated ? windows : 0) }));
+
+export const useCountsAsOpen = (isSeated = false): void =>
   useEffect(() => {
-    useOpenWindows.setState(({ open }) => ({ open: open + 1 }));
-    return () => useOpenWindows.setState(({ open }) => ({ open: open - 1 }));
-  }, []);
+    count(1, isSeated);
+    return () => count(-1, isSeated);
+  }, [isSeated]);
 
 export const useCardOverPlace = (card: string, due: boolean): boolean => {
   const [held, setHeld] = useState(false);

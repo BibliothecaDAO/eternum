@@ -30,7 +30,12 @@ const VisitorCheckout = ({ request, onClose }: CheckoutProps) => {
   const { selection } = request;
   if (visitor.state !== "player")
     return (
-      <StrangerWindow visitor={visitor} wanted={selection === null ? null : wantedOrder(selection)} onClose={onClose} />
+      <StrangerWindow
+        visitor={visitor}
+        wanted={selection === null ? null : wantedOrder(selection)}
+        questBonusPercent={request.questBonusPercent}
+        onClose={onClose}
+      />
     );
   return <PlayerCheckout account={visitor.account} request={request} onClose={onClose} />;
 };

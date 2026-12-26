@@ -18,7 +18,8 @@ const PHONES = [
 const SHOP_DOOR = inThePlace('a[href="/shop"]');
 
 const SHELF = `JSON.stringify((() => {
-  const cards = [...document.querySelectorAll("[data-shop-page] [data-shop-pack]")];
+  const page = document.querySelector("[data-shop-page]");
+  const cards = [...document.querySelectorAll("[data-shop-page] [data-row]")].filter((line) => line.querySelector("[data-ware]"));
   const middle = document.querySelector(${JSON.stringify(HOME_LINK)});
   if (cards.length === 0 || !middle) return null;
   let list = cards[0].parentElement;
@@ -32,6 +33,7 @@ const SHELF = `JSON.stringify((() => {
     size: [innerWidth, innerHeight],
     middle: [Math.round(shelf.left + shelf.width / 2), Math.round(shelf.top + shelf.height / 2)],
     foot: Math.round(shelf.bottom),
+    counterFoot: Math.round(page.getBoundingClientRect().bottom),
     end: Math.round(list.firstElementChild.lastElementChild.getBoundingClientRect().bottom),
     bar: Math.round(middle.getBoundingClientRect().top),
     crest: Math.round(middle.closest('[role="navigation"]').getBoundingClientRect().top),
@@ -81,14 +83,15 @@ async function readTheShelves({ browser, extraScreenshot }) {
   return { shelves };
 }
 
-const shelfFault = ({ asked, size, foot, end, bar, prices, atTheEnd }) => {
+const shelfFault = ({ asked, size, foot, counterFoot, end, bar, prices, atTheEnd }) => {
   if (foot === undefined) return `${asked}: no shelf of packs`;
   if (size.join("x") !== asked) return `${asked}: the page still stands at ${size.join("x")}`;
   if (prices.length === 0 || prices.includes(null)) return `${asked}: a pack of the first row shows no price`;
   if (Math.max(...prices) > foot - FADED)
     return `${asked}: the first row's prices are out of sight at the shelf's foot`;
-  if (foot > bar) return `${asked}: the shelf runs under the bar`;
-  if (end > foot && bar - foot > BAR_GAP) return `${asked}: ${bar - foot} px stand empty under a shelf that has more`;
+  if (counterFoot > bar) return `${asked}: the counter runs under the bar`;
+  if (end > foot && bar - counterFoot > BAR_GAP)
+    return `${asked}: ${bar - counterFoot} px stand empty under a shelf that has more`;
   if (!(atTheEnd?.end <= atTheEnd?.crest)) return `${asked}: the crest covers the last row at the shelf's end`;
   return null;
 };

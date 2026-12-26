@@ -1,5 +1,6 @@
 import { completed, failed } from "./evidence.mjs";
 import { readUntil } from "./wait.mjs";
+import { bundleOf, openTheShelf, untilClicked } from "./wallet-sheet.mjs";
 
 const WAIT_MS = 120_000;
 const POLL_MS = 2_000;
@@ -70,10 +71,10 @@ const LAB_SHOP = "/lab/app/fragments/shop?capture=1";
 
 async function captureLabPayPicker({ browser, extraScreenshot }) {
   const origin = browser.read(`JSON.stringify(location.origin)`);
-  browser.run(["open", `${origin}${LAB_SHOP}`]);
-  const bundle = '[data-fragment-bundle="1000"]';
-  if (!(await until(() => click(browser, bundle), Date.now() + WAIT_MS)))
-    return { failed: "the lab shop offers no 1,000 Fragments" };
+  const bundle = bundleOf(1000);
+  const shelf = await openTheShelf(browser, `${origin}${LAB_SHOP}`, bundle);
+  if (shelf.failed) return shelf;
+  await untilClicked(browser, bundle);
   const offered = await until(() => browser.read(TOKENS_OFFERED), Date.now() + WAIT_MS);
   if (!offered) return { failed: "the shop shows no token to pay in" };
   extraScreenshot("pay-picker");

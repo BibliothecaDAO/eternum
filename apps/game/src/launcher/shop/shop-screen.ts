@@ -2,46 +2,49 @@ import type { UiPageSize } from "@/three/ui/parts/page";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import {
-  lordsStrip,
-  inTheMiddle,
-  type PlaceDoors,
-  placeMeasures,
-  placeOnBar,
-  type PlaceRoom,
-  STACK_GAP,
-} from "../place-frame";
+import { inTheMiddle, type PlaceDoors, placeOnBar, type PlaceRoom, STACK_GAP } from "../place-frame";
 import type { Purse } from "../use-purse";
 import { serviceFailure } from "../windows/service-failure";
-import { heightToFirstPrices, SHELF_GAP, shelfRows, type ShopLinks } from "./shop-shelf";
+import { SHELF_GAP, shelfRows, type ShopLinks } from "./shop-shelf";
+import { counterBox } from "./pay-seat";
+import { shelfHeight, stallShelf, type StallState } from "./stall-shelf";
 import type { ShopTab, ShopView } from "./use-shop-view";
 
-const SHELF_WIDTH = 700;
-const TALLEST_ON_PHONE = 490;
-const BESIDE_SHELF = 12;
-const RIM_AIR = 3;
-const CODE = { phone: { width: 140, lift: 0 }, desktop: { width: 150, lift: 12 } } as const;
-const CODE_HEIGHT = 44;
 const SHEET_SIDES = 48;
 const SHOP_TABS: Record<ShopTab, string> = words.shop.tabs;
 
 export interface ShopFrame {
   purse: Purse | null;
   ways: PlaceDoors;
+  hasLanded: boolean;
 }
 
-const shopPlace = ({ purse, ways }: ShopFrame, body: (room: PlaceRoom) => UiChildren, screen: PlaceScreen): UiBox =>
+const picturesIn = (nodes: UiChildren): UiImage[] =>
+  nodes.flatMap((node) => {
+    if (!node) return [];
+    if (node.kind === "image") return [node];
+    return node.kind === "box" ? picturesIn(node.children) : [];
+  });
+
+const loadedOnTheWay = (body: UiChildren): UiBox =>
+  stack(picturesIn(body).map((picture) => image(picture.url, picture.width, { opacity: 0 })));
+
+const shopPlace = (
+  { purse, ways, hasLanded }: ShopFrame,
+  body: (room: PlaceRoom) => UiChildren,
+  screen: PlaceScreen,
+): UiBox =>
   placeOnBar(
     {
       ways,
       purse,
       isSpending: true,
       chosen: ways.doors.shop.href,
-      body,
+      body: (room) => (hasLanded ? body(room) : [loadedOnTheWay(body(room))]),
     },
     screen,
   );
@@ -51,101 +54,137 @@ const shopTabs = ({ sellsInDollars, tab, chooseTab }: ShopView, phone: boolean):
   tabs({
     label: words.app.shop,
     phone,
+    frameless: true,
     chosen: tab,
     choose: chooseTab,
     choices: (Object.keys(SHOP_TABS) as ShopTab[]).map((key) => ({ key, label: SHOP_TABS[key] })),
   });
 
-const newsOf = ({ unread, asked, notice: line }: ShopView): UiBox[] => [
-  ...(asked ? [notice({ tint: "gold", ...asked })] : []),
+const waitingPayment = ({ title, line, show }: NonNullable<ShopView["waiting"]>): UiBox =>
+  notice({
+    tint: "gold",
+    title,
+    line,
+    action: show ? button(words.value.checkAgain, show, { size: "small" }) : undefined,
+  });
+
+const newsOf = ({ unread, waiting, notice: line }: ShopView): UiBox[] => [
+  ...(waiting ? [waitingPayment(waiting)] : []),
   ...(unread ? [serviceFailure("season", unread.retry)] : []),
   ...(line === null ? [] : [notice({ tint: "muted", line })]),
 ];
 
 const codeButton = (ask: () => void): UiBox => button(words.sealCode.haveCode, ask);
 
-const underSettings = ({ purse }: ShopFrame, ask: () => void, { width, phone }: PlaceScreen, top: number) => {
-  const { side } = placeMeasures(phone);
-  const code = CODE[phone ? "phone" : "desktop"];
-  return row(
-    [row([phone && purse && lordsStrip(purse, true)]), { ...codeButton(ask), width: code.width, height: CODE_HEIGHT }],
-    { width: width - 2 * side, offset: [side, top - code.lift], align: "center", justify: "between" },
+const COUNTER_PAD = { phone: [24, 24, 24, 24], desktop: [28, 32, 28, 32] } as const;
+const SCROLL_ROOM = 12;
+
+const codeLine = (askCode: () => void): UiBox =>
+  button(words.sealCode.haveCode, askCode, { kind: "bare", size: "small" });
+
+const counterHead = ({ sellsInDollars, tab, chooseTab }: ShopView, askCode: () => void, phone: boolean): UiBox =>
+  row(
+    [
+      sellsInDollars &&
+        row(
+          [
+            tabs({
+              label: words.app.shop,
+              phone,
+              frameless: true,
+              chosen: tab === "packs" ? "packs" : "fragments",
+              choose: chooseTab,
+              choices: (["packs", "fragments"] as const).map((key) => ({ key, label: SHOP_TABS[key] })),
+            }),
+          ],
+          { width: phone ? 200 : 260 },
+        ),
+      codeLine(askCode),
+    ],
+    { align: "center", justify: sellsInDollars ? "between" : "end" },
   );
+
+const counter = (
+  view: ShopView,
+  { askCode, stall }: { askCode: () => void; stall: StallState },
+  screen: PlaceScreen,
+): UiBox => {
+  const { phone } = screen;
+  const pad = COUNTER_PAD[phone ? "phone" : "desktop"];
+  const { left, top, width, height } = counterBox(screen);
+  const inside = width - pad[1] - pad[3];
+  const overShelf = [counterHead(view, askCode, phone), ...newsOf(view)];
+  const taken = overShelf.reduce((sum, node) => sum + sizeWithin(node, inside).height + SHELF_GAP, 0);
+  const shelfTall = height - taken - pad[0] - pad[2];
+  const rowsIn = (shelf: number) => (view.state === "ready" ? stallShelf(view, stall, { width: shelf, phone }) : []);
+  const whole = shelfHeight(rowsIn(inside), inside);
+  const scrolls = whole > shelfTall;
+  const rows = scrolls ? rowsIn(inside - SCROLL_ROOM) : rowsIn(inside);
+  const drawnTall = phone || scrolls ? height : height - shelfTall + whole;
+  return {
+    ...panel({
+      face: "pane",
+      section: true,
+      label: words.app.shop,
+      width,
+      height: drawnTall,
+      gap: SHELF_GAP,
+      pad,
+      attributes: { "data-shop-page": "" },
+      body: [
+        ...overShelf,
+        column(rows, { key: view.tab, pad: [0, scrolls ? SCROLL_ROOM : 0, 0, 0], scroll: { maxHeight: shelfTall } }),
+      ],
+    }),
+    offset: [left, top],
+  };
 };
 
-const shelfPlace = (
+export const shopScreen = (
   view: ShopView,
-  links: ShopLinks,
+  held: { askCode: () => void; stall: StallState; isServing: boolean },
   facts: ShopFrame,
   screen: PlaceScreen,
-  room: PlaceRoom,
-): UiChildren => {
-  const { width, phone } = screen;
-  const { side } = placeMeasures(phone);
-  const across = phone ? width - 2 * side : SHELF_WIDTH;
-  const inside = across - BESIDE_SHELF;
-  const overShelf = [shopTabs(view, phone), ...newsOf(view)].filter((node): node is UiBox => node !== false);
-  const taken = overShelf.reduce((sum, node) => sum + sizeWithin(node, across).height + SHELF_GAP, 0);
-  const underCode = room.top + CODE_HEIGHT + STACK_GAP;
-  const pricesFoot = taken + RIM_AIR + heightToFirstPrices(view, links, { width: inside, phone });
-  const codeEndsTheShelf = phone && underCode + pricesFoot > room.foot;
-  const highest = phone && !codeEndsTheShelf ? underCode : room.top;
-  const top = phone ? Math.max(highest, room.foot - TALLEST_ON_PHONE - taken) : highest;
-  const wares = view.state === "ready" ? shelfRows(view, links, { width: inside, phone }) : [];
-  const rows = codeEndsTheShelf ? [...wares, row([codeButton(links.askCode)], { justify: "center" })] : wares;
-  const shelf = column(
-    [
-      ...overShelf,
-      column(rows, {
-        gap: SHELF_GAP,
-        pad: [RIM_AIR, BESIDE_SHELF, 0, 0],
-        scroll: { maxHeight: room.foot - top - taken },
-      }),
-    ],
-    {
-      width: across,
-      gap: SHELF_GAP,
-      offset: [side, top],
-      element: { tag: "section", label: words.app.shop, attributes: { "data-shop-page": "" } },
-    },
-  );
-  return [shelf, !codeEndsTheShelf && underSettings(facts, links.askCode, screen, room.top)];
-};
-
-export const shopScreen = (view: ShopView, links: ShopLinks, facts: ShopFrame, screen: PlaceScreen): UiBox => {
-  if (view.closedLine !== null) return shopSaying(closedShop(view.closedLine, links.askCode), facts, screen);
+): UiBox => {
+  if (view.closedLine !== null) return shopSaying(closedShop(view.closedLine, held.askCode), facts, screen);
   if (view.state === "loading") return loadingShop(facts, screen);
-  return shopPlace(facts, (room) => shelfPlace(view, links, facts, screen, room), screen);
+  const stepsAside = held.isServing && !screen.phone;
+  return shopPlace(facts, () => [!stepsAside && counter(view, held, screen)], screen);
 };
 
 export const loadingShop = (facts: ShopFrame, screen: PlaceScreen): UiBox =>
   shopPlace(facts, (room) => [inTheMiddle(loadingRows(words.homeStep.loading, "ring"), screen, room)], screen);
 
-const shopSaying = (body: UiChildren, facts: ShopFrame, screen: PlaceScreen): UiBox =>
-  shopPlace(
+const shopSaying = (body: UiChildren, facts: ShopFrame, screen: PlaceScreen): UiBox => {
+  const { left, top, width } = counterBox(screen);
+  return shopPlace(
     facts,
-    (room) => [
-      inTheMiddle(
-        panel({
-          face: "panel",
+    () => [
+      {
+        ...panel({
+          face: "pane",
           section: true,
           label: words.app.shop,
+          width,
           gap: STACK_GAP,
           align: "center",
-          pad: [16, 20, 16, 20],
+          pad: [40, 32, 40, 32],
           attributes: { "data-shop-page": "" },
           body,
         }),
-        screen,
-        room,
-      ),
+        offset: [left, top],
+      },
     ],
     screen,
   );
+};
 
 const closedShop = (line: string, askCode: () => void): UiChildren => [
-  text(line, TYPE.heading, TONE.gold, { element: { tag: "h2" }, align: "center" }),
-  button(words.sealCode.haveCode, askCode),
+  text(line, TYPE.strongLarge, TONE.gold, {
+    element: { tag: "h2" },
+    align: "center",
+  }),
+  codeLine(askCode),
 ];
 
 export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, size: UiPageSize): UiBox =>

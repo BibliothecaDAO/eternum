@@ -1,4 +1,4 @@
-import { button, icon, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, icon, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -6,6 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 const TOKEN_ICON = 32;
 const CHAIN_ICON = 18;
+const LINE_HEIGHT = 54;
 
 export const payingFrom = (name: string, address: string, change: (() => void) | null): UiBox =>
   row(
@@ -48,14 +49,35 @@ export const tokenRow = ({
   disabled,
   choose,
 }: TokenRow): UiNode =>
-  listRow({
+  panel({
     key,
-    lead: [icon(iconUrl(mark), TOKEN_ICON), chain && icon(iconUrl(chain), CHAIN_ICON)],
-    title,
-    detail,
-    end: price === undefined ? undefined : [text(price, TYPE.strong, TONE.ink)],
-    chosen,
-    disabled,
+    face: chosen ? "lit" : "bare",
+    height: LINE_HEIGHT,
+    justify: "center",
+    pad: [4, 12, 4, 10],
     press: choose,
-    attributes: { "data-pay-token": key, ...(detail !== undefined && { "data-pay-held": detail }) },
+    disabled,
+    voice: "click",
+    attributes: {
+      "aria-pressed": String(chosen),
+      "data-pay-token": key,
+      ...(detail !== undefined && { "data-pay-held": detail }),
+    },
+    body: [
+      row(
+        [
+          icon(iconUrl(mark), TOKEN_ICON, disabled ? 0.5 : 1),
+          chain && icon(iconUrl(chain), CHAIN_ICON, disabled ? 0.5 : 1),
+          column(
+            [
+              text(title, TYPE.strong, chosen ? TONE.gold : disabled ? TONE.muted : TONE.ink, { lines: 1 }),
+              detail !== undefined && text(detail, TYPE.label, TONE.muted, { lines: 1 }),
+            ],
+            { grow: 1 },
+          ),
+          price !== undefined && text(price, TYPE.strong, TONE.ink),
+        ],
+        { gap: 10, align: "center" },
+      ),
+    ],
   });

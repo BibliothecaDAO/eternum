@@ -53,15 +53,6 @@ export const MOODS = {
     haze: { color: "#5d4a52", warm: "#8a6440", from: 9, density: 0.02, low: -2, lowDensity: 0.01 },
     grade: { ...GOLD_GRADE, bloom: 0.45, threshold: 1, contrast: 1.12, vignette: 0.6 },
   },
-  blue: {
-    sun: { turn: 150, height: 4, color: "#8fb4ff", power: 2.6, key: { turn: 215, height: 34 } },
-    sky: { zenith: "#0f1f52", middle: "#2f4f9a", horizon: "#e89a7c", glow: "#ff8f5a", glowPower: 0.7 },
-    clouds: { lit: "#e2a6a8", shade: "#33407e", amount: 0.75, height: 0.12 },
-    fill: { sky: "#7c9bea", ground: "#4a4a70", power: 1.5, ambient: "#6d78b8", ambientPower: 0.7 },
-    haze: { color: "#3f5596", warm: "#b57a86", from: 22, density: 0.014, low: -0.2, lowDensity: 0.01 },
-    water: { low: "#b87f94", high: "#22376f", deep: "#4d6f9c", power: 1 },
-    grade: { ...GOLD_GRADE, bloom: 0.75, contrast: 1.12, saturation: 1.12, vignette: 0.5 },
-  },
   rift: {
     sun: { turn: 184, height: 6, color: "#ffb48a", power: 2, key: { turn: 300, height: 34 } },
     sky: { zenith: "#14123f", middle: "#4a3486", horizon: "#e08fa6", glow: "#ff9a7a", glowPower: 0.6 },

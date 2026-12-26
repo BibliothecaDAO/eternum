@@ -287,15 +287,6 @@ const packsShelf = (view: ShopView, room: ShelfRoom): UiBox[] => [
       ]),
 ];
 
-export const heightToFirstPrices = (view: ShopView, links: ShopLinks, room: ShelfRoom): number => {
-  if (!view.sellsInDollars) return 0;
-  const rows = shelfRows({ ...view, tab: "packs" }, links, room);
-  const firstPacks = rows.length - packsShelf(view, room).length;
-  return rows
-    .slice(0, firstPacks + 1)
-    .reduce((sum, each, index) => sum + (index > 0 ? SHELF_GAP : 0) + sizeWithin(each, room.width).height, 0);
-};
-
 export const shelfRows = (view: ShopView, links: ShopLinks, room: ShelfRoom): UiBox[] => {
   const items = () => view.items.map((kind) => itemRow(view, kind, links.askItem, room));
   const seal = () => [

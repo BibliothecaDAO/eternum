@@ -10,7 +10,7 @@ interface NoticeOptions {
   title?: string;
   line?: string | UiNode;
   action?: UiNode;
-  face?: "plain" | "boxed";
+  face?: "plain" | "boxed" | "washed";
   stands?: boolean;
   urgent?: boolean;
   dense?: boolean;
@@ -28,6 +28,7 @@ const SOFT = {
   pad: [0, 0, 0, 0],
   words: [4, 0, 4, 0],
 } as const;
+const WASHED = { power: 0.13, picture: 48, gap: 12, pad: [4, 12, 4, 12] } as const;
 const DENSE = { gap: 10, pad: [4, 10, 4, 10] } as const;
 
 const standing = (iconUrl: string): UiBox =>
@@ -54,7 +55,7 @@ export const noticeOf =
     const isSoft = face === undefined && !warns;
     const boxed = face !== "plain";
     const { gap, pad } = isSoft ? SOFT : dense ? DENSE : notice;
-    const ink = warns ? color : tone.ink;
+    const ink = warns || face === "washed" ? color : tone.ink;
     const letters = dense ? type.label : notice.type;
     const said =
       typeof line === "string"
@@ -78,6 +79,14 @@ export const noticeOf =
       iconUrl && (stands ? standing(iconUrl) : image(iconUrl, boxed ? notice.iconSize : 16)),
       row([words], { grow: 1, pad: isSoft ? SOFT.words : undefined }),
     ];
+    if (face === "washed")
+      return row([iconUrl && image(iconUrl, WASHED.picture), row([words], { grow: 1 }), action], {
+        gap: WASHED.gap,
+        pad: WASHED.pad,
+        align: "center",
+        paint: { fill: withAlpha(color, WASHED.power) },
+        element,
+      });
     const inside = [...message, action];
     if (!boxed) return row(inside, { gap: 6, align: "center", element });
     const left =

@@ -1683,6 +1683,17 @@ const SHOP_WORDS = {
   packs: SHOP_PACK_WORDS,
   closesWithBoon: "Closes when the Boon ends.",
   milestonePacks: "Milestone packs",
+  itemDoes: {
+    StaminaRefill: "Gives one army stamina back",
+    OathReroll: "Swaps one offered Oath",
+    FillRelics: "Fills an army's empty relic slots",
+    Sword: SHOP_ITEM_WORDS.Sword.detail,
+    Shield: SHOP_ITEM_WORDS.Shield.detail,
+  } satisfies Record<ShopItemKind, string>,
+  bonusOf: (days: number | null) => (days === null ? "quest bonus all season" : `${days}-day quest bonus`),
+  itemTimes: (kind: ShopItemKind, count: number) =>
+    count === 1 ? SHOP_ITEM_WORDS[kind].name : `${SHOP_ITEM_WORDS[kind].name} ×${count}`,
+  listed: (parts: readonly string[]) => parts.join(", "),
   packOpensWhen: {
     City: opensAt(RealmLevels.City),
     Kingdom: opensAt(RealmLevels.Kingdom),

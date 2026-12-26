@@ -8,6 +8,7 @@ import { DeliveryWindow } from "@/launcher/shop/pay/delivery-window";
 import { OtherTokensWindow, type OtherTokensWindowProps } from "@/launcher/shop/pay/other-wallet-window";
 import { RefusedWindow } from "@/launcher/shop/pay/refused-window";
 import { WalletsWindow } from "@/launcher/shop/pay/wallets-window";
+import { BesideTheCounter, PaySeat } from "@/launcher/shop/pay-seat";
 import { PlacePage } from "@/launcher/place-page";
 import { identityClient } from "@/hooks/context/identity-session";
 import { words } from "@/ui/design-system/kit/words";
@@ -190,7 +191,11 @@ export const LabPay = () => {
   return (
     <PageAddress.Provider value="/shop">
       <PlacePage name="shop" />
-      {shown}
+      <BesideTheCounter>
+        <PaySeat order={state === "delivered-fragments" ? 1_000 : PACK} questBonusPercent={LAB_QUEST_BONUS.full}>
+          {shown}
+        </PaySeat>
+      </BesideTheCounter>
     </PageAddress.Provider>
   );
 };

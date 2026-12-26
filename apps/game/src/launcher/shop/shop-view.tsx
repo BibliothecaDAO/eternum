@@ -5,20 +5,29 @@ import type { UiBox } from "@/three/ui/ui-node";
 
 import { CodeWindow } from "../codes/code-window";
 import { type HallVisitor, useHallVisitor } from "../hall/use-hall-visitor";
+import { useHasLanded } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
+import { useIsSeatTaken } from "../windows/open-windows";
 import { useReportedFailure } from "../windows/service-failure";
+import { BesideTheCounter, PaySeat } from "./pay-seat";
 import { PayWindow } from "./pay/pay-window";
 import { loadingShop, type ShopFrame, shopScreen } from "./shop-screen";
-import type { ShopLinks } from "./shop-shelf";
+import { itemPress, sealPress, type StallState } from "./stall-shelf";
 import { StrangerWindow } from "./stranger-window";
 import { useLauncherShop, useVisitorShop } from "./use-launcher-shop";
-import { isSealSold, packOrder, type ShopView as Shelf } from "./use-shop-view";
-import { useShopWindows } from "./use-shop-windows";
+import { packOrder, type ShopView as Shelf } from "./use-shop-view";
+import { useStallState } from "./use-stall-state";
 import { useWantedPurchase, type WantedPurchase } from "./wanted-purchase";
 
-export const ShopView = () => {
+export const ShopView = () => (
+  <BesideTheCounter>
+    <ShopCounter />
+  </BesideTheCounter>
+);
+
+const ShopCounter = () => {
   const visitor = useHallVisitor();
   const { wanted, want, forget } = useWantedPurchase();
   switch (visitor.state) {
@@ -45,14 +54,18 @@ interface VisitorShopProps {
 
 const VisitorShop = ({ visitor, wanted, want, forget }: VisitorShopProps) => {
   const view = useVisitorShop(want);
-  const links: ShopLinks = {
-    askSeal: () => want({ kind: "seal" }),
-    askItem: (item) => want({ kind: "item", item }),
-    askCode: () => want({ kind: "code" }),
-  };
+  const askCode = () => want({ kind: "code" });
+  const stall = useStallState(view, want);
   useReportedFailure("season", view.unread?.error);
-  useShopFrame((facts, screen) => shopScreen(view, links, facts, screen));
-  return wanted && <StrangerWindow visitor={visitor} wanted={wanted} onClose={forget} />;
+  const isServing = useIsSeatTaken();
+  useShopFrame((facts, screen) => shopScreen(view, { askCode, stall, isServing }, facts, screen));
+  return (
+    wanted && (
+      <PaySeat order={null} questBonusPercent={null} stage="asking">
+        <StrangerWindow visitor={visitor} wanted={wanted} questBonusPercent={view.questBonusPercent} onClose={forget} />
+      </PaySeat>
+    )
+  );
 };
 
 interface PlayerShopProps {
@@ -64,41 +77,45 @@ interface PlayerShopProps {
 
 const PlayerShop = ({ account, owner, wanted, forget }: PlayerShopProps) => {
   const { view, payment, unreadMoments } = useLauncherShop(account, owner);
-  const { askSeal, askItem, windows } = useShopWindows(view);
-  const [askingCode, askCode] = useState(wanted?.kind === "code");
+  const [askingCode, setAskingCode] = useState(wanted?.kind === "code");
+  const askCode = () => setAskingCode(true);
   const closeCode = () => {
     if (wanted?.kind === "code") forget();
-    askCode(false);
+    setAskingCode(false);
   };
-  const links: ShopLinks = { askSeal, askItem, askCode: () => askCode(true) };
   useReportedFailure("season", view.unread?.error ?? unreadMoments);
-  useShopFrame((facts, screen) => shopScreen(view, links, facts, screen));
+  const stall = useStallState(view);
+  const isServing = useIsSeatTaken();
+  useShopFrame((facts, screen) => shopScreen(view, { askCode, stall, isServing }, facts, screen));
   const reopened = useRef<WantedPurchase | null>(null);
   useEffect(() => {
     if (!wanted) reopened.current = null;
     if (!wanted || wanted === reopened.current || view.state !== "ready") return;
     reopened.current = wanted;
     forget();
-    openWanted(wanted, view, links);
+    openWanted(wanted, view, stall, askCode);
   });
   return (
     <>
-      {windows}
       <PayWindow {...payment} />
-      {askingCode && <CodeWindow owner={owner} onClose={closeCode} />}
+      {askingCode && (
+        <PaySeat order={null} questBonusPercent={null} stage="asking">
+          <CodeWindow owner={owner} onClose={closeCode} />
+        </PaySeat>
+      )}
     </>
   );
 };
 
-const openWanted = (wanted: WantedPurchase, view: Shelf, links: ShopLinks): void => {
+const openWanted = (wanted: WantedPurchase, view: Shelf, stall: StallState, askCode: () => void): void => {
   if (view.closedLine !== null && wanted.kind !== "code") return;
   switch (wanted.kind) {
     case "code":
-      return links.askCode();
+      return askCode();
     case "seal":
-      return isSealSold(view) ? links.askSeal() : undefined;
+      return sealPress(view, stall)?.();
     case "item":
-      return view.buyItem && view.items.includes(wanted.item) ? links.askItem(wanted.item) : undefined;
+      return itemPress(view, wanted.item, stall)?.();
     case "fragments":
       return view.inDollars(wanted.fragments)?.();
     case "pack": {
@@ -109,6 +126,6 @@ const openWanted = (wanted: WantedPurchase, view: Shelf, links: ShopLinks): void
 };
 
 const useShopFrame = (draw: (facts: ShopFrame, screen: PlaceScreen) => UiBox): void => {
-  const facts = { purse: usePurse(), ways: usePlaceDoors() };
+  const facts = { purse: usePurse(), ways: usePlaceDoors(), hasLanded: useHasLanded() };
   usePlaceView((screen) => draw(facts, screen));
 };

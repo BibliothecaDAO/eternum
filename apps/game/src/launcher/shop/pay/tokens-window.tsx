@@ -150,7 +150,7 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
           (paying ? [paying] : tokens).map(({ symbol }) => symbol),
         ),
       ),
-      button(said.walletPay.switchWallet, onSwitch, { kind: "primary", size: "large" }),
+      button(said.walletPay.switchWallet, onSwitch, { kind: "send", size: "large" }),
     ];
   }
 };

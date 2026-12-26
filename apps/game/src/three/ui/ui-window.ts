@@ -80,6 +80,8 @@ export const hungUnder = (
     element: { tag: "div", layer: { modal: true, close } },
   });
 
+export const onItsSeat = (dialog: UiBox): UiBox => ({ ...dialog, paint: undefined });
+
 export const windowsOf = (look: UiLook) => {
   const { tone } = look;
   const { rim: RIM, corner: CORNER, inside: INSIDE } = look.skin.window;

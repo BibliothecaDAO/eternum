@@ -4,12 +4,13 @@ import { AppModalLayer } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
 import type { ShopGameRef } from "@/shell/shop/fragment-payment";
 import { purchaseSummary } from "@/shell/shop/fragment-payment";
-import type { ShopOrder } from "@/shell/shop/fragments-route";
+import { orderOfPaid, type ShopOrder } from "@/shell/shop/fragments-route";
 import type { Paying, ShopCheckout } from "@/shell/shop/use-shop-checkout";
 import type { usePayer } from "@/shell/value/use-payer";
 import { Loading } from "@/shell/loading";
 import { lazyComponent } from "@/utils/lazy-component";
 
+import { PaySeat } from "../pay-seat";
 import { DeliveryWindow } from "./delivery-window";
 import { PackWindow } from "./pack-window";
 import { firstStepOf } from "./first-step";
@@ -29,7 +30,16 @@ interface PayWindowProps {
   onDone?: () => void;
 }
 
-export const PayWindow = ({ checkout, game, questBonusPercent, payer, onDone }: PayWindowProps) => {
+export const PayWindow = (props: PayWindowProps) => {
+  const { inFlight, selection } = props.checkout;
+  return (
+    <PaySeat order={inFlight ? orderOfPaid(inFlight) : selection} questBonusPercent={props.questBonusPercent}>
+      <PaySteps {...props} />
+    </PaySeat>
+  );
+};
+
+const PaySteps = ({ checkout, game, questBonusPercent, payer, onDone }: PayWindowProps) => {
   const { inFlight, selection, isOpen } = checkout;
   if (!isOpen) return null;
   if (inFlight)

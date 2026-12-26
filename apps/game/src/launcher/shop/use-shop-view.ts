@@ -5,8 +5,8 @@ import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
 import type { MomentOffers } from "@/shell/shop/open-moment-packs";
-import { usePaymentsWaiting } from "@/shell/shop/payments-waiting";
 import { type SealFragments, useSealFragments } from "@/shell/shop/seal-fragments";
+import { goodOf, type PaymentsWaiting, usePaymentsWaiting } from "@/shell/shop/payments-waiting";
 import { SEAL_CALL_WORDS, sealSales } from "@/shell/shop/seal-sales";
 import type { FragmentTill } from "@/shell/shop/shop-orders";
 import { words } from "@/ui/design-system/kit/words";
@@ -54,11 +54,13 @@ export const useShopView = (facts: ShopFacts) => {
   const canBuyNow = sellsInDollars && facts.sellsNow;
   const gameId = game?.gameId ?? null;
   const waiting = usePaymentsWaiting(facts.account, gameId);
+  const sealWaits = waiting.wordFor("seal");
   return {
     state: facts.state === "ready" && facts.moments.isFirstRead ? "loading" : facts.state,
     closedLine: facts.closedLine,
     tab: sellsInDollars ? tab : FIRST_TAB,
     chooseTab,
+    moments: moments?.open ?? [],
     packs: [...(moments?.open ?? []), ...shopPacksOffered(season, gameId)],
     closedPacks: (canBuyNow && moments?.closed) || [],
     gift: canBuyNow && moments?.owesGift ? { isPaid: facts.hasPaid } : null,
@@ -68,13 +70,13 @@ export const useShopView = (facts: ShopFacts) => {
     questBonusPercent: facts.questBonusPercent,
     sellsInDollars,
     canBuyNow,
-    inDollars: (order: ShopOrder) => (canBuyNow && waiting.canAskDollars(order) ? () => facts.buy(order) : null),
-    isPaidFor: waiting.isKept,
-    asked: waiting.asked,
+    inDollars: (order: ShopOrder) => (canBuyNow && isFreeToPay(waiting, order) ? () => facts.buy(order) : null),
+    waitingFor: waiting.wordFor,
+    waiting: sellsInDollars ? waitingNews(waiting, facts.buy) : null,
     sales: sealSales({
       held: holdings.seal,
-      me: { spend: sealSpend(spend, "buy_seal"), busy: waiting.sealWord },
-      gift: { spend: sealSpend(spend, "buy_gift_seal"), busy: waiting.sealWord },
+      me: { spend: sealSpend(spend, "buy_seal"), busy: sealWaits },
+      gift: { spend: sealSpend(spend, "buy_gift_seal"), busy: sealWaits },
       dollars: sellsInDollars,
     }),
     sealFailure: spend?.failed ? SEAL_CALL_WORDS[spend.failed].failed : null,
@@ -97,3 +99,13 @@ export const isSealSold = ({ sales, canBuyNow }: ShopView): boolean => {
 };
 
 const sealSpend = (spend: SealFragments | null, call: SealCall) => (spend?.sold(call) ? () => spend.buy(call) : null);
+
+const isFreeToPay = ({ wordFor, dollars }: PaymentsWaiting, order: ShopOrder): boolean =>
+  wordFor(goodOf(order)) === null && (dollars === null || dollars.isKept);
+
+const waitingNews = ({ dollars }: PaymentsWaiting, buy: ShopFacts["buy"]) =>
+  dollars && {
+    title: dollars.title,
+    line: dollars.line,
+    show: dollars.isKept ? () => buy(dollars.order) : null,
+  };

@@ -29,7 +29,7 @@ interface SealWindowProps {
 }
 
 export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) => {
-  const { sales, fragments, questBonusPercent, inDollars, isPaidFor } = view;
+  const { sales, fragments, questBonusPercent, inDollars } = view;
   const sale = sales[sealFor];
   const gone = sale === null;
   const payDollars = sale && inDollars(sale.target);
@@ -59,6 +59,7 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
           tabs({
             label: words.shop.pass,
             phone,
+            frameless: true,
             chosen: sealFor,
             choose,
             choices: [
@@ -72,19 +73,19 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
         paysInFragments && read(words.shop.youHave(fragments), { align: "center" }),
         paysInFragments &&
           button(words.shop.payFragments(SEAL_FRAGMENTS), () => void spendFragments(), {
-            kind: "primary",
+            kind: "send",
             iconUrl: iconUrl("fragment"),
             disabled: isShort,
             busy: sale.busy ?? undefined,
           }),
         sale?.dollars &&
           button(
-            isPaidFor(sale.target) ? words.value.checkAgain : words.fragmentsPage.pay(SEAL_PRICE_CENTS),
+            words.fragmentsPage.pay(SEAL_PRICE_CENTS),
             () => {
               onClose();
               payDollars?.();
             },
-            { kind: paysInFragments ? "secondary" : "primary", disabled: payDollars === null },
+            { kind: "send", disabled: payDollars === null },
           ),
       ],
     }),

@@ -31,7 +31,7 @@ export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
       close: onClose,
       body: () =>
         isBought
-          ? [picture, button(words.shop.done, onClose, { kind: "primary", size: "large" })]
+          ? [picture, button(words.shop.done, onClose, { kind: "send", size: "large" })]
           : [
               picture,
               read(words.shop.items[kind].detail, { align: "center" }),
@@ -49,7 +49,7 @@ export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
       return [
         held,
         button(words.shop.payFragments(purchase.price), purchase.buy, {
-          kind: "primary",
+          kind: "send",
           size: "large",
           iconUrl: iconUrl("fragment"),
           busy: purchase.isSending ? words.shop.getting : undefined,
@@ -67,7 +67,7 @@ export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
           onClose();
           payBundle?.();
         },
-        { kind: "primary", size: "large", disabled: payBundle === null },
+        { kind: "send", size: "large", disabled: payBundle === null },
       ),
     ];
   }

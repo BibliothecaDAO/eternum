@@ -2,7 +2,7 @@ import { row } from "@/three/ui/ui-node";
 
 import type { PartSamples } from "./gallery";
 
-const FACES = [undefined, "boxed", "plain"] as const;
+const FACES = [undefined, "boxed", "plain", "washed"] as const;
 const TINTS = ["muted", "good", "warn", "bad"] as const;
 
 export const noticeSamples: PartSamples = ({ kit, iconUrl, width }) =>

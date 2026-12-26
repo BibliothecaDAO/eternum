@@ -3,8 +3,8 @@ import { column, text } from "@/three/ui/ui-node";
 import { MIST_TINTS } from "@/three/ui/ui-mist-look";
 import type { PartSamples } from "./gallery";
 
-const KINDS = ["primary", "secondary", "quiet", "danger"] as const satisfies readonly UiButtonKind[];
-const SIZES = ["small", "regular", "large", "largeOnPhone"] as const;
+const KINDS = ["primary", "secondary", "quiet", "bare", "danger"] as const satisfies readonly UiButtonKind[];
+const SIZES = ["price", "small", "regular", "large", "largeOnPhone"] as const;
 const LINE = "One line that says what this is, long enough to fold on a phone.";
 const press = () => {};
 
@@ -36,6 +36,7 @@ export const iconButtonSamples: PartSamples = ({ kit, iconUrl }) => [
   kit.iconButton("Small", iconUrl, press, { size: "small" }),
   kit.iconButton("Gold", iconUrl, press, { size: "small", kind: "primary" }),
   kit.iconButton("Quiet", iconUrl, press, { size: "small", kind: "quiet" }),
+  kit.iconButton("Close", iconUrl, press, { kind: "close" }),
   kit.iconButton("Off", iconUrl, press, { size: "small", disabled: true }),
   kit.iconButton("Worded", iconUrl, press, { withWord: true, href: "/" }),
 ];
@@ -63,7 +64,7 @@ export const panelSamples: PartSamples = ({ kit, iconUrl, width, hold }) => [
   column([kit.panel({ body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ title: "A panel", iconUrl, cue: kit.chip("Cue"), body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ label: "The chosen panel", chosen: true, body: [kit.read(LINE)] })], { width }),
-  ...(["panel", "strip", "well", "quiet", "own", "foe"] as const).map((face) =>
+  ...(["panel", "pane", "strip", "well", "quiet", "own", "foe"] as const).map((face) =>
     column([kit.panel({ face, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
   ),
   column([kit.panel({ face: "well", edge: "good", pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
@@ -79,7 +80,7 @@ export const panelSamples: PartSamples = ({ kit, iconUrl, width, hold }) => [
       },
     ),
   ),
-  ...(["bare", "lit"] as const).map((face) =>
+  ...(["bare", "lit", "fold"] as const).map((face) =>
     column([kit.panel({ face, press, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
   ),
   column([kit.panel({ face: "quiet", press, disabled: true, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),

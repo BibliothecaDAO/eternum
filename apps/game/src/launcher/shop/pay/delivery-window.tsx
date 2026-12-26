@@ -7,6 +7,7 @@ import { giftSealShareUrl, invalidateGiftedSealCodes, useGiftedSealCodes } from 
 import { purchaseShowcase, purchaseSummary } from "@/shell/shop/fragment-payment";
 import { orderOfPaid } from "@/shell/shop/fragments-route";
 import type { PaymentInFlight } from "@/shell/shop/payment-in-flight";
+import { deliveryLine, isWalletAsked } from "@/shell/shop/payments-waiting";
 import { useDelivery } from "@/shell/shop/use-delivery";
 import { bar, button, figure, read, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text } from "@/three/ui/ui-node";
@@ -18,7 +19,8 @@ import { failureText } from "../../windows/failure-text";
 import { smallWindow } from "../../windows/small-window";
 import { WalletBackupWindow } from "../../windows/wallet-backup-window";
 import { useSmallWindow } from "../../windows/window-slot";
-import { rewardRows } from "../reward-rows";
+import { PaySeat } from "../pay-seat";
+import { insideLines } from "../stall-shelf";
 import { PRODUCT_ART } from "./pack-window";
 import { RefusedWindow } from "./refused-window";
 
@@ -71,10 +73,23 @@ export const DeliveryWindow = ({
       />
     );
   if (isUnread) return <RefusedWindow title={label} line={said.checkoutFailed.check} again={check} onClose={onClose} />;
-  if (!isDelivered) return <OnItsWay inFlight={inFlight} payment={payment} onClose={onClose} />;
+  if (!isDelivered)
+    return (
+      <PaySeat order={order} questBonusPercent={null} stage="sent">
+        <OnItsWay inFlight={inFlight} payment={payment} onClose={onClose} />
+      </PaySeat>
+    );
   if (inFlight.target?.gift)
-    return <GiftWindow name={label} giftEventId={payment?.giftEventId ?? null} order={order} onDone={onDone} />;
-  return <DeliveredWindow order={order} questBonusPercent={questBonusPercent} onDone={collect} />;
+    return (
+      <PaySeat order={order} questBonusPercent={null} stage="opened">
+        <GiftWindow name={label} giftEventId={payment?.giftEventId ?? null} order={order} onDone={onDone} />
+      </PaySeat>
+    );
+  return (
+    <PaySeat order={order} questBonusPercent={questBonusPercent} stage="opened">
+      <DeliveredWindow order={order} questBonusPercent={questBonusPercent} onDone={collect} />
+    </PaySeat>
+  );
 };
 
 const OnItsWay = ({
@@ -105,7 +120,7 @@ const OnItsWay = ({
 };
 
 const progressOf = (
-  { target, hash, nonce }: PaymentInFlight,
+  inFlight: PaymentInFlight,
   payment: ReturnType<typeof useDelivery>["payment"],
 ): { line: string; value: number; max: number; isSent: boolean } => {
   if (payment?.progress) {
@@ -113,9 +128,9 @@ const progressOf = (
     const value = Math.min(payment.progress.confirmations, needed);
     return { line: said.confirmingBlocks(value, needed), value, max: needed, isSent: true };
   }
-  if (hash === null && nonce !== null) return { line: words.wallet.checkWallet, ...CHECKING, isSent: false };
+  if (isWalletAsked(inFlight)) return { line: words.wallet.checkWallet, ...CHECKING, isSent: false };
   if (payment?.state === "awaiting") return { line: words.value.onItsWay, ...CHECKING, isSent: true };
-  return { line: target ? said.deliveringItem : said.delivering, ...ON_ITS_WAY, isSent: true };
+  return { line: deliveryLine(orderOfPaid(inFlight)), ...ON_ITS_WAY, isSent: true };
 };
 
 interface DeliveredWindowProps {
@@ -133,20 +148,23 @@ const DeliveredWindow = ({ order, questBonusPercent, onDone }: DeliveredWindowPr
     smallWindow({
       title: revealTitle,
       close: onDone,
-      body: () => [
+      body: (_width, height) => [
         column(
-          [
-            row([image(art, PRODUCT_ART)], { justify: "center" }),
-            ...rewardRows(rewards),
-            button(words.shop.collect, onDone, { kind: "primary", size: "large" }),
-          ],
-          { gap: 12, element: { tag: "div", attributes: { "data-fragments-delivered": deliveredAs(order) } } },
+          [row([image(art, artBeside(rewards.length, height))], { justify: "center" }), column(insideLines(rewards))],
+          { gap: 4, element: { tag: "div", attributes: { "data-fragments-delivered": deliveredAs(order) } } },
         ),
       ],
+      actions: [button(words.shop.collect, onDone, { kind: "send", size: "large" })],
     }),
   );
   return null;
 };
+
+const INSIDE_LINE = 44;
+const LEAST_ART = 96;
+
+const artBeside = (lines: number, height: number): number =>
+  Math.max(LEAST_ART, Math.min(PRODUCT_ART, height - lines * INSIDE_LINE - 44));
 
 interface GiftWindowProps {
   name: string;
@@ -189,7 +207,7 @@ const GiftWindow = ({ name, giftEventId, order, onDone }: GiftWindowProps) => {
                 copied("link") ? words.shop.copied : words.shop.copyLink,
                 () => copy("link", giftSealShareUrl(code)),
                 {
-                  kind: "primary",
+                  tint: "gold",
                   iconUrl: iconUrl("share"),
                   grow: 1,
                 },

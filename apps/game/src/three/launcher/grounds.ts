@@ -66,7 +66,6 @@ const islands = (ports: Record<Island, Port>): Shape => ({
 });
 
 export const GATE_SPIRE = [0, -6.5] as const satisfies Spot;
-const shore = (x: number, z: number) => 19 + Math.sin(x * 0.2) * 3 + wobble(x, z) * 0.6 + z;
 
 const homeIsles = ({ castle, spire, shop, season }: HomeIsles, bounds: Shape["bounds"]): Shape => ({
   bounds,
@@ -97,14 +96,6 @@ const SHAPES = {
       return null;
     },
   },
-  shop: {
-    bounds: { col: [-26, 26], row: [-36, 14] },
-    biomeAt(x, z) {
-      const land = shore(x, z);
-      if (land < 0) return land > -1.6 ? BiomeType.Beach : BiomeType.TemperateDeciduousForest;
-      return land < 3 ? BiomeType.Ocean : BiomeType.DeepOcean;
-    },
-  },
   hall: { bounds: { col: [-6, 6], row: [-6, 6] }, biomeAt: () => BiomeType.Grassland },
 } satisfies Record<string, Shape>;
 
@@ -133,7 +124,6 @@ export const GROUNDS = {
     taken: ["keep"],
     clear: (x, z) => Math.abs(x) < 3.4 || Math.hypot(x - GATE_SPIRE[0], z - GATE_SPIRE[1]) < 5,
   },
-  shop: { shape: "shop", taken: ["keep"], clear: () => false },
   hall: { shape: "hall", taken: [], clear: () => true },
 } satisfies Record<string, Ground>;
 

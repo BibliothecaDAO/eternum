@@ -1,7 +1,8 @@
 import { type UiLook, withPaneLetters } from "../ui-look";
-import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode, withAlpha } from "../ui-node";
-import { chevronOf } from "./chevron";
+import { column, image, row, stack, text, type UiBox, type UiChildren, type UiElement, type UiNode } from "../ui-node";
+import { CHEVRON_SIDE, chevronOf } from "./chevron";
 import { sizeWithin } from "../ui-layout";
+import { foldOf } from "./fold";
 import { ruleOf } from "./rule";
 
 interface PaneFold {
@@ -10,41 +11,113 @@ interface PaneFold {
   body: () => UiChildren;
 }
 
-interface PaneLineOptions {
+interface PaneLineWords {
   key?: string;
-  lead: string | UiNode;
   title: string;
+  faint?: boolean;
+  mark?: UiNode;
+}
+
+interface PaneLineOptions extends PaneLineWords {
+  lead: string | UiNode;
   titleWidth?: number;
   detail?: string | readonly string[];
   danger?: boolean;
-  faint?: boolean;
-  mark?: UiNode;
   end?: UiChildren;
   fold?: PaneFold;
   press?: () => void;
   href?: string;
 }
 
+interface PicturedLineOptions extends PaneLineWords {
+  pictured: { url: string; width: number; phone: boolean };
+  detail: string;
+  foot: UiChildren;
+  fold: PaneFold;
+  attributes?: UiElement["attributes"];
+}
+
 const LEAD = 26;
 const LEAST_LINE = 36;
-const MARK = 22;
 const GAP = 10;
 const SIDE = 6;
 const FAINT = 0.5;
-const FOLD_STRENGTH = 0.45;
+const PICTURED = {
+  phone: { height: 112, picture: 76, gap: 10, side: 0, title: { size: 16, line: 20 }, detail: { size: 13, line: 16 } },
+  desktop: {
+    height: 122,
+    picture: 108,
+    gap: 14,
+    side: SIDE,
+    title: { size: 18, line: 23 },
+    detail: { size: 14, line: 18 },
+  },
+} as const;
+const PICTURED_EDGE = 6;
+const PICTURED_FOOT = 8;
+const PICTURED_FAINT = 0.6;
 
 export const paneOf = (look: UiLook) => {
   const { tone } = look;
   const letters = withPaneLetters(look);
   const chevron = chevronOf(look);
+  const { foldBody } = foldOf(look);
+  const signOf = ({ open }: PaneFold) => chevron(open ? "up" : "down");
 
-  const foldBody = (body: UiChildren): UiBox =>
-    row(
-      [column([], { width: 2, paint: { fill: tone.gold } }), column(body, { gap: 6, pad: [8, 14, 12, 14], grow: 1 })],
-      { align: "stretch", paint: { fill: withAlpha(tone.well, FOLD_STRENGTH) } },
+  const overItsFold = (key: string, line: UiBox, fold?: PaneFold): UiBox =>
+    column([line, fold?.open && foldBody(fold.body())], {
+      key,
+      element: { tag: "div", showWhen: fold?.open ? key : undefined, attributes: { "data-row": "" } },
+    });
+
+  const picturedLine = (options: PicturedLineOptions): UiBox => {
+    const { title, key = title, detail, faint, mark, foot, fold, attributes, pictured } = options;
+    const { url, width, phone } = pictured;
+    const { height, picture, gap, side, ...sizes } = PICTURED[phone ? "phone" : "desktop"];
+    const named = row(
+      [
+        text(title, { ...letters.title, ...sizes.title }, tone.ink, { lines: 1, shrink: true }),
+        mark,
+        row([], { grow: 1 }),
+        signOf(fold),
+      ],
+      { gap: 8, align: "center" },
     );
+    const told = text(detail, { ...letters.detail, ...sizes.detail }, tone.muted, { lines: 2 });
+    const line = row(
+      [
+        image(url, picture, { opacity: faint ? PICTURED_FAINT : 1 }),
+        column([named, told, row([], { grow: 1 })], { grow: 1, gap: 2, height: height - 2 * PICTURED_EDGE }),
+      ],
+      {
+        width,
+        height,
+        gap,
+        align: "center",
+        pad: [PICTURED_EDGE, side, PICTURED_EDGE, side],
+        hover: look.bare.hover,
+        element: {
+          tag: "button",
+          label: `${title}. ${detail}`,
+          press: fold.toggle,
+          voice: "click",
+          attributes: { "aria-expanded": String(fold.open), ...attributes },
+        },
+      },
+    );
+    const standing = row(foot, { gap: GAP, align: "center" });
+    const down = height - PICTURED_FOOT - sizeWithin(standing, Infinity).height;
+    return overItsFold(
+      key,
+      stack([line, { ...standing, offset: [side + picture + gap, down] }], { width, height }),
+      fold,
+    );
+  };
 
-  const paneLine = (options: PaneLineOptions): UiBox => {
+  const paneLine = (options: PaneLineOptions | PicturedLineOptions): UiBox =>
+    "pictured" in options ? picturedLine(options) : plainLine(options);
+
+  const plainLine = (options: PaneLineOptions): UiBox => {
     const { title, key = title, titleWidth, detail, lead, danger, faint, mark, end = [], fold, href } = options;
     const press = fold?.toggle ?? options.press;
     const isPressed = press !== undefined || href !== undefined;
@@ -69,7 +142,7 @@ export const paneOf = (look: UiLook) => {
         ),
         mark,
         besideControls && row([], { width: sizeWithin(controls, Infinity).width }),
-        fold && chevron(fold.open ? "up" : "down"),
+        fold && signOf(fold),
       ],
       {
         gap: GAP,
@@ -89,15 +162,12 @@ export const paneOf = (look: UiLook) => {
       },
     );
     const line = besideControls
-      ? stack([named, { ...controls, offset: [-SIDE - (fold ? MARK + GAP : 0), 0] }], {
+      ? stack([named, { ...controls, offset: [-SIDE - (fold ? CHEVRON_SIDE + GAP : 0), 0] }], {
           align: "center",
           justify: "end",
         })
       : row([named, ...end], { gap: GAP, align: "center", pad: [0, end.length > 0 ? SIDE : 0, 0, 0] });
-    return column([line, fold?.open && foldBody(fold.body())], {
-      key,
-      element: { tag: "div", showWhen: fold?.open ? key : undefined, attributes: { "data-row": "" } },
-    });
+    return overItsFold(key, line, fold);
   };
 
   const paneGroup = (word: string, lines: UiChildren): UiBox | null => {

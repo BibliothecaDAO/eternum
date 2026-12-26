@@ -55,6 +55,6 @@ export const cardGridSamples: PartSamples = ({ kit, iconUrl, width }) => [
       kit.card({ title: "Without", press }),
       kit.card({ title: "A row of its own", press }),
     ],
-    { width, across: 2, gap: 10 },
+    { width, across: 2, gap: 10, fold: { under: 0, body: [kit.read("What the card above opens")] } },
   ),
 ];

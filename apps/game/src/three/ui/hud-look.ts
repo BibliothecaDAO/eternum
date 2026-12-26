@@ -107,6 +107,7 @@ const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
         send: type.control,
         secondary: type.control,
         quiet: type.strong,
+        bare: type.strong,
         danger: type.strong,
       },
     },

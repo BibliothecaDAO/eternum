@@ -2,10 +2,12 @@ import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { groundOf, insideFrame, type UiFace } from "../ui-faces";
 import type { UiBox, UiInsets, UiPaint } from "../ui-node";
 import type { DiscName, SurfaceName } from "../ui-skin";
+import { foldFace } from "./fold";
 import { litFace } from "./lit-part";
 
 const OF_THE_SKIN = {
   panel: "sheet",
+  pane: "pane",
   quiet: "quiet",
   button: "secondary",
   light: "light",
@@ -24,7 +26,7 @@ const OF_THE_SKIN = {
 const ROUND = { round: "button" } as const satisfies Record<string, DiscName>;
 
 export interface PlateOptions {
-  face?: "bare" | "lit" | keyof typeof OF_THE_SKIN | keyof typeof ROUND;
+  face?: "bare" | "lit" | "fold" | keyof typeof OF_THE_SKIN | keyof typeof ROUND;
   chosen?: boolean;
   off?: boolean;
   edge?: UiTint;
@@ -63,6 +65,7 @@ export const plateOf = (look: UiLook) => {
   const drawingOf = (face: NonNullable<PlateOptions["face"]>, pressable: boolean): UiFace => {
     if (face === "bare") return look.bare;
     if (face === "lit") return litFace(look);
+    if (face === "fold") return foldFace(look);
     if (!pressable && (face === "quiet" || face === "button")) return groundOf(look, false);
     if (isRound(face)) return look.disc[ROUND[face]];
     const drawn = look.surface[OF_THE_SKIN[face]];

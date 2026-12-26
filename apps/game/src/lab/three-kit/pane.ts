@@ -18,6 +18,16 @@ export const paneLineSamples: PartSamples = ({ kit, iconUrl, width, hold }) => {
             body: () => [kit.paneLine({ lead: iconUrl, title: "Inside", danger: true })],
           },
         }),
+        ...[true, false].map((phone) =>
+          kit.paneLine({
+            key: `pictured-${phone}`,
+            title: "A ware with its picture",
+            detail: "What it holds",
+            pictured: { url: iconUrl, width, phone },
+            foot: [kit.button("$4.99", press, { kind: "send", size: "price" })],
+            fold: { open, toggle: () => setOpen(!open), body: () => [kit.read("What is inside")] },
+          }),
+        ),
       ],
       { width },
     ),

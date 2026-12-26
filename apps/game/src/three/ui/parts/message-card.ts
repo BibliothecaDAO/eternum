@@ -35,7 +35,7 @@ export interface MessageCardOptions extends Pick<UiImage, "focus"> {
   lines: readonly MessageLine[];
   rows?: readonly UiNode[];
   action: { label: string; press: () => void; busy?: string };
-  closing: UiClosing;
+  closing?: UiClosing;
   attributes?: UiElement["attributes"];
 }
 
@@ -81,15 +81,15 @@ export const messageCardOf = (look: UiLook, button: DrawButton, frame: DrawFrame
       { gap: 8 },
     );
 
-  return (options: MessageCardOptions, page: UiPageSize): UiBox => {
+  return (options: MessageCardOptions, page: UiPageSize & { seated?: boolean }): UiBox => {
     const { title, action, closing, attributes } = options;
-    const width = Math.min(WIDTH, page.width - 2 * PAGE_EDGE);
+    const width = page.seated ? page.width : Math.min(WIDTH, page.width - 2 * PAGE_EDGE);
     const { label, press, busy } = action;
     return frame({
       title,
       closing,
       width,
-      maxHeight: page.height - PAGE_HEIGHT_EDGE,
+      maxHeight: page.seated ? page.height : page.height - PAGE_HEIGHT_EDGE,
       attributes: { "aria-modal": "true", ...attributes },
       body: [column([pictureOf(options, width - 2 * look.skin.window.inside), saidIn(options)], { gap: 10 })],
       actions: [button(label, press, { kind: "primary", busy, grow: 1 })],

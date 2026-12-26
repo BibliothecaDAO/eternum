@@ -7,12 +7,13 @@ import type { SendShopOrder } from "@/shell/shop/shop-orders";
 import { actionFailure } from "@/ui/features/event-feed/notify";
 
 export const useItemPurchase = (kind: ShopItemKind, send: SendShopOrder | null) => {
-  const [outcome, setOutcome] = useState<"bought" | "failed" | null>(null);
+  const [last, setLast] = useState<{ kind: ShopItemKind; outcome: "bought" | "failed" } | null>(null);
+  const outcome = last?.kind === kind ? last.outcome : null;
   const isSending = useInFlight("shopItem", SHOP_ITEM_FLIGHT) !== undefined;
 
   const buy = async () => {
     if (!send || isSending) return;
-    setOutcome(null);
+    setLast(null);
     try {
       const sent = await holdOnce("shopItem", SHOP_ITEM_FLIGHT, kind, async () => {
         await send(
@@ -23,10 +24,10 @@ export const useItemPurchase = (kind: ShopItemKind, send: SendShopOrder | null) 
       });
       if (sent === null) return;
       playSound("shop.buy");
-      setOutcome("bought");
+      setLast({ kind, outcome: "bought" });
     } catch (error) {
       actionFailure(error, "shop_item_failed");
-      setOutcome("failed");
+      setLast({ kind, outcome: "failed" });
     }
   };
   return { price: SHOP_ITEM_PRICE[kind], outcome, isSending, buy: () => void buy() };

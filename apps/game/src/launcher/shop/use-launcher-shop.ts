@@ -102,7 +102,10 @@ export const useLauncherShop = (account: string, owner: string) => {
       sold,
     },
     hasPaid: checkout.hasDelivered,
-    buy: checkout.open,
+    buy: (order) => {
+      checkout.open(order);
+      checkout.startPaying({ rail: "first" });
+    },
   });
   return {
     view,

@@ -35,7 +35,7 @@ import type { DirectoryGame } from "../herald";
 import { nativeFactSchemaIdentity } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { ARCHIVED_SEASONS, archivedSeason } from "../season-tab/archive/archive";
-import type { MomentRows } from "./lab-moment-rows";
+import { LAB_MAP_CENTER_OFFSET, type MomentRows, momentSnapshot } from "./lab-moment-rows";
 
 import { releaseLine } from "../../../../../packages/core/src/test-support/releases";
 
@@ -733,11 +733,7 @@ const RIVAL_LORDS = [650, 2900, 450, 0, 50, 600, 500, 100, 1000, 0, 25];
 /** The fewest players a measured field holds: the painted rivals and the player. */
 export const LAB_FIELD_MIN = RIVAL_SITES.length + 1;
 
-/**
- * The lab shard's manifest, listed in the lab's directory when it holds a field, so the shard opens with no read of its
- * own and its Frontier board is read at Herald's path (never reached on the network).
- */
-export const LAB_MOMENTS: MomentRows = {
+const LAB_MOMENTS: MomentRows = {
   gameId: 1,
   player: LAB_PLAYER,
   home: REALM.entity_id,
@@ -1059,7 +1055,6 @@ export const LAB_PAYMENT_METHODS: ShopPaymentMethods = {
 };
 
 const LAB_ATTACKED_SITE = 90;
-const LAB_MAP_CENTER_OFFSET = 1_000;
 const labBattle = {
   block_number: 1,
   event_index: 0,
@@ -1077,19 +1072,15 @@ const labBattle = {
 };
 
 export const LAB_SEASON_HISTORY: Partial<Record<LabScreen, readonly (typeof labBattle)[]>> = {
-  "quest-ready": [],
-  "rank-violet": [],
-  "rank-legend": [],
   "guard-attacked": [labBattle],
 };
-export const LAB_SEASON_ROWS = {
-  confirmed_block: 1,
-  game_id: "1",
-  models: [
-    { model: "DeepSite", rows: [{ key: "90", value: { entity_id: LAB_ATTACKED_SITE, kind: deepSites[3].id } }] },
-    { model: "SliceRules", rows: [{ key: "1", value: { map_center_offset: LAB_MAP_CENTER_OFFSET } }] },
-    { model: "LaborGrant", rows: [] },
-  ],
+const LAB_DEEP_SITES = {
+  model: "DeepSite",
+  rows: [{ key: "90", value: { entity_id: LAB_ATTACKED_SITE, kind: deepSites[3].id } }],
+};
+export const labSeasonSnapshot = (url: URL) => {
+  const snapshot = momentSnapshot(LAB_MOMENTS, url);
+  return { ...snapshot, models: snapshot.models.map((read) => (read.model === "DeepSite" ? LAB_DEEP_SITES : read)) };
 };
 
 const BLITZ_CLOSES_IN = 12 * 60 + 40;

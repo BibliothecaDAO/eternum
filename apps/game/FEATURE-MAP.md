@@ -75,14 +75,17 @@ The places: home (`/`) has one violet button, one piece of news and the doors to
 the player's Faction by Glory, paged from Herald's `/games/:id/aspects/:aspect/members`), and **Past seasons** (each row
 opening that season's Results), drawn whole by three.js with the shared interface kit (`src/three/ui/`); while no
 Faction season is live or ended it shows an empty line, Play and the past seasons (`/lab/app/no-season/season`); Shop
-(`/shop`, the merchant's ship) is one shelf of packs, Fragments and game supplies with the Ancient Seal, a press on a
-card opening its window over the ship; Skins (`/cosmetics`, the castle) shows the picked skin on the castle itself; the
-Great Hall (`/profile`, `/referrals` for Friends, `/p/<key>` for another player) has four parts, **You** (card, race
-place, Glory, Realms), **Wins** (finished games), **Wallet** (LORDS, Fragments, prize, gift codes, what was bought and
-credited) and **Friends** (each friend's state, **Chat**, **Invite friends**, **Have a code?**), its old addresses
-(`#wallet`, `#purchases`, `?next=`) still opening their part and `#cosmetics` leading to Skins; Results (`/results/:id`)
-is the Season place for one ended season, Season 1 and the Playtest from their saved boards; What's new (`/scroll`)
-writes out every release's patch notes, newest first.
+(`/shop`, the merchant's stall) is a counter beside the stall with two tabs, **Packs** (the Ancient Seal, the packs and
+the **Milestone packs** still to come) and **Fragments** (the bundles, then the game's items): a press on a line
+(`[data-ware]`, `[data-later]`) unfolds what is inside, a press on a dollar price opens its payment beside the stall, a
+press on a Fragment price opens the line on its Fragment payment, and the gift with a first payment stands over the
+packs until it is given; Skins (`/cosmetics`, the castle) shows the picked skin on the castle itself; the Great Hall
+(`/profile`, `/referrals` for Friends, `/p/<key>` for another player) has four parts, **You** (card, race place, Glory,
+Realms), **Wins** (finished games), **Wallet** (LORDS, Fragments, prize, gift codes, what was bought and credited) and
+**Friends** (each friend's state, **Chat**, **Invite friends**, **Have a code?**), its old addresses (`#wallet`,
+`#purchases`, `?next=`) still opening their part and `#cosmetics` leading to Skins; Results (`/results/:id`) is the
+Season place for one ended season, Season 1 and the Playtest from their saved boards; What's new (`/scroll`) writes out
+every release's patch notes, newest first.
 
 `/lab/kit/panels` the HUD's holdings and selected-realm panels as a player sees them, on a fixture realm.
 `/lab/kit/unified/<view>` the in-game HUD of the lab game's mode (Blitz and Frontier in Frontier's frame), as the game
@@ -980,17 +983,17 @@ item (or 40 Fragments) swaps one offered Oath in the Oath pick. Kit lab: `army-r
 **Shop**: the Fragments chip (the phone's Menu; the desktop's bar at the foot, or the Fragments tile on its realm card)
 opens it once the "shop" moment is reached (an army runs out of stamina). On a phone it is a page that fills the band
 between the top bar and the nav; on a desktop it is a sheet at the top right, its cards stacked. Its header holds only
-its title and close (the balance stays on the top bar). The body is the launcher's own Shop (`src/launcher/shop/`, the
-same at `/shop`), fed by the match's facts: until a first payment, the **Gift with your first payment** line on every
-tab (`[data-shop-gift]`), then three tabs, named in `words.shop.tabs`. **Packs** shows the **Ancient Seal**
-(`[data-shop-seal]`; its window sells it for me or as a gift, for Fragments or dollars), the **Welcome Pack** (a gift
-once owned), the packs on sale, those not open yet under **Milestone packs** with when each opens
-(`[data-shop-pack-closed]`), and **Have a code?**, whose window takes a code and lists the gift codes bought.
-**Fragments** shows the amounts. **Items** shows **Stamina Refill**, **Oath Reroll** and **Fill Relics**, Fragments
-only, each with how many the player owns ("6 owned") under its name; its window says "Oath Reroll bought" once the game
-applied it. In a store app there are no tabs and no dollar price: the Seal, the items and the code stand in one list.
-Dev: `/lab/game?scenario=shop` (nothing owned), `/lab/game?scenario=bag` (Seal held, Welcome Pack claimed, two gift
-codes).
+its title and close (the balance stays on the top bar). The body is the match's own shelf
+(`src/launcher/shop/shop-shelf.ts`; `/shop` draws its counter instead), fed by the match's facts: until a first payment,
+the **Gift with your first payment** line on every tab (`[data-shop-gift]`), then three tabs, named in
+`words.shop.tabs`. **Packs** shows the **Ancient Seal** (`[data-shop-seal]`; its window sells it for me or as a gift,
+for Fragments or dollars), the **Welcome Pack** (a gift once owned), the packs on sale, those not open yet under
+**Milestone packs** with when each opens (`[data-shop-pack-closed]`), and **Have a code?**, whose window takes a code
+and lists the gift codes bought. **Fragments** shows the amounts. **Items** shows **Stamina Refill**, **Oath Reroll**
+and **Fill Relics**, Fragments only, each with how many the player owns ("6 owned") under its name; its window says
+"Oath Reroll bought" once the game applied it. In a store app there are no tabs and no dollar price: the Seal, the items
+and the code stand in one list. Dev: `/lab/game?scenario=shop` (nothing owned), `/lab/game?scenario=bag` (Seal held,
+Welcome Pack claimed, two gift codes).
 
 **Paying** (`src/launcher/shop/pay/`, over `/shop` and, in a match, over the game through `InGameShopCheckoutHost`): a
 press on a price opens the first window. An account with a wallet starts at its tokens (`[data-pay-token]`, each with

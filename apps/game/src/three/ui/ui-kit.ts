@@ -2,6 +2,7 @@ import { APP_SHEET } from "@/tokens";
 
 import { type BadgeOptions, badgeOf, cornerBadgeOf } from "./parts/badge";
 import { chipOf } from "./parts/chip";
+import { closeButton } from "./parts/close-button";
 import { figureOf } from "./parts/figure";
 import { listOf } from "./parts/list";
 import { ruleOf } from "./parts/rule";
@@ -63,7 +64,7 @@ const TIP_PAD: UiInsets = [8, 14, 8, 14];
 const LARGE_CONTROL = parseFloat(APP_SHEET["control-lg"]);
 const HUD_PART_MARK = { "data-hud-part": "" };
 
-type UiButtonSize = "small" | "regular" | "large" | "largeOnPhone";
+type UiButtonSize = "price" | "small" | "regular" | "large" | "largeOnPhone";
 
 interface UiButtonOptions {
   size?: UiButtonSize;
@@ -97,7 +98,21 @@ interface UiInnerPanelOptions
   extends
     Pick<UiBox, "key" | "width" | "height" | "grow" | "gap" | "pad" | "align" | "justify" | "scroll">,
     Pick<UiElement, "label" | "tip" | "press" | "href" | "layer" | "voice" | "attributes"> {
-  face: "panel" | "strip" | "well" | "quiet" | "button" | "block" | "cell" | "primary" | "own" | "foe" | "bare" | "lit";
+  face:
+    | "panel"
+    | "strip"
+    | "well"
+    | "quiet"
+    | "button"
+    | "block"
+    | "cell"
+    | "primary"
+    | "own"
+    | "foe"
+    | "bare"
+    | "lit"
+    | "pane"
+    | "fold";
   edge?: UiTint;
   edgeWidth?: PlateOptions["edgeWidth"];
   pointed?: boolean;
@@ -116,6 +131,8 @@ const UNDRAWN = { silent: true, view: () => null };
 const PICTURE_SIDE = 10;
 const BESIDE_LONG_POINTS = 24;
 const WAITING_RING = 32;
+const BARE_SIDE = 8;
+const PRICE_LETTERS = { size: 17, line: 21 } as const;
 
 export const icon = (url: string, size: number, opacity = 1): UiNode => image(url, size, { opacity });
 
@@ -124,6 +141,12 @@ export const kitOf = (look: UiLook) => {
   const sizes: Readonly<
     Record<UiButtonSize, { height: number; sidePad: number; iconSize: number; letters?: Partial<UiTextStyle> }>
   > = {
+    price: {
+      height: look.control - 8,
+      sidePad: 16,
+      iconSize: 16,
+      letters: { ...TYPE.label, ...PRICE_LETTERS },
+    },
     small: { height: look.control - 8, sidePad: 16, iconSize: 16, letters: TYPE.label },
     regular: { height: look.control, sidePad: 16, iconSize: look.button.iconSize },
     large: {
@@ -253,20 +276,22 @@ export const kitOf = (look: UiLook) => {
   const rule = ruleOf(look);
 
   const button = (label: string, press: UiPress, options: UiButtonOptions = {}): UiBox => {
-    const { kind = "secondary", size = "regular", iconUrl, picture, tint = "ink", end, endWords } = options;
+    const { kind = "secondary", size = "regular", iconUrl, picture, end, endWords } = options;
+    const isBare = kind === "bare";
+    const { tint = isBare ? "gold" : "ink" } = options;
     const { disabled = false, href, spoken, grow } = options;
     const waits = press === null && href === undefined && !disabled;
     const busy = options.busy ?? (waits ? label : undefined);
     const type = look.button.type[kind];
-    const face = look.surface[kind === "secondary" && size === "small" ? "light" : kind];
+    const face = isBare ? look.bare : look.surface[kind === "secondary" && size === "small" ? "light" : kind];
     const { height, sidePad: usual, iconSize, letters } = sizes[size];
-    const sidePad = picture ? PICTURE_SIDE : usual;
+    const sidePad = picture ? PICTURE_SIDE : isBare ? BARE_SIDE : usual;
     const drawnHeight = picture ? picture.size + PICTURE_ROOM : height;
-    const wordSide = drawnHeight > LARGE_CONTROL ? Math.max(usual, BESIDE_LONG_POINTS) : usual;
+    const wordSide = drawnHeight > LARGE_CONTROL ? Math.max(usual, BESIDE_LONG_POINTS) : isBare ? BARE_SIDE : usual;
     const refused = disabled && busy === undefined;
     const pressable = !refused && busy === undefined;
     const strength = refused ? DISABLED_STRENGTH : 1;
-    const written = { ...type, ...letters };
+    const written = isBare ? type : { ...type, ...letters };
     const resting = row(
       [
         iconUrl && icon(iconUrl, iconSize, strength),
@@ -297,7 +322,7 @@ export const kitOf = (look: UiLook) => {
       sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
       height: drawnHeight,
       leastSidePad: 8,
-      leastPress: size === "small" ? FINGER_PRESS : undefined,
+      leastPress: size === "small" || size === "price" ? FINGER_PRESS : undefined,
       align: "center",
       justify: "center",
       paint: refused ? face.off : face.rest,
@@ -339,13 +364,14 @@ export const kitOf = (look: UiLook) => {
     }: {
       lit?: boolean;
       size?: "small" | "regular";
-      kind?: "primary" | "secondary" | "quiet";
+      kind?: "primary" | "secondary" | "quiet" | "close";
       disabled?: boolean;
       withWord?: boolean;
       href?: string;
     } = {},
   ): UiBox => {
     if (withWord) return wordPlate({ word: label, iconUrl, press, href });
+    if (kind === "close") return closeButton(look, label, press);
     const disc = look.disc[kind === "primary" ? "add" : "button"];
     return row([icon(iconUrl, size === "small" ? sizes.small.iconSize : 24, disabled ? DISABLED_STRENGTH : 1)], {
       width: sizes[size].height,

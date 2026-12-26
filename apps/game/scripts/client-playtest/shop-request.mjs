@@ -3,7 +3,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { PAYMENT_IN_FLIGHT_KEY } from "../../src/shell/shop/payment-in-flight-key.ts";
-import { wordAt, wordTemplateAt } from "../words-table.mjs";
+import { shopButton } from "../shop-button.mjs";
+import { wordAt } from "../words-table.mjs";
 import { completed, failed } from "./evidence.mjs";
 import { openTheWalletList, until, untilClicked, walletRow } from "./wallet-sheet.mjs";
 
@@ -14,8 +15,7 @@ const DEV_ADDRESSES = resolve(
 const DEV = JSON.parse(readFileSync(DEV_ADDRESSES, "utf8"));
 const DEV_ORIGINS = ["https://play.dev-realms.party", "https://127.0.0.1", "https://localhost"];
 const PACK = "Rerolls10";
-const PACK_BUTTON = `[data-shop-pack="${PACK}"]`;
-const PAY_FOR_THE_PACK = wordTemplateAt("fragmentsPage.pay", [""]);
+const PACK_BUTTON = shopButton(wordAt(`shop.packs.${PACK}`));
 const DECLINED = wordAt("fragmentsPage.walletPay.declined");
 const KEPT_PAYMENT = `${PAYMENT_IN_FLIGHT_KEY}:`;
 const STAND_IN_REFUSAL = "User abort";
@@ -59,7 +59,6 @@ async function askTheWalletAndBeRefused({ browser, devTools, extraScreenshot }) 
   await devTools.send("Page.addScriptToEvaluateOnNewDocument", { source: STAND_IN_WALLET });
   const list = await openTheWalletList(browser, new URL("/shop", origin).href, {
     offer: PACK_BUTTON,
-    beforeTheList: () => untilClicked(browser, '[role="dialog"] button', PAY_FOR_THE_PACK),
   });
   if (list.failed) return list;
   extraScreenshot("wallets");
@@ -70,7 +69,7 @@ async function askTheWalletAndBeRefused({ browser, devTools, extraScreenshot }) 
   if (!(await until(() => browser.read(DECLINE_SHOWN)))) return { failed: "the shop never answered the refusal" };
   extraScreenshot("refused");
   const declined = browser.read(DECLINE_SHOWN);
-  await untilClicked(browser, `[role="dialog"] button[aria-label="${wordAt("close")}"]`);
+  await until(() => browser.read(LEAVE_THE_PAYMENT));
   const backOnTheShelf = Boolean(await until(() => browser.read(SHELF_ALONE)));
   extraScreenshot("back-on-the-shelf");
   return {
@@ -97,6 +96,13 @@ const PAY_BUTTON = `[...document.querySelectorAll('[role="dialog"] button')].fin
 const PAY_READY = `JSON.stringify(Boolean(document.querySelector('[data-pay-token="lords"]:not(:disabled)') && ${PAY_BUTTON}))`;
 const DECLINE_SHOWN = `JSON.stringify(document.querySelector('[role="alert"]')?.textContent.includes(${JSON.stringify(DECLINED)}) ?? false)`;
 const SHELF_ALONE = `JSON.stringify(!document.querySelector('[role="dialog"]') && Boolean(document.querySelector(${JSON.stringify(PACK_BUTTON)})))`;
+const LEAVE_THE_PAYMENT = `JSON.stringify((() => {
+  const leave = [...document.querySelectorAll("button")].find((button) =>
+    ${JSON.stringify([wordAt("cancel"), wordAt("close")])}.includes(button.getAttribute("aria-label") ?? button.textContent.trim()),
+  );
+  leave?.click();
+  return Boolean(leave);
+})())`;
 const KEPT = `JSON.stringify(Object.keys(localStorage).filter((key) => key.startsWith(${JSON.stringify(KEPT_PAYMENT)})))`;
 
 const STAND_IN_WALLET = `(() => {

@@ -37,7 +37,6 @@ import { InboxOverPlaces } from "@/launcher/windows/inbox-window";
 import { LauncherChat } from "@/launcher/windows/launcher-chat";
 import { LinkPlace } from "@/launcher/invite/link-place";
 import { PlacePage } from "@/launcher/place-page";
-import { momentSnapshot } from "./lab-moment-rows";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
 import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
@@ -62,14 +61,13 @@ import {
   LAB_PROFILES,
   LAB_CHAT_PROFILES,
   LAB_CONVERSATIONS,
-  LAB_MOMENTS,
   LAB_SHARD_MANIFEST,
   labFrontierBoard,
   LAB_NO_HISTORY_SCREENS,
   LAB_SCREENS,
   LAB_SEASON_HISTORY,
   labBlitzQueue,
-  LAB_SEASON_ROWS,
+  labSeasonSnapshot,
   LAB_SESSION,
   LAB_ROOM_CHAT,
   LAB_TEAM_ROOM,
@@ -415,22 +413,20 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 
-/**
- * The /api reads the shell's pages make, by path; anything else goes to the network as before. With a field, the
- * shard is listed with its manifest and its Frontier board answered at Herald's path, a site on for the player at each
- * read.
- */
 const LAB_SEASON_ONE_ROW = 37;
 
 const answerAppReads = (screen: LabScreen, field: number | null) => {
   const network = window.fetch.bind(window);
   let boardReads = 0;
-  const shard = { url: "https://lab.invalid", chainId: LAB_CHAIN, games: LAB_SCREENS[screen].games };
-  const history = LAB_SEASON_HISTORY[screen];
-  const readsRows =
-    field !== null || history !== undefined || screen === "blitz-results-lead" || screen === "season-running";
+  const shard = {
+    url: "https://lab.invalid",
+    chainId: LAB_CHAIN,
+    games: LAB_SCREENS[screen].games,
+    manifest: LAB_SHARD_MANIFEST,
+  };
+  const history = LAB_SEASON_HISTORY[screen] ?? [];
   const answers: Record<string, (url: URL, method: string) => Response> = {
-    "/api/directory": () => json({ shard: !readsRows ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
+    "/api/directory": () => json({ shard }),
     // The player's own finished Blitz.
     "/api/directory/history": () =>
       json({
@@ -440,6 +436,9 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
       }),
     "/api/guardian": () => json(LAB_GUARDIAN),
     "/api/blitz/queue": (_url, method) => json(labBlitzQueue(screen, method)),
+    "/games/1/snapshot": (url) => json(labSeasonSnapshot(url)),
+    "/games/1/history": () =>
+      json({ complete_through_block: 1, items: history, limit: history.length, next_cursor: null }),
     [`/games/${LAB_FINISHED_BLITZ.game_id}/snapshot`]: () => json(LAB_FINISHED_BLITZ_ROWS),
     "/api/factory/calendar": () => json(labCalendar(screen)),
     "/api/profiles": (url) =>
@@ -454,12 +453,6 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
       return json({ realms: held.map(({ realmId }) => realmId), held });
     },
   };
-  if (history) {
-    answers["/games/1/snapshot"] = () => json(LAB_SEASON_ROWS);
-    answers["/games/1/history"] = () =>
-      json({ complete_through_block: 1, items: history, limit: history.length, next_cursor: null });
-  }
-  if (screen === "season-running") answers["/games/1/snapshot"] = (url) => json(momentSnapshot(LAB_MOMENTS, url));
   if (field !== null) answers["/games/1/leaderboard"] = () => json(labFrontierBoard(field, boardReads++));
   window.fetch = (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);

@@ -13,6 +13,8 @@ import { prefilledCode } from "@/shell/play/seal-code";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
 import { keepEntryThrough } from "@/utils/page-layers";
 
+import type { ShopTab } from "./use-shop-view";
+
 export type WantedPurchase =
   | { readonly kind: "seal" | "code" }
   | { readonly kind: "pack"; readonly packId: PackForSale }
@@ -24,6 +26,7 @@ export const wantedOrder = (order: ShopOrder): WantedPurchase =>
 
 const PARAM = "buy";
 const CODE_PARAM = "code";
+const ITEMS_SHELF: ShopTab = "fragments";
 
 const keyOf = (wanted: WantedPurchase): string => {
   switch (wanted.kind) {
@@ -57,16 +60,20 @@ export const useWantedPurchase = () => {
   const navigate = useNavigate();
   const [answeredStep, setAnsweredStep] = useState<string | null>(null);
   const readdress = useCallback(
-    (change: (params: URLSearchParams) => void) => {
+    (change: (params: URLSearchParams) => void, hash = step.hash) => {
       const params = new URLSearchParams(step.search);
       change(params);
-      keepEntryThrough(() => navigate({ search: params.toString() }, { replace: true }));
+      keepEntryThrough(() => navigate({ search: params.toString(), hash }, { replace: true }));
     },
     [navigate, step],
   );
   useEffect(() => {
-    if (step.key !== answeredStep || wantedIn(step.search) === null) return;
-    readdress((params) => [PARAM, CODE_PARAM].forEach((param) => params.delete(param)));
+    const answered = wantedIn(step.search);
+    if (step.key !== answeredStep || answered === null) return;
+    readdress(
+      (params) => [PARAM, CODE_PARAM].forEach((param) => params.delete(param)),
+      answered.kind === "item" ? ITEMS_SHELF : step.hash,
+    );
   }, [step, answeredStep, readdress]);
   return {
     wanted: step.key === answeredStep ? null : wantedIn(step.search),

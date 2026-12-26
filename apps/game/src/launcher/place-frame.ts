@@ -102,8 +102,6 @@ const purseStrip = (told: readonly (PriceHolding | null | false)[], phone: boole
   return holdings.length === 0 ? null : price({ holdings, phone });
 };
 
-export const lordsStrip = (purse: Purse, phone: boolean): UiBox | null => purseStrip([heldLords(purse, phone)], phone);
-
 const whoStands = ({ player, signIn, follow }: HeadWays, most: number, phone: boolean, inHall: boolean) => {
   const href = inHall ? HOME_PATH : PROFILE_PATH;
   if (player)

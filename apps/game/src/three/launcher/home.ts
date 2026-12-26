@@ -17,6 +17,7 @@ import type { LandSet, Stage } from "./land-set";
 import { fragmentSack, marketBarrel, marketCrate, marketStall } from "./market-stall";
 import { openChest } from "./open-chest";
 import type { PlaceFiles, PlaceScreen } from "./place";
+import { beforeTheStall } from "./shop";
 import { type HomePlace, standWardrobe, type WardrobeStand } from "./skins";
 import { SKINS_FRAMES } from "./skins-stand";
 import type { ThingName } from "./things";
@@ -146,8 +147,11 @@ const homeLand = (name: SizeName, stands: () => HomeStands): LandSet => {
   return {
     ground: `home-${name}`,
     mood: name === "phone" ? "harbour-phone" : "harbour",
+    stops: {
+      shop: { view: (screen) => ({ rest: beforeTheStall(screen) }) },
+      skins: { view: (screen) => ({ rest: stands().skins(screen) }) },
+    },
     open: () => 0.8,
-    stops: { skins: { view: (screen) => ({ rest: stands().skins(screen) }) } },
     pieces: [],
     troops: [],
     towers: [

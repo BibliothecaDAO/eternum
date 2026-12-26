@@ -8,7 +8,7 @@ import { smallWindow } from "../../windows/small-window";
 import { useSmallWindow } from "../../windows/window-slot";
 import { rewardRows } from "../reward-rows";
 
-export const PRODUCT_ART = 124;
+export const PRODUCT_ART = 190;
 
 interface PackWindowProps {
   order: Exclude<ShopOrder, number>;
@@ -27,7 +27,7 @@ export const PackWindow = ({ order, questBonusPercent, pay, onClose }: PackWindo
         row([image(art, PRODUCT_ART)], { justify: "center" }),
         ...rewardRows(rewards),
         order.gift && notice({ tint: "muted", line: words.shop.giftNote }),
-        button(words.fragmentsPage.pay(purchaseSummary(order).cents), pay, { kind: "primary", size: "large" }),
+        button(words.fragmentsPage.pay(purchaseSummary(order).cents), pay, { kind: "send", size: "large" }),
       ],
     }),
   );

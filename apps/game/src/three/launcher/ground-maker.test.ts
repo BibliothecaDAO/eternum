@@ -49,7 +49,7 @@ it("ships dry land exactly as it was made ready", async () => {
 });
 
 it("covers the same sea with fewer triangles, and leaves out only the bed no one sees", async () => {
-  const { worked, land } = await shipped("shop");
+  const { worked, land } = await shipped("first-stones");
   expect(areaOf(land.waterBuffers!)).toBeCloseTo(areaOf(worked.waterBuffers!), 0);
   expect(land.waterBuffers!.indices.length).toBeLessThan(worked.waterBuffers!.indices.length / 2);
 
@@ -74,9 +74,9 @@ it("stands the same trees on the same tiles once a match has moved the map", asy
 });
 
 it("ships Low a coarser cut of a land, over the same ground and sea", async () => {
-  const files = await makeGroundFiles(["shop"]);
+  const files = await makeGroundFiles(["first-stones"]);
   const [land, low] = await Promise.all(
-    [landFile("shop"), inLowFolder(landFile("shop"))].map((name) =>
+    [landFile("first-stones"), inLowFolder(landFile("first-stones"))].map((name) =>
       unpackLand(files.get(name)!.slice().buffer, async () => {}),
     ),
   );

@@ -165,7 +165,14 @@ import {
   type DefaultWallet,
   type ShopPaymentMethods,
 } from "@realms-world/identity";
-import { bundleForFragments, formatDollars, RealmLevels, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
+import {
+  bundleForFragments,
+  formatDollars,
+  formatExact,
+  RealmLevels,
+  sharedWords,
+  STORE_PRODUCTS,
+} from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   REPEATABLE_SHOP_PACKS,
@@ -179,8 +186,9 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { identityClient } from "@/hooks/context/identity-session";
 import type { DirectoryGame } from "@/shell/herald";
-import { DOLLARS_FLIGHT, holdOnce } from "@/hooks/store/use-actions-in-flight";
+import { DOLLARS_FLIGHT, holdOnce, SHOP_ITEM_FLIGHT } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
+import { purchaseSummary } from "@/shell/shop/fragment-payment";
 import { FRAGMENTS_SHELF_PATH } from "@/shell/shop/fragments-route";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { type MomentRows, momentSnapshot } from "@/shell/lab/lab-moment-rows";
@@ -289,6 +297,22 @@ const buyFragments = async (page: Element, fragments = 500) => {
   await buy(page, words.fragmentsPage.pack(fragments));
 };
 
+const wareLine = (page: Element, key: string) => page.querySelector<HTMLElement>(`[data-ware="${key}"]`)!;
+const unfoldWare = (page: Element, key: string) => act(async () => wareLine(page, key).click());
+const foldOf = (page: Element, key: string) => wareLine(page, key).closest("[data-row]")!;
+const waresOn = (page: Element) =>
+  [...page.querySelectorAll<HTMLElement>("[data-ware]")].map(({ dataset }) => dataset.ware!);
+const itemKey = (kind: string) => `item-${kind}`;
+const itemsOn = (page: Element) => waresOn(page).filter((key) => key.startsWith(itemKey("")));
+const packsOn = (page: Element) => waresOn(page).filter((key) => key !== "seal" && !key.startsWith(itemKey("")));
+
+const leavePurchase = (page: Element) => press(page, buttonSaying(page, words.cancel) ? words.cancel : words.close);
+
+const waysToClose = (page: Element) =>
+  [...page.querySelectorAll("button")].filter(
+    (button) => (button.getAttribute("aria-label") ?? button.textContent) === words.close,
+  ).length;
+
 const payTokens = (page: Element) => [...page.querySelectorAll<HTMLButtonElement>("[data-pay-token]")];
 
 const payInLords = async (page: Element, cents = 500) => {
@@ -379,9 +403,11 @@ it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at
         !isPricedAt(page, words.fragmentsPage.pack(fragments), words.fragmentsPage.price(cents)),
     ),
   ).toEqual([]);
-  await turnTo(page, words.shop.tabs.items);
-  const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
-  expect(supplies).toEqual([...SHOP_ITEM_KINDS]);
+  expect(
+    nonEmpty(SHOP_ITEM_KINDS).filter(
+      (kind) => !isPricedAt(page, words.shop.items[kind].name, formatExact(SHOP_ITEM_PRICE[kind])),
+    ),
+  ).toEqual([]);
 });
 
 it.each([
@@ -389,16 +415,14 @@ it.each([
   ["the last Blitz season was another game's", GAME.gameId - 1],
 ])("sells no sword or shield and names no Blitz while %s", async (_, season) => {
   currentSeason.game = season;
-  const { page } = await openShop();
-  const packs = [...page.querySelectorAll("[data-shop-pack]")].map((card) => card.getAttribute("data-shop-pack"));
-  expect(packs).toEqual(["Welcome", ...shopPacksOffered(null, null)]);
-  expect(packs).not.toContain("SwordsShields5");
+  const { page } = await openShop("/shop", 390);
+  expect(packsOn(page)).toEqual(["Welcome", ...shopPacksOffered(null, null)]);
+  expect(packsOn(page)).not.toContain("SwordsShields5");
   expect(page.textContent).not.toContain(sharedWords.gameModeNames.blitz);
-  await turnTo(page, words.shop.tabs.items);
-  const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
-  expect(supplies).toEqual([...shopItemKindsFor(null, GAME.gameId)]);
-  expect(supplies).not.toContain("Sword");
-  expect(supplies).not.toContain("Shield");
+  await turnTo(page, words.shop.tabs.fragments);
+  expect(itemsOn(page)).toEqual(shopItemKindsFor(null, GAME.gameId).map(itemKey));
+  expect(itemsOn(page)).not.toContain(itemKey("Sword"));
+  expect(itemsOn(page)).not.toContain(itemKey("Shield"));
   expect(page.textContent).not.toContain(sharedWords.gameModeNames.blitz);
 });
 
@@ -426,8 +450,6 @@ const playerWith = (moments: Partial<MomentRows>) => {
   });
   return answered;
 };
-const packsOn = (page: Element) =>
-  [...page.querySelectorAll("[data-shop-pack]")].map((card) => card.getAttribute("data-shop-pack"));
 const ALWAYS = ["Welcome", ...shopPacksOffered(GAME.gameId, GAME.gameId)];
 
 it.each<[string, Partial<MomentRows>, string[]]>([
@@ -439,12 +461,19 @@ it.each<[string, Partial<MomentRows>, string[]]>([
   ],
   ["a beaten Veil boss", { bossBeaten: true }, ["Boss"]],
   ["a Boon today", { boonDays: EVERY_DAY }, ["Boon"]],
-])("puts the pack of %s on the shelf after the Welcome Pack", async (_, moments, opened) => {
+])("puts the pack of %s first on the shelf", async (_, moments, opened) => {
   playerWith(moments);
+  const { page } = await openShop("/shop", 390);
+  await settled(() => expect(packsOn(page)).toEqual([...opened, ...ALWAYS]));
+  expect(waresOn(page).slice(0, opened.length)).toEqual(opened);
+});
+
+it("says inside the Boon's pack that it closes with the Boon", async () => {
+  playerWith({ boonDays: EVERY_DAY });
   const { page } = await openShop();
-  await settled(() => expect(packsOn(page)).toEqual(["Welcome", ...opened, ...ALWAYS.slice(1)]));
-  const boon = page.querySelector('[data-shop-pack="Boon"]');
-  expect(boon?.textContent?.includes(words.shop.closesWithBoon) ?? false).toBe(opened.includes("Boon"));
+  await settled(() => expect(packsOn(page)).toContain("Boon"));
+  await unfoldWare(page, "Boon");
+  expect(foldOf(page, "Boon").textContent).toContain(words.shop.closesWithBoon);
 });
 
 const ShopDoor = ({ gameId }: { gameId: number }) => (
@@ -493,33 +522,35 @@ it.each<[string, Partial<MomentRows>]>([
   ["it was taken", { castle: RealmLevels.City, claimed: ["City"], boonDays: EVERY_DAY, boonsClaimed: EVERY_DAY }],
 ])("shows no pack of a moment when %s", async (_, moments) => {
   const answered = playerWith(moments);
-  const { page } = await openShop();
+  const { page } = await openShop("/shop", 390);
   await settled(() => expect(answered).toEqual(expect.arrayContaining(["BoonPackClaimed", "BoonDay"])));
   await settled(() => expect(packsOn(page)).toEqual(ALWAYS));
 });
 
 const closedPacksOn = (page: Element) =>
-  [...page.querySelectorAll("[data-shop-pack-closed]")].map((row) => row.getAttribute("data-shop-pack-closed"));
+  [...page.querySelectorAll<HTMLElement>("[data-later]")].map(({ dataset }) => dataset.later!);
 
-it("says when each pack not open yet opens, and sells none of them", async () => {
+it("says when each pack not open yet opens, shows what it holds, and sells none of them", async () => {
   playerWith({ castle: RealmLevels.City, claimed: ["City"] });
   const { page } = await openShop();
   await settled(() => expect(closedPacksOn(page)).toEqual(["Kingdom", "Empire", "Boss", "Boon"]));
   for (const pack of ["Kingdom", "Empire", "Boss", "Boon"] as const) {
-    expect(page.querySelector(`[data-shop-pack-closed="${pack}"]`)!.textContent).toContain(
-      words.shop.packOpensWhen[pack],
-    );
-    const price = priceOf(page, words.shop.packs[pack])!;
-    expect(price.textContent?.endsWith(words.fragmentsPage.price(SHOP_PACKS[pack].cents))).toBe(true);
-    expect(price.disabled).toBe(true);
+    const later = page.querySelector<HTMLElement>(`[data-later="${pack}"]`)!;
+    expect(later.textContent).toContain(words.shop.packOpensWhen[pack]);
+    expect(later.textContent).toContain(words.fragmentsPage.price(SHOP_PACKS[pack].cents));
+    expect(rewardsIn(page, { kind: "pack", packId: pack }, null)).toBe(false);
+    await act(async () => later.click());
+    expect(rewardsIn(page, { kind: "pack", packId: pack }, null)).toBe(true);
+    expect(dialogIn(page)).toBeNull();
+    expect(priceOf(page, words.shop.packs[pack])).toBeUndefined();
+    await act(async () => later.click());
   }
 });
 
-it("says what a first purchase gives before anything is paid, on every tab, until the gift was received", async () => {
+it("says what a first purchase gives before anything is paid", async () => {
   playerWith({});
   const { page } = await openShop();
   await settled(() => expect(page.querySelector("[data-shop-gift]")).not.toBeNull());
-  await turnTo(page, words.shop.tabs.fragments);
   expect(page.querySelector("[data-shop-gift]")!.textContent).toContain(words.shop.firstPurchase.line);
 });
 
@@ -533,6 +564,7 @@ it("says the gift is on its way once a payment was delivered and the gift is not
   await payInLords(page);
   await settled(() => expect(page.querySelector('[data-fragments-delivered="500"]')).not.toBeNull());
   await press(page, words.shop.collect);
+  await turnTo(page, words.shop.tabs.packs);
   const gift = page.querySelector("[data-shop-gift]")!.textContent!;
   expect(gift).toContain(words.shop.firstPurchase.onItsWay);
   expect(gift).not.toContain(words.shop.firstPurchase.line);
@@ -545,13 +577,17 @@ it("no longer offers the first purchase's gift once it was received", async () =
   expect(page.querySelector("[data-shop-gift]")).toBeNull();
 });
 
-it("opens a moment's pack on what it holds and its price", async () => {
+it("unfolds a moment's pack on what it holds, and its price opens the payment", async () => {
+  pricesFragments();
   playerWith({ castle: RealmLevels.City });
   const { page } = await openShop();
   await settled(() => expect(packsOn(page)).toContain("City"));
+  await unfoldWare(page, "City");
+  expect(rewardsIn(foldOf(page, "City"), { kind: "pack", packId: "City" }, null)).toBe(true);
+  expect(dialogIn(page)).toBeNull();
   await buy(page, words.shop.packs.City);
-  expect(rewardsIn(dialogIn(page), { kind: "pack", packId: "City" }, null)).toBe(true);
-  expect(buttonSaying(page, words.fragmentsPage.pay(SHOP_PACKS.City.cents))).toBeDefined();
+  expect(dialogIn(page)).not.toBeNull();
+  expect(identityClient.priceFragments).toHaveBeenCalledWith(GAME, { kind: "pack", packId: "City" });
 });
 
 it.each([
@@ -561,7 +597,8 @@ it.each([
 ])("says on the Welcome Pack what a player holding %o already has", async (held, line) => {
   directoryGames.games = [{ ...LIVE_GAME, player_state: { ...held, structures: [], fragments: null } }];
   const { page } = await openShop();
-  const welcome = page.querySelector('[data-shop-pack="Welcome"]')!.textContent!;
+  await unfoldWare(page, "Welcome");
+  const welcome = foldOf(page, "Welcome").textContent!;
   const said = [words.shop.bonusHeld, words.shop.giftNote].filter((note) => welcome.includes(note));
   expect(said).toEqual(line === null ? [] : [line]);
 });
@@ -788,16 +825,16 @@ it("shows a pack's contents at the bonus of the link's own game, before paying a
   });
   delivers({ state: "delivered", target: welcome });
   const { page } = await openShop(`/shop?chain=${GAME.chainId}&game=99`);
+  await unfoldWare(page, "Welcome");
+  expect(rewardsIn(foldOf(page, "Welcome"), welcome, 25)).toBe(true);
+  expect(rewardsIn(foldOf(page, "Welcome"), welcome, 50)).toBe(false);
   await buy(page, words.shop.packs.Welcome);
-  expect(rewardsIn(dialogIn(page), welcome, 25)).toBe(true);
-  expect(rewardsIn(dialogIn(page), welcome, 50)).toBe(false);
-  await press(page, words.fragmentsPage.pay(SHOP_PACKS.Welcome.cents));
   await payInLords(page, SHOP_PACKS.Welcome.cents);
   await settled(() => expect(page.querySelector('[data-fragments-delivered="pack"]')).not.toBeNull());
   expect(rewardsIn(dialogIn(page), welcome, 25)).toBe(true);
 });
 
-it("marks what the player holds as owned, and buys the Seal they hold as a gift whose code it shows", async () => {
+it("sells what the player holds as a gift, and shows the code of the Seal they give", async () => {
   const gift = { kind: "seal", gift: true } as const;
   directoryGames.games = [
     { ...LIVE_GAME, player_state: { ancient_seal: true, welcome_pack: true, structures: [], fragments: null } },
@@ -822,32 +859,32 @@ it("marks what the player holds as owned, and buys the Seal they hold as a gift 
     .mockResolvedValue({ fragments: 0, cents: SEAL_PRICE_CENTS, target: gift, quote: QUOTE });
   delivers({ state: "delivered", target: gift, giftEventId: "bought:new" });
   const { page } = await openShop();
-  for (const name of [words.shop.pass, words.shop.packs.Welcome])
-    expect(isPricedAt(page, name, words.shop.owned)).toBe(true);
-  await buy(page, words.shop.pass);
-  expect(dialogIn(page)?.textContent).toContain(words.shop.giftNote);
-  await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
+  for (const key of ["seal", "Welcome"]) expect(wareLine(page, key).textContent).toContain(words.shop.giftNote);
+  expect(priceOf(page, words.shop.giftOf(words.shop.packs.Welcome))?.disabled).toBe(false);
+  await buy(page, words.shop.giftPass);
   await payInLords(page, SEAL_PRICE_CENTS);
   await settled(() => expect(page.querySelector('[data-gift-code="NEWB2345"]')).not.toBeNull());
   expect(price).toHaveBeenCalledWith(GAME, gift);
 });
 
 const sealFragments = (page: Element) => buttonSaying(page, words.shop.payFragments(SEAL_FRAGMENTS));
-const sealDollars = (page: Element) => buttonSaying(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
+const isSealInDollars = (page: Element) =>
+  isPricedAt(page, words.shop.pass, words.fragmentsPage.price(SEAL_PRICE_CENTS));
 
 it.each([["BuySeal"], ["BuyGiftSeal"]] as const)(
   "offers a Seal for Fragments only as the game sells it, when it sells %s alone",
   async (sold) => {
     directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS, [sold])];
     const { page } = await openShop();
-    await buy(page, words.shop.pass);
+    await unfoldWare(page, "seal");
     for (const [label, command] of [
       [words.shop.forMe, "BuySeal"],
       [words.shop.asGift, "BuyGiftSeal"],
     ] as const) {
-      await turnTo(dialogIn(page)!, label);
+      await turnTo(foldOf(page, "seal"), label);
       expect(sealFragments(page) !== undefined, label).toBe(command === sold);
-      expect(sealDollars(page)?.disabled).toBe(false);
+      expect(isSealInDollars(page)).toBe(true);
+      expect(priceOf(page, words.shop.pass)?.disabled).toBe(false);
     }
   },
 );
@@ -855,12 +892,11 @@ it.each([["BuySeal"], ["BuyGiftSeal"]] as const)(
 it.each([
   ["buy_seal", words.shop.forMe],
   ["buy_gift_seal", words.shop.asGift],
-])("sends %s once for a double press, and closes when the game confirms it", async (call, label) => {
+])("sends %s once for a double press, and sells again when the game confirms it", async (call, label) => {
   directoryGames.games = [gameBeforeItsStart(false, 2 * SEAL_FRAGMENTS)];
   const { page } = await openShop();
-  await buy(page, words.shop.pass);
-  await turnTo(dialogIn(page)!, label);
-  expect(dialogIn(page)?.textContent).toContain(words.shop.youHave(2 * SEAL_FRAGMENTS));
+  await unfoldWare(page, "seal");
+  await turnTo(foldOf(page, "seal"), label);
   await act(async () => {
     const pay = sealFragments(page)!;
     pay.click();
@@ -868,16 +904,16 @@ it.each([
   });
   await settled(() => expect(gameCommands.awaitBlock).toHaveBeenCalledWith(41));
   expect(gameCommands.submitted).toEqual([{ gameId: GAME.gameId, call, signer: gameCommands.signer }]);
-  await settled(() => expect(dialogIn(page)).toBeNull());
+  await settled(() => expect(sealFragments(page)?.disabled).toBe(false));
 });
 
 it("sells the Seal for Fragments only to a player holding its price", async () => {
   directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS - 1)];
   const { page } = await openShop();
-  await buy(page, words.shop.pass);
-  expect(sealFragments(page)).toBeUndefined();
-  expect(dialogIn(page)?.textContent).not.toContain(words.shop.youHave(SEAL_FRAGMENTS - 1));
-  expect(sealDollars(page)?.disabled).toBe(false);
+  await unfoldWare(page, "seal");
+  expect(sealFragments(page)?.disabled).toBe(true);
+  expect(foldOf(page, "seal").textContent).toContain(words.shop.youHave(SEAL_FRAGMENTS - 1));
+  expect(priceOf(page, words.shop.pass)?.disabled).toBe(false);
 });
 
 it("says on the shelf that the game refused a Seal, and takes another", async () => {
@@ -885,22 +921,31 @@ it("says on the shelf that the game refused a Seal, and takes another", async ()
   directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
   gameCommands.answer = { status: "REJECTED", block: 41 };
   const { page } = await openShop();
-  await buy(page, words.shop.pass);
+  await unfoldWare(page, "seal");
   await press(page, words.shop.payFragments(SEAL_FRAGMENTS));
   await settled(() => expect(page.textContent).toContain(words.shop.passFailed));
   expect(gameCommands.awaitBlock).not.toHaveBeenCalled();
-  expect(dialogIn(page)).toBeNull();
-  await buy(page, words.shop.pass);
   expect(sealFragments(page)?.disabled).toBe(false);
   await act(() => paySealOnce(GAME.gameId, "buy_seal", async () => "0x3"));
   expect(page.textContent).not.toContain(words.shop.passFailed);
 });
 
+const sealPrice = (page: Element) => priceOf(page, words.shop.pass);
+
 const expectSealHeld = async (page: Element, busy: string) => {
   for (const label of [words.shop.forMe, words.shop.asGift]) {
-    await turnTo(dialogIn(page)!, label);
-    expect(buttonSaying(dialogIn(page)!, busy)?.disabled).toBe(true);
-    expect(sealDollars(page)?.disabled).toBe(true);
+    await turnTo(foldOf(page, "seal"), label);
+    expect(buttonSaying(foldOf(page, "seal"), busy)?.disabled).toBe(true);
+    expect(sealFragments(page)).toBeUndefined();
+    expect(sealPrice(page)?.disabled).toBe(true);
+  }
+};
+
+const expectSealFree = async (page: Element) => {
+  for (const label of [words.shop.forMe, words.shop.asGift]) {
+    await turnTo(foldOf(page, "seal"), label);
+    expect(sealFragments(page)?.disabled).toBe(false);
+    expect(sealPrice(page)?.disabled).toBe(false);
   }
 };
 
@@ -912,18 +957,19 @@ it("holds every Seal payment while one waits for its answer, through closing, le
     (_rpc, _world, hash) => new Promise((resolve) => (give = (status) => resolve({ hash, status, block: 41 }))),
   );
   const { page, leave } = await openShop();
-  await buy(page, words.shop.pass);
-  await turnTo(dialogIn(page)!, words.shop.asGift);
+  await unfoldWare(page, "seal");
+  await turnTo(foldOf(page, "seal"), words.shop.asGift);
   await press(page, words.shop.payFragments(SEAL_FRAGMENTS));
   await settled(() => expect(gameCommands.askReceipt).toHaveBeenCalledOnce());
   await expectSealHeld(page, words.shop.gifting);
-  await press(page, words.close);
-  await buy(page, words.shop.pass);
+  await unfoldWare(page, "seal");
+  expect(sealPrice(page)?.disabled).toBe(true);
+  await unfoldWare(page, "seal");
   await expectSealHeld(page, words.shop.gifting);
   await leave();
 
   const { page: back } = await openShop();
-  await buy(back, words.shop.pass);
+  await unfoldWare(back, "seal");
   await expectSealHeld(back, words.shop.gifting);
   await act(async () => give("SUCCEEDED"));
   await settled(() => expect(sealFragments(back)?.disabled).toBe(false));
@@ -931,7 +977,7 @@ it("holds every Seal payment while one waits for its answer, through closing, le
   expect(back.textContent).not.toContain(words.shop.giftFailed);
 });
 
-it("closes the Seal's window, opened again while the payment waits, once the Seal is theirs", async () => {
+it("sells the Seal as a gift alone, on the line left open while the payment waits, once the Seal is theirs", async () => {
   directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
   gameCommands.answer = new TransactionNoAnswerError("0x5ea1");
   let give = () => {};
@@ -939,17 +985,14 @@ it("closes the Seal's window, opened again while the payment waits, once the Sea
     (_rpc, _world, hash) => new Promise((resolve) => (give = () => resolve({ hash, status: "SUCCEEDED", block: 41 }))),
   );
   const { page } = await openShop();
-  await buy(page, words.shop.pass);
-  await turnTo(dialogIn(page)!, words.shop.forMe);
+  await unfoldWare(page, "seal");
+  await turnTo(foldOf(page, "seal"), words.shop.forMe);
   await press(page, words.shop.payFragments(SEAL_FRAGMENTS));
   await settled(() => expect(gameCommands.askReceipt).toHaveBeenCalledOnce());
-  await press(page, words.close);
-  await buy(page, words.shop.pass);
-  expect(dialogIn(page)).not.toBeNull();
   directoryGames.games = [gameBeforeItsStart(true, 0)];
   await act(async () => give());
-  await settled(() => expect(dialogIn(page)).toBeNull());
-  expect(isPricedAt(page, words.shop.pass, words.shop.owned)).toBe(true);
+  await settled(() => expect(priceOf(page, words.shop.giftPass)?.disabled).toBe(false));
+  expect(priceOf(page, words.shop.pass)).toBeUndefined();
 });
 
 it("holds the Seal's payments, dollars too, while one sent in the match waits for its answer", async () => {
@@ -957,18 +1000,37 @@ it("holds the Seal's payments, dollars too, while one sent in the match waits fo
   let answer = () => {};
   const inGame = holdOnce("seal", GAME.gameId, "buy_seal", () => new Promise<void>((resolve) => (answer = resolve)));
   const { page } = await openShop();
-  await buy(page, words.shop.pass);
+  await unfoldWare(page, "seal");
   await expectSealHeld(page, words.shop.getting);
   await act(async () => {
     answer();
     await inGame;
   });
-  expect(sealFragments(page)?.disabled).toBe(false);
-  expect(sealDollars(page)?.disabled).toBe(false);
+  await expectSealFree(page);
 });
 
 const SEAL_ORDER = { kind: "seal" } as const;
-const welcomePrice = (page: Element) => priceOf(page, words.shop.packs.Welcome);
+const packPrice = (page: Element) => priceOf(page, words.shop.packs.Welcome);
+
+it("holds a supply's price and its payment while one waits for its answer", async () => {
+  const kind = SHOP_ITEM_KINDS[0]!;
+  const pay = words.shop.payFragments(SHOP_ITEM_PRICE[kind]);
+  directoryGames.games = [gameBeforeItsStart(false, 10 * SHOP_ITEM_PRICE[kind], ["BuyItem"])];
+  let answer = () => {};
+  const inGame = holdOnce("shopItem", SHOP_ITEM_FLIGHT, kind, () => new Promise<void>((resolve) => (answer = resolve)));
+  const { page } = await openShop();
+  await turnTo(page, words.shop.tabs.fragments);
+  await unfoldWare(page, `item-${kind}`);
+  expect(priceOf(page, words.shop.items[kind].name)?.disabled).toBe(true);
+  expect(buttonSaying(foldOf(page, `item-${kind}`), words.shop.getting)?.disabled).toBe(true);
+  expect(buttonSaying(page, pay)).toBeUndefined();
+  await act(async () => {
+    answer();
+    await inGame;
+  });
+  expect(priceOf(page, words.shop.items[kind].name)?.disabled).toBe(false);
+  expect(buttonSaying(page, pay)?.disabled).toBe(false);
+});
 
 it.each([
   [words.shop.getting, SEAL_ORDER],
@@ -982,13 +1044,9 @@ it.each([
     localStorage.setItem(KEPT, JSON.stringify({ ...paid, target }));
     const { page } = await openShop();
     await press(page, words.close);
-    await buy(page, words.shop.pass);
-    for (const label of [words.shop.forMe, words.shop.asGift]) {
-      await turnTo(dialogIn(page)!, label);
-      expect(buttonSaying(dialogIn(page)!, busy)?.disabled).toBe(true);
-      expect(sealFragments(page)).toBeUndefined();
-      expect(sealDollars(page)).toBeUndefined();
-    }
+    await unfoldWare(page, "seal");
+    await expectSealHeld(page, busy);
+    expect(packPrice(page)?.disabled).toBe(false);
     await press(page, words.value.checkAgain);
     await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.deliveringItem));
     expect(gameCommands.submitted).toEqual([]);
@@ -1001,17 +1059,16 @@ it("sells nothing in dollars, and no Seal for Fragments, while a wallet is still
   const line = words.wallet.checkWallet;
   const asked = holdOnce("dollars", DOLLARS_FLIGHT, { order: SEAL_ORDER, line }, () => wallet.promise);
   const { page } = await openShop();
-  await buy(page, words.shop.pass);
+  await unfoldWare(page, "seal");
   await expectSealHeld(page, words.shop.getting);
-  expect(welcomePrice(page)?.disabled).toBe(true);
+  expect(packPrice(page)?.disabled).toBe(true);
   expect(page.textContent).toContain(line);
   await act(async () => {
     wallet.resolve();
     await asked;
   });
-  expect(sealFragments(page)?.disabled).toBe(false);
-  expect(sealDollars(page)?.disabled).toBe(false);
-  expect(welcomePrice(page)?.disabled).toBe(false);
+  await expectSealFree(page);
+  expect(packPrice(page)?.disabled).toBe(false);
 });
 
 it("holds the Seal while the bank is still asked about a card whose window was closed, and sells it again once declined", async () => {
@@ -1029,7 +1086,6 @@ it("holds the Seal while the bank is still asked about a card whose window was c
   });
   const { page } = await openShop();
   await buy(page, words.shop.pass);
-  await act(async () => sealDollars(page)!.click());
   await settled(() => expect(page.querySelector('[data-pay-wallet="stripe"]')).not.toBeNull());
   await act(async () => page.querySelector<HTMLElement>('[data-pay-wallet="stripe"]')!.click());
   const card = () => document.querySelector<HTMLFormElement>("[data-stripe-checkout]");
@@ -1039,34 +1095,51 @@ it("holds the Seal while the bank is still asked about a card whose window was c
   expect(nonEmpty([...card()!.querySelectorAll("button")]).every(({ disabled }) => disabled)).toBe(true);
   await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   await settled(() => expect(card()).toBeNull());
-  await buy(page, words.shop.pass);
+  await unfoldWare(page, "seal");
   await expectSealHeld(page, words.shop.getting);
-  expect(welcomePrice(page)?.disabled).toBe(true);
+  expect(packPrice(page)?.disabled).toBe(true);
   await act(async () => bank.resolve({ error: { message: "declined" } }));
-  await settled(() => expect(sealFragments(page)?.disabled).toBe(false));
-  expect(sealDollars(page)?.disabled).toBe(false);
+  await settled(() => expect(packPrice(page)?.disabled).toBe(false));
+  await expectSealFree(page);
 });
 
 const supply = SHOP_ITEM_KINDS[0]!;
 const supplyPrice = SHOP_ITEM_PRICE[supply];
 const askSupply = async (page: Element, kind = supply) => {
-  await turnTo(page, words.shop.tabs.items);
+  await turnTo(page, words.shop.tabs.fragments);
   await buy(page, words.shop.items[kind].name);
 };
+const supplyFold = (page: Element, kind = supply) => foldOf(page, itemKey(kind)).textContent;
 
 it("buys a supply with Fragments as the game's own command, and says it was bought", async () => {
   directoryGames.games = [gameBeforeItsStart(false, 12_431, ["BuyItem"])];
   const { page } = await openShop();
   await askSupply(page);
-  expect(dialogIn(page)?.textContent).toContain(words.shop.youHave(12_431));
+  expect(gameCommands.submitted).toEqual([]);
   await press(page, words.shop.payFragments(supplyPrice));
-  await settled(() => expect(dialogIn(page)?.getAttribute("aria-label")).toBe(words.shop.itemBought(supply)));
+  await settled(() => expect(supplyFold(page)).toContain(words.shop.itemBought(supply)));
   expect(gameCommands.submitted).toEqual([
     { gameId: GAME.gameId, call: "buy_item", signer: gameCommands.signer, itemKind: supply },
   ]);
   expect(gameCommands.awaitBlock).toHaveBeenCalledWith(41);
-  await press(page, words.shop.done);
-  expect(dialogIn(page)).toBeNull();
+});
+
+it("keeps a supply's payment open when its price is pressed on a line already open", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, supplyPrice, ["BuyItem"])];
+  const { page } = await openShop();
+  await turnTo(page, words.shop.tabs.fragments);
+  await unfoldWare(page, itemKey(supply));
+  await buy(page, words.shop.items[supply].name);
+  expect(buttonSaying(page, words.shop.payFragments(supplyPrice))?.disabled).toBe(false);
+});
+
+it("keeps the Seal's payment open in a store app when its price is pressed on a line already open", async () => {
+  appChannel.current = "play";
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
+  const { page } = await openShop();
+  await unfoldWare(page, "seal");
+  await buy(page, words.shop.pass);
+  expect(sealFragments(page)?.disabled).toBe(false);
 });
 
 it("says when the game refused a supply, and keeps its Buy", async () => {
@@ -1076,7 +1149,7 @@ it("says when the game refused a supply, and keeps its Buy", async () => {
   const { page } = await openShop();
   await askSupply(page);
   await press(page, words.shop.payFragments(supplyPrice));
-  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.shop.itemFailed));
+  await settled(() => expect(supplyFold(page)).toContain(words.shop.itemFailed));
   expect(buttonSaying(page, words.shop.payFragments(supplyPrice))?.disabled).toBe(false);
 });
 
@@ -1086,7 +1159,7 @@ it("offers a player short of Fragments the bundle that covers a supply, and open
   const bundle = bundleForFragments(SHOP_ITEM_PRICE.OathReroll)!;
   const { page } = await openShop();
   await askSupply(page, "OathReroll");
-  expect(dialogIn(page)?.textContent).toContain(words.shop.short(0, bundle.fragments, bundle.cents));
+  expect(supplyFold(page, "OathReroll")).toContain(words.shop.short(0, bundle.fragments, bundle.cents));
   await press(page, words.shop.getFragments(bundle.fragments, formatDollars(bundle.cents)));
   await settled(() => expect(price).toHaveBeenCalledWith(GAME, bundle.fragments));
 });
@@ -1140,7 +1213,7 @@ it("says no season is closed while the games are still being read", async () => 
 it("keeps selling the games it knows when a later read of them fails", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   Object.assign(directoryGames, { isError: true, error: new Error("502") });
-  const { page } = await openShop();
+  const { page } = await openShop("/shop", 390);
   expect(packsOn(page)).toEqual(ALWAYS);
   expect(priceOf(page, words.shop.packs.Welcome)?.disabled).toBe(false);
 });
@@ -1163,9 +1236,10 @@ it.each(["play", "app-store"] as const)(
     const { page } = await openShop();
     expect(page.textContent).toContain(words.fragmentsPage.webCheckoutOnly);
     expect(page.textContent).not.toContain("$");
-    expect(page.querySelectorAll("[data-shop-pack], [data-fragment-bundle]")).toHaveLength(0);
+    expect(packsOn(page)).toEqual([]);
+    expect(page.querySelectorAll("[data-fragment-bundle]")).toHaveLength(0);
     await buy(page, words.shop.pass);
-    expect(sealDollars(page)).toBeUndefined();
+    expect(isSealInDollars(page)).toBe(false);
     expect(sealFragments(page)?.disabled).toBe(false);
     expect(page.textContent).not.toContain("$");
   },
@@ -1175,24 +1249,36 @@ it("tells a player short of the Seal's Fragments what they hold where dollars ar
   appChannel.current = "play";
   directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS - 1)];
   const { page } = await openShop();
-  await buy(page, words.shop.pass);
-  expect(dialogIn(page)?.textContent).toContain(words.shop.youHave(SEAL_FRAGMENTS - 1));
+  await unfoldWare(page, "seal");
+  expect(foldOf(page, "seal").textContent).toContain(words.shop.youHave(SEAL_FRAGMENTS - 1));
   expect(sealFragments(page)?.disabled).toBe(true);
   expect(page.textContent).not.toContain("$");
 });
 
-it.each([
-  [590, true],
-  [740, false],
-])("takes a code on a phone page %i px high, from the shelf itself: %s", async (height, fromTheShelf) => {
+it.each([590, 740])("takes a code from the shelf on a phone page %i px high", async (height) => {
   vi.stubGlobal("innerHeight", height);
   playerWith({});
   const { page } = await openShop("/shop", 360);
   await settled(() => expect(page.querySelector("[data-shop-gift]")).not.toBeNull());
-  expect(buttonSaying(page, words.sealCode.haveCode)!.closest("[data-shop-page]") !== null).toBe(fromTheShelf);
+  expect(buttonSaying(page, words.sealCode.haveCode)!.closest("[data-shop-page]")).not.toBeNull();
   await press(page, words.sealCode.haveCode);
   await settled(() => expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull());
 });
+
+it.each([1440, 390])(
+  "shows what a code gave with one way to close it, then the code field again, at %ipx",
+  async (width) => {
+    vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue({ held: true, granted: "seal" });
+    const { page } = await openShop("/shop?code=SEAL-1234", width);
+    await settled(() => expect(buttonSaying(page, words.sealCode.redeem)?.disabled).toBe(false));
+    await press(page, words.sealCode.redeem);
+    await settled(() => expect(dialogIn(page)?.getAttribute("aria-label")).toBe(words.shop.sealYours));
+    expect(waysToClose(page)).toBe(1);
+    await press(page, words.shop.collect);
+    await settled(() => expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull());
+    expect(waysToClose(page)).toBe(1);
+  },
+);
 
 it("sells nothing where the season takes no Fragments, and still takes a code", async () => {
   season.spendsFragments = false;
@@ -1265,10 +1351,7 @@ const signIn = async ({ page, draw }: LauncherPage) => {
   await draw();
 };
 
-const shelfOf = (page: Element) =>
-  [...page.querySelectorAll("[data-shop-page] [data-shop-pack], [data-shop-page] [data-shop-seal]")].map(
-    (ware) => ware.textContent,
-  );
+const shelfOf = (page: Element) => waresOn(page).map((key) => foldOf(page, key).textContent);
 
 it("shows a visitor the shelf a player sees, prices included", async () => {
   const { page: asPlayer, leave } = await openShop();
@@ -1283,20 +1366,37 @@ it("shows a visitor the shelf a player sees, prices included", async () => {
 const LAST_ITEM = SHOP_ITEM_KINDS.at(-1)!;
 
 it.each([
-  ["the Seal", null, words.shop.pass, words.shop.pass],
-  ["a pack", null, words.shop.packs.Welcome, words.shop.packs.Welcome],
-  ["a bundle", words.shop.tabs.fragments, words.fragmentsPage.pack(500), words.fragmentsPage.pack(500)],
-  ["an item", words.shop.tabs.items, words.shop.items[LAST_ITEM].name, words.shop.items[LAST_ITEM].name],
-] as const)("asks a visitor who presses %s to sign in, then shows it again", async (_, tab, ware, title) => {
+  ["the Seal", null, words.shop.pass, words.shop.pass, purchaseSummary({ kind: "seal" }).label],
+  ["a pack", null, words.shop.packs.Welcome, words.shop.packs.Welcome, words.shop.packs.Welcome],
+  [
+    "a bundle",
+    words.shop.tabs.fragments,
+    words.fragmentsPage.pack(500),
+    words.fragmentsPage.pack(500),
+    words.fragmentsPage.pack(500),
+  ],
+] as const)("asks a visitor who presses %s to sign in, then opens its payment", async (_, tab, ware, asked, paid) => {
   directoryGames.games = [gameBeforeItsStart(false, 0, ["BuySeal", "BuyItem"])];
   asVisitor();
   const shop = await openShop();
   if (tab) await turnTo(shop.page, tab);
   await buy(shop.page, ware);
-  expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(title);
+  expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(asked);
   await signIn(shop);
-  await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(title));
-  await press(dialogIn(shop.page)!, words.close);
+  await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(paid));
+  await leavePurchase(shop.page);
+  expect(dialogIn(shop.page)).toBeNull();
+});
+
+it("asks a visitor who presses an item to sign in, then opens that item's payment on the counter", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, SHOP_ITEM_PRICE[LAST_ITEM], ["BuySeal", "BuyItem"])];
+  asVisitor();
+  const shop = await openShop();
+  await turnTo(shop.page, words.shop.tabs.fragments);
+  await buy(shop.page, words.shop.items[LAST_ITEM].name);
+  await signIn(shop);
+  const pay = words.shop.payFragments(SHOP_ITEM_PRICE[LAST_ITEM]);
+  await settled(() => expect(buttonSaying(foldOf(shop.page, itemKey(LAST_ITEM)), pay)?.disabled).toBe(false));
   expect(dialogIn(shop.page)).toBeNull();
 });
 
@@ -1315,7 +1415,7 @@ it("opens a visitor's pack once after they sign in, and settles", async () => {
   await signIn(shop);
   await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(words.shop.packs.Welcome));
   await settled(() => expect(window.location.search).toBe(""));
-  await press(dialogIn(shop.page)!, words.close);
+  await leavePurchase(shop.page);
   await shop.draw();
   expect(dialogIn(shop.page)).toBeNull();
   await sheetsSteppedBack();
@@ -1339,7 +1439,7 @@ it.each([
   window.history.pushState(null, "", `/shop?${wish}`);
   const shop = await openLauncherPage({ "/shop": <ShopView /> }, { at: "/shop", ownHistory: true });
   await settled(() => expect(dialogIn(shop.page)).not.toBeNull());
-  await press(dialogIn(shop.page)!, words.close);
+  await leavePurchase(shop.page);
   await sheetsSteppedBack();
   await settled(() => expect(window.location.search).toBe(""));
   expect(window.location.pathname).toBe("/shop");
@@ -1352,14 +1452,14 @@ it("offers a visitor only the items this game sells", async () => {
   directoryGames.games = [gameBeforeItsStart(false, 0, ["BuySeal"])];
   asVisitor();
   const { page } = await openShop();
-  await turnTo(page, words.shop.tabs.items);
+  await turnTo(page, words.shop.tabs.fragments);
   expect(priceOf(page, words.shop.items[LAST_ITEM].name)!.disabled).toBe(true);
 });
 
 it("opens only what a visitor pressed once they closed the ask for a link's code", async () => {
   asVisitor();
   const shop = await openShop("/shop?code=SEAL-1234");
-  await press(dialogIn(shop.page)!, words.close);
+  await leavePurchase(shop.page);
   await buy(shop.page, words.shop.packs.Welcome);
   await signIn(shop);
   await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(words.shop.packs.Welcome));
@@ -1369,11 +1469,18 @@ it("opens only what a visitor pressed once they closed the ask for a link's code
 it("keeps a link's code window shut once a player closed it before the shelf was read", async () => {
   directoryGames.isKnown = false;
   const shop = await openShop("/shop?code=SEAL-1234");
-  await press(dialogIn(shop.page)!, words.close);
+  await leavePurchase(shop.page);
   directoryGames.isKnown = true;
   await shop.draw();
   await settled(() => expect(priceOf(shop.page, words.shop.packs.Welcome)?.disabled).toBe(false));
   expect(dialogIn(shop.page)).toBeNull();
+});
+
+it("shows a player in the match the pack they pressed once, in its own window", async () => {
+  const { page } = await openInGame();
+  await askInGame(GAME, { kind: "pack", packId: "Welcome" }, null);
+  const [first] = nonEmpty(purchaseItems({ kind: "pack", packId: "Welcome" }, null));
+  await settled(() => expect(dialogIn(page)?.textContent?.split(first!.figure)).toHaveLength(2));
 });
 
 it("names what a visitor pressed in the match while it asks them to sign in", async () => {
@@ -1388,7 +1495,7 @@ it("forgets what a visitor pressed once they close the ask", async () => {
   asVisitor();
   const shop = await openShop();
   await buy(shop.page, words.shop.pass);
-  await press(dialogIn(shop.page)!, words.close);
+  await leavePurchase(shop.page);
   expect(dialogIn(shop.page)).toBeNull();
   sessionWallet.signedIn = true;
   await shop.draw();

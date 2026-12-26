@@ -12,7 +12,7 @@ import {
   type WalletPayView,
 } from "@/shell/shop/use-wallet-pay";
 import { button, loadingRows, notice } from "@/three/ui/ui-kit";
-import type { UiChildren, UiNode } from "@/three/ui/ui-node";
+import { column, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "../../windows/failure-text";
@@ -69,7 +69,7 @@ const ConnectWindow = ({
       title: words.fragmentsPage.connectWalletHeading,
       close: onClose,
       body: () => [
-        button(words.fragmentsPage.chooseWallet, connect, { kind: "primary", size: "large" }),
+        button(words.fragmentsPage.chooseWallet, connect, { kind: "send", size: "large" }),
         button(said.switchWallet, onSwitch, { size: "large" }),
       ],
     }),
@@ -132,10 +132,18 @@ export const OtherTokensWindow = (props: OtherTokensWindowProps) => {
       title: said.pick,
       close: onClose,
       body: () => [payingFrom(wallet.name, wallet.address, isSending ? null : onSwitch), ...viewNodes(props)],
+      actions: view.kind === "pick" ? [payButton(props, view.sending)] : undefined,
     }),
   );
   return null;
 };
+
+const payButton = ({ cents, onPay }: OtherTokensWindowProps, isSending: boolean): UiNode =>
+  button(words.fragmentsPage.pay(cents), onPay, {
+    kind: "send",
+    size: "large",
+    busy: isSending ? words.wallet.checkWallet : undefined,
+  });
 
 const viewNodes = ({ view, cents, onChoose, onPay, onRetry, onSwitch }: OtherTokensWindowProps): UiChildren => {
   switch (view.kind) {
@@ -146,20 +154,17 @@ const viewNodes = ({ view, cents, onChoose, onPay, onRetry, onSwitch }: OtherTok
     case "nothing":
       return [
         failureText(said.nothingPayable(cents)),
-        button(said.switchWallet, onSwitch, { kind: "primary", size: "large" }),
+        button(said.switchWallet, onSwitch, { kind: "send", size: "large" }),
       ];
     case "notice":
       return [notice({ tint: "warn", line: view.line, urgent: true })];
     case "pick": {
       const chosen = view.options.find(({ key }) => key === view.chosen) ?? view.options[0]!;
       return [
-        ...view.options.map((option) => optionRow(option, option === chosen, view.sending, () => onChoose(option.key))),
+        column(
+          view.options.map((option) => optionRow(option, option === chosen, view.sending, () => onChoose(option.key))),
+        ),
         view.problem && problemNode(view.problem, chainOf(chosen), onPay),
-        button(words.fragmentsPage.pay(cents), onPay, {
-          kind: "primary",
-          size: "large",
-          busy: view.sending ? words.wallet.checkWallet : undefined,
-        }),
       ];
     }
   }

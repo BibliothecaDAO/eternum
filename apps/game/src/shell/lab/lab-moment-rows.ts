@@ -4,6 +4,8 @@ import { type AspectId, type RealmLevels, StructureType } from "@bibliothecadao/
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { gameRegistryRow } from "../../../../../packages/core/src/test-support/game-registry";
 
+export const LAB_MAP_CENTER_OFFSET = release.definition.rules.map_center_offset;
+
 export interface MomentRows {
   gameId: number;
   player: string;

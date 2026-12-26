@@ -24,8 +24,8 @@ export const RefusedWindow = ({ title, line, again, other, onClose }: RefusedWin
       body: () => [
         row([image(iconUrl("warning"), SIGN)], { justify: "center" }),
         read(line, { align: "center", element: { tag: "p", attributes: { role: "alert" } } }),
-        again && button(words.wallet.tryAgain, again, { kind: "primary", size: "large" }),
-        other && button(other.word, other.press, { kind: again ? "secondary" : "primary", size: "large" }),
+        again && button(words.wallet.tryAgain, again, { kind: "send", size: "large" }),
+        other && button(other.word, other.press, { tint: again ? "ink" : "gold", size: "large" }),
       ],
     }),
   );

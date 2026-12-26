@@ -1,7 +1,13 @@
 import { completed, failed } from "./evidence.mjs";
-import { openTheWalletSheet, PICKER, until, untilClicked } from "./wallet-sheet.mjs";
+import { clicked, openTheWalletSheet, PICKER, until, untilClicked } from "./wallet-sheet.mjs";
 
 const LAB_SHOP = "/lab/app/fragments/shop?capture=1";
+const LAB_SHOP_ADDRESS = `JSON.stringify((() => {
+  const shop = new URL(${JSON.stringify(LAB_SHOP)}, location.origin);
+  const mode = new URLSearchParams(location.search).get("rendererMode");
+  if (mode) shop.searchParams.set("rendererMode", mode);
+  return shop.href;
+})())`;
 const SEARCH = `${PICKER} input`;
 const REGISTRY = "explorer-api.walletconnect.com/v3/wallets";
 const PAIRING = "wc?uri=wc%3A";
@@ -46,7 +52,7 @@ export const phoneWalletsStep = {
 };
 
 async function openTheSheetOnEachPhone({ browser, devTools, extraScreenshot }) {
-  const shop = new URL(LAB_SHOP, browser.read("JSON.stringify(location.origin)")).href;
+  const shop = browser.read(LAB_SHOP_ADDRESS);
   await devTools.send("Page.enable");
   await devTools.send("Page.addScriptToEvaluateOnNewDocument", { source: KEEP_OPENED_LINKS });
   const registry = watchTheRegistry(devTools);
@@ -61,7 +67,9 @@ async function openTheSheetOnEachPhone({ browser, devTools, extraScreenshot }) {
     }
     const list = await openTheList(browser, shop);
     if (list.failed) return { phones, failed: `${phone}: ${list.failed}` };
-    phones[phone] = { opened, ...(await readUnopenableWallets(browser, registry.url)) };
+    const unlisted = await readUnopenableWallets(browser, registry.url);
+    if (unlisted.failed) return { phones, failed: `${phone}: ${unlisted.failed}` };
+    phones[phone] = { opened, ...unlisted };
   }
   return { phones };
 }
@@ -69,8 +77,8 @@ async function openTheSheetOnEachPhone({ browser, devTools, extraScreenshot }) {
 async function openWallet(browser, shop, wallet, capture) {
   const list = await openTheList(browser, shop);
   if (list.failed) return list;
-  browser.run(["fill", SEARCH, wallet]);
-  if (!(await untilClicked(browser, `${PICKER} button`, wallet))) return { failed: `the search finds no ${wallet}` };
+  if (!(await until(() => browser.read(searchedFor(wallet)) && clicked(browser, `${PICKER} button`, wallet))))
+    return { failed: `the search finds no ${wallet}` };
   if (!(await untilClicked(browser, `${PICKER} button`, "Open in app")))
     return { failed: `${wallet} offers no Open in app` };
   capture();
@@ -82,6 +90,15 @@ async function openTheList(browser, shop) {
   if (sheet.failed) return sheet;
   return (await until(() => browser.read(LIST_SHOWN))) ? {} : { failed: "the wallet sheet listed no wallets" };
 }
+
+const searchedFor = (name) => `JSON.stringify((() => {
+  const search = document.querySelector(${JSON.stringify(SEARCH)});
+  if (!search) return false;
+  if (search.value === ${JSON.stringify(name)}) return true;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(search, ${JSON.stringify(name)});
+  search.dispatchEvent(new Event("input", { bubbles: true }));
+  return search.value === ${JSON.stringify(name)};
+})())`;
 
 const LIST_SHOWN = `JSON.stringify(Boolean(document.querySelector(${JSON.stringify(SEARCH)})) && document.querySelectorAll(${JSON.stringify(`${PICKER} button`)}).length > 8)`;
 
@@ -104,12 +121,14 @@ async function readUnopenableWallets(browser, registryUrl) {
       window.__unopenable = all.filter((wallet) => !opens(wallet) && !/coinbase/.test(wallet.slug) && !opening.has(wallet.name)).map(({ name }) => name);
     }), true)`);
   const names = await until(() => browser.read(`JSON.stringify(window.__unopenable ?? null)`));
-  const offered = names.filter((name) => {
-    browser.run(["fill", SEARCH, name]);
-    return browser.read(
+  const offered = [];
+  for (const name of names) {
+    if (!(await until(() => browser.read(searchedFor(name))))) return { failed: "the picker's search went away" };
+    const isOffered = browser.read(
       `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${PICKER} button`)})].some((button) => button.textContent.trim() === ${JSON.stringify(name)}))`,
     );
-  });
+    if (isOffered) offered.push(name);
+  }
   return { unopenable: names.length, offered };
 }
 

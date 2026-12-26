@@ -14,16 +14,17 @@ export const enabledNamed = (selector, text) =>
     (element) => !element.disabled && element.textContent.includes(${JSON.stringify(text)}),
   )`;
 
-export const untilClicked = (browser, selector, text = "") =>
-  until(() =>
-    browser.read(`JSON.stringify((() => {
-      const found = ${enabledNamed(selector, text)};
-      found?.click();
-      return Boolean(found);
-    })())`),
-  );
+export const clicked = (browser, selector, text = "") =>
+  browser.read(`JSON.stringify((() => {
+    const found = ${enabledNamed(selector, text)};
+    found?.click();
+    return Boolean(found);
+  })())`);
 
-export const BUNDLE = "[data-fragment-bundle]";
+export const untilClicked = (browser, selector, text) => until(() => clicked(browser, selector, text));
+
+export const BUNDLE = "[data-fragment-bundle] button";
+export const bundleOf = (fragments) => `[data-fragment-bundle="${fragments}"] button`;
 const SHELF_TAB = '[data-shop-page] [role="tab"]';
 const WALLET_ROW = "[data-pay-wallet]";
 export const SWITCH_WALLET = wordAt("fragmentsPage.walletPay.switchWallet");
@@ -31,7 +32,7 @@ export const CHOOSE_WALLET = wordAt("fragmentsPage.chooseWallet");
 
 export async function openTheShelf(browser, shop, offer = BUNDLE) {
   browser.run(["open", shop]);
-  if (offer === BUNDLE) await untilClicked(browser, SHELF_TAB, sharedWords.fragments.other);
+  if (offer.startsWith("[data-fragment-bundle")) await untilClicked(browser, SHELF_TAB, sharedWords.fragments.other);
   const stands = await until(() => browser.read(`JSON.stringify(Boolean(${enabledNamed(offer, "")}))`));
   return stands ? {} : { failed: `the shop does not sell ${offer}` };
 }
