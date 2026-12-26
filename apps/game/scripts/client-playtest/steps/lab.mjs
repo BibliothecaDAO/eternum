@@ -567,6 +567,12 @@ async function openARivalsPage({ browser, extraScreenshot }) {
   const game = browser.read("JSON.stringify(location.href)");
   browser.run(["open", `${new URL(game).origin}${LAB_SEASON_BOARD}`]);
   await readUntil(
+    () => browser.read(`Boolean(document.querySelector("[data-season-race]"))`),
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
+  browser.click(wordAt("season.gloryLeaderboard"));
+  await readUntil(
     () => browser.read(`Boolean(document.querySelector(${JSON.stringify(RIVAL_ROW)}))`),
     Boolean,
     PLAYABLE_WAIT_MS,

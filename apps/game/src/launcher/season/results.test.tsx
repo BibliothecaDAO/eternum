@@ -145,14 +145,14 @@ it.each([390, 1440])("draws Season 1 from its saved board with no shard listed, 
   const page = await open(SEASON_ONE, width);
   await openOn(page, words.season.gloryLeaderboard);
   await settled(() => expect(boardIn(page)).toContain("Volcanic"));
-  expect(page.querySelector("[data-outcome]")?.textContent).toBe(words.aspectPage.won("Havoc"));
+  expect(page.querySelector("[data-outcome]")?.getAttribute("data-outcome")).toBe(words.aspectPage.won("Havoc"));
   expect([...page.querySelectorAll("[data-aspect-id]")].map((card) => card.getAttribute("data-height"))).toEqual([
     "1077",
     "4925",
     "10000",
     "3497",
   ]);
-  expect(boardIn(page)).toContain(formatCount(1204, words.count.player));
+  expect(page.textContent).toContain(formatCount(1204, words.count.player));
   expect(buttonSaying(page, words.recap.season)).toBeUndefined();
 });
 
@@ -163,10 +163,9 @@ it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds,
   signIn();
   const page = await open(SEASON_ONE);
   await openResult(page);
-  await settled(() => expect(resultIn(page)).toContain("Ungrim"));
   const field = words.recap.ofAspectRealms("264", "Havoc");
+  await settled(() => expect(page.textContent).toContain(words.seasonReward.yourPlace("18th", field)));
   for (const [value, caption] of [
-    ["18th", field],
     ["458", words.aspectPage.glory],
     ["5,228", sharedWords.lords],
     ["340", words.result.sitesCleared],
@@ -183,6 +182,7 @@ it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds,
 
 it("draws the Playtest from its saved board, with no Aspect race and no season number", async () => {
   const page = await open(PLAYTEST);
+  await openOn(page, words.standings);
   await settled(() => expect(page.querySelectorAll("[data-roster] ol > li").length).toBeGreaterThan(0));
   expect(page.textContent).toContain("Playtest · Ended 31 Oct");
   expect(page.textContent).not.toMatch(/Season \d/);
@@ -195,7 +195,9 @@ it("shows a player of a listed ended season their place and what they did", asyn
   signIn();
   const page = await open(LISTED);
   await openResult(page);
-  await settled(() => expect(resultIn(page)).toContain(`2nd${words.recap.ofRealms("2")}`));
+  await settled(() =>
+    expect(page.textContent).toContain(words.seasonReward.yourPlace("2nd", words.recap.ofRealms("2"))),
+  );
   expect(resultIn(page)).toContain(`60${words.result.sitesCleared}`);
 });
 
@@ -203,6 +205,7 @@ it("tells a prize with the player who won it, and no prize of nothing", async ()
   shard.isListed = true;
   prized.is = true;
   const page = await open(LISTED);
+  await openOn(page, words.standings);
   const rows = () => [...page.querySelectorAll("[data-roster] ol > li")].map((row) => row.textContent);
   await settled(() => expect(rows()).toHaveLength(2));
   expect(rows()[0]).not.toContain(sharedWords.lords);
@@ -227,7 +230,7 @@ it.each([
   Object.assign(shard, { isListed: true, isRace, isDown: true });
   signIn();
   const page = await open(LISTED);
-  if (isRace) await openResult(page);
+  await openOn(page, isRace ? words.recap.season : words.standings);
   await settled(() => expect(buttonSaying(page, words.tryAgain)).toBeDefined());
   await settled(() =>
     expect(

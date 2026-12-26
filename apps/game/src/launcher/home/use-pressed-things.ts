@@ -9,23 +9,24 @@ import { useStandingPlace } from "../standing";
 import { useIsWindowOpen } from "../windows/open-windows";
 import type { HomeFacts } from "./home-screen";
 
-type ThingWays = Readonly<Record<ThingName, () => void>>;
+type ThingWays = Readonly<Partial<Record<ThingName, () => void>>>;
 
-export const thingWaysOf = ({ doors, play, follow }: HomeFacts): ThingWays | null =>
-  doors && {
+export const thingWaysOf = ({ doors, play, follow }: HomeFacts) =>
+  doors &&
+  ({
     castle: () => follow(PROFILE_PATH),
     spire: play.press,
     shop: () => follow(doors.shop.href),
     season: () => follow(doors.season.href),
-  };
+  } satisfies ThingWays);
 
 const FINGER_SLIPS = 10;
 
 const isOnLand = ({ target }: Event): boolean =>
   target instanceof Element && target.closest("a, button, input, textarea, select, [role]") === null;
 
-export const usePressedThings = (ways: ThingWays | null): void => {
-  const place = useStandingPlace(({ standing }) => (standing?.name === "home" ? standing.place : null));
+export const usePressedThings = (ways: ThingWays | null, at: "home" | "season" = "home"): void => {
+  const place = useStandingPlace(({ standing }) => (standing?.name === at ? standing.place : null));
   const isCovered = useIsWindowOpen();
   const leads = useRef(ways);
   useLayoutEffect(() => {
@@ -39,7 +40,8 @@ export const usePressedThings = (ways: ThingWays | null): void => {
     const thingUnder = (event: PointerEvent): ThingName | null => {
       if (!isOnLand(event)) return null;
       const screen = placeScreen();
-      return things.at(event.clientX, event.clientY, place.stand(screen), screen);
+      const thing = things.at(event.clientX, event.clientY, place.stand(screen), screen);
+      return thing && leads.current?.[thing] ? thing : null;
     };
     const show = (thing: ThingName | null, isPointed = false) => {
       if (isPointed) things.point(thing);
@@ -62,7 +64,7 @@ export const usePressedThings = (ways: ThingWays | null): void => {
         if (!from || thingUnder(event) !== from.thing) return;
         if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > FINGER_SLIPS) return;
         playSound("ui.click");
-        leads.current?.[from.thing]();
+        leads.current?.[from.thing]?.();
       },
       pointercancel: () => {
         pressed = null;

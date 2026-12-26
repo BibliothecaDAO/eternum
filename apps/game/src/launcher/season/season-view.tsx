@@ -1,73 +1,105 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
+import { useOrderIntent } from "@/shell/play/order-intent";
+import { usePlayFacts } from "@/shell/play/play-facts";
 import { useSeasonPrizes } from "@/shell/value/season-prizes";
-import { wholePrizeOf } from "@/ui/features/frontier/achievements/prizes-screen";
+import { words } from "@/ui/design-system/kit/words";
+import { usePressedThings } from "../home/use-pressed-things";
 
-import { useBuiltPlace } from "../standing";
+import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
+import { useBuiltPlace, useHasLanded } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
+import { closeDock, useIsChatOpenBeside } from "../windows/launcher-chat";
 import { useReportedFailure } from "../windows/service-failure";
 import { boardLeftOpen } from "./board-left-open";
 import { seasonScreen } from "./season-screen";
-import { BoardWindow, PastSeasonsWindow, PrizesWindow, ResultWindow } from "./season-windows";
+import { type SeasonFold } from "./season-race-screen";
 import { useSeasonView } from "./use-season-view";
-
-type Opened = "board" | "past" | "prizes" | "result";
 
 interface OpenedAt {
   season: string | null;
-  window: Opened | null;
+  window: SeasonFold | null;
 }
 
 export const SeasonView = () => {
   const { id = null } = useParams();
   const purse = usePurse();
   const ways = usePlaceDoors();
+  const { opening, now } = usePlayFacts();
+  const order = useOrderIntent().intent.data?.order ?? null;
   const place = useBuiltPlace("season");
+  const hasLanded = useHasLanded();
   const [openedAt, setOpenedAt] = useState<OpenedAt>(() => ({
     season: id,
     window: boardLeftOpen() === null ? null : "board",
   }));
-  const opened = openedAt.season === id ? openedAt.window : null;
-  const setOpened = (window: Opened | null) => setOpenedAt({ season: id, window });
-  const { season, view, chooseBoard, towers, finishHeight } = useSeasonView(id);
+  const isChatOpen = useIsChatOpenBeside();
+  const opened = openedAt.season === id && !isChatOpen ? openedAt.window : null;
+  const setOpened = (window: SeasonFold | null) => {
+    if (window !== null) closeDock();
+    setOpenedAt({ season: id, window });
+  };
+  const { season, view, chooseBoard, towers, finishHeight, ownAspect, currentTitle } = useSeasonView(id);
   const { data: prizes, error: prizesUnread } = useSeasonPrizes(season?.status === "Live" ? season : null);
   useReportedFailure("season", prizesUnread);
-  const standings = JSON.stringify([towers, finishHeight]);
+  const standings = view.state === "race" ? JSON.stringify([towers, finishHeight, ownAspect]) : null;
   useEffect(() => {
-    const [entries, goal] = JSON.parse(standings) as [typeof towers, number];
-    place?.standTowers(entries, goal);
+    if (standings === null) return;
+    const [entries, goal, own] = JSON.parse(standings) as [typeof towers, number, typeof ownAspect];
+    place?.standTowers(entries, goal, own);
   }, [place, standings]);
-  const past = view.state === "race" ? view.past : [];
+  const openBoard = (board: Parameters<typeof chooseBoard>[0]) => {
+    chooseBoard(board);
+    setOpened("board");
+  };
+  const toggle = (fold: SeasonFold) => {
+    if (opened === fold) return setOpened(null);
+    if (fold === "board" && view.state === "race") return openBoard(view.race.board);
+    setOpened(fold);
+  };
+  usePressedThings(
+    {
+      "tower-1": () => openBoard(1),
+      "tower-2": () => openBoard(2),
+      "tower-3": () => openBoard(3),
+      "tower-4": () => openBoard(4),
+    },
+    "season",
+  );
   usePlaceView((screen) =>
     seasonScreen(
       {
         view,
         feetIn: (room) => place?.feet(screen, room) ?? [],
-        prize: prizes ? wholePrizeOf(prizes.pools) : null,
+        pools: prizes?.pools ?? null,
+        opened,
+        isChatOpen,
+        next:
+          opening && season?.status !== "Live"
+            ? {
+                title: words.seasonNamed(opening.season),
+                line: words.preseason.opensIn(opening.startsAt - now),
+                isRegistered: order !== null,
+              }
+            : null,
         purse,
         ways,
+        hasLanded,
       },
       {
-        openBoard: (board) => {
-          chooseBoard(board);
-          setOpened("board");
-        },
-        openPast: past.length > 0 ? () => setOpened("past") : null,
-        openPrizes: () => setOpened("prizes"),
-        openResult: () => setOpened("result"),
+        chooseBoard,
+        openBoard,
+        toggle,
+        joinFaction: season?.status === "Live" && ownAspect === null ? () => ways.follow(ISLANDS_PATH) : null,
+        openNext: () => ways.follow(NEXT_SEASON_PATH),
+        backToCurrent:
+          currentTitle === null ? null : { season: currentTitle, open: () => ways.follow(ways.doors.season.href) },
       },
       screen,
     ),
   );
-  const close = () => setOpened(null);
-  if (view.state !== "race") return null;
-  if (opened === "board" && view.race.cards.length > 0)
-    return <BoardWindow race={view.race} chooseBoard={chooseBoard} close={close} />;
-  if (opened === "past") return <PastSeasonsWindow past={past} close={close} />;
-  if (opened === "prizes" && prizes) return <PrizesWindow pools={prizes.pools} close={close} />;
-  if (opened === "result" && view.race.result) return <ResultWindow result={view.race.result} close={close} />;
   return null;
 };

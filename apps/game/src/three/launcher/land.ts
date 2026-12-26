@@ -27,12 +27,12 @@ import { ShadowRefreshPolicy } from "@/three/shadow-refresh-policy";
 import { prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
 import { createHyperstructureKitInPieces } from "@/three/structures/hyperstructure-kit";
-import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
 import { RiggedBeastActor } from "@/three/structures/rigged-beasts";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { isProceduralModelPath } from "@/three/structures/procedural-model-resolver";
 import { createSpireKit } from "@/three/structures/spire-kit";
 import { isGroundLight } from "@/three/structures/procgen-ground-light";
+import { StandingTower } from "@/three/structures/standing-tower";
 import { SpireModel } from "@/three/structures/spire-model";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
@@ -265,7 +265,8 @@ async function buildLand(
     await standModel(model, piece);
   };
   const standTower = async ({ progress, design = 17, ...at }: LandSet["towers"][number]) => {
-    const model = new HyperstructureModel(1, await createHyperstructureKitInPieces(breathe));
+    const kit = await createHyperstructureKitInPieces(breathe);
+    const model = new StandingTower(kit, { entityId: design, matrix: placeOf(at) });
     return standModel(model, at, () =>
       model.setConstructionAt(0, { entityId: design, progress, completed: progress === 100 }),
     );

@@ -6,10 +6,23 @@ export const HOME_ISLES = {
   phone: { castle: [0, 1.4, 4.5], spire: [-3.5, -7.9, 2.9], shop: [-2.4, 9.2, 1.9], season: [4.1, -7.6, 2.5] },
 } as const satisfies Record<"desktop" | "phone", HomeIsles>;
 
+type LongIsle = readonly [x: number, z: number, size: number, along: number];
+
+export const RACE_ISLES = {
+  desktop: [34, -6.4, 2.3, 4.2],
+  phone: [24, -7.6, 1.9, 3.15],
+} as const satisfies Record<"desktop" | "phone", LongIsle>;
+
+export const TOWER_DESIGN = 124;
+
 const BARE_SHORE = 1.5;
 
 export const outOfIsle = (x: number, z: number, [atX, atZ, size]: Isle): number => Math.hypot(x - atX, z - atZ) - size;
 
-export const isIsleClear = (x: number, z: number, { castle, ...others }: HomeIsles): boolean =>
+export const outOfLongIsle = (x: number, z: number, [atX, atZ, size, along]: LongIsle): number =>
+  Math.hypot(Math.max(0, Math.abs(x - atX) - along), z - atZ) - size;
+
+export const isIsleClear = (x: number, z: number, { castle, ...others }: HomeIsles, race: LongIsle): boolean =>
+  outOfLongIsle(x, z, race) < 1 ||
   Math.hypot(x - castle[0], (z - castle[1]) * 0.9) < castle[2] - BARE_SHORE ||
   Object.values(others).some((isle) => outOfIsle(x, z, isle) < 1);

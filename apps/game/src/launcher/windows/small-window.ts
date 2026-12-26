@@ -50,7 +50,7 @@ export const smallWindow = (options: SmallWindowOptions): SmallWindow => ({
     ),
 });
 
-export const windowWithin = (
+const windowWithin = (
   { title, line, cue, close, body, gap = 12, actions, attributes }: WindowOptions,
   { width, maxHeight }: { width: number; maxHeight: number },
 ): UiBox =>

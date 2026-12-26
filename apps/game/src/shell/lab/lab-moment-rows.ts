@@ -54,9 +54,15 @@ const momentRows = ({
       metadata: { realm_id: 1, village_realm: 0, mine_kind: 0, deepest_depth: 0, has_wonder: false, order: 0 },
     },
   ],
-  HomeAspect: [{ game_id: gameId, home, aspect }],
+  HomeAspect: [
+    { game_id: gameId, home, aspect },
+    { game_id: gameId, home: 999999, aspect },
+  ],
   GameRelease: [{ game_id: gameId, release_id: 52, created_release_id: 52 }],
-  RaceMember: [{ game_id: gameId, entity_id: home, glory: "2430000000000", contribution: "1240" }],
+  RaceMember: [
+    { game_id: gameId, entity_id: home, glory: "2430000000000", contribution: "1240" },
+    { game_id: gameId, entity_id: 999999, glory: "0", contribution: "211260" },
+  ],
   VeilBoss: [
     {
       game_id: gameId,

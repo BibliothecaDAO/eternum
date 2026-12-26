@@ -1,6 +1,7 @@
 import { PICKED_RIM, pickedRimOf } from "./picked-rim";
 import { insideFrame } from "../ui-faces";
 import { hexagon } from "./hexagon";
+import { outlinedIn } from "./outlined";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import {
   column,
@@ -10,11 +11,14 @@ import {
   text,
   type UiBox,
   type UiColor,
+  type UiElement,
   type UiInsets,
   type UiNode,
   type UiPaint,
+  type UiPress,
   withAlpha,
 } from "../ui-node";
+import { textWidth } from "../ui-type";
 
 export const MAP_DISC_SIZE = 34;
 const DISC_ICON = 24;
@@ -36,6 +40,13 @@ const REFUSAL = { fill: 0.88, width: 248, side: 12, radius: 13 } as const;
 const MESSAGE = { fill: 0.72, height: 26, side: 10 } as const;
 const BAR_AT = 10;
 const PLATE_ROOM: UiInsets = [8, BAR_AT + SIDE_BAR + BAR_GAP, 8, BAR_AT];
+
+const LANDMARK = {
+  desktop: { sign: 34, word: 18, figure: 20, height: 84 },
+  phone: { sign: 26, word: 13, figure: 14, height: 66 },
+} as const;
+const landmarkSizes = (phone: boolean) => LANDMARK[phone ? "phone" : "desktop"];
+export const landmarkHeight = (phone: boolean): number => landmarkSizes(phone).height;
 
 type MapSide = "own" | "ally" | "foe";
 export type TroopSide = MapSide | "none";
@@ -68,6 +79,21 @@ interface MapPlateOptions {
   tint: UiTint;
   height: number;
   selected?: boolean;
+}
+
+interface LandmarkOptions {
+  signUrl: string;
+  beside?: string;
+  word: string;
+  figure: string;
+  column: readonly string[];
+  tint: UiTint;
+  figureTint: UiTint;
+  width: number;
+  phone: boolean;
+  label: string;
+  press: UiPress;
+  attributes?: UiElement["attributes"];
 }
 
 export const mapLabelOf = (look: UiLook) => {
@@ -215,8 +241,49 @@ export const mapLabelOf = (look: UiLook) => {
   const name = (words: string, tint: UiTint): UiNode =>
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
 
+  const landmark = (options: LandmarkOptions): UiBox => {
+    const {
+      signUrl,
+      beside,
+      word,
+      figure,
+      column: figures,
+      tint,
+      figureTint,
+      width,
+      phone,
+      label,
+      press,
+      attributes,
+    } = options;
+    const { sign, word: wordSize, figure: figureSize, height } = landmarkSizes(phone);
+    const letters = (size: number) => outlinedIn(look)({ ...type.strong, size, line: Math.round(size * 1.15) });
+    const said = (words: string, size: number, ink: UiTint) =>
+      text(words, letters(size), tintOf(look, ink), { lines: 1, leastSize: type.label.size });
+    const widest = Math.max(...[figure, ...figures].map((each) => textWidth(each, letters(figureSize))));
+    const sharedSize = Math.min(figureSize, Math.floor((figureSize * width) / widest));
+    return column(
+      [
+        row([image(signUrl, sign), beside !== undefined && said(beside, wordSize, tint)], {
+          gap: 4,
+          align: "center",
+        }),
+        said(word, wordSize, tint),
+        said(figure, sharedSize, figureTint),
+      ],
+      {
+        width,
+        height,
+        align: "center",
+        hover: look.bare.hover,
+        element: { tag: "button", label, press: press ?? undefined, voice: "click", attributes },
+      },
+    );
+  };
+
   return {
     disc,
+    landmark,
     tag,
     seat,
     opened,

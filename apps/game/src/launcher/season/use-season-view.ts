@@ -1,12 +1,10 @@
-import { aspects, type AspectId, formatDate, orderAspect, validUnixSeconds } from "@bibliothecadao/types";
-import { isSameStarknetAddress } from "@realms-world/identity";
+import { aspects, type AspectId, formatDate, validUnixSeconds } from "@bibliothecadao/types";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { isGameOver } from "@/runtime/world/directory";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { paintingSources } from "@/ui/design-system/kit/paintings";
 import { words } from "@/ui/design-system/kit/words";
 import { seasonWinner } from "@/ui/features/frontier/board/season-pool";
 
@@ -21,7 +19,6 @@ import {
   useLeaderboards,
   useSettledGames,
 } from "@/shell/herald";
-import { ageOf } from "@/shell/play/ages";
 import { usePlayerLink } from "@/shell/profile/player-route";
 import {
   aspectRaceStandings,
@@ -55,9 +52,8 @@ export const useSeasonView = (address: string | null) => {
   const roster = useRoster(season, board);
   const pastRows = usePastSeasons(past);
   const now = useWallClockMinutes();
-  const navigate = useNavigate();
   useReportedFailure("season", failure?.error);
-  const result = useRaceResult(address === null ? null : season);
+  const result = useRaceResult(season && isGameOver(season) && seasonPlayerAspect(season) !== null ? season : null);
   const boardOnly = useBoardOnlySeason(finished.boardOnly);
   const race = season && aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
 
@@ -79,15 +75,15 @@ export const useSeasonView = (address: string | null) => {
       state: "race",
       past: pastRows,
       race: {
+        title: seasonTitle(season),
+        day: seasonDayLabel(day.day, seasonDaysOf(season)) ?? "",
         status: over
           ? seasonEnded(season)
           : [seasonTitle(season), seasonDayLabel(day.day, seasonDaysOf(season))].filter(Boolean).join(" · "),
         over,
         begins: !over && towers.every(({ height }) => height === 0),
-        seeSeason:
-          address === null && over && ownAspect !== null ? () => navigate(resultsHref(gameRefOf(season))) : null,
         outcome: over ? outcomeOf(race.winner) : null,
-        result: address === null ? null : result,
+        result,
         cards: aspectCardsOf({
           byAspect: race.byAspect,
           finishHeight: race.finishHeight,
@@ -106,8 +102,15 @@ export const useSeasonView = (address: string | null) => {
     view,
     chooseBoard,
     towers,
+    ownAspect,
     finishHeight: race?.finishHeight ?? 0,
+    currentTitle: currentTitleBeside(address, current.season),
   };
+};
+
+const currentTitleBeside = (address: string | null, current: AspectSeasonGame | null): string | null => {
+  if (address === null || !current || resultsHref(gameRefOf(current)).endsWith(`/${address}`)) return null;
+  return seasonTitle(current);
 };
 
 const useBoard = () => {
@@ -204,7 +207,6 @@ const usePastSeasons = (past: readonly DirectoryGame[]): PastSeasonRow[] => {
       validUnixSeconds(season.clock.end_at) !== null
         ? `${words.play.ended} ${formatDate(season.clock.end_at)}`
         : undefined,
-    picture: paintingSources(ageOf("frontier").painting).src,
     winner: isAspectSeason(season) ? winningAspect(season) : winningPlayer(boards[index]?.data, names),
     open: () => navigate(resultsHref(gameRefOf(season))),
   }));
@@ -212,7 +214,7 @@ const usePastSeasons = (past: readonly DirectoryGame[]): PastSeasonRow[] => {
 
 const winningAspect = (season: AspectSeasonGame): PastSeasonRow["winner"] => {
   const { winner } = aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
-  return winner ? { name: winner.name, aspect: winner.id, medal: false } : null;
+  return winner ? { line: words.aspectPage.won(winner.name), aspect: winner.id } : null;
 };
 
 const winningPlayer = (
@@ -221,7 +223,6 @@ const winningPlayer = (
 ): PastSeasonRow["winner"] => {
   const winner = board && seasonWinner(board);
   if (!winner) return null;
-  if (typeof winner === "string") return { name: words.prizeUnheld[winner], aspect: null, medal: true };
-  const entry = board.entries.find(({ address }) => isSameStarknetAddress(address, winner.address));
-  return { name: names.text(winner.address), aspect: entry ? orderAspect(entry.order) : null, medal: true };
+  if (typeof winner === "string") return { line: words.prizeUnheld[winner], aspect: null };
+  return { line: words.aspectPage.won(names.text(winner.address)), aspect: null };
 };

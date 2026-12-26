@@ -5,6 +5,7 @@ import { sizeWithin } from "../ui-layout";
 import {
   colorOf,
   column,
+  image,
   row,
   stack,
   text,
@@ -17,6 +18,7 @@ import {
   withAlpha,
 } from "../ui-node";
 import { textWidth } from "../ui-type";
+import { outlinedIn, type TitleTint } from "./outlined";
 import { plateOf } from "./plate";
 import { spinner } from "./spinner";
 
@@ -29,14 +31,28 @@ interface BigButtonOptions {
   wide?: boolean;
 }
 
-type TitleTint = keyof UiLook["title"];
 type BigTitlePlace = { phone: boolean; tint: TitleTint };
+
+interface LandTitlePlace {
+  over: "land";
+  phone: boolean;
+  width: number;
+  signUrl?: string;
+  under: readonly string[];
+  attributes?: UiElement["attributes"];
+}
 
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72, beside: 28 };
 const BUSY_MARK = 24;
 const BEYOND_EDGE = 64;
 const TITLE = { phone: 44, desktop: 62 };
 const TITLE_EDGE = 12;
+
+const LAND_TITLE = {
+  desktop: { size: 34, line: 38, sign: 46, gap: 12, under: 16, between: 4 },
+  phone: { size: 21, line: 26, sign: 28, gap: 7, under: 13, between: 1 },
+} as const;
+const LAND_TITLE_EDGE = 10;
 
 const BURST = { width: 240, edge: 3, light: 74, middle: 28, opensMs: 700, from: 0.15 };
 const BURST_WORD = { least: 36, most: 56, share: 0.09, spacing: 0.06 };
@@ -133,18 +149,10 @@ export const overSceneOf = (look: UiLook) => {
     });
   }
 
-  const outlined = (style: UiTextStyle, tint: TitleTint = "gold"): UiTextStyle => {
-    const color = titles[tint].edge;
-    return {
-      ...style,
-      glow: [
-        { color, radius: 2 },
-        { color, radius: 5, y: 2 },
-      ],
-    };
-  };
+  const outlined = outlinedIn(look);
 
-  const bigTitle = (line: string, place: BigTitlePlace | BurstPlace): UiBox => {
+  const bigTitle = (line: string, place: BigTitlePlace | BurstPlace | LandTitlePlace): UiBox => {
+    if ("over" in place) return landTitle(line, place);
     if ("bursts" in place) return burstTitle(line, place);
     const { phone, tint } = place;
     const size = phone ? TITLE.phone : TITLE.desktop;
@@ -157,6 +165,25 @@ export const overSceneOf = (look: UiLook) => {
       element: { tag: "h1" },
     });
     return column([title], { align: "center", pad: [0, TITLE_EDGE, 0, TITLE_EDGE] });
+  };
+
+  const landTitle = (said: string, { phone, width, signUrl, under, attributes }: LandTitlePlace): UiBox => {
+    const { size: most, line, sign, gap, under: small, between } = LAND_TITLE[phone ? "phone" : "desktop"];
+    const room = width - LAND_TITLE_EDGE - (signUrl === undefined ? 0 : sign + gap);
+    const natural = textWidth(said, { ...type.heading, size: most, line });
+    const size = Math.min(most, Math.floor((most * room) / natural));
+    const letters = outlined({ ...type.heading, size, line });
+    const lesser = outlined({ ...type.strong, size: small, line: Math.round(small * 1.15) });
+    return column(
+      [
+        row([signUrl !== undefined && image(signUrl, sign), text(said, letters, tone.gold, { lines: 1 })], {
+          gap,
+          align: "center",
+        }),
+        ...under.map((each) => text(each, lesser, tone.ink, { lines: 2, align: "center" })),
+      ],
+      { width, align: "center", gap: between, element: { tag: "div", attributes } },
+    );
   };
 
   const burstRing = (): UiBox => {

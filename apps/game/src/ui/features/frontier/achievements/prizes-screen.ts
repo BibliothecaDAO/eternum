@@ -17,7 +17,7 @@ const LORDS = 10n ** 18n;
 const SIGN = 48;
 const BESIDE_FROM = 600;
 
-const SIGNS = {
+export const POOL_SIGNS = {
   glory: "crown",
   progress: "hyperstructure",
   winnersBonus: "reward",
@@ -29,7 +29,7 @@ const WAITS = {
   winnersBonus: "hourglass",
 } as const satisfies Record<PrizePoolName, IconMeaning>;
 
-const wholeLords = (amount: bigint): string => formatExact(amount / LORDS);
+export const wholeLords = (amount: bigint): string => formatExact(amount / LORDS);
 const inLords = (amount: bigint): string => `${wholeLords(amount)} ${sharedWords.lords}`;
 
 export const prizesPage = (
@@ -47,7 +47,7 @@ export const prizesPage = (
   });
 };
 
-export const prizesInside = (pools: readonly PrizePoolStanding[], look: UiLook, width: number): UiBox => {
+const prizesInside = (pools: readonly PrizePoolStanding[], look: UiLook, width: number): UiBox => {
   const beside = width >= BESIDE_FROM;
   return (beside ? row : column)(
     [
@@ -81,7 +81,7 @@ const poolRow = ({ name, lords, share }: PrizePoolStanding, look: UiLook): UiBox
   const { type, tone } = look;
   return row(
     [
-      image(iconUrl(SIGNS[name], 128), SIGN),
+      image(iconUrl(POOL_SIGNS[name], 128), SIGN),
       column(
         [
           text(words.prizes.pools[name], type.strong, tone.ink),

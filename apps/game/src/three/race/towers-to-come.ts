@@ -15,7 +15,7 @@ import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
 
 const WHOLE_TOWER_PROGRESS = 99;
-const OPACITY = 0.24;
+const OPACITY = 0.42;
 const TINTS = { own: new Color(0x5fc79a), others: new Color(0xb9a8e6) } as const;
 const NEAREST_ORDER = 1;
 const TONE_ORDER = 2;

@@ -46,6 +46,8 @@ it("stays over Home until Home's bar is drawn with all its pictures", async () =
     under: () => null,
     light: () => {},
     point: () => {},
+    standTowers: () => {},
+    feet: () => [],
   });
   const { page } = await openLauncherPage({ "/": <PlacePage name="home" /> }, { at: "/", width: 390 });
   await vi.waitFor(() => expect(page.innerHTML).toContain(words.placeBar.shop));

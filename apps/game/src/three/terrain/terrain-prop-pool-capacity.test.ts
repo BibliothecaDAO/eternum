@@ -1,3 +1,4 @@
+import { buildWorldmapTerrainPageRequests } from "@/testing/worldmap-page-requests";
 import { BiomeType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
@@ -6,7 +7,6 @@ import { TERRAIN_PROP_PAGE_SLOT_CAPACITY, type TerrainPropArchetypeId } from "./
 import { prepareTerrainPropInstances } from "./terrain-props";
 import type { TerrainPageRequest } from "./terrain-types";
 import { createTerrainBenchmarkFixture } from "./verification/terrain-benchmark-fixture";
-import { buildWorldmapTerrainPageRequests } from "./worldmap-procedural-terrain";
 
 const PAGE_SIZE = 24;
 const PAGE_ORIGIN = { col: -12, row: -12 };

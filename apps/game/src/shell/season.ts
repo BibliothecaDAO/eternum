@@ -10,7 +10,6 @@ import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
 
 import { isGameOver } from "@/runtime/world/directory";
 import { words } from "@/ui/design-system/kit/words";
-import type { RaceDeep } from "@/three/race/aspect-race-world";
 import { type DayClock, dayTone } from "@/ui/features/frontier/hud/day-clock";
 
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -85,11 +84,6 @@ export const endedOn = ({ clock }: Pick<DirectoryGame, "clock">): string =>
 
 export const SEASON_SPENDS_FRAGMENTS =
   IS_DEV_ENVIRONMENT || spendsFragments({ command_mask: BigInt(release.definition.rules.command_mask) });
-
-export const SEASON_DEEP: RaceDeep = {
-  spacing: release.definition.settlement.spacing,
-  ...release.definition.economy.deep.Some,
-};
 
 export const questBonusOf = (
   game: Pick<DirectoryGame, "quest_bonus_percent"> | null | undefined,

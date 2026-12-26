@@ -30,7 +30,9 @@ export const useSeasonVictory = (season: DirectoryGame): VictoryFacts => {
   return {
     title: isWon ? words.fightResult.victory : seasonTitle(season),
     line: outcome?.line ?? null,
-    figures: own?.figures.map(({ value, label }) => ({ value, caption: label })) ?? [],
+    figures: own
+      ? [...(own.place ? [own.place] : []), ...own.figures].map(({ value, label }) => ({ value, caption: label }))
+      : [],
     failure: retry && { line: failureLine("results"), retry },
     playAgain: () => navigate(ISLANDS_PATH),
     home: () => navigate("/"),

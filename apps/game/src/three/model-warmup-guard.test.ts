@@ -31,7 +31,6 @@ const REQUIRED_WARMUP_OWNERS = [
   "terrain/terrain-wildlife.ts",
   "managers/building-preview.ts",
   "scenes/hexception.tsx",
-  "race/aspect-race-scene.ts",
   "launcher/launcher.ts",
 ];
 

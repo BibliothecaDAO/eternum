@@ -1,308 +1,246 @@
-import { aspectName } from "@bibliothecadao/types";
+import { aspectName, formatExact, type PrizePoolStanding } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { TowerFoot } from "@/three/launcher/season";
 import type { TowersRoom } from "@/three/launcher/season-stand";
-import { outlined, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { leaderIn } from "@/three/race/race-towers";
+import { appLook, bigTitle, kitOf, landmarkHeight, panel } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { PLATE_LETTERS } from "@/three/ui/ui-look";
-import { column, image, row, text, type UiBox, type UiChildren, type UiTextStyle } from "@/three/ui/ui-node";
+import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status-model";
 
 import { placeMeasures, type PlaceRoom } from "../place-frame";
+import { launcherChatTop } from "../windows/chat-frame";
+import { linesAtRest, seasonLines } from "./season-lines";
 import type { SeasonRace } from "./season-screen";
 
+export type SeasonFold = "result" | "board" | "prizes" | "past";
+
 export interface RaceDoors {
+  chooseBoard: (aspect: SeasonRace["board"]) => void;
   openBoard: (aspect: SeasonRace["board"]) => void;
-  openPast: (() => void) | null;
-  openPrizes: () => void;
-  openResult: () => void;
+  toggle: (fold: SeasonFold) => void;
+  openNext: () => void;
+  joinFaction: (() => void) | null;
+  backToCurrent: { season: string; open: () => void } | null;
 }
 
-export type FeetIn = (room: TowersRoom | null) => readonly TowerFoot[];
+export type FeetIn = (room: TowersRoom) => readonly TowerFoot[];
 
-interface RaceAtRest {
+export interface RaceAtRest {
   race: SeasonRace;
   feetIn: FeetIn;
   place: string | null;
-  prize: string | null;
+  pools: readonly PrizePoolStanding[] | null;
+  next: { title: string; line: string; isRegistered: boolean } | null;
+  past: Parameters<typeof seasonLines>[0]["past"];
+  opened: SeasonFold | null;
+  isChatOpen: boolean;
 }
 
-const GAP = 6;
-const STATUS = { width: 250, height: 44 } as const;
-const STATUS_OVER = { ...STATUS, width: 300 } as const;
-const ASPECT = {
-  phone: { emblem: 30, gap: 10, inRow: 2, height: 54 },
-  desktop: { emblem: 38, gap: 10, inRow: 4, height: 62 },
-} as const;
-const UNDER_FOOT = { phone: 10, shortPhone: 3, desktop: 28 } as const;
-const SHORT_ROOM = 500;
-const NARROW_PLATE = { under: 172, emblem: 24, gap: 6 } as const;
-const NARROW_PLATE_LONG = { emblem: 22, gap: 4 } as const;
-const LONG_PROGRESS = 100_000;
-const ASPECT_PLATE_WIDTH = 226;
-const FOOT = { height: 56, width: 270 } as const;
-const ARROW = 16;
-const WINNER = 34;
-const BESIDE_STATUS = 16;
-const STATUS_WITH_WINNER = 50;
-const STATUS_WITH_START = 62;
-const START_LINES_WIDTH = 470;
+interface PaneRoom extends PlaceRoom {
+  middle: number;
+  most: number;
+}
 
+const PANE = {
+  desktop: { width: 430, corner: 52, side: 24, pad: [16, 16, 16, 16] },
+  phone: { open: 0.6, towers: 215, side: 4, pad: [12, 12, 12, 12] },
+} as const;
+const AIR = 8;
+const OVER_TOWERS = 10;
+const NAME_ROOM = 64;
+const HEADLINE_ABOVE = { desktop: 14, phone: 6 } as const;
+const NAME_UNDER = { desktop: 6, phone: 3 } as const;
 const layoutOf = ({ phone }: PlaceScreen) => (phone ? "phone" : "desktop");
 
-const underFootIn = ({ phone }: PlaceScreen, { top, foot }: PlaceRoom): number => {
-  if (!phone) return UNDER_FOOT.desktop;
-  return foot - top < SHORT_ROOM ? UNDER_FOOT.shortPhone : UNDER_FOOT.phone;
+const headlineOf = (race: SeasonRace) => {
+  const { status, outcome, begins, cards } = race;
+  if (outcome) return { line: outcome.line, aspect: outcome.aspect, under: [status] };
+  if (cards.length === 0) return { line: race.title, aspect: null, under: [status] };
+  const goal = words.seasonBoard.firstTo(cards[0]!.finishHeight);
+  if (begins) return { line: words.seasonBoard.begins, aspect: null, under: [goal, words.seasonBoard.raise] };
+  const leader = leaderIn(cards);
+  if (!leader) return { line: status, aspect: null, under: [goal] };
+  return {
+    line: words.seasonBoard.leads(aspectName(leader.aspectId)),
+    aspect: leader.aspectId,
+    under: [[race.day, goal].filter(Boolean).join(" · ")],
+  };
 };
 
-const howToWin = ({ cards }: SeasonRace) =>
-  [words.seasonBoard.firstTo(cards[0]!.finishHeight), words.seasonBoard.raise] as const;
-
-const startLines = (race: SeasonRace): UiBox => {
-  return column(
-    [
-      text(words.seasonBoard.begins, outlined(TYPE.heading), TONE.gold, { lines: 1, align: "center" }),
-      ...howToWin(race).map((line) => text(line, outlined(TYPE.strong), TONE.ink, { lines: 1, align: "center" })),
-    ],
-    {
-      width: START_LINES_WIDTH,
-      align: "center",
-      gap: 4,
-      element: { tag: "div", attributes: { "data-race-begins": "" } },
-    },
-  );
-};
-
-interface StatusFace {
-  said: readonly { line: string; letters: UiTextStyle; tone: typeof TONE.ink; fact: string }[];
-  status: UiTextStyle;
-  width: number;
-  height: number;
-}
-
-const statusFaceOf = (race: SeasonRace, screen: PlaceScreen): StatusFace => {
-  const { name, line: small, state } = PLATE_LETTERS.phone;
-  if (screen.phone && race.begins) {
-    const [goal, how] = howToWin(race);
-    return {
-      said: [
-        { line: goal, letters: small, tone: TONE.gold, fact: "data-race-begins" },
-        { line: how, letters: small, tone: TONE.ink, fact: "data-race-begins" },
-      ],
-      status: name,
-      width: screen.width - placeMeasures(true).side * 2,
-      height: STATUS_WITH_START,
-    };
-  }
-  if (screen.phone && race.outcome)
-    return {
-      said: [{ line: race.outcome.line, letters: state, tone: TONE.gold, fact: "data-outcome" }],
-      status: TYPE.strong,
-      width: STATUS_OVER.width,
-      height: STATUS_WITH_WINNER,
-    };
-  return { said: [], status: TYPE.strong, ...(race.over ? STATUS_OVER : STATUS) };
-};
-
-const seasonStatus = (race: SeasonRace, openPast: RaceDoors["openPast"], screen: PlaceScreen): UiBox => {
-  const facts = { "data-season-race": "" };
-  const { said, status, width, height } = statusFaceOf(race, screen);
-  const lines = (letters: (style: UiTextStyle) => UiTextStyle) =>
-    column(
-      [
-        text(race.status, letters(status), TONE.ink, { lines: 1 }),
-        ...said.map(({ line, letters: style, tone, fact }) =>
-          row([text(line, letters(style), tone, { lines: 1 })], {
-            element: { tag: "div", attributes: { [fact]: "" } },
-          }),
-        ),
-      ],
-      { align: openPast === null ? "start" : "center" },
-    );
-  if (openPast === null) return row([lines(outlined)], { element: { tag: "div", attributes: facts } });
-  return panel({
+const headline = (race: SeasonRace, width: number, phone: boolean): UiBox => {
+  const { line, aspect, under } = headlineOf(race);
+  return bigTitle(line, {
+    over: "land",
+    signUrl: aspect === null ? undefined : iconUrl(aspectMeaning(aspect), 128),
+    under,
     width,
-    height,
-    face: "button",
-    justify: "center",
-    align: "center",
-    label: [race.status, ...said.map(({ line }) => line), words.season.pastSeasons].join(", "),
-    press: openPast,
-    voice: "click",
-    attributes: facts,
-    body: [
-      row([lines((style) => style), image(iconUrl("chevron-down"), ARROW)], {
-        gap: 8,
-        align: "center",
-      }),
-    ],
+    phone,
+    attributes: { "data-season-race": "", ...(race.outcome && { "data-outcome": race.outcome.line }) },
   });
 };
 
-const outcomeLine = ({ line, aspect }: NonNullable<SeasonRace["outcome"]>, width: number): UiBox =>
-  row(
-    [
-      aspect !== null && image(iconUrl(aspectMeaning(aspect), 128), WINNER),
-      text(line, outlined(TYPE.heading), TONE.gold, { lines: 2, shrink: true }),
-    ],
-    { width, gap: 8, align: "center", element: { tag: "div", attributes: { "data-outcome": "" } } },
-  );
+const figureOf = (height: number, phone: boolean): string =>
+  phone ? formatExact(height) : words.seasonBoard.progress(height);
 
-const winnerLine = (
-  outcome: NonNullable<SeasonRace["outcome"]>,
-  { side, inside, top }: { side: number; inside: number; top: number },
+const towerName = (
+  card: AspectCardData,
+  cards: readonly AspectCardData[],
+  width: number,
+  phone: boolean,
+  open: () => void,
 ): UiBox => {
-  const { width, height } = STATUS_OVER;
-  const beside = width + BESIDE_STATUS;
-  return { ...outcomeLine(outcome, inside - beside), height, offset: [side + beside, top] };
-};
-
-interface PlateRoom {
-  width: number;
-  isLong: boolean;
-  screen: PlaceScreen;
-}
-
-const aspectPlate = (card: AspectCardData, { width, isLong, screen }: PlateRoom, open: () => void): UiBox => {
-  const layout = ASPECT[layoutOf(screen)];
-  const narrow = isLong ? NARROW_PLATE_LONG : NARROW_PLATE;
-  const { emblem, gap } = width < NARROW_PLATE.under ? narrow : layout;
-  const sign = image(iconUrl(aspectMeaning(card.aspectId), 128), emblem);
-  const called = aspectName(card.aspectId);
-  const phoneProgress = isLong ? PLATE_LETTERS.phone.line : PLATE_LETTERS.phone.state;
-  const progressType = screen.phone ? phoneProgress : TYPE.strong;
-  const ink = card.own ? TONE.good : TONE.ink;
-  const name = text(card.own ? `${called} · ${words.app.you}` : called, PLATE_LETTERS[layoutOf(screen)].state, ink, {
-    lines: 1,
-  });
-  return panel({
-    face: "button",
+  const { aspectId, height, finishHeight, own } = card;
+  const called = aspectName(aspectId);
+  const highest = Math.max(...cards.map((each) => each.height));
+  return kitOf(appLook()).mapLabel.landmark({
+    signUrl: iconUrl(aspectMeaning(aspectId), 128),
+    beside: own && phone ? words.app.you : undefined,
+    word: own && !phone ? `${called} · ${words.app.you}` : called,
+    figure: figureOf(height, phone),
+    column: cards.map((each) => figureOf(each.height, phone)),
+    tint: own ? "good" : "ink",
+    figureTint: height > 0 && height === highest ? "gold" : "ink",
     width,
-    height: layout.height,
-    align: "center",
-    justify: "center",
-    label: `${called}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
+    phone,
+    label: `${called}, ${words.aspectPage.height(height, finishHeight)}`,
     press: open,
-    voice: "click",
     attributes: {
-      "data-aspect-id": String(card.aspectId),
-      "data-height": String(card.height),
-      ...(card.own && { "data-own": "" }),
+      "data-aspect-id": String(aspectId),
+      "data-height": String(height),
+      ...(own && { "data-own": "" }),
     },
-    body: [
-      row(
-        [sign, column([name, text(words.seasonBoard.progress(card.height), progressType, TONE.gold, { lines: 1 })])],
-        { gap, align: "center" },
-      ),
-    ],
   });
 };
 
-interface FootRoom {
-  width: number;
-  phone: boolean;
-}
+const roomOnPhone = (
+  { width: page, height }: PlaceScreen,
+  { top, foot }: PlaceRoom,
+  opened: SeasonFold | null,
+): PaneRoom => ({
+  top,
+  foot,
+  middle: height / 2,
+  most: Math.min(
+    Math.round((foot - top) * PANE.phone.open),
+    foot - top - PANE.phone.towers,
+    opened === null
+      ? linesAtRest(page - (placeMeasures(true).side + PANE.phone.pad[1]) * 2) + PANE.phone.pad[0] * 2
+      : Infinity,
+  ),
+});
 
-const footPlate = (figure: string | null, word: string, { width, phone }: FootRoom, press: () => void): UiBox =>
-  panel({
-    face: "button",
+const roomOverChat = (screen: PlaceScreen, room: PlaceRoom, isChatOpen: boolean, titleFoot: number): PaneRoom => {
+  const top = Math.max(placeMeasures(false).top + PANE.desktop.corner, titleFoot) + AIR;
+  const foot = Math.min(room.foot, launcherChatTop(screen, isChatOpen) - AIR);
+  const middle = screen.height / 2;
+  return {
+    top,
+    foot,
+    middle,
+    most: isChatOpen || titleFoot > 0 ? foot - top : 2 * Math.min(middle - top, foot - middle),
+  };
+};
+
+const headlineWidth = ({ width, phone }: PlaceScreen): number =>
+  width - 2 * (placeMeasures(phone).side + PANE[phone ? "phone" : "desktop"].side);
+
+const headlineRoom = (width: number, phone: boolean): number =>
+  sizeWithin(
+    bigTitle(words.app.season, { over: "land", under: [words.app.season, words.app.season], width, phone }),
     width,
-    height: FOOT.height,
-    align: "center",
-    justify: "center",
-    label: [figure, word].filter(Boolean).join(" "),
-    press,
-    voice: "click",
-    body: [
-      column(
-        [
-          figure !== null && text(figure, PLATE_LETTERS.desktop.name, TONE.gold, { lines: 1 }),
-          text(word, figure === null ? TYPE.strong : PLATE_LETTERS[phone ? "phone" : "desktop"].line, TONE.ink, {
-            lines: 1,
-          }),
-        ],
-        { align: "center" },
-      ),
-    ],
-  });
+  ).height;
 
-const finishedPlates = ({ race }: RaceAtRest, doors: RaceDoors, room: FootRoom): UiChildren => [
-  race.result && footPlate(null, words.recap.season, room, doors.openResult),
-  footPlate(null, words.season.gloryLeaderboard, room, () => doors.openBoard(0)),
-];
-
-const placePlate = ({ race, place }: RaceAtRest, doors: RaceDoors, room: FootRoom): UiBox =>
-  race.seeSeason
-    ? footPlate(null, words.seasonReward.seeSeason, room, race.seeSeason)
-    : footPlate(room.phone ? place : null, words.season.gloryLeaderboard, room, () => doors.openBoard(0));
-
-const runningPlates = (rest: RaceAtRest, doors: RaceDoors, room: FootRoom): UiChildren => [
-  placePlate(rest, doors, room),
-  rest.prize !== null && footPlate(rest.prize, words.prizes.title, room, doors.openPrizes),
-];
-
-const footPlates = (rest: RaceAtRest, doors: RaceDoors, inside: number, phone: boolean): UiBox => {
-  const room = { width: phone ? (inside - GAP) / 2 : FOOT.width, phone };
-  const { outcome, seeSeason } = rest.race;
-  const plates = outcome && !seeSeason ? finishedPlates(rest, doors, room) : runningPlates(rest, doors, room);
-  return row(plates, { gap: GAP });
+const towersRoom = (screen: PlaceScreen, room: PlaceRoom, paneHeight: number): TowersRoom => {
+  const { phone, width } = screen;
+  const { side } = placeMeasures(phone);
+  const layout = layoutOf(screen);
+  const left = side + PANE[layout].side;
+  const right = phone ? width - left : width - side - PANE.desktop.width - PANE.desktop.side;
+  const foot = phone ? room.foot - paneHeight - AIR : room.foot - 26;
+  return {
+    head: room.top + HEADLINE_ABOVE[layout] + headlineRoom(headlineWidth(screen), phone) + OVER_TOWERS,
+    foot: foot - landmarkHeight(phone) - NAME_UNDER[layout],
+    left,
+    right,
+  };
 };
 
-const aspectPlates = (
-  { race }: RaceAtRest,
-  feet: readonly TowerFoot[],
-  doors: RaceDoors,
-  screen: PlaceScreen,
-  { side, inside, lowest, underFoot }: { side: number; inside: number; lowest: number; underFoot: number },
-): UiBox[] => {
-  const { inRow, height } = ASPECT[layoutOf(screen)];
-  const isUnderTowers = feet.length === race.cards.length;
-  const share = (inside - GAP * (inRow - 1)) / inRow;
-  const width = isUnderTowers && !screen.phone ? ASPECT_PLATE_WIDTH : share;
-  const isLong = race.cards.some(({ height: progress }) => progress >= LONG_PROGRESS);
-  const lastRow = Math.ceil(race.cards.length / inRow) - 1;
-  const inColumn = (column: number) => side + column * (width + GAP);
-  const underTower = ({ x, y }: TowerFoot) =>
-    [screen.phone ? inColumn(x < screen.width / 2 ? 0 : 1) : x - width / 2, Math.min(y + underFoot, lowest)] as const;
-  const atTheFoot = (index: number) =>
-    [inColumn(index % inRow), lowest - (lastRow - Math.floor(index / inRow)) * (height + GAP)] as const;
-  return race.cards.map((card, index) => {
-    const foot = isUnderTowers && feet.find(({ aspectId }) => aspectId === card.aspectId);
-    return {
-      ...aspectPlate(card, { width, isLong, screen }, () => doors.openBoard(card.aspectId)),
-      offset: foot ? underTower(foot) : atTheFoot(index),
-    };
-  });
-};
+export const towersRoomUnread = (screen: PlaceScreen, room: PlaceRoom, opened: SeasonFold | null): TowersRoom =>
+  towersRoom(screen, room, roomOnPhone(screen, room, opened).most);
 
 export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScreen, room: PlaceRoom): UiChildren => {
   const { race } = rest;
-  const { top, foot } = room;
-  const { side } = placeMeasures(screen.phone);
-  const inside = screen.width - side * 2;
-  const footTop = foot - FOOT.height;
-  const lowest = footTop - GAP - ASPECT[layoutOf(screen)].height;
-  const atFoot = footPlates(rest, doors, inside, screen.phone);
-  const status = seasonStatus(race, doors.openPast, screen);
-  const { height } = ASPECT[layoutOf(screen)];
-  const underFoot = underFootIn(screen, room);
-  const feet = rest.feetIn(
-    screen.phone
-      ? {
-          head: top + sizeWithin(status, inside).height,
-          foot: lowest - underFoot,
-          betweenRows: underFoot + height,
-        }
-      : null,
+  const { phone, width } = screen;
+  const { side } = placeMeasures(phone);
+  const layout = layoutOf(screen);
+  const nameUnder = NAME_UNDER[layout];
+  const paneWidth = phone ? width - side * 2 : PANE.desktop.width;
+  const titleWidth = headlineWidth(screen);
+  const head = headline(race, titleWidth, phone);
+  const headHeight = sizeWithin(head, titleWidth).height;
+  const highestHead = room.top + HEADLINE_ABOVE[layout];
+  const paneWithin = (most: number) =>
+    panel({
+      face: "pane",
+      section: true,
+      label: words.app.season,
+      width: paneWidth,
+      maxHeight: most,
+      pad: phone ? PANE.phone.pad : PANE.desktop.pad,
+      body: [column(seasonLines(rest, doors, { width: paneWidth, height: most, phone }), { scroll: {} })],
+    });
+  const wholePane = (most: number) => sizeWithin({ ...paneWithin(most), maxHeight: undefined }, paneWidth).height;
+  const phoneRoom = roomOnPhone(screen, room, rest.opened);
+  const staysPut = rest.opened === null || rest.opened === "board";
+  const towers = towersRoom(
+    screen,
+    room,
+    staysPut ? phoneRoom.most : Math.min(phoneRoom.most, wholePane(phoneRoom.most)),
   );
+  const { left, right, foot } = towers;
+  const feet = rest.feetIn(towers);
+  const headY = Math.max(highestHead, Math.min(...feet.map(({ top }) => top)) - OVER_TOWERS - headHeight);
+  const headRight = (width + sizeWithin({ ...head, width: undefined }, titleWidth).width) / 2;
+  const reachesPane = feet.length > 0 && headRight > width - side - paneWidth - AIR;
+  const paneRoom = phone
+    ? phoneRoom
+    : roomOverChat(screen, room, rest.isChatOpen, reachesPane ? headY + headHeight : 0);
+  const namesFoot = (feet.length > 0 ? Math.max(...feet.map(({ y }) => y)) : foot) + nameUnder + landmarkHeight(phone);
+  const underNames = phone && rest.opened === null ? Math.floor(room.foot - AIR - namesFoot) : 0;
+  const paneMost = Math.max(paneRoom.most, underNames);
+  const wholeHeight = wholePane(paneRoom.most);
+  const paneHeight = Math.min(paneMost, wholeHeight);
+  const givesWay = rest.isChatOpen && wholeHeight > paneMost;
+  const step =
+    feet.length > 1 ? Math.min(170, feet[1]!.x - feet[0]!.x) : (right - left) / Math.max(1, race.cards.length);
+  const across = Math.max(step, phone ? NAME_ROOM : 0);
   return [
-    { ...status, offset: [side, top] },
-    !screen.phone && race.begins && { ...startLines(race), offset: [(screen.width - START_LINES_WIDTH) / 2, top] },
-    !screen.phone && race.outcome && winnerLine(race.outcome, { side, inside, top }),
-    ...aspectPlates(rest, feet, doors, screen, { side, inside, lowest, underFoot }),
-    row([atFoot], { width: screen.width, justify: "center", offset: [0, footTop] }),
+    { ...head, offset: [(width - titleWidth) / 2, headY] },
+    ...race.cards.map((card, index) => {
+      const at = feet.find(({ aspectId }) => aspectId === card.aspectId) ?? {
+        x: left + (index + 0.5) * step,
+        y: foot,
+      };
+      return {
+        ...towerName(card, race.cards, across, phone, () => doors.openBoard(card.aspectId)),
+        offset: [
+          at.x - across / 2 + (index - (race.cards.length - 1) / 2) * (across - step),
+          at.y + nameUnder,
+        ] as const,
+      };
+    }),
+    !givesWay && {
+      ...paneWithin(paneMost),
+      offset: phone
+        ? [side, room.foot - paneHeight]
+        : [
+            width - side - paneWidth,
+            Math.max(paneRoom.top, Math.min(paneRoom.middle - paneHeight / 2, paneRoom.foot - paneHeight)),
+          ],
+    },
   ];
 };

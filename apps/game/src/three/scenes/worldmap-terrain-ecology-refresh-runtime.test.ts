@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { buildWorldmapTerrainPageRequests } from "@/testing/worldmap-page-requests";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { BiomeType, StructureType, TileOccupier } from "@bibliothecadao/types";
@@ -12,7 +13,6 @@ import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import {
   WorldmapProceduralTerrain,
-  buildWorldmapTerrainPageRequests,
   type WorldmapProceduralPresentationDiagnostics,
   type WorldmapProceduralPresentationInput,
 } from "@/three/terrain/worldmap-procedural-terrain";

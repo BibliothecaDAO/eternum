@@ -20,11 +20,13 @@ import type Node from "three/src/nodes/core/Node.js";
 import { float, positionGeometry, screenUV, texture, uniform, vec2, vec4 } from "three/tsl";
 import { MeshBasicNodeMaterial, type NodeFrame, NodeUpdateType, RendererUtils, TempNode } from "three/webgpu";
 
+import type { AspectId } from "@bibliothecadao/types";
+
 import { type Pose, setCameraToPose } from "./camera-pose";
 import type { HomeIsles } from "./home-isles";
 import type { PlaceScreen } from "./place";
 
-export type ThingName = keyof HomeIsles;
+export type ThingName = keyof HomeIsles | `tower-${AspectId}`;
 export type LitName = ThingName | "army";
 
 export interface Things {

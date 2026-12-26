@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { builtHeight, HYPERSTRUCTURE_HEIGHT } from "@/three/structures/hyperstructure-design";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
 
-import { ASPECT_HYPERSTRUCTURE_SEEDS } from "./aspect-race-world";
+import { ASPECT_HYPERSTRUCTURE_SEEDS } from "./race-towers";
 import { createTowersToCome, type TowersToCome } from "./towers-to-come";
 
 const APART = 10;

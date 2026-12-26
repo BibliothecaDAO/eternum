@@ -96,7 +96,7 @@ interface UiPanelOptions {
 
 interface UiInnerPanelOptions
   extends
-    Pick<UiBox, "key" | "width" | "height" | "grow" | "gap" | "pad" | "align" | "justify" | "scroll">,
+    Pick<UiBox, "key" | "width" | "height" | "maxHeight" | "grow" | "gap" | "pad" | "align" | "justify" | "scroll">,
     Pick<UiElement, "label" | "tip" | "press" | "href" | "layer" | "voice" | "attributes"> {
   face:
     | "panel"
@@ -484,7 +484,7 @@ export { cssOf } from "./parts/drawn";
 export { COMPUTER_BAR, homeBarHeight, PHONE_BAR_HEIGHT, placeBarHang, type PlaceDoor } from "./parts/place-bar";
 export { COMPUTER_CORNER } from "./parts/place-corner";
 export type { FootPlace } from "./parts/place-foot";
-export { MAP_DISC_SIZE } from "./parts/map-label";
+export { landmarkHeight, MAP_DISC_SIZE } from "./parts/map-label";
 type Kit = ReturnType<typeof kitOf>;
 type KitParts = Omit<Kit, "viewStyle">;
 

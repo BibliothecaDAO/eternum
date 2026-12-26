@@ -1,7 +1,7 @@
 import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 
-import type { RaceTowerEntry } from "@/three/race/aspect-race-world";
+import type { RaceTowerEntry } from "@/three/race/race-towers";
 import { altarFill, type AspectCardData } from "@/ui/features/frontier/aspect/aspect-status-model";
 import { facesInForce } from "@/ui/features/frontier/day/boon-face";
 
