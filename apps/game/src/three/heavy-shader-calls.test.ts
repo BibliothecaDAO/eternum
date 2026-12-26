@@ -57,7 +57,7 @@ const onPlane = (material: Material): Mesh => new Mesh(new PlaneGeometry(), mate
 
 function terrainMeshes(): Mesh[] {
   const surface = createTerrainMaterials(new TerrainBiomeMap().texture, new TerrainVillageMap(), new GroundLights());
-  return [surface.land, surface.layer, surface.layerRift, surface.water].map(onPlane);
+  return [surface.land, surface.openSea, surface.layer, surface.layerRift].map(onPlane);
 }
 
 const ruinMist = (): Mesh[] => {
@@ -73,6 +73,7 @@ const launcherGate = async (sealed: boolean): Promise<Mesh[]> => {
     each: () => {},
     seen: () => {},
     heightAt: () => 0,
+    distanceToSea: () => Number.POSITIVE_INFINITY,
     toSun: new Vector3(0, 1, 0),
     emblemUrl: "",
     phone: false,

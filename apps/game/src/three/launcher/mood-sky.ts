@@ -29,7 +29,7 @@ import {
   vec3,
 } from "three/tsl";
 
-import type { WaterAir } from "@/three/terrain/terrain-material";
+import type { WaterAir } from "@/three/terrain/terrain-water-node";
 import type { Grade } from "@/three/map-finish";
 
 import { type CloudPicture, drawClouds } from "./cloud-picture";

@@ -17,31 +17,23 @@ import {
   output,
   positionLocal,
   positionWorld,
-  positionViewDirection,
   smoothstep,
-  texture,
   transformNormalToView,
   uniform,
-  vec2,
   vec3,
   vec4,
 } from "three/tsl";
-import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
+import { MeshStandardNodeMaterial } from "three/webgpu";
 
-import { atCorners, shadesAtCorners } from "../corner-shading";
+import { atCorners } from "../corner-shading";
 import { MAP_MARKS } from "../map-marks";
 import { LAYER_BIOME_LOOKS } from "./layer-biomes";
 import { cellHash } from "./terrain-cell-hash";
 import { layerFloorAir } from "./terrain-mist-node";
 import { hexEdgeDistanceFrom, terrainHexEdgeDistance } from "./terrain-hex-node";
-import { terrainWaveTile } from "./terrain-detail-tile";
 import { groundSurface } from "./terrain-ground-node";
 import { riftGroundLook } from "./terrain-rift-node";
-import {
-  TERRAIN_DEEP_WATER_DEPTH,
-  TERRAIN_MIN_RENDERED_WATER_DEPTH,
-  TERRAIN_SHALLOW_WATER_DEPTH,
-} from "./terrain-water";
+import { SEA_SHELF, type WaterAir, waterOver } from "./terrain-water-node";
 
 export interface TerrainGrid {
   rest: UniformNode<"float", number>;
@@ -53,18 +45,11 @@ export const TERRAIN_GRID_NO_FOCUS = 1e6;
 export interface TerrainMaterials {
   grid: TerrainGrid;
   land: MeshStandardNodeMaterial;
+  openSea: MeshStandardNodeMaterial;
   layer: MeshStandardNodeMaterial;
   layerRift: MeshStandardNodeMaterial;
-  water: MeshStandardNodeMaterial;
   waterMotion: UniformNode<"float", number>;
   groundMotion: UniformNode<"float", number>;
-}
-
-export interface WaterAir {
-  low: string;
-  high: string;
-  deep: string;
-  power: number;
 }
 
 export interface TerrainLook {
@@ -86,8 +71,10 @@ export function createTerrainMaterials(
     rest: uniform(MAP_MARKS.grid.deepAtRest, "float"),
     focus: uniform(new Vector4().setScalar(TERRAIN_GRID_NO_FOCUS), "vec4"),
   };
+  const lines = look.land === "wildLand" ? null : grid;
   const waterMotion = uniform(1, "float");
   const groundMotion = uniform(1, "float");
+  const sea = { time: time.mul(waterMotion), air: look.water };
   return {
     grid,
     land: createTerrainGroundMaterial(
@@ -95,10 +82,12 @@ export function createTerrainMaterials(
       villageMap,
       groundLights,
       groundMotion,
-      grid,
+      lines,
       look.land,
       look.tuftRelief,
+      sea,
     ),
+    openSea: createOpenSeaMaterial(groundLights, lines, sea),
     layer: createTerrainGroundMaterial(
       biomeMap,
       villageMap,
@@ -107,6 +96,7 @@ export function createTerrainMaterials(
       grid,
       "layer",
       look.tuftRelief,
+      null,
     ),
     layerRift: createTerrainGroundMaterial(
       biomeMap,
@@ -116,193 +106,11 @@ export function createTerrainMaterials(
       grid,
       "layerRift",
       look.tuftRelief,
+      null,
     ),
-    water: createTerrainWaterMaterial(waterMotion, grid, look.water),
     waterMotion,
     groundMotion,
   };
-}
-
-function createTerrainWaterMaterial(
-  waterMotion: UniformNode<"float", number>,
-  grid: TerrainGrid,
-  air: WaterAir | null,
-): MeshStandardNodeMaterial {
-  const material = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.2, ior: 1.333, specularIntensity: 0.9 });
-  material.name = "terrain-water";
-  const shore = attribute<"float">("terrainShore", "float");
-  const waterDepth = attribute<"float">("terrainWaterDepth", "float").max(TERRAIN_MIN_RENDERED_WATER_DEPTH);
-  // Exponential absorption avoids flat shallow/deep bands while retaining readable bathymetry.
-  const depthBlend = waterDepth.div(TERRAIN_DEEP_WATER_DEPTH).mul(-1.6).exp().oneMinus();
-  const shallowEdge = smoothstep(TERRAIN_MIN_RENDERED_WATER_DEPTH, TERRAIN_SHALLOW_WATER_DEPTH, waterDepth).oneMinus();
-  const depthMotion = smoothstep(TERRAIN_MIN_RENDERED_WATER_DEPTH, TERRAIN_SHALLOW_WATER_DEPTH, waterDepth)
-    .mul(0.75)
-    .add(0.25);
-  const waves = createTerrainWaterWaves(waterDepth, depthMotion, waterMotion);
-  material.positionNode = positionLocal.add(vec3(0, waves.height, 0));
-  const ripple = createRippleSlope(waterMotion);
-  const waveNormalView = transformNormalToView(
-    waves.normal.add(air ? ripple.mul(1 - air.power * 0.65) : ripple).normalize(),
-  );
-  material.normalNode = waveNormalView;
-
-  const shelfColor = mix(color("#74d9cf"), color("#2ba7c6"), smoothstep(0.005, 0.1, waterDepth));
-  const bathymetryColor = mix(shelfColor, color("#165c96"), smoothstep(0.12, 0.31, waterDepth));
-  const shorelineColor = mix(bathymetryColor, color("#a6ead8"), shore.mul(shallowEdge).mul(0.35));
-  const fresnel = waveNormalView.dot(positionViewDirection).clamp(0, 1).oneMinus().pow(4).mul(depthMotion);
-  const reflectiveColor = mix(shorelineColor, color("#d4efff"), fresnel.mul(0.4));
-  const foam = createTerrainWaterFoam(shore, waterDepth, waterMotion);
-  const lit = reflectiveColor.add(createShallowBedLight(waterDepth, waterMotion));
-  const glitter = createSunGlitter(waterDepth, waterMotion).mul(foam.oneMinus());
-  const mirror = air && waterMirror(air, waveNormalView, foam);
-  const body = air ? lit.mul(mix(vec3(1), color(air.deep), depthBlend.mul(air.power))) : lit;
-  const water = mix(body, color("#f4fbf7"), foam.mul(0.9));
-  material.colorNode = shadeTerrainSurface(mirror ? water.mul(mirror.share.oneMinus()) : water, grid);
-  material.emissiveNode = mirror ? glitter.add(mirror.seen.mul(mirror.share)) : glitter;
-  const waterRoughness = mix(0.26, 0.16, depthBlend).add(shore.mul(shallowEdge).mul(0.06));
-  material.roughnessNode = mix(waterRoughness, 0.78, foam).clamp(0.12, 0.78);
-  return material;
-}
-
-function waterMirror(
-  air: WaterAir,
-  waveNormalView: Node<"vec3">,
-  foam: Node<"float">,
-): { share: Node<"float">; seen: Node<"vec3"> } {
-  const calm = transformNormalToView(vec3(0, 1, 0))
-    .mul(0.86)
-    .add(waveNormalView.mul(0.14))
-    .normalize();
-  const steep = calm.dot(positionViewDirection).clamp(0, 1);
-  return {
-    share: steep.oneMinus().pow(1.7).mul(0.85).add(0.06).mul(air.power).mul(foam.oneMinus()),
-    seen: mix(color(air.low), color(air.high), smoothstep(0.06, 0.5, steep)),
-  };
-}
-
-function createTerrainWaterWaves(
-  waterDepth: Node<"float">,
-  depthMotion: Node<"float">,
-  waterMotion: UniformNode<"float", number>,
-): { height: Node<"float">; normal: Node<"vec3"> } {
-  const waterTime = time.mul(waterMotion);
-  // Broad crossing swells are resolved by the existing three subdivisions per hex.
-  // Crests stay at the gameplay water level; troughs use at most 80% of the available
-  // depth, keeping both the seabed and the static selection outline unobstructed.
-  const amplitude = waterDepth
-    .mul(0.4)
-    .min(0.12)
-    .mul(smoothstep(0.06, 0.2, waterDepth))
-    .mul(waterMotion);
-  const primaryPhase = positionLocal.x.mul(1.45).add(positionLocal.z.mul(0.58)).sub(waterTime.mul(1.05));
-  const crossPhase = positionLocal.x.mul(-0.63).add(positionLocal.z.mul(1.22)).sub(waterTime.mul(0.83));
-  const ripplePhase = positionLocal.x.mul(1.96).add(positionLocal.z.mul(-1.1)).sub(waterTime.mul(1.31));
-  const height = primaryPhase
-    .sin()
-    .mul(0.62)
-    .add(crossPhase.sin().mul(0.28))
-    .add(ripplePhase.sin().mul(0.1))
-    .sub(1)
-    .mul(amplitude);
-  const swell = atCorners(
-    vec2(
-      primaryPhase
-        .cos()
-        .mul(0.62 * 1.45)
-        .add(crossPhase.cos().mul(0.28 * -0.63))
-        .add(ripplePhase.cos().mul(0.1 * 1.96)),
-      primaryPhase
-        .cos()
-        .mul(0.62 * 0.58)
-        .add(crossPhase.cos().mul(0.28 * 1.22))
-        .add(ripplePhase.cos().mul(0.1 * -1.1)),
-    ).mul(amplitude),
-  );
-  const slope = shadesAtCorners()
-    ? swell
-    : swell.add(createFineRippleSlope(primaryPhase, crossPhase, waterTime, depthMotion, waterMotion));
-  return { height, normal: vec3(slope.x.negate(), 1, slope.y.negate()).normalize() };
-}
-
-function createFineRippleSlope(
-  primaryPhase: Node<"float">,
-  crossPhase: Node<"float">,
-  waterTime: Node<"float">,
-  depthMotion: Node<"float">,
-  waterMotion: UniformNode<"float", number>,
-): Node<"vec2"> {
-  const rippleWarp = primaryPhase.sin().mul(1.6).add(crossPhase.sin().mul(1.1));
-  const capillaryPhase = positionLocal.x.mul(7.1).add(positionLocal.z.mul(5.3)).add(rippleWarp).sub(waterTime.mul(0.9));
-  const capillaryFilter = smoothstep(0.7, 2.4, fwidth(capillaryPhase)).oneMinus();
-  const capillarySlope = capillaryPhase.cos().mul(capillaryFilter).mul(0.0004).mul(depthMotion).mul(waterMotion);
-  const crossRipplePhase = positionLocal.x
-    .mul(-5.8)
-    .add(positionLocal.z.mul(8.9))
-    .sub(rippleWarp)
-    .add(waterTime.mul(0.7));
-  const crossRippleFilter = smoothstep(0.7, 2.4, fwidth(crossRipplePhase)).oneMinus();
-  const crossRippleSlope = crossRipplePhase.cos().mul(crossRippleFilter).mul(0.0003).mul(depthMotion).mul(waterMotion);
-  return vec2(
-    capillarySlope.mul(7.1).add(crossRippleSlope.mul(-5.8)),
-    capillarySlope.mul(5.3).add(crossRippleSlope.mul(8.9)),
-  );
-}
-
-function createRippleSlope(waterMotion: UniformNode<"float", number>): Node<"vec3"> {
-  const drift = time.mul(waterMotion);
-  const at = positionLocal.xz;
-  const one = texture(terrainWaveTile(), at.mul(0.23).add(vec2(drift.mul(0.021), drift.mul(0.013)))).rg.sub(0.5);
-  const two = texture(terrainWaveTile(), at.yx.mul(0.37).sub(vec2(drift.mul(0.017), drift.mul(-0.024)))).rg.sub(0.5);
-  const ripple = one.add(two).mul(waterMotion.mul(0.5).add(0.5));
-  return vec3(ripple.x.mul(-0.5), 0, ripple.y.mul(-0.5));
-}
-
-function createSunGlitter(waterDepth: Node<"float">, waterMotion: UniformNode<"float", number>): Node<"vec3"> {
-  const drift = time.mul(waterMotion);
-  const net = (scale: number, flow: Node<"vec2">) =>
-    texture(terrainWaveTile(), positionLocal.xz.mul(scale).add(flow)).a;
-  const crossing = net(1.37, vec2(drift.mul(0.034), drift.mul(0.021))).mul(
-    net(1.91, vec2(drift.mul(-0.027), drift.mul(0.038))),
-  );
-  const open = smoothstep(TERRAIN_SHALLOW_WATER_DEPTH, TERRAIN_DEEP_WATER_DEPTH, waterDepth).mul(0.7).add(0.3);
-  return vec3(0.95, 1, 1)
-    .mul(smoothstep(0.66, 0.9, crossing))
-    .mul(open)
-    .mul(0.9);
-}
-
-function createShallowBedLight(waterDepth: Node<"float">, waterMotion: UniformNode<"float", number>): Node<"vec3"> {
-  const drift = time.mul(waterMotion);
-  const net = (scale: number, flow: Node<"vec2">) =>
-    texture(terrainWaveTile(), positionLocal.xz.mul(scale).add(flow)).a;
-  const crossing = net(0.23, vec2(drift.mul(0.021), drift.mul(0.013))).mul(
-    net(0.37, vec2(drift.mul(-0.017), drift.mul(0.024))),
-  );
-  const shallow = smoothstep(TERRAIN_DEEP_WATER_DEPTH, TERRAIN_MIN_RENDERED_WATER_DEPTH, waterDepth);
-  return vec3(0.3, 0.38, 0.26).mul(crossing).mul(shallow.mul(shallow)).mul(1.4);
-}
-
-function createTerrainWaterFoam(
-  shore: Node<"float">,
-  waterDepth: Node<"float">,
-  waterMotion: UniformNode<"float", number>,
-): Node<"float"> {
-  const waterTime = time.mul(waterMotion);
-  const shoreWarp = positionLocal.x.mul(2.7).add(positionLocal.z.mul(1.8)).sin().mul(0.4);
-  // Phase travels up the depth contour, so breakers approach every coast instead of cutting across it.
-  const incomingPhase = waterDepth.mul(125).add(shoreWarp).add(waterTime.mul(1.25));
-  const foamWidth = fwidth(incomingPhase).max(0.08);
-  const breakerBand = smoothstep(float(0.8).sub(foamWidth), foamWidth.add(0.8), incomingPhase.sin());
-  const breakup = positionLocal.x
-    .mul(-5.4)
-    .add(positionLocal.z.mul(3.7))
-    .add(waterTime.mul(0.19))
-    .sin()
-    .mul(0.28)
-    .add(0.72);
-  const surfZone = smoothstep(0.012, 0.075, waterDepth).oneMinus();
-  const shorelineWash = smoothstep(0.003, 0.016, waterDepth).oneMinus().mul(0.55);
-  return shore.mul(surfZone.mul(breakerBand).mul(breakup).add(shorelineWash)).clamp(0, 1);
 }
 
 const LIGHT_HUE_KEPT = 0.06;
@@ -314,7 +122,6 @@ function groundLightPool(albedo: Node<"vec3">, light: Node<"vec3">): Node<"vec3"
 type GroundMesh = TerrainLook["land"] | "layer" | "layerRift";
 
 interface GroundMeshInputs {
-  colour: Node<"vec3">;
   tint: Node<"vec3">;
   climate: Node<"vec3">;
   roughness: Node<"float">;
@@ -329,7 +136,6 @@ const riftWithinTile = (rift: Node<"vec3">): Node<"vec3"> =>
   vec3(rift.x, rift.y.mul(smoothstep(0, RIFT_EDGE_FADE, terrainHexEdgeDistance(positionLocal.xz))), rift.z);
 
 const layerInputs = (rift: Node<"vec3"> | null): GroundMeshInputs => ({
-  colour: vec3(0),
   tint: vec3(1),
   climate: vec3(0.5),
   roughness: float(0.95),
@@ -339,7 +145,6 @@ const layerInputs = (rift: Node<"vec3"> | null): GroundMeshInputs => ({
 });
 
 const wildLandInputs = (): GroundMeshInputs => ({
-  colour: attribute<"vec3">("terrainColor", "vec3"),
   tint: attribute<"vec3">("terrainTint", "vec3"),
   climate: attribute<"vec3">("terrainClimate", "vec3"),
   roughness: attribute<"float">("terrainRoughness", "float").clamp(0.7, 1),
@@ -365,9 +170,10 @@ function createTerrainGroundMaterial(
   villageMap: TerrainVillageMap,
   groundLights: GroundLights,
   groundMotion: UniformNode<"float", number>,
-  grid: TerrainGrid,
+  grid: TerrainGrid | null,
   mesh: GroundMesh,
   tuftRelief: number,
+  sea: Sea | null,
 ): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.95 });
   material.name = `terrain-${mesh}-ground`;
@@ -380,17 +186,16 @@ function createTerrainGroundMaterial(
     biomeMap,
     villageMap: mesh === "wildLand" ? null : villageMap,
     at,
-    world: positionWorld,
-    meshColour: inputs.colour,
     meshTint: inputs.tint,
     top: inputs.top,
     climate: inputs.climate,
+    roughness: inputs.roughness,
     time: motion,
     tuftRelief,
+    sea,
   });
   const painted = { albedo: surface.get("albedo") as Node<"vec3">, glow: surface.get("glow") as Node<"vec3"> };
   const { albedo, glow } = inputs.rift ? overRift(painted, inputs.rift, at, motion) : painted;
-  const gloss = surface.get("gloss") as Node<"float">;
   const slope = (surface.get("slope") as Node<"vec2">).mul(inputs.stone.oneMinus());
   const hex = {
     edge: hexEdgeDistanceFrom(surface.get("fromMiddle") as Node<"vec2">),
@@ -401,11 +206,42 @@ function createTerrainGroundMaterial(
     mesh === "land"
       ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid, { edge: hex.edge, quiet: float(0) }))
       : ground;
-  material.roughnessNode = mix(inputs.roughness, 0.35, gloss);
+  material.roughnessNode = surface.get("roughness") as Node<"float">;
   material.emissiveNode = mesh === "land" ? withSpireStone(glow, (stone) => stone.glow) : glow;
+  layOnTheGround(material, groundLights, albedo, slope);
+  return material;
+}
+
+interface Sea {
+  time: Node<"float">;
+  air: WaterAir | null;
+}
+
+function createOpenSeaMaterial(
+  groundLights: GroundLights,
+  grid: TerrainGrid | null,
+  { time, air }: Sea,
+): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ metalness: 0 });
+  material.name = "terrain-open-sea";
+  const at = positionLocal.xz;
+  const deep = float(SEA_SHELF);
+  const water = waterOver({ at, time, under: vec3(0), depth: deep, bed: deep, foam: float(0), air, pixel: null });
+  material.colorNode = drawHexGrid(water.albedo, grid, { edge: terrainHexEdgeDistance(at), quiet: float(0) });
+  material.roughnessNode = water.roughness;
+  material.emissiveNode = water.glow;
+  layOnTheGround(material, groundLights, water.albedo, water.slope);
+  return material;
+}
+
+function layOnTheGround(
+  material: MeshStandardNodeMaterial,
+  groundLights: GroundLights,
+  albedo: Node<"vec3">,
+  slope: Node<"vec2">,
+): void {
   material.outputNode = output.add(vec4(groundLightPool(albedo, atCorners(groundLights.at(positionWorld))), 0));
   material.normalNode = transformNormalToView(normalLocal.add(vec3(slope.x.negate(), 0, slope.y.negate())).normalize());
-  return material;
 }
 
 interface PaintedGround {
@@ -429,23 +265,12 @@ function underLayerAir(albedo: Node<"vec3">, top: Node<"float">): Node<"vec3"> {
   return mix(albedo.mul(0.55), aired, top);
 }
 
-function shadeTerrainSurface(baseColor: Node<"vec3">, grid: TerrainGrid): Node<"vec3"> {
-  return drawHexGrid(liftDarkSurface(baseColor), grid, {
-    edge: terrainHexEdgeDistance(positionLocal.xz),
-    quiet: float(0),
-  });
-}
-
-function liftDarkSurface(baseColor: Node<"vec3">): Node<"vec3"> {
-  const baseLuminance = baseColor.dot(vec3(0.2126, 0.7152, 0.0722)).clamp(0.001, 1);
-  return baseColor.mul(baseLuminance.pow(-0.3));
-}
-
 function drawHexGrid(
   surfaceColor: Node<"vec3">,
-  grid: TerrainGrid,
+  grid: TerrainGrid | null,
   hex: { edge: Node<"float">; quiet: Node<"float"> },
 ): Node<"vec3"> {
+  if (!grid) return surfaceColor;
   const { edge: edgeDistance, quiet } = hex;
   const pixelWidth = fwidth(edgeDistance).max(0.001);
   const border = smoothstep(0.004, pixelWidth.mul(MAP_MARKS.grid.widthPixels).add(0.004), edgeDistance).oneMinus();

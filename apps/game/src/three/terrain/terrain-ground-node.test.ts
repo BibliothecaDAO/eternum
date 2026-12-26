@@ -77,7 +77,6 @@ describe("WebGL fallback terrain fragment shaders", () => {
     } finally {
       surface.land.dispose();
       surface.layer.dispose();
-      surface.water.dispose();
       deep.dispose();
       biomeMap.dispose();
       lights.dispose();
@@ -113,7 +112,7 @@ describe("WebGL fallback terrain fragment shaders", () => {
     expect(readings(wild!)).toHaveLength(3);
     expect(biomeReads(map!).length - biomeReads(wild!).length).toBe(1);
     expect(biomeReads(realm!)).toHaveLength(biomeReads(map!).length);
-    expect(realm!.length).toBeLessThan(map!.length * 0.85);
+    expect(realm!.length).toBeLessThan(map!.length * 0.9);
   });
 
   it("keeps every patch of the ground where three's own noise puts it", () => {

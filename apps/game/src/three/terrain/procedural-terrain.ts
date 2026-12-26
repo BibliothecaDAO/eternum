@@ -222,9 +222,9 @@ export class ProceduralTerrain {
     this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap, this.groundLights, look);
     this.tintWhatStandsOnIt();
     this.clearWithFog(this.materials.land);
+    this.clearWithFog(this.materials.openSea);
     this.clearWithFog(this.materials.layer);
     this.clearWithFog(this.materials.layerRift);
-    this.clearWithFog(this.materials.water);
     this.clearWithFog(this.etherealMaterial);
     this.clearWithFog(this.etherealBorders.material);
     this.setQuality(this.quality);
@@ -640,9 +640,9 @@ export class ProceduralTerrain {
     this.wildlife.dispose();
     new Set([
       this.materials.land,
+      this.materials.openSea,
       this.materials.layer,
       this.materials.layerRift,
-      this.materials.water,
       this.etherealMaterial,
       this.etherealBorders.material,
     ]).forEach((material) => material.dispose());
@@ -771,8 +771,7 @@ export class ProceduralTerrain {
       group.add(ground);
     };
     try {
-      if (preparedPage.buffers.indices.length)
-        addGround(createTerrainMesh(preparedPage.buffers, this.materials.land, "land"));
+      if (preparedPage.buffers.indices.length) addGround(createTerrainMesh(preparedPage.buffers, this.materials));
       if (preparedPage.basaltInstances) {
         this.basaltGeometry ??= createBasaltGeometry();
         for (const [depth, tiles] of groupBasaltByDepth(preparedPage.basaltInstances)) {
@@ -791,9 +790,6 @@ export class ProceduralTerrain {
       }
       if (preparedPage.borderBuffers) {
         group.add(createBorderMesh(preparedPage.borderBuffers, this.etherealBorders.material));
-      }
-      if (preparedPage.waterBuffers) {
-        addGround(createTerrainMesh(preparedPage.waterBuffers, this.materials.water, "water"));
       }
     } catch (error) {
       disposePageGroup(group);
@@ -924,16 +920,17 @@ function createBorderMesh(buffers: TerrainBorderBuffers, material: MeshBasicNode
 
 function createTerrainMesh(
   buffers: TerrainGeometryBuffers,
-  material: TerrainMaterials["land"],
-  layer: "land" | "water",
+  { land, openSea }: Pick<TerrainMaterials, "land" | "openSea">,
 ): Mesh {
   const geometry = new BufferGeometry();
   try {
-    geometry.name = `procedural-terrain-${layer}`;
-    geometry.setIndex(new BufferAttribute(buffers.indices, 1));
+    geometry.name = "procedural-terrain-land";
+    const { indices, openSeaFrom } = buffers;
+    geometry.setIndex(new BufferAttribute(indices, 1));
+    if (openSeaFrom > 0) geometry.addGroup(0, openSeaFrom, 0);
+    if (openSeaFrom < indices.length) geometry.addGroup(openSeaFrom, indices.length - openSeaFrom, 1);
     geometry.setAttribute("position", new BufferAttribute(buffers.positions, 3));
     geometry.setAttribute("normal", new BufferAttribute(buffers.normals, 3));
-    geometry.setAttribute("uv", new BufferAttribute(buffers.uvs, 2));
     geometry.setAttribute(
       "terrainBasaltWeight",
       new BufferAttribute(buffers.basaltWeights ?? new Float32Array(buffers.positions.length / 3), 1),
@@ -942,12 +939,9 @@ function createTerrainMesh(
       "terrainRift",
       new BufferAttribute(buffers.rift ?? new Float32Array((buffers.positions.length / 3) * 3), 3),
     );
-    geometry.setAttribute("terrainColor", new BufferAttribute(buffers.colors, 3));
     geometry.setAttribute("terrainRoughness", new BufferAttribute(buffers.roughness, 1));
-    geometry.setAttribute("terrainShore", new BufferAttribute(buffers.shore, 1));
     geometry.setAttribute("terrainClimate", new BufferAttribute(buffers.climate, 3));
     geometry.setAttribute("terrainTint", new BufferAttribute(buffers.tints, 3));
-    geometry.setAttribute("terrainWaterDepth", new BufferAttribute(buffers.waterDepth, 1));
     geometry.boundingBox = new Box3(new Vector3(...buffers.bounds.boxMin), new Vector3(...buffers.bounds.boxMax));
     geometry.boundingSphere = new Sphere(new Vector3(...buffers.bounds.sphereCenter), buffers.bounds.sphereRadius);
   } catch (error) {
@@ -955,9 +949,9 @@ function createTerrainMesh(
     throw error;
   }
 
-  const mesh = new Mesh(geometry, material);
-  mesh.name = `procedural-terrain-${layer}`;
-  mesh.castShadow = layer === "land";
+  const mesh = new Mesh(geometry, [land, openSea]);
+  mesh.name = "procedural-terrain-land";
+  mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.raycast = disableTerrainRaycast;
   return mesh;

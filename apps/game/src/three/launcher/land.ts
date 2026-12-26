@@ -37,6 +37,9 @@ import { SpireModel } from "@/three/structures/spire-model";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { SHADOW_ONLY_LAYER } from "@/three/terrain/terrain-prop-pools";
+import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
+import { distanceToSea } from "@/three/terrain/terrain-shore";
+import { isTerrainWaterBiome } from "@/three/terrain/terrain-water";
 import type { TerrainPropView } from "@/three/terrain/terrain-prop-view";
 import type { PreparedTerrainPage } from "@/three/terrain/terrain-types";
 import { gltfLoader } from "@/three/utils/gltf-loader";
@@ -209,6 +212,10 @@ async function buildLand(
     if (shadowRefresh.consumeRefresh(delta * 1000, keepsLandShadow ? KEPT_SHADOW_GAP_MS : 0)) shadow.needsUpdate = true;
   };
   const surfaceAt = (x: number, z: number) => terrain.sampleHeight(x, z);
+  const isSeaAt = (col: number, row: number) => {
+    const { x, z } = terrainHexToWorld(col, row);
+    return isTerrainWaterBiome(terrain.sampleSurface(x, z).biome);
+  };
   const spotOf = ({
     hex: [col, row],
     nudge: [right, near] = [0, 0],
@@ -293,6 +300,7 @@ async function buildLand(
       seen: (look) => void looks.push(look),
       lightModels,
       heightAt: surfaceAt,
+      distanceToSea: (x, z) => distanceToSea({ x, z }, isSeaAt),
       toSun: sunWay(mood),
       emblemUrl,
       phone: screen().phone,
@@ -440,7 +448,6 @@ async function buildLand(
     lights.sun.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
     scene.add(lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
     terrain.setQuality("high");
-    terrain.setGridAtRest(0);
     if (compile.blocksFrames?.() && screen().phone) terrain.keepAnimalsAway();
     await terrain.loadProps();
     await layGround(terrain, () => pageOf(groundRequest(set.ground), land, growth));

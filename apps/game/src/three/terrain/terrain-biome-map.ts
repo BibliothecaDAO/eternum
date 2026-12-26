@@ -80,23 +80,29 @@ export class TerrainBiomeMap {
         .map((cell) => [biomeMapTexel(cell.col, cell.row), cell]),
     );
     for (const [at, { col, row }] of touched) {
-      const own = this.texels[at * 4];
-      this.texels[at * 4 + 2] = getNeighborHexes(col, row).some((beside) => {
-        const { biome, ground } = this.read(beside.col, beside.row);
-        return biome !== 0 && biome !== own && ground !== groundNumber("water");
-      })
-        ? 255
-        : 0;
+      const own = this.read(col, row);
+      const isSea = ({ ground }: { ground: number }) => ground === groundNumber("water");
+      const others = getNeighborHexes(col, row)
+        .map((beside) => this.read(beside.col, beside.row))
+        .filter(({ biome }) => biome !== 0 && biome !== own.biome);
+      const isShore = own.biome !== 0 && others.some((beside) => isSea(beside) !== isSea(own));
+      const meetsAnother = isShore || (!isSea(own) && others.length > 0);
+      this.texels[at * 4 + 2] = meetsAnother ? 255 : 0;
+      this.texels[at * 4 + 3] = isShore ? 255 : 0;
     }
     this.texture.needsUpdate = true;
   }
 
-  read(col: number, row: number): { biome: number; ground: number; meetsAnother: boolean; written: boolean } {
+  read(
+    col: number,
+    row: number,
+  ): { biome: number; ground: number; meetsAnother: boolean; isShore: boolean; written: boolean } {
     const at = biomeMapTexel(col, row) * 4;
     return {
       biome: this.texels[at],
       ground: this.texels[at + 1],
       meetsAnother: this.texels[at + 2] !== 0,
+      isShore: this.texels[at + 3] !== 0,
       written: this.texels[at] !== 0,
     };
   }

@@ -25,7 +25,6 @@ import type { RendererSurfaceLike } from "@/three/renderer-backend";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { PreparedTerrainPage, TerrainPageRequest } from "@/three/terrain/terrain-types";
-import { TERRAIN_SHALLOW_WATER_DEPTH } from "@/three/terrain/terrain-water";
 import { measureTerrainEcologyTransects } from "@/three/terrain/verification/terrain-ecology-transects";
 import { TERRAIN_DEEP_FOG_COLOR, TERRAIN_DEEP_FOG_OPACITY } from "@/three/terrain/terrain-fog-style";
 import { configureGltfTextureSupport } from "@/three/utils/utils";
@@ -77,17 +76,11 @@ interface ProceduralTerrainDebugStats {
   triangles: number;
   textures: number;
   vertices: number;
-  waterDepthMax: number;
-  waterDepthMin: number;
-  waterFoamVertices: number;
   waterInteractionInstances: number;
   waterInteractionTriangles: number;
   waterWakeInstances: number;
   wetlandEdgeStrength: number;
   wetlandInteriorStrength: number;
-  waterShorelineVertices: number;
-  waterTriangles: number;
-  waterVertices: number;
 }
 
 /**
@@ -304,7 +297,6 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
   const propStats = terrain.getPropStats();
   const shroudStats = terrain.getShroudStats();
   const ecologyTransects = measureTerrainEcologyTransects(request);
-  const waterGeometry = measureWaterGeometry(prepared.waterBuffers);
   const movementInteractionStats = terrain.getMovementInteractionStats();
   terrain.object3d.userData.verification = {
     biomeCount: new Set(prepared.request.cells.map(({ biome }) => biome).filter(Boolean)).size,
@@ -337,7 +329,6 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
     waterInteractionInstances: movementInteractionStats.water.instances,
     waterInteractionTriangles: movementInteractionStats.water.triangles,
     waterWakeInstances: movementInteractionStats.water.wakes,
-    ...waterGeometry,
     ...ecologyTransects,
   } satisfies Omit<
     ProceduralTerrainDebugStats,
@@ -389,39 +380,6 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
     scene,
     terrain,
     firstRenderMs,
-  };
-}
-
-function measureWaterGeometry(
-  buffers: PreparedTerrainPage["waterBuffers"],
-): Pick<
-  ProceduralTerrainDebugStats,
-  | "waterDepthMax"
-  | "waterDepthMin"
-  | "waterFoamVertices"
-  | "waterShorelineVertices"
-  | "waterTriangles"
-  | "waterVertices"
-> {
-  if (!buffers || buffers.waterDepth.length === 0) {
-    return {
-      waterDepthMax: 0,
-      waterDepthMin: 0,
-      waterFoamVertices: 0,
-      waterShorelineVertices: 0,
-      waterTriangles: 0,
-      waterVertices: 0,
-    };
-  }
-  return {
-    waterDepthMax: Math.max(...buffers.waterDepth),
-    waterDepthMin: Math.min(...buffers.waterDepth),
-    waterFoamVertices: Array.from(buffers.waterDepth).filter(
-      (depth, index) => depth <= TERRAIN_SHALLOW_WATER_DEPTH && buffers.shore[index] > 0.35,
-    ).length,
-    waterShorelineVertices: Array.from(buffers.waterDepth).filter((depth) => depth <= 0.002_001).length,
-    waterTriangles: buffers.indices.length / 3,
-    waterVertices: buffers.positions.length / 3,
   };
 }
 

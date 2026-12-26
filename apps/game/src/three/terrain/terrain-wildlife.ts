@@ -20,7 +20,7 @@ import { findNearestTerrainHex, terrainCellKey, terrainNeighborCoordinates } fro
 import { getTerrainPropRole } from "./terrain-prop-catalog";
 import type { TerrainPropView } from "./terrain-prop-view";
 import type { TerrainCellInput, TerrainPropInstance, TerrainSurfaceSample } from "./terrain-types";
-import { isTerrainWaterBiome, TERRAIN_WATER_LEVEL } from "./terrain-water";
+import { isTerrainWaterBiome } from "./terrain-water";
 import { releaseDrawnObject } from "../utils/release-drawn-object";
 import { isDiscoveredCell } from "@/three/terrain/terrain-cell";
 
@@ -286,10 +286,7 @@ export class TerrainWildlife {
   private poseView(view: WildlifeView, creature: RoamingCreature): void {
     const traits = creatureTraits(creature.species);
     const surface = this.groundUnder(view, creature);
-    const height =
-      traits.movement === "water"
-        ? TERRAIN_WATER_LEVEL - 0.03
-        : surface.height + FLIGHT_HEIGHT * creature.lift * creature.lift * (3 - 2 * creature.lift);
+    const height = surface.height + FLIGHT_HEIGHT * creature.lift * creature.lift * (3 - 2 * creature.lift);
     view.root.position.set(creature.x, height, creature.z);
     const facing = traits.sidles ? creature.yaw - Math.PI / 2 : creature.yaw;
     this.up.set(...(traits.movement === "land" ? surface.normal : ([0, 1, 0] as const)));

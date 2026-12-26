@@ -3,7 +3,6 @@ import { mix, normalWorld } from "three/tsl";
 import {
   AmbientLightNode,
   HemisphereLightNode,
-  MeshPhysicalNodeMaterial,
   MeshStandardNodeMaterial,
   PhongLightingModel,
   WebGPURenderer as ThreeRenderer,
@@ -53,14 +52,13 @@ const withShine = {
   setupLightingModel: standardMaterial.setupLightingModel,
   setupVariants: standardMaterial.setupVariants,
 };
-const isMatte = (material: LitMaterial) =>
-  settledGraphics()?.profile.shine === false && !(material instanceof MeshPhysicalNodeMaterial);
+const isMatte = () => settledGraphics()?.profile.shine === false;
 
 standardMaterial.setupLightingModel = function () {
-  return isMatte(this) ? new PhongLightingModel(false) : withShine.setupLightingModel.call(this);
+  return isMatte() ? new PhongLightingModel(false) : withShine.setupLightingModel.call(this);
 };
 standardMaterial.setupVariants = function (builder) {
-  if (!isMatte(this)) return withShine.setupVariants.call(this, builder);
+  if (!isMatte()) return withShine.setupVariants.call(this, builder);
   const metal = this.metalnessNode ?? materialMetalness;
   diffuseColor.rgb.assign(diffuseColor.rgb.mul(metal.mul(METAL_DARKENS).oneMinus()));
 };

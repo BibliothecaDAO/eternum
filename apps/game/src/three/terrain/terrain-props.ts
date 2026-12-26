@@ -18,6 +18,8 @@ import {
 } from "./layer-biomes";
 import { isTerrainArmySpaceClear, TERRAIN_ARMY_ROUTE_HALF_WIDTH } from "./terrain-army-clearance";
 import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
+import { BORDER_SWAYS_AT_MOST, distanceToSea } from "./terrain-shore";
+import { isTerrainWaterBiome } from "./terrain-water";
 import { TERRAIN_BIOME_ART_DIRECTIONS } from "./terrain-biome-art-direction";
 import { TerrainField, type TerrainPropDensityContext } from "./terrain-field";
 import { hashTerrainCoordinates, terrainHashToUnitFloat } from "./terrain-hash";
@@ -720,6 +722,7 @@ function buildTerrainPropCandidate(
   );
   const scale = resolveTerrainPropScale(archetype, scaleValue, accepted.densityContext);
   if (!isClearOfUnits(archetype, scale, site.owner, site.worldX, site.worldZ, context.eligibleByKey)) return null;
+  if (!standsAshore(archetype, scale, site, context.eligibleByKey)) return null;
   const tintValue = hashUnit(latticeX, latticeZ, context.elevationSeed, context.moistureSeed, `prop-${layer}-tint-v2`);
   return {
     appearance: resolveTerrainPropAppearance(archetype, tintValue, accepted.densityContext),
@@ -762,6 +765,21 @@ function isClearOfUnits(
       isOccupied: (col, row) => eligibleByKey.get(terrainCellKey(col, row))?.occupied ?? false,
     },
   );
+}
+
+function standsAshore(
+  archetype: TerrainPropArchetypeId,
+  scale: number,
+  { owner, worldX, worldZ }: Pick<TerrainPropCandidateSite, "owner" | "worldX" | "worldZ">,
+  eligibleByKey: ReadonlyMap<string, TerrainCellInput>,
+): boolean {
+  const footprint =
+    getTerrainPropPlacementLayer(archetype) === "canopy"
+      ? TRUNK_CLEARANCE_RADIUS
+      : getTerrainPropFootprintRadius(archetype);
+  const isSea = (col: number, row: number) =>
+    isTerrainWaterBiome(eligibleByKey.get(terrainCellKey(col, row))?.biome ?? null);
+  return distanceToSea({ x: worldX, z: worldZ }, isSea, owner) >= BORDER_SWAYS_AT_MOST + footprint * scale;
 }
 
 function resolveArmyClearanceFootprint(archetype: TerrainPropArchetypeId): number {

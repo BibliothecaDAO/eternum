@@ -12,6 +12,8 @@ const LIFT = 0.04;
 const TUFTS = 110;
 const BLADES = 4;
 const TOO_BARE_FOR_GRASS = 0.55;
+const DRY_FROM_SEA = 0.5;
+const EARTH_FADES_OVER = 0.4;
 const EARTH = { light: "#cdbd9f", dark: "#8d7b62" } as const;
 const GRASS = "#7d9a45";
 
@@ -19,6 +21,7 @@ interface Court {
   at: Spot;
   reach: number;
   heightAt(x: number, z: number): number;
+  distanceToSea(x: number, z: number): number;
 }
 
 const clamped = (share: number): number => Math.min(1, Math.max(0, share));
@@ -27,6 +30,9 @@ const wornAt = (x: number, z: number, fromMiddle: number): number => {
   const mottle = mottleAt(x * 1.5, z * 1.5) * 0.6 + mottleAt(x * 4, z * 4) * 0.4;
   return clamped(((1 - fromMiddle) * 2.6 + mottle * 1.5 - 1.05) * 2.4);
 };
+
+const dryAt = (court: Court, x: number, z: number): number =>
+  clamped((court.distanceToSea(x, z) - DRY_FROM_SEA) / EARTH_FADES_OVER);
 
 const spotOn = ({ at: [x, z], reach }: Court, turn: number, share: number): Spot => [
   x + Math.sin(turn) * share * reach,
@@ -43,7 +49,7 @@ const bareEarth = (court: Court): Mesh => {
       spots.push(x, court.heightAt(x, z) + LIFT, z);
       const bright = mottleAt(x * 0.9 + 9, z * 0.9) * 0.55 + mottleAt(x * 6, z * 6) * 0.3 + (1 - share) * 0.3;
       mixed.copy(dark).lerp(light, clamped(bright));
-      paint.push(mixed.r, mixed.g, mixed.b, ring === RINGS ? 0 : wornAt(x, z, share));
+      paint.push(mixed.r, mixed.g, mixed.b, ring === RINGS ? 0 : wornAt(x, z, share) * dryAt(court, x, z));
       if (ring === RINGS) continue;
       const [here, out] = [ring * SPOKES, (ring + 1) * SPOKES];
       const next = (spoke + 1) % SPOKES;
@@ -76,7 +82,7 @@ const grassAtTheEdge = (court: Court): Mesh | null => {
   for (let tuft = 0; tuft < TUFTS; tuft++) {
     const share = 0.55 + speckleAt(tuft, 7) * 0.5;
     const [x, z] = spotOn(court, speckleAt(tuft, 3) * Math.PI * 2, share);
-    if (wornAt(x, z, share) > TOO_BARE_FOR_GRASS) continue;
+    if (wornAt(x, z, share) > TOO_BARE_FOR_GRASS || dryAt(court, x, z) === 0) continue;
     for (let blade = 0; blade < BLADES; blade++) blades.push(bladeAt(x, court.heightAt(x, z), z, tuft, blade));
   }
   if (blades.length === 0) return null;

@@ -11,69 +11,63 @@ import { fromRenderHex, toRenderHex, worldOrigin } from "@/three/world-origin";
 
 import type { GroundName, ShapeName } from "./grounds";
 
-export type LandField = Exclude<keyof typeof VERTEX_FLOATS, "basaltWeights" | "rift">;
+type LandField = Exclude<keyof typeof VERTEX_FLOATS, "basaltWeights" | "rift">;
 
 const FIELD_STEPS: Record<LandField, number> = {
   positions: 16_384,
   normals: 1_024,
-  colors: 1_024,
   tints: 512,
   climate: 1_024,
   roughness: 512,
-  shore: 512,
-  waterDepth: 4_096,
-  uvs: 1,
 };
 const LAND_FIELDS = Object.keys(FIELD_STEPS) as LandField[];
 
-export type Land = Pick<PreparedTerrainPage, "buffers" | "waterBuffers">;
+export type Land = Pick<PreparedTerrainPage, "buffers">;
 export type Growth = Pick<PreparedTerrainPage, "propInstances" | "shroudInstances" | "diagnostics" | "fingerprint">;
 
-interface MeshHead {
+interface LandHead {
   vertices: number;
   indices: number;
+  openSeaFrom: number;
   bounds: TerrainGeometryBuffers["bounds"];
 }
 
 export const landFile = (shape: ShapeName) => `grounds/${shape}.land`;
 export const growthFile = (ground: GroundName) => `grounds/${ground}.growth`;
 
-export function packLand({ buffers, waterBuffers }: Land): Promise<ArrayBuffer> {
-  const meshes = waterBuffers ? [buffers, waterBuffers] : [buffers];
-  const heads: MeshHead[] = meshes.map(({ positions, indices, bounds }) => ({
-    vertices: positions.length / 3,
-    indices: indices.length,
-    bounds,
-  }));
-  const head = new TextEncoder().encode(JSON.stringify(heads));
-  const planes = meshes.flatMap((mesh) => [
-    bytePlanes(mesh.indices, 1, 1),
-    ...LAND_FIELDS.map((name) => bytePlanes(mesh[name], VERTEX_FLOATS[name], FIELD_STEPS[name])),
+export function packLand({ buffers }: Land): Promise<ArrayBuffer> {
+  const { positions, indices, openSeaFrom, bounds } = buffers;
+  const landHead: LandHead = { vertices: positions.length / 3, indices: indices.length, openSeaFrom, bounds };
+  const head = new TextEncoder().encode(JSON.stringify(landHead));
+  return pressed([
+    new Uint8Array(Uint32Array.of(head.length).buffer),
+    head,
+    bytePlanes(indices, 1, 1),
+    ...LAND_FIELDS.map((name) => bytePlanes(buffers[name], VERTEX_FLOATS[name], FIELD_STEPS[name])),
   ]);
-  return pressed([new Uint8Array(Uint32Array.of(head.length).buffer), head, ...planes]);
 }
 
 export async function unpackLand(file: ArrayBuffer, breathe: () => Promise<void>): Promise<Land> {
   const bytes = new Uint8Array(await released(file));
   const headLength = new DataView(bytes.buffer).getUint32(0, true);
-  const heads = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headLength))) as MeshHead[];
+  const head = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headLength))) as LandHead;
   let at = 4 + headLength;
   const read = <Values extends Float32Array | Uint32Array>(into: Values, size: number, steps: number): Values => {
     fromBytePlanes(bytes.subarray(at, at + into.length * 4), into, size, steps);
     at += into.length * 4;
     return into;
   };
-  const meshes: TerrainGeometryBuffers[] = [];
-  for (const { vertices, indices, bounds } of heads) {
-    const mesh: Partial<TerrainGeometryBuffers> = { bounds, indices: read(new Uint32Array(indices), 1, 1) };
-    for (const name of LAND_FIELDS) {
-      const size = VERTEX_FLOATS[name];
-      mesh[name] = read(new Float32Array(vertices * size), size, FIELD_STEPS[name]);
-      await breathe();
-    }
-    meshes.push(mesh as TerrainGeometryBuffers);
+  const buffers: Partial<TerrainGeometryBuffers> = {
+    bounds: head.bounds,
+    openSeaFrom: head.openSeaFrom,
+    indices: read(new Uint32Array(head.indices), 1, 1),
+  };
+  for (const name of LAND_FIELDS) {
+    const size = VERTEX_FLOATS[name];
+    buffers[name] = read(new Float32Array(head.vertices * size), size, FIELD_STEPS[name]);
+    await breathe();
   }
-  return { buffers: meshes[0]!, waterBuffers: meshes[1] ?? null };
+  return { buffers: buffers as TerrainGeometryBuffers };
 }
 
 export const packGrowth = ({

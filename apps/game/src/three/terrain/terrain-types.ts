@@ -80,15 +80,12 @@ export interface TerrainGeometryBuffers {
   rift?: Float32Array;
   bounds: TerrainGeometryBounds;
   climate: Float32Array;
-  colors: Float32Array;
   tints: Float32Array;
   indices: Uint32Array;
+  openSeaFrom: number;
   normals: Float32Array;
   positions: Float32Array;
   roughness: Float32Array;
-  shore: Float32Array;
-  uvs: Float32Array;
-  waterDepth: Float32Array;
 }
 
 /** Border strips carry only what their unlit material and the fog reveal read. */
@@ -115,15 +112,11 @@ export function getTerrainGeometryBufferViews(
     ...(buffers.basaltWeights ? [buffers.basaltWeights] : []),
     ...(buffers.rift ? [buffers.rift] : []),
     buffers.climate,
-    buffers.colors,
     buffers.tints,
     buffers.indices,
     buffers.normals,
     buffers.positions,
     buffers.roughness,
-    buffers.shore,
-    buffers.uvs,
-    buffers.waterDepth,
   ];
 }
 
@@ -156,7 +149,6 @@ export interface PreparedTerrainPage {
   request: TerrainPageRequest;
   shroudInstances: readonly TerrainShroudInstance[];
   propInstances: readonly TerrainPropInstance[];
-  waterBuffers: TerrainGeometryBuffers | null;
 }
 
 export interface TerrainShroudInstance {

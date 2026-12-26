@@ -5,7 +5,7 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 import { attribute, color, mix, smoothstep, uniform, uv } from "three/tsl";
 import type UniformNode from "three/src/nodes/core/UniformNode.js";
 
-import { TERRAIN_WATER_LEVEL } from "./terrain-water";
+import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 
 export const TERRAIN_WATER_INTERACTION_CAPACITY = 256;
 
@@ -24,7 +24,7 @@ export interface TerrainWaterInteractionStats {
 }
 
 const WATER_INTERACTION_ATTRIBUTE = "terrainWaterInteraction";
-const WATER_INTERACTION_Y = TERRAIN_WATER_LEVEL + 0.012;
+const WATER_INTERACTION_Y = TERRAIN_GROUND_HEIGHT + 0.012;
 
 export class TerrainWaterInteractionPool {
   readonly object3d = new Group();

@@ -7,7 +7,7 @@ import {
   Scene,
   WebGPUCoordinateSystem,
 } from "three";
-import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, PhongLightingModel } from "three/webgpu";
+import { MeshStandardNodeMaterial, PhongLightingModel } from "three/webgpu";
 import { uniform } from "three/tsl";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -74,14 +74,13 @@ it("draws a mesh prepared after its scene's light was added with the shader that
   expect(written.filter((name) => name === "after the light")).toHaveLength(1);
 });
 
-it("lights every surface but water without a shine at Low, and with one at the other qualities", () => {
+it("lights every surface without a shine at Low, and with one at the other qualities", () => {
   const computer = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false };
   const isMatte = (material: MeshStandardNodeMaterial) =>
     (material.setupLightingModel() as object) instanceof PhongLightingModel;
 
   settleGraphics({ ...computer, isPhone: true, memoryGb: 2 });
   expect(isMatte(new MeshStandardNodeMaterial())).toBe(true);
-  expect(isMatte(new MeshPhysicalNodeMaterial())).toBe(false);
   const metal = new MeshStandardNodeMaterial();
   metal.metalnessNode = uniform(1).setName("metalOf");
   expect(compileWebGLShaders(new Mesh(new BoxGeometry(), metal)).fragmentShader).toContain("metalOf");

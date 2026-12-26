@@ -75,7 +75,7 @@ describe("ProceduralTerrain", () => {
     expect(meshes.map((mesh) => mesh.count)).toEqual([1, 1, 1, 1, 1]);
     expect(new Set(meshes.map((mesh) => mesh.material)).size).toBe(3);
     expect(new Set(meshes.map((mesh) => mesh.geometry)).size).toBe(1);
-    expect(frontier.waterBuffers).toBeNull();
+    expect(frontier.buffers.positions).toHaveLength(0);
     expect(frontier.propInstances.filter((prop) => !LAYER_PROP_IDS.some((id) => id === prop.archetype))).toEqual([]);
     const materials = {
       1: "terrain-layer-ground",

@@ -78,7 +78,7 @@ import { CameraView } from "@/three/scenes/camera-view";
 import { CAMERA_CONFIG } from "@/three/constants";
 import { ARMY_PLATE_HEIGHT } from "@/three/constants/army-constants";
 import { type LabelOver, type SceneSetupContext } from "@/three/scenes/hexagon-scene";
-import { placePositionOnTerrain } from "@/three/terrain/terrain-surface";
+import { placePositionOnTerrain, TERRAIN_GROUND_HEIGHT } from "@/three/terrain/terrain-surface";
 import { settledGraphics, type RenderVisualProfile } from "@/three/render-profile";
 import { compilesSlowlyOnAPhone } from "@/three/graphics-preferences";
 import { hexCellKey } from "@/three/terrain/hex-cell-key";
@@ -215,8 +215,6 @@ import { playerColorManager } from "@/three/systems/player-colors";
 import { resolveWorldmapContentLadder, type WorldmapContentLadder } from "./worldmap-content-ladder";
 import type { TerrainRoadAnchor, TerrainSettlementAnchor } from "@/three/terrain/terrain-types";
 import type { GroundLights } from "@/three/terrain/ground-lights";
-import { findNearestTerrainHex } from "@/three/terrain/terrain-coordinates";
-import { reclaimsLandFromWater } from "@/three/terrain/terrain-settlement-ground";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import type { TerrainMovementInteraction } from "@/three/terrain/terrain-movement-effects";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
@@ -410,12 +408,7 @@ import {
   bindWorldmapTerrainEcologyRefresh,
   collectWorldmapTerrainEcologyAnchors,
 } from "./worldmap-terrain-ecology-refresh-runtime";
-import {
-  groundHeightOf,
-  takeShownTiles,
-  WorldmapTerrainContent,
-  type TerrainCellFacts,
-} from "./worldmap-terrain-content";
+import { takeShownTiles, WorldmapTerrainContent, type TerrainCellFacts } from "./worldmap-terrain-content";
 import { presentResult } from "@/three/presented-results";
 import {
   WORLDMAP_CAMERA_ZOOM,
@@ -1053,10 +1046,7 @@ export default class WorldmapScene extends WarpTravel {
 
   private readonly groundSurface: TerrainSurface = {
     sampleSurface: (x, z) => this.proceduralTerrain.sampleSurface(x, z),
-    sampleHeight: (x, z) => {
-      const hex = findNearestTerrainHex(x, z);
-      return groundHeightOf(this.readTerrainCell(hex.col, hex.row), Boolean(activeMapLayer()));
-    },
+    sampleHeight: () => TERRAIN_GROUND_HEIGHT,
   };
 
   public override getGroundLights(): GroundLights {
@@ -4177,10 +4167,6 @@ export default class WorldmapScene extends WarpTravel {
       surfacePresentation: deepZone ? "deep" : etherealSurfaceAt(this.expeditionGrid(), hex, spire),
       deepZone,
       occupied: spire || structures.length > 0,
-      reclaimsLand: structures.some((structure) => {
-        const category = this.structureFactsOf(structure.entityId)?.base.category;
-        return category !== undefined && reclaimsLandFromWater(category);
-      }),
     };
   }
 

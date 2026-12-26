@@ -37,6 +37,7 @@ export interface Stage {
   each(update: (delta: number) => void): void;
   seen(look: (view: TerrainPropView) => void): void;
   heightAt(x: number, z: number): number;
+  distanceToSea(x: number, z: number): number;
   toSun: Vector3;
   emblemUrl: string;
   phone: boolean;

@@ -64,7 +64,6 @@ function postPage(id: number, page: PreparedTerrainPage): void {
 function collectTransferables(page: PreparedTerrainPage): Transferable[] {
   return [
     ...collectGeometryTransferables(page.buffers),
-    ...(page.waterBuffers ? collectGeometryTransferables(page.waterBuffers) : []),
     ...(page.basaltInstances ? [page.basaltInstances.buffer as ArrayBuffer] : []),
     ...(page.riftInstances ? [page.riftInstances.buffer as ArrayBuffer] : []),
     ...(page.borderBuffers

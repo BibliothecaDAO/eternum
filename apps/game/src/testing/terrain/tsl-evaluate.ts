@@ -43,6 +43,8 @@ const METHODS: Record<string, (...values: number[]) => number> = {
   abs: Math.abs,
   sign: Math.sign,
   oneMinus: (a) => 1 - a,
+  negate: (a) => -a,
+  sqrt: Math.sqrt,
   max: Math.max,
   min: Math.min,
   step: (edge, x) => Number(x >= edge),

@@ -55,6 +55,7 @@ import { seasonOpensScenario } from "./season-opens-scenario";
 import { firstTenScenario } from "./first-ten-scenario";
 import { firstWinScenario } from "./first-win-scenario";
 import { settleScenario } from "./settle-scenario";
+import { COAST_BIOMES, shoresScenario } from "./shores-scenario";
 import { discoveredSpireScenario, HIGH_GROUND, spireScenario } from "./spire-scenario";
 import { storesScenario } from "./stores-scenario";
 import { upkeepScenario } from "./upkeep-scenario";
@@ -234,6 +235,8 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "day-later-ambushed": dayTurnScenario("later", "ambushed"),
   "day-later-played-on": dayTurnScenario("later", "played-on"),
   "season-opens": seasonOpensScenario,
+  shores: () => shoresScenario(),
+  ...Object.fromEntries(COAST_BIOMES.map((biome) => [`shore-${biome}`, () => shoresScenario(biome)])),
 };
 
 /** The lab game this tab plays: its scenario and the wall time its chain's clock started at. */

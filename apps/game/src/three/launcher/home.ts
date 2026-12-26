@@ -51,7 +51,7 @@ const SIZES = {
     tower: 1.15,
     troops: 2.1,
     court: 2.75,
-    stands: { knight: [-1, 3.5], paladin: [-2.2, 1.9], archer: [1.4, 2.9] },
+    stands: { knight: [-0.4, 2.5], paladin: [-2.2, 1.7], archer: [2, 2.5] },
   },
 } as const satisfies Record<
   "desktop" | "phone",
@@ -119,7 +119,9 @@ const towerIsle = (stage: Stage, tower: Spot): void => {
 
 const castleIsle = (stage: Stage, castle: Spot, reach: number): void => {
   const put = placedOn(stage);
-  stage.add(wornCourt({ at: beside(castle, [0, 2.7]), reach, heightAt: stage.heightAt }));
+  stage.add(
+    wornCourt({ at: beside(castle, [0, 2.7]), reach, heightAt: stage.heightAt, distanceToSea: stage.distanceToSea }),
+  );
   for (const side of [-1.35, 1.35]) put(standBrazier(0.75), beside(castle, [side, 0.3]));
 };
 
