@@ -97,7 +97,6 @@ export const windowsOf = (look: UiLook) => {
     maxHeight,
     layer,
     mist = "surface",
-    overLand = false,
     attributes,
   }: {
     title: string | { spoken: string };
@@ -114,7 +113,6 @@ export const windowsOf = (look: UiLook) => {
     maxHeight: number;
     layer?: UiElement["layer"];
     mist?: UiMistTint;
-    overLand?: boolean;
     attributes?: UiElement["attributes"];
   }): UiBox => {
     const hasFoot = note !== undefined || isGiven(actions);
@@ -159,10 +157,10 @@ export const windowsOf = (look: UiLook) => {
         width,
         maxHeight,
         pad: hasFoot ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
-        paint:
-          overLand && look.surface.sheer
-            ? look.surface.sheer.rest
-            : { ...look.surface.pane.rest, mist: { tint: mist, on: "panel" } },
+        paint: {
+          ...look.surface.pane.rest,
+          mist: { tint: mist, on: "panel" },
+        },
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },
     );

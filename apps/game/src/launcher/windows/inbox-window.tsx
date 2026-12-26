@@ -89,7 +89,6 @@ const hungWindow = (
       cue: [row([head(phone)], { width: across })],
       closing: phone ? { label: words.close, iconUrl: iconUrl("close"), close } : undefined,
       body: body(),
-      overLand: true,
       width: phone ? width - side * 2 : COMPUTER.width,
       maxHeight: Math.min(most, height - top - foot - COMPUTER_BAR.height - AIR),
     });

@@ -23,7 +23,6 @@ import { TerrainField, type TerrainPropDensityContext } from "./terrain-field";
 import { hashTerrainCoordinates, terrainHashToUnitFloat } from "./terrain-hash";
 import { linearColour } from "./flora-geometry";
 import { TERRAIN_BIOME_DESCRIPTORS } from "./terrain-palette";
-import { isTerrainWaterBiome, isTerrainWaterCovered } from "./terrain-water";
 import {
   getLayerPropAnchor,
   getTerrainPropFootprintRadius,
@@ -689,7 +688,6 @@ function resolveAcceptedTerrainPropSite(
   );
   if (site.acceptance >= densityUpperBound) return null;
   const surface = context.field.samplePropSurface(site.worldX, site.worldZ, site.owner);
-  if (isTerrainWaterCovered(surface.height) && !isTerrainWaterBiome(site.owner.biome)) return null;
   const effectiveDensity = resolveEffectiveTerrainPropDensity(
     site.owner.biome,
     densityContext,

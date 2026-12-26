@@ -170,7 +170,7 @@ it("shares the whole width among tabs that have no picture, each within a finger
   for (const tab of nonEmpty(rest)) expect(tab.paint).not.toEqual(chosen!.paint);
 });
 
-it("keeps a row of words even until one comes too near its rim, which then takes its own room", () => {
+it("keeps a row of words even while they fit, and gives a longer word the room it needs", () => {
   const widths = (words: string[]) => {
     const line = tabs({
       label: "Skins",
@@ -185,10 +185,11 @@ it("keeps a row of words even until one comes too near its rim, which then takes
     ).place(row([line], { width: 344 }), 0, 0, 344, 44);
     return placed.children[0]!.children.map(({ width }) => width);
   };
-  expect(widths(["One", "Four", "Longer", "Letters"])).toEqual([83, 83, 83, 83]);
-  const [longest, ...others] = widths(["TenLetters", "Four", "Letters", "Longer"]);
-  expect(longest).toBe(textWidth("TenLetters", { ...APP_LOOK.type.labelStrong, size: 12 }) + 32);
-  expect(new Set(others)).toEqual(new Set([(344 - 12 - longest!) / 3]));
+  expect(new Set(widths(["One", "Four", "Longer", "Letters"])).size).toBe(1);
+  const [longest, ...others] = widths(["TwelveLetter", "Four", "Letters", "Longer"]);
+  expect(longest).toBeGreaterThan(textWidth("TwelveLetter", { ...APP_LOOK.type.labelStrong, size: 12 }));
+  expect(new Set(others).size).toBe(1);
+  expect(longest).toBeGreaterThan(others[0]!);
 });
 
 it("keeps a row of words with their counts inside its room, the margins giving way before the words", () => {

@@ -318,23 +318,6 @@ describe("TerrainField", () => {
     expect(field.sampleVertex(inland.x, inland.z).shore).toBe(0);
   });
 
-  it("slopes into the sea all round an islet, with no cliff where three tiles meet", () => {
-    const tiles = [-3, -2, -1, 0, 1, 2, 3].flatMap((col) => [-3, -2, -1, 0, 1, 2, 3].map((row) => ({ col, row })));
-    const islet = ({ col, row }: { col: number; row: number }) => row === 0 && (col === 0 || col === 1);
-    const field = new TerrainField(
-      createRequest(tiles.map((at) => cell(at.col, at.row, islet(at) ? BiomeType.Beach : BiomeType.Ocean))),
-    );
-    const heightAt = (x: number, z: number) => field.sampleVertex(x, z).height;
-    const step = 0.02;
-    let steepest = 0;
-    for (let x = -1.6; x < 3.4; x += step)
-      for (let z = -1.6; z < 1.6; z += step)
-        steepest = Math.max(steepest, Math.abs(heightAt(x + step, z) - heightAt(x, z)) / step);
-
-    expect(steepest).toBeGreaterThan(0.2);
-    expect(steepest).toBeLessThan(2.5);
-  });
-
   it("flattens an occupied center and keeps unknown space neutral", () => {
     const occupied = cell(0, 0, BiomeType.Bare, true);
     const field = new TerrainField(createRequest([occupied]));

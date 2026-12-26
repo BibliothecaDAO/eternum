@@ -36,6 +36,7 @@ const MEASURES = {
   desktop: { side: 22, top: 18, headHeight: 76, foot: 20, leastInSight: 0 },
 } as const;
 export const STACK_GAP = 8;
+const BESIDE_GEAR = 10;
 const HEAD_GAP = { phone: 6, desktop: 10 } as const;
 
 export const placeMeasures = (phone: boolean) => MEASURES[phone ? "phone" : "desktop"];
@@ -144,9 +145,9 @@ export const placeHead = (
   const corner = (door: PlaceDoor) =>
     placeBar({ corner: { ...door, press: () => ways.follow(door.href) } }, { width, phone });
   const atRight = [held, isInboxShown && corner(ways.inbox), corner(ways.settings)];
-  const most = inside - sizeWithin(row(atRight, { gap }), inside).width - gap;
+  const most = inside - sizeWithin(row(atRight, { gap: BESIDE_GEAR }), inside).width - gap;
   const player = whoStands(ways, most, phone, inHall) ?? row([]);
-  const across = row(phone ? [player, ...atRight] : [player, row(atRight, { gap, align: "center" })], {
+  const across = row([player, row(atRight, { gap: BESIDE_GEAR, align: "center" })], {
     gap,
     width: inside,
     height: phone ? headHeight : undefined,
