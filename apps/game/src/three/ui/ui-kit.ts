@@ -478,6 +478,7 @@ export { COMPUTER_BAR, homeBarHeight, PHONE_BAR_HEIGHT, placeBarHang, type Place
 export { COMPUTER_CORNER } from "./parts/place-corner";
 export type { FootPlace } from "./parts/place-foot";
 export { landmarkHeight, MAP_DISC_SIZE } from "./parts/map-label";
+export { darkStrip } from "./parts/dark-strip";
 type Kit = ReturnType<typeof kitOf>;
 type KitParts = Omit<Kit, "viewStyle">;
 

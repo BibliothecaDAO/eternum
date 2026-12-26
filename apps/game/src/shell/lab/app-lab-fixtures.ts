@@ -105,6 +105,17 @@ const REALM = {
   realm_skin: 0,
 };
 
+const NEWCOMER: DirectoryGame["player_state"] = {
+  registered: false,
+  settled: false,
+  held_realm_id: null,
+  has_home_source: false,
+  taken_realm_ids: [],
+  fragments: 0,
+  ancient_seal: false,
+  structures: [],
+};
+
 const game = (over: Partial<DirectoryGame>): DirectoryGame => ({
   chainId: LAB_CHAIN,
   game_id: 1,
@@ -153,7 +164,7 @@ const owned = {
   held_realm_id: null,
   has_home_source: false,
   taken_realm_ids: [],
-  fragments: null,
+  fragments: 12_500,
   ancient_seal: false,
   eternal_glory: LAB_ETERNAL_GLORY.gold,
   structures: [REALM],
@@ -363,7 +374,6 @@ const questDone = (tier: GloryTier = "gold"): DirectoryGame => {
     player_state: {
       ...owned,
       eternal_glory: LAB_ETERNAL_GLORY[tier],
-      fragments: 12_500,
       today_quest: { ...quest, progress: quest.target },
     },
   };
@@ -409,7 +419,10 @@ export const LAB_SCREENS = {
   "eternum-lead": { signedIn: true, games: [eternum] },
   "eternum-open": { signedIn: true, games: [openEternum] },
   unnamed: { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
-  "no-realm": { signedIn: true, games: [frontier(false), liveBlitz(false), eternum] },
+  "no-realm": {
+    signedIn: true,
+    games: [{ ...frontier(false), player_state: NEWCOMER }, liveBlitz(false), eternum],
+  },
   "season-over": { signedIn: true, games: [endedSeasonTwo, liveBlitz(false), eternum] },
   // The same season's Results with a podium of one place (the owner's dev season of 2 November: the player alone and
   // paid) and of two.

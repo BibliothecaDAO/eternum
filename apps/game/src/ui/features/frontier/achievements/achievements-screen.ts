@@ -1,6 +1,7 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
+import type { UiLook } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -113,13 +114,34 @@ const groupRows = ({ place, achievements }: Group, look: HudLook): UiBox => {
   );
 };
 
-const achievementRow = (standing: AchievementStanding, look: HudLook): UiBox => {
+interface AchievementMarks {
+  bare?: boolean;
+  isNew?: boolean;
+  bestIn?: number | null;
+  onlyIn?: number | null;
+}
+
+export const achievementRow = (
+  standing: AchievementStanding,
+  look: UiLook,
+  { bare = false, isNew = false, bestIn = null, onlyIn = null }: AchievementMarks = {},
+): UiBox => {
   const { name, stepsDone, steps, next } = standing;
   const { type, tone } = look;
   return kitOf(look).listRow({
     key: name,
     lead: [image(iconUrl(SIGNS[name]), SIGN)],
-    title: words.achievements.names[name],
+    title: row(
+      [
+        text(words.achievements.names[name], type.strong, tone.ink, { lines: 1 }),
+        isNew && kitOf(look).badge({ word: words.achievements.fresh }),
+        onlyIn === null
+          ? bestIn !== null && text(words.seasonNamed(bestIn), type.label, tone.gold, { lines: 1 })
+          : kitOf(look).badge({ word: words.achievements.onlyIn(onlyIn), tint: "gold", face: "outlined" }),
+      ],
+      { gap: 6, align: "center" },
+    ),
+    bare,
     detail: words.achievements.lines[name],
     wraps: true,
     bar: {

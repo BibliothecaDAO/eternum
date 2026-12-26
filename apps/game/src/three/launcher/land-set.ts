@@ -45,9 +45,15 @@ export interface Stage {
   breathe(): Promise<void>;
 }
 
+export interface StopStage extends Stage {
+  overAll(object: Object3D): void;
+}
+
 export interface LandStop {
   view(screen: PlaceScreen): StopView;
-  dress?(stage: Stage): Promise<void>;
+  mood?: MoodName;
+  hidesTheRest?: true;
+  dress?(stage: StopStage): Promise<void>;
 }
 
 export interface LandSet {
@@ -61,7 +67,7 @@ export interface LandSet {
   troopScale?: number;
   towers: readonly (Fronted & Standing & { progress: number; design?: number })[];
   spires: readonly (Fronted & Standing & { layer: SpireLayerVariant; bareGround?: true })[];
-  light?: { at: readonly [number, number, number]; tint: string; power: number; reach: number };
+  light?: { at: readonly [number, number, number]; tint: string; power: number; reach: number; stop?: string };
   beasts?: readonly (Standing & { species: FrontierSpecies })[];
   dress(stage: Stage): Promise<void>;
 }

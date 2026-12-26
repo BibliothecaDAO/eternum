@@ -524,6 +524,8 @@ const ACHIEVEMENTS = {
   renown: (percent: number) => `Renown ${ofAHundred(percent)}`,
   renownRule: (each: number, most: number) => `+${ofAHundred(each)} per daily quest, up to ${ofAHundred(most)}`,
   done: "Done",
+  fresh: "New",
+  onlyIn: (season: number) => `${sharedWords.seasonName(season)} only`,
   steps: (done: number, all: number) => `${formatExact(done)} of ${formatExact(all)} steps`,
   progress: (count: number, target: number) => `${formatShort(count)} / ${formatShort(target)}`,
   places: {
@@ -2181,7 +2183,7 @@ const sendTitle = (symbol: string) => `Send ${symbol}`;
 
 const HALL_WORDS = {
   title: "Great Hall",
-  tabs: { you: YOU, wins: "Wins", wallet: "Wallet", friends: "Friends" },
+  tabs: { achievements: "Achievements", you: YOU, wins: "Wins", wallet: "Wallet", friends: "Friends" },
   tabsLabel: "Great Hall sections",
   inTheRace: "in the race",
   thisSeason: `Your ${REALM} this season`,
@@ -2190,6 +2192,15 @@ const HALL_WORDS = {
   sendLords: sendTitle(sharedWords.lords),
   noRealm: `No ${REALM} this season`,
   signIn: "Sign in to see your Great Hall.",
+  seasons: {
+    title: "Seasons",
+    played: (season: number) => `Played ${sharedWords.seasonName(season)}`,
+    rank: "Highest rank",
+    glory: "Highest Glory",
+    allTime: "All-time Glory",
+    since: (season: number) => `Since Season ${season}`,
+    none: "None yet",
+  },
 } as const;
 
 const PROFILE_WORDS = {
