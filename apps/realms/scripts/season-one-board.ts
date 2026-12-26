@@ -15,7 +15,6 @@ import {
   type SeasonOneArchive,
   type SeasonOneRealm,
 } from "../../../packages/core/src/sync/season-archives/season-one";
-import { GLORY_SCALE } from "./season-one-carry";
 
 const BOARD_FILE = new URL("../../../packages/core/src/sync/season-archives/season-one.json", import.meta.url).pathname;
 const PLAYERS_PATH = "/api/operator/season-one-players";
@@ -80,7 +79,7 @@ export const boardRealms = async ({ realms, sealed, rows, events }: KeptSeason):
   return inBoardOrder(realms).map((realm) => ({
     realmId: realm.realm_id,
     aspect: realm.aspect,
-    glory: BigInt(realm.glory_raw) * GLORY_SCALE,
+    glory: BigInt(realm.glory_raw),
     contribution: BigInt(realm.contribution_raw),
     level: realm.level,
     deepest: realm.deepest_depth,
@@ -167,7 +166,7 @@ const boardProblems = (
   return [
     ["the realms", saved.length === kept.realms && game.player_count === kept.realms],
     ["the winner", race?.winner === kept.winner],
-    ["Glory", sum(saved.map(({ glory }) => glory)) === BigInt(kept.glory_raw) * GLORY_SCALE],
+    ["Glory", sum(saved.map(({ glory }) => glory)) === BigInt(kept.glory_raw)],
     ["the places", places.every((place, index) => place === (saved[index]!.glory > 0n ? index + 1 : null))],
     ["tiles", sum(saved.map(({ tiles }) => BigInt(tiles))) === BigInt(totals.tiles_explored)],
     ["battles", sum(saved.map(({ battles }) => BigInt(battles))) >= BigInt(totals.battles)],
@@ -176,7 +175,7 @@ const boardProblems = (
       return [
         [`Aspect ${aspect}'s height`, race?.heights[aspect] === height],
         [`Aspect ${aspect}'s members`, own.length === members && game.aspect_members?.[aspect] === members],
-        [`Aspect ${aspect}'s Glory`, sum(own.map(({ glory }) => glory)) === BigInt(glory_raw) * GLORY_SCALE],
+        [`Aspect ${aspect}'s Glory`, sum(own.map(({ glory }) => glory)) === BigInt(glory_raw)],
       ];
     }),
   ].flatMap(([what, holds]) => (holds ? [] : [`${what} differ from the archive`]));

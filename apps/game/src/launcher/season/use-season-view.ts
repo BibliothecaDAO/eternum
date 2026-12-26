@@ -37,7 +37,6 @@ import {
 import { chooseSeason, seasonRealm } from "@/shell/season-pick";
 import { useWallClockMinutes } from "@/shell/use-now";
 import { gloryRowOf, mergeAspectRosters } from "@/shell/season-tab/glory-rows";
-import { isSeasonOne } from "@/shell/season-tab/archive/season-one";
 import { gameOfResults, resultsHref } from "@/shell/season-tab/results-link";
 import { boardLeftOpen, leaveBoardOpen } from "./board-left-open";
 import { emptyBoardWords } from "./race-parts";
@@ -88,7 +87,6 @@ export const useSeasonView = (address: string | null) => {
         seeSeason:
           address === null && over && ownAspect !== null ? () => navigate(resultsHref(gameRefOf(season))) : null,
         outcome: over ? outcomeOf(race.winner) : null,
-        note: isSeasonOne(gameRefOf(season)) ? words.recap.seasonOneScale : null,
         result: address === null ? null : result,
         cards: aspectCardsOf({
           byAspect: race.byAspect,

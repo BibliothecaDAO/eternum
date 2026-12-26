@@ -24,7 +24,7 @@ import type { BoonFace } from "@/ui/features/frontier/day/boon-face";
 import { rankedPortrait, ROW_FACE } from "../ranked-portrait";
 import type { RosterRow, SeasonRace } from "./season-screen";
 
-export type RaceBoard = Pick<SeasonRace, "cards" | "board" | "roster" | "note" | "stands">;
+export type RaceBoard = Pick<SeasonRace, "cards" | "board" | "roster" | "stands">;
 
 interface RaceActions {
   chooseBoard: (aspect: AspectId | 0) => void;
@@ -86,8 +86,7 @@ export const wornRaceParts = () => racePartsOf(appLook());
 
 export const racePartsOf = (look: UiLook) => {
   const { type: TYPE, tone: TONE } = look;
-  const { bar, button, emptyState, list, listRow, loadingRows, mark, name, notice, panel, read, tabs, tip } =
-    kitOf(look);
+  const { bar, button, emptyState, list, listRow, loadingRows, mark, name, notice, panel, tabs, tip } = kitOf(look);
   const aspectTone = (aspect: AspectId): UiColor => look.aspect[aspect];
   const aspectIcon = (aspect: AspectId, size: number): UiNode => icon(art(aspectMeaning(aspect)), size);
 
@@ -259,11 +258,9 @@ export const racePartsOf = (look: UiLook) => {
   };
 
   const boardInside = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiChildren => {
-    const { note, cards } = race;
     return [
       room.head,
-      note !== null && read(note),
-      cards.length > 0 && boardTabs(race, actions, room.phone),
+      race.cards.length > 0 && boardTabs(race, actions, room.phone),
       ...rosterParts(race, actions, room),
     ];
   };

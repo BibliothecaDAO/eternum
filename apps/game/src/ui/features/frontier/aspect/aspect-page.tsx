@@ -93,7 +93,6 @@ function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: Gam
         cards: race.cards,
         result: race.result,
         board: shownBoard,
-        note: null,
         roster: {
           state: "ready",
           players: rosters.reduce((sum, { roster }) => sum + roster.total, 0),

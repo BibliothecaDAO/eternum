@@ -44,7 +44,6 @@ const raceOf = (over: Partial<Race> = {}): Race => ({
   cards: CARDS,
   result: null,
   board: 0,
-  note: null,
   roster: {
     state: "ready",
     players: 2,

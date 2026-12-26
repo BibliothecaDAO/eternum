@@ -67,7 +67,6 @@ export interface SeasonRace {
   begins: boolean;
   seeSeason: (() => void) | null;
   outcome: { line: string; aspect: AspectId | null } | null;
-  note: string | null;
   cards: readonly AspectCardData[];
   board: AspectId | 0;
   stands?: UiStanding;

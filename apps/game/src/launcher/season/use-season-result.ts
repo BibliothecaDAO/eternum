@@ -128,7 +128,6 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
       winner && typeof winner === "object"
         ? { line: words.aspectPage.won(names.text(winner.address)), aspect: null }
         : null,
-    note: null,
     cards: [],
     board: 0,
     roster: boardRoster(board, rowOf),

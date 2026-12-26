@@ -1542,8 +1542,6 @@ const RECAP_WORDS = {
   realm: "Your Realm",
   atLeast: (count: string) => `${count}+`,
   tookTheSeason: WON_THE_SEASON,
-  seasonOneScale:
-    "Season 1 Glory is shown at 10× for everyone to match the new scale. Places and prizes did not change.",
 } as const;
 
 /**

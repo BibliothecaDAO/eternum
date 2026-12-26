@@ -39,7 +39,7 @@ const told = (owner: string, story: Record<string, unknown>): StoredEvent => ({
   value: { owner, story },
 });
 
-it("orders the Realms by Glory then age, multiplies Glory alone, and adds up what each one did", async () => {
+it("orders the Realms by Glory then age, and adds up what each one did", async () => {
   const rows: StoredRow[] = [
     { model: "QuestProgress", row: { value: { home: "0x2", completed_level: "0x1" } } },
     { model: "QuestProgress", row: { value: { home: "0x2", completed_level: "0x0" } } },
@@ -65,8 +65,8 @@ it("orders the Realms by Glory then age, multiplies Glory alone, and adds up wha
   };
   const saved = await boardRealms(kept);
   expect(saved.map(({ realmId, glory, contribution, battles }) => [realmId, glory, contribution, battles])).toEqual([
-    [2, 50_000_000_000n, 7_000_000_000n, 2],
-    [3, 50_000_000_000n, 7_000_000_000n, 0],
+    [2, 5_000_000_000n, 7_000_000_000n, 2],
+    [3, 5_000_000_000n, 7_000_000_000n, 0],
     [1, 0n, 7_000_000_000n, 2],
   ]);
   expect(saved[0]).toMatchObject({
@@ -85,13 +85,13 @@ it("names a row's account by its place in the file, and leaves out a Realm with 
   ]);
 });
 
-it("holds ten times the board's Glory over its 1,204 Realms, 122 of them with some, and 106 paid", () => {
+it("holds the board's Glory over its 1,204 Realms, 122 of them with some, and 106 paid", () => {
   const { realms, totals } = JSON.parse(BOARD) as SeasonOneArchive;
   const saved = realms.map(seasonOneRealmOf);
   expect(saved).toHaveLength(1204);
-  expect(saved.reduce((sum, { glory }) => sum + glory, 0n)).toBe(409_520_000_000_000n);
+  expect(saved.reduce((sum, { glory }) => sum + glory, 0n)).toBe(40_952_000_000_000n);
   expect(saved.filter(({ glory }) => glory > 0n)).toHaveLength(122);
-  expect(saved.filter(({ glory }) => glory >= 1_000_000_000n)).toHaveLength(121);
+  expect(saved.filter(({ glory }) => glory >= 1_000_000_000n)).toHaveLength(118);
   expect(saved.filter(({ lords }) => lords > 0)).toHaveLength(106);
   expect(saved.reduce((sum, { tiles }) => sum + tiles, 0)).toBe(totals.tiles_explored);
 });
