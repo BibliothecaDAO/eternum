@@ -73,6 +73,7 @@ const RESTS = {
   desktop: { target: over(0, 1.35, 4.6), distance: 22.6, tilt: 81, turn: 0, fov: 40 },
   phone: { target: over(0, 2.6, 4.6), distance: 23, tilt: 81, turn: 0, fov: 50 },
 } as const satisfies Record<GatesSize, Pose>;
+const SHORT_PHONE = { from: 830, to: 590, farther: 3.5, lower: 1.4 } as const;
 const SEEN_WHOLE = { desktop: 1.42, phone: 0.42 } as const satisfies Record<GatesSize, number>;
 const GOES_IN = { waits: 0.95, whenClear: 0.35, lasts: 1.6 } as const;
 const BANK = { wide: 3.6, tall: 2.2 } as const;
@@ -85,8 +86,17 @@ const throughThe = ({ at: [x, y] }: Spot, { fov }: Pose): Pose => ({
   fov,
 });
 
+const restOn = (size: GatesSize, { height }: PlaceScreen): Pose => {
+  const rest = RESTS[size];
+  if (size === "desktop") return rest;
+  const { from, to, farther, lower } = SHORT_PHONE;
+  const share = Math.min(1, Math.max(0, (from - height) / (from - to)));
+  const [x, y, z] = rest.target;
+  return { ...rest, target: [x, y - lower * share, z], distance: rest.distance + farther * share };
+};
+
 export const poseAtTheGates = (size: GatesSize, screen: PlaceScreen): Pose =>
-  wideEnough(RESTS[size], SEEN_WHOLE[size], screen);
+  wideEnough(restOn(size, screen), SEEN_WHOLE[size], screen);
 
 export const poseThroughTheGate = (size: GatesSize, screen: PlaceScreen): Pose =>
   wideEnough(throughThe(SPOTS[size].frontier, RESTS[size]), SEEN_WHOLE[size], screen);
