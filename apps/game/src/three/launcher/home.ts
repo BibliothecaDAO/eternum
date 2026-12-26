@@ -11,22 +11,22 @@ import { lightFromTheFront } from "./front-light";
 import { floatMotes, standBrazier } from "./dressing";
 import { castGlow } from "./glow";
 import type { Spot } from "./grounds";
-import { HOME_ISLES } from "./home-isles";
+import { HOME_ISLES, TOWER_DESIGN } from "./home-isles";
 import { landPlace } from "./land";
-import type { LandSet, Stage } from "./land-set";
+import type { LandSet, LandStop, Stage } from "./land-set";
 import { fragmentSack, marketBarrel, marketCrate, marketStall } from "./market-stall";
 import { openChest } from "./open-chest";
 import type { PlaceFiles, PlaceScreen } from "./place";
 import { beforeTheStall } from "./shop";
 import { type HomePlace, standWardrobe, type WardrobeStand } from "./skins";
 import { SKINS_FRAMES } from "./skins-stand";
+import { type SeasonPlace, seasonStop } from "./season";
 import type { ThingName } from "./things";
 import { wornCourt } from "./worn-court";
 
 const { Knight, Archer, Paladin } = TroopType;
 const MIDDLE = [0, 0] as const;
 const CASTLE_ORDER = 10;
-const TOWER_DESIGN = 124;
 const FACES_THE_CAMERA = 0;
 const SHOP_LAMP = { tint: "#ff9f45", power: 2.6, reach: 3 };
 const SPIRE_FRONT = { from: [0.8, 3.4, 3.4], tint: "#ffe6d8", power: 26, reach: 9 } as const;
@@ -141,7 +141,7 @@ const emptyStands = (name: SizeName): HomeStands => ({
   skins: homeStand(name),
 });
 
-const homeLand = (name: SizeName, stands: () => HomeStands): LandSet => {
+const homeLand = (name: SizeName, stands: () => HomeStands, seasonsStop: () => Required<LandStop>): LandSet => {
   const { spire: spireSize, tower, court } = SIZES[name];
   const isles = HOME_ISLES[name];
   const castle = spotOf(isles.castle);
@@ -152,6 +152,7 @@ const homeLand = (name: SizeName, stands: () => HomeStands): LandSet => {
     stops: {
       shop: { view: (screen) => ({ rest: beforeTheStall(screen) }) },
       skins: { view: (screen) => ({ rest: stands().skins(screen) }) },
+      season: { view: (screen) => seasonsStop().view(screen), dress: (stage) => seasonsStop().dress(stage) },
     },
     open: () => 0.8,
     pieces: [],
@@ -216,10 +217,15 @@ const wardrobeStand = (name: SizeName) => {
   } satisfies Omit<WardrobeStand, keyof HomeStands>;
 };
 
-const homeOf = (name: SizeName): PlaceFiles<HomePlace> => {
+const homeOf = (name: SizeName): PlaceFiles<HomePlace & SeasonPlace> => {
   let stands = emptyStands(name);
+  let season = seasonStop(name);
   const files = landPlace(
-    homeLand(name, () => stands),
+    homeLand(
+      name,
+      () => stands,
+      () => season.stop,
+    ),
     homeStand(name),
   );
   return {
@@ -227,12 +233,13 @@ const homeOf = (name: SizeName): PlaceFiles<HomePlace> => {
     forget: files.forget,
     build: async (building) => {
       stands = emptyStands(name);
-      const standsHere = stands;
+      season = seasonStop(name);
+      const [standsHere, seasonHere] = [stands, season];
       const place = await files.build(building);
       const home = await standWardrobe(place, building, { ...wardrobeStand(name), ...standsHere });
       standsHere.skins = home.skinsPose;
       await home.wear(null);
-      return home;
+      return seasonHere.standIn(home);
     },
   };
 };
@@ -240,4 +247,4 @@ const homeOf = (name: SizeName): PlaceFiles<HomePlace> => {
 export const homePlace = {
   ...bySize(homeOf("phone"), homeOf("desktop")),
   staysOnAPhone: "always",
-} as PlaceFiles<HomePlace>;
+} as PlaceFiles<HomePlace & SeasonPlace>;

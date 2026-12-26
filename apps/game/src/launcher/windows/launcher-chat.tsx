@@ -22,9 +22,14 @@ const setDock = (open: boolean): void => {
 };
 
 const openDock = (): void => setDock(true);
-const closeDock = (): void => setDock(false);
+export const closeDock = (): void => setDock(false);
 
 const useDocksChat = (): boolean => useHudNavForm() === "desktop";
+
+export const useIsChatOpenBeside = (): boolean => {
+  const { open } = useChatDock();
+  return useDocksChat() && open;
+};
 
 export const LauncherChat = () => useDocksChat() && <ChatAtLowerRight />;
 

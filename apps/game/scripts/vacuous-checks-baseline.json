@@ -61,7 +61,6 @@
   "apps/game/src/three/managers/thunderbolt-manager.test.ts": 1,
   "apps/game/src/three/map-plates/map-plate-layout.test.ts": 12,
   "apps/game/src/three/model-warmup-guard.test.ts": 1,
-  "apps/game/src/three/race/aspect-race-world.test.ts": 9,
   "apps/game/src/three/render-profile.test.ts": 1,
   "apps/game/src/three/scenes/hexception-building-assets.test.ts": 2,
   "apps/game/src/three/scenes/hexception-castle-level.test.ts": 1,

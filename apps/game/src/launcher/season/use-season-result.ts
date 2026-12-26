@@ -63,22 +63,19 @@ export const useRaceResult = (season: AspectSeasonGame | null): ResultState | nu
 };
 
 const raceResultOf = (season: AspectSeasonGame, home: RaceHome): ResultState => {
-  const { name, order } = seasonPlayerHome(season);
+  const { order } = seasonPlayerHome(season);
   const { winner } = aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
   const field = words.recap.ofAspectRealms(formatAmount(home.members), aspectName(home.aspect));
   const title = seasonTitle(season);
   const line = home.glory > 0 ? shareLine(title, home.rank, field) : `${title} · ${outcomeOf(winner)!.line}`;
   return {
     state: "read",
-    name: name ?? words.you,
     aspect: home.aspect,
     order: order && { orderId: order.orderId, orderName: order.orderName },
+    place: home.glory > 0 ? { value: formatOrdinal(home.rank), label: field } : null,
     figures: [
       ...(home.glory > 0
-        ? [
-            { value: formatOrdinal(home.rank), label: field },
-            { value: formatAmount(home.glory), label: words.aspectPage.glory },
-          ]
+        ? [{ icon: "crown" as const, value: formatAmount(home.glory), label: words.aspectPage.glory }]
         : []),
       ...lordsFigure(home.lords),
     ],
@@ -93,7 +90,7 @@ const raceResultOf = (season: AspectSeasonGame, home: RaceHome): ResultState => 
 };
 
 const lordsFigure = (lords: number): ResultFigure[] =>
-  lords > 0 ? [{ value: formatExact(lords), label: sharedWords.lords }] : [];
+  lords > 0 ? [{ icon: "lords", value: formatExact(lords), label: sharedWords.lords }] : [];
 
 export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | null => {
   const board = useLeaderboard(season);
@@ -120,10 +117,11 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
       open: playerLink(entry.address),
     });
   return {
+    title: seasonTitle(season),
+    day: "",
     status: seasonEnded(season),
     over: true,
     begins: false,
-    seeSeason: null,
     outcome:
       winner && typeof winner === "object"
         ? { line: words.aspectPage.won(names.text(winner.address)), aspect: null }
@@ -131,7 +129,7 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
     cards: [],
     board: 0,
     roster: boardRoster(board, rowOf),
-    result: board.data && own ? boardResultOf(season, board.data, own, names.text(own.address)) : null,
+    result: board.data && own ? boardResultOf(season, board.data, own) : null,
   };
 };
 
@@ -161,7 +159,6 @@ const boardResultOf = (
   season: DirectoryGame,
   board: HeraldFrontierLeaderboard,
   own: HeraldFrontierLeaderboardEntry,
-  name: string,
 ): ResultState => {
   const field = words.recap.ofRealms(formatAmount(board.entries.length));
   const { lords, essence, labor } = own.rewards;
@@ -175,13 +172,10 @@ const boardResultOf = (
   ] as const;
   return {
     state: "read",
-    name,
     aspect: orderAspect(own.order),
     order: orderOf(own),
-    figures: [
-      { value: formatOrdinal(own.rank), label: field },
-      ...(prize ? [{ value: prize, label: words.recap.prize }] : []),
-    ],
+    place: { value: formatOrdinal(own.rank), label: field },
+    figures: prize ? [{ icon: "lords", value: prize, label: words.recap.prize }] : [],
     deeds: [
       ...earned.flatMap(({ count, ...deed }) => (count > 0 ? [{ ...deed, value: formatShort(count) }] : [])),
       ...(own.deepest_depth > 0

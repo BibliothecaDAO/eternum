@@ -32,6 +32,7 @@ interface RaceActions {
 }
 
 interface BoardRoom {
+  light?: boolean;
   phone: boolean;
   width: number;
   height?: number;
@@ -52,15 +53,13 @@ const OWN_ROW_SIDES: UiInsets = [0, 22, 0, 8];
 const FEWEST_ROWS = 3;
 const isMedal = (rank: number | null): rank is 1 | 2 | 3 => rank !== null && rank >= 1 && rank <= 3;
 const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
-const CARD_SIDES: UiInsets = [6, 10, 14, 10];
-const RACE_BAR = 7;
 const ROW_EFFECT = 24;
 const ROW_EFFECT_GAP = 6;
 
 const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
 
-const rowsInSight = (phone: boolean, height: number | undefined): number =>
-  height === undefined ? BOARD_ROWS[phone ? "phone" : "desktop"] : Math.max(FEWEST_ROWS, Math.floor(height / LIST_ROW));
+const rowsInSight = (phone: boolean, height: number | undefined, fewest: number = FEWEST_ROWS): number =>
+  height === undefined ? BOARD_ROWS[phone ? "phone" : "desktop"] : Math.max(fewest, Math.floor(height / LIST_ROW));
 
 const rankText = (rank: number | null): string => (rank === null ? "" : formatExact(rank));
 
@@ -86,46 +85,35 @@ export const wornRaceParts = () => racePartsOf(appLook());
 
 export const racePartsOf = (look: UiLook) => {
   const { type: TYPE, tone: TONE } = look;
-  const { bar, button, emptyState, list, listRow, loadingRows, mark, name, notice, panel, tabs, tip } = kitOf(look);
+  const { button, emptyState, list, listRow, loadingRows, mark, name, notice, panel, tabs, tip } = kitOf(look);
   const aspectTone = (aspect: AspectId): UiColor => look.aspect[aspect];
   const aspectIcon = (aspect: AspectId, size: number): UiNode => icon(art(aspectMeaning(aspect)), size);
 
   const failed = (line: string, retry: () => void): UiBox =>
     notice({ tint: "bad", line, action: button(words.tryAgain, retry), urgent: true });
 
-  const aspectHead = (card: AspectCardData): UiBox => {
-    const { aspectId, height, finishHeight, altar, effects } = card;
-    const label = words.aspectPage.height(height, finishHeight);
-    return column(
+  const aspectLine = ({ aspectId, members, altar, effects }: AspectCardData): UiBox =>
+    row(
       [
-        row(
-          [
-            altarMark(card),
-            text(aspectName(aspectId), TYPE.heading, TONE.ink, { grow: 1, lines: 1 }),
-            text(label, TYPE.strong, TONE.ink),
-          ],
-          { gap: 8, align: "center" },
-        ),
-        bar({ label, value: height, max: finishHeight, tint: aspectTone(aspectId), height: RACE_BAR }),
-        row(
-          [
-            ...membersOf(card),
-            altar &&
-              text(words.seasonBoard.altarLine(altar.charge, altar.threshold), TYPE.label, TONE.ink, {
-                grow: 1,
-                lines: 1,
-              }),
-            ...(effects === null ? [loadingMark(ROW_EFFECT)] : effects.map((effect) => effectMark(effect, ROW_EFFECT))),
-          ],
-          { gap: 8, align: "center" },
-        ),
+        ...(members === null
+          ? []
+          : [
+              icon(art("people"), 16),
+              text(formatCount(members, words.count.player), TYPE.label, TONE.ink, { lines: 1 }),
+            ]),
+        text(altar ? words.seasonBoard.altarLine(altar.charge, altar.threshold) : "", TYPE.label, TONE.muted, {
+          grow: 1,
+          lines: 1,
+          align: "end",
+        }),
+        ...(effects === null ? [loadingMark(ROW_EFFECT)] : effects.map((effect) => effectMark(effect, ROW_EFFECT))),
       ],
       {
         gap: 8,
+        align: "center",
         element: { tag: "section", label: aspectName(aspectId), attributes: { "data-aspect-head": String(aspectId) } },
       },
     );
-  };
 
   const aspectRows = (cards: readonly AspectCardData[]): UiBox => {
     const ranked = cards.toSorted((one, other) => other.height - one.height);
@@ -165,9 +153,6 @@ export const racePartsOf = (look: UiLook) => {
     });
   };
 
-  const membersOf = ({ members }: AspectCardData): UiNode[] =>
-    members === null ? [] : [icon(art("people"), 16), text(formatExact(members), TYPE.label, TONE.ink)];
-
   const altarMark = ({ aspectId, altar }: AspectCardData): UiNode => {
     const face = { size: 32, iconUrl: art(aspectMeaning(aspectId)) } as const;
     if (!altar) return mark({ ...face, label: aspectName(aspectId) });
@@ -201,15 +186,20 @@ export const racePartsOf = (look: UiLook) => {
       tip: tip({ title: name }),
     });
 
-  const boardTabs = (race: RaceBoard, actions: RaceActions, phone: boolean): UiBox =>
+  const boardTabs = (race: RaceBoard, actions: RaceActions, phone: boolean, light = false): UiBox =>
     tabs<AspectId | 0>({
       phone,
       label: words.season.gloryLeaderboard,
       choices: [
-        { key: 0, label: words.season.allPlayers, iconUrl: art("crown"), narrow: true },
-        ...aspects.map(({ id, name }) => ({ key: id, label: name, iconUrl: art(aspectMeaning(id)) })),
+        { key: 0, label: words.season.allPlayers, iconUrl: light ? undefined : art("crown"), narrow: !light },
+        ...aspects.map(({ id, name }) => ({
+          key: id,
+          label: name,
+          iconUrl: light ? undefined : art(aspectMeaning(id)),
+        })),
       ],
       chosen: race.board,
+      frameless: light,
       choose: actions.chooseBoard,
     });
 
@@ -241,26 +231,11 @@ export const racePartsOf = (look: UiLook) => {
     );
   };
 
-  const gloryBoard = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiBox => {
-    const head = playersLine(race);
-    return panel({
-      title: boardTitle(race),
-      iconUrl: art("leaderboard"),
-      flush: true,
-      attributes: { "data-roster": String(race.board) },
-      body: [
-        column(boardInside(race, actions, { head, ...room, width: room.width - CARD_SIDES[1] - CARD_SIDES[3] }), {
-          gap: BOARD_GAP,
-          pad: CARD_SIDES,
-        }),
-      ],
-    });
-  };
-
   const boardInside = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiChildren => {
     return [
-      room.head,
-      race.cards.length > 0 && boardTabs(race, actions, room.phone),
+      !room.light && room.head,
+      race.cards.length > 0 && boardTabs(race, actions, room.phone, room.light),
+      room.light && room.head,
       ...rosterParts(race, actions, room),
     ];
   };
@@ -268,7 +243,7 @@ export const racePartsOf = (look: UiLook) => {
   function rosterParts(
     { board, roster, stands }: RaceBoard,
     actions: RaceActions,
-    { phone, width, height }: BoardRoom,
+    { phone, width, height, light }: BoardRoom,
   ): UiNode[] {
     if (roster.state === "failed") return [failed(words.seasonError, roster.retry)];
     if (roster.state === "loading") return [loadingRows(words.homeStep.loading)];
@@ -279,32 +254,32 @@ export const racePartsOf = (look: UiLook) => {
       width - LIST_SIDES[1] - LIST_SIDES[3] - LIST_ROW_AROUND - rankRoom - CELL_GAP - figureRoom(roster.rows);
     const playerCell = (entry: RosterRow) => playerName(entry, face, nameRoom - face.room - FACE_GAP);
     const own = roster.rows.find((entry) => entry.own);
+    const rowsOf = (key: string, entries: readonly RosterRow[], visibleRows: number) =>
+      list({
+        key,
+        stands,
+        bare: true,
+        rowHeight: LIST_ROW,
+        entries,
+        isOwn: (entry) => entry.own,
+        figuresOf: ({ figure: { icon: meaning, ...figure } }) => [
+          { ...figure, strong: true, iconUrl: meaning && art(meaning) },
+        ],
+        rowOf: (entry) => ({
+          key: entry.key,
+          lead: [rankCell(entry.rank, rankRoom)],
+          title: playerCell(entry),
+          press: entry.open,
+        }),
+        visibleRows,
+      });
+    const standingRow = (entry: RosterRow) => column([rowsOf(`own-${board}`, [entry], 1)], { pad: LIST_SIDES });
     const forList = height === undefined || !own ? height : height - OWN_ROW - BOARD_GAP;
     return [
-      column(
-        [
-          list({
-            key: `board-${board}`,
-            stands,
-            bare: true,
-            rowHeight: LIST_ROW,
-            entries: roster.rows,
-            isOwn: (entry) => entry.own,
-            figuresOf: ({ figure: { icon: meaning, ...figure } }) => [
-              { ...figure, strong: true, iconUrl: meaning && art(meaning) },
-            ],
-            rowOf: (entry) => ({
-              key: entry.key,
-              lead: [rankCell(entry.rank, rankRoom)],
-              title: playerCell(entry),
-              press: entry.open,
-            }),
-            visibleRows: rowsInSight(phone, forList),
-          }),
-        ],
-        { pad: LIST_SIDES },
-      ),
-      ...(own ? [ownRow(own, rankCell(own.rank, rankRoom), playerCell(own))] : []),
+      column([rowsOf(`board-${board}`, roster.rows, rowsInSight(phone, forList, light ? 1 : undefined))], {
+        pad: LIST_SIDES,
+      }),
+      ...(own ? [light ? standingRow(own) : ownRow(own, rankCell(own.rank, rankRoom), playerCell(own))] : []),
     ];
   }
 
@@ -336,10 +311,10 @@ export const racePartsOf = (look: UiLook) => {
       },
     );
 
-  const rankMark = (rank: number, { size = 24 }: { size?: 20 | 24 } = {}): UiBox => {
+  const rankMark = (rank: number): UiBox => {
     const shown = isMedal(rank)
       ? mark({
-          size,
+          size: 24,
           sign: String(rank),
           label: String(rank),
           medal: rank,
@@ -375,14 +350,11 @@ export const racePartsOf = (look: UiLook) => {
   };
 
   return {
-    aspectTone,
     aspectIcon,
     failed,
-    aspectHead,
+    aspectLine,
     aspectRows,
     boardOnSheet,
-    gloryBoard,
     boardInside,
-    rankMark,
   };
 };

@@ -29,7 +29,7 @@ const SQRT3 = Math.sqrt(3);
 
 export const DEEP_PALETTE: Readonly<Record<keyof typeof palette, string>> = palette;
 
-export const deepFloorUniforms = () => ({
+const deepFloorUniforms = () => ({
   center: uniform(new Vector2()),
   ringRadii: uniform(new Vector4(-1, -1, -1, -1)),
   edgeRadius: uniform(36.5),

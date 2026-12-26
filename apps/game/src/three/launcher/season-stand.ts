@@ -1,8 +1,5 @@
+import type { AspectId } from "@bibliothecadao/types";
 import { PerspectiveCamera, Vector3 } from "three";
-
-import { PLATE_Z_OFFSET, type RaceLook, raceStand } from "@/three/race/aspect-race-world";
-import { HYPERSTRUCTURE_HEIGHT } from "@/three/structures/hyperstructure-design";
-import { latticeToWorld } from "@/three/utils/hex-lattice";
 
 import { type Pose, setCameraToPose } from "./camera-pose";
 import type { PlaceScreen } from "./place";
@@ -10,80 +7,65 @@ import type { PlaceScreen } from "./place";
 export interface TowersRoom {
   head: number;
   foot: number;
-  betweenRows: number;
+  left: number;
+  right: number;
 }
 
-const CROWN_BEHIND_THE_TOWER = 0.25;
-const STEEPEST = 70;
-const TRIES = 12;
-const NEAR_ENOUGH = 0.5;
+type Point = readonly [x: number, y: number, z: number];
+
+export interface TowerSpan {
+  aspectId: AspectId;
+  head: Point;
+  left: Point;
+  right: Point;
+  foot: Point;
+}
+
+const TRIES = 16;
+const AIR_BELOW = 0.5;
+const NEAR_ENOUGH = 0.4;
 const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 
-const seenAt = ({ distance, fov }: Pose): number => 2 * distance * Math.tan(radians(fov / 2));
-
-const raisedBy = (pose: Pose, share: number): Pose => {
-  const pitch = radians(90 - pose.tilt);
-  const rise = share * seenAt(pose);
-  const [x, y, z] = pose.target;
-  return { ...pose, target: [x, y + rise * Math.cos(pitch), z - rise * Math.sin(pitch)] };
-};
-
-const towerRows = (look: RaceLook, grounds: readonly number[], pose: Pose, { width, height }: PlaceScreen) => {
-  const camera = new PerspectiveCamera(pose.fov, width / height, 0.1, 200);
+const boundsOf = (spans: readonly TowerSpan[], pose: Pose, { width, height }: PlaceScreen) => {
+  const camera = new PerspectiveCamera(pose.fov, width / height, 0.1, 600);
   setCameraToPose(camera, pose);
   camera.updateMatrixWorld();
-  const rowOnPage = (x: number, y: number, z: number) => ((1 - new Vector3(x, y, z).project(camera).y) / 2) * height;
-  const towers = look.towers.map(({ col, row }, index) => {
-    const { x, z } = latticeToWorld(col, row);
-    const ground = grounds[index] ?? 0;
-    return {
-      row,
-      head: rowOnPage(x, ground + HYPERSTRUCTURE_HEIGHT, z - CROWN_BEHIND_THE_TOWER),
-      foot: rowOnPage(x, ground, z + PLATE_Z_OFFSET),
-    };
-  });
-  const [farthest, nearest] = [look.towers[0]!.row, look.towers.at(-1)!.row];
-  const farRow = towers.filter(({ row }) => row === farthest);
-  const nearRow = towers.filter(({ row }) => row === nearest);
+  const seen = spans
+    .flatMap(({ head, left, right, foot }) => [head, left, right, foot])
+    .map((point) => new Vector3(...point).project(camera))
+    .map(({ x, y }) => ({ x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height }));
+  const across = seen.map(({ x }) => x);
+  const down = seen.map(({ y }) => y);
   return {
-    head: Math.min(...farRow.map(({ head }) => head)),
-    foot: Math.max(...nearRow.map(({ foot }) => foot)),
-    between: Math.min(...nearRow.map(({ head }) => head)) - Math.max(...farRow.map(({ foot }) => foot)),
+    left: Math.min(...across),
+    right: Math.max(...across),
+    head: Math.min(...down),
+    foot: Math.max(...down),
   };
 };
 
-export function towersInSight(
-  look: RaceLook,
-  grounds: readonly number[],
-  screen: PlaceScreen,
-  { head, foot, betweenRows }: TowersRoom,
-): Pose {
-  const rest = raceStand(look, screen.width / screen.height);
-  const atRest = towerRows(look, grounds, rest, screen);
-  if (atRest.head >= head && atRest.foot <= foot && atRest.between >= betweenRows) return rest;
-  for (let pitch = look.pitchDegrees; ; pitch += 1) {
-    const pose = fittedAt({ ...rest, tilt: 90 - pitch }, look, grounds, screen, { head, foot });
-    if (pitch >= STEEPEST || towerRows(look, grounds, pose, screen).between >= betweenRows) return pose;
-  }
-}
+const movedBy = (pose: Pose, right: number, up: number): Pose => {
+  const pitch = radians(90 - pose.tilt);
+  const [x, y, z] = pose.target;
+  return { ...pose, target: [x + right, y + up * Math.cos(pitch), z - up * Math.sin(pitch)] };
+};
 
-function fittedAt(
-  from: Pose,
-  look: RaceLook,
-  grounds: readonly number[],
-  screen: PlaceScreen,
-  { head, foot }: Pick<TowersRoom, "head" | "foot">,
-): Pose {
+export function towersInSight(spans: readonly TowerSpan[], from: Pose, screen: PlaceScreen, room: TowersRoom): Pose {
   let pose = from;
   for (let tried = 0; tried < TRIES; tried += 1) {
-    const rows = towerRows(look, grounds, pose, screen);
-    if (Math.abs(rows.head - head) < NEAR_ENOUGH && Math.abs(rows.foot - foot) < NEAR_ENOUGH) break;
-    pose = {
-      ...pose,
-      distance: Math.max(from.distance, (pose.distance * (rows.foot - rows.head)) / (foot - head)),
-    };
-    const nearer = towerRows(look, grounds, pose, screen);
-    pose = raisedBy(pose, (nearer.head + nearer.foot - head - foot) / 2 / -screen.height);
+    const seen = boundsOf(spans, pose, screen);
+    const closer = Math.max(
+      (seen.right - seen.left) / (room.right - room.left),
+      (seen.foot - seen.head) / (room.foot - room.head),
+    );
+    pose = { ...pose, distance: pose.distance * closer };
+    const next = boundsOf(spans, pose, screen);
+    const unit = (2 * pose.distance * Math.tan(radians(pose.fov / 2))) / screen.height;
+    const across = (next.left + next.right - room.left - room.right) / 2;
+    const spare = room.foot - room.head - (next.foot - next.head);
+    const down = next.foot - room.foot + spare * AIR_BELOW;
+    pose = movedBy(pose, across * unit, -down * unit);
+    if (Math.abs(closer - 1) < 0.002 && Math.abs(across) < NEAR_ENOUGH && Math.abs(down) < NEAR_ENOUGH) break;
   }
   return pose;
 }

@@ -38,7 +38,7 @@ const PLACE_FILES = {
   shop: homeFiles,
   skins: homeFiles,
   hall: () => lateLoads.load(() => import("@/three/launcher/hall")).then(({ hallPlace }) => hallPlace),
-  season: () => lateLoads.load(() => import("@/three/launcher/season")).then(({ seasonPlace }) => seasonPlace),
+  season: () => lateLoads.load(() => import("@/three/launcher/home")).then(({ homePlace }) => homePlace),
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
 const NEIGHBOURS: Partial<Record<PlaceName, readonly PlaceName[]>> = {

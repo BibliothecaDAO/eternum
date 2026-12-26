@@ -1272,6 +1272,8 @@ const SEASON_BOARD_WORDS = {
   effectsLoading: "Loading status…",
   progress: raceProgress,
   begins: "The race has begun",
+  leads: (aspect: string) => `${aspect} leads`,
+  yourPlaceOf: (place: string, players: string) => `You are ${place} of ${players}`,
   firstTo: (finish: number) => `First ${FACTION.one} to ${raceProgress(finish)} wins.`,
   raise: `Guard Archives in the ${DEEP} to earn Progress.`,
   player: PLAYER,
@@ -2144,6 +2146,8 @@ const SEASON_WORDS = {
   allPlayers: "All",
   gloryLeaderboard: "Glory leaderboard",
   noRealmYet: `Create a Realm to join a ${FACTION.one}.`,
+  join: `Join a ${FACTION.one}`,
+  backTo: (season: string) => `Back to ${season}`,
 } as const;
 
 const PURCHASES_WORDS = {

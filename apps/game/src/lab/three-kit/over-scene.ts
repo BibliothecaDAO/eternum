@@ -17,9 +17,11 @@ export const shadeSamples: PartSamples = ({ kit, width }) => [
   column([kit.shade(width, 60, "whole", () => 0.5)], { width, height: 60 }),
 ];
 
-export const bigTitleSamples: PartSamples = ({ kit, width }) => [
+export const bigTitleSamples: PartSamples = ({ kit, iconUrl, width }) => [
   kit.bigTitle(LINE, { phone: true, tint: "gold" }),
   kit.bigTitle(LINE, { phone: true, tint: "lilac" }),
+  kit.bigTitle(LINE, { over: "land", signUrl: iconUrl, under: ["What it leads by"], width, phone: true }),
+  kit.bigTitle(LINE, { over: "land", under: ["How to win", "What to do first"], width, phone: false }),
   ...[150, 900, 1_350].map((passed) =>
     column(
       [

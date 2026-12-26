@@ -1,3 +1,4 @@
+import { buildWorldmapTerrainPageRequests } from "@/testing/worldmap-page-requests";
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, StructureType } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,11 +9,7 @@ import { ProceduralTerrain } from "./procedural-terrain";
 import { prepareTerrainPage } from "./terrain-page-builder";
 import type { PreparedTerrainPage } from "./terrain-types";
 import { createTerrainPropCatalogFixture } from "./verification/terrain-prop-catalog-fixture";
-import {
-  WorldmapProceduralTerrain,
-  buildWorldmapTerrainPageRequests,
-  type TerrainPresentationEvent,
-} from "./worldmap-procedural-terrain";
+import { WorldmapProceduralTerrain, type TerrainPresentationEvent } from "./worldmap-procedural-terrain";
 
 vi.mock("./terrain-prop-asset-cache", () => ({
   loadTerrainPropCatalog: () => Promise.resolve({ scene: createTerrainPropCatalogFixture() }),

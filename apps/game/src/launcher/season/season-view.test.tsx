@@ -141,8 +141,9 @@ reads.settled = NO_HISTORY;
 vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 import { ringsIn } from "@/testing/rings-in";
+import { stoodAt } from "@/testing/stood-at";
 import { COMPUTER_WINDOWS, expectChatBeside } from "@/testing/chat-beside";
-import { buttonSaying, leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
+import { buttonSaying, leaveLauncherPages, openLauncherPage, settled } from "@/testing/launcher-page";
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { archivedSeason } from "@/shell/season-tab/archive/archive";
@@ -170,11 +171,7 @@ const pressSaying = async (container: HTMLElement, word: string) => {
 const tabSaying = (container: HTMLElement, word: string) =>
   [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === word)!;
 const openBoard = (container: HTMLElement) => pressSaying(container, words.season.gloryLeaderboard);
-const openPast = async (container: HTMLElement) => {
-  const plate = () => container.querySelector<HTMLElement>("button[data-season-race]");
-  await vi.waitFor(() => expect(plate()).not.toBeNull());
-  press(plate()!);
-};
+const openPast = (container: HTMLElement) => pressSaying(container, words.season.pastSeasons);
 const opens = (container: HTMLElement, path: string) =>
   vi.waitFor(() => expect(container.querySelector("[data-opened]")?.textContent).toBe(path));
 
@@ -205,10 +202,10 @@ it("says Season did not answer in the glossary's words, with Try again", async (
 it("keeps the Season it knows when a later read of the games fails", async () => {
   openShard();
   roster.byAspect = { 1: NO_MEMBERS, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
-  reads.directory = { ...DIRECTORY_DOWN, data: { games: [FRONTIER] } };
+  reads.directory = { ...DIRECTORY_DOWN, data: { games: [raceAt(FRONTIER, ONE_STEP_AHEAD)] } };
   const { container, unmount } = await mount(390);
   try {
-    expect(raceStatus(container)).toContain("Season 1 · Day 4 of 30");
+    expect(raceStatus(container)).toContain("Day 4 of 30");
     expect(container.textContent).not.toContain(failureLine("season"));
   } finally {
     await unmount();
@@ -244,10 +241,11 @@ const raceStatus = (container: HTMLElement) => container.querySelector("[data-se
 it("names the season's day, and says when nobody is on the board", async () => {
   openShard();
   roster.byAspect = { 1: NO_MEMBERS, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
-  reads.directory = answered({ games: [FRONTIER] });
+  reads.directory = answered({ games: [raceAt(FRONTIER, ONE_STEP_AHEAD)] });
   const { container, unmount } = await mount(1440);
   try {
-    expect(raceStatus(container)).toContain("Season 1 · Day 4 of 30");
+    expect(raceStatus(container)).toContain("Day 4 of 30");
+    expect(sectionNamed(container, "Season 1")).not.toBeNull();
     await openBoard(container);
     await vi.waitFor(() =>
       expect(container.querySelector("[data-roster]")?.textContent).toContain(words.season.boardEmpty),
@@ -257,6 +255,8 @@ it("names the season's day, and says when nobody is on the board", async () => {
   }
 });
 
+const sectionNamed = (container: HTMLElement, name: string) => container.querySelector(`section[aria-label="${name}"]`);
+const ONE_STEP_AHEAD = { 1: 0, 2: 1, 3: 0, 4: 0 };
 const goalOfTheRace = words.seasonBoard.firstTo(FRONTIER.aspect_race.finish_height);
 const raceAt = (season: typeof FRONTIER, heights: Record<AspectId, number>) => ({
   ...season,
@@ -276,16 +276,16 @@ it.each([390, 1440])("says how the race is won while every Faction stands at 0, 
 });
 
 it.each([
-  ["a Faction has Progress", raceAt(FRONTIER, { 1: 0, 2: 1, 3: 0, 4: 0 })],
-  ["the season is over", { ...raceAt(FRONTIER, { 1: 0, 2: 0, 3: 0, 4: 0 }), status: "Settled" }],
-])("no longer says how the race is won once %s", async (_, season) => {
+  ["a Faction has Progress", raceAt(FRONTIER, ONE_STEP_AHEAD), true],
+  ["the season is over", { ...raceAt(FRONTIER, { 1: 0, 2: 0, 3: 0, 4: 0 }), status: "Settled" }, false],
+])("no longer says how to begin once %s, and tells the goal while it runs", async (_, season, tellsTheGoal) => {
   openShard();
   reads.directory = answered({ games: [season] });
   reads.settled = answered(season.status === "Settled" ? [season] : []);
   const { container, unmount } = await mount(1440);
   try {
-    expect(raceStatus(container)).toContain("Season 1");
-    expect(container.textContent).not.toContain(goalOfTheRace);
+    expect(sectionNamed(container, "Season 1")).not.toBeNull();
+    expect(raceStatus(container)!.includes(goalOfTheRace)).toBe(tellsTheGoal);
     expect(container.textContent).not.toContain(words.seasonBoard.raise);
   } finally {
     await unmount();
@@ -350,7 +350,7 @@ const endedRace = () => ({
   },
 });
 const pastRows = (container: HTMLElement) =>
-  [...container.querySelectorAll("[data-past-seasons] button[data-row]")].map((row) => row.textContent);
+  [...container.querySelectorAll("[data-past-seasons] [data-row] button")].map((row) => row.textContent);
 
 it.each([
   ["a season is live", [FRONTIER]],
@@ -375,7 +375,10 @@ it("with no season live, keeps Season 1's standings and the seasons before it", 
     expect(raceStatus(container)).toContain("Season 1 · Ended 13 Dec");
     await openPast(container);
     await vi.waitFor(() =>
-      expect(pastRows(container)).toEqual(["Season 0Ended 6 Nov1Kestrel", "PlaytestEnded 31 Oct1Volcanic"]),
+      expect(pastRows(container)).toEqual([
+        `Season 0${words.aspectPage.won("Kestrel")}Ended 6 Nov`,
+        `Playtest${words.aspectPage.won("Volcanic")}Ended 31 Oct`,
+      ]),
     );
   } finally {
     await unmount();
@@ -403,7 +406,7 @@ it("rings the pictures on a Glory board by eternal Glory, whatever the season's,
   }
 });
 
-it.each(COMPUTER_WINDOWS)("stands beside the chat, closed and open, on a %ix%i window", async (width, height) => {
+const openBesideChat = async (width: number, height: number) => {
   openShard();
   const user = { id: "u", realmsId: "0x5eed", name: "Ysolde", email: "you@mail.test" };
   const opened = { id: "s", expiresAt: "2099-01-01T00:00:00.000Z", userId: "u" };
@@ -417,17 +420,54 @@ it.each(COMPUTER_WINDOWS)("stands beside the chat, closed and open, on a %ix%i w
     </>
   );
   const { page } = await openLauncherPage({ "/season": beside }, { at: "/season", width, height });
+  await vi.waitFor(() => expect(buttonSaying(page, words.season.gloryLeaderboard)).toBeDefined());
+  return {
+    page,
+    leave: async () => {
+      await leaveLauncherPages();
+      useIdentitySessionStore.setState({ status: "anonymous", session: null });
+    },
+  };
+};
+
+const seasonPane = (page: HTMLElement) =>
+  buttonSaying(page, words.season.gloryLeaderboard)?.closest<HTMLElement>(`section[aria-label="${words.app.season}"]`);
+
+it.each(COMPUTER_WINDOWS)("stands beside the chat, closed and open, on a %ix%i window", async (width, height) => {
+  const { page, leave } = await openBesideChat(width, height);
   try {
-    await vi.waitFor(() => expect(buttonSaying(page, words.season.gloryLeaderboard)).toBeDefined());
+    expect(seasonPane(page)).toBeInstanceOf(HTMLElement);
     await expectChatBeside(page, () => [
       page.querySelector<HTMLElement>('[role="navigation"]'),
-      buttonSaying(page, words.season.gloryLeaderboard),
+      ...[seasonPane(page)].filter((pane) => pane != null),
+      ...page.querySelectorAll<HTMLElement>("[data-aspect-id]"),
     ]);
+    expect(seasonPane(page)).toBeInstanceOf(HTMLElement);
   } finally {
-    await leaveLauncherPages();
-    useIdentitySessionStore.setState({ status: "anonymous", session: null });
+    await leave();
   }
 });
+
+it.each(COMPUTER_WINDOWS)(
+  "keeps one of a list and the chat open, the last pressed, on a %ix%i window",
+  async (width, height) => {
+    const { page, leave } = await openBesideChat(width, height);
+    const chatPane = () => page.querySelector("[data-chat-pane]");
+    const board = () => page.querySelector("[data-roster]");
+    try {
+      await openBoard(page);
+      await settled(() => expect(board()).not.toBeNull());
+      page.querySelector<HTMLElement>("[data-chat-strip]")!.click();
+      await settled(() => expect(chatPane()).not.toBeNull());
+      expect(board()).toBeNull();
+      page.querySelector<HTMLElement>("[data-aspect-id]")!.click();
+      await settled(() => expect(board()).not.toBeNull());
+      expect(chatPane()).toBeNull();
+    } finally {
+      await leave();
+    }
+  },
+);
 
 it("numbers a board's rows with Glory alone, a row at 0 keeping its player", async () => {
   openShard();
@@ -479,8 +519,10 @@ const placesInSight = (container: HTMLElement) =>
   [...container.querySelectorAll('[data-roster="0"] ol > li')].map((row) => Number(row.getAttribute("aria-posinset")));
 
 const scrollBoard = (container: HTMLElement, deltaY: number) => {
-  const row = container.querySelector('[data-roster="0"] ol > li')!;
-  row.dispatchEvent(new WheelEvent("wheel", { deltaY, clientX: 720, clientY: 450, bubbles: true, cancelable: true }));
+  const row = container.querySelector<HTMLElement>('[data-roster="0"] ol > li')!;
+  const { left, top } = stoodAt(row);
+  const [clientX, clientY] = [left + 10, top + 10];
+  row.dispatchEvent(new WheelEvent("wheel", { deltaY, clientX, clientY, bubbles: true, cancelable: true }));
   launcherLayers.advance(10);
 };
 
@@ -508,7 +550,8 @@ it("comes back to a player far down the board, and opens it from the top when pr
     await vi.waitFor(() => expect(container.querySelector("[data-opened]")).not.toBeNull());
     press(container.querySelector<HTMLElement>("[data-opened]")!);
     await vi.waitFor(() => expect(placesInSight(container)).toEqual(left));
-    await pressSaying(container, words.close);
+    await openBoard(container);
+    await vi.waitFor(() => expect(placesInSight(container)).toEqual([]));
     await openBoard(container);
     await vi.waitFor(() => expect(placesInSight(container)).toContain(1));
   } finally {
@@ -523,17 +566,17 @@ it("with a season live, lists the ended ones under Past seasons, last to end fir
   reads.boards = { 2: answered({ mode: "frontier", entries: [entry("0x510f", 1, 90)], prize: null }) };
   const { container, unmount } = await mount(1440);
   try {
-    expect(raceStatus(container)).toContain("Season 3 · Day 4 of 30");
+    expect(sectionNamed(container, "Season 3")).not.toBeNull();
     await openPast(container);
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual([
-        "Season 1Ended 13 DecHavoc",
-        "Season 2Ended 20 Nov1djizus",
-        "Season 0Ended 6 Nov1Kestrel",
-        "PlaytestEnded 31 Oct1Volcanic",
+        `Season 1${words.aspectPage.won("Havoc")}Ended 13 Dec`,
+        `Season 2${words.aspectPage.won("djizus")}Ended 20 Nov`,
+        `Season 0${words.aspectPage.won("Kestrel")}Ended 6 Nov`,
+        `Playtest${words.aspectPage.won("Volcanic")}Ended 31 Oct`,
       ]),
     );
-    press(container.querySelectorAll<HTMLElement>("[data-past-seasons] button[data-row]")[1]!);
+    press(container.querySelectorAll<HTMLElement>("[data-past-seasons] [data-row] button")[1]!);
     await opens(container, "/results/0x52-2");
   } finally {
     await unmount();
@@ -558,22 +601,23 @@ const OWN_STATE = {
   ],
 };
 
-it("leads a player who took part in an ended season to its Results, and offers a watcher none", async () => {
+it("opens a player's own season in place once it ended, and offers a watcher none", async () => {
   openShard();
   const ended = endedRace();
   reads.directory = answered({ games: [] });
   reads.settled = answered([{ ...ended, player_state: OWN_STATE }]);
+  reads.player = "0x510f";
   const played = await mount(390);
   try {
-    press(buttonSaying(played.container, words.seasonReward.seeSeason)!);
-    await opens(played.container, "/results/0x52-1");
+    await pressSaying(played.container, words.recap.season);
+    await vi.waitFor(() => expect(played.container.querySelector("[data-result]")).not.toBeNull());
   } finally {
     await played.unmount();
   }
   reads.settled = answered([ended]);
   const watched = await mount(390);
   try {
-    expect(buttonSaying(watched.container, words.seasonReward.seeSeason)).toBeUndefined();
+    expect(buttonSaying(watched.container, words.recap.season)).toBeUndefined();
   } finally {
     await watched.unmount();
   }
@@ -620,8 +664,11 @@ it("names a past season's winner only by the ledger's receipt once winners are f
       await unmount();
     }
   };
-  await expectPastRow(fixed(3, []), "Season 2Ended 20 Nov1Pending");
-  await expectPastRow(fixed(3, [{ rank: 1, address: "0x510f", lords: "150" }]), "Season 2Ended 20 Nov1djizus");
+  await expectPastRow(fixed(3, []), `Season 2${words.prizeUnheld.awarding}Ended 20 Nov`);
+  await expectPastRow(
+    fixed(3, [{ rank: 1, address: "0x510f", lords: "150" }]),
+    `Season 2${words.aspectPage.won("djizus")}Ended 20 Nov`,
+  );
   await expectPastRow(fixed(0, []), "Season 2Ended 20 Nov");
 });
 
@@ -696,7 +743,7 @@ it("lists every member of a roster longer than one page of Herald's", async () =
     await openBoard(container);
     const board = () => container.querySelector('[data-roster="0"]');
     await vi.waitFor(() => expect(board()?.querySelector("ol > li")?.getAttribute("aria-setsize")).toBe("150"));
-    expect(board()!.textContent).toContain(formatCount(150, words.count.player));
+    expect(container.textContent).toContain(formatCount(150, words.count.player));
     expect(roster.asked).toEqual(
       expect.arrayContaining([
         "/games/1/aspects/1/members?offset=0&limit=100",
@@ -797,18 +844,16 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     press(container.querySelector<HTMLElement>('[data-aspect-id="1"]')!);
     const head = () => container.querySelector('[data-aspect-head="1"]')!;
     await vi.waitFor(() => expect(head()).not.toBeNull());
-    const goal = head().querySelector('[role="meter"]')!;
-    expect([goal.getAttribute("aria-valuenow"), goal.getAttribute("aria-valuemax")]).toEqual(["6400", "7500"]);
-    expect(head().textContent).toContain("12");
+    expect(head().textContent).toContain(formatCount(12, words.count.player));
+    expect(head().textContent).toContain(words.seasonBoard.altarLine(1_400, 3_000));
     expect([...head().querySelectorAll("button")].map((chip) => chip.getAttribute("aria-label"))).toEqual([
-      words.seasonBoard.altarLine(1_400, 3_000),
       sharedWords.boons.Worker.boon,
       sharedWords.boons.Warrior.bane,
     ]);
     press(tabSaying(container, words.season.allPlayers));
     await vi.waitFor(() => expect(container.querySelector("[data-aspect-head]")).toBeNull());
     await vi.waitFor(() => expect(container.querySelector('[data-roster="0"]')?.textContent).toContain("Canzi"));
-    expect(container.querySelector('[data-roster="0"]')?.textContent).toContain(formatCount(35, words.count.player));
+    expect(container.textContent).toContain(formatCount(35, words.count.player));
     expect(roster.asked.filter((path) => path.includes("/leaderboard"))).toEqual([]);
     expect(roster.asked).toEqual(
       expect.arrayContaining([
@@ -820,20 +865,21 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     );
     const board = container.querySelector('[data-roster="0"]')!;
     await vi.waitFor(() => expect(board.textContent).toContain("Volcanic"));
-    const items = [...board.querySelectorAll("ol > li")];
+    const [everyone, ownPlace] = board.querySelectorAll("ol");
+    const items = [...everyone!.querySelectorAll("li")];
     expect(items).toHaveLength(3);
     expect(items.map((item) => item.hasAttribute("data-own"))).toEqual([false, true, false]);
     expect(items[0]!.textContent).toContain("Canzi");
     expect(items[0]!.textContent).toContain("410");
     expect(items[1]!.textContent).toContain("320");
-    expect(board.querySelector("[data-own-row]")?.textContent).toContain("320");
+    expect(ownPlace?.textContent).toContain("320");
     expect(items[2]!.textContent).toContain("Volcanic");
     expect(items[2]!.textContent).toContain("260");
     press(tabSaying(container, aspectName(ownAspect)));
     await vi.waitFor(() =>
       expect(container.querySelector(`[data-roster="${ownAspect}"]`)?.textContent).toContain("12"),
     );
-    const ownAspectRows = container.querySelectorAll(`[data-roster="${ownAspect}"] ol > li`);
+    const ownAspectRows = container.querySelector(`[data-roster="${ownAspect}"] ol`)!.querySelectorAll("li");
     expect([...ownAspectRows].map((row) => row.hasAttribute("data-own"))).toEqual([true, false]);
   } finally {
     shards.open.mockImplementation(async () => {
@@ -873,8 +919,10 @@ it.each([1440, 390])(
       const cards = [...container.querySelectorAll("[data-aspect-id]")];
       expect(cards).toHaveLength(4);
       expect(cards.map((card) => card.getAttribute("data-height"))).toEqual(["4100", "6400", "0", "0"]);
-      expect(container.querySelectorAll("[data-cut-words]")).toHaveLength(0);
-      expect(container.querySelector("[data-over-frame]")).toBeNull();
+      expect([...container.querySelectorAll("[data-cut-words]")].map(({ textContent }) => textContent)).toEqual([]);
+      expect(
+        [...container.querySelectorAll<HTMLElement>("[data-over-frame]")].map(({ dataset }) => dataset.overFrame),
+      ).toEqual([]);
       expect(container.textContent).toContain("Day 4 of 30");
       expect(container.textContent).not.toContain("LORDS");
     } finally {

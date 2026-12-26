@@ -244,6 +244,18 @@ const endedFrontier = game({
   player_state: owned,
 });
 
+const endedSeasonTwo: DirectoryGame = {
+  ...endedFrontier,
+  name: "frontier-2",
+  season_number: 2,
+  player_state: { ...owned, fragments: 12_500 },
+};
+
+const seasonOfTheSamples = (): DirectoryGame => ({
+  ...frontier(true),
+  player_state: { ...owned, fragments: 12_500 },
+});
+
 const liveTestnet = game({
   game_id: 4,
   name: "testnet-1795479180",
@@ -375,6 +387,7 @@ export const LAB_SCREENS = {
   "preseason-chosen": { signedIn: true, games: [] },
   "preseason-sealed": { signedIn: true, games: [] },
   "preseason-returning": { signedIn: true, games: [endedFrontier] },
+  "season-next": { signedIn: true, games: [] },
   "preseason-invited": { signedIn: false, games: [] },
   "preseason-invited-pick": { signedIn: true, games: [] },
   "preseason-testnet": { signedIn: false, games: [liveTestnet] },
@@ -397,13 +410,14 @@ export const LAB_SCREENS = {
   "eternum-open": { signedIn: true, games: [openEternum] },
   unnamed: { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "no-realm": { signedIn: true, games: [frontier(false), liveBlitz(false), eternum] },
-  "season-over": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
+  "season-over": { signedIn: true, games: [endedSeasonTwo, liveBlitz(false), eternum] },
   // The same season's Results with a podium of one place (the owner's dev season of 2 November: the player alone and
   // paid) and of two.
   "season-over-one": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
   "season-over-two": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
   // No Frontier season listed, the last one settled into the history: production after its first season (10-31).
   "no-season": { signedIn: true, games: [liveBlitz(false), eternum] },
+  "no-season-out": { signedIn: false, games: [liveBlitz(false), eternum] },
   "wallet-none": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-ready": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-realms": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
@@ -422,7 +436,7 @@ export const LAB_SCREENS = {
     { ancient_seal: true, fragments: 420 },
   ),
   "skins-rich": accountHolding([REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN], { fragments: 1_240 }),
-  "season-running": { signedIn: true, games: [frontier(true), liveBlitz(true), eternum] },
+  "season-running": { signedIn: true, games: [seasonOfTheSamples(), liveBlitz(true), eternum] },
   "season-crowded": { signedIn: true, games: [crowdedFrontier(), liveBlitz(true), eternum] },
   // Frontier's season before its prize pool is published.
   "season-unpublished": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
@@ -496,6 +510,10 @@ export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string
   "preseason-chosen": LAB_WALLET,
   "preseason-sealed": LAB_WALLET,
   "preseason-returning": LAB_WALLET,
+  "season-next": LAB_WALLET,
+  "season-over": LAB_WALLET,
+  "no-season": LAB_WALLET,
+  "no-realm": LAB_WALLET,
   "preseason-invited-pick": LAB_WALLET,
   "preseason-testnet-chosen": LAB_WALLET,
   "season-running": LAB_WALLET,
@@ -516,6 +534,7 @@ const PRESEASON_SCREENS: readonly LabScreen[] = [
   "preseason-chosen",
   "preseason-sealed",
   "preseason-returning",
+  "season-next",
   "preseason-invited",
   "preseason-invited-pick",
   "preseason-testnet",

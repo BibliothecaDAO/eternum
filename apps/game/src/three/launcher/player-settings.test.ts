@@ -1,12 +1,14 @@
 import { aspects } from "@bibliothecadao/types";
-import { DirectionalLight, InstancedMesh, Matrix4, Mesh, Object3D, Scene } from "three";
+import { DirectionalLight, ImageLoader, InstancedMesh, Matrix4, Mesh, Object3D, Scene } from "three";
 import type { NodeMaterial } from "three/webgpu";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { BACKEND_LOOKS } from "@/three/backend-looks";
 import type { GraphicsPreferences } from "@/three/graphics-preferences";
+import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { settleGraphics } from "@/three/render-profile";
+import { isProceduralModelPath } from "@/three/structures/procedural-model-resolver";
 import { buildTerrainFogMask } from "@/three/terrain/terrain-fog-mask";
 import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import { SHIPPED_FLORA_SPECIES } from "@/three/terrain/terrain-prop-catalog";
@@ -16,14 +18,16 @@ import {
 } from "@/three/terrain/verification/terrain-prop-catalog-fixture";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { modelPath } from "@/three/utils/model-url";
+import { nonEmpty } from "@/testing/non-empty";
 import { inLowFolder } from "@/three/utils/quality-model";
 
 import { growthFile, landFile, packGrowth, packLand } from "./ground-file";
 import { groundRequest } from "./grounds";
+import { homePlace } from "./home";
 import { landPlace } from "./land";
 import type { LandSet } from "./land-set";
 import type { PlaceBuilding } from "./place";
-import { seasonPlace } from "./season";
+import { seasonStop } from "./season";
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -61,8 +65,17 @@ afterEach(() => {
 });
 
 const GOAL = 100;
+const MOMENTS_TO_BUILD = 60;
 const standingsAt = (height: number) =>
   aspects.map(({ id }) => ({ aspectId: id, height, finished: height >= GOAL, toCome: null }));
+
+const stonesDrawn = (root: Object3D): number[] => {
+  const drawn: number[] = [];
+  root.traverseVisible((part) => {
+    if (part instanceof Mesh && part.name === "tower stones") drawn.push(part.geometry.drawRange.count);
+  });
+  return drawn;
+};
 
 const partsDrawn = (root: Object3D): string[] => {
   const drawn: string[] = [];
@@ -77,19 +90,6 @@ const partsDrawn = (root: Object3D): string[] => {
   return drawn.sort();
 };
 
-it.each([85, GOAL])("raises the Season towers to %s while the page is open on WebGL2", async (height) => {
-  onWebGL2();
-  const [open, fresh] = [await seasonPlace.build(building), await seasonPlace.build(building)];
-  open.standTowers(standingsAt(40), GOAL);
-  const before = partsDrawn(open.scene);
-  open.standTowers(standingsAt(height), GOAL);
-  fresh.standTowers(standingsAt(height), GOAL);
-  expect(partsDrawn(open.scene).length).toBeGreaterThan(before.length);
-  expect(partsDrawn(open.scene)).toEqual(partsDrawn(fresh.scene));
-  open.dispose();
-  fresh.dispose();
-});
-
 const MEADOW: LandSet = {
   ground: "hall",
   mood: "gold",
@@ -102,27 +102,39 @@ const MEADOW: LandSet = {
 
 const REST = { target: [0, 0, 0], distance: 12, tilt: 78, turn: 0, fov: 49 } as const;
 
-const serveMeadow = async () => {
-  const page = prepareTerrainPage(groundRequest("hall"));
+const serveGround = async (ground: "hall" | "home-phone") => {
+  const page = prepareTerrainPage(groundRequest(ground));
   const land = await packLand(page);
   const served = new Map([
-    [modelPath(landFile("hall")), land],
-    [modelPath(inLowFolder(landFile("hall"))), land],
-    [modelPath(growthFile("hall")), await packGrowth(page)],
+    [modelPath(landFile(ground)), land],
+    [modelPath(inLowFolder(landFile(ground))), land],
+    [modelPath(growthFile(ground)), await packGrowth(page)],
   ]);
   vi.stubGlobal("fetch", async (url: string) => new Response(served.get(url)));
 };
 
-const buildMeadow = async (chosen: GraphicsPreferences | null, stops?: LandSet["stops"]) => {
-  onWebGL2(chosen);
-  await serveMeadow();
+const growFixtures = () => {
+  const loadAsync = gltfLoader.loadAsync.bind(gltfLoader);
   vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path) => {
+    if (isProceduralModelPath(path)) return loadAsync(path);
     if (path === modelPath("terrain-flora/low.glb")) return { scene: createLowFloraFixture() } as unknown as GLTF;
     const [id] = Object.entries(SHIPPED_FLORA_SPECIES).find(([, species]) => species.path === path)!;
     const flora = createTerrainPropCatalogFixture().getObjectByName(id)!;
     flora.name = `${id}-a`;
     return { scene: new Scene().add(flora) } as unknown as GLTF;
   });
+};
+
+const drawNowhere = () => {
+  const pen = new Proxy({}, { get: () => () => undefined });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen as never);
+  vi.spyOn(ImageLoader.prototype, "loadAsync").mockResolvedValue(new Image());
+};
+
+const buildMeadow = async (chosen: GraphicsPreferences | null, stops?: LandSet["stops"]) => {
+  onWebGL2(chosen);
+  await serveGround("hall");
+  growFixtures();
   return landPlace({ ...MEADOW, stops }, () => REST).build(building);
 };
 
@@ -158,6 +170,88 @@ it("builds nothing for the effects a land place does not show, nor a clearing of
   expect(names).not.toContain("terrain-dust-interaction-pool");
   expect(names).not.toContain("terrain-exploration-fog-field");
   expect(clearedWithFog).toEqual([]);
+});
+
+const standTheRace = async () => {
+  const { stop, standIn } = seasonStop("phone");
+  const land = await buildMeadow(null, { season: stop });
+  await land.stops!.raise("season", building.breathe);
+  land.stops!.standAt("season");
+  const race = standIn(land);
+  return {
+    race,
+    raise(height: number, leaderHeight = height) {
+      const [leader, ...others] = standingsAt(height);
+      race.standTowers([{ ...leader!, height: leaderHeight }, ...others], GOAL, null);
+      race.advance(MOMENTS_TO_BUILD, REST);
+    },
+    isLeaderLit: () => race.scene.getObjectByName("leader-glow")!.visible,
+  };
+};
+
+it.each([85, GOAL])("raises the Season towers to %s while the page is open on WebGL2", async (height) => {
+  vi.spyOn(ClipTroopArmyLayer.prototype, "prewarmTemplates").mockResolvedValue();
+  const [open, fresh] = [await standTheRace(), await standTheRace()];
+  open.raise(40);
+  const before = stonesDrawn(open.race.scene);
+  open.raise(height);
+  fresh.raise(height);
+  expect(before).toHaveLength(aspects.length);
+  nonEmpty(stonesDrawn(open.race.scene)).forEach((drawn, tower) => expect(drawn).toBeGreaterThan(before[tower]!));
+  expect(stonesDrawn(open.race.scene)).toEqual(stonesDrawn(fresh.race.scene));
+  expect(partsDrawn(open.race.scene)).toEqual(partsDrawn(fresh.race.scene));
+  open.race.dispose();
+  fresh.race.dispose();
+});
+
+it("stands bare feet until the standings are read, and lights a tower only when one Faction leads", async () => {
+  vi.spyOn(ClipTroopArmyLayer.prototype, "prewarmTemplates").mockResolvedValue();
+  const { race, raise, isLeaderLit } = await standTheRace();
+  const unread = stonesDrawn(race.scene);
+  const clear = { head: 150, foot: 500, left: 10, right: 380 };
+  const seenFrom = () => {
+    race.feet(building.screen(), clear);
+    return race.stand(building.screen());
+  };
+  const seenUnread = seenFrom();
+  const lit = [isLeaderLit()];
+  raise(0);
+  expect(stonesDrawn(race.scene)).toEqual(unread);
+  lit.push(isLeaderLit());
+  raise(40);
+  nonEmpty(stonesDrawn(race.scene)).forEach((drawn, tower) => expect(drawn).toBeGreaterThan(unread[tower]!));
+  lit.push(isLeaderLit());
+  raise(40, 41);
+  lit.push(isLeaderLit());
+  expect(lit).toEqual([false, false, false, true]);
+  expect(seenFrom()).toEqual(seenUnread);
+  race.standTowers([], 0, null);
+  expect(stonesDrawn(race.scene)).toHaveLength(1);
+  expect(seenFrom()).toEqual(seenUnread);
+  race.dispose();
+});
+
+it("stands the race again on a Home given back and built anew, and gives its troops back each time", async () => {
+  vi.spyOn(ClipTroopArmyLayer.prototype, "prewarmTemplates").mockResolvedValue();
+  const givenBack = vi.spyOn(ClipTroopArmyLayer.prototype, "dispose");
+  onWebGL2();
+  await serveGround("home-phone");
+  growFixtures();
+  drawNowhere();
+  const troopsGivenBack: number[] = [];
+  const raced: unknown[] = [];
+  for (let visit = 0; visit < 2; visit += 1) {
+    const home = await homePlace.build(building);
+    await home.stops!.raise("season", building.breathe);
+    home.standTowers(standingsAt(40), GOAL, null);
+    expect(home.feet(building.screen(), { head: 150, foot: 500, left: 10, right: 380 })).toHaveLength(aspects.length);
+    raced.push([partsDrawn(home.scene), stonesDrawn(home.scene)]);
+    givenBack.mockClear();
+    home.dispose();
+    troopsGivenBack.push(givenBack.mock.calls.length);
+  }
+  expect(raced[1]).toEqual(raced[0]);
+  expect(troopsGivenBack).toEqual([3, 3]);
 });
 
 it("stands a land without its stops, then raises one unseen and shows it only there", async () => {

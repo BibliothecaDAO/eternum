@@ -73,13 +73,14 @@ const StandingWindow = ({ window }: { window: SmallWindow }) => {
   return null;
 };
 
+const openChatHeight = (room: number): number => Math.min(DOCKED_CHAT.height, room - DOCKED_CHAT.strip - GAP);
+
 const useDockedChat = (content: ChatContent): ((width: number, room: number) => UiBox) => {
   const { strip } = useContext(ChatStand);
   const online = useOnlineCount();
   return (width, room) => {
     const under = strip!(width);
-    const most = room - heightWithin(under, width) - GAP;
-    const size = { width, height: Math.min(DOCKED_CHAT.height, most), phone: false };
+    const size = { width, height: openChatHeight(room), phone: false };
     const isNarrow = width < DOCKED_CHAT.launcher.most;
     const panel = isNarrow ? chatPanel(underItsCount(content, online), size, false) : chatPanel(content, size, online);
     return column([panel, under], { gap: GAP });
@@ -101,6 +102,12 @@ const besideHomesBar = (page: UiPageSize): { width: number; above: number } => {
   const room = (page.width - COMPUTER_BAR.width) / 2 - BAR_AIR - IN_LAUNCHER.right;
   if (room < least) return { width: most, above: COMPUTER_BAR.height + BAR_AIR };
   return { width: Math.min(most, room), above: 0 };
+};
+
+export const launcherChatTop = (page: UiPageSize, isOpen: boolean): number => {
+  const foot = page.height - placeMeasures(false).foot - besideHomesBar(page).above;
+  const strip = foot - DOCKED_CHAT.strip;
+  return isOpen ? strip - GAP - openChatHeight(foot - IN_LAUNCHER.head) : strip;
 };
 
 export const useAtLowerRight = (draw: (width: number, height: number) => UiBox): void =>

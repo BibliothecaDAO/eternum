@@ -7,9 +7,9 @@ import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hook
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
 import { aspectTint } from "../windows/chat-lines";
+import { DOCKED_CHAT } from "../windows/chat-size";
 import { type StripLine, useStripLine } from "./use-strip-line";
 
-const HEIGHT = 40;
 const ICON = 22;
 
 interface ChatStripProps {
@@ -46,7 +46,7 @@ const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripV
     face: "button",
     label: words.chatWord,
     width,
-    height: HEIGHT,
+    height: DOCKED_CHAT.strip,
     justify: "center",
     pad: [0, 12, 0, 12],
     press,
