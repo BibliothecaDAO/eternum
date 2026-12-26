@@ -18,6 +18,8 @@ import { type HallRecord, type HallSeasons, type HallTrophy, TROPHY_PLACES } fro
 
 const EDGE = 6;
 
+const SIGN_GAP = 6;
+
 type SignUnder = { word: string; ink: UiColor } | null;
 
 const METAL_INK: Record<TrophyMetal, UiColor> = {
@@ -54,15 +56,30 @@ export const trophySigns = (
       offset: [left, Math.max(top, Math.min(y - size.height / 2, lowest - size.height))] as const,
     };
   };
+  const seasons = signOf("seasons", words.hall.seasons.title, null);
   const trophySign = (place: AchievementPlace): UiBox[] => {
     const trophy = record?.trophies.find((each) => each.place === place);
-    if (!trophy) return [signOf(place, words.achievements.places[place], null)];
+    if (!trophy) return [besideSign(signOf(place, words.achievements.places[place], null), seasons, screen.width)];
     const { metal, fresh } = trophy;
     const steps = { word: countOf(trophy), ink: METAL_INK[metal] };
-    const sign = signOf(place, words.achievements.places[place], steps, metal);
+    const sign = besideSign(signOf(place, words.achievements.places[place], steps, metal), seasons, screen.width);
     return fresh.length > 0 ? [sign, newsOn(spotsOf(place, screen).corner, fresh.length)] : [sign];
   };
-  return [...TROPHY_PLACES.flatMap(trophySign), signOf("seasons", words.hall.seasons.title, null)];
+  return [...TROPHY_PLACES.flatMap(trophySign), seasons];
+};
+
+const besideSign = (sign: UiBox, middle: UiBox, width: number): UiBox => {
+  const [left, top] = sign.offset!;
+  const [middleLeft, middleTop] = middle.offset!;
+  const size = sizeWithin(sign, width);
+  const middleSize = sizeWithin(middle, width);
+  const sharesLine = top < middleTop + middleSize.height && middleTop < top + size.height;
+  if (!sharesLine) return sign;
+  const isOnLeft = left + size.width / 2 < middleLeft + middleSize.width / 2;
+  const clear = isOnLeft
+    ? Math.max(EDGE, Math.min(left, middleLeft - SIGN_GAP - size.width))
+    : Math.min(width - size.width - EDGE, Math.max(left, middleLeft + middleSize.width + SIGN_GAP));
+  return { ...sign, offset: [clear, top] };
 };
 
 const newsOn = ([x, y]: readonly [number, number], count: number): UiBox => {
