@@ -1,5 +1,6 @@
 import { completed, failed } from "./evidence.mjs";
 import { readUntil } from "./wait.mjs";
+import { wordAt } from "../words-table.mjs";
 import { bundleOf, openTheShelf, untilClicked } from "./wallet-sheet.mjs";
 
 const WAIT_MS = 120_000;
@@ -43,19 +44,29 @@ async function readHoldings({ browser }) {
     : { failed: "the directory did not answer" };
 }
 
+const unfoldPurchases = (browser) =>
+  browser.read(`JSON.stringify((() => {
+    const line = [...document.querySelectorAll('[data-hall] button[aria-expanded]')]
+      .find(({ textContent }) => textContent.includes(${JSON.stringify(wordAt("purchases.bought"))}));
+    if (line?.getAttribute("aria-expanded") === "false") line.click();
+    return line !== undefined;
+  })())`);
+
 async function capturePurchases({ browser, extraScreenshot }) {
   const route = browser.read(`JSON.stringify(location.origin)`);
   browser.run(["open", `${route}/profile#purchases`]);
+  if (!(await until(() => unfoldPurchases(browser), Date.now() + WAIT_MS)))
+    return { failed: "the Wallet shows no list of what was bought" };
   const shown = await until(
     () =>
       browser.read(`JSON.stringify((() => {
         const purchases = document.querySelectorAll("[data-hall] [data-purchase]").length;
         const gifts = document.querySelectorAll("[data-hall] [data-gifted-code]").length;
-        return purchases > 0 && gifts > 0 ? { purchases, gifts, credits: document.querySelectorAll("[data-hall] [data-credit]").length } : null;
+        return purchases > 0 && gifts > 0 ? { purchases, gifts } : null;
       })())`),
     Date.now() + WAIT_MS,
   );
-  if (!shown) return { failed: "the profile shows no purchases or gift codes" };
+  if (!shown) return { failed: "the Wallet shows no purchases or gift codes" };
   extraScreenshot("purchases");
   return shown;
 }

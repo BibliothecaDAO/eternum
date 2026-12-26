@@ -3,6 +3,7 @@ import { aspectName, formatDate, formatDuration, sharedWords } from "@bibliothec
 
 import { MARKET } from "@/shell/community";
 import { PARTNER_MARKS } from "@/shell/partners/partner-check";
+import type { PurchaseRow } from "@/shell/profile/account-history-rows";
 import { lordsTextOf } from "@/shell/value/ledger";
 import type { SeasonRewardState } from "@/shell/value/season-reward-context";
 import type { GreatHall } from "@/three/launcher/hall";
@@ -42,7 +43,7 @@ import type { HallFriend, HallFriendsView } from "./use-hall-friends";
 import type { HallInvite } from "./use-hall-invite";
 import type { HallRecordView } from "./use-hall-record";
 import type { HallVisitor } from "./use-hall-visitor";
-import type { BackupRow, HallWalletView, WalletLine } from "./use-hall-wallet";
+import type { BackupRow, HallWalletView } from "./use-hall-wallet";
 import type { HallWinsView } from "./use-hall-wins";
 import type { HallPlayer, HeldRealm, HeldRealmsView } from "./use-hall-you";
 
@@ -474,28 +475,28 @@ const walletBody = (
   view.backup && backupRow(view.backup, changeBackup),
   ...view.gifts.map((gift) => giftRow(gift, view.copying)),
   view.copying.failed && notice({ tint: "bad", line: words.invite.copyFailed, urgent: true }),
-  view.linesUnread && serviceFailure("purchases", view.linesUnread),
-  !view.lines && !view.linesUnread && loadingRows(words.purchases.bought, 1),
-  view.lines &&
+  view.purchasesUnread && serviceFailure("purchases", view.purchasesUnread),
+  !view.purchases && !view.purchasesUnread && loadingRows(words.purchases.bought, 1),
+  view.purchases &&
     paneLine({
       key: "purchases",
       lead: iconUrl("shop"),
       title: words.purchases.bought,
-      detail: view.lines.length === 0 ? words.purchases.nothingBought : undefined,
-      mark: view.lines.length > 0 ? text(String(view.lines.length), TYPE.labelStrong, TONE.muted) : undefined,
+      detail: view.purchases.length === 0 ? words.purchases.nothingBought : undefined,
+      mark: view.purchases.length > 0 ? text(String(view.purchases.length), TYPE.labelStrong, TONE.muted) : undefined,
       fold:
-        view.lines.length === 0
+        view.purchases.length === 0
           ? undefined
           : {
               open: folds.open === "purchases",
               toggle: () => folds.toggle("purchases"),
-              body: () => view.lines!.map(walletLine),
+              body: () => view.purchases!.map(purchaseLine),
             },
     }),
 ];
 
 const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["linkWallet"]): UiNode | null => {
-  if (!reward || reward.status === "unposted") return null;
+  if (!reward || reward.status === "unposted" || reward.status === "paid") return null;
   if (reward.status === "waiting")
     return notice({
       tint: reward.urgent ? "bad" : "gold",
@@ -507,21 +508,10 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["li
       action: linkWallet ? button(words.seasonReward.linkAction, linkWallet, { kind: "send" }) : undefined,
       urgent: reward.urgent,
     });
-  if (reward.status === "sending")
-    return notice({
-      tint: "gold",
-      iconUrl: iconUrl("hourglass"),
-      line: words.seasonReward.sendingBody(shortAddress(reward.wallet)),
-    });
-  const { transactionUrl } = reward;
   return notice({
-    tint: "good",
-    iconUrl: iconUrl("check"),
-    line: `${words.seasonReward.paidTitle(lordsTextOf(reward.lords))} · ${reward.seasonTitle}`,
-    action:
-      transactionUrl === null
-        ? undefined
-        : button(words.transaction, () => void window.open(transactionUrl, "_blank", "noopener,noreferrer")),
+    tint: "gold",
+    iconUrl: iconUrl("hourglass"),
+    line: words.seasonReward.sendingBody(shortAddress(reward.wallet)),
   });
 };
 
@@ -534,17 +524,16 @@ const backupRow = ({ wallet }: BackupRow, change: () => void): UiBox =>
     end: [button(wallet === null ? words.wallet.backup.add : words.wallet.backup.remove, change, { size: "small" })],
   });
 
-const walletLine = (line: WalletLine): UiBox =>
+const purchaseLine = (bought: PurchaseRow): UiBox =>
   hallRow({
-    key: `${line.kind}:${line.key}`,
-    lead: [icon(iconUrl(line.icon), ROW_ICON)],
-    title: line.title,
-    detail: line.detail,
-    end:
-      line.kind === "credit"
-        ? undefined
-        : [line.refunded ? chip(words.purchases.refunded, { tint: "gold" }) : text(line.price, TYPE.strong, TONE.ink)],
-    attributes: { [`data-${line.kind}`]: line.key },
+    key: bought.key,
+    lead: [icon(iconUrl(bought.icon), ROW_ICON)],
+    title: bought.title,
+    detail: bought.detail,
+    end: [
+      bought.refunded ? chip(words.purchases.refunded, { tint: "gold" }) : text(bought.price, TYPE.strong, TONE.ink),
+    ],
+    attributes: { "data-purchase": bought.key },
   });
 
 const friendsBody = (view: HallFriendsView, invite: HallInvite, screen: PlaceScreen): UiChildren => {

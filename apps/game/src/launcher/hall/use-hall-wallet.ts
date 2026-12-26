@@ -1,4 +1,4 @@
-import { formatDate, formatExact } from "@bibliothecadao/types";
+import { formatExact } from "@bibliothecadao/types";
 import { isSameStarknetAddress, type WalletStanding } from "@realms-world/identity";
 
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
@@ -10,12 +10,7 @@ import { opensThirdPartySignIn } from "@/runtime/distribution-channel";
 import { useDirectory } from "@/shell/herald";
 import { type GiftedSealCode, useGiftedSealCodes } from "@/shell/play/gifted-seal-codes";
 import { useAccountHistory } from "@/shell/profile/account-history";
-import {
-  type AccountHistoryRow,
-  creditRowsOf,
-  type PurchaseRow,
-  purchaseRowsOf,
-} from "@/shell/profile/account-history-rows";
+import { type PurchaseRow, purchaseRowsOf } from "@/shell/profile/account-history-rows";
 import { holdingsOf } from "@/shell/value/holdings-pill";
 import { lordsTextOf } from "@/shell/value/ledger";
 import { type SeasonRewardState, useCurrentSeasonReward } from "@/shell/value/season-reward-context";
@@ -25,8 +20,6 @@ import { usePayer } from "@/shell/value/use-payer";
 import { words } from "@/ui/design-system/kit/words";
 
 import { useReportedFailure } from "../windows/service-failure";
-
-export type WalletLine = (AccountHistoryRow & { kind: "credit" }) | (PurchaseRow & { kind: "purchase" });
 
 export interface PrizeWallet {
   name: string;
@@ -45,8 +38,8 @@ export interface HallWalletView {
   backup: BackupRow | null;
   unread: (() => void) | null;
   reward: SeasonRewardState | null;
-  lines: readonly WalletLine[] | null;
-  linesUnread: (() => void) | null;
+  purchases: readonly PurchaseRow[] | null;
+  purchasesUnread: (() => void) | null;
   gifts: readonly GiftedSealCode[];
   copying: ReturnType<typeof useCopy<string>>;
 }
@@ -73,17 +66,8 @@ export const useHallWallet = (owner: string): HallWalletView => {
     backup: backupRowOf(standing),
     unread: failed ? retry : null,
     reward,
-    lines: history.data
-      ? [
-          ...creditRowsOf(history.data, games).map((line) => ({
-            ...line,
-            detail: `${line.detail} · ${formatDate(line.at)}`,
-            kind: "credit" as const,
-          })),
-          ...purchaseRowsOf(history.data).map((line) => ({ ...line, kind: "purchase" as const })),
-        ].toSorted((left, right) => right.at - left.at)
-      : null,
-    linesUnread: history.isError ? () => void history.refetch() : null,
+    purchases: history.data ? purchaseRowsOf(history.data).toSorted((left, right) => right.at - left.at) : null,
+    purchasesUnread: history.isError ? () => void history.refetch() : null,
     gifts,
     copying,
   };

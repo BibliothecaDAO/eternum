@@ -437,17 +437,16 @@ const HISTORY: AccountHistory = {
   redeemed: [],
 };
 
-it("lists what was bought with its price and what was credited with its reason, newest first", async () => {
+it("lists what was bought with its price, newest first, and leaves what was received to the inbox", async () => {
   vi.spyOn(identityClient, "accountHistory").mockResolvedValue(HISTORY);
   const { page } = await openHall(WALLET_PATH);
-  const lines = () => [...page.querySelectorAll("[data-credit], [data-purchase]")].map((row) => row.textContent);
+  const lines = () => [...page.querySelectorAll("[data-purchase]")].map((row) => row.textContent);
   await settled(() => expect(buttonSaying(page, words.purchases.bought)).toBeDefined());
   expect(lines()).toHaveLength(0);
   await press(page, words.purchases.bought);
-  expect(lines()).toHaveLength(3);
-  const [credit, pack, seal] = lines();
-  expect(credit).toContain(purchaseSummary({ kind: "pack", packId: "Expedition" }).label);
-  expect(credit).toContain("Giveaway");
+  expect(lines()).toHaveLength(2);
+  const [pack, seal] = lines();
+  expect(page.textContent).not.toContain("Giveaway");
   expect(pack).toContain(words.shop.giftOf(purchaseSummary({ kind: "pack", packId: "Welcome", gift: true }).label));
   expect(pack).toContain(formatDollars(SHOP_PACKS.Welcome.cents));
   expect(seal).toContain(words.purchases.refunded);
@@ -714,6 +713,31 @@ it.each([
     expect(said).toContain(until);
   },
 );
+
+it.each([
+  { status: "sending", said: [words.seasonReward.sendingBody(shortAddress("0x0abc"))] },
+  { status: "paid", said: [] },
+] as const)("tells of a prize in the Wallet until it is paid: $status", async ({ status, said }) => {
+  const seasonTitle = words.seasonNamed(1);
+  const lords = 1_250n * 10n ** 18n;
+  const prize =
+    status === "paid"
+      ? ({ seasonTitle, lords, status, paidAt: 9, wallet: "0x0abc", transactionUrl: null } as const)
+      : ({ seasonTitle, lords, status, wallet: "0x0abc", deadline: 9, secondsLeft: 60, urgent: false } as const);
+  const { page } = await openLauncherPage(
+    {
+      [PROFILE_PATH]: (
+        <SeasonRewardContext.Provider value={prize}>
+          <HallView />
+        </SeasonRewardContext.Provider>
+      ),
+    },
+    { at: WALLET_PATH },
+  );
+  await settled(() => expect(page.textContent).toContain(words.purchases.nothingBought));
+  const told = [...page.querySelectorAll('[data-hall="wallet"] [role="status"]')].map((notice) => notice.textContent);
+  expect(told).toEqual(said);
+});
 
 it("offers a visitor who is not signed in no message to another player", async () => {
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });

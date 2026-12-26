@@ -1871,7 +1871,6 @@ const FRAGMENTS_PAGE_WORDS = {
 
 const SENDING = "Sending…";
 const LINK_WALLET = "Link wallet";
-const TRANSACTION = "Transaction";
 
 /** The phone's own time zone: the server words a push's times by this clock. */
 export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -2445,7 +2444,6 @@ const SEASON_REWARD_WORDS = {
     `Link a wallet below and your ${lords} LORDS send automatically. Closes ${date}.`,
   sendingTitle: "Sending payout automatically",
   sendingBody: (address: string) => `Your LORDS send to ${address} once its wait is over. Nothing else to sign.`,
-  paidTitle: (lords: string) => `${lords} LORDS paid`,
   paidChip: "Paid",
   linkAction: "Link",
   linkWalletNow: "Link wallet now",
@@ -3567,7 +3565,6 @@ const en = {
   fragmentsPage: FRAGMENTS_PAGE_WORDS,
   sending: SENDING,
   linkWallet: LINK_WALLET,
-  transaction: TRANSACTION,
   addToHomeScreen: ADD_TO_HOME_SCREEN,
   alertSettings: ALERT_SETTINGS,
   notificationSaveFailed: NOTIFICATION_SAVE_FAILED,

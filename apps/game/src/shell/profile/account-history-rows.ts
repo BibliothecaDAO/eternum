@@ -10,7 +10,7 @@ import { gameTitle } from "../season-tab/game-title";
 import { purchaseSummary } from "../shop/fragment-payment";
 import type { DirectPurchaseTarget, ShopOrder } from "../shop/fragments-route";
 
-export interface AccountHistoryRow {
+interface AccountHistoryRow {
   key: string;
   at: number;
   icon: IconMeaning;
