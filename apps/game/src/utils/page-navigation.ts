@@ -32,6 +32,25 @@ export function keepLeavingCause(page: Window, cause: PageReloadCause): void {
   }
 }
 
+const TAB_KEY = "eternum:tab";
+
+export async function dropPagesKeptBehind(page: Window): Promise<void> {
+  const untilThePageEnds = () => new Promise<never>(() => {});
+  try {
+    await page.navigator.locks?.request(`eternum:page-of:${tabOf(page)}`, untilThePageEnds);
+  } catch (error) {
+    console.info("[PageReload] this page holds no lock for its tab", error);
+  }
+}
+
+function tabOf(page: Window): string {
+  const known = page.sessionStorage.getItem(TAB_KEY);
+  if (known) return known;
+  const tab = page.crypto.randomUUID();
+  page.sessionStorage.setItem(TAB_KEY, tab);
+  return tab;
+}
+
 let openedAfter: PageOpenedAfter | null | undefined;
 
 export function pageOpenedAfter(): PageOpenedAfter | null {

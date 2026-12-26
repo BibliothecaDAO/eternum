@@ -9,7 +9,7 @@ import App from "./app";
 import { loadGameRouteForPlayEntry } from "./game-entry-preload";
 import { loadMatchBehindFirstScreen } from "./launcher/standing";
 import { recoverChunkLoad } from "./utils/chunk-load-recovery";
-import { pageOpenedAfter } from "./utils/page-navigation";
+import { dropPagesKeptBehind, pageOpenedAfter } from "./utils/page-navigation";
 import { selectHasPendingTransactions, useTransactionStore } from "./hooks/store/use-transaction-store";
 import { reportSlowTaps } from "./observability/slow-taps";
 import { distributionChannel } from "./runtime/distribution-channel";
@@ -33,6 +33,7 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 
 pageOpenedAfter();
+void dropPagesKeptBehind(window);
 reportSlowTaps();
 loadMatchBehindFirstScreen(loadGameRouteForPlayEntry);
 
