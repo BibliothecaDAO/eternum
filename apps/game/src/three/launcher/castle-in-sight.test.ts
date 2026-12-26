@@ -5,15 +5,14 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { WAYS } from "@/testing/place-ways";
 import { setCameraToPose } from "./camera-pose";
 import type { PlaceScreen } from "./place";
-import { poseAbovePanel } from "./skins-stand";
+import { poseFraming, SKINS_FRAMES } from "./skins-stand";
 import { words } from "@/ui/design-system/kit/words";
 
 import { placeMeasures } from "@/launcher/place-frame";
 import { skinsScreen } from "@/launcher/skins/skins-screen";
 import type { SkinAction, SkinsView } from "@/launcher/skins/use-skins-view";
 
-const GROUND = 0.4;
-const CASTLE = { width: 3.6, height: 3.2 };
+const CASTLE = { width: 3.6, height: 6, z: -2.1 };
 const SCREENS: PlaceScreen[] = [
   { width: 360, height: 590, phone: true },
   { width: 360, height: 646, phone: true },
@@ -21,7 +20,7 @@ const SCREENS: PlaceScreen[] = [
   { width: 390, height: 844, phone: true },
 ];
 const pick = () => {};
-const card = (id: string) => ({ id, name: id, icon: "chevron-down" as const, picked: false, worn: false, pick });
+const card = (id: string) => ({ id, name: id, pictureUrl: "", picked: false, worn: false, pick });
 const SIGN_IN: SkinAction = { kind: "sign-in", press: pick };
 const DEVICE_LIMIT: SkinAction = {
   kind: "account",
@@ -37,11 +36,13 @@ const DEVICE_LIMIT: SkinAction = {
 };
 const viewWith = (action: SkinAction): SkinsView => ({
   state: "ready",
+  section: "castle",
+  open: pick,
   name: "Base",
   line: "Classic look",
   cards: ["a", "b", "c", "d", "e", "f"].map((id) => ({ ...card(id), standing: "owned" as const })),
-  armySkins: ["g", "h", "i", "j", "k"].map((id) => ({ ...card(id), held: true })),
-  shown: { code: 0, id: "a", aspect: null, rank: 0 },
+  armySkins: ["g", "h", "i", "j", "k"].map((id) => ({ ...card(id), held: true, inSeal: true })),
+  shown: { code: 0, id: "a", aspect: null, rank: 0, soldiers: new Map() },
   ranks: [0, 1, 2, 3].map((key) => ({ key, name: String(key), picked: key === 0, pick })),
   action,
 });
@@ -50,8 +51,8 @@ const castleRows = (camera: PerspectiveCamera, { height }: PlaceScreen) => {
   const half = CASTLE.width / 2;
   const rowOnPage = (x: number, y: number, z: number) => ((1 - new Vector3(x, y, z).project(camera).y) / 2) * height;
   return {
-    spire: rowOnPage(0, GROUND + CASTLE.height, 0),
-    foot: Math.max(rowOnPage(-half, GROUND, half), rowOnPage(half, GROUND, half)),
+    spire: rowOnPage(0, CASTLE.height, CASTLE.z),
+    foot: Math.max(rowOnPage(-half, 0, CASTLE.z + half), rowOnPage(half, 0, CASTLE.z + half)),
   };
 };
 
@@ -61,8 +62,13 @@ const castleOver = (action: SkinAction, screen: PlaceScreen) => {
     panel = height;
   };
   const links = { linkWallet: pick, open: pick, keepClear };
-  skinsScreen({ view: viewWith(action), purse: null, ways: WAYS }, links, screen);
-  const pose = poseAbovePanel(CASTLE, GROUND, panel, screen);
+  skinsScreen({ view: viewWith(action), purse: null, ways: WAYS, hasLanded: true }, links, screen);
+  const pose = poseFraming(
+    SKINS_FRAMES.phone,
+    "castle",
+    { castleHeight: CASTLE.height, castleZ: CASTLE.z, keptClear: panel },
+    screen,
+  );
   const camera = new PerspectiveCamera(pose.fov, screen.width / screen.height, 0.1, 500);
   setCameraToPose(camera, pose);
   camera.updateMatrixWorld();

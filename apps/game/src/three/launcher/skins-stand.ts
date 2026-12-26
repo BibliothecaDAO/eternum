@@ -1,44 +1,63 @@
 import type { Pose } from "./camera-pose";
-import { WARDROBE_TURN } from "./grounds";
 import type { PlaceScreen } from "./place";
 
-export const SKINS_POSES = {
-  desktop: { target: [0.2, 0.95, 0], distance: 12.6, tilt: 73, turn: 24, fov: 42 },
-  phone: { target: [0, 0.2, 0], distance: 15.6, tilt: 76, turn: WARDROBE_TURN, fov: 50 },
-} as const satisfies Record<string, Pose>;
+export type SkinsSight = "castle" | "army";
 
-const HEAD = 78;
-const CLEAR_OF_PANEL = 14;
-const SIDE_ROOM = 0.92;
-const NEAREST = { desktop: 12.6, phone: 11 };
-const FRONT_DROP = 0.34;
-const PERSPECTIVE_ROOM = 1.14;
-
-export interface CastleSize {
-  height: number;
-  width: number;
+interface Lens {
+  tilt: number;
+  fov: number;
+  least: number;
+  across: number;
+  keepsCastleWhole: boolean;
 }
 
-export function poseAbovePanel(
-  { height, width }: CastleSize,
-  ground: number,
-  panelHeight: number,
-  screen: PlaceScreen,
-): Pose {
-  const size = screen.phone ? "phone" : "desktop";
-  const pose = SKINS_POSES[size];
-  const seen = 2 * Math.tan((pose.fov * Math.PI) / 360);
-  const foot = (screen.height - panelHeight - CLEAR_OF_PANEL) / screen.height;
-  const front = (width / 2) * FRONT_DROP;
-  const forHeight = ((height + front) * PERSPECTIVE_ROOM) / ((foot - HEAD / screen.height) * seen);
-  const forWidth = (width * screen.height) / (screen.width * SIDE_ROOM * seen);
-  const distance = Math.max(NEAREST[size], forHeight, forWidth + width / 2);
-  const below = front + (0.5 - foot) * seen * distance;
-  const rise = Math.cos((pose.tilt * Math.PI) / 180) * distance + Math.max(0, below);
-  return {
-    ...pose,
-    distance,
-    tilt: (Math.acos(rise / distance) * 180) / Math.PI,
-    target: [pose.target[0], ground - below, 0],
-  };
+interface SkinsFrame {
+  head: number;
+  farFeet: number;
+  sights: Readonly<Record<SkinsSight, Lens>>;
 }
+
+export const SKINS_FRAMES = {
+  desktop: {
+    head: 44,
+    farFeet: 4.9,
+    sights: {
+      castle: { tilt: 60, fov: 16.6, least: 40, across: 0.3, keepsCastleWhole: true },
+      army: { tilt: 66, fov: 16.6, least: 21.5, across: 0.3, keepsCastleWhole: false },
+    },
+  },
+  phone: {
+    head: 84,
+    farFeet: 5.5,
+    sights: {
+      castle: { tilt: 62, fov: 24, least: 33, across: 0, keepsCastleWhole: true },
+      army: { tilt: 56, fov: 24, least: 26, across: -0.35, keepsCastleWhole: true },
+    },
+  },
+} as const satisfies Record<"desktop" | "phone", SkinsFrame>;
+
+interface Framed {
+  castleHeight: number;
+  castleZ: number;
+  keptClear: number;
+}
+
+const PERSPECTIVE_ROOM = 1.05;
+const radians = (degrees: number): number => (degrees * Math.PI) / 180;
+
+export const poseFraming = (
+  { head, farFeet, sights }: SkinsFrame,
+  sight: SkinsSight,
+  { castleHeight, castleZ, keptClear }: Framed,
+  { height }: PlaceScreen,
+): Pose => {
+  const { tilt, fov, least, across, keepsCastleWhole } = sights[sight];
+  const [lean, rise] = [Math.cos(radians(tilt)), Math.sin(radians(tilt))];
+  const seenAtOne = 2 * Math.tan(radians(fov) / 2);
+  const foot = height - keptClear;
+  const tall = (farFeet - castleZ) * lean + castleHeight * rise;
+  const whole = (tall * PERSPECTIVE_ROOM * height) / (foot - head) / seenAtOne;
+  const distance = keepsCastleWhole ? Math.max(least, whole) : least;
+  const below = (foot / height - 0.5) * seenAtOne;
+  return { target: [across, 0, farFeet - (below * distance) / (lean + below * rise)], distance, tilt, turn: 0, fov };
+};

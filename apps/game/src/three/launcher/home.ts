@@ -1,7 +1,6 @@
-import { troopSkinFor, TroopType } from "@bibliothecadao/types";
-import { CylinderGeometry, type Object3D, Vector3 } from "three";
+import { TroopType } from "@bibliothecadao/types";
+import { CylinderGeometry, Group, type Object3D, Vector3 } from "three";
 
-import { SIDE_HEX } from "@/tokens";
 import { finishedMesh } from "@/three/structures/procgen-finish";
 import { createProcgenMasonryMaterial } from "@/three/structures/procgen-masonry-material";
 import { combineParts } from "@/three/structures/realm-kit-primitives";
@@ -14,10 +13,12 @@ import { castGlow } from "./glow";
 import type { Spot } from "./grounds";
 import { HOME_ISLES } from "./home-isles";
 import { landPlace } from "./land";
-import { type LandSet, realmCastle, type Stage, type Troop } from "./land-set";
+import type { LandSet, Stage } from "./land-set";
 import { fragmentSack, marketBarrel, marketCrate, marketStall } from "./market-stall";
 import { openChest } from "./open-chest";
 import type { PlaceFiles, PlaceScreen } from "./place";
+import { type HomePlace, standWardrobe, type WardrobeStand } from "./skins";
+import { SKINS_FRAMES } from "./skins-stand";
 import type { ThingName } from "./things";
 import { wornCourt } from "./worn-court";
 
@@ -67,16 +68,6 @@ const SIZES = {
 type SizeName = keyof typeof SIZES;
 
 const beside = ([x, z]: readonly [number, number, ...number[]], [right, near]: Spot): Spot => [x + right, z + near];
-
-const soldier = (id: number, category: TroopType, at: Spot, yaw: number): Troop => ({
-  id,
-  category,
-  hex: MIDDLE,
-  nudge: at,
-  yaw,
-  color: SIDE_HEX.own,
-  skin: troopSkinFor(category, 1),
-});
 
 const placedOn =
   (stage: Stage) =>
@@ -133,8 +124,22 @@ const castleIsle = (stage: Stage, castle: Spot, reach: number): void => {
 
 const spotOf = ([x, z]: readonly [number, number, number]): Spot => [x, z];
 
-export const homeLand = (name: SizeName): LandSet => {
-  const { castle: size, spire: spireSize, tower, troops, court, stands } = SIZES[name];
+interface HomeStands {
+  castle: Group;
+  soldiers: Group;
+  heightAt: (x: number, z: number) => number;
+  skins: (screen: PlaceScreen) => Pose;
+}
+
+const emptyStands = (name: SizeName): HomeStands => ({
+  castle: new Group(),
+  soldiers: new Group(),
+  heightAt: () => 0,
+  skins: homeStand(name),
+});
+
+const homeLand = (name: SizeName, stands: () => HomeStands): LandSet => {
+  const { spire: spireSize, tower, court } = SIZES[name];
   const isles = HOME_ISLES[name];
   const castle = spotOf(isles.castle);
   const [spire, shop, season] = [isles.spire, isles.shop, isles.season].map(spotOf) as [Spot, Spot, Spot];
@@ -142,22 +147,9 @@ export const homeLand = (name: SizeName): LandSet => {
     ground: `home-${name}`,
     mood: name === "phone" ? "harbour-phone" : "harbour",
     open: () => 0.8,
-    pieces: [
-      {
-        path: realmCastle("home"),
-        hex: MIDDLE,
-        nudge: beside(castle, [0, -2.1]),
-        scale: size,
-        order: CASTLE_ORDER,
-        thing: "castle",
-      },
-    ],
-    troops: [
-      soldier(1, Knight, beside(castle, stands.knight), 0.12),
-      soldier(2, Paladin, beside(castle, stands.paladin), 0.3),
-      soldier(3, Archer, beside(castle, stands.archer), -0.3),
-    ],
-    troopScale: troops,
+    stops: { skins: { view: (screen) => ({ rest: stands().skins(screen) }) } },
+    pieces: [],
+    troops: [],
     towers: [
       {
         hex: MIDDLE,
@@ -181,6 +173,9 @@ export const homeLand = (name: SizeName): LandSet => {
       },
     ],
     async dress(stage) {
+      stands().heightAt = stage.heightAt;
+      stage.add(stands().castle, "castle");
+      stage.add(stands().soldiers);
       castleIsle(stage, castle, court);
       await stage.breathe();
       shopIsle(stage, shop);
@@ -195,10 +190,48 @@ const wideEnough = ({ fov, ...pose }: Pose, seenWhole: number, { width, height }
   return { ...pose, fov: (Math.atan(Math.tan((fov * Math.PI) / 360) * widen) * 360) / Math.PI };
 };
 
-const homeOf = (name: SizeName): PlaceFiles => {
-  const { pose, seenWhole } = SIZES[name];
-  const stand = (screen: PlaceScreen) => wideEnough(pose, seenWhole, screen);
-  return landPlace(homeLand(name), stand);
+const homeStand =
+  (name: SizeName) =>
+  (screen: PlaceScreen): Pose =>
+    wideEnough(SIZES[name].pose, SIZES[name].seenWhole, screen);
+
+const wardrobeStand = (name: SizeName) => {
+  const { castle, troops, stands } = SIZES[name];
+  const isle = spotOf(HOME_ISLES[name].castle);
+  return {
+    castleStand: { at: beside(isle, [0, -2.1]), size: castle, order: CASTLE_ORDER },
+    soldierStands: [
+      { troop: Knight, at: beside(isle, stands.knight), yaw: 0.12 },
+      { troop: Paladin, at: beside(isle, stands.paladin), yaw: 0.3 },
+      { troop: Archer, at: beside(isle, stands.archer), yaw: -0.3 },
+    ],
+    soldierSize: troops,
+    frame: SKINS_FRAMES[name],
+  } satisfies Omit<WardrobeStand, keyof HomeStands>;
 };
 
-export const homePlace: PlaceFiles = { ...bySize(homeOf("phone"), homeOf("desktop")), staysOnAPhone: "always" };
+const homeOf = (name: SizeName): PlaceFiles<HomePlace> => {
+  let stands = emptyStands(name);
+  const files = landPlace(
+    homeLand(name, () => stands),
+    homeStand(name),
+  );
+  return {
+    load: files.load,
+    forget: files.forget,
+    build: async (building) => {
+      stands = emptyStands(name);
+      const standsHere = stands;
+      const place = await files.build(building);
+      const home = await standWardrobe(place, building, { ...wardrobeStand(name), ...standsHere });
+      standsHere.skins = home.skinsPose;
+      await home.wear(null);
+      return home;
+    },
+  };
+};
+
+export const homePlace = {
+  ...bySize(homeOf("phone"), homeOf("desktop")),
+  staysOnAPhone: "always",
+} as PlaceFiles<HomePlace>;

@@ -1,6 +1,6 @@
-import { ASPECT_KNIGHT_SKINS, aspects, TROOP_SKINS } from "@bibliothecadao/types";
+import { TROOP_SKINS } from "@bibliothecadao/types";
 import * as T from "three";
-import { ASPECT_HEX, SIDE_HEX } from "@/tokens";
+import { SIDE_HEX } from "@/tokens";
 import { carryTroopColors, loadClipTroopTemplate } from "@/three/characters/clip-troops/clip-troop-actor";
 import { CLIP_TROOP_MODELS } from "@/three/characters/clip-troops/clip-troop-models";
 import { dressTroopInSkin } from "@/three/characters/clip-troops/clip-troop-skin";
@@ -118,8 +118,7 @@ async function loadTroopInSkin(paint: string) {
   const skin = TROOP_SKINS.find((candidate) => candidate.paint === paint);
   if (!skin) throw new Error(`No troop skin is painted ${paint}`);
   const troop = await dressTroopInSkin(await loadClipTroopTemplate(CLIP_TROOP_MODELS[skin.troop]), skin);
-  const aspect = aspects.find(({ id }) => ASPECT_KNIGHT_SKINS[id] === skin);
-  carryTroopColors(troop.scene, new T.Color(aspect ? ASPECT_HEX[aspect.id] : SIDE_HEX.own));
+  carryTroopColors(troop.scene, new T.Color(SIDE_HEX.own));
   return { troop, skin };
 }
 

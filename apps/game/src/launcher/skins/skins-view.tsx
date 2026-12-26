@@ -1,27 +1,37 @@
 import { useEffect } from "react";
 
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
+import type { SoldierSkins } from "@/three/launcher/skins";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
 
-import { useBuiltPlace } from "../standing";
+import { useBuiltPlace, useHasLanded } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { skinsScreen } from "./skins-screen";
 import { useSkinsView } from "./use-skins-view";
+import { useShownCastle } from "./use-own-look";
+import { useTurnedCastle } from "./use-turned-castle";
 
 export const SkinsView = () => {
   const ways = usePlaceDoors();
   const purse = usePurse();
   const view = useSkinsView();
   const place = useBuiltPlace("skins");
-  const { code, aspect, rank } = view.state === "ready" ? view.shown : NOTHING_SHOWN;
+  const hasLanded = useHasLanded();
+  useShownCastle(place, view.state === "ready" ? view.shown : undefined, true);
+  const soldiers = view.state === "ready" ? view.shown.soldiers : NO_SKINS;
+  const section = view.state === "ready" ? view.section : "castle";
   useEffect(() => {
-    if (!place || code === null || rank === null) return;
-    place.wear({ code, aspect, rank }).catch((error: unknown) => console.error("skin_not_shown", error));
-  }, [place, code, aspect, rank]);
+    place?.dress(soldiers);
+  }, [place, soldiers]);
+  useEffect(() => {
+    place?.look(section, wantsLessMotion());
+  }, [place, section]);
+  useTurnedCastle(place, view.state === "ready" ? view.open : null);
   usePlaceView((screen) =>
     skinsScreen(
-      { view, purse, ways },
+      { view, purse, ways, hasLanded },
       {
         linkWallet: () => ways.follow(WALLET_PATH),
         open: ways.follow,
@@ -33,4 +43,4 @@ export const SkinsView = () => {
   return null;
 };
 
-const NOTHING_SHOWN = { code: null, aspect: null, rank: null } as const;
+const NO_SKINS: SoldierSkins = new Map();

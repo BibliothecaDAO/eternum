@@ -79,7 +79,9 @@ export const panelSamples: PartSamples = ({ kit, iconUrl, width, hold }) => [
       },
     ),
   ),
-  column([kit.panel({ face: "bare", press, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
+  ...(["bare", "lit"] as const).map((face) =>
+    column([kit.panel({ face, press, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
+  ),
   column([kit.panel({ face: "quiet", press, disabled: true, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ face: "quiet", edge: "gold", edgeWidth: 2, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], {
     width,

@@ -2,6 +2,7 @@ import { gloryTiers } from "@bibliothecadao/types";
 
 import { TONE } from "@/three/ui/ui-kit";
 import { row } from "@/three/ui/ui-node";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { PartSamples } from "./gallery";
 
@@ -13,7 +14,12 @@ export const nameSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => [
   ...["Aldric", LONG_NAME].map((name) => kit.name({ name, room: 150, most: 24, tint: TONE.ink })),
   ...SIZES.map((size) => kit.name({ size, name: "Aldric", portraitUrl: pictureUrl, tint: "gold" })),
   kit.name({ name: "You", own: true, portraitUrl: pictureUrl, tint: "accent", press }),
-  kit.name({ name: "Aldric", portraitUrl: null, seal: { iconUrl, label: "Seal" }, crest: { iconUrl, name: "Power" } }),
+  kit.name({
+    name: "Aldric",
+    portraitUrl: null,
+    seal: { iconUrl, label: words.cosmetics.states.seal },
+    crest: { iconUrl, name: "Power" },
+  }),
   kit.name({ name: "Aldric", crest: { iconUrl, name: "Power", wordless: true } }),
   kit.name({ name: "Temtinos", size: "place", tint: "gold" }),
   row([kit.name({ name: LONG_NAME, portraitUrl: pictureUrl })], { width: 180 }),

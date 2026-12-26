@@ -4,7 +4,7 @@ import type { IslandsPlace } from "@/three/launcher/islands";
 import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
 import type { SeasonPlace } from "@/three/launcher/season";
-import type { SkinsPlace } from "@/three/launcher/skins";
+import type { HomePlace } from "@/three/launcher/skins";
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { GraphicsBlockedError } from "@/three/renderer-backend";
 import { IS_MOBILE } from "@/ui/config";
@@ -26,26 +26,28 @@ export type PlaceName =
   | "hall"
   | "season";
 
+const homeFiles = () => lateLoads.load(() => import("@/three/launcher/home")).then(({ homePlace }) => homePlace);
+
 const PLACE_FILES = {
-  home: () => lateLoads.load(() => import("@/three/launcher/home")).then(({ homePlace }) => homePlace),
+  home: homeFiles,
   islands: () => lateLoads.load(() => import("@/three/launcher/islands")).then(({ islandsPlace }) => islandsPlace),
   gate: () => lateLoads.load(() => import("@/three/launcher/gate")).then(({ gatePlace }) => gatePlace),
   before: () => lateLoads.load(() => import("@/three/launcher/before")).then(({ beforePlace }) => beforePlace),
   founding: () => lateLoads.load(() => import("@/three/launcher/founding")).then(({ foundingPlace }) => foundingPlace),
   victory: () => lateLoads.load(() => import("@/three/launcher/victory")).then(({ victoryPlace }) => victoryPlace),
   shop: () => lateLoads.load(() => import("@/three/launcher/shop")).then(({ shopPlace }) => shopPlace),
-  skins: () => lateLoads.load(() => import("@/three/launcher/skins")).then(({ skinsPlace }) => skinsPlace),
+  skins: homeFiles,
   hall: () => lateLoads.load(() => import("@/three/launcher/hall")).then(({ hallPlace }) => hallPlace),
   season: () => lateLoads.load(() => import("@/three/launcher/season")).then(({ seasonPlace }) => seasonPlace),
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
 const NEIGHBOURS: Partial<Record<PlaceName, readonly PlaceName[]>> = {
-  home: ["islands", "shop", "skins", "season", "hall"],
+  home: ["islands", "shop", "season", "hall"],
   islands: ["gate"],
   founding: ["gate"],
 };
 const neighboursOf = (name: PlaceName): readonly PlaceName[] => NEIGHBOURS[name] ?? [];
-const ENTRANCES: readonly PlaceName[] = ["home", ...neighboursOf("home")];
+const ENTRANCES: readonly PlaceName[] = ["home", "skins", ...neighboursOf("home")];
 const OPENING_PLACES: readonly PlaceName[] = [...new Set([...ENTRANCES, ...ENTRANCES.flatMap(neighboursOf)])];
 const OPENING_SHARE = { begun: 0.2, places: 0.75, match: 0.05 } as const;
 
@@ -83,7 +85,8 @@ export const useHasLanded = (): boolean => useStandingPlace(({ flies }) => !flie
 interface PlacesOfTheirOwn {
   islands: IslandsPlace;
   season: SeasonPlace;
-  skins: SkinsPlace;
+  home: HomePlace;
+  skins: HomePlace;
 }
 
 export const useBuiltPlace = <Name extends keyof PlacesOfTheirOwn>(name: Name): PlacesOfTheirOwn[Name] | null =>

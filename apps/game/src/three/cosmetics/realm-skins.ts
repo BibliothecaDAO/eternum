@@ -6,8 +6,6 @@ import {
   type DrawnRealmSkin,
 } from "@bibliothecadao/eternum";
 import { type AspectId, aspectName, aspects, RealmLevels } from "@bibliothecadao/types";
-import { homeIcon, seasonOnePainting, wonderPainting, type HomePaintingKind } from "@/ui/design-system/home-icons";
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 type RealmSkinFamily = keyof typeof words.cosmetics.families;
@@ -18,7 +16,6 @@ interface RealmSkin {
   readonly code: DrawnRealmSkin;
   readonly name: string;
   readonly aspect?: AspectId;
-  readonly paintings: HomePaintingKind;
 }
 
 export interface WardrobeSkinFamily {
@@ -50,7 +47,6 @@ const BASE_REALM_SKIN: RealmSkin = {
   family: "base",
   code: REALM_SKIN_FAMILIES.BASE_REALM_SKIN,
   name: words.cosmetics.courtyardKeep,
-  paintings: "realm",
 };
 
 const REALM_SKINS: readonly RealmSkin[] = [
@@ -61,7 +57,6 @@ const REALM_SKINS: readonly RealmSkin[] = [
       code: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN,
       name: aspectName(id),
       aspect: id,
-      paintings: wonderPainting(id),
     }),
   ),
   ...aspects.map(
@@ -71,7 +66,6 @@ const REALM_SKINS: readonly RealmSkin[] = [
       code: REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN,
       name: aspectName(id),
       aspect: id,
-      paintings: seasonOnePainting(id),
     }),
   ),
   {
@@ -79,21 +73,18 @@ const REALM_SKINS: readonly RealmSkin[] = [
     family: "devcon",
     code: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN,
     name: words.cosmetics.devcon,
-    paintings: "devcon",
   },
   {
     id: "devcon-golden",
     family: "devcon",
     code: REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN,
     name: words.cosmetics.goldenDevcon,
-    paintings: "devcon-golden",
   },
   {
     id: "starknet",
     family: "starknet",
     code: REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN,
     name: words.cosmetics.starknetBunker,
-    paintings: "starknet",
   },
   BASE_REALM_SKIN,
 ];
@@ -155,6 +146,10 @@ export const WARDROBE_SKIN_FAMILIES: readonly WardrobeSkinFamily[] = DRAWN_REALM
   (code) => WARDROBE_FAMILY_BY_CODE[code],
 ).sort((left, right) => left.order - right.order);
 
+export const CASTLE_PICTURES = REALM_SKINS.flatMap(({ id, code, aspect }) =>
+  REALM_RANKS.map((rank) => ({ skin: id, code, aspect: aspect ?? null, rank })),
+);
+
 const isSkinWearableOnRealm = (skin: RealmSkin, facts: RealmSkinFacts): boolean =>
   skin.aspect === undefined || skin.aspect === facts.aspect;
 
@@ -196,5 +191,3 @@ export const wornWardrobeFamily = (facts: RealmSkinFacts): WardrobeSkinFamily =>
 
 export const wearsDefaultSkin = (facts: RealmSkinFacts): boolean =>
   wornRealmSkin(facts).code === wornRealmSkin({ ...facts, equipped: REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN }).code;
-
-export const realmSkinIcon = (skin: RealmSkin, level: RealmLevels): IconMeaning => homeIcon(skin.paintings, level);

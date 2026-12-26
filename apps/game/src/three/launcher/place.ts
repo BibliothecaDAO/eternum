@@ -42,6 +42,7 @@ export interface Place {
   arrivesFrom?: Offset;
   lens?(pose: Pose): Lens;
   shown(): void;
+  whole?(): Promise<void>;
   rested?(): void;
   advance(seconds: number, pose: Pose): void;
   dispose(): void;

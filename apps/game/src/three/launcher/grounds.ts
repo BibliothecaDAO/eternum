@@ -42,7 +42,7 @@ const coast = (meadow: number): Shape => ({
 });
 
 const WARDROBE_LANE = 7;
-export const WARDROBE_TURN = 22;
+const WARDROBE_TURN = 22;
 const isBeforeTheCastle = (x: number, z: number): boolean => {
   const turn = (WARDROBE_TURN * Math.PI) / 180;
   return (

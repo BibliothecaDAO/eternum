@@ -33,7 +33,15 @@ export const standWithNoLand = () => {
   vi.spyOn(launcherStanding, "prepareNeighbours").mockReturnValue();
   vi.spyOn(launcherStanding, "standMeadowBehindTheGate").mockResolvedValue();
   vi.spyOn(launcherStanding, "enterPlace").mockImplementation(async (name) => {
-    const place = { signAt: () => [180, 300] } as unknown as launcherStanding.StandingPlace["place"];
+    const place = {
+      signAt: () => [180, 300],
+      wear: async () => {},
+      dress: () => {},
+      look: () => {},
+      light: () => {},
+      faceFront: () => {},
+      keepClear: () => {},
+    } as unknown as launcherStanding.StandingPlace["place"];
     launcherStanding.useStandingPlace.setState({ wanted: name, standing: { name, place }, drawn: true, opened: true });
   });
 };

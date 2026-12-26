@@ -13,6 +13,7 @@ import {
 } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { type BadgeOptions, cornerBadgeOf } from "./badge";
+import { litPartOf } from "./lit-part";
 import { plateOf } from "./plate";
 
 export interface TabChoice<Key> {
@@ -31,6 +32,7 @@ export interface TabsOptions<Key> {
   label: string;
   choices: readonly TabChoice<Key>[];
   chosen: Key | null;
+  frameless?: boolean;
   choose: (key: Key) => void;
 }
 
@@ -73,7 +75,7 @@ export const tabsOf = (look: UiLook) => {
   const cornerBadge = cornerBadgeOf(look);
 
   return <Key extends string | number>(options: TabsOptions<Key>): UiBox => {
-    const { phone, label, choices, chosen, choose } = options;
+    const { phone, label, choices, chosen, choose, frameless = false } = options;
     const entry =
       choices.find(({ key, disabled }) => key === chosen && !disabled) ?? choices.find((each) => !each.disabled);
 
@@ -133,10 +135,9 @@ export const tabsOf = (look: UiLook) => {
           return `tab-${next}`;
         },
       };
-      return plateOf(look)(
-        { ...withItsBadge(pictureOverWord(choice, ink), choice.badge), key: `tab-${key}`, element },
-        { face: pictured ? "block" : "light", chosen: lit, off: disabled },
-      );
+      const face = { ...withItsBadge(pictureOverWord(choice, ink), choice.badge), key: `tab-${key}`, element };
+      if (frameless) return lit ? litPartOf(look)(face) : { ...face, hover: look.bare.hover };
+      return plateOf(look)(face, { face: pictured ? "block" : "light", chosen: lit, off: disabled });
     };
 
     const element: UiElement = { tag: "div", label, attributes: { role: "tablist" } };

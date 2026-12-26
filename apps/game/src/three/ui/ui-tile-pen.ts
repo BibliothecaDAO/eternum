@@ -32,7 +32,7 @@ export type Stops = readonly (readonly [at: number, color: string])[];
 const CORNER = { share: 0.13, least: 5, most: 16 } as const;
 const RIM = { share: 0.042, least: 2.4, most: 6, inner: 0.55 } as const;
 const THIN_RIM = 1.8;
-const THIN: readonly TileFace[] = ["pane", "clear", "slate"];
+const THIN: readonly TileFace[] = ["pane", "clear", "slate", "gold"];
 const FACE_IN = 1.4;
 const LINE = { in: 4.6, over: 26, width: 1 } as const;
 const OUTLINE = { out: 1.8, color: "#140a05" } as const;
@@ -68,7 +68,7 @@ const SHEEN_ON_COLOUR: Stops = [
   [1, "rgba(5,3,15,.2)"],
 ];
 const LIGHT = { color: "#ffeec2", width: 3, blur: 12, out: 2.5 } as const;
-const COLOURED: readonly TileFace[] = ["red", "green", "blue", "gold"];
+const COLOURED: readonly TileFace[] = ["red", "green", "blue"];
 export const VIOLET: Stops = [
   [0, "#b98bff"],
   [0.3, "#8a4df0"],
@@ -80,7 +80,7 @@ const VIOLET_FOOT: Stops = [
   [0.5, "rgba(176,108,255,.4)"],
   [1, "rgba(138,77,240,0)"],
 ];
-const FLAT: Readonly<Record<Exclude<TileFace, "stone" | "slate" | "violet" | "light" | "lit">, string>> = {
+const FLAT: Readonly<Record<Exclude<TileFace, "stone" | "slate" | "violet" | "gold" | "light" | "lit">, string>> = {
   window: "#17131f",
   pane: "#1e1a2b",
   clear: "rgba(20,15,30,.62)",
@@ -88,8 +88,12 @@ const FLAT: Readonly<Record<Exclude<TileFace, "stone" | "slate" | "violet" | "li
   red: "#ee2f22",
   green: "#1f7a54",
   blue: "#3a72b8",
-  gold: "#c98a1c",
 };
+const GOLD: Stops = [
+  [0, "#fbd17e"],
+  [0.5, "#e4b35b"],
+  [1, "#cc8d31"],
+];
 const LIT: Stops = [
   [0, "rgba(150,92,24,.12)"],
   [0.35, "rgba(160,94,22,.34)"],
@@ -232,6 +236,7 @@ const groundOf = (
   if (face === "stone") return state === "chosen" ? HELD : pen.createPattern(stone, "repeat")!;
   if (face === "slate") return downward(pen, height, state === "chosen" ? SLATE_HELD : SLATE);
   if (face === "violet") return state === "off" ? pen.createPattern(stone, "repeat")! : downward(pen, height, VIOLET);
+  if (face === "gold") return downward(pen, height, GOLD);
   return face === "light" ? LIGHT.color : FLAT[face];
 };
 

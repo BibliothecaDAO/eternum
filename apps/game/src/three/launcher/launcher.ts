@@ -500,6 +500,7 @@ export class Launcher {
     if (this.hasOpened) return this.settleOn(next);
     const turn = this.turn;
     await this.screen.interface.drawnWhole();
+    await place.whole?.();
     if (this.turn !== turn) return null;
     await this.open();
     return this.settleOn(next);

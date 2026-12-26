@@ -13,7 +13,8 @@ export const usePurse = (): Purse | null => {
   const isSignedIn = useIdentitySession().status === "signed-in";
   const { payer } = usePayer();
   const { lords } = useLordsBalance(isSignedIn ? (payer ?? null) : null);
-  const fragments = holdingsOf(useDirectory().data?.games ?? [], null)?.fragments ?? null;
+  const games = useDirectory().data?.games;
+  const fragments = games ? (holdingsOf(games, null)?.fragments ?? 0) : null;
   if (!isSignedIn || (lords === null && fragments === null)) return null;
   return { lords, fragments };
 };

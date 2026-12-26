@@ -1,14 +1,11 @@
 import { DRAWN_REALM_SKINS, REALM_SKIN_FAMILIES, showsWonder } from "@bibliothecadao/eternum";
-import { aspects, RealmLevels } from "@bibliothecadao/types";
+import { aspects } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
 import { realmPaintingKind } from "@/ui/design-system/home-icons";
 import { words } from "@/ui/design-system/kit/words";
 import {
-  BASE_WARDROBE_FAMILY,
-  REALM_RANKS,
   WARDROBE_SKIN_FAMILIES,
-  realmSkinIcon,
   wardrobeFamilySkin,
   wardrobeFamilyStanding,
   wornWardrobeFamily,
@@ -30,7 +27,6 @@ const {
 const WARDROBE_SKINS = WARDROBE_SKIN_FAMILIES.flatMap((each) =>
   each.aspectMatched ? aspects.map(({ id }) => wardrobeFamilySkin(each, id)) : [wardrobeFamilySkin(each, null)],
 );
-const skin = (id: string) => WARDROBE_SKINS.find((each) => each.id === id)!;
 const family = (id: string) => WARDROBE_SKIN_FAMILIES.find((each) => each.id === id)!;
 
 describe("the realm skin catalog", () => {
@@ -45,26 +41,6 @@ describe("the realm skin catalog", () => {
       "base",
       "wonder",
     ]);
-  });
-
-  it("gives every skin in the catalog a painting at every rank and draws every Season 1 Aspect", () => {
-    expect(REALM_RANKS.map((rank) => realmSkinIcon(wardrobeFamilySkin(BASE_WARDROBE_FAMILY, null), rank))).toEqual([
-      "realm-0",
-      "realm-1",
-      "realm-2",
-      "realm-3",
-    ]);
-    expect(realmSkinIcon(skin("devcon-golden"), RealmLevels.Empire)).toBe("devcon-golden-realm-3");
-    expect(realmSkinIcon(skin("season-1-havoc"), RealmLevels.City)).toBe("season-1-havoc-realm-1");
-    expect(realmSkinIcon(skin("wonder-prowess"), RealmLevels.Settlement)).toBe("wonder-prowess-realm-0");
-    expect(realmSkinIcon(skin("wonder-luminary"), RealmLevels.City)).toBe("wonder-luminary-realm-1");
-    expect(realmSkinIcon(skin("wonder-havoc"), RealmLevels.Kingdom)).toBe("wonder-havoc-realm-2");
-    expect(realmSkinIcon(skin("wonder-insight"), RealmLevels.Empire)).toBe("wonder-insight-realm-3");
-    for (const each of WARDROBE_SKINS) {
-      for (const rank of REALM_RANKS) {
-        expect(realmSkinIcon(each, rank), `${each.id} @ ${rank}`).toBeTruthy();
-      }
-    }
   });
 
   it("resolves Aspect-matched wardrobe families to the chosen Aspect and flat families directly", () => {

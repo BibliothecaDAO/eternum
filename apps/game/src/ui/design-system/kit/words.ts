@@ -311,6 +311,16 @@ const COSMETICS_WORDS = {
   connectStarknetWallet: "Connect a Starknet wallet",
   connectWallet: "Connect wallet",
   wonderOnly: "Wonder Realms only",
+  castle: "Castle",
+  states: {
+    worn: "Worn",
+    owned: "Owned",
+    season: "Season",
+    event: "Event",
+    wallet: "Gift",
+    wonder: "Wonder",
+    seal: "Seal",
+  },
   open: OPEN,
 } as const;
 const KNIGHTS = sharedWords.frontierTroopNames.Knight;
@@ -327,8 +337,13 @@ const ARMY_SKIN_WORDS = {
   archer: GIFT_ARCHER_NAME,
   wornBy: (troops: string) => `Worn by your ${troops}`,
   wornWhenPlaying: (aspect: string) => `Worn when you play ${aspect}`,
-  withTheSeal: `Unlock with the ${sharedWords.ancientSeal}`,
+  withTheSeal: `The ${sharedWords.ancientSeal} opens all 4`,
   withFirstPurchase: `Free ${WITH_FIRST_PAYMENT}`,
+  army: "Army",
+  sealShort: (missing: number) => `You need ${formatExact(missing)} more ${sharedWords.fragments.other}`,
+  sealFor: (fragments: number) =>
+    `${sharedWords.ancientSeal}, ${formatExact(fragments)} ${sharedWords.fragments.other}`,
+  openShop: "Open Shop",
   sealSkins: (count: number) => `${formatExact(count)} ${KNIGHTS.one} skins`,
   sealSkinsLine: `to keep · ${KNIGHTS.other} wear the one for your ${FACTION.one}`,
 } as const;

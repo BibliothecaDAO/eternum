@@ -4,6 +4,7 @@
     "well": "#090a0f"
   },
   "letters": {
+    "onGold": { "ink": "#2b1708", "muted": "#54340f", "edges": [] },
     "light": {
       "ink": "#fbf3e2",
       "muted": "#d8cdb4",
@@ -51,8 +52,8 @@
     },
     "news": {
       "piece": "gold",
-      "letters": "onMain",
-      "fill": "#c98a1c"
+      "letters": "onGold",
+      "fill": "#e4b35b"
     },
     "pane": {
       "piece": "pane",
@@ -85,8 +86,8 @@
     },
     "send": {
       "piece": "gold",
-      "letters": "onMain",
-      "fill": "#c98a1c",
+      "letters": "onGold",
+      "fill": "#e4b35b",
       "sinks": 2,
       "states": {
         "off": {

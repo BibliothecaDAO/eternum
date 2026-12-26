@@ -1,9 +1,10 @@
-import { Scene } from "three";
+import { Group, Scene } from "three";
 import { beforeAll, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { standWardrobe } from "./skins";
+import { SKINS_FRAMES } from "./skins-stand";
 
 beforeAll(giveTestPageAnInterfaceSurface);
 
@@ -19,7 +20,19 @@ it("asks again for a castle whose model did not load the first time", async () =
     shown: () => {},
     dispose: () => {},
   };
-  const wardrobe = standWardrobe(land, { compile: async () => {} }, () => GROUND);
+  const wardrobe = await standWardrobe(
+    land,
+    { compile: async () => {}, screen: () => ({ width: 1440, height: 900, phone: false }) },
+    {
+      castle: new Group(),
+      castleStand: { at: [0, 0], size: 1, order: 1 },
+      soldiers: new Group(),
+      soldierStands: [],
+      soldierSize: 1,
+      heightAt: () => GROUND,
+      frame: SKINS_FRAMES.desktop,
+    },
+  );
   const castle = { code: 0, aspect: null, rank: 0 } as const;
   await expect(wardrobe.wear(castle)).rejects.toBe(lost);
   await expect(wardrobe.wear(castle)).rejects.toBe(lost);

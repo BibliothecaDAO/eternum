@@ -14,6 +14,7 @@ import {
   RESOURCE_PRECISION_BIGINT,
   STORE_PRODUCTS,
   StructureType,
+  TROOP_SKINS,
   VICTORY_POINTS_MULTIPLIER,
   RealmLevels,
   aspectChatRoom,
@@ -416,6 +417,11 @@ export const LAB_SCREENS = {
     REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN,
   ]),
   "skins-seal-alone": accountHolding([], { ancient_seal: true }),
+  "skins-army": accountHolding(
+    TROOP_SKINS.map(({ skin }) => skin),
+    { ancient_seal: true, fragments: 420 },
+  ),
+  "skins-rich": accountHolding([REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN], { fragments: 1_240 }),
   "season-running": { signedIn: true, games: [frontier(true), liveBlitz(true), eternum] },
   "season-crowded": { signedIn: true, games: [crowdedFrontier(), liveBlitz(true), eternum] },
   // Frontier's season before its prize pool is published.

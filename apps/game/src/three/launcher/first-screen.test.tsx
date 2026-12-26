@@ -36,6 +36,16 @@ it("stays over Home until Home's bar is drawn with all its pictures", async () =
     shown: () => {},
     advance: () => {},
     dispose: () => {},
+    wear: async () => {},
+    dress: () => {},
+    look: () => {},
+    skinsPose: () => ({ target: [0, 0, 0], distance: 10, tilt: 60, turn: 0, fov: 40 }),
+    turn: () => {},
+    faceFront: () => {},
+    keepClear: () => {},
+    under: () => null,
+    light: () => {},
+    point: () => {},
   });
   const { page } = await openLauncherPage({ "/": <PlacePage name="home" /> }, { at: "/", width: 390 });
   await vi.waitFor(() => expect(page.innerHTML).toContain(words.placeBar.shop));

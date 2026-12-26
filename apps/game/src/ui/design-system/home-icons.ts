@@ -35,11 +35,11 @@ export const HOME_KINDS = {
 
 const WONDER_PAINTING_SET = new Set<HomePaintingKind>(Object.values(ASPECT_WONDER_PAINTINGS));
 
-export function wonderPainting(aspect: AspectId): WonderHomeKind {
+function wonderPainting(aspect: AspectId): WonderHomeKind {
   return ASPECT_WONDER_PAINTINGS[aspect];
 }
 
-export function seasonOnePainting(aspect: AspectId): HomePaintingKind {
+function seasonOnePainting(aspect: AspectId): HomePaintingKind {
   return ASPECT_SEASON_ONE_PAINTINGS[aspect];
 }
 

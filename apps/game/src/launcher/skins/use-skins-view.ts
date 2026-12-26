@@ -11,7 +11,7 @@ import {
   type AspectId,
   type TroopSkin,
 } from "@bibliothecadao/types";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
 import { useIdentitySession } from "@/hooks/context/identity-session";
@@ -20,7 +20,6 @@ import {
   BASE_WARDROBE_FAMILY,
   DEFAULT_PREVIEW_ASPECT,
   REALM_RANKS,
-  realmSkinIcon,
   type RealmSkinFacts,
   type RealmSkinStanding,
   WARDROBE_SKIN_FAMILIES,
@@ -30,8 +29,10 @@ import {
   wearsDefaultSkin,
   wornWardrobeFamily,
 } from "@/three/cosmetics/realm-skins";
+import type { ShownCastle, SoldierSkins } from "@/three/launcher/skins";
+import type { SkinsSight } from "@/three/launcher/skins-stand";
 import { troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { castlePictureUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type AccountStatePromptView, useAccountStatePrompt } from "@/shell/account-state";
@@ -42,7 +43,7 @@ import { useRealmSkinEquip } from "@/shell/cosmetics/realm-skin-equip";
 export interface SkinCard {
   id: string;
   name: string;
-  icon: IconMeaning;
+  pictureUrl: string;
   standing: RealmSkinStanding;
   worn: boolean;
   picked: boolean;
@@ -52,8 +53,9 @@ export interface SkinCard {
 export interface ArmySkinChoice {
   id: string;
   name: string;
-  icon: IconMeaning;
+  pictureUrl: string;
   held: boolean;
+  inSeal: boolean;
   worn: boolean;
   picked: boolean;
   pick: () => void;
@@ -71,6 +73,8 @@ export type SkinAction =
   | { kind: "note"; line: string }
   | { kind: "locked" }
   | { kind: "army" }
+  | { kind: "seal" }
+  | { kind: "gift" }
   | { kind: "wallet" }
   | { kind: "sign-in"; press: () => void }
   | { kind: "account"; prompt: AccountStatePromptView }
@@ -82,6 +86,7 @@ export interface SkinShown {
   id: string;
   aspect: AspectId | null;
   rank: RealmLevels;
+  soldiers: SoldierSkins;
 }
 
 export interface SkinChoice {
@@ -95,6 +100,8 @@ export type SkinsView =
   | { state: "loading" }
   | {
       state: "ready";
+      section: SkinsSight;
+      open: (section: SkinsSight) => void;
       name: string;
       line: string;
       cards: readonly SkinCard[];
@@ -157,11 +164,55 @@ const armySkinLine = (army: ArmySkin, facts: RealmSkinFacts): string => {
     : words.armySkins.wornWhenPlaying(aspectName(army.aspect));
 };
 
+const armyAction = (army: ArmySkin, facts: RealmSkinFacts): SkinAction => {
+  if (isHeld(army, facts)) return { kind: "army" };
+  return { kind: army.aspect === null ? "gift" : "seal" };
+};
+
+const soldierSkins = (facts: RealmSkinFacts, chosen: ArmySkin | null): SoldierSkins =>
+  new Map(
+    [...ARMY_SKINS.filter((army) => isWorn(army, facts)), ...(chosen ? [chosen] : [])].map(({ skin }) => [
+      skin.troop,
+      skin,
+    ]),
+  );
+
 const isRank = (level: number | null): level is RealmLevels => REALM_RANKS.some((rank) => rank === level);
+
+interface OwnLook {
+  castle: ShownCastle | null;
+  soldiers: SoldierSkins;
+}
+
+export const ownLookOf = ({ facts, rank, realm }: CosmeticStanding): OwnLook => {
+  const { code, aspectMatched } = wornWardrobeFamily(facts);
+  const castle = realm && isRank(rank) ? { code, aspect: aspectMatched ? facts.aspect : null, rank } : null;
+  return { castle, soldiers: soldierSkins(facts, null) };
+};
+
+const castlePicture = (family: WardrobeSkinFamily, aspect: AspectId | null, rank: RealmLevels): string =>
+  castlePictureUrl(wardrobeFamilySkin(family, aspect).id, rank);
+
+const armyPicture = ({ skin }: ArmySkin): string => iconUrl(troopSkinMeaning(skin), 256);
+
+const usePicturesAtHand = (aspect: AspectId | null): void => {
+  useEffect(() => {
+    const castles = REALM_RANKS.flatMap((rank) =>
+      WARDROBE_SKIN_FAMILIES.map((family) => castlePicture(family, aspect, rank)),
+    );
+    const held = [...castles, ...ARMY_SKINS.map(armyPicture)].map((url) => {
+      const picture = new Image();
+      picture.src = url;
+      return picture;
+    });
+    return () => void held.splice(0);
+  }, [aspect]);
+};
 
 export const useSkinsView = (): SkinsView => {
   const standing = useCosmeticStanding();
   const { facts, rank, game, realm } = standing ?? NO_FACTS;
+  usePicturesAtHand(facts.aspect);
   const [chosenFamily, chooseFamily] = useState<WardrobeSkinFamily | null>(null);
   const [chosenArmySkin, chooseArmySkin] = useState<ArmySkin | null>(null);
   const [chosenRank, chooseRank] = useState<RealmLevels | null>(null);
@@ -182,12 +233,15 @@ export const useSkinsView = (): SkinsView => {
   const skin = wardrobeFamilySkin(picked, shownAspect);
   return {
     state: "ready",
+    section: chosenArmySkin ? "army" : "castle",
+    open: (section) =>
+      chooseArmySkin(section === "castle" ? null : (ARMY_SKINS.find((army) => isWorn(army, facts)) ?? ARMY_SKINS[0]!)),
     name: chosenArmySkin ? chosenArmySkin.name : picked.name,
     line: chosenArmySkin ? armySkinLine(chosenArmySkin, facts) : (lockLineOf(picked, facts) ?? picked.subtitle),
     cards: WARDROBE_SKIN_FAMILIES.map((family) => ({
       id: family.id,
       name: family.name,
-      icon: realmSkinIcon(wardrobeFamilySkin(family, facts.aspect), shownRank),
+      pictureUrl: castlePicture(family, facts.aspect, shownRank),
       standing: wardrobeFamilyStanding(family, facts),
       worn: family.code === worn?.code,
       picked: chosenArmySkin === null && family.code === picked.code,
@@ -199,20 +253,27 @@ export const useSkinsView = (): SkinsView => {
     armySkins: ARMY_SKINS.map((army) => ({
       id: army.skin.paint,
       name: army.name,
-      icon: troopSkinMeaning(army.skin),
+      pictureUrl: armyPicture(army),
       held: isHeld(army, facts),
+      inSeal: army.aspect !== null,
       worn: isWorn(army, facts),
       picked: army === chosenArmySkin,
       pick: () => chooseArmySkin(army),
     })),
-    shown: { code: picked.code, id: skin.id, aspect: shownAspect, rank: shownRank },
+    shown: {
+      code: picked.code,
+      id: skin.id,
+      aspect: shownAspect,
+      rank: shownRank,
+      soldiers: soldierSkins(facts, chosenArmySkin),
+    },
     ranks: REALM_RANKS.map((each) => ({
       key: each,
       name: rankName(each),
       picked: each === shownRank,
       pick: () => chooseRank(each),
     })),
-    action: chosenArmySkin ? { kind: "army" } : action,
+    action: chosenArmySkin ? armyAction(chosenArmySkin, facts) : action,
   };
 };
 

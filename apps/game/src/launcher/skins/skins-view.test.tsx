@@ -107,6 +107,7 @@ import {
 } from "@bibliothecadao/eternum";
 import { isAccountStatePrompt } from "@/hooks/context/gameplay-account-sync";
 import { useAccountStore } from "@/hooks/store/use-account-store";
+import { REALM_RANKS } from "@/three/cosmetics/realm-skins";
 import { words } from "@/ui/design-system/kit/words";
 
 import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
@@ -201,9 +202,17 @@ const pick = async (container: HTMLElement, skin: string) =>
 const worn = (container: HTMLElement) =>
   container.querySelector<HTMLElement>("[data-skin][data-equipped]")?.dataset.skin;
 const stood = (container: HTMLElement) => container.querySelector<HTMLElement>("[data-skins]")?.dataset.skins;
-const rankLit = (container: HTMLElement) => container.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+const tabNamed = (container: HTMLElement, name: string) =>
+  [...container.querySelectorAll<HTMLElement>('[role="tab"]')].find((tab) => tab.textContent === name);
+const rankLit = (container: HTMLElement) =>
+  REALM_RANKS.map(rankName).find((name) => tabNamed(container, name)?.getAttribute("aria-selected") === "true");
 
-describe("the army skins under the castle's", () => {
+describe("the army skins beside the castle's", () => {
+  const openArmy = async () => {
+    const container = await open();
+    await act(async () => tabNamed(container, words.armySkins.army)!.click());
+    return container;
+  };
   const armySkin = (container: HTMLElement, paint: string) =>
     container.querySelector<HTMLElement>(`[data-army-skin="${paint}"]`)!;
   const worn = (container: HTMLElement) =>
@@ -225,7 +234,7 @@ describe("the army skins under the castle's", () => {
 
   it("shows every skin, says how to get each one, and none as worn, to a player who holds none", async () => {
     directory.games = [season([realm({ aspect: 3 })], [])];
-    const container = await open();
+    const container = await openArmy();
     const shownSkins = [...container.querySelectorAll<HTMLElement>("[data-army-skin]")];
     expect(shownSkins.map(({ dataset }) => [dataset.armySkin, dataset.held])).toEqual(
       TROOP_SKINS.map(({ paint }) => [paint, "false"]),
@@ -242,7 +251,7 @@ describe("the army skins under the castle's", () => {
         TROOP_SKINS.map(({ skin }) => skin),
       ),
     ];
-    const container = await open();
+    const container = await openArmy();
     expect(worn(container)).toEqual([ASPECT_KNIGHT_SKINS[3].paint, GIFT_ARCHER_SKIN.paint]);
     expect(await lineOf(container, ASPECT_KNIGHT_SKINS[3].paint)).toEqual([words.armySkins.wornBy(KNIGHTS)]);
     expect(await lineOf(container, GIFT_ARCHER_SKIN.paint)).toEqual([words.armySkins.wornBy(ARCHERS)]);

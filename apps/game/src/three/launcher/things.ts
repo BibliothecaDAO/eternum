@@ -25,11 +25,13 @@ import type { HomeIsles } from "./home-isles";
 import type { PlaceScreen } from "./place";
 
 export type ThingName = keyof HomeIsles;
+export type LitName = ThingName | "army";
 
 export interface Things {
+  put(name: LitName, objects: readonly Object3D[]): void;
   at(x: number, y: number, pose: Pose, screen: PlaceScreen): ThingName | null;
-  light(name: ThingName | null): void;
-  point(name: ThingName | null): void;
+  light(name: LitName | null): void;
+  point(name: LitName | null): void;
   stood(): void;
   take(objects: ReadonlyMap<ThingName, readonly Object3D[]>): void;
   warm(draw: () => void): void;
@@ -71,17 +73,21 @@ const boxAround = (parts: readonly Mesh[]): Box3 => {
 };
 
 interface StandingThing {
-  name: ThingName;
+  name: LitName;
   objects: readonly Object3D[];
   parts: readonly Mesh[];
   box: Box3;
 }
 
+const thingOf = (name: LitName, objects: readonly Object3D[]): StandingThing => {
+  const parts = solidPartsOf(objects);
+  return { name, objects, parts, box: boxAround(parts) };
+};
+
 const thingsIn = (objects: ReadonlyMap<ThingName, readonly Object3D[]>): StandingThing[] =>
-  [...objects].map(([name, own]) => {
-    const parts = solidPartsOf(own);
-    return { name, objects: own, parts, box: boxAround(parts) };
-  });
+  [...objects].map(([name, own]) => thingOf(name, own));
+
+const isNamedThing = (thing: StandingThing): thing is StandingThing & { name: ThingName } => thing.name !== "army";
 
 const isInSight = ({ visible, parent }: Object3D): boolean => visible && (parent === null || isInSight(parent));
 const isShown = ({ objects }: StandingThing): boolean => objects.some(isInSight);
@@ -170,7 +176,7 @@ export function standThings(
   objects: ReadonlyMap<ThingName, readonly Object3D[]>,
   soundPoint: () => void,
 ): Things {
-  const things = thingsIn(objects);
+  let things = thingsIn(objects);
   const partsOf = (standing: readonly StandingThing[]) => standing.flatMap(({ parts }) => parts);
   const node = new ShapeNode();
   node.parts = partsOf(things);
@@ -181,14 +187,13 @@ export function standThings(
   const eye = new PerspectiveCamera();
   const ray = new Raycaster();
   const spot = new Vector3();
-  let lit: ThingName | null = null;
-  let told: { name: ThingName; leftAt: number } | null = null;
+  let lit: LitName | null = null;
+  let told: { name: LitName; leftAt: number } | null = null;
   let isNewlyPointed = false;
   let lastPose: Pose | null = null;
 
-  const isTrembling = (name: ThingName): boolean =>
-    told?.name === name && performance.now() - told.leftAt < TREMBLES_MS;
-  const light = (name: ThingName | null): void => {
+  const isTrembling = (name: LitName): boolean => told?.name === name && performance.now() - told.leftAt < TREMBLES_MS;
+  const light = (name: LitName | null): void => {
     if (told && lit === told.name && name !== lit) told.leftAt = performance.now();
     lit = name;
     if (name) node.parts = partsOf(things.filter((thing) => thing.name === name && isShown(thing)));
@@ -201,7 +206,14 @@ export function standThings(
     isNewlyPointed = false;
   };
 
+  const put = (name: LitName, objects: readonly Object3D[]): void => {
+    things = [...things.filter((thing) => thing.name !== name), thingOf(name, objects)];
+    if (node.isWarming) node.parts = partsOf(things);
+    else if (lit === name) light(name);
+  };
+
   return {
+    put,
     at(x, y, pose, { width, height }) {
       eye.aspect = width / height;
       setCameraToPose(eye, pose);
@@ -209,6 +221,7 @@ export function standThings(
       eye.updateMatrixWorld();
       ray.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), eye);
       const reached = things
+        .filter(isNamedThing)
         .filter(isShown)
         .flatMap(({ name, box }) =>
           ray.ray.intersectBox(box, spot) ? [{ name, away: spot.distanceTo(eye.position) }] : [],
@@ -224,7 +237,7 @@ export function standThings(
       node.isWarming = false;
     },
     take(more) {
-      things.push(...thingsIn(more));
+      things = [...things, ...thingsIn(more)];
     },
     warm(draw) {
       const { isWarming, parts } = node;

@@ -2069,6 +2069,186 @@
       "art": "troop-skin-gilded-bone",
       "label": "Gilded Bone",
       "family": "Troops"
+    },
+    "army-knight-plain-none": {
+      "army": "knight-plain-none",
+      "label": "Knight, no Aspect",
+      "family": "Armies"
+    },
+    "army-knight-plain-giants": {
+      "army": "knight-plain-giants",
+      "label": "Knight, Order of Giants",
+      "family": "Armies"
+    },
+    "army-knight-plain-perfection": {
+      "army": "knight-plain-perfection",
+      "label": "Knight, Order of Perfection",
+      "family": "Armies"
+    },
+    "army-knight-plain-rage": {
+      "army": "knight-plain-rage",
+      "label": "Knight, Order of Rage",
+      "family": "Armies"
+    },
+    "army-knight-plain-fox": {
+      "army": "knight-plain-fox",
+      "label": "Knight, Order of the Fox",
+      "family": "Armies"
+    },
+    "army-knight-plain-twins": {
+      "army": "knight-plain-twins",
+      "label": "Knight, Order of the Twins",
+      "family": "Armies"
+    },
+    "army-knight-plain-fury": {
+      "army": "knight-plain-fury",
+      "label": "Knight, Order of Fury",
+      "family": "Armies"
+    },
+    "army-knight-plain-reflection": {
+      "army": "knight-plain-reflection",
+      "label": "Knight, Order of Reflection",
+      "family": "Armies"
+    },
+    "army-knight-plain-detection": {
+      "army": "knight-plain-detection",
+      "label": "Knight, Order of Detection",
+      "family": "Armies"
+    },
+    "army-knight-plain-skill": {
+      "army": "knight-plain-skill",
+      "label": "Knight, Order of Skill",
+      "family": "Armies"
+    },
+    "army-knight-plain-brilliance": {
+      "army": "knight-plain-brilliance",
+      "label": "Knight, Order of Brilliance",
+      "family": "Armies"
+    },
+    "army-knight-plain-protection": {
+      "army": "knight-plain-protection",
+      "label": "Knight, Order of Protection",
+      "family": "Armies"
+    },
+    "army-knight-plain-power": {
+      "army": "knight-plain-power",
+      "label": "Knight, Order of Power",
+      "family": "Armies"
+    },
+    "army-knight-plain-titans": {
+      "army": "knight-plain-titans",
+      "label": "Knight, Order of Titans",
+      "family": "Armies"
+    },
+    "army-knight-plain-vitriol": {
+      "army": "knight-plain-vitriol",
+      "label": "Knight, Order of Vitriol",
+      "family": "Armies"
+    },
+    "army-knight-plain-anger": {
+      "army": "knight-plain-anger",
+      "label": "Knight, Order of Anger",
+      "family": "Armies"
+    },
+    "army-knight-plain-enlightenment": {
+      "army": "knight-plain-enlightenment",
+      "label": "Knight, Order of Enlightenment",
+      "family": "Armies"
+    },
+    "army-knight-sunforged-brass-prowess": {
+      "army": "knight-sunforged-brass-prowess",
+      "label": "Knight, sunforged-brass, Prowess",
+      "family": "Armies"
+    },
+    "army-knight-alabaster-choir-luminary": {
+      "army": "knight-alabaster-choir-luminary",
+      "label": "Knight, alabaster-choir, Luminary",
+      "family": "Armies"
+    },
+    "army-knight-vitriol-scorch-havoc": {
+      "army": "knight-vitriol-scorch-havoc",
+      "label": "Knight, vitriol-scorch, Havoc",
+      "family": "Armies"
+    },
+    "army-knight-astral-compass-insight": {
+      "army": "knight-astral-compass-insight",
+      "label": "Knight, astral-compass, Insight",
+      "family": "Armies"
+    },
+    "army-paladin-plain-none": {
+      "army": "paladin-plain-none",
+      "label": "Paladin, no Aspect",
+      "family": "Armies"
+    },
+    "army-paladin-plain-prowess": {
+      "army": "paladin-plain-prowess",
+      "label": "Paladin, Prowess",
+      "family": "Armies"
+    },
+    "army-paladin-plain-luminary": {
+      "army": "paladin-plain-luminary",
+      "label": "Paladin, Luminary",
+      "family": "Armies"
+    },
+    "army-paladin-plain-havoc": {
+      "army": "paladin-plain-havoc",
+      "label": "Paladin, Havoc",
+      "family": "Armies"
+    },
+    "army-paladin-plain-insight": {
+      "army": "paladin-plain-insight",
+      "label": "Paladin, Insight",
+      "family": "Armies"
+    },
+    "army-archer-plain-none": {
+      "army": "archer-plain-none",
+      "label": "Archer, no Aspect",
+      "family": "Armies"
+    },
+    "army-archer-plain-prowess": {
+      "army": "archer-plain-prowess",
+      "label": "Archer, Prowess",
+      "family": "Armies"
+    },
+    "army-archer-plain-luminary": {
+      "army": "archer-plain-luminary",
+      "label": "Archer, Luminary",
+      "family": "Armies"
+    },
+    "army-archer-plain-havoc": {
+      "army": "archer-plain-havoc",
+      "label": "Archer, Havoc",
+      "family": "Armies"
+    },
+    "army-archer-plain-insight": {
+      "army": "archer-plain-insight",
+      "label": "Archer, Insight",
+      "family": "Armies"
+    },
+    "army-archer-gilded-bone-none": {
+      "army": "archer-gilded-bone-none",
+      "label": "Archer, gilded-bone, no Aspect",
+      "family": "Armies"
+    },
+    "army-archer-gilded-bone-prowess": {
+      "army": "archer-gilded-bone-prowess",
+      "label": "Archer, gilded-bone, Prowess",
+      "family": "Armies"
+    },
+    "army-archer-gilded-bone-luminary": {
+      "army": "archer-gilded-bone-luminary",
+      "label": "Archer, gilded-bone, Luminary",
+      "family": "Armies"
+    },
+    "army-archer-gilded-bone-havoc": {
+      "army": "archer-gilded-bone-havoc",
+      "label": "Archer, gilded-bone, Havoc",
+      "family": "Armies"
+    },
+    "army-archer-gilded-bone-insight": {
+      "army": "archer-gilded-bone-insight",
+      "label": "Archer, gilded-bone, Insight",
+      "family": "Armies"
     }
   },
   "resources": {

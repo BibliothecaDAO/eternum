@@ -67,6 +67,8 @@ export function iconUrl(name: IconMeaning, pixels: IconPixels = 64): string {
   return definition.token ? `/tokens/${definition.token}.svg` : `/icons/facets/${pixels}/${definition.art}.webp`;
 }
 
+export const castlePictureUrl = (skin: string, rank: number): string => `/images/castles/${skin}-${rank}.webp`;
+
 /** A resource's artwork, by its id: the one way to name a resource's icon (a display name is not a key). */
 export function resourceMeaning(resource: ResourcesIds): IconMeaning {
   const entry = resources[String(resource) as keyof typeof resources];
