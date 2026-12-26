@@ -794,10 +794,8 @@ export const seatSide = (seat: number | null): SeatSide => {
   if (seat === null || seat < 0) return { seat: null, colour: HUD_SHEET.neutral };
   const colour = SEAT_COLOURS[seat % SEAT_COLOURS.length];
   // The initial is written in whichever of the HUD's dark ink and its cream reads better on the colour (WCAG contrast).
-  const own = luminance(colour);
-  const onDark = (own + 0.05) / (luminance(HUD_COLORS.ink) + 0.05);
-  const onCream = (luminance(HUD_COLORS.cream) + 0.05) / (own + 0.05);
-  return { seat, colour, ink: onDark >= onCream ? "dark" : "light" };
+  const isDark = contrastOf(colour, HUD_COLORS.ink) >= contrastOf(colour, HUD_COLORS.cream);
+  return { seat, colour, ink: isDark ? "dark" : "light" };
 };
 
 /** A #rrggbb colour's relative luminance (WCAG 2). */
@@ -807,6 +805,28 @@ export const luminance = (colour: string): number => {
     return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrastOf = (one: string, other: string): number => {
+  const [dark, light] = [luminance(one), luminance(other)].sort((low, high) => low - high);
+  return (light + 0.05) / (dark + 0.05);
+};
+
+const LEAST_CONTRAST = 3;
+const whitened = (colour: string, share: number): string =>
+  `#${[1, 3, 5]
+    .map((at) => parseInt(colour.slice(at, at + 2), 16))
+    .map((channel) =>
+      Math.round(channel + (255 - channel) * share)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+
+const lightenedToReadOn = (ground: string, colour: string): string => {
+  let percent = 0;
+  while (percent < 100 && contrastOf(whitened(colour, percent / 100), ground) < LEAST_CONTRAST) percent += 1;
+  return whitened(colour, percent / 100);
 };
 
 /** Map scope: appearance only. Live managers keep their shipped presentation until approval. */
@@ -1020,6 +1040,9 @@ export const ASPECT_HEX = {
   3: KIT.aspects.havoc.gem.toLowerCase(),
   4: KIT.aspects.insight.gem.toLowerCase(),
 } as const satisfies Record<AspectId, string>;
+
+const SEA_HEX = "#214aa4";
+export const aspectOnSea = (aspect: AspectId): string => lightenedToReadOn(SEA_HEX, ASPECT_HEX[aspect]);
 
 export const aspectVariables = (aspect: AspectId): Record<string, string> => {
   const value = channels(ASPECT_HEX[aspect]);

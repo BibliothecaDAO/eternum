@@ -51,7 +51,7 @@ const PANE = {
 } as const;
 const AIR = 8;
 const OVER_TOWERS = 10;
-const NAME_ROOM = 64;
+const NAME_ROOM = 76;
 const HEADLINE_ABOVE = { desktop: 14, phone: 6 } as const;
 const NAME_UNDER = { desktop: 6, phone: 3 } as const;
 const layoutOf = ({ phone }: PlaceScreen) => (phone ? "phone" : "desktop");
@@ -95,15 +95,13 @@ const towerName = (
 ): UiBox => {
   const { aspectId, height, finishHeight, own } = card;
   const called = aspectName(aspectId);
-  const highest = Math.max(...cards.map((each) => each.height));
   return kitOf(appLook()).mapLabel.landmark({
     signUrl: iconUrl(aspectMeaning(aspectId), 128),
-    beside: own && phone ? words.app.you : undefined,
-    word: own && !phone ? `${called} · ${words.app.you}` : called,
+    mine: own ? words.app.you : undefined,
+    word: called,
     figure: figureOf(height, phone),
     column: cards.map((each) => figureOf(each.height, phone)),
-    tint: own ? "good" : "ink",
-    figureTint: height > 0 && height === highest ? "gold" : "ink",
+    aspect: aspectId,
     width,
     phone,
     label: `${called}, ${words.aspectPage.height(height, finishHeight)}`,

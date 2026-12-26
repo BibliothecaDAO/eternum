@@ -1,9 +1,14 @@
+import type { AspectId } from "@bibliothecadao/types";
+
+import { aspectOnSea } from "@/tokens";
+
 import { PICKED_RIM, pickedRimOf } from "./picked-rim";
 import { insideFrame } from "../ui-faces";
 import { hexagon } from "./hexagon";
 import { outlinedIn } from "./outlined";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import {
+  colorOf,
   column,
   image,
   row,
@@ -83,12 +88,11 @@ interface MapPlateOptions {
 
 interface LandmarkOptions {
   signUrl: string;
-  beside?: string;
+  mine?: string;
   word: string;
   figure: string;
   column: readonly string[];
-  tint: UiTint;
-  figureTint: UiTint;
+  aspect: AspectId | null;
   width: number;
   phone: boolean;
   label: string;
@@ -242,20 +246,7 @@ export const mapLabelOf = (look: UiLook) => {
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
 
   const landmark = (options: LandmarkOptions): UiBox => {
-    const {
-      signUrl,
-      beside,
-      word,
-      figure,
-      column: figures,
-      tint,
-      figureTint,
-      width,
-      phone,
-      label,
-      press,
-      attributes,
-    } = options;
+    const { signUrl, mine, word, figure, column: figures, aspect, width, phone, label, press, attributes } = options;
     const { sign, word: wordSize, figure: figureSize, height } = landmarkSizes(phone);
     const letters = (size: number) => outlinedIn(look)({ ...type.strong, size, line: Math.round(size * 1.15) });
     const said = (words: string, size: number, ink: UiTint) =>
@@ -264,12 +255,15 @@ export const mapLabelOf = (look: UiLook) => {
     const sharedSize = Math.min(figureSize, Math.floor((figureSize * width) / widest));
     return column(
       [
-        row([image(signUrl, sign), beside !== undefined && said(beside, wordSize, tint)], {
+        row([image(signUrl, sign), phone && mine !== undefined && said(mine, wordSize, "good")], {
           gap: 4,
           align: "center",
         }),
-        said(word, wordSize, tint),
-        said(figure, sharedSize, figureTint),
+        row([
+          said(word, wordSize, aspect === null ? "ink" : colorOf(aspectOnSea(aspect))),
+          !phone && mine !== undefined && said(` · ${mine}`, wordSize, "good"),
+        ]),
+        said(figure, sharedSize, "ink"),
       ],
       {
         width,

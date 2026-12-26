@@ -36,16 +36,16 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl, pictureUrl })
     kit.mapLabel.opened([plateRow], { tint: "good", height: ROW, selected: true }),
     kit.mapLabel.count([kit.mapLabel.crest(iconUrl, look.aspect[1]), count], { tint: "good" }),
     kit.mapLabel.count([count], { tint: "bad" }),
-    ...(["good", "ink"] as const).map((tint) =>
+    ...([3, null] as const).map((aspect) =>
       kit.mapLabel.landmark({
         signUrl: iconUrl,
         word: "A place",
         figure: "1,250",
         column: ["1,250", "100,000"],
-        tint,
-        figureTint: "gold",
+        aspect,
+        mine: "You",
         width: 120,
-        phone: tint === "ink",
+        phone: aspect === null,
         label: "A place, 1,250",
         press: () => {},
       }),
