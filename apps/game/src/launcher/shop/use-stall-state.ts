@@ -1,6 +1,6 @@
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import { bundleForFragments, formatDollars } from "@bibliothecadao/types";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { SealFor } from "@/shell/shop/seal-sales";
 import { button, read } from "@/three/ui/ui-kit";
@@ -11,7 +11,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { failureText } from "../windows/failure-text";
 import type { StallState } from "./stall-shelf";
 import { useItemPurchase } from "./use-item-purchase";
-import type { ShopView } from "./use-shop-view";
+import type { ShopTab, ShopView } from "./use-shop-view";
 
 const itemIn = (open: string | null): ShopItemKind | null =>
   open?.startsWith("item-") ? (open.slice("item-".length) as ShopItemKind) : null;
@@ -19,6 +19,7 @@ const itemIn = (open: string | null): ShopItemKind | null =>
 export const useStallState = (view: ShopView, signIn: StallState["signIn"] = null): StallState => {
   const [open, setOpen] = useState<string | null>(null);
   const [sealFor, chooseSealFor] = useState<SealFor>("me");
+  const shelf = useRef<{ tab: ShopTab; at: number } | null>(null);
   const kind = itemIn(open) ?? "StaminaRefill";
   const purchase = useItemPurchase(kind, view.buyItem);
   return {
@@ -28,6 +29,15 @@ export const useStallState = (view: ShopView, signIn: StallState["signIn"] = nul
     sealFor,
     chooseSealFor,
     signIn,
+    shelfAt: (tab) => {
+      if (shelf.current?.tab !== tab) shelf.current = { tab, at: 0 };
+      return {
+        at: shelf.current.at,
+        moved: (at) => {
+          shelf.current = { tab, at };
+        },
+      };
+    },
     payForItem: (shop): UiChildren => {
       const missing = purchase.price - shop.fragments;
       if (missing <= 0)

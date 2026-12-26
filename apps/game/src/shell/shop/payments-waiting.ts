@@ -21,6 +21,7 @@ interface DollarsWaiting {
 export interface PaymentsWaiting {
   readonly wordFor: (good: ShopGood) => string | null;
   readonly dollars: DollarsWaiting | null;
+  readonly isSpending: boolean;
 }
 
 export const goodOf = (order: ShopOrder): ShopGood => {
@@ -55,6 +56,7 @@ export const usePaymentsWaiting = (account: string | null, gameId: number | null
   const dollars = dollarsWaiting(kept, asked);
   return {
     dollars,
+    isSpending: seal !== undefined || item !== undefined,
     wordFor: (good) => {
       if (good === "seal" && seal) return SEAL_CALL_WORDS[seal].busy;
       if (dollars && goodOf(dollars.order) === good) return waitingWord(dollars.order);

@@ -203,13 +203,17 @@ import {
   press,
   settled,
 } from "@/testing/launcher-page";
+import { COMPUTER_WINDOWS } from "@/testing/chat-beside";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
+import { areApart, stoodAt } from "@/testing/stood-at";
+import { launcherLayers } from "@/three/game-ui/game-layers";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { useMomentOffers } from "@/shell/shop/open-moment-packs";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
 
+import { closeDock, LauncherChat } from "../windows/launcher-chat";
 import { InGameShopCheckoutHost } from "./pay/in-game-checkout";
 import { nonEmpty } from "@/testing/non-empty";
 import dev from "../../../../../contracts/common/addresses/dev.json";
@@ -351,6 +355,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  closeDock();
   useInGameShopCheckoutStore.getState().close();
   await leaveLauncherPages();
   sounds.play.mockClear();
@@ -373,6 +378,103 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
+});
+
+const openBesideChat = async (width = 1440, height = 900) => {
+  const beside = (
+    <>
+      <ShopView />
+      <LauncherChat />
+    </>
+  );
+  const { page } = await openLauncherPage({ "/shop": beside }, { at: "/shop", width, height });
+  await settled(() => expect(wareLine(page, "Welcome")).not.toBeNull());
+  const strip = () => page.querySelector<HTMLElement>("[data-chat-strip]")!;
+  return {
+    page,
+    strip,
+    panel: () => page.querySelector<HTMLElement>("[data-shop-page]"),
+    chat: () => page.querySelector<HTMLElement>("[data-chat-pane]"),
+    pressChat: () => act(async () => strip().click()),
+  };
+};
+
+const isUnfolded = (page: Element, key: string) => wareLine(page, key).getAttribute("aria-expanded") === "true";
+
+it.each(COMPUTER_WINDOWS)(
+  "gives the panel's place to the chat pressed last and comes back as it was, on a %ix%i window",
+  async (width, height) => {
+    const { page, strip, panel, chat, pressChat } = await openBesideChat(width, height);
+    expect(areApart(stoodAt(strip()), stoodAt(panel()!))).toBe(true);
+    await unfoldWare(page, "Welcome");
+    await pressChat();
+    await settled(() => expect(chat()).not.toBeNull());
+    expect(panel()).toBeNull();
+    await pressChat();
+    await settled(() => expect(chat()).toBeNull());
+    expect(isUnfolded(page, "Welcome")).toBe(true);
+  },
+);
+
+it("comes back from the chat scrolled where the player left it, and opens a tab from its top", async () => {
+  const { page, chat, pressChat } = await openBesideChat(1280, 680);
+  await unfoldWare(page, "Welcome");
+  const scrolled = () => wareLine(page, "Welcome").closest<HTMLElement>('[style*="translate"]')?.style.transform;
+  const atTheTop = scrolled();
+  const { left, top } = stoodAt(wareLine(page, "Welcome"));
+  const at = { clientX: left + 10, clientY: top + 10 };
+  wareLine(page, "Welcome").dispatchEvent(
+    new WheelEvent("wheel", { deltaY: 60, ...at, bubbles: true, cancelable: true }),
+  );
+  launcherLayers.advance(10);
+  const whereLeft = scrolled();
+  expect(whereLeft).not.toBe(atTheTop);
+  await pressChat();
+  await settled(() => expect(chat()).not.toBeNull());
+  await pressChat();
+  await settled(() => expect(wareLine(page, "Welcome")).not.toBeNull());
+  expect(scrolled()).toBe(whereLeft);
+  await turnTo(page, words.shop.tabs.fragments);
+  await turnTo(page, words.shop.tabs.packs);
+  expect(scrolled()).toBe(atTheTop);
+});
+
+it("folds the chat for the Fragments shelf asked for by the plus", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 120)];
+  const { page, panel, chat, pressChat } = await openBesideChat();
+  await pressChat();
+  await settled(() => expect(chat()).not.toBeNull());
+  await act(async () => page.querySelector<HTMLElement>(`a[href="${FRAGMENTS_SHELF_PATH}"]`)!.click());
+  await settled(() => expect(chat()).toBeNull());
+  expect(panel()).not.toBeNull();
+});
+
+it("keeps a payment's window and folds the chat opened over it", async () => {
+  const { page, chat, pressChat } = await openBesideChat();
+  await buy(page, words.shop.packs.Welcome);
+  await settled(() => expect(dialogIn(page)).not.toBeNull());
+  await pressChat();
+  await settled(() => expect(chat()).toBeNull());
+  expect(dialogIn(page)).not.toBeNull();
+});
+
+it("keeps the panel while an item's Fragments are being paid", async () => {
+  let answer = () => {};
+  gameCommands.held = new Promise<void>((resolve) => (answer = resolve));
+  directoryGames.games = [gameBeforeItsStart(false, SHOP_ITEM_PRICE[LAST_ITEM], ["BuySeal", "BuyItem"])];
+  const { page, panel, chat, pressChat } = await openBesideChat();
+  await turnTo(page, words.shop.tabs.fragments);
+  await unfoldWare(page, itemKey(LAST_ITEM));
+  await press(page, words.shop.payFragments(SHOP_ITEM_PRICE[LAST_ITEM]));
+  await settled(() => expect(gameCommands.submitted).toHaveLength(1));
+  await pressChat();
+  await settled(() => expect(chat()).toBeNull());
+  expect(isUnfolded(page, itemKey(LAST_ITEM))).toBe(true);
+  await act(async () => answer());
+  await settled(() => expect(page.textContent).toContain(words.shop.itemBought(LAST_ITEM)));
+  await pressChat();
+  await settled(() => expect(chat()).not.toBeNull());
+  expect(panel()).toBeNull();
 });
 
 it("turns to the Fragments shelf by the plus beside the player's Fragments", async () => {

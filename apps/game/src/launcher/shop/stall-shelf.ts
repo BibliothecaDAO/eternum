@@ -26,7 +26,7 @@ import {
   TYPE,
 } from "@/three/ui/ui-kit";
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
-import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiChildren, type UiStanding } from "@/three/ui/ui-node";
 import {
   fragmentBundleArt,
   SEAL_ART_URL,
@@ -38,7 +38,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { type OfferItem, purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
-import { isSealSold, type PackId, packOrder, type ShopView } from "./use-shop-view";
+import { isSealSold, type PackId, packOrder, type ShopTab, type ShopView } from "./use-shop-view";
 import type { WantedPurchase } from "./wanted-purchase";
 
 export interface StallState {
@@ -49,6 +49,7 @@ export interface StallState {
   chooseSealFor: (sealFor: SealFor) => void;
   payForItem: (view: ShopView, kind: ShopItemKind) => UiChildren;
   signIn: ((wanted: WantedPurchase) => void) | null;
+  shelfAt: (tab: ShopTab) => UiStanding;
 }
 
 interface Room {

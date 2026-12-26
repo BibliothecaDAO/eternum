@@ -26,6 +26,7 @@ import { useHasNewOffer } from "./shop/new-offers";
 import { ABOUT_PATH, toggleAbout, useIsAboutOpen } from "./windows/about-open";
 import { useInboxCount } from "./windows/inbox-gifts";
 import { INBOX_PATH, toggleInbox, useInboxOpening } from "./windows/inbox-open";
+import { closeDock } from "./windows/launcher-chat";
 import { useLeaveWindow } from "./windows/leave-window";
 
 const DOORS = {
@@ -85,6 +86,7 @@ export const usePlaceDoors = (): PlaceDoors => {
       if (href === ABOUT_PATH) return toggleAbout();
       if (href === INBOX_PATH) return toggleInbox(waiting.gifts === 0 && waiting.news > 0 ? "news" : "gifts");
       if (href === CHAT_PATH && isChatOpen) return leaveWindow();
+      if (href.startsWith(FRAGMENTS_PATH)) closeDock();
       navigate(href);
     },
   };

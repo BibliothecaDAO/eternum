@@ -133,7 +133,11 @@ const counter = (
       attributes: { "data-shop-page": "" },
       body: [
         ...overShelf,
-        column(rows, { key: view.tab, pad: [0, scrolls ? SCROLL_ROOM : 0, 0, 0], scroll: { maxHeight: shelfTall } }),
+        column(rows, {
+          key: view.tab,
+          pad: [0, scrolls ? SCROLL_ROOM : 0, 0, 0],
+          scroll: { maxHeight: shelfTall, stands: stall.shelfAt(view.tab) },
+        }),
       ],
     }),
     offset: [left, top],
@@ -142,41 +146,38 @@ const counter = (
 
 export const shopScreen = (
   view: ShopView,
-  held: { askCode: () => void; stall: StallState; isServing: boolean },
+  held: { askCode: () => void; stall: StallState; stepsAside: boolean },
   facts: ShopFrame,
   screen: PlaceScreen,
 ): UiBox => {
-  if (view.closedLine !== null) return shopSaying(closedShop(view.closedLine, held.askCode), facts, screen);
-  if (view.state === "loading") return loadingShop(facts, screen);
-  const stepsAside = held.isServing && !screen.phone;
-  return shopPlace(facts, () => [!stepsAside && counter(view, held, screen)], screen);
+  if (view.state === "loading" && view.closedLine === null) return loadingShop(facts, screen);
+  const stepsAside = held.stepsAside && !screen.phone;
+  const standing = () =>
+    view.closedLine === null
+      ? counter(view, held, screen)
+      : sayingPanel(closedShop(view.closedLine, held.askCode), screen);
+  return shopPlace(facts, () => [!stepsAside && standing()], screen);
 };
 
 export const loadingShop = (facts: ShopFrame, screen: PlaceScreen): UiBox =>
   shopPlace(facts, (room) => [inTheMiddle(loadingRows(words.homeStep.loading, "ring"), screen, room)], screen);
 
-const shopSaying = (body: UiChildren, facts: ShopFrame, screen: PlaceScreen): UiBox => {
+const sayingPanel = (body: UiChildren, screen: PlaceScreen): UiBox => {
   const { left, top, width } = counterBox(screen);
-  return shopPlace(
-    facts,
-    () => [
-      {
-        ...panel({
-          face: "pane",
-          section: true,
-          label: words.app.shop,
-          width,
-          gap: STACK_GAP,
-          align: "center",
-          pad: [40, 32, 40, 32],
-          attributes: { "data-shop-page": "" },
-          body,
-        }),
-        offset: [left, top],
-      },
-    ],
-    screen,
-  );
+  return {
+    ...panel({
+      face: "pane",
+      section: true,
+      label: words.app.shop,
+      width,
+      gap: STACK_GAP,
+      align: "center",
+      pad: [40, 32, 40, 32],
+      attributes: { "data-shop-page": "" },
+      body,
+    }),
+    offset: [left, top],
+  };
 };
 
 const closedShop = (line: string, askCode: () => void): UiChildren => [

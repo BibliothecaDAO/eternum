@@ -72,6 +72,7 @@ export const useShopView = (facts: ShopFacts) => {
     canBuyNow,
     inDollars: (order: ShopOrder) => (canBuyNow && isFreeToPay(waiting, order) ? () => facts.buy(order) : null),
     waitingFor: waiting.wordFor,
+    isSpending: waiting.isSpending,
     waiting: sellsInDollars ? waitingNews(waiting, facts.buy) : null,
     sales: sealSales({
       held: holdings.seal,

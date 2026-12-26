@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { UiBox } from "@/three/ui/ui-node";
@@ -9,6 +9,7 @@ import { useHasLanded } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
+import { closeDock, useIsChatOpenBeside } from "../windows/launcher-chat";
 import { useIsSeatTaken } from "../windows/open-windows";
 import { useReportedFailure } from "../windows/service-failure";
 import { BesideTheCounter, PaySeat } from "./pay-seat";
@@ -57,8 +58,8 @@ const VisitorShop = ({ visitor, wanted, want, forget }: VisitorShopProps) => {
   const askCode = () => want({ kind: "code" });
   const stall = useStallState(view, want);
   useReportedFailure("season", view.unread?.error);
-  const isServing = useIsSeatTaken();
-  useShopFrame((facts, screen) => shopScreen(view, { askCode, stall, isServing }, facts, screen));
+  const stepsAside = useStepsAside(view);
+  useShopFrame((facts, screen) => shopScreen(view, { askCode, stall, stepsAside }, facts, screen));
   return (
     wanted && (
       <PaySeat order={null} questBonusPercent={null} stage="asking">
@@ -85,8 +86,8 @@ const PlayerShop = ({ account, owner, wanted, forget }: PlayerShopProps) => {
   };
   useReportedFailure("season", view.unread?.error ?? unreadMoments);
   const stall = useStallState(view);
-  const isServing = useIsSeatTaken();
-  useShopFrame((facts, screen) => shopScreen(view, { askCode, stall, isServing }, facts, screen));
+  const stepsAside = useStepsAside(view);
+  useShopFrame((facts, screen) => shopScreen(view, { askCode, stall, stepsAside }, facts, screen));
   const reopened = useRef<WantedPurchase | null>(null);
   useEffect(() => {
     if (!wanted) reopened.current = null;
@@ -123,6 +124,16 @@ const openWanted = (wanted: WantedPurchase, view: Shelf, stall: StallState, askC
       return isOffered ? view.inDollars(packOrder(view, wanted.packId))?.() : undefined;
     }
   }
+};
+
+const useStepsAside = ({ isSpending }: Shelf): boolean => {
+  const isServing = useIsSeatTaken();
+  const isChatOpen = useIsChatOpenBeside();
+  const isPaying = isServing || isSpending;
+  useLayoutEffect(() => {
+    if (isPaying && isChatOpen) closeDock();
+  }, [isPaying, isChatOpen]);
+  return isServing || (isChatOpen && !isPaying);
 };
 
 const useShopFrame = (draw: (facts: ShopFrame, screen: PlaceScreen) => UiBox): void => {
