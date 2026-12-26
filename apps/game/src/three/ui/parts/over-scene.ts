@@ -39,7 +39,7 @@ interface LandTitlePlace {
   width: number;
   signUrl?: string;
   under: readonly string[];
-  clock?: { label: string; parts: readonly { figure: string; unit: string }[] };
+  clock?: { label: string; parts: readonly { figure: string; unit: string; gone?: number }[] };
   attributes?: UiElement["attributes"];
 }
 
@@ -183,19 +183,28 @@ export const overSceneOf = (look: UiLook) => {
     const figures = outlined({ ...type.heading, size, line: size, spacing: 0 });
     const letters = outlined({ ...type.strong, size: small, line: small });
     const digitWidth = Math.ceil(Math.max(...DIGITS.map((digit) => textWidth(digit, figures))));
+    const goesInFront = (part: UiBox, gone: number): UiBox => {
+      const { width, height } = sizeWithin(part, Infinity);
+      return stack([{ ...part, offset: [-width * gone, 0] }], {
+        width: width * (1 - gone),
+        height,
+        view: () => ({ ...STANDS, strength: 1 - gone }),
+      });
+    };
     return row(
-      parts.map(({ figure, unit }) =>
-        row(
+      parts.map(({ figure, unit, gone = 0 }, place) => {
+        const part = row(
           [
             ...[...figure].map((digit) =>
               column([text(digit, figures, tone.ink, { lines: 1 })], { width: digitWidth, align: "center" }),
             ),
             column([text(unit, letters, tone.ink, { lines: 1 })], { pad: [0, 0, unitFoot, 2] }),
           ],
-          { key: unit, align: "end" },
-        ),
-      ),
-      { gap: apart, element: { tag: "div", label, attributes: { role: "timer" } } },
+          { key: unit, align: "end", pad: [0, place < parts.length - 1 ? apart : 0, 0, 0] },
+        );
+        return gone > 0 ? goesInFront(part, gone) : part;
+      }),
+      { element: { tag: "div", label, attributes: { role: "timer" } } },
     );
   };
 

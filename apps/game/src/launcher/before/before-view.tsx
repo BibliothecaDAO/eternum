@@ -13,6 +13,7 @@ import { usePurse } from "../use-purse";
 import { closeDock, useIsChatOpenBeside } from "../windows/launcher-chat";
 import { type BeforeFacts, beforeScreen } from "./before-screen";
 import { useBeforeFacts } from "./use-before-facts";
+import { useGoneUnits } from "./use-gone-units";
 import { useRunningFacts } from "./use-running-facts";
 
 export const BeforeView = () => {
@@ -30,6 +31,7 @@ export const BeforeView = () => {
   const running = useRunningFacts();
   const { known, facts, doors } = before.isHeld ? before : (running ?? before);
   const { pick, signIn } = doors;
+  const goneUnits = useGoneUnits(facts?.countdown?.left ?? null);
   const standings = facts && JSON.stringify([facts.towers, facts.finishHeight]);
   useEffect(() => {
     if (standings === null) return;
@@ -53,7 +55,7 @@ export const BeforeView = () => {
     beforeScreen(
       facts,
       { pick, togglePrizes, askCode: signIn ?? (() => setAskingCode(true)), follow: ways.follow },
-      { ways, purse, hasLanded, isChatOpen, feetIn: (room) => place?.feet(screen, room) ?? [] },
+      { ways, purse, hasLanded, isChatOpen, goneUnits, feetIn: (room) => place?.feet(screen, room) ?? [] },
       screen,
     ),
   );

@@ -30,6 +30,7 @@ const signIn = () =>
       user: { id: "0x2", realmsId: "0x2", address: null, name: "player", email: "player@test" },
     },
   });
+const timeLeft = (page: ParentNode) => page.querySelector('[role="timer"]')?.textContent;
 const signOut = () => useIdentitySessionStore.setState({ status: "anonymous", session: null });
 
 beforeEach(() => {
@@ -97,7 +98,7 @@ it.each([1440, 390, 360])(
     const { page, says, address } = await stand(width);
     const { days, hours, minutes, seconds } = words.countdown.units;
     const inOneLine = new RegExp(`^\\d{2}${days}\\d{2}${hours}\\d{2}${minutes}\\d{2}${seconds}$`);
-    await settled(() => expect(page.querySelector('[role="timer"]')?.textContent).toMatch(inOneLine));
+    await settled(() => expect(timeLeft(page)).toMatch(inOneLine));
     await says(words.preseason.count(109));
     await says(words.preseason.registered);
     await says(words.preseason.friendTicket);
@@ -330,4 +331,35 @@ it("shows Pre-register waiting while the kept Faction is read", async () => {
   expect(buttonSaying(page, words.preseason.register)?.getAttribute("aria-busy")).toBe("true");
   await act(async () => answer({ order: null, members: {} }));
   await settled(() => expect(buttonSaying(page, words.preseason.register)?.disabled).toBe(false));
+});
+
+const { days: d, hours: h, minutes: m, seconds: s } = words.countdown.units;
+const standBefore = async (left: number) => {
+  const now = Math.floor(Date.now() / 1000);
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+  served.phases = [{ ...served.phases[0], startsAt: new Date((now + left) * 1000).toISOString() }];
+  const { page } = await stand(390);
+  return {
+    reads: (shown: string) => settled(() => expect(timeLeft(page)).toBe(shown)),
+    pass: (seconds: number) => clock.mockReturnValue((now + seconds) * 1000),
+  };
+};
+
+it.each([
+  [86_405, `01${d}00${h}00${m}05${s}`],
+  [3_605, `01${h}00${m}05${s}`],
+  [9, `09${s}`],
+])(
+  "counts %i seconds without the units empty in front, and keeps an empty one behind a filled one",
+  async (left, shown) => {
+    const { reads } = await standBefore(left);
+    await reads(shown);
+  },
+);
+
+it("drops the hours once the last one has passed", async () => {
+  const { reads, pass } = await standBefore(5_988);
+  await reads(`01${h}39${m}48${s}`);
+  pass(3_600);
+  await reads(`39${m}48${s}`);
 });
