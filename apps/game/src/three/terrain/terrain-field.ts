@@ -399,23 +399,7 @@ export class TerrainField {
 
   private sampleShoreHeight(worldX: number, worldZ: number, candidates: readonly CellFieldSample[]): number {
     if (!candidates.some((candidate) => isTerrainWaterBiome(candidate.biome))) return TERRAIN_GROUND_HEIGHT;
-    const owner = findNearestTerrainHex(worldX, worldZ);
-    const ownerWater = isTerrainWaterBiome(this.getCell(owner.col, owner.row)?.biome ?? null);
-    const center = terrainHexToWorld(owner.col, owner.row);
-    const across = terrainNeighborCoordinates(owner.col, owner.row)
-      .map((hex) => ({ hex, at: terrainHexToWorld(hex.col, hex.row) }))
-      .reduce((best, next) =>
-        (next.at.x - worldX) ** 2 + (next.at.z - worldZ) ** 2 < (best.at.x - worldX) ** 2 + (best.at.z - worldZ) ** 2
-          ? next
-          : best,
-      );
-    const acrossCell = this.getCell(across.hex.col, across.hex.row);
-    const acrossWater = isExploredCell(acrossCell) ? isTerrainWaterBiome(acrossCell.biome) : ownerWater;
-    if (acrossWater === ownerWater) return ownerWater ? TERRAIN_SEABED_HEIGHT : TERRAIN_GROUND_HEIGHT;
-    const towardX = across.at.x - center.x;
-    const towardZ = across.at.z - center.z;
-    const along = ((worldX - center.x) * towardX + (worldZ - center.z) * towardZ) / (towardX ** 2 + towardZ ** 2);
-    const intoLand = (0.5 - along) * (ownerWater ? -1 : 1);
+    const intoLand = landShare(worldX, worldZ, candidates) * SHARE_REACH;
     const wander = (this.noise.sample(worldX * 1.6, worldZ * 1.6, "terrain-shore-v1") - 0.5) * SHORE_WANDER;
     const rise = smoothstep(-SHORE_BAND, SHORE_BAND, intoLand + wander);
     return TERRAIN_SEABED_HEIGHT + (TERRAIN_GROUND_HEIGHT - TERRAIN_SEABED_HEIGHT) * rise;
@@ -749,6 +733,25 @@ function resolveTerrainCandidateCoordinates(col: number, row: number): Array<{ c
     seen.add(key);
     return true;
   });
+}
+
+const HEX_ROW_GAP = 1.5;
+const SHARE_REACH = HEX_ROW_GAP / 2 / TERRAIN_HEX_HORIZONTAL_SPACING;
+const ROW_WAYS = [30, 90, 150].map((degrees) => {
+  const turn = (degrees * Math.PI) / 180;
+  return { x: Math.cos(turn), z: Math.sin(turn) };
+});
+
+function landShare(worldX: number, worldZ: number, candidates: readonly CellFieldSample[]): number {
+  let share = 0;
+  let total = 0;
+  for (const { centerX, centerZ, biome } of candidates) {
+    const rowsAway = Math.max(...ROW_WAYS.map(({ x, z }) => Math.abs((worldX - centerX) * x + (worldZ - centerZ) * z)));
+    const weight = Math.max(0, 1 - rowsAway / HEX_ROW_GAP);
+    total += weight;
+    share += isTerrainWaterBiome(biome) ? -weight : weight;
+  }
+  return share / total;
 }
 
 const TERRAIN_SEABED_HEIGHT = TERRAIN_WATER_LEVEL - TERRAIN_DEEP_WATER_DEPTH;

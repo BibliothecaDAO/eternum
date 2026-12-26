@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { nonEmpty } from "@/testing/non-empty";
 import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import type { TerrainGeometryBuffers } from "@/three/terrain/terrain-types";
-import { TERRAIN_WATER_LEVEL } from "@/three/terrain/terrain-water";
+import { isTerrainWaterBiome, TERRAIN_WATER_LEVEL } from "@/three/terrain/terrain-water";
 import { inLowFolder } from "@/three/utils/quality-model";
 import { setWorldOrigin } from "@/three/world-origin";
 
@@ -71,6 +71,16 @@ it("stands the same trees on the same tiles once a match has moved the map", asy
   expect(
     nonEmpty(page.propInstances).filter(({ ownerCol, ownerRow }) => !owned.has(`${ownerCol}:${ownerRow}`)),
   ).toEqual([]);
+});
+
+it("roots every plant of Home's isles on dry land", () => {
+  const request = groundRequest("home-desktop");
+  const { propInstances } = prepareTerrainPage(request);
+  const land = new Set(
+    request.cells.filter(({ biome }) => !isTerrainWaterBiome(biome!)).map(({ col, row }) => `${col}:${row}`),
+  );
+  const onLand = propInstances.filter(({ ownerCol, ownerRow }) => land.has(`${ownerCol}:${ownerRow}`));
+  expect(nonEmpty(onLand).filter(({ worldY }) => worldY <= TERRAIN_WATER_LEVEL)).toEqual([]);
 });
 
 it("ships Low a coarser cut of a land, over the same ground and sea", async () => {
