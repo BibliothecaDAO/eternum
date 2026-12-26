@@ -46,6 +46,7 @@ import { qualityModelPath } from "@/three/utils/quality-model";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import { worldOrigin } from "@/three/world-origin";
 
+import { OUTSIDE, type Stops, type Worn } from "./camera-flight";
 import { type Pose, setCameraToPose } from "./camera-pose";
 import { sceneLightOf } from "@/three/scene-light";
 import { lightFromTheFront } from "./front-light";
@@ -53,7 +54,7 @@ import { type Growth, growthFile, type Land, landFile, pageOf, unpackGrowth, unp
 import { groundRequest, GROUNDS } from "./grounds";
 import { joinStill } from "./join-still";
 import type { Fronted, LandSet, Piece } from "./land-set";
-import { MoodSky, sunWay } from "./mood-sky";
+import { blendMoods, type Mood, MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
 import { raisePeaks } from "./peaks";
 import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
@@ -152,6 +153,7 @@ async function buildLand(
   stand: (screen: PlaceScreen) => Pose,
 ): Promise<Place> {
   const mood = MOODS[set.mood];
+  let wornMood: Mood = mood;
   const { lightModels, keepsLandShadow, visuals } = settledRenderProfile();
   const { shadows, landShadowMapSize } = visuals;
   const scene = new Scene();
@@ -179,6 +181,10 @@ async function buildLand(
     if (thing) named.set(thing, [...(named.get(thing) ?? []), ...objects]);
   };
   let things: Things | undefined;
+  const stopOf = new Map<Object3D, string>();
+  const keepFor = (stop: string | undefined, object: Object3D) => {
+    if (stop) stopOf.set(object, stop);
+  };
 
   const dispose = () => {
     things?.dispose();
@@ -191,6 +197,42 @@ async function buildLand(
   };
 
   const shadowRefresh = new ShadowRefreshPolicy();
+  let whatStands: readonly Object3D[] = [];
+  let stoodAt = OUTSIDE;
+  let isStill = true;
+  let shownStops = "";
+  const viewOf = (stop: string) => set.stops?.[stop]?.view(screen()) ?? { rest: stand(screen()) };
+  const showOnly = (stops: readonly string[]) => {
+    const hidesTheRest = (stop: string) => Boolean(set.stops?.[stop]?.hidesTheRest);
+    const isShown = (object: Object3D) => {
+      const stop = stopOf.get(object);
+      return stop ? stops.includes(stop) : !stops.every(hidesTheRest);
+    };
+    for (const object of whatStands) object.visible = isShown(object);
+    shadowRefresh.markMovingCasters();
+  };
+  const wear = (worn: Worn) => {
+    const stops = Object.keys(worn).toSorted();
+    wornMood = blendMoods(
+      stops.map((stop) => ({ mood: MOODS[set.stops?.[stop]?.mood ?? set.mood], weight: worn[stop]! })),
+    );
+    sky.wear(wornMood);
+    if (shownStops === stops.join()) return;
+    shownStops = stops.join();
+    showOnly(stops);
+  };
+  const stops: Stops | undefined = set.stops && {
+    view: viewOf,
+    wear: (worn) => {
+      isStill = false;
+      wear(worn);
+    },
+    standAt: (stop) => {
+      isStill = true;
+      stoodAt = stop;
+      wear({ [stop]: 1 });
+    },
+  };
   const refreshShadow = ({ shadow, target }: DirectionalLight, delta: number) => {
     shadow.autoUpdate = delta === 0;
     if (keepsLandShadow) shadowRefresh.markCameraCell(Math.round(target.position.x), Math.round(target.position.z));
@@ -223,6 +265,7 @@ async function buildLand(
     }
     await compile(model.group, scene);
     scene.add(model.group);
+    keepFor(at.stop, model.group);
     name(at.thing, [model.group]);
     updates.push((delta) => model.updateAnimations(delta));
   };
@@ -234,6 +277,7 @@ async function buildLand(
     model.applyMatrix4(placeOf(at));
     await compile(model, scene);
     scene.add(model);
+    keepFor(at.stop, model);
   };
   const standPiece = async (piece: Piece) => {
     if (piece.building) return standBuilding((await gltfLoader.loadAsync(piece.path)).scene, piece);
@@ -344,8 +388,9 @@ async function buildLand(
     const standDressing = async () => {
       const before = new Set(scene.children);
       await set.dress({
-        add: (object, thing) => {
+        add: (object, thing, stop) => {
           scene.add(object);
+          keepFor(stop, object);
           name(thing, [object]);
         },
         each: (update) => void updates.push(update),
@@ -360,11 +405,22 @@ async function buildLand(
       const dressing = () => scene.children.filter((object) => !before.has(object));
       for (const [thing, objects] of named) {
         const joined = joinStill(objects.filter((object) => !before.has(object)));
-        joined.forEach((mesh) => scene.add(mesh));
+        joined.forEach((mesh) => {
+          scene.add(mesh);
+          keepFor(stopOf.get(objects[0]!), mesh);
+        });
         name(thing, joined);
       }
       const ofThings = new Set([...named.values()].flat());
-      for (const joined of joinStill(dressing().filter((object) => !ofThings.has(object)))) scene.add(joined);
+      const still = Map.groupBy(
+        dressing().filter((object) => !ofThings.has(object)),
+        (object) => stopOf.get(object),
+      );
+      for (const [stop, objects] of still)
+        for (const joined of joinStill(objects)) {
+          scene.add(joined);
+          keepFor(stop, joined);
+        }
       await readyInTurn(dressing());
     };
     const drawnGround = [...terrain.object3d.children, ...scene.children].filter(
@@ -386,6 +442,7 @@ async function buildLand(
       built((index + 1) / pieces.length);
       await breathe();
     }
+    whatStands = scene.children.filter((object) => !(object instanceof Light) && object !== terrain.object3d);
     if (named.size > 0) things = standThings(scene, named, () => playSound("scene.point"));
   } catch (error) {
     dispose();
@@ -394,8 +451,9 @@ async function buildLand(
 
   return {
     scene,
-    things,
-    stand,
+    things: things && { ...things, at: (...where) => (isStill ? things!.at(...where) : null) },
+    stops,
+    stand: () => viewOf(stoodAt).rest,
     shown: () => {
       terrain.tintWhatStandsOnIt();
       things?.stood();
@@ -419,7 +477,7 @@ async function buildLand(
       terrain.update(delta);
       things?.advance(delta, pose);
     },
-    lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: mood.grade }),
+    lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: wornMood.grade }),
     dispose,
   };
 }

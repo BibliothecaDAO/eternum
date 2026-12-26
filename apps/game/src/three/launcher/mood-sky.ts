@@ -56,6 +56,25 @@ const way = ({ turn, height }: { turn: number; height: number }) =>
   );
 export const sunWay = ({ sun }: Mood) => way(sun);
 
+const blend = (one: unknown, other: unknown, share: number): unknown => {
+  if (one === undefined || other === undefined) return one ?? other;
+  if (typeof one === "number") return one + ((other as number) - one) * share;
+  if (typeof one === "string") return `#${new Color(one).lerp(new Color(other as string), share).getHexString()}`;
+  if (Array.isArray(one)) return one.map((part, index) => blend(part, (other as unknown[])[index], share));
+  const [from, to] = [one, other] as Record<string, unknown>[];
+  return Object.fromEntries(Object.keys({ ...from, ...to }).map((key) => [key, blend(from![key], to![key], share)]));
+};
+
+export const blendMoods = (moods: readonly { mood: Mood; weight: number }[]): Mood => {
+  const [first, ...rest] = moods as [{ mood: Mood; weight: number }];
+  let { mood, weight } = first;
+  for (const next of rest as typeof moods) {
+    weight += next.weight;
+    mood = blend(mood, next.mood, next.weight / weight) as Mood;
+  }
+  return mood;
+};
+
 export class MoodSky {
   private readonly zenith;
   private readonly middle;
@@ -65,12 +84,14 @@ export class MoodSky {
   private readonly shade;
   private readonly haze;
   private readonly toSun;
+  private readonly warmHaze;
+  private readonly hazeParts;
   private readonly seconds = uniform(0);
   private readonly clouds: CloudPicture | null;
 
   constructor(
     private readonly scene: Scene,
-    private readonly mood: Mood,
+    private mood: Mood,
   ) {
     const { sky, clouds, haze } = mood;
     this.zenith = uniform(colour(sky.zenith));
@@ -81,6 +102,8 @@ export class MoodSky {
     this.shade = uniform(colour(clouds.shade));
     this.haze = uniform(colour(haze.color));
     this.toSun = uniform(sunWay(mood));
+    this.warmHaze = uniform(colour(haze.warm ?? haze.color));
+    this.hazeParts = uniform(new Vector4(haze.from, haze.density, haze.low, haze.lowDensity));
     const ray = normalize(normalWorldGeometry);
     this.clouds = clouds.amount > 0 ? drawClouds((at) => this.cloudsAt(at), pictureSpotOf(ray)) : null;
     scene.backgroundNode = this.skyAlong(ray);
@@ -93,18 +116,28 @@ export class MoodSky {
       0.97,
       dot(normalize(outward.mul(vec3(1, 0, 1))), normalize(this.toSun.mul(vec3(1, 0, 1)))),
     );
-    const air = mix(this.haze, uniform(colour(haze.warm ?? haze.color)), side);
-    const {
-      x: from,
-      y: density,
-      z: floor,
-      w: lowDensity,
-    } = uniform(new Vector4(haze.from, haze.density, haze.low, haze.lowDensity));
+    const air = mix(this.haze, this.warmHaze, side);
+    const { x: from, y: density, z: floor, w: lowDensity } = this.hazeParts;
     const thick = float(1).sub(exp(max(far.sub(from), 0).mul(density.negate())));
     const low = exp(max(positionWorld.y.sub(floor), 0).mul(-1.1)).mul(
       float(1).sub(exp(max(far.sub(from.mul(0.6)), 0).mul(lowDensity.negate()))),
     );
     scene.fogNode = fog(air.add(this.glow.mul(warm.mul(0.35))) as never, max(thick, low).clamp(0, 0.985) as never);
+  }
+
+  wear(mood: Mood): void {
+    const { sky, clouds, haze } = mood;
+    this.mood = mood;
+    this.zenith.value.copy(colour(sky.zenith));
+    this.middle.value.copy(colour(sky.middle));
+    this.horizon.value.copy(colour(sky.horizon));
+    this.glow.value.copy(colour(sky.glow).multiplyScalar(sky.glowPower));
+    this.lit.value.copy(colour(clouds.lit));
+    this.shade.value.copy(colour(clouds.shade));
+    this.haze.value.copy(colour(haze.color));
+    this.warmHaze.value.copy(colour(haze.warm ?? haze.color));
+    this.toSun.value.copy(sunWay(mood));
+    this.hazeParts.value.set(haze.from, haze.density, haze.low, haze.lowDensity);
   }
 
   dress(parts: { sun: DirectionalLight; ambient: AmbientLight; hemisphere: HemisphereLight }, delta: number) {

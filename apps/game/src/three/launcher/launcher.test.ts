@@ -13,6 +13,7 @@ import type { Pose } from "./camera-pose";
 import PHONE_GRAPHICS_BUDGET from "../phone-graphics-budget.json";
 import { Launcher } from "./launcher";
 import type { PlaceFiles } from "./place";
+import { Travel } from "./travel";
 
 const thatStays = <Files extends PlaceFiles>(
   files: Files,
@@ -561,4 +562,58 @@ it("draws the mist before the first screen lifts onto it", async () => {
   await lifted;
   expect(order.at(-1)).toBe("lifted");
   launcher.pause();
+});
+
+const landWithStops = () => {
+  const land = placeOf(() => {});
+  const rests: Record<string, Pose> = { home: REST, skins: { ...REST, target: [20, 0, 0] } };
+  let stoodAt = "home";
+  const stops = {
+    view: (stop: string) => ({ rest: rests[stop]! }),
+    wear: () => {},
+    standAt: (stop: string) => void (stoodAt = stop),
+  };
+  const build = async () => ({ ...(await land.build()), stops, stand: () => rests[stoodAt]! });
+  return { files: { ...land, build }, built: land.built, stoodAt: () => stoodAt };
+};
+
+const standOnStops = async (motionIsReduced = false) => {
+  settleOn("computer");
+  const screen = appScreen([]);
+  Object.assign(screen, { travel: new Travel(() => motionIsReduced) });
+  const launcher = new Launcher(screen, "/emblem.png");
+  const land = landWithStops();
+  await launcher.goTo(land.files);
+  await vi.waitFor(() => expect(screen.travel.rests).toBe(true));
+  return { launcher, screen, land };
+};
+
+it("flies between two stops of one land, with no mist and nothing built again", async () => {
+  const { launcher, screen, land } = await standOnStops();
+  const lands = vi.fn();
+  await launcher.goTo(land.files, { stop: "skins", lands });
+  expect([screen.travel.flownTo, screen.travel.look.mist, lands.mock.calls.length]).toEqual(["skins", 0, 0]);
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+  expect([screen.travel.rests, land.stoodAt(), land.built.mock.calls.length]).toEqual([true, "skins", 1]);
+  await vi.waitFor(() => expect(lands).toHaveBeenCalledTimes(1));
+  launcher.leaveLand();
+});
+
+it("skips the flight when its own place is pressed again, and turns round on Escape's way Home", async () => {
+  const { launcher, screen, land } = await standOnStops();
+  await launcher.goTo(land.files, { stop: "skins" });
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  expect(screen.travel.flownTo).toBe("skins");
+  await launcher.goTo(land.files, { stop: "home" });
+  expect(screen.travel.flownTo).toBe("home");
+  await launcher.goTo(land.files, { stop: "home" });
+  expect([screen.travel.rests, land.stoodAt()]).toEqual([true, "home"]);
+  launcher.leaveLand();
+});
+
+it("stands at the stop with no flight when motion is reduced", async () => {
+  const { launcher, screen, land } = await standOnStops(true);
+  await launcher.goTo(land.files, { stop: "skins" });
+  expect([screen.travel.flownTo, land.stoodAt()]).toEqual([null, "skins"]);
+  launcher.leaveLand();
 });

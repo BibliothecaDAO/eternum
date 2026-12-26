@@ -1,5 +1,6 @@
 import type { TravelLook } from "@/three/ui/ui-travel";
 
+import type { CameraFlight } from "./camera-flight";
 import type { Pose } from "./camera-pose";
 
 export interface Offset {
@@ -8,7 +9,7 @@ export interface Offset {
   tilt: number;
 }
 
-type Stage = "rests" | "leaves" | "covered" | "arrives" | "opens";
+type Stage = "rests" | "leaves" | "covered" | "arrives" | "opens" | "flies";
 
 const CLOSING = 0.2;
 const OPENING = 0.225;
@@ -41,6 +42,7 @@ export class Travel {
   private words = 1;
   private leftFrom: { offset: Offset; words: number } = { offset: NO_OFFSET, words: 0 };
   private arrivesFrom = NO_OFFSET;
+  private flight: CameraFlight | null = null;
   private isHurried = false;
   private readonly waiting = new Set<() => void>();
 
@@ -52,6 +54,14 @@ export class Travel {
 
   get rests(): boolean {
     return this.stage === "rests";
+  }
+
+  get canFly(): boolean {
+    return !this.fades && this.stage !== "leaves" && this.stage !== "covered";
+  }
+
+  get flownTo(): string | null {
+    return this.stage === "flies" ? this.flight!.to : null;
   }
 
   get isCovered(): boolean {
@@ -81,7 +91,19 @@ export class Travel {
     return this.stage === "leaves" ? new Promise((covered) => void this.waiting.add(covered)) : Promise.resolve();
   }
 
+  fly(flightFrom: (current: CameraFlight | null) => CameraFlight): void {
+    const flight = flightFrom(this.stage === "flies" ? this.flight : null);
+    const { offset, closed, words } = this;
+    this.settle();
+    this.flight = flight;
+    this.closed = closed;
+    this.words = words;
+    this.leftFrom = { offset, words };
+    this.enter("flies");
+  }
+
   cover(): void {
+    this.landFlight();
     this.closed = 1;
     this.words = 0;
     this.enter("covered");
@@ -107,7 +129,7 @@ export class Travel {
     if (this.stage === "leaves") {
       this.isHurried = true;
       this.cover();
-    } else if (this.stage === "arrives" || this.stage === "opens") this.settle();
+    } else if (this.stage === "arrives" || this.stage === "opens" || this.stage === "flies") this.settle();
   }
 
   advanceOver(seconds: number): void {
@@ -123,12 +145,14 @@ export class Travel {
     else if (this.stage === "covered") this.words = clamped(this.seconds / WAITING_WORDS);
     else if (this.stage === "arrives") this.uncover(step);
     else if (this.stage === "opens") this.words = shareOf(OPENING_WORDS, this.seconds);
+    else if (this.stage === "flies") this.flyOn(step);
     if (this.stage === "opens" && this.seconds >= OPENING_MOVE.to) this.settle();
   }
 
   poseFrom(rest: Pose): Pose {
     const { distance, turn, tilt } = this.offset;
-    return { ...rest, distance: rest.distance * distance, turn: rest.turn + turn, tilt: rest.tilt + tilt };
+    const from = this.flight?.pose ?? rest;
+    return { ...from, distance: from.distance * distance, turn: from.turn + turn, tilt: from.tilt + tilt };
   }
 
   private get offset(): Offset {
@@ -145,8 +169,8 @@ export class Travel {
       const left = (1 - shareOf(OPENING_MOVE, this.seconds)) ** 3;
       return { ...NO_OFFSET, distance: between(1, OPENS_FROM, left) };
     }
-    if (this.stage !== "arrives") return NO_OFFSET;
-    const { distance, turn, tilt } = this.arrivesFrom;
+    if (this.stage !== "arrives" && this.stage !== "flies") return NO_OFFSET;
+    const { distance, turn, tilt } = this.stage === "flies" ? this.leftFrom.offset : this.arrivesFrom;
     const left = (1 - clamped(this.seconds / ARRIVING)) ** 3;
     return { distance: between(1, distance, left), turn: turn * left, tilt: tilt * left };
   }
@@ -163,7 +187,20 @@ export class Travel {
     if (this.closed === 0 && this.words === 1 && this.seconds >= ARRIVING) this.settle();
   }
 
+  private flyOn(step: number): void {
+    this.closed = Math.max(0, this.closed - step / OPENING);
+    this.words = Math.min(1, this.words + step / ARRIVING);
+    this.flight!.advance(step);
+    if (this.flight!.hasLanded) this.settle();
+  }
+
+  private landFlight(): void {
+    this.flight?.land();
+    this.flight = null;
+  }
+
   private settle(): void {
+    this.landFlight();
     this.closed = 0;
     this.words = 1;
     this.isHurried = false;

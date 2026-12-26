@@ -6,11 +6,14 @@ import type { SpireLayerVariant } from "@/three/structures/spire-layer";
 import type { TerrainPropView } from "@/three/terrain/terrain-prop-view";
 
 import type { GroundName, Hex, Spot } from "./grounds";
+import type { StopView } from "./camera-flight";
 import type { FrontLight } from "./front-light";
 import type { MoodName } from "./moods";
+import type { PlaceScreen } from "./place";
 import type { ThingName } from "./things";
 
 interface Standing {
+  stop?: string;
   thing?: ThingName;
   hex: Hex;
   nudge?: Spot;
@@ -31,7 +34,7 @@ export interface Troop extends Standing {
 }
 
 export interface Stage {
-  add(object: Object3D, thing?: ThingName): void;
+  add(object: Object3D, thing?: ThingName, stop?: string): void;
   each(update: (delta: number) => void): void;
   seen(look: (view: TerrainPropView) => void): void;
   heightAt(x: number, z: number): number;
@@ -42,9 +45,16 @@ export interface Stage {
   breathe(): Promise<void>;
 }
 
+export interface LandStop {
+  view(screen: PlaceScreen): StopView;
+  mood?: MoodName;
+  hidesTheRest?: true;
+}
+
 export interface LandSet {
   ground: GroundName;
   mood: MoodName;
+  stops?: Readonly<Record<string, LandStop>>;
   heart?: Spot;
   open?: (x: number, z: number) => number;
   pieces: readonly Piece[];

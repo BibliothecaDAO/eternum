@@ -4,6 +4,7 @@ import { HUD_QUERIES } from "@/tokens";
 import type { Lens } from "@/three/map-finish";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 
+import type { Stops } from "./camera-flight";
 import type { Pose } from "./camera-pose";
 import type { Things } from "./things";
 import type { Offset } from "./travel";
@@ -30,6 +31,7 @@ export const wholeScreenOf = ({ headInset = 0, footInset = 0, ...clear }: PlaceS
 export interface Place {
   readonly scene: Scene;
   readonly things?: Things;
+  readonly stops?: Stops;
   stand(screen: PlaceScreen): Pose;
   arrivesFrom?: Offset;
   lens?(pose: Pose): Lens;

@@ -12,6 +12,7 @@ import { setWorldOrigin, worldOrigin } from "@/three/world-origin";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { pageOpenedAfter } from "@/utils/page-navigation";
 
+import { CameraFlight, OUTSIDE } from "./camera-flight";
 import { type Pose, setCameraToPose } from "./camera-pose";
 import { type Place, type PlaceFiles, placeScreen } from "./place";
 
@@ -21,14 +22,17 @@ interface Standing {
   place: Place;
   camera: PerspectiveCamera;
   laidAround: HexPosition;
+  stop: string;
 }
 
 type Built = (share: number) => void;
 
 interface Told {
+  stop?: string;
   progressed?(share: number): void;
   covered?(): void;
-  stands?(place: Place): void;
+  stands?(place: Place, isFlying: boolean): void;
+  lands?(): void;
 }
 
 const PIECE_MS = { seen: 4, covered: 40 } as const;
@@ -53,6 +57,8 @@ const inPieces = (pieceMs: () => number): (() => Promise<void>) => {
 const isOnControl = ({ target }: Event): boolean =>
   target instanceof Element && target.closest("a, button, input, textarea, select, [role]") !== null;
 
+const isEscape = (event: Event): boolean => event instanceof KeyboardEvent && event.key === "Escape";
+
 const MB = 1024 * 1024;
 
 export class Launcher {
@@ -75,7 +81,8 @@ export class Launcher {
     this.travel = screen.travel;
     void screen.interface.readyTravel();
     const cut = (event: Event) => {
-      if (!isOnControl(event)) this.travel.cut();
+      if (isOnControl(event) || (this.travel.flownTo !== null && isEscape(event))) return;
+      this.travel.cut();
     };
     window.addEventListener("pointerdown", cut, { capture: true });
     window.addEventListener("keydown", cut, { capture: true });
@@ -135,6 +142,7 @@ export class Launcher {
     this.goal = files;
     this.goalBuilt = (share) => isWanted() && told.progressed?.(shareOf({ loaded: 1, built: share }));
     const kept = this.keptPlaceOf(files);
+    if (kept && this.canFlyWithin(kept)) return this.flyWithin(kept, told) as Wanted;
     if (kept) {
       await this.closeMist();
       return isWanted() ? ((await this.arriveAt(kept, told)) as Wanted | null) : null;
@@ -147,6 +155,21 @@ export class Launcher {
     this.standing = null;
     const next = (await this.builtAhead(files)) ?? (await this.build(files, isWanted, this.goalBuilt));
     return next && isWanted() ? ((await this.arriveAt(next, told)) as Wanted | null) : null;
+  }
+
+  private canFlyWithin(kept: Standing): boolean {
+    return Boolean(kept === this.standing && kept.place.stops && this.stopLoop && this.hasOpened && this.travel.canFly);
+  }
+
+  private flyWithin(standing: Standing, told: Told): Place {
+    const { place, stop: from } = standing;
+    const { stop: to = OUTSIDE } = told;
+    if (this.travel.flownTo === to) this.travel.cut();
+    else if (from !== to)
+      this.travel.fly((flight) => flight?.turnedTo(to) ?? CameraFlight.from(from, to, place.stops!));
+    standing.stop = to;
+    told.stands?.(place, !this.travel.rests);
+    return this.settleOn(standing, told);
   }
 
   skipFirstScreen(): void {
@@ -339,7 +362,7 @@ export class Launcher {
       built(BUILT_BEFORE_DRAWN);
       if (isWanted()) await this.drawFirstTime(place, camera, isWanted, built, this.stopLoop ? nextFrame : breathe);
       isKept = isWanted();
-      return isKept ? this.keepUnseen({ files, phone, place, camera, laidAround: worldOrigin() }) : null;
+      return isKept ? this.keepUnseen({ files, phone, place, camera, laidAround: worldOrigin(), stop: OUTSIDE }) : null;
     } finally {
       if (!isKept) place.dispose();
     }
@@ -364,9 +387,11 @@ export class Launcher {
   private async arriveAt(next: Standing, told: Told): Promise<Place | null> {
     this.stand(next);
     const { place } = next;
+    next.stop = told.stop ?? OUTSIDE;
+    place.stops?.standAt(next.stop);
     if (this.hasOpened) this.travel.arrive(place.arrivesFrom);
     this.show();
-    told.stands?.(place);
+    told.stands?.(place, false);
     if (this.hasOpened) return this.settleOn(next);
     const turn = this.turn;
     await this.screen.interface.drawnWhole();
@@ -375,8 +400,10 @@ export class Launcher {
     return this.settleOn(next);
   }
 
-  private settleOn(standing: Standing): Place {
+  private settleOn(standing: Standing, told: Told = {}): Place {
+    const turn = this.turn;
     void this.untilQuiet().then(() => {
+      if (this.turn === turn) told.lands?.();
       if (this.stopLoop && this.standing === standing) standing.place.rested?.();
     });
     return standing.place;

@@ -63,6 +63,7 @@ interface StandingState {
   share: number;
   trouble: PlaceTrouble | null;
   opened: boolean;
+  flies: boolean;
 }
 
 export const useStandingPlace = create<StandingState>()(() => ({
@@ -72,7 +73,10 @@ export const useStandingPlace = create<StandingState>()(() => ({
   share: 0.2,
   trouble: null,
   opened: false,
+  flies: false,
 }));
+
+export const useHasLanded = (): boolean => useStandingPlace(({ flies }) => !flies);
 
 interface PlacesOfTheirOwn {
   islands: IslandsPlace;
@@ -123,8 +127,10 @@ async function prepareOpening(
 ) {
   const others = await othersLoading;
   const files = [
-    await PLACE_FILES[name](),
-    ...others.flatMap((other) => (other.status === "fulfilled" ? other.value : [])),
+    ...new Set([
+      await PLACE_FILES[name](),
+      ...others.flatMap((other) => (other.status === "fulfilled" ? other.value : [])),
+    ]),
   ];
   const done = { places: 0, match: 0 };
   const tell = (part: Partial<typeof done>) => {
@@ -157,13 +163,17 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
     if (others) await prepareOpening(walker, name, others, isWanted);
     if (!isWanted()) return;
     const place = await walker.goTo(files, {
+      stop: name,
       progressed: (reached) => useStandingPlace.setState(({ share }) => ({ share: Math.max(share, reached) })),
       covered: () => {
         performance.mark(`place:waited:${name}`);
         useStandingPlace.setState({ standing: null, drawn: true });
       },
-      stands: (place) => {
-        if (isWanted()) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1 });
+      stands: (place, flies) => {
+        if (isWanted()) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1, flies });
+      },
+      lands: () => {
+        if (isAskedFor(name)) useStandingPlace.setState({ flies: false });
       },
     });
     if (!place || !isWanted()) return;

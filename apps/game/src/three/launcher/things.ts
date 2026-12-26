@@ -190,8 +190,9 @@ export function standThings(
       eye.updateProjectionMatrix();
       eye.updateMatrixWorld();
       ray.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), eye);
+      const isShown = (name: ThingName) => objects.get(name)!.some(({ visible }) => visible);
       const reached = [...boxes].flatMap(([name, box]) =>
-        ray.ray.intersectBox(box, spot) ? [{ name, away: spot.distanceTo(eye.position) }] : [],
+        isShown(name) && ray.ray.intersectBox(box, spot) ? [{ name, away: spot.distanceTo(eye.position) }] : [],
       );
       return reached.toSorted((one, other) => one.away - other.away)[0]?.name ?? null;
     },
