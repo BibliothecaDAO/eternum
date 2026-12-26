@@ -106,7 +106,7 @@ it.each([
 it("leaves the links to About on a computer, and holds them there in a match, which has no About", async () => {
   visitor();
   page = await openWindowInTestPage(<SettingsWindow onClose={onClose} />, "/", 1440);
-  expect(page.text()).not.toContain(words.settings.aboutRealms);
+  expect(page.text()).not.toContain(words.footer.realms);
   await page.close();
   page = await openWindowInTestPage(
     <SettingsWindow match={{ guide: DOCS_ADDRESS, leave: vi.fn() }} onClose={onClose} />,

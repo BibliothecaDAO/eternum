@@ -10,8 +10,9 @@ import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { PLACE_BAR, words } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
+import { HOME_PATH } from "../places-route";
 import { type IslandGame, type IslandsFacts, islandsScreen } from "./islands-screen";
 
 const SIZES = [
@@ -115,15 +116,17 @@ it("says an island without a game is closed, and gives it nothing to press", () 
   expect(rows()).toHaveLength(1);
 });
 
-it("shows only that it loads while its games are read: no island, no game, no button to enter", () => {
+it("shows only that it loads while its games are read, and still lets a player go Home", () => {
   stand({ games: null, picked: null });
   expect(surface.querySelectorAll('[role="status"]')).toHaveLength(1);
   expect(rows()).toHaveLength(0);
   expect(saying(words.app.enter)).toBeUndefined();
   expect(surface.textContent).not.toContain(CLOSED);
-  expect([...surface.querySelectorAll("nav a, [role=navigation] a")].map((door) => door.getAttribute("href"))).toEqual(
-    [...PLACE_BAR.before, ...PLACE_BAR.after.phone].map((door) => WAYS.doors[door].href),
-  );
+  const home = [...surface.querySelectorAll("a")].find(
+    ({ textContent }) => textContent === words.launcherVictory.home,
+  )!;
+  home.click();
+  expect(WAYS.follow.mock.calls).toEqual([[HOME_PATH]]);
 });
 
 const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];

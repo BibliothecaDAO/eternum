@@ -3,7 +3,7 @@ import { sharedWords } from "@bibliothecadao/types";
 import type { Island } from "@/three/launcher/island-ports";
 import type { IslandsPlace } from "@/three/launcher/islands";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { loadingRows, outlined, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, loadingRows, outlined, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiChildren, type UiTextStyle } from "@/three/ui/ui-node";
@@ -46,6 +46,7 @@ export const ISLANDS = ["frontier", "blitz", "eternum"] as const satisfies reado
 const EDGE = 8;
 const ROW_GAP = 6;
 const HEADING_GAP = 8;
+const ENTER_GAP = 10;
 const EMBLEM = 28;
 const LIST = {
   phone: {
@@ -139,6 +140,21 @@ const gamesList = (games: IslandGames, facts: IslandsFacts, screen: PlaceScreen,
   );
 };
 
+const enterButton = ({ entry }: IslandGame, screen: PlaceScreen): UiBox =>
+  bigButton(entry ?? { word: words.app.enter, press: null, disabled: true }, screen);
+
+const gamesAndEnter = (
+  games: IslandGames,
+  picked: IslandGame,
+  facts: IslandsFacts,
+  screen: PlaceScreen,
+  room: number,
+): UiBox => {
+  const enter = enterButton(picked, screen);
+  const roomForList = room - sizeWithin(enter, screen.width).height - ENTER_GAP;
+  return column([gamesList(games, facts, screen, roomForList), enter], { gap: ENTER_GAP, align: "center" });
+};
+
 const closedSign = (island: Island, { far, letters }: ReturnType<typeof listAt>): UiBox =>
   column(
     [
@@ -164,10 +180,8 @@ const standAt = (node: UiBox, [x, y]: readonly [number, number], { width, top: h
   return { ...node, offset: [left, top] };
 };
 
-const isAnyOpen = (games: IslandGames): boolean => ISLANDS.some((island) => games[island].length > 0);
-
 const onTheIslands = (facts: IslandsFacts, screen: PlaceScreen, signAt: SignAt, room: Room): UiChildren => {
-  const { games, failure } = facts;
+  const { games, picked, failure } = facts;
   const middle = [room.width / 2, (room.top + room.foot) / 2] as const;
   const failed = failure && column([failurePlate(failure)], { key: "failure", width: listWidth(screen) });
   if (games === null) return [standAt(failed ?? loadingRows(words.launcherHome.games, "ring"), middle, room)];
@@ -176,14 +190,9 @@ const onTheIslands = (facts: IslandsFacts, screen: PlaceScreen, signAt: SignAt, 
   const listSpot = screen.phone ? ([room.width / 2, room.foot] as const) : signAt("frontier", screen);
   return [
     ...closed.map((island) => standAt(closedSign(island, listAt(screen)), signAt(island, screen), clear)),
-    isAnyOpen(games) && standAt(gamesList(games, facts, screen, clear.foot - clear.top), listSpot, clear),
+    picked && standAt(gamesAndEnter(games, picked, facts, screen, clear.foot - clear.top), listSpot, clear),
     failed && standAt(failed, [room.width / 2, room.top], room),
   ];
-};
-
-const playOf = (picked: IslandGame | null) => {
-  if (picked === null) return null;
-  return picked.entry ?? { word: words.app.enter, press: () => undefined, disabled: true };
 };
 
 export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen, signAt: SignAt): UiBox =>
@@ -191,7 +200,6 @@ export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen, signAt: 
     {
       ways: facts.ways,
       purse: facts.purse,
-      play: playOf(facts.picked),
       body: (room) => onTheIslands(facts, screen, signAt, { ...room, width: screen.width }),
     },
     screen,

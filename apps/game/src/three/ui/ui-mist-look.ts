@@ -40,7 +40,6 @@ export interface UiMistShown {
   hexagon?: boolean;
   rendered?: UiRendered;
   touch: UiMistTouch;
-  veil: number;
   head?: UiMistHead;
 }
 

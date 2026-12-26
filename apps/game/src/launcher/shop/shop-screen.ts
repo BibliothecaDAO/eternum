@@ -15,7 +15,6 @@ import {
   type PlaceRoom,
   STACK_GAP,
 } from "../place-frame";
-import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 import { serviceFailure } from "../windows/service-failure";
 import { heightToFirstPrices, SHELF_GAP, shelfRows, type ShopLinks } from "./shop-shelf";
@@ -42,7 +41,6 @@ const shopPlace = ({ purse, ways }: ShopFrame, body: (room: PlaceRoom) => UiChil
       purse,
       isSpending: true,
       chosen: ways.doors.shop.href,
-      play: { word: words.app.play, href: ISLANDS_PATH, press: () => ways.follow(ISLANDS_PATH) },
       body,
     },
     screen,

@@ -74,7 +74,7 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
           note,
           placeDoorsBar(
             { ...facts, doors },
-            { play: { ...play, spoken: [play.word, play.note].filter(Boolean).join(", ") } },
+            { middle: { ...play, spoken: [play.word, play.note].filter(Boolean).join(", ") } },
             screen,
           ),
         ],

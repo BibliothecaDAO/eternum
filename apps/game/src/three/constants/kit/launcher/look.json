@@ -44,20 +44,6 @@
     "inside": 24
   },
   "surface": {
-    "placeDoor": {
-      "piece": "block",
-      "letters": "light",
-      "fill": "#33363f",
-      "sinks": 2,
-      "states": {
-        "chosen": {
-          "letters": "chosen"
-        },
-        "off": {
-          "letters": "off"
-        }
-      }
-    },
     "mark": {
       "piece": "danger",
       "letters": "onDanger",

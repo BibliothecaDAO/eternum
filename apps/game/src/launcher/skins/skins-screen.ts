@@ -7,7 +7,6 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { inTheMiddle, type PlaceDoors, placeMeasures, placeOnBar, type PlaceRoom } from "../place-frame";
-import { ISLANDS_PATH } from "../places-route";
 import { shelfHead } from "../shelf-head";
 import type { Purse } from "../use-purse";
 import { heightOfWholeRows } from "../whole-rows";
@@ -257,7 +256,6 @@ export const skinsScreen = ({ view, purse, ways }: SkinsFacts, links: SkinsLinks
       purse,
       isSpending: true,
       chosen: ways.doors.skins.href,
-      play: { word: words.app.play, href: ISLANDS_PATH, press: () => ways.follow(ISLANDS_PATH) },
       body: (room) => atTheCastle(view, links, screen, room),
     },
     screen,

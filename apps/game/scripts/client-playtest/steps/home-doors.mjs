@@ -1,9 +1,7 @@
-import { inThePlace } from "../player-entry.mjs";
+import { HOME_LINK } from "../player-entry.mjs";
 import { readUntil } from "../wait.mjs";
 
 const LINK_WAIT_MS = 10_000;
-
-const HOME_LINK = inThePlace('a[href="/"]');
 
 export const follow = async (browser, link) => {
   const shown = `JSON.stringify(document.querySelector(${JSON.stringify(link)}) !== null)`;

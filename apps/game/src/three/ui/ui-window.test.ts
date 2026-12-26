@@ -324,7 +324,7 @@ it.each([330, 720])("keeps the mist in the head of a window %i wide, clear of it
   const root = { ...placed, id: "page", children: [placed] };
   const mists = new UiMistMemory(() => true);
   mists.follow(root);
-  const { foot, words } = mists.shownOn(placed.id, drawn.paint!, "rest")!.behind.head!;
+  const { foot, words } = mists.shownOn(placed.id, drawn.paint!, "rest")!.head!;
   expect(foot).toBe(body.y);
   expect(words[0]).toBeLessThanOrEqual(title.x);
   expect(words[1]).toBeGreaterThanOrEqual(title.x + sizeWithin(title.node, title.width).width);

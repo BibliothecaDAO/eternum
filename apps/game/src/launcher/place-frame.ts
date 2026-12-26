@@ -19,7 +19,7 @@ export const insidePanel = (width: number, pad: UiInsets): number =>
   width - sizeWithin(panel({ face: "panel", pad, body: [] }), Infinity).width;
 
 type Open = (path: string) => void;
-type PlayAtTheMiddle = Parameters<typeof placeBar>[0]["play"];
+type BarMiddle = Parameters<typeof placeBar>[0]["middle"];
 
 export interface PlaceDoors {
   doors: Record<PlaceDoorName, PlaceDoor>;
@@ -59,13 +59,13 @@ const doorPair = (
 
 export const placeDoorsBar = (
   { doors, follow }: Pick<PlaceDoors, "doors" | "follow">,
-  { play, chosen = null }: { play: PlayAtTheMiddle; chosen?: string | null },
+  { middle, chosen = null }: { middle: BarMiddle; chosen?: string | null },
   screen: PlaceScreen,
 ): UiBox =>
   placeBar(
     {
       label: words.app.play,
-      play,
+      middle,
       before: doorPair(doors, PLACE_BAR.before, chosen),
       after: doorPair(doors, PLACE_BAR.after[screen.phone ? "phone" : "desktop"], chosen),
       open: follow,
@@ -182,7 +182,6 @@ interface PlaceOnBar extends Omit<PlaceUnderHead, "body"> {
   ways: PlaceDoors;
   body: (room: PlaceRoom) => UiChildren;
   chosen?: string;
-  play: PlayAtTheMiddle;
 }
 
 export const placeUnderHead = ({ body, ...head }: PlaceUnderHead, screen: PlaceScreen): UiBox => {
@@ -194,9 +193,16 @@ export const placeUnderHead = ({ body, ...head }: PlaceUnderHead, screen: PlaceS
   });
 };
 
-export const placeOnBar = ({ body, play, chosen, ways, ...head }: PlaceOnBar, screen: PlaceScreen): UiBox => {
+const homeOf = (follow: Open): BarMiddle => ({
+  word: words.launcherVictory.home,
+  href: HOME_PATH,
+  press: () => follow(HOME_PATH),
+  leadsBack: true,
+});
+
+export const placeOnBar = ({ body, chosen, ways, ...head }: PlaceOnBar, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
-  const bar = placeDoorsBar(ways, { play, chosen }, screen);
+  const bar = placeDoorsBar(ways, { middle: homeOf(ways.follow), chosen }, screen);
   const barSize = sizeWithin(bar, width);
   const barTop = height - barFoot(phone) - barSize.height;
   return stack(

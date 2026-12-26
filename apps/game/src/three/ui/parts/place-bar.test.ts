@@ -25,8 +25,8 @@ const SCREENS = [
 
 const drawBar = (screen: (typeof SCREENS)[number], after: typeof AFTER | typeof LIT = AFTER) => {
   const [open, press] = [vi.fn(), vi.fn()];
-  const play = { word: "Begin the season", press };
-  const bar = placeBar({ label: "Ways", play, before: BEFORE, after, open }, screen);
+  const middle = { word: "Begin the season", press };
+  const bar = placeBar({ label: "Ways", middle, before: BEFORE, after, open }, screen);
   const { surface, clear } = drawPart(LOOK, bar);
   const links = [...surface.querySelectorAll<HTMLElement>("a")];
   return { bar, open, press, surface, clear, links };
@@ -50,7 +50,7 @@ it.each(SCREENS)(
     const railTop = named("rail").offset![1];
     expect([fresh, waiting].map(({ offset, height }) => offset![1] + height! / 2)).toEqual([railTop, railTop]);
     const rightOf = ({ offset, width }: UiBox) => offset![0] + width!;
-    expect(rightOf(fresh)).toBeLessThan(named("play").offset![0]);
+    expect(rightOf(fresh)).toBeLessThan(named("middle").offset![0]);
     expect(rightOf(waiting)).toBeGreaterThan(bar.width!);
     expect(rightOf(waiting) + (screen.width - bar.width!) / 2).toBeLessThan(screen.width);
     clear();
@@ -75,27 +75,31 @@ it.each(SCREENS)("lets a press beside its middle sign through to the page behind
   clear();
 });
 
-it("greys a middle button that cannot be pressed, and keeps the four doors where they stand without one", () => {
-  const press = vi.fn();
-  const doors = { label: "Ways", before: BEFORE, after: AFTER, open: vi.fn() };
-  const drawn = (play: Parameters<typeof placeBar>[0]["play"]) => {
-    const { surface, clear } = drawPart(LOOK, placeBar({ ...doors, play }, SCREENS[1]!));
-    const middle = surface.querySelector("button");
-    middle?.click();
-    const lefts = [...surface.querySelectorAll<HTMLElement>("a")].map(({ style }) => style.cssText);
-    clear();
-    return { middle: middle && [middle.getAttribute("aria-label"), middle.disabled], lefts };
-  };
-  const [open, shut, none] = [
-    drawn({ word: "Begin", press }),
-    drawn({ word: "Begin", press, disabled: true }),
-    drawn(null),
-  ];
-  expect([open.middle, shut.middle, none.middle]).toEqual([["Begin", false], ["Begin", true], null]);
-  expect(press).toHaveBeenCalledOnce();
-  expect([shut.lefts, none.lefts]).toEqual([open.lefts, open.lefts]);
-  expect(nonEmpty(open.lefts)).toHaveLength(4);
-});
+it.each(SCREENS)(
+  "keeps its middle and four doors in one place when the middle leads back, at $width wide",
+  (screen) => {
+    const spots = (word: string, leadsBack: boolean) => {
+      const press = vi.fn();
+      const { surface, clear } = drawPart(
+        LOOK,
+        placeBar(
+          { label: "Ways", middle: { word, press, leadsBack }, before: BEFORE, after: AFTER, open: vi.fn() },
+          screen,
+        ),
+      );
+      const middle = surface.querySelector("button")!;
+      middle.click();
+      expect(press).toHaveBeenCalledOnce();
+      expect(middle.textContent).toBe(word);
+      const stands = nonEmpty([middle, ...surface.querySelectorAll<HTMLElement>("a")]).map(
+        ({ style: { left, top, width, height } }) => [left, top, width, height],
+      );
+      clear();
+      return stands;
+    };
+    expect(spots("Back", true)).toEqual(spots("Begin", false));
+  },
+);
 
 it("marks the place the player stands in, and none at Home", () => {
   const standing = (after?: typeof LIT) => {
@@ -112,10 +116,10 @@ it("marks the place the player stands in, and none at Home", () => {
 it.each(SCREENS)(
   "breaks a long middle word at its hyphen rather than write it too small to read, at $width wide",
   (screen) => {
-    const play = { word: "Farther-shorelines", press: () => {} };
+    const middle = { word: "Farther-shorelines", press: () => {} };
     const { surface, clear } = drawPart(
       LOOK,
-      placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, open: () => {} }, screen),
+      placeBar({ label: "Ways", middle, before: BEFORE, after: AFTER, open: () => {} }, screen),
     );
     const button = surface.querySelector("button")!;
     const lines = [...button.querySelectorAll("span")].map((line) => line.textContent);

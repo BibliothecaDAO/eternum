@@ -110,7 +110,6 @@ interface InsideFields {
   light: Node<"vec4">;
   glow: Node<"vec4">;
   within: Node<"vec4">;
-  veil: Node<"float">;
   headFoot: Node<"float">;
   words: Node<"vec2">;
 }
@@ -133,10 +132,10 @@ const sparksAt = (point: Node<"vec2">, clock: Node<"float">): Node<"float"> => {
 };
 
 export const insideNode = (fields: InsideFields, clock: Node<"float">): Node<"vec4"> => {
-  const { point, face, light, glow, within, veil, headFoot, words } = fields;
+  const { point, face, light, glow, within, headFoot, words } = fields;
   const [top, left, right, touchedAt] = [within.x, within.y, within.z, within.w];
   const time = clock.mul(step(FROZEN_AT + 1, touchedAt));
-  const cloud = cloudAt(point, time).toVar();
+  const cloud = cloudAt(point, time);
   const down = clamp(point.y.sub(top).div(headFoot.sub(top)), 0, 1);
   const beforeWords = smoothstep(0, 1, clamp(point.x.sub(left).div(words.x.sub(left)), 0, 1)).oneMinus();
   const pastWords = smoothstep(0, HEAD.besideWords, point.x.sub(words.y));
@@ -147,12 +146,7 @@ export const insideNode = (fields: InsideFields, clock: Node<"float">): Node<"ve
   const sparks = sparksAt(point, time).mul(SPARKS.bright);
   const together = sparks.add(drifting.mul(sparks.oneMinus()));
   const colour = mix(light.rgb, glow.rgb, sparks.div(max(together, 0.001)));
-  const opens = step(0, veil);
-  const age = clock.sub(abs(veil)).div(mix(MIST_SECONDS.closes, MIST_SECONDS.opens, opens));
-  const covered = smoothstep(0, 1, clamp(clamp(age, 0, 1).oneMinus().mul(1.9).sub(cloud.mul(0.9)), 0, 1));
-  return mix(vec4(colour, together.mul(thick)), vec4(light.rgb, covered), step(0.001, abs(veil))).mul(
-    vec4(1, 1, 1, face),
-  );
+  return vec4(colour, together.mul(thick).mul(face));
 };
 
 export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"float">): Node<"vec4"> => {

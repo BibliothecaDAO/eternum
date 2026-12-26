@@ -106,16 +106,17 @@ export const paneOf = (look: UiLook) => {
     });
   };
 
-  const paneGroup = (word: string, lines: UiChildren): UiBox =>
-    column(
+  const paneGroup = (word: string, lines: UiChildren): UiBox | null => {
+    const told = lines.filter((line): line is UiNode => Boolean(line));
+    if (told.length === 0) return null;
+    return column(
       [
         row([text(word, letters.head, tone.gold, { element: { tag: "h2" }, lines: 1 })], { pad: [0, SIDE, 0, SIDE] }),
-        ...lines
-          .filter((line): line is UiNode => Boolean(line))
-          .flatMap((line, index) => (index === 0 ? [line] : [ruleOf(look)(), line])),
+        ...told.flatMap((line, index) => (index === 0 ? [line] : [ruleOf(look)(), line])),
       ],
       { key: word, element: { tag: "section", label: word } },
     );
+  };
 
   return { paneLine, paneGroup };
 };

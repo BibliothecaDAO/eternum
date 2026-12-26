@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { sheetsSteppedBack } from "@/testing/sheet-history";
-import { column, stack } from "@/three/ui/ui-node";
+import { column, stack, type UiPaint } from "@/three/ui/ui-node";
 import type { UiPainter } from "@/three/ui/ui-view";
 
 import { gameLayers, openGameView, openGameWindow } from "./game-layers";
@@ -14,7 +14,7 @@ const plates: number[][] = [];
 const painter: UiPainter = {
   holds: () => true,
   plate: (x, y, width, height) => void plates.push([x, y, width, height]),
-  mist: () => {},
+  mist: (x, y, width, height) => void plates.push([x, y, width, height]),
   moved: (_by, draw) => draw(),
   ring: () => {},
   line: () => {},
@@ -76,10 +76,10 @@ it("keeps the interface on the page when the stage it replaced closes late", () 
   expect(document.querySelectorAll("[data-game-interface]")).toHaveLength(0);
 });
 
-const openWindowOf = (width: number) => {
+const openWindowOf = (width: number, light?: UiPaint["mist"]) => {
   const opened = openGameWindow(VIEW_STYLE, gameLayers);
   opened.view.show(() =>
-    stack([column([], { width, height: 10, paint: { fill: [1, 1, 1, 1] } })], {
+    stack([column([], { width, height: 10, paint: { fill: [1, 1, 1, 1], mist: light } })], {
       key: "over",
       width: 390,
       height: 844,
@@ -99,6 +99,18 @@ it("keeps a closed window drawn while it leaves, and lets go of the page at once
   opened.close();
   expect(opened.surface.isConnected).toBe(false);
   expect(drawn()).toContain(200);
+  for (let frame = 0; frame < 8; frame += 1) gameLayers.advance(1 / 60);
+  expect(drawn()).toEqual([]);
+});
+
+it("leaves nothing where a window with its own light stood, once it is closed", () => {
+  gameLayers.resize({ width: 390, height: 844 });
+  atDesktop(false);
+  gameLayers.standIn(document.body);
+  const opened = openWindowOf(200, { tint: "surface", on: "panel" });
+  gameLayers.advance(1);
+  expect(drawn()).toContain(200);
+  opened.close();
   for (let frame = 0; frame < 8; frame += 1) gameLayers.advance(1 / 60);
   expect(drawn()).toEqual([]);
 });

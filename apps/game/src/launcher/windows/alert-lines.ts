@@ -18,7 +18,7 @@ export const alertLines = (alerts: AlertSettings): UiChildren => [
   ...alerts.groups.map((group) => alertGroup(group, alerts)),
 ];
 
-const alertGroup = ({ label, rows }: AlertSettings["groups"][number], alerts: AlertSettings): UiBox =>
+const alertGroup = ({ label, rows }: AlertSettings["groups"][number], alerts: AlertSettings): UiBox | null =>
   paneGroup(
     label,
     rows.map(({ kind, label: title, on }) =>

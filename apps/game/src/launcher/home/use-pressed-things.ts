@@ -41,13 +41,14 @@ export const usePressedThings = (ways: ThingWays | null): void => {
       const screen = placeScreen();
       return things.at(event.clientX, event.clientY, place.stand(screen), screen);
     };
-    const show = (thing: ThingName | null) => {
-      things.light(thing);
+    const show = (thing: ThingName | null, isPointed = false) => {
+      if (isPointed) things.point(thing);
+      else things.light(thing);
       document.documentElement.style.cursor = thing ? "pointer" : "";
     };
     const heard = {
       pointermove: (event: PointerEvent) => {
-        if (event.pointerType === "mouse") show(thingUnder(event));
+        if (event.pointerType === "mouse") show(thingUnder(event), true);
       },
       pointerdown: (event: PointerEvent) => {
         const thing = event.isPrimary && event.button === 0 ? thingUnder(event) : null;

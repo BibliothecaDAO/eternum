@@ -144,6 +144,7 @@ export interface UiImage extends UiPlacement {
   radius?: number;
   cut?: number;
   opacity?: number;
+  bright?: number;
   fill?: boolean;
   focus?: readonly [across: number, down: number];
   grey?: boolean;

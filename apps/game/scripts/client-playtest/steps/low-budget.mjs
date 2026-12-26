@@ -1,5 +1,5 @@
 import { completed, failed } from "../evidence.mjs";
-import { DOORS, pressAndArrive, standsAt, WAYS_HOME } from "./launcher.mjs";
+import { DOORS, pressAndArrive, standsAt, wayHome } from "./launcher.mjs";
 import { goTo, inScene } from "./shared.mjs";
 
 const REST_MS = 4_000;
@@ -63,6 +63,6 @@ export const lowBudgetSteps = (openTheMatch, backHome) => [
   HOME_AT_REST,
   ...Object.entries(DOORS).flatMap(([place, label]) => [
     restIn(place, pressAndArrive(label, place)),
-    { name: `home-from-${place}`, play: WAYS_HOME[place], watchMs: 0, verify: () => completed({}) },
+    { name: `home-from-${place}`, play: wayHome, watchMs: 0, verify: () => completed({}) },
   ]),
 ];

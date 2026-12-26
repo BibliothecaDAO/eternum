@@ -335,7 +335,8 @@ export class UiCanvas implements UiPainter {
     if (!picture) return;
     const cut = cutOf(node, this.raster);
     const { width, height, radius, cut: corner, covers, across, down } = cut;
-    const tint: UiColor = [1, 1, 1, node.opacity ?? 1];
+    const { bright = 1, opacity = 1 } = node;
+    const tint: UiColor = [bright, bright, bright, opacity];
     const key = `${node.url}|${width}|${height}|${radius}|${corner}|${covers}|${across}|${down}`;
     for (const left of tileStarts(width))
       for (const top of tileStarts(height)) {
@@ -410,7 +411,7 @@ export class UiCanvas implements UiPainter {
     if (drawn) this.pieces(drawn.pieces, drawn.sprite, clip, { fill: color, kind: KIND.sprite, edge: SPRITE.rim });
   }
 
-  private glint(box: UiArea, plate: UiRendered, { look, touch, veil, head }: UiMistShown, clip: UiClip): void {
+  private glint(box: UiArea, plate: UiRendered, { look, touch, head }: UiMistShown, clip: UiClip): void {
     const drawn = plate.mask === undefined ? null : this.rendered(box, plate, plate.mask);
     if (!drawn) return;
     const { x, y, width, height } = drawn.placed;
@@ -425,10 +426,8 @@ export class UiCanvas implements UiPainter {
         border: [top, left, left + box.width * scale, touch.at],
         radius: top + head.foot * scale,
         dash: [left + from * scale, left + to * scale],
-        soft: veil,
       });
     }
-    if (veil !== 0) return;
     const [start, span] = [(x + y / 2) / this.ratio, (width + height / 2) / this.ratio];
     this.pieces(drawn.pieces, drawn.sprite, clip, {
       kind: KIND.glint,
@@ -741,7 +740,6 @@ export class UiCanvas implements UiPainter {
             light: fill!,
             glow: fillTo!,
             within: border!,
-            veil: soft,
             headFoot: radius,
             words: outline!.zw,
           };

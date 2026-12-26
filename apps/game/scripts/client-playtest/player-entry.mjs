@@ -162,6 +162,7 @@ const CLEAR_STORED_ZOOM_EXPRESSION = `JSON.stringify((() => {
 })())`;
 
 export const PLAY_LINK = inThePlace('a[href="/islands"]');
+export const HOME_LINK = inThePlace('a[href="/"]:not([aria-current])');
 
 export const markGameEntryExpression = (game) => `JSON.stringify((() => {
   const namesGame = (link) => {

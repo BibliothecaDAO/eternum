@@ -11,9 +11,11 @@ export type TileFace =
   | "green"
   | "blue"
   | "gold"
-  | "light";
+  | "light"
+  | "lit";
 export interface UiTile {
   face: TileFace;
+  cut?: "left" | "right";
   crossed?: boolean;
 }
 interface TileDrawn extends UiTile {
@@ -77,7 +79,7 @@ const VIOLET_FOOT: Stops = [
   [0.5, "rgba(176,108,255,.4)"],
   [1, "rgba(138,77,240,0)"],
 ];
-const FLAT: Readonly<Record<Exclude<TileFace, "stone" | "slate" | "violet" | "light">, string>> = {
+const FLAT: Readonly<Record<Exclude<TileFace, "stone" | "slate" | "violet" | "light" | "lit">, string>> = {
   window: "#17131f",
   pane: "#1e1a2b",
   well: "#0a0713",
@@ -86,6 +88,13 @@ const FLAT: Readonly<Record<Exclude<TileFace, "stone" | "slate" | "violet" | "li
   blue: "#3a72b8",
   gold: "#c98a1c",
 };
+const LIT: Stops = [
+  [0, "rgba(150,92,24,.12)"],
+  [0.35, "rgba(160,94,22,.34)"],
+  [0.7, "rgba(176,102,24,.72)"],
+  [0.9, "rgba(214,136,40,.92)"],
+  [1, "rgba(255,214,130,1)"],
+];
 const HELD = "#7a6844";
 const SLATE: Stops = [
   [0, "#4a4558"],
@@ -182,7 +191,41 @@ const footGlow = (pen: Pen, { width, height }: Size): void => {
   pen.restore();
 };
 
-const groundOf = (pen: Pen, { face, state }: TileDrawn, height: number, stone: CanvasImageSource) => {
+const litPath = (pen: Pen, size: Size, cut: UiTile["cut"]): void => {
+  const inset = tileInsets(size).face;
+  const corner = tileCut(size, inset);
+  const ends = { left: cut === "left" ? inset : 0, right: size.width - (cut === "right" ? inset : 0) };
+  const corners = { left: cut === "left" ? corner : 0, right: cut === "right" ? corner : 0 };
+  const [top, foot] = [inset, size.height - inset];
+  pen.beginPath();
+  for (const [x, y] of [
+    [ends.left + corners.left, top],
+    [ends.right - corners.right, top],
+    [ends.right, top + corners.right],
+    [ends.right, foot - corners.right],
+    [ends.right - corners.right, foot],
+    [ends.left + corners.left, foot],
+    [ends.left, foot - corners.left],
+    [ends.left, top + corners.left],
+  ] as const)
+    pen.lineTo(x, y);
+  pen.closePath();
+};
+
+const drawLit = (pen: Pen, size: Size, cut: UiTile["cut"]): void => {
+  litPath(pen, size, cut);
+  pen.fillStyle = downward(pen, size.height, LIT);
+  pen.fill();
+};
+
+type DrawnFace = Exclude<TileFace, "lit">;
+
+const groundOf = (
+  pen: Pen,
+  { face, state }: { face: DrawnFace; state: TileDrawn["state"] },
+  height: number,
+  stone: CanvasImageSource,
+) => {
   if (face === "stone") return state === "chosen" ? HELD : pen.createPattern(stone, "repeat")!;
   if (face === "slate") return downward(pen, height, state === "chosen" ? SLATE_HELD : SLATE);
   if (face === "violet") return state === "off" ? pen.createPattern(stone, "repeat")! : downward(pen, height, VIOLET);
@@ -262,7 +305,7 @@ const drawLight = (pen: Pen, size: Size, scale: number): void => {
 };
 
 export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, stone: CanvasImageSource): void {
-  const { face, state, crossed } = tile;
+  const { face, state, crossed, cut } = tile;
   const insets = tileInsets(size, face);
   const margin = tileMargin(tile);
   const isLit = face === "violet" && state !== "off";
@@ -270,6 +313,7 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   pen.translate(margin, margin);
   if (state === "mask") return drawMask(pen, size, insets.face);
   if (face === "light") return drawLight(pen, size, scale);
+  if (face === "lit") return drawLit(pen, size, cut);
   if (isLit && shorter(size) > GLOW.over) drawGlow(pen, size, scale, GLOWS[state] ?? 1);
   if (state === "pressed") pen.translate(0, PRESSED_DOWN);
   drawRim(pen, size, scale, tile);
@@ -279,7 +323,7 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
     !THIN.includes(face) && downward(pen, size.height, COLOURED.includes(face) ? SHEEN_ON_COLOUR : SHEEN),
     OVER[state],
   ];
-  for (const fill of [groundOf(pen, tile, size.height, stone), ...overs]) {
+  for (const fill of [groundOf(pen, { face, state }, size.height, stone), ...overs]) {
     if (!fill) continue;
     pen.fillStyle = fill;
     pen.fill();

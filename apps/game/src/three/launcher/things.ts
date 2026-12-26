@@ -29,8 +29,9 @@ export type ThingName = keyof HomeIsles;
 export interface Things {
   at(x: number, y: number, pose: Pose, screen: PlaceScreen): ThingName | null;
   light(name: ThingName | null): void;
+  point(name: ThingName | null): void;
   stood(): void;
-  advance(seconds: number): void;
+  advance(seconds: number, pose: Pose): void;
   dispose(): void;
 }
 
@@ -38,8 +39,16 @@ const LINE = { color: "#ffd873", reach: 2.2, power: 1.3 } as const;
 const HALO = { color: "#ff9a2e", reach: 7, power: 0.7 } as const;
 const TAPS = 12;
 const LIGHTS_IN_SECONDS = 0.12;
+const TREMBLES_MS = 400;
 const WARMING_SIZE = 16;
 const OVER_THE_LAND = 50;
+
+const isSamePose = (one: Pose | null, other: Pose): boolean =>
+  one !== null &&
+  one.distance === other.distance &&
+  one.tilt === other.tilt &&
+  one.turn === other.turn &&
+  one.target.every((at, axis) => at === other.target[axis]);
 
 const isSolid = (part: Object3D): part is Mesh =>
   part instanceof Mesh && [part.material].flat().every(({ transparent }) => !transparent);
@@ -138,7 +147,11 @@ const outlineOf = (node: ShapeNode, pixel: Node<"vec2">, power: Node<"float">): 
   return outline;
 };
 
-export function standThings(scene: Scene, objects: ReadonlyMap<ThingName, readonly Object3D[]>): Things {
+export function standThings(
+  scene: Scene,
+  objects: ReadonlyMap<ThingName, readonly Object3D[]>,
+  soundPoint: () => void,
+): Things {
   const things = new Map([...objects].map(([name, own]) => [name, solidPartsOf(own)] as const));
   const boxes = new Map([...things].map(([name, parts]) => [name, boxAround(parts)] as const));
   const node = new ShapeNode();
@@ -151,6 +164,24 @@ export function standThings(scene: Scene, objects: ReadonlyMap<ThingName, readon
   const ray = new Raycaster();
   const spot = new Vector3();
   let lit: ThingName | null = null;
+  let told: { name: ThingName; leftAt: number } | null = null;
+  let isNewlyPointed = false;
+  let lastPose: Pose | null = null;
+
+  const isTrembling = (name: ThingName): boolean =>
+    told?.name === name && performance.now() - told.leftAt < TREMBLES_MS;
+  const light = (name: ThingName | null): void => {
+    if (told && lit === told.name && name !== lit) told.leftAt = performance.now();
+    lit = name;
+    if (name) node.parts = things.get(name) ?? [];
+  };
+  const soundThePointed = (cameraRests: boolean): void => {
+    if (lit && isNewlyPointed && cameraRests && !isTrembling(lit)) {
+      soundPoint();
+      told = { name: lit, leftAt: Infinity };
+    }
+    isNewlyPointed = false;
+  };
 
   return {
     at(x, y, pose, { width, height }) {
@@ -164,14 +195,17 @@ export function standThings(scene: Scene, objects: ReadonlyMap<ThingName, readon
       );
       return reached.toSorted((one, other) => one.away - other.away)[0]?.name ?? null;
     },
-    light(name) {
-      lit = name;
-      if (name) node.parts = things.get(name) ?? [];
+    light,
+    point(name) {
+      if (name !== lit) isNewlyPointed = name !== null;
+      light(name);
     },
     stood() {
       node.isWarming = false;
     },
-    advance(seconds) {
+    advance(seconds, pose) {
+      soundThePointed(isSamePose(lastPose, pose));
+      lastPose = pose;
       const step = seconds / LIGHTS_IN_SECONDS;
       power.value = Math.min(1, Math.max(0, power.value + (lit ? step : -step)));
       outline.visible = node.isWarming || power.value > 0;

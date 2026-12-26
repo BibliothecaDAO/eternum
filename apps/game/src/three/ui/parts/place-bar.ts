@@ -1,9 +1,21 @@
 import { titled, type UiLook } from "../ui-look";
-import { column, image, row, stack, text, type UiBox, type UiElement, type UiTextStyle } from "../ui-node";
+import {
+  column,
+  image,
+  row,
+  stack,
+  text,
+  type UiBox,
+  type UiColor,
+  type UiElement,
+  type UiTextStyle,
+  withAlpha,
+} from "../ui-node";
 import { textOverhang, textWidth } from "../ui-type";
 import { cornerBadgeOf } from "./badge";
 import { placeCornerOf, type PlaceCornerOptions } from "./place-corner";
 import { placeFootOf, type PlaceFootOptions } from "./place-foot";
+import { LIT_ICON, litPartOf } from "./lit-part";
 import { plateOf } from "./plate";
 
 export interface PlaceDoor {
@@ -15,17 +27,17 @@ export interface PlaceDoor {
   isOpen?: boolean;
 }
 
-interface PlacePlay {
+interface PlaceMiddle {
   word: string;
   spoken?: string;
   href?: string;
   press: () => void;
-  disabled?: boolean;
+  leadsBack?: boolean;
 }
 
 interface PlaceBarOptions {
   label: string;
-  play: PlacePlay | null;
+  middle: PlaceMiddle;
   before: readonly [PlaceDoor, PlaceDoor];
   after: readonly [PlaceDoor, PlaceDoor];
   open: (href: string) => void;
@@ -39,22 +51,23 @@ interface PlaceBarScreen {
 const DESKTOP = {
   width: 700,
   rail: 66,
-  play: { width: 212, height: 100, letters: 36, sidePad: 26 },
+  middle: { width: 212, height: 100, letters: 36, sidePad: 26 },
   hang: 10,
   door: { icon: 40, letters: 16, gap: 7, inset: 5 },
 } as const;
 const PHONE = {
   width: 378,
   rail: 64,
-  play: { width: 112, height: 84, letters: 25, sidePad: 13 },
+  middle: { width: 112, height: 84, letters: 25, sidePad: 13 },
   hang: 7,
   door: { icon: 38, letters: 12.5, gap: 0, inset: 4 },
 } as const;
-const NARROW_PHONE = { ...PHONE, width: 348, play: { ...PHONE.play, width: 104, letters: 23 } } as const;
+const NARROW_PHONE = { ...PHONE, width: 348, middle: { ...PHONE.middle, width: 104, letters: 23 } } as const;
 const NARROW_UNDER = 376;
 const LEAST_LETTERS = 12;
 const LINE_SHARE = 1.2;
-const PLAY_ROOM = 8;
+const MIDDLE_ROOM = 8;
+const LINE = { width: 1.5, half: 24, strength: 0.6 } as const;
 const NEWS_SIGN = "!";
 const BREAKS = /(?<=[-\s])/;
 
@@ -64,7 +77,7 @@ const measuresAt = ({ width, phone }: PlaceBarScreen) => {
 };
 type Measures = ReturnType<typeof measuresAt>;
 
-export const COMPUTER_BAR = { width: DESKTOP.width, height: DESKTOP.play.height - DESKTOP.hang };
+export const COMPUTER_BAR = { width: DESKTOP.width, height: DESKTOP.middle.height - DESKTOP.hang };
 export const placeBarHang = (phone: boolean): number => (phone ? PHONE : DESKTOP).hang;
 
 const doorElement = (
@@ -83,6 +96,7 @@ const doorElement = (
 export const placeBarOf = (look: UiLook) => {
   const { type, tone } = look;
   const plate = plateOf(look);
+  const litPart = litPartOf(look);
   const cornerBadge = cornerBadgeOf(look);
   const placeFoot = placeFootOf(look);
   const placeCorner = placeCornerOf(look);
@@ -95,17 +109,31 @@ export const placeBarOf = (look: UiLook) => {
     return "switching" in options ? placeFoot(options, screen) : homeBar(options, screen);
   }
 
-  const homeBar = ({ label, play, before, after, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
+  const homeBar = ({ label, middle, before, after, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
     const measures = measuresAt(screen);
     const { width, rail, hang } = measures;
-    const { width: middle, height } = measures.play;
-    const side = (width - middle) / 2;
+    const { width: across, height } = measures.middle;
+    const side = (width - across) / 2;
     const top = height - hang - rail;
     const doorWidth = side / before.length;
     const doorsFrom = (doors: readonly PlaceDoor[], start: number) =>
-      doors.map((each, index) =>
-        doorOn(each, measures, { at: [start + index * doorWidth, top], width: doorWidth, phone: screen.phone }, open),
-      );
+      doors.map((each, index) => {
+        const left = start + index * doorWidth;
+        const cut = left === 0 ? "left" : left + doorWidth === width ? "right" : undefined;
+        return doorOn(each, measures, { at: [left, top], width: doorWidth, cut, phone: screen.phone }, open);
+      });
+    const lineAt = (x: number): UiBox => {
+      const half = (key: string, y: number, fill: UiColor, fillTo: UiColor) =>
+        stack([], { key, width: LINE.width, height: LINE.half, offset: [0, y], paint: { fill, fillTo } });
+      const [gold, clear] = [withAlpha(tone.gold, LINE.strength), withAlpha(tone.gold, 0)];
+      return stack([half("rising", 0, clear, gold), half("falling", LINE.half, gold, clear)], {
+        key: `line-${x}`,
+        width: LINE.width,
+        height: LINE.half * 2,
+        offset: [x - LINE.width / 2, top + rail / 2 - LINE.half],
+        untouched: true,
+      });
+    };
     const marksOf = (doors: readonly PlaceDoor[], start: number) =>
       doors.map(({ word, count, news }, index) => {
         const said = count ? String(count) : news && NEWS_SIGN;
@@ -119,10 +147,12 @@ export const placeBarOf = (look: UiLook) => {
           face: "panel",
         }),
         ...doorsFrom(before, 0),
-        ...doorsFrom(after, side + middle),
-        play && playTile(play, measures, side),
+        ...doorsFrom(after, side + across),
+        lineAt(doorWidth),
+        lineAt(width - doorWidth),
+        middleTile(middle, measures, side),
         ...marksOf(before, 0),
-        ...marksOf(after, side + middle),
+        ...marksOf(after, side + across),
       ],
       { width, height, element: { tag: "div", label, attributes: { role: "navigation" } } },
     );
@@ -131,22 +161,27 @@ export const placeBarOf = (look: UiLook) => {
   const doorOn = (
     { word, iconUrl, count, news, href, isOpen = false }: PlaceDoor,
     { rail, door }: Measures,
-    { at, width, phone }: { at: readonly [number, number]; width: number; phone: boolean },
+    {
+      at,
+      width,
+      cut,
+      phone,
+    }: { at: readonly [number, number]; width: number; cut: "left" | "right" | undefined; phone: boolean },
     open: (href: string) => void,
   ): UiBox => {
     const { icon, letters, gap, inset } = door;
     const style: UiTextStyle = { ...type.labelStrong, size: letters, line: Math.round(letters + 2) };
     const inside = [
-      stack([image(iconUrl, icon)], { width: icon, height: icon, lifts: true }),
-      text(word, style, isOpen ? tone.gold : tone.ink, { lines: 1 }),
+      stack([image(iconUrl, icon, { bright: isOpen ? LIT_ICON : 1 })], { width: icon, height: icon, lifts: true }),
+      text(word, style, tone.ink, { lines: 1 }),
     ];
     const seat = { gap, align: "center", justify: "center", grow: 1 } as const;
-    const size = { width: width - inset * 2, height: rail - inset * 2 };
+    const size = { width: width - (cut ? inset : 0), height: rail - inset * 2 };
     const face = stack([(phone ? column : row)(inside, { ...seat, ...size })], {
       ...size,
-      offset: [inset, inset],
+      offset: [cut === "left" ? inset : 0, inset],
     });
-    return stack([isOpen ? plate(face, { face: "placeDoor", chosen: true }) : face], {
+    const part = stack([face], {
       key: word,
       width,
       height: rail,
@@ -154,14 +189,15 @@ export const placeBarOf = (look: UiLook) => {
       hover: isOpen ? undefined : look.bare.hover,
       element: doorElement({ word, href, count, news }, open, isOpen),
     });
+    return isOpen ? litPart(part, cut) : part;
   };
 
-  const playTile = (
-    { word, spoken = word, href, press, disabled = false }: PlacePlay,
-    { play }: Measures,
+  const middleTile = (
+    { word, spoken = word, href, press, leadsBack = false }: PlaceMiddle,
+    { middle }: Measures,
     x: number,
   ): UiBox => {
-    const { width, height, letters, sidePad } = play;
+    const { width, height, letters, sidePad } = middle;
     const usual = { ...titled(type.title), size: letters, line: Math.round(letters * LINE_SHARE) };
     const room = width - sidePad * 2;
     const inkWidth = (part: string) => {
@@ -170,29 +206,33 @@ export const placeBarOf = (look: UiLook) => {
     };
     const fitting = (part: string) => Math.min(letters, Math.floor((letters * room) / inkWidth(part)));
     const lines = fitting(word) < LEAST_LETTERS ? word.split(BREAKS) : [word];
-    const tallest = Math.floor((height - PLAY_ROOM * 2) / (lines.length * LINE_SHARE));
+    const tallest = Math.floor((height - MIDDLE_ROOM * 2) / (lines.length * LINE_SHARE));
     const size = Math.min(tallest, ...lines.map(fitting));
     const style = { ...usual, size, line: Math.round(size * LINE_SHARE) };
     const centredByItsInk = (part: string): UiBox => {
       const { left, right } = textOverhang(part, style);
-      return row([text(part, style, disabled ? tone.muted : tone.ink, { lines: 1 })], { pad: [0, right, 0, left] });
+      return row([text(part, style, tone.ink, { lines: 1 })], { pad: [0, right, 0, left] });
     };
     return plate(
       column(
         lines.map((part) => centredByItsInk(part.trim())),
         {
-          key: "play",
+          key: "middle",
           width,
           height,
           offset: [x, 0],
           align: "center",
           justify: "center",
-          element: disabled
-            ? { tag: "button", label: spoken, attributes: { disabled: "" } }
-            : { tag: href === undefined ? "button" : "a", href, label: spoken, voice: "play", press },
+          element: {
+            tag: href === undefined ? "button" : "a",
+            href,
+            label: spoken,
+            voice: leadsBack ? "tab" : "play",
+            press,
+          },
         },
       ),
-      { face: "play", off: disabled },
+      { face: leadsBack ? "block" : "play" },
     );
   };
 

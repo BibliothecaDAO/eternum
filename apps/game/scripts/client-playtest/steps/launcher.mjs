@@ -84,19 +84,7 @@ const arrivedIn =
     return measured ? completed(measured) : failed(`the page never reached ${place}`);
   };
 
-const leaveByKey = async ({ browser }) => {
-  browser.run(["eval", WATCH_PLACES]);
-  browser.run(["press", "Escape"]);
-  await standsAt(browser, HOME);
-  return {};
-};
-
-export const WAYS_HOME = {
-  islands: leaveByKey,
-  season: pressAndArrive(DOORS.season, HOME),
-  skins: pressAndArrive(DOORS.skins, HOME),
-  shop: pressAndArrive(DOORS.shop, HOME),
-};
+export const wayHome = pressAndArrive(wordAt("launcherVictory.home"), HOME);
 
 const switchTo = (name, play, place) => ({
   name,
@@ -118,7 +106,7 @@ const restAtHome = {
 const roundTrips = (turn) =>
   Object.entries(DOORS).flatMap(([place, label]) => [
     switchTo(`app-${place}-${turn}`, pressAndArrive(label, place), place),
-    switchTo(`app-home-from-${place}-${turn}`, WAYS_HOME[place], HOME),
+    switchTo(`app-home-from-${place}-${turn}`, wayHome, HOME),
   ]);
 
 export const LAUNCHER_SWITCH_STEPS = [

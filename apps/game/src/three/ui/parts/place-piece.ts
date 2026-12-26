@@ -1,16 +1,14 @@
 import type { UiLook } from "../ui-look";
 import { image, row, stack, text, type UiBox, type UiElement, type UiNode, type UiTextStyle } from "../ui-node";
 import { type BadgeOptions, cornerBadgeOf } from "./badge";
-import { pickedRimOf } from "./picked-rim";
+import { LIT_ICON, litPartOf } from "./lit-part";
 import { plateOf } from "./plate";
 
-const PIECES = { left: "placeLeft", middle: "placeMiddle", right: "placeRight", door: "placeDoor" } as const;
+const PIECES = { left: "placeLeft", middle: "placeMiddle", right: "placeRight" } as const;
 const FAINT = 0.6;
 const WORD = { size: 12, line: 15 } as const;
-const CHOSEN_RIM = { side: 4, top: 3, foot: 5 } as const;
 
-type PieceWay = keyof typeof PIECES;
-export type PlaceWay = Exclude<PieceWay, "door">;
+export type PlaceWay = keyof typeof PIECES;
 
 interface PlacePieceSize {
   width: number;
@@ -21,7 +19,7 @@ interface PlacePieceSize {
 }
 
 interface PlacePieceOptions {
-  way: PieceWay;
+  way: PlaceWay;
   word: string;
   iconUrl: string;
   count?: BadgeOptions;
@@ -37,16 +35,16 @@ export const placePieceOf = (look: UiLook) => {
   const { type, tone } = look;
   const plate = plateOf(look);
   const cornerBadge = cornerBadgeOf(look);
-  const pickedRim = pickedRimOf(look);
+  const litPart = litPartOf(look);
   const wordStyle: UiTextStyle = { ...type.labelStrong, ...WORD };
 
   const picture = (
-    { iconUrl, beside, faint }: Pick<PlacePieceOptions, "iconUrl" | "beside" | "faint">,
+    { iconUrl, beside, faint, chosen }: Pick<PlacePieceOptions, "iconUrl" | "beside" | "faint" | "chosen">,
     size: number,
   ): UiBox =>
     stack(
       [
-        image(iconUrl, size, { opacity: faint ? FAINT : 1 }),
+        image(iconUrl, size, { opacity: faint ? FAINT : 1, bright: chosen ? LIT_ICON : 1 }),
         beside && row([beside], { offset: [size + 3, 0], height: size, align: "center" }),
       ],
       { width: size, height: size },
@@ -80,15 +78,8 @@ export const placePieceOf = (look: UiLook) => {
   const placePiece = (options: PlacePieceOptions, size: PlacePieceSize): UiBox => {
     const { chosen, count } = options;
     const { width, height } = size;
-    const rim = chosen && {
-      ...pickedRim(width - 2 * CHOSEN_RIM.side, height - CHOSEN_RIM.top - CHOSEN_RIM.foot),
-      offset: [CHOSEN_RIM.side, CHOSEN_RIM.top] as const,
-    };
-    const face = piece(
-      [rim, ...pictureOverWord(options, size)],
-      { ...options, chosen: false, offset: undefined },
-      size,
-    );
+    const inside = stack(pictureOverWord(options, size), { width, height });
+    const face = piece([chosen ? litPart(inside) : inside], { ...options, chosen: false, offset: undefined }, size);
     return stack([face, count && cornerBadge(count, { right: width, stands: "joined" })], {
       width,
       height,

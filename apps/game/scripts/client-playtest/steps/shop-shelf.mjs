@@ -1,7 +1,7 @@
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
 import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
-import { inThePlace, PLAY_LINK } from "../player-entry.mjs";
+import { HOME_LINK, inThePlace } from "../player-entry.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
 import { goHome, openFromHome } from "./home-doors.mjs";
 
@@ -19,8 +19,8 @@ const SHOP_DOOR = inThePlace('a[href="/shop"]');
 
 const SHELF = `JSON.stringify((() => {
   const cards = [...document.querySelectorAll("[data-shop-page] [data-shop-pack]")];
-  const play = document.querySelector(${JSON.stringify(PLAY_LINK)});
-  if (cards.length === 0 || !play) return null;
+  const middle = document.querySelector(${JSON.stringify(HOME_LINK)});
+  if (cards.length === 0 || !middle) return null;
   let list = cards[0].parentElement;
   while (list && getComputedStyle(list).overflowY !== "clip") list = list.parentElement;
   if (!list) return null;
@@ -33,8 +33,8 @@ const SHELF = `JSON.stringify((() => {
     middle: [Math.round(shelf.left + shelf.width / 2), Math.round(shelf.top + shelf.height / 2)],
     foot: Math.round(shelf.bottom),
     end: Math.round(list.firstElementChild.lastElementChild.getBoundingClientRect().bottom),
-    bar: Math.round(play.getBoundingClientRect().top),
-    crest: Math.round(play.closest('[role="navigation"]').getBoundingClientRect().top),
+    bar: Math.round(middle.getBoundingClientRect().top),
+    crest: Math.round(middle.closest('[role="navigation"]').getBoundingClientRect().top),
     prices: prices.map((price) => (price ? Math.round(price.getBoundingClientRect().bottom) : null)),
   };
 })())`;

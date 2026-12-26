@@ -13,7 +13,6 @@ import {
   type PlaceRoom,
   placeUnderHead,
 } from "../place-frame";
-import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 
 const PANEL = {
@@ -63,7 +62,6 @@ const hallOnBar = ({ purse, ways }: HallFrame, body: (room: PlaceRoom) => UiChil
       ways,
       inHall: true,
       purse,
-      play: { word: words.app.play, href: ISLANDS_PATH, press: () => ways.follow(ISLANDS_PATH) },
       body,
     },
     screen,

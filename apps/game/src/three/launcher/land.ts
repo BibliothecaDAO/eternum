@@ -19,6 +19,7 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
+import { playSound } from "@/audio/sound-cues";
 import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { settledRenderProfile } from "@/three/render-profile";
@@ -389,7 +390,7 @@ async function buildLand(
       built((index + 1) / pieces.length);
       await breathe();
     }
-    if (named.size > 0) things = standThings(scene, named);
+    if (named.size > 0) things = standThings(scene, named, () => playSound("scene.point"));
   } catch (error) {
     dispose();
     throw error;
@@ -420,7 +421,7 @@ async function buildLand(
       if (view) for (const look of looks) look(view);
       for (const update of updates) update(delta);
       terrain.update(delta);
-      things?.advance(delta);
+      things?.advance(delta, pose);
     },
     lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: mood.grade }),
     dispose,

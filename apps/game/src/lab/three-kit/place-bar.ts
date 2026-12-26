@@ -12,17 +12,15 @@ const RACE = { word: "Racing", iconUrl: placePicture("season"), href: "/race" };
 const STORE = { word: "Goods", iconUrl: placePicture("shop"), href: "/store", news: "Fresh" };
 const TALK = { word: "Speak", iconUrl: placePicture("chat"), href: "/talk", count: 3 };
 
-const SHUT = "Not begun";
-
 const litOn = (chosen: string | null, door: typeof SKINS) => ({ ...door, isOpen: door.href === chosen });
 
 const barOn =
-  (width: number, phone: boolean, chosen: string | null, word: string | null): PartSamples =>
+  (width: number, phone: boolean, chosen: string | null, word: string, leadsBack = false): PartSamples =>
   ({ kit }) => [
     kit.placeBar(
       {
         label: "Ways out",
-        play: word === null ? null : { word, press, disabled: word === SHUT },
+        middle: { word, press, leadsBack },
         before: [litOn(chosen, SKINS), litOn(chosen, RACE)],
         after: [litOn(chosen, STORE), litOn(chosen, TALK)],
         open: press,
@@ -71,8 +69,7 @@ const homeBars: PartSamples = (stand) =>
     ? [
         ...barOn(360, true, null, "Begin")(stand),
         ...barOn(360, true, RACE.href, "Begin now")(stand),
-        ...barOn(360, true, null, SHUT)(stand),
-        ...barOn(360, true, null, null)(stand),
+        ...barOn(360, true, STORE.href, "Back", true)(stand),
       ]
     : [...barOn(1024, false, null, "Begin")(stand), ...barOn(1440, false, TALK.href, "Begin now")(stand)];
 
@@ -82,7 +79,7 @@ const matchFeet: PartSamples = (stand) =>
     : footOn(1024, false, [footPlace(RACE)])(stand);
 
 export const placeBarSamples: PartSamples = (stand) =>
-  stand.look.surface.placeDoor ? homeBars(stand) : matchFeet(stand);
+  stand.look.surface.placeLeft ? matchFeet(stand) : homeBars(stand);
 
 export const wordPlateSamples: PartSamples = ({ kit }) => [
   kit.wordPlate({ word: SKINS.word, iconUrl: SKINS.iconUrl, press }),

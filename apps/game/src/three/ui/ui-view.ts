@@ -280,7 +280,6 @@ export class UiView {
       this.scrollTo(id, scroller.offset + step);
     }
     this.runOut();
-    if (this.mists.settle()) this.stale = true;
     if (this.falls.settle()) this.stale = true;
     if (this.rises.settle()) this.stale = true;
   }
@@ -304,18 +303,7 @@ export class UiView {
   draw(painter: UiPainter): void {
     const page: UiClip = { left: 0, top: 0, right: this.width, bottom: this.height };
     if (this.root) this.drawPlaced(painter, this.root, 0, page);
-    for (const { x, y, width, height, shown } of this.mists.closing) painter.mist(x, y, width, height, shown, page);
     this.drawTip(painter, page);
-  }
-
-  get isLeaving(): boolean {
-    return this.mists.closing.length > 0;
-  }
-
-  vanish(): void {
-    this.mists.follow(null);
-    this.root = null;
-    this.stale = true;
   }
 
   dispose(): void {
@@ -548,7 +536,7 @@ export class UiView {
     }
     const mist =
       paint?.mist && !paint.rendered?.tile ? this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node)) : null;
-    if (mist) painter.mist(x, y, width, height, mist.behind, clip);
+    if (mist) painter.mist(x, y, width, height, mist, clip);
     const { ink } = this;
     this.ink = paint?.letters ?? ink;
     const { raised } = this;
@@ -566,7 +554,6 @@ export class UiView {
     }
     this.ink = ink;
     this.raised = raised;
-    if (mist?.over) painter.mist(x, y, width, height, mist.over, clip);
     if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint, clip);
   }
 

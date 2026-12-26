@@ -186,36 +186,27 @@ export const forwardLayers = {
 const standView = (name: GameLayerName, style: UiViewStyle, layers: GameLayers) => {
   const surface = layers.surfaceFor(name);
   const view = new UiView(surface, { ...style, onVoice: layers.sounds.onVoice, onPoint: layers.sounds.onPoint });
-  let isGone = false;
   const undraw = layers.add(name, {
     draw: (painter) => view.draw(scaledPainter(painter, layers.scale)),
     takeStale: () => view.takeStale(),
-    advance: (seconds) => {
-      view.advance(seconds);
-      if (isGone && !view.isLeaving) undraw();
-    },
+    advance: (seconds) => view.advance(seconds),
     fit: () => layers.fitSurface(surface),
   });
   const letGo = () => {
     view.dispose();
     surface.remove();
   };
-  const leave = () => {
-    isGone = true;
-    view.vanish();
-    if (!view.isLeaving) undraw();
-  };
-  return { view, surface, letGo, leave };
+  return { view, surface, letGo, undraw };
 };
 
 export function openGameView(name: GameLayerName, style: UiViewStyle, layers: GameLayers = gameLayers): GameView {
-  const { view, surface, letGo, leave } = standView(name, style, layers);
+  const { view, surface, letGo, undraw } = standView(name, style, layers);
   return {
     view,
     surface,
     close: () => {
       letGo();
-      leave();
+      undraw();
     },
   };
 }
@@ -237,7 +228,7 @@ const replacesAWindow = (layers: GameLayers): boolean => {
 export function openGameWindow(style: UiViewStyle, layers: GameLayers): GameView {
   const isStill = style.isStill?.() ?? false;
   const move = new WindowMove({ startsOpen: isStill || replacesAWindow(layers) });
-  const { view, surface, letGo, leave } = standView("popup", style, layers);
+  const { view, surface, letGo, undraw } = standView("popup", style, layers);
   const showMove = () => view.openWindowBy(move.share);
   const stopMoving = layers.add("popup", {
     draw: () => {},
@@ -253,7 +244,7 @@ export function openGameWindow(style: UiViewStyle, layers: GameLayers): GameView
     forget: () => {
       leavingWindows.delete(leaving);
       stopMoving();
-      leave();
+      undraw();
     },
   };
   const finish = () => {
