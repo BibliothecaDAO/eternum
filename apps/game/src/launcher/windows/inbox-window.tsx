@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { frontierNotes, markNewestNoteRead, useNewestNoteRead } from "@/shell/news/newest-note";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
-import { COMPUTER_BAR, frame, tabs } from "@/three/ui/ui-kit";
+import { COMPUTER_BAR, COMPUTER_CORNER, frame, tabs } from "@/three/ui/ui-kit";
 import { row } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -16,7 +16,7 @@ import { newsLines } from "./news-lines";
 import type { SmallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
-const COMPUTER = { width: 430, most: 620, tabs: 230, corner: 52 } as const;
+const COMPUTER = { width: 430, most: 620, tabs: 230 } as const;
 const PHONE = { most: 560, tabs: 240 } as const;
 const AIR = 8;
 
@@ -71,7 +71,7 @@ export const InboxWindow = ({ tab: opensAt, isReading = false, onClose }: InboxO
 
 const hangsAt = (phone: boolean) => {
   const { side, top, headHeight } = placeMeasures(phone);
-  return { side, top: top + (phone ? headHeight : COMPUTER.corner) + AIR };
+  return { side, top: top + (phone ? headHeight : COMPUTER_CORNER.side) + AIR };
 };
 
 const hungWindow = (
