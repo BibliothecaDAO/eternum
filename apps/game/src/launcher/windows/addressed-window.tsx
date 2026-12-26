@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
@@ -19,7 +19,7 @@ export const AddressedWindow = () => {
     case "chat":
       return <AddressedChat onClose={close} />;
     case "news":
-      return <OpensNews leave={close} />;
+      return <OpensNews />;
     case "settings":
       return (
         <Suspense fallback={null}>
@@ -33,12 +33,9 @@ export const AddressedWindow = () => {
   }
 };
 
-const OpensNews = ({ leave }: { leave: () => void }) => {
-  useEffect(() => {
-    readNewestNote();
-    leave();
-  }, [leave]);
-  return null;
+const OpensNews = () => {
+  useEffect(readNewestNote, []);
+  return <Navigate to="/" replace />;
 };
 
 const AskedPrizes = ({ next, onClose }: { next: string; onClose: () => void }) => {

@@ -78,6 +78,13 @@ it("tells each news in a line, and what changed once its line is pressed", async
   expect(page.text()).not.toContain(change);
 });
 
+it("tells a long update's changes under the system each belongs to", async () => {
+  const grouped = frontierNotes.find((note) => frontierChanges(note).some(({ group }) => group !== undefined))!;
+  await openInbox("news");
+  await page.press(grouped.title);
+  for (const { group, title } of nonEmpty(frontierChanges(grouped))) expect(page.text()).toContain(group ?? title);
+});
+
 it("closes on Escape and on a press outside it, with an X on a phone alone", async () => {
   await openInbox("news", null, 1440);
   expect(page.button(words.close)).toBeUndefined();

@@ -43,11 +43,16 @@ const changesOf = (note: PatchNote): UiChildren => {
   );
   return [
     ...(kinds.length === 1
-      ? kinds[0]!.told.map(changeRow)
-      : kinds.map(({ kind, told }) => paneGroup(words.news.kinds[kind], told.map(changeRow)))),
+      ? changeRows(kinds[0]!.told)
+      : kinds.map(({ kind, told }) => paneGroup(words.news.kinds[kind], changeRows(told)))),
     paragraph({ parts: [{ link: words.news.fullRules, href: DOCS_ADDRESS, iconUrl: iconUrl("external-link") }] }),
   ];
 };
+
+const changeRows = (changes: readonly PatchChange[]): UiBox[] =>
+  [...Map.groupBy(changes, ({ group }) => group)].map(([system, told]) =>
+    column([system !== undefined && text(system, TYPE.labelStrong, TONE.ink), ...told.map(changeRow)]),
+  );
 
 const changeRow = ({ icon: picture, title, line, from, to }: PatchChange): UiBox =>
   row(

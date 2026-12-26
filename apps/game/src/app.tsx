@@ -17,6 +17,7 @@ import { AboutOverPlaces } from "./launcher/windows/about-window";
 import { LauncherChat } from "./launcher/windows/launcher-chat";
 import { InstallCard } from "./launcher/windows/install-card";
 import { WalletAlert } from "./launcher/windows/wallet-alert";
+import { useInboxClosedOffPlaces } from "./launcher/windows/inbox-open";
 import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
 import { PwaInstallRuntime } from "./pwa/pwa-install-control";
@@ -168,13 +169,18 @@ export type AppShellModalKind = "sign-in";
 
 const AppPages = () => <Routes location={usePageBeneath()}>{appRoutes}</Routes>;
 
-const OverPlaces = () =>
-  isPlaceAddress(usePageBeneath().pathname) && (
-    <>
-      <LauncherChat />
-      <AboutOverPlaces />
-    </>
+const OverPlaces = () => {
+  const isPlace = isPlaceAddress(usePageBeneath().pathname);
+  useInboxClosedOffPlaces(isPlace);
+  return (
+    isPlace && (
+      <>
+        <LauncherChat />
+        <AboutOverPlaces />
+      </>
+    )
   );
+};
 
 function App() {
   useKeyboardInset();
