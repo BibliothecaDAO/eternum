@@ -354,6 +354,24 @@ const pastRows = (container: HTMLElement) =>
   [...container.querySelectorAll("[data-past-seasons] [data-row] button")].map((row) => row.textContent);
 
 it.each([
+  [1440, true],
+  [390, false],
+])("keeps Join a Faction beside an open list where the page has room, at %i wide", async (width, stays) => {
+  openShard();
+  reads.directory = answered({ games: [raceAt(FRONTIER, ONE_STEP_AHEAD)] });
+  const { container, unmount } = await mount(width);
+  const canJoin = () => buttonSaying(container, words.homeStep.found) !== undefined;
+  try {
+    await vi.waitFor(() => expect(canJoin()).toBe(true));
+    await openPast(container);
+    await vi.waitFor(() => expect(pastRows(container)).not.toEqual([]));
+    expect(canJoin()).toBe(stays);
+  } finally {
+    await unmount();
+  }
+});
+
+it.each([
   ["a season is live", [FRONTIER]],
   ["none is", []],
 ])("names no Blitz while %s", async (_, games) => {

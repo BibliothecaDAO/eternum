@@ -94,7 +94,8 @@ export const seasonLines = (
   });
   const { result } = race;
   const { end } = race;
-  const others = [result, pools, end?.paid, past.length > 0].filter(Boolean).length;
+  const isBesideFolds = !phone || opened === null;
+  const others = [doors.joinFaction, result, pools, end?.paid, past.length > 0].filter(Boolean).length;
   const { tabs, fold: around, head, title } = BOARD_AROUND;
   const rowsRoom =
     height -
@@ -102,7 +103,8 @@ export const seasonLines = (
     LINE * (phone ? 1 : 1 + others) -
     tabs -
     around -
-    (race.board === 0 ? 0 : head) +
+    (race.board === 0 ? 0 : head) -
+    (next && !phone ? title + LINE + BETWEEN_SEASONS : 0) +
     (phone && !race.over ? title : 0);
   const shown = race.cards.find(({ aspectId }) => aspectId === race.board);
   const finished = result?.state === "read" ? result.place : null;
@@ -124,8 +126,7 @@ export const seasonLines = (
       : paneGroup(race.title, lines, { end: back || undefined, maxHeight: race.over ? inner : undefined });
   const parts = [
     next &&
-      isShown("result") &&
-      opened === null &&
+      isBesideFolds &&
       paneGroup(next.title, [
         paneLine({
           key: "next",
@@ -138,7 +139,7 @@ export const seasonLines = (
       ]),
     group([
       doors.joinFaction &&
-        opened === null &&
+        isBesideFolds &&
         paneLine({
           key: "join",
           lead: art("realm"),
