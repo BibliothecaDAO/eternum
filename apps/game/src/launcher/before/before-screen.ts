@@ -64,17 +64,17 @@ const BESIDE_SCROLL = { desktop: 10, phone: 6 } as const;
 const SHORT_ROOM = 520;
 const { air: AIR, overTowers: OVER_TOWERS } = TOWERS_FRAME;
 
-const clockOf = ({ label, left }: NonNullable<BeforeFacts["countdown"]>, isShort: boolean) =>
-  isShort
-    ? { label, line: words.countdown.inOneLine(left) }
-    : { label, cells: UNITS.map((unit) => ({ key: unit, value: left[unit], caption: words.countdown.units[unit] })) };
+const clockOf = ({ label, left }: NonNullable<BeforeFacts["countdown"]>) => ({
+  label,
+  parts: UNITS.map((unit) => ({ figure: left[unit], unit: words.countdown.units[unit] })),
+});
 
 const headOf = ({ title, countdown, opens, registered }: BeforeFacts, { width, phone, isShort }: LinesRoom): UiBox =>
   bigTitle(title, {
     over: "land",
     width,
     phone,
-    clock: countdown ? clockOf(countdown, isShort) : undefined,
+    clock: countdown ? clockOf(countdown) : undefined,
     under: [opens, ...(registered === null || isShort ? [] : [registered])],
   });
 

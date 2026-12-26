@@ -39,10 +39,7 @@ interface LandTitlePlace {
   width: number;
   signUrl?: string;
   under: readonly string[];
-  clock?: { label: string } & (
-    | { cells: readonly { key: string; value: string; caption: string }[] }
-    | { line: string }
-  );
+  clock?: { label: string; parts: readonly { figure: string; unit: string }[] };
   attributes?: UiElement["attributes"];
 }
 
@@ -58,10 +55,10 @@ const LAND_TITLE = {
 } as const;
 const LAND_TITLE_EDGE = 10;
 const LAND_CLOCK = {
-  desktop: { size: 52, caption: 13, cell: 92 },
-  phone: { size: 32, caption: 11, cell: 60 },
-  line: 24,
+  desktop: { figure: 60, unit: 34, apart: 16, unitFoot: 8 },
+  phone: { figure: 34, unit: 20, apart: 9, unitFoot: 4 },
 } as const;
+const DIGITS = [..."0123456789"];
 
 const BURST = { width: 240, edge: 3, light: 74, middle: 28, opensMs: 700, from: 0.15 };
 const BURST_WORD = { least: 36, most: 56, share: 0.09, spacing: 0.06 };
@@ -181,23 +178,24 @@ export const overSceneOf = (look: UiLook) => {
     return column([title], { align: "center", pad: [0, TITLE_EDGE, 0, TITLE_EDGE] });
   };
 
-  const landClock = (clock: NonNullable<LandTitlePlace["clock"]>, phone: boolean): UiBox => {
-    const element = { tag: "div", label: clock.label, attributes: { role: "timer" } } as const;
-    if ("line" in clock) {
-      const digits = outlined({ ...type.heading, size: LAND_CLOCK.line, line: LAND_CLOCK.line });
-      return row([text(clock.line, digits, tone.ink, { lines: 1 })], { element });
-    }
-    const { size, caption, cell } = LAND_CLOCK[phone ? "phone" : "desktop"];
-    const digits = outlined({ ...type.heading, size, line: Math.round(size * 1.05) });
-    const unit = outlined({ ...type.strong, size: caption, line: Math.round(caption * 1.2) });
+  const landClock = ({ label, parts }: NonNullable<LandTitlePlace["clock"]>, phone: boolean): UiBox => {
+    const { figure: size, unit: small, apart, unitFoot } = LAND_CLOCK[phone ? "phone" : "desktop"];
+    const figures = outlined({ ...type.heading, size, line: size, spacing: 0 });
+    const letters = outlined({ ...type.strong, size: small, line: small });
+    const digitWidth = Math.ceil(Math.max(...DIGITS.map((digit) => textWidth(digit, figures))));
     return row(
-      clock.cells.map(({ key, value, caption: said }) =>
-        column(
-          [text(value, digits, tone.ink, { lines: 1 }), text(said, unit, tone.ink, { lines: 1, align: "center" })],
-          { key, width: cell, align: "center" },
+      parts.map(({ figure, unit }) =>
+        row(
+          [
+            ...[...figure].map((digit) =>
+              column([text(digit, figures, tone.ink, { lines: 1 })], { width: digitWidth, align: "center" }),
+            ),
+            column([text(unit, letters, tone.ink, { lines: 1 })], { pad: [0, 0, unitFoot, 2] }),
+          ],
+          { key: unit, align: "end" },
         ),
       ),
-      { element },
+      { gap: apart, element: { tag: "div", label, attributes: { role: "timer" } } },
     );
   };
 
