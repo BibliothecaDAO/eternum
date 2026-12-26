@@ -1,5 +1,5 @@
 import { TroopType } from "@bibliothecadao/types";
-import { Group, Mesh, type Object3D, PlaneGeometry, Shape, ShapeGeometry, Vector3 } from "three";
+import { Group, Mesh, type Object3D, PlaneGeometry, Vector3 } from "three";
 import { abs, color, mix, mx_fractal_noise_float, smoothstep, time, uv, vec3 } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 
@@ -54,71 +54,6 @@ const tearBreach = () => {
   return breach;
 };
 
-const sealedDoor = () => {
-  const parts = [];
-  for (const side of SIDES)
-    for (let course = 0; course < 6; course++)
-      parts.push(
-        piece(cutStoneBlock(0.62, 0.42, 0.7), course % 2 ? "#8f8a94" : "#9d97a2", side * 1.45, 0.21 + course * 0.42, 0),
-      );
-  for (let stone = 0; stone < 9; stone++) {
-    const turn = ((stone + 0.5) / 9) * Math.PI;
-    const block = cutStoneBlock(0.62, 0.5, stone === 4 ? 0.9 : 0.7).rotateZ(turn);
-    parts.push(piece(block, stone % 2 ? "#a7a0ab" : "#8f8a94", Math.cos(turn) * 1.45, 2.5 + Math.sin(turn) * 1.45, 0));
-  }
-  const door = new Group();
-  door.add(finishedMesh(combineParts(parts), createProcgenMasonryMaterial(), "Sealed gate"));
-  const leaves = new MeshBasicNodeMaterial({ fog: false });
-  const at = uv()
-    .sub(0.5)
-    .mul(vec3(2.5, 3.9, 1).xy);
-  const crack = mx_fractal_noise_float(vec3(at.x.mul(2), at.y.mul(2), time.mul(0.05)), 3).mul(0.05);
-  const seam = smoothstep(0.05, 0, abs(at.x.add(crack)));
-  const ring = smoothstep(
-    0.045,
-    0,
-    abs(
-      at
-        .add(vec3(0, 0.15, 0).xy)
-        .length()
-        .sub(0.72),
-    ),
-  );
-  const inner = smoothstep(
-    0.035,
-    0,
-    abs(
-      at
-        .add(vec3(0, 0.15, 0).xy)
-        .length()
-        .sub(0.5),
-    ),
-  );
-  const beat = time.mul(1.4).sin().mul(0.15).add(0.85);
-  const grain = mx_fractal_noise_float(vec3(at.x.mul(5), at.y.mul(5), 1), 3)
-    .mul(0.25)
-    .add(0.8);
-  leaves.colorNode = color("#2c2145")
-    .mul(grain)
-    .add(color("#b07bff").mul(seam.mul(1.6).add(ring.mul(1.1)).add(inner.mul(0.6)).mul(beat)));
-  const slab = new Mesh(new ShapeGeometry(archShape(1.2, 2.5), 24), leaves);
-  const box = slab.geometry.getAttribute("position");
-  const flat = slab.geometry.getAttribute("uv");
-  for (let index = 0; index < box.count; index++) flat.setXY(index, box.getX(index) / 2.5 + 0.5, box.getY(index) / 3.9);
-  slab.position.z = 0.05;
-  door.add(slab);
-  return door;
-};
-const archShape = (half: number, spring: number) => {
-  const shape = new Shape();
-  shape.moveTo(-half, 0);
-  shape.lineTo(half, 0);
-  shape.lineTo(half, spring);
-  shape.absarc(0, spring, half, 0, Math.PI, false);
-  shape.closePath();
-  return shape;
-};
-
 const MIST_PARTS = { after: 0.2, over: 2, by: 3, from: -3.6 };
 const coverMist = (side: number) => {
   const cover = new Group();
@@ -153,19 +88,15 @@ const guard = (id: number, category: TroopType, nudge: Spot) => ({
   color: SIDE_HEX.own,
 });
 
-export const gateLand = (sealed: boolean): LandSet => ({
+export const gateLand: LandSet = {
   ground: "gate",
   mood: "rift",
   heart: [0, 0],
   pieces: [],
-  troops: [
-    guard(1, Knight, [0.05, sealed ? -1.3 : 1.5]),
-    guard(2, Archer, [-0.8, sealed ? -0.5 : 2.4]),
-    guard(3, Paladin, [0.85, sealed ? -0.6 : 2.3]),
-  ],
+  troops: [guard(1, Knight, [0.05, 1.5]), guard(2, Archer, [-0.8, 2.4]), guard(3, Paladin, [0.85, 2.3])],
   towers: [],
   spires: [{ hex: [0, 0], nudge: GATE_SPIRE, layer: "veil", scale: 2.7 }],
-  light: { at: [0, 2.6, -2.6], tint: "#a86bff", power: sealed ? 16 : 34, reach: 14 },
+  light: { at: [0, 2.6, -2.6], tint: "#a86bff", power: 34, reach: 14 },
   async dress({ add, each, heightAt, breathe }) {
     add(finishedMesh(combineParts(standPosts(heightAt)), createProcgenMasonryMaterial(), "Causeway stone"));
     await breathe();
@@ -190,15 +121,14 @@ export const gateLand = (sealed: boolean): LandSet => ({
       fire.position.set(side * 1.3, heightAt(side * 1.3, 4) + 0.12, 4);
       add(fire);
     }
-    const breach = sealed ? sealedDoor() : tearBreach();
-    breach.position.set(0, heightAt(0, -3.3) + (sealed ? 0 : 1.5), -3.3);
+    const breach = tearBreach();
+    breach.position.set(0, heightAt(0, -3.3) + 1.5, -3.3);
     add(breach);
-    if (!sealed)
-      partMist(
-        SIDES.map((side) => coverMist(side)),
-        add,
-        each,
-      );
+    partMist(
+      SIDES.map((side) => coverMist(side)),
+      add,
+      each,
+    );
     add(
       castShafts(
         [-2.4, -1, 0.4, 1.8].map((x, index) => ({
@@ -239,4 +169,4 @@ export const gateLand = (sealed: boolean): LandSet => ({
       ),
     );
   },
-});
+};

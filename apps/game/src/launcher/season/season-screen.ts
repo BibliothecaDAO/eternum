@@ -2,14 +2,14 @@ import type { AspectId } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import { loadingRows } from "@/three/ui/ui-kit";
-import { stack, type UiBox, type UiChildren, type UiMove, type UiStanding } from "@/three/ui/ui-node";
+import { stack, type UiBox, type UiChildren, type UiStanding } from "@/three/ui/ui-node";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status-model";
 import type { GloryRow } from "@/shell/season-tab/glory-rows";
 
 import { failurePlate } from "../place-failure";
-import { inTheMiddle, type PlaceDoors, placeOnBar } from "../place-frame";
+import { inTheMiddle, loadedUnseen, type PlaceDoors, placeOnBar } from "../place-frame";
 import type { Purse } from "../use-purse";
 import {
   type FeetIn,
@@ -107,10 +107,6 @@ const onSeason = (facts: SeasonFacts, doors: RaceDoors, screen: PlaceScreen, roo
   const rest = { race, feetIn, place: ways.rank, pools, past: view.past, opened, isChatOpen, next };
   return raceAtRest(rest, doors, screen, room);
 };
-
-const UNSEEN: UiMove = { x: 0, y: 0, scale: 0.001, strength: 0 };
-
-const loadedUnseen = (body: UiChildren): UiBox => stack(body, { silent: true, view: () => UNSEEN });
 
 const FOLDS: readonly SeasonFold[] = ["result", "board", "prizes", "past"];
 

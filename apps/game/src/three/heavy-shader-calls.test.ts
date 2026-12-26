@@ -66,9 +66,9 @@ const ruinMist = (): Mesh[] => {
   return [ruin.group.getObjectByName("Ruin ground mist") as Mesh];
 };
 
-const launcherGate = async (sealed: boolean): Promise<Mesh[]> => {
+const launcherGate = async (): Promise<Mesh[]> => {
   const land = new Group();
-  await gateLand(sealed).dress({
+  await gateLand.dress({
     add: (object) => land.add(object),
     each: () => {},
     seen: () => {},
@@ -129,7 +129,7 @@ const SWEPT = {
     ].map(onPlane),
   "structures/ruin-model.ts": ruinMist,
   "launcher/dressing.ts": launcherDressing,
-  "launcher/gate-land.ts": async () => (await Promise.all([true, false].map(launcherGate))).flat(),
+  "launcher/gate-land.ts": launcherGate,
   "launcher/islands.ts": () => [lightWake([0, 0], [4, 2])],
   "launcher/mood-sky.ts": launcherSky,
   "launcher/hall.ts": () => [stainedGlass(1, 2, ["#ffd37a", "#49d2c0", "#fff4cf"], 1), layCarpet()],

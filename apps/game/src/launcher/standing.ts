@@ -32,14 +32,16 @@ const PLACE_FILES = {
   home: homeFiles,
   islands: () => lateLoads.load(() => import("@/three/launcher/islands")).then(({ islandsPlace }) => islandsPlace),
   gate: () => lateLoads.load(() => import("@/three/launcher/gate")).then(({ gatePlace }) => gatePlace),
-  before: () => lateLoads.load(() => import("@/three/launcher/before")).then(({ beforePlace }) => beforePlace),
+  before: homeFiles,
   founding: () => lateLoads.load(() => import("@/three/launcher/founding")).then(({ foundingPlace }) => foundingPlace),
   victory: () => lateLoads.load(() => import("@/three/launcher/victory")).then(({ victoryPlace }) => victoryPlace),
   shop: homeFiles,
   skins: homeFiles,
   hall: () => lateLoads.load(() => import("@/three/launcher/hall")).then(({ hallPlace }) => hallPlace),
-  season: () => lateLoads.load(() => import("@/three/launcher/home")).then(({ homePlace }) => homePlace),
+  season: homeFiles,
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
+
+const stopOf = (name: PlaceName): string => (name === "before" ? "season" : name);
 
 const NEIGHBOURS: Partial<Record<PlaceName, readonly PlaceName[]>> = {
   home: ["islands", "shop", "season", "hall"],
@@ -85,6 +87,7 @@ export const useHasLanded = (): boolean => useStandingPlace(({ flies }) => !flie
 interface PlacesOfTheirOwn {
   islands: IslandsPlace;
   season: SeasonPlace;
+  before: SeasonPlace;
   home: HomePlace;
   skins: HomePlace;
 }
@@ -144,7 +147,7 @@ async function prepareOpening(
     if (isWanted()) useStandingPlace.setState({ share: begun + places * done.places + match * done.match });
   };
   await Promise.all([
-    walker.prepareCovered(files, name, (share) => tell({ places: share })),
+    walker.prepareCovered(files, stopOf(name), (share) => tell({ places: share })),
     loadMatch().then(
       () => tell({ match: 1 }),
       () => undefined,
@@ -168,7 +171,7 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
     if (others) await prepareOpening(walker, name, others, isWanted);
     if (!isWanted()) return;
     const place = await walker.goTo(files, {
-      stop: name,
+      stop: stopOf(name),
       progressed: (reached) => useStandingPlace.setState(({ share }) => ({ share: Math.max(share, reached) })),
       waits: () => useStandingPlace.setState({ waits: true }),
       covered: () => {

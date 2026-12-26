@@ -1,3 +1,4 @@
+import { aspects } from "@bibliothecadao/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cloneElement, type ReactElement } from "react";
 import { flushSync } from "react-dom";
@@ -10,6 +11,7 @@ import { sheetsSteppedBack } from "@/testing/sheet-history";
 import * as launcherStanding from "@/launcher/standing";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
+import type { SeasonPlace } from "@/three/launcher/season";
 
 const Where = () => {
   const { pathname, search, hash } = useLocation();
@@ -30,6 +32,14 @@ const standInLauncherLayers = (page: HTMLElement, width: number, height: number)
 
 const openPages = new Set<() => Promise<void>>();
 
+const feetAcross: SeasonPlace["feet"] = (_, { head, foot, left, right }) =>
+  aspects.map(({ id }, index) => ({
+    aspectId: id,
+    x: left + ((index + 0.5) * (right - left)) / aspects.length,
+    y: foot,
+    top: head,
+  }));
+
 export const standWithNoLand = () => {
   vi.spyOn(launcherStanding, "prepareNeighbours").mockReturnValue();
   vi.spyOn(launcherStanding, "standMeadowBehindTheGate").mockResolvedValue();
@@ -42,6 +52,8 @@ export const standWithNoLand = () => {
       light: () => {},
       faceFront: () => {},
       keepClear: () => {},
+      standTowers: () => {},
+      feet: feetAcross,
     } as unknown as launcherStanding.StandingPlace["place"];
     launcherStanding.useStandingPlace.setState({ wanted: name, standing: { name, place }, drawn: true, opened: true });
   });

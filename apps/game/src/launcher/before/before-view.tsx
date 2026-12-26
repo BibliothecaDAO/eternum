@@ -1,44 +1,65 @@
-import { useCallback, useState } from "react";
+import { aspects } from "@bibliothecadao/types";
+import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
-import type { PlaceScreen } from "@/three/launcher/place";
 
-import { OrderWindow } from "../aspects/order-window";
 import { CodeWindow } from "../codes/code-window";
+import { usePressedThings } from "../home/use-pressed-things";
 import { ISLANDS_PATH } from "../places-route";
+import { useBuiltPlace, useHasLanded } from "../standing";
+import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
-import { type BeforeFacts, type BeforeHead, beforeScreen, waitingScreen } from "./before-screen";
-import { PrizesWindow } from "./prizes-window";
+import { usePurse } from "../use-purse";
+import { closeDock, useIsChatOpenBeside } from "../windows/launcher-chat";
+import { beforeScreen } from "./before-screen";
 import { useBeforeFacts } from "./use-before-facts";
-
-const Drawn = ({ facts }: { facts: BeforeFacts }) => {
-  usePlaceView(useCallback((screen: PlaceScreen) => beforeScreen(facts, screen), [facts]));
-  return null;
-};
-
-const Waiting = ({ head }: { head: BeforeHead }) => {
-  usePlaceView((screen) => waitingScreen(head, screen));
-  return null;
-};
 
 export const BeforeView = () => {
   const { search } = useLocation();
   const identity = useIdentitySession();
+  const ways = usePlaceDoors();
+  const purse = usePurse();
+  const place = useBuiltPlace("before");
+  const hasLanded = useHasLanded();
+  const isChatOpen = useIsChatOpenBeside();
   const [askingCode, setAskingCode] = useState(() => new URLSearchParams(search).has("code"));
-  const [showingPrizes, setShowingPrizes] = useState(false);
-  const { known, head, screen, window } = useBeforeFacts({
-    askCode: () => setAskingCode(true),
-    askPrizes: () => setShowingPrizes(true),
-  });
-  if (!screen) return known ? <Navigate to={ISLANDS_PATH} replace /> : <Waiting head={head} />;
-  const owner = identity.status === "signed-in" ? identity.session.user.realmsId : null;
-  return (
-    <>
-      <Drawn facts={screen} />
-      {window && <OrderWindow {...window} />}
-      {showingPrizes && <PrizesWindow onClose={() => setShowingPrizes(false)} />}
-      {askingCode && owner !== null && <CodeWindow owner={owner} onClose={() => setAskingCode(false)} />}
-    </>
+  const [wantsPrizes, setWantsPrizes] = useState(false);
+  const arePrizesOpen = wantsPrizes && !isChatOpen;
+  const { known, facts, doors } = useBeforeFacts(arePrizesOpen);
+  const { pick, signIn } = doors;
+  const chosen = facts?.chosen ?? null;
+  useEffect(() => {
+    const entries = aspects.map(({ id }) => ({
+      aspectId: id,
+      height: 0,
+      finished: false,
+      toCome: id === chosen ? ("own" as const) : ("others" as const),
+    }));
+    place?.standTowers(entries, 1);
+  }, [place, chosen]);
+  usePressedThings(
+    facts && {
+      "tower-1": () => pick(1),
+      "tower-2": () => pick(2),
+      "tower-3": () => pick(3),
+      "tower-4": () => pick(4),
+    },
+    "before",
   );
+  const togglePrizes = () => {
+    if (!arePrizesOpen) closeDock();
+    setWantsPrizes(!arePrizesOpen);
+  };
+  usePlaceView((screen) =>
+    beforeScreen(
+      facts,
+      { pick, togglePrizes, askCode: signIn ?? (() => setAskingCode(true)), follow: ways.follow },
+      { ways, purse, hasLanded, isChatOpen, feetIn: (room) => place?.feet(screen, room) ?? [] },
+      screen,
+    ),
+  );
+  if (!facts && known) return <Navigate to={ISLANDS_PATH} replace />;
+  const owner = identity.status === "signed-in" ? identity.session.user.realmsId : null;
+  return askingCode && owner !== null && <CodeWindow owner={owner} onClose={() => setAskingCode(false)} />;
 };

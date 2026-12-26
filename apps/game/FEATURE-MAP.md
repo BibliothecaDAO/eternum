@@ -326,23 +326,24 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   of news at most: a guard under attack or a prize won. The bar holds Skins and Shop before Play, Season and About after
   it (a phone: Chat for About); the player's plate at the top left opens the Great Hall, and Settings stands at the top
   right. The plus beside the player's Fragments opens the Shop on its Fragments shelf (`/shop#fragments`). The bar
-  stands in every place but the pre-registration gate: its lit button pressed again, or Esc, leads Home. A computer's
-  chat is one line at the lower right that opens in its place (`launcher/windows/launcher-chat.tsx`). The Shop's button
-  carries a gold sign while a pack the player has not seen is open (`launcher/shop/new-offers.ts`).
+  stands in every place: its lit button pressed again, or Esc, leads Home. A computer's chat is one line at the lower
+  right that opens in its place (`launcher/windows/launcher-chat.tsx`). The Shop's button carries a gold sign while a
+  pack the player has not seen is open (`launcher/shop/new-offers.ts`).
 - The islands hold Frontier and Blitz. Frontier's button is **Enter**, or **Results** once your season has ended; signed
   out, it asks for sign-in and then enters. Blitz is its match queue. A sign says when an island is not open yet.
 - With two or more Frontier games, the island's sign lists them all: each its name, its state (open now and its day,
   when it starts, when it ended) and its own **Enter**, or **Results**; one that has not started cannot be entered yet,
-  except the next season, whose **Enter** opens the sealed gate. One game keeps the plain sign and the one gold button.
-  Lab: `/lab/app/two-games/islands`, `/lab/app/five-games/islands`.
+  except the next season, whose **Enter** opens pre-registration (`/next-season`). One game keeps the plain sign and the
+  one gold button. Lab: `/lab/app/two-games/islands`, `/lab/app/five-games/islands`.
 - A read that fails (the season's calendar, your games) says so with **Try again**.
 - Before the season (`/next-season`, from home's violet button and the islands' **Enter**, while the calendar's Frontier
-  phase has not started): the sealed gate, with the opening date, a live countdown, the players pre-registered, the four
-  Factions with their members, **Pre-register**, **Win a Realms NFT** (every prize level, then **Rules**) and **Have a
-  code?**. Pre-register or a Faction asks a signed-out visitor to sign in, else opens **Choose your Order**; the pick
-  can change until the season opens (`/api/order-intent`). Once kept, the gate says **You are pre-registered** and its
-  gold button is **Invite friends**. A listed rehearsal has its own button. On the islands the next season comes first
-  for everyone; a Season 1 player's unopened results stand under it, with **Results**
+  phase has not started): the four Factions' towers in the sea with their members, a live countdown, the opening date,
+  the players pre-registered, and a panel with **Pre-register**, **Prizes** (every prize level), **Rules**
+  (`/pre-registration`) and **Have a code?**. Press a tower or its name to pick a Faction, then **Pre-register**, which
+  asks a signed-out visitor to sign in; the game gives one of the Faction's Orders (`/api/order-intent`). Once kept, the
+  panel says **You are pre-registered** and its violet button is **Invite friends**; pressing another tower turns it
+  into **Change Faction** until the season opens. A listed rehearsal has its own button. On the islands the next season
+  comes first for everyone; a Season 1 player's unopened results stand under it, with **Results**
   (`/lab/app/preseason-returning/islands`). **Have a code?** opens the code window here, in the Shop and in the Great
   Hall's Friends; a Seal or pack it gives shows its gift card until **Collect**. Operator codes: `apps/realms` README,
   Free Ancient Seal codes. Lab: `/lab/app/preseason/next-season` (signed out), `/lab/app/preseason-member` (signed in,

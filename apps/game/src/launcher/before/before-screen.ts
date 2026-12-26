@@ -1,166 +1,196 @@
-import { prizeArt } from "@/shell/play/preregistration-prizes";
+import { type AspectId, aspectName, aspects, formatExact } from "@bibliothecadao/types";
+
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigButton, bigTitle, button, figure, outlined, shade, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import type { TowerFoot } from "@/three/launcher/season";
+import type { TowersRoom } from "@/three/launcher/season-stand";
+import { appLook, bigTitle, kitOf, landmarkHeight, loadingRows, panel } from "@/three/ui/ui-kit";
+import { sizeWithin } from "@/three/ui/ui-layout";
+import { column, stack, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { type CountdownParts, words } from "@/ui/design-system/kit/words";
 
-import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
-import { unknownLinkNotice } from "../invite/invite-card";
 import type { GateInvite } from "../invite/invite-facts";
-import { failurePlate, type PlaceFailure } from "../place-failure";
-import { type PlaceDoors, placeHead, underHead } from "../place-frame";
+import type { PlaceFailure } from "../place-failure";
+import { inTheMiddle, loadedUnseen, type PlaceDoors, placeMeasures, placeOnBar, type PlaceRoom } from "../place-frame";
+import { headlineTop } from "../season/season-race-screen";
+import { namesSpread, towersApart, TOWERS_FRAME, towersLayout, towersSides } from "../season/towers-frame";
 import type { Purse } from "../use-purse";
+import { launcherChatTop } from "../windows/chat-frame";
+import { beforeLines, type LinesRoom } from "./before-lines";
 
 export interface BeforeFacts {
   title: string;
   opens: string;
   registered: string | null;
-  isRegistered: boolean;
-  invite: GateInvite | null;
-  isLinkUnknown: boolean;
   left: CountdownParts;
   clock: string;
-  aspects: AspectChoice;
-  line: string | null;
+  chosen: AspectId | null;
+  own: AspectId | null;
+  members: ((aspect: AspectId) => number) | null;
+  friendTicket: string | null;
+  invite: GateInvite | null;
+  isLinkUnknown: boolean;
   failure: PlaceFailure | null;
-  lead: { word: string; note?: string; href?: string; press: (() => void) | null };
-  prizes: (() => void) | null;
+  lead: { word: string; note?: string; href?: string; press: (() => void) | null; disabled?: boolean };
+  hasPrizes: boolean;
+  arePrizesOpen: boolean;
   rehearsals: readonly { key: string; word: string; press: (() => void) | null }[];
-  askCode: () => void;
-  head: BeforeHead;
 }
 
-export interface BeforeHead {
+export interface BeforeDoors {
+  pick: (aspect: AspectId) => void;
+  togglePrizes: () => void;
+  askCode: () => void;
+  follow: (path: string) => void;
+}
+
+interface BeforeStand {
   ways: PlaceDoors;
   purse: Purse | null;
+  hasLanded: boolean;
+  isChatOpen: boolean;
+  feetIn: (room: TowersRoom) => readonly TowerFoot[];
 }
 
 const UNITS = ["days", "hours", "minutes", "seconds"] as const satisfies readonly (keyof CountdownParts)[];
-const CELL = { phone: 78, desktop: 88, height: 56 };
-const EDGE = { phone: 12, desktop: 16 };
-const CASTLE = { phone: 40, desktop: 52 };
-const NARROW = 380;
-const LINES = 720;
-const SIGN = 18;
-const REWARD = 316;
+const PANE = {
+  desktop: { above: 10, pad: TOWERS_FRAME.desktop.pad },
+  phone: { pad: [10, 12, 8, 12] },
+} as const;
+const BESIDE_SCROLL = { desktop: 10, phone: 6 } as const;
+const SHORT_ROOM = 520;
+const { air: AIR, overTowers: OVER_TOWERS } = TOWERS_FRAME;
 
-const overScene = (line: string, tone: UiColor) => text(line, outlined(TYPE.strong), tone, { lines: 1 });
-
-const ticketLine = (line: string) =>
-  text(line, outlined(TYPE.strong), TONE.ink, { align: "center", element: { tag: "p" } });
-
-const signedLine = (signUrl: string, line: string) =>
-  row(
-    [
-      image(signUrl, SIGN),
-      text(line, outlined(TYPE.strong), TONE.ink, { align: "center", shrink: true, element: { tag: "p" } }),
-    ],
-    {
-      gap: 6,
-      align: "center",
+const headOf = ({ title, clock, left, opens, registered }: BeforeFacts, { width, phone, isShort }: LinesRoom): UiBox =>
+  bigTitle(title, {
+    over: "land",
+    width,
+    phone,
+    clock: {
+      label: clock,
+      ...(isShort
+        ? { line: words.countdown.inOneLine(left) }
+        : { cells: UNITS.map((unit) => ({ key: unit, value: left[unit], caption: words.countdown.units[unit] })) }),
     },
-  );
+    under: [opens, ...(registered === null || isShort ? [] : [registered])],
+  });
 
-const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>
-  row(
-    UNITS.map((unit) =>
-      figure({
-        key: unit,
-        width: phone ? CELL.phone : CELL.desktop,
-        height: CELL.height,
-        value: left[unit],
-        caption: words.countdown.units[unit],
-        size: "small",
-        well: true,
-      }),
-    ),
-    { gap: 8, element: { tag: "div", label: clock, attributes: { role: "timer" } } },
-  );
+const paneWidthIn = (screen: PlaceScreen): number =>
+  screen.phone ? screen.width - placeMeasures(true).side * 2 : TOWERS_FRAME.desktop.pane;
 
-export const waitingScreen = (head: BeforeHead, screen: PlaceScreen): UiBox => {
-  const { width, height } = screen;
-  return stack(
-    [
-      stack([overScene(words.chat.loading, TONE.ink)], { width, height, align: "center", justify: "center" }),
-      placeHead(head, screen),
-    ],
-    { width, height },
-  );
+const paneIn = (
+  facts: BeforeFacts,
+  doors: BeforeDoors,
+  screen: PlaceScreen,
+  isShort: boolean,
+  maxHeight?: number,
+): UiBox => {
+  const layout = towersLayout(screen);
+  const { pad } = PANE[layout];
+  const width = paneWidthIn(screen);
+  const inside = width - pad[1] - pad[3] - BESIDE_SCROLL[layout];
+  const { told, pinned } = beforeLines(facts, doors, { width: inside, phone: screen.phone, isShort });
+  const pinnedHeight = pinned ? sizeWithin(pinned, inside).height : 0;
+  const scrolled =
+    maxHeight === undefined
+      ? told
+      : column([told], { scroll: {}, maxHeight: maxHeight - pad[0] - pad[2] - pinnedHeight });
+  return panel({ face: "pane", section: true, label: facts.title, width, maxHeight, pad, body: [scrolled, pinned] });
 };
 
-export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => {
-  const { width, height, phone } = screen;
-  const { aspects, line, failure, lead, prizes, rehearsals, askCode, head } = facts;
-  const edge = EDGE[phone ? "phone" : "desktop"];
-  const within = Math.min(LINES, width - 2 * edge);
-  const foot = column(
-    [
-      failure && failurePlate(failure),
-      aspectRow(aspects, phone),
-      line !== null && ticketLine(line),
-      bigButton({ wide: true, ...lead }, screen),
-      rehearsals.length > 0 &&
-        row(
-          rehearsals.map(({ key, word, press }) => ({
-            ...button(word, press, { iconUrl: iconUrl("play"), disabled: press === null }),
-            key,
-          })),
-          { gap: 8, wrap: true, justify: "center" },
-        ),
-      row(
-        [
-          prizes &&
-            button(words.preseason.winRealmsNft, prizes, {
-              picture: {
-                url: prizeArt({ kind: "realms-nft", count: 1 }),
-                size: CASTLE[phone ? "phone" : "desktop"],
-              },
-              tint: "gold",
-            }),
-          button(words.sealCode.haveCode, askCode, {
-            iconUrl: width < NARROW ? undefined : iconUrl("final-seal"),
-            grow: phone ? 1 : undefined,
-          }),
-        ],
-        { gap: 8, align: "center", width: phone ? within : undefined },
-      ),
-    ],
-    { gap: 12, align: "center", width: within },
-  );
-  return stack(
-    [
-      shade(width, 280, "top", 0.6),
-      stack([shade(width, 340, "foot", 0.75)], { width, height, align: "end", silent: true }),
-      stack(
-        [
-          column(
-            [
-              bigTitle(facts.title, { phone, tint: "lilac" }),
-              overScene(facts.opens, TONE.gold),
-              countdown(facts, phone),
-              facts.registered !== null && overScene(facts.registered, TONE.ink),
-              facts.isRegistered && signedLine(iconUrl("check"), words.preseason.registered),
-              facts.isLinkUnknown && unknownLinkNotice(),
-              facts.invite && signedLine(iconUrl("people"), facts.invite.line),
-              facts.invite?.reward &&
-                column([signedLine(iconUrl("fragment"), facts.invite.reward)], {
-                  width: Math.min(REWARD, within),
-                  align: "center",
-                }),
-            ],
-            { gap: 6, align: "center" },
-          ),
-        ],
-        {
-          width,
-          pad: [phone ? underHead(phone).top : 24, edge, 0, edge],
-          justify: "center",
-        },
-      ),
-      stack([foot], { width, height, pad: [0, 0, edge, 0], align: "end", justify: "center" }),
-      placeHead(head, screen),
-    ],
-    { width, height },
+const towerName = (facts: BeforeFacts, id: AspectId, width: number, phone: boolean, press: () => void): UiBox => {
+  const { members, chosen, own } = facts;
+  const said = (count: number) => (phone ? formatExact(count) : words.aspectStep.members(count));
+  const figure = said(members?.(id) ?? 0);
+  return kitOf(appLook()).mapLabel.landmark({
+    signUrl: iconUrl(aspectMeaning(id), 128),
+    mine: own === id && chosen === id ? words.app.you : undefined,
+    word: aspectName(id),
+    figure: members ? figure : "",
+    column: aspects.map((each) => said(members?.(each.id) ?? 0)),
+    aspect: id,
+    width,
+    phone,
+    label: aspectName(id),
+    press,
+    attributes: { "data-aspect-id": String(id), "aria-pressed": String(chosen === id) },
+  });
+};
+
+const towerNames = (facts: BeforeFacts, { pick }: BeforeDoors, feet: readonly TowerFoot[], phone: boolean): UiBox[] => {
+  const names = namesSpread(towersApart(feet) ?? 0, feet.length, phone);
+  const { nameUnder } = TOWERS_FRAME[phone ? "phone" : "desktop"];
+  return feet.map(({ aspectId, x, y }, index) => ({
+    ...towerName(facts, aspectId, names.width, phone, () => pick(aspectId)),
+    offset: [names.leftOf(x, index), y + nameUnder] as const,
+  }));
+};
+
+const beforeBody = (
+  facts: BeforeFacts,
+  doors: BeforeDoors,
+  { feetIn, isChatOpen }: BeforeStand,
+  screen: PlaceScreen,
+  { middleOfHead, ...room }: PlaceRoom & { middleOfHead: number },
+): UiChildren => {
+  const { width, phone } = screen;
+  const { side } = placeMeasures(phone);
+  const paneWidth = paneWidthIn(screen);
+  const isShort = phone && room.foot - room.top < SHORT_ROOM;
+  const { left, right } = towersSides(screen);
+  const titleWidth = phone ? right - left : middleOfHead;
+  const head = headOf(facts, { width: titleWidth, phone, isShort });
+  const headHeight = sizeWithin(head, titleWidth).height;
+  const highestHead = headlineTop(screen);
+  const headFoot = highestHead + headHeight;
+  const heightOf = (asked: BeforeFacts) => sizeWithin(paneIn(asked, doors, screen, isShort), paneWidth).height;
+  const atRest = phone ? heightOf({ ...facts, arePrizesOpen: false }) : 0;
+  const paneTop = phone ? headFoot + AIR : room.top + PANE.desktop.above;
+  const paneFoot = phone ? room.foot : Math.min(room.foot, launcherChatTop(screen, isChatOpen) - AIR);
+  const paneHeight = Math.min(paneFoot - paneTop, heightOf(facts));
+  const feet = feetIn({
+    head: headFoot + OVER_TOWERS,
+    foot:
+      (phone ? room.foot - atRest - AIR : room.foot - TOWERS_FRAME.desktop.foot) -
+      landmarkHeight(phone) -
+      TOWERS_FRAME[towersLayout(screen)].nameUnder,
+    left,
+    right,
+  });
+  const coversTowers = phone && facts.arePrizesOpen;
+  const aboveTowers = phone && !coversTowers ? Math.min(...feet.map(({ top }) => top)) - headFoot - OVER_TOWERS : 0;
+  const headY = highestHead + (Number.isFinite(aboveTowers) ? Math.max(0, aboveTowers / 2) : 0);
+  return [
+    { ...head, offset: [(width - titleWidth) / 2, headY] },
+    ...(coversTowers ? [] : towerNames(facts, doors, feet, phone)),
+    {
+      ...paneIn(facts, doors, screen, isShort, paneHeight),
+      offset: phone
+        ? [side, paneFoot - paneHeight]
+        : [width - side - paneWidth, paneTop + (paneFoot - paneTop - paneHeight) / 2],
+    },
+  ];
+};
+
+export const beforeScreen = (
+  facts: BeforeFacts | null,
+  doors: BeforeDoors,
+  stand: BeforeStand,
+  screen: PlaceScreen,
+): UiBox => {
+  const { ways, purse, hasLanded } = stand;
+  return placeOnBar(
+    {
+      ways,
+      purse,
+      body: (room, middleOfHead) => {
+        if (!facts) return [inTheMiddle(loadingRows(words.homeStep.loading, "ring"), screen, room)];
+        const drawn = beforeBody(facts, doors, stand, screen, { ...room, middleOfHead });
+        return hasLanded
+          ? [stack(drawn, { width: screen.width, height: screen.height, comesWhole: "before" })]
+          : [loadedUnseen(drawn)];
+      },
+    },
+    screen,
   );
 };

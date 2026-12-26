@@ -7,4 +7,4 @@ const POSES = {
   phone: { target: [0, 2.2, -2], distance: 14, tilt: 79, turn: 9, fov: 60 },
 } as const satisfies Record<string, Pose>;
 
-export const gatePlace = landPlace(gateLand(false), ({ phone }) => POSES[phone ? "phone" : "desktop"]);
+export const gatePlace = landPlace(gateLand, ({ phone }) => POSES[phone ? "phone" : "desktop"]);

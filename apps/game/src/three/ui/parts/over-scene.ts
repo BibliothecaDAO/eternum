@@ -28,7 +28,7 @@ interface BigButtonOptions {
   press: UiPress;
   disabled?: boolean;
   href?: string;
-  wide?: boolean;
+  width?: number;
 }
 
 type BigTitlePlace = { phone: boolean; tint: TitleTint };
@@ -39,10 +39,14 @@ interface LandTitlePlace {
   width: number;
   signUrl?: string;
   under: readonly string[];
+  clock?: { label: string } & (
+    | { cells: readonly { key: string; value: string; caption: string }[] }
+    | { line: string }
+  );
   attributes?: UiElement["attributes"];
 }
 
-const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72, beside: 28 };
+const BIG_BUTTON = { phone: 262, desktop: 320, height: 72, beside: 28, leastBeside: 14 };
 const BUSY_MARK = 24;
 const BEYOND_EDGE = 64;
 const TITLE = { phone: 44, desktop: 62 };
@@ -53,6 +57,11 @@ const LAND_TITLE = {
   phone: { size: 21, line: 26, sign: 28, gap: 7, under: 13, between: 1 },
 } as const;
 const LAND_TITLE_EDGE = 10;
+const LAND_CLOCK = {
+  desktop: { size: 52, caption: 13, cell: 92 },
+  phone: { size: 32, caption: 11, cell: 60 },
+  line: 24,
+} as const;
 
 const BURST = { width: 240, edge: 3, light: 74, middle: 28, opensMs: 700, from: 0.15 };
 const BURST_WORD = { least: 36, most: 56, share: 0.09, spacing: 0.06 };
@@ -91,12 +100,17 @@ export const overSceneOf = (look: UiLook) => {
   const plate = plateOf(look);
 
   const bigButton = (options: BigButtonOptions, { phone }: { phone: boolean }): UiBox => {
-    const { note, wide, press, disabled = false } = options;
+    const { note, width, press, disabled = false } = options;
     const ink = disabled ? tone.muted : tone.ink;
     const { word } = options;
-    const usualLetters = onBigButton(type.title);
+    const full = onBigButton(type.title);
+    const wordRoom = width === undefined ? Infinity : width - BIG_BUTTON.leastBeside * 2;
+    const usualLetters = {
+      ...full,
+      size: Math.min(full.size, Math.floor((full.size * wordRoom) / textWidth(word, full))),
+    };
     const letters = note ? { ...usualLetters, line: usualLetters.size } : usualLetters;
-    const usual = wide ? BIG_BUTTON.wide : phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
+    const usual = phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
     const said = column(
       [
         row([press === null && !disabled && spinner(ink, BUSY_MARK), text(word, letters, ink, { lines: 1 })], {
@@ -109,7 +123,7 @@ export const overSceneOf = (look: UiLook) => {
     );
     return plate(
       row([said], {
-        width: Math.max(usual, Math.ceil(textWidth(word, letters)) + BIG_BUTTON.beside * 2),
+        width: width ?? Math.max(usual, Math.ceil(textWidth(word, letters)) + BIG_BUTTON.beside * 2),
         height: BIG_BUTTON.height,
         align: "center",
         justify: "center",
@@ -167,7 +181,28 @@ export const overSceneOf = (look: UiLook) => {
     return column([title], { align: "center", pad: [0, TITLE_EDGE, 0, TITLE_EDGE] });
   };
 
-  const landTitle = (said: string, { phone, width, signUrl, under, attributes }: LandTitlePlace): UiBox => {
+  const landClock = (clock: NonNullable<LandTitlePlace["clock"]>, phone: boolean): UiBox => {
+    const element = { tag: "div", label: clock.label, attributes: { role: "timer" } } as const;
+    if ("line" in clock) {
+      const digits = outlined({ ...type.heading, size: LAND_CLOCK.line, line: LAND_CLOCK.line });
+      return row([text(clock.line, digits, tone.ink, { lines: 1 })], { element });
+    }
+    const { size, caption, cell } = LAND_CLOCK[phone ? "phone" : "desktop"];
+    const digits = outlined({ ...type.heading, size, line: Math.round(size * 1.05) });
+    const unit = outlined({ ...type.strong, size: caption, line: Math.round(caption * 1.2) });
+    return row(
+      clock.cells.map(({ key, value, caption: said }) =>
+        column(
+          [text(value, digits, tone.ink, { lines: 1 }), text(said, unit, tone.ink, { lines: 1, align: "center" })],
+          { key, width: cell, align: "center" },
+        ),
+      ),
+      { element },
+    );
+  };
+
+  const landTitle = (said: string, place: LandTitlePlace): UiBox => {
+    const { phone, width, signUrl, under, clock, attributes } = place;
     const { size: most, line, sign, gap, under: small, between } = LAND_TITLE[phone ? "phone" : "desktop"];
     const room = width - LAND_TITLE_EDGE - (signUrl === undefined ? 0 : sign + gap);
     const natural = textWidth(said, { ...type.heading, size: most, line });
@@ -181,6 +216,7 @@ export const overSceneOf = (look: UiLook) => {
           height: sign,
           align: "center",
         }),
+        clock && landClock(clock, phone),
         ...under.map((each) => text(each, lesser, tone.ink, { lines: 2, align: "center" })),
       ],
       { width, align: "center", gap: between, element: { tag: "div", attributes } },

@@ -70,7 +70,6 @@ interface UiButtonOptions {
   size?: UiButtonSize;
   kind?: UiButtonKind;
   iconUrl?: string;
-  picture?: { url: string; size: number };
   tint?: UiTint;
   end?: UiNode;
   endWords?: string;
@@ -126,10 +125,7 @@ interface UiInnerPanelOptions
 
 const DISABLED_STRENGTH = 0.45;
 const FLUSH_PAD: UiInsets = [4, 0, 0, 0];
-const PICTURE_ROOM = 8;
 const UNDRAWN = { silent: true, view: () => null };
-const PICTURE_SIDE = 10;
-const BESIDE_LONG_POINTS = 24;
 const WAITING_RING = 32;
 const BARE_SIDE = 8;
 const PRICE_LETTERS = { size: 17, line: 21 } as const;
@@ -276,7 +272,7 @@ export const kitOf = (look: UiLook) => {
   const rule = ruleOf(look);
 
   const button = (label: string, press: UiPress, options: UiButtonOptions = {}): UiBox => {
-    const { kind = "secondary", size = "regular", iconUrl, picture, end, endWords } = options;
+    const { kind = "secondary", size = "regular", iconUrl, end, endWords } = options;
     const isBare = kind === "bare";
     const { tint = isBare ? "gold" : "ink" } = options;
     const { disabled = false, href, spoken, grow } = options;
@@ -285,9 +281,7 @@ export const kitOf = (look: UiLook) => {
     const type = look.button.type[kind];
     const face = isBare ? look.bare : look.surface[kind === "secondary" && size === "small" ? "light" : kind];
     const { height, sidePad: usual, iconSize, letters } = sizes[size];
-    const sidePad = picture ? PICTURE_SIDE : isBare ? BARE_SIDE : usual;
-    const drawnHeight = picture ? picture.size + PICTURE_ROOM : height;
-    const wordSide = drawnHeight > LARGE_CONTROL ? Math.max(usual, BESIDE_LONG_POINTS) : isBare ? BARE_SIDE : usual;
+    const sidePad = isBare ? BARE_SIDE : usual;
     const refused = disabled && busy === undefined;
     const pressable = !refused && busy === undefined;
     const strength = refused ? DISABLED_STRENGTH : 1;
@@ -295,7 +289,6 @@ export const kitOf = (look: UiLook) => {
     const resting = row(
       [
         iconUrl && icon(iconUrl, iconSize, strength),
-        picture && image(picture.url, picture.size, { opacity: strength }),
         text(label, written, tintOf(look, tint), { shrink: true, lines: 1 }),
         end,
       ],
@@ -317,10 +310,10 @@ export const kitOf = (look: UiLook) => {
     };
     return {
       ...(busy === undefined ? resting : waiting(busy)),
-      pad: [0, wordSide, 0, sidePad],
+      pad: [0, sidePad, 0, sidePad],
       grow,
       sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
-      height: drawnHeight,
+      height,
       leastSidePad: 8,
       leastPress: size === "small" || size === "price" ? FINGER_PRESS : undefined,
       align: "center",

@@ -1,3 +1,4 @@
+import { aspectName } from "@bibliothecadao/types";
 import { useNavigate } from "react-router-dom";
 
 import { primeGameEntry } from "@/game-entry-preload";
@@ -17,24 +18,20 @@ import { countdownParts, words } from "@/ui/design-system/kit/words";
 import { useKeptOrder } from "../aspects/use-kept-order";
 import { gateInviteOf, offerOf } from "../invite/invite-facts";
 import { useOpenedLink } from "../invite/use-opened-link";
-import { usePlaceDoors } from "../use-place-doors";
-import { usePurse } from "../use-purse";
 import type { BeforeFacts } from "./before-screen";
 
-export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; askPrizes: () => void }) => {
+export const useBeforeFacts = (arePrizesOpen: boolean) => {
   const navigate = useNavigate();
   const requestSignIn = useRequestSignIn();
   const { opening, board, gaps, now, signedIn, sessionStatus } = usePlayFacts();
   const link = useOpenedLink();
   const shared = link.status === "open" ? link.shared : null;
   const signIn = sessionStatus === "anonymous" ? () => requestSignIn() : null;
-  const { choice, window, isKept, registered, ask, failure, inviteRetry } = useKeptOrder(
-    signIn,
-    shared && offerOf(shared),
-  );
+  const faction = useKeptOrder(signIn, shared && offerOf(shared));
+  const { chosen, own, offered, join, registered, retry, inviteRetry } = faction;
   const known = !gaps.some(({ service, kind }) => service === "season" && kind === "pending");
-  const head = { ways: usePlaceDoors(), purse: usePurse() };
-  if (!opening) return { known, head, screen: null, window };
+  const doors = { pick: faction.pick, signIn };
+  if (!opening) return { known, facts: null, doors };
 
   const hasPrizes = opening.season === PREREGISTRATION.season;
   const enter = ({ game }: PlayItem) => {
@@ -42,26 +39,37 @@ export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; as
     if (signedIn) navigate(entryHref(game));
     else requestSignIn(entryHref(game));
   };
-  const screen: BeforeFacts = {
+  const joins = own !== null && chosen !== null && chosen !== own ? aspectName(chosen) : null;
+  const invites = { word: words.referrals.invite, href: REFERRALS_PATH, press: () => navigate(REFERRALS_PATH) };
+  const facts: BeforeFacts = {
     title: words.seasonNamed(opening.season),
     registered: registered === null ? null : words.preseason.count(registered),
     left: countdownParts(opening.startsAt - now),
     clock: countdownLine("starts", opening.startsAt, now),
-    invite: isKept ? null : gateInviteOf(choice.offered, shared),
+    chosen,
+    own,
+    members: faction.membersOf,
+    invite: own === null ? gateInviteOf(offered, shared) : null,
     isLinkUnknown: link.status === "unknown",
-    aspects: { ...choice, offered: null },
     opens: words.countdown.opens(words.formatUtcOpening(opening.startsAt, now)),
-    isRegistered: isKept,
-    line: isKept ? (hasPrizes ? words.preseason.friendTicket : null) : words.preseason.line,
-    failure: failure
-      ? { line: failureLine("season"), retry: failure.retry }
+    friendTicket: hasPrizes && !joins ? words.preseason.friendTicket : null,
+    failure: retry
+      ? { line: failureLine("season"), retry }
       : link.status === "failed"
         ? { line: failureLine("identity"), retry: link.retry }
         : inviteRetry && { line: words.aspectStep.inviteUnread, retry: inviteRetry },
-    lead: isKept
-      ? { word: words.referrals.invite, href: REFERRALS_PATH, press: () => navigate(REFERRALS_PATH) }
-      : { word: words.preseason.register, note: words.countdown.free, press: ask },
-    prizes: hasPrizes ? askPrizes : null,
+    lead: joins
+      ? { word: words.preseason.changeFaction, note: [joins, words.preseason.stayRegistered].join(" · "), press: join }
+      : own !== null
+        ? invites
+        : {
+            word: words.preseason.register,
+            note: words.countdown.free,
+            press: join,
+            disabled: chosen === null || (retry !== null && join === null),
+          },
+    hasPrizes,
+    arePrizesOpen,
     rehearsals: (board?.others ?? [])
       .filter(({ game }) => isRehearsal(game))
       .map((item) => ({
@@ -69,8 +77,6 @@ export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; as
         word: seasonTitle(item.game),
         press: isGameLive(item.game) ? () => enter(item) : null,
       })),
-    askCode: signIn ?? askCode,
-    head,
   };
-  return { known, head, screen, window };
+  return { known, facts, doors };
 };

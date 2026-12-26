@@ -186,6 +186,7 @@ const COUNTDOWN_WORDS = {
     minutes: "MIN",
     seconds: "SEC",
   },
+  inOneLine: ({ days, hours, minutes, seconds }: CountdownParts) => `${days}d ${hours}h ${minutes}m ${seconds}s`,
   free: "Free to play",
 } as const;
 const untilOpening = (seconds: number): string => {
@@ -196,7 +197,12 @@ const PRESEASON_WORDS = {
   opensIn: (seconds: number) => `Opens in ${untilOpening(seconds)}`,
   seasonOpensIn: (season: number, seconds: number) =>
     `${sharedWords.seasonName(season)} opens in ${untilOpening(seconds)}`,
-  line: `Pre-register to win prizes. Pick your ${FACTION.one} and Order before the season opens.`,
+  line: `Pre-register to win prizes. Press a tower to pick your ${FACTION.one}.`,
+  changeTower: `Press another tower to change your ${FACTION.one} until the season opens.`,
+  pickShort: `Press a tower to pick your ${FACTION.one}.`,
+  changeShort: `Press a tower to change ${FACTION.one}.`,
+  changeFaction: `Change ${FACTION.one}`,
+  stayRegistered: "You stay pre-registered",
   registered: "You are pre-registered",
   register: "Pre-register",
   count: (players: number) => `${formatCount(players, COUNT_WORDS.player)} pre-registered`,

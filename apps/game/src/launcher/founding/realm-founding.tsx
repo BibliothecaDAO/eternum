@@ -207,10 +207,8 @@ export const RealmFounding = (props: RealmFoundingProps) => {
       {ordersOf && (
         <OrderWindow
           {...ordersOf}
-          bindsForTheSeason
-          members={null}
           pick={(next) => setOrdersOf({ ...ordersOf, picked: next })}
-          confirm={{ sending: false, retry: null, press: playAsOrder }}
+          confirm={playAsOrder}
           close={() => setOrdersOf(null)}
         />
       )}

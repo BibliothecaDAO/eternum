@@ -35,7 +35,7 @@ export const PREREGISTRATION_RULES: readonly PreregistrationRule[] = [
   {
     title: "How to pre-register",
     line: [
-      `Sign in before ${SEASON} opens, then pick your ${sharedWords.faction.one} and Order. You can change them until the season opens. A pick made after the season opens does not count for the draw.`,
+      `Sign in before ${SEASON} opens, then pick your ${sharedWords.faction.one}. You can change it until the season opens. A pick made after the season opens does not count for the draw.`,
     ],
   },
   {

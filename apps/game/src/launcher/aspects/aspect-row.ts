@@ -1,9 +1,9 @@
-import { type AspectId, catalogOrder, formatAmount } from "@bibliothecadao/types";
+import type { AspectId } from "@bibliothecadao/types";
 
-import { badge, card, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { card, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
+import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { invitedFirst, type AspectOffer } from "@/ui/features/game-entry/aspect-offer";
 
@@ -13,36 +13,24 @@ export interface AspectChoice {
   chosen: AspectId | null;
   offered: AspectOffer | null;
   choose: ((aspect: AspectId) => void) | null;
-  order?: number | null;
-  members?: ((aspect: AspectId) => number) | null;
 }
 
-export const aspectRow = (
-  { chosen, offered, choose, order = null, members }: AspectChoice,
-  phone: boolean,
-  room = Infinity,
-): UiBox => {
+export const aspectRow = ({ chosen, offered, choose }: AspectChoice, phone: boolean, room = Infinity): UiBox => {
   const { sign, most, gap } = SIZE[phone ? "phone" : "desktop"];
   const offers = invitedFirst(offered);
   const width = Math.min(most, Math.floor((room - gap * (offers.length - 1)) / offers.length));
   const widthOf = phone && Number.isFinite(room) ? widthsByWord(offers, width) : () => width;
-  const aspect = (id: AspectId, name: string): UiBox => {
-    const isChosen = chosen === id;
-    const kept = isChosen && order !== null ? order : null;
-    return card({
+  const aspect = (id: AspectId, name: string): UiBox =>
+    card({
       key: `aspect-${id}`,
       width: widthOf(name),
       title: name,
-      label: kept === null ? name : `${name}, ${catalogOrder(kept).fullOrderName}`,
+      label: name,
       pictureUrl: iconUrl(aspectMeaning(id)),
       pictureSize: sign,
-      chosen: isChosen,
-      corner:
-        kept === null ? undefined : badge({ iconUrl: iconUrl(orderMeaning(kept)), size: "large", face: "outlined" }),
-      foot: members ? membersLine(members(id)) : undefined,
+      chosen: chosen === id,
       press: choose ? () => choose(id) : undefined,
     });
-  };
   return column(
     [
       offered && text(words.aspectStep.invitedBy(offered.sender), outlined(TYPE.label), TONE.gold, { lines: 1 }),
@@ -61,10 +49,3 @@ const widthsByWord = (offers: readonly { name: string }[], even: number): ((name
   const besideWord = even - allWords / offers.length;
   return (name) => Math.floor(wordOf(name) + besideWord);
 };
-
-const membersLine = (count: number): UiBox =>
-  row([image(iconUrl("person"), 14), text(formatAmount(count), TYPE.label, TONE.ink)], {
-    gap: 4,
-    align: "center",
-    justify: "center",
-  });

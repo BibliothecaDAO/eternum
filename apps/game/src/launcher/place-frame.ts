@@ -8,7 +8,7 @@ import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import type { PriceHolding } from "@/three/ui/parts/price";
 import { button, homeBarHeight, name, panel, placeBar, placeBarHang, type PlaceDoor, price } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { column, row, stack, type UiBox, type UiChildren, type UiInsets } from "@/three/ui/ui-node";
+import { column, row, stack, type UiBox, type UiChildren, type UiInsets, type UiMove } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { PLACE_BAR, type PlaceDoorName, words } from "@/ui/design-system/kit/words";
 
@@ -217,6 +217,10 @@ export const placeUnderHead = ({ body, ...head }: PlaceUnderHead, screen: PlaceS
     height,
   });
 };
+
+const UNSEEN: UiMove = { x: 0, y: 0, scale: 0.001, strength: 0 };
+
+export const loadedUnseen = (body: UiChildren): UiBox => stack(body, { silent: true, view: () => UNSEEN });
 
 const homeOf = (follow: Open): BarMiddle => ({
   word: words.launcherVictory.home,

@@ -98,8 +98,3 @@ it.each([
     expect(ring!.y + ring!.height / 2).toBeCloseTo(waits!.y + waits!.height / 2);
   },
 );
-
-it("keeps the words of a button with a tall picture clear of its long points, and a low one at the usual room", () => {
-  const sideOf = (size: number) => button("Prizes", () => {}, { picture: { url: "/prize.webp", size } }).pad![1];
-  expect([sideOf(40), sideOf(52)]).toEqual([16, 24]);
-});

@@ -15,6 +15,7 @@ import { placeMeasures, type PlaceRoom } from "../place-frame";
 import { launcherChatTop } from "../windows/chat-frame";
 import { linesAtRest, seasonLines } from "./season-lines";
 import type { SeasonRace } from "./season-screen";
+import { namesSpread, towersApart, TOWERS_FRAME, towersLayout, towersSides } from "./towers-frame";
 
 export type SeasonFold = "result" | "board" | "prizes" | "past";
 
@@ -50,14 +51,10 @@ interface PaneRoom extends PlaceRoom {
 }
 
 const PANE = {
-  desktop: { width: 430, corner: 52, side: 24, pad: [16, 16, 16, 16] },
-  phone: { open: 0.6, towers: 215, side: 4, pad: [12, 12, 12, 12] },
+  desktop: { corner: 52 },
+  phone: { open: 0.6, towers: 215, pad: [12, 12, 12, 12] },
 } as const;
-const AIR = 8;
-const OVER_TOWERS = 10;
-const NAME_ROOM = 76;
-const NAME_UNDER = { desktop: 6, phone: 3 } as const;
-const layoutOf = ({ phone }: PlaceScreen) => (phone ? "phone" : "desktop");
+const { air: AIR, overTowers: OVER_TOWERS } = TOWERS_FRAME;
 
 const headlineOf = (race: SeasonRace) => {
   const { status, outcome, begins, cards } = race;
@@ -147,7 +144,7 @@ const roomOverChat = (screen: PlaceScreen, room: PlaceRoom, isChatOpen: boolean,
 };
 
 const headlineWidth = ({ width, phone }: PlaceScreen, { middleOfHead }: RaceRoom): number =>
-  phone ? width - 2 * (placeMeasures(phone).side + PANE.phone.side) : middleOfHead;
+  phone ? width - 2 * (placeMeasures(phone).side + TOWERS_FRAME.phone.side) : middleOfHead;
 
 const headlineRoom = ({ width, phone }: PlaceScreen, lines: 1 | 2): number => {
   const under = Array<string>(lines).fill(words.app.season);
@@ -156,23 +153,18 @@ const headlineRoom = ({ width, phone }: PlaceScreen, lines: 1 | 2): number => {
 
 const headFoot = (phone: boolean): number => placeMeasures(phone).top + placeMeasures(phone).headHeight;
 
-const headlineTop = (screen: PlaceScreen): number => {
+export const headlineTop = (screen: PlaceScreen): number => {
   const { top, headHeight } = placeMeasures(screen.phone);
   return screen.phone ? headFoot(true) + OVER_TOWERS : top + (headHeight - headlineRoom(screen, 1)) / 2;
 };
 
 const towersRoom = (screen: PlaceScreen, room: PlaceRoom, paneHeight: number): TowersRoom => {
-  const { phone, width } = screen;
-  const { side } = placeMeasures(phone);
-  const layout = layoutOf(screen);
-  const left = side + PANE[layout].side;
-  const right = phone ? width - left : width - side - PANE.desktop.width - PANE.desktop.side;
-  const foot = phone ? room.foot - paneHeight - AIR : room.foot - 26;
+  const { phone } = screen;
+  const foot = phone ? room.foot - paneHeight - AIR : room.foot - TOWERS_FRAME.desktop.foot;
   return {
     head: headlineTop(screen) + headlineRoom(screen, 2) + OVER_TOWERS,
-    foot: foot - landmarkHeight(phone) - NAME_UNDER[layout],
-    left,
-    right,
+    foot: foot - landmarkHeight(phone) - TOWERS_FRAME[towersLayout(screen)].nameUnder,
+    ...towersSides(screen),
   };
 };
 
@@ -183,9 +175,8 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
   const { race } = rest;
   const { phone, width } = screen;
   const { side } = placeMeasures(phone);
-  const layout = layoutOf(screen);
-  const nameUnder = NAME_UNDER[layout];
-  const paneWidth = phone ? width - side * 2 : PANE.desktop.width;
+  const { nameUnder } = TOWERS_FRAME[towersLayout(screen)];
+  const paneWidth = phone ? width - side * 2 : TOWERS_FRAME.desktop.pane;
   const titleWidth = headlineWidth(screen, room);
   const head = headline(race, titleWidth, phone);
   const headHeight = sizeWithin(head, titleWidth).height;
@@ -196,7 +187,7 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
       label: words.app.season,
       width: paneWidth,
       maxHeight: most,
-      pad: phone ? PANE.phone.pad : PANE.desktop.pad,
+      pad: phone ? PANE.phone.pad : TOWERS_FRAME.desktop.pad,
       body: [column(seasonLines(rest, doors, { width: paneWidth, height: most, phone }), { scroll: {} })],
     });
   const wholePane = (most: number) => sizeWithin({ ...paneWithin(most), maxHeight: undefined }, paneWidth).height;
@@ -222,22 +213,18 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
   const wholeHeight = wholePane(paneRoom.most);
   const paneHeight = Math.min(paneMost, wholeHeight);
   const givesWay = rest.isChatOpen && wholeHeight > paneMost;
-  const step =
-    feet.length > 1 ? Math.min(170, feet[1]!.x - feet[0]!.x) : (right - left) / Math.max(1, race.cards.length);
-  const across = Math.max(step, phone ? NAME_ROOM : 0);
+  const apart = towersApart(feet) ?? (right - left) / Math.max(1, race.cards.length);
+  const names = namesSpread(apart, race.cards.length, phone);
   return [
     { ...head, offset: [(width - titleWidth) / 2, headY] },
     ...race.cards.map((card, index) => {
       const at = feet.find(({ aspectId }) => aspectId === card.aspectId) ?? {
-        x: left + (index + 0.5) * step,
+        x: left + (index + 0.5) * apart,
         y: foot,
       };
       return {
-        ...towerName(card, race.cards, across, phone, () => doors.openBoard(card.aspectId)),
-        offset: [
-          at.x - across / 2 + (index - (race.cards.length - 1) / 2) * (across - step),
-          at.y + nameUnder,
-        ] as const,
+        ...towerName(card, race.cards, names.width, phone, () => doors.openBoard(card.aspectId)),
+        offset: [names.leftOf(at.x, index), at.y + nameUnder] as const,
       };
     }),
     !givesWay && {

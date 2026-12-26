@@ -25,7 +25,7 @@ const FINGER_SLIPS = 10;
 const isOnLand = ({ target }: Event): boolean =>
   target instanceof Element && target.closest("a, button, input, textarea, select, [role]") === null;
 
-export const usePressedThings = (ways: ThingWays | null, at: "home" | "season" = "home"): void => {
+export const usePressedThings = (ways: ThingWays | null, at: "home" | "season" | "before" = "home"): void => {
   const place = useStandingPlace(({ standing }) => (standing?.name === at ? standing.place : null));
   const isCovered = useIsWindowOpen();
   const leads = useRef(ways);
