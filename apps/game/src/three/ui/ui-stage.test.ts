@@ -16,13 +16,27 @@ const stageThat = (keepsDrawing: boolean, page = { width: 100, height: 100, rati
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({})) as never);
   let target: RenderTarget | null = null;
   const kept: { width: number; height: number }[] = [];
+  const ready = new Set<RenderTarget>();
+  const refused: string[] = [];
+  const makeReady = (picture: RenderTarget) => {
+    ready.add(picture);
+    picture.addEventListener("dispose", () => ready.delete(picture));
+  };
   const renderer = {
     autoClear: false,
     shadowMap: { enabled: true },
     initTexture: () => {},
     copyTextureToTexture: () => {},
-    compileAsync: async (...[, , , onProgress]: Parameters<NonNullable<PipelineCompilingRenderer["compileAsync"]>>) =>
-      [1, 4].forEach((loaded) => onProgress?.({ loaded, total: 4 })),
+    initRenderTarget: makeReady,
+    compileAsync: async (...[, , , onProgress]: Parameters<NonNullable<PipelineCompilingRenderer["compileAsync"]>>) => {
+      const picture = target;
+      if (picture) makeReady(picture);
+      for (const loaded of [1, 4]) {
+        await Promise.resolve();
+        if (picture && !ready.has(picture)) refused.push(`piece ${loaded}`);
+        onProgress?.({ loaded, total: 4 });
+      }
+    },
     getRenderTarget: () => target,
     setRenderTarget: (next: RenderTarget | null) => void (target = next),
     render: (_scene: Object3D, _camera: Camera) => {
@@ -51,6 +65,7 @@ const stageThat = (keepsDrawing: boolean, page = { width: 100, height: 100, rati
   });
   return {
     stage,
+    refused,
     drawnIn: (frames: number) => {
       kept.length = 0;
       for (let frame = 0; frame < frames; frame += 1) stage.renderFrame(place);
@@ -107,6 +122,22 @@ it("keeps drawing while something waits with a turning ring, and rests once it i
 it("keeps no drawing where the interface moves", () => {
   expect(stageThat(false).drawnIn(5)).toEqual([]);
 });
+
+it.each(["shown", "frozen"])(
+  "refuses no piece when the window changes size while they compile, the picture %s",
+  async (picture) => {
+    const { stage, refused } = stageThat(false);
+    const told: number[] = [];
+    const compiled = stage.sceneCompiler.compileAsync?.(new Object3D(), new Camera(), new Scene(), ({ loaded }) =>
+      told.push(loaded),
+    );
+    if (picture === "frozen")
+      stage.showTravel({ mist: 0, still: 1, darkness: 0, words: 1, wordsStay: false, drift: 0 });
+    stage.resize({ width: 320, height: 180, ratio: 1, sceneRatio: 1, origin: [0, 0] });
+    await compiled;
+    expect({ told, refused }).toEqual({ told: [1, 4], refused: [] });
+  },
+);
 
 it("passes on how much of a scene's programs is ready", async () => {
   const { stage } = stageThat(true);

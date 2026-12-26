@@ -90,8 +90,8 @@ export class UiStage {
       width,
       height,
     });
-    this.target.setSize(Math.round(width * sceneRatio), Math.round(height * sceneRatio));
-    this.frozen?.setSize(this.target.width, this.target.height);
+    this.resizePicture(this.target, Math.round(width * sceneRatio), Math.round(height * sceneRatio));
+    if (this.frozen) this.resizePicture(this.frozen, this.target.width, this.target.height);
     this.canvas.resize(size);
     this.kept?.resize(size);
     this.travel.resize(size);
@@ -158,6 +158,11 @@ export class UiStage {
   present(sceneName: string): void {
     this.paint();
     this.backend.renderFrame({ mainScene: this.scene, mainCamera: this.camera, sceneName });
+  }
+
+  private resizePicture(picture: RenderTarget, width: number, height: number): void {
+    picture.setSize(width, height);
+    this.backend.renderer.initRenderTarget?.(picture);
   }
 
   private freezePicture(): void {
