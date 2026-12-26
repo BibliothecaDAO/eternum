@@ -21,6 +21,7 @@ import { countsForPlayer, directUnread } from "@/ui/features/social/realtime-cha
 import { placeMeasures } from "../place-frame";
 import { usePlaceNotice } from "../use-place-view";
 import type { MessageCall } from "./chat-lines";
+import { DOCKED_CHAT } from "./chat-size";
 import type { SmallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
@@ -29,7 +30,7 @@ const LIT_MS = 1_500;
 const GAP = 8;
 const SCROLLBAR_ROOM = 14;
 
-const IN_LAUNCHER = { width: 340, height: 460, right: 16, head: 110 } as const;
+const IN_LAUNCHER = { right: 16, head: 110 } as const;
 const BAR_AIR = 12;
 
 interface ChatStanding {
@@ -72,21 +73,26 @@ const StandingWindow = ({ window }: { window: SmallWindow }) => {
   return null;
 };
 
-const LauncherDockedChat = ({ content }: { content: ChatContent }) => {
+const useDockedChat = (content: ChatContent): ((width: number, room: number) => UiBox) => {
   const { strip } = useContext(ChatStand);
   const online = useOnlineCount();
-  useAtLowerRight((width, room) => {
+  return (width, room) => {
     const under = strip!(width);
     const most = room - heightWithin(under, width) - GAP;
-    const panel = chatPanel(content, { width, height: Math.min(IN_LAUNCHER.height, most), phone: false }, online);
+    const panel = chatPanel(content, { width, height: Math.min(DOCKED_CHAT.height, most), phone: false }, online);
     return column([panel, under], { gap: GAP });
-  });
+  };
+};
+
+const LauncherDockedChat = ({ content }: { content: ChatContent }) => {
+  useAtLowerRight(useDockedChat(content));
   return null;
 };
 
 export const useAtLowerRight = (draw: (width: number, height: number) => UiBox): void =>
   usePlaceNotice((page) => {
-    const { width, right, head } = IN_LAUNCHER;
+    const { width } = DOCKED_CHAT;
+    const { right, head } = IN_LAUNCHER;
     const { foot } = placeMeasures(false);
     const besideBar = (page.width - COMPUTER_BAR.width) / 2 - BAR_AIR >= width + right;
     const height = page.height - (besideBar ? foot : foot + COMPUTER_BAR.height + BAR_AIR);
@@ -104,9 +110,8 @@ export const useAtLowerRight = (draw: (width: number, height: number) => UiBox):
   });
 
 const MatchDockedChat = ({ content }: { content: ChatContent }) => {
-  useFramePart("chat", {
-    build: ({ width, height }) => chatPanel(content, { width, height, phone: false }),
-  });
+  const draw = useDockedChat(content);
+  useFramePart("chat", { build: ({ width, height }) => draw(width, height) });
   useMarkFrameOpen(content.title, undefined, true);
   useSheetCloses(content.close);
   return null;

@@ -164,6 +164,7 @@ import {
   labSpireGame,
   deployOnTheKeptPlaceStep,
   oathPickSteps,
+  chatFold,
   onADesktop,
   openPlace,
   openTheArmyPanel,
@@ -651,7 +652,7 @@ export const STEP_SETS = {
             SHEET_WAIT_MS,
           );
           const shot = extraScreenshot("chat");
-          await untilClicked(browser, `[data-chat-pane] button[aria-label="${HUD_WORDS.close}"]`);
+          await untilClicked(browser, chatFold());
           const closed = await readUntil(
             () => browser.read(`document.querySelector('[data-chat-pane]') === null`),
             Boolean,
@@ -662,7 +663,7 @@ export const STEP_SETS = {
         verify: ({ played }) =>
           played.open && played.closed
             ? completed(played)
-            : failed("Chat must open from its place and close by its own button", played),
+            : failed("Chat must open from its place and close by its own control", played),
       },
       {
         name: "panel-menu",

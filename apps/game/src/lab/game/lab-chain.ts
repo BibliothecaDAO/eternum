@@ -47,6 +47,7 @@ import {
   scopeInputKeys,
 } from "@bibliothecadao/eternum/game-sync";
 import {
+  aspectChatRoom,
   aspects,
   catalogAspectId,
   seasonGameName,
@@ -200,7 +201,10 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   answerHeraldSocket(herald);
   answerLedgerReads(now);
   answerTokenBalances();
-  answerLabChat({ gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId)], history: scenario.chat });
+  answerLabChat({
+    gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId), ...teamRoomsTalkedIn(scenario, chain)],
+    history: scenario.chat,
+  });
   const signIn = answerLabPlayer(scenario.wallet, scenario.joined ?? null, scenario.gifted ?? []);
   if (scenario.entersFromHome) setTimeout(signIn, ACCOUNT_KNOWN_AFTER_MS);
   else signIn();
@@ -217,6 +221,14 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
 const homeAspect = (chain: NativeFactStore, home: bigint) => {
   const row = chain.get("HomeAspect", { game_id: LAB_GAME.gameId, home });
   return row ? catalogAspectId(row.aspect) : null;
+};
+
+const teamRoomsTalkedIn = ({ player, chat }: LabScenario, chain: NativeFactStore): string[] => {
+  const own = [...chain.rows("Structure")].filter(({ owner }) => BigInt(owner) === BigInt(player));
+  const teams = new Set(own.flatMap(({ entity_id }) => homeAspect(chain, entity_id) ?? []));
+  return [...teams]
+    .map((team) => aspectChatRoom(LAB_GAME.chainId, LAB_GAME.gameId, team))
+    .filter((room) => (chat?.(room).length ?? 0) > 0);
 };
 
 const playerState = (chain: NativeFactStore, player: string) => {

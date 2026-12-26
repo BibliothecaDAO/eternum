@@ -14,7 +14,6 @@ import { type GameClient, getStructureName, readExpeditionRules } from "@bibliot
 import { LabGame } from "@/testing/frontier/lab-game";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
-import { words as wordTable } from "@/ui/design-system/kit/words";
 import { BuildingType } from "@bibliothecadao/types";
 import { buildingName } from "@/ui/features/frontier/build/building-names";
 import {
@@ -187,12 +186,10 @@ it("lights a plot on the player's own board for its first build, the Barracks, a
   expect(own).toBe(BuildingType.ResourceKnightT1);
 });
 
-it("keeps Chat reachable from its place while visiting another realm", async () => {
+it("keeps Chat reachable from its bar while visiting another realm", async () => {
   viewport.set(1440);
   await renderVisit();
-  const chat = host.querySelector<HTMLButtonElement>(
-    `[aria-label="Places"] button[aria-label="${wordTable.chatWord}"]`,
-  );
+  const chat = host.querySelector<HTMLButtonElement>("[data-chat-strip]");
   expect(chat).not.toBeNull();
   expect(host.querySelector('[aria-label="Places"] button[aria-label="Research"]')).toBeNull();
   await act(async () => chat!.click());

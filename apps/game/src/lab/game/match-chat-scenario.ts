@@ -1,7 +1,7 @@
-import { GLOBAL_CHAT_CHANNEL_ID, type WorldChatMessage } from "@bibliothecadao/types";
+import { aspectChatRoom, type WorldChatMessage } from "@bibliothecadao/types";
 
 import { LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
-import type { LabScenario } from "@/testing/frontier/facts";
+import { LAB_GAME, type LabScenario } from "@/testing/frontier/facts";
 import { replyMetadata } from "@/ui/features/social/realtime-chat/model/reply";
 
 import { farPlaceScenario } from "./far-place-scenario";
@@ -9,26 +9,27 @@ import { farPlaceScenario } from "./far-place-scenario";
 const LONGEST_NAMED = { playerId: "0x3a1", displayName: "Wilhelmina Northmark" };
 const ASKER = { playerId: "0x3a2", displayName: "Dagny" };
 const ANSWERER = { playerId: "0x3a3", displayName: "Corwin" };
+const HOME = 7;
 
 const said = (
   id: string,
   sender: WorldChatMessage["sender"],
   content: string,
   metadata?: WorldChatMessage["metadata"],
-): WorldChatMessage => ({
+): Omit<WorldChatMessage, "zoneId"> => ({
   id,
   sender,
   content,
   metadata,
-  zoneId: GLOBAL_CHAT_CHANNEL_ID,
   createdAt: new Date().toISOString(),
 });
 
 export const matchChatScenario = (): LabScenario => {
   const game = farPlaceScenario();
+  const { aspect } = game.store.require("HomeAspect", { game_id: LAB_GAME.gameId, home: HOME });
+  const team = aspectChatRoom(LAB_GAME.chainId, LAB_GAME.gameId, aspect);
   const question = `@${LAB_SESSION.user.name} can you hold the pass until then?`;
   const messages = [
-    ...game.chat!(GLOBAL_CHAT_CHANNEL_ID),
     said(
       "match-chat-long",
       LONGEST_NAMED,
@@ -41,6 +42,6 @@ export const matchChatScenario = (): LabScenario => {
       "I can send 1,200 knights",
       replyMetadata({ id: "match-chat-mention", playerId: ASKER.playerId, content: question }),
     ),
-  ];
-  return { ...game, chat: (zoneId) => (zoneId === GLOBAL_CHAT_CHANNEL_ID ? messages : []) };
+  ].map((message) => ({ ...message, zoneId: team }));
+  return { ...game, chat: (zoneId) => (zoneId === team ? messages : game.chat!(zoneId)) };
 };

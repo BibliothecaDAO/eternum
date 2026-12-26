@@ -1,3 +1,4 @@
+import { DOCKED_CHAT } from "@/launcher/windows/chat-size";
 import type { FramePart, FramePlaceName } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -69,7 +70,7 @@ const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
   questCard: 620,
   lesson: 620,
   notice: RAIL,
-  chat: RAIL,
+  chat: DOCKED_CHAT.width,
   today: 352,
 };
 
@@ -472,7 +473,13 @@ const desktopFrame = (
   const liftOver = (side: number): number =>
     foot.length > 0 && widthOf(foot, COLUMN_GAP) / 2 + side + COLUMN_GAP > inner / 2 ? footHeight + COLUMN_GAP : 0;
   const railHeight = height - top - EDGE - liftOver(railWidth);
-  const openedRoom = railHeight - (stands("chat") ? CHAT_LEAST + COLUMN_GAP : 0);
+  const chat = standing.find(({ group }) => group === "chat");
+  const chatLeast = (): number => {
+    const { width } = DOCKED_CHAT;
+    const drawn = nodesOf(chat!, { width, room: railHeight, brief: BRIEFS[0], upright: true });
+    return Math.min(CHAT_LEAST, ...drawn.map((node) => heightWithin(node, width)));
+  };
+  const openedRoom = railHeight - (chat ? chatLeast() + COLUMN_GAP : 0);
   const openedTaken = (): number =>
     standing
       .filter(({ group, seat }) => OPENED.has(group) && sideOf(seat) === "right")

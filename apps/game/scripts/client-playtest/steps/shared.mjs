@@ -128,8 +128,14 @@ const PHONE_PLACE_PRESSES = {
   },
 };
 
+const CHAT_BAR = "[data-chat-strip]";
+const CHAT_CLOSE = `[data-chat-pane] button[aria-label="${HUD_WORDS.close}"]`;
+
+export const chatFold = () => (onADesktop() ? CHAT_BAR : CHAT_CLOSE);
+
 export async function openPlace(browser, word) {
-  if (onADesktop()) browser.tapPlace(word);
+  if (onADesktop() && word === HUD_WORDS.chat) browser.run(["click", CHAT_BAR]);
+  else if (onADesktop()) browser.tapPlace(word);
   else await PHONE_PLACE_PRESSES[word](browser);
 }
 

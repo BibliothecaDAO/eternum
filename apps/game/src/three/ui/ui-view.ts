@@ -25,7 +25,7 @@ import { drawText } from "./ui-pen";
 import { UiPointedRise, UiPressFall } from "./ui-press-fall";
 import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
 import { tileOf, type UiRendered } from "./ui-tile";
-import { fontOf, forgetTextMeasures, textWidth, typedPieces } from "./ui-type";
+import { fontOf, forgetTextMeasures, textLines, textWidth, typedPieces } from "./ui-type";
 
 export interface UiClip {
   left: number;
@@ -748,7 +748,8 @@ export class UiView {
   private drawTyped(painter: UiPainter, placed: PlacedInput, typed: UiTyped, y: number, clip: UiClip): void {
     const { node, id, height } = placed;
     const { style, pad = [0, 0, 0, 0], align = "start", placeholder } = node;
-    const shown = typed.text === "" ? (placeholder?.text ?? "") : typed.text;
+    const room = placed.width - pad[1] - pad[3];
+    const shown = typed.text === "" ? textLines(placeholder?.text ?? "", style, room, 1)[0]! : typed.text;
     const written = typed.text === "" ? (placeholder?.color ?? node.color) : node.color;
     const color = inkedOn(written, node.paint?.letters ?? this.ink);
     const pieces = piecesAt(shown, style);

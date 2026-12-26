@@ -520,6 +520,21 @@ describe("the Veil boss on the frame", () => {
   });
 });
 
+it("keeps only the closed chat's own height from the card over it", () => {
+  const heightOf = (chatHeight: number | null) => {
+    const partIn: FrameView["partIn"] = (name) => {
+      if (name === "sheet") return { build: (space) => standing("card", space.height) };
+      if (name === "chat" && chatHeight !== null) return { build: () => standing("chat", chatHeight) };
+      return null;
+    };
+    const drawn = drawPart(look, frameScreen(look, { ...desktop, partIn }, 1440, 900));
+    const { foot, top } = boxOf(drawn.surface.querySelector<HTMLElement>('section[aria-label="card"]')!);
+    drawn.clear();
+    return foot - top;
+  };
+  expect(heightOf(null) - heightOf(40)).toBe(40 + 12);
+});
+
 describe("a group's one line in the table of seats", () => {
   const CORNERS = ["topLeft", "top", "topRight", "bottomLeft", "bottom", "bottomRight"] as const;
   const GROUPS = Object.keys(HUD_SEATS) as HudGroup[];
@@ -690,5 +705,5 @@ it.each([
   expect(chat!.top).toBeGreaterThan(card!.foot);
   expect(chat!.foot - chat!.top).toBeGreaterThanOrEqual(260);
   expect(chat!.foot).toBe(floor);
-  expect([chat!.left, chat!.width]).toEqual([1044, 384]);
+  expect([chat!.left, chat!.width]).toEqual([1068, 360]);
 });

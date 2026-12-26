@@ -69,6 +69,19 @@ it("shows what is typed, word by word, with the caret after the last letter", as
   );
 });
 
+it("ends a hint wider than its field in an ellipsis, and shows one that fits whole", async () => {
+  const hintAt = (width: number) => {
+    const placeholder = "Message Prowess";
+    const field = typingField({ label: "Chat", labelUnseen: true, placeholder, value: "", width, onType: () => {} });
+    view.show(() => stack([field], PAGE));
+    return drawn()
+      .words.map(({ text }) => text)
+      .join("");
+  };
+  await vi.waitFor(() => expect(hintAt(100)).toBe("Message…"));
+  expect(hintAt(200)).toBe("Message Prowess");
+});
+
 it("puts back what the caller refuses, and keeps the caret where the player types", async () => {
   view.show(() =>
     stack([codeBoxes({ label: "Code", value: "12", length: 6, refused: false, onType: () => {} })], PAGE),

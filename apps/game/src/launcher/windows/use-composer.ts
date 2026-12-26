@@ -92,31 +92,36 @@ export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
     place && placeLine(placeChip(place, readPlace), () => setPlace(null)),
     row(
       [
-        map &&
-          iconButton(words.chat.sharePlace, iconUrl("location"), () => setPlace(map.selected), {
-            kind: "quiet",
-            disabled: disabled || !map.selected,
-          }),
-        typingField({
-          label: `${words.chat.message} ${to}`,
-          labelUnseen: true,
-          placeholder: `${words.chat.message} ${to}`,
-          value: draft,
-          mostLetters: MESSAGE_MAX_LENGTH,
-          disabled,
-          grow: 1,
-          focusWhen: isCalled ? `${called}/${answered?.id ?? ""}` : undefined,
-          onType: (typed, at) => {
-            setDraft(typed);
-            mention.follow(typed, at);
-            setCaret(at);
-          },
-          onCaret: setCaret,
-          onKey,
-        }),
+        row(
+          [
+            map &&
+              iconButton(words.chat.sharePlace, iconUrl("location"), () => setPlace(map.selected), {
+                kind: "quiet",
+                disabled: disabled || !map.selected,
+              }),
+            typingField({
+              label: `${words.chat.message} ${to}`,
+              labelUnseen: true,
+              placeholder: `${words.chat.message} ${to}`,
+              value: draft,
+              mostLetters: MESSAGE_MAX_LENGTH,
+              disabled,
+              grow: 1,
+              focusWhen: isCalled ? `${called}/${answered?.id ?? ""}` : undefined,
+              onType: (typed, at) => {
+                setDraft(typed);
+                mention.follow(typed, at);
+                setCaret(at);
+              },
+              onCaret: setCaret,
+              onKey,
+            }),
+          ],
+          { grow: 1, align: "end" },
+        ),
         button(words.chat.send, send, { kind: "send", disabled: disabled || !content }),
       ],
-      { gap: 8, align: "end" },
+      { gap: 4, align: "end" },
     ),
   ];
 };

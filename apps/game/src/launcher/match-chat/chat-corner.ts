@@ -4,9 +4,10 @@ import { framePlaces } from "@/three/game-ui/frame-places";
 import { openGameView } from "@/three/game-ui/game-layers";
 import { hudLook } from "@/three/ui/hud-look";
 import { appViewStyle } from "@/three/ui/ui-kit";
-import { column, stack } from "@/three/ui/ui-node";
+import { stack } from "@/three/ui/ui-node";
 
-const WIDTH = 384;
+import { DOCKED_CHAT } from "../windows/chat-size";
+
 const EDGE = 16;
 const MOST_HEIGHT = 440;
 const MOST_SHARE = 0.5;
@@ -18,9 +19,8 @@ export const ChatCorner = ({ open }: { open: boolean }) => {
     const { view, close } = openGameView("panel", appViewStyle());
     const show = () =>
       view.show((width, height) => {
-        const space = { width: WIDTH, height: Math.min(MOST_HEIGHT, height * MOST_SHARE), look };
-        const parts = [framePlaces.partIn("chat")?.build(space), framePlaces.partIn("chatStrip")?.build(space)];
-        return stack([column(parts, { width: WIDTH })], {
+        const space = { width: DOCKED_CHAT.width, height: Math.min(MOST_HEIGHT, height * MOST_SHARE), look };
+        return stack([framePlaces.partIn("chat")?.build(space)], {
           width,
           height,
           pad: [EDGE, EDGE, EDGE, EDGE],

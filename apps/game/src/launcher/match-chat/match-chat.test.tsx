@@ -171,7 +171,7 @@ const pane = () => page().querySelector<HTMLElement>("[data-chat-pane]");
 const chat = readChat(pane);
 const field = () => page().querySelector<HTMLInputElement>(`input[aria-label="${FIELD}"]`)!;
 const openStrip = () => act(async () => strip().click());
-const closeChat = () => press(pane()!, words.close);
+const closeChat = openStrip;
 const type = (value: string) =>
   act(async () => {
     field().value = value;
@@ -191,7 +191,8 @@ describe("the strip on a computer", () => {
     expect([pane(), reads()]).toEqual([null, 1]);
     await openStrip();
     expect([chat.lineIds(), reads()]).toEqual([["m1"], 1]);
-    expect(strip()).toBeNull();
+    expect(strip().textContent).toBe(`Aldric:${HELLO.content}`);
+    expect(buttonSaying(pane()!, words.close)).toBeUndefined();
     await closeChat();
     expect([pane(), strip().textContent]).toEqual([null, `Aldric:${HELLO.content}`]);
   });

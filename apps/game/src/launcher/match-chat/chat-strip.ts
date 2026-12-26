@@ -1,5 +1,4 @@
 import { useIdentitySession } from "@/hooks/context/identity-session";
-import { useFramePart } from "@/hooks/use-frame-part";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { icon, name as nameMark, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
@@ -16,7 +15,7 @@ const ICON = 22;
 interface ChatStripProps {
   zoneId: string;
   sign: string;
-  isOpen?: boolean;
+  isOpen: boolean;
   press: () => void;
 }
 
@@ -34,15 +33,9 @@ export const useChatStrip = ({ zoneId, sign, isOpen, press: toggle }: ChatStripP
   return (width) => chatStrip({ sign, isOpen, line, unread: status === "signed-in" ? unread : 0, press }, width);
 };
 
-export const ChatStrip = (strip: ChatStripProps) => {
-  const draw = useChatStrip(strip);
-  useFramePart("chatStrip", { build: ({ width }) => draw(width) });
-  return null;
-};
-
 interface StripView {
   sign: string;
-  isOpen?: boolean;
+  isOpen: boolean;
   line: StripLine;
   unread: number;
   press?: () => void;
@@ -59,8 +52,8 @@ const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripV
     press,
     badge: unread > 0 ? { word: String(unread), label: words.unreadChatMessages(unread) } : undefined,
     disabled: press === undefined,
-    folds: isOpen === undefined ? undefined : isOpen ? "down" : "up",
-    attributes: { "data-chat-strip": "", ...(isOpen !== undefined && { "aria-expanded": String(isOpen) }) },
+    folds: isOpen ? "down" : "up",
+    attributes: { "data-chat-strip": "", "data-tip": "", "aria-expanded": String(isOpen) },
     body: [
       row(
         [

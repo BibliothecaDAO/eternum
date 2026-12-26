@@ -10,7 +10,6 @@ const DESKTOP_ORDER = [
   "season",
   "achievements",
   "shop",
-  "chat",
   "settings",
 ] as const satisfies readonly HudSurface[];
 

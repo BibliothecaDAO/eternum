@@ -160,6 +160,12 @@ const pressPlace = (word) => `(() => {
   return Boolean(slot);
 })()`;
 
+const OPEN_CHAT = `(() => {
+  const bar = document.querySelector("[data-chat-strip]");
+  bar?.click();
+  return Boolean(bar) || ${pressPlace(wordAt("chatWord"))};
+})()`;
+
 const SEASON_BOARD_WORDS = `(() => {
   const board = document.querySelector("[data-season-board]");
   return board ? board.textContent.split(/\\s+/).filter((word) => /[\\p{L}\\p{N}]/u.test(word)).length : null;
@@ -185,7 +191,7 @@ const MATCH_WINDOWS = [
     shows: pressable('[role="dialog"] button', wordAt("settings.reload")),
   },
   { name: "settings-closed", act: CLOSE_WINDOW, shows: `!(${present('[role="dialog"]')})` },
-  { name: "chat", act: pressPlace(wordAt("chatWord")), shows: present(LONG_MESSAGE) },
+  { name: "chat", act: OPEN_CHAT, shows: present(LONG_MESSAGE) },
   {
     name: "message-pressed",
     act: press(`${LONG_MESSAGE} button`),

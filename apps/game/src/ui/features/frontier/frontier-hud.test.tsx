@@ -68,7 +68,7 @@ playFrontierHud();
 /** What the page shows of chat: whether the client is connected, and the unread count where the layout shows it. */
 const chatReading = () => ({
   connected: useRealtimeChatStore.getState().client !== null,
-  unread: host.querySelector(`[aria-label="Places"] [aria-label="${words.unreadChatMessages(3)}"]`)?.textContent,
+  unread: host.querySelector(`[aria-label="${words.unreadChatMessages(3)}"]`)?.textContent,
 });
 
 const TEAM_ROOM = aspectChatRoom("0x1ab9", 1, aspects[0].id);
@@ -325,6 +325,24 @@ it("opens and closes a place from a phone's bar, and marks the one shown there a
   expect(menuButton().getAttribute("aria-current")).toBe("page");
 });
 
+it("gives way between a computer's chat and a page: opening one closes the other, and the chat's bar stays", async () => {
+  viewport.set(1440);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  await renderHud();
+  const bar = () => host.querySelector<HTMLButtonElement>("[data-chat-strip]")!;
+  const open = () => ({
+    chat: host.querySelector("[data-chat-pane]") !== null,
+    page: surfaceNamed("Research") !== null,
+    bar: bar().getAttribute("aria-expanded"),
+  });
+  await pressPlace("Research");
+  expect(open()).toEqual({ chat: false, page: true, bar: "false" });
+  await act(async () => bar().click());
+  expect(open()).toEqual({ chat: true, page: false, bar: "true" });
+  await pressPlace("Research");
+  expect(open()).toEqual({ chat: false, page: true, bar: "false" });
+});
+
 it("closes a popover first and the page under it next, one Escape each", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
@@ -553,7 +571,7 @@ it("opens chat on Global over the game when a mention's alert is pressed, the ga
   }
 });
 
-it("keeps chat shut for a signed-out player on a desktop: Enter opens nothing and its place opens on the sign in it needs", async () => {
+it("keeps chat shut for a signed-out player on a desktop: Enter opens nothing and its bar asks for the sign in it needs", async () => {
   identity.status = "anonymous";
   const requested = vi.fn();
   signIn.request = requested;
@@ -562,11 +580,7 @@ it("keeps chat shut for a signed-out player on a desktop: Enter opens nothing an
     await renderHud();
     await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })));
     expect([chatOpen(), document.querySelector("[data-chat-pane]")]).toEqual([false, null]);
-    await pressPlace(wordTable.chatWord);
-    const signInButton = [...host.querySelectorAll("button")].find(
-      (button) => (button.getAttribute("aria-label") ?? button.textContent) === wordTable.app.signIn,
-    )!;
-    await act(async () => signInButton.click());
+    await act(async () => host.querySelector<HTMLButtonElement>("[data-chat-strip]")!.click());
     expect(requested).toHaveBeenCalledOnce();
     expect(chatOpen()).toBe(false);
   } finally {
