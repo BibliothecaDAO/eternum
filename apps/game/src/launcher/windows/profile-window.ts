@@ -19,11 +19,11 @@ import { failureText } from "./failure-text";
 import { smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
-const PORTRAITS_ACROSS = 4;
-const PORTRAIT_GAP = 10;
+const PORTRAITS_ACROSS = 6;
+const PORTRAIT_GAP = 8;
 const CHOSEN_MARK = { label: "", size: 24, iconUrl: iconUrl("check"), tint: "good" } as const;
 
-const useProfileForm = (user: Session["user"], firstPortrait: string | null, onSaved: () => void) => {
+export const useProfileForm = (user: Session["user"], firstPortrait: string | null, onSaved: () => void) => {
   const current = profileOfIdentityUser(user).name;
   const [typed, setTyped] = useState(current ?? user.suggestedName ?? "");
   const [face, setFace] = useState<string | null>(user.image ?? firstPortrait);
@@ -54,7 +54,7 @@ const useProfileForm = (user: Session["user"], firstPortrait: string | null, onS
   return { typed, face, violation, refusal, canSave, saving, type, choose: setFace, save: () => void save() };
 };
 
-type ProfileForm = ReturnType<typeof useProfileForm>;
+export type ProfileForm = ReturnType<typeof useProfileForm>;
 
 export const ProfileWindow = ({
   title,
@@ -74,7 +74,7 @@ export const ProfileWindow = ({
   return null;
 };
 
-const profileForm = (form: ProfileForm, width: number): UiChildren => {
+export const profileForm = (form: ProfileForm, width: number): UiChildren => {
   const empty = form.typed.trim() === "";
   return [
     typingField({
@@ -95,9 +95,7 @@ const profileForm = (form: ProfileForm, width: number): UiChildren => {
     failureText(form.refusal),
     portraitGrid(form.face, form.choose, width),
     button(words.profile.save, form.save, {
-      kind: "primary",
-      iconUrl: iconUrl("check"),
-      size: "large",
+      kind: "send",
       disabled: !form.canSave,
       busy: form.saving ? words.signIn.saving : undefined,
     }),

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { forgetRememberedWallet, useDefaultWallet } from "@/hooks/context/default-wallet";
@@ -15,9 +16,9 @@ export interface LeftInWallet {
   retry: (() => void) | null;
 }
 
-const useLeftInWallet = (): LeftInWallet => {
+const useLeftInWallet = (isOpen: boolean): LeftInWallet => {
   const { wallet, failed, retry: readWallet } = useDefaultWallet();
-  const address = wallet?.address ?? null;
+  const address = (isOpen && wallet?.address) || null;
   const { holdings, pending, unread, retry: readBalances } = useHoldings(address);
   if (failed) return { held: [], reading: false, retry: readWallet };
   if (wallet === null) return { held: [], reading: false, retry: null };
@@ -29,9 +30,12 @@ const useLeftInWallet = (): LeftInWallet => {
   };
 };
 
-export const useAccountDeletion = (email: string, confirming: boolean) => {
+export const useAccountDeletion = (email: string, isOpen: boolean) => {
   const navigate = useNavigate();
-  const left = useLeftInWallet();
+  const [asked, setConfirming] = useState(false);
+  const confirming = asked && isOpen;
+  if (asked && !isOpen) setConfirming(false);
+  const left = useLeftInWallet(isOpen);
   const { standing } = useWalletStanding();
   const entry = useEmailCode(
     confirming ? email : null,
@@ -42,5 +46,14 @@ export const useAccountDeletion = (email: string, confirming: boolean) => {
     },
     (cause) => failureSentence("delete", cause),
   );
-  return { left, hasBackup: Boolean(standing?.backup), entry, openWallet: () => navigate(WALLET_PATH) };
+  return {
+    left,
+    hasBackup: Boolean(standing?.backup),
+    entry,
+    confirming,
+    confirm: () => setConfirming(true),
+    openWallet: () => navigate(WALLET_PATH),
+  };
 };
+
+export type AccountDeletion = ReturnType<typeof useAccountDeletion>;

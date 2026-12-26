@@ -701,7 +701,6 @@ export const STEP_SETS = {
             browser.read(`Boolean(document.querySelector('[role="dialog"][aria-label="${label}"]'))`);
           if (!isOpen(HUD_WORDS.settings)) await openPlace(browser, HUD_WORDS.settings);
           await readUntil(() => isOpen(HUD_WORDS.settings), Boolean, SHEET_WAIT_MS);
-          browser.click(wordAt("settings.graphics"));
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
@@ -713,14 +712,10 @@ export const STEP_SETS = {
           );
           const shot = extraScreenshot("settings");
           browser.run(["press", "Escape"]);
-          await readUntil(() => isOpen(HUD_WORDS.settings), Boolean, SHEET_WAIT_MS);
-          browser.run(["press", "Escape"]);
           return { ...ready, shot };
         },
         verify: ({ played }) =>
-          played.qualities.length > 0
-            ? completed(played)
-            : failed("Settings must open Graphics with its Quality choices", played),
+          played.qualities.length > 0 ? completed(played) : failed("Settings must hold the Quality choices", played),
       },
     ],
   },

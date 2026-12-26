@@ -50,7 +50,7 @@ const cutBy = (tip: number, seen: Area, middle: number, half: number): number =>
 };
 
 const rimOf = ({ tile, nine }: UiRendered, { width, height }: UiPlaced): number =>
-  tile ? tileRim({ width, height }) : (nine?.rim ?? height * RIM_SHARE);
+  tile ? tileRim({ width, height }, tile.face) : (nine?.rim ?? height * RIM_SHARE);
 
 const staysInside = (seen: Area, frame: UiPlaced): boolean => {
   const { x, y, width, height, node } = frame;

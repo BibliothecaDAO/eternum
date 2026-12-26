@@ -143,7 +143,7 @@ export const windowsOf = (look: UiLook) => {
         maxHeight,
         pad: hasFoot ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
         paint: {
-          ...look.surface.sheet.rest,
+          ...look.surface.pane.rest,
           mist: { tint: mist, on: "panel" },
         },
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },

@@ -32,7 +32,7 @@ export function drawSlider(
   ringTrack: (track: { y: number; height: number }) => void,
 ): void {
   const { node, x, width, height } = placed;
-  const { thumb, value } = node;
+  const { thumb, thumbTall = thumb, value } = node;
   const shown = (color: UiSlider["fill"]) => (node.disabled ? withAlpha(color, color[3] * DISABLED_STRENGTH) : color);
   const middle = y + height / 2;
   const at = placeOf(placed, value);
@@ -47,5 +47,5 @@ export function drawSlider(
     clip,
   );
   ringTrack(track);
-  painter.plate(at - thumb / 2, middle - thumb / 2, thumb, thumb, node.thumbFace, clip);
+  painter.plate(at - thumb / 2, middle - thumbTall / 2, thumb, thumbTall, node.thumbFace, clip);
 }

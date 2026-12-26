@@ -10,7 +10,7 @@ export interface SwitchOptions {
   face?: "switch" | "check";
 }
 
-const SWITCH = { width: 64, height: 32, thumbAt: 18 } as const;
+const SWITCH = { width: 46, height: 24, thumb: 16 } as const;
 const FAINT = 0.5;
 const CHECK_SIZE = 24;
 const CHECK_TICK = "M7 12.5l3.5 3.5 6.5-7.5";
@@ -40,9 +40,10 @@ export const switchOf =
 
 const track = ({ skin }: UiLook, on: boolean, disabled: boolean): UiBox => {
   const { ground, rim, thumb } = skin.switch[on ? "on" : "off"];
-  const middle = on ? SWITCH.width - SWITCH.thumbAt : SWITCH.thumbAt;
-  const drawing = `<path d='M10 1.5H54L62.5 16 54 30.5H10L1.5 16Z' fill='${ground}' stroke='${rim}' stroke-width='2'/><path d='M${middle - 6} 6h12l6 10-6 10h-12l-6-10Z' fill='${thumb}' stroke='${skin.switch.edge}' stroke-width='1.5'/>`;
-  const { width, height } = SWITCH;
+  const { width, height, thumb: side } = SWITCH;
+  const inset = (height - side) / 2;
+  const at = on ? width - inset - side : inset;
+  const drawing = `<rect x='1' y='1' width='${width - 2}' height='${height - 2}' rx='6' fill='${ground}' stroke='${rim}' stroke-width='1.5'/><rect x='${at}' y='${inset}' width='${side}' height='${side}' rx='4' fill='${thumb}'/>`;
   return row([image(drawnUrl(width, height, drawing), width, { height, opacity: disabled ? FAINT : 1 })], {
     width,
     height,

@@ -13,33 +13,42 @@ import {
 } from "@/shell/news/patch-note";
 import { ageOf } from "@/shell/play/ages";
 import { button, icon, read, TONE, TYPE, paragraph, rule } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
+const ACTIONS_GAP = 8;
 const CHANGE_ICON = 40;
 const ARROW = 16;
 
 export const NewsWindow = ({ onClose }: { onClose: () => void }) => {
+  const { note, actions } = useReleaseNotes(true);
+  useSmallWindow(smallWindow({ title: words.app.whatsNew, close: onClose, body: () => [note()], actions }));
+  return null;
+};
+
+export const releaseLines = ({ note, actions }: ReleaseNotes): UiChildren => [
+  note(),
+  row(actions, { gap: ACTIONS_GAP }),
+];
+
+export type ReleaseNotes = ReturnType<typeof useReleaseNotes>;
+
+export const useReleaseNotes = (isOpen: boolean) => {
   const [shown, setShown] = useState(0);
   const newestRead = useNewestNoteRead();
   useEffect(() => {
-    if (!newestRead) void markNewestNoteRead();
-  }, [newestRead]);
+    if (isOpen && !newestRead) void markNewestNoteRead();
+  }, [isOpen, newestRead]);
   const browse = (label: string, to: number) =>
     button(label, () => setShown(to), { disabled: patchNotes[to] === undefined });
-  useSmallWindow(
-    smallWindow({
-      title: words.app.whatsNew,
-      close: onClose,
-      body: () => [release(patchNotes[shown]!)],
-      actions: [browse(words.news.olderUpdate, shown + 1), browse(words.news.nextUpdate, shown - 1)],
-    }),
-  );
-  return null;
+  return {
+    note: () => release(patchNotes[shown]!),
+    actions: [browse(words.news.olderUpdate, shown + 1), browse(words.news.nextUpdate, shown - 1)],
+  };
 };
 
 const release = (note: PatchNote): UiBox =>

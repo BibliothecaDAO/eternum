@@ -195,6 +195,7 @@ export interface UiSlider extends UiPlacement {
   step: number;
   disabled: boolean;
   thumb: number;
+  thumbTall?: number;
   fill: UiColor;
   rest: UiColor;
   thumbFace: UiPaint;

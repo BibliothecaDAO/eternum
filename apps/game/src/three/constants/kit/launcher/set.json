@@ -9,7 +9,7 @@
     "tile": "stone"
   },
   "close": {
-    "tile": "stone",
+    "tile": "slate",
     "crossed": true
   },
   "danger": {
@@ -62,5 +62,11 @@
   },
   "well": {
     "tile": "well"
+  },
+  "pane": {
+    "tile": "pane"
+  },
+  "slate": {
+    "tile": "slate"
   }
 }

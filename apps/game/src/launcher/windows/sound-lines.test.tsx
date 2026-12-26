@@ -25,12 +25,14 @@ vi.mock("@/audio/core/AudioManager", async (importOriginal) => {
 import { openWindowInTestPage } from "@/testing/small-window";
 import { words } from "@/ui/design-system/kit/words";
 
-import { SoundWindow } from "./sound-window";
+import { SettingsWindow } from "./settings-window";
 
 let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
 
 const open = async (inMatch: boolean) => {
-  page = await openWindowInTestPage(<SoundWindow inMatch={inMatch} onClose={() => {}} />);
+  page = await openWindowInTestPage(
+    <SettingsWindow match={inMatch ? { guide: "/", leave: () => {} } : undefined} onClose={() => {}} />,
+  );
 };
 const slider = (label: string) =>
   page.dialog()!.querySelector<HTMLInputElement>(`input[type="range"][aria-label="${label}"]`)!;

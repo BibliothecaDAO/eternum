@@ -53,6 +53,8 @@ const PHONE = {
 const NARROW_PHONE = { ...PHONE, width: 348, play: { ...PHONE.play, width: 104, letters: 23 } } as const;
 const NARROW_UNDER = 376;
 const LEAST_LETTERS = 12;
+const LINE_SHARE = 1.2;
+const PLAY_ROOM = 8;
 const NEWS_SIGN = "!";
 const BREAKS = /(?<=[-\s])/;
 
@@ -106,7 +108,9 @@ export const placeBarOf = (look: UiLook) => {
       );
     return stack(
       [
-        plate(stack([], { key: "rail", width, height: rail, offset: [0, top] }), { face: "panel" }),
+        plate(stack([], { key: "rail", width, height: rail, offset: [0, top], element: { tag: "div" } }), {
+          face: "panel",
+        }),
         ...doorsFrom(before, 0),
         ...doorsFrom(after, side + middle),
         play && playTile(play, measures, side),
@@ -155,7 +159,7 @@ export const placeBarOf = (look: UiLook) => {
     x: number,
   ): UiBox => {
     const { width, height, letters, sidePad } = play;
-    const usual = { ...titled(type.title), size: letters, line: Math.round(letters * 1.2) };
+    const usual = { ...titled(type.title), size: letters, line: Math.round(letters * LINE_SHARE) };
     const room = width - sidePad * 2;
     const inkWidth = (part: string) => {
       const { left, right } = textOverhang(part, usual);
@@ -163,8 +167,9 @@ export const placeBarOf = (look: UiLook) => {
     };
     const fitting = (part: string) => Math.min(letters, Math.floor((letters * room) / inkWidth(part)));
     const lines = fitting(word) < LEAST_LETTERS ? word.split(BREAKS) : [word];
-    const size = Math.min(...lines.map(fitting));
-    const style = { ...usual, size, line: Math.round(size * 1.2) };
+    const tallest = Math.floor((height - PLAY_ROOM * 2) / (lines.length * LINE_SHARE));
+    const size = Math.min(tallest, ...lines.map(fitting));
+    const style = { ...usual, size, line: Math.round(size * LINE_SHARE) };
     const centredByItsInk = (part: string): UiBox => {
       const { left, right } = textOverhang(part, style);
       return row([text(part, style, disabled ? tone.muted : tone.ink, { lines: 1 })], { pad: [0, right, 0, left] });

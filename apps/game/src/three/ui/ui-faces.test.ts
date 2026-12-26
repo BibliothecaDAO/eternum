@@ -10,7 +10,7 @@ import { APP_LOOKS } from "./ui-look";
 import { column } from "./ui-node";
 import type { SkinName, SurfaceName } from "./ui-skin";
 
-const NEVER_CHOSEN = new Set(["sheet", "play", "danger", "own", "ally", "foe", "mark", "news"]);
+const NEVER_CHOSEN = new Set(["sheet", "play", "danger", "own", "ally", "foe", "mark", "news", "pane", "send"]);
 const SKINS: readonly SkinName[] = ["launcher", "match"];
 const FACES = SKINS.flatMap((skin) =>
   Object.entries({ ...KIT_FACES[skin].surface, ...KIT_FACES[skin].disc }).map(

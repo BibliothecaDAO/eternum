@@ -22,6 +22,7 @@ import { spinner } from "./parts/spinner";
 import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
+import { paneOf } from "./parts/pane";
 import { paragraphOf } from "./parts/paragraph";
 import { plateOf, type PlateOptions, roomIn } from "./parts/plate";
 import { floatingOf } from "./parts/floating";
@@ -233,7 +234,7 @@ export const kitOf = (look: UiLook) => {
     const waits = press === null && href === undefined && !disabled;
     const busy = options.busy ?? (waits ? label : undefined);
     const type = look.button.type[kind];
-    const face = look.surface[kind];
+    const face = look.surface[kind === "secondary" && size === "small" ? "light" : kind];
     const { height, sidePad: usual, iconSize, letters } = sizes[size];
     const sidePad = picture ? PICTURE_SIDE : usual;
     const drawnHeight = picture ? picture.size + PICTURE_ROOM : height;
@@ -416,6 +417,7 @@ export const kitOf = (look: UiLook) => {
     ...cardsOf(look),
     floating: floatingOf(look),
     paragraph: paragraphOf(look),
+    ...paneOf(look),
     tree: treeOf(look),
     menu: menuOf(look),
     ...fieldsOf(look),
@@ -491,6 +493,8 @@ export const {
   codeBoxes,
   sizeRow,
   menu,
+  paneGroup,
+  paneLine,
   paragraph,
   bigButton,
   shade,

@@ -1,14 +1,16 @@
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
+import { lazyComponent } from "@/utils/lazy-component";
 
 import { AddressedChat } from "./launcher-chat";
 import { NewsWindow } from "./news-window";
 import { PrizeWalletWindow } from "./prize-wallet-window";
-import { SettingsWindow } from "./settings-window";
 import { windowAt } from "./window-address";
+
+const SettingsWindow = lazyComponent(() => import("./settings-window"), "SettingsWindow");
 
 export const AddressedWindow = () => {
   const shown = windowAt(useLocation());
@@ -19,7 +21,11 @@ export const AddressedWindow = () => {
     case "news":
       return <NewsWindow onClose={close} />;
     case "settings":
-      return <SettingsWindow key={shown.part} opensAt={shown.part} onClose={close} />;
+      return (
+        <Suspense fallback={null}>
+          <SettingsWindow key={shown.fold} opensAt={shown.fold} onClose={close} />
+        </Suspense>
+      );
     case "prizes":
       return <AskedPrizes next={shown.next} onClose={close} />;
     default:

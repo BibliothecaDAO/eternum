@@ -283,6 +283,51 @@
           "letters": "off"
         }
       }
+    },
+    "pane": {
+      "piece": "panel",
+      "letters": "light",
+      "fill": "#0c0e16",
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "edge": 14,
+      "small": {
+        "under": 120,
+        "piece": "tray"
+      }
+    },
+    "light": {
+      "piece": "plate",
+      "letters": "light",
+      "fill": "#33363f",
+      "sinks": 2,
+      "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tall": {
+        "over": 64,
+        "piece": "block"
+      },
+      "ends": 8
+    },
+    "send": {
+      "piece": "glass",
+      "letters": "onMain",
+      "fill": "#7b47d0",
+      "sinks": 2,
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      }
     }
   },
   "disc": {
@@ -347,27 +392,41 @@
     "edge": "rgba(217, 212, 238, 0.4)",
     "ringTrack": "rgba(11,6,18,.8)",
     "fill": {
-      "good": ["#7deebd", "#27a37c"],
-      "gold": ["#ffe08a", "#eda32c"],
-      "bad": ["#ff8f78", "#c0392b"],
-      "warn": ["#ffc870", "#c9701a"]
+      "good": [
+        "#7deebd",
+        "#27a37c"
+      ],
+      "gold": [
+        "#ffe08a",
+        "#eda32c"
+      ],
+      "bad": [
+        "#ff8f78",
+        "#c0392b"
+      ],
+      "warn": [
+        "#ffc870",
+        "#c9701a"
+      ]
     }
   },
   "switch": {
     "on": {
-      "ground": "#5b34b0",
-      "rim": "#e2b65c",
-      "thumb": "#f6ead0"
+      "ground": "#6d4a16",
+      "rim": "#e9b24c",
+      "thumb": "#f6cf78"
     },
     "off": {
-      "ground": "#1b1a26",
-      "rim": "#a8843f",
-      "thumb": "#8d8a96"
-    },
-    "edge": "#0d0c14"
+      "ground": "#0d0a14",
+      "rim": "#7a5a2c",
+      "thumb": "#8c8096"
+    }
   },
   "count": {
-    "fill": ["#ff5b45", "#d62020"],
+    "fill": [
+      "#ff5b45",
+      "#d62020"
+    ],
     "rim": "#ffffff",
     "ink": "#ffffff"
   },

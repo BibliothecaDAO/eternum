@@ -136,7 +136,7 @@ const coverMist = (side: number) => {
 };
 const partMist = (covers: readonly Object3D[], add: Stage["add"], each: Stage["each"]) => {
   let seconds = 0;
-  covers.forEach(add);
+  covers.forEach((cover) => add(cover));
   each((delta) => {
     seconds += delta;
     const share = Math.min(1, Math.max(0, (seconds - MIST_PARTS.after) / MIST_PARTS.over));

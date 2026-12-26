@@ -7,6 +7,7 @@ const OF_THE_SKIN = {
   panel: "sheet",
   quiet: "quiet",
   button: "secondary",
+  light: "light",
   strip: "notice",
   well: "well",
   primary: "primary",

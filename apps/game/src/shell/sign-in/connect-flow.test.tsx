@@ -382,6 +382,37 @@ describe("Connect", () => {
     }
   });
 
+  it("takes no press until it knows every way in, so none moves under a finger", async () => {
+    let answer = (_: SocialProvider[]) => {};
+    vi.spyOn(identityClient, "availableSignInProviders").mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const ui = await mount("/results");
+    const offered = () =>
+      [...ui.window()!.querySelectorAll("button")].flatMap(({ textContent }) => (textContent ? [textContent] : []));
+    try {
+      await ui.ask();
+      expect(offered()).toEqual([]);
+      await act(async () => answer(["google"]));
+      expect(offered()).toEqual([words.signIn.continueWith("google"), words.signIn.sendCode]);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
+  it("offers the emailed code when the ways in cannot be read", async () => {
+    vi.spyOn(identityClient, "availableSignInProviders").mockRejectedValue(new Error("offline"));
+    const ui = await mount("/results");
+    try {
+      await ui.ask();
+      expect([...ui.window()!.querySelectorAll("button")].at(-1)?.textContent).toBe(words.signIn.sendCode);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
   it("stays shut for a player who already has a name and a payout wallet", async () => {
     useIdentitySessionStore.setState({
       status: "signed-in",

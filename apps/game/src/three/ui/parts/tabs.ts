@@ -1,4 +1,4 @@
-import { tintOf, type UiLook, type UiTint } from "../ui-look";
+import { FINGER_PRESS, tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, fainter, image, row, text, type UiBox, type UiColor, type UiElement } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { type BadgeOptions, badgeOf } from "./badge";
@@ -40,7 +40,7 @@ const UNDER = {
   phoneGap: 2,
   phoneAir: 18,
 } as const;
-const WORDS_ONLY = { height: 44, letters: { phone: 14, desktop: 15 }, pad: [0, 16, 0, 16] } as const;
+const WORDS_ONLY = { height: 36, letters: { phone: 14, desktop: 15 }, pad: [0, 16, 0, 16] } as const;
 const CROWDED = { from: 4, phone: 12 } as const;
 const GAP = 4;
 const FAINT = 0.45;
@@ -85,6 +85,7 @@ export const tabsOf = (look: UiLook) => {
         {
           height,
           pad,
+          leastPress: FINGER_PRESS,
           ...(!pictured && { shrink: true, leastSidePad: GAP }),
           align: "center",
           justify: choice.iconUrl ? "between" : "center",
@@ -117,7 +118,7 @@ export const tabsOf = (look: UiLook) => {
       };
       return plateOf(look)(
         { ...pictureOverWord(choice, ink), key: `tab-${key}`, element },
-        { face: pictured ? "block" : "button", chosen: lit, off: disabled },
+        { face: pictured ? "block" : "light", chosen: lit, off: disabled },
       );
     };
 

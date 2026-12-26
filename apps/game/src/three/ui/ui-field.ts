@@ -204,6 +204,9 @@ export const fieldsOf = (look: UiLook) => {
     });
   };
 
+  const [goldTop, goldFoot] = look.bar.fill.gold;
+  const volumeThumb = { thumb: 14, thumbTall: 20, thumbFace: { fill: goldTop, fillTo: goldFoot, radius: 4 } };
+
   const slide = ({ label, value, most, step = 1, disabled = false, touch, onSize }: UiSizeRowOptions): UiSlider =>
     slider({
       value,
@@ -256,7 +259,7 @@ export const fieldsOf = (look: UiLook) => {
     const set = { ...options, onSize };
     const by = (change: number, reached: boolean) => (disabled || reached ? undefined : () => onSize(value + change));
     const width = SIZE_STEP_WIDTH;
-    if (!words) return row([slide(set)], { align: "center", grow: 1 });
+    if (!words) return row([{ ...slide(set), ...volumeThumb }], { align: "center", grow: 1 });
     return row(
       [
         sizeButton("−", words.fewer, by(-step, value <= 0), { width }),

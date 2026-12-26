@@ -92,7 +92,8 @@ it("offers Leave game and the keys in a match alone, the guide its own mode's", 
   const opened = vi.spyOn(window, "open").mockReturnValue(null);
   await openInMatch();
   expect(offered(MATCH_ONLY)).toEqual(MATCH_ONLY);
-  await page.press(words.profile.guide);
+  await page.press(words.settings.aboutRealms);
+  await page.press(words.footer.guide.word);
   expect(opened.mock.calls[0]![0]).toBe(HOW_TO_PLAY_BY_MODE.frontier);
   await page.close();
   await openAtHome();
@@ -110,7 +111,7 @@ it("offers no keys on a touch screen, and Install until the app is installed", a
   expect(offered(BY_DEVICE)).toEqual([]);
 });
 
-it("lists each key under the view it works in, and closes back to Settings", async () => {
+it("lists each key under the view it works in, and folds away", async () => {
   const action = () => {};
   const leave = {
     key: "Escape",
@@ -130,15 +131,14 @@ it("lists each key under the view it works in, and closes back to Settings", asy
       `${words.realm}Esc${words.hud.leaveLocalView}`,
     ].join(""),
   );
-  await page.press(words.close);
-  expect(page.title()).toBe(words.profile.settings);
+  await page.press(words.settings.shortcuts);
+  expect(page.text()).not.toContain(words.hud.backOut);
   expect(onClose).not.toHaveBeenCalled();
 });
 
 it("saves a quality at once, says it applies after a reload until undone, and reloads the page as it is", async () => {
   const reload = vi.spyOn(pageNavigation, "reload").mockImplementation(() => {});
   await openInMatch();
-  await page.press(words.settings.graphics);
   const before = chosenQuality()!;
   await page.press(words.settings.qualities.low);
   expect(JSON.parse(localStorage.getItem("eternum-graphics")!)).toEqual({ quality: "low", shadows: true });
@@ -154,7 +154,6 @@ it("saves a quality at once, says it applies after a reload until undone, and re
 it("applies Reduced motion with nothing to reload, and offers Haptics only where the device vibrates", async () => {
   device({ touch: true, vibrates: true });
   await openInMatch();
-  await page.press(words.settings.graphics);
   const before = isOn(words.settings.reducedMotion);
   await page.click(switchNamed(words.settings.reducedMotion)!);
   expect(isOn(words.settings.reducedMotion)).not.toBe(before);
@@ -164,7 +163,6 @@ it("applies Reduced motion with nothing to reload, and offers Haptics only where
   await page.close();
   device({ touch: true });
   await openInMatch();
-  await page.press(words.settings.graphics);
   expect(switchNamed(words.settings.haptics)).toBeNull();
 });
 

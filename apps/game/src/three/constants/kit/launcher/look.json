@@ -41,7 +41,7 @@
   "window": {
     "rim": 7,
     "corner": 24,
-    "inside": 18
+    "inside": 24
   },
   "surface": {
     "placeDoor": {
@@ -67,6 +67,41 @@
       "piece": "gold",
       "letters": "onMain",
       "fill": "#c98a1c"
+    },
+    "pane": {
+      "piece": "pane",
+      "letters": "light",
+      "fill": "#1c1829",
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      }
+    },
+    "send": {
+      "piece": "gold",
+      "letters": "onMain",
+      "fill": "#c98a1c",
+      "sinks": 2,
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      }
+    },
+    "light": {
+      "piece": "slate",
+      "letters": "light",
+      "fill": "#3a3545",
+      "sinks": 1,
+      "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
+        "off": {
+          "letters": "off"
+        }
+      }
     }
   },
   "disc": {

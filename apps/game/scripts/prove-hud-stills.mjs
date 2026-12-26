@@ -104,8 +104,9 @@ const windowNamed = (name) =>
   `[...document.querySelectorAll('[role="dialog"]')].at(-1)?.getAttribute("aria-label") === ${JSON.stringify(name)}`;
 const present = (selector) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
 const CLOSE_WINDOW = inWindow(wordAt("close"));
-const SOUND = wordAt("settings.sound");
-const GRAPHICS = wordAt("settings.graphics");
+const ABOUT_REALMS = wordAt("settings.aboutRealms");
+const isUnfolded = (name) =>
+  `[...document.querySelectorAll('[role="dialog"] button[aria-expanded="true"]')].some((fold) => fold.textContent.includes(${JSON.stringify(name)}))`;
 const QUEST_CHIP = "[data-daily-quest-chip]";
 const QUEST_CARD = { name: "quest-card", act: press(QUEST_CHIP), or: [OPEN_TODAY, press(QUEST_CHIP)] };
 
@@ -176,15 +177,13 @@ const MATCH_WINDOWS = [
     or: [press("[data-hud-menu]"), pressNamed('section[aria-label="Menu"] button', SETTINGS)],
     shows: windowNamed(SETTINGS),
   },
-  { name: "sound", act: inWindow(SOUND), shows: windowNamed(SOUND) },
-  { name: "sound-closed", act: CLOSE_WINDOW, shows: windowNamed(SETTINGS) },
-  { name: "graphics", act: inWindow(GRAPHICS), shows: windowNamed(GRAPHICS) },
+  { name: "about", act: inWindow(ABOUT_REALMS), shows: isUnfolded(ABOUT_REALMS) },
+  { name: "about-folded", act: inWindow(ABOUT_REALMS), shows: `!(${isUnfolded(ABOUT_REALMS)})` },
   {
     name: "graphics-changed",
     act: press('[role="dialog"] [role="tab"][aria-selected="false"]'),
     shows: pressable('[role="dialog"] button', wordAt("settings.reload")),
   },
-  { name: "graphics-closed", act: CLOSE_WINDOW, shows: windowNamed(SETTINGS) },
   { name: "settings-closed", act: CLOSE_WINDOW, shows: `!(${present('[role="dialog"]')})` },
   { name: "chat", act: pressPlace(wordAt("chatWord")), shows: present(LONG_MESSAGE) },
   {

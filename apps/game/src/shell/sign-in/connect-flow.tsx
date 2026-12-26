@@ -147,7 +147,7 @@ const AnonymousConnect = ({
   const onStartScreen = step.kind === "start" || step.kind === "inApp";
   const attempt = useSocialAttempt(
     returnTo,
-    appHere && onStartScreen && providers.includes("discord") ? "discord" : null,
+    appHere && onStartScreen && providers?.includes("discord") ? "discord" : null,
   );
 
   const startProvider = (provider: SocialProvider, out: Step, open: () => void) => {
@@ -197,7 +197,7 @@ const AnonymousConnect = ({
       async () => {
         setStep({ kind: "code", email, expiresAt: codeExpiry(await identityClient.sendSignInCode(email)) });
       },
-      (cause) => sendCodeFailure(providers, cause),
+      (cause) => sendCodeFailure(providers ?? [], cause),
     );
 
   if (step.kind === "handoff")
@@ -251,7 +251,7 @@ const AnonymousConnect = ({
  * may not leave for a third party (the iOS app): there the emailed code is the way in.
  */
 const useSignInProviders = () => {
-  const [providers, setProviders] = useState<SocialProvider[]>([]);
+  const [providers, setProviders] = useState<SocialProvider[] | null>(opensThirdPartySignIn() ? null : []);
   useEffect(() => {
     if (!opensThirdPartySignIn()) return;
     let active = true;
@@ -260,7 +260,9 @@ const useSignInProviders = () => {
       .then((value) => {
         if (active) setProviders(value);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setProviders([]);
+      });
     return () => {
       active = false;
     };

@@ -44,7 +44,7 @@ type UiTone =
   | "well";
 export type UiTint = UiTone | UiColor;
 type UiRarity = 1 | 2 | 3 | 4 | 5;
-export type UiButtonKind = "primary" | "secondary" | "quiet" | "danger";
+export type UiButtonKind = "primary" | "send" | "secondary" | "quiet" | "danger";
 
 export interface UiLook extends UiFaces {
   skin: UiSkin;
@@ -218,6 +218,12 @@ export const overRule = ({ frame }: Framed, [top, right, bottom, left]: UiInsets
   return [head, across, bottom, back];
 };
 
+export const withPaneLetters = ({ type }: Pick<UiLook, "type">) => ({
+  head: { ...type.heading, size: 16, line: 28, spacing: 0.5 },
+  title: { ...type.strong, size: 15, line: 18 },
+  detail: { ...type.label, size: 13, line: 16 },
+});
+
 const UNDRAWN = { radius: FACE_RADIUS };
 
 const skinLookOf = (name: SkinName) => {
@@ -290,7 +296,13 @@ const appLookIn = (worn: (typeof SKIN_LOOKS)[SkinName]): UiLook => ({
   notice: { type: type.body, iconSize: 22, gap: 16, pad: [12, 16, 12, 16] },
   button: {
     iconSize: 22,
-    type: { primary: type.control, secondary: type.control, quiet: type.control, danger: type.control },
+    type: {
+      primary: type.control,
+      send: type.control,
+      secondary: type.control,
+      quiet: type.control,
+      danger: type.control,
+    },
   },
 });
 

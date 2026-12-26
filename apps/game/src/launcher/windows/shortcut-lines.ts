@@ -5,9 +5,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { CHAT_SHORTCUT } from "../match-chat/chat-shortcut";
 import { getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
 
-import { smallWindow } from "./small-window";
-import { useSmallWindow } from "./window-slot";
-
 const KEY_WIDTH = 92;
 const KEY_NAMES: Readonly<Record<string, string>> = { Escape: "Esc", " ": "Space" };
 
@@ -18,12 +15,7 @@ const VIEWS = [
   { scene: SceneName.Hexception, word: words.realm },
 ];
 
-export const ShortcutsWindow = ({ onClose }: { onClose: () => void }) => {
-  useSmallWindow(smallWindow({ title: words.settings.shortcuts, close: onClose, body: shortcutLines }));
-  return null;
-};
-
-const shortcutLines = (): UiBox[] => {
+export const shortcutLines = (): UiBox[] => {
   const shortcuts = getShortcutManager().getShortcuts();
   const everywhere = shortcuts.filter(({ scene }) => scene === undefined);
   return [

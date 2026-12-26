@@ -1,99 +1,84 @@
-import { COMMUNITY_LINKS, REALMS_WORLD_LINK } from "@/shell/frame/footer-links";
+import { sharedWords } from "@bibliothecadao/types";
+
+import { type COMMUNITY, communityPlace } from "@/shell/community";
+import { REALMS_WORLD_LINK } from "@/shell/frame/footer-links";
 import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
-import { panel, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { textWidth } from "@/three/ui/ui-type";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { paneGroup, paneLine, panel, rule, TONE, TYPE } from "@/three/ui/ui-kit";
+import { column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { iconUrl, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { settingRow } from "./setting-row";
+const LINE_HEIGHT = 44;
 
-const QUIET_HEIGHT = 44;
-const ROW_ROOM = 16;
-const LEAST_GAP = 8;
-const NETWORK = { height: 52, icon: 26 } as const;
+type CommunityName = (typeof COMMUNITY)[number]["name"];
+type Open = (address: string) => void;
+
+const GROUP_OF = {
+  Discord: "talk",
+  Telegram: "talk",
+  X: "talk",
+  CoinGecko: "behind",
+  GitHub: "behind",
+} as const satisfies Record<CommunityName, "talk" | "behind">;
 
 const QUIET_LINKS = [
   { word: words.footer.short.terms, to: SHELL_ROUTE_PATHS.terms },
   { word: words.footer.short.privacy, to: SHELL_ROUTE_PATHS.privacy },
   { word: words.footer.short.credits, to: SHELL_ROUTE_PATHS.credits },
-  REALMS_WORLD_LINK,
 ];
 
-interface QuietLink {
-  word: string;
-  to: string;
-  width: number;
-  height: number;
-  body: UiChildren;
-}
+const linkRow = (lead: string, title: string, detail: string, to: string, open: Open): UiBox =>
+  paneLine({
+    lead,
+    title,
+    detail,
+    href: to,
+    press: () => open(to),
+    mark: text(words.news.open, TYPE.labelStrong, TONE.gold),
+  });
 
-const linkLine = (links: readonly QuietLink[], width: number, open: (path: string) => void): UiBox => {
-  const spare = width - links.reduce((sum, link) => sum + link.width, 0);
-  const gaps = links.length - 1;
-  const between = Math.max(LEAST_GAP, Math.floor((spare - 2 * ROW_ROOM) / gaps));
-  const room = Math.floor((spare - between * gaps) / 2);
-  const half = between / 2;
-  return row(
-    links.map(({ word, to, height, body, width: wide }, at) => {
-      const [left, right] = [at === 0 ? room : half, at === gaps ? room : half];
-      return panel({
+const placeRows = (group: "talk" | "behind", open: Open): UiBox[] =>
+  (Object.keys(GROUP_OF) as CommunityName[])
+    .filter((name) => GROUP_OF[name] === group)
+    .map((name) => {
+      const { href, icon } = communityPlace(name);
+      return linkRow(
+        iconUrl(icon),
+        name === "CoinGecko" ? sharedWords.lords : name,
+        words.footer.places[name],
+        href,
+        open,
+      );
+    });
+
+const quietLine = (open: Open): UiBox =>
+  row(
+    QUIET_LINKS.map(({ word, to }) =>
+      panel({
         key: word,
         face: "bare",
-        width: left + wide + right,
-        height,
-        pad: [0, right, 0, left],
-        gap: 4,
+        height: LINE_HEIGHT,
         align: "center",
-        justify: "center",
         href: to,
         press: () => open(to),
         voice: "click",
-        body,
-      });
-    }),
+        body: [text(word, TYPE.label, TONE.muted, { lines: 1 })],
+      }),
+    ),
+    { justify: "between" },
   );
+
+export const linkLines = (guide: string, open: Open): UiChildren => {
+  const { learn, talk, behind, guide: guideWords, places } = words.footer;
+  return [
+    paneGroup(learn, [linkRow(iconUrl("book"), guideWords.word, guideWords.line, guide, open)]),
+    paneGroup(talk, placeRows("talk", open)),
+    paneGroup(behind, [
+      ...placeRows("behind", open),
+      linkRow(REALMS_MARK.small, REALMS_WORLD_LINK.word, places.home, REALMS_WORLD_LINK.to, open),
+    ]),
+    column([rule(), quietLine(open)], { key: "quiet" }),
+  ];
 };
-
-const wordWidth = (word: string): number => Math.ceil(textWidth(word, TYPE.label));
-
-const communityLine = (width: number, open: (path: string) => void): UiBox =>
-  column(
-    [
-      linkLine(
-        COMMUNITY_LINKS.map(({ word, to, icon }) => ({
-          word,
-          to,
-          width: Math.max(NETWORK.icon, wordWidth(word)),
-          height: NETWORK.height,
-          body: [image(iconUrl(icon), NETWORK.icon), text(word, TYPE.label, TONE.ink, { lines: 1 })],
-        })),
-        width,
-        open,
-      ),
-    ],
-    { element: { tag: "section", label: words.footer.community } },
-  );
-
-const quietLine = (width: number, open: (path: string) => void): UiBox =>
-  linkLine(
-    QUIET_LINKS.map(({ word, to }) => ({
-      word,
-      to,
-      width: wordWidth(word),
-      height: QUIET_HEIGHT,
-      body: [text(word, TYPE.label, TONE.muted, { lines: 1 })],
-    })),
-    width,
-    open,
-  );
-
-export const guideRow = (press: () => void): UiBox =>
-  settingRow({ lead: "book", title: words.profile.guide, press, opens: true, bare: true });
-
-export const linkLines = (width: number, open: (path: string) => void): readonly UiBox[] => [
-  communityLine(width, open),
-  quietLine(width, open),
-];
 
 export const openInNewTab = (address: string) => void window.open(address, "_blank", "noopener,noreferrer");

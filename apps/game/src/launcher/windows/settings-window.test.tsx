@@ -35,7 +35,7 @@ const FIVE_LORDS = 5n * 10n ** 18n;
 let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
 let player: ReturnType<typeof signInTestPlayer>;
 const onClose = vi.fn();
-const openSettings = async (opensAt?: "deletion" | "news") => {
+const openSettings = async (opensAt?: "deletion") => {
   page = await openWindowInTestPage(<SettingsWindow opensAt={opensAt} onClose={onClose} />);
 };
 const visitor = () => {
@@ -70,9 +70,9 @@ it("offers no sign-in while the session is still being read, then opens the part
   useIdentitySessionStore.setState({ status: "loading", session: null, error: new Error("503") });
   await openSettings("deletion");
   expect(page.button(words.app.signIn)).toBeUndefined();
-  expect(page.dialog()?.querySelector("[data-loading]")).not.toBeNull();
+  expect(page.dialog()?.querySelectorAll("[data-loading]")).toHaveLength(1);
   await signInAgain();
-  expect(page.title()).toBe(words.accountDeletion.title);
+  expect(page.button(words.accountDeletion.sendCode)).toBeDefined();
 });
 
 it.each([
@@ -85,30 +85,37 @@ it.each([
   page = await openWindowInTestPage(place, "/", width);
   const { terms, privacy, credits } = words.footer.short;
   expect(document.querySelectorAll("[data-cut-words]")).toHaveLength(0);
-  const said = [words.profile.guide, ...COMMUNITY.map(({ name }) => name), terms, privacy, credits, "realms.world"];
-  for (const word of said) await page.press(word);
-  expect(opened.mock.calls.map(([address]) => address)).toEqual([
-    DOCS_ADDRESS,
-    ...COMMUNITY.map(({ href }) => href),
-    "/terms",
-    "/privacy",
-    "/credits",
-    "https://realms.world",
-  ]);
+  const addressesOf = () => [...page.dialog()!.querySelectorAll("a")];
+  if (width === 390) await page.press(words.settings.aboutRealms);
+  for (const link of addressesOf()) await page.click(link);
+  const pressed = opened.mock.calls.map(([address]) => address);
+  expect(new Set(pressed)).toEqual(
+    new Set([
+      DOCS_ADDRESS,
+      ...COMMUNITY.map(({ href }) => href),
+      "/terms",
+      "/privacy",
+      "/credits",
+      "https://realms.world",
+    ]),
+  );
+  expect(pressed).toHaveLength(COMMUNITY.length + 5);
+  for (const word of [words.footer.guide.word, terms, privacy, credits]) expect(page.text()).toContain(word);
   opened.mockRestore();
 });
 
 it("leaves the links to About on a computer, and holds them there in a match, which has no About", async () => {
   visitor();
   page = await openWindowInTestPage(<SettingsWindow onClose={onClose} />, "/", 1440);
-  expect(page.text()).not.toContain(words.profile.guide);
+  expect(page.text()).not.toContain(words.settings.aboutRealms);
   await page.close();
   page = await openWindowInTestPage(
     <SettingsWindow match={{ guide: DOCS_ADDRESS, leave: vi.fn() }} onClose={onClose} />,
     "/",
     1440,
   );
-  expect(page.text()).toContain(words.profile.guide);
+  await page.press(words.settings.aboutRealms);
+  expect(page.text()).toContain(words.footer.guide.word);
 });
 
 it("asks before it signs a player out, and keeps them signed in when they stay", async () => {
@@ -146,7 +153,7 @@ it("never opens on the deletion for who signs in after an account was deleted in
   await page.type(words.wallet.stepCode, "482913");
   expect(page.button(words.app.signIn)).toBeDefined();
   await signInAgain();
-  expect(page.title()).toBe(words.profile.settings);
+  expect(page.dialog()?.querySelectorAll('[aria-expanded="true"]')).toHaveLength(0);
 });
 
 it("shows what the wallet still holds before an account goes, and deletes it with the emailed code alone", async () => {
@@ -188,7 +195,8 @@ it("says the wallet could not be read before an account goes, never that it is e
 
 it("opens on the newest release, and turns to older ones and back", async () => {
   visitor();
-  await openSettings("news");
+  await openSettings();
+  await page.press(words.app.whatsNew);
   const [newest, older] = patchNotes;
   expect(page.text()).toContain(newest!.title);
   expect(page.button(words.news.nextUpdate)?.disabled).toBe(true);
@@ -204,7 +212,7 @@ it.each([
 ])("marks the newest release unread only to an account it came after: made %s, %s", async (createdAt, marked) => {
   player = signInTestPlayer({ createdAt });
   await openSettings();
-  expect(page.text().includes(words.chat.unread)).toBe(marked);
+  expect(page.text().includes(words.settings.newsUnread)).toBe(marked);
 });
 
 it("asks a visitor to sign in to chat", async () => {

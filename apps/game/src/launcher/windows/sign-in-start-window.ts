@@ -2,8 +2,8 @@ import type { SocialProvider } from "@realms-world/identity";
 import { useState } from "react";
 
 import { SIGN_IN_PROVIDER_MARKS } from "@/shell/sign-in/provider-marks";
-import { button, TONE, TYPE, typingField, rule } from "@/three/ui/ui-kit";
-import { text, type UiBox } from "@/three/ui/ui-node";
+import { button, loadingRows, TONE, TYPE, typingField, rule } from "@/three/ui/ui-kit";
+import { text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -16,50 +16,59 @@ interface StartWindowProps {
   preparing: SocialProvider | null;
   opening: SocialProvider | null;
   error: string | null;
-  providers: readonly SocialProvider[];
+  providers: readonly SocialProvider[] | null;
   onProvider: (provider: SocialProvider) => void;
   onEmail: (email: string) => void;
   onClose: () => void;
 }
 
 export const StartWindow = (props: StartWindowProps) => {
-  const { sending, error, providers, onEmail, onClose } = props;
+  const { sending, providers, onEmail, onClose } = props;
   const email = useTypedEmail(sending, onEmail);
   useSmallWindow(
     smallWindow({
       title: words.app.signIn,
       close: onClose,
-      body: () => [
-        ...providers.map((provider, index) => providerButton(props, provider, index === 0)),
-        providers.length > 0 && rule({ word: words.signIn.or }),
-        typingField({
-          label: words.signIn.email,
-          iconUrl: iconUrl("mail"),
-          keyboard: "email",
-          autofill: "email",
-          value: email.typed,
-          placeholder: words.signIn.emailExample,
-          error: email.refusal?.line,
-          focusWhen: email.refusal ? `refused-${email.refusal.times}` : undefined,
-          onType: email.type,
-          onKey: (key) => {
-            if (key !== "Enter") return false;
-            email.send();
-            return true;
-          },
-        }),
-        button(words.signIn.sendCode, email.send, {
-          kind: providers.length > 0 ? "secondary" : "primary",
-          size: "largeOnPhone",
-          busy: sending ? words.signIn.sending : undefined,
-        }),
-        text(words.signIn.firstSignIn, TYPE.label, TONE.muted, { align: "center", element: { tag: "p" } }),
-        failureText(error),
-      ],
+      body: () =>
+        providers === null
+          ? [loadingRows(words.homeStep.loading), failureText(props.error)]
+          : startLines(props, providers, email),
     }),
   );
   return null;
 };
+
+const startLines = (
+  props: StartWindowProps,
+  providers: readonly SocialProvider[],
+  email: ReturnType<typeof useTypedEmail>,
+): UiChildren => [
+  ...providers.map((provider, index) => providerButton(props, provider, index === 0)),
+  providers.length > 0 && rule({ word: words.signIn.or }),
+  typingField({
+    label: words.signIn.email,
+    iconUrl: iconUrl("mail"),
+    keyboard: "email",
+    autofill: "email",
+    value: email.typed,
+    placeholder: words.signIn.emailExample,
+    error: email.refusal?.line,
+    focusWhen: email.refusal ? `refused-${email.refusal.times}` : undefined,
+    onType: email.type,
+    onKey: (key) => {
+      if (key !== "Enter") return false;
+      email.send();
+      return true;
+    },
+  }),
+  button(words.signIn.sendCode, email.send, {
+    kind: providers.length > 0 ? "secondary" : "primary",
+    size: "largeOnPhone",
+    busy: props.sending ? words.signIn.sending : undefined,
+  }),
+  text(words.signIn.firstSignIn, TYPE.label, TONE.muted, { align: "center", element: { tag: "p" } }),
+  failureText(props.error),
+];
 
 const useTypedEmail = (sending: boolean, onEmail: (email: string) => void) => {
   const [typed, setTyped] = useState("");
