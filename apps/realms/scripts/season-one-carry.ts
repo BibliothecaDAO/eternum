@@ -20,13 +20,11 @@ const PARTS = { eternal: ["glory", "skin"], fragments: ["fragments"] } as const 
   string,
   readonly (keyof typeof CARRY_PATHS)[]
 >;
-export const GLORY_SCALE = 10n;
 const SENT_AT_ONCE = 8;
 const PASSES = 3;
 const ACCOUNT_DELETED = "410 account_deleted";
 const CARRY_CHAIN = BigInt(shortString.encodeShortString("REALMS"));
 const CARRY_ORIGIN = "https://play.realms.party";
-const CHECKED_FACTOR = { glory: 10n, fragments: 1n } as const;
 const SKIPPED = {
   glory: { accounts: 1, total: 18_927_756_590n },
   fragments: { accounts: 7, total: 955n },
@@ -164,7 +162,7 @@ const holdingsOf = (kept: KeptSeasons) => {
     return [
       {
         realmsId,
-        glory: (BigInt(account.glory_raw) * GLORY_SCALE).toString(),
+        glory: account.glory_raw,
         fragments: account.fragments,
         skins: [...seasonOneSkinsOf(account), ...devcon],
       },
@@ -456,7 +454,7 @@ const requestDifference = (kind: AmountKind, account: ArchivedAccount, sent: rea
   const [request, ...repeats] = sent;
   if (!request) return "missing";
   if (repeats.length > 0) return "listed twice";
-  if (request.amount !== account[kind] * CHECKED_FACTOR[kind]) return "amount differs";
+  if (request.amount !== account[kind]) return "amount differs";
   return kind === "fragments" && request.creditId !== account.creditId ? "credit id differs" : null;
 };
 
@@ -574,8 +572,7 @@ const checkEternal = (files: KeptFiles, archive: SeasonArchive, requests: readon
     skinHoldersIn(archive.accounts, seasonZero.accounts, devcon),
     readSkinRequests(requests),
   );
-  const isWholeBoard =
-    glory.total + glory.skippedTotal * CHECKED_FACTOR.glory === archive.boardGlory * CHECKED_FACTOR.glory;
+  const isWholeBoard = glory.total + glory.skippedTotal === archive.boardGlory;
   return {
     summary: { glory, skins },
     differences: [

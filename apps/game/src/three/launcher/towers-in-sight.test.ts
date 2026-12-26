@@ -39,7 +39,6 @@ const raceWith = (begins: boolean): SeasonRace => ({
   begins,
   seeSeason: null,
   outcome: null,
-  note: null,
   cards: aspects.map(({ id: aspectId }) => ({
     aspectId,
     height: 0,

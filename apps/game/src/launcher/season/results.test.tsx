@@ -153,7 +153,6 @@ it.each([390, 1440])("draws Season 1 from its saved board with no shard listed, 
     "3497",
   ]);
   expect(boardIn(page)).toContain(formatCount(1204, words.count.player));
-  expect(boardIn(page)).toContain(words.recap.seasonOneScale);
   expect(buttonSaying(page, words.recap.season)).toBeUndefined();
 });
 
@@ -168,7 +167,7 @@ it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds,
   const field = words.recap.ofAspectRealms("264", "Havoc");
   for (const [value, caption] of [
     ["18th", field],
-    ["4,580", words.aspectPage.glory],
+    ["458", words.aspectPage.glory],
     ["5,228", sharedWords.lords],
     ["340", words.result.sitesCleared],
     ["598", words.recap.battles],
@@ -189,7 +188,6 @@ it("draws the Playtest from its saved board, with no Aspect race and no season n
   expect(page.textContent).not.toMatch(/Season \d/);
   expect(page.querySelectorAll("[data-aspect-id]")).toHaveLength(0);
   expect(boardIn(page)).toContain(`166${words.result.sitesCleared}`);
-  expect(boardIn(page)).not.toContain(words.recap.seasonOneScale);
 });
 
 it("shows a player of a listed ended season their place and what they did", async () => {
