@@ -600,8 +600,7 @@ export class UiView {
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
     if (node.whenPointed && !this.isGroupPointed) return;
     if (!this.hasCome(painter, placed, shift, clip)) return;
-    if (node.element?.layer?.modal && this.windowShare < 1)
-      return this.drawMovingWindow(painter, placed, node, y, clip);
+    if (node.element?.layer && this.windowShare < 1) return this.drawMovingWindow(painter, placed, node, y, clip);
     const paint = this.paintReady(painter, placed.id, node);
     const pointedAt = this.pointedOf(node);
     const lit = paint?.rendered && pointedAt && placed.id !== this.held && node.paint;

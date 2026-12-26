@@ -20,12 +20,7 @@ interface ChatStripProps {
   press: () => void;
 }
 
-export const useChatStrip = ({
-  zoneId,
-  sign,
-  isOpen = false,
-  press: toggle,
-}: ChatStripProps): ((width: number) => UiBox) => {
+export const useChatStrip = ({ zoneId, sign, isOpen, press: toggle }: ChatStripProps): ((width: number) => UiBox) => {
   const { status } = useIdentitySession();
   const signIn = useRequestSignIn();
   const line = useStripLine(zoneId, status);
@@ -46,7 +41,7 @@ export const ChatStrip = (strip: ChatStripProps) => {
 
 interface StripView {
   sign: string;
-  isOpen: boolean;
+  isOpen?: boolean;
   line: StripLine;
   unread: number;
   press?: () => void;
@@ -62,8 +57,8 @@ const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripV
     press,
     badge: unread > 0 ? { word: String(unread), label: words.unreadChatMessages(unread) } : undefined,
     disabled: press === undefined,
-    folds: isOpen ? "down" : "up",
-    attributes: { "data-chat-strip": "", "aria-expanded": String(isOpen) },
+    folds: isOpen === undefined ? undefined : isOpen ? "down" : "up",
+    attributes: { "data-chat-strip": "", ...(isOpen !== undefined && { "aria-expanded": String(isOpen) }) },
     body: [
       icon(sign, ICON),
       from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),

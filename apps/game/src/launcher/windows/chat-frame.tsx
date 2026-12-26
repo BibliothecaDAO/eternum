@@ -118,7 +118,7 @@ const standingChat = (content: ChatContent, place: ChatStanding["place"]): Small
   dialog: ({ width, height, phone }) =>
     chatPanel(content, {
       width: width - AT_THE_FOOT.width,
-      height: Math.min(AT_THE_FOOT.most, height - AT_THE_FOOT.height),
+      height: Math.min(place === "launcher" ? AT_THE_FOOT.most : Infinity, height - AT_THE_FOOT.height),
       phone,
     }),
 });
