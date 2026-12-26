@@ -6,7 +6,7 @@ import { lordsPurseTextOf, lordsTextOf } from "@/shell/value/ledger";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import type { PriceHolding } from "@/three/ui/parts/price";
-import { button, name, panel, placeBar, placeBarHang, type PlaceDoor, price } from "@/three/ui/ui-kit";
+import { button, homeBarHeight, name, panel, placeBar, placeBarHang, type PlaceDoor, price } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiChildren, type UiInsets } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -160,6 +160,11 @@ export interface PlaceRoom {
   foot: number;
 }
 
+export const roomOnBar = ({ height, phone }: Pick<PlaceScreen, "height" | "phone">): PlaceRoom => ({
+  top: underHead(phone).top,
+  foot: height - barFoot(phone) - homeBarHeight(phone) - STACK_GAP,
+});
+
 export const inTheMiddle = (node: UiBox, { width, phone }: PlaceScreen, { top, foot }: PlaceRoom): UiBox => {
   const { side } = placeMeasures(phone);
   return column([node], {
@@ -199,15 +204,14 @@ const homeOf = (follow: Open): BarMiddle => ({
 });
 
 export const placeOnBar = ({ body, chosen, ways, ...head }: PlaceOnBar, screen: PlaceScreen): UiBox => {
-  const { width, height, phone } = screen;
+  const { width, height } = screen;
   const bar = placeDoorsBar(ways, { middle: homeOf(ways.follow), chosen }, screen);
-  const barSize = sizeWithin(bar, width);
-  const barTop = height - barFoot(phone) - barSize.height;
+  const room = roomOnBar(screen);
   return stack(
     [
-      ...body({ top: underHead(phone).top, foot: barTop - STACK_GAP }),
+      ...body(room),
       placeHead({ ...head, ways }, screen),
-      { ...bar, offset: [(width - barSize.width) / 2, barTop] },
+      { ...bar, offset: [(width - sizeWithin(bar, width).width) / 2, room.foot + STACK_GAP] },
     ],
     { width, height },
   );

@@ -67,6 +67,7 @@ const NARROW_UNDER = 376;
 const LEAST_LETTERS = 12;
 const LINE_SHARE = 1.2;
 const MIDDLE_ROOM = 8;
+const HOME = { letters: 0.75, proud: 5 } as const;
 const LINE = { width: 1.5, half: 24, strength: 0.6 } as const;
 const NEWS_SIGN = "!";
 const BREAKS = /(?<=[-\s])/;
@@ -77,9 +78,25 @@ const measuresAt = ({ width, phone }: PlaceBarScreen) => {
 };
 type Measures = ReturnType<typeof measuresAt>;
 
+const homeTile = ({ middle, rail }: Measures) => ({
+  ...middle,
+  height: rail + HOME.proud * 2,
+  letters: Math.floor(middle.letters * HOME.letters),
+  proud: HOME.proud,
+});
+
+const startTile = ({ middle, rail, hang }: Measures) => ({ ...middle, proud: middle.height - hang - rail });
+type MiddleTile = ReturnType<typeof homeTile> | ReturnType<typeof startTile>;
+
+const barHeight = ({ proud }: MiddleTile, { rail, hang }: Measures): number => proud + rail + hang;
+
 export const COMPUTER_BAR = { width: DESKTOP.width, height: DESKTOP.middle.height - DESKTOP.hang };
 export const PHONE_BAR_HEIGHT = PHONE.middle.height - PHONE.hang;
 export const placeBarHang = (phone: boolean): number => (phone ? PHONE : DESKTOP).hang;
+export const homeBarHeight = (phone: boolean): number => {
+  const measures = phone ? PHONE : DESKTOP;
+  return barHeight(homeTile(measures), measures);
+};
 
 const doorElement = (
   { word, href, count, news }: Omit<PlaceDoor, "iconUrl">,
@@ -112,10 +129,10 @@ export const placeBarOf = (look: UiLook) => {
 
   const homeBar = ({ label, middle, before, after, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
     const measures = measuresAt(screen);
-    const { width, rail, hang } = measures;
-    const { width: across, height } = measures.middle;
+    const { width, rail } = measures;
+    const tile = (middle.leadsBack ? homeTile : startTile)(measures);
+    const { width: across, proud: top } = tile;
     const side = (width - across) / 2;
-    const top = height - hang - rail;
     const doorWidth = side / before.length;
     const doorsFrom = (doors: readonly PlaceDoor[], start: number) =>
       doors.map((each, index) => {
@@ -151,11 +168,11 @@ export const placeBarOf = (look: UiLook) => {
         ...doorsFrom(after, side + across),
         lineAt(doorWidth),
         lineAt(width - doorWidth),
-        middleTile(middle, measures, side),
+        middleTile(middle, tile, side),
         ...marksOf(before, 0),
         ...marksOf(after, side + across),
       ],
-      { width, height, element: { tag: "div", label, attributes: { role: "navigation" } } },
+      { width, height: barHeight(tile, measures), element: { tag: "div", label, attributes: { role: "navigation" } } },
     );
   };
 
@@ -195,10 +212,9 @@ export const placeBarOf = (look: UiLook) => {
 
   const middleTile = (
     { word, spoken = word, href, press, leadsBack = false }: PlaceMiddle,
-    { middle }: Measures,
+    { width, height, letters, sidePad }: MiddleTile,
     x: number,
   ): UiBox => {
-    const { width, height, letters, sidePad } = middle;
     const usual = { ...titled(type.title), size: letters, line: Math.round(letters * LINE_SHARE) };
     const room = width - sidePad * 2;
     const inkWidth = (part: string) => {

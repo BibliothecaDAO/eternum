@@ -11,7 +11,7 @@ import { onItsSeat } from "@/three/ui/ui-window";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { placeMeasures, underHead } from "../place-frame";
+import { placeMeasures, roomOnBar } from "../place-frame";
 import type { SmallWindow } from "../windows/small-window";
 import { WindowSeat } from "../windows/window-seat";
 import { insideLines } from "./stall-shelf";
@@ -24,14 +24,14 @@ interface CounterBox {
 }
 
 const COUNTER = {
-  phone: { stallInSight: 128, least: 330, lift: 0, foot: 100 },
-  desktop: { width: 850, lift: 20, foot: 120 },
+  phone: { stallInSight: 128, least: 330 },
+  desktop: { width: 850, lift: 20 },
 } as const;
 
-export const counterBox = ({ width: across, height: tall, phone }: UiPageSize): CounterBox => {
+export const counterBox = (page: UiPageSize): CounterBox => {
+  const { width: across, phone } = page;
   const { side } = placeMeasures(phone);
-  const { top: headFoot } = underHead(phone);
-  const foot = tall - COUNTER[phone ? "phone" : "desktop"].foot;
+  const { top: headFoot, foot } = roomOnBar(page);
   const width = phone ? across - 2 * side : COUNTER.desktop.width;
   const { stallInSight, least } = COUNTER.phone;
   const top = phone

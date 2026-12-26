@@ -3,10 +3,11 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
+import { stoodAt } from "@/testing/stood-at";
 
 import { kitOf } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
-import type { UiBox } from "../ui-node";
+import type { UiBox, UiNode } from "../ui-node";
 
 const LOOK = APP_LOOK;
 const { placeBar } = kitOf(LOOK);
@@ -70,29 +71,41 @@ it.each(SCREENS)("lets a press beside its middle sign through to the page behind
   clear();
 });
 
+const partsOf = (node: UiNode): UiNode[] =>
+  node.kind === "box" ? [node, ...node.children.flatMap((child) => (child ? partsOf(child) : []))] : [node];
+const lettersOf = (bar: UiBox, word: string) =>
+  partsOf(bar).flatMap((part) => (part.kind === "text" && part.text === word ? [part.style] : []))[0]!;
+const picturesIn = (bar: UiBox) => partsOf(bar).filter(({ kind }) => kind === "image");
+
 it.each(SCREENS)(
-  "keeps its middle and four doors in one place when the middle leads back, at $width wide",
+  "leads home by a smaller word alone, in a tile as wide as the one that starts and lower, its doors in place, at $width wide",
   (screen) => {
-    const spots = (word: string, leadsBack: boolean) => {
+    const stands = (leadsBack: boolean) => {
       const press = vi.fn();
-      const { surface, clear } = drawPart(
-        LOOK,
-        placeBar(
-          { label: "Ways", middle: { word, press, leadsBack }, before: BEFORE, after: AFTER, open: vi.fn() },
-          screen,
-        ),
-      );
-      const middle = surface.querySelector("button")!;
-      middle.click();
+      const middle = { word: "Back", press, leadsBack };
+      const bar = placeBar({ label: "Ways", middle, before: BEFORE, after: AFTER, open: vi.fn() }, screen);
+      const { surface, clear } = drawPart(LOOK, bar);
+      const tile = surface.querySelector("button")!;
+      tile.click();
       expect(press).toHaveBeenCalledOnce();
-      expect(middle.textContent).toBe(word);
-      const stands = nonEmpty([middle, ...surface.querySelectorAll<HTMLElement>("a")]).map(
-        ({ style: { left, top, width, height } }) => [left, top, width, height],
-      );
+      expect(tile.textContent).toBe("Back");
+      expect(picturesIn(bar)).toHaveLength(BEFORE.length + AFTER.length);
+      const fromBarFoot = (part: HTMLElement) => {
+        const { left, right, top, foot } = stoodAt(part);
+        return { left, right, top: top - bar.height!, foot: foot - bar.height! };
+      };
+      const doors = nonEmpty([...surface.querySelectorAll<HTMLElement>("a")]).map(fromBarFoot);
+      const stood = { doors, tile: fromBarFoot(tile), letters: lettersOf(bar, "Back") };
       clear();
-      return stands;
+      return stood;
     };
-    expect(spots("Back", true)).toEqual(spots("Begin", false));
+    const [home, start] = [stands(true), stands(false)];
+    expect(home.doors).toEqual(start.doors);
+    expect(home.letters.family).toBe(start.letters.family);
+    expect(home.letters.size).toBeLessThan(start.letters.size);
+    expect([home.tile.left, home.tile.right]).toEqual([start.tile.left, start.tile.right]);
+    expect(home.tile.top).toBeGreaterThan(start.tile.top);
+    expect(home.tile.foot).toBeLessThan(start.tile.foot);
   },
 );
 
