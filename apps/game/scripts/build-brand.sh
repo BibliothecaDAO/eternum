@@ -67,6 +67,7 @@ set_of_icons() {
 
 # The parent mark by the size it is drawn: the first frame's (240 px), the bar's (28 px), the loader's (96 px).
 web "$LETTERED" "$LOGOS/realms-lettered.webp" 480
+node scripts/build-opening-mark.mjs "$LETTERED" "$LOGOS/realms-mark.json"
 web "$SMALL" "$LOGOS/realms-small.webp" 112
 web "$CONTOUR" "$LOGOS/realms-contour.webp" 192
 # The alerts' status bar badge (96 px, Android's 24 dp at 4x), one for both environments: Android draws a badge from its

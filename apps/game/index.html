@@ -156,35 +156,21 @@
         filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.55));
       }
 
-      .boot-shell__shine {
+      #boot-shell[data-mark="unlit"] .boot-shell__mark img {
+        filter: brightness(0.34);
+      }
+
+      .boot-shell__mark canvas {
         position: absolute;
-        inset: 0;
-        display: none;
-        overflow: hidden;
-        -webkit-mask: url("%BOOT_LOCKUP_SRC%") 0 0 / 100% 100%;
-        mask: url("%BOOT_LOCKUP_SRC%") 0 0 / 100% 100%;
+        inset: -25% auto auto 50%;
+        height: 150%;
+        aspect-ratio: 1;
+        transform: translateX(-50%);
       }
 
-      .boot-shell__shine::before {
-        content: "";
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 60%;
-        background: linear-gradient(105deg, transparent 5%, var(--cream) 50%, transparent 95%);
-        opacity: 0.9;
-        transform: translateX(-100%);
-        animation: boot-shine 4.2s linear 200ms infinite;
-      }
-
-      @keyframes boot-shine {
-        55%,
-        100% {
-          transform: translateX(170%);
-        }
-      }
-
-      #boot-shell[data-mist="whole"]:not([data-opens]) .boot-shell__shine {
-        display: block;
+      #boot-shell:not([data-mark="drawn"]) .boot-shell__mark canvas,
+      #boot-shell[data-mark="drawn"] .boot-shell__mark img {
+        visibility: hidden;
       }
 
       #boot-shell footer {
@@ -399,7 +385,9 @@
     </script>
     <div id="boot-shell">
       <canvas class="boot-shell__mist"></canvas>
-      <div class="boot-shell__mark"><img src="%BOOT_LOCKUP_SRC%" alt="Realms" /><s class="boot-shell__shine"></s></div>
+      <div class="boot-shell__mark">
+        <img src="%BOOT_LOCKUP_SRC%" alt="Realms" /><canvas data-drawn-from="%BOOT_MARK_SRC%"></canvas>
+      </div>
       <footer>
         <i data-opening
           ><u><s></s><s></s><s></s><s></s></u><b></b

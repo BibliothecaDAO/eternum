@@ -5,7 +5,7 @@ export interface MistCanvas {
   isStill: boolean;
 }
 export type MistOrder = MistCanvas | { width: number; height: number } | { share: number } | { opens: boolean };
-export type MistNews = "drawn" | "whole" | "cleared";
+export type MistNews = "drawn" | "cleared";
 
 declare const VERTEX_SHADER: string;
 declare const NOISE_SHADER: string;
@@ -120,7 +120,6 @@ const startMist = ({ canvas, width, height, isStill }: MistCanvas): ((order: Mis
     if (!isWhole) return;
     fit();
     painter.paint(now);
-    tell("whole");
   };
   const restBetweenFrames = () => (isWhole || timedFrames < TIMED_FRAMES ? 0 : SMALL.restMs);
   const startedAt = performance.now();
