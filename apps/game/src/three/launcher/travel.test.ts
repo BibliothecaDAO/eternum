@@ -101,6 +101,24 @@ it("fades with a still camera when motion is reduced and the first place is open
   expect(travel.poseFrom(REST)).toEqual(REST);
 });
 
+it("opens the first place from close by, and shows its words once the mist has left it", () => {
+  const travel = standing();
+  travel.open();
+  expect(travel.poseFrom(REST).distance).toBeCloseTo(8.6);
+  play(travel, 1);
+  expect(travel.poseFrom(REST).distance).toBeGreaterThan(9.7);
+  expect(travel.look).toMatchObject({ mist: 0, words: 0 });
+  play(travel, 1);
+  expect(travel.look.words).toBe(1);
+  expect(travel.poseFrom(REST)).toEqual(REST);
+});
+
+it("opens the first place at once, its words with it, when motion is reduced", () => {
+  const travel = standing(true);
+  travel.open();
+  expect([travel.rests, travel.look.words, travel.poseFrom(REST)]).toEqual([true, 1, REST]);
+});
+
 it("never leaves an open match covered, whoever closed the mist over it", () => {
   const travel = new Travel(() => false);
   travel.cover();

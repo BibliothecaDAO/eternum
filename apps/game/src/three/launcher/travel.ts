@@ -1,16 +1,11 @@
 import type { TravelLook } from "@/three/ui/ui-travel";
 
-import { eased, type Pose, poseBetween } from "./camera-pose";
+import type { Pose } from "./camera-pose";
 
 export interface Offset {
   distance: number;
   turn: number;
   tilt: number;
-}
-
-export interface Opening {
-  pose: Pose;
-  seconds: number;
 }
 
 type Stage = "rests" | "leaves" | "covered" | "arrives" | "opens";
@@ -23,6 +18,9 @@ const NEW_WORDS = { from: 0.1, to: 0.28 } as const;
 const WAITING_WORDS = 0.15;
 const FADING = 0.16;
 const FADED_WORDS = { from: 0.07, to: 0.2 } as const;
+const OPENING_MOVE = { from: 0.12, to: 1.82 } as const;
+const OPENING_WORDS = { from: 1.05, to: 1.45 } as const;
+const OPENS_FROM = 0.86;
 const LONGEST_FRAME = 0.05;
 
 const NO_OFFSET: Offset = { distance: 1, turn: 0, tilt: 0 };
@@ -43,7 +41,6 @@ export class Travel {
   private words = 1;
   private leftFrom: { offset: Offset; words: number } = { offset: NO_OFFSET, words: 0 };
   private arrivesFrom = NO_OFFSET;
-  private opening: Opening | null = null;
   private isHurried = false;
   private readonly waiting = new Set<() => void>();
 
@@ -99,10 +96,9 @@ export class Travel {
     if (this.isHurried) this.settle();
   }
 
-  open(opening: Opening): void {
-    this.opening = opening;
+  open(): void {
     this.closed = 0;
-    this.words = 1;
+    this.words = 0;
     this.enter("opens");
     if (this.fades) this.settle();
   }
@@ -126,14 +122,11 @@ export class Travel {
     if (this.stage === "leaves") this.close(step);
     else if (this.stage === "covered") this.words = clamped(this.seconds / WAITING_WORDS);
     else if (this.stage === "arrives") this.uncover(step);
-    else if (this.stage === "opens" && this.seconds >= this.opening!.seconds) this.settle();
+    else if (this.stage === "opens") this.words = shareOf(OPENING_WORDS, this.seconds);
+    if (this.stage === "opens" && this.seconds >= OPENING_MOVE.to) this.settle();
   }
 
   poseFrom(rest: Pose): Pose {
-    if (this.stage === "opens") {
-      const { pose, seconds } = this.opening!;
-      return poseBetween(pose, rest, eased(clamped(this.seconds / seconds)));
-    }
     const { distance, turn, tilt } = this.offset;
     return { ...rest, distance: rest.distance * distance, turn: rest.turn + turn, tilt: rest.tilt + tilt };
   }
@@ -147,6 +140,10 @@ export class Travel {
         turn: offset.turn + GOING_IN.turn * share,
         tilt: offset.tilt,
       };
+    }
+    if (this.stage === "opens") {
+      const left = (1 - shareOf(OPENING_MOVE, this.seconds)) ** 3;
+      return { ...NO_OFFSET, distance: between(1, OPENS_FROM, left) };
     }
     if (this.stage !== "arrives") return NO_OFFSET;
     const { distance, turn, tilt } = this.arrivesFrom;
@@ -170,7 +167,6 @@ export class Travel {
     this.closed = 0;
     this.words = 1;
     this.isHurried = false;
-    this.opening = null;
     this.enter("rests");
   }
 

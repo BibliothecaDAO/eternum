@@ -49,7 +49,6 @@ const rimPicture = (): string => {
 export const loadingBar = (): Record<string, string> => {
   const { face, line } = tileInsets(PICTURE);
   return {
-    "mist-ground": MIST_COLORS.ground,
     "mist-sky": gradient(MIST_COLORS.sky),
     "bar-height": px(HEIGHT),
     "bar-margin": px(tileMargin(WELL)),

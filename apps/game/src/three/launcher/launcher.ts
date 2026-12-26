@@ -371,7 +371,7 @@ export class Launcher {
     const turn = this.turn;
     await this.screen.interface.drawnWhole();
     if (this.turn !== turn) return null;
-    await this.openOn(place);
+    await this.open();
     return this.settleOn(next);
   }
 
@@ -382,11 +382,9 @@ export class Launcher {
     return standing.place;
   }
 
-  private async openOn(place: Place): Promise<void> {
+  private async open(): Promise<void> {
     this.hasOpened = true;
-    const opening = place.opening?.(placeScreen());
-    if (opening) this.travel.open(opening);
-    else this.travel.arrive(place.arrivesFrom);
+    this.travel.open();
     await this.screen.interface.nextPaint();
   }
 

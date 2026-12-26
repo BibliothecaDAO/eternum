@@ -26,6 +26,7 @@ const NODE_TEST_FILES = [
 ];
 
 const PAGE_TEST_FILES = [
+  "build/opening-mist.test.ts",
   "src/three/map-finish.test.ts",
   "src/three/ui/**/*.test.ts",
   "src/three/game-ui/*.test.ts",

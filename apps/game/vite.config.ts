@@ -14,6 +14,7 @@ import { PWA_PRECACHE_BUDGET_BYTES, PWA_PRECACHE_FILES } from "./build/pwa-asset
 import { createPwaReleasePlugin } from "./build/pwa-release";
 import { appIdentity, appIdentityHtml } from "./build/app-identity-html";
 import { STAGING_ORIGIN } from "./src/config/app-address";
+import { openingMist } from "./build/opening-mist";
 import { hashedModels } from "./build/hashed-models";
 import { makeLauncherGrounds, servedLauncherGrounds } from "./build/launcher-grounds";
 import { assetLinks } from "./build/asset-links";
@@ -40,6 +41,7 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
     servedLauncherGrounds(),
     assetLinks(),
     appIdentityHtml(identity),
+    openingMist(),
     svgr({ dimensions: false, svgo: false, typescript: true }),
     react(),
   ];

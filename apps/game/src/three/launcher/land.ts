@@ -80,11 +80,7 @@ const withoutGroundLight = (kit: Object3D): void => {
   lit.forEach((light) => light.removeFromParent());
 };
 
-export const landPlace = (
-  set: LandSet,
-  stand: (screen: PlaceScreen) => Pose,
-  move: Pick<Place, "opening"> = {},
-): PlaceFiles => {
+export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose): PlaceFiles => {
   let loading: Promise<LandParts> | null = null;
   const load = () => (loading ??= loadLand(set).catch(forgetFailure));
   const forget = () => {
@@ -100,7 +96,7 @@ export const landPlace = (
     async build(building) {
       const parts = await load();
       forget();
-      return { ...(await buildLand(building, set, parts, stand)), ...move };
+      return await buildLand(building, set, parts, stand);
     },
   };
 };

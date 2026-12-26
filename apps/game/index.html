@@ -67,7 +67,6 @@
         --ink: #1b1207;
         --veil: #0a0806;
         --shade: #000000;
-        --mist-ground: #1c0e38;
         --mist-sky: linear-gradient(#2c1754, #45277a 38%, #2f1a5a 66%, #170b30);
         --bar-height: 52px;
         --bar-margin: 16px;
@@ -114,147 +113,21 @@
       }
 
       #boot-shell {
-        --frame: 100cqh;
         position: fixed;
         inset: 0;
         z-index: 2147483647;
-        container-type: size;
         overflow: hidden;
-        background: var(--mist-ground);
+        background: var(--mist-sky);
         color: var(--cream);
         font: 700 16px/1.3 var(--face-body);
         text-align: center;
       }
 
-      .boot-shell__land,
-      .boot-shell__land img,
-      .boot-shell__veil {
+      .boot-shell__mist {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
-        object-fit: cover;
-      }
-
-      .boot-shell__veil {
-        background: var(--mist-sky);
-        opacity: clamp(0, (0.42 - var(--boot-share)) / 0.27, 1);
-        transition: opacity 900ms ease-out;
-      }
-
-      .boot-shell__mist {
-        --wide: 1;
-        --thin: 0;
-        --clear: 1;
-        --least: 0;
-        --aside: 0;
-        --gone: clamp(0, (var(--boot-share) - var(--thin)) / (var(--clear) - var(--thin)), 1);
-        --frame: 100cqh;
-        position: absolute;
-        top: calc(50% + (var(--down) - var(--wide) / 4) * var(--frame));
-        left: calc(50% + (var(--right) - var(--wide) / 2) * var(--frame));
-        width: calc(var(--wide) * var(--frame));
-        opacity: max(var(--least), 1 - var(--gone) * var(--gone));
-        transform: translateX(calc(var(--gone) * var(--aside) * var(--frame)));
-        transition:
-          opacity 900ms ease-out,
-          transform 900ms ease-out;
-      }
-
-      .boot-shell__mist img {
-        display: block;
-        width: 100%;
-        animation: boot-drift var(--drift, 16s) ease-in-out infinite alternate;
-      }
-
-      @keyframes boot-drift {
-        from {
-          transform: translateX(-3.5%);
-        }
-        to {
-          transform: translateX(3.5%);
-        }
-      }
-
-      .boot-shell__mist--left {
-        --right: -0.16;
-        --down: -0.02;
-        --wide: 1.15;
-        --thin: 0.12;
-        --clear: 0.46;
-        --aside: -0.3;
-      }
-
-      .boot-shell__mist--right {
-        --right: 0.18;
-        --down: 0.02;
-        --wide: 1.15;
-        --thin: 0.12;
-        --clear: 0.46;
-        --aside: 0.3;
-        --drift: 18s;
-      }
-
-      .boot-shell__mist--court {
-        --right: 0.04;
-        --down: 0.2;
-        --wide: 1.2;
-        --thin: 0.2;
-        --clear: 0.62;
-        --aside: 0.16;
-        --drift: 21s;
-      }
-
-      .boot-shell__mist--spire {
-        --right: -0.13;
-        --down: -0.27;
-        --wide: 1;
-        --thin: 0.42;
-        --clear: 0.8;
-        --aside: -0.2;
-        --drift: 19s;
-      }
-
-      .boot-shell__mist--season {
-        --right: 0.17;
-        --down: -0.22;
-        --wide: 0.95;
-        --thin: 0.5;
-        --clear: 0.88;
-        --aside: 0.2;
-        --drift: 14s;
-      }
-
-      .boot-shell__mist--shop {
-        --right: -0.09;
-        --down: 0.26;
-        --wide: 0.95;
-        --thin: 0.58;
-        --clear: 0.97;
-        --aside: -0.18;
-        --drift: 17s;
-      }
-
-      .boot-shell__mist--near {
-        --right: -0.1;
-        --down: 0.47;
-        --wide: 1.8;
-        --thin: 0.35;
-        --clear: 1.25;
-        --least: 0.4;
-        --aside: -0.1;
-        --drift: 24s;
-      }
-
-      .boot-shell__mist--far {
-        --right: 0.14;
-        --down: -0.47;
-        --wide: 1.8;
-        --thin: 0.35;
-        --clear: 1.25;
-        --least: 0.4;
-        --aside: 0.1;
-        --drift: 26s;
       }
 
       .boot-shell__mark {
@@ -279,53 +152,6 @@
       }
 
       @media (min-width: 1024px) and (orientation: landscape), (min-width: 1440px) {
-        #boot-shell,
-        .boot-shell__mist {
-          --frame: min(100cqh, 62.5cqw);
-        }
-
-        .boot-shell__mist--left {
-          --right: -0.22;
-          --wide: 1.5;
-        }
-
-        .boot-shell__mist--right {
-          --right: 0.24;
-          --wide: 1.5;
-        }
-
-        .boot-shell__mist--court {
-          --wide: 1.6;
-        }
-
-        .boot-shell__mist--spire {
-          --right: -0.44;
-          --wide: 1.05;
-        }
-
-        .boot-shell__mist--season {
-          --right: 0.46;
-          --wide: 1.05;
-        }
-
-        .boot-shell__mist--shop {
-          --right: -0.54;
-          --down: 0.24;
-          --wide: 1.05;
-        }
-
-        .boot-shell__mist--near {
-          --right: 0.1;
-          --down: 0.6;
-          --wide: 2;
-        }
-
-        .boot-shell__mist--far {
-          --right: 0.05;
-          --down: -0.6;
-          --wide: 2.2;
-        }
-
         .boot-shell__mark {
           top: 48px;
           height: 160px;
@@ -449,31 +275,32 @@
         display: block;
       }
 
-      html:is([data-boot-state="app-loading"], [data-boot-state="app-ready"]):not([data-boot-cover]) #boot-shell {
+      #boot-shell[data-opens] {
         visibility: hidden;
-        background: transparent;
+        opacity: 0;
         pointer-events: none;
-        transition: visibility 0s 2100ms;
-      }
-
-      html:is([data-boot-state="app-loading"], [data-boot-state="app-ready"]):not([data-boot-cover])
-        :is(.boot-shell__land, .boot-shell__veil, .boot-shell__mark, #boot-shell footer) {
-        opacity: 0;
-        transition: opacity 500ms ease 300ms;
-      }
-
-      html:is([data-boot-state="app-loading"], [data-boot-state="app-ready"]):not([data-boot-cover]) .boot-shell__mist {
-        opacity: 0;
-        transform: translate(calc(var(--right) * 60cqw), calc(var(--down) * 30cqh));
         transition:
-          opacity 1600ms ease-in 300ms,
-          transform 1800ms ease-in 300ms;
+          opacity 500ms ease,
+          visibility 0s 500ms;
       }
 
-      @media (prefers-reduced-motion: reduce) {
-        .boot-shell__mist img {
-          animation: none;
-        }
+      #boot-shell[data-opens][data-mist] {
+        opacity: 1;
+        visibility: visible;
+        background: transparent;
+        transition: none;
+      }
+
+      #boot-shell[data-opens][data-mist="gone"] {
+        visibility: hidden;
+      }
+
+      #boot-shell[data-opens] :is(.boot-shell__mark, footer) {
+        opacity: 0;
+        scale: 1.12;
+        transition:
+          opacity 280ms ease 50ms,
+          scale 280ms ease 50ms;
       }
     </style>
   </head>
@@ -497,26 +324,7 @@
       }
     </script>
     <div id="boot-shell">
-      <picture class="boot-shell__land">
-        <source
-          media="(min-width: 1024px) and (orientation: landscape) and (max-aspect-ratio: 8/5)"
-          srcset="/images/launcher/home-tablet.webp"
-        />
-        <source
-          media="(min-width: 1024px) and (orientation: landscape), (min-width: 1440px)"
-          srcset="/images/launcher/home-desktop.webp"
-        />
-        <img src="/images/launcher/home-phone.webp" alt="" />
-      </picture>
-      <div class="boot-shell__veil"></div>
-      <div class="boot-shell__mist boot-shell__mist--far"><img src="/images/launcher/mist-2.webp" alt="" /></div>
-      <div class="boot-shell__mist boot-shell__mist--season"><img src="/images/launcher/mist-3.webp" alt="" /></div>
-      <div class="boot-shell__mist boot-shell__mist--spire"><img src="/images/launcher/mist-1.webp" alt="" /></div>
-      <div class="boot-shell__mist boot-shell__mist--left"><img src="/images/launcher/mist-2.webp" alt="" /></div>
-      <div class="boot-shell__mist boot-shell__mist--right"><img src="/images/launcher/mist-3.webp" alt="" /></div>
-      <div class="boot-shell__mist boot-shell__mist--court"><img src="/images/launcher/mist-1.webp" alt="" /></div>
-      <div class="boot-shell__mist boot-shell__mist--shop"><img src="/images/launcher/mist-3.webp" alt="" /></div>
-      <div class="boot-shell__mist boot-shell__mist--near"><img src="/images/launcher/mist-1.webp" alt="" /></div>
+      <canvas class="boot-shell__mist"></canvas>
       <img src="%BOOT_LOCKUP_SRC%" alt="Realms" class="boot-shell__mark" />
       <footer>
         <i data-opening><b></b></i>
@@ -526,6 +334,7 @@
         <a href="" data-when="failed">Try again</a>
       </footer>
     </div>
+    <script data-draws-opening-mist></script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

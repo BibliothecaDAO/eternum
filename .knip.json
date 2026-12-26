@@ -223,6 +223,8 @@
         "src/ui/features/debug/kit-lab/render-army-face.ts!",
         "src/ui/features/debug/kit-lab/render-model.ts!",
         "src/three/launcher/ground-maker.ts!",
+        "src/opening-mist/mist-page.ts!",
+        "src/opening-mist/mist-worker.ts!",
         "scripts/optimize-structure-models.mjs!",
         "scripts/lib/page-touch-worker.mjs!",
         "scripts/file-budget-fixtures/vitest.config.mjs",

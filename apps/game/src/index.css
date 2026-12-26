@@ -605,7 +605,7 @@ h6 {
   position: relative;
   z-index: 3;
 }
-canvas {
+#main-canvas {
   position: relative;
   z-index: 1;
 }

@@ -25,7 +25,7 @@ it("keeps public/404.html and index.html in step with their words, the brand mar
   expect(transformed).toContain(`<meta name="description" content="${identity.description}" />`);
   expect(transformed).toContain(`<meta property="og:description" content="${identity.description}" />`);
   expect(transformed).toContain(`<img src="${REALMS_MARK.lettered}" alt="Realms" class="boot-shell__mark"`);
-  expect(transformed).toContain(`media="${HUD_QUERIES.desktop}"`);
+  expect(transformed).toContain(`@media ${HUD_QUERIES.desktop} {`);
   expect(transformed.replace(/\s+/g, " ")).toContain(`data-when="blocked"> ${words.doorway.graphicsBlocked} </p>`);
   expect(transformed).toContain(`data-when="failed">${words.launcherHome.tryAgain}</a>`);
 });

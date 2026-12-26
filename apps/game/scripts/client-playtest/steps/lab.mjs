@@ -1270,7 +1270,8 @@ export function faultOnTheWayIn(entered) {
 }
 
 const HOME_IS_UNCOVERED = `JSON.stringify(
-  document.documentElement.dataset.place === "home" && !document.documentElement.dataset.bootCover,
+  document.documentElement.dataset.place === "home" && !document.documentElement.dataset.bootCover &&
+    getComputedStyle(document.getElementById("boot-shell")).visibility === "hidden",
 )`;
 
 async function seeHomeDrawn({ browser, extraScreenshot }) {

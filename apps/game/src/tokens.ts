@@ -105,7 +105,6 @@ export const SHELL_COLORS: Palette = {
 };
 
 export const MIST_COLORS = {
-  ground: "#1c0e38",
   sky: ["#2c1754", "#45277a 38%", "#2f1a5a 66%", "#170b30"],
   well: ["#221e2c", "#0d0a15"],
 } as const;

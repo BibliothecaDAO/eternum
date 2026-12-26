@@ -6,7 +6,7 @@ import type { PipelineCompiler } from "@/three/pipeline-compiler";
 
 import type { Pose } from "./camera-pose";
 import type { Things } from "./things";
-import type { Offset, Opening } from "./travel";
+import type { Offset } from "./travel";
 
 export interface PlaceScreen {
   width: number;
@@ -31,7 +31,6 @@ export interface Place {
   readonly scene: Scene;
   readonly things?: Things;
   stand(screen: PlaceScreen): Pose;
-  opening?(screen: PlaceScreen): Opening;
   arrivesFrom?: Offset;
   lens?(pose: Pose): Lens;
   shown(): void;

@@ -195,14 +195,10 @@ const wideEnough = ({ fov, ...pose }: Pose, seenWhole: number, { width, height }
   return { ...pose, fov: (Math.atan(Math.tan((fov * Math.PI) / 360) * widen) * 360) / Math.PI };
 };
 
-const OPENING_SECONDS = 1.6;
-
 const homeOf = (name: SizeName): PlaceFiles => {
   const { pose, seenWhole } = SIZES[name];
   const stand = (screen: PlaceScreen) => wideEnough(pose, seenWhole, screen);
-  return landPlace(homeLand(name), stand, {
-    opening: (screen) => ({ pose: stand(screen), seconds: OPENING_SECONDS }),
-  });
+  return landPlace(homeLand(name), stand);
 };
 
 export const homePlace: PlaceFiles = { ...bySize(homeOf("phone"), homeOf("desktop")), staysOnAPhone: "always" };
