@@ -195,10 +195,12 @@ describe("the strip on a computer", () => {
   it("counts what arrives with chat closed, and nothing once it is open", async () => {
     await enterMatch(1440);
     await server.says(said("m2", CORWINS, "still there", 2), said("m3", CORWINS, "hello?", 3));
-    expect(strip().textContent).toBe("Corwin:hello?2");
+    const unread = () => page().querySelector(`[aria-label="${words.unreadChatMessages(2)}"]`)?.textContent;
+    expect(strip().textContent).toBe("Corwin:hello?");
+    expect(unread()).toBe("2");
     await openStrip();
     await closeChat();
-    expect(strip().textContent).toBe("Corwin:hello?");
+    expect(unread()).toBeUndefined();
   });
 
   it("skips a muted player's words, never the room's last from another", async () => {

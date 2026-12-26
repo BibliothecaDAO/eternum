@@ -7,7 +7,7 @@ import { LEGAL_PAGES } from "./legal-pages";
 
 type FooterLink = { word: string; to: string; icon?: IconMeaning };
 
-export const COMMUNITY_LINKS = COMMUNITY.map(({ name, href, icon }) => ({ word: name, to: href, icon }));
+const COMMUNITY_LINKS = COMMUNITY.map(({ name, href, icon }) => ({ word: name, to: href, icon }));
 export const REALMS_WORLD_LINK = { word: "realms.world", to: "https://realms.world" } as const satisfies FooterLink;
 
 export const FOOTER_COLUMNS: readonly { title: string; links: readonly FooterLink[] }[] = [

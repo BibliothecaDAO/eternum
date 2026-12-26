@@ -68,6 +68,11 @@
       "letters": "onMain",
       "fill": "#c98a1c"
     },
+    "sheer": {
+      "piece": "sheer",
+      "letters": "light",
+      "fill": "#140f1e"
+    },
     "pane": {
       "piece": "pane",
       "letters": "light",

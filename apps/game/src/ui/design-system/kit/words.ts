@@ -3241,9 +3241,6 @@ const LAUNCHER_HOME_WORDS = {
   games: "Games",
   skins: "Skins",
   go: "Go",
-  prize: (lords: string) => `Your prize: ${lords} ${sharedWords.lords}`,
-  prizeReady: "Your prize is ready",
-  prizeOnTheWay: "Your prize is on the way",
   newOffer: "New",
   about: "About",
 } as const;

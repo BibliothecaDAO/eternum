@@ -3,11 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useOrderIntent } from "@/shell/play/order-intent";
 import { usePlayFacts } from "@/shell/play/play-facts";
 import { entryHref } from "@/shell/game-links";
-import { WALLET_PATH } from "@/shell/profile/settings-route";
-import { seasonTitle } from "@/shell/season";
 import { chooseSeason } from "@/shell/season-pick";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import { useSeasonEnd } from "@/shell/value/season-reward";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -18,7 +15,7 @@ import { ISLANDS_PATH } from "../places-route";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePurse } from "../use-purse";
 import { useGuardAttack } from "./guard-attack";
-import { homeNewsOf, prizeLineOf } from "./home-news";
+import { homeNewsOf } from "./home-news";
 import { preregistrationPlay } from "./home-play";
 import type { HomeFacts } from "./home-screen";
 
@@ -32,7 +29,6 @@ export const useHomeFacts = (): HomeFacts => {
   const ways = usePlaceDoors();
   const { follow } = ways;
   const attack = useGuardAttack(own, now);
-  const end = useSeasonEnd();
   const purse = usePurse();
   const failure = usePlaceFailure(facts);
   const link = useOpenedLink();
@@ -56,14 +52,6 @@ export const useHomeFacts = (): HomeFacts => {
           navigate(attack.href);
         },
       },
-      prize:
-        end?.reward && !season
-          ? {
-              seasonTitle: seasonTitle(end.game),
-              line: prizeLineOf(end.reward),
-              open: () => navigate(WALLET_PATH),
-            }
-          : null,
     }),
     invite: link.status === "open" ? inviteFactsOf(link.shared) : null,
     isLinkUnknown: link.status === "unknown",

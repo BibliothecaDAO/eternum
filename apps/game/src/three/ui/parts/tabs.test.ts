@@ -207,7 +207,8 @@ it("keeps a row of words with their counts inside its room, the margins giving w
   const drawn = placed.children[0]!.children;
   const last = drawn.at(-1)!;
   expect(last.x + last.width).toBeLessThanOrEqual(296);
-  nonEmpty(drawn).forEach(({ children: [inside], x, width }) => {
+  nonEmpty(drawn).forEach(({ children: [face], x, width }) => {
+    const [inside] = face!.children;
     expect(inside!.x).toBeGreaterThanOrEqual(x + 4);
     expect(inside!.x + inside!.width).toBeLessThanOrEqual(x + width - 4);
   });

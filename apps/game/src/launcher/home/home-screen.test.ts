@@ -1,4 +1,4 @@
-import { formatExact, formatPurse, sharedWords } from "@bibliothecadao/types";
+import { formatExact, sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
 
@@ -12,7 +12,7 @@ import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
 
 import { NEXT_SEASON_PATH } from "../places-route";
-import { type HomeHappenings, homeNewsOf, prizeLineOf } from "./home-news";
+import { type HomeHappenings, homeNewsOf } from "./home-news";
 import { preregistrationPlay } from "./home-play";
 import { type HomeFacts, homeScreen } from "./home-screen";
 
@@ -30,7 +30,7 @@ let surface: HTMLElement;
 const follow = vi.fn();
 const go = vi.fn();
 
-const QUIET: HomeHappenings = { attack: null, prize: null };
+const QUIET: HomeHappenings = { attack: null };
 const DOORS = {
   skins: { iconUrl: placePicture("skins"), word: home.skins, href: "/cosmetics" },
   season: { iconUrl: placePicture("season"), word: words.desktopAppPlace.season, href: "/season" },
@@ -80,10 +80,9 @@ afterEach(() => {
 });
 
 const ATTACK = { kind: "guard-attacked", siteName: "Altar of the Traveller", go } as const;
-const PRIZE = { seasonTitle: "Season 12", line: home.prize("12,400"), open: vi.fn() };
 const NEWS: Record<string, HomeHappenings> = {
   "an attack": { ...QUIET, attack: ATTACK },
-  "a prize": { ...QUIET, prize: PRIZE },
+  "nothing new": QUIET,
 };
 
 it.each(SIZES.flatMap((screen) => Object.entries(NEWS).map(([name, news]) => ({ ...screen, screen, name, news }))))(
@@ -91,7 +90,7 @@ it.each(SIZES.flatMap((screen) => Object.entries(NEWS).map(([name, news]) => ({ 
   ({ screen, news }) => {
     const player = FACTS.player!;
     stand({ purse: { lords: 99_900n * LORDS, fragments: 99_900 }, news: homeNewsOf(news) }, screen);
-    expect(surface.textContent).toContain(screen.phone ? formatPurse("99900") : formatExact(99_900));
+    if (!screen.phone) expect(surface.textContent).toContain(formatExact(99_900));
     expect(surface.textContent).toContain(player.name);
     expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
     expect(surface.querySelector<HTMLElement>("[data-over-frame]")?.dataset.overFrame).toBeUndefined();
@@ -160,28 +159,11 @@ it("gives a visitor Sign in, with no purse, no place in the race and no news", (
   expect(surface.textContent).not.toContain(formatExact(1_250));
 });
 
-it("tells an attack before a prize", () => {
-  const attack = { kind: "guard-attacked", siteName: "Altar of the Traveller", go } as const;
-  const prize = { seasonTitle: "Season 2", line: home.prize("240"), open: vi.fn() };
-  expect(homeNewsOf({ attack, prize })).toMatchObject({
-    title: sharedWords.alerts.settings["guard-attacked"],
-    line: attack.siteName,
-    danger: true,
-  });
-  expect(homeNewsOf({ attack: null, prize })?.line).toBe(prize.line);
-  stand({ news: homeNewsOf({ attack, prize }) });
+it("tells an attack on a held site, and leads to it", () => {
+  stand({ news: homeNewsOf({ attack: ATTACK }) });
+  expect(surface.textContent).toContain(ATTACK.siteName);
   press(home.go);
   expect(go).toHaveBeenCalledOnce();
-});
-
-it("names a prize's amount once paid, and says it is ready only when the player can act on it", () => {
-  const season = { seasonTitle: "Season 2", lords: 240n * 10n ** 18n };
-  const paid = { ...season, status: "paid", wallet: "0x1", transactionUrl: null } as const;
-  expect(prizeLineOf(paid)).toBe(home.prize("240"));
-  expect(prizeLineOf({ ...season, status: "waiting", deadline: 9, secondsLeft: 9, urgent: true })).toBe(
-    home.prizeReady,
-  );
-  expect(prizeLineOf({ seasonTitle: season.seasonTitle, status: "unposted", wallet: null })).toBe(home.prizeOnTheWay);
 });
 
 it("sends a player to pre-register before the season, then to the season they are pre-registered for", () => {

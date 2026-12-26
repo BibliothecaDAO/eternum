@@ -65,7 +65,9 @@ export interface UiLook extends UiFaces {
     track: UiColor;
     edge: UiColor;
     ringTrack: UiColor;
-    fill: Readonly<Partial<Record<UiTone, readonly [UiColor, UiColor]>>>;
+    fill: Readonly<Partial<Record<UiTone, readonly [UiColor, UiColor]>>> & {
+      readonly gold: readonly [UiColor, UiColor];
+    };
   };
   chip: { height: number; sidePad: number; iconSize: number; gap: number };
   panel: { iconSize: number; titlePad: UiInsets; bodyPad: UiInsets };

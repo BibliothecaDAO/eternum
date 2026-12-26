@@ -309,7 +309,7 @@ function interpolateWaterCrossing(
   vertexSampler: TerrainVertexSampler,
   cell: TerrainCellInput,
 ): SampledWaterVertex {
-  const progress = resolveTerrainWaterCrossing(start.waterDepth, end.waterDepth);
+  const progress = resolveTerrainWaterCrossing(start.sample.height, end.sample.height);
   const point = {
     x: snapTerrainCoordinate(start.point.x + (end.point.x - start.point.x) * progress),
     z: snapTerrainCoordinate(start.point.z + (end.point.z - start.point.z) * progress),

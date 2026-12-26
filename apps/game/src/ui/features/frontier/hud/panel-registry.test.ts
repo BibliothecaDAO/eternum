@@ -133,6 +133,7 @@ const SHELL_MODAL_SWEEP = {
 const LAB_WINDOW_SWEEP = {
   settings: "shell-profile-settings",
   chat: "shell-chat",
+  inbox: "shell-news",
   news: "shell-news",
   send: "window-send",
   prizes: "window-prizes",

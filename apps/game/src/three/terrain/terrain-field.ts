@@ -400,7 +400,7 @@ export class TerrainField {
   private sampleShoreHeight(worldX: number, worldZ: number, candidates: readonly CellFieldSample[]): number {
     if (!candidates.some((candidate) => isTerrainWaterBiome(candidate.biome))) return TERRAIN_GROUND_HEIGHT;
     const intoLand = landShare(worldX, worldZ, candidates) * SHARE_REACH;
-    const wander = (this.noise.sample(worldX * 1.6, worldZ * 1.6, "terrain-shore-v1") - 0.5) * SHORE_WANDER;
+    const wander = (this.noise.sample(worldX * 0.8, worldZ * 0.8, "terrain-shore-v1") - 0.5) * SHORE_WANDER;
     const rise = smoothstep(-SHORE_BAND, SHORE_BAND, intoLand + wander);
     return TERRAIN_SEABED_HEIGHT + (TERRAIN_GROUND_HEIGHT - TERRAIN_SEABED_HEIGHT) * rise;
   }

@@ -15,7 +15,7 @@ export const useInboxGifts = (): InboxGifts => {
   return { prize: reward && reward.status !== "paid" ? reward : null, isBunkerFree: useBunkerWaits() };
 };
 
-export const giftsToCollect = ({ prize, isBunkerFree }: InboxGifts): number =>
+const giftsToCollect = ({ prize, isBunkerFree }: InboxGifts): number =>
   Number(prize !== null && awaitsWallet(prize)) + Number(isBunkerFree);
 
 export const useInboxCount = (): { gifts: number; news: number } => ({

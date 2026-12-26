@@ -1,5 +1,5 @@
 import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
-import type { UiBox } from "@/three/ui/ui-node";
+import { column, type UiBox } from "@/three/ui/ui-node";
 
 interface LaidOutText {
   value: string;
@@ -13,7 +13,7 @@ const textsOf = ({ node, lines, children }: UiPlaced): LaidOutText[] =>
 export const laidOutLines = (drawn: UiBox, width: number): LaidOutText[] => {
   const layout = new UiLayout(
     () => ({ first: 0, held: null }),
-    () => drawn,
+    () => column([]),
   );
   return textsOf(layout.place(drawn, 0, 0, width, 400));
 };

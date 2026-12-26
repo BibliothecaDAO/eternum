@@ -68,10 +68,7 @@ playFrontierHud();
 /** What the page shows of chat: whether the client is connected, and the unread count where the layout shows it. */
 const chatReading = () => ({
   connected: useRealtimeChatStore.getState().client !== null,
-  unread:
-    [...host.querySelectorAll('[aria-label="Places"] button')]
-      .find((button) => button.textContent?.includes("Chat"))
-      ?.textContent?.replace("Chat", "") ?? null,
+  unread: host.querySelector(`[aria-label="Places"] [aria-label="${words.unreadChatMessages(3)}"]`)?.textContent,
 });
 
 it("keeps one chat connection and its unread count from desktop to phone and back, through the Frontier HUD", async () => {
@@ -85,7 +82,6 @@ it("keeps one chat connection and its unread count from desktop to phone and bac
 
   await act(async () => viewport.set(390));
   expect(chatReading()).toEqual({ connected: true, unread: "3" });
-  expect(host.querySelector('[aria-label="Places"] button[aria-label="Chat"]')?.textContent).toContain("3");
 
   await act(async () => viewport.set(1440));
   expect(chatReading()).toEqual({ connected: true, unread: "3" });

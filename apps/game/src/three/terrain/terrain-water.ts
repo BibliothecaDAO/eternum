@@ -18,10 +18,10 @@ export function isTerrainWaterCovered(terrainHeight: number): boolean {
   return resolveTerrainWaterDepth(terrainHeight) >= TERRAIN_MIN_RENDERED_WATER_DEPTH;
 }
 
-export function resolveTerrainWaterCrossing(startDepth: number, endDepth: number): number {
-  const denominator = endDepth - startDepth;
-  if (Math.abs(denominator) <= Number.EPSILON) return 0.5;
-  return clampUnit((TERRAIN_MIN_RENDERED_WATER_DEPTH - startDepth) / denominator);
+export function resolveTerrainWaterCrossing(startHeight: number, endHeight: number): number {
+  const climb = endHeight - startHeight;
+  if (Math.abs(climb) <= Number.EPSILON) return 0.5;
+  return clampUnit((TERRAIN_WATER_LEVEL - TERRAIN_MIN_RENDERED_WATER_DEPTH - startHeight) / climb);
 }
 
 function clampUnit(value: number): number {

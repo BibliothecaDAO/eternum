@@ -102,7 +102,13 @@ const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
       : { type: type.body, iconSize: 20, gap: 8, pad: [8, 12, 8, 12] },
     button: {
       iconSize: 20,
-      type: { primary: type.control, secondary: type.control, quiet: type.strong, danger: type.strong },
+      type: {
+        primary: type.control,
+        send: type.control,
+        secondary: type.control,
+        quiet: type.strong,
+        danger: type.strong,
+      },
     },
   };
 };
