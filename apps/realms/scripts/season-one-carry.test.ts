@@ -14,6 +14,7 @@ import { SEASON_ONE_CARRY } from "@realms-world/identity";
 import { creditIdOf, firstAccountClassOn, realmsAccountAddress } from "@realms-world/identity/account";
 
 import {
+  checkGlory,
   checkPlan,
   readBack,
   seasonOneCarryPlan,
@@ -116,9 +117,11 @@ const sha256 = (text: string) => createHash("sha256").update(text).digest("hex")
 describe("the check of a plan against the archive", () => {
   const ORIGIN = "https://play.realms.party";
   const UNLINKED_GLORY = "18927756590";
+  const CARRIED_GLORY = 40_933_072_243_410n;
+  const FIRST_GLORY = String(CARRIED_GLORY - 300n);
   const BUNKER = { starknet_bunker: { grant: null } };
   const ACCOUNTS = [
-    kept("0xAB", "500", 150, null, { season_one_address: "0x1", seal_granted_at: 5, ...BUNKER }),
+    kept("0xAB", FIRST_GLORY, 150, null, { season_one_address: "0x1", seal_granted_at: 5, ...BUNKER }),
     kept("0x0cd", "300", 40, null, { season_one_address: "0x2", seal_granted_at: 6 }),
     kept(null, UNLINKED_GLORY, 355, null, { season_one_address: "0x3" }),
     kept("0xef", "0", 0, null, { season_one_address: "0x4" }),
@@ -139,11 +142,10 @@ describe("the check of a plan against the archive", () => {
   const DEVCON = { golden: [...listed.slice(0, 8), "0x4"], regular: listed.slice(8) };
   const REALMS_HELD = [
     { owner: "0x01", glory_raw: "200" },
-    { owner: "0x1", glory_raw: "300" },
+    { owner: "0x1", glory_raw: String(CARRIED_GLORY - 500n) },
     { owner: "0x2", glory_raw: "300" },
     { owner: "0x3", glory_raw: UNLINKED_GLORY },
   ];
-  const BOARD = "18927757390";
   const lines = (rows: readonly object[]) => rows.map((row) => `${JSON.stringify(row)}\n`).join("");
   let directory: string;
   const files = () => ({
@@ -159,11 +161,11 @@ describe("the check of a plan against the archive", () => {
     writeFileSync(join(files().seasonZero, "SHA256SUMS"), `${sha256(text)}  accounts.jsonl\n`);
     writeFileSync(files().devcon, JSON.stringify(devcon));
   };
-  const writeArchive = (accounts: readonly object[] = ACCOUNTS, realms = REALMS_HELD, board = BOARD) => {
+  const writeArchive = (accounts: readonly object[] = ACCOUNTS, realms = REALMS_HELD) => {
     const kept = {
       "accounts.jsonl": lines(accounts),
       "realms.jsonl": lines(realms),
-      "board.json": JSON.stringify({ glory_raw: board }),
+      "board.json": "{}",
     };
     const sums = Object.entries(kept).map(([file, text]) => {
       writeFileSync(join(directory, file), text);
@@ -183,6 +185,8 @@ describe("the check of a plan against the archive", () => {
   };
   const withGlory = (...amounts: string[]) =>
     ACCOUNTS.map((account, index) => ({ ...account, glory_raw: amounts[index] ?? account.glory_raw }));
+  const wrongTotal = (carried: bigint, archived = CARRIED_GLORY) =>
+    `wrong glory total: the archive holds ${archived}, the plan carries ${carried}, expected ${CARRIED_GLORY}`;
   const found = (plan: ReturnType<typeof planOf>) =>
     checkPlan(files(), plan).differences.map(({ kind, at }) => `${kind}: ${at}`);
 
@@ -203,7 +207,7 @@ describe("the check of a plan against the archive", () => {
     expect(checkPlan(files(), planOf("eternal", ACCOUNTS))).toEqual({
       summary: {
         part: "eternal",
-        glory: { accounts: 2, total: 800n, skipped: 1, skippedTotal: BigInt(UNLINKED_GLORY) },
+        glory: { accounts: 2, total: CARRIED_GLORY, skipped: 1, skippedTotal: BigInt(UNLINKED_GLORY) },
         skins: {
           requests: 138,
           bySkin: {
@@ -238,7 +242,7 @@ describe("the check of a plan against the archive", () => {
   });
 
   it("finds two swapped amounts, though the total is right", () => {
-    expect(found(planOf("eternal", withGlory("300", "500")))).toEqual([
+    expect(found(planOf("eternal", withGlory("300", FIRST_GLORY)))).toEqual([
       "glory amount differs: accounts.jsonl:1",
       "glory amount differs: accounts.jsonl:2",
     ]);
@@ -252,16 +256,28 @@ describe("the check of a plan against the archive", () => {
         index === 0 ? { ...request, body: { ...request.body, glory } } : request,
       ),
     });
-    const wrong = ["glory amount differs: accounts.jsonl:1", "glory total differs from the board: board.json"];
-    expect(found(withFirstGlory("500"))).toEqual([]);
-    expect(found(withFirstGlory("501"))).toEqual(wrong);
-    expect(found(withFirstGlory("5000"))).toEqual(wrong);
+    const wrong = (total: bigint) => ["glory amount differs: accounts.jsonl:1", wrongTotal(total)];
+    expect(found(withFirstGlory(FIRST_GLORY))).toEqual([]);
+    expect(found(withFirstGlory(String(BigInt(FIRST_GLORY) + 1n)))).toEqual(wrong(CARRIED_GLORY + 1n));
+    expect(found(withFirstGlory(`${FIRST_GLORY}0`))).toEqual(wrong(BigInt(FIRST_GLORY) * 10n + 300n));
+  });
+
+  it("refuses Glory ten times over even when the archive and the plan both say so", () => {
+    const tenfold = <T extends { glory_raw: string }>(row: T) => ({ ...row, glory_raw: `${row.glory_raw}0` });
+    const accounts = ACCOUNTS.map((account) => (account.realms_id === null ? account : tenfold(account)));
+    writeArchive(
+      accounts,
+      REALMS_HELD.map((realm) => (realm.owner === "0x3" ? realm : tenfold(realm))),
+    );
+    expect(found(planOf("eternal", accounts))).toEqual([wrongTotal(CARRIED_GLORY * 10n, CARRIED_GLORY * 10n)]);
+    expect(checkGlory(files())).toBe(false);
+    writeArchive();
+    expect(checkGlory(files())).toBe(true);
   });
 
   it("finds a missing account, an extra one and one listed twice under another spelling of its id", () => {
     const [, second] = ACCOUNTS;
     const left = ["0x0cd", "0xBEE"];
-    const total = "glory total differs from the board: board.json";
     const without = (part: "eternal" | "fragments") => {
       const right = planOf(part, ACCOUNTS);
       return { ...right, requests: right.requests.filter(({ body }) => !left.includes(String(body.realmsId))) };
@@ -270,7 +286,7 @@ describe("the check of a plan against the archive", () => {
       "glory missing: accounts.jsonl:2",
       "skin 2 missing: accounts.jsonl:2",
       "skin 6 missing: accounts.jsonl:11",
-      total,
+      wrongTotal(CARRIED_GLORY - 300n),
     ]);
     expect(found(without("fragments"))).toEqual([
       "fragments missing: accounts.jsonl:2",
@@ -278,15 +294,15 @@ describe("the check of a plan against the archive", () => {
     ]);
     expect(found(planOf("eternal", [...ACCOUNTS, kept("0x99", "7", 0)]))).toEqual([
       "glory not due: plan request 3",
-      total,
+      wrongTotal(CARRIED_GLORY + 7n),
     ]);
-    expect(found(planOf("eternal", withGlory("500", "300", UNLINKED_GLORY, "7")))).toEqual([
+    expect(found(planOf("eternal", withGlory(FIRST_GLORY, "300", UNLINKED_GLORY, "7")))).toEqual([
       "glory not due: plan request 3",
-      total,
+      wrongTotal(CARRIED_GLORY + 7n),
     ]);
     expect(found(planOf("eternal", [...ACCOUNTS, { ...second!, realms_id: "0xCD", seal_granted_at: null }]))).toEqual([
       "glory listed twice: accounts.jsonl:2",
-      total,
+      wrongTotal(CARRIED_GLORY + 300n),
     ]);
   });
 
@@ -360,7 +376,6 @@ describe("the check of a plan against the archive", () => {
     writeArchive(
       [...ACCOUNTS, { ...kept(null, "9", 0), season_one_address: "0x99" }],
       [...REALMS_HELD, { owner: "0x99", glory_raw: "9" }],
-      "18927757399",
     );
     expect(found(right)).toEqual(["glory skipped accounts: accounts.jsonl:3, accounts.jsonl:12"]);
 
@@ -432,7 +447,7 @@ describe("the check of a plan against the archive", () => {
     const post = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 503 }));
     vi.stubGlobal("fetch", post);
 
-    writeFileSync(planFile, JSON.stringify(planOf("eternal", withGlory("300", "500"))));
+    writeFileSync(planFile, JSON.stringify(planOf("eternal", withGlory("300", FIRST_GLORY))));
     expect(await sendPlan(files(), planFile, "token")).toBe(false);
     expect(post).not.toHaveBeenCalled();
     expect(existsSync(`${planFile}.failed`)).toBe(false);
@@ -542,9 +557,9 @@ describe("the check of a plan against the archive", () => {
 
     it("finds every carried amount and skin on the chain, also once an account won more", async () => {
       await serve([
-        glory(REALMS_IDS.first, 500),
+        glory(REALMS_IDS.first, Number(FIRST_GLORY)),
         glory(REALMS_IDS.second, 300),
-        glory(REALMS_IDS.first, 570),
+        glory(REALMS_IDS.first, Number(FIRST_GLORY) + 70),
         ...sentSkins(),
       ]);
       expect(await readPlanBack("eternal")).toBe(true);
@@ -553,7 +568,7 @@ describe("the check of a plan against the archive", () => {
 
     it("names what the chain lacks and an amount that differs", async () => {
       const [, ...others] = sentSkins();
-      await serve([glory(REALMS_IDS.first, 500), glory(REALMS_IDS.second, 3000), ...others]);
+      await serve([glory(REALMS_IDS.first, Number(FIRST_GLORY)), glory(REALMS_IDS.second, 3000), ...others]);
       expect(await readPlanBack("eternal")).toBe(false);
       expect(reported()).toEqual(["not on the chain: plan request 2", "not on the chain: plan request 3"]);
     });

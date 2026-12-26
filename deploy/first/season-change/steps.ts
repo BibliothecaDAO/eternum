@@ -175,23 +175,28 @@ const seasonGame = (listed: ChangeFacts["listed"]) => listed?.games.find(({ name
 
 const pnpm = (...argv: string[]): Command => ({ argv: ["pnpm", "run", ...argv] });
 
+const carryScript = ({ archives }: ChangeSettings, action: string, ...rest: string[]) => [
+  "bun",
+  "--no-env-file",
+  join(root, "apps/realms/scripts/season-one-carry.ts"),
+  action,
+  archives.seasonOne,
+  archives.seasonZero,
+  archives.devconHolders,
+  ...rest,
+];
+
+export const checkGloryCommand = ({ settings }: Pick<Change, "settings">): Command => ({
+  argv: carryScript(settings, "check-glory"),
+});
+
 export const carryCommand = (
-  { directory, settings: { archives } }: Pick<Change, "directory" | "settings">,
+  { directory, settings }: Pick<Change, "directory" | "settings">,
   action: "plan" | "check" | "send" | "read-back",
   part: CarryPart,
   origin?: string,
 ): Command => ({
-  argv: [
-    "bun",
-    "--no-env-file",
-    join(root, "apps/realms/scripts/season-one-carry.ts"),
-    action,
-    archives.seasonOne,
-    archives.seasonZero,
-    archives.devconHolders,
-    ...(origin ? [part, origin] : []),
-    planFile(directory, part),
-  ],
+  argv: carryScript(settings, action, ...(origin ? [part, origin] : []), planFile(directory, part)),
   ...(action === "send" ? { operator: true } : {}),
 });
 

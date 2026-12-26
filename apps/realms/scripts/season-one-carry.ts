@@ -25,6 +25,7 @@ const PASSES = 3;
 const ACCOUNT_DELETED = "410 account_deleted";
 const CARRY_CHAIN = BigInt(shortString.encodeShortString("REALMS"));
 const CARRY_ORIGIN = "https://play.realms.party";
+const CARRIED_GLORY = 40_933_072_243_410n;
 const SKIPPED = {
   glory: { accounts: 1, total: 18_927_756_590n },
   fragments: { accounts: 7, total: 955n },
@@ -42,6 +43,7 @@ const KEPT = "<Season 1 archive> <Season 0 archive> <Devcon list>";
 const USAGE = [
   `bun scripts/season-one-carry.ts plan ${KEPT} <eternal|fragments> <origin> <plan.json>`,
   `bun scripts/season-one-carry.ts check ${KEPT} <plan.json>`,
+  `bun scripts/season-one-carry.ts check-glory ${KEPT}`,
   `OPERATOR_TOKEN=<token> bun scripts/season-one-carry.ts send ${KEPT} <plan.json>`,
   `bun scripts/season-one-carry.ts read-back ${KEPT} <plan.json>`,
 ].join("\n");
@@ -121,7 +123,6 @@ interface SeasonArchive {
   changedFiles: readonly string[];
   accounts: readonly ArchivedAccount[];
   realms: readonly ArchivedRealm[];
-  boardGlory: bigint;
 }
 
 interface ReadRequest {
@@ -231,12 +232,14 @@ const readKeptAccounts = <T>(directory: string): T[] =>
     .split("\n")
     .map((line) => JSON.parse(line) as T);
 
+const readKeptSeasons = (files: KeptFiles): KeptSeasons => ({
+  seasonOne: readKeptAccounts<KeptAccount>(files.seasonOne),
+  seasonZero: readKeptAccounts<SeasonZeroAccount>(files.seasonZero),
+  devcon: JSON.parse(readFileSync(files.devcon, "utf8")) as DevconList,
+});
+
 const writePlan = async (files: KeptFiles, part: CarryPart, origin: string, planFile: string) => {
-  const kept: KeptSeasons = {
-    seasonOne: readKeptAccounts<KeptAccount>(files.seasonOne),
-    seasonZero: readKeptAccounts<SeasonZeroAccount>(files.seasonZero),
-    devcon: JSON.parse(readFileSync(files.devcon, "utf8")) as DevconList,
-  };
+  const kept = readKeptSeasons(files);
   const requests = seasonOneCarryPlan(part, kept, await readDirectoryShard(origin));
   writeFileSync(planFile, `${JSON.stringify({ part, origin, requests } satisfies CarryPlan)}\n`, { mode: 0o600 });
   console.log(JSON.stringify({ part, origin, accounts: kept.seasonOne.length, ...totalsOf(requests) }));
@@ -351,11 +354,8 @@ const readArchive = (directory: string): SeasonArchive => {
     owner: idOf(row.owner),
     glory: amountOf(row.glory_raw),
   }));
-  const board = readChecked("board.json");
-  const boardGlory = readWithoutQuoting("board.json", () =>
-    amountOf((JSON.parse(board) as { glory_raw: unknown }).glory_raw),
-  );
-  return { changedFiles, accounts, realms, boardGlory };
+  readChecked("board.json");
+  return { changedFiles, accounts, realms };
 };
 
 const readSeasonZero = (directory: string) => {
@@ -572,7 +572,8 @@ const checkEternal = (files: KeptFiles, archive: SeasonArchive, requests: readon
     skinHoldersIn(archive.accounts, seasonZero.accounts, devcon),
     readSkinRequests(requests),
   );
-  const isWholeBoard = glory.total + glory.skippedTotal === archive.boardGlory;
+  const archived = sum(archive.accounts.filter(({ realmsId }) => realmsId !== null).map((account) => account.glory));
+  const totals = `the archive holds ${archived}, the plan carries ${glory.total}, expected ${CARRIED_GLORY}`;
   return {
     summary: { glory, skins },
     differences: [
@@ -580,7 +581,7 @@ const checkEternal = (files: KeptFiles, archive: SeasonArchive, requests: readon
       ...devconDifferences(devcon),
       ...gloryDifferences,
       ...skinDifferences,
-      ...(isWholeBoard ? [] : [{ kind: "glory total differs from the board", at: "board.json" }]),
+      ...(glory.total === CARRIED_GLORY ? [] : [{ kind: "wrong glory total", at: totals }]),
     ],
   };
 };
@@ -608,8 +609,14 @@ export const checkPlan = (files: KeptFiles, plan: CarryPlan) => {
 const reportCheck = (files: KeptFiles, plan: CarryPlan): boolean => {
   const { summary, differences } = checkPlan(files, plan);
   console.log(JSON.stringify(summary, (_, value) => (typeof value === "bigint" ? value.toString() : value)));
-  for (const { kind, at } of differences) console.error(`${kind}: ${at}`);
+  for (const { kind, at } of differences) console.log(`${kind}: ${at}`);
   return differences.length === 0;
+};
+
+export const checkGlory = (files: KeptFiles): boolean => {
+  const chain = { chainId: `0x${CARRY_CHAIN.toString(16)}`, games: [] };
+  const requests = seasonOneCarryPlan("eternal", readKeptSeasons(files), chain);
+  return reportCheck(files, { part: "eternal", origin: CARRY_ORIGIN, requests });
 };
 
 export const sendPlan = async (files: KeptFiles, planFile: string, token: string): Promise<boolean> => {
@@ -678,6 +685,7 @@ const main = async ([command, seasonOne, seasonZero, devcon, ...rest]: string[])
     await writePlan(files, part, origin, planFile);
     return true;
   }
+  if (command === "check-glory" && rest.length === 0) return checkGlory(files);
   const [planFile, ...extra] = rest;
   const token = process.env.OPERATOR_TOKEN;
   if (!planFile || extra.length > 0) throw new Error(USAGE);

@@ -489,6 +489,25 @@ test("dev and production are ready only once this commit passed Herald's load te
   }
 });
 
+test("production is ready only while this commit's carry passes its own check of Season 1's Glory", async () => {
+  const lacking = (environment: "dev" | "production", script: string) => {
+    writeFileSync(join(directory, "bun"), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    const path = process.env.PATH;
+    process.env.PATH = `${directory}:${path}`;
+    const change = { ...new Season().change, environment, target: environments[environment] };
+    const needs = needsOf(change, {} as PrivateStore).filter(([what]) => what.startsWith("Season 1's Glory"));
+    return missing(needs).finally(() => (process.env.PATH = path));
+  };
+  const right = '[ "$3" = check-glory ] && [ "$4 $5 $6" = "/kept/one /kept/zero /kept/devcon.json" ]';
+  expect(await lacking("production", right)).toEqual([]);
+  const totals = "wrong glory total: the archive holds 5, the plan carries 50, expected 5";
+  expect(await lacking("production", `echo '{"differences":1}'; echo '${totals}'; exit 1`)).toEqual([
+    expect.stringContaining(`carries it: ${totals}. Every difference: `),
+  ]);
+  expect(await lacking("production", "exit 1")).toEqual([expect.stringContaining("the archives cannot be read")]);
+  expect(await lacking("dev", "exit 1")).toEqual([]);
+});
+
 test("a season already begun is never announced as the next one, even while its last day is ahead", () => {
   const dates = { frontierStart: "2026-12-02T12:00:00Z", frontierEnd: "2027-01-04T20:00:00Z" };
   expect(() => requireDatesAhead(dates, Date.parse("2026-12-31T12:00:00Z"))).toThrow("holds a season that has begun");

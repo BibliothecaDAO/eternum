@@ -407,6 +407,11 @@ last release:
 bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS N
 ```
 
+On production `ready` also builds Season 1's Glory from the archives as this commit would carry it, and refuses any
+total but `CARRIED_GLORY` of `apps/realms/scripts/season-one-carry.ts`: the season's Glory at its real value, without
+the one account that has no Realms id. `check`, `send` and `read-back` compare the plan with the same total. A refusal
+names what the archive holds, what the plan carries and what was expected.
+
 `ready` also refuses while the commit's node settings differ from `season-change/provable.json`, and that part is asked
 again until the end: the chain has to be able to take proofs later, and the node to reopen after a crash. Step `proof`
 reads the same values from the running node, then every block: protocol 0.14.2, an empty block 0, and no transaction

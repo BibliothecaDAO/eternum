@@ -14,10 +14,10 @@ import { existingAssets, hasEveryAsset } from "../ledger";
 import { currentSecrets, identityInputSecrets, Platform, workers, workerSecrets, type Secrets } from "../platform";
 import { setUpInputs } from "../private-steps";
 import type { PrivateStore } from "../private-store";
-import { command } from "../process";
+import { command, CommandFailure } from "../process";
 import { requireServiceKeys } from "../service-keys";
 import { root, type Inputs, type Target } from "../settings";
-import { BLITZ_UNDECIDED, listExpiries, type Change, type ChangeSettings } from "./steps";
+import { BLITZ_UNDECIDED, checkGloryCommand, listExpiries, type Change, type ChangeSettings } from "./steps";
 
 export type Need = [what: string, check: () => unknown];
 
@@ -56,6 +56,7 @@ export function needsOf(change: Change, store: PrivateStore): Need[] {
     ...privateNeeds(change, store),
     ...bucketNeeds(change),
     ...archiveNeeds(change),
+    ...gloryNeeds(change),
   ];
 }
 
@@ -94,6 +95,13 @@ const archiveNeeds = ({ settings: { archives } }: Change): Need[] => [
   ["Season 0's archive", () => requireChecksums(archives.seasonZero)],
   ["the Devcon list", () => JSON.parse(readFileSync(archives.devconHolders, "utf8"))],
 ];
+
+const gloryNeeds = (change: Change): Need[] =>
+  change.environment === "production"
+    ? [["Season 1's Glory as this commit carries it", () => requireCarriedGlory(change)]]
+    : [];
+
+const CHECK_GLORY = "pnpm --dir apps/realms season-one-carry check-glory, with the three archives";
 
 const checkoutCommit = async () => (await command({ argv: ["git", "rev-parse", "HEAD"] })).trim();
 
@@ -175,6 +183,15 @@ export async function requireWorkerSecrets(platform: Pick<Platform, "store" | "i
   );
   const lacking = workers.filter((_, index) => !present[index]).map(({ id }) => id);
   if (lacking.length) throw new PublicError(`${lacking.join(", ")} lack one this commit gives them: run setup --apply`);
+}
+
+async function requireCarriedGlory(change: Pick<Change, "settings">) {
+  try {
+    await command(checkGloryCommand(change));
+  } catch (error) {
+    const reported = error instanceof CommandFailure ? error.stdout.trim().split("\n") : [];
+    throw new PublicError(`${reported.at(-1) || "the archives cannot be read"}. Every difference: ${CHECK_GLORY}`);
+  }
 }
 
 const requireChecksums = (directory: string) =>
