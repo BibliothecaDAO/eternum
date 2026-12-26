@@ -19,7 +19,7 @@ export const ChatCorner = ({ open }: { open: boolean }) => {
     const { view, close } = openGameView("panel", appViewStyle());
     const show = () =>
       view.show((width, height) => {
-        const space = { width: DOCKED_CHAT.width, height: Math.min(MOST_HEIGHT, height * MOST_SHARE), look };
+        const space = { width: DOCKED_CHAT.match, height: Math.min(MOST_HEIGHT, height * MOST_SHARE), look };
         return stack([framePlaces.partIn("chat")?.build(space)], {
           width,
           height,

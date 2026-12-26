@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { drawLayersAtTheirSize, giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
 import * as launcherStanding from "@/launcher/standing";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
@@ -16,10 +16,11 @@ const Where = () => {
   return <output data-where>{`${pathname}${search}${hash}`}</output>;
 };
 
-const standInLauncherLayers = (page: HTMLElement, width: number): (() => void) => {
+const standInLauncherLayers = (page: HTMLElement, width: number, height: number): (() => void) => {
   giveTestPageAnInterfaceSurface();
+  drawLayersAtTheirSize(page);
   const leave = launcherLayers.standIn(page);
-  launcherLayers.resize({ width, height: window.innerHeight });
+  launcherLayers.resize({ width, height });
   forwardLayers.bring(launcherLayers);
   return () => {
     leave();
@@ -49,6 +50,7 @@ export const standWithNoLand = () => {
 interface LauncherPageOptions {
   at: string;
   width?: number;
+  height?: number;
   land?: boolean;
   ownHistory?: boolean;
 }
@@ -61,7 +63,7 @@ export interface LauncherPage {
 
 export const openLauncherPage = async (
   places: Readonly<Record<string, ReactElement>>,
-  { at, width = 1440, land = true, ownHistory = false }: LauncherPageOptions,
+  { at, width = 1440, height = window.innerHeight, land = true, ownHistory = false }: LauncherPageOptions,
 ): Promise<LauncherPage> => {
   setViewportWidth(width);
   if (!land) standWithNoLand();
@@ -69,7 +71,7 @@ export const openLauncherPage = async (
   const react = document.createElement("div");
   page.append(react);
   document.body.append(page);
-  const leaveLayers = standInLauncherLayers(page, width);
+  const leaveLayers = standInLauncherLayers(page, width, height);
   const root = createRoot(react);
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const routes = () => (

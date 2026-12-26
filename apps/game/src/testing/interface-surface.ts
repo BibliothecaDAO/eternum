@@ -19,3 +19,19 @@ export const giveTestPageAnInterfaceSurface = (): void => {
   Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => window.innerWidth });
   Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => window.innerHeight });
 };
+
+export const drawLayersAtTheirSize = (host: HTMLElement): void => {
+  for (const [measure, side] of [
+    ["clientWidth", "width"],
+    ["clientHeight", "height"],
+  ] as const) {
+    const ofThePage = Object.getOwnPropertyDescriptor(HTMLElement.prototype, measure)!.get!;
+    Object.defineProperty(HTMLElement.prototype, measure, {
+      configurable: true,
+      get(this: HTMLElement) {
+        const isLayer = this.dataset.gameLayer !== undefined && host.contains(this);
+        return isLayer ? parseFloat(this.style[side]) : ofThePage.call(this);
+      },
+    });
+  }
+};

@@ -1,6 +1,7 @@
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
+import { pageLeft, pageTop, stoodAt } from "@/testing/stood-at";
 import { hudLook } from "@/three/ui/hud-look";
 import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
@@ -103,18 +104,7 @@ beforeAll(giveTestPageAnInterfaceSurface);
 let clear: (() => void) | undefined;
 afterEach(() => clear?.());
 
-const pageTop = (element: HTMLElement | null): number =>
-  element?.style.position === "absolute" ? parseFloat(element.style.top || "0") + pageTop(element.parentElement) : 0;
-
-const pageLeft = (element: HTMLElement | null): number =>
-  element?.style.position === "absolute" ? parseFloat(element.style.left || "0") + pageLeft(element.parentElement) : 0;
-
 const HEAD_HALF = 0.17;
-
-const boxOf = (part: HTMLElement) => {
-  const [left, top] = [pageLeft(part), pageTop(part)];
-  return { left, top, right: left + parseFloat(part.style.width), foot: top + parseFloat(part.style.height) };
-};
 
 it.each([
   [1024, 768],
@@ -131,12 +121,12 @@ it.each([
   expect(new Set(buttons).size).toBe(1);
   for (const button of nonEmpty([...armies.querySelectorAll("button")]))
     expect(parseFloat(button.style.width)).toBeGreaterThanOrEqual(LEAST_ARMY_WIDTH);
-  const foot = boxOf(drawn.surface.querySelector<HTMLElement>(`[aria-label="${words.hud.places}"]`)!);
-  const map = boxOf(minimap);
+  const foot = stoodAt(drawn.surface.querySelector<HTMLElement>(`[aria-label="${words.hud.places}"]`)!);
+  const map = stoodAt(minimap);
   expect(foot.left >= map.right || foot.top >= map.foot).toBe(true);
   expect(foot.left).toBeGreaterThanOrEqual(0);
-  expect(boxOf(armies).foot).toBeLessThanOrEqual(height);
-  expect(boxOf(minimap).foot).toBeLessThanOrEqual(height);
+  expect(stoodAt(armies).foot).toBeLessThanOrEqual(height);
+  expect(stoodAt(minimap).foot).toBeLessThanOrEqual(height);
 });
 
 const openSlot = (id: number): OpenSlotView => ({
@@ -268,7 +258,7 @@ it("keeps the stores, the day and Menu whole at the top of a phone held sideways
   };
   const drawn = drawPart(phoneLook, row([frameScreen(phoneLook, view, width, height)]));
   clear = drawn.clear;
-  const plates = [...drawn.surface.querySelectorAll<HTMLElement>("button")].map(boxOf);
+  const plates = [...drawn.surface.querySelectorAll<HTMLElement>("button")].map(stoodAt);
   expect(plates).toHaveLength(3);
   expect(Math.min(...plates.map(({ left }) => left))).toBeGreaterThanOrEqual(0);
   expect(Math.max(...plates.map(({ right }) => right))).toBeLessThanOrEqual(width);
@@ -311,7 +301,7 @@ it.each([
   };
   const drawn = drawPart(phoneLook, row([frameScreen(phoneLook, view, 360, 740)]));
   clear = drawn.clear;
-  const boxNamed = (name: string) => boxOf(drawn.surface.querySelector<HTMLElement>(`[aria-label="${name}"]`)!);
+  const boxNamed = (name: string) => stoodAt(drawn.surface.querySelector<HTMLElement>(`[aria-label="${name}"]`)!);
   const pill = boxNamed(count.spoken);
   const [sun, menu] = [boxNamed(words.todayWord), boxNamed(words.menu)];
   expect(sun.right).toBeLessThanOrEqual(menu.left);
@@ -371,9 +361,9 @@ describe("the phone's armies", () => {
     }));
     const drawn = drawPart(phoneLook, armyRow(phoneLook, armies, width));
     clear = drawn.clear;
-    const plates = [...drawn.surface.querySelectorAll<HTMLElement>("[data-poison]")].map(boxOf);
+    const plates = [...drawn.surface.querySelectorAll<HTMLElement>("[data-poison]")].map(stoodAt);
     const heads = [...drawn.surface.querySelectorAll<HTMLElement>("[data-stands-out]:not([data-poison])")]
-      .map(boxOf)
+      .map(stoodAt)
       .map(({ left, right, top }) => {
         const [middle, half] = [(left + right) / 2, (right - left) * HEAD_HALF];
         return { left: middle - half, right: middle + half, top };
@@ -438,7 +428,7 @@ it.each([
   };
   const drawn = drawPart(look, frameScreen(look, phone, width, height));
   clear = drawn.clear;
-  const box = (label: string) => boxOf(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!);
+  const box = (label: string) => stoodAt(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!);
   expect(box("card").top).toBeGreaterThanOrEqual(box("stock").foot);
   expect(box("card").foot).toBeLessThanOrEqual(box("armies").top);
   expect(box("card").foot - box("card").top).toBeGreaterThan(height / 2);
@@ -469,8 +459,8 @@ it.each([
     };
     const drawn = drawPart(phoneLook, frameScreen(phoneLook, phone, width, height));
     clear = drawn.clear;
-    const order = boxOf(drawn.surface.querySelector<HTMLElement>('section[aria-label="order"]')!);
-    const tops = [...drawn.surface.querySelectorAll<HTMLElement>("[data-stands-out]")].map((each) => boxOf(each).top);
+    const order = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="order"]')!);
+    const tops = [...drawn.surface.querySelectorAll<HTMLElement>("[data-stands-out]")].map((each) => stoodAt(each).top);
     expect(tops).toHaveLength(2);
     expect(Math.min(...tops) - order.foot).toBe(6);
   },
@@ -528,7 +518,7 @@ it("keeps only the closed chat's own height from the card over it", () => {
       return null;
     };
     const drawn = drawPart(look, frameScreen(look, { ...desktop, partIn }, 1440, 900));
-    const { foot, top } = boxOf(drawn.surface.querySelector<HTMLElement>('section[aria-label="card"]')!);
+    const { foot, top } = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="card"]')!);
     drawn.clear();
     return foot - top;
   };
@@ -568,7 +558,7 @@ describe("a group's one line in the table of seats", () => {
     const { width, height } = PAGES[view.form as keyof typeof PAGES];
     const drawn = drawPart(look, frameScreen(look, view, width, height, seats));
     const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${group}"]`);
-    const box = part && boxOf(part);
+    const box = part && stoodAt(part);
     drawn.clear();
     if (!box) return null;
     expect(box.left).toBeGreaterThanOrEqual(0);
@@ -656,7 +646,7 @@ it.each([
     const drawn = drawPart(look, frameScreen(look, view, 360, height));
     clear = drawn.clear;
     const [strip, sheet, places] = ["strip", "tall", "places"].map((label) =>
-      boxOf(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!),
+      stoodAt(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!),
     );
     const between = places!.top - 6 - (strip!.foot + 8);
     const asked = { between, whole: Math.round(height * 0.72), over: Math.round(height * 0.52) }[how as "between"];

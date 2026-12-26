@@ -114,6 +114,8 @@ import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { DEVICES_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { type LauncherPage, leaveLauncherPages, openLauncherPage, waitingOn } from "@/testing/launcher-page";
+import { COMPUTER_WINDOWS, expectChatBeside } from "@/testing/chat-beside";
+import { LauncherChat } from "../windows/launcher-chat";
 import { SkinsView } from "./skins-view";
 
 const NOW = Math.floor(Date.now() / 1000);
@@ -249,6 +251,24 @@ describe("the army skins beside the castle's", () => {
     expect(worn(container)).toEqual([]);
     expect(await lineOf(container, ASPECT_KNIGHT_SKINS[3].paint)).toEqual([WITH_THE_SEAL]);
     expect(await lineOf(container, GIFT_ARCHER_SKIN.paint)).toEqual([words.armySkins.withFirstPurchase]);
+  });
+
+  it.each(COMPUTER_WINDOWS)("stands beside the chat, closed and open, on a %ix%i window", async (width, height) => {
+    player.signedIn = true;
+    directory.games = [season([realm({})], [])];
+    const beside = (
+      <>
+        <SkinsView />
+        <LauncherChat />
+      </>
+    );
+    shown = await openLauncherPage({ [COSMETICS_PATH]: beside }, { at: COSMETICS_PATH, width, height });
+    const { page } = shown;
+    await vi.waitFor(() => expect(page.querySelector("[data-skins]")).not.toBeNull());
+    await expectChatBeside(page, () => [
+      page.querySelector<HTMLElement>('[role="navigation"]'),
+      page.querySelector<HTMLElement>("[data-skins]"),
+    ]);
   });
 
   it("marks the Knight of the Realm's Aspect and the Archer as worn, and says when another Knight is", async () => {

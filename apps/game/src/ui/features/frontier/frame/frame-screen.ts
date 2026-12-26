@@ -70,7 +70,7 @@ const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
   questCard: 620,
   lesson: 620,
   notice: RAIL,
-  chat: DOCKED_CHAT.width,
+  chat: DOCKED_CHAT.match,
   today: 352,
 };
 
@@ -475,7 +475,7 @@ const desktopFrame = (
   const railHeight = height - top - EDGE - liftOver(railWidth);
   const chat = standing.find(({ group }) => group === "chat");
   const chatLeast = (): number => {
-    const { width } = DOCKED_CHAT;
+    const width = DOCKED_CHAT.match;
     const drawn = nodesOf(chat!, { width, room: railHeight, brief: BRIEFS[0], upright: true });
     return Math.min(CHAT_LEAST, ...drawn.map((node) => heightWithin(node, width)));
   };

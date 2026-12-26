@@ -79,23 +79,35 @@ const useDockedChat = (content: ChatContent): ((width: number, room: number) => 
   return (width, room) => {
     const under = strip!(width);
     const most = room - heightWithin(under, width) - GAP;
-    const panel = chatPanel(content, { width, height: Math.min(DOCKED_CHAT.height, most), phone: false }, online);
+    const size = { width, height: Math.min(DOCKED_CHAT.height, most), phone: false };
+    const isNarrow = width < DOCKED_CHAT.launcher.most;
+    const panel = isNarrow ? chatPanel(underItsCount(content, online), size, false) : chatPanel(content, size, online);
     return column([panel, under], { gap: GAP });
   };
 };
+
+const underItsCount = (content: ChatContent, online: UiNode | false): ChatContent => ({
+  ...content,
+  talksTo: online ? column([row([online], { justify: "end" }), content.talksTo], { gap: GAP }) : content.talksTo,
+});
 
 const LauncherDockedChat = ({ content }: { content: ChatContent }) => {
   useAtLowerRight(useDockedChat(content));
   return null;
 };
 
+const besideHomesBar = (page: UiPageSize): { width: number; above: number } => {
+  const { least, most } = DOCKED_CHAT.launcher;
+  const room = (page.width - COMPUTER_BAR.width) / 2 - BAR_AIR - IN_LAUNCHER.right;
+  if (room < least) return { width: most, above: COMPUTER_BAR.height + BAR_AIR };
+  return { width: Math.min(most, room), above: 0 };
+};
+
 export const useAtLowerRight = (draw: (width: number, height: number) => UiBox): void =>
   usePlaceNotice((page) => {
-    const { width } = DOCKED_CHAT;
     const { right, head } = IN_LAUNCHER;
-    const { foot } = placeMeasures(false);
-    const besideBar = (page.width - COMPUTER_BAR.width) / 2 - BAR_AIR >= width + right;
-    const height = page.height - (besideBar ? foot : foot + COMPUTER_BAR.height + BAR_AIR);
+    const { width, above } = besideHomesBar(page);
+    const height = page.height - placeMeasures(false).foot - above;
     return stack(
       [
         column([draw(width, height - head)], {

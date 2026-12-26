@@ -141,12 +141,15 @@ reads.settled = NO_HISTORY;
 vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 import { ringsIn } from "@/testing/rings-in";
+import { COMPUTER_WINDOWS, expectChatBeside } from "@/testing/chat-beside";
 import { buttonSaying, leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
 
+import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { archivedSeason } from "@/shell/season-tab/archive/archive";
 import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { raceTowersOf } from "@/shell/aspect-cards";
 import { aspectRaceStandings } from "@/shell/season";
+import { LauncherChat } from "../windows/launcher-chat";
 import { SeasonView } from "./season-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
@@ -397,6 +400,32 @@ it("rings the pictures on a Glory board by eternal Glory, whatever the season's,
     expect(rows().map(ringsIn)).toEqual([[], ["silver"], []]);
   } finally {
     await unmount();
+  }
+});
+
+it.each(COMPUTER_WINDOWS)("stands beside the chat, closed and open, on a %ix%i window", async (width, height) => {
+  openShard();
+  const user = { id: "u", realmsId: "0x5eed", name: "Ysolde", email: "you@mail.test" };
+  const opened = { id: "s", expiresAt: "2099-01-01T00:00:00.000Z", userId: "u" };
+  useIdentitySessionStore.setState({ status: "signed-in", session: { session: opened, user } });
+  roster.byAspect = { 1: NO_MEMBERS, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
+  reads.directory = { data: { games: [FRONTIER] }, isError: false, isPending: false };
+  const beside = (
+    <>
+      <SeasonView />
+      <LauncherChat />
+    </>
+  );
+  const { page } = await openLauncherPage({ "/season": beside }, { at: "/season", width, height });
+  try {
+    await vi.waitFor(() => expect(buttonSaying(page, words.season.gloryLeaderboard)).toBeDefined());
+    await expectChatBeside(page, () => [
+      page.querySelector<HTMLElement>('[role="navigation"]'),
+      buttonSaying(page, words.season.gloryLeaderboard),
+    ]);
+  } finally {
+    await leaveLauncherPages();
+    useIdentitySessionStore.setState({ status: "anonymous", session: null });
   }
 });
 
