@@ -289,6 +289,16 @@ it("waits for every picture asked for, one that cannot be loaded included, and a
   expect(canvas.awaitsPictures).toBe(false);
 });
 
+it("says a drawing lacks nothing once its pictures came, a broken one included, and leaves nothing of the trial", () => {
+  const { canvas, asked } = askForComing();
+  const show = () => canvas.image(0, 0, image("/sign.webp", 40), PAGE);
+  expect(canvas.hasAllOf(show)).toBe(false);
+  Object.assign(asked[0]!, { complete: true, naturalWidth: 0 });
+  expect(canvas.hasAllOf(show)).toBe(true);
+  expect(asked.map(({ src }) => src)).toEqual(["/sign.webp"]);
+  expect((canvas.mesh.geometry as InstancedBufferGeometry).instanceCount).toBe(0);
+});
+
 it("stops waiting 5 s after the last picture came, and still draws one that comes later", async () => {
   vi.useFakeTimers();
   const { canvas, drawnAgain, asked } = askForComing("/plate.webp", "/play.webp");

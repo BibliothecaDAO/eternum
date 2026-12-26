@@ -39,6 +39,7 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
   });
   return {
     holds: (rendered) => painter.holds(rendered),
+    hasAllOf: (draw) => painter.hasAllOf(draw),
     moved: ({ x, y, scale: zoom, strength }, draw) => {
       const within = moving;
       moving = true;

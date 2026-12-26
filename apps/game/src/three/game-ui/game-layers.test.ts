@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
-import { column, stack, type UiPaint } from "@/three/ui/ui-node";
+import { column, row, stack, type UiPaint } from "@/three/ui/ui-node";
 import type { UiPainter } from "@/three/ui/ui-view";
 
 import { gameLayers, openGameView, openGameWindow } from "./game-layers";
@@ -11,8 +12,15 @@ import { kitOf } from "@/three/ui/ui-kit";
 const VIEW_STYLE = kitOf(hudLook("frontier", false)).viewStyle;
 
 const plates: number[][] = [];
+let isPictureComing = false;
 const painter: UiPainter = {
   holds: () => true,
+  hasAllOf: (draw) => {
+    const before = plates.length;
+    draw();
+    plates.length = before;
+    return !isPictureComing;
+  },
   plate: (x, y, width, height) => void plates.push([x, y, width, height]),
   mist: (x, y, width, height) => void plates.push([x, y, width, height]),
   moved: (_by, draw) => draw(),
@@ -42,6 +50,7 @@ const drawn = () => {
 };
 
 beforeEach(() => {
+  giveTestPageAnInterfaceSurface();
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
     return parseFloat(this.style.width);
   });
@@ -76,8 +85,8 @@ it("keeps the interface on the page when the stage it replaced closes late", () 
   expect(document.querySelectorAll("[data-game-interface]")).toHaveLength(0);
 });
 
-const openWindowOf = (width: number, light?: UiPaint["mist"]) => {
-  const opened = openGameWindow(VIEW_STYLE, gameLayers);
+const openWindowOf = (width: number, light?: UiPaint["mist"], isStill = false) => {
+  const opened = openGameWindow({ ...VIEW_STYLE, isStill: () => isStill }, gameLayers);
   opened.view.show(() =>
     stack([column([], { width, height: 10, paint: { fill: [1, 1, 1, 1], mist: light } })], {
       key: "over",
@@ -90,11 +99,160 @@ const openWindowOf = (width: number, light?: UiPaint["mist"]) => {
   return opened;
 };
 
+it("opens a window once every picture it shows is there, whole on its first frame", () => {
+  gameLayers.resize({ width: 390, height: 844 });
+  atDesktop(false);
+  isPictureComing = true;
+  const opened = openWindowOf(200);
+  gameLayers.advance(0.2);
+  expect(drawn()).toEqual([]);
+  isPictureComing = false;
+  expect(drawn()).toEqual([390, 200]);
+  opened.close();
+  for (let frame = 0; frame < 8; frame += 1) gameLayers.advance(1 / 60);
+});
+
+it("opens a window without a picture that never comes, after a second", () => {
+  vi.useFakeTimers({ toFake: ["performance"] });
+  gameLayers.resize({ width: 390, height: 844 });
+  atDesktop(false);
+  isPictureComing = true;
+  const opened = openWindowOf(200);
+  vi.advanceTimersByTime(990);
+  expect(drawn()).toEqual([]);
+  vi.advanceTimersByTime(10);
+  expect(drawn()).toEqual([390, 200]);
+  isPictureComing = false;
+  opened.close();
+  for (let frame = 0; frame < 8; frame += 1) gameLayers.advance(1 / 60);
+  vi.useRealTimers();
+});
+
+it("opens a page inside the game's frame whole too, and draws the frame around it meanwhile", () => {
+  gameLayers.resize({ width: 390, height: 844 });
+  atDesktop(false);
+  isPictureComing = true;
+  const opened = openGameView("frame", VIEW_STYLE);
+  const box = (width: number, page: boolean) =>
+    column([], {
+      width,
+      height: 10,
+      paint: { fill: [1, 1, 1, 1] },
+      element: page ? { tag: "div", layer: { modal: false } } : undefined,
+    });
+  opened.view.show(() => column([box(20, false), box(30, true)], { align: "start" }));
+  expect(drawn()).toEqual([20]);
+  isPictureComing = false;
+  expect(drawn()).toEqual([20, 30]);
+  opened.close();
+});
+
+it("leaves a match page standing until the page that takes its place is whole", async () => {
+  gameLayers.resize({ width: 390, height: 844 });
+  atDesktop(false);
+  const opened = openGameView("frame", VIEW_STYLE);
+  const pageOf = (title: string, width: number) =>
+    kitOf(hudLook("frontier", false)).frame({
+      title,
+      width: 300,
+      maxHeight: 400,
+      body: [row([column([], { width, height: 10, paint: { fill: [1, 1, 1, 1] } })])],
+    });
+  opened.view.show(() => pageOf("one", 21));
+  await vi.waitFor(() => expect(drawn()).toContain(21));
+  isPictureComing = true;
+  opened.view.show(() => column([]));
+  opened.view.show(() => pageOf("other", 31));
+  const waiting = drawn();
+  expect([waiting.includes(21), waiting.includes(31)]).toEqual([true, false]);
+  isPictureComing = false;
+  const come = drawn();
+  expect([come.includes(21), come.includes(31)]).toEqual([false, true]);
+  opened.close();
+});
+
+it("leaves a list where the player scrolled it until the page that takes its place is whole", () => {
+  gameLayers.resize({ width: 390, height: 844 });
+  atDesktop(false);
+  const opened = openGameView("frame", VIEW_STYLE);
+  const box = (height: number, page = false) =>
+    column([], {
+      width: 20,
+      height,
+      paint: { fill: [1, 1, 1, 1] },
+      element: page ? { tag: "div", layer: { modal: false } } : undefined,
+    });
+  const topOfTheList = () => {
+    drawn();
+    return plates.find(([, , , height]) => height === 1_500)?.[1];
+  };
+  opened.view.show(() => column([box(1_500)], { scroll: {} }));
+  const wheel = () =>
+    opened.surface.dispatchEvent(new WheelEvent("wheel", { deltaY: 50, clientX: 5, clientY: 5, cancelable: true }));
+  wheel();
+  opened.view.advance(5);
+  const scrolled = topOfTheList();
+  expect(scrolled).toBeLessThan(0);
+  isPictureComing = true;
+  opened.view.show(() => box(30, true));
+  wheel();
+  expect(topOfTheList()).toBe(scrolled);
+  isPictureComing = false;
+  expect(topOfTheList()).toBeUndefined();
+  opened.close();
+});
+
+it("answers at once under a page out of the player's sight whose pictures never come", () => {
+  gameLayers.resize({ width: 390, height: 844 });
+  atDesktop(false);
+  isPictureComing = true;
+  const opened = openGameView("frame", VIEW_STYLE);
+  const box = (width: number, height: number, comesWhole?: string) =>
+    column([], { width, height, comesWhole, paint: { fill: [1, 1, 1, 1] } });
+  const list = (width: number) => column([box(width, 10), box(1, 1_500), box(40, 10, "below")], { scroll: {} });
+  opened.view.show(() => list(20));
+  expect(drawn()[0]).toBe(20);
+  opened.view.show(() => list(30));
+  expect(drawn()[0]).toBe(30);
+  opened.close();
+  isPictureComing = false;
+});
+
+it("leaves nothing of a window closed before it was whole", () => {
+  gameLayers.resize({ width: 390, height: 844 });
+  atDesktop(false);
+  isPictureComing = true;
+  openWindowOf(200).close();
+  isPictureComing = false;
+  expect(drawn()).toEqual([]);
+});
+
+it.each([false, true])(
+  "keeps the window a player leaves on the page until the next one is whole, with less motion %s",
+  (isStill) => {
+    gameLayers.resize({ width: 390, height: 844 });
+    atDesktop(false);
+    const first = openWindowOf(200, undefined, isStill);
+    expect(drawn()).toEqual([390, 200]);
+    gameLayers.advance(1);
+    isPictureComing = true;
+    first.close();
+    const next = openWindowOf(300, undefined, isStill);
+    gameLayers.advance(0.2);
+    expect(drawn()).toEqual([390, 200]);
+    isPictureComing = false;
+    expect(drawn()).toEqual([390, 300]);
+    next.close();
+    for (let frame = 0; frame < 8; frame += 1) gameLayers.advance(1 / 60);
+  },
+);
+
 it("keeps a closed window drawn while it leaves, and lets go of the page at once", () => {
   gameLayers.resize({ width: 390, height: 844 });
   atDesktop(false);
   gameLayers.standIn(document.body);
   const opened = openWindowOf(200);
+  expect(drawn()).toEqual([390, 200]);
   gameLayers.advance(0.05);
   opened.close();
   expect(opened.surface.isConnected).toBe(false);
@@ -119,7 +277,9 @@ it("gives a window's place to the one that replaces it, with no second ground be
   gameLayers.resize({ width: 390, height: 844 });
   atDesktop(false);
   gameLayers.standIn(document.body);
-  openWindowOf(200).close();
+  const first = openWindowOf(200);
+  expect(drawn()).toEqual([390, 200]);
+  first.close();
   const next = openWindowOf(300);
   expect(drawn()).toEqual([390, 300]);
   next.close();

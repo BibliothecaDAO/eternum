@@ -54,6 +54,8 @@ export const ConnectFlow = () => {
   }, [returned.line, endPending]);
   useGoOnOnceNamed(named, pending, endPending);
   const naming = useDefaultName(session, named, refresh);
+  const isOpen = Boolean(request || returned.line || pending);
+  const providers = useSignInProviders(identity.status, isOpen);
 
   if (identity.status === "loading" && !request && !returned.line) return null;
   if (named) return null;
@@ -61,7 +63,7 @@ export const ConnectFlow = () => {
     if (naming !== "refused" || (nameDismissed && !request)) return null;
     return <NameNewAccount session={session} onClaimed={() => void refresh()} onClose={close} />;
   }
-  if (!request && !returned.line && !pending) return null;
+  if (!isOpen) return null;
   const resumed = returned.line ? null : (pending?.provider ?? null);
   return (
     <AnonymousConnect
@@ -69,6 +71,7 @@ export const ConnectFlow = () => {
       next={request?.next ?? pending?.next ?? null}
       resumed={resumed}
       returnedFailure={returned.line}
+      providers={providers}
       onClose={() => {
         returned.clear();
         endPending();
@@ -116,16 +119,17 @@ const AnonymousConnect = ({
   next,
   resumed,
   returnedFailure,
+  providers,
   onClose,
 }: {
   next: string | null;
   resumed: SocialProvider | null;
   returnedFailure: string | null;
+  providers: readonly SocialProvider[] | null;
   onClose: () => void;
 }) => {
   useStandsOverPlace();
   const location = useLocation();
-  const providers = useSignInProviders();
   const applySession = useCallback(
     (session: Parameters<ReturnType<typeof useIdentitySessionStore.getState>["applySession"]>[0]) =>
       useIdentitySessionStore.getState().applySession(session),
@@ -246,28 +250,23 @@ const AnonymousConnect = ({
   );
 };
 
-/**
- * The sign-in providers the identity service offers; a provider's button shows only once it does. None where a sign-in
- * may not leave for a third party (the iOS app): there the emailed code is the way in.
- */
-const useSignInProviders = () => {
-  const [providers, setProviders] = useState<SocialProvider[] | null>(opensThirdPartySignIn() ? null : []);
+const useSignInProviders = (
+  identity: ReturnType<typeof useIdentitySession>["status"],
+  isOpen: boolean,
+): readonly SocialProvider[] | null => {
+  const asks = identity === "anonymous" || (isOpen && identity !== "signed-in");
+  const [known, setKnown] = useState<readonly SocialProvider[] | null>(opensThirdPartySignIn() ? null : []);
+  const [couldNotRead, setCouldNotRead] = useState(false);
   useEffect(() => {
-    if (!opensThirdPartySignIn()) return;
+    setCouldNotRead(false);
+    if (!asks || known) return;
     let active = true;
-    void identityClient
-      .availableSignInProviders()
-      .then((value) => {
-        if (active) setProviders(value);
-      })
-      .catch(() => {
-        if (active) setProviders([]);
-      });
+    identityClient.availableSignInProviders().then(setKnown, () => active && setCouldNotRead(isOpen));
     return () => {
       active = false;
     };
-  }, []);
-  return providers;
+  }, [asks, isOpen, known]);
+  return known ?? (couldNotRead ? [] : null);
 };
 
 /**

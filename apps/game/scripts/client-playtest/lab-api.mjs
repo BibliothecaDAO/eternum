@@ -1,8 +1,11 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 
+import { SOCIAL_PROVIDERS } from "@realms-world/identity";
+
 const SIGNED_OUT_ANSWERS = {
   "/api/auth/get-session": [200, null],
+  "/api/auth/providers": [200, { providers: SOCIAL_PROVIDERS }],
   "/api/profiles": [200, { profiles: {} }],
   "/api/directory/history": [200, { games: [], next: null, failures: [] }],
   "/api/guardian": [200, { accountClassHash: null, approver: null }],

@@ -186,8 +186,12 @@ export const forwardLayers = {
 const standView = (name: GameLayerName, style: UiViewStyle, layers: GameLayers) => {
   const surface = layers.surfaceFor(name);
   const view = new UiView(surface, { ...style, onVoice: layers.sounds.onVoice, onPoint: layers.sounds.onPoint });
+  let next: UiView | null = null;
   const undraw = layers.add(name, {
-    draw: (painter) => view.draw(scaledPainter(painter, layers.scale)),
+    draw: (painter) => {
+      const scaled = scaledPainter(painter, layers.scale);
+      if (!next?.comesWhole(scaled)) view.draw(scaled);
+    },
     takeStale: () => view.takeStale(),
     advance: (seconds) => view.advance(seconds),
     fit: () => layers.fitSurface(surface),
@@ -196,7 +200,8 @@ const standView = (name: GameLayerName, style: UiViewStyle, layers: GameLayers) 
     view.dispose();
     surface.remove();
   };
-  return { view, surface, letGo, undraw };
+  const standUntil = (replacing: UiView) => (next = replacing);
+  return { view, surface, letGo, undraw, standUntil };
 };
 
 export function openGameView(name: GameLayerName, style: UiViewStyle, layers: GameLayers = gameLayers): GameView {
@@ -214,26 +219,34 @@ export function openGameView(name: GameLayerName, style: UiViewStyle, layers: Ga
 interface LeavingWindow {
   layers: GameLayers;
   move: WindowMove;
+  standUntil(next: UiView): void;
   forget(): void;
 }
 
 const leavingWindows = new Set<LeavingWindow>();
 
-const replacesAWindow = (layers: GameLayers): boolean => {
-  const replaced = [...leavingWindows].filter((leaving) => leaving.layers === layers && leaving.move.leftJustNow);
-  replaced.forEach((leaving) => leaving.forget());
-  return replaced.length > 0;
-};
+const windowsLeftJustNow = (layers: GameLayers): readonly LeavingWindow[] =>
+  [...leavingWindows].filter((leaving) => leaving.layers === layers && leaving.move.leftJustNow);
 
 export function openGameWindow(style: UiViewStyle, layers: GameLayers): GameView {
   const isStill = style.isStill?.() ?? false;
-  const move = new WindowMove({ startsOpen: isStill || replacesAWindow(layers) });
-  const { view, surface, letGo, undraw } = standView("popup", style, layers);
+  let replaced = windowsLeftJustNow(layers);
+  const move = new WindowMove({ startsOpen: isStill || replaced.length > 0 });
+  const { view, surface, letGo, undraw, standUntil } = standView("popup", style, layers);
+  replaced.forEach((leaving) => leaving.standUntil(view));
+  const forgetReplaced = () => {
+    replaced.forEach((leaving) => leaving.forget());
+    replaced = [];
+  };
   const showMove = () => view.openWindowBy(move.share);
+  let stays = false;
   const stopMoving = layers.add("popup", {
     draw: () => {},
     takeStale: () => false,
     advance: (seconds) => {
+      if (stays || view.isComing) return;
+      forgetReplaced();
+      if (isStill) move.finish();
       if (move.advance(seconds)) showMove();
       if (move.isGone) leaving.forget();
     },
@@ -241,6 +254,10 @@ export function openGameWindow(style: UiViewStyle, layers: GameLayers): GameView
   const leaving: LeavingWindow = {
     layers,
     move,
+    standUntil: (next) => {
+      stays = true;
+      standUntil(next);
+    },
     forget: () => {
       leavingWindows.delete(leaving);
       stopMoving();
@@ -258,11 +275,13 @@ export function openGameWindow(style: UiViewStyle, layers: GameLayers): GameView
     view,
     surface,
     close: () => {
+      const wasSeen = !view.isComing;
       letGo();
       layers.sounds.onWindow?.(false);
+      forgetReplaced();
       move.leave();
       leavingWindows.add(leaving);
-      if (isStill) leaving.forget();
+      if (!wasSeen) leaving.forget();
     },
   };
 }

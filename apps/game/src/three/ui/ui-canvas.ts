@@ -121,6 +121,7 @@ export class UiCanvas implements UiPainter {
   private drawnStrength = 1;
   private full = false;
   private hasTurningRing = false;
+  private lacksPicture = false;
   private taken: Float32Array | null = null;
 
   constructor(
@@ -360,6 +361,17 @@ export class UiCanvas implements UiPainter {
     return this.picture(url) !== null;
   }
 
+  hasAllOf(draw: () => void): boolean {
+    const { count, hasTurningRing, lacksPicture } = this;
+    this.lacksPicture = false;
+    draw();
+    const hasAll = !this.lacksPicture;
+    this.count = count;
+    this.hasTurningRing = hasTurningRing;
+    this.lacksPicture ||= lacksPicture;
+    return hasAll;
+  }
+
   private rendered(box: UiArea, plate: UiRendered, url: string) {
     if (plate.tile) return this.tiled(box, plate.tile, url === plate.mask ? "mask" : plate.tile.state, url);
     const picture = this.picture(url);
@@ -503,7 +515,8 @@ export class UiCanvas implements UiPainter {
 
   private picture(url: string): HTMLImageElement | null {
     const known = this.pictures.get(url);
-    if (known) return known.complete && known.naturalWidth > 0 ? known : null;
+    if (known?.complete) return known.naturalWidth > 0 ? known : null;
+    this.lacksPicture = true;
     this.askFor(url);
     return null;
   }

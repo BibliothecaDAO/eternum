@@ -51,6 +51,7 @@ export interface UiPainter {
   line(x: number, y: number, line: string, node: UiText, clip: UiClip): void;
   image(x: number, y: number, node: UiImage, clip: UiClip): void;
   holds(rendered: UiRendered): boolean;
+  hasAllOf(draw: () => void): boolean;
 }
 
 export type UiScreen = (width: number, height: number, footInset: number, headInset: number) => UiNode;
@@ -66,6 +67,7 @@ export interface UiViewStyle {
 }
 
 const AT_LATEST_PX = 40;
+const COMES_WITHIN_MS = 1_000;
 const NEAR_OLDEST_PX = 100;
 
 interface Scroller {
@@ -79,10 +81,28 @@ interface PlacedInput extends UiPlaced {
   node: UiInput;
 }
 
+interface Stood {
+  root: UiPlaced;
+  scrollers: Map<string, Scroller>;
+  runningOut: Map<string, RunningOut>;
+}
+
 interface OpenLayer {
   placed: UiPlaced;
   stop: () => void;
 }
+
+const hasWaitedLongEnough = (comingSince: number): boolean => performance.now() - comingSince >= COMES_WITHIN_MS;
+
+const pageIn = ({ id, node }: UiPlaced): string | null => {
+  if (node.kind === "box" && node.comesWhole !== undefined) return `${id}|${node.comesWhole}`;
+  return node.element?.layer ? id : null;
+};
+
+const pagesIn = (placed: UiPlaced): string[] => {
+  const page = pageIn(placed);
+  return [...(page === null ? [] : [page]), ...placed.children.flatMap(pagesIn)];
+};
 
 interface RunningOut {
   since: number;
@@ -151,22 +171,27 @@ let layersOpened = 0;
 
 export class UiView {
   private root: UiPlaced | null = null;
+  private stoodBefore: Stood | null = null;
+  private wasSeen = false;
   private build: UiScreen | null = null;
   private width = 0;
   private height = 0;
   private footInset = 0;
   private headInset = 0;
   private readonly mirror: UiMirror;
-  private readonly scrollers = new Map<string, Scroller>();
+  private scrollers = new Map<string, Scroller>();
   private readonly rowsInView = new Map<string, RowsInView>();
   private readonly layout = () =>
     new UiLayout((id) => this.rowsInView.get(id) ?? TOP_ROWS, this.style.tip, this.width - TIP_EDGE_PX * 2);
   private readonly sending = new Set<string>();
   private readonly fonts = new Map<string, boolean>();
   private readonly layers = new Map<string, OpenLayer>();
+  private coming = new Map<string, number>();
+  private lacking: Map<string, number> | null = null;
+  private pages: readonly string[] = [];
   private readonly focusedWhen = new Map<string, string | undefined>();
   private readonly shownWhen = new Map<string, string | undefined>();
-  private readonly runningOut = new Map<string, RunningOut>();
+  private runningOut = new Map<string, RunningOut>();
   private runAt = 0;
   private modal: string | null = null;
   private hovered: string | null = null;
@@ -282,6 +307,7 @@ export class UiView {
     this.runOut();
     if (this.falls.settle()) this.stale = true;
     if (this.rises.settle()) this.stale = true;
+    if ([...this.coming.values()].some(hasWaitedLongEnough)) this.stale = true;
   }
 
   private standsStill(): boolean {
@@ -302,8 +328,30 @@ export class UiView {
 
   draw(painter: UiPainter): void {
     const page: UiClip = { left: 0, top: 0, right: this.width, bottom: this.height };
+    const stood = this.stoodBefore;
+    if (!this.comesWhole(painter) && stood) return this.drawAsItStood(painter, stood, page);
+    this.stoodBefore = null;
+    this.wasSeen = true;
     if (this.root) this.drawPlaced(painter, this.root, 0, page);
     this.drawTip(painter, page);
+  }
+
+  get isComing(): boolean {
+    return !this.root || this.coming.size > 0;
+  }
+
+  comesWhole(painter: UiPainter): boolean {
+    const { root, windowShare } = this;
+    if (!root || this.coming.size === 0) return root !== null;
+    const page: UiClip = { left: 0, top: 0, right: this.width, bottom: this.height };
+    const lacking = new Map<string, number>();
+    this.lacking = lacking;
+    this.windowShare = 1;
+    painter.hasAllOf(() => this.drawPlaced(painter, root, 0, page));
+    this.windowShare = windowShare;
+    this.lacking = null;
+    this.coming = lacking;
+    return lacking.size === 0;
   }
 
   dispose(): void {
@@ -337,6 +385,8 @@ export class UiView {
     if (!this.build || this.listening.signal.aborted) return;
     const node = withSent(this.build(this.width, this.height, this.footInset, this.headInset), this.sending);
     this.loadFonts(node);
+    if (this.wasSeen) this.stoodBefore = this.asItStands();
+    this.wasSeen = false;
     this.root = this.layout().place(node, 0, 0, this.width, this.height);
     this.mirror.show(this.root);
     this.mists.follow(this.root);
@@ -358,6 +408,7 @@ export class UiView {
     for (const id of this.scrollers.keys()) if (!standing.has(id)) this.scrollers.delete(id);
     this.startRunningOut(this.root);
     this.showLayers();
+    this.expectPages(pagesIn(this.root));
     this.focusCalled();
     this.showCalled();
     this.stale = true;
@@ -365,6 +416,26 @@ export class UiView {
     const shown = this.awaitsDrawing;
     this.awaitsDrawing = null;
     shown?.();
+  }
+
+  private expectPages(pages: readonly string[]): void {
+    for (const page of this.coming.keys()) if (!pages.includes(page)) this.coming.delete(page);
+    for (const page of pages) if (!this.pages.includes(page)) this.coming.set(page, performance.now());
+    this.pages = pages;
+  }
+
+  private asItStands(): Stood | null {
+    const { root, scrollers, runningOut } = this;
+    return root && { root, scrollers: new Map(scrollers), runningOut: new Map(runningOut) };
+  }
+
+  private drawAsItStood(painter: UiPainter, stood: Stood, page: UiClip): void {
+    const { scrollers, runningOut } = this;
+    this.scrollers = stood.scrollers;
+    this.runningOut = stood.runningOut;
+    this.drawPlaced(painter, stood.root, 0, page);
+    this.scrollers = scrollers;
+    this.runningOut = runningOut;
   }
 
   private startRunningOut(root: UiPlaced): void {
@@ -498,6 +569,18 @@ export class UiView {
     return false;
   }
 
+  private hasCome(painter: UiPainter, placed: UiPlaced, shift: number, clip: UiClip): boolean {
+    const page = pageIn(placed);
+    const comingSince = page === null ? undefined : this.coming.get(page);
+    if (page === null || comingSince === undefined) return true;
+    if (!this.lacking) return false;
+    this.coming.delete(page);
+    const hasPictures = painter.hasAllOf(() => this.drawPlaced(painter, placed, shift, clip));
+    const isWhole = hasPictures && ![...this.fonts.values()].includes(false);
+    if (!isWhole && !hasWaitedLongEnough(comingSince)) this.lacking.set(page, comingSince);
+    return isWhole;
+  }
+
   private drawPlaced(painter: UiPainter, placed: UiPlaced, shift: number, clip: UiClip): void {
     const { node, x, width, height } = placed;
     const y = placed.y + shift - (node.kind === "box" && node.lifts ? this.raised * POINTED_LIFT_PX : 0);
@@ -514,6 +597,7 @@ export class UiView {
     }
     if (node.kind === "input") return this.drawInput(painter, { ...placed, node }, y, clip);
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
+    if (!this.hasCome(painter, placed, shift, clip)) return;
     if (node.element?.layer?.modal && this.windowShare < 1)
       return this.drawMovingWindow(painter, placed, node, y, clip);
     const paint = this.paintReady(painter, placed.id, node);

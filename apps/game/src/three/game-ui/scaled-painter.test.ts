@@ -12,6 +12,7 @@ const drawnAt = (scale: number, border: number, panelX: number) => {
   let pictureX = 0;
   const page: UiPainter = {
     holds: () => true,
+    hasAllOf: () => true,
     plate: (x, _y, width, _height, { borderWidth = 0 }: UiPaint) => void (panel = { x, width, border: borderWidth }),
     mist: () => {},
     moved: (_by, draw) => draw(),
@@ -40,6 +41,7 @@ it("scales a text's letter spacing and glow with its size", () => {
   const styles: UiTextStyle[] = [];
   const page: UiPainter = {
     holds: () => true,
+    hasAllOf: () => true,
     plate: () => {},
     mist: () => {},
     moved: (_by, draw) => draw(),
@@ -60,6 +62,7 @@ it("moves a view by the scaled distance, its lines as thin as the map's own", ()
   const borders: (number | undefined)[] = [];
   const page: UiPainter = {
     holds: () => true,
+    hasAllOf: () => true,
     moved: (by, draw) => {
       moves.push(by);
       draw();

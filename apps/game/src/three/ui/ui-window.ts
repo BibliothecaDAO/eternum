@@ -156,6 +156,7 @@ export const windowsOf = (look: UiLook) => {
       {
         width,
         maxHeight,
+        comesWhole: label,
         pad: hasFoot ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
         paint: {
           ...look.surface.pane.rest,

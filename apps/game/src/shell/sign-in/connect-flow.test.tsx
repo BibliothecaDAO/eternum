@@ -382,6 +382,19 @@ describe("Connect", () => {
     }
   });
 
+  it("opens with every way in already there, asked for before the player presses Sign in", async () => {
+    const ways = vi.spyOn(identityClient, "availableSignInProviders").mockResolvedValue(["google"]);
+    const ui = await mount("/results");
+    ways.mockReturnValue(new Promise(() => {}));
+    try {
+      await ui.ask();
+      const offered = [...ui.window()!.querySelectorAll("button")].flatMap(({ textContent }) => textContent || []);
+      expect(offered).toEqual([words.signIn.continueWith("google"), words.signIn.sendCode]);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
   it("takes no press until it knows every way in, so none moves under a finger", async () => {
     let answer = (_: SocialProvider[]) => {};
     vi.spyOn(identityClient, "availableSignInProviders").mockReturnValue(
@@ -397,6 +410,36 @@ describe("Connect", () => {
       expect(offered()).toEqual([]);
       await act(async () => answer(["google"]));
       expect(offered()).toEqual([words.signIn.continueWith("google"), words.signIn.sendCode]);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
+  it("takes no press while it asks again for the ways in it could not read before", async () => {
+    let answer = (_: SocialProvider[]) => {};
+    const ways = vi.spyOn(identityClient, "availableSignInProviders").mockRejectedValue(new Error("offline"));
+    const ui = await mount("/results");
+    ways.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const offered = () => [...ui.window()!.querySelectorAll("button")].flatMap(({ textContent }) => textContent || []);
+    try {
+      await ui.ask();
+      expect(offered()).toEqual([]);
+      await act(async () => answer(["google"]));
+      expect(offered()).toEqual([words.signIn.continueWith("google"), words.signIn.sendCode]);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
+  it("offers every way in to a player who asks before their account could be read", async () => {
+    useIdentitySessionStore.setState({ status: "loading", session: null });
+    vi.spyOn(identityClient, "getSession").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(identityClient, "availableSignInProviders").mockResolvedValue(["google"]);
+    const ui = await mount("/results");
+    try {
+      await ui.ask();
+      const offered = [...ui.window()!.querySelectorAll("button")].flatMap(({ textContent }) => textContent || []);
+      expect(offered).toEqual([words.signIn.continueWith("google"), words.signIn.sendCode]);
     } finally {
       await ui.unmount();
     }

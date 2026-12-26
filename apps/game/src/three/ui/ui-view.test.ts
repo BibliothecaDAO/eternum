@@ -161,6 +161,7 @@ const drawn = async (node: UiNode) => {
   const pictures: { width: number; height: number }[] = [];
   const painter: UiPainter = {
     holds: () => true,
+    hasAllOf: () => true,
     plate: () => {},
     mist: () => {},
     ring: () => {},
@@ -316,6 +317,7 @@ it("makes a tip card no taller than its words need at the card's own width", () 
   const heights: number[] = [];
   const painter: UiPainter = {
     holds: () => true,
+    hasAllOf: () => true,
     moved: (_by, draw) => draw(),
     plate: (_x, _y, _width, height) => heights.push(height),
     mist: () => {},
@@ -334,6 +336,7 @@ it("opens a tip on a press of what only tells, and never on a press of what acts
   let drawn = 0;
   const painter: UiPainter = {
     holds: () => true,
+    hasAllOf: () => true,
     moved: (_by, draw) => draw(),
     plate: () => (drawn += 1),
     mist: () => {},
@@ -391,6 +394,7 @@ it("draws what a view holds where the view stands, its named parts with it, and 
   const lines: string[] = [];
   const painter: UiPainter = {
     holds: () => true,
+    hasAllOf: () => true,
     moved: (by, draw) => (moves.push(by), draw()),
     plate: () => {},
     mist: () => {},
@@ -649,6 +653,7 @@ it("keeps a chat on its newest line, says when the reader leaves it or comes bac
       ring: () => {},
       mist: () => {},
       holds: () => true,
+      hasAllOf: () => true,
       moved: (_by, draw) => draw(),
       image: () => {},
       line: note,
