@@ -1639,6 +1639,9 @@ const SHARED_LINK_WORDS = {
   pickAspect: `Pick your ${FACTION.one} when you create your Realm.`,
   invitedTo: (name: string | null, aspect: string) => `${sharerName(name)} invited you to ${aspect}`,
   allies: `Members of one ${FACTION.one} never fight each other.`,
+  friend: sharerName,
+  gift: FRIEND_REWARD,
+  rewardWhen: `When you beat your first ${VEIL_BOSS}`,
   reward: `Beat your first ${VEIL_BOSS} and you both get ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}.`,
 } as const;
 /** A season's end, told one of two ways (story): the mist lifted, or it grew too strong. */
@@ -2908,6 +2911,7 @@ const OATH_RULE_WORDS = {
 const REALM_SIDE_WORDS = {
   invited: (sender: string | null, invited: string, realms: string) =>
     `${sharerName(sender)} plays ${invited}. Your Realm plays ${realms}.`,
+  picked: (picked: string, realms: string) => `You chose ${picked}. Your Realm plays ${realms}.`,
   kept: (kept: string, realms: string) => `You chose ${kept} before the season. Your Realm plays ${realms}.`,
   playRealm: "Play my Realm",
   keeps: "You keep the quest bonus.",

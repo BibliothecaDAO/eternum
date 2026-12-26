@@ -15,6 +15,7 @@ export interface InviteFacts {
 
 export interface GateInvite {
   aspect: AspectId | null;
+  sender: string | null;
   line: string;
   reward: string | null;
 }
@@ -59,10 +60,11 @@ export const gateInviteOf = (offered: AspectOffer | null, shared: OpenedShare | 
   if (offered)
     return {
       aspect: offered.aspect,
+      sender: offered.sender,
       line: words.sharedLink.invitedTo(offered.sender, aspectName(offered.aspect)),
       reward: words.sharedLink.reward,
     };
   if (!shared) return null;
   const { aspect, title, reward } = inviteFactsOf(shared);
-  return { aspect, line: title, reward };
+  return { aspect, sender: shared.name, line: title, reward };
 };

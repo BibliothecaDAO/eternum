@@ -91,6 +91,7 @@ vi.mock("./selected-world-entity-wait", () => ({
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
+import { buildEntryHref } from "@/play/navigation/play-route";
 import { GameEntryModal } from "./game-entry-modal";
 import type { Session } from "@realms-world/identity";
 import { words } from "@/ui/design-system/kit/words";
@@ -133,10 +134,14 @@ const { create, change, freeRealm } = words.launcherFounding;
 const ENTRY = "/play/frontier";
 const REALM_REFUSED = "This Realm cannot create your home.";
 
-const openEntry = async ({ width, spectating = false }: { width?: number; spectating?: boolean } = {}) => {
+const openEntry = async ({
+  width,
+  spectating = false,
+  picked = null,
+}: { width?: number; spectating?: boolean; picked?: AspectId | null } = {}) => {
   const { page } = await openLauncherPage(
     { [ENTRY]: <GameEntryModal isOpen game={GAME} isSpectateMode={spectating} /> },
-    { at: ENTRY, width, land: false },
+    { at: `${ENTRY}${new URL(buildEntryHref(GAME, picked), location.origin).search}`, width, land: false },
   );
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
   const createButton = () => buttonSaying(page, create);
@@ -546,6 +551,13 @@ describe("a friend's Aspect invite at a season home's founding", () => {
     await join(page, 3);
   });
 
+  it("lights the Faction pressed on the friend's link, not the friend's own", async () => {
+    seasonHome(invite(GAME));
+    const { page } = await openEntry({ picked: 4 });
+    await allOpen(page);
+    expect(chosen(page)).toEqual([aspectName(4)]);
+  });
+
   describe("a held Realm of another Aspect", () => {
     const warning = words.realmSide.invited("Linden", aspectName(2), aspectName(3));
     const realmHolder = () => {
@@ -575,6 +587,15 @@ describe("a friend's Aspect invite at a season home's founding", () => {
       await press(page, words.tryAgain);
       await says(warning);
       expect(registered).toEqual([]);
+    });
+
+    it("warns of the Faction pressed on the friend's link, and opens it on a free Realm", async () => {
+      realmHolder();
+      const { page, says } = await openEntry({ picked: 4 });
+      await says(words.realmSide.picked(aspectName(4), aspectName(3)));
+      await press(dialogIn(page)!, freeRealm);
+      await allOpen(page);
+      expect(chosen(page)).toEqual([aspectName(4)]);
     });
 
     it("joins the friend's Aspect with a free Realm instead", async () => {

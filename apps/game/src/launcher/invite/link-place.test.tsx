@@ -1,8 +1,10 @@
-import { aspectName } from "@bibliothecadao/types";
+import { type AspectId, aspectName } from "@bibliothecadao/types";
 import { IdentityRequestError, SHARED_MOMENT_WORDS } from "@realms-world/identity";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { buildEntryHref } from "@/play/navigation/play-route";
+import { LAB_SCREENS } from "@/shell/lab/app-lab-fixtures";
 import { useConnectStore } from "@/shell/sign-in/connect";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
@@ -14,7 +16,10 @@ const SEASON_AHEAD = { phase: "frontier", season: 2, startsAt: inDays(14), endsA
 const SEASON_RUNNING = { phase: "frontier", season: 2, startsAt: inDays(-3), endsAt: inDays(47) };
 const HAVOC = { kind: "aspect", moment: 3, name: "Ysolde", order: null, members: 188 } as const;
 const DAY = { kind: "frontier-day", moment: 12, name: "Ashwalker" } as const;
-const served = { phases: [] as object[] };
+const [RUNNING] = LAB_SCREENS["first-visit"].games;
+const FRIEND_GIFTS = 2;
+const INVITED = words.sharedLink.invitedTo("Ysolde", aspectName(3));
+const served = { phases: [] as object[], games: [] as object[] };
 
 const signIn = () =>
   useIdentitySessionStore.setState({
@@ -28,6 +33,7 @@ const signIn = () =>
 beforeEach(() => {
   localStorage.clear();
   served.phases = [SEASON_RUNNING];
+  served.games = [RUNNING!];
   useIdentitySessionStore.setState({ status: "anonymous", session: null });
   vi.spyOn(identityClient, "openShare").mockResolvedValue(HAVOC);
   vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue({ held: false });
@@ -37,7 +43,9 @@ beforeEach(() => {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
     if (pathname === "/api/factory/calendar") return Response.json({ phases: served.phases });
     if (pathname === "/api/directory")
-      return Response.json({ shard: { url: "https://herald.test", chainId: "0x1", manifest: null, games: [] } });
+      return Response.json({
+        shard: { url: "https://herald.test", chainId: RUNNING!.chainId, manifest: null, games: served.games },
+      });
     return Response.json({ games: [], next: null, failures: [], profiles: {} });
   });
 });
@@ -55,24 +63,49 @@ const follow = async (address: string, width?: number) => {
   return { page, says };
 };
 
-it.each([1440, 390, 360])("names who invites a visitor to which Aspect, with Play alone, at %s wide", async (width) => {
-  const { page, says } = await follow("/s/ABCD2345", width);
-  await says(words.sharedLink.invites("Ysolde"));
-  await says(words.aspectStep.join(aspectName(3)));
-  await says(words.aspectStep.members(188));
-  await says(words.sharedLink.reward);
-  expect(buttonSaying(page, words.desktopAppPlace.shop)).toBeUndefined();
-  expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+const entryWith = (aspect: AspectId) => buildEntryHref({ chainId: RUNNING!.chainId, gameId: RUNNING!.game_id }, aspect);
+
+it.each([1440, 390, 360])(
+  "stands a visitor before the friend's tower, with both gifts and Play, at %s wide",
+  async (width) => {
+    const { page, says } = await follow("/s/ABCD2345", width);
+    await says(INVITED);
+    await says(words.sharedLink.rewardWhen);
+    expect(page.textContent!.split(words.sharedLink.gift)).toHaveLength(FRIEND_GIFTS + 1);
+    expect(buttonSaying(page, aspectName(3))?.getAttribute("aria-pressed")).toBe("true");
+    expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+    useConnectStore.setState({ request: null });
+    await press(page, words.app.play);
+    expect(useConnectStore.getState().request).toEqual({ next: entryWith(3) });
+  },
+);
+
+it("carries another tower's Faction into Play, and keeps the friend's gift in sight", async () => {
+  const { page, says } = await follow("/s/ABCD2345", 390);
+  await says(INVITED);
+  await press(page, aspectName(1));
+  await says(words.aspectStep.join(aspectName(1)));
+  await says(words.sharedLink.gift);
   useConnectStore.setState({ request: null });
   await press(page, words.app.play);
-  expect(useConnectStore.getState().request).not.toBeNull();
+  expect(useConnectStore.getState().request).toEqual({ next: entryWith(1) });
 });
 
-it("lets the friend of a player with no Aspect pick their own", async () => {
+it("lets the friend of a player with no Aspect pick their own, and opens Play once they did", async () => {
   vi.mocked(identityClient.openShare).mockResolvedValue({ ...HAVOC, moment: null, members: null });
   const { page, says } = await follow("/s/ABCD2345", 390);
-  await says(words.sharedLink.pickAspect);
-  expect(page.querySelector("h1")?.textContent).toBe(words.sharedLink.invites("Ysolde"));
+  await says(words.sharedLink.invites("Ysolde"));
+  await says(words.aspectStep.title);
+  expect(buttonSaying(page, words.app.play)?.disabled).toBe(true);
+  await press(page, aspectName(2));
+  await settled(() => expect(buttonSaying(page, words.app.play)?.disabled).toBe(false));
+});
+
+it("shows the invitation over Home when no season is open", async () => {
+  served.games = [];
+  const { says } = await follow("/s/ABCD2345", 390);
+  await says(words.sharedLink.invites("Ysolde"));
+  await says(words.sharedLink.reward);
 });
 
 it("says who shared which day, and promises no reward for it", async () => {
@@ -85,8 +118,8 @@ it("says who shared which day, and promises no reward for it", async () => {
 it.each([1440, 390, 360])("opens the gate before the season, the friend's Aspect lit, at %s wide", async (width) => {
   served.phases = [SEASON_AHEAD];
   const { page, says } = await follow("/s/ABCD2345", width);
-  await says(words.sharedLink.invitedTo("Ysolde", aspectName(3)));
-  await says(words.sharedLink.reward);
+  await says(INVITED);
+  await says(words.sharedLink.gift);
   await says(words.preseason.register);
   expect(buttonSaying(page, aspectName(3))?.getAttribute("aria-pressed")).toBe("true");
   expect(buttonSaying(page, aspectName(1))?.getAttribute("aria-pressed")).toBe("false");
@@ -94,10 +127,10 @@ it.each([1440, 390, 360])("opens the gate before the season, the friend's Aspect
 });
 
 it("tells identity the channel the link was posted from, and nothing for one no player's link carries", async () => {
-  await (await follow("/s/ABCD2345?via=system")).says(words.sharedLink.invites("Ysolde"));
+  await (await follow("/s/ABCD2345?via=system")).says(INVITED);
   expect(identityClient.openShare).toHaveBeenLastCalledWith("ABCD2345", "system");
   await leaveLauncherPages();
-  await (await follow("/s/ABCD2346?via=fax")).says(words.sharedLink.invites("Ysolde"));
+  await (await follow("/s/ABCD2346?via=fax")).says(INVITED);
   expect(identityClient.openShare).toHaveBeenLastCalledWith("ABCD2346", null);
 });
 
@@ -118,14 +151,15 @@ it("asks again for a link identity could not answer", async () => {
   const { page, says } = await follow("/s/ABCD2345", 390);
   await says(words.tryAgain);
   expect(page.textContent).not.toContain(words.sharedLink.unknown);
+  expect(identityClient.openShare).toHaveBeenCalledOnce();
   await press(page, words.tryAgain);
-  await says(words.sharedLink.invites("Ysolde"));
+  await says(INVITED);
 });
 
 it("hands the first link a browser opened to the account that signs in, once, and again only while identity cannot answer", async () => {
-  await (await follow("/s/ABCD2345")).says(words.sharedLink.invites("Ysolde"));
+  await (await follow("/s/ABCD2345")).says(INVITED);
   await leaveLauncherPages();
-  await (await follow("/s/WXYZ2345")).says(words.sharedLink.invites("Ysolde"));
+  await (await follow("/s/WXYZ2345")).says(INVITED);
   expect(identityClient.redeemSealCode).not.toHaveBeenCalled();
   await leaveLauncherPages();
 
@@ -139,7 +173,7 @@ it("hands the first link a browser opened to the account that signs in, once, an
 });
 
 it("drops a carried code identity refused, so the next account on the browser is not offered it", async () => {
-  await (await follow("/s/ABCD2345")).says(words.sharedLink.invites("Ysolde"));
+  await (await follow("/s/ABCD2345")).says(INVITED);
   await leaveLauncherPages();
   vi.mocked(identityClient.redeemSealCode).mockRejectedValueOnce(new IdentityRequestError(409, "own_invite_code"));
   signIn();
@@ -153,7 +187,7 @@ it("drops a carried code identity refused, so the next account on the browser is
 it("hands a link opened by an account already signed in to that account at once, its places still beside Play", async () => {
   signIn();
   const { page, says } = await follow("/s/ABCD2345");
-  await says(words.sharedLink.invites("Ysolde"));
+  await says(INVITED);
   await settled(() => expect(vi.mocked(identityClient.redeemSealCode).mock.calls).toEqual([["ABCD2345"]]));
   expect(buttonSaying(page, words.desktopAppPlace.shop)?.getAttribute("href")).toMatch(/^\/shop/);
 });

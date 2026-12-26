@@ -4,6 +4,7 @@ import { aspectName, type AspectId, catalogOrder } from "@bibliothecadao/types";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { pickedAspectIn } from "@/play/navigation/play-route";
 import { isRealmNumber } from "@/services/realm-entry";
 import type { DirectoryGame } from "@/shell/herald";
 import { useOrderIntent } from "@/shell/play/order-intent";
@@ -52,7 +53,7 @@ const devRealmLine = (value: string): string => {
   return `${name} · ${catalogOrder(order).fullOrderName} · ${resources.join(", ")}`;
 };
 
-const useSeasonSide = (game: GameRef, choosesAspect: boolean) => {
+const useSeasonSide = (game: GameRef, choosesAspect: boolean, picked: AspectId | null) => {
   const joined = useJoinedShare();
   const { intent } = useOrderIntent();
   const offered = choosesAspect && joined.status === "ready" ? aspectOffer(joined.joined, game) : null;
@@ -64,7 +65,7 @@ const useSeasonSide = (game: GameRef, choosesAspect: boolean) => {
   return {
     offered,
     keptOrder,
-    side: seasonSide(keptOrder, offered),
+    side: seasonSide(choosesAspect ? picked : null, keptOrder, offered),
     inviteRead: !choosesAspect || joined.status === "ready",
     known: !choosesAspect || (joined.status !== "loading" && intent.isSuccess),
     failure: choosesAspect ? (failures.find((failure) => failure !== null) ?? null) : null,
@@ -75,7 +76,9 @@ export const RealmFounding = (props: RealmFoundingProps) => {
   const { game, entry, asking, founding, takenRealmIds, registeredRealmId, refusal, onPick, onFound } = props;
   const navigate = useNavigate();
   const ways = usePlaceDoors();
-  const here = returnPathOf(useLocation());
+  const location = useLocation();
+  const here = returnPathOf(location);
+  const pickedAspect = pickedAspectIn(location.search);
   const purse = usePurse();
   const stands = useGateAsks(asking);
   const [picked, setPicked] = useState<number | null>(null);
@@ -89,7 +92,7 @@ export const RealmFounding = (props: RealmFoundingProps) => {
   const isFrontier = entry.mode === "frontier";
   const choosesAspect = isFrontier && entry.aspect_members != null;
   const { homes, chosen, linked, ready, reread } = useHeldHomes(takenRealmIds, picked);
-  const { offered, keptOrder, side, inviteRead, known, failure } = useSeasonSide(game, choosesAspect);
+  const { offered, keptOrder, side, inviteRead, known, failure } = useSeasonSide(game, choosesAspect, pickedAspect);
 
   if (!stands) return null;
 
@@ -100,7 +103,8 @@ export const RealmFounding = (props: RealmFoundingProps) => {
   const members = entry.aspect_members;
   const keptAspect = keptOrder === null ? null : aspectOfOrder(keptOrder);
   const chosenAspect =
-    aspect ?? (known ? preselectedAspect(keptAspect, offered, members ? (id) => members[id] ?? 0 : null) : null);
+    aspect ??
+    (known ? preselectedAspect(pickedAspect ?? keptAspect, offered, members ? (id) => members[id] ?? 0 : null) : null);
   const chosenOrder = order ?? (keptAspect !== null && chosenAspect === keptAspect ? keptOrder : null);
   const asksSide =
     choosesAspect && registered === null && answer === null && isRealmElsewhere(side, home?.order ?? null);

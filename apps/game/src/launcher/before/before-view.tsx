@@ -1,4 +1,3 @@
-import { aspects } from "@bibliothecadao/types";
 import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
@@ -12,8 +11,9 @@ import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { closeDock, useIsChatOpenBeside } from "../windows/launcher-chat";
-import { beforeScreen } from "./before-screen";
+import { type BeforeFacts, beforeScreen } from "./before-screen";
 import { useBeforeFacts } from "./use-before-facts";
+import { useRunningFacts } from "./use-running-facts";
 
 export const BeforeView = () => {
   const { search } = useLocation();
@@ -26,18 +26,16 @@ export const BeforeView = () => {
   const [askingCode, setAskingCode] = useState(() => new URLSearchParams(search).has("code"));
   const [wantsPrizes, setWantsPrizes] = useState(false);
   const arePrizesOpen = wantsPrizes && !isChatOpen;
-  const { known, facts, doors } = useBeforeFacts(arePrizesOpen);
+  const before = useBeforeFacts(arePrizesOpen);
+  const running = useRunningFacts();
+  const { known, facts, doors } = running ?? before;
   const { pick, signIn } = doors;
-  const chosen = facts?.chosen ?? null;
+  const standings = facts && JSON.stringify([facts.towers, facts.finishHeight]);
   useEffect(() => {
-    const entries = aspects.map(({ id }) => ({
-      aspectId: id,
-      height: 0,
-      finished: false,
-      toCome: id === chosen ? ("own" as const) : ("others" as const),
-    }));
-    place?.standTowers(entries, 1);
-  }, [place, chosen]);
+    if (standings === null) return;
+    const [towers, finishHeight] = JSON.parse(standings) as [BeforeFacts["towers"], number];
+    place?.standTowers(towers, finishHeight);
+  }, [place, standings]);
   usePressedThings(
     facts && {
       "tower-1": () => pick(1),

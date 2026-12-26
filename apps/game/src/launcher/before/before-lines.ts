@@ -1,9 +1,10 @@
-import { type AspectId, aspectName } from "@bibliothecadao/types";
+import { type AspectId, aspectName, FRIEND_FRAGMENTS } from "@bibliothecadao/types";
 
 import { PREREGISTRATION, prizeArt, prizeText } from "@/shell/play/preregistration-prizes";
 import { PREREGISTRATION_RULES_PATH } from "@/shell/play/preregistration-route";
 import { bigButton, button, paneGroup, paneLine, rule, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiColor, type UiImage } from "@/three/ui/ui-node";
+import { fragmentsArt } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -21,6 +22,7 @@ export interface LinesRoom {
 const CREST = 44;
 const PRIZE = 36;
 const NFT = 34;
+const GIFT = 44;
 const BESIDE = 6;
 const RULES_SHARE = 0.4;
 
@@ -77,8 +79,24 @@ const keptLines = (own: AspectId, { chosen, friendTicket }: BeforeFacts, isShort
   friendTicket !== null && !isShort && read(friendTicket),
 ];
 
-const inviteLine = ({ line, reward }: GateInvite, lead: UiImage | string): UiBox =>
-  paneLine({ key: "invite", lead, title: line, detail: reward ?? undefined });
+const giftTo = (receiver: string): UiBox =>
+  column(
+    [
+      text(receiver, TYPE.label, TONE.muted, { lines: 1, align: "center" }),
+      image(fragmentsArt(FRIEND_FRAGMENTS), GIFT),
+      text(words.sharedLink.gift, TYPE.strong, TONE.gold, { lines: 1, align: "center" }),
+    ],
+    { align: "center", gap: 2, grow: 1 },
+  );
+
+const giftsRow = (sender: string | null): UiBox =>
+  row([giftTo(words.sharedLink.friend(sender)), giftTo(words.app.you)], { align: "center" });
+
+const inviteLines = ({ line, reward, sender }: GateInvite, lead: UiImage | string, isShort: boolean): UiChildren => {
+  const told = (detail: string | undefined) => paneLine({ key: "invite", lead, title: line, detail });
+  if (reward === null) return [told(undefined)];
+  return isShort ? [told(reward)] : [told(words.sharedLink.rewardWhen), giftsRow(sender)];
+};
 
 const pickedLine = (aspect: AspectId, isShort: boolean): UiBox =>
   paneLine({
@@ -97,10 +115,10 @@ const choiceLines = (facts: BeforeFacts, isShort: boolean): UiChildren => {
   const { own, chosen, invite, isLinkUnknown } = facts;
   const notice = isLinkUnknown && unknownLinkNotice();
   if (own !== null) return [notice, ...keptLines(own, facts, isShort)];
-  if (invite && chosen !== null && invite.aspect === chosen) return [inviteLine(invite, crestOf(chosen))];
+  if (invite && chosen !== null && invite.aspect === chosen) return inviteLines(invite, crestOf(chosen), isShort);
   return [
     notice,
-    invite && inviteLine(invite, iconUrl("people")),
+    ...(invite ? inviteLines(invite, iconUrl("people"), isShort) : []),
     chosen === null ? toPickLines(isShort) : pickedLine(chosen, isShort),
   ];
 };
@@ -165,7 +183,8 @@ interface BeforeLines {
 
 export const beforeLines = (facts: BeforeFacts, doors: BeforeDoors, room: LinesRoom): BeforeLines => {
   const gap = room.phone ? 8 : 10;
-  const others = room.isShort ? waysInRows(facts, doors, room) : otherLines(facts, doors, room);
+  const ways = room.isShort ? waysInRows : otherLines;
+  const others = facts.hasCodes && ways(facts, doors, room);
   const foot = [
     facts.failure && failurePlate(facts.failure),
     leadButton(facts, room),

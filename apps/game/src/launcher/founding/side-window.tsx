@@ -10,6 +10,12 @@ import { type SeasonSide, sideAspect } from "@/ui/features/game-entry/season-sid
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 
+const sideLine = (side: SeasonSide, aspect: string, realms: string): string => {
+  if (side.kind === "picked") return words.realmSide.picked(aspect, realms);
+  if (side.kind === "kept") return words.realmSide.kept(aspect, realms);
+  return words.realmSide.invited(side.offer.sender, aspect, realms);
+};
+
 interface SideWindowProps {
   side: SeasonSide;
   realmId: number;
@@ -22,19 +28,14 @@ const answer = (press: UiBox, means: string): UiBox => column([press, read(means
 export const SideWindow = ({ side, realmId, onPlayRealm, onJoinFree }: SideWindowProps) => {
   const aspect = aspectName(sideAspect(side));
   const realms = aspectName(aspectOfOrder(canonicalRealm(realmId).order));
-  const sender = side.kind === "invited" ? side.offer.sender : null;
-  const apart = side.kind === "invited" ? ` ${words.realmSide.apart(sender)}` : "";
+  const apart = side.kind === "invited" ? ` ${words.realmSide.apart(side.offer.sender)}` : "";
   useSmallWindow(
     smallWindow({
       title: words.aspectStep.title,
       close: onPlayRealm,
       gap: 16,
       body: () => [
-        text(
-          side.kind === "kept" ? words.realmSide.kept(aspect, realms) : words.realmSide.invited(sender, aspect, realms),
-          TYPE.body,
-          TONE.ink,
-        ),
+        text(sideLine(side, aspect, realms), TYPE.body, TONE.ink),
         answer(button(words.realmSide.playRealm, onPlayRealm, { kind: "primary" }), `${words.realmSide.keeps}${apart}`),
         answer(button(words.launcherFounding.freeRealm, onJoinFree), words.realmSide.loses),
       ],

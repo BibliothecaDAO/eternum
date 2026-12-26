@@ -2,6 +2,7 @@ import { type AspectId, aspectName, aspects, formatExact } from "@bibliothecadao
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { TowerFoot } from "@/three/launcher/season";
+import type { RaceTowerEntry } from "@/three/race/race-towers";
 import type { TowersRoom } from "@/three/launcher/season-stand";
 import { appLook, bigTitle, kitOf, landmarkHeight, loadingRows, panel } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
@@ -22,8 +23,7 @@ export interface BeforeFacts {
   title: string;
   opens: string;
   registered: string | null;
-  left: CountdownParts;
-  clock: string;
+  countdown: { label: string; left: CountdownParts } | null;
   chosen: AspectId | null;
   own: AspectId | null;
   members: ((aspect: AspectId) => number) | null;
@@ -33,6 +33,9 @@ export interface BeforeFacts {
   failure: PlaceFailure | null;
   lead: { word: string; note?: string; href?: string; press: (() => void) | null; disabled?: boolean };
   hasPrizes: boolean;
+  hasCodes: boolean;
+  towers: readonly RaceTowerEntry[];
+  finishHeight: number;
   arePrizesOpen: boolean;
   rehearsals: readonly { key: string; word: string; press: (() => void) | null }[];
 }
@@ -61,17 +64,17 @@ const BESIDE_SCROLL = { desktop: 10, phone: 6 } as const;
 const SHORT_ROOM = 520;
 const { air: AIR, overTowers: OVER_TOWERS } = TOWERS_FRAME;
 
-const headOf = ({ title, clock, left, opens, registered }: BeforeFacts, { width, phone, isShort }: LinesRoom): UiBox =>
+const clockOf = ({ label, left }: NonNullable<BeforeFacts["countdown"]>, isShort: boolean) =>
+  isShort
+    ? { label, line: words.countdown.inOneLine(left) }
+    : { label, cells: UNITS.map((unit) => ({ key: unit, value: left[unit], caption: words.countdown.units[unit] })) };
+
+const headOf = ({ title, countdown, opens, registered }: BeforeFacts, { width, phone, isShort }: LinesRoom): UiBox =>
   bigTitle(title, {
     over: "land",
     width,
     phone,
-    clock: {
-      label: clock,
-      ...(isShort
-        ? { line: words.countdown.inOneLine(left) }
-        : { cells: UNITS.map((unit) => ({ key: unit, value: left[unit], caption: words.countdown.units[unit] })) }),
-    },
+    clock: countdown ? clockOf(countdown, isShort) : undefined,
     under: [opens, ...(registered === null || isShort ? [] : [registered])],
   });
 

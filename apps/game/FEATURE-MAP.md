@@ -1077,8 +1077,8 @@ catalog's first), none while the counts, the invite or the kept Order are read. 
 Order to found the home; its four Orders and current member count come from the shared catalog and Herald's directory. A
 held Realm inherits its Order's Faction. A founded home takes no Realm later. An account that kept an Order before the
 season founds in that Order's Faction (its Orders offered, the other Factions shut). A held Realm in another Faction
-than the kept Order or a friend's invite is warned once: **Play my Realm** (keeps the quest bonus) or **Join <Faction>
-for free** (a free home in that Faction, no Realm sent).
+than the one pressed on an invite, the kept Order or a friend's invite is warned once: **Play my Realm** (keeps the
+quest bonus) or **Join <Faction> for free** (a free home in that Faction, no Realm sent).
 
 Presentation: `/lab/app/wallet-ready/doorway/founding` mounts the production picker. The full founding flow is
 `/lab/game?scenario=aspect-settle`; the canonical playtest's `--steps lab-aspect-settle` opens Play, verifies no
@@ -1131,11 +1131,12 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
 - **Season**: each Faction's place, height and worth in LORDS (shown only), every player's Glory on one board, and
   **Invite friends**, which opens Referrals. A friend who opens the link is offered the sharer's Faction first when
   founding (the one they play in the season game, else the one they picked before it); with neither, the friend picks.
-- An invite's landing (`/s/<code>`) is the launcher itself. In a season: the visitor's home, a card with **<name>
-  invites you**, **Join <Faction>**, its four Orders and members, and what both players earn; **Play** alone, which
-  signs in and creates the Realm with that Faction picked. Before the season: the gate, with **<name> invited you to
-  <Faction>** and that Faction lit. A shared day names who shared it; a link that is not valid says so over the usual
-  home. Lab: `/lab/app/first-visit/s/MRGHT234` and `/lab/app/preseason-invited/s/MRGHT234`.
+- An invite's landing (`/s/<code>`) is the four towers, before the season and in it: the friend's is green, and the
+  panel holds **<name> invited you to <Faction>** and both gifts. Press another tower for another Faction. The button is
+  **Pre-register** before the season and **Play** in it, which signs in and opens Create your Realm with that Faction
+  lit (`?faction=<id>` on the game's address). With no season open, or for a player who has a Realm in it, the
+  invitation stands on Home. A shared day names who shared it; a link that is not valid says so over the usual home.
+  Lab: `/lab/app/first-visit/s/MRGHT234` and `/lab/app/preseason-invited/s/MRGHT234`.
 - Select a Deep site to see its garrison slots, troop loss per tick and remaining ticks. An army of the player's Faction
   is drawn as an ally on the map. At the day turn, an open site card stays in place. Its footer shows the loading and
   settling states while orders are withheld.

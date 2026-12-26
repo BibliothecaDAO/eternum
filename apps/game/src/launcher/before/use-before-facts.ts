@@ -1,4 +1,4 @@
-import { aspectName } from "@bibliothecadao/types";
+import { aspectName, aspects } from "@bibliothecadao/types";
 import { useNavigate } from "react-router-dom";
 
 import { primeGameEntry } from "@/game-entry-preload";
@@ -44,8 +44,18 @@ export const useBeforeFacts = (arePrizesOpen: boolean) => {
   const facts: BeforeFacts = {
     title: words.seasonNamed(opening.season),
     registered: registered === null ? null : words.preseason.count(registered),
-    left: countdownParts(opening.startsAt - now),
-    clock: countdownLine("starts", opening.startsAt, now),
+    countdown: {
+      label: countdownLine("starts", opening.startsAt, now),
+      left: countdownParts(opening.startsAt - now),
+    },
+    towers: aspects.map(({ id }) => ({
+      aspectId: id,
+      height: 0,
+      finished: false,
+      toCome: id === chosen ? "own" : "others",
+    })),
+    finishHeight: 1,
+    hasCodes: true,
     chosen,
     own,
     members: faction.membersOf,

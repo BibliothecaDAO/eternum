@@ -1,12 +1,15 @@
+import { usePlayFacts } from "@/shell/play/play-facts";
 import { useSeasonCalendar } from "@/shell/season-calendar";
-import { seasonOpening } from "@/shell/season";
-import { useWallClockSeconds } from "@/shell/use-now";
 
 import { PlacePage } from "../place-page";
+import { useInvitedSeason } from "./use-invited-season";
 
 export const LinkPlace = () => {
-  const { data, isPending } = useSeasonCalendar();
-  const now = useWallClockSeconds();
+  const { isPending: isCalendarPending } = useSeasonCalendar();
+  const { opening } = usePlayFacts();
+  const { isPending, invited } = useInvitedSeason();
+  if (isCalendarPending) return null;
+  if (opening) return <PlacePage name="before" />;
   if (isPending) return null;
-  return <PlacePage name={data && seasonOpening(data.phases, now) ? "before" : "home"} />;
+  return <PlacePage name={invited ? "before" : "home"} />;
 };

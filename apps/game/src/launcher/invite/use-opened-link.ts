@@ -30,6 +30,7 @@ export const useOpenedLink = (): OpenedLink => {
     enabled: isCode,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
+    retryOnMount: false,
   });
   useClaimCarriedShareCode(opened.data);
   if (code === undefined) return { status: "none" };
