@@ -28,7 +28,7 @@ export const BeforeView = () => {
   const arePrizesOpen = wantsPrizes && !isChatOpen;
   const before = useBeforeFacts(arePrizesOpen);
   const running = useRunningFacts();
-  const { known, facts, doors } = running ?? before;
+  const { known, facts, doors } = before.isHeld ? before : (running ?? before);
   const { pick, signIn } = doors;
   const standings = facts && JSON.stringify([facts.towers, facts.finishHeight]);
   useEffect(() => {

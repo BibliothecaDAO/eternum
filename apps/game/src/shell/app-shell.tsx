@@ -3,7 +3,7 @@ import { lazyComponent } from "@/utils/lazy-component";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { resetLoadingProgress } from "@/game-entry/loading-progress";
-import { useIdentitySession } from "@/hooks/context/identity-session";
+import { useAccountsLeft, useIdentitySession } from "@/hooks/context/identity-session";
 import { ConnectionNotice } from "@/launcher/connection-notice";
 import { isPlaceAddress } from "@/launcher/places-route";
 import { InboxOverPlaces } from "@/launcher/windows/inbox-window";
@@ -36,8 +36,9 @@ export const AppShell = () => {
   useOpeningOwner();
   const { status } = useIdentitySession();
   const signedIn = status === "signed-in";
+  const accountsLeft = useAccountsLeft();
   return (
-    <SeasonRewardProvider>
+    <SeasonRewardProvider key={accountsLeft}>
       <Outlet />
       <ConnectionNotice />
       <UpdateCard />

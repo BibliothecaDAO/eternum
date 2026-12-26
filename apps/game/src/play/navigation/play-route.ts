@@ -176,19 +176,23 @@ export const parseEntryRoute = (location: LocationLike): EntryRouteDescriptor | 
 };
 
 const PICKED_ASPECT = "faction";
+const CHANGES_KEPT = "change";
 
 export const pickedAspectIn = (search: string): AspectId | null => {
   const picked = new URLSearchParams(search).get(PICKED_ASPECT);
   return aspects.find(({ id }) => String(id) === picked)?.id ?? null;
 };
 
-export const buildEntryHref = (game: GameRef, picked: AspectId | null = null): string => {
+export const changesKeptAspect = (search: string): boolean => new URLSearchParams(search).has(CHANGES_KEPT);
+
+export const buildEntryHref = (game: GameRef, picked: AspectId | null = null, changesKept = false): string => {
   const searchParams = new URLSearchParams();
   const renderer = parseRendererOptions(new URLSearchParams(globalThis.location?.search));
 
   if (renderer.rendererMode) searchParams.set("rendererMode", renderer.rendererMode);
   if (renderer.verboseLogs) searchParams.set("logs", "1");
   if (picked !== null) searchParams.set(PICKED_ASPECT, String(picked));
+  if (changesKept) searchParams.set(CHANGES_KEPT, "");
 
   return `${gamePath(game)}${buildSearch(searchParams)}`;
 };

@@ -1,11 +1,13 @@
-import { type AspectId, aspectName } from "@bibliothecadao/types";
+import { type AspectId, aspectName, ordersOfAspect } from "@bibliothecadao/types";
 import { IdentityRequestError, SHARED_MOMENT_WORDS } from "@realms-world/identity";
+import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { buildEntryHref } from "@/play/navigation/play-route";
 import { LAB_SCREENS } from "@/shell/lab/app-lab-fixtures";
 import { useConnectStore } from "@/shell/sign-in/connect";
+import { ConnectFlow } from "@/shell/sign-in/connect-flow";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -35,6 +37,8 @@ beforeEach(() => {
   served.phases = [SEASON_RUNNING];
   served.games = [RUNNING!];
   useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  useConnectStore.setState({ request: null });
+  vi.spyOn(identityClient, "availableSignInProviders").mockResolvedValue([]);
   vi.spyOn(identityClient, "openShare").mockResolvedValue(HAVOC);
   vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue({ held: false });
   vi.spyOn(identityClient, "joinedShare").mockResolvedValue(null);
@@ -58,7 +62,17 @@ afterEach(async () => {
 });
 
 const follow = async (address: string, width?: number) => {
-  const { page } = await openLauncherPage({ "/s/:code": <LinkPlace /> }, { at: address, width, land: false });
+  const { page } = await openLauncherPage(
+    {
+      "/s/:code": (
+        <>
+          <LinkPlace />
+          <ConnectFlow />
+        </>
+      ),
+    },
+    { at: address, width, land: false },
+  );
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
   return { page, says };
 };
@@ -89,6 +103,35 @@ it("carries another tower's Faction into Play, and keeps the friend's gift in si
   useConnectStore.setState({ request: null });
   await press(page, words.app.play);
   expect(useConnectStore.getState().request).toEqual({ next: entryWith(1) });
+});
+
+it("lets a registered player press another tower in the season, and carries it into Play as their change", async () => {
+  signIn();
+  vi.mocked(identityClient.getOrderIntent).mockResolvedValue({ order: ordersOfAspect(1)[0]!.orderId, members: {} });
+  const { page, says } = await follow("/s/ABCD2345", 390);
+  const isPressed = (aspect: AspectId) => buttonSaying(page, aspectName(aspect))?.getAttribute("aria-pressed");
+  await settled(() => expect(isPressed(1)).toBe("true"));
+  await press(page, aspectName(2));
+  expect(isPressed(2)).toBe("true");
+  await says(words.aspectStep.join(aspectName(2)));
+  expect(buttonSaying(page, words.app.play)?.getAttribute("href")).toBe(
+    buildEntryHref({ chainId: RUNNING!.chainId, gameId: RUNNING!.game_id }, 2, true),
+  );
+});
+
+it("lights the friend's tower for the next visitor once the last one has signed in for Play", async () => {
+  const first = await follow("/s/ABCD2345", 390);
+  await first.says(INVITED);
+  await press(first.page, aspectName(1));
+  await press(first.page, words.app.play);
+  await act(async () => signIn());
+  await settled(() => expect(first.page.querySelector("[data-where]")?.textContent).toBe(entryWith(1)));
+  await leaveLauncherPages();
+
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  const next = await follow("/s/ABCD2345", 390);
+  await next.says(INVITED);
+  expect(buttonSaying(next.page, aspectName(3))?.getAttribute("aria-pressed")).toBe("true");
 });
 
 it("lets the friend of a player with no Aspect pick their own, and opens Play once they did", async () => {
@@ -124,6 +167,31 @@ it.each([1440, 390, 360])("opens the gate before the season, the friend's Aspect
   expect(buttonSaying(page, aspectName(3))?.getAttribute("aria-pressed")).toBe("true");
   expect(buttonSaying(page, aspectName(1))?.getAttribute("aria-pressed")).toBe("false");
   expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+});
+
+it("registers a friend for the lit tower once they have signed in, and leaves one already registered in their own", async () => {
+  served.phases = [SEASON_AHEAD];
+  const choose = vi
+    .spyOn(identityClient, "chooseOrder")
+    .mockImplementation(async (order) => ({ order, members: { [order]: 1 } }));
+  const first = await follow("/s/ABCD2345", 390);
+  await first.says(INVITED);
+  await press(first.page, words.preseason.register);
+  await act(async () => signIn());
+  await first.says(words.preseason.registered);
+  expect(buttonSaying(first.page, aspectName(3))?.getAttribute("aria-pressed")).toBe("true");
+  expect(choose).toHaveBeenCalledOnce();
+  await leaveLauncherPages();
+
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  const again = await follow("/s/ABCD2345", 390);
+  await again.says(INVITED);
+  await press(again.page, words.preseason.register);
+  vi.mocked(identityClient.getOrderIntent).mockResolvedValue({ order: ordersOfAspect(1)[0]!.orderId, members: {} });
+  await act(async () => signIn());
+  await again.says(words.preseason.registered);
+  await settled(() => expect(buttonSaying(again.page, aspectName(1))?.getAttribute("aria-pressed")).toBe("true"));
+  expect(choose).toHaveBeenCalledOnce();
 });
 
 it("tells identity the channel the link was posted from, and nothing for one no player's link carries", async () => {

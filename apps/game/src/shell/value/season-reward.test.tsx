@@ -608,3 +608,24 @@ describe("the season end popup", () => {
     }
   });
 });
+
+it("keeps what a player had written on the page when they sign in", async () => {
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>
+          <SeasonRewardProvider>
+            <input />
+          </SeasonRewardProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  mounted.push(() => act(async () => root.unmount()));
+  container.querySelector("input")!.value = "half a word";
+  await act(async () => useIdentitySessionStore.getState().applySession(SESSION));
+  expect(container.querySelector("input")!.value).toBe("half a word");
+});

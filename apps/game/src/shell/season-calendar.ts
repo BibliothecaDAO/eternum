@@ -16,5 +16,7 @@ const fetchSeasonCalendar = async (): Promise<SeasonCalendar> => {
   return { phases: payload.phases };
 };
 
+export const SEASON_CALENDAR_KEY = ["seasonCalendar"] as const;
+
 export const useSeasonCalendar = () =>
-  useQuery({ queryKey: ["seasonCalendar"], queryFn: fetchSeasonCalendar, refetchInterval: 60_000 });
+  useQuery({ queryKey: SEASON_CALENDAR_KEY, queryFn: fetchSeasonCalendar, refetchInterval: 60_000 });

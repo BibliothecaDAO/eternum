@@ -6,6 +6,7 @@ import { entryHref } from "@/shell/game-links";
 import { usePlayFacts } from "@/shell/play/play-facts";
 import { aspectRaceStandings, directoryDay, seasonDayLabel, seasonDaysOf, seasonTitle } from "@/shell/season";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
+import { keepPressedFaction } from "@/shell/sign-in/pressed-faction";
 import { words } from "@/ui/design-system/kit/words";
 
 import { useKeptOrder } from "../aspects/use-kept-order";
@@ -19,32 +20,42 @@ export const useRunningFacts = () => {
   const { now, signedIn } = usePlayFacts();
   const { invited } = useInvitedSeason();
   const offer = invited && offerOf(invited.shared);
-  const faction = useKeptOrder(null, offer);
+  const faction = useKeptOrder(offer, null);
   if (!invited) return null;
 
   const { season, shared } = invited;
   const chosen = faction.chosen ?? offer?.aspect ?? null;
   const members = season.aspect_members;
   const race = aspectRaceStandings(season.aspect_race, members ?? null);
+  const home = entryHref(season, chosen, faction.own !== null && chosen !== faction.own);
   const play = () => {
-    const home = entryHref(season, chosen);
-    if (!signedIn) return requestSignIn(home);
+    if (!signedIn) {
+      if (chosen !== null) keepPressedFaction(chosen);
+      return requestSignIn(home);
+    }
     primeGameEntry();
     navigate(home);
   };
   const facts: BeforeFacts = {
     title: seasonTitle(season),
     countdown: null,
-    opens: seasonDayLabel(directoryDay(season, now).day, seasonDaysOf(season)) ?? "",
+    opens: seasonDayLabel(directoryDay(season, now).day, seasonDaysOf(season)),
     registered: null,
     chosen,
     own: null,
     members: members ? (aspect) => members[aspect] ?? 0 : null,
+    refusal: null,
     friendTicket: null,
     invite: gateInviteOf(offer, shared),
     isLinkUnknown: false,
     failure: null,
-    lead: { word: words.app.play, note: words.countdown.free, press: play, disabled: chosen === null },
+    lead: {
+      word: words.app.play,
+      note: words.countdown.free,
+      href: signedIn ? home : undefined,
+      press: play,
+      disabled: chosen === null,
+    },
     hasPrizes: false,
     hasCodes: false,
     arePrizesOpen: false,

@@ -196,6 +196,7 @@ const PRESEASON_WORDS = {
   pickShort: `Press a tower to pick your ${FACTION.one}.`,
   changeShort: `Press a tower to change ${FACTION.one}.`,
   changeFaction: `Change ${FACTION.one}`,
+  seasonOpened: (aspect: string) => `The season is open, so you cannot change ${FACTION.one}. You stay in ${aspect}.`,
   stayRegistered: "You stay pre-registered",
   registered: "You are pre-registered",
   register: "Pre-register",
