@@ -70,6 +70,18 @@ it("keeps the mist shut until everything has loaded, then bursts it once and giv
   expect(shell().dataset.mist).toBe("gone");
 });
 
+it("tells the page when its mist is drawn whole, and still bursts it", async () => {
+  const { tell } = await openPage();
+  tell("drawn");
+  expect(shell().dataset.mist).toBe("");
+  tell("whole");
+  expect(shell().dataset.mist).toBe("whole");
+  await lift();
+  expect([isScreenLifted(), hasMist()]).toEqual([true, true]);
+  tell("cleared");
+  expect(shell().dataset.mist).toBe("gone");
+});
+
 it("shuts the mist again when the screen is asked for before it has burst", async () => {
   const { asked, tell } = await openPage();
   tell("drawn");

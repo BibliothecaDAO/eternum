@@ -1,19 +1,7 @@
-import {
-  type Stops,
-  TILE_LINES,
-  TILE_SHADOW,
-  tileCut,
-  tileInsets,
-  tileMargin,
-  tileOutline,
-  tileRimLayers,
-  tileSlice,
-  VIOLET,
-} from "./ui-tile-pen";
+import { type Stops, TILE_LINES, TILE_SHADOW, tileCut, tileInsets, tileRimLayers, VIOLET } from "./ui-tile-pen";
 import { MIST_COLORS } from "@/tokens";
 
 const HEIGHT = 52;
-const WELL = { face: "well" } as const;
 const PICTURE = { width: 160, height: HEIGHT };
 
 const rounded = (value: number): number => Math.round(value * 100) / 100;
@@ -23,37 +11,22 @@ const gradient = (stops: readonly string[]): string => `linear-gradient(${stops.
 const gradientOf = (stops: Stops): string =>
   gradient(stops.map(([at, colour]) => (at % 1 === 0 ? colour : `${colour} ${at * 100}%`)));
 
-const rimFill = (fill: string | Stops, slot: string): { fill: string; paint: string } =>
-  typeof fill === "string"
-    ? { fill, paint: "" }
-    : {
-        fill: `url(#${slot})`,
-        paint: `<linearGradient id='${slot}' x2='0' y2='1'>${fill
-          .map(([at, colour]) => `<stop offset='${at}' stop-color='${colour}'/>`)
-          .join("")}</linearGradient>`,
-      };
-
-const rimPicture = (): string => {
-  const margin = tileMargin(WELL);
-  const [width, height] = [PICTURE.width + margin * 2, PICTURE.height + margin * 2];
-  const layers = tileRimLayers(PICTURE).map(([inset, colours], at) => {
-    const { fill, paint } = rimFill(colours, `r${at}`);
-    const points = tileOutline(PICTURE, inset).map(([x, y]) => `${rounded(x + margin)},${rounded(y + margin)}`);
-    return `${paint}<polygon points='${points.join(" ")}' fill='${fill}'/>`;
-  });
-  const shade = [0, px(TILE_SHADOW.down), px(TILE_SHADOW.blur / 2), TILE_SHADOW.color].join(" ");
-  const picture = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'><g style='filter:drop-shadow(${shade})'>${layers.join("")}</g></svg>`;
-  return `url("data:image/svg+xml,${picture.replaceAll("%", "%25").replaceAll("#", "%23")}")`;
-};
+const rimRings = (): Record<string, string> =>
+  Object.fromEntries(
+    tileRimLayers(PICTURE).flatMap(([inset, fill], at) => [
+      [`bar-ring-${at}`, px(inset)],
+      [`bar-ring-${at}-cut`, px(tileCut(PICTURE, inset))],
+      [`bar-ring-${at}-paint`, typeof fill === "string" ? fill : gradientOf(fill)],
+    ]),
+  );
 
 export const loadingBar = (): Record<string, string> => {
   const { face, line } = tileInsets(PICTURE);
   return {
     "mist-sky": gradient(MIST_COLORS.sky),
     "bar-height": px(HEIGHT),
-    "bar-margin": px(tileMargin(WELL)),
-    "bar-slice": String(Math.round(tileSlice(WELL, HEIGHT))),
-    "bar-rim": rimPicture(),
+    "bar-shade": `drop-shadow(${["0", px(TILE_SHADOW.down), px(TILE_SHADOW.blur / 2), TILE_SHADOW.color].join(" ")})`,
+    ...rimRings(),
     "bar-face": px(face),
     "bar-face-cut": px(tileCut(PICTURE, face)),
     "bar-line-in": px(line - face),

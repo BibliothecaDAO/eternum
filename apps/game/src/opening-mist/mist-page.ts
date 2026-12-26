@@ -24,7 +24,7 @@ const startWorker = (): Worker | null => {
     const isLate = data === "drawn" && "opens" in shell.dataset;
     if (isLate || data === "cleared") stopDrawing();
     if (data === "cleared") shell.dataset.mist = "gone";
-    else if (!isLate && !isStill) shell.dataset.mist = "";
+    else if (!isLate && !isStill) shell.dataset.mist = data === "whole" ? "whole" : "";
   };
   const drawing = canvas.transferControlToOffscreen();
   worker.postMessage({ canvas: drawing, isStill, ...canvasSize() } satisfies MistOrder, [drawing]);

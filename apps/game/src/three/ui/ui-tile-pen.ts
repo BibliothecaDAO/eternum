@@ -37,7 +37,7 @@ const FACE_IN = 1.4;
 const LINE = { in: 4.6, over: 26, width: 1 } as const;
 const OUTLINE = { out: 1.8, color: "#140a05" } as const;
 const CUT_BY_INSET = 0.586;
-export const TILE_SHADOW = { down: 5, blur: 10, color: "rgba(4,2,12,.75)" } as const;
+export const TILE_SHADOW = { down: 5, blur: 10, color: "rgba(4, 2, 12, 0.75)" } as const;
 const GLOW = { over: 40, out: 3, blur: 20, color: "rgb(122,53,255)" } as const;
 const MARGIN = { usual: 16, lit: 28 } as const;
 const SLICED_MOST = 240;
@@ -148,7 +148,7 @@ export const tileInsets = (size: Size, face?: TileFace) => ({
   line: tileRim(size, face) + LINE.in,
 });
 
-export const tileOutline = (size: Size, inset: number): readonly (readonly [x: number, y: number])[] => {
+const tileOutline = (size: Size, inset: number): readonly (readonly [x: number, y: number])[] => {
   const cut = tileCut(size, inset);
   const [left, top, right, foot] = [inset, inset, size.width - inset, size.height - inset];
   return [
