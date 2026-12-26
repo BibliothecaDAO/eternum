@@ -574,8 +574,6 @@ async function preparePage(context, page, storageState) {
   browser.openOwnTab();
   browser.run(["open", `about:blank#${label}-${process.pid}`]);
   const phone = Boolean(context.cdpUrl) && browser.read("navigator.maxTouchPoints") > 0;
-  if (storageState) browser.run(["state", "load", storageState]);
-  if (!phone) browser.run(["set", "viewport", String(VIEWPORT.width), String(VIEWPORT.height)]);
   page.devTools = await openPageDevTools(browser);
   releases.push(owner.adopt(`DevTools ${label}`, () => page.devTools.close()));
   await page.devTools.send("ServiceWorker.enable");
@@ -591,6 +589,8 @@ async function preparePage(context, page, storageState) {
     });
     releases.push(owner.adopt(`client at origin ${label}`, () => page.clientAtOrigin.stop()));
   }
+  if (storageState) browser.run(["state", "load", storageState]);
+  if (!phone) browser.run(["set", "viewport", String(VIEWPORT.width), String(VIEWPORT.height)]);
   if (phone) await playAsPhone(page);
   else await touchAtPhoneWidth(page.devTools, VIEWPORT.width);
   if (context.deviceScale !== 1) await emulateDeviceScale(page.devTools, context.deviceScale);
