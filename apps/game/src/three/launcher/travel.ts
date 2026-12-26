@@ -9,7 +9,7 @@ export interface Offset {
   tilt: number;
 }
 
-type Stage = "rests" | "leaves" | "covered" | "arrives" | "opens" | "flies";
+type Stage = "rests" | "leaves" | "covered" | "arrives" | "opens" | "flies" | "goesIn";
 
 const CLOSING = 0.2;
 const OPENING = 0.225;
@@ -22,6 +22,7 @@ const FADED_WORDS = { from: 0.07, to: 0.2 } as const;
 const OPENING_MOVE = { from: 0.12, to: 1.82 } as const;
 const OPENING_WORDS = { from: 1.05, to: 1.45 } as const;
 const OPENS_FROM = 0.86;
+const GOING_IN_WORDS = { from: 0.35, to: 0.75 } as const;
 const LONGEST_FRAME = 0.05;
 
 const NO_OFFSET: Offset = { distance: 1, turn: 0, tilt: 0 };
@@ -56,8 +57,16 @@ export class Travel {
     return this.stage === "rests";
   }
 
+  get isOpen(): boolean {
+    return this.stage !== "leaves" && this.stage !== "covered";
+  }
+
   get canFly(): boolean {
-    return !this.fades && this.stage !== "leaves" && this.stage !== "covered";
+    return !this.fades && this.isOpen;
+  }
+
+  get goesIn(): boolean {
+    return this.stage === "goesIn";
   }
 
   get flownTo(): string | null {
@@ -75,7 +84,7 @@ export class Travel {
       still: fades ? closed : 0,
       darkness: stage === "covered" ? clamped(this.seconds / WAITING_WORDS) : 0,
       words,
-      wordsStay: stage === "leaves",
+      wordsStay: stage === "leaves" || stage === "goesIn",
       drift,
     };
   }
@@ -102,6 +111,13 @@ export class Travel {
     this.enter("flies");
   }
 
+  goIn(): void {
+    const { offset, words } = this;
+    this.settle();
+    this.leftFrom = { offset, words };
+    this.enter("goesIn");
+  }
+
   cover(): void {
     this.landFlight();
     this.closed = 1;
@@ -112,7 +128,7 @@ export class Travel {
   }
 
   arrive(from: Offset = FROM_AFAR): void {
-    this.arrivesFrom = this.fades ? NO_OFFSET : from;
+    this.arrivesFrom = this.fades || this.goesIn ? NO_OFFSET : from;
     this.words = 0;
     this.enter("arrives");
     if (this.isHurried) this.settle();
@@ -146,6 +162,7 @@ export class Travel {
     else if (this.stage === "arrives") this.uncover(step);
     else if (this.stage === "opens") this.words = shareOf(OPENING_WORDS, this.seconds);
     else if (this.stage === "flies") this.flyOn(step);
+    else if (this.stage === "goesIn") this.words = this.leftFrom.words * (1 - shareOf(GOING_IN_WORDS, this.seconds));
     if (this.stage === "opens" && this.seconds >= OPENING_MOVE.to) this.settle();
   }
 
@@ -169,8 +186,8 @@ export class Travel {
       const left = (1 - shareOf(OPENING_MOVE, this.seconds)) ** 3;
       return { ...NO_OFFSET, distance: between(1, OPENS_FROM, left) };
     }
-    if (this.stage !== "arrives" && this.stage !== "flies") return NO_OFFSET;
-    const { distance, turn, tilt } = this.stage === "flies" ? this.leftFrom.offset : this.arrivesFrom;
+    if (this.stage !== "arrives" && this.stage !== "flies" && this.stage !== "goesIn") return NO_OFFSET;
+    const { distance, turn, tilt } = this.stage === "arrives" ? this.arrivesFrom : this.leftFrom.offset;
     const left = (1 - clamped(this.seconds / ARRIVING)) ** 3;
     return { distance: between(1, distance, left), turn: turn * left, tilt: tilt * left };
   }

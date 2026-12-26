@@ -298,36 +298,6 @@ export function castShafts(
   return group;
 }
 
-export function rollMist(
-  banks: readonly { at: Vector3; wide: number; tall: number }[],
-  look: { color: string; power: number },
-) {
-  const group = new Group();
-  for (const [index, { at, wide, tall }] of banks.entries()) {
-    const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-    const place = uniform(index);
-    const wisps = driftingNoise(
-      vec3(uv().x.mul(3.2).add(place.mul(5.1)).add(time.mul(0.03)), uv().y.mul(1.8), time.mul(0.04).add(place)),
-      4,
-    )
-      .mul(0.75)
-      .add(0.5);
-    const edge = smoothstep(0, 0.3, uv().x)
-      .mul(smoothstep(1, 0.7, uv().x))
-      .mul(smoothstep(0, 0.35, uv().y))
-      .mul(smoothstep(1, 0.35, uv().y));
-    material.colorNode = tint(look.color);
-    material.opacityNode = edge.mul(wisps.clamp(0, 1)).mul(uniform(look.power));
-    material.scaleNode = uniform(new Vector2(wide, tall)) as never;
-    const bank = new Mesh(new PlaneGeometry(1, 1), material as never);
-    bank.position.copy(at);
-    bank.frustumCulled = false;
-    bank.renderOrder = 10 + index;
-    group.add(bank);
-  }
-  return group;
-}
-
 const OAK = new MeshStandardMaterial({ color: "#4a2f1c", roughness: 0.8 });
 const BRASS = new MeshStandardMaterial({ color: "#e0a63c", roughness: 0.32, metalness: 0.85 });
 const HEM = "#f0bd4e";

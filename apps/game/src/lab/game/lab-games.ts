@@ -219,6 +219,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   ambush: () => ambushScenario(TroopType.Knight, TroopType.Archer),
   "ambush-archers": () => ambushScenario(TroopType.Archer, TroopType.Knight),
   "painted-buildings": () => paintedBuildingsScenario(),
+  "kingdom-from-home": () => ({ ...paintedBuildingsScenario(), entersFromHome: true }),
   "nature-places": naturePlacesScenario,
   visit: visitScenario,
   watching: watchingScenario,

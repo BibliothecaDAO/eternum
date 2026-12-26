@@ -1,5 +1,6 @@
 import { BLITZ_SEATS } from "@bibliothecadao/eternum";
 import { sharedWords } from "@bibliothecadao/types";
+import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
@@ -7,13 +8,16 @@ import { buildEntryHref } from "@/play/navigation/play-route";
 import type { BlitzQueue } from "@/shell/blitz-queue/blitz-queue";
 import { LAB_GUARDIAN, LAB_SCREENS } from "@/shell/lab/app-lab-fixtures";
 import { resultsHref } from "@/shell/season-tab/results-link";
+import { BACKEND_LOOKS } from "@/three/backend-looks";
+import { settleGraphics } from "@/three/render-profile";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
-import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
+import { useCrossing } from "../gate/crossing";
+import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { PlacePage } from "../place-page";
 
-const CLOSED = words.launcherIslands.closed;
+const CLOSED = words.launcherGames.closed;
 const { blitz, frontier } = sharedWords.gameModeNames;
 const OPEN: BlitzQueue = { window: { open: true, closesAt: null }, place: null, match: null };
 const CLOSED_QUEUE: BlitzQueue = { ...OPEN, window: { ...OPEN.window, open: false } };
@@ -53,13 +57,14 @@ beforeEach(() => {
 afterEach(async () => {
   await leaveLauncherPages();
   vi.unstubAllGlobals();
+  useCrossing.setState(useCrossing.getInitialState());
   useIdentitySessionStore.setState({ status: "loading", session: null });
 });
 
 const stand = async (width?: number) => {
   const { page } = await openLauncherPage(
-    { [ISLANDS_PATH]: <PlacePage name="islands" /> },
-    { at: ISLANDS_PATH, width, land: false },
+    { [GAMES_PATH]: <PlacePage name="games" /> },
+    { at: GAMES_PATH, width, land: false },
   );
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
   return { page, says, address: () => page.querySelector("[data-where]")?.textContent };
@@ -70,8 +75,7 @@ it.each([1440, 390])(
   async (width) => {
     const { page, says } = await stand(width);
     await says(words.blitzQueue.openNow);
-    expect(page.textContent).toContain(blitz);
-    await press(page, words.blitzQueue.openNow);
+    await press(page, `${blitz}, ${words.blitzQueue.openNow}`);
     served.queue = { ...OPEN, place: { joinedAt: JOINED, found: 2, noMatch: false } };
     await press(page, words.app.enter);
     await says(words.blitzQueue.finding(2, BLITZ_SEATS));
@@ -106,9 +110,9 @@ it.each([
   served.queue = queue;
   if (!signedIn) useIdentitySessionStore.setState({ status: "anonymous", session: null });
   const { page, says } = await stand(390);
-  await says(blitz);
+  await says(CLOSED);
   if (signedIn) await settled(() => expect(sent).toContain("GET"));
-  await settled(() => expect(page.textContent).toContain(`${blitz}${CLOSED}`));
+  await settled(() => expect(page.querySelector(`[aria-label="${blitz}, ${CLOSED}"]`)).not.toBeNull());
   expect(buttonSaying(page, blitz)).toBeUndefined();
   expect(buttonSaying(page, words.app.enter)).toBeUndefined();
   expect(page.textContent).not.toContain(words.blitzQueue.openNow);
@@ -139,30 +143,60 @@ it("opens last season's Results from beside the next season", async () => {
 it("leads Frontier to the sealed gate while its season has not begun", async () => {
   served.phases = [{ phase: "frontier", season: 2, startsAt: inDays(3), endsAt: inDays(53) }];
   const { page, address } = await stand();
-  await settled(() => expect(page.textContent).toMatch(new RegExp(`${frontier}.*${words.seasonNamed(2)}.*Starts`)));
+  await settled(() => expect(signOf(page, frontier)?.textContent).toMatch(/^Starts in/));
   await press(page, words.app.enter);
   expect(address()).toBe(NEXT_SEASON_PATH);
 });
+
+const signOf = (page: Element, game: string) => page.querySelector(`[aria-label^="${game}, "]`);
+const pickedOn = (page: Element) => page.querySelector("[data-stepped-to]")?.textContent;
+const pressArrow = (page: Element) =>
+  act(async () => page.querySelector<HTMLButtonElement>('[data-step="right"]')!.click());
 
 const entriesOn = (page: Element) =>
   [...page.querySelectorAll('a[href^="/g/"]')].map((link) => link.getAttribute("href"));
 const entryOf = (gameId: number) => buildEntryHref({ chainId: CHAIN, gameId });
 
-it("opens on the first game one can enter, and picking another turns the one Enter to it", async () => {
+const linkTo = (gameId: number) => {
+  const [path] = entryOf(gameId).split("?");
+  return new RegExp(`^${path}(/|\\?|$)`);
+};
+
+it("opens on the first game one can enter, and its arrow turns the one Enter to each of the others", async () => {
+  settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true });
   served.queue = CLOSED_QUEUE;
   served.games = LAB_SCREENS["five-games"].games;
-  const { page, says } = await stand(390);
-  await says(words.play.rehearsal);
-  expect(page.querySelectorAll("[data-row]")).toHaveLength(served.games.length);
-  expect(entriesOn(page)).toEqual([entryOf(1)]);
-  await press(page, words.gameSpeed(4)!);
-  expect(entriesOn(page)).toEqual([entryOf(6)]);
+  const { page } = await stand(390);
+  await settled(() => expect(entriesOn(page)).toEqual([expect.stringMatching(linkTo(1))]));
+  const seen = new Set<string>();
+  const gamesOpen = served.games.length;
+  while (seen.size < gamesOpen) {
+    expect(seen).not.toContain(pickedOn(page));
+    seen.add(pickedOn(page)!);
+    await pressArrow(page);
+    expect(entriesOn(page).length).toBeLessThanOrEqual(1);
+  }
+  expect(entriesOn(page)).toEqual([expect.stringMatching(linkTo(1))]);
 });
 
-it("stands one game as one picked row, with one Enter", async () => {
+const RUNNING = LAB_SCREENS["season-running"].games.slice(0, 1);
+
+it("holds a player's own game at the gate, on its Realm's address, until Enter", async () => {
+  settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false });
   served.queue = CLOSED_QUEUE;
-  served.games = LAB_SCREENS["two-games"].games.slice(0, 1);
-  const { page } = await stand(390);
-  await settled(() => expect(entriesOn(page)).toEqual([entryOf(1)]));
-  expect([...page.querySelectorAll("[data-row]")].map((row) => row.getAttribute("aria-pressed"))).toEqual(["true"]);
+  served.games = RUNNING;
+  const { address } = await stand();
+  await settled(() => expect(address()).toMatch(/^\/g\/0x[0-9a-f]+\/\d+\/hex/));
+  expect(useCrossing.getState()).toMatchObject({ crossing: "waiting", heldFor: expect.stringContaining(":") });
+});
+
+it("leads Enter to the Realm where no gate is built, the match entered at the press", async () => {
+  settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true });
+  served.queue = CLOSED_QUEUE;
+  served.games = RUNNING;
+  const { page, address } = await stand(390);
+  await settled(() => expect(entriesOn(page)[0]).toMatch(/\/hex/));
+  await press(page, words.app.enter);
+  expect(address()).toMatch(/\/hex/);
+  expect(useCrossing.getState().heldFor).toBeNull();
 });

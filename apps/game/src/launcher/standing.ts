@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
+import type { GamesPlace } from "@/three/launcher/games";
 import type { HomeWithHall } from "@/three/launcher/home";
-import type { IslandsPlace } from "@/three/launcher/islands";
 import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
 import type { SeasonPlace } from "@/three/launcher/season";
@@ -17,7 +17,7 @@ import { oneEntryAtATime } from "./one-entry";
 
 export type PlaceName =
   | "home"
-  | "islands"
+  | "games"
   | "gate"
   | "before"
   | "founding"
@@ -27,12 +27,13 @@ export type PlaceName =
   | "hall"
   | "season";
 
+const gamesFiles = () => lateLoads.load(() => import("@/three/launcher/games")).then(({ gamesPlace }) => gamesPlace);
 const homeFiles = () => lateLoads.load(() => import("@/three/launcher/home")).then(({ homePlace }) => homePlace);
 
 const PLACE_FILES = {
   home: homeFiles,
-  islands: () => lateLoads.load(() => import("@/three/launcher/islands")).then(({ islandsPlace }) => islandsPlace),
-  gate: () => lateLoads.load(() => import("@/three/launcher/gate")).then(({ gatePlace }) => gatePlace),
+  games: gamesFiles,
+  gate: gamesFiles,
   before: homeFiles,
   founding: () => lateLoads.load(() => import("@/three/launcher/founding")).then(({ foundingPlace }) => foundingPlace),
   victory: () => lateLoads.load(() => import("@/three/launcher/victory")).then(({ victoryPlace }) => victoryPlace),
@@ -45,8 +46,7 @@ const PLACE_FILES = {
 const stopOf = (name: PlaceName): string => (name === "before" ? "season" : name);
 
 const NEIGHBOURS: Partial<Record<PlaceName, readonly PlaceName[]>> = {
-  home: ["islands", "shop", "season", "hall"],
-  islands: ["gate"],
+  home: ["games", "shop", "season", "hall"],
   founding: ["gate"],
 };
 const neighboursOf = (name: PlaceName): readonly PlaceName[] => NEIGHBOURS[name] ?? [];
@@ -87,7 +87,8 @@ export const useHasLanded = (): boolean => useStandingPlace(({ flies }) => !flie
 
 interface PlacesOfTheirOwn {
   hall: HomeWithHall;
-  islands: IslandsPlace;
+  games: GamesPlace;
+  gate: GamesPlace;
   season: SeasonPlace;
   before: SeasonPlace;
   home: HomePlace;
@@ -251,6 +252,16 @@ export async function walkIntoMatch(): Promise<void> {
   await walker?.leavePlace();
 }
 
+export function pictureMatchInTheGate(): () => void {
+  void launcher?.then((walker) => walker.pictureMatch(true));
+  return () => void launcher?.then((walker) => walker.pictureMatch(false));
+}
+
+export const showNothingBehindTheGate = async (isWanted: () => boolean): Promise<void> => {
+  const walker = await launcher;
+  await walker?.showBehind(null, isWanted);
+};
+
 export function endTravelTo(name: PlaceName): void {
   if (isAskedFor(name)) void launcher?.then((walker) => walker.endTravel());
 }
@@ -272,10 +283,10 @@ const giveVisitedPlacesBack = (walker: Launcher | null): void => {
 
 const GATE_WAITS_AT_MOST_MS = 15_000;
 
-const buildMeadowBehindTheGate = async (isWanted: () => boolean): Promise<void> => {
+export const buildMeadowBehindTheGate = async (isWanted: () => boolean): Promise<void> => {
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES.founding()]);
-    if (isWanted() && walker.buildsTheGate) await walker.buildBehind(files, isWanted);
+    if (isWanted() && walker.buildsTheGate) await walker.showBehind(files, isWanted);
   } catch (error) {
     console.error("launcher_place_not_prepared", error);
   }

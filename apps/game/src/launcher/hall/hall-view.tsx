@@ -24,7 +24,7 @@ import { usePlaceDoors } from "../use-place-doors";
 import { useBuiltPlace, useHasLanded } from "../standing";
 import { usePlaceView } from "../use-place-view";
 import { usePressedThings } from "../use-pressed-things";
-import { ISLANDS_PATH } from "../places-route";
+import { GAMES_PATH } from "../places-route";
 import { usePurse } from "../use-purse";
 import { LostCard } from "../windows/lost-card";
 import { useReportedFailure } from "../windows/service-failure";
@@ -132,7 +132,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
     open: (path) => navigate(path),
     folds: { open: fold, toggle: (next) => setFold((held) => (held === next ? null : next)) },
     askCode: () => openWindow({ kind: "code" }),
-    createRealm: () => navigate(ISLANDS_PATH),
+    createRealm: () => navigate(GAMES_PATH),
     check: (partner) => openWindow({ kind: "partner", partner }),
     linkWallet: () => openWindow({ kind: "prize-wallet" }),
     changeBackup: () => openWindow({ kind: "backup" }),

@@ -12,7 +12,7 @@ const PLACE_WAIT_MS = 15_000;
 const doorTo = (href) => inThePlace(`a[href="${href}"]`);
 const PLACES = [
   { name: "home", door: null, showsItsLand: true },
-  { name: "islands", door: doorTo("/islands"), showsItsLand: true },
+  { name: "games", door: doorTo("/games"), showsItsLand: true },
   { name: "season", door: doorTo("/season"), showsItsLand: true },
   { name: "shop", door: doorTo("/shop"), showsItsLand: false },
   { name: "skins", door: doorTo("/cosmetics"), showsItsLand: true },

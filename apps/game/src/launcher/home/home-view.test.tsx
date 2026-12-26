@@ -13,7 +13,7 @@ import { words } from "@/ui/design-system/kit/words";
 import sweptPanels from "@/ui/features/frontier/hud/panel-registry.json";
 
 import { PlacePage } from "../place-page";
-import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
+import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 
 const ACCOUNT_ID = "236e815c31924c4d811d2151b902ce68";
 const UNNAMED = { ...LAB_SESSION, user: { ...LAB_SESSION.user, id: ACCOUNT_ID, name: ACCOUNT_ID } };
@@ -105,13 +105,13 @@ it("reads the season and its opening to a player already registered for it", asy
   expect(address()).toBe(NEXT_SEASON_PATH);
 });
 
-it("leads to the islands by Play while a season runs", async () => {
+it("leads to Games by Play while a season runs", async () => {
   served.games = LAB_SCREENS["season-running"].games;
   const { page, address } = await stand();
-  await settled(() => expect(page.querySelector(`a[href="${ISLANDS_PATH}"]`)?.textContent).toBe(words.app.play));
+  await settled(() => expect(page.querySelector(`a[href="${GAMES_PATH}"]`)?.textContent).toBe(words.app.play));
   expect(page.textContent).not.toContain(words.app.results);
   await press(page, words.app.play);
-  expect(address()).toBe(ISLANDS_PATH);
+  expect(address()).toBe(GAMES_PATH);
 });
 
 it("names a player who chose no name as other players read them, never by the account's id", async () => {
@@ -135,7 +135,7 @@ it("is found by the panel sweep as Home once drawn, never as another place, and 
   const { says } = await stand();
   await says(words.app.results);
   expect(document.querySelector(sweptPanels["shell-play"].selector)).not.toBeNull();
-  expect(document.querySelector(sweptPanels["shell-islands"].selector)).toBeNull();
+  expect(document.querySelector(sweptPanels["shell-games"].selector)).toBeNull();
   await leaveLauncherPages();
   expect(document.querySelector(sweptPanels["shell-play"].selector)).toBeNull();
 });

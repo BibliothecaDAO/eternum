@@ -46,6 +46,7 @@ export const standWithNoLand = () => {
   vi.spyOn(launcherStanding, "enterPlace").mockImplementation(async (name) => {
     const place = {
       signAt: () => [180, 300],
+      tell: () => {},
       wear: async () => {},
       dress: () => {},
       look: () => {},

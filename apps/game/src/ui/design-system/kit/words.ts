@@ -3323,7 +3323,7 @@ const PLACE_BAR_WORDS: Record<PlaceDoorName | "play", string> = {
   chat: CHAT_WORDS.chat,
   about: LAUNCHER_HOME_WORDS.about,
 };
-const LAUNCHER_ISLANDS_WORDS = {
+const LAUNCHER_GAMES_WORDS = {
   closed: "Closed",
 } as const;
 
@@ -3574,7 +3574,7 @@ const en = {
   homeStep: HOME_STEP_WORDS,
   launcherHome: LAUNCHER_HOME_WORDS,
   placeBar: PLACE_BAR_WORDS,
-  launcherIslands: LAUNCHER_ISLANDS_WORDS,
+  launcherGames: LAUNCHER_GAMES_WORDS,
   launcherFounding: LAUNCHER_FOUNDING_WORDS,
   launcherVictory: LAUNCHER_VICTORY_WORDS,
   poolNotPublished: POOL_NOT_PUBLISHED,

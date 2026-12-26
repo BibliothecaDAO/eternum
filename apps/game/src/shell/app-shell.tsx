@@ -6,7 +6,6 @@ import { resetLoadingProgress } from "@/game-entry/loading-progress";
 import { useAccountsLeft, useIdentitySession } from "@/hooks/context/identity-session";
 import { ConnectionNotice } from "@/launcher/connection-notice";
 import { isPlaceAddress } from "@/launcher/places-route";
-import { InboxOverPlaces } from "@/launcher/windows/inbox-window";
 import { UpdateCard } from "@/launcher/windows/update-card";
 
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
@@ -42,16 +41,23 @@ export const AppShell = () => {
       <Outlet />
       <ConnectionNotice />
       <UpdateCard />
-      {isPlaceAddress(pathname) && <InboxOverPlaces />}
-      <AppMusic />
+      <PlaceCompany />
       {signedIn && (
         <Suspense fallback={null}>
           <AccountRuntime />
         </Suspense>
       )}
-      {/* The app's one chat connection: its pane, its page and a lobby's chat read it. */}
-      {signedIn && <AppChatConnection />}
     </SeasonRewardProvider>
+  );
+};
+
+export const PlaceCompany = () => {
+  const { status } = useIdentitySession();
+  return (
+    <>
+      <AppMusic />
+      {status === "signed-in" && <AppChatConnection />}
+    </>
   );
 };
 

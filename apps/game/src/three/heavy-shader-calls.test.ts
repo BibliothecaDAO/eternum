@@ -12,18 +12,18 @@ import {
 } from "three";
 import { MeshBasicNodeMaterial, type Node, NodeMaterial } from "three/webgpu";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { LandRevealRing } from "./effects/endgame/land-reveal-ring";
 import { createCampGlowMaterial, createCampWarPennantMaterial } from "./structures/camp-materials";
 import { createRiggedBeastLayerMaterial } from "./structures/beast-layer-material";
 import { createDeepGateKit } from "./structures/deep-gate-kit";
 import { createHyperstructurePower } from "./structures/hyperstructure-power";
-import { castShafts, growMeadow, lightFire, rollMist } from "./launcher/dressing";
-import { gateLand } from "./launcher/gate-land";
+import { castShafts, growMeadow, lightFire } from "./launcher/dressing";
+import { raiseClosedGate } from "./launcher/closed-gate";
 import { layCarpet, stainedGlass } from "./launcher/hall-dressing";
 import { createTrophyMetal } from "./launcher/hall-trophies";
-import { lightWake } from "./launcher/islands";
+import { StarGate } from "./launcher/star-gate";
 import { MoodSky } from "./launcher/mood-sky";
 import { MOODS } from "./launcher/moods";
 import { createStoneMaterial, createTrimMaterial } from "./structures/procgen-finish";
@@ -46,6 +46,21 @@ import {
   findUnbranchedHeavyCalls,
 } from "./test-utils/compile-webgl-shader";
 
+const blankPen = {
+  translate: () => {},
+  scale: () => {},
+  beginPath: () => {},
+  moveTo: () => {},
+  lineTo: () => {},
+  closePath: () => {},
+  ellipse: () => {},
+  fill: () => {},
+  getImageData: (_x: number, _y: number, width: number, height: number) => ({
+    data: new Uint8ClampedArray(width * height * 4),
+  }),
+};
+vi.stubGlobal("document", { createElement: () => ({ getContext: () => blankPen }) });
+
 const meshesOf = (root: Object3D): Mesh[] => {
   const meshes: Mesh[] = [];
   root.traverse((child) => {
@@ -67,22 +82,13 @@ const ruinMist = (): Mesh[] => {
   return [ruin.group.getObjectByName("Ruin ground mist") as Mesh];
 };
 
-const launcherGate = async (): Promise<Mesh[]> => {
-  const land = new Group();
-  await gateLand.dress({
-    add: (object) => land.add(object),
-    each: () => {},
-    seen: () => {},
-    heightAt: () => 0,
-    distanceToSea: () => Number.POSITIVE_INFINITY,
-    toSun: new Vector3(0, 1, 0),
-    emblemUrl: "",
-    phone: false,
-    lightModels: false,
-    breathe: async () => {},
-  });
-  return meshesOf(land).filter(({ material }) => material instanceof NodeMaterial);
-};
+const nodeMeshesOf = (root: Object3D): Mesh[] =>
+  meshesOf(root).filter(({ material }) => material instanceof NodeMaterial);
+
+const gatesOfTheGames = (): Mesh[] => [
+  ...nodeMeshesOf(new StarGate(1).group),
+  ...nodeMeshesOf(raiseClosedGate("blitz", 1, 1).group),
+];
 
 const launcherSky = (): Mesh[] => {
   const scene = new Scene();
@@ -98,7 +104,6 @@ const launcherDressing = (): Mesh[] => {
   return [
     growMeadow([0, 0], 2, 4, meadow, () => 0, high),
     ...meshesOf(castShafts([{ from: high, to: low, wide: 1 }], { color: "#ffd9a0", power: 1 })),
-    ...meshesOf(rollMist([{ at: low, wide: 4, tall: 1 }], { color: "#c9d4ff", power: 0.5 })),
     ...meshesOf(lightFire(1)),
   ];
 };
@@ -130,8 +135,7 @@ const SWEPT = {
     ].map(onPlane),
   "structures/ruin-model.ts": ruinMist,
   "launcher/dressing.ts": launcherDressing,
-  "launcher/gate-land.ts": launcherGate,
-  "launcher/islands.ts": () => [lightWake([0, 0], [4, 2])],
+  "launcher/gate-fog.ts": gatesOfTheGames,
   "launcher/mood-sky.ts": launcherSky,
   "launcher/hall-trophies.ts": () => [onPlane(createTrophyMetal().material)],
   "launcher/hall-dressing.ts": () => [stainedGlass(1, 2, ["#ffd37a", "#49d2c0", "#fff4cf"], 1), layCarpet()],
@@ -156,8 +160,7 @@ const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
   "structures/beast-layer-material.ts": 1,
   "structures/ruin-model.ts": 2,
   "launcher/dressing.ts": 1,
-  "launcher/gate-land.ts": 2,
-  "launcher/islands.ts": 1,
+  "launcher/gate-fog.ts": 1,
   "launcher/mood-sky.ts": 0,
   "launcher/hall-trophies.ts": 1,
   "launcher/hall-dressing.ts": 1,

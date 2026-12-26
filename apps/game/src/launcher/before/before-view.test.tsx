@@ -15,7 +15,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { ConnectFlow } from "@/shell/sign-in/connect-flow";
 import { useConnectStore } from "@/shell/sign-in/connect";
-import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
+import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { PlacePage } from "../place-page";
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
@@ -255,7 +255,7 @@ it("says the season is open when a change is refused, and stays until the player
   expect(buttonSaying(page, words.preseason.changeFaction)).toBeUndefined();
   expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
   await press(page, words.continue);
-  await settled(() => expect(address()).toBe(ISLANDS_PATH));
+  await settled(() => expect(address()).toBe(GAMES_PATH));
 });
 
 const pressSignedOut = async (aspect: AspectId) => {
@@ -314,10 +314,10 @@ it("leaves a player who was already registered in their own Faction", async () =
   expect(choose).not.toHaveBeenCalled();
 });
 
-it("leads back to the islands when no season is ahead", async () => {
+it("leads back to Games when no season is ahead", async () => {
   served.phases = [];
   const { page, address } = await stand();
-  await settled(() => expect(address()).toBe(ISLANDS_PATH));
+  await settled(() => expect(address()).toBe(GAMES_PATH));
   expect(page.textContent).not.toContain(sharedWords.gameModeNames.eternum);
 });
 

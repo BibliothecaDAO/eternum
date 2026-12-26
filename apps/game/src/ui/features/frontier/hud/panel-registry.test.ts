@@ -108,7 +108,7 @@ const HALL_TAB_SWEEP = {
 
 const SHELL_ROUTE_SWEEP = {
   play: ["shell-play"],
-  islands: ["shell-islands"],
+  games: ["shell-games"],
   "next-season": ["shell-next-season"],
   "shared-link": ["shell-shared-link"],
   season: ["shell-season"],

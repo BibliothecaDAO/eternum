@@ -4,7 +4,7 @@ import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
 import { describe, expect, it } from "vitest";
 
 import { nonEmpty } from "@/testing/non-empty";
-import { castShafts, floatMotes, lightFire, rollMist } from "./launcher/dressing";
+import { castShafts, floatMotes, lightFire } from "./launcher/dressing";
 import { castGlow } from "./launcher/glow";
 import { MOODS, type MoodName } from "./launcher/moods";
 import { MoodSky } from "./launcher/mood-sky";
@@ -87,7 +87,7 @@ describe("materials that differ only by their look", () => {
     expect(programsOf(other())).toEqual(programsOf(one()));
   });
 
-  it("compile every shaft of light and every bank of mist to one program", () => {
+  it("compile every shaft of light to one program", () => {
     const shafts = castShafts(
       [
         { from: new Vector3(0, 4, 0), to: new Vector3(), wide: 1 },
@@ -95,18 +95,8 @@ describe("materials that differ only by their look", () => {
       ],
       { color: "#ffcc88", power: 1 },
     );
-    const banks = rollMist(
-      [
-        { at: new Vector3(), wide: 1, tall: 2 },
-        { at: new Vector3(1, 1, 1), wide: 3, tall: 4 },
-      ],
-      { color: "#ffcc88", power: 1 },
-    );
-
-    for (const group of [shafts, banks]) {
-      const programs = programsOf(group);
-      expect(programs).toHaveLength(2);
-      expect(new Set(programs).size).toBe(1);
-    }
+    const programs = programsOf(shafts);
+    expect(programs).toHaveLength(2);
+    expect(new Set(programs).size).toBe(1);
   });
 });

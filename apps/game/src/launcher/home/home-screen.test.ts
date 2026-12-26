@@ -50,8 +50,8 @@ const FACTS: HomeFacts = {
   play: {
     word: words.app.play,
     note: null,
-    href: "/islands",
-    press: () => follow("/islands"),
+    href: "/games",
+    press: () => follow("/games"),
   },
   doors: DOORS,
   settings: { iconUrl: placePicture("settings"), word: words.profile.settings, href: "/profile#settings" },
@@ -142,7 +142,7 @@ it.each(SIZES)("opens every place from its own tile at $width wide, and the Grea
   const last = screen.phone ? chat : about;
   const pressed = [...Object.values(always), last].map(({ href }) => href);
   expect(links().includes((screen.phone ? about : chat).href)).toBe(false);
-  for (const href of [...nonEmpty(pressed), PROFILE_PATH, "/islands"]) {
+  for (const href of [...nonEmpty(pressed), PROFILE_PATH, "/games"]) {
     surface.querySelector<HTMLElement>(`a[href="${href}"]`)!.click();
     expect(follow).toHaveBeenLastCalledWith(href);
   }

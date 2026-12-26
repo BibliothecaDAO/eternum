@@ -37,7 +37,7 @@ export const MOODS = {
   },
   "harbour-phone": harbourIn(71),
   evening: {
-    sun: { turn: 176, height: 7, color: "#ffb070", power: 6, key: { turn: 222, height: 26 } },
+    sun: { turn: 236, height: 7, color: "#ffb070", power: 6, key: { turn: 222, height: 26 } },
     sky: { zenith: "#24407f", middle: "#7f8fc9", horizon: "#ffb27c", glow: "#ff8a3c", glowPower: 1.35 },
     clouds: { lit: "#ffd9b0", shade: "#7a6ea6", amount: 0.75, height: 0.1 },
     fill: { sky: "#a6b7f2", ground: "#7a6a80", power: 1.8, ambient: "#a892c4", ambientPower: 0.7 },

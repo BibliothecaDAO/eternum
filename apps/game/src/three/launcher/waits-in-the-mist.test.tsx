@@ -12,7 +12,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 
 import { foundingPlace } from "./founding";
-import { gatePlace } from "./gate";
+import { gamesPlace } from "./games";
 
 const neverLoaded = () => new Promise<void>(() => {});
 
@@ -40,7 +40,7 @@ it.each([true, false])(
   "waits on the drawn mist and builds no gate on a phone, linking shaders one at a time: %s",
   async (compilesShadersSynchronously) => {
     settleOn("phone", compilesShadersSynchronously);
-    const loadsGate = vi.spyOn(gatePlace, "load").mockImplementation(neverLoaded);
+    const loadsGate = vi.spyOn(gamesPlace, "load").mockImplementation(neverLoaded);
     useStandingPlace.setState({ opened: true });
     const { page } = await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390 });
     await vi.waitFor(() =>
@@ -53,7 +53,7 @@ it.each([true, false])(
 
 it("builds the gate on a computer while its match loads", async () => {
   settleOn("computer", false);
-  const loadsGate = vi.spyOn(gatePlace, "load").mockImplementation(neverLoaded);
+  const loadsGate = vi.spyOn(gamesPlace, "load").mockImplementation(neverLoaded);
   useStandingPlace.setState({ opened: true });
   await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE });
   await vi.waitFor(() => expect(loadsGate).toHaveBeenCalledTimes(1));

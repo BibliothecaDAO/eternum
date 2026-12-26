@@ -6,7 +6,7 @@ import { createProcgenMasonryMaterial } from "@/three/structures/procgen-masonry
 import { combineParts } from "@/three/structures/realm-kit-primitives";
 
 import { bySize } from "./by-size";
-import type { Pose } from "./camera-pose";
+import { type Pose, wideEnough } from "./camera-pose";
 import { lightFromTheFront } from "./front-light";
 import { floatMotes, standBrazier } from "./dressing";
 import { castGlow } from "./glow";
@@ -209,11 +209,6 @@ const homeLand = (
       towerIsle(stage, season);
     },
   };
-};
-
-const wideEnough = ({ fov, ...pose }: Pose, seenWhole: number, { width, height }: PlaceScreen): Pose => {
-  const widen = Math.max(1, (seenWhole * height) / width);
-  return { ...pose, fov: (Math.atan(Math.tan((fov * Math.PI) / 360) * widen) * 360) / Math.PI };
 };
 
 const homeStand =

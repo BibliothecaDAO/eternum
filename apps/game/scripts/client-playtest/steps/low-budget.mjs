@@ -13,7 +13,7 @@ const LOW_BUDGET = {
   map: { triangles: 100_000, draws: 60 },
   realm: { triangles: 50_000, draws: 30 },
   home: { triangles: 200_000, draws: 120 },
-  islands: { triangles: 210_000, draws: 140 },
+  games: { triangles: 210_000, draws: 140 },
   season: { triangles: 120_000, draws: 70 },
   hall: { triangles: 100_000, draws: 84 },
   skins: { triangles: 250_000, draws: 120 },

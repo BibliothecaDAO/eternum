@@ -1010,9 +1010,11 @@ export async function arrives(browser, place, scene) {
 
 async function enterAsTheRuleOpens({ browser }) {
   const opensRealm = browser.read("window.__eternumEntryOpensRealm?.() ?? null");
-  if (opensRealm !== true) return { opensRealm };
-  const onTheRealm = await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
-  return { opensRealm, enteredOn: onTheRealm ? "hex" : null, ...(await goTo("Map", "map")({ browser })) };
+  const isOnTheRealm = (seen) => isIn(seen, "Realm", "hex");
+  const isOnTheMap = (seen) => opensRealm !== true && isIn(seen, "Map", "map");
+  await waitFor(browser, (seen) => isOnTheRealm(seen) || isOnTheMap(seen), SCENE_WAIT_MS);
+  if (!isOnTheRealm(browser.observe())) return { opensRealm };
+  return { opensRealm, enteredOn: "hex", ...(await goTo("Map", "map")({ browser })) };
 }
 
 function enteredAsTheRuleOpens({ seen, played }) {

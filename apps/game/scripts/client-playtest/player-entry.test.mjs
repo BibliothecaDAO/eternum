@@ -29,7 +29,7 @@ const page = (html) => {
 const readsLikeTheBrowser = (dom) => (expression) => readOf(JSON.stringify(dom.window.eval(expression)));
 
 const FRONTIER_GAME = { chainId: "0x1ab9", gameId: 1 };
-const PLAY = `<a href="/islands">Play</a>`;
+const PLAY = `<a href="/games">Play</a>`;
 const ENTER = `<a href="/g/0x1ab9/1" aria-label="Enter, Frontier">Enter</a>`;
 
 const playsOn = (dom, answers = {}) =>
@@ -58,9 +58,9 @@ describe("the runner's entry", () => {
     expect(JSON.parse(dom.window.eval(markGameEntryExpression(FRONTIER_GAME)))).toBeNull();
   });
 
-  it("walks from home to the islands, and leaves the last press to the caller", async () => {
+  it("walks from home to Games, and leaves the last press to the caller", async () => {
     const dom = page(PLAY);
-    const run = playsOn(dom, { "/islands": ENTER });
+    const run = playsOn(dom, { "/games": ENTER });
     const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn() };
     const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
     expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
@@ -72,7 +72,7 @@ describe("the runner's entry", () => {
     const { dataset } = dom.window.document.documentElement;
     dataset.bootCover = "opening";
     const covered = [];
-    const press = playsOn(dom, { "/islands": ENTER });
+    const press = playsOn(dom, { "/games": ENTER });
     const run = (command) => {
       covered.push(dataset.bootCover);
       press(command);
@@ -94,7 +94,7 @@ describe("the runner's entry", () => {
 
   it("leaves a place that is still loading alone until its way in stands, for Escape is Back there", async () => {
     const dom = page(PLAY);
-    const run = playsOn(dom, { "/islands": `<div role="status">Games</div><button>Back</button>` });
+    const run = playsOn(dom, { "/games": `<div role="status">Games</div><button>Back</button>` });
     const press = vi.fn(() => (dom.window.document.body.innerHTML = PLAY));
     const looks = vi.fn(() => looks.mock.calls.length === 3 && (dom.window.document.body.innerHTML = ENTER));
     const browser = { read: readsLikeTheBrowser(dom), run, press };
@@ -106,7 +106,7 @@ describe("the runner's entry", () => {
 
   it("closes a popup that stands over the page with one Escape before it goes on", async () => {
     const dom = page(`${PLAY}<section role="dialog" data-message="alerts"></section>`);
-    const run = playsOn(dom, { "/islands": ENTER });
+    const run = playsOn(dom, { "/games": ENTER });
     const press = vi.fn(() => dom.window.document.querySelector(STANDING_POPUP).remove());
     const browser = { read: readsLikeTheBrowser(dom), run, press };
     const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);

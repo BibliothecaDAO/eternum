@@ -11,7 +11,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { inviteFactsOf } from "../invite/invite-facts";
 import { useOpenedLink } from "../invite/use-opened-link";
 import { usePlaceFailure } from "../place-failure";
-import { ISLANDS_PATH } from "../places-route";
+import { GAMES_PATH } from "../places-route";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePurse } from "../use-purse";
 import { useGuardAttack } from "./guard-attack";
@@ -40,7 +40,7 @@ export const useHomeFacts = (): HomeFacts => {
       ? preregistrationPlay({ season: opening.season, secondsLeft: opening.startsAt - now, isRegistered })
       : null;
   const isSeasonOver = !season && board?.lead?.verb === "results";
-  const joinSeason = () => requestSignIn(season ? entryHref(season) : ISLANDS_PATH);
+  const joinSeason = () => requestSignIn(season ? entryHref(season) : GAMES_PATH);
   return {
     ...ways,
     purse,
@@ -70,8 +70,8 @@ export const useHomeFacts = (): HomeFacts => {
           : {
               word: words.app.play,
               note: null,
-              href: ISLANDS_PATH,
-              press: () => follow(ISLANDS_PATH),
+              href: GAMES_PATH,
+              press: () => follow(GAMES_PATH),
             },
     doors: isInvited ? null : ways.doors,
   };

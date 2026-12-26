@@ -2,7 +2,8 @@ import { act } from "react";
 import { useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { MatchGate, openMatchGate } from "@/launcher/gate/match-gate";
+import { openMatchGate } from "@/launcher/gate/crossing";
+import { MatchGate } from "@/launcher/gate/match-gate";
 import { PlacePage } from "@/launcher/place-page";
 import { useStandingPlace } from "@/launcher/standing";
 import { appScreen } from "@/testing/app-screen";
@@ -13,7 +14,7 @@ import { settleGraphics } from "@/three/render-profile";
 import { words } from "@/ui/design-system/kit/words";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 
-import { gatePlace } from "./gate";
+import { gamesPlace } from "./games";
 import { homePlace } from "./home";
 
 const neverLoaded = () => new Promise<void>(() => {});
@@ -43,7 +44,7 @@ it("keeps the first screen of a phone's link until the match stands, draws and b
     screen.interface.renderCovered = covered;
     return Object.assign(screen, { standPlace });
   });
-  const loadsGate = vi.spyOn(gatePlace, "load").mockImplementation(neverLoaded);
+  const loadsGate = vi.spyOn(gamesPlace, "load").mockImplementation(neverLoaded);
   const loadsHome = vi.spyOn(homePlace, "load").mockImplementation(neverLoaded);
   const places = { [GATE]: <Match />, "/": <PlacePage name="home" /> };
   const { page } = await openLauncherPage(places, { at: GATE, width: 390 });

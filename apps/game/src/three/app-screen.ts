@@ -1,3 +1,5 @@
+import type { Texture } from "three";
+
 import { env } from "../../env";
 
 import { GameInterface } from "./game-ui/game-interface";
@@ -28,6 +30,8 @@ export class AppScreen {
   private placeStands = false;
   private matchStands = false;
   private lost = false;
+  private isMatchPictured = false;
+  private pictureOfMatch: Texture | null = null;
 
   constructor(
     private readonly backend: RendererBackend & { renderer: RendererSurfaceLike },
@@ -62,6 +66,15 @@ export class AppScreen {
     this.showHolder();
   }
 
+  get matchPicture(): Texture | null {
+    return this.pictureOfMatch;
+  }
+
+  pictureMatch(isPictured: boolean): void {
+    this.isMatchPictured = isPictured;
+    this.pictureOfMatch = null;
+  }
+
   setLens(lens: Lens | null): void {
     this.backend.setLens?.(lens);
   }
@@ -78,7 +91,7 @@ export class AppScreen {
   }
 
   private openMatch(): void {
-    if (this.travel.isCovered) this.travel.arrive();
+    if (this.travel.isCovered || this.travel.goesIn) this.travel.arrive();
     else this.travel.cut();
     this.interface.showTravel(this.travel.look);
   }
@@ -108,6 +121,7 @@ export class AppScreen {
     gameLayers.setShown(holder === "match");
     launcherLayers.setShown(holder === "place");
     if (holder !== "match") return;
+    this.pictureMatch(false);
     this.backend.dropLens?.();
     if (before !== "match") this.openMatch();
   }
@@ -117,8 +131,11 @@ export class AppScreen {
       applyRenderVisuals: (visuals) => this.interface.applyRenderVisuals(visuals),
       resize: (width, height) => this.interface.resize(width, height),
       advance: (seconds) => this.advanceMatch(seconds),
-      renderFrame: (pipeline) =>
-        this.holder === "match" ? this.interface.renderFrame(pipeline) : this.interface.prepareFrame(pipeline),
+      renderFrame: (pipeline) => {
+        if (this.holder === "match") this.interface.renderFrame(pipeline);
+        else if (this.isMatchPictured) this.pictureOfMatch = this.interface.renderBehind(pipeline);
+        else this.interface.prepareFrame(pipeline);
+      },
     };
   }
 

@@ -14,10 +14,12 @@ import {
   PlaneGeometry,
   RenderTarget,
   Scene,
+  type Texture,
 } from "three";
 import { positionGeometry, uniform, vec4 } from "three/tsl";
 import { MeshBasicNodeMaterial, type TextureNode } from "three/webgpu";
 
+import { type Lens, MapFinish } from "@/three/map-finish";
 import type { PipelineCompilingRenderer } from "@/three/pipeline-compiler";
 import type { RendererBackend, RendererFramePipeline, RendererSurfaceLike } from "@/three/renderer-backend";
 
@@ -45,6 +47,7 @@ interface UiStageInput {
 export class UiStage {
   private target: RenderTarget;
   private frozen: RenderTarget | null = null;
+  private behind: { picture: RenderTarget; finish: MapFinish } | null = null;
   private readonly seen: TextureNode;
   private readonly travel: UiTravel;
   private readonly canvas: UiCanvas;
@@ -91,7 +94,8 @@ export class UiStage {
       height,
     });
     this.resizePicture(this.target, Math.round(width * sceneRatio), Math.round(height * sceneRatio));
-    if (this.frozen) this.resizePicture(this.frozen, this.target.width, this.target.height);
+    for (const picture of [this.frozen, this.behind?.picture])
+      if (picture) this.resizePicture(picture, this.target.width, this.target.height);
     this.canvas.resize(size);
     this.kept?.resize(size);
     this.travel.resize(size);
@@ -155,6 +159,13 @@ export class UiStage {
     this.intoTarget(() => this.backend.renderer.render(scene, camera));
   }
 
+  renderBehind(scene: Scene, camera: Camera, lens: Lens | null): Texture {
+    const { picture, finish } = (this.behind ??= this.pictureBehind());
+    finish.setLens(lens);
+    this.into(picture, () => finish.render(scene, camera));
+    return picture.texture;
+  }
+
   present(sceneName: string): void {
     this.paint();
     this.backend.renderFrame({ mainScene: this.scene, mainCamera: this.camera, sceneName });
@@ -163,6 +174,12 @@ export class UiStage {
   private resizePicture(picture: RenderTarget, width: number, height: number): void {
     picture.setSize(width, height);
     this.backend.renderer.initRenderTarget?.(picture);
+  }
+
+  private pictureBehind() {
+    const picture = this.target.clone();
+    this.resizePicture(picture, this.target.width, this.target.height);
+    return { picture, finish: new MapFinish(this.backend.renderer) };
   }
 
   private freezePicture(): void {
@@ -193,8 +210,12 @@ export class UiStage {
   }
 
   private intoTarget<Result>(draw: () => Result): Result {
+    return this.into(this.target, draw);
+  }
+
+  private into<Result>(picture: RenderTarget, draw: () => Result): Result {
     const { renderer } = this.backend;
-    renderer.setRenderTarget?.(this.target);
+    renderer.setRenderTarget?.(picture);
     try {
       return draw();
     } finally {
@@ -209,6 +230,8 @@ export class UiStage {
     this.backdrop.material.dispose();
     this.target.dispose();
     this.frozen?.dispose();
+    this.behind?.picture.dispose();
+    this.behind?.finish.dispose();
     this.travel.dispose();
   }
 }

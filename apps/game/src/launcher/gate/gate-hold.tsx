@@ -16,6 +16,7 @@ import { DevicesWindow } from "../windows/devices-window";
 import { type SmallWindow, smallWindow } from "../windows/small-window";
 import { useDevices } from "../windows/use-devices";
 import { useSmallWindow } from "../windows/window-slot";
+import { useIsHeldAtTheGate } from "./crossing";
 
 interface GateWays {
   retry: () => void;
@@ -110,6 +111,7 @@ export const GateHold = ({ view, opensAt, results, ...ways }: GateHoldProps) => 
   const now = useWallClockSeconds();
   const removed = useAccountStatePrompt();
   const [listing, setListing] = useState(false);
+  const isHeld = useIsHeldAtTheGate();
   useEffect(() => {
     advanceLoadingProgress(view.percent);
   }, [view.percent]);
@@ -120,6 +122,7 @@ export const GateHold = ({ view, opensAt, results, ...ways }: GateHoldProps) => 
     removed,
     leave: () => navigate(HOME_PATH),
   });
+  if (isHeld) return null;
   if (listing && view.blocker?.kind === "devices")
     return <DevicesAtTheGate enter={ways.retry} onClose={() => setListing(false)} />;
   return window && <Shown window={window} />;

@@ -21,7 +21,7 @@ import { NewsHeadlineBridge } from "./ui/features/news-headlines";
 import { StoryEventAudioCues } from "./ui/features/story-events";
 import { MatchHistory } from "./play/navigation/match-history";
 import { PlayRouteDoorway } from "./ui/features/game-entry/doorway/play-route-doorway";
-import { openMatchGate } from "./launcher/gate/match-gate";
+import { openMatchGate, useIsHeldAtTheGate } from "./launcher/gate/crossing";
 import { useBootDocumentState } from "./ui/modules/boot-loader";
 import { World } from "./ui/layouts/world";
 import { refusalOf, resolveGameRouteView } from "./game-route.utils";
@@ -46,13 +46,18 @@ const GameMusic = () => {
 };
 
 const ReadyApp = ({ setupResult, account }: ReadyAppProps) => {
+  const isHeld = useIsHeldAtTheGate();
   return (
     <GameProvider value={setupResult} account={account}>
-      <GameMusic />
+      {!isHeld && <GameMusic />}
       <ErrorBoundary>
         <PlaySceneHandoff />
-        <StoryEventAudioCues />
-        <NewsHeadlineBridge />
+        {!isHeld && (
+          <>
+            <StoryEventAudioCues />
+            <NewsHeadlineBridge />
+          </>
+        )}
         <TransactionListenerBridge />
         <World />
         <WorldLoading />
@@ -89,6 +94,7 @@ const GameRoute = () => {
     isReconnectRequired,
     sceneFailed,
   });
+  const isHeld = useIsHeldAtTheGate();
   useBootDocumentState(
     phase === "ready" ? "app-ready" : "app-loading",
     phase === "ready" ? "boot_world_visible" : "boot_react_loader_visible",
@@ -122,7 +128,7 @@ const GameRoute = () => {
           currentTaskLabel={currentTaskLabel}
         />
       )}
-      <MatchHistory isOpen={phase === "ready" && hasGameContext} />
+      <MatchHistory isOpen={phase === "ready" && hasGameContext && !isHeld} />
       {hasGameContext && <ReadyApp key={bootToken} setupResult={setupResult} account={account} />}
     </>
   );

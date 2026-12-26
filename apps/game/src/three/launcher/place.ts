@@ -1,4 +1,4 @@
-import type { Object3D, Scene } from "three";
+import type { Object3D, Scene, Texture } from "three";
 
 import { HUD_QUERIES } from "@/tokens";
 import type { Lens } from "@/three/map-finish";
@@ -34,8 +34,16 @@ export interface LandStops extends Stops {
   drawUnseen(stop: string, draw: (pose: Pose) => void): void;
 }
 
+export interface PlaceGate {
+  readonly isPictured: boolean;
+  readonly isThrough: boolean;
+  show(behind: Texture | null): void;
+  enter(): void;
+}
+
 export interface Place {
   readonly scene: Scene;
+  readonly gate?: PlaceGate;
   readonly things?: Things;
   readonly stops?: LandStops;
   stand(screen: PlaceScreen): Pose;

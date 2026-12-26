@@ -7,7 +7,7 @@ import { aspects, orders, sharedWords } from "@bibliothecadao/types";
 import { shopButton } from "../shop-button.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
-import { PLAY_LINK } from "./player-entry.mjs";
+import { inThePlace, PLAY_LINK } from "./player-entry.mjs";
 import { readUntil, watchFor } from "./wait.mjs";
 import { chooseHolding, openTheHoldings, SEND_TO, windowLines } from "./wallet-holdings.mjs";
 
@@ -218,8 +218,8 @@ const ASPECT_STEP = `JSON.stringify((() => {
   };
 })())`;
 
-export const islandGamesStep = {
-  name: "islands-enter-each-game",
+export const enterEachGameStep = {
+  name: "games-enter-each-game",
   opensPage: true,
   watchMs: 0,
   play: enterEachGame,
@@ -231,31 +231,67 @@ export const islandGamesStep = {
 };
 
 async function enterEachGame({ browser, extraScreenshot }) {
-  const offers = (await until(() => clickSelector(browser, PLAY_LINK))) && (await until(() => gamesOffered(browser)));
-  if (!offers) return { failed: "the islands offer no game to enter" };
-  extraScreenshot("islands");
+  if (!(await openGames(browser))) return { failed: "Games offers no game to enter" };
+  extraScreenshot("games");
+  const offers = (await gamesByTheArrow(browser)).filter(({ offered }) => offered !== null);
+  if (offers.length === 0) return { failed: "Games offers no game to enter" };
   const entered = [];
   for (const { offered, said } of offers) {
-    if (!(await until(() => gamesOffered(browser)))) return { entered, failed: "Back did not lead to the islands" };
-    browser.run(["click", `a[href="${offered}"]`]);
+    browser.run(["open", pageAt(browser, "/")]);
+    if (!(await openGames(browser))) return { entered, failed: "Home did not lead to Games again" };
+    if (!(await pickByTheArrow(browser, offered))) return { entered, failed: `${said} is gone from Games` };
+    browser.run(["click", GAME_LINK]);
     const arrived = await until(() => browser.read(OPEN_GAME));
     extraScreenshot(`game-${offered.split("/").at(-1)}`);
     if (!arrived) return { entered, failed: `${said} opened no game` };
     entered.push({ offered, said, ...arrived });
-    browser.run(["back"]);
   }
   return { entered };
 }
 
-const gamesOffered = (browser) =>
-  browser.read(`JSON.stringify((() => {
-    const links = [...document.querySelectorAll('a[href^="/g/"]')];
-    if (location.pathname !== "/islands" || links.length === 0) return null;
-    return links.map((link) => ({
-      offered: link.getAttribute("href"),
-      said: link.getAttribute("aria-label") ?? link.textContent.trim(),
-    }));
-  })())`);
+const GAME_LINK = inThePlace('a[href^="/g/"]');
+const NEXT_GAME = inThePlace('[data-step="right"]');
+const PICK_SHOWN_MS = 2_000;
+
+const PICKED_GAME = `JSON.stringify((() => {
+  const link = document.querySelector(${JSON.stringify(GAME_LINK)});
+  const said = document.querySelector("[data-stepped-to]")?.textContent ?? link?.textContent.trim();
+  if (!said) return null;
+  return { offered: link && new URL(link.href).pathname.split("/").slice(0, 4).join("/"), said };
+})())`;
+
+async function openGames(browser) {
+  await until(() => clickSelector(browser, PLAY_LINK));
+  return until(() => browser.read(PICKED_GAME));
+}
+
+async function stepToTheNextGame(browser) {
+  const before = browser.read(PICKED_GAME);
+  if (!clickSelector(browser, NEXT_GAME)) return before;
+  const isAnother = (now) => now !== null && now.said !== before?.said;
+  await readUntil(() => browser.read(PICKED_GAME), isAnother, PICK_SHOWN_MS, { everyMs: POLL_MS });
+  return until(() => browser.read(PICKED_GAME));
+}
+
+async function gamesByTheArrow(browser) {
+  const isSame = (one, other) => one.said === other.said && one.offered === other.offered;
+  const games = [browser.read(PICKED_GAME)];
+  for (;;) {
+    const next = await stepToTheNextGame(browser);
+    if (next === null || games.some((game) => isSame(game, next))) return games;
+    games.push(next);
+  }
+}
+
+async function pickByTheArrow(browser, offered) {
+  const passed = new Set();
+  let at = browser.read(PICKED_GAME);
+  while (at && at.offered !== offered && !passed.has(at.said)) {
+    passed.add(at.said);
+    at = await stepToTheNextGame(browser);
+  }
+  return at?.offered === offered;
+}
 
 const OPEN_GAME = `JSON.stringify((() => {
   const founding = Boolean(document.querySelector(${JSON.stringify(ASPECT_MARKS)}));

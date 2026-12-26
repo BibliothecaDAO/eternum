@@ -27,7 +27,7 @@ afterEach(() => {
 
 const reached = (wait: Partial<Parameters<typeof waitScreen>[0]>): (string | null)[] => {
   view.show(() =>
-    waitScreen({ name: "islands", isLong: true, percent: 50, underWindow: false, failed: null, ...wait }, SCREEN),
+    waitScreen({ name: "games", isLong: true, percent: 50, underWindow: false, failed: null, ...wait }, SCREEN),
   );
   return [...surface.querySelectorAll('[role="meter"]')].flatMap((meter) => [
     meter.getAttribute("aria-label"),
@@ -36,8 +36,8 @@ const reached = (wait: Partial<Parameters<typeof waitScreen>[0]>): (string | nul
 };
 
 it("shows how far a place is only once the wait is long", () => {
-  expect(reached({ percent: 99 })).toEqual([PLACE_TITLES.islands, "99"]);
-  expect(reached({ percent: 0 })).toEqual([PLACE_TITLES.islands, "0"]);
+  expect(reached({ percent: 99 })).toEqual([PLACE_TITLES.games, "99"]);
+  expect(reached({ percent: 0 })).toEqual([PLACE_TITLES.games, "0"]);
   expect(reached({ isLong: false })).toEqual([]);
 });
 
