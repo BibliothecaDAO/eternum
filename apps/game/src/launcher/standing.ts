@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import type { HomeWithHall } from "@/three/launcher/home";
 import type { IslandsPlace } from "@/three/launcher/islands";
 import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
@@ -37,7 +38,7 @@ const PLACE_FILES = {
   victory: () => lateLoads.load(() => import("@/three/launcher/victory")).then(({ victoryPlace }) => victoryPlace),
   shop: homeFiles,
   skins: homeFiles,
-  hall: () => lateLoads.load(() => import("@/three/launcher/hall")).then(({ hallPlace }) => hallPlace),
+  hall: homeFiles,
   season: homeFiles,
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
@@ -85,6 +86,7 @@ export const useStandingPlace = create<StandingState>()(() => ({
 export const useHasLanded = (): boolean => useStandingPlace(({ flies }) => !flies);
 
 interface PlacesOfTheirOwn {
+  hall: HomeWithHall;
   islands: IslandsPlace;
   season: SeasonPlace;
   before: SeasonPlace;

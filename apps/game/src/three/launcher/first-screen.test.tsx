@@ -12,6 +12,8 @@ import { settleGraphics } from "@/three/render-profile";
 import { words } from "@/ui/design-system/kit/words";
 
 import { homePlace } from "./home";
+import type { Pose } from "./camera-pose";
+import { greatHall } from "./hall";
 import { Launcher } from "./launcher";
 
 afterEach(async () => {
@@ -19,6 +21,8 @@ afterEach(async () => {
   useStandingPlace.setState(useStandingPlace.getInitialState());
   vi.restoreAllMocks();
 });
+
+const homeStand: Pose = { target: [0, 0, 0], distance: 10, tilt: 60, turn: 0, fov: 40 };
 
 it("stays over Home until Home's bar is drawn with all its pictures", async () => {
   let isDrawn = () => {};
@@ -32,14 +36,14 @@ it("stays over Home until Home's bar is drawn with all its pictures", async () =
   vi.spyOn(homePlace, "load").mockResolvedValue();
   vi.spyOn(homePlace, "build").mockResolvedValue({
     scene: new Scene(),
-    stand: () => ({ target: [0, 0, 0], distance: 10, tilt: 60, turn: 0, fov: 40 }),
+    stand: () => homeStand,
     shown: () => {},
     advance: () => {},
     dispose: () => {},
     wear: async () => {},
     dress: () => {},
     look: () => {},
-    skinsPose: () => ({ target: [0, 0, 0], distance: 10, tilt: 60, turn: 0, fov: 40 }),
+    skinsPose: () => homeStand,
     turn: () => {},
     faceFront: () => {},
     keepClear: () => {},
@@ -49,6 +53,7 @@ it("stays over Home until Home's bar is drawn with all its pictures", async () =
     standTowers: () => {},
     standPlayers: () => {},
     feet: () => [],
+    hall: greatHall(true, { before: homeStand, threshold: homeStand }),
   });
   const { page } = await openLauncherPage({ "/": <PlacePage name="home" /> }, { at: "/", width: 390 });
   await vi.waitFor(() => expect(page.innerHTML).toContain(words.placeBar.shop));

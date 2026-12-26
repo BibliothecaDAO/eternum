@@ -34,7 +34,6 @@ const linkLines = (
     row(
       [
         button(copied("link") ? words.invite.copied : words.invite.copy, () => copy("link", link.url("system")), {
-          kind: "primary",
           iconUrl: iconUrl("copy"),
           grow: 1,
         }),

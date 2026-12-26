@@ -27,13 +27,17 @@ const WATCH_PLACES = `(() => {
   }).observe(document.documentElement, { attributeFilter: ["data-place"] });
 })()`;
 
-const middleOf = (label) => `JSON.stringify((() => {
-  const drawn = [...document.querySelectorAll('a, button, [role="tab"], [role="button"], [role="link"]')].find(
-    (one) => {
-      const said = (one.getAttribute("aria-label") ?? one.textContent).trim();
-      return (said === ${JSON.stringify(label)} || said.startsWith(${JSON.stringify(`${label}, `)})) && one.getBoundingClientRect().width > 0;
-    },
-  );
+const PRESSED_BY_NAME = 'a, button, [role="tab"], [role="button"], [role="link"]';
+
+const saying = (label) => `(one) => {
+  const said = (one.getAttribute("aria-label") ?? one.textContent).trim();
+  return said === ${JSON.stringify(label)} || said.startsWith(${JSON.stringify(`${label}, `)});
+}`;
+
+const middleOf = (selector, matches) => `JSON.stringify((() => {
+  const drawn = [...document.querySelectorAll(${JSON.stringify(selector)})]
+    .filter(${matches})
+    .find((one) => one.getBoundingClientRect().width > 0);
   if (!drawn) return null;
   const { x, y, width, height } = drawn.getBoundingClientRect();
   return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
@@ -48,16 +52,20 @@ export const standsAt = async (browser, place) => {
   if (standing !== place) throw new Error(`${place} was never drawn, ${standing ?? "no place"} stands`);
 };
 
-export const pressAndArrive =
-  (label, place) =>
+const pressTo =
+  (place, called, selector, matches) =>
   async ({ browser }) => {
     browser.run(["eval", WATCH_PLACES]);
-    const at = await readUntil(() => browser.read(middleOf(label)), Boolean, ARRIVAL_WAIT_MS);
-    if (!at) throw new Error(`No ${label} drawn to press`);
+    const at = await readUntil(() => browser.read(middleOf(selector, matches)), Boolean, ARRIVAL_WAIT_MS);
+    if (!at) throw new Error(`No ${called} drawn to press`);
     browser.run(["batch", `mouse move ${at.x} ${at.y}`, "mouse down", "mouse up"]);
     await standsAt(browser, place);
     return {};
   };
+
+export const pressAndArrive = (label, place) => pressTo(place, label, PRESSED_BY_NAME, saying(label));
+
+export const pressDrawn = (selector, place) => pressTo(place, selector, selector, "() => true");
 
 function measureSwitch({ probe, window: { from, to }, place }) {
   const pressedAt = probe.inputs.find(({ t, type }) => t >= from && (type === "pointerdown" || type === "keydown"))?.t;

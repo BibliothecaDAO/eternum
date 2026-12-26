@@ -4,11 +4,11 @@ import { Navigate, useLocation } from "react-router-dom";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 
 import { CodeWindow } from "../codes/code-window";
-import { usePressedThings } from "../home/use-pressed-things";
 import { ISLANDS_PATH } from "../places-route";
 import { useBuiltPlace, useHasLanded } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
+import { usePressedThings } from "../use-pressed-things";
 import { usePurse } from "../use-purse";
 import { closeDock, useIsChatOpenBeside } from "../windows/launcher-chat";
 import { type BeforeFacts, beforeScreen } from "./before-screen";
@@ -37,13 +37,13 @@ export const BeforeView = () => {
     place?.standTowers(towers, finishHeight);
   }, [place, standings]);
   usePressedThings(
+    place,
     facts && {
       "tower-1": () => pick(1),
       "tower-2": () => pick(2),
       "tower-3": () => pick(3),
       "tower-4": () => pick(4),
     },
-    "before",
   );
   const togglePrizes = () => {
     if (!arePrizesOpen) closeDock();

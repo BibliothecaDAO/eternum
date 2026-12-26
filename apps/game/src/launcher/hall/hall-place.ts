@@ -4,80 +4,83 @@ import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
-import {
-  insidePanel,
-  inTheMiddle,
-  type PlaceDoors,
-  placeMeasures,
-  placeOnBar,
-  type PlaceRoom,
-  placeUnderHead,
-} from "../place-frame";
+import { inTheMiddle, type PlaceDoors, placeMeasures, placeOnBar, type PlaceRoom } from "../place-frame";
 import type { Purse } from "../use-purse";
 
-const PANEL = {
-  phone: { width: Infinity, tallest: 380 },
-  desktop: { width: 480, tallest: 560 },
+const PANE = {
+  phone: { width: Infinity, tallest: 440, landInSight: 170 },
+  desktop: { width: 440, tallest: 580, landInSight: 0 },
 } as const;
-const PLATES = { height: 44, gap: 6 } as const;
-const INSIDE = { side: 16, end: 14 } as const;
+const TABS = { height: 36, gap: 8 } as const;
+const INSIDE = { side: 18, end: 14, foot: 10 } as const;
 const BESIDE_LIST = 12;
-const ROW_GAP = 8;
-const FOOT = { height: 48, gap: 10 } as const;
+const ROW_GAP = 6;
 
 export interface HallFrame {
   purse: Purse | null;
   ways: PlaceDoors;
+  hasLanded: boolean;
 }
 
-interface HallPanel {
+export interface HallPane {
   shown: string;
   rows: UiChildren;
   foot?: UiNode | null;
 }
 
-const boltedPanel = (shown: HallPanel, width: number, tallest: number): UiBox => {
-  const aroundTheRows = heightWithin(panelWithRowsIn(shown, width, 0), width);
-  return panelWithRowsIn(shown, width, tallest - aroundTheRows);
-};
-
-const panelWithRowsIn = ({ shown, rows, foot }: HallPanel, width: number, maxHeight: number): UiBox =>
-  panel({
-    face: "panel",
+const lightPane = ({ shown, rows, foot }: HallPane, width: number, tallest: number): UiBox => ({
+  ...panel({
+    face: "pane",
+    key: `pane-${shown}`,
     section: true,
     label: words.hall.title,
+    attributes: { role: "region", "data-hall": shown },
     width,
-    pad: [INSIDE.end, INSIDE.side - BESIDE_LIST, INSIDE.end, INSIDE.side],
-    gap: FOOT.gap,
     body: [
-      column(rows, { gap: ROW_GAP, pad: [0, BESIDE_LIST, 0, 0], scroll: { maxHeight } }),
-      foot && row([foot], { height: FOOT.height, pad: [0, BESIDE_LIST, 0, 0], align: "center", justify: "center" }),
+      column(rows, { gap: ROW_GAP, pad: [INSIDE.end, INSIDE.side, foot ? 0 : INSIDE.end, INSIDE.side], scroll: {} }),
+      foot && row([foot], { pad: [INSIDE.foot, INSIDE.side, INSIDE.end, INSIDE.side], justify: "center" }),
     ],
-    attributes: { "data-hall": shown },
-  });
+  }),
+  comesWhole: shown,
+  maxHeight: tallest,
+});
 
-const hallOnBar = ({ purse, ways }: HallFrame, body: (room: PlaceRoom) => UiChildren, screen: PlaceScreen): UiBox =>
+const paneRoom = ({ width: across, phone }: PlaceScreen) => {
+  const { side } = placeMeasures(phone);
+  const { width, tallest, landInSight } = PANE[phone ? "phone" : "desktop"];
+  return { side, width: Math.min(width, across - side * 2), tallest, landInSight };
+};
+
+export const hallRowsWidth = (screen: PlaceScreen): number => paneRoom(screen).width - INSIDE.side * 2 - BESIDE_LIST;
+
+const onceLanded =
+  ({ hasLanded }: HallFrame, body: (room: PlaceRoom) => UiChildren) =>
+  (room: PlaceRoom): UiChildren =>
+    hasLanded ? body(room) : [];
+
+const hallOnBar = (
+  frame: HallFrame & { isGuest?: true },
+  body: (room: PlaceRoom) => UiChildren,
+  screen: PlaceScreen,
+): UiBox =>
   placeOnBar(
     {
-      ways,
-      inHall: true,
-      purse,
-      body,
+      ways: frame.ways,
+      inHall: !frame.isGuest,
+      purse: frame.purse,
+      body: onceLanded(frame, body),
     },
     screen,
   );
 
-const panelRoom = ({ width: across, phone }: PlaceScreen) => {
-  const { side } = placeMeasures(phone);
-  const { width, tallest } = PANEL[phone ? "phone" : "desktop"];
-  return { side, width: Math.min(width, across - side * 2), tallest };
+const paneStanding = (pane: HallPane, { top, foot }: PlaceRoom, screen: PlaceScreen): UiBox => {
+  const { side, width, tallest, landInSight } = paneRoom(screen);
+  const standing = lightPane(pane, width, Math.min(tallest, foot - top - landInSight));
+  return { ...standing, offset: [side, screen.phone ? foot - heightWithin(standing, width) : top] };
 };
 
-export const hallRowsWidth = (screen: PlaceScreen): number =>
-  insidePanel(panelRoom(screen).width, [0, INSIDE.side, 0, INSIDE.side]);
-
 export const ownHallPlace = (
-  shown: HallPanel,
+  { pane, signs }: { pane: HallPane | null; signs?: (room: PlaceRoom) => UiChildren },
   plates: Parameters<typeof tabs<string>>[0] | null,
   frame: HallFrame,
   screen: PlaceScreen,
@@ -85,15 +88,17 @@ export const ownHallPlace = (
   hallOnBar(
     frame,
     ({ top, foot }) => {
-      const { side, width, tallest } = panelRoom(screen);
-      const taken = plates ? PLATES.height + PLATES.gap : 0;
-      const height = Math.min(tallest, foot - top - taken);
+      const { side, width: across } = paneRoom(screen);
+      const under = plates ? { top: top + TABS.height + TABS.gap, foot } : { top, foot };
       return [
-        column([plates && tabs(plates), boltedPanel(shown, width, height)], {
-          width,
-          gap: PLATES.gap,
-          offset: [side, screen.phone ? foot - height - taken : top],
-        }),
+        ...(signs?.(under) ?? []),
+        plates &&
+          row([tabs({ ...plates, overScene: true })], {
+            width: across,
+            offset: [side, top],
+            element: pane || !plates.chosen ? undefined : { tag: "div", attributes: { "data-hall": plates.chosen } },
+          }),
+        pane && paneStanding(pane, under, screen),
       ];
     },
     screen,
@@ -115,18 +120,10 @@ export const loadingHall = (frame: HallFrame, screen: PlaceScreen): UiBox =>
   );
 
 const guestPlace = (frame: HallFrame, body: (room: PlaceRoom) => UiChildren, screen: PlaceScreen): UiBox =>
-  placeUnderHead({ ...frame, body }, screen);
+  hallOnBar({ ...frame, isGuest: true }, body, screen);
 
-export const guestHallPlace = (shown: HallPanel, frame: HallFrame, screen: PlaceScreen): UiBox =>
-  guestPlace(
-    frame,
-    ({ top, foot }) => {
-      const { side, width, tallest } = panelRoom(screen);
-      const standing = boltedPanel(shown, width, Math.min(tallest, foot - top));
-      return [{ ...standing, width, offset: [side, screen.phone ? foot - heightWithin(standing, width) : top] }];
-    },
-    screen,
-  );
+export const guestHallPlace = (pane: HallPane, frame: HallFrame, screen: PlaceScreen): UiBox =>
+  guestPlace(frame, (room) => [paneStanding(pane, room, screen)], screen);
 
 export const loadingGuestHall = (frame: HallFrame, screen: PlaceScreen): UiBox =>
   guestPlace(frame, (room) => [inTheMiddle(loadingRows(words.nameWaiting, "ring"), screen, room)], screen);

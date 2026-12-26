@@ -1,7 +1,8 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import type { UiLook } from "@/three/ui/ui-look";
+import { column, image, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import {
@@ -13,6 +14,7 @@ import {
 import { formatShort, rankName, ResourcesIds } from "@bibliothecadao/types";
 
 const SIGN = 32;
+const NEW_OVER_SIGN = [-3, -16] as const;
 const COLUMN_GAP = 16;
 const LEAST_COLUMN = 300;
 const COLUMN_FOOTS = [2, 5];
@@ -113,13 +115,42 @@ const groupRows = ({ place, achievements }: Group, look: HudLook): UiBox => {
   );
 };
 
-const achievementRow = (standing: AchievementStanding, look: HudLook): UiBox => {
+interface AchievementMarks {
+  bare?: boolean;
+  isNew?: boolean;
+  bestIn?: number | null;
+}
+
+const signOf = (name: AchievementName, isNew: boolean, look: UiLook): UiBox =>
+  stack(
+    [
+      image(iconUrl(SIGNS[name]), SIGN),
+      isNew && {
+        ...kitOf(look).badge({ word: words.achievements.fresh, label: words.achievements.fresh }),
+        offset: NEW_OVER_SIGN,
+      },
+    ],
+    { width: SIGN, height: SIGN },
+  );
+
+export const achievementRow = (
+  standing: AchievementStanding,
+  look: UiLook,
+  { bare = false, isNew = false, bestIn = null }: AchievementMarks = {},
+): UiBox => {
   const { name, stepsDone, steps, next } = standing;
   const { type, tone } = look;
   return kitOf(look).listRow({
     key: name,
-    lead: [image(iconUrl(SIGNS[name]), SIGN)],
-    title: words.achievements.names[name],
+    lead: [signOf(name, isNew, look)],
+    title: row(
+      [
+        text(words.achievements.names[name], type.strong, tone.ink, { lines: 1 }),
+        bestIn !== null && text(words.seasonNamed(bestIn), type.label, tone.gold, { lines: 1 }),
+      ],
+      { gap: 6, align: "center" },
+    ),
+    bare,
     detail: words.achievements.lines[name],
     wraps: true,
     bar: {

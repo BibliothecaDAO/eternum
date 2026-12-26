@@ -21,7 +21,8 @@ import { createDeepGateKit } from "./structures/deep-gate-kit";
 import { createHyperstructurePower } from "./structures/hyperstructure-power";
 import { castShafts, growMeadow, lightFire, rollMist } from "./launcher/dressing";
 import { gateLand } from "./launcher/gate-land";
-import { layCarpet, stainedGlass } from "./launcher/hall";
+import { layCarpet, stainedGlass } from "./launcher/hall-dressing";
+import { createTrophyMetal } from "./launcher/hall-trophies";
 import { lightWake } from "./launcher/islands";
 import { MoodSky } from "./launcher/mood-sky";
 import { MOODS } from "./launcher/moods";
@@ -132,7 +133,8 @@ const SWEPT = {
   "launcher/gate-land.ts": launcherGate,
   "launcher/islands.ts": () => [lightWake([0, 0], [4, 2])],
   "launcher/mood-sky.ts": launcherSky,
-  "launcher/hall.ts": () => [stainedGlass(1, 2, ["#ffd37a", "#49d2c0", "#fff4cf"], 1), layCarpet()],
+  "launcher/hall-trophies.ts": () => [onPlane(createTrophyMetal().material)],
+  "launcher/hall-dressing.ts": () => [stainedGlass(1, 2, ["#ffd37a", "#49d2c0", "#fff4cf"], 1), layCarpet()],
 } satisfies Record<string, () => Mesh[] | Promise<Mesh[]>>;
 
 const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
@@ -157,7 +159,8 @@ const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
   "launcher/gate-land.ts": 2,
   "launcher/islands.ts": 1,
   "launcher/mood-sky.ts": 0,
-  "launcher/hall.ts": 1,
+  "launcher/hall-trophies.ts": 1,
+  "launcher/hall-dressing.ts": 1,
 };
 
 const mostUnbranchedHeavyCalls = async (build: () => Mesh[] | Promise<Mesh[]>) =>

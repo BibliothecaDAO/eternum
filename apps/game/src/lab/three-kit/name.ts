@@ -48,5 +48,10 @@ export const nameSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => [
       press,
     }),
   ),
+  ...[true, false].flatMap((phone) =>
+    [{ word: "3 of 10 steps", ink: TONE.gold }, null].map((under) =>
+      kit.name({ key: `over-thing-${phone}-${under === null}`, name: "Veil", overThing: { phone }, under, press }),
+    ),
+  ),
   kit.name({ name: "?", portraitUrl: null, state: "unavailable", stateLabel: "Missing" }),
 ];

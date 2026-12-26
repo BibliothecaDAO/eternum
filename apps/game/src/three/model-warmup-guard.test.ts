@@ -8,7 +8,7 @@ const PURE_ASSET_LOADER_ALLOWLIST = new Set([
   "characters/clip-troops/clip-troop-actor.ts",
   "cosmetics/asset-cache.ts",
   "cosmetics/skin-asset-source.ts",
-  "launcher/hall.ts",
+  "launcher/hall-trophies.ts",
   "structures/deep-landmarks.ts",
   "structures/procedural-model-resolver.ts",
   "structures/well-shrine-kit.ts",

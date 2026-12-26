@@ -44,7 +44,7 @@ const measureAirOver = async (url: string) => {
 };
 const NO_LINKS = {
   open: () => {},
-  showRealms: () => {},
+  folds: { open: null, toggle: () => {} },
   linkWallet: null,
   sendLords: null,
   changeBackup: () => {},
@@ -67,9 +67,9 @@ it.each(
 )("shows the $rank ring whole at $width wide, with $told", ({ rank, screen, order }) => {
   const hall = hallScreen(
     { tab: "you", player: playerInSeason(rank, order), realms: null },
-    { shown: ["you", "wins", "wallet", "friends"], choose: () => {}, online: 0, lordsWaiting: null },
+    { shown: ["you", "wins", "wallet", "friends"], choose: () => {}, fresh: 0, lordsWaiting: null },
     NO_LINKS,
-    { purse: null, ways: WAYS },
+    { purse: null, ways: WAYS, hasLanded: true },
     screen,
   );
   expect(picturesCutByTheirList(hall, screen, (url) => airOverRings.get(url) ?? 0)).toEqual([]);

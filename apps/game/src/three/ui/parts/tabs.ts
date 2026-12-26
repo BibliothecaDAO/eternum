@@ -13,6 +13,7 @@ import {
 } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { type BadgeOptions, cornerBadgeOf } from "./badge";
+import { darkStrip } from "./dark-strip";
 import { litPartOf } from "./lit-part";
 import { plateOf } from "./plate";
 
@@ -33,6 +34,7 @@ export interface TabsOptions<Key> {
   choices: readonly TabChoice<Key>[];
   chosen: Key | null;
   frameless?: boolean;
+  overScene?: boolean;
   choose: (key: Key) => void;
 }
 
@@ -75,7 +77,7 @@ export const tabsOf = (look: UiLook) => {
   const cornerBadge = cornerBadgeOf(look);
 
   return <Key extends string | number>(options: TabsOptions<Key>): UiBox => {
-    const { phone, label, choices, chosen, choose, frameless = false } = options;
+    const { phone, label, choices, chosen, choose, frameless = false, overScene = false } = options;
     const entry =
       choices.find(({ key, disabled }) => key === chosen && !disabled) ?? choices.find((each) => !each.disabled);
 
@@ -145,6 +147,7 @@ export const tabsOf = (look: UiLook) => {
       gap: phone && pictured ? UNDER.phoneGap : GAP,
       element,
       grow: 1,
+      paint: overScene ? darkStrip(look) : undefined,
     });
   };
 };

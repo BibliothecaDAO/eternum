@@ -1,38 +1,59 @@
+import type { AchievementPlace } from "@bibliothecadao/eternum/game-client";
 import {
-  AnimationMixer,
   BackSide,
-  Box3,
   BoxGeometry,
   type BufferGeometry,
   CylinderGeometry,
   DoubleSide,
   ExtrudeGeometry,
   Group,
+  MathUtils,
   Mesh,
   MeshStandardMaterial,
+  type Object3D,
   Path,
   PlaneGeometry,
   Shape,
-  SphereGeometry,
   TorusGeometry,
   Vector3,
 } from "three";
-import { clone } from "three/addons/utils/SkeletonUtils.js";
-import { color, fract, hash, mix, mx_fractal_noise_float, positionWorld, smoothstep, uv, vec2, vec3 } from "three/tsl";
-import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
+import { color, positionGeometry, uniform, vec4 } from "three/tsl";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { MeshBasicNodeMaterial } from "three/webgpu";
 
-import { FRONTIER_BEASTS, type FrontierSpecies } from "@/three/structures/frontier-beast";
 import { finishedMesh } from "@/three/structures/procgen-finish";
 import { createProcgenMasonryMaterial } from "@/three/structures/procgen-masonry-material";
 import { combineParts, cutStoneBlock, piece, type KitPart } from "@/three/structures/realm-kit-primitives";
-import { gltfLoader } from "@/three/utils/gltf-loader";
 
-import { castShafts, floatMotes, lightFire, raiseBanner, rollMist, standBrazier } from "./dressing";
+import { CameraFlight } from "./camera-flight";
 import type { Pose } from "./camera-pose";
+import { castShafts, floatMotes, lightFire } from "./dressing";
 import { castGlow } from "./glow";
-import { landPlace } from "./land";
-import type { LandSet } from "./land-set";
+import {
+  cornerAt,
+  DAIS,
+  HALL_LIFT,
+  HALL_STANDS,
+  hallEntrance,
+  hallPose,
+  type HallThing,
+  type HallView,
+  PLINTH,
+  SEASONS_SCALE,
+  signAt,
+  type SpotOnScreen,
+  STANDING_PLACES,
+  type TrophyStand,
+} from "./hall-stands";
+import { dressInColours, type FactionColours, hangBanner } from "./hall-banners";
+import { laySeasonsTable, type SeasonsShown, type SeasonsTable } from "./hall-seasons";
+import { joinedParts, raiseTrophy, type Trophy, type TrophyMetal } from "./hall-trophies";
+import { layCarpet, stainedGlass } from "./hall-dressing";
+import type { LandSet, LandStop } from "./land-set";
+import { type PlaceScreen, placeScreen } from "./place";
 
+const HALL_STOP = "hall";
+const SHELL = 1.35;
 const SIDES = [-1, 1] as const;
 const STONE = "#b9ae9c";
 const PALE = "#d3c8b3";
@@ -148,86 +169,39 @@ const stonework = (): KitPart[] => {
     ...SIDES.map((side) => piece(cutStoneBlock(0.62, 0.16, 18), PALE, side * HALF, SPRING, 1)),
     piece(arch(0.78, 0.2, 0.24, 4.5, 6.2), PALE, 0, 0, BACK + 0.08),
     ...SIDES.map((side) => piece(arch(0.42, 0.15, 0.2, 4, 5.2), PALE, side * 1.75, 0, BACK + 0.08)),
-    piece(cutStoneBlock(6, 0.22, 3.2), DARK, 0, 0.14, -5.9),
-    piece(cutStoneBlock(5, 0.22, 2.7), STONE, 0, 0.36, -6.1),
-    piece(cutStoneBlock(4, 0.22, 2.2), PALE, 0, 0.58, -6.3),
-    ...SIDES.map((side) => piece(cutStoneBlock(1.5, 0.95, 1.5), DARK, side * 1.85, 0.5, -3.3)),
-    ...SIDES.map((side) => piece(cutStoneBlock(1.62, 0.16, 1.62), PALE, side * 1.85, 1.02, -3.3)),
   ];
 };
 
-export const stainedGlass = (wide: number, tall: number, tones: readonly [string, string, string], power: number) => {
-  const material = new MeshBasicNodeMaterial({ side: DoubleSide, fog: false });
-  const at = uv()
-    .mul(vec2(wide * 3.4, tall * 2.6))
-    .toVar();
-  const slant = vec2(at.x.add(at.y), at.x.sub(at.y)).mul(0.72);
-  const cell = slant.floor();
-  const within = fract(slant).sub(0.5).abs();
-  const lead = smoothstep(0.42, 0.46, within.x.max(within.y));
-  const pick = hash(cell.x.mul(17).add(cell.y.mul(59)).add(301));
-  const pane = mix(
-    mix(color(tones[0]), color(tones[1]), smoothstep(0.3, 0.45, pick)),
-    color(tones[2]),
-    smoothstep(0.72, 0.8, pick),
+const windowsAlong = (side: number) => {
+  const [wide, tall] = [1.1, 2.5];
+  const windows = stainedGlass(wide, tall, ["#ffc46c", "#f08f48", "#ffe7a8"], side < 0 ? 1.5 : 0.75);
+  windows.geometry = mergeGeometries(
+    [5.1, 2.1, -0.9, -3.9].map((z) =>
+      new PlaneGeometry(wide, tall).rotateY(-side * Math.PI * 0.5).translate(side * 5.54, 3, z),
+    ),
   );
-  const uneven = mx_fractal_noise_float(vec3(at.mul(1.6), 2), 3)
-    .mul(0.35)
-    .add(0.9);
-  const heart = smoothstep(0.75, 0.05, uv().sub(vec2(0.5, 0.55)).length())
-    .mul(0.8)
-    .add(0.6);
-  material.colorNode = mix(pane.mul(uneven).mul(heart).mul(power), color("#1a120c"), lead);
-  return new Mesh(new PlaneGeometry(wide, tall), material);
+  return windows;
 };
 
-export const layCarpet = () => {
-  const long = 15.5;
-  const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
-  const side = uv().x.sub(0.5).abs();
-  const trim = smoothstep(0.4, 0.405, side).mul(smoothstep(0.465, 0.46, side));
-  const weave = fract(uv().y.mul(long * 1.1));
-  const diamond = smoothstep(0.17, 0.15, uv().x.sub(0.5).abs().mul(1.3).add(weave.sub(0.5).abs().mul(0.45)));
-  const hollow = smoothstep(0.1, 0.12, uv().x.sub(0.5).abs().mul(1.3).add(weave.sub(0.5).abs().mul(0.45)));
-  const nap = mx_fractal_noise_float(positionWorld.mul(9), 2).mul(0.14).add(1);
-  const gold = trim.add(diamond.mul(hollow).mul(0.75)).clamp(0, 1);
-  material.colorNode = mix(color("#96202c"), color("#e3a83f"), gold).mul(nap);
-  material.metalnessNode = gold.mul(0.4);
-  const carpet = new Mesh(new PlaneGeometry(1.8, long), material);
-  carpet.rotation.x = -Math.PI / 2;
-  carpet.position.set(0, 0.1, 10.6 - long / 2);
-  carpet.receiveShadow = true;
-  return carpet;
+const asOneCarpet = (carpets: readonly Mesh[]): Mesh => {
+  const [first] = carpets;
+  const whole = new Mesh(
+    mergeGeometries(
+      carpets.map((carpet) => {
+        carpet.updateMatrix();
+        return carpet.geometry.applyMatrix4(carpet.matrix);
+      }),
+    ),
+    first!.material,
+  );
+  whole.receiveShadow = true;
+  return whole;
 };
 
-const GILT = new MeshStandardMaterial({ color: "#e9ad45", metalness: 0.75, roughness: 0.32, flatShading: true });
-const VELVET = new MeshStandardMaterial({ color: "#a3232f", roughness: 0.9 });
+const VELVET = new MeshStandardMaterial({ color: "#a3232f", roughness: 0.9, emissiveIntensity: 0.15 });
 const IRON = new MeshStandardMaterial({ color: "#3b312b", metalness: 0.6, roughness: 0.5 });
 
-const buildThrone = () => {
-  const throne = new Group();
-  const add = (geometry: BufferGeometry, material: MeshStandardMaterial, x: number, y: number, z: number) => {
-    const part = new Mesh(geometry, material);
-    part.position.set(x, y, z);
-    part.castShadow = part.receiveShadow = true;
-    throne.add(part);
-  };
-  add(new BoxGeometry(1.2, 0.5, 0.95), GILT, 0, 0.25, 0);
-  add(new BoxGeometry(0.95, 0.16, 0.8), VELVET, 0, 0.56, 0.05);
-  add(new BoxGeometry(1.16, 1.9, 0.2), GILT, 0, 1.4, -0.42);
-  add(new BoxGeometry(0.84, 1.45, 0.08), VELVET, 0, 1.35, -0.3);
-  const peak = new CylinderGeometry(0.02, 0.6, 0.62, 4);
-  peak.rotateY(Math.PI / 4);
-  peak.scale(1.12, 1, 0.26);
-  add(peak, GILT, 0, 2.64, -0.42);
-  for (const side of SIDES) {
-    add(new BoxGeometry(0.18, 0.42, 0.95), GILT, side * 0.56, 0.75, 0);
-    add(new SphereGeometry(0.13, 12, 8), GILT, side * 0.56, 1.02, 0.42);
-    add(new CylinderGeometry(0.08, 0.1, 2.5, 8), GILT, side * 0.6, 1.3, -0.42);
-    add(new SphereGeometry(0.14, 12, 8), GILT, side * 0.6, 2.62, -0.42);
-  }
-  return throne;
-};
+const WAX = new MeshStandardMaterial({ color: "#f5e6c4", emissive: "#a55a1c" });
 
 const hangChandelier = (wide: number) => {
   const group = new Group();
@@ -236,16 +210,15 @@ const hangChandelier = (wide: number) => {
   const chain = new Mesh(new CylinderGeometry(0.025, 0.025, 3, 6), IRON);
   chain.position.y = 1.5;
   group.add(ring, chain);
+  const candles: BufferGeometry[] = [];
   for (let candle = 0; candle < 8; candle++) {
     const turn = (candle / 8) * Math.PI * 2;
-    const wax = new Mesh(
-      new CylinderGeometry(0.05, 0.06, 0.2, 8),
-      new MeshStandardMaterial({ color: "#f5e6c4", emissive: "#a55a1c" }),
+    candles.push(
+      new CylinderGeometry(0.05, 0.06, 0.2, 8).translate(Math.cos(turn) * wide, 0.14, Math.sin(turn) * wide),
     );
-    wax.position.set(Math.cos(turn) * wide, 0.14, Math.sin(turn) * wide);
     const flame = lightFire(0.16, { deep: "#ff8f2b", bright: "#fff0c4" });
     flame.position.set(Math.cos(turn) * wide, 0.24, Math.sin(turn) * wide);
-    group.add(wax, flame);
+    group.add(flame);
     if (candle % 2) continue;
     const stay = new Mesh(new CylinderGeometry(0.018, 0.018, Math.hypot(wide, 0.9), 5), IRON);
     stay.position.set((Math.cos(turn) * wide) / 2, 0.45, (Math.sin(turn) * wide) / 2);
@@ -255,46 +228,65 @@ const hangChandelier = (wide: number) => {
     );
     group.add(stay);
   }
-  return group;
+  return group.add(new Mesh(joinedParts(candles), WAX));
 };
 
-const castStatue = async (species: FrontierSpecies, tall: number) => {
-  const gltf = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
-  const figure = clone(gltf.scene);
-  const idle = gltf.animations.find(({ name }) => /idle/i.test(name)) ?? gltf.animations[0];
-  if (idle) {
-    const mixer = new AnimationMixer(figure);
-    mixer.clipAction(idle).play();
-    mixer.update(0.3);
-  }
-  const bronze = new MeshStandardMaterial({ color: "#d69a45", metalness: 0.55, roughness: 0.42 });
-  figure.traverse((part) => {
-    if (!(part instanceof Mesh)) return;
-    part.material = bronze;
-    part.castShadow = part.receiveShadow = true;
-    part.frustumCulled = false;
-  });
-  figure.updateMatrixWorld(true);
-  const size = new Box3().setFromObject(figure, true).getSize(new Vector3());
-  figure.scale.multiplyScalar(Math.min(tall / size.y, 1.75 / size.x));
-  return figure;
-};
+const FOOTING = 0.25;
+const FLOOR = 0.09;
+const STEP = 0.55;
+const FOOT_OF_ROW = 1.15;
 
-async function raiseHall(emblemUrl: string) {
-  const hall = new Group();
-  const stone = finishedMesh(combineParts(stonework()), createProcgenMasonryMaterial(), "Hall stone");
-  hall.add(stone, layCarpet());
-
-  const ceiling = new Mesh(
-    arch(HALF + 0.1, 0.2, 20, SPRING, APEX + 0.15),
-    new MeshStandardMaterial({ color: "#6e6459", roughness: 1, side: DoubleSide }),
+const raiseSteps = (stands: readonly TrophyStand[]) => {
+  const rows = [...new Map(stands.map((stand) => [stand.floor, stand])).values()]
+    .filter(({ floor }) => floor > 0)
+    .map(({ at, floor }) => ({ from: at[1] + FOOT_OF_ROW, floor }))
+    .toSorted((one, other) => one.floor - other.floor);
+  const parts = rows.flatMap(({ from, floor }) =>
+    [0, 1].map((half) => {
+      const edge = from + half * STEP;
+      const deep = edge + 11;
+      const top = floor - half * 0.3 + FLOOR;
+      return piece(cutStoneBlock(8.7, 0.32, deep), half ? "#8d8272" : "#a99c88", 0, top - 0.16, edge - deep / 2);
+    }),
   );
+  const carpets = rows.map(({ from, floor }, index) => {
+    const above = rows[index + 1];
+    const until = above ? above.from + STEP : from - 2;
+    const carpet = layCarpet(from - until, 1.7);
+    carpet.position.set(0, floor + FLOOR + 0.02, (from + until) / 2);
+    return carpet;
+  });
+  return { parts, carpets, foot: rows[0]!.from + STEP };
+};
+
+const plinthUnder = ({ at: [x, z], floor }: TrophyStand, wide: number): KitPart[] => [
+  piece(cutStoneBlock(wide * 1.18, 0.16, wide * 1.18), DARK, x, floor + FLOOR + 0.08, z),
+  piece(cutStoneBlock(wide, PLINTH - 0.3, wide), STONE, x, floor + FLOOR + 0.16 + (PLINTH - 0.3) / 2, z),
+  piece(cutStoneBlock(wide * 1.12, 0.14, wide * 1.12), PALE, x, floor + FLOOR + PLINTH - 0.07, z),
+];
+
+const daisUnder = ({ at: [x, z], floor }: TrophyStand): KitPart[] => [
+  piece(cutStoneBlock(3.4, DAIS / 2, 2.6), STONE, x, floor + FLOOR + DAIS / 4, z + 0.2),
+  piece(cutStoneBlock(2.6, DAIS / 2, 2), PALE, x, floor + FLOOR + (DAIS * 3) / 4, z),
+];
+
+const CHANDELIERS = {
+  phone: [],
+  desktop: [
+    { z: 1.2, wide: 0.95 },
+    { z: -2.8, wide: 0.8 },
+  ],
+} as const;
+
+const raiseShell = (size: keyof typeof CHANDELIERS) => {
+  const shell = new Group();
+  shell.add(finishedMesh(combineParts(stonework()), createProcgenMasonryMaterial(), "Hall stone"));
+  const plain = (geometry: BufferGeometry, tone: string) =>
+    new Mesh(geometry, new MeshStandardMaterial({ color: tone, roughness: 1, side: DoubleSide }));
+  const ceiling = plain(arch(HALF + 0.1, 0.2, 20, SPRING, APEX + 0.15), "#6e6459");
   ceiling.position.z = 2;
   const sides = SIDES.map((side) => {
-    const wall = new Mesh(
-      new PlaneGeometry(20, 10),
-      new MeshStandardMaterial({ color: "#7a6f62", roughness: 1, side: DoubleSide }),
-    );
+    const wall = plain(new PlaneGeometry(20, 10), "#7a6f62");
     wall.rotation.y = -side * Math.PI * 0.5;
     wall.position.set(side * 5.6, 4, 2);
     return wall;
@@ -303,93 +295,290 @@ async function raiseHall(emblemUrl: string) {
     new BoxGeometry(60, 60, 60),
     new MeshBasicNodeMaterial({ color: "#0d0a0b", side: BackSide, fog: false }),
   );
-  hall.add(ceiling, behind, ...sides);
-
-  const heart = stainedGlass(1.56, 3.8, ["#ffd37a", "#49d2c0", "#fff4cf"], 1.15);
+  shell.add(ceiling, behind, ...sides);
+  const heart = stainedGlass(1.56, 3.8, ["#ffd37a", "#49d2c0", "#fff4cf"], 1.05);
   heart.position.set(0, 4.4, BACK - 0.2);
-  hall.add(heart);
+  shell.add(heart);
   for (const side of SIDES) {
-    const pane = stainedGlass(0.84, 2.6, ["#ffb75a", "#2fa89e", "#ffe9b0"], 1.05);
+    const pane = stainedGlass(0.84, 2.6, ["#ffb75a", "#2fa89e", "#ffe9b0"], 0.95);
     pane.position.set(side * 1.75, 3.95, BACK - 0.2);
-    hall.add(pane);
-    for (const z of [5.1, 2.1, -0.9, -3.9]) {
-      const window = stainedGlass(1.1, 2.5, ["#ffc46c", "#f08f48", "#ffe7a8"], side < 0 ? 1.5 : 0.75);
-      window.rotation.y = -side * Math.PI * 0.5;
-      window.position.set(side * 5.54, 3, z);
-      hall.add(window);
-    }
-    const statue = await castStatue(side < 0 ? "minotaur" : "hydra", 2);
-    statue.position.set(side * 1.85, 1.1, -3.3);
-    statue.rotation.y = -side * 0.5;
-    hall.add(statue);
-    const brazier = standBrazier(1.15);
-    brazier.position.set(side * 1.75, 0.1, -0.4);
-    hall.add(brazier);
-    const fire = castGlow("#ff9440", 2.6, 0.5);
-    fire.position.set(side * 1.75, 0.13, -0.2);
-    hall.add(fire);
-    for (const z of [0.6, -5.4]) {
-      const banner = await raiseBanner(emblemUrl, z > 0 ? "#0c5f74" : "#8d1f2c", 1.1, new Vector3(0, 1, 0));
-      banner.children.filter((_, index) => index === 0 || index === 2).forEach((pole) => (pole.visible = false));
-      banner.position.set(side * (HALF - 0.52), 0.72, z);
-      banner.rotation.y = -side * 0.62;
-      hall.add(banner);
-    }
+    shell.add(pane, windowsAlong(side));
   }
-  const throne = buildThrone();
-  throne.position.set(0, 0.68, -6.4);
-  hall.add(throne);
-  for (const [z, wide] of [
-    [1.6, 0.95],
-    [-2.6, 0.8],
-  ] as const) {
+  for (const { z, wide } of CHANDELIERS[size]) {
     const chandelier = hangChandelier(wide);
-    chandelier.position.set(0, 5, z);
-    hall.add(chandelier);
+    chandelier.position.set(0, 6.1, z);
+    shell.add(chandelier);
   }
-  hall.add(
-    castShafts(
-      [
-        { from: new Vector3(0, 5.6, BACK), to: new Vector3(0.5, 0, 2.4), wide: 2.6 },
-        ...[2.1, -0.9, -3.9].map((z) => ({
+  if (size === "desktop")
+    shell.add(
+      castShafts(
+        [2.1, -0.9, -3.9].map((z) => ({
           from: new Vector3(-5.4, 4.6, z),
           to: new Vector3(1.2, 0, z + 1.2),
           wide: 1.9,
         })),
-      ],
-      { color: "#ffca7c", power: 0.3 },
-    ),
-    floatMotes(new Vector3(0, 0.3, -1), new Vector3(6, 5, 9), 160, {
+        { color: "#ffca7c", power: 0.2 },
+      ),
+    );
+  for (const part of [ceiling, ...sides, behind]) part.castShadow = false;
+  shell.scale.setScalar(SHELL);
+  return shell;
+};
+
+const TORCH = { up: 3.3, out: 0.75 } as const;
+
+const holdTorch = (side: number, z: number) => {
+  const torch = new Group();
+  const cup = new Mesh(new CylinderGeometry(0.17, 0.09, 0.3, 8), IRON);
+  const arm = new Mesh(new CylinderGeometry(0.035, 0.035, 0.6, 6), IRON);
+  arm.rotation.z = (side * Math.PI) / 3;
+  arm.position.set(side * 0.24, -0.2, 0);
+  const flame = lightFire(0.62);
+  flame.position.y = 0.05;
+  torch.add(cup, arm, flame);
+  torch.position.set(side * (HALF * SHELL - TORCH.out), TORCH.up, z);
+  return torch;
+};
+
+interface HallRoom {
+  hall: Group;
+  trophies: ReadonlyMap<AchievementPlace, Trophy>;
+  news: ReadonlyMap<AchievementPlace, Object3D>;
+  wearColours: ReturnType<typeof dressInColours>;
+  seasons: SeasonsTable;
+  standing: ReadonlyMap<HallThing, Group>;
+}
+
+const newsOver = ({ at: [x, z], floor, tall }: TrophyStand): Object3D => {
+  const news = new Group();
+  const foot = floor + PLINTH;
+  const halo = castGlow("#ffd27a", tall * 0.95, 0.75);
+  halo.rotation.x = 0;
+  halo.position.set(x, foot + tall * 0.5, z - 0.9);
+  news.add(
+    halo,
+    floatMotes(new Vector3(x, foot, z), new Vector3(1.8, tall + 0.6, 1.4), 46, {
+      color: "#ffd98a",
+      power: 5,
+      size: 0.07,
+      rise: 0.16,
+      flicker: 0.6,
+    }),
+  );
+  return news;
+};
+
+async function raiseHall(phone: boolean, breathe: () => Promise<void>): Promise<HallRoom> {
+  const size = phone ? "phone" : "desktop";
+  const stands = HALL_STANDS[size];
+  const hall = new Group();
+  hall.add(raiseShell(size));
+  await breathe();
+  const { parts, carpets, foot } = raiseSteps(STANDING_PLACES.map((place) => stands[place]));
+  const entrance = layCarpet(14 - foot, 1.9);
+  entrance.position.set(0, FLOOR + 0.02, (14 + foot) / 2);
+  const under = (place: AchievementPlace) => {
+    const stand = stands[place];
+    return place === "realm" ? daisUnder(stand) : plinthUnder(stand, Math.min(1.25, stand.tall * 0.56));
+  };
+  const stone = [...parts, ...STANDING_PLACES.flatMap(under)];
+  hall.add(
+    finishedMesh(combineParts(stone), createProcgenMasonryMaterial(), "Hall steps"),
+    asOneCarpet([entrance, ...carpets]),
+  );
+
+  const trophies = new Map<AchievementPlace, Trophy>();
+  const news = new Map<AchievementPlace, Object3D>();
+  for (const place of STANDING_PLACES) {
+    const stand = stands[place];
+    const trophy = await raiseTrophy(place, stand.tall, VELVET);
+    const [x, z] = stand.at;
+    trophy.group.position.set(x, stand.floor + FLOOR + (place === "realm" ? DAIS : PLINTH), z);
+    trophy.group.rotation.y = -Math.sign(x) * (phone ? 0.28 : 0.42);
+    const over = newsOver(stand);
+    trophies.set(place, trophy);
+    over.visible = false;
+    news.set(place, over);
+    hall.add(over);
+    await breathe();
+  }
+
+  const seasons = laySeasonsTable(SEASONS_SCALE[size]);
+  const { at, floor } = stands.seasons;
+  seasons.group.position.set(at[0], floor + FLOOR, at[1]);
+
+  const banners = SIDES.flatMap((side) =>
+    (phone ? [BACK * SHELL + 0.5] : [4, -0.1, -4.2]).map((z) => {
+      const hung = phone ? hangBanner(1.35, 4.4) : hangBanner(1.5, 4.6);
+      hung.banner.position.set(side * (phone ? 2.4 : HALF * SHELL - 0.55), phone ? 7.4 : 6.6, z);
+      hung.banner.rotation.y = phone ? 0 : -side * 0.95;
+      return hung;
+    }),
+  );
+  hall.add(...banners.map(({ banner }) => banner));
+  for (const side of SIDES) {
+    for (const z of [4.86, 0.81, -3.24, -7.29]) hall.add(holdTorch(side, z + 0.2));
+  }
+  hall.add(
+    floatMotes(new Vector3(0, 0.3, -1), new Vector3(8, 7, 13), 200, {
       color: "#ffd08a",
       power: 3,
       size: 0.045,
       rise: 0.02,
       flicker: 0.5,
     }),
-    rollMist([{ at: new Vector3(0, 0.7, -6.8), wide: 9, tall: 1.8 }], { color: "#ffcf93", power: 0.08 }),
   );
-  for (const part of [ceiling, ...sides, behind]) part.castShadow = false;
-  return hall;
+  const standing = new Map<HallThing, Group>([
+    ...[...trophies].map(([place, { group }]) => [place, group] as const),
+    ["seasons", seasons.group],
+  ]);
+  return { hall, trophies, news, wearColours: dressInColours(banners, VELVET), seasons, standing };
 }
 
-const HALL_LAND: LandSet = {
-  light: { at: [0, 3.4, -3.6], tint: "#ffd9a0", power: 16, reach: 12 },
-  ground: "hall",
-  mood: "candle",
-  pieces: [],
-  troops: [],
-  towers: [],
-  spires: [],
-  async dress({ add, heightAt, emblemUrl }) {
-    const hall = await raiseHall(emblemUrl);
-    hall.position.y = heightAt(0, 0) + 0.25;
-    add(hall);
-  },
+export interface HallShown extends FactionColours {
+  metals: Readonly<Record<AchievementPlace, TrophyMetal>>;
+  news: readonly AchievementPlace[];
+  seasons: SeasonsShown;
+}
+
+export interface HallGate {
+  before: Pose;
+  threshold: Pose;
+}
+
+export interface GreatHall {
+  stop: LandStop;
+  light: NonNullable<LandSet["light"]>;
+  show(shown: HallShown): void;
+  look(view: HallView): void;
+  spotsOf(thing: HallThing, screen: PlaceScreen): TrophySpots;
+}
+
+export interface TrophySpots {
+  sign: SpotOnScreen;
+  corner: SpotOnScreen;
+}
+
+const CLEARED_AFTER_SECONDS = 0.6;
+const CLEAR_OF_THE_EYE = { phone: 1, desktop: 3 } as const;
+const REACHES_THE_GATE_IN = 0.9;
+const GATE_SHADE = "#050303";
+
+const shadeTheGate = () => {
+  const covered = uniform(0);
+  const material = new MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false });
+  material.vertexNode = vec4(positionGeometry.xy, 0.5, 1);
+  material.colorNode = color(GATE_SHADE);
+  material.opacityNode = covered;
+  const shade = new Mesh(new PlaneGeometry(2, 2), material);
+  shade.frustumCulled = false;
+  shade.renderOrder = 999;
+  shade.visible = false;
+  return {
+    shade,
+    cover: (share: number) => {
+      covered.value = share;
+      shade.visible = share > 0;
+    },
+  };
 };
 
-const HALL_POSES = {
-  desktop: { target: [1.5, 2.6, -3], distance: 10.4, tilt: 87, turn: 2, fov: 48 },
-  phone: { target: [0, 1.1, -3], distance: 11.4, tilt: 84, turn: 0, fov: 60 },
-} as const satisfies Record<string, Pose>;
+const standsBefore = (group: Group, chosen: Group | undefined): boolean =>
+  chosen !== undefined && group.position.z > chosen.position.z + 1;
 
-export const hallPlace = landPlace(HALL_LAND, ({ phone }) => HALL_POSES[phone ? "phone" : "desktop"]);
+const isTooNear = (group: Group, { target, distance, tilt, turn }: Pose, clear: number): boolean => {
+  const eye = target[2] + distance * Math.sin(MathUtils.degToRad(tilt)) * Math.cos(MathUtils.degToRad(turn));
+  return eye < group.position.z + clear;
+};
+
+const walkBetweenViews = () => {
+  let view: HallView = null;
+  let walk: CameraFlight | null = null;
+  let walked = Infinity;
+  const pose = (screen: PlaceScreen): Pose => walk?.pose ?? hallPose(view, screen);
+  return {
+    pose,
+    to(next: HallView) {
+      if (next === view) return;
+      const from = pose(placeScreen());
+      view = next;
+      walked = 0;
+      walk = new CameraFlight({ pose: from, worn: {}, behind: null }, String(next), {
+        view: () => ({ rest: hallPose(view, placeScreen()) }),
+        wear: () => {},
+        standAt: () => {},
+      });
+    },
+    advance(seconds: number) {
+      walked += seconds;
+      walk?.advance(seconds);
+      if (walk?.hasLanded) walk = null;
+    },
+    reached: (): HallThing | null =>
+      view === null || view === "panel" || walked < CLEARED_AFTER_SECONDS ? null : view,
+  };
+};
+
+export const greatHall = (phone: boolean, { before, threshold }: HallGate): GreatHall => {
+  let room: HallRoom | null = null;
+  const gate = shadeTheGate();
+  const walk = walkBetweenViews();
+  const clear = CLEAR_OF_THE_EYE[phone ? "phone" : "desktop"];
+  const clearTheWay = ({ standing, seasons }: HallRoom) => {
+    const reached = walk.reached();
+    const chosen = reached === null ? undefined : standing.get(reached);
+    const pose = walk.pose(placeScreen());
+    for (const group of standing.values())
+      group.visible = group === chosen || !(standsBefore(group, chosen) || isTooNear(group, pose, clear));
+    if (chosen) seasons.group.visible = chosen === seasons.group;
+  };
+  return {
+    light: {
+      at: [0, HALL_LIFT + (phone ? 6.4 : 5), phone ? 3.4 : 4.4],
+      tint: "#ffd9a8",
+      power: phone ? 26 : 30,
+      reach: 17,
+      stop: HALL_STOP,
+    },
+    stop: {
+      mood: "candle",
+      hidesTheRest: true,
+      view: (screen) => ({
+        rest: walk.pose(screen),
+        door: {
+          arriving: [{ pose: before, seconds: REACHES_THE_GATE_IN }],
+          threshold,
+          within: hallEntrance(screen),
+          cover: gate.cover,
+        },
+      }),
+      async dress({ add, each, overAll, breathe }) {
+        const raised = await raiseHall(phone, breathe);
+        raised.hall.position.y = HALL_LIFT + FOOTING;
+        add(raised.hall);
+        for (const [thing, group] of raised.standing) {
+          group.position.y += HALL_LIFT + FOOTING;
+          add(group, thing);
+        }
+        overAll(gate.shade);
+        each((seconds) => {
+          walk.advance(seconds);
+          clearTheWay(raised);
+        });
+        room = raised;
+      },
+    },
+    look: walk.to,
+    spotsOf: (thing, screen) => {
+      const whole = hallPose(null, screen);
+      return { sign: signAt(thing, whole, screen), corner: cornerAt(thing, whole, screen) };
+    },
+    show(shown) {
+      if (!room) return;
+      for (const [place, { cast }] of room.trophies) cast(shown.metals[place]);
+      for (const [place, over] of room.news) over.visible = shown.news.includes(place);
+      room.seasons.show(shown.seasons);
+      room.wearColours(shown);
+    },
+  };
+};

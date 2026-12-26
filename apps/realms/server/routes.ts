@@ -3,6 +3,7 @@ import {
   isPartner,
   presentsOperatorToken,
   SEASON_ONE_PLAYERS_PATH,
+  SEASON_ZERO_PLAYER_PATH,
   SHARE_PATH,
   type Partner,
 } from "@realms-world/identity";
@@ -71,7 +72,7 @@ import { handleNotificationPreferences } from "./notification-preferences";
 import { NEWS_EMAIL_OPT_OUT_PATH } from "./news-email-link";
 import { handleNewsEmailOptOut } from "./news-email-opt-out";
 import { handleProfile, handleProfiles } from "./profiles";
-import { handleKeepSeasonOnePlayers, handleSeasonOnePlayers } from "./season-one-players";
+import { handleKeepSeasonPlayers, handleSeasonOnePlayers, handleSeasonZeroPlayer } from "./season-players";
 import { handleAccountCount, handleRevenue, readableByDocs } from "./public-stats";
 import { handleLayerswapRoutes, routeCheckWorldOf } from "./layerswap-routes";
 import { handleAccountsHealth, handleChatHealth } from "./health";
@@ -190,6 +191,10 @@ export const routeIdentityRequest = async (
   if (pathname === SEASON_ONE_PLAYERS_PATH && request.method === "GET") {
     if (!(await withinPublicBudget(env, "profiles", request))) return json({ error: "too_many_requests" }, 429);
     return handleSeasonOnePlayers(request, auth, env.DB);
+  }
+  if (pathname === SEASON_ZERO_PLAYER_PATH && request.method === "GET") {
+    if (!(await withinPublicBudget(env, "profiles", request))) return json({ error: "too_many_requests" }, 429);
+    return handleSeasonZeroPlayer(request, auth, env.DB);
   }
   if (pathname === "/api/stats/accounts" && request.method === "GET") {
     if (!(await withinPublicBudget(env, "stats", request))) return json({ error: "too_many_requests" }, 429);
@@ -319,7 +324,10 @@ export const routeIdentityRequest = async (
     if (!(await withinPublicBudget(env, "directory", request))) return json({ error: "too_many_requests" }, 429);
     return handleDirectoryHistory(request, { db: env.DB, ...platform });
   }
-  if (pathname === "/api/operator/season-one-players") return handleKeepSeasonOnePlayers(request, env.DB);
+  if (pathname === "/api/operator/season-zero-players")
+    return handleKeepSeasonPlayers("season_zero_players", request, env.DB);
+  if (pathname === "/api/operator/season-one-players")
+    return handleKeepSeasonPlayers("season_one_players", request, env.DB);
   if (pathname === "/api/operator/glory-carry") return handleGloryCarry(request, env);
   if (pathname === "/api/operator/skin-grant") return handleSkinGrant(request, env);
   if (pathname.startsWith(OPERATOR_CREDITS_PATH)) {

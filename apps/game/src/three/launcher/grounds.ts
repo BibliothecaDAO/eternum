@@ -101,7 +101,6 @@ const SHAPES = {
       return null;
     },
   },
-  hall: { bounds: { col: [-6, 6], row: [-6, 6] }, biomeAt: () => BiomeType.Grassland },
 } satisfies Record<string, Shape>;
 
 export type ShapeName = keyof typeof SHAPES;
@@ -137,7 +136,6 @@ export const GROUNDS = {
     taken: ["keep"],
     clear: (x, z) => Math.abs(x) < 3.4 || Math.hypot(x - GATE_SPIRE[0], z - GATE_SPIRE[1]) < 5,
   },
-  hall: { shape: "hall", taken: [], clear: () => true },
 } satisfies Record<string, Ground>;
 
 export type GroundName = keyof typeof GROUNDS;

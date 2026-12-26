@@ -564,17 +564,31 @@
     }
   },
   "shell-profile": {
+    "label": "Great Hall",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-place='hall']:has([data-metal]) [data-hall='achievements']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/hall-half/profile"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/profile"
+    }
+  },
+  "shell-profile-you": {
     "label": "Profile",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
     "selector": "html[data-place='hall'] [data-hall='you']:not(:has([data-loading]))",
     "local": {
       "kind": "route",
-      "path": "/lab/app/season-running/profile"
+      "path": "/lab/app/season-running/profile#you"
     },
     "dev": {
       "kind": "route",
-      "path": "/profile"
+      "path": "/profile#you"
     }
   },
   "shell-referrals": {

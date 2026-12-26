@@ -1,6 +1,7 @@
 import { FINGER_PRESS, type UiLook } from "../ui-look";
-import { image, row, text, type UiBox, type UiTextStyle, withAlpha } from "../ui-node";
+import { image, row, text, type UiBox, type UiTextStyle } from "../ui-node";
 import { textWidth } from "../ui-type";
+import { darkStrip } from "./dark-strip";
 
 interface PriceAmount {
   iconUrl: string;
@@ -37,7 +38,6 @@ const HELD = {
   phone: { height: 32, icon: 20, letters: 14, gap: 4, side: 10, between: 12, add: 22, plus: 11 },
   desktop: { height: 34, icon: 22, letters: 15, gap: 6, side: 12, between: 18, add: 22, plus: 11 },
 } as const;
-const STRIP = { dark: 0.72, radius: 6 } as const;
 
 export const priceOf = (look: UiLook) => {
   const { type, tone, disc, surface } = look;
@@ -102,7 +102,7 @@ export const priceOf = (look: UiLook) => {
       gap: between,
       align: "center",
       pad: [0, side, 0, side],
-      paint: { fill: withAlpha(tone.ground, STRIP.dark), radius: STRIP.radius },
+      paint: darkStrip(look),
     });
   };
 

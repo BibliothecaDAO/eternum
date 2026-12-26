@@ -1,6 +1,6 @@
 import type { GameRef } from "@bibliothecadao/eternum/shard";
 import { siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
-import { gloryAmount } from "@bibliothecadao/eternum/game-client";
+import { gloryAmount, type NativeModelName } from "@bibliothecadao/eternum/game-client";
 import {
   HISTORY_PAGE_LIMIT,
   readGameRows,
@@ -49,9 +49,9 @@ export type RaceHome = RaceDeeds & {
   lords: number;
 };
 
-const numberOf = (value: unknown): number => Number(BigInt(String(value)));
+export const numberOf = (value: unknown): number => Number(BigInt(String(value)));
 
-const rowsOf = (snapshot: HeraldGameSnapshot, model: (typeof HOME_MODELS)[number]) =>
+export const rowsOf = (snapshot: HeraldGameSnapshot, model: NativeModelName) =>
   snapshot.models.find((each) => each.model === model)?.rows.map(({ value }) => value) ?? [];
 
 const homeFacts = (snapshot: HeraldGameSnapshot, home: number) => {

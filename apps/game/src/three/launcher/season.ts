@@ -222,7 +222,7 @@ async function buildRace(stage: Stage, name: SizeName): Promise<Race> {
 }
 
 interface SeasonStop {
-  stop: Required<LandStop>;
+  stop: Required<Pick<LandStop, "view" | "dress">>;
   standIn<Stood extends Place>(place: Stood): Stood & SeasonPlace;
 }
 

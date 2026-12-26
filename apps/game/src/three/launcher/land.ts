@@ -49,15 +49,15 @@ import { qualityModelPath } from "@/three/utils/quality-model";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import { worldOrigin } from "@/three/world-origin";
 
-import { OUTSIDE } from "./camera-flight";
+import { OUTSIDE, type Worn } from "./camera-flight";
 import { type Pose, setCameraToPose } from "./camera-pose";
 import { sceneLightOf } from "@/three/scene-light";
 import { lightFromTheFront } from "./front-light";
 import { type Growth, growthFile, type Land, landFile, pageOf, unpackGrowth, unpackLand } from "./ground-file";
 import { groundRequest, GROUNDS } from "./grounds";
 import { joinStill } from "./join-still";
-import type { Fronted, LandSet, Piece } from "./land-set";
-import { MoodSky, sunWay } from "./mood-sky";
+import type { Fronted, LandSet, LandStop, Piece } from "./land-set";
+import { blendMoods, type Mood, MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
 import { raisePeaks } from "./peaks";
 import type { LandStops, Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
@@ -185,6 +185,7 @@ async function buildLand(
     hemisphere: new HemisphereLight(),
   };
   const sky = new MoodSky(scene, mood);
+  let wornMood: Mood = mood;
   const updates: ((delta: number) => void)[] = [];
   const looks: ((view: TerrainPropView) => void)[] = [];
   const releases = [...models.values()].map((gltf) => () => releaseMeshes(gltf.scene));
@@ -287,13 +288,15 @@ async function buildLand(
       await breathe();
     }
   };
-  const standDressing = async (dress: LandSet["dress"], { into, named, breathe, isWanted }: Dressing) => {
+  const standDressing = async (dress: NonNullable<LandStop["dress"]>, { into, named, breathe, isWanted }: Dressing) => {
     const before = new Set(into.children);
+    const over: Object3D[] = [];
     await dress({
       add: (object, thing) => {
         into.add(object);
         nameIn(named, thing, [object]);
       },
+      overAll: (object) => void over.push(object),
       each: (update) =>
         void updates.push((delta) => {
           if (into.visible) update(delta);
@@ -315,21 +318,33 @@ async function buildLand(
     }
     const ofThings = new Set([...named.values()].flat());
     for (const joined of joinStill(dressing().filter((object) => !ofThings.has(object)))) into.add(joined);
-    await readyInTurn(dressing(), { breathe, isWanted });
+    await readyInTurn([...dressing(), ...over], { breathe, isWanted });
+    if (over.length > 0) scene.add(...over);
   };
 
   const rooms = new Map<string, Group>();
-  let shown: readonly string[] = [OUTSIDE];
+  let whatStands: readonly Object3D[] = [];
+  let worn: Worn = { [OUTSIDE]: 1 };
+  let shownStops = "";
   let stoodAt = OUTSIDE;
   let isStill = true;
   const viewOf = (stop: string) => set.stops?.[stop]?.view(screen()) ?? { rest: stand(screen()) };
-  const show = (stops: readonly string[]) => {
-    shown = stops;
-    for (const [stop, room] of rooms) {
-      if (room.visible === stops.includes(stop)) continue;
-      room.visible = !room.visible;
-      shadowRefresh.markMovingCasters();
-    }
+  const showOnly = (stops: readonly string[]) => {
+    if (shownStops === stops.join()) return;
+    shownStops = stops.join();
+    const showsTheRest = !stops.every((stop) => set.stops?.[stop]?.hidesTheRest);
+    for (const object of whatStands) object.visible = showsTheRest;
+    for (const [stop, room] of rooms) room.visible = stops.includes(stop);
+    shadowRefresh.markMovingCasters();
+  };
+  const wear = (next: Worn) => {
+    worn = next;
+    const stops = Object.keys(worn).toSorted();
+    wornMood = blendMoods(
+      stops.map((stop) => ({ mood: MOODS[set.stops?.[stop]?.mood ?? set.mood], weight: worn[stop]! })),
+    );
+    sky.wear(wornMood);
+    showOnly(stops);
   };
   const raise: LandStops["raise"] = async (stop, breathe) => {
     const dress = set.stops?.[stop]?.dress;
@@ -354,28 +369,28 @@ async function buildLand(
     return room;
   };
   const drawUnseen: LandStops["drawUnseen"] = (stop, draw) => {
-    const shownBefore = shown;
-    show([stop]);
+    const wornBefore = worn;
+    wear({ [stop]: 1 });
     for (const update of updates) update(0);
     lights.sun.shadow.needsUpdate = true;
     const drawStop = () => draw(viewOf(stop).rest);
     if (things) things.warm(drawStop);
     else drawStop();
-    show(shownBefore);
+    wear(wornBefore);
   };
   const stops: LandStops | undefined = set.stops && {
     toRaise: Object.entries(set.stops).flatMap(([stop, { dress }]) => (dress ? [stop] : [])),
     raise,
     drawUnseen,
     view: viewOf,
-    show(inSight) {
+    wear(next) {
       isStill = false;
-      show(inSight);
+      wear(next);
     },
     standAt(stop) {
       isStill = true;
       stoodAt = stop;
-      show([stop]);
+      wear({ [stop]: 1 });
     },
   };
 
@@ -425,7 +440,7 @@ async function buildLand(
   const lightHeart = () => {
     if (!set.light) return;
     const lamp = sceneLightOf(scene);
-    if (!lamp) return void updates.push(warmLights(set.light.tint));
+    if (!lamp) return void updates.push(warmLights(set.light));
     if (!lamp.claim(set)) return;
     const { at, tint, power, reach } = set.light;
     lamp.light.color.set(tint);
@@ -433,12 +448,13 @@ async function buildLand(
     Object.assign(lamp.light, { intensity: power, distance: reach });
   };
 
-  const warmLights = (tint: string) => {
+  const warmLights = ({ tint, stop }: NonNullable<LandSet["light"]>) => {
     const warm = new Color(tint);
     return () => {
+      const share = stop ? (worn[stop] ?? 0) : 1;
       for (const light of [lights.sun, lights.ambient]) {
-        light.color.lerp(warm, HEARTH.warmth);
-        light.intensity *= HEARTH.power;
+        light.color.lerp(warm, HEARTH.warmth * share);
+        light.intensity *= 1 + (HEARTH.power - 1) * share;
       }
     };
   };
@@ -473,6 +489,7 @@ async function buildLand(
       built((index + 1) / pieces.length);
       await breathe();
     }
+    whatStands = scene.children.filter((object) => !(object instanceof Light) && object !== terrain.object3d);
     if (named.size > 0 || set.stops) things = standThings(scene, named, () => playSound("scene.point"));
   } catch (error) {
     dispose();
@@ -507,7 +524,7 @@ async function buildLand(
       terrain.update(delta);
       things?.advance(delta, pose);
     },
-    lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: mood.grade }),
+    lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: wornMood.grade }),
     dispose,
   };
 }

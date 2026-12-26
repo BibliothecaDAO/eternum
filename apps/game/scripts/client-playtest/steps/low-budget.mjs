@@ -1,6 +1,10 @@
+import { ACHIEVEMENT_PLACES } from "@bibliothecadao/eternum/game-client";
+
 import { completed, failed } from "../evidence.mjs";
-import { DOORS, pressAndArrive, standsAt, wayHome } from "./launcher.mjs";
+import { wordAt, wordGroupAt } from "../../words-table.mjs";
+import { DOORS, pressAndArrive, pressDrawn, standsAt, wayHome } from "./launcher.mjs";
 import { goTo, inScene } from "./shared.mjs";
+import { readUntil } from "../wait.mjs";
 
 const REST_MS = 4_000;
 const HOME = "home";
@@ -11,6 +15,7 @@ const LOW_BUDGET = {
   home: { triangles: 200_000, draws: 120 },
   islands: { triangles: 210_000, draws: 140 },
   season: { triangles: 120_000, draws: 70 },
+  hall: { triangles: 100_000, draws: 84 },
   skins: { triangles: 250_000, draws: 120 },
   shop: { triangles: 130_000, draws: 90 },
 };
@@ -52,6 +57,44 @@ const HOME_AT_REST = restIn(HOME, async ({ browser }) => {
   return {};
 });
 
+const HALL = "hall";
+const PLATE = 'a[href="/profile"]';
+const HALL_THINGS = [...Object.keys(ACHIEVEMENT_PLACES), "seasons"];
+const HALL_TABS = wordGroupAt("hall.tabs").filter((tab) => tab !== "achievements");
+
+const backToTheTrophies = {
+  play: pressAndArrive(wordAt("hall.tabs.achievements"), HALL),
+  watchMs: 0,
+  verify: () => completed({}),
+};
+
+const HALL_ADDRESS = { friends: "/referrals" };
+
+const restInTheHall = (state, press) => ({
+  ...restIn(HALL, async (context) => {
+    const wanted = HALL_ADDRESS[state] ?? `/profile#${state}`;
+    await press(context);
+    const opened = await readUntil(
+      () => context.browser.read("JSON.stringify(location.pathname + location.hash)"),
+      (address) => address === wanted,
+      REST_MS,
+    );
+    if (opened !== wanted) throw new Error(`${state} was pressed, ${opened} stands`);
+    return {};
+  }),
+  name: `low-budget-hall-${state}`,
+});
+
+const HALL_AT_REST = [
+  restIn(HALL, pressDrawn(PLATE, HALL)),
+  ...HALL_THINGS.flatMap((thing) => [
+    restInTheHall(thing, pressDrawn(`[data-trophy="${thing}"]`, HALL)),
+    { name: `hall-from-${thing}`, ...backToTheTrophies },
+  ]),
+  ...HALL_TABS.map((tab) => restInTheHall(tab, pressAndArrive(wordAt(`hall.tabs.${tab}`), HALL))),
+  { name: "home-from-hall", play: wayHome, watchMs: 0, verify: () => completed({}) },
+];
+
 export const lowBudgetSteps = (openTheMatch, backHome) => [
   restIn("map", async (context) => {
     if (!(await openTheMatch(context)).onMap) throw new Error("The match's map was never drawn");
@@ -61,6 +104,7 @@ export const lowBudgetSteps = (openTheMatch, backHome) => [
   { name: "map-from-realm", play: goTo("Map", "map"), watchMs: 0, verify: inScene("map") },
   backHome,
   HOME_AT_REST,
+  ...HALL_AT_REST,
   ...Object.entries(DOORS).flatMap(([place, label]) => [
     restIn(place, pressAndArrive(label, place)),
     { name: `home-from-${place}`, play: wayHome, watchMs: 0, verify: () => completed({}) },

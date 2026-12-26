@@ -23,10 +23,11 @@ import { MeshBasicNodeMaterial, type NodeFrame, NodeUpdateType, RendererUtils, T
 import type { AspectId } from "@bibliothecadao/types";
 
 import { type Pose, setCameraToPose } from "./camera-pose";
+import type { HallThing } from "./hall-stands";
 import type { HomeIsles } from "./home-isles";
 import type { PlaceScreen } from "./place";
 
-export type ThingName = keyof HomeIsles | `tower-${AspectId}`;
+export type ThingName = keyof HomeIsles | HallThing | `tower-${AspectId}`;
 export type LitName = ThingName | "army";
 
 export interface Things {

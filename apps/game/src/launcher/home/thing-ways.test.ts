@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
 
 import type { HomeFacts } from "./home-screen";
-import { thingWaysOf } from "./use-pressed-things";
+import { thingWaysOf } from "./thing-ways";
 
 const door = (href: string) => ({ word: href, iconUrl: "", href });
 const doors = { shop: door("/shop"), season: door("/season") } as HomeFacts["doors"];

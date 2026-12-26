@@ -24,7 +24,7 @@ const onEscapeKey = (event: KeyboardEvent) => {
   escapeClosers.at(-1)?.();
 };
 
-function closeOnEscape(closeOf: CloseOf, layer: "above" | "beneath" = "above"): Close {
+export function closeOnEscape(closeOf: CloseOf, layer: "above" | "beneath" = "above"): Close {
   const entry = () => closeOf()?.();
   if (escapeClosers.length === 0) window.addEventListener("keydown", onEscapeKey, true);
   if (layer === "above") escapeClosers.push(entry);

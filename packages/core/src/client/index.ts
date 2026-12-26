@@ -59,7 +59,13 @@ export {
 } from "./views/veil-boss-standing";
 export {
   ACHIEVEMENT_MODELS,
+  ACHIEVEMENT_PLACES,
+  achievementCountsOf,
+  achievementTargets,
+  bestAchievements,
   readGloryStanding,
+  type AchievementCounts,
+  type BestAchievement,
   type AchievementName,
   type AchievementPlace,
   type AchievementStanding,
