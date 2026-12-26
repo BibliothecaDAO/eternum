@@ -4,8 +4,7 @@ import type { IconMeaning } from "../../ui/design-system/icon-meaning";
 // it imports by relative path only.
 
 /** A release's sections in the order it lists them: what touches every mode, then each mode. */
-const PATCH_MODES = ["all", "frontier", "blitz", "eternum"] as const;
-export type PatchMode = (typeof PATCH_MODES)[number];
+export type PatchMode = "all" | "frontier" | "blitz" | "eternum";
 
 export const PATCH_KINDS = ["highlight", "new", "balance", "fix"] as const;
 type PatchKind = (typeof PATCH_KINDS)[number];

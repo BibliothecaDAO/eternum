@@ -1,8 +1,8 @@
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useFramePart } from "@/hooks/use-frame-part";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import { cornerBadge, icon, name as nameMark, panel, TONE, TYPE } from "@/three/ui/ui-kit";
-import { row, stack, text, type UiBox } from "@/three/ui/ui-node";
+import { icon, name as nameMark, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
@@ -45,34 +45,29 @@ interface StripView {
 }
 
 const chatStrip = ({ line: { from, said }, unread, press }: StripView, width: number): UiBox =>
-  stack(
-    [
-      panel({
-        face: "button",
-        label: words.chatWord,
-        width,
-        height: HEIGHT,
-        pad: [0, 20, 0, 20],
-        press,
-        disabled: press === undefined,
-        attributes: { "data-chat-strip": "" },
-        body: [
-          row(
-            [
-              icon(iconUrl("chat"), ICON),
-              from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),
-              text(said, TYPE.body, from ? TONE.ink : TONE.muted, {
-                lines: 1,
-                shrink: true,
-                grow: 1,
-                writtenByPlayer: from !== undefined,
-              }),
-            ],
-            { gap: 8, align: "center", height: HEIGHT },
-          ),
+  panel({
+    face: "button",
+    label: words.chatWord,
+    width,
+    height: HEIGHT,
+    pad: [0, 20, 0, 20],
+    press,
+    badge: unread > 0 ? { word: String(unread), label: words.unreadChatMessages(unread) } : undefined,
+    disabled: press === undefined,
+    attributes: { "data-chat-strip": "" },
+    body: [
+      row(
+        [
+          icon(iconUrl("chat"), ICON),
+          from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),
+          text(said, TYPE.body, from ? TONE.ink : TONE.muted, {
+            lines: 1,
+            shrink: true,
+            grow: 1,
+            writtenByPlayer: from !== undefined,
+          }),
         ],
-      }),
-      unread > 0 && cornerBadge({ word: String(unread), label: words.unreadChatMessages(unread) }, { right: width }),
+        { gap: 8, align: "center", height: HEIGHT },
+      ),
     ],
-    { width, height: HEIGHT },
-  );
+  });

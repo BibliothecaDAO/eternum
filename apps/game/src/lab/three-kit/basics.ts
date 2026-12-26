@@ -70,6 +70,7 @@ export const panelSamples: PartSamples = ({ kit, iconUrl, width, hold }) => [
   column([kit.panel({ face: "well", chosen: true, press, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ face: "quiet", press, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ face: "button", pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
+  kit.panel({ face: "button", width: 120, height: 40, badge: { word: "12" }, body: [] }),
   ...[false, true].map((chosen) =>
     column(
       [kit.panel({ face: "block", chosen, press, height: 54, pad: [6, 12, 6, 12], body: [kit.read("A place")] })],

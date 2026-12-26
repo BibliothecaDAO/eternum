@@ -1,4 +1,4 @@
-import { formatExact, sharedWords } from "@bibliothecadao/types";
+import { formatExact } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
 

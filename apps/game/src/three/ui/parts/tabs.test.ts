@@ -167,7 +167,7 @@ it("shares the whole width among tabs that have no picture, each within a finger
   expect(placed.children[0]!.children.map(({ width }) => width)).toEqual([across, across, across]);
   const [chosen, ...rest] = nonEmpty(line.children).map((tab) => (tab.kind === "box" ? tab : column([])));
   expect(Math.max(chosen!.height ?? 0, chosen!.leastPress ?? 0)).toBeGreaterThanOrEqual(FINGER_PRESS);
-  for (const tab of rest) expect(tab.paint).not.toEqual(chosen!.paint);
+  for (const tab of nonEmpty(rest)) expect(tab.paint).not.toEqual(chosen!.paint);
 });
 
 it("keeps a row of words even until one comes too near its rim, which then takes its own room", () => {

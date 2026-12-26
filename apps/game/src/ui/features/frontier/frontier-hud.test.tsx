@@ -408,7 +408,7 @@ it("opens the launcher's Settings over the match from the Menu, with Leave game,
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   await fromMenu(wordTable.settingsWord);
-  await act(() => vi.waitFor(() => expect(surfaceNamed(wordTable.settingsWord)).not.toBeNull()));
+  await vi.waitFor(() => expect(surfaceNamed(wordTable.settingsWord)).not.toBeNull());
   const settings = surfaceNamed(wordTable.settingsWord)!;
   expect(surfaceNamed("Menu")).toBeNull();
   const buttons = [...settings.querySelectorAll("button")];

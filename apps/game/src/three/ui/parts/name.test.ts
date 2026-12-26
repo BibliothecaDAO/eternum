@@ -40,11 +40,11 @@ it("says a name is on its way, and gives none", () => {
   show({
     name: "Lord 04af",
     state: "waiting",
-    stateLabel: "On its way",
+    stateLabel: "Being read",
     seal: { iconUrl: "/seal.png", label: "Seal" },
   });
   const waiting = surface.querySelector('[aria-busy="true"]')!;
-  expect(waiting.getAttribute("aria-label")).toBe("On its way");
+  expect(waiting.getAttribute("aria-label")).toBe("Being read");
   expect(surface.textContent).toBe("");
   expect(surface.querySelector("[data-seal-holder]")).toBeNull();
 });

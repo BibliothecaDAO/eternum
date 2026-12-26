@@ -1,7 +1,7 @@
 import type { kitOf } from "@/three/ui/ui-kit";
 import type { UiLook } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { badgeSamples, cornerBadgeSamples } from "./badge";
+import { badgeSamples } from "./badge";
 import {
   buttonSamples,
   emptyStateSamples,
@@ -57,7 +57,6 @@ const GALLERY = {
   iconButton: iconButtonSamples,
   chip: chipSamples,
   badge: badgeSamples,
-  cornerBadge: cornerBadgeSamples,
   mark: markSamples,
   portrait: portraitSamples,
   figure: figureSamples,

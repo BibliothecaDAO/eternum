@@ -18,7 +18,7 @@ import { InboxWindow } from "./inbox-window";
 
 const PRIZE = 1_420n * 10n ** 18n;
 const DAY = 86_400;
-const owed = { seasonTitle: "Season 1", lords: PRIZE, deadline: 5 * DAY, secondsLeft: 5 * DAY, urgent: false };
+const owed = { seasonTitle: "Season 12", lords: PRIZE, deadline: 5 * DAY, secondsLeft: 5 * DAY, urgent: false };
 const onClose = vi.fn();
 let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
 
@@ -52,7 +52,7 @@ it("tells a won prize, its time left, and leads to the wallet it goes to", async
   await openInbox("gifts", { ...owed, status: "waiting" });
   for (const told of [
     `${lordsTextOf(PRIZE)} ${sharedWords.lords}`,
-    words.inbox.prizeWhy("Season 1"),
+    words.inbox.prizeWhy(owed.seasonTitle),
     words.inbox.left(formatDuration(5 * DAY)),
   ])
     expect(page.text()).toContain(told);

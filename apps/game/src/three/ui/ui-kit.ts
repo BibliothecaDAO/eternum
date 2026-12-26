@@ -1,6 +1,6 @@
 import { APP_SHEET } from "@/tokens";
 
-import { badgeOf, cornerBadgeOf } from "./parts/badge";
+import { type BadgeOptions, badgeOf, cornerBadgeOf } from "./parts/badge";
 import { chipOf } from "./parts/chip";
 import { figureOf } from "./parts/figure";
 import { listOf } from "./parts/list";
@@ -100,6 +100,7 @@ interface UiInnerPanelOptions
   chosen?: boolean;
   disabled?: boolean;
   section?: boolean;
+  badge?: BadgeOptions;
   body: UiChildren;
 }
 
@@ -152,6 +153,7 @@ export const kitOf = (look: UiLook) => {
     chosen,
     disabled = false,
     section = false,
+    badge,
     body,
     label,
     tip,
@@ -176,7 +178,22 @@ export const kitOf = (look: UiLook) => {
       href: disabled ? undefined : href,
       attributes: disabled ? { ...attributes, disabled: "" } : attributes,
     };
-    return plateOf(look)(column(body, { ...placement, pad, element }), { face, edge, edgeWidth, pointed, chosen });
+    const standing = plateOf(look)(column(body, { ...placement, pad, element }), {
+      face,
+      edge,
+      edgeWidth,
+      pointed,
+      chosen,
+    });
+    if (!badge) return standing;
+    const { key, width, height, grow } = placement;
+    return stack([standing, cornerBadgeOf(look)(badge, { right: "end" })], {
+      key,
+      width,
+      height,
+      grow,
+      justify: "end",
+    });
   };
 
   const standingPanel = ({
@@ -393,7 +410,6 @@ export const kitOf = (look: UiLook) => {
     rule,
     chip: chipOf(look),
     badge: badgeOf(look),
-    cornerBadge: cornerBadgeOf(look),
     mark: markOf(look),
     button,
     iconButton,
@@ -468,7 +484,6 @@ export const {
   rule,
   chip,
   badge,
-  cornerBadge,
   bar,
   card,
   cardGrid,
