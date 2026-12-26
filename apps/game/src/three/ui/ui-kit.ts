@@ -24,6 +24,7 @@ import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
 import { chevronOf } from "./parts/chevron";
 import { clearFrameOf } from "./parts/clear-frame";
+import { speechOf } from "./parts/speech";
 import { paneOf } from "./parts/pane";
 import { paragraphOf } from "./parts/paragraph";
 import { plateOf, type PlateOptions, roomIn } from "./parts/plate";
@@ -103,6 +104,7 @@ interface UiInnerPanelOptions
   disabled?: boolean;
   section?: boolean;
   badge?: BadgeOptions;
+  folds?: "up" | "down";
   body: UiChildren;
 }
 
@@ -165,6 +167,7 @@ export const kitOf = (look: UiLook) => {
     voice,
     attributes,
     pad: room,
+    folds,
     ...placement
   }: UiInnerPanelOptions): UiBox => {
     const pad = room && roomIn(look, face, room);
@@ -180,7 +183,8 @@ export const kitOf = (look: UiLook) => {
       href: disabled ? undefined : href,
       attributes: disabled ? { ...attributes, disabled: "" } : attributes,
     };
-    const standing = plateOf(look)(column(body, { ...placement, pad, element }), {
+    const inside = folds ? [row([...body, chevronOf(look)(folds)], { gap: 8, align: "center", grow: 1 })] : body;
+    const standing = plateOf(look)(column(inside, { ...placement, pad, element }), {
       face,
       edge,
       edgeWidth,
@@ -438,7 +442,7 @@ export const kitOf = (look: UiLook) => {
     paragraph: paragraphOf(look),
     ...paneOf(look),
     ...clearFrameOf(look),
-    chevron: chevronOf(look),
+    ...speechOf(look),
     tree: treeOf(look),
     menu: menuOf(look),
     ...fieldsOf(look),
@@ -515,8 +519,9 @@ export const {
   codeBoxes,
   sizeRow,
   menu,
-  chevron,
   clearFrame,
+  quote,
+  speech,
   paneGroup,
   paneLine,
   paragraph,

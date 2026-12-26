@@ -2,17 +2,27 @@ import { type AspectId, aspectName, formatClockTime } from "@bibliothecadao/type
 import type { ReadPlace } from "@/ui/features/social/realtime-chat/hooks/chat-map";
 import { placeKey, type SharedPlace } from "@/ui/features/social/realtime-chat/model/place";
 import { linkWords, mentions, messageParts } from "@/ui/features/social/realtime-chat/model/mentions";
-import { appLook, button, chip, name as nameMark, portrait, TONE, TYPE, paragraph, rule } from "@/three/ui/ui-kit";
+import {
+  appLook,
+  button,
+  chip,
+  name as nameMark,
+  portrait,
+  TONE,
+  TYPE,
+  paragraph,
+  quote,
+  rule,
+  speech,
+} from "@/three/ui/ui-kit";
 import type { Rank } from "@/three/ui/parts/ranked-face";
 import type { UiTint } from "@/three/ui/ui-look";
-import { column, row, stack, text, type UiBox, type UiChildren, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 const FACE = 32;
 const FACE_GAP = 12;
-const LINE_AIR = 4;
-const BAR = { width: 3, gap: 8, air: 2 } as const;
 
 export interface ChatPlayer {
   id: string;
@@ -71,7 +81,7 @@ export const chatLines = (view: LinesView): UiNode[] =>
   view.lines.flatMap((line) => [...(line.day ? [rule({ word: line.day })] : []), chatLine(line, view)]);
 
 const chatLine = (line: ChatLine, view: LinesView): UiBox => {
-  const { from, quote } = line;
+  const { from, quote: quoted } = line;
   const press = () => view.open(line.id);
   const parts = line.isMuted || isPlaceAlone(line) ? [] : messageParts(line.content, view.names);
   const actions = view.actionsOf(line);
@@ -83,7 +93,7 @@ const chatLine = (line: ChatLine, view: LinesView): UiBox => {
       column(
         [
           from && senderLine(from),
-          quote && quoteLine(quote, () => view.showQuoted(quote.id)),
+          quoted && quoteLine(quoted, () => view.showQuoted(quoted.id)),
           ...saidIn(line, parts, view, press),
           isOpened && actionButtons(actions, view.readPlace),
         ],
@@ -92,34 +102,15 @@ const chatLine = (line: ChatLine, view: LinesView): UiBox => {
     ],
     { gap: FACE_GAP, grow: 1 },
   );
-  const wash = { fill: appLook().hover };
-  return stack(
-    [
-      said,
-      view.canPoint &&
-        !isOpened &&
-        reply && {
-          ...button(words.chat.reply, reply, { size: "small" }),
-          height: LINE_AIR * 2 + TYPE.strong.line,
-          offset: [0, -LINE_AIR],
-          whenPointed: true,
-        },
-    ],
-    {
-      key: line.id,
-      justify: "end",
-      pad: [LINE_AIR, LINE_AIR, LINE_AIR, LINE_AIR],
-      pointedInside: true,
-      paint: isOpened || view.litId === line.id ? wash : undefined,
-      hover: wash,
-      element: {
-        tag: "li",
-        press,
-        attributes: { "data-message-id": line.id },
-        showWhen: view.call?.id === line.id ? String(view.call.times) : undefined,
-      },
-    },
-  );
+  return speech({
+    key: line.id,
+    said,
+    answer: view.canPoint && !isOpened && reply ? button(words.chat.reply, reply, { size: "small" }) : undefined,
+    lit: isOpened || view.litId === line.id,
+    press,
+    showWhen: view.call?.id === line.id ? String(view.call.times) : undefined,
+    attributes: { "data-message-id": line.id },
+  });
 };
 
 const isPlaceAlone = ({ place, content }: ChatLine): boolean => place?.name === content.trim();
@@ -138,27 +129,14 @@ export const playerName = ({ name, aspect, sealed }: Pick<ChatPlayer, "name" | "
         : { iconUrl: iconUrl(aspectMeaning(aspect)), name: aspectName(aspect), wordless: true },
   });
 
-const quoteLine = ({ name, aspect, excerpt }: NonNullable<ChatLine["quote"]>, press: () => void): UiBox => ({
-  ...besideBar(
-    [
+const quoteLine = ({ name, aspect, excerpt }: NonNullable<ChatLine["quote"]>, press: () => void): UiBox =>
+  quote({
+    press,
+    told: [
       nameMark({ name, size: "small", tint: aspectTint(aspect, "gold") }),
       text(excerpt, TYPE.label, TONE.muted, { lines: 1, shrink: true, grow: 1, writtenByPlayer: true }),
     ],
-    TONE.lineStrong,
-  ),
-  key: "quote",
-  hover: { fill: appLook().hover },
-  element: { tag: "button", press },
-});
-
-export const besideBar = (told: UiChildren, bar: UiColor): UiBox =>
-  row(
-    [
-      column([], { width: BAR.width, paint: { fill: bar } }),
-      row(told, { gap: 6, align: "center", grow: 1, shrink: true, pad: [BAR.air, 0, BAR.air, 0] }),
-    ],
-    { gap: BAR.gap, align: "stretch" },
-  );
+  });
 
 const saidIn = (line: ChatLine, parts: MessageParts, view: LinesView, press: () => void): UiNode[] => {
   if (line.isMuted) return [text(words.chat.muted, TYPE.body, TONE.muted)];

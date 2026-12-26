@@ -3,14 +3,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 
 import { AudioManager } from "@/audio/core/AudioManager";
 import { VERBOSE_LOGS_ENABLED } from "@/utils/dev-mode";
-import {
-  backoff,
-  type BlockList,
-  GLOBAL_CHAT_CHANNEL_ID,
-  isBlockList,
-  RealtimeClient,
-  UNCLAIMED_NAME,
-} from "@bibliothecadao/types";
+import { backoff, type BlockList, isBlockList, RealtimeClient, UNCLAIMED_NAME } from "@bibliothecadao/types";
 import type {
   DirectMessage,
   DirectMessageOutboundMessage,
