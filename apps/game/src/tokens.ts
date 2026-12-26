@@ -250,6 +250,8 @@ export const FONTS = {
 } as const;
 
 export const TITLE_FACE = `"Exo 2 Figures", ${FONTS.game}`;
+export const BIG_BUTTON_FACE = ['"Realms Plain R"', TITLE_FACE].join(", ");
+export const LETTERS_OF_EVERY_FACE = "AaR0";
 
 /**
  * Each face as the brand kit ships it, with its licence beside it (public/fonts/SOURCE.md). A face's files claim every
@@ -280,6 +282,13 @@ export const FONT_FACES = [
     fontWeight: "100 900",
     fontDisplay: "swap",
     unicodeRange: "U+25, U+2B-2E, U+30-39",
+  },
+  {
+    fontFamily: '"Realms Plain R"',
+    src: 'url("/fonts/realms-plain-r.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+    unicodeRange: "U+52, U+72",
   },
   {
     fontFamily: '"Cinzel"',

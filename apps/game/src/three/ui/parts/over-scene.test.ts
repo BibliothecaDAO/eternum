@@ -2,7 +2,7 @@ import { beforeEach, expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { FONT_FACES, FONTS, TITLE_FACE } from "@/tokens";
+import { BIG_BUTTON_FACE, FONT_FACES, FONTS, LETTERS_OF_EVERY_FACE, TITLE_FACE } from "@/tokens";
 
 import { hudLook } from "../hud-look";
 import { sizeWithin } from "../ui-layout";
@@ -48,13 +48,36 @@ const wordsOf = (node: UiNode): UiText[] =>
 it("letters the main button and every title in the titles' face, and what is read in the reading face", () => {
   const press = () => {};
   const [play] = wordsOf(bigButton({ word: "Play", press }, { phone: true }));
-  expect([play.text, play.style.family]).toEqual(["Play", TITLE_FACE]);
+  expect([play.text, play.style.family]).toEqual(["Play", BIG_BUTTON_FACE]);
   for (const { type } of [APP_LOOK, hudLook("frontier", true), hudLook("frontier", false)]) {
     const { heading, place, ...read } = type;
     expect([heading.family, place.family]).toEqual([TITLE_FACE, TITLE_FACE]);
     for (const role of ["body", "strong", "value", "figure", "control", "label", "badge", "caps"] as const)
       expect(read[role].family).toBe(FONTS.body);
   }
+});
+
+const holds = (face: (typeof FONT_FACES)[number], letter: string) => {
+  if (!("unicodeRange" in face)) return true;
+  const code = letter.codePointAt(0)!;
+  return face.unicodeRange.split(", ").some((range) => {
+    const [from, to = from] = range.replace("U+", "").split("-");
+    return code >= parseInt(from, 16) && code <= parseInt(to, 16);
+  });
+};
+const faceOf = (family: string, letter: string) =>
+  family.split(", ").find((name) => FONT_FACES.some((face) => face.fontFamily === name && holds(face, letter)));
+
+it("draws a big button's R without the tail a title's R keeps, and its other letters as a title's", () => {
+  const drawn = (family: string, word: string) => [...word].map((letter) => faceOf(family, letter));
+  const [plain, title] = ['"Realms Plain R"', faceOf(TITLE_FACE, "E")];
+  expect(drawn(BIG_BUTTON_FACE, "PREpre")).toEqual([title, plain, title, title, plain, title]);
+  expect(faceOf(TITLE_FACE, "R")).toBe(FONTS.game.split(", ")[0]);
+});
+
+it("waits for every face before the first drawing, the ones that hold a few letters too", () => {
+  const waitedFor = FONT_FACES.filter((face) => [...LETTERS_OF_EVERY_FACE].some((letter) => holds(face, letter)));
+  expect(waitedFor).toEqual(FONT_FACES);
 });
 
 it("draws the digits of a title in the reading face, whose 1 is no capital I", () => {

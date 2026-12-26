@@ -49,6 +49,7 @@
     "prove:map-context": "node ./scripts/sheet-map/prove.mjs",
     "build:app-backgrounds": "node ./asset-sources/app-backgrounds/build.mjs",
     "brand:display-font": "bash scripts/build-display-font.sh",
+    "brand:plain-r": "bash scripts/build-plain-r.sh",
     "brand:surfaces": "tsx scripts/build-brand-surfaces.ts",
     "check:app-backgrounds": "node ./asset-sources/app-backgrounds/build.mjs --check",
     "inventory:map-context": "node ./scripts/sheet-map/inventory.mjs",

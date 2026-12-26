@@ -19,5 +19,7 @@ it, and the Credits and licences page lists them.
   its 500 and 700 too. Its licence is `exo-2.OFL.txt`.
 - `cinzel-regular.woff2`, `cinzel-semibold.woff2`: Cinzel (The Cinzel Project Authors), buttons, tabs and the bar's
   places. The brand kit's files (`02-Fonts/Cinzel`), unmodified. Its licence is `cinzel.OFL.txt`.
+- `realms-plain-r.woff2`: the one letter R of `cinzel-semibold.woff2`, for "R" and "r" alike, on the big buttons, whose
+  other letters are Realms Titling's. `pnpm --dir apps/game brand:plain-r` writes it. Its licence is `cinzel.OFL.txt`.
 
 To replace another file, copy the new release unmodified and update its licence file from the release's OFL.txt.

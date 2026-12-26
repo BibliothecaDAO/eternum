@@ -4,6 +4,7 @@ import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { stoodAt } from "@/testing/stood-at";
+import { BIG_BUTTON_FACE } from "@/tokens";
 
 import { kitOf } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
@@ -101,7 +102,7 @@ it.each(SCREENS)(
     };
     const [home, start] = [stands(true), stands(false)];
     expect(home.doors).toEqual(start.doors);
-    expect(home.letters.family).toBe(start.letters.family);
+    expect([home.letters.family, start.letters.family]).toEqual([BIG_BUTTON_FACE, BIG_BUTTON_FACE]);
     expect(home.letters.size).toBeLessThan(start.letters.size);
     expect([home.tile.left, home.tile.right]).toEqual([start.tile.left, start.tile.right]);
     expect(home.tile.top).toBeGreaterThan(start.tile.top);
