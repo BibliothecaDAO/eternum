@@ -1,6 +1,6 @@
 import { sharedWords } from "@bibliothecadao/types";
 
-import { type COMMUNITY, communityPlace } from "@/shell/community";
+import { COMMUNITY } from "@/shell/community";
 import { REALMS_WORLD_LINK } from "@/shell/frame/footer-links";
 import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
 import { paneGroup, paneLine, panel, rule, TONE, TYPE } from "@/three/ui/ui-kit";
@@ -10,16 +10,17 @@ import { words } from "@/ui/design-system/kit/words";
 
 const LINE_HEIGHT = 44;
 
-type CommunityName = (typeof COMMUNITY)[number]["name"];
+type CommunityMark = (typeof COMMUNITY)[number]["icon"];
 type Open = (address: string) => void;
 
 const GROUP_OF = {
-  Discord: "talk",
-  Telegram: "talk",
-  X: "talk",
-  CoinGecko: "behind",
-  GitHub: "behind",
-} as const satisfies Record<CommunityName, "talk" | "behind">;
+  "brand-discord": "talk",
+  "brand-telegram": "talk",
+  "brand-x": "talk",
+  "brand-coingecko": "behind",
+  "brand-github": "behind",
+} as const satisfies Record<CommunityMark, "talk" | "behind">;
+const MARKS = Object.keys(GROUP_OF) as CommunityMark[];
 
 const QUIET_LINKS = [
   { word: words.footer.short.terms, to: SHELL_ROUTE_PATHS.terms },
@@ -38,18 +39,17 @@ const linkRow = (lead: string, title: string, detail: string, to: string, open: 
   });
 
 const placeRows = (group: "talk" | "behind", open: Open): UiBox[] =>
-  (Object.keys(GROUP_OF) as CommunityName[])
-    .filter((name) => GROUP_OF[name] === group)
-    .map((name) => {
-      const { href, icon } = communityPlace(name);
-      return linkRow(
+  MARKS.filter((mark) => GROUP_OF[mark] === group).flatMap((mark) =>
+    COMMUNITY.filter(({ icon }) => icon === mark).map(({ name, icon, href }) =>
+      linkRow(
         iconUrl(icon),
-        name === "CoinGecko" ? sharedWords.lords : name,
-        words.footer.places[name],
+        icon === "brand-coingecko" ? sharedWords.lords : name,
+        words.footer.places[icon],
         href,
         open,
-      );
-    });
+      ),
+    ),
+  );
 
 const quietLine = (open: Open): UiBox =>
   row(
@@ -69,13 +69,13 @@ const quietLine = (open: Open): UiBox =>
   );
 
 export const linkLines = (guide: string, open: Open): UiChildren => {
-  const { learn, talk, behind, guide: guideWords, places } = words.footer;
+  const { learn, talk, behind, guide: guideWords } = words.footer;
   return [
     paneGroup(learn, [linkRow(iconUrl("book"), guideWords.word, guideWords.line, guide, open)]),
     paneGroup(talk, placeRows("talk", open)),
     paneGroup(behind, [
       ...placeRows("behind", open),
-      linkRow(REALMS_MARK.small, REALMS_WORLD_LINK.word, places.home, REALMS_WORLD_LINK.to, open),
+      linkRow(REALMS_MARK.small, REALMS_WORLD_LINK.word, words.footer.home, REALMS_WORLD_LINK.to, open),
     ]),
     column([rule(), quietLine(open)], { key: "quiet" }),
   ];

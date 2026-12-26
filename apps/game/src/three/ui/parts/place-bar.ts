@@ -1,7 +1,7 @@
 import { titled, type UiLook } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiTextStyle } from "../ui-node";
 import { textOverhang, textWidth } from "../ui-type";
-import { badgeOf } from "./badge";
+import { cornerBadgeOf } from "./badge";
 import { placeCornerOf, type PlaceCornerOptions } from "./place-corner";
 import { placeFootOf, type PlaceFootOptions } from "./place-foot";
 import { plateOf } from "./plate";
@@ -83,7 +83,7 @@ const doorElement = (
 export const placeBarOf = (look: UiLook) => {
   const { type, tone } = look;
   const plate = plateOf(look);
-  const badge = badgeOf(look);
+  const cornerBadge = cornerBadgeOf(look);
   const placeFoot = placeFootOf(look);
   const placeCorner = placeCornerOf(look);
 
@@ -106,6 +106,13 @@ export const placeBarOf = (look: UiLook) => {
       doors.map((each, index) =>
         doorOn(each, measures, { at: [start + index * doorWidth, top], width: doorWidth, phone: screen.phone }, open),
       );
+    const marksOf = (doors: readonly PlaceDoor[], start: number) =>
+      doors.map(({ word, count, news }, index) => {
+        const said = count ? String(count) : news && NEWS_SIGN;
+        const right = start + (index + 1) * doorWidth;
+        const stands = right === width ? "alone" : "joined";
+        return said && { ...cornerBadge({ word: said, isNews: !count }, { right, top, stands }), key: `mark-${word}` };
+      });
     return stack(
       [
         plate(stack([], { key: "rail", width, height: rail, offset: [0, top], element: { tag: "div" } }), {
@@ -114,6 +121,8 @@ export const placeBarOf = (look: UiLook) => {
         ...doorsFrom(before, 0),
         ...doorsFrom(after, side + middle),
         play && playTile(play, measures, side),
+        ...marksOf(before, 0),
+        ...marksOf(after, side + middle),
       ],
       { width, height, element: { tag: "div", label, attributes: { role: "navigation" } } },
     );
@@ -127,16 +136,10 @@ export const placeBarOf = (look: UiLook) => {
   ): UiBox => {
     const { icon, letters, gap, inset } = door;
     const style: UiTextStyle = { ...type.labelStrong, size: letters, line: Math.round(letters + 2) };
-    const said = count ? String(count) : news && NEWS_SIGN;
-    const mark = said ? badge({ word: said, isNews: !count }) : null;
-    const picture = stack(
-      [
-        image(iconUrl, icon),
-        mark && { ...mark, untouched: true, offset: [icon - (mark.width ?? 0) / 2, phone ? 0 : -3] as const },
-      ],
-      { width: icon, height: icon, lifts: true },
-    );
-    const inside = [picture, text(word, style, isOpen ? tone.gold : tone.ink, { lines: 1 })];
+    const inside = [
+      stack([image(iconUrl, icon)], { width: icon, height: icon, lifts: true }),
+      text(word, style, isOpen ? tone.gold : tone.ink, { lines: 1 }),
+    ];
     const seat = { gap, align: "center", justify: "center", grow: 1 } as const;
     const size = { width: width - inset * 2, height: rail - inset * 2 };
     const face = stack([(phone ? column : row)(inside, { ...seat, ...size })], {

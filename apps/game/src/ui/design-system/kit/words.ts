@@ -1917,13 +1917,13 @@ const FOOTER_WORDS = {
   behind: "Behind the game",
   guide: { word: "How to play", line: "Every rule of the game" },
   places: {
-    Discord: "Help, players, bug reports",
-    Telegram: "The group chat",
-    X: "News and announcements",
-    CoinGecko: "The prizes' token: today's price",
-    GitHub: "The code our games are made of",
-    home: "Our home page",
+    "brand-discord": "Help, players, bug reports",
+    "brand-telegram": "The group chat",
+    "brand-x": "News and announcements",
+    "brand-coingecko": "The prizes' token: today's price",
+    "brand-github": "The code our games are made of",
   },
+  home: "Our home page",
   owner: "© 2026 BibliothecaDAO",
 } as const;
 

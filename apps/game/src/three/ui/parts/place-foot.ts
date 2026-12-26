@@ -73,7 +73,7 @@ export const placeFootOf = (look: UiLook) => {
     way: PlaceWay,
     size: (typeof PHONE | typeof COMPUTER) & { width: number },
   ): Sized => {
-    const { width, height, icon } = size;
+    const { width, height } = size;
     const { arrowUrl, press } = place;
     const arrow = arrowUrl === undefined ? undefined : image(arrowUrl, ARROW);
     return {
@@ -81,7 +81,6 @@ export const placeFootOf = (look: UiLook) => {
         {
           ...place,
           way,
-          countAt: [icon - 6, -3],
           beside: arrow,
           faint: press === undefined,
           element: footButton(place),

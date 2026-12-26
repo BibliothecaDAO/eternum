@@ -1,6 +1,6 @@
 import { APP_SHEET } from "@/tokens";
 
-import { badgeOf } from "./parts/badge";
+import { badgeOf, cornerBadgeOf } from "./parts/badge";
 import { chipOf } from "./parts/chip";
 import { figureOf } from "./parts/figure";
 import { listOf } from "./parts/list";
@@ -393,6 +393,7 @@ export const kitOf = (look: UiLook) => {
     rule,
     chip: chipOf(look),
     badge: badgeOf(look),
+    cornerBadge: cornerBadgeOf(look),
     mark: markOf(look),
     button,
     iconButton,
@@ -467,6 +468,7 @@ export const {
   rule,
   chip,
   badge,
+  cornerBadge,
   bar,
   card,
   cardGrid,

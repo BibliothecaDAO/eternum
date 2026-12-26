@@ -1,6 +1,6 @@
 import type { UiLook } from "../ui-look";
 import { image, row, stack, text, type UiBox, type UiElement, type UiNode, type UiTextStyle } from "../ui-node";
-import { type BadgeOptions, badgeOf } from "./badge";
+import { type BadgeOptions, cornerBadgeOf } from "./badge";
 import { pickedRimOf } from "./picked-rim";
 import { plateOf } from "./plate";
 
@@ -25,7 +25,6 @@ interface PlacePieceOptions {
   word: string;
   iconUrl: string;
   count?: BadgeOptions;
-  countAt: readonly [number, number];
   beside?: UiNode;
   faint?: boolean;
   chosen?: boolean;
@@ -37,25 +36,18 @@ interface PlacePieceOptions {
 export const placePieceOf = (look: UiLook) => {
   const { type, tone } = look;
   const plate = plateOf(look);
-  const badge = badgeOf(look);
+  const cornerBadge = cornerBadgeOf(look);
   const pickedRim = pickedRimOf(look);
   const wordStyle: UiTextStyle = { ...type.labelStrong, ...WORD };
 
   const picture = (
-    {
-      iconUrl,
-      count,
-      countAt,
-      beside,
-      faint,
-    }: Pick<PlacePieceOptions, "iconUrl" | "count" | "countAt" | "beside" | "faint">,
+    { iconUrl, beside, faint }: Pick<PlacePieceOptions, "iconUrl" | "beside" | "faint">,
     size: number,
   ): UiBox =>
     stack(
       [
         image(iconUrl, size, { opacity: faint ? FAINT : 1 }),
         beside && row([beside], { offset: [size + 3, 0], height: size, align: "center" }),
-        count ? { ...badge(count), offset: countAt } : false,
       ],
       { width: size, height: size },
     );
@@ -86,13 +78,22 @@ export const placePieceOf = (look: UiLook) => {
   };
 
   const placePiece = (options: PlacePieceOptions, size: PlacePieceSize): UiBox => {
-    const { chosen } = options;
+    const { chosen, count } = options;
     const { width, height } = size;
     const rim = chosen && {
       ...pickedRim(width - 2 * CHOSEN_RIM.side, height - CHOSEN_RIM.top - CHOSEN_RIM.foot),
       offset: [CHOSEN_RIM.side, CHOSEN_RIM.top] as const,
     };
-    return piece([rim, ...pictureOverWord(options, size)], { ...options, chosen: false }, size);
+    const face = piece(
+      [rim, ...pictureOverWord(options, size)],
+      { ...options, chosen: false, offset: undefined },
+      size,
+    );
+    return stack([face, count && cornerBadge(count, { right: width, stands: "joined" })], {
+      width,
+      height,
+      offset: options.offset,
+    });
   };
 
   return { placePiece, piece, picture, pictureOverWord };

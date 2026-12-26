@@ -23,6 +23,7 @@ const TILE = {
 const DOT = 10;
 const GAP = 3;
 const RIM_WIDTH = 1.5;
+const PAST_THE_SIDE = { alone: 3, joined: -3 } as const;
 
 export const badgeOf =
   (look: UiLook) =>
@@ -85,3 +86,15 @@ export const badgeOf =
       ...said,
     });
   };
+
+export const cornerBadgeOf = (look: UiLook) => {
+  const badge = badgeOf(look);
+  return (
+    options: BadgeOptions,
+    { right, top = 0, stands = "alone" }: { right: number; top?: number; stands?: keyof typeof PAST_THE_SIDE },
+  ): UiBox => {
+    const mark = badge(options);
+    const { width = 0, height = 0 } = mark;
+    return { ...mark, untouched: true, offset: [right + PAST_THE_SIDE[stands] - width, top - height / 2] };
+  };
+};

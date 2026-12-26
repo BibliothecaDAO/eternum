@@ -1,6 +1,6 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, stack, text, type UiBox, type UiElement, type UiInsets } from "../ui-node";
-import { type BadgeOptions, badgeOf } from "./badge";
+import { type BadgeOptions, cornerBadgeOf } from "./badge";
 import { plateOf } from "./plate";
 
 const SIZES = {
@@ -8,14 +8,6 @@ const SIZES = {
   narrow: { width: 56, height: 48, icon: 28, pad: [0, 0, 6, 0] },
 } as const satisfies Record<string, { width: number; height: number; icon: number; pad: UiInsets }>;
 const LETTERS = { size: 12, line: 15 } as const;
-const BADGE_AT = [-20, 3] as const;
-const WIDE_BADGE = { over: 2, up: 6 } as const;
-
-const badgeSeat = (plateWidth: number, badgeWidth: number): [number, number] => {
-  const raised = plateWidth + WIDE_BADGE.over - badgeWidth;
-  const seat = plateWidth + BADGE_AT[0];
-  return raised < seat ? [raised, -WIDE_BADGE.up] : [seat, BADGE_AT[1]];
-};
 
 interface WordPlateOptions {
   word: string;
@@ -34,7 +26,7 @@ interface WordPlateOptions {
 
 export const wordPlateOf = (look: UiLook) => {
   const plate = plateOf(look);
-  const badgeMark = badgeOf(look);
+  const cornerBadge = cornerBadgeOf(look);
   return (options: WordPlateOptions): UiBox => {
     const { word, iconUrl, press, href, label = word, tip, size = "regular", tint = "ink", badge } = options;
     const { chosen = false, attributes } = options;
@@ -58,7 +50,6 @@ export const wordPlateOf = (look: UiLook) => {
     });
     const face = plate(drawn, { face: "block", chosen });
     if (badge === undefined) return face;
-    const mark = badgeMark(badge);
-    return stack([face, { ...mark, offset: badgeSeat(width, mark.width ?? 0) }], { width, height });
+    return stack([face, cornerBadge(badge, { right: width })], { width, height });
   };
 };
