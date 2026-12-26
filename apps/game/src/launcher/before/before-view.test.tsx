@@ -79,7 +79,9 @@ it.each([1440, 390, 360])(
       members: { [first!.orderId]: 40, [second!.orderId]: 69 },
     });
     const { page, says, address } = await stand(width);
-    await says(words.countdown.units.days);
+    const { days, hours, minutes, seconds } = words.countdown.units;
+    const inOneLine = new RegExp(`^\\d{2}${days}\\d{2}${hours}\\d{2}${minutes}\\d{2}${seconds}$`);
+    await settled(() => expect(page.querySelector('[role="timer"]')?.textContent).toMatch(inOneLine));
     await says(words.preseason.count(109));
     await says(words.preseason.registered);
     await says(words.preseason.friendTicket);

@@ -180,13 +180,7 @@ const formatUtcOpening = (unixSeconds: number | null | undefined, nowSeconds: nu
 
 const COUNTDOWN_WORDS = {
   opens: (date: string) => `Opens ${date}`,
-  units: {
-    days: "DAYS",
-    hours: "HOURS",
-    minutes: "MIN",
-    seconds: "SEC",
-  },
-  inOneLine: ({ days, hours, minutes, seconds }: CountdownParts) => `${days}d ${hours}h ${minutes}m ${seconds}s`,
+  units: { days: "d", hours: "h", minutes: "m", seconds: "s" } satisfies CountdownParts,
   free: "Free to play",
 } as const;
 const untilOpening = (seconds: number): string => {
