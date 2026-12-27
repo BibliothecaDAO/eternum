@@ -296,8 +296,9 @@ takes the place of another. As many run at once as the memory free at the start 
 (`scripts/client-playtest/free-memory.mjs`: the machine's, or what is left under its jobs' ceiling when that is less),
 one at least, and never more than `--width` (default one for every two cores). Each leaves its evidence and `run.log` in
 `<run>/<scene>/<viewport>/` (`<scene>-webgpu/` when it plays on WebGPU) and every verdict in `<run>/verdicts.json`. It
-fails (exit 1) naming each play that failed. Scene names play those alone:
-`pnpm --dir apps/game playtest:landing lab-oath-slots`, on every screen each is made for (`SCENARIO_VIEWPORTS`).
+fails (exit 1) naming each play that failed. A change to the ponds or the nature places plays `lab-nature-places` by
+name, which no landing plays. Scene names play those alone: `pnpm --dir apps/game playtest:landing lab-oath-slots`, on
+every screen each is made for (`SCENARIO_VIEWPORTS`).
 
 At Low it plays every place on WebGPU (`lab-low-budget`), where a shader the engine refuses fails the play, and the map
 and Home on WebGL2 (`lab-low-floor`), what the weakest phones draw with. Both hold the drawing budget.
@@ -714,7 +715,9 @@ the Hollow at the Spire's hex twice; the Deep's key opens the Spire's sheet inst
 only the next layer is offered and checks the command, new occupancy and camera arrival.
 
 An army that cannot explore has its Refill under it on the map while the player owns one (`/lab/game?scenario=refills`);
-its panel holds the same Refill at any stamina, its Oaths a line each, and its four relics, each opened by a press.
+its panel holds the same Refill at any stamina, its Oaths a line each, and its four relics, each opened by a press. On a
+computer the map keeps the picked army's keys beside its open panel; on a phone the panel covers them. `lab-army-keys`
+presses Enter the Veil that way, then Refill in the panel and on the map.
 
 The stamina effects paths are `/lab/game?scenario=stamina-mist` and `stamina-wind`: select the realm's first army, open
 its panel, read its bar and Full in timer. `pnpm --dir apps/game playtest:landing lab-stamina-mist lab-stamina-wind`

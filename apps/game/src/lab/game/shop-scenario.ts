@@ -5,7 +5,7 @@ import {
   type NativeRows,
   type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
-import { FRAGMENT_SPEND_COMMANDS, getHexesWithinRadius } from "@bibliothecadao/types";
+import { BiomeType, FRAGMENT_SPEND_COMMANDS, getHexesWithinRadius } from "@bibliothecadao/types";
 import { armyRealmSpire, type FragmentSpendCommand, isAtExpeditionSpire } from "@bibliothecadao/eternum";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import { nativeBindings } from "@/runtime/world/native-bindings";
@@ -17,7 +17,7 @@ import { freshPlace, LAB_GAME, wire, type LabCommand, type LabFact, type LabScen
 import { type AbiItem, decodeCommandValue } from "@/testing/frontier/command-abi";
 import { labQuestRulesFact } from "./quest-scenario";
 import { seedArmyRelics } from "./relics-scenario";
-import { spireScenario } from "./spire-scenario";
+import { revealedTile, spireScenario } from "./spire-scenario";
 import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 const FRAGMENTS_HELD = 1_500n;
@@ -76,13 +76,15 @@ const stepTiredFromTheSpire = (chain: NativeFactStore, now: number): LabFact[] =
   const taken = new Set([...chain.rows("TileOccupancy")].map(({ col, row }) => `${col},${row}`));
   const isClear = ({ col, row }: { col: number; row: number }) =>
     !taken.has(`${col},${row}`) && !isAtExpeditionSpire(spire, { x: col, y: row });
-  const clear = getHexesWithinRadius(army.col, army.row, 3).find(
-    (hex) => isClear(hex) && chain.get("TileOpt", { game_id: 1, alt: false, col: hex.col, row: hex.row }),
-  );
-  if (!clear) throw new Error("No seen tile lies clear of the spire");
+  const isSeen = ({ col, row }: { col: number; row: number }) =>
+    Boolean(chain.get("TileOpt", { game_id: 1, alt: false, col, row }));
+  const open = getHexesWithinRadius(army.col, army.row, 3).filter(isClear);
+  const clear = open.find(isSeen) ?? open[0];
+  if (!clear) throw new Error("No tile lies clear of the spire");
   const { owner } = chain.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   const slot = chain.require("RealmSlot", realmSlotKey({ game_id: 1, owner }, 0));
   return [
+    ...(isSeen(clear) ? [] : [revealedTile("0x1ac2", clear, BiomeType.Underground)]),
     {
       model: "RealmSlot",
       key: chain.wireKeyOf("RealmSlot", slot)!,
