@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::felt::Felt;
 use crate::schema::Registry;
-use crate::scope::{self, ExpeditionRules, Rule, Scope, ScopeReader, ScopeRow, derive_scope, row_in_scope, scope_input_keys};
+use crate::scope::{self, ExpeditionRules, Rule, Scope, ScopeReader, ScopeRow, derive_scope, row_in_scope, scope_input_keys, stored_keys};
 use crate::values::{Fact, felt, field};
 
 pub enum Miss {
@@ -68,8 +68,9 @@ impl<'r> FactStore<'r> {
         let derived = self.scope.get_or_init(|| {
             let first = |model: &str| self.in_game(model).next();
             let rules = ExpeditionRules::read(first("SliceRules"), first("GameRegistry"), first("SettlementRules"))?;
-            let scope = derive_scope(Some(&self.actor), self.timestamp, rules, &StoreReader { store: self, rules }, None)?;
-            let keys = scope.keys()?;
+            let reader = StoreReader { store: self, rules };
+            let scope = derive_scope(Some(&self.actor), self.timestamp, rules, &reader, None)?;
+            let keys = stored_keys(&scope.keys()?, &reader)?;
             Ok((scope, keys))
         });
         derived.as_ref().map_err(|_| Miss::Unknown)

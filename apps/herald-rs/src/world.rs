@@ -8,7 +8,7 @@ use crate::fold::{Fold, Row};
 use crate::holdings::Holdings;
 use crate::overlay::Overlay;
 use crate::schema::{Registry, Scope as ModelScope};
-use crate::scope::{self, Scope, ScopeReader, ScopeRow, derive_scope, row_in_scope};
+use crate::scope::{self, Scope, ScopeReader, ScopeRow, derive_scope, row_in_scope, stored_keys};
 use crate::tables::TABLES;
 use crate::values::{felt, field};
 
@@ -38,7 +38,7 @@ pub enum Refusal {
     Status(u16, Value),
 }
 
-struct GameReader<'a> {
+pub struct GameReader<'a> {
     fold: &'a Fold,
     registry: &'a Registry,
     game: u32,
@@ -214,12 +214,11 @@ impl World {
         actor: Option<&str>,
         visit: Option<&str>,
     ) -> Result<Scope, String> {
-        let reader = GameReader {
-            fold: &self.fold,
-            registry,
-            game,
-        };
-        derive_scope(actor, self.clock, self.fold.expedition_rules(game)?, &reader, visit)
+        derive_scope(actor, self.clock, self.fold.expedition_rules(game)?, &self.reader(registry, game), visit)
+    }
+
+    pub fn reader<'a>(&'a self, registry: &'a Registry, game: u32) -> GameReader<'a> {
+        GameReader { fold: &self.fold, registry, game }
     }
 
     pub fn has_game(&self, registry: &Registry, game: u32) -> bool {
@@ -235,7 +234,7 @@ impl World {
         scope: &Scope,
         only: Option<&[usize]>,
     ) -> Result<ModelRows<'_>, String> {
-        let keys = scope.keys()?;
+        let keys = stored_keys(&scope.keys()?, &self.reader(registry, game))?;
         let models: Vec<usize> = match only {
             Some(only) => snapshot_models(registry, &[]).map_err(refusal_text)?.into_iter().filter(|model| only.contains(model)).collect(),
             None => snapshot_models(registry, &[]).map_err(refusal_text)?,
@@ -249,12 +248,14 @@ impl World {
 
     pub fn scope_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<(usize, &Arc<Row>)>, String> {
         self.refuse_evicted(registry, game, models)?;
-        Ok(key_rows(&self.fold, registry, game, keys, models))
+        Ok(key_rows(&self.fold, registry, game, &stored_keys(keys, &self.reader(registry, game))?, models))
     }
 
-    pub fn shown_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Vec<(usize, &Arc<Row>)> {
+    pub fn shown_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<(usize, &Arc<Row>)>, String> {
+        let shown = &self.overlay.shown;
         let now = |model: usize, shown: &Arc<Row>| self.overlay.fold.current(model, owner_of(registry, model, game), &shown.key);
-        key_rows(&self.overlay.shown, registry, game, keys, models).into_iter().map(|(model, shown)| (model, now(model, shown).unwrap_or(shown))).collect()
+        let keys = stored_keys(keys, &GameReader { fold: shown, registry, game })?;
+        Ok(key_rows(shown, registry, game, &keys, models).into_iter().map(|(model, shown)| (model, now(model, shown).unwrap_or(shown))).collect())
     }
 
     pub fn snapshot(
@@ -282,7 +283,7 @@ impl World {
         }
         refuse_unnarrowed(registry, game, &models, &filters)?;
         let scope = self.scope(registry, game, actor).map_err(bad_request)?;
-        let scope_keys = scope.keys().map_err(bad_request)?;
+        let scope_keys = scope.keys().and_then(|keys| stored_keys(&keys, &self.reader(registry, game))).map_err(bad_request)?;
         let held = models
             .iter()
             .map(|model| Ok((*model, self.snapshot_rows(registry, *model, game, &scope, &scope_keys, &filters)?)))

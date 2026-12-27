@@ -11,7 +11,7 @@ use crate::layout::{self, Addition, Removal};
 use crate::frontier::{DayClosing, REWARD_STORIES, closing_ranks};
 use crate::ingest::Window;
 use crate::schema::{Registry, STORY_EVENT};
-use crate::scope::{self, ExpeditionRules, RowKeys, ScopeReader, ScopeRow, derive_scope, row_keys, scope_input_keys};
+use crate::scope::{self, ExpeditionRules, RowKeys, ScopeReader, ScopeRow, derive_scope, row_keys, scope_input_keys, stored_keys};
 use crate::values::{Fact, field, number};
 use crate::felt::Felt;
 use crate::tables::{StoryParticipants, TABLES};
@@ -823,7 +823,7 @@ impl History {
         let mut found = FoundInputs::new();
         loop {
             let reader = ReviewReader { found: &found, missing: RefCell::default() };
-            let derived = derive_scope(actor, end_at, expedition, &reader, visit).and_then(|scope| scope.keys());
+            let derived = derive_scope(actor, end_at, expedition, &reader, visit).and_then(|scope| stored_keys(&scope.keys()?, &reader));
             let missing = reader.missing.into_inner();
             if missing.is_empty() {
                 return derived.map_err(ReviewError::Scope);

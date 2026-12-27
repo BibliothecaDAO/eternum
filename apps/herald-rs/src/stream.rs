@@ -7,7 +7,7 @@ use tokio::sync::mpsc;
 
 use crate::fold::Row;
 use crate::handover::{HandedMessage, HandedStream};
-use crate::scope::{self, RowKeys, scope_input_keys};
+use crate::scope::{self, RowKeys, ScopeReader, scope_input_keys};
 use crate::subscription::{Selection, Snapshot, Subscription, View};
 use crate::tables::TABLES;
 use crate::world::is_finalized;
@@ -70,15 +70,20 @@ pub struct SetRow {
     pub model: Arc<str>,
     pub row: Arc<Row>,
     fact: Arc<OnceLock<Fact>>,
+    keys: Arc<OnceLock<Result<RowKeys, String>>>,
 }
 
 impl SetRow {
     pub fn new(model: Arc<str>, row: Arc<Row>) -> SetRow {
-        SetRow { model, row, fact: Arc::default() }
+        SetRow { model, row, fact: Arc::default(), keys: Arc::default() }
     }
 
     pub fn fact(&self) -> &Fact {
         self.fact.get_or_init(|| self.row.value())
+    }
+
+    pub fn keys(&self, spacing: Option<i64>, read: &dyn ScopeReader) -> Result<&RowKeys, String> {
+        self.keys.get_or_init(|| scope::row_keys_with_allies(&self.model, self.fact(), spacing, read)).as_ref().map_err(String::clone)
     }
 
     pub fn identity(&self) -> DelRow {
@@ -170,13 +175,14 @@ fn wire(body: &Body, epoch: &str, seq: u64) -> String {
     }
 }
 
-pub fn row_stream_keys(row: &SetRow, spacing: Option<i64>) -> Result<Option<Vec<String>>, String> {
+pub fn row_stream_keys(row: &SetRow, spacing: Option<i64>, read: &dyn ScopeReader) -> Result<Option<Vec<String>>, String> {
     if TABLES.scope_rule_models.iter().any(|model| **model == *row.model) {
         return Ok(None);
     }
-    match scope::row_keys(&row.model, row.fact(), spacing)? {
+    match row.keys(spacing, read)? {
         RowKeys::Shared => Ok(None),
-        RowKeys::Keys(mut keys) => {
+        RowKeys::Keys(keys) => {
+            let mut keys = keys.clone();
             keys.extend(scope_input_keys(&row.model, row.fact(), spacing)?);
             Ok(Some(keys))
         }
@@ -529,7 +535,7 @@ impl Hub {
         let Some(streams) = self.games.get(&game) else { return Ok(()) };
         let mut named: Option<Vec<u64>> = Some(Vec::new());
         for row in diff.set.iter().chain(previous) {
-            match row_stream_keys(row, spacing)? {
+            match row_stream_keys(row, spacing, &view.reader(game))? {
                 None => {
                     named = None;
                     break;

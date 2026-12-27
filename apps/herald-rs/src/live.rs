@@ -2,7 +2,7 @@ use futures_util::{FutureExt, SinkExt, StreamExt, stream};
 use arc_swap::ArcSwap;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
 use std::convert::Infallible;
 use std::sync::{Arc, OnceLock};
@@ -302,9 +302,14 @@ impl Shared {
         }
         let head = self.head();
         let view = self.view(&head);
-        for (game, (set, del, previous)) in group_by_game(changes, &streamed) {
-            let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), set, del };
-            let published = head.world.fold.expedition_rules(game).and_then(|rules| hub.publish_diff(game, diff, &previous, rules.map(|rules| rules.spacing), &view, acting));
+        for (game, (mut set, del, previous)) in group_by_game(changes, &streamed) {
+            let published = head.world.fold.expedition_rules(game).and_then(|rules| {
+                let told: HashSet<DelRow> = set.iter().map(SetRow::identity).collect();
+                let rows = view.rows_with_other_keys(game, set.iter().chain(&previous))?;
+                set.extend(rows.into_iter().filter(|row| !told.contains(&row.identity())));
+                let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), set, del };
+                hub.publish_diff(game, diff, &previous, rules.map(|rules| rules.spacing), &view, acting)
+            });
             if let Err(error) = published {
                 hub.end_game(game, &error);
             }

@@ -13,6 +13,9 @@ const TABLES_JSON: &str =
 
 const SYNC_SETS: [&str; 5] = ["owners", "entities", "realms", "realmTraits", HOMES];
 pub const HOMES: &str = "homes";
+const ENTITIES: &str = "entities";
+const ALLIES: &str = "allies";
+const MEMBERSHIP: &str = "HomeAspect";
 
 pub enum Rule {
     Shared,
@@ -171,6 +174,15 @@ pub enum RowKeys {
     Keys(Vec<String>),
 }
 
+impl RowKeys {
+    pub fn held_by(&self, scope_keys: &HashSet<String>) -> bool {
+        match self {
+            RowKeys::Shared => true,
+            RowKeys::Keys(keys) => keys.iter().any(|key| scope_keys.contains(key)),
+        }
+    }
+}
+
 pub fn row_keys(model: &str, row: &Fact, spacing: Option<i64>) -> Result<RowKeys, String> {
     match rule(model) {
         Rule::Internal => Ok(RowKeys::Keys(Vec::new())),
@@ -212,6 +224,45 @@ pub fn row_keys(model: &str, row: &Fact, spacing: Option<i64>) -> Result<RowKeys
     }
 }
 
+fn split_key<'k>(key: &'k str, set: &str) -> Option<(&'k str, &'k str)> {
+    let value = key.strip_prefix(set)?.strip_prefix(':')?;
+    Some(value.split_at(value.find('@').unwrap_or(value.len())))
+}
+
+pub fn row_keys_with_allies(model: &str, row: &Fact, spacing: Option<i64>, read: &dyn ScopeReader) -> Result<RowKeys, String> {
+    let RowKeys::Keys(mut keys) = row_keys(model, row, spacing)? else { return Ok(RowKeys::Shared) };
+    let mut allies = Vec::new();
+    for (entity, epoch) in keys.iter().filter_map(|key| split_key(key, ENTITIES)) {
+        for home in read.read(MEMBERSHIP, &[lookup::home_aspect(&Value::String(entity.to_string()))?])? {
+            allies.push(format!("{ALLIES}:{}{epoch}", scalar(&home.get("aspect"))?));
+        }
+    }
+    keys.extend(allies);
+    Ok(RowKeys::Keys(keys))
+}
+
+pub fn keys_read_through(model: &str, row: &Fact, day: Option<i64>) -> Result<Vec<String>, String> {
+    if model != MEMBERSHIP {
+        return Ok(Vec::new());
+    }
+    let home = format!("{ENTITIES}:{}", scalar(field(row, "home"))?);
+    Ok(day.map(|day| format!("{home}@{day}")).into_iter().chain([home.clone()]).collect())
+}
+
+pub fn stored_keys(scope_keys: &HashSet<String>, read: &dyn ScopeReader) -> Result<HashSet<String>, String> {
+    let mut stored = HashSet::with_capacity(scope_keys.len());
+    for key in scope_keys {
+        let Some((aspect, epoch)) = split_key(key, ALLIES) else {
+            stored.insert(key.clone());
+            continue;
+        };
+        for home in read.key_member("HomeAspect", &[lookup::aspect_homes(&Value::String(aspect.to_string()))?], "home")? {
+            stored.insert(format!("{ENTITIES}:{}{epoch}", scalar(&home)?));
+        }
+    }
+    Ok(stored)
+}
+
 #[derive(Default, Clone, PartialEq)]
 pub struct Expedition {
     pub day: i64,
@@ -246,7 +297,8 @@ impl Scope {
                 keys.insert(HOMES.to_string());
                 for (set, values) in [
                     ("owners", &expedition.owners),
-                    ("entities", &expedition.entities),
+                    (ENTITIES, &expedition.entities),
+                    (ALLIES, &expedition.aspects),
                     ("realms", &expedition.realms),
                     ("realmTraits", &expedition.realm_traits),
                     ("regions", &expedition.regions),
@@ -262,25 +314,25 @@ impl Scope {
     }
 }
 
+pub fn holds_without_keys(model: &str, scope: &Scope) -> Option<bool> {
+    match rule(model) {
+        Rule::Internal => Some(false),
+        Rule::Actor => None,
+        _ if scope.expedition.is_none() => Some(true),
+        _ => None,
+    }
+}
+
 pub fn row_in_scope(
     model: &str,
     row: &Fact,
     scope: &Scope,
     scope_keys: &HashSet<String>,
 ) -> Result<bool, String> {
-    let rule = rule(model);
-    if matches!(rule, Rule::Internal) {
-        return Ok(false);
+    match holds_without_keys(model, scope) {
+        Some(held) => Ok(held),
+        None => Ok(row_keys(model, row, scope.expedition.as_ref().map(|e| e.spacing))?.held_by(scope_keys)),
     }
-    if !matches!(rule, Rule::Actor) && scope.expedition.is_none() {
-        return Ok(true);
-    }
-    Ok(
-        match row_keys(model, row, scope.expedition.as_ref().map(|e| e.spacing))? {
-            RowKeys::Shared => true,
-            RowKeys::Keys(keys) => keys.iter().any(|key| scope_keys.contains(key)),
-        },
-    )
 }
 
 pub fn has_single_tile_position(entity: &Value, category: &Value) -> bool {
@@ -638,13 +690,6 @@ pub fn derive_scope(
         .iter()
         .map(|row| scalar(&row.get("aspect")))
         .collect::<Result<_, _>>()?;
-    let aspect_keys: Vec<String> = aspects
-        .iter()
-        .map(|aspect| lookup::aspect_homes(&Value::String(aspect.clone())))
-        .collect::<Result<_, _>>()?;
-    for home in read.key_member("HomeAspect", &aspect_keys, "home")? {
-        entities.insert(scalar(&home)?);
-    }
     let region_keys: Vec<String> = regions
         .iter()
         .map(|region| lookup::occupancy_in(region))
@@ -746,7 +791,7 @@ mod tests {
     }
 
     #[test]
-    fn a_realm_settled_under_another_aspect_is_shown_without_moving_a_players_scope() {
+    fn a_new_realm_moves_no_players_scope_and_shows_its_rows_to_its_own_aspect_only() {
         let vectors: Value = serde_json::from_str(VECTORS).unwrap();
         let rules = season_rules(&vectors);
         let place = &vectors["places"][0];
@@ -760,17 +805,34 @@ mod tests {
         let inputs = crate::subscription::input_interest(&scope).unwrap();
         let moves = |membership: &Fact| scope_input_keys("HomeAspect", membership, None).unwrap().iter().any(|key| inputs.contains(key));
 
-        let newcomer = json!("900000");
-        rows.extend([("Structure", realm(&newcomer, "11")), ("HomeAspect", membership(&newcomer, other))]);
-        assert!(!moves(&rows[3].1));
-        assert!(derive(&rows) == scope);
-        assert!(row_in_scope("Structure", &rows[2].1, &scope, &scope.keys().unwrap()).unwrap());
-        assert!(!row_in_scope("RealmSkin", &rows[2].1, &scope, &scope.keys().unwrap()).unwrap());
+        let keys = scope.keys().unwrap();
+        for (newcomer, settled_under) in [(json!("900000"), other), (json!("900001"), aspect)] {
+            let home = realm(&newcomer, "11");
+            let joined = membership(&newcomer, settled_under);
+            assert!(!moves(&joined));
+            rows.extend([("Structure", home.clone()), ("HomeAspect", joined)]);
+            assert!(derive(&rows) == scope);
 
-        let ally = json!("900001");
-        rows.extend([("Structure", realm(&ally, "12")), ("HomeAspect", membership(&ally, aspect))]);
-        assert!(moves(&rows[5].1));
-        assert!(derive(&rows).expedition.unwrap().entities.contains("900001"));
+            let reader = Rows(rows.clone());
+            let is_ally = settled_under == aspect;
+            let shown = |model: &str| row_keys_with_allies(model, &home, None, &reader).unwrap().held_by(&keys);
+            assert!(shown("Structure"));
+            assert_eq!(shown("RealmSkin"), is_ally);
+            let stored = stored_keys(&keys, &reader).unwrap();
+            assert_eq!(row_in_scope("RealmSkin", &home, &scope, &stored).unwrap(), is_ally);
+            let today = scope.expedition.as_ref().unwrap().day;
+            for (day, is_today) in [(today, true), (today + 1, false)] {
+                let slot = fact(json!({ "structure_id": newcomer, "epoch": day }));
+                assert_eq!(row_keys_with_allies("ArmySlot", &slot, None, &reader).unwrap().held_by(&keys), is_ally && is_today);
+                assert_eq!(row_in_scope("ArmySlot", &slot, &scope, &stored).unwrap(), is_ally && is_today);
+            }
+        }
+    }
+
+    #[test]
+    fn a_row_whose_home_cannot_be_read_fails_loudly() {
+        let nameless = fact(json!({ "metadata": { "realm_id": "7" } }));
+        assert!(row_keys_with_allies("RealmSkin", &nameless, None, &Rows(Vec::new())).is_err());
     }
 
     #[test]
