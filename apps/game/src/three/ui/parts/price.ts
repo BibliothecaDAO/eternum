@@ -123,7 +123,7 @@ export const priceOf = (look: UiLook) => {
         pad: [0, TAG.side, 0, TAG.side],
         align: "center",
         justify: "center",
-        paint: state === "off" ? undefined : { ...plate, pressed: undefined, mist: undefined },
+        paint: state === "off" ? undefined : { ...plate, pressed: undefined },
       },
     );
   };

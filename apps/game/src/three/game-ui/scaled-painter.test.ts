@@ -13,7 +13,7 @@ const drawnAt = (scale: number, border: number, panelX: number) => {
   const page: UiPainter = {
     hasAllOf: () => true,
     plate: (x, _y, width, _height, { borderWidth = 0 }: UiPaint) => void (panel = { x, width, border: borderWidth }),
-    mist: () => {},
+    burst: () => {},
     moved: (_by, draw) => draw(),
     ring: () => {},
     line: () => {},

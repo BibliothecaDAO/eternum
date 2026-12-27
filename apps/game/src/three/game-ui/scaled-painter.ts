@@ -53,10 +53,8 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
       const [top, tall] = thinEdge(by(y) - out, by(height) + out * 2);
       painter.plate(left, top, wide, tall, scaled, clipBy(clip));
     },
-    mist: (x, y, width, height, shown, clip) => {
-      const look = { ...shown.look, reach: by(shown.look.reach) };
-      painter.mist(by(x), by(y), by(width), by(height), { ...shown, look, radius: by(shown.radius) }, clipBy(clip));
-    },
+    burst: (x, y, width, height, still, clip) =>
+      painter.burst(by(x), by(y), by(width), by(height), still, clipBy(clip)),
     ring: (x, y, ring, clip) =>
       painter.ring(
         by(x),

@@ -2,9 +2,7 @@ import { MIST_HEX } from "@/tokens";
 
 import { closeButton } from "./parts/close-button";
 import { LEAST_TITLE, type UiLook } from "./ui-look";
-import { HEAD_KEY } from "./ui-mist-memory";
 import { sizeWithin } from "./ui-layout";
-import type { UiMistTint } from "./ui-mist-look";
 import {
   colorOf,
   column,
@@ -40,6 +38,7 @@ const LEAST_NOTE = 96;
 const FOOT_GAP = 8;
 const FOOT_ROOM = 20;
 const TITLE_ICON = 28;
+export const HEAD_KEY = "head";
 const HEAD_GAP = 8;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
@@ -100,7 +99,6 @@ export const windowsOf = (look: UiLook) => {
     width,
     maxHeight,
     layer,
-    mist = "surface",
     reading = false,
     attributes,
   }: {
@@ -117,7 +115,6 @@ export const windowsOf = (look: UiLook) => {
     width?: number;
     maxHeight: number;
     layer?: UiElement["layer"];
-    mist?: UiMistTint;
     reading?: boolean;
     attributes?: UiElement["attributes"];
   }): UiBox => {
@@ -168,10 +165,7 @@ export const windowsOf = (look: UiLook) => {
         maxHeight,
         comesWhole: label,
         pad: hasFoot ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
-        paint: {
-          ...look.surface.pane.rest,
-          mist: { tint: mist, on: "panel" },
-        },
+        paint: look.surface.pane.rest,
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },
     );

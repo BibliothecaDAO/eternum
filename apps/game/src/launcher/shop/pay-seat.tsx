@@ -5,9 +5,8 @@ import type { ShopOrder } from "@/shell/shop/fragments-route";
 import { button, iconButton, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { HEAD_KEY } from "@/three/ui/ui-mist-memory";
 import { column, image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { onItsSeat } from "@/three/ui/ui-window";
+import { HEAD_KEY, onItsSeat } from "@/three/ui/ui-window";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

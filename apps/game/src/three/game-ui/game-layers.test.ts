@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
-import { column, row, stack, type UiPaint } from "@/three/ui/ui-node";
+import { column, row, stack } from "@/three/ui/ui-node";
 import type { UiPainter } from "@/three/ui/ui-view";
 
 import { gameLayers, openGameView, openGameWindow } from "./game-layers";
@@ -21,7 +21,7 @@ const painter: UiPainter = {
     return !isPictureComing;
   },
   plate: (x, y, width, height) => void plates.push([x, y, width, height]),
-  mist: (x, y, width, height) => void plates.push([x, y, width, height]),
+  burst: (x, y, width, height) => void plates.push([x, y, width, height]),
   moved: (_by, draw) => draw(),
   ring: () => {},
   line: () => {},
@@ -84,10 +84,10 @@ it("keeps the interface on the page when the stage it replaced closes late", () 
   expect(document.querySelectorAll("[data-game-interface]")).toHaveLength(0);
 });
 
-const openWindowOf = (width: number, light?: UiPaint["mist"], isStill = false) => {
+const openWindowOf = (width: number, burning = false, isStill = false) => {
   const opened = openGameWindow({ ...VIEW_STYLE, isStill: () => isStill }, gameLayers);
   opened.view.show(() =>
-    stack([column([], { width, height: 10, paint: { fill: [1, 1, 1, 1], mist: light } })], {
+    stack([column([], { width, height: 10, burning, paint: burning ? undefined : { fill: [1, 1, 1, 1] } })], {
       key: "over",
       width: 390,
       height: 844,
@@ -264,7 +264,7 @@ it("leaves nothing where a window with its own light stood, once it is closed", 
   gameLayers.resize({ width: 390, height: 844 });
   atDesktop(false);
   gameLayers.standIn(document.body);
-  const opened = openWindowOf(200, { tint: "surface", on: "panel" });
+  const opened = openWindowOf(200, true);
   gameLayers.advance(1);
   expect(drawn()).toContain(200);
   opened.close();

@@ -1,4 +1,3 @@
-import type { UiMist } from "./ui-mist-look";
 import type { UiRendered } from "./ui-tile";
 
 export type UiColor = readonly [red: number, green: number, blue: number, alpha: number];
@@ -40,7 +39,6 @@ export interface UiPaint {
   letters?: UiInk;
   pressed?: Omit<UiPaint, "pressed">;
   glow?: { color: UiColor; radius: number };
-  mist?: UiMist;
 }
 
 interface UiLayer {
@@ -107,6 +105,7 @@ export interface UiBox extends UiPlacement {
   align?: "start" | "center" | "end" | "stretch";
   justify?: "start" | "center" | "end" | "between";
   wrap?: boolean;
+  burning?: boolean;
   paint?: UiPaint;
   hover?: UiPaint;
   maxHeight?: number;

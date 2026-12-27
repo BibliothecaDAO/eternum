@@ -1,4 +1,3 @@
-import { MIST_TINTS, type UiMist } from "./ui-mist-look";
 import { colorOf, type UiInk, type UiInsets, type UiPaint } from "./ui-node";
 import { type DiscName, type SkinFace, type SkinState, type SurfacesOf, UI_SKIN, type UiSkin } from "./ui-skin";
 import { tileOf, type UiRendered } from "./ui-tile";
@@ -26,13 +25,6 @@ export const groundOf = ({ surface }: Pick<UiFaces, "surface">, pressable: boole
   surface[pressable ? "quiet" : "row"];
 
 const colourOf = (given: string | undefined) => (given === undefined ? undefined : colorOf(given));
-
-const lightOf = (name: string | undefined): UiMist | undefined => {
-  if (name === undefined) return undefined;
-  const tint = MIST_TINTS.find((each) => String(each) === name);
-  if (tint === undefined) throw new Error(`The kit has no light called ${name}`);
-  return { tint, on: "main" };
-};
 
 const inEach = <Name extends string, Given, Told>(given: Readonly<Record<Name, Given>>, told: (given: Given) => Told) =>
   Object.fromEntries(Object.entries<Given>(given).map(([name, each]) => [name, told(each)])) as Record<Name, Told>;
@@ -78,11 +70,10 @@ const facesOf = (skin: UiSkin): UiFaces => {
   };
 
   const faceOf = (face: SkinFace, radius: number): UiFace => {
-    const mist = lightOf(face.light);
     const pressed = face.sinks === undefined ? undefined : paintIn("pressed", face, radius);
     return {
-      rest: { ...paintIn("rest", face, radius), pressed, mist },
-      hover: { ...paintIn("hover", face, radius), pressed, mist },
+      rest: { ...paintIn("rest", face, radius), pressed },
+      hover: { ...paintIn("hover", face, radius), pressed },
       chosen: { ...paintIn("chosen", face, radius), pressed: undefined },
       off: { ...paintIn("off", face, radius), pressed: undefined },
     };

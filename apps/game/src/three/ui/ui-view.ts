@@ -19,13 +19,14 @@ import {
   type UiVoice,
   withAlpha,
 } from "./ui-node";
-import { UiMistMemory, type UiTouch } from "./ui-mist-memory";
-import type { UiMistShown } from "./ui-mist-look";
 import { drawText } from "./ui-pen";
 import { UiPointedRise, UiPressFall } from "./ui-press-fall";
 import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
 import { tileOf, type UiRendered } from "./ui-tile";
 import { faceOfLetters, forgetTextMeasures, textLines, textWidth, typedPieces } from "./ui-type";
+
+const effectsOff =
+  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("effects") === "off";
 
 export interface UiClip {
   left: number;
@@ -47,7 +48,7 @@ export interface UiFade {
 export interface UiPainter {
   moved(by: UiMove, draw: () => void): void;
   plate(x: number, y: number, width: number, height: number, paint: UiPaint, clip: UiClip): void;
-  mist(x: number, y: number, width: number, height: number, shown: UiMistShown, clip: UiClip): void;
+  burst(x: number, y: number, width: number, height: number, still: boolean, clip: UiClip): void;
   ring(x: number, y: number, ring: UiRing, clip: UiClip): void;
   line(x: number, y: number, line: string, node: UiText, clip: UiClip): void;
   image(x: number, y: number, node: UiImage, clip: UiClip, ink?: UiColor): void;
@@ -225,7 +226,6 @@ export class UiView {
   private stale = true;
   private awaitsDrawing: (() => void) | null = null;
   private touchedSinceDrawn = false;
-  private readonly mists = new UiMistMemory(() => this.standsStill());
   private readonly falls = new UiPressFall(() => this.standsStill());
   private readonly rises = new UiPointedRise(() => this.standsStill());
   private windowShare = 1;
@@ -401,7 +401,6 @@ export class UiView {
     this.wasSeen = false;
     this.root = this.layout().place(node, 0, 0, this.width, this.height);
     this.mirror.show(this.root);
-    this.mists.follow(this.root);
     const standing = new Set<string>();
     this.eachScroller(this.root, (placed) => {
       standing.add(placed.id);
@@ -641,9 +640,7 @@ export class UiView {
       const leaving = { ...paint, ...paint.pressed };
       painter.moved({ x: 0, y: 0, scale: 1, strength: depth }, () => painter.plate(x, y, width, height, leaving, clip));
     }
-    const mist =
-      paint?.mist && !paint.rendered ? this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node)) : null;
-    if (mist) painter.mist(x, y, width, height, mist, clip);
+    if (node.burning && !effectsOff) painter.burst(x, y, width, height, this.standsStill(), clip);
     const { ink } = this;
     this.ink = paint?.letters ?? ink;
     const { raised, isGroupPointed } = this;
@@ -664,12 +661,6 @@ export class UiView {
     this.raised = raised;
     this.isGroupPointed = isGroupPointed;
     if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint, clip);
-  }
-
-  private touchOf(id: string, { element }: UiBox): UiTouch {
-    if (!element?.press && element?.href === undefined) return "rest";
-    if (id === this.held) return "pressed";
-    return id === this.hovered ? "pointed" : "rest";
   }
 
   private pointedOf({ hover }: UiBox): UiRendered | undefined {

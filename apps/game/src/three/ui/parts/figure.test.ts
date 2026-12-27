@@ -79,7 +79,7 @@ it("burns behind its picture alone, and only when asked", () => {
   const burning = (options: FigureOptions): UiBox[] => {
     const every = (node: UiNode | false | null | undefined): UiBox[] =>
       node && node.kind === "box" ? [node, ...node.children.flatMap(every)] : [];
-    return every(figure(options)).filter(({ paint }) => paint?.mist?.on === "burst");
+    return every(figure(options)).filter(({ burning: lit }) => lit);
   };
   expect(burning({ value: "5", iconUrl: "/i.webp" })).toEqual([]);
   const [flames, ...others] = burning({ value: "5", caption: "Paid", iconUrl: "/i.webp", burning: true });
