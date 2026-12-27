@@ -5,12 +5,11 @@ import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 import type { IdentityAuth } from "../auth";
 import type { IdentityEnv } from "../env";
 import { json } from "../http";
-import { chatMemberHeaders } from "./chat-sockets";
+import { CHAT_HISTORY_PAGE, chatMemberHeaders } from "./chat-sockets";
 import { gameRoomsOf, parseChatRoom } from "./rooms";
 import { ChatAccessError, readRoomAccess, requireRoomReadAccess } from "./room-access";
 import { isSessionRefusal, signedInSession } from "../session";
 
-const HISTORY_LIMIT = 50;
 const HISTORY_MAX = 100;
 
 /**
@@ -39,9 +38,13 @@ const routeAuthenticatedChat = async (request: Request, env: IdentityEnv, auth: 
     return json({ error: "too_many_requests" }, 429);
 
   if (pathname === "/api/chat/inbox" && isSocketUpgrade(request)) {
-    const rooms = [GLOBAL_CHAT_CHANNEL_ID, ...(await gameRoomsOf(env.DB, member.realmsId))];
+    const { rooms, isUnread } = await gameRoomsOf(env.DB, member.realmsId);
     return env.CHAT_INBOX.get(env.CHAT_INBOX.idFromName(member.realmsId)).fetch(
-      forward(request, { ...chatMemberHeaders(member), "x-chat-rooms": JSON.stringify(rooms) }),
+      forward(request, {
+        ...chatMemberHeaders(member),
+        "x-chat-rooms": JSON.stringify([GLOBAL_CHAT_CHANNEL_ID, ...rooms]),
+        "x-chat-rooms-unread": String(isUnread),
+      }),
     );
   }
 
@@ -135,11 +138,18 @@ const parseEncodedRoom = (value: string) => {
 /** The client's upgrade request, carrying the member the Worker authenticated and nothing it could forge. */
 const forward = (request: Request, headers: Record<string, string>) => {
   const forwarded = new Headers(request.headers);
-  for (const name of ["x-realms-id", "x-display-name", "x-chat-room", "x-chat-rooms", "x-chat-can-write"])
+  for (const name of [
+    "x-realms-id",
+    "x-display-name",
+    "x-chat-room",
+    "x-chat-rooms",
+    "x-chat-rooms-unread",
+    "x-chat-can-write",
+  ])
     forwarded.delete(name);
   for (const [name, value] of Object.entries(headers)) forwarded.set(name, value);
   return new Request(request.url, { method: "GET", headers: forwarded });
 };
 
 const pageSize = (url: URL) =>
-  Math.min(Math.max(Number(url.searchParams.get("limit")) || HISTORY_LIMIT, 1), HISTORY_MAX);
+  Math.min(Math.max(Number(url.searchParams.get("limit")) || CHAT_HISTORY_PAGE, 1), HISTORY_MAX);

@@ -58,7 +58,7 @@ class FakeSocket {
   }
 }
 
-const connect = (rooms: readonly string[] = ["world:global", "game:7"]) => {
+const connect = (rooms: readonly string[] = ["game:7"]) => {
   const sockets: FakeSocket[] = [];
   FakeSocket.opened = sockets;
   const closes: unknown[] = [];
@@ -151,7 +151,7 @@ describe("RealtimeClient", () => {
   });
 
   it("opens a dropped room again, and leaves a room that was left on purpose closed", () => {
-    const { client, sockets, messages, paths } = connect();
+    const { client, sockets, messages, paths } = connect(["world:global", "game:7"]);
     sockets[0].open();
     sockets[0].receive({ type: "connected", playerId: "p", channels: ["world:global", "game:7"] });
     expect(paths()).toEqual(["/api/chat/inbox", "/api/chat/rooms/world%3Aglobal", "/api/chat/rooms/game%3A7"]);
@@ -175,6 +175,65 @@ describe("RealtimeClient", () => {
     sockets[0].open();
     sockets[0].receive({ type: "connected", playerId: "p", channels: ["world:global", "game:7", "game:9"] });
     expect(paths()).toEqual(["/api/chat/inbox", "/api/chat/rooms/world%3Aglobal"]);
+  });
+
+  it("opens Global before the inbox has answered, and a room of the player's own only once it is allowed", () => {
+    const { paths } = connect(["world:global", "aspect:0x1:7:2"]);
+    expect(paths()).toEqual(["/api/chat/inbox", "/api/chat/rooms/world%3Aglobal"]);
+  });
+
+  it("leaves a room the player may no longer read, and hears nothing more of it", () => {
+    const team = "aspect:0x1:7:2";
+    const { sockets, messages, paths } = connect([team]);
+    sockets[0].open();
+    sockets[0].receive({ type: "connected", playerId: "p", channels: ["world:global", team] });
+    sockets[1].open();
+    sockets[0].receive({ type: "connected", playerId: "p", channels: ["world:global", "aspect:0x1:7:3"] });
+    expect(sockets[1].closedByClient).toBe(true);
+    const heard = messages.length;
+    sockets[1].receive({ type: "world:message", zoneId: team, message: { id: "m1" } });
+    expect(messages).toHaveLength(heard);
+    vi.advanceTimersByTime(60_000);
+    expect(paths()).toEqual(["/api/chat/inbox", "/api/chat/rooms/aspect%3A0x1%3A7%3A2"]);
+  });
+
+  it("keeps the player's rooms when the server could not read them", () => {
+    const team = "aspect:0x1:7:2";
+    const { sockets } = connect([team]);
+    sockets[0].open();
+    sockets[0].receive({ type: "connected", playerId: "p", channels: ["world:global", team] });
+    sockets[1].open();
+    sockets[0].receive({ type: "connected", playerId: "p", channels: ["world:global"], channelsUnread: true });
+    expect(sockets[1].closedByClient).toBe(false);
+  });
+
+  it("opens what dropped at once when asked to, never twice", () => {
+    const { client, sockets, paths } = connect(["world:global"]);
+    sockets[0].open();
+    sockets[1].open();
+    client.reconnectNow();
+    expect(paths()).toHaveLength(2);
+    sockets[0].drop();
+    sockets[1].drop();
+    client.reconnectNow();
+    expect(paths().slice(2)).toEqual(["/api/chat/inbox", "/api/chat/rooms/world%3Aglobal"]);
+    vi.advanceTimersByTime(5_000);
+    expect(paths()).toHaveLength(4);
+  });
+
+  it("asks again which rooms the player has with a new greeting, the rooms open left as they are", () => {
+    const { client, sockets, closes, paths, reconnecting } = connect(["world:global", "game:7"]);
+    client.askRoomsAgain();
+    expect(paths()).toHaveLength(2);
+    sockets[0].open();
+    sockets[1].open();
+    client.askRoomsAgain();
+    expect(paths().slice(2)).toEqual(["/api/chat/inbox"]);
+    expect([sockets[0].closedByClient, sockets[1].closedByClient]).toEqual([true, false]);
+    expect([closes.length, reconnecting()]).toEqual([0, 0]);
+    sockets[2].open();
+    sockets[2].receive({ type: "connected", playerId: "p", channels: ["world:global", "game:7"] });
+    expect(paths().at(-1)).toBe("/api/chat/rooms/game%3A7");
   });
 
   it("opens the same rooms again when a dropped inbox reconnects, never the hidden ones", () => {

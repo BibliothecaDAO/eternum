@@ -44,6 +44,9 @@ vi.mock("@bibliothecadao/types", async (original) => ({
     }
     close = wire.close;
     setSeenRoom = vi.fn();
+    setRooms = vi.fn();
+    askRoomsAgain = vi.fn();
+    reconnectNow = vi.fn();
   },
 }));
 const identity = vi.hoisted(() => ({

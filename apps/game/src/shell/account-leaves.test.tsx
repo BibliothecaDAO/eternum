@@ -9,11 +9,13 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { AccountWindows } from "@/launcher/windows/account-windows";
 import { INBOX_PATH } from "@/launcher/windows/inbox-open";
 import { appQueryClient } from "@/runtime/query-client";
-import { ALDRIC, listed, ME, openChatServer, whispered } from "@/testing/chat-server";
+import { ALDRIC, CORWIN, listed, ME, openChatServer, said, whispered } from "@/testing/chat-server";
 import { chatActions } from "@/testing/chat-window-page";
 import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
+import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
 
+import { ChatConnection } from "./chat/app-chat";
 import { SHELL_ROUTE_PATHS } from "./shell-routes";
 
 const FIRST = { realmsId: ME, name: "Aldric", friend: "Aldwina" };
@@ -81,6 +83,7 @@ const standAt = (at: string) =>
     {
       "/*": (
         <QueryClientProvider client={appQueryClient}>
+          <ChatConnection />
           <Routes>{appRoutes}</Routes>
           <AccountWindows />
         </QueryClientProvider>
@@ -140,7 +143,7 @@ it.each(Object.entries(PLACES))(
   },
 );
 
-it("leaves nothing of a player's private messages to the next one, not even an answer still on its way", async () => {
+const openChatBesidePages = () => {
   const answerPages = fetch;
   const chat = openChatServer();
   const answerChat = fetch;
@@ -149,6 +152,35 @@ it("leaves nothing of a player's private messages to the next one, not even an a
       ? answerChat(input, init)
       : answerPages(input, init),
   );
+  return chat;
+};
+
+it.each(["signs out first", "replaces it at once"])(
+  "leaves no line of a player's rooms to the next account, which %s",
+  async (way) => {
+    const chat = openChatBesidePages();
+    const line = said("m1", [CORWIN, "Corwin"], `${FIRST.friend} holds the river`, 1);
+    chat.room = () => ({ messages: [line], nextCursor: null });
+    await signIn(FIRST);
+    await standAt("/");
+    await settled(() => expect(chat.inbox()).toBeDefined());
+    await chat.connect();
+    await settled(() => expect(shown()).toContain(line.content));
+    const before = chat.roomSocket();
+
+    if (way === "signs out first") await signIn(null);
+    await signIn(SECOND);
+    await settled(() => expect(shown()).toContain(SECOND.name));
+    const history = chat.room(null);
+    await before.receive({ type: "joined:zone", zoneId: line.zoneId, canWrite: true, history });
+    expect(shown()).not.toContain(line.content);
+    expect(useRealtimeChatStore.getState().worldZones).toEqual({});
+    chat.close();
+  },
+);
+
+it("leaves nothing of a player's private messages to the next one, not even an answer still on its way", async () => {
+  const chat = openChatBesidePages();
   const line = whispered("d1", ALDRIC, `${FIRST.friend} waits at the gate`, 1);
   chat.conversation = () => ({ messages: [line], nextCursor: null });
   await signIn(FIRST);

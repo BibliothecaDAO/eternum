@@ -18,7 +18,9 @@ import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
 import { PwaInstallRuntime } from "./pwa/pwa-install-control";
 import { appQueryClient } from "./runtime/query-client";
-import { AppShell, PlaceCompany } from "./shell/app-shell";
+import { AppMusic } from "./shell/app-music";
+import { AppShell } from "./shell/app-shell";
+import { ChatConnection } from "./shell/chat/app-chat";
 import { IS_DEV_ENVIRONMENT } from "./shell/frame/environment";
 import { LostPage } from "./launcher/windows/lost-page";
 import { SettingsRedirect } from "./shell/profile/settings-redirect";
@@ -57,7 +59,7 @@ const MatchRoute = ({ children }: { children: ReactNode }) => {
   return (
     <>
       <MatchGate />
-      {isHeld && <PlaceCompany />}
+      {isHeld && <AppMusic />}
       <SceneRoute fallback={null}>{children}</SceneRoute>
     </>
   );
@@ -131,6 +133,7 @@ function App() {
       <QueryClientProvider client={appQueryClient}>
         <PwaUpdateRuntime />
         <PwaInstallRuntime />
+        <ChatConnection />
         <AppPages />
         <AccountWindows />
         <InstallCard />

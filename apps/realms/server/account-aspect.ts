@@ -18,13 +18,22 @@ export async function aspectOn(
 ): Promise<AspectId | null> {
   const shard = await directoryShardOf(env.DB, game.chainId);
   if (!shard) throw new Error("aspect_shard_unlisted");
+  return aspectOnShard(shard.url, fetchShard, game.gameId, account);
+}
+
+export async function aspectOnShard(
+  shardUrl: string,
+  fetchShard: typeof fetch,
+  gameId: number,
+  account: string,
+): Promise<AspectId | null> {
   const snapshot = await readHerald(
-    shard.url,
+    shardUrl,
     "snapshot",
-    { id: game.gameId, models: ["Structure", "HomeAspect"], owner: account },
+    { id: gameId, models: ["Structure", "HomeAspect"], owner: account },
     whileAwaited(fetchShard),
   );
-  if (BigInt(snapshot.game_id) !== BigInt(game.gameId)) throw new Error("aspect_snapshot_other_game");
+  if (BigInt(snapshot.game_id) !== BigInt(gameId)) throw new Error("aspect_snapshot_other_game");
   const rows = (model: string) => snapshot.models.find((read) => read.model === model)?.rows ?? [];
   const homes = new Set(rows("Structure").map(({ value }) => BigInt(String(value.entity_id))));
   const joined = rows("HomeAspect").find(({ value }) => homes.has(BigInt(String(value.home))));

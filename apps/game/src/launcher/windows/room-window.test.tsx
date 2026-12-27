@@ -2,8 +2,8 @@ import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
-import { ALDRIC, CORWIN, openChatServer, said } from "@/testing/chat-server";
-import { openChatWindow } from "@/testing/chat-window-page";
+import { ALDRIC, CORWIN, ME, openChatServer, said } from "@/testing/chat-server";
+import { chatActions, openChatWindow } from "@/testing/chat-window-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
@@ -143,6 +143,35 @@ it("says when a timed-out player can write again, and why, in place of the field
   expect(chat.text()).toContain(words.chat.timeoutReason);
   await act(async () => useRealtimeChatStore.setState({ timedOutUntil: null }));
   expect(chat.field(FIELD)!.disabled).toBe(false);
+});
+
+it("keeps the lines and says in the field that chat is reconnecting, until the room is back as it now stands", async () => {
+  await chat.type(FIELD, "both of us");
+  await act(async () => server.roomSocket().drop());
+  expect(chat.lineIds()).toEqual(["m1", "m2", "m3", "m4", "m5"]);
+  expect(chat.field(FIELD)).toMatchObject({
+    disabled: true,
+    placeholder: words.offlineBanner.reconnecting,
+    value: "",
+  });
+
+  const missed = said("m6", CORWINS, "while you were away", 21);
+  server.room = () => ({ messages: [missed, ...LINES.toReversed().filter(({ id }) => id !== "m2")], nextCursor: null });
+  const dropped = server.roomSocket();
+  await act(async () => useRealtimeChatStore.getState().client!.reconnectNow());
+  expect(server.roomSocket()).not.toBe(dropped);
+  await server.join();
+  expect(chat.lineIds()).toEqual(["m1", "m3", "m4", "m5", "m6"]);
+  expect(chat.field(FIELD)).toMatchObject({ disabled: false, value: "both of us" });
+});
+
+it("says chat is loading, not unavailable, while the first connection is on its way", async () => {
+  await act(async () => {
+    chatActions().resetClient();
+    chatActions().initializeClient({ baseUrl: window.location.origin, rooms: [GLOBAL_CHAT_CHANNEL_ID], playerId: ME });
+  });
+  expect(chat.text()).toContain(words.chat.loading);
+  expect(chat.text()).not.toContain(words.chat.unavailableLine);
 });
 
 it("reads a shared place outside a game as inert, with the game it stands in", async () => {

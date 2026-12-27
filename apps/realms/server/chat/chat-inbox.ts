@@ -105,6 +105,7 @@ export class ChatInbox extends DurableObject<Record<string, unknown>> {
       playerId: member.realmsId,
       displayName: member.displayName ?? null,
       channels: rooms,
+      channelsUnread: request.headers.get("x-chat-rooms-unread") === "true",
       threads: this.listThreads(member.realmsId),
       timedOutUntil: this.timedOutUntil(),
     });

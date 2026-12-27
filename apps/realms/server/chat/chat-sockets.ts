@@ -13,6 +13,8 @@ const MAX_FRAME_BYTES = 8 * 1024;
 const BURST = 10;
 const PER_SECOND = 5;
 
+export const CHAT_HISTORY_PAGE = 50;
+
 /** An account's inbox, reached from a chat object (whose env is the Worker's, undecoded). */
 export const chatInboxOf = (env: Record<string, unknown>, realmsId: string) => {
   const inboxes = decodeIdentityEnv(env).CHAT_INBOX;

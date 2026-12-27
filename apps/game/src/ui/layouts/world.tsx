@@ -6,7 +6,7 @@ import { ActionTimelineOverlay } from "../debug/action-timeline-overlay";
 import { SurfaceHost } from "../design-system/molecules/popover";
 import { Tooltip } from "../design-system/molecules/tooltip";
 import { ContextMenu } from "../features/world/components/context-menu/context-menu";
-import { GameChatConnection } from "@/ui/features/social/realtime-chat/game-chat";
+import { GameChatRooms } from "@/ui/features/social/realtime-chat/game-chat";
 import { useIsHeldAtTheGate } from "@/launcher/gate/crossing";
 import { useHudMode } from "@/hooks/use-hud-mode";
 import { GameCycleEffects } from "../shared/components/game-cycle-effects";
@@ -42,7 +42,7 @@ const WorldLayer = () => {
   useOpenGameSeats();
   const game = (
     <TracedHud>
-      <GameChatConnection />
+      <GameChatRooms />
       <GameHud hud={hud} rules={rules} />
     </TracedHud>
   );

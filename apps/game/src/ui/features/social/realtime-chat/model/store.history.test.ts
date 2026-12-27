@@ -17,7 +17,9 @@ it("reports a failed history load in the zone and clears it on explicit retry", 
   vi.stubGlobal("fetch", fetch);
   useRealtimeChatStore.setState({ baseUrl: "https://chat.test", joinedZoneIds: ["game:28"], worldZones: {} });
   const load = () =>
-    useRealtimeChatStore.getState().actions.loadWorldHistory({ zoneId: "game:28", limit: WORLD_HISTORY_PAGE_LIMIT });
+    useRealtimeChatStore
+      .getState()
+      .actions.loadWorldHistory({ zoneId: "game:28", cursor: "older", limit: WORLD_HISTORY_PAGE_LIMIT });
   await load();
   expect(useRealtimeChatStore.getState().worldZones["game:28"]).toMatchObject({
     isFetchingHistory: false,
@@ -33,49 +35,41 @@ it("does not request history or enqueue messages for a channel the server has no
   vi.stubGlobal("fetch", fetch);
   useRealtimeChatStore.setState({ baseUrl: "https://chat.test", joinedZoneIds: ["game:7"], worldZones: {} });
   const actions = useRealtimeChatStore.getState().actions;
-  actions.joinZone("game:28");
-  await actions.loadWorldHistory({ zoneId: "game:28", limit: WORLD_HISTORY_PAGE_LIMIT });
+  await actions.loadWorldHistory({ zoneId: "game:28", cursor: "older", limit: WORLD_HISTORY_PAGE_LIMIT });
   await actions.sendWorldMessage("game:28", { zoneId: "game:28", content: "hello" });
   expect(fetch).not.toHaveBeenCalled();
   expect(useRealtimeChatStore.getState().worldZones["game:28"]).toBeUndefined();
 });
 
-it("auto-loads the first page once when joining a granted zone and does not double-fetch on repeated joins", async () => {
-  const fetch = vi.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({
-      messages: [
-        {
-          id: "m1",
-          zoneId: "game:28",
-          content: "hello",
-          createdAt: "2026-10-28T12:00:00.000Z",
-          sender: { playerId: "0xa", displayName: "Ada" },
-        },
-      ],
-      nextCursor: "older-cursor",
-    }),
+it("asks for an older page by its cursor, and joins it to the lines already held", async () => {
+  const line = (id: string, minute: number) => ({
+    id,
+    zoneId: "game:28",
+    content: id,
+    createdAt: new Date(minute * 60_000).toISOString(),
+    sender: { playerId: "0xa", displayName: "Ada" },
   });
+  const fetch = vi.fn(async (_: string) => Response.json({ messages: [line("m1", 1)], nextCursor: "oldest" }));
   vi.stubGlobal("fetch", fetch);
-  useRealtimeChatStore.setState({ baseUrl: "https://chat.test", joinedZoneIds: ["game:28"], worldZones: {} });
-
-  const actions = useRealtimeChatStore.getState().actions;
-  actions.joinZone("game:28");
-  actions.joinZone("game:28");
-  await vi.waitFor(() => {
-    expect(useRealtimeChatStore.getState().worldZones["game:28"]?.isFetchingHistory).toBe(false);
+  useRealtimeChatStore.setState({
+    baseUrl: "https://chat.test",
+    joinedZoneIds: ["game:28"],
+    worldZones: {},
+    blockList: { blocked: [], version: 0 },
   });
-
-  actions.joinZone("game:28");
+  const actions = useRealtimeChatStore.getState().actions;
+  actions.receiveWorldMessage("game:28", line("m2", 2));
   actions.showRoom("game:28");
+  expect(fetch).not.toHaveBeenCalled();
+
+  await actions.loadWorldHistory({ zoneId: "game:28", cursor: "older", limit: WORLD_HISTORY_PAGE_LIMIT });
   expect(fetch).toHaveBeenCalledTimes(1);
-  expect(WORLD_HISTORY_PAGE_LIMIT).toBe(50);
-  expect(String(fetch.mock.calls[0]?.[0])).toContain("limit=50");
+  expect(String(fetch.mock.calls[0]![0])).toMatch(/cursor=older&limit=50$/);
   expect(useRealtimeChatStore.getState().worldZones["game:28"]).toMatchObject({
-    lastFetchedCursor: "older-cursor",
+    lastFetchedCursor: "oldest",
     hasMoreHistory: true,
   });
-  expect(useRealtimeChatStore.getState().worldZones["game:28"]?.messages.map((m) => m.id)).toEqual(["m1"]);
+  expect(useRealtimeChatStore.getState().worldZones["game:28"]!.messages.map(({ id }) => id)).toEqual(["m1", "m2"]);
 });
 
 it("ignores a late world history response after the client is reset", async () => {
@@ -97,7 +91,7 @@ it("ignores a late world history response after the client is reset", async () =
 
   const pending = useRealtimeChatStore
     .getState()
-    .actions.loadWorldHistory({ zoneId: "game:28", limit: WORLD_HISTORY_PAGE_LIMIT });
+    .actions.loadWorldHistory({ zoneId: "game:28", cursor: "older", limit: WORLD_HISTORY_PAGE_LIMIT });
   useRealtimeChatStore.getState().actions.resetClient();
   resolveFetch(
     new Response(

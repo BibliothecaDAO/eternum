@@ -4,6 +4,7 @@ import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store"
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { setActiveGame } from "@/runtime/world";
 import { SeasonOver } from "@/launcher/season/season-over";
+import { ChatConnection } from "@/shell/chat/app-chat";
 import { stateSettles } from "@/testing/settles";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
@@ -111,6 +112,7 @@ export const renderHud = () =>
     root.render(
       <MemoryRouter>
         <QueryClientProvider client={new QueryClient()}>
+          <ChatConnection />
           <LabGame mode="frontier" facts={(store) => sellingFragments(store)}>
             {(store) => {
               shownStore = store;

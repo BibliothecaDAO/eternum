@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { isRoomShut } from "../model/room-standing";
 import { nextHistoryCursor } from "../model/store";
 import type { WorldChatMessage } from "../model/types";
 import {
@@ -22,12 +23,12 @@ export const useRoomChat = (zoneId: string | undefined) => {
   const { zone, isActive } = useRealtimeWorldZone(zoneId);
   const { sendMessage, loadHistory, markAsRead } = useWorldChatControls(zoneId);
   const timeoutLeft = useTimeoutLeft();
+  const shut = useRealtimeChatSelector((state) => isRoomShut(state, zoneId ?? ""));
+  const hasLines = zone?.lastFetchedCursor !== undefined;
 
   useEffect(() => {
-    if (!zoneId || !joined) return;
-    actions.joinZone(zoneId);
-    actions.setActiveZone(zoneId);
-  }, [actions, zoneId, joined]);
+    if (zoneId && hasLines) actions.showRoom(zoneId);
+  }, [actions, zoneId, hasLines]);
 
   useEffect(() => {
     if (isActive && zoneId) markAsRead();
@@ -37,6 +38,8 @@ export const useRoomChat = (zoneId: string | undefined) => {
     zone,
     messages: zone?.messages ?? NO_MESSAGES,
     joined,
+    hasLines,
+    shut,
     reconnecting,
     muted,
     readOnly,

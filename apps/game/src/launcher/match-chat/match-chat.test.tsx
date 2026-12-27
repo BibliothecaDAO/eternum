@@ -9,6 +9,7 @@ import {
   ASPECT_KNIGHT_SKINS,
   aspectChatRoom,
   aspectName,
+  GLOBAL_CHAT_CHANNEL_ID,
   ordersOfAspect,
   StructureType,
   TileOccupier,
@@ -26,6 +27,7 @@ import { chatActions, readChat } from "@/testing/chat-window-page";
 import { LabGame } from "@/testing/frontier/lab-game";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
+import { ChatConnection } from "@/shell/chat/app-chat";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import { armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
@@ -129,6 +131,7 @@ const enterMatch = async (width: 390 | 1440, connected = true, beside: ReactNode
     {
       "*": (
         <QueryClientProvider client={queries}>
+          <ChatConnection />
           <LabGame mode="frontier" facts={otherRealms}>
             {(facts) => {
               store = facts;
@@ -184,13 +187,13 @@ const key = (target: EventTarget, pressed: string) =>
   });
 
 describe("the strip on a computer", () => {
-  it("shows the last message with chat closed, reads the room once, and opens and closes the panel", async () => {
+  it("shows the last message with chat closed, asks for no line the join brought, and opens and closes the panel", async () => {
     await enterMatch(1440);
     const reads = () => server.asked.filter(({ path }) => path === "/api/chat/world").length;
     expect(strip().textContent).toBe(`Aldric:${HELLO.content}`);
-    expect([pane(), reads()]).toEqual([null, 1]);
+    expect([pane(), reads()]).toEqual([null, 0]);
     await openStrip();
-    expect([chat.lineIds(), reads()]).toEqual([["m1"], 1]);
+    expect([chat.lineIds(), reads()]).toEqual([["m1"], 0]);
     expect(strip().textContent).toBe(`Aldric:${HELLO.content}`);
     expect(buttonSaying(pane()!, words.close)).toBeUndefined();
     await closeChat();
@@ -227,17 +230,36 @@ describe("the strip on a computer", () => {
     expect(strip().textContent).toBe(words.chat.noMessages);
   });
 
-  it("says chat is unavailable when the read failed, and reads again only when asked to", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    server.room = () => "fails";
-    await enterMatch(1440);
-    expect(strip().textContent).toBe(words.chat.unavailable);
+  it("keeps the player in Global, their words with them, when the Faction's room comes behind it", async () => {
+    server.teamRooms = [TEAM_ROOM];
+    await enterMatch(1440, false);
+    await server.join([GLOBAL_CHAT_CHANNEL_ID]);
     await openStrip();
-    expect(pane()!.textContent).toContain(words.chat.historyUnavailable);
-    server.room = () => ({ messages: [HELLO], nextCursor: null });
-    await press(pane()!, words.tryAgain);
-    await closeChat();
+    await type("hold on");
+    await server.greet();
+    expect(field().value).toBe("hold on");
+    expect(chat.lineIds()).toEqual(["m1"]);
+  });
+
+  it("shows Global's last message until the Faction's room has its own", async () => {
+    server.teamRooms = [TEAM_ROOM];
+    await enterMatch(1440, false);
+    await server.join([GLOBAL_CHAT_CHANNEL_ID]);
+    await server.greet();
     expect(strip().textContent).toBe(`Aldric:${HELLO.content}`);
+    server.room = () => ({ messages: [toTeam("m2", "hold the river", 2)], nextCursor: null });
+    await server.join([TEAM_ROOM]);
+    expect(strip().textContent).toBe("Corwin:hold the river");
+  });
+
+  it("shows Global before the inbox has answered, and lets the player write in it", async () => {
+    await enterMatch(1440, false);
+    await server.join();
+    expect(strip().textContent).toBe(`Aldric:${HELLO.content}`);
+    await openStrip();
+    await type("on my way");
+    await press(pane()!, words.chat.send);
+    expect(server.published()).toEqual([{ content: "on my way", zoneId: GLOBAL_CHAT_CHANNEL_ID }]);
   });
 });
 

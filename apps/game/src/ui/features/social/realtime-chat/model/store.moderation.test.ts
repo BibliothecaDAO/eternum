@@ -34,12 +34,14 @@ const arrives = (...line: Parameters<typeof said>) =>
 const remove = (...messageIds: string[]) => hear({ type: "world:removed", zoneId: GLOBAL, messageIds });
 const shown = () => chat().worldZones[GLOBAL]!.messages.map(({ id }) => id);
 
+const joins = (messages: object[] = [], nextCursor: string | null = null) =>
+  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true, history: { messages, nextCursor } });
+
 const join = async (timedOutUntil?: number) => {
-  chat().actions.initializeClient({ baseUrl: "https://chat.test", rooms: [GLOBAL] });
+  chat().actions.initializeClient({ baseUrl: "https://chat.test", rooms: [GLOBAL], playerId: "0xa" });
   await vi.waitFor(() => expect(chat().blockList).not.toBeNull());
   hear({ type: "connected", playerId: "0xa", channels: [GLOBAL], ...(timedOutUntil ? { timedOutUntil } : {}) });
-  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
-  await vi.waitFor(() => expect(chat().worldZones[GLOBAL]!.isFetchingHistory).toBe(false));
+  joins();
 };
 
 beforeEach(() => {
@@ -76,39 +78,21 @@ it("drops a deleted message from the room, its unread and the replies that quote
   expect(answer.metadata).toEqual({ place: "kept" });
 });
 
-it("reads the room again after a dropped connection even while an older page is on its way, which no longer counts", async () => {
+it("takes the room as it stands after a dropped connection even while an older page is on its way, which no longer counts", async () => {
   await join();
-  answer.mockImplementationOnce(async () => Response.json({ messages: [said("bad", "0xb")], nextCursor: "older" }));
-  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
-  await vi.waitFor(() => expect(shown()).toEqual(["bad"]));
+  joins([said("bad", "0xb")], "older");
+  expect(shown()).toEqual(["bad"]);
   let arrive = (_: Response) => {};
   answer.mockImplementationOnce(() => new Promise((resolve) => (arrive = resolve)));
   const older = chat().actions.loadWorldHistory({ zoneId: GLOBAL, cursor: "older" });
-  answer.mockImplementation(async () => Response.json({ messages: [said("good", "0xb")], nextCursor: "newer" }));
   hear({ type: "left:zone", zoneId: GLOBAL });
-  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
-  await vi.waitFor(() => expect(shown()).toEqual(["good"]));
+  expect(shown()).toEqual(["bad"]);
+  joins([said("good", "0xb")], "newer");
+  expect(shown()).toEqual(["good"]);
   arrive(Response.json({ messages: [said("oldest", "0xb")], nextCursor: null }));
   await older;
   expect(shown()).toEqual(["good"]);
   expect(chat().worldZones[GLOBAL]).toMatchObject({ lastFetchedCursor: "newer", isFetchingHistory: false });
-});
-
-it("never takes a first page asked before a dropped connection for the room as it is now", async () => {
-  let arrive = (_: Response) => {};
-  answer.mockImplementation(async (url) =>
-    url.includes("/blocks") ? Response.json({ blocked: [], version: 1 }) : new Promise((resolve) => (arrive = resolve)),
-  );
-  chat().actions.initializeClient({ baseUrl: "https://chat.test", rooms: [GLOBAL] });
-  hear({ type: "connected", playerId: "0xa", channels: [GLOBAL] });
-  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
-  const before = arrive;
-  hear({ type: "left:zone", zoneId: GLOBAL });
-  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
-  expect(arrive).not.toBe(before);
-  before(Response.json({ messages: [said("bad", "0xb"), said("good", "0xb")], nextCursor: null }));
-  arrive(Response.json({ messages: [said("good", "0xb")], nextCursor: null }));
-  await vi.waitFor(() => expect(shown()).toEqual(["good"]));
 });
 
 it("strips the quote of a deleted message from the lines still waiting for the block list", async () => {
@@ -118,9 +102,9 @@ it("strips the quote of a deleted message from the lines still waiting for the b
       ? new Promise((resolve) => (blocks = resolve))
       : Response.json({ messages: [], nextCursor: null }),
   );
-  chat().actions.initializeClient({ baseUrl: "https://chat.test", rooms: [GLOBAL] });
+  chat().actions.initializeClient({ baseUrl: "https://chat.test", rooms: [GLOBAL], playerId: "0xa" });
   hear({ type: "connected", playerId: "0xa", channels: [GLOBAL] });
-  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
+  joins();
   arrives("bad", "0xb");
   arrives("answer", "0xc", replyMetadata({ id: "bad", playerId: "0xb", content: "line bad" }));
   remove("bad");
@@ -133,7 +117,7 @@ it("keeps a message deleted while the room's history was on its way out of the r
   await join();
   let arrive = (_: Response) => {};
   answer.mockImplementationOnce(() => new Promise((resolve) => (arrive = resolve)));
-  const reading = chat().actions.loadWorldHistory({ zoneId: GLOBAL });
+  const reading = chat().actions.loadWorldHistory({ zoneId: GLOBAL, cursor: "older" });
   remove("bad");
   arrive(Response.json({ messages: [said("good", "0xb"), said("bad", "0xb")], nextCursor: null }));
   await reading;
@@ -143,12 +127,6 @@ it("keeps a message deleted while the room's history was on its way out of the r
 it("catches up with the room after a dropped connection: what was deleted goes, what was said comes", async () => {
   await join();
   const own = said("own", "0xa");
-  answer.mockImplementation(async () =>
-    Response.json({
-      messages: [{ ...own, content: "sent as it dropped" }, said("missed", "0xc"), said("read", "0xb")],
-      nextCursor: null,
-    }),
-  );
   arrives("read", "0xb");
   arrives("bad", "0xb");
   arrives("answer", "0xc", replyMetadata({ id: "bad", playerId: "0xb", content: "line bad" }));
@@ -157,9 +135,8 @@ it("catches up with the room after a dropped connection: what was deleted goes, 
   expect(chat().worldZones[GLOBAL]!.unreadCount).toBe(3);
 
   hear({ type: "left:zone", zoneId: GLOBAL });
-  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
+  joins([{ ...own, content: "sent as it dropped" }, said("missed", "0xc"), said("read", "0xb")]);
   arrives("during", "0xc");
-  await vi.waitFor(() => expect(chat().worldZones[GLOBAL]!.isFetchingHistory).toBe(false));
   const contents = chat().worldZones[GLOBAL]!.messages.map(({ content }) => content);
   expect(contents.toSorted()).toEqual([
     "line during",
@@ -180,14 +157,13 @@ it("shows after a dropped connection only what the room still has, the older lin
   for (const line of [at("old", 1), at("bad", 2), at("latest", 3)])
     hear({ type: "world:message", zoneId: GLOBAL, message: line });
   const cursor = at("latest", 3).createdAt;
-  answer.mockImplementation(async (url) =>
-    new URL(url).searchParams.get("cursor") === cursor
-      ? Response.json({ messages: [at("old", 1)], nextCursor: null })
-      : Response.json({ messages: [at("new", 4), at("latest", 3)], nextCursor: cursor }),
-  );
+  answer.mockImplementation(async (url) => {
+    expect(new URL(url).searchParams.get("cursor")).toBe(cursor);
+    return Response.json({ messages: [at("old", 1)], nextCursor: null });
+  });
   hear({ type: "left:zone", zoneId: GLOBAL });
-  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
-  await vi.waitFor(() => expect(shown()).toEqual(["latest", "new"]));
+  joins([at("new", 4), at("latest", 3)], cursor);
+  expect(shown()).toEqual(["latest", "new"]);
   await chat().actions.loadWorldHistory({ zoneId: GLOBAL, cursor });
   expect(shown()).toEqual(["old", "latest", "new"]);
 });

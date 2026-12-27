@@ -22,6 +22,9 @@ vi.mock("@bibliothecadao/types", async (original) => ({
   RealtimeClient: class {
     close() {}
     setSeenRoom() {}
+    setRooms() {}
+    askRoomsAgain() {}
+    reconnectNow() {}
     send(frame: unknown) {
       wire.sent.push(frame);
     }
@@ -40,6 +43,7 @@ const { GLOBAL_CHAT_CHANNEL_ID } = await import("@bibliothecadao/types");
 const { getEntityName, readExpeditionRules } = await import("@bibliothecadao/eternum");
 const { useRealtimeChatStore } = await import("@/ui/features/social/realtime-chat/model/store");
 const { LabGame } = await import("@/testing/frontier/lab-game");
+const { ChatConnection } = await import("@/shell/chat/app-chat");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { FrontierHud } = await import("./frontier-hud");
 
@@ -99,6 +103,7 @@ const renderHud = async (width: number) => {
     root.render(
       <MemoryRouter>
         <QueryClientProvider client={new QueryClient()}>
+          <ChatConnection />
           <LabGame mode="frontier" facts={() => []}>
             {(store) => {
               realmName = getEntityName(REALM, store)!;

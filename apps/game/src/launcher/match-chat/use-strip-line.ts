@@ -1,4 +1,4 @@
-import type { AspectId } from "@bibliothecadao/types";
+import { type AspectId, GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 
 import type { IdentitySessionStatus } from "@/hooks/context/identity-session";
 import { words } from "@/ui/design-system/kit/words";
@@ -6,6 +6,7 @@ import { useChatPlaceReader, useChatPlayerAspect } from "@/ui/features/social/re
 import { useChatPeople } from "@/ui/features/social/realtime-chat/hooks/use-chat-people";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { messageWords, placeOf } from "@/ui/features/social/realtime-chat/model/place";
+import { isRoomShut } from "@/ui/features/social/realtime-chat/model/room-standing";
 import type { RealtimeChatState } from "@/ui/features/social/realtime-chat/model/types";
 
 export interface StripLine {
@@ -15,7 +16,9 @@ export interface StripLine {
 
 export const useStripLine = (zoneId: string, status: IdentitySessionStatus): StripLine => {
   const reading = useRealtimeChatSelector((state) => roomReading(state, zoneId));
-  const last = useRealtimeChatSelector((state) => lastHeard(state, zoneId));
+  const last = useRealtimeChatSelector((state) =>
+    lastHeard(state, isAwaited(state, zoneId) ? GLOBAL_CHAT_CHANNEL_ID : zoneId),
+  );
   const people = useChatPeople();
   const aspectOf = useChatPlayerAspect();
   const readPlace = useChatPlaceReader();
@@ -30,21 +33,15 @@ export const useStripLine = (zoneId: string, status: IdentitySessionStatus): Str
   };
 };
 
+const isAwaited = (state: RealtimeChatState, zoneId: string): boolean =>
+  state.worldZones[zoneId]?.lastFetchedCursor === undefined && !isRoomShut(state, zoneId);
+
 const lastHeard = ({ worldZones, blockList }: RealtimeChatState, zoneId: string) =>
   blockList && worldZones[zoneId]?.messages.findLast((message) => !blockList.blocked.includes(message.sender.playerId));
 
 const roomReading = (state: RealtimeChatState, zoneId: string): string => {
   const zone = state.worldZones[zoneId];
-  if (state.connectionStatus === "error" || zone?.historyError || isShutOut(state, zoneId))
-    return words.chat.unavailable;
+  if (isRoomShut(state, zoneId)) return words.chat.unavailable;
   const isRead = zone?.lastFetchedCursor !== undefined && (state.blockList !== null || !zone.messages.length);
   return isRead ? words.chat.noMessages : words.chat.loadingChat;
 };
-
-const isShutOut = (
-  { connectionStatus, joinedZoneIds, grantedRooms, leftZoneIds }: RealtimeChatState,
-  zoneId: string,
-): boolean =>
-  connectionStatus === "connected" &&
-  !joinedZoneIds.includes(zoneId) &&
-  (!grantedRooms.includes(zoneId) || leftZoneIds.includes(zoneId));

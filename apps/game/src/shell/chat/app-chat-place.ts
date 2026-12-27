@@ -4,7 +4,12 @@ import { create } from "zustand";
 import { useGrantedRooms } from "@/ui/features/social/realtime-chat/hooks/use-granted-rooms";
 import { type ChatRoom, GLOBAL_ROOM, newestAspectRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 
-export const useAppChatPlace = create<{ shown: number }>(() => ({ shown: 0 }));
+interface AppChatPlace {
+  shown: number;
+  matchRooms: readonly string[] | null;
+}
+
+export const useAppChatPlace = create<AppChatPlace>(() => ({ shown: 0, matchRooms: null }));
 
 export const useAppChatRooms = (): ChatRoom[] => {
   const granted = useGrantedRooms();

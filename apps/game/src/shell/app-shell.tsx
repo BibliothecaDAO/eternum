@@ -12,7 +12,6 @@ import { useBootDocumentState } from "@/ui/modules/boot-loader";
 import { useOutsidePlaySession } from "@/utils/spectator-session";
 
 import { AppMusic } from "./app-music";
-import { AppChatConnection } from "./chat/app-chat";
 import { SeasonRewardProvider } from "./value/season-reward-provider";
 import { useOpeningOwner } from "./standing-prompts";
 import { useClaimCarriedShareCode } from "./share/own-shares";
@@ -35,23 +34,13 @@ export const AppShell = () => {
       <Outlet />
       <ConnectionNotice />
       <UpdateCard />
-      <PlaceCompany />
+      <AppMusic />
       {signedIn && (
         <Suspense fallback={null}>
           <AccountRuntime />
         </Suspense>
       )}
     </SeasonRewardProvider>
-  );
-};
-
-export const PlaceCompany = () => {
-  const { status } = useIdentitySession();
-  return (
-    <>
-      <AppMusic />
-      {status === "signed-in" && <AppChatConnection />}
-    </>
   );
 };
 

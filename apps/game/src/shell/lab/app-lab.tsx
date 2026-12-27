@@ -98,7 +98,6 @@ import { LabPay } from "./lab-pay";
 import { answerWalletReads, labWalletAnswers } from "./lab-wallet";
 import { LabMessage } from "./lab-messages";
 import { LabReading, LabWindow } from "./lab-window";
-import { AppChatConnection } from "../chat/app-chat";
 import { seasonRealm } from "../season-pick";
 import { seasonRewardLedgerKey, seasonRewardRosterKey, type SeasonRewardLedgerRead } from "../value/season-reward";
 import { ConnectionNotice } from "@/launcher/connection-notice";
@@ -131,8 +130,6 @@ const LabScreenView = ({ screen }: { screen: LabScreen }) => {
   return (
     <QueryClientProvider client={client}>
       <LabPages screen={screen} />
-      {/* The app shell's one chat connection, for a signed-in screen, over the lab's answered sockets. */}
-      {LAB_SCREENS[screen].signedIn && <AppChatConnection />}
       <LauncherChat />
       <AboutOverPlaces />
     </QueryClientProvider>
