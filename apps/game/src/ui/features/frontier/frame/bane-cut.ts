@@ -9,7 +9,7 @@ export type BaneCut = Pick<BoonToday, "kind" | "line" | "mark" | "icon">;
 
 export const cutFigure = (look: HudLook, value: string, style: UiTextStyle, { kind, line, mark }: BaneCut): UiBox => {
   const { bane } = look.tone;
-  return row([text(value, style, bane), kitOf(look).turnSign(mark === "▲" ? "up" : "down", bane)], {
+  return row([text(value, style, bane), kitOf(look).turnSign(mark, bane)], {
     gap: 2,
     align: "center",
     element: {

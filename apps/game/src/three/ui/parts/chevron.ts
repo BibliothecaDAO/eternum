@@ -24,7 +24,7 @@ export const chevronOf =
     );
 
 const TURN_SIDE = 10;
-const TURNS = { up: "M5 2.5l4 5h-8z", down: "M5 7.5l4-5h-8z" } as const;
+const TURNS = { "▲": "M5 2.5l4 5h-8z", "▾": "M5 7.5l4-5h-8z" } as const;
 
 export const turnSign = (turns: keyof typeof TURNS, tint: UiColor): UiImage =>
   image(drawnUrl(TURN_SIDE, TURN_SIDE, `<path d='${TURNS[turns]}' fill='${cssOf(tint)}'/>`), TURN_SIDE, { sign: true });

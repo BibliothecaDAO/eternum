@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { footButton, kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { column, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import { column, row, text, type UiBox, type UiColor, type UiImage, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -16,7 +16,7 @@ export interface CardCell {
   icon: IconMeaning;
   value?: string;
   valueColor?: UiColor;
-  caption?: { text: string; color: UiColor };
+  caption?: { text: string; color: UiColor; sign?: UiImage };
   label: string;
   flyTarget?: string;
   open?: boolean;
@@ -48,12 +48,9 @@ export interface RealmCardView {
 
 const toldBelow = ({ tone }: HudLook): CardCell["caption"] => ({ text: "", color: tone.muted });
 
-const storeCaption = (
-  { tone }: HudLook,
-  { rate, cut }: StoreFigure,
-  fallback: string | undefined,
-): CardCell["caption"] => {
-  if (rate && cut) return { text: `${rate} ${cut.mark}`, color: tone.bane };
+const storeCaption = (look: HudLook, { rate, cut }: StoreFigure, fallback: string | undefined): CardCell["caption"] => {
+  const { tone } = look;
+  if (rate && cut) return { text: rate, color: tone.bane, sign: kitOf(look).turnSign(cut.mark, tone.bane) };
   if (rate) return { text: rate, color: tone.good };
   return fallback === undefined ? undefined : { text: fallback, color: tone.muted };
 };
@@ -72,7 +69,7 @@ export const storeCell = (
   flyTarget: figure.flyTarget,
   open,
   press,
-  attributes: { "data-store": figure.kind },
+  attributes: { "data-store": figure.kind, ...(figure.rate && figure.cut && { "data-bane-sign": figure.cut.mark }) },
 });
 
 export const realmCardInside = (look: HudLook, width: number): number => {
@@ -259,6 +256,7 @@ const cardCell = (look: HudLook, cell: CardCell, width: number): UiBox => {
     tint: valueColor,
     caption: caption?.text,
     captionTint: caption?.color,
+    captionSign: caption?.sign,
     size: "small",
     layout: "stacked",
     width,

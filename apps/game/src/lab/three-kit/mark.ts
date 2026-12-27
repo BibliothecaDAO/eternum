@@ -35,8 +35,8 @@ const samples = (iconUrl: string): readonly MarkOptions[] => [
 ];
 
 export const turnSignSamples: PartSamples = ({ kit, look }) => [
-  kit.turnSign("up", look.tone.good),
-  kit.turnSign("down", look.tone.bad),
+  kit.turnSign("▲", look.tone.good),
+  kit.turnSign("▾", look.tone.bad),
 ];
 
 export const markSamples: PartSamples = ({ kit, iconUrl }) => samples(iconUrl).map((options) => kit.mark(options));
