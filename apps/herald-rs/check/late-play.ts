@@ -34,15 +34,16 @@ function openPlays(block: RecordedBlock): OpenPlay[] {
   }));
 }
 
-const writesTheGame = ({ receipt }: OpenPlay) =>
-  receipt.events.some(({ keys, data }) => keys.length === 4 && BigInt(data[1] ?? 0) === BigInt(SOURCE_GAME));
+export const writesTheGame = ({ events }: { events: { keys: string[]; data: string[] }[] }) =>
+  events.some(({ keys, data }) => keys.length === 4 && BigInt(data[1] ?? 0) === BigInt(SOURCE_GAME));
 
 function blockWithALatePlay(blocks: Map<number, RecordedBlock>, after: number) {
   for (const [number, block] of [...blocks].sort(([left], [right]) => left - right)) {
     if (number < after + 2 || !blocks.has(number - 1) || !blocks.has(number - 2)) continue;
     const plays = openPlays(block);
-    const late = plays.findLastIndex(writesTheGame);
-    if (late > 0 && plays.slice(0, late).some(writesTheGame)) return { block, plays: plays.slice(0, late + 1) };
+    const late = plays.findLastIndex(({ receipt }) => writesTheGame(receipt));
+    if (late > 0 && plays.slice(0, late).some(({ receipt }) => writesTheGame(receipt)))
+      return { block, plays: plays.slice(0, late + 1) };
   }
   throw new Error("the overlay recording has no block in which two plays write the game");
 }

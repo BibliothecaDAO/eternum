@@ -8,7 +8,7 @@ use std::convert::Infallible;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, Semaphore, mpsc, oneshot, watch};
-use tokio::task::JoinHandle;
+use tokio::task::{JoinError, JoinHandle, JoinSet};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::checkpoint::CheckpointStore;
@@ -542,6 +542,22 @@ enum HeadWork {
     Head(ChainHead),
 }
 
+fn newest_waiting(mut work: HeadWork, queued: &mut mpsc::UnboundedReceiver<HeadWork>) -> HeadWork {
+    while let Ok(next) = queued.try_recv() {
+        if matches!(work, HeadWork::Head(_)) {
+            work = next;
+        }
+    }
+    work
+}
+
+fn reader_end(read: Result<Result<Infallible, Ended>, JoinError>) -> Ended {
+    match read {
+        Ok(Err(ended)) => ended,
+        Err(error) => Ended::Failed(format!("The node reader stopped: {error}")),
+    }
+}
+
 pub enum Ended {
     HandedOver,
     Failed(String),
@@ -722,9 +738,15 @@ impl Follower {
 
     pub async fn follow(self, ws_url: String, ready: oneshot::Sender<()>, successors: mpsc::Receiver<Successor>) -> Ended {
         let (heads, queued) = mpsc::unbounded_channel();
+        let follower = Arc::new(self);
+        let mut reader = JoinSet::new();
+        reader.spawn({
+            let (follower, heads) = (follower.clone(), heads.clone());
+            async move { follower.read_node(&ws_url, heads).await }
+        });
         tokio::select! {
-            Err(ended) = self.read_node(&ws_url, heads) => ended,
-            Err(ended) = self.reconcile_heads(queued, ready, successors) => ended,
+            Some(read) = reader.join_next() => reader_end(read),
+            Err(ended) = follower.reconcile_heads(queued, ready, successors) => ended,
         }
     }
 
@@ -818,7 +840,7 @@ impl Follower {
         let mut clock = tokio::time::interval(CHAIN_CLOCK);
         loop {
             let work = tokio::select! {
-                work = queued.recv() => work.ok_or("The node reader stopped")?,
+                work = queued.recv() => newest_waiting(work.ok_or("The node reader stopped")?, &mut queued),
                 Some(successor) = successors.recv(), if ready.is_none() => {
                     self.hand_over(successor).await?;
                     continue;
@@ -880,5 +902,51 @@ impl Follower {
             return Ok(());
         }
         self.reconcile(head).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn head(block_number: u64) -> HeadWork {
+        HeadWork::Head(ChainHead { block_number, timestamp: block_number })
+    }
+
+    fn taken(waiting: Vec<HeadWork>) -> Option<u64> {
+        let (heads, mut queued) = mpsc::unbounded_channel();
+        for work in waiting {
+            assert!(heads.send(work).is_ok());
+        }
+        let first = queued.try_recv().ok().unwrap();
+        let work = newest_waiting(first, &mut queued);
+        assert!(queued.try_recv().is_err());
+        match work {
+            HeadWork::Head(head) => Some(head.block_number),
+            HeadWork::Current => None,
+        }
+    }
+
+    #[test]
+    fn of_the_waiting_blocks_the_newest_is_worked_to() {
+        assert_eq!(taken(vec![head(7), head(8), head(9)]), Some(9));
+    }
+
+    #[test]
+    fn a_new_connection_among_them_reads_the_nodes_own_head() {
+        assert_eq!(taken(vec![head(7), HeadWork::Current, head(9)]), None);
+        assert_eq!(taken(vec![HeadWork::Current, head(8)]), None);
+    }
+    #[tokio::test]
+    async fn the_end_of_the_reader_says_why() {
+        let reason = |ended| match ended {
+            Ended::Failed(reason) => reason,
+            Ended::HandedOver => "handed over".to_string(),
+        };
+        let mut reader: JoinSet<Result<Infallible, Ended>> = JoinSet::new();
+        reader.spawn(async { Err(Ended::Failed("a malformed head".into())) });
+        assert_eq!(reason(reader_end(reader.join_next().await.unwrap())), "a malformed head");
+        reader.spawn(async { panic!("the reader broke") });
+        assert!(reason(reader_end(reader.join_next().await.unwrap())).contains("the reader broke"));
     }
 }
