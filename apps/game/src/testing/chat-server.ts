@@ -125,19 +125,19 @@ export const openChatServer = () => {
     },
     inbox: () => ChatSocket.made.findLast(({ path }) => path === "/api/chat/inbox")!,
     roomSocket: () => ChatSocket.made.findLast(({ path }) => path === `/api/chat/rooms/${GLOBAL_CHAT_CHANNEL_ID}`)!,
-    greet: async (...threads: ReturnType<typeof listed>[]) => {
+    greet: async (...threads: ReturnType<typeof listed>[]): Promise<void> => {
       await act(async () => server.inbox().open());
       const greeting = welcome(...threads);
       await server.inbox().receive({ ...greeting, channels: [...greeting.channels, ...server.teamRooms] });
     },
-    join: async (joined: readonly string[] = [GLOBAL_CHAT_CHANNEL_ID, ...server.teamRooms]) => {
+    join: async (joined: readonly string[] = [GLOBAL_CHAT_CHANNEL_ID, ...server.teamRooms]): Promise<void> => {
       await act(async () => server.roomSocket().open());
       const history = server.room(null);
       await server
         .roomSocket()
         .receive(...joined.map((zoneId) => ({ type: "joined:zone", zoneId, canWrite: true, history })));
     },
-    connect: async (...threads: ReturnType<typeof listed>[]) => {
+    connect: async (...threads: ReturnType<typeof listed>[]): Promise<void> => {
       await server.greet(...threads);
       await server.join();
     },
