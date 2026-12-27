@@ -63,17 +63,18 @@ const drawnBackAt = (inland: Node<"float">, reach: Node<"float">): Node<"float">
 const reachedBy = (inland: Node<"float">, reach: Node<"float">): Node<"float"> =>
   smoothstep(reach, reach.sub(0.03), inland).mul(step(1e-4, reach));
 
-export function wash(at: Node<"vec2">, { inland, reach, driesIn }: Shore, time: Node<"float">) {
-  const waves = time
-    .div(WAVE.seconds)
-    .add(
-      atCorners(
-        groundNoise(at.mul(0.21))
-          .mul(1.5)
-          .add(groundNoise(at.mul(0.8).add(7)).mul(0.2)),
-      ),
-    )
-    .toVar();
+export const waveLateness = (at: Node<"vec2">): Node<"float"> =>
+  groundNoise(at.mul(0.21))
+    .mul(1.5)
+    .add(groundNoise(at.mul(0.8).add(7)).mul(0.2));
+
+export function wash(
+  at: Node<"vec2">,
+  { inland, reach, driesIn }: Shore,
+  time: Node<"float">,
+  lateness: Node<"float">,
+) {
+  const waves = time.div(WAVE.seconds).add(lateness).toVar();
   const wave = waves.floor().toVar();
   const passed = waves.sub(wave).toVar();
   const here = waveReach(at, wave, reach);
@@ -148,21 +149,21 @@ const SWELL = [
   { east: 1.96, north: -1.1, pace: 1.31, share: 0.1 },
 ] as const;
 
-function seaSlope(at: Node<"vec2">, depth: Node<"float">, time: Node<"float">, pixel: Pixel | null): Node<"vec2"> {
-  const swells = SWELL.map(({ east, north, pace, share }) =>
+export const swellSlope = (at: Node<"vec2">, time: Node<"float">): Node<"vec2"> =>
+  SWELL.map(({ east, north, pace, share }) =>
     vec2(east, north).mul(at.x.mul(east).add(at.y.mul(north)).sub(time.mul(pace)).cos().mul(share)),
   ).reduce((sum, one) => sum.add(one) as typeof sum);
+
+function seaSlope({ at, depth, time, pixel, swell }: Omit<WaterOver, "under" | "bed" | "foam" | "air">): Node<"vec2"> {
   const one = tileAt(at, 0.23, drifting(time, 0.021, 0.013), pixel).rg.sub(0.5);
   const turned = pixel && { across: pixel.across.yx, down: pixel.down.yx };
   const two = tileAt(at.yx, 0.37, drifting(time, -0.017, 0.024), turned);
-  return atCorners(swells)
-    .mul(smoothstep(0.1, SEA_SHELF, depth).mul(0.096))
-    .add(
-      one
-        .add(two.rg.sub(0.5))
-        .mul(0.5)
-        .mul(smoothstep(0, 0.2, depth).mul(0.8).add(0.2)),
-    );
+  return swell.mul(smoothstep(0.1, SEA_SHELF, depth).mul(0.096)).add(
+    one
+      .add(two.rg.sub(0.5))
+      .mul(0.5)
+      .mul(smoothstep(0, 0.2, depth).mul(0.8).add(0.2)),
+  );
 }
 
 function sparkle(at: Node<"vec2">, depth: Node<"float">, time: Node<"float">, pixel: Pixel | null): Node<"vec3"> {
@@ -205,20 +206,16 @@ interface WaterOver {
   foam: Node<"float">;
   air: WaterAir | null;
   pixel: Pixel | null;
+  swell: Node<"vec2">;
 }
 
-export const unevenBed = (at: Node<"vec2">, depth: Node<"float">): Node<"float"> =>
-  depth
-    .mul(
-      atCorners(groundNoise(at.mul(1.1)))
-        .abs()
-        .mul(1.4)
-        .add(1),
-    )
-    .toVar();
+export const bedBumps = (at: Node<"vec2">): Node<"float"> => groundNoise(at.mul(1.1));
 
-export function waterOver({ at, time, under, depth, bed, foam, air, pixel }: WaterOver) {
-  const slope = seaSlope(at, depth, time, pixel).toVar();
+export const unevenBed = (bumps: Node<"float">, depth: Node<"float">): Node<"float"> =>
+  depth.mul(bumps.abs().mul(1.4).add(1)).toVar();
+
+export function waterOver({ at, time, under, depth, bed, foam, air, pixel, swell }: WaterOver) {
+  const slope = seaSlope({ at, depth, time, pixel, swell }).toVar();
   const normalView = transformNormalToView(vec3(slope.x.negate(), 1, slope.y.negate()).normalize()).normalize();
 
   const shelf = mix(color("#74d9cf"), color("#2ba7c6"), smoothstep(0.03, 0.4, bed));

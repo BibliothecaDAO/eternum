@@ -9,7 +9,7 @@ import { TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
 import { prepareTerrainPage } from "./terrain-page-builder";
 import { BORDER_SWAYS_AT_MOST, distanceToSea, SHORE_ANSWERS } from "./terrain-shore";
 import { isTerrainWaterBiome } from "./terrain-water";
-import { wash } from "./terrain-water-node";
+import { waveLateness, wash } from "./terrain-water-node";
 
 const COAST_BIOMES = Object.values(BiomeType).filter(
   (biome) => biome !== BiomeType.None && biome !== BiomeType.Underground && !isTerrainWaterBiome(biome),
@@ -25,7 +25,7 @@ const MOMENTS = Array.from({ length: 80 }, (_, at) => at * 0.25);
 const washAt = (biome: BiomeType, [x, z]: readonly [number, number], inland: number, seconds: number) => {
   const { reach, foam, driesIn } = SHORE_ANSWERS[biome];
   const shore = { inland: float(inland), reach: float(reach), foam: float(foam), driesIn: float(driesIn) };
-  const { depth, wet } = wash(vec2(x, z), shore, float(seconds));
+  const { depth, wet } = wash(vec2(x, z), shore, float(seconds), waveLateness(vec2(x, z)));
   return { depth: evaluateTsl(depth)[0]!, wet: evaluateTsl(wet)[0]! };
 };
 const frontAt = (biome: BiomeType, place: readonly [number, number], seconds: number) =>

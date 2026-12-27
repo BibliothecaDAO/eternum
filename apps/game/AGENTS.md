@@ -298,6 +298,9 @@ one at least, and never more than `--width` (default one for every two cores). E
 fails (exit 1) naming each play that failed. Scene names play those alone:
 `pnpm --dir apps/game playtest:landing lab-oath-slots`, on every screen each is made for (`SCENARIO_VIEWPORTS`).
 
+At Low it plays every place on WebGPU (`lab-low-budget`), where a shader the engine refuses fails the play, and the map
+and Home on WebGL2 (`lab-low-floor`), what the weakest phones draw with. Both hold the drawing budget.
+
 `lab-translated` plays the actions game on a page translated from the map on: the translator of
 `translation-resilience/simulator` runs in its own world beside the page, as a browser's does, and adds ` [fr]` to every
 text, so a text that differs from what the game last drew, that mark aside, is stale. The words are longer and the HUD's

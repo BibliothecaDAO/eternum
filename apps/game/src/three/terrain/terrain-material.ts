@@ -25,7 +25,7 @@ import {
 } from "three/tsl";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 
-import { atCorners } from "../corner-shading";
+import { atCorners, handedFromCorners } from "../corner-shading";
 import { MAP_MARKS } from "../map-marks";
 import { LAYER_BIOME_LOOKS } from "./layer-biomes";
 import { cellHash } from "./terrain-cell-hash";
@@ -33,7 +33,7 @@ import { layerFloorAir } from "./terrain-mist-node";
 import { hexEdgeDistanceFrom, terrainHexEdgeDistance } from "./terrain-hex-node";
 import { groundSurface } from "./terrain-ground-node";
 import { riftGroundLook } from "./terrain-rift-node";
-import { SEA_SHELF, type WaterAir, waterOver } from "./terrain-water-node";
+import { SEA_SHELF, type WaterAir, swellSlope, waterOver } from "./terrain-water-node";
 
 export interface TerrainGrid {
   rest: UniformNode<"float", number>;
@@ -123,7 +123,7 @@ type GroundMesh = TerrainLook["land"] | "layer" | "layerRift";
 
 interface GroundMeshInputs {
   tint: Node<"vec3">;
-  climate: Node<"vec3">;
+  landform: Node<"float">;
   roughness: Node<"float">;
   stone: Node<"float">;
   rift: Node<"vec3"> | null;
@@ -137,30 +137,39 @@ const riftWithinTile = (rift: Node<"vec3">): Node<"vec3"> =>
 
 const layerInputs = (rift: Node<"vec3"> | null): GroundMeshInputs => ({
   tint: vec3(1),
-  climate: vec3(0.5),
+  landform: float(0.5),
   roughness: float(0.95),
   stone: float(0),
   rift,
   top: smoothstep(0.5, 0.9, normalLocal.y),
 });
 
-const wildLandInputs = (): GroundMeshInputs => ({
-  tint: attribute<"vec3">("terrainTint", "vec3"),
-  climate: attribute<"vec3">("terrainClimate", "vec3"),
-  roughness: attribute<"float">("terrainRoughness", "float").clamp(0.7, 1),
-  stone: float(0),
-  rift: null,
-  top: smoothstep(0.45, 0.72, normalLocal.y),
-});
+const WILD_MESH = {
+  tint: { kind: "vec3", node: attribute<"vec3">("terrainTint", "vec3") },
+  landform: { kind: "float", node: attribute<"vec3">("terrainClimate", "vec3").z },
+  roughness: { kind: "float", node: attribute<"float">("terrainRoughness", "float") },
+} as const;
+const SPIRE_MESH = {
+  ...WILD_MESH,
+  stone: { kind: "float", node: attribute<"float">("terrainBasaltWeight", "float") },
+  rift: { kind: "vec3", node: attribute<"vec3">("terrainRift", "vec3") },
+} as const;
+
+const landInputs = (mesh: typeof WILD_MESH | typeof SPIRE_MESH): GroundMeshInputs => {
+  const handed = handedFromCorners(mesh);
+  return {
+    stone: float(0),
+    rift: null,
+    ...handed,
+    roughness: handed.roughness.clamp(0.7, 1),
+    top: smoothstep(0.45, 0.72, normalLocal.y),
+  };
+};
 
 const GROUND_MESH_INPUTS = {
-  land: () => ({
-    ...wildLandInputs(),
-    stone: attribute<"float">("terrainBasaltWeight", "float"),
-    rift: attribute<"vec3">("terrainRift", "vec3"),
-  }),
-  realmLand: wildLandInputs,
-  wildLand: wildLandInputs,
+  land: () => landInputs(SPIRE_MESH),
+  realmLand: () => landInputs(WILD_MESH),
+  wildLand: () => landInputs(WILD_MESH),
   layer: () => layerInputs(null),
   layerRift: () => layerInputs(riftWithinTile(attribute<"vec3">("terrainRift", "vec3"))),
 } satisfies Record<GroundMesh, () => GroundMeshInputs>;
@@ -188,7 +197,7 @@ function createTerrainGroundMaterial(
     at,
     meshTint: inputs.tint,
     top: inputs.top,
-    climate: inputs.climate,
+    landform: inputs.landform,
     roughness: inputs.roughness,
     time: motion,
     tuftRelief,
@@ -204,10 +213,12 @@ function createTerrainGroundMaterial(
   const ground = drawHexGrid(isLayer ? underLayerAir(albedo, inputs.top) : albedo, grid, hex);
   material.colorNode =
     mesh === "land"
-      ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid, { edge: hex.edge, quiet: float(0) }))
+      ? withSpireStone(ground, inputs.stone, (stone) =>
+          drawHexGrid(stone.colour, grid, { edge: hex.edge, quiet: float(0) }),
+        )
       : ground;
   material.roughnessNode = surface.get("roughness") as Node<"float">;
-  material.emissiveNode = mesh === "land" ? withSpireStone(glow, (stone) => stone.glow) : glow;
+  material.emissiveNode = mesh === "land" ? withSpireStone(glow, inputs.stone, (stone) => stone.glow) : glow;
   layOnTheGround(material, groundLights, albedo, slope);
   return material;
 }
@@ -226,7 +237,17 @@ function createOpenSeaMaterial(
   material.name = "terrain-open-sea";
   const at = positionLocal.xz;
   const deep = float(SEA_SHELF);
-  const water = waterOver({ at, time, under: vec3(0), depth: deep, bed: deep, foam: float(0), air, pixel: null });
+  const water = waterOver({
+    at,
+    time,
+    under: vec3(0),
+    depth: deep,
+    bed: deep,
+    foam: float(0),
+    air,
+    pixel: null,
+    swell: atCorners(swellSlope(at, time)),
+  });
   material.colorNode = drawHexGrid(water.albedo, grid, { edge: terrainHexEdgeDistance(at), quiet: float(0) });
   material.roughnessNode = water.roughness;
   material.emissiveNode = water.glow;
@@ -289,11 +310,11 @@ function drawHexGrid(
 
 function withSpireStone(
   ground: Node<"vec3">,
+  weight: Node<"float">,
   stonePart: (stone: ReturnType<typeof spireStone>) => Node<"vec3">,
 ): Node<"vec3"> {
   return Fn(() => {
     const result = ground.toVar();
-    const weight = attribute<"float">("terrainBasaltWeight", "float");
     If(weight.greaterThan(0), () => {
       const stone = spireStone(positionWorld.xz, weight);
       result.assign(mix(result, stonePart(stone), stone.coverage));

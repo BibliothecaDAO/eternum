@@ -198,7 +198,7 @@ import {
   resumeSteps,
 } from "./steps/watching.mjs";
 import { LAUNCHER_SWITCH_STEPS } from "./steps/launcher.mjs";
-import { lowBudgetSteps } from "./steps/low-budget.mjs";
+import { lowBudgetSteps, lowFloorSteps } from "./steps/low-budget.mjs";
 import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs";
 
 const pressTheStock = (browser) =>
@@ -809,6 +809,7 @@ export const STEP_SETS = {
   "lab-after-battle": { game: labSpireGame("after-battle"), steps: LAB_AFTER_BATTLE_STEPS },
   "lab-visit": { game: labSpireGame("visit"), steps: LAB_VISIT_STEPS, devOverlays: true },
   "lab-low-budget": { game: LAB_FROM_HOME, steps: lowBudgetSteps(openTheMatch, BACK_HOME_STEP), phonesAreSmall: true },
+  "lab-low-floor": { game: LAB_FROM_HOME, steps: lowFloorSteps(openTheMatch, BACK_HOME_STEP), phonesAreSmall: true },
   "lab-reenter": { game: LAB_FROM_HOME, steps: labReenterSteps(), phonesAreSmall: true },
   "lab-round-trips": { game: LAB_FROM_HOME, steps: labRoundTripsSteps(), phonesAreSmall: true },
   "lab-cosmetics": {

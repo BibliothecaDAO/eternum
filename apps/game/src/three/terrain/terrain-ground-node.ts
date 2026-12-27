@@ -31,10 +31,9 @@ import {
   vec2,
   vec3,
   vec4,
-  vertexStage,
 } from "three/tsl";
 
-import { atCorners } from "../corner-shading";
+import { atCorners, handedFromCorners, nodesOf, shadesAtCorners } from "../corner-shading";
 import { groundFractalNoise, groundNoise } from "./ground-noise";
 import { tufts, type Relief } from "./ground-tufts";
 import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS, type LayerBiome } from "./layer-biomes";
@@ -46,10 +45,13 @@ import {
   type Pixel,
   SEA_SHELF,
   type Shore,
+  bedBumps,
+  swellSlope,
   unevenBed,
   wash,
   type WaterAir,
   waterOver,
+  waveLateness,
   WAVES_REACH_AT_MOST,
 } from "./terrain-water-node";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, TERRAIN_HEX_VERTICAL_SPACING } from "./terrain-coordinates";
@@ -73,7 +75,7 @@ export interface GroundSurfaceInput {
   at: Node<"vec2">;
   meshTint: Node<"vec3">;
   top: Node<"float">;
-  climate: Node<"vec3">;
+  landform: Node<"float">;
   roughness: Node<"float">;
   time: Node<"float">;
   tuftRelief: number;
@@ -197,11 +199,30 @@ export const hexReach = (fromMiddle: Node<"vec2">): Node<"float"> => {
 
 const biomeTexelOf = (biomeMap: Texture, cell: HexCell) => textureLoad(biomeMap, biomeMapCoordOf(cell));
 
+function broadStrokes({ biomeMap, at, sea }: GroundSurfaceInput) {
+  const drift = groundFractalNoise(at.mul(0.45), 3);
+  if (!sea) return { drift: atCorners(drift), shore: null };
+  const land = landAround(biomeMap, at);
+  const smooth = {
+    drift: { kind: "float", node: drift },
+    lateness: { kind: "float", node: waveLateness(at) },
+    bumps: { kind: "float", node: bedBumps(at) },
+    swell: { kind: "vec2", node: swellSlope(at, sea.time) },
+  } as const;
+  const shore = shadesAtCorners()
+    ? handedFromCorners({ ...land, ...smooth })
+    : { ...handedFromCorners(land), ...nodesOf(smooth) };
+  return { drift: shore.drift, shore };
+}
+
+type ShoreStrokes = NonNullable<ReturnType<typeof broadStrokes>["shore"]>;
+
 export function groundSurface(input: GroundSurfaceInput) {
   const { at, biomeMap, time, villageMap } = input;
-  const land = input.sea && landAround(biomeMap, at);
+  const strokes = broadStrokes(input);
+  const { shore } = strokes;
   return Fn(() => {
-    const drift = atCorners(groundFractalNoise(at.mul(0.45), 3)).toVar();
+    const drift = strokes.drift.toVar();
     const pixel = { across: dFdx(at).toVar(), down: dFdy(at).toVar() };
     const fromMiddle = nearestHexLocalPosition(at).toVar();
     const ground = chooseGround({ biomeMap, at, fromMiddle, hasSea: input.sea !== null });
@@ -222,7 +243,7 @@ export function groundSurface(input: GroundSurfaceInput) {
     const { albedo, slope, gloss, glow } = brush;
 
     If(inland.lessThan(0), () => {
-      if (land) albedo.assign(land.bed);
+      if (shore) albedo.assign(shore.bed);
     })
       .ElseIf(biome.equal(B(BiomeType.Beach)).or(biome.equal(B(BiomeType.SubtropicalDesert))), () =>
         paintDunes(brush, biome.equal(B(BiomeType.Beach)).select(0.3, 1)),
@@ -240,7 +261,7 @@ export function groundSurface(input: GroundSurfaceInput) {
     const contest = (ground.get("contest") as Node<"float">).mul(0.5);
     albedo.assign(mix(albedo, ground.get("other") as Node<"vec3">, contest));
     glow.mulAssign(contest.oneMinus());
-    const highland = smoothstep(0.25, 0.8, input.climate.z);
+    const highland = smoothstep(0.25, 0.8, input.landform);
     albedo.assign(mix(vec3(dot(albedo, LUMA)), albedo, mix(1.1, 0.95, highland)));
 
     const paved = float(0).toVar();
@@ -256,7 +277,7 @@ export function groundSurface(input: GroundSurfaceInput) {
       });
     }
     const roughness = mix(input.roughness, 0.35, gloss).toVar();
-    if (input.sea && land) washOver({ ...input.sea, at, pixel, land, inland, albedo, slope, glow, roughness });
+    if (input.sea && shore) washOver({ ...input.sea, at, pixel, shore, inland, albedo, slope, glow, roughness });
     return GroundSurface(albedo, slope.mul(input.top), roughness, glow.mul(input.top), paved, fromMiddle);
   })();
 }
@@ -266,7 +287,7 @@ interface WashedGround {
   air: WaterAir | null;
   at: Node<"vec2">;
   pixel: Pixel;
-  land: LandAround;
+  shore: ShoreStrokes;
   inland: Node<"float">;
   albedo: Node<"vec3">;
   slope: Node<"vec2">;
@@ -274,25 +295,46 @@ interface WashedGround {
   roughness: Node<"float">;
 }
 
-function washOver({ time, air, at, pixel, land, inland, albedo, slope, glow, roughness }: WashedGround): void {
+function washOver({
+  time,
+  air,
+  at,
+  pixel,
+  shore: strokes,
+  inland,
+  albedo,
+  slope,
+  glow,
+  roughness,
+}: WashedGround): void {
   const depth = inland.negate().toVar();
   const foam = float(0).toVar();
   If(inland.greaterThan(-BORE_SEEN_FROM).and(inland.lessThan(WAVES_REACH_AT_MOST)), () => {
-    const { answer } = land;
+    const { answer } = strokes;
     const shore: Shore = { inland, reach: answer.x, foam: answer.y, driesIn: answer.w };
-    const run = wash(at, shore, time);
+    const run = wash(at, shore, time, strokes.lateness);
     depth.assign(run.depth);
     foam.assign(foamOf({ at, time, shore, run, pixel }));
     const damp = smoothstep(shore.reach.mul(0.6), 0, inland).mul(0.6);
     const soaked = run.wet.mul(run.wet.oneMinus().mul(0.5).add(1)).max(damp).clamp(0, 1).toVar();
     const shines = smoothstep(0.35, 1, run.wet).mul(answer.z).toVar();
-    albedo.mulAssign(mix(vec3(1), land.soaked, soaked));
+    albedo.mulAssign(mix(vec3(1), strokes.soaked, soaked));
     glow.mulAssign(soaked.oneMinus());
     slope.mulAssign(shines.mul(0.7).oneMinus());
     roughness.assign(mix(roughness, 0.16, shines));
   });
   If(depth.greaterThan(0), () => {
-    const water = waterOver({ at, time, under: albedo, depth, bed: unevenBed(at, depth), foam, air, pixel });
+    const water = waterOver({
+      at,
+      time,
+      under: albedo,
+      depth,
+      bed: unevenBed(strokes.bumps, depth),
+      foam,
+      air,
+      pixel,
+      swell: strokes.swell,
+    });
     const cover = water.cover.toVar();
     albedo.assign(mix(albedo, water.albedo, cover));
     glow.assign(mix(glow, water.glow, cover));
@@ -641,13 +683,7 @@ function shoreAround(ownSea: Node<"bool">, isCoast: Node<"bool">) {
 
 const LandHeard = struct({ answer: "vec4", soaked: "vec3", bed: "vec3" });
 
-interface LandAround {
-  answer: Node<"vec4">;
-  soaked: Node<"vec3">;
-  bed: Node<"vec3">;
-}
-
-function landAround(biomeMap: Texture, at: Node<"vec2">): LandAround {
+function landAround(biomeMap: Texture, at: Node<"vec2">) {
   const heard = Fn(() => {
     const fromMiddle = nearestHexLocalPosition(at).toVar();
     const middle = hexCellOfMiddle(at.sub(fromMiddle));
@@ -674,7 +710,9 @@ function landAround(biomeMap: Texture, at: Node<"vec2">): LandAround {
     const all = shares.max(ANSWERS_FADE_UNDER);
     return LandHeard(answer.div(all), soaked.div(all), bed.div(all));
   })();
-  const atCorner = <Kind extends "vec3" | "vec4">(name: keyof LandAround) =>
-    vertexStage(heard.get(name) as Node<Kind>) as unknown as Node<Kind>;
-  return { answer: atCorner<"vec4">("answer"), soaked: atCorner<"vec3">("soaked"), bed: atCorner<"vec3">("bed") };
+  return {
+    answer: { kind: "vec4", node: heard.get("answer") as Node<"vec4"> },
+    soaked: { kind: "vec3", node: heard.get("soaked") as Node<"vec3"> },
+    bed: { kind: "vec3", node: heard.get("bed") as Node<"vec3"> },
+  } as const;
 }

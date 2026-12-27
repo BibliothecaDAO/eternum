@@ -1,10 +1,15 @@
 import { aspects } from "@bibliothecadao/types";
 import {
+  AmbientLight,
   BoxGeometry,
+  BufferAttribute,
+  DirectionalLight,
   Group,
+  HemisphereLight,
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
+  PointLight,
   Scene,
   Vector3,
   type Material,
@@ -12,8 +17,9 @@ import {
 } from "three";
 import { MeshBasicNodeMaterial, type Node, NodeMaterial } from "three/webgpu";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { BACKEND_LOOKS } from "./backend-looks";
 import { LandRevealRing } from "./effects/endgame/land-reveal-ring";
 import { createCampGlowMaterial } from "./structures/camp-materials";
 import { createRiggedBeastLayerMaterial } from "./structures/beast-layer-material";
@@ -26,6 +32,7 @@ import { createTrophyMetal } from "./launcher/hall-trophies";
 import { StarGate } from "./launcher/star-gate";
 import { MoodSky } from "./launcher/mood-sky";
 import { MOODS } from "./launcher/moods";
+import { settleGraphics } from "./render-profile";
 import { createStoneMaterial, createTrimMaterial } from "./structures/procgen-finish";
 import { createProcgenGlowMaterial, HYPERSTRUCTURE_CHANNEL_GLOW } from "./structures/procgen-glow-material";
 import { createGroundLight } from "./structures/procgen-ground-light";
@@ -45,6 +52,7 @@ import {
   findRepeatedHeavyCalls,
   findUnbranchedHeavyCalls,
 } from "./test-utils/compile-webgl-shader";
+import { mostVertexOutputs, WEBGPU_GLOBALS, writeWebGPUShaders } from "./test-utils/compile-webgpu-shader";
 
 const blankPen = {
   translate: () => {},
@@ -60,6 +68,7 @@ const blankPen = {
   }),
 };
 vi.stubGlobal("document", { createElement: () => ({ getContext: () => blankPen }) });
+Object.entries(WEBGPU_GLOBALS).forEach(([name, value]) => vi.stubGlobal(name, value));
 
 const meshesOf = (root: Object3D): Mesh[] => {
   const meshes: Mesh[] = [];
@@ -81,6 +90,8 @@ const ruinMist = (): Mesh[] => {
   const ruin = new RuinModel({ scene, animations: [] } as unknown as GLTF, 1);
   return [ruin.group.getObjectByName("Ruin ground mist") as Mesh];
 };
+
+const nameOf = ({ name, material }: Mesh): string => name || [material].flat()[0]!.name;
 
 const nodeMeshesOf = (root: Object3D): Mesh[] =>
   meshesOf(root).filter(({ material }) => material instanceof NodeMaterial);
@@ -167,6 +178,80 @@ const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
 
 const mostUnbranchedHeavyCalls = async (build: () => Mesh[] | Promise<Mesh[]>) =>
   Math.max(...(await build()).map((mesh) => findUnbranchedHeavyCalls(compileWebGLShaders(mesh).fragmentShader).length));
+
+const TERRAIN_VALUES = {
+  terrainTint: 3,
+  terrainClimate: 3,
+  terrainRoughness: 1,
+  terrainBasaltWeight: 1,
+  terrainRift: 3,
+} as const;
+
+const asGround = (material: Material): Mesh => {
+  const mesh = onPlane(material);
+  const corners = mesh.geometry.getAttribute("position").count;
+  for (const [name, width] of Object.entries(TERRAIN_VALUES))
+    mesh.geometry.setAttribute(name, new BufferAttribute(new Float32Array(corners * width), width));
+  return mesh;
+};
+
+function everyGround(): Mesh[] {
+  const fog = new TerrainFogField();
+  return (["land", "realmLand", "wildLand"] as const).flatMap((land) => {
+    const look = { tuftRelief: 0.022, water: land === "wildLand" ? MOODS.gold.water : null, land };
+    const {
+      land: ground,
+      openSea,
+      layer,
+      layerRift,
+    } = createTerrainMaterials(new TerrainBiomeMap().texture, new TerrainVillageMap(), new GroundLights(), look);
+    const grounds = land === "land" ? [ground, openSea, layer, layerRift] : [ground, openSea];
+    if (land === "land") grounds.forEach((material) => fog.applyRevealToMaterial(material));
+    return grounds.map(asGround);
+  });
+}
+
+const litAsInAMatch = (mesh: Mesh): Scene => {
+  const sun = new DirectionalLight();
+  sun.castShadow = mesh.receiveShadow = true;
+  return new Scene().add(sun, new DirectionalLight(), new HemisphereLight(), new AmbientLight(), new PointLight());
+};
+
+const MOST_OUTPUTS_ON_WEBGPU = 16;
+const QUALITIES = ["low", "balanced", "high"] as const;
+
+const settleAt = (quality: (typeof QUALITIES)[number]): void =>
+  void settleGraphics({
+    look: { ...BACKEND_LOOKS.webgpu, startingQuality: quality },
+    compilesShadersSynchronously: false,
+    isPhone: quality === "low",
+  });
+
+afterEach(() => settleAt("high"));
+
+describe("what a shader hands from its corners to its pixels", () => {
+  it("is counted on the shader that hands the most, and refused where none can be read", () => {
+    const handing = (outputs: number) =>
+      `struct VaryingsStruct {\n${"@location( 0 ) a : f32,\n".repeat(outputs)}@builtin( position ) p : vec4<f32>\n};\n@vertex\nfn main( @location( 0 ) at : vec3<f32> ) -> VaryingsStruct {}`;
+
+    expect(mostVertexOutputs([handing(3), handing(17), "@fragment"])).toBe(17);
+    expect(() => mostVertexOutputs(["@vertex struct Renamed { @location( 0 ) a : f32 }"])).toThrow(
+      /outputs were not found/,
+    );
+    expect(() => mostVertexOutputs(["@fragment"])).toThrow(/no vertex shader/);
+  });
+
+  it.each(QUALITIES)("fits what WebGPU allows at %s, for every ground and every swept shader", async (quality) => {
+    settleAt(quality);
+    const drawn = [everyGround, ...new Set(Object.values(SWEPT))];
+    const meshes = (await Promise.all(drawn.map((build) => build()))).flat();
+    const outputs: [string, number][] = [];
+    for (const mesh of nonEmpty(meshes)) {
+      outputs.push([nameOf(mesh), mostVertexOutputs(await writeWebGPUShaders(mesh, litAsInAMatch(mesh)))]);
+    }
+    expect(nonEmpty(outputs).filter(([, count]) => count > MOST_OUTPUTS_ON_WEBGPU)).toEqual([]);
+  });
+});
 
 describe("heavy shader calls", () => {
   it("finds the heavy calls a fragment makes outside every branch, and none it makes only inside one", () => {
