@@ -77,7 +77,7 @@ const ROW = {
   },
   desktop: { height: 84, sealHeight: 84, picture: 62, name: TYPE.strongLarge, line: TYPE.label, tag: 104 },
 } as const;
-const POINTED_ROW_PAD = [6, 24, 6, 24] as const;
+const WIDE_ROW_PAD = [6, 24, 6, 24] as const;
 const SNUG_ROW_PAD = [10, 10, 10, 10] as const;
 const TAG_WIDTH = 150;
 const TAG_SIDES = 20;
@@ -149,18 +149,17 @@ const cards = (wares: readonly Ware[], room: ShelfRoom): UiBox[] =>
     cardLine(wares.slice(line * ACROSS, (line + 1) * ACROSS), room),
   );
 
-const wareRow = (ware: Ware, room: ShelfRoom, least: number, pointed = false): UiBox => {
+const wareRow = (ware: Ware, room: ShelfRoom, least: number, allowWidePad = false): UiBox => {
   const { picture, name, line, tag } = ROW[layoutOf(room)];
-  const rowOf = (height?: number, isPointed = false) =>
+  const rowOf = (height?: number, widePad = false) =>
     panel({
       ...pressOf(ware),
       key: ware.key,
       face: "button",
-      pointed: isPointed,
       width: room.width,
       height,
       justify: "center",
-      pad: isPointed ? POINTED_ROW_PAD : SNUG_ROW_PAD,
+      pad: widePad ? WIDE_ROW_PAD : SNUG_ROW_PAD,
       body: [
         row(
           [
@@ -178,9 +177,9 @@ const wareRow = (ware: Ware, room: ShelfRoom, least: number, pointed = false): U
         ),
       ],
     });
-  const heightOf = (isPointed: boolean) => Math.max(least, sizeWithin(rowOf(undefined, isPointed), room.width).height);
-  const fitsPointed = pointed && heightOf(true) === least;
-  return rowOf(heightOf(fitsPointed), fitsPointed);
+  const heightOf = (widePad: boolean) => Math.max(least, sizeWithin(rowOf(undefined, widePad), room.width).height);
+  const fitsWidePad = allowWidePad && heightOf(true) === least;
+  return rowOf(heightOf(fitsWidePad), fitsWidePad);
 };
 
 const sealRow = (view: ShopView, ask: () => void, room: ShelfRoom): UiBox => {

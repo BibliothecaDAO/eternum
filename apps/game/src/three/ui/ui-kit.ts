@@ -113,7 +113,6 @@ interface UiInnerPanelOptions
     | "fold";
   edge?: UiTint;
   edgeWidth?: PlateOptions["edgeWidth"];
-  pointed?: boolean;
   chosen?: boolean;
   disabled?: boolean;
   section?: boolean;
@@ -173,7 +172,6 @@ export const kitOf = (look: UiLook) => {
     face,
     edge,
     edgeWidth,
-    pointed,
     chosen,
     disabled = false,
     section = false,
@@ -210,7 +208,6 @@ export const kitOf = (look: UiLook) => {
       face,
       edge,
       edgeWidth,
-      pointed,
       chosen,
     });
     if (!badge) return standing;
