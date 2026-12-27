@@ -1,0 +1,73 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { forgetCameraView, publishCameraView } from "@/three/scenes/worldmap-camera-view";
+import { hudLook } from "@/three/ui/hud-look";
+import { FELT_CENTER } from "@/ui/config";
+import { offsetToPixel, type MinimapTile } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
+import type { MinimapMarker } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
+import { minimapLayout } from "./minimap-layout";
+import { minimapCard } from "./minimap";
+
+vi.mock("@/ui/config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/ui/config")>()),
+  FELT_CENTER: () => 2 ** 31,
+}));
+afterEach(forgetCameraView);
+
+const tile = (col: number, row: number): MinimapTile => ({ col: col + FELT_CENTER(), row: row + FELT_CENTER() });
+const markerOf = (): MinimapMarker => ({ name: "map-army", owner: "enemy" });
+
+it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gates at scale %s", (scale) => {
+  const tiles = Array.from({ length: 16 }, (_, i) => tile(i % 4, Math.floor(i / 4)));
+  const layout = minimapLayout({
+    tiles,
+    deep: true,
+    scale,
+    markerOf: (target) => {
+      const index = tiles.indexOf(target);
+      if (index === 15) return { name: "portal", owner: "nobody" };
+      return index < 2 ? markerOf() : { name: "spire", owner: "nobody" };
+    },
+  });
+  expect(layout.signs).toHaveLength(15);
+  expect(layout.signs.map((sign) => sign.tile)).not.toContain(tiles[15]);
+  const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
+  expect(card.children).toHaveLength(15);
+  for (const badge of card.children) {
+    const mark = badge.kind === "box" && badge.children[0];
+    const icon = mark && mark.kind === "box" && mark.children.find((child) => child.kind === "image");
+    expect(icon && icon.width * scale).toBeGreaterThanOrEqual(14);
+  }
+  for (const [index, sign] of layout.signs.entries()) {
+    const { x, y } = sign.at;
+    for (const other of layout.signs.slice(index + 1))
+      expect(Math.hypot(x - other.at.x, y - other.at.y) * scale).toBeGreaterThanOrEqual(21);
+  }
+});
+
+it("keeps every marker at rest across a camera move and sends a shifted press to its own tile", () => {
+  const tiles = [tile(0, 0), tile(1, 0), tile(2, 0), tile(1, 1), tile(1, -1), tile(2, -1), tile(3, 0), tile(4, 0)];
+  const frame = () => minimapLayout({ tiles, deep: false, scale: 0.8, markerOf });
+  publishCameraView({ x: 0, z: 0 }, 17);
+  const layout = frame();
+  expect(layout.signs).toHaveLength(tiles.length);
+  publishCameraView({ x: 7, z: 0 }, 17);
+  expect(frame()).toEqual(layout);
+  const press = vi.fn();
+  const card = minimapCard(hudLook("frontier", false), { layout, press, drag: () => vi.fn(), wheel: vi.fn() });
+  for (const node of card.children) node.element?.press?.();
+  expect(press).toHaveBeenCalledTimes(tiles.length);
+  for (const original of tiles) {
+    const target = offsetToPixel(original.col - FELT_CENTER(), original.row - FELT_CENTER());
+    expect(press).toHaveBeenCalledWith(expect.objectContaining({ tile: original, target }));
+  }
+});
+
+it("moves to distant land only when the whole field would be illegible", () => {
+  const tiles = [tile(0, 0), tile(90, 0)];
+  const frame = () => minimapLayout({ tiles, deep: false, scale: 1, markerOf });
+  publishCameraView({ x: 0, z: 0 }, 17);
+  expect(frame().followsCamera).toBe(true);
+  expect(frame().signs.map((sign) => sign.tile)).toEqual([tiles[0]]);
+  publishCameraView({ x: 90 * Math.sqrt(3), z: 0 }, 17);
+  expect(frame().signs.map((sign) => sign.tile)).toEqual([tiles[1]]);
+});
