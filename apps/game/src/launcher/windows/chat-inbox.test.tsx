@@ -135,7 +135,7 @@ describe("unread is the server's count, whatever part of the conversation the cl
     await start(60);
     expect(chat.tabs()).toEqual([global, `${messages}60`]);
     await openConversation();
-    expect(chat.lineIds()).toHaveLength(50);
+    expect(chat.lineIds().at(-1)).toBe("d2");
     expect(receipts()).toEqual(["d2"]);
     await recounted(0);
     await back();

@@ -23,6 +23,7 @@ import { type ChatLine, chatLines, type LineActions, sentAt } from "./chat-lines
 import { type ReadPlayer, useChatPlayers } from "./use-chat-players";
 import { useComposer } from "./use-composer";
 import { useLinkQuestion } from "./use-link-question";
+import { useNewestLines } from "./use-newest-lines";
 
 const REFUSALS = { "rate-limited": words.chat.rateLimited, refused: words.chat.refused } as const;
 
@@ -45,6 +46,9 @@ export const RoomWindow = ({
   const links = useLinkQuestion();
   const tabs = useChatTabs(rooms, room.zoneId);
   const calls = useMessageCalls(chat.messages.at(-1)?.id);
+  const { olderCursor, loadHistory } = chat;
+  const loadOlder = olderCursor ? () => void loadHistory(olderCursor) : undefined;
+  const drawn = useNewestLines(chat.messages, loadOlder, calls.showQuoted);
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [answeredId, setAnsweredId] = useState<string | null>(null);
 
@@ -97,7 +101,7 @@ export const RoomWindow = ({
       isFetchingHistory && chatLine(words.chat.loadingOlder),
       isEmpty && chatLine(words.chat.noMessages),
       ...chatLines({
-        lines: roomLines(chat.messages, chat.muted, playerOf),
+        lines: roomLines(chat.messages, drawn.first, chat.muted, playerOf),
         names: mentionable.names,
         me: mentionable.me,
         aspectByName: mentionable.aspectByName,
@@ -107,6 +111,7 @@ export const RoomWindow = ({
         openLink: links.open,
         readPlace,
         ...calls,
+        showQuoted: drawn.showQuoted,
       }),
     ];
   };
@@ -118,8 +123,7 @@ export const RoomWindow = ({
     return [chat.refusal && text(REFUSALS[chat.refusal], TYPE.label, TONE.bad), calls.jump, ...composer()];
   };
 
-  const { olderCursor, loadHistory } = chat;
-  const latest = { nearOldest: olderCursor ? () => void loadHistory(olderCursor) : undefined, moved: calls.moved };
+  const latest = { nearOldest: drawn.nearOldest, moved: calls.moved };
 
   return (
     <ChatPlace
@@ -139,6 +143,7 @@ export const RoomWindow = ({
 
 const roomLines = (
   messages: readonly WorldChatMessage[],
+  first: number,
   muted: readonly string[],
   playerOf: ReadPlayer,
 ): ChatLine[] => {
@@ -146,6 +151,7 @@ const roomLines = (
   const quotedPlayer = ({ id, playerId }: { id: string; playerId: string }) =>
     playerOf(playerId, messages.find((message) => message.id === id)?.sender.displayName);
   return messages.flatMap((message, index) => {
+    if (index < first) return [];
     const { sender, content, createdAt, metadata } = message;
     const reply = replyOf(metadata);
     const previous = messages[index - 1];

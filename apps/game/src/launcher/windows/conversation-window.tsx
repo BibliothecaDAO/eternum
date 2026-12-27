@@ -17,6 +17,7 @@ import { type ChatLine, chatLines, playerName, sentAt } from "./chat-lines";
 import { type ReadPlayer, useChatPlayers } from "./use-chat-players";
 import { useComposer } from "./use-composer";
 import { useLinkQuestion } from "./use-link-question";
+import { useNewestLines } from "./use-newest-lines";
 
 export const ConversationWindow = ({
   threadId,
@@ -34,6 +35,9 @@ export const ConversationWindow = ({
   const links = useLinkQuestion();
   const tabs = useChatTabs(rooms, MESSAGES_TAB);
   const mute = useMute(chat.other ?? "");
+  const { olderCursor, loadHistory } = chat;
+  const loadOlder = olderCursor ? () => void loadHistory(olderCursor) : undefined;
+  const drawn = useNewestLines(chat.messages, loadOlder, calls.showQuoted);
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [answeredId, setAnsweredId] = useState<string | null>(null);
 
@@ -68,7 +72,7 @@ export const ConversationWindow = ({
       isFetchingHistory && chatLine(words.chat.loadingOlder),
       isEmpty && chatLine(words.chat.noMessages),
       ...chatLines({
-        lines: conversationLines(chat.messages, playerOf),
+        lines: conversationLines(chat.messages, drawn.first, playerOf),
         names: [],
         me: null,
         opened: openedId,
@@ -83,6 +87,7 @@ export const ConversationWindow = ({
         openLink: links.open,
         readPlace,
         ...calls,
+        showQuoted: drawn.showQuoted,
       }),
     ];
   };
@@ -93,17 +98,17 @@ export const ConversationWindow = ({
     ...composer(),
   ];
 
-  const { olderCursor, loadHistory } = chat;
-  const latest = { nearOldest: olderCursor ? () => void loadHistory(olderCursor) : undefined, moved: calls.moved };
+  const latest = { nearOldest: drawn.nearOldest, moved: calls.moved };
 
   return (
     <ChatPlace asked={links.asked} content={{ title: otherName, close: onClose, tabs, talksTo, list, latest, foot }} />
   );
 };
 
-const conversationLines = (messages: readonly DirectMessage[], playerOf: ReadPlayer): ChatLine[] => {
+const conversationLines = (messages: readonly DirectMessage[], first: number, playerOf: ReadPlayer): ChatLine[] => {
   const days = computeDateSeparators([...messages]);
-  return messages.map((message, index) => {
+  return messages.flatMap((message, index) => {
+    if (index < first) return [];
     const { id, senderId, content, createdAt, metadata } = message;
     const reply = replyOf(metadata);
     const starts = days.has(index) || startsRun(messages[index - 1], { senderId, createdAt, replies: reply !== null });

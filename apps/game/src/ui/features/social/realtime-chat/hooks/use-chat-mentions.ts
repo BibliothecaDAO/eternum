@@ -9,8 +9,6 @@ import { useRealtimeChatSelector } from "./use-realtime-chat";
 
 export interface MentionablePlayer {
   name: string;
-  /** Their portrait; none until their profile is known. */
-  portrait: string | null;
   aspect?: AspectId | null;
 }
 
@@ -35,26 +33,16 @@ export const useChatMentions = (zoneId?: string) => {
     const me = user ? profileOfIdentityUser(user).name : null;
     const others = new Map<string, MentionablePlayer>();
     const aspectByName = new Map<string, AspectId>();
-    const add = (name: string | null | undefined, portrait: string | null, aspect?: AspectId | null) => {
+    const add = (name: string | null | undefined, aspect?: AspectId | null) => {
       if (!typable(name) || name.toLowerCase() === me?.toLowerCase() || others.has(name)) return;
-      others.set(name, { name, portrait, aspect: aspect ?? null });
+      others.set(name, { name, aspect: aspect ?? null });
       if (aspect !== null && aspect !== undefined) aspectByName.set(name.toLowerCase(), aspect);
     };
-    for (const player of gamePlayers ?? []) add(player.name, player.portrait, player.aspect);
+    for (const player of gamePlayers ?? []) add(player.name, player.aspect);
     for (const { sender } of messages ?? [])
-      if (sender.playerId !== self)
-        add(
-          people.nameOf(sender.playerId, sender.displayName),
-          people.portraitOf(sender.playerId),
-          aspectOf(sender.playerId),
-        );
+      if (sender.playerId !== self) add(people.nameOf(sender.playerId, sender.displayName), aspectOf(sender.playerId));
     for (const player of Object.values(online))
-      if (player.playerId !== self)
-        add(
-          people.nameOf(player.playerId, player.displayName),
-          people.portraitOf(player.playerId),
-          aspectOf(player.playerId),
-        );
+      if (player.playerId !== self) add(people.nameOf(player.playerId, player.displayName), aspectOf(player.playerId));
     const choices = [...others.values()];
     return { me, choices, names: me ? [...others.keys(), me] : [...others.keys()], aspectByName };
   }, [gamePlayers, aspectOf, messages, online, self, people, user]);

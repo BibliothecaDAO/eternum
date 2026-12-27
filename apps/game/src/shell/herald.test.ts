@@ -1,4 +1,7 @@
 import { SEASON_ONE_ACCOUNT_CLASS_HASH } from "@realms-world/identity/account";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
 vi.mock("@/runtime/world/shards", async (importOriginal) => ({
@@ -17,7 +20,11 @@ vi.mock("@realms-world/identity/account", async (original) => {
   };
 });
 
-import { fetchDirectories, realmsPlayerOf } from "./herald";
+import { ALDRIC, CORWIN, DAGNA, openChatServer, said } from "@/testing/chat-server";
+import { startChat } from "@/testing/chat-window-page";
+import { useChatPlayersKnown } from "@/ui/features/social/realtime-chat/hooks/use-chat-players-known";
+
+import { fetchDirectories, GUARDIAN_QUERY, realmsPlayerOf } from "./herald";
 
 const requests: string[] = [];
 vi.stubGlobal("fetch", async (input: string) => {
@@ -82,4 +89,41 @@ it("works out each player's account once, however many players a room asks for i
   expect(hashes.count - hashedBefore).toBe(8);
   expect(new Set(rounds[0]).size).toBe(8);
   expect(rounds[2]).toEqual(rounds[0]);
+});
+
+it("works out each chat player's account as they speak or come online, one at a time, with chat closed", async () => {
+  vi.useFakeTimers();
+  const server = openChatServer();
+  server.room = () => ({
+    messages: [
+      said("m3", [ALDRIC, "Aldric"], "and at dusk", 3),
+      said("m2", [CORWIN, "Corwin"], "at dawn", 2),
+      said("m1", [ALDRIC, "Aldric"], "when?", 1),
+    ],
+    nextCursor: null,
+  });
+  const client = new QueryClient();
+  client.setQueryData(GUARDIAN_QUERY.queryKey, { approver: "0x88", accountClassHash: SEASON_ONE_ACCOUNT_CLASS_HASH });
+  const ClosedChat = () => {
+    useChatPlayersKnown();
+    return null;
+  };
+  const root = createRoot(document.createElement("div"));
+  await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(ClosedChat))));
+  const before = hashes.count;
+  await startChat(server);
+  expect(hashes.count - before).toBe(0);
+  await act(async () => vi.advanceTimersToNextTimer());
+  expect(hashes.count - before).toBe(1);
+  await act(async () => vi.advanceTimersByTime(20));
+  expect(hashes.count - before).toBe(2);
+  await server.inbox().receive({
+    type: "presence:update",
+    player: { playerId: DAGNA, displayName: "Dagna", isOnline: true, isTypingInThreadIds: [] },
+  });
+  await act(async () => vi.advanceTimersByTime(20));
+  expect(hashes.count - before).toBe(3);
+  await act(async () => root.unmount());
+  server.close();
+  vi.useRealTimers();
 });

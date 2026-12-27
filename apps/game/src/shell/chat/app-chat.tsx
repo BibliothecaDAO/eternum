@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { chatAlertOpening, useChatAlertPresses } from "@/pwa/chat-alert-press";
 import { usePushDeviceId } from "@/pwa/use-push-device-id";
+import { useChatPlayersKnown } from "@/ui/features/social/realtime-chat/hooks/use-chat-players-known";
 import { useChatRevealed } from "@/ui/features/social/realtime-chat/hooks/use-chat-revealed";
 import {
   useRealtimeChatInitializer,
@@ -28,6 +29,7 @@ const PlayerChat = ({ playerId }: { playerId: string }) => {
   useRealtimeChatInitializer(useMemo(() => ({ baseUrl: window.location.origin, playerId, rooms }), [playerId, rooms]));
   useReconnectOnReturn();
   useSeenRoom(usePushDeviceId(playerId));
+  useChatPlayersKnown();
   const navigate = useNavigate();
   const { openAlert, setShellOpen } = useRealtimeChatSelector((state) => state.actions);
   useChatAlertPresses((press) => {
