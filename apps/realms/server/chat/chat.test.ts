@@ -537,7 +537,7 @@ it("answers a page opened before the last deploy, which asks for a room's first 
       })
     ).json()) as { messages: { content: string }[]; nextCursor: string | null };
   const first = await page("&limit=50");
-  expect(first.messages.map(({ content }) => content).toSorted()).toEqual(["one", "three", "two"]);
+  expect(first.messages.map(({ content }) => content).sort()).toEqual(["one", "three", "two"]);
   expect(first.nextCursor).toBeNull();
   await worker.dispose();
 });
