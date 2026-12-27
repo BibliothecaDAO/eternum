@@ -12,7 +12,7 @@ import { ELLIPSIS, everyWordIsWhole } from "@/three/ui/ui-type";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 
-import { OPENING, OPENING_MOMENTS, type OpeningMoment } from "../opening/opening";
+import { OPENING, OPENING_MOMENTS, screenOf, type OpeningMoment } from "../opening/opening";
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { OpeningNotice } from "../opening/opening-notice";
 
@@ -35,7 +35,17 @@ const teach = (moment: OpeningMoment, status: "showing" | "completed", sheet?: s
   act(() => root?.unmount());
   root = createRoot(document.createElement("div"));
   const show = moment === "attack" ? () => {} : undefined;
-  const lesson = { moment, rules: OPENING_RULES, status, phone: true, dismiss: () => {}, skipAll: () => {}, show };
+  const onMap = screenOf(moment) !== "realm";
+  const lesson = {
+    moment,
+    rules: OPENING_RULES,
+    status,
+    phone: true,
+    onMap,
+    dismiss: () => {},
+    skipAll: () => {},
+    show,
+  };
   act(() =>
     root.render(
       <>

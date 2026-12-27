@@ -72,7 +72,7 @@ import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { type ComponentProps, useEffect, useReducer, useState } from "react";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { NewsBand } from "@/ui/features/news-headlines/news-band";
-import { OPENING_MOMENTS, type OpeningMoment } from "@/ui/features/frontier/opening/opening";
+import { OPENING_MOMENTS, type OpeningMoment, screenOf } from "@/ui/features/frontier/opening/opening";
 import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
 import { emissaryScreen } from "@/ui/features/frontier/tutorial/emissary-screen";
 import { useEmissaryLesson } from "@/ui/features/frontier/tutorial/use-emissary-lesson";
@@ -590,6 +590,7 @@ const LabLesson = ({ moment }: { moment: OpeningMoment }) => {
     rules: OPENING_RULES,
     status: "showing",
     phone: true,
+    onMap: screenOf(moment) !== "realm",
     dismiss: noop,
     skipAll: noop,
   });

@@ -242,6 +242,11 @@ export type OpeningPart = (typeof OPENING)[OpeningMoment]["parts"][number];
 
 export const OPENING_MOMENTS = Object.keys(OPENING) as OpeningMoment[];
 
+export const screenOf = (moment: OpeningMoment): "realm" | "map" | undefined => {
+  const entry = OPENING[moment];
+  return "doneOn" in entry ? entry.doneOn : undefined;
+};
+
 export const teacherAspectOf = (moment: OpeningMoment, ownAspect: AspectId | undefined): AspectId | null => {
   const teacher = OPENING[moment].teacher;
   return teacher === "own" ? (ownAspect ?? null) : teacher;

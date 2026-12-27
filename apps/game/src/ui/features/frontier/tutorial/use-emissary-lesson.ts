@@ -7,7 +7,7 @@ import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words, type OpeningRules } from "@/ui/design-system/kit/words";
 
 import { useIsOrderOpen } from "../hud/army-order";
-import { OPENING, type OpeningMoment, teacherAspectOf } from "../opening/opening";
+import { OPENING, type OpeningMoment, screenOf, teacherAspectOf } from "../opening/opening";
 import type { TutorialDisplayStatus } from "../opening/opening-state";
 import type { EmissaryForm, EmissaryLesson } from "./emissary-screen";
 
@@ -105,9 +105,8 @@ const actionLine = (moment: OpeningMoment, phone: boolean): string | undefined =
 };
 
 const wayTo = (moment: OpeningMoment, onMap: boolean): string | undefined => {
-  const spec = OPENING[moment];
-  if (!("doneOn" in spec) || spec.doneOn === (onMap ? "map" : "realm")) return undefined;
-  return words.opening.goTo[spec.doneOn];
+  const screen = screenOf(moment);
+  return screen === undefined || screen === (onMap ? "map" : "realm") ? undefined : words.opening.goTo[screen];
 };
 
 const sightOf = (moment: OpeningMoment, rules: OpeningRules): string | undefined =>

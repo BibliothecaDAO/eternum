@@ -109,6 +109,7 @@ interface UiInnerPanelOptions
     | "own"
     | "foe"
     | "bare"
+    | "hung"
     | "lit"
     | "pane"
     | "fold";

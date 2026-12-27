@@ -126,19 +126,6 @@ const labelled = (node: UiNode, label: string): UiBox | undefined =>
       ? node
       : node.children.map((child) => labelled(child, label)).find(Boolean);
 
-const QUEST: QuestView = {
-  icon: "hourglass",
-  label: "Deploy 1/1",
-  open: false,
-  standing: "completed",
-  color: [1, 1, 1, 1],
-  running: false,
-  waits: true,
-  ringShare: 1,
-  badge: { value: words.dayBanner.claim },
-  press: () => {},
-};
-
 it("counts a waiting quest and a waiting gift in the doors' own red badge", () => {
   const day = { clock: MORNING, giftWaits: true, open: false, press: () => {} };
   const stand = dayStand(look, { day, boons: [], quest: QUEST });

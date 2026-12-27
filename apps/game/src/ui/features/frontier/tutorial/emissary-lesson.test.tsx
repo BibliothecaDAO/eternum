@@ -16,7 +16,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
-import { OPENING, OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
+import { OPENING, OPENING_MOMENTS, screenOf, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { OpeningNotice } from "../opening/opening-notice";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
@@ -44,11 +44,6 @@ const CardSaying = ({ says }: { says: string }) => {
   return null;
 };
 
-const isDoneOnTheMap = (moment: OpeningMoment): boolean => {
-  const spec = OPENING[moment];
-  return !("doneOn" in spec) || spec.doneOn === "map";
-};
-
 const teach = (
   { phone = false, ...shown }: Partial<LessonShown> & Pick<LessonShown, "moment">,
   sheet: string | null = null,
@@ -60,7 +55,7 @@ const teach = (
     rules: OPENING_RULES,
     status: "showing",
     phone,
-    onMap: isDoneOnTheMap(shown.moment),
+    onMap: screenOf(shown.moment) !== "realm",
     dismiss,
     skipAll,
     ...shown,
