@@ -130,7 +130,7 @@ export function routePaths(facts: Facts, full: boolean): string[] {
 }
 
 export function sharedHealth(health: Record<string, unknown>): Record<string, unknown> {
-  const { acting: _acting, snapshots: _snapshots, failed_node_reads: _failedNodeReads, ...shared } = health;
+  const { acting: _acting, snapshots: _snapshots, ...shared } = health;
   return shared;
 }
 

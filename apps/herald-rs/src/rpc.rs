@@ -2,7 +2,6 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use crate::felt::Felt;
@@ -13,14 +12,7 @@ const BACKOFF_MS: u64 = 100;
 const BACKOFF_MAX_MS: u64 = 400;
 const BLOCK_ATTEMPTS: u32 = 3;
 
-static FAILED_READS: AtomicU64 = AtomicU64::new(0);
-
-pub fn failed_reads() -> u64 {
-    FAILED_READS.load(Ordering::Relaxed)
-}
-
-fn count_failure(read: &str, attempt: u32, of: u32, error: &str) {
-    FAILED_READS.fetch_add(1, Ordering::Relaxed);
+fn log_failure(read: &str, attempt: u32, of: u32, error: &str) {
     eprintln!("{}", json!({ "event": "herald_node_read_failed", "read": read, "attempt": attempt, "of": of, "error": error }));
 }
 
@@ -102,7 +94,7 @@ impl Rpc {
             match self.ask(&body).await {
                 Ok(result) => return serde_json::from_value(result).map_err(|error| format!("{method}: {error}")),
                 Err(error) => {
-                    count_failure(method, attempt + 1, ATTEMPTS, &error);
+                    log_failure(method, attempt + 1, ATTEMPTS, &error);
                     last = error;
                 }
             }
@@ -181,7 +173,7 @@ impl Rpc {
             match self.try_read_preconfirmed(emitter).await {
                 Ok(block) => return Ok(block),
                 Err(error) => {
-                    count_failure("the open block", attempt, BLOCK_ATTEMPTS, &error);
+                    log_failure("the open block", attempt, BLOCK_ATTEMPTS, &error);
                     if attempt == BLOCK_ATTEMPTS {
                         return Err(error);
                     }
@@ -279,6 +271,7 @@ impl Rpc {
 mod tests {
     use super::*;
     use std::sync::Arc;
+    use std::sync::atomic::{AtomicU64, Ordering};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
