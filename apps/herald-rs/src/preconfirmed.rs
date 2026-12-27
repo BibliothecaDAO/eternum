@@ -103,8 +103,15 @@ impl Follower {
 
     pub async fn rebuild_overlay(&self, phases: &HeadPhases) -> Result<(), String> {
         let block = phases.wait(Phase::Overlay, self.rpc.read_preconfirmed(self.shared.registry.world)).await?;
+        if self.is_past_the_next_block(&block) {
+            return Ok(());
+        }
         let transactions = phases.wait(Phase::Overlay, read_transactions(&self.rpc, &block.hashes)).await?;
         phases.time(Phase::Overlay, || self.fold_overlay(block, transactions))
+    }
+
+    fn is_past_the_next_block(&self, open: &Block) -> bool {
+        open.number > self.world.lock().confirmed_block + 1
     }
 
     fn fold_overlay(&self, block: Block, transactions: Vec<Transaction>) -> Result<(), String> {

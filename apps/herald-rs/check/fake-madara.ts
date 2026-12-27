@@ -59,8 +59,11 @@ interface FakeMadara {
   url: string;
   head(): number;
   setHead(block: number): void;
+  moveHeadUntold(block: number): void;
+  tellHead(block: number): void;
   addBlock(block: RecordedBlock): void;
   setPreconfirmed(block: PreconfirmedBlock | undefined): void;
+  onceOpenEventsAsked(run: () => Promise<void>): void;
   push(notification: Notification): void;
   requests(): Record<string, number>;
   stop(): void;
@@ -98,6 +101,7 @@ export function startFakeMadara(input: {
   };
   const subscribers = new Set<Subscriber>();
   let recorded: PreconfirmedBlock | undefined;
+  let openEventsAsked: (() => Promise<void>) | undefined;
   const recordedReceipt = (hash: string) =>
     recorded?.transactions.find(({ receipt }) => BigInt(receipt.transaction_hash) === BigInt(hash));
   const recordedEvents = (address: bigint): RecordedEvent[] =>
@@ -159,8 +163,13 @@ export function startFakeMadara(input: {
     starknet_specVersion: () => "0.10.2",
     starknet_blockNumber: () => head,
     starknet_getBlockWithTxHashes: ([id]) => block(id).header,
-    starknet_getEvents: ([filter]) => {
+    starknet_getEvents: async ([filter]) => {
       const from = block(filter.from_block).header.block_number;
+      if (from === head + 1 && recorded?.block_number === from) {
+        const run = openEventsAsked;
+        openEventsAsked = undefined;
+        await run?.();
+      }
       const to = Math.min(block(filter.to_block).header.block_number, head);
       const address = BigInt(filter.address);
       const events: RecordedEvent[] =
@@ -261,6 +270,12 @@ export function startFakeMadara(input: {
       for (let number = previous + 1; number <= block; number++)
         for (const subscriber of subscribers) if (subscriber.heads) notifyHead(subscriber, number);
     },
+    moveHeadUntold: (block) => {
+      head = block;
+    },
+    tellHead: (block) => {
+      for (const subscriber of subscribers) if (subscriber.heads) notifyHead(subscriber, block);
+    },
     addBlock: (added) => {
       input.blocks.set(added.header.block_number, added);
       byHash.set(added.header.block_hash, added);
@@ -268,6 +283,9 @@ export function startFakeMadara(input: {
     },
     setPreconfirmed: (block) => {
       recorded = block;
+    },
+    onceOpenEventsAsked: (run) => {
+      openEventsAsked = run;
     },
     push: ({ method, params }) => {
       const receipts = method === "starknet_subscriptionNewTransactionReceipts";

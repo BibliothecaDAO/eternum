@@ -11,7 +11,8 @@ use crate::values::{Fact, field, number, scalar};
 const TABLES_JSON: &str =
     include_str!("../../../contracts/l3/world-native/schema/native-tables.json");
 
-const SYNC_SETS: [&str; 5] = ["owners", "entities", "realms", "realmTraits", "homes"];
+const SYNC_SETS: [&str; 5] = ["owners", "entities", "realms", "realmTraits", HOMES];
+pub const HOMES: &str = "homes";
 
 pub enum Rule {
     Shared,
@@ -110,7 +111,7 @@ pub fn is_queryable(model: &str) -> bool {
 
 pub fn index_fields(model: &str) -> Vec<(String, &'static str)> {
     match rule(model) {
-        Rule::Keyed { sets, epoch: None, .. } => sets.iter().flat_map(|(set, fields)| fields.iter().map(move |field| (field.clone(), *set))).collect(),
+        Rule::Keyed { sets, epoch: None, .. } => sets.iter().filter(|(set, _)| *set != HOMES).flat_map(|(set, fields)| fields.iter().map(move |field| (field.clone(), *set))).collect(),
         _ => Vec::new(),
     }
 }
@@ -154,6 +155,10 @@ pub fn region(alt: &Value, x: &Value, y: &Value, spacing: i64) -> Option<String>
     ))
 }
 
+fn is_home(structure: &Fact) -> bool {
+    number(&field(structure, "base")["category"]) == SCOPE.realm_category
+}
+
 fn is_shared_chest_story(row: &Fact) -> bool {
     row.get("story")
         .and_then(|story| story.get("SitePayout"))
@@ -185,6 +190,10 @@ pub fn row_keys(model: &str, row: &Fact, spacing: Option<i64>) -> Result<RowKeys
             });
             let mut keys = vec!["*".to_string()];
             for (set, fields) in sets {
+                if *set == HOMES {
+                    keys.extend(is_home(row).then(|| HOMES.to_string()));
+                    continue;
+                }
                 for name in fields {
                     keys.push(format!("{set}:{}{epoch}", scalar(field(row, name))?));
                 }
@@ -212,7 +221,7 @@ pub struct Expedition {
     pub realms: BTreeSet<String>,
     pub entities: BTreeSet<String>,
     pub realm_traits: BTreeSet<String>,
-    pub homes: BTreeSet<String>,
+    pub aspects: BTreeSet<String>,
     pub regions: BTreeSet<String>,
 }
 
@@ -234,12 +243,12 @@ impl Scope {
                 keys.insert("*".to_string());
             }
             Some(expedition) => {
+                keys.insert(HOMES.to_string());
                 for (set, values) in [
                     ("owners", &expedition.owners),
                     ("entities", &expedition.entities),
                     ("realms", &expedition.realms),
                     ("realmTraits", &expedition.realm_traits),
-                    ("homes", &expedition.homes),
                     ("regions", &expedition.regions),
                 ] {
                     for value in values {
@@ -318,13 +327,6 @@ pub mod lookup {
     }
     pub fn army(entity: &Value) -> Result<String, String> {
         Ok(format!("ExplorerTroops.entity:{}", scalar(entity)?))
-    }
-    pub fn every_aspects_homes() -> Vec<String> {
-        TABLES
-            .aspects
-            .iter()
-            .map(|id| format!("HomeAspect.aspect:{id}"))
-            .collect()
     }
 }
 
@@ -632,18 +634,17 @@ pub fn derive_scope(
     for army in &armies {
         entities.insert(scalar(&army.get("explorer_id"))?);
     }
-    let aspect_keys: Vec<String> = memberships
+    let aspects: BTreeSet<String> = memberships
         .iter()
-        .map(|row| lookup::aspect_homes(&row.get("aspect")))
+        .map(|row| scalar(&row.get("aspect")))
+        .collect::<Result<_, _>>()?;
+    let aspect_keys: Vec<String> = aspects
+        .iter()
+        .map(|aspect| lookup::aspect_homes(&Value::String(aspect.clone())))
         .collect::<Result<_, _>>()?;
     for home in read.key_member("HomeAspect", &aspect_keys, "home")? {
         entities.insert(scalar(&home)?);
     }
-    let member_homes: BTreeSet<String> = read
-        .key_member("HomeAspect", &lookup::every_aspects_homes(), "home")?
-        .iter()
-        .map(scalar)
-        .collect::<Result<_, _>>()?;
     let region_keys: Vec<String> = regions
         .iter()
         .map(|region| lookup::occupancy_in(region))
@@ -682,7 +683,7 @@ pub fn derive_scope(
         realms,
         entities,
         realm_traits,
-        homes: member_homes,
+        aspects,
         regions,
     });
     Ok(scope)
@@ -723,29 +724,65 @@ mod tests {
             .regions
     }
 
-    #[test]
-    fn a_realms_scope_holds_the_regions_the_contract_places_its_layers_in() {
-        let vectors: Value = serde_json::from_str(VECTORS).unwrap();
+    fn season_rules(vectors: &Value) -> ExpeditionRules {
         let season = &vectors["season"];
         let release: Value = serde_json::from_str(crate::rules::CURRENT_JSON[0]).unwrap();
-        let rules = ExpeditionRules::read(
+        ExpeditionRules::read(
             Some(&fact(json!({ "day_unit_seconds": season["day_unit_seconds"] }))),
             Some(&fact(season.clone())),
             Some(&fact(json!({ "spacing": release["definition"]["settlement"]["spacing"] }))),
         )
         .unwrap()
-        .unwrap();
+        .unwrap()
+    }
+
+    fn realm(entity: &Value, owner: &str) -> Fact {
+        fact(json!({
+            "entity_id": entity,
+            "owner": owner,
+            "base": { "category": SCOPE.realm_category },
+            "metadata": { "realm_id": entity },
+        }))
+    }
+
+    #[test]
+    fn a_realm_settled_under_another_aspect_is_shown_without_moving_a_players_scope() {
+        let vectors: Value = serde_json::from_str(VECTORS).unwrap();
+        let rules = season_rules(&vectors);
+        let place = &vectors["places"][0];
+        let timestamp = place["timestamp"].as_i64().unwrap();
+        let aspect = place["aspect"].as_i64().unwrap();
+        let other = *TABLES.aspects.iter().find(|id| **id != aspect).unwrap();
+        let membership = |home: &Value, aspect: i64| fact(json!({ "home": home, "aspect": aspect }));
+        let mut rows = vec![("Structure", realm(&place["region"], "10")), ("HomeAspect", membership(&place["region"], aspect))];
+        let derive = |rows: &[(&'static str, Fact)]| derive_scope(Some("0xa"), timestamp, Some(rules), &Rows(rows.to_vec()), None).unwrap();
+        let scope = derive(&rows);
+        let inputs = crate::subscription::input_interest(&scope).unwrap();
+        let moves = |membership: &Fact| scope_input_keys("HomeAspect", membership, None).unwrap().iter().any(|key| inputs.contains(key));
+
+        let newcomer = json!("900000");
+        rows.extend([("Structure", realm(&newcomer, "11")), ("HomeAspect", membership(&newcomer, other))]);
+        assert!(!moves(&rows[3].1));
+        assert!(derive(&rows) == scope);
+        assert!(row_in_scope("Structure", &rows[2].1, &scope, &scope.keys().unwrap()).unwrap());
+        assert!(!row_in_scope("RealmSkin", &rows[2].1, &scope, &scope.keys().unwrap()).unwrap());
+
+        let ally = json!("900001");
+        rows.extend([("Structure", realm(&ally, "12")), ("HomeAspect", membership(&ally, aspect))]);
+        assert!(moves(&rows[5].1));
+        assert!(derive(&rows).expedition.unwrap().entities.contains("900001"));
+    }
+
+    #[test]
+    fn a_realms_scope_holds_the_regions_the_contract_places_its_layers_in() {
+        let vectors: Value = serde_json::from_str(VECTORS).unwrap();
+        let rules = season_rules(&vectors);
         let places = vectors["places"].as_array().unwrap();
         assert_eq!(places.len(), 16);
         for place in places {
             let region_id = place["region"].to_string();
             let timestamp = place["timestamp"].as_i64().unwrap();
-            let home = fact(json!({
-                "entity_id": region_id,
-                "owner": "10",
-                "base": { "category": SCOPE.realm_category },
-                "metadata": { "realm_id": place["region"] },
-            }));
+            let home = realm(&place["region"], "10");
             let membership = fact(json!({ "home": region_id, "aspect": place["aspect"] }));
             let held: Vec<String> = place["regions"]
                 .as_array()

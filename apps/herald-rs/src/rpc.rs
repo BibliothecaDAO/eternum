@@ -12,6 +12,10 @@ const BACKOFF_MS: u64 = 100;
 const BACKOFF_MAX_MS: u64 = 400;
 const BLOCK_ATTEMPTS: u32 = 3;
 
+fn log_failure(read: &str, attempt: u32, of: u32, error: &str) {
+    eprintln!("{}", json!({ "event": "herald_node_read_failed", "read": read, "attempt": attempt, "of": of, "error": error }));
+}
+
 pub struct Rpc {
     client: reqwest::Client,
     url: String,
@@ -87,28 +91,24 @@ impl Rpc {
             if attempt > 0 {
                 tokio::time::sleep(Duration::from_millis((BACKOFF_MS << (attempt - 1)).min(BACKOFF_MAX_MS))).await;
             }
-            let response = match self.client.post(&self.url).json(&body).send().await {
-                Ok(response) => response,
+            match self.ask(&body).await {
+                Ok(result) => return serde_json::from_value(result).map_err(|error| format!("{method}: {error}")),
                 Err(error) => {
-                    last = error.to_string();
-                    continue;
+                    log_failure(method, attempt + 1, ATTEMPTS, &error);
+                    last = error;
                 }
-            };
-            let reply: Value = match response.json().await {
-                Ok(reply) => reply,
-                Err(error) => {
-                    last = error.to_string();
-                    continue;
-                }
-            };
-            if let Some(error) = reply.get("error") {
-                last = error.to_string();
-                continue;
             }
-            return serde_json::from_value(reply["result"].clone())
-                .map_err(|error| format!("{method}: {error}"));
         }
         Err(format!("{method}: {last}"))
+    }
+
+    async fn ask(&self, body: &Value) -> Result<Value, String> {
+        let response = self.client.post(&self.url).json(body).send().await.map_err(|error| error.to_string())?;
+        let mut reply: Value = response.json().await.map_err(|error| error.to_string())?;
+        match reply.get("error") {
+            Some(error) => Err(error.to_string()),
+            None => Ok(reply["result"].take()),
+        }
     }
 
     pub async fn chain_id(&self) -> Result<String, String> {
@@ -172,8 +172,11 @@ impl Rpc {
         loop {
             match self.try_read_preconfirmed(emitter).await {
                 Ok(block) => return Ok(block),
-                Err(error) if attempt == BLOCK_ATTEMPTS => return Err(error),
-                Err(_) => {
+                Err(error) => {
+                    log_failure("the open block", attempt, BLOCK_ATTEMPTS, &error);
+                    if attempt == BLOCK_ATTEMPTS {
+                        return Err(error);
+                    }
                     tokio::time::sleep(Duration::from_millis((BACKOFF_MS << (attempt - 1)).min(BACKOFF_MAX_MS))).await;
                     attempt += 1;
                 }
@@ -235,10 +238,11 @@ impl Rpc {
                     return Err("starknet_getEvents: invalid_position".into());
                 }
                 previous = Some(position);
-                let expected = header
-                    .transactions
-                    .get(event.transaction_index as usize)
-                    .ok_or("starknet_getEvents: outside_block")?;
+                let expected = match header.transactions.get(event.transaction_index as usize) {
+                    Some(expected) => expected,
+                    None if hash.is_none() => return Ok(grouped),
+                    None => return Err("starknet_getEvents: outside_block".into()),
+                };
                 if Felt::parse(expected) != Felt::parse(&event.transaction_hash) {
                     return Err("starknet_getEvents: transaction_mismatch".into());
                 }
@@ -260,5 +264,92 @@ impl Rpc {
             }
         }
         Ok(grouped)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    const EMITTER: &str = "0x1";
+
+    async fn node(answers: Vec<Value>) -> Rpc {
+        counted_node(answers).await.0
+    }
+
+    async fn counted_node(answers: Vec<Value>) -> (Rpc, Arc<AtomicU64>) {
+        let asked = Arc::new(AtomicU64::new(0));
+        let served = asked.clone();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            for answer in answers {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                read_request(&mut socket).await;
+                served.fetch_add(1, Ordering::Relaxed);
+                let body = answer.to_string();
+                let reply = format!("HTTP/1.1 200 OK\r\ncontent-type: application/json\r\nconnection: close\r\ncontent-length: {}\r\n\r\n{body}", body.len());
+                socket.write_all(reply.as_bytes()).await.unwrap();
+            }
+        });
+        (Rpc::new(&url), asked)
+    }
+
+    async fn read_request(socket: &mut tokio::net::TcpStream) {
+        let mut request = Vec::new();
+        let mut chunk = [0u8; 4096];
+        loop {
+            let read = socket.read(&mut chunk).await.unwrap();
+            request.extend_from_slice(&chunk[..read]);
+            let text = String::from_utf8_lossy(&request).to_lowercase();
+            let Some(end) = text.find("\r\n\r\n") else { continue };
+            let length: usize = text.split("content-length: ").nth(1).and_then(|rest| rest.split("\r\n").next()).unwrap().parse().unwrap();
+            if request.len() >= end + 4 + length {
+                return;
+            }
+        }
+    }
+
+    fn list(hash: Option<&str>, transactions: &[&str]) -> Value {
+        json!({ "result": { "block_number": 7, "block_hash": hash, "timestamp": 70, "status": "ACCEPTED_ON_L2", "transactions": transactions } })
+    }
+
+    fn events(transactions: &[&str]) -> Value {
+        let events: Vec<Value> = transactions
+            .iter()
+            .enumerate()
+            .map(|(index, hash)| json!({ "from_address": EMITTER, "keys": [], "data": [], "block_number": 7, "transaction_hash": hash, "transaction_index": index, "event_index": 0 }))
+            .collect();
+        json!({ "result": { "events": events } })
+    }
+
+    fn emitter() -> Felt {
+        Felt::parse(EMITTER).unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_play_that_lands_while_the_open_block_is_read_is_left_out_of_that_one_read() {
+        let rpc = node(vec![list(None, &["0xa", "0xb"]), events(&["0xa", "0xb", "0xc"]), list(None, &["0xa", "0xb", "0xc"])]).await;
+        let block = rpc.read_preconfirmed(emitter()).await.unwrap();
+        assert_eq!(block.hashes, ["0xa", "0xb"].map(|hash| Felt::parse(hash).unwrap().hex()));
+        assert_eq!(block.transactions.iter().map(Vec::len).collect::<Vec<_>>(), [1, 1]);
+    }
+
+    #[tokio::test]
+    async fn an_event_beyond_a_confirmed_blocks_list_is_refused() {
+        let rpc = node(vec![list(Some("0x7"), &["0xa"]), events(&["0xa", "0xb"])]).await;
+        assert_eq!(rpc.read_block(7, emitter()).await.err().unwrap(), "starknet_getEvents: outside_block");
+    }
+
+    #[tokio::test]
+    async fn a_node_that_keeps_failing_ends_the_read_after_three_tries() {
+        let refused = || [list(None, &["0xa"]), events(&["0xb"])];
+        let (rpc, asked) = counted_node((0..=BLOCK_ATTEMPTS).flat_map(|_| refused()).collect()).await;
+        assert_eq!(rpc.read_preconfirmed(emitter()).await.err().unwrap(), "starknet_getEvents: transaction_mismatch");
+        assert_eq!(asked.load(Ordering::Relaxed), 2 * u64::from(BLOCK_ATTEMPTS));
     }
 }

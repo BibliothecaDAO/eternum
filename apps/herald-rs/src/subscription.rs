@@ -112,7 +112,6 @@ pub fn input_interest(scope: &Scope) -> Result<HashSet<String>, String> {
     };
     let text = |value: &str| Value::String(value.to_string());
     let mut keys: HashSet<String> = HashSet::from([lookup::DEEP_SITES.to_string()]);
-    keys.extend(lookup::every_aspects_homes());
     for account in [&scope.actor, &scope.visit].into_iter().flatten() {
         keys.insert(lookup::entry_of(&text(account))?);
     }
@@ -121,6 +120,10 @@ pub fn input_interest(scope: &Scope) -> Result<HashSet<String>, String> {
     }
     for realm in &expedition.realms {
         keys.insert(lookup::armies_of(&text(realm))?);
+        keys.insert(lookup::home_aspect(&text(realm))?);
+    }
+    for aspect in &expedition.aspects {
+        keys.insert(lookup::aspect_homes(&text(aspect))?);
     }
     for region in &expedition.regions {
         keys.insert(lookup::occupancy_in(region));

@@ -18,6 +18,9 @@ import { checkpointDifferences, checkQueries } from "./query";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/herald-http-types";
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
 import { handoverDifferences } from "./handover";
+import { latePlayDifferences } from "./late-play";
+import { openBlockAheadDifferences } from "./open-block-ahead";
+import { waitingBlockDifferences } from "./waiting-blocks";
 import { movedHistoryDifferences, recordHistoryTables } from "./history";
 import { seasonEndDifferences } from "./season-end";
 import { stoppedGameDifferences } from "./stopped-game";
@@ -144,6 +147,7 @@ async function frontierPhase(answers: Answers, postgres: Postgres): Promise<stri
   await seedCheckpoint(databaseUrl, chain.chainId, chain.world, chain.checkpoint.payload, chain.checkpoint.block);
   try {
     const differences = await frontierHeads(answers, chain, world, fake);
+    await storeReviewsWithoutRealmKey(databaseUrl);
     await frontierRestart(answers, chain.last, world);
     differences.push(...(await movedHistoryDifferences(world, chain.last)));
     console.log(
@@ -177,6 +181,12 @@ async function frontierHeads(answers: Answers, chain: ReturnType<typeof frontier
   } finally {
     await herald.stop("SIGKILL");
   }
+}
+
+async function storeReviewsWithoutRealmKey(databaseUrl: string) {
+  const sql = openDatabase(databaseUrl);
+  await sql`UPDATE herald_game_review_rows SET scope_keys = array_remove(scope_keys, 'homes')`;
+  await sql.close();
 }
 
 async function frontierRestart(answers: Answers, last: number, world: World) {
@@ -228,15 +238,23 @@ async function livePhase(
     const directoryChanged = async (head: number, before: number) =>
       answers.record("live directory stream", String(head), String(await untilStreamed(directory, before)));
     await directoryChanged(start, 0);
+    const oneAtATime = async (first: number, last: number) => {
+      for (let head = first; head <= last; head++) {
+        fake.setHead(head);
+        await herald.untilConfirmed(head);
+      }
+    };
     let paths = 0;
+    let given = start;
     for (const [index, step] of [0, ...LIVE_STEPS].entries()) {
       const head = Math.min(start + step, last);
       if (step > 0) {
         const before = directory.seen.messages;
+        const next = given + 1;
         if (step === DATABASE_CUT_STEP)
-          differences.push(...(await withDatabaseCut(world.databaseUrl, herald, () => fake.setHead(head))));
-        else fake.setHead(head);
-        await herald.untilConfirmed(head);
+          differences.push(...(await withDatabaseCut(world.databaseUrl, herald, () => fake.setHead(next))));
+        await oneAtATime(next, head);
+        given = head;
         await directoryChanged(head, before);
         const missing = await games.heard(head);
         if (missing > 0) differences.push(`${missing} game streams never heard head ${head}`);
@@ -616,6 +634,9 @@ async function recordedPhases(answers: Answers, postgres: Postgres): Promise<str
     ...(await rejectionPhase(answers, blocks.get(last)!, world, served, fake)),
     ...(await growthPhase(last, served, fake)),
     ...(await overlayPhase(answers, overlay, chain, world, postgres)),
+    ...(await latePlayDifferences(overlay, chain, world, postgres)),
+    ...(await waitingBlockDifferences(overlay, chain, world, postgres)),
+    ...(await openBlockAheadDifferences(overlay, chain, world, postgres)),
     ...(await handoverPhase(overlay, chain, world, postgres)),
   ];
 }
