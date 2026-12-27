@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { playSound } from "@/audio/sound-cues";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAppChatRooms } from "@/shell/chat/app-chat-place";
-import { placePicture } from "@/three/constants/kit-pictures";
+import { placePicture } from "@/ui/design-system/icon-meaning";
 import type { UiBox } from "@/three/ui/ui-node";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
 

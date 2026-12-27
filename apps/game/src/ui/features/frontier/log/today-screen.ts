@@ -1,7 +1,7 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { type ClockPhrase, words } from "@/ui/design-system/kit/words";
 import type { QuestFragmentDrip } from "@bibliothecadao/eternum";

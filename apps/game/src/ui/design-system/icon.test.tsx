@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { placePicture } from "@/three/constants/kit-pictures";
 import { Icon, SvgIcon } from "./icon";
 import { AspectMark } from "./aspect-mark";
 import {
@@ -11,6 +10,7 @@ import {
   iconMeanings,
   iconUrl,
   orderMeaning,
+  placePicture,
   resourceMeaning,
   type IconMeaning,
 } from "./icon-meaning";

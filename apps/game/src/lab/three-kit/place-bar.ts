@@ -1,5 +1,4 @@
-import { placePicture } from "@/three/constants/kit-pictures";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { iconUrl, placePicture } from "@/ui/design-system/icon-meaning";
 
 import { row, text } from "@/three/ui/ui-node";
 import type { FootPlace } from "@/three/ui/ui-kit";
