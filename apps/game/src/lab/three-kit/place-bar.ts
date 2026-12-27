@@ -5,6 +5,7 @@ import type { FootPlace } from "@/three/ui/ui-kit";
 import type { PartSamples } from "./gallery";
 
 const press = () => {};
+const RACE_STANDING = "3 ready";
 const SKINS = { word: "Dress", iconUrl: placePicture("skins"), href: "/looks" };
 const RACE = { word: "Racing", iconUrl: placePicture("season"), href: "/race" };
 const STORE = { word: "Goods", iconUrl: placePicture("shop"), href: "/store", news: "Fresh" };
@@ -39,7 +40,7 @@ const footPlace = ({ word, iconUrl, count }: { word: string; iconUrl: string; co
 });
 
 const footOn =
-  (width: number, before: readonly FootPlace[]): PartSamples =>
+  (width: number, others: readonly FootPlace[], stacked = false): PartSamples =>
   ({ kit }) => [
     kit.placeBar(
       {
@@ -47,8 +48,8 @@ const footOn =
           places: [footPlace(SKINS), { ...footPlace(STORE), arrowUrl: iconUrl("chevron-up") }],
           element: { tag: "div", label: "Views" },
         },
-        before,
-        after: [footPlace(TALK)],
+        places: [...others, footPlace(TALK)],
+        stacked,
         element: { tag: "div", label: "Ways in a match", attributes: { role: "navigation" } },
       },
       { width, phone: true },
@@ -65,7 +66,12 @@ const homeBars: PartSamples = (stand) =>
     : [...barOn(1024, false, null, "Begin")(stand), ...barOn(1440, false, TALK.href, "Begin now")(stand)];
 
 const matchFeet: PartSamples = (stand) =>
-  stand.phone ? [...footOn(360, [footPlace(RACE)])(stand), ...footOn(360, [])(stand)] : [];
+  stand.phone
+    ? [
+        ...footOn(360, [{ ...footPlace(RACE), reading: { word: RACE_STANDING, tint: stand.look.tone.good } }])(stand),
+        ...footOn(72, [], true)(stand),
+      ]
+    : [];
 
 export const placeBarSamples: PartSamples = (stand) => ("mode" in stand.look ? matchFeet(stand) : homeBars(stand));
 
@@ -84,10 +90,4 @@ export const stoneBarSamples: PartSamples = ({ kit }) => [
     ],
     { height: 54 },
   ),
-];
-
-export const wordPlateSamples: PartSamples = ({ kit }) => [
-  kit.wordPlate({ word: SKINS.word, iconUrl: SKINS.iconUrl, press }),
-  kit.wordPlate({ word: TALK.word, iconUrl: TALK.iconUrl, press, size: "narrow", badge: { word: "3" } }),
-  kit.wordPlate({ word: STORE.word, iconUrl: STORE.iconUrl, press, size: "narrow", tint: "gold", chosen: true }),
 ];

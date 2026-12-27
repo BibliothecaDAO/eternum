@@ -1,8 +1,6 @@
 import { drawPart } from "@/testing/drawn-part";
 import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
-import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
-import { dailyQuests } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { type DayClock, dayClock } from "../hud/day-clock";
@@ -79,7 +77,6 @@ it.each([81, 84, 85])("counts the last %ih day down in its last hour and names n
   expect(tip.split(" · ")).toHaveLength(2);
 });
 
-const GUARD = dailyQuests.find(({ id }) => id === nativeQuestConstants.HUNT)!.unit;
 const QUEST: QuestView = {
   icon: "hourglass",
   label: "Build 1 / 1",
@@ -93,7 +90,7 @@ const QUEST: QuestView = {
   press: () => {},
 };
 
-it("names the day on a phone, opens Today, and carries the quest: its count while it runs, 1 while its reward waits", () => {
+it("names the day on a phone, opens Today, and counts 1 while a gift or the quest's reward waits", () => {
   const press = vi.fn();
   const drawPlate = (quest: QuestView | null, giftWaits = false) => {
     clear?.();
@@ -107,12 +104,11 @@ it("names the day on a phone, opens Today, and carries the quest: its count whil
   expect(button.textContent).toContain(`${words.day} ${MORNING.day}`);
   button.click();
   expect(press).toHaveBeenCalledOnce();
-  const count = { shown: words.dayBanner.fraction(0, 2), spoken: words.dayBanner.count(0, 2, GUARD) };
-  expect(drawPlate(QUEST, true).mark).toEqual([words.gifts.one, ""]);
-  const running = { ...QUEST, waits: false, running: true, standing: "running", count };
+  expect(drawPlate(QUEST, true).mark).toEqual([words.gifts.one, "1"]);
+  const running = { ...QUEST, waits: false, running: true, standing: "running" };
   expect([null, running, QUEST, { ...QUEST, waits: false }].map((quest) => drawPlate(quest).mark)).toEqual([
     null,
-    [count.spoken, count.shown],
+    null,
     [QUEST.label, "1"],
     null,
   ]);

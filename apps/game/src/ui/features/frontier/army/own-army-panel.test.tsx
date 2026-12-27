@@ -16,9 +16,11 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { drawFramePlaceInTestPage } from "@/testing/game-interface";
 import { nonEmpty } from "@/testing/non-empty";
+import { screen } from "@/testing/screen";
 import { seenText } from "@/testing/frontier/drawn-sheet";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
+import { useIsSheetOpen } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 
 import { readPickEffectBase } from "../pick-effect-text";
@@ -56,6 +58,7 @@ afterEach(() => {
   act(() => root.unmount());
   drawn.close();
   page.remove();
+  vi.unstubAllGlobals();
   disposeGameSyncSession();
   useUIStore.setState((ui) => ({ entityActions: { ...ui.entityActions, selectedEntityId: null } }));
 });
@@ -133,6 +136,24 @@ describe("the player's own army panel", () => {
     expect(find("[data-stamina-line] [role=meter]")?.getAttribute("aria-label")).toBe(words.stamina);
     await press(button(words.close));
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["stands beside the map on a computer, whose keys stay", true],
+    ["covers the map's keys on a phone", false],
+  ])("%s", (_, desktop) => {
+    screen(desktop);
+    open(transferArmies());
+    expect(find("[data-kit-sheet]")).not.toBeNull();
+    const map = createRoot(document.createElement("div"));
+    let keepsItsKeys: boolean | undefined;
+    const MapKeys = () => {
+      keepsItsKeys = !useIsSheetOpen();
+      return null;
+    };
+    act(() => map.render(<MapKeys />));
+    expect(keepsItsKeys).toBe(desktop);
+    act(() => map.unmount());
   });
 
   it("names the unit its portrait stands for, which opens its details", async () => {

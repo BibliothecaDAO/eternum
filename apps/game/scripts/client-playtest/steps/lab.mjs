@@ -23,6 +23,7 @@ import { REVEALED_TILE_CHANGE_MIN, blocked, completed, failed } from "../evidenc
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
+import { untilClicked } from "../wallet-sheet.mjs";
 import { inThePlace, ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
 import { boxOfFace, labelFace, labelFaces, LABELS_LAYER, tileOfFace } from "../map-labels.mjs";
 import { FIGHT_PLACES, OFFERED_FIGHT } from "../offered-fight.mjs";
@@ -45,6 +46,7 @@ import {
   HOVER_WAIT_MS,
   HUD_SHEETS,
   HUD_WORDS,
+  chatFold,
   LAB_CHAIN_LENGTH,
   LAB_SPIRE_STEPS,
   MERGE_CONFIRM_BUTTON,
@@ -126,6 +128,7 @@ import {
   tileRegion,
   wheelIntoView,
 } from "./shared.mjs";
+import { panToHex } from "./lab-deep.mjs";
 import { follow, goHome, openFromHome } from "./home-doors.mjs";
 import { shopShelfStep } from "./shop-shelf.mjs";
 import { roundTripsStep } from "./round-trips.mjs";
@@ -652,15 +655,15 @@ export const HUD_DEVICE_STEPS = [
   },
   {
     name: "chat",
-    play: async ({ browser }) => {
-      browser.press("Escape");
-      const before = await hudPartsAtRest(browser);
-      await openPlace(browser, HUD_WORDS.chat);
-      await hudWithANewPart(browser, before);
-      return readTheMapShare({ browser });
-    },
+    play: writeInChatThenClose,
     watchMs: 0,
-    verify: mapShareRead,
+    verify: ({ played }) => {
+      if (!played.opened) return failed("Chat did not open from its place", played);
+      if (played.written !== CHAT_LINE) return failed(`the field holds "${played.written}"`, played);
+      if (!played.closed) return failed("Chat did not close by its own control", played);
+      const beside = played.besideChat && mapShareRead({ played: { ...played, share: played.besideChat } });
+      return beside && beside.status !== "completed" ? beside : mapShareRead({ played });
+    },
   },
   {
     name: "menu",
@@ -743,6 +746,29 @@ function readTheMapShare({ browser }) {
 async function readTheUncoveredMap({ browser }) {
   const showsTheMap = (share) => share?.map > 0;
   return { share: await readUntil(() => browser.mapShare(), showsTheMap, SHEET_WAIT_MS) };
+}
+
+const CHAT_LINE = "Hold the bridge";
+const CHAT_FIELD = "[data-chat-pane] :is(input, textarea)";
+
+async function writeInChatThenClose({ browser, extraScreenshot }) {
+  const shows = (selector) =>
+    readUntil(() => browser.read(`document.querySelector('${selector}') !== null`), Boolean, SHEET_WAIT_MS);
+  browser.press("Escape");
+  await openPlace(browser, HUD_WORDS.chat);
+  const opened = await shows(CHAT_FIELD);
+  if (!opened) return { opened };
+  browser.run(["fill", CHAT_FIELD, CHAT_LINE]);
+  const written = browser.read(`JSON.stringify(document.querySelector('${CHAT_FIELD}').value)`);
+  const shot = extraScreenshot("written");
+  const besideChat = onADesktop() ? browser.mapShare() : null;
+  await untilClicked(browser, chatFold());
+  const closed = await readUntil(
+    () => browser.read(`document.querySelector('${CHAT_FIELD}') === null`),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
+  return { opened, written, shot, besideChat, closed, ...(await readTheUncoveredMap({ browser })) };
 }
 
 function mapShareRead({ played }) {
@@ -831,7 +857,15 @@ const tabTo = (layer, name = `tab-to-${layerName(layer).toLowerCase()}`) => ({
   verify: cameraInLayer(layer),
 });
 
+async function pickTheArmyAgainOverTheCentre(browser) {
+  const { camera, army } = browser.observe().selection;
+  if (army) return;
+  await pickTheSpireArmy({ browser });
+  await panToHex(browser, camera, 0);
+}
+
 async function walkToTheHollowsCentre({ browser }) {
+  await pickTheArmyAgainOverTheCentre(browser);
   browser.tap([0, 0]);
   const card = await readUntil(
     () => browser.read(SHEET_NAME),

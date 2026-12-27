@@ -3172,6 +3172,9 @@ const HUD_WORDS = {
   backOut: "Back out one step",
   minimap: "Minimap",
   places: "Places",
+  back: "Back",
+  armyDetails: "Army details",
+  armiesReady: (count: number) => `${formatExact(count)} ready`,
 } as const;
 
 const STRUCTURE_PANEL_WORDS = {
@@ -3368,6 +3371,7 @@ const en = {
   world: WORLD,
   realmCard: REALM_CARD_WORDS,
   research: RESEARCH,
+  researchAvailable: `${RESEARCH} available to buy`,
   chatWord: CHAT,
   menu: MENU,
   unreadChatMessages: unreadChatMessages,

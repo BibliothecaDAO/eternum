@@ -396,6 +396,7 @@ it.each([
       expect(useOpeningStore.getState().showing).toBe("explore");
       expect(document.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
 
+      await act(async () => host.querySelector<HTMLButtonElement>('[data-place-key="armies"]')?.click());
       const armyButton = host.querySelector<HTMLButtonElement>('[aria-label="Armies"] button');
       expect(armyButton).not.toBeNull();
       await act(async () => armyButton!.click());
@@ -664,11 +665,12 @@ it.each([1920, 390])(
       expect(deepDock).not.toBeNull();
       await openWhy("deep");
       expect(document.querySelector('[data-tutorial-dock="deep"]')?.textContent).toContain("Hold sites to earn");
-      const places = [...host.querySelectorAll('[aria-label="Places"] button')].map(
-        (node) => node.getAttribute("aria-label") ?? node.textContent ?? "",
-      );
-      expect(places).toContain("Season");
-      expect(places).not.toContain("Research");
+      const menuPlace = () => host.querySelector<HTMLButtonElement>('[data-place-key="menu"]')!;
+      const offered = (word: string) =>
+        host.querySelector(`[aria-label="Places"] button[aria-label="${word}"], section button[aria-label="${word}"]`);
+      if (!offered(wordTable.seasonWord)) await act(async () => menuPlace().click());
+      expect([wordTable.seasonWord, wordTable.research].map((word) => offered(word) !== null)).toEqual([true, false]);
+      if (host.querySelector(`section[aria-label="${wordTable.menu}"]`)) await act(async () => menuPlace().click());
 
       const told: string[] = [];
       for (let attempt = 0; attempt < 16; attempt += 1) {
@@ -732,10 +734,10 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
   expect(host.querySelector(SEASON_PAGE)).toBeNull();
 
   await act(async () => viewport.set(390));
-  expect(host.querySelector("[data-hud-menu]")).not.toBeNull();
-  const phoneSeasonTab = host.querySelector<HTMLButtonElement>(
-    `[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`,
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-place-key="menu"]')!.click());
+  const phoneSeason = host.querySelector<HTMLButtonElement>(
+    `section[aria-label="${wordTable.menu}"] button[aria-label="${wordTable.seasonWord}"]`,
   )!;
-  await act(async () => phoneSeasonTab.click());
+  await act(async () => phoneSeason.click());
   expect(host.querySelector("[data-season-board] [data-roster] li[data-own]")?.textContent).toContain("1,250");
 });

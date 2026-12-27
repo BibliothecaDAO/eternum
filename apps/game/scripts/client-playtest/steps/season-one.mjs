@@ -230,8 +230,10 @@ async function huntAGuard(context) {
   return { ...hunt, blocked: `no guard was beaten in ${HUNT_STEPS} steps` };
 }
 
-const shouldRaiseAnArmy = (browser, { guards }) =>
-  Boolean(browser.read(buttonLabelled("^Deploy"))) && (guards.length > 0 || browser.armies().length === 0);
+const shouldRaiseAnArmy = (browser, { guards }) => {
+  const armies = browser.armies();
+  return Boolean(browser.read(buttonLabelled("^Deploy"))) && (guards.length > 0 || armies.length === 0);
+};
 
 const hasRefused = ({ refused }, hunter, guard) =>
   refused.some(({ army, hex }) => army === hunter && sameHex(hex, guard));

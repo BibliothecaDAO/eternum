@@ -52,12 +52,9 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl, pictureUrl })
     ),
     kit.mapLabel.message([count]),
     kit.mapLabel.refusal("1,498"),
-    stack(
-      [kit.mapLabel.pickedRim(64, 42), image(pictureUrl, 42, { offset: [11, 0] }), kit.mapLabel.overPicture("1,498")],
-      {
-        width: 64,
-        height: 42,
-      },
-    ),
+    stack([kit.mapLabel.pickedGlow(64), image(pictureUrl, 42, { offset: [11, 0] })], {
+      width: 64,
+      height: 42,
+    }),
   ];
 };

@@ -6,8 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { art, HUD_PART } from "./frame-marks";
 
-const SIDE_GAP = 4;
-const FOOT_PLACES = { before: ["research"], after: ["season", "shop", "chat"] } as const;
+const FOOT = { side: 6, under: 10 } as const;
 
 const PLATE_HEIGHT = 54;
 const DOORS = { height: 68, door: 96 } as const;
@@ -17,7 +16,8 @@ export interface PlaceView {
   label: string;
   spoken: string;
   icon: IconMeaning;
-  count?: { value: string; label?: string; good: boolean };
+  count?: { value: string; label?: string };
+  reading?: FootPlace["reading"];
   dot?: string;
   current: boolean;
   expanded?: boolean;
@@ -40,10 +40,15 @@ export interface PlaceSwitchView {
   layer: { icon: IconMeaning; label: string; current: boolean; open: boolean; single: boolean; press: () => void };
 }
 
-const switchElement = ({ realm, layer }: PlaceSwitchView): UiBox["element"] => ({
+export const placeShown = ({ realm, layer }: PlaceSwitchView): Record<string, string> => ({
+  "data-place-switch": "",
+  "data-place": realm.current ? words.realm : layer.label,
+});
+
+const switchElement = (view: PlaceSwitchView): UiBox["element"] => ({
   tag: "div",
   label: words.mapView,
-  attributes: { role: "group", "data-place-switch": "", "data-place": realm.current ? words.realm : layer.label },
+  attributes: { role: "group", ...placeShown(view) },
 });
 
 const realmAttributes = ({ icon }: PlaceSwitchView["realm"]): Record<string, string> => ({ "data-realm-mark": icon });
@@ -53,22 +58,24 @@ const layerAttributes = ({ single, open }: PlaceSwitchView["layer"]): Record<str
   ...(!single && { "aria-haspopup": "true", "aria-expanded": String(open) }),
 });
 
-const countBadge = (count: NonNullable<PlaceView["count"]>) => ({
-  word: count.value,
-  label: count.label,
-  tint: count.good ? ("good" as const) : undefined,
-});
+const newsOf = ({ count, dot }: Pick<PlaceView, "count" | "dot">): FootPlace["count"] => {
+  if (count) return { word: count.value, label: count.label, face: "news" };
+  return dot === undefined ? undefined : { label: dot };
+};
 
 const placeOf = (
-  place: Pick<PlaceView, "key" | "icon" | "label" | "spoken" | "current" | "count"> & { press?: () => void },
+  place: Pick<PlaceView, "key" | "icon" | "label" | "spoken" | "current" | "count" | "dot" | "reading"> & {
+    press?: () => void;
+  },
   attributes: Readonly<Record<string, string>>,
 ): FootPlace => {
-  const { key, icon, label, spoken, current, count, press } = place;
+  const { key, icon, label, spoken, current, reading, press } = place;
   return {
     key,
     word: label,
     iconUrl: iconUrl(icon),
-    count: count && countBadge(count),
+    reading,
+    count: newsOf(place),
     chosen: current,
     spoken,
     press,
@@ -102,41 +109,20 @@ const NAVIGATION: UiElement = {
 export const footBar = (
   look: HudLook,
   { places, switcher }: { places: readonly PlaceView[]; switcher: PlaceSwitchView },
-  width: number,
+  { width, upright }: { width: number; upright: boolean },
 ): UiBox => {
-  const [before, after] = [FOOT_PLACES.before, FOOT_PLACES.after].map((keys: readonly string[]) =>
-    places.filter(({ key }) => keys.includes(key)).map(seatedPlace),
-  );
-  return kitOf(look).placeBar(
+  const side = upright ? FOOT.side : 0;
+  const bar = kitOf(look).placeBar(
     {
       switching: { places: switchPlaces(switcher, "up"), element: switchElement(switcher)! },
-      before: before!,
-      after: after!,
+      places: places.map(seatedPlace),
+      stacked: !upright,
       element: NAVIGATION,
     },
-    { width, phone: look.phone },
+    { width: width - 2 * side, phone: look.phone },
   );
+  return row([bar], { width, pad: [0, side, upright ? FOOT.under : 0, side] });
 };
-
-export const sideBar = (
-  look: HudLook,
-  { places, switcher }: { places: readonly PlaceView[]; switcher: PlaceSwitchView },
-  width: number,
-): UiBox => {
-  const plates = (stood: readonly FootPlace[]) =>
-    stood.map(({ spoken, count, ...place }) =>
-      kitOf(look).wordPlate({ ...place, label: spoken, badge: count, size: "narrow", width }),
-    );
-  return column(
-    [
-      column(plates(switchPlaces(switcher, "up")), { gap: SIDE_GAP, element: switchElement(switcher) }),
-      ...plates(places.map(seatedPlace)),
-    ],
-    { gap: SIDE_GAP, element: NAVIGATION },
-  );
-};
-
-const newsOf = (count: FootPlace["count"]) => count && { word: count.word, label: count.label, face: "news" as const };
 
 export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
   row(
@@ -147,7 +133,7 @@ export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
           word: place.word,
           arrowUrl: place.arrowUrl,
           chosen: place.chosen,
-          badge: newsOf(place.count),
+          badge: place.count,
           element: footButton(place),
         })),
         { height: PLATE_HEIGHT, element: switchElement(switcher) },
@@ -169,7 +155,7 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[]): UiBox =
         iconUrl: doorPicture(view),
         width: DOORS.door,
         chosen: place.chosen,
-        badge: newsOf(place.count) ?? (view.dot === undefined ? undefined : { label: view.dot }),
+        badge: place.count,
         element: footButton(place),
       };
     }),

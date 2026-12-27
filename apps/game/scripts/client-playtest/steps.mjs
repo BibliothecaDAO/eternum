@@ -392,32 +392,34 @@ export const STEP_SETS = {
           await skipTheTutorial(browser);
           await reloadUntilPlayable(browser);
           await putAwayTheWalletStep(browser);
-          await readUntil(
-            () => browser.read(`document.querySelectorAll('[aria-label="Armies"] button').length`),
-            (armies) => armies > 0,
-            SCENE_WAIT_MS,
-          );
+          await readUntil(() => browser.armies().length, Boolean, SCENE_WAIT_MS);
+          const armies = browser.armies().length;
+          browser.showPlaces();
           const shot = extraScreenshot("world");
           const menuOpened = openThePlaceMenu(browser);
           const worldHud = browser.read(`(() => ({
             places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label') || button.textContent?.trim()),
-            menuButton: Boolean(document.querySelector('button[data-hud-menu][aria-label="${HUD_WORDS.menu}"]')),
             questChip: Boolean(document.querySelector('[data-daily-quest-chip]')),
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
             realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] :is([role="tab"], [aria-pressed])')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
-            armies: document.querySelectorAll('[aria-label="Armies"] button').length,
             stocks: [...document.querySelectorAll('[data-frame-realm] [data-store]')].map((tile) => tile.dataset.store),
             placePill: Boolean(document.querySelector('[data-place-pill]')),
           }))()`);
           if (menuOpened) browser.press("Escape");
-          return { shot, worldHud };
+          return { shot, worldHud: { ...worldHud, armies } };
         },
         verify: ({ seen, played }) => {
           const base = inScene("map", layerName(3))({ seen, played });
           if (base.status !== "completed") return base;
           const h = played.worldHud;
           const realm = wordAt("realm");
-          const mapView = wordAt("mapView");
+          const PHONE_BAR = [
+            realm,
+            `${wordAt("mapView")}, ${layerName(3)}`,
+            wordAt("armies"),
+            HUD_WORDS.menu,
+            HUD_WORDS.chat,
+          ];
           const hasAllLayers = sharedWords.layerNames.every((name) => h.realmWorld.includes(name));
           const ok = onADesktop()
             ? h.places.includes(HUD_WORDS.research) &&
@@ -434,13 +436,12 @@ export const STEP_SETS = {
               !h.realmWorld.includes("World") &&
               h.armies > 0
             : h.placePill &&
-              h.menuButton &&
               h.questChip &&
               h.depthSwitch &&
               hasAllLayers &&
               h.armies > 0 &&
-              h.places.join() ===
-                [realm, `${mapView}, ${layerName(3)}`, HUD_WORDS.research, HUD_WORDS.season, HUD_WORDS.chat].join();
+              h.places.length === PHONE_BAR.length &&
+              PHONE_BAR.every((place, at) => h.places[at].startsWith(place));
           return ok
             ? completed(played)
             : failed("World view must render the full approved HUD parts for this viewport", played);
@@ -450,6 +451,7 @@ export const STEP_SETS = {
         name: "world-selected-army",
         watchMs: 1_500,
         play: async ({ browser, extraScreenshot }) => {
+          browser.openArmies();
           const army = browser.read(dockArmyName(1));
           await pickArmy(browser, army);
           const { army: picked, sheet } = await openTheArmyPanel(browser);
@@ -474,6 +476,7 @@ export const STEP_SETS = {
             Boolean,
             PLAYABLE_WAIT_MS,
           );
+          browser.openArmies();
           const realmHud = browser.read(`(() => ({
             stocks: [...document.querySelectorAll('section[aria-label="Realm"] [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
             hasCastleHead: Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]')),
@@ -686,7 +689,7 @@ export const STEP_SETS = {
           played.open &&
           played.rows.includes(HUD_WORDS.feed) &&
           played.rows.includes(HUD_WORDS.settings) &&
-          played.places.includes(HUD_WORDS.research) &&
+          (onADesktop() ? played.places : played.rows).includes(HUD_WORDS.research) &&
           played.places.includes(HUD_WORDS.chat) !== onADesktop()
             ? completed(played)
             : failed("Menu must open from its place and list Feed and Settings", played),

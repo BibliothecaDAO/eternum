@@ -105,7 +105,7 @@ const InTheHud = ({
       </button>
       {surface === "menu" && <section aria-label="Menu page" />}
       {showsCard && <TileCard {...card} />}
-      {surface === "army" && <section aria-label="Army details" />}
+      {surface === "army" && <section aria-label={words.hud.armyDetails} />}
     </>
   );
 };
@@ -390,7 +390,7 @@ describe("after the player's attack, which the map tells: the army stays picked 
   const selection = () => useUIStore.getState().mapSelection;
   const BACK_ON_ITS_TILE = { kind: "army", entityId: 201, tile: "own" } as const;
   const noResult = (host: HTMLElement) => expect(host.textContent).not.toMatch(/Victory|Army lost/);
-  const armyPanel = (host: HTMLElement) => host.querySelector('[aria-label="Army details"]');
+  const armyPanel = (host: HTMLElement) => host.querySelector(`[aria-label="${words.hud.armyDetails}"]`);
   const fightAtTheFoe = (host: HTMLElement) => host.querySelector("[data-foe-block]");
   const clears = () => battleArrives([1_498, 1_318], [1_100, 0]);
 

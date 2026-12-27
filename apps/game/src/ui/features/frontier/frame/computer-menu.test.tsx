@@ -28,7 +28,7 @@ afterEach(() => clear?.());
 
 const drawMenuWith = (waiting: Waiting) => {
   giveTestPageAnInterfaceSurface();
-  const state = { ...waiting, form: "desktop", openSurface: () => {}, shop: true } as const;
+  const state = { ...waiting, form: "desktop", desktop: true, openSurface: () => {}, shop: true } as const;
   let drawn: ReturnType<typeof drawPart>;
   const Drawn = () => {
     const places = usePlaceViews({ ...state, surface: "menu", chatUnread: 0 });

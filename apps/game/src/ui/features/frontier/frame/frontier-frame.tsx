@@ -15,6 +15,7 @@ import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 
+import { closeDeployOrder } from "../hud/one-panel";
 import { useSeasonRank } from "../board/season-board";
 import { useResearchReady } from "../research/research-facts";
 import { useFragmentsHeld } from "../value/fragments";
@@ -28,7 +29,7 @@ import { baneOn } from "../day/bane-on";
 import { useBoonsToday } from "../day/boon-face";
 import { dayElapsedShare } from "../hud/day-clock";
 import { useDockArmies } from "../hud/dock-armies";
-import { type HudSurface, usePhoneMenuProps } from "../hud/frontier-nav";
+import type { HudSurface } from "../hud/frontier-nav";
 import { useStoreReadings } from "../hud/frontier-strip";
 import { pickStores } from "../hud/header-stores";
 import type { HudNavForm } from "../hud/hud-places";
@@ -36,14 +37,15 @@ import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
 import { useVictoryBurstPlaying } from "../sites/victory-burst";
-import { armyFiguresRise, armyLine, armyShields } from "./army-slots";
+import { armiesAtTheFoot, armyShields, backFromArmies, shieldsRise } from "./army-slots";
+import { armiesDoor } from "./armies-door";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
-import { footBar, layerMenu, placeDoors, placePlate, sideBar } from "./places";
+import { footBar, layerMenu, placeDoors, placePlate, placeShown } from "./places";
 import { realmCardView } from "./realm-card-view";
 import { realmCard, realmCardInside, realmPlate } from "./realm-card";
 import { storeCard } from "./store-card";
-import { dayPlate, menuButton, phoneStock } from "./top-bar";
+import { dayPlate, phoneStock } from "./top-bar";
 import { FrameMinimap } from "./frame-minimap";
 import { finishedPill } from "./game-finished";
 import { useGameFinishedView } from "./use-game-finished-view";
@@ -192,10 +194,9 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     onSwitch: close,
     realmIcon: realm ? homeIcon(realm.painting ?? realm.kind, realm.level) : "realm",
     lines: own ? placeLines(armies) : undefined,
-    surfaceOpen: !desktop && surface !== null,
   });
   const places = usePlaceViews({
-    form: navFormOf(form),
+    desktop,
     surface,
     openSurface,
     researchReady: own ? researchReady : undefined,
@@ -209,18 +210,33 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     form: navFormOf(form),
     openSurface,
     feedUnread,
+    researchReady: own ? researchReady : undefined,
     shop: own !== null,
     achievements: glory !== null,
     newSteps,
     remind,
   });
-  const menuPress = usePhoneMenuProps({ surface, onSurface: openSurface, feedUnread, remind });
+
+  const [armiesAsked, setArmiesAsked] = useState(false);
+  const isOwnArmyPicked = own !== null && isMapView && armies.some(({ explorerId }) => explorerId === selectedId);
+  const armiesStand = !desktop && slots !== null && (armiesAsked || isOwnArmyPicked);
+  const backToTheBar = () => {
+    setArmiesAsked(false);
+    close();
+    closeDeployOrder();
+    useUIStore.getState().selectOnMap(null);
+  };
 
   useFrame(
     look,
     (rolling) => {
       const realmView = realmFacts && realmCardView(realmFacts, look, rolling, storeCut);
       const armySlots = slots && slots.slots(rolling);
+      const pickedSlot = armySlots?.find((slot) => slot.kind === "army" && slot.selected && slot.pick);
+      const strip =
+        pickedSlot?.kind === "army" && openArmy && !tray
+          ? { open: surface === "army", press: surface === "army" ? close : () => openArmy(pickedSlot.id) }
+          : null;
       const visitors = [
         cart && cartChip(day.clock.secondsLeft, surface === "cart", toggle("cart"), look),
         visit && props.spectating && watchedChip(look, visit.player, openSeason),
@@ -241,7 +257,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           : undefined,
         coveredByWeb,
         picked,
-        armiesRise: armyFiguresRise(look, armySlots || []),
+        shieldsRise: shieldsRise(armySlots || []),
         groups: {
           stock: desktop
             ? realmView
@@ -265,17 +281,37 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
               ? column([finishedPill(look, finished)], { pad: [32, 0, 0, 0] })
               : dayStand(look, { day, boons, quest });
           },
-          menu: () => menuButton(look, { open: menuPress.open, dot: menuPress.dot, press: menuPress.onOpen }),
           visitors: visitors.length > 0 ? () => visitors : null,
           switch: desktop ? () => placePlate(look, switchViews.switcher) : null,
           places: desktop
             ? () => placeDoors(look, places)
-            : ({ width, upright }) =>
-                (upright ? footBar : sideBar)(look, { places, switcher: switchViews.switcher }, width),
+            : armiesStand
+              ? null
+              : ({ width, upright }) =>
+                  footBar(
+                    look,
+                    {
+                      places: armySlots ? [armiesDoor(look, armySlots, () => setArmiesAsked(true)), ...places] : places,
+                      switcher: switchViews.switcher,
+                    },
+                    { width, upright },
+                  ),
           boss: bossStands && (({ width }) => bossBar(bossStands, look, width)),
           watching: viewer?.panel ? () => viewerPanel(look, viewer.panel!) : null,
-          armies:
-            armySlots && (({ width }) => (desktop ? armyShields(look, armySlots) : armyLine(look, armySlots, width))),
+          armies: !armySlots
+            ? null
+            : desktop
+              ? () => armyShields(look, armySlots)
+              : armiesStand
+                ? ({ width }) => armiesAtTheFoot(look, { slots: armySlots, strip }, width)
+                : null,
+          back: armiesStand
+            ? () =>
+                backFromArmies(look, placeShown(switchViews.switcher), {
+                  press: backToTheBar,
+                  overAFigure: surface === "army",
+                })
+            : null,
           tray: tray ? ({ width }) => tray(look, width) : null,
           power: power ? () => powerBadge(power, day.clock.secondsLeft, look) : null,
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,
@@ -295,8 +331,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                     room,
                   )
               : null,
+          menu: surface === "menu" ? ({ width, room }) => menu(look, width, room) : null,
         },
-        menuPage: surface === "menu" ? (width, height) => menu(look, width, height) : null,
         layers: switchViews.layers && {
           middle: switchViews.layers.middle,
           draw: (width) => layerMenu(look, switchViews.layers!.entries, width, switchViews.close),

@@ -23,7 +23,7 @@ it.each([
   [
     "a phone's bar",
     hudLook("frontier", true),
-    (look: ReturnType<typeof hudLook>) => footBar(look, { places: [], switcher }, 390),
+    (look: ReturnType<typeof hudLook>) => footBar(look, { places: [], switcher }, { width: 390, upright: true }),
   ],
 ])("names the realm's own mark on the Realm button of %s", (_, look, build) => {
   const drawn = drawPart(look, build(look));
@@ -36,12 +36,12 @@ const placesNamed = (keys: readonly string[]): PlaceView[] =>
   keys.map((key) => ({ key, label: key, spoken: key, icon: "crown", current: false, press: () => undefined }));
 
 it.each([
-  [360, ["season", "chat"]],
-  [360, ["research", "season", "chat"]],
-  [430, ["research", "season", "chat"]],
+  [360, ["menu", "chat"]],
+  [360, ["armies", "menu", "chat"]],
+  [430, ["armies", "menu", "chat"]],
 ])("fills a phone's %i px with its places in one row, each word whole: %s", (width, keys) => {
   const look = hudLook("frontier", true);
-  const bar = footBar(look, { places: placesNamed(keys), switcher }, width);
+  const bar = footBar(look, { places: placesNamed(keys), switcher }, { width, upright: true });
   const drawn = drawPart(look, bar);
   clear = drawn.clear;
   expect(Math.round(bar.width!)).toBe(width);
@@ -56,7 +56,7 @@ it("draws a computer's places in one bar, each pressed by its own door, a count 
   const doors = placesNamed(["research", "season", "shop", "menu"]).map((place) => ({
     ...place,
     press: () => pressed.push(place.key),
-    count: place.key === "menu" ? { value: "12", label: "news", good: false } : undefined,
+    count: place.key === "menu" ? { value: "12", label: "news" } : undefined,
   }));
   const drawn = drawPart(look, placeDoors(look, doors));
   clear = drawn.clear;
@@ -80,7 +80,11 @@ it("lights the place a computer's player is in, and opens the other", () => {
 });
 
 it.each([
-  ["season", "a phone's bar", (look: HudLook, places: PlaceView[]) => footBar(look, { places, switcher }, 390)],
+  [
+    "season",
+    "a phone's bar",
+    (look: HudLook, places: PlaceView[]) => footBar(look, { places, switcher }, { width: 390, upright: true }),
+  ],
   ["menu", "a computer's doors", placeDoors],
 ])("shows the playtest that %s is lit in %s", (lit, _, build) => {
   const look = hudLook("frontier", false);

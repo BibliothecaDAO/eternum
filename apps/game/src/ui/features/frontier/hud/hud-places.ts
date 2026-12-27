@@ -69,6 +69,7 @@ const resolveHudPlaces = (
                 ...place,
                 ariaLabel: place.label,
                 count: researchReady ? 1 : undefined,
+                countLabel: words.researchAvailable,
                 countTone: "good",
               },
             ]

@@ -3,6 +3,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { type DockArmy, type InspectedOtherArmy, useDockArmies } from "../hud/dock-armies";
+import { useFrameForm } from "../frame/use-frame";
 import { useFrameSheet } from "../use-frame-sheet";
 import { FoeBlockView } from "../sites/foe-block-view";
 import { armyPanel } from "./army-screen";
@@ -17,7 +18,8 @@ export const FrontierArmy = ({ realm, onClose }: { realm: NativeRows["Structure"
 
 const OwnArmyPanel = ({ army, onClose }: { army: DockArmy; onClose: () => void }) => {
   const view = useOwnArmyPanel(army, onClose);
-  useFrameSheet({ label: view.label, close: onClose, build: (space) => armyPanel(view, space) });
+  const isBesideTheMap = useFrameForm() === "desktop";
+  useFrameSheet({ label: view.label, isBesideTheMap, close: onClose, build: (space) => armyPanel(view, space) });
   return null;
 };
 

@@ -1,16 +1,18 @@
 import type { UiLook } from "../ui-look";
-import { image, stack, type UiBox, type UiElement } from "../ui-node";
+import { column, image, stack, type UiBox, type UiColor, type UiElement } from "../ui-node";
 import type { BadgeOptions } from "./badge";
-import { placePieceOf } from "./place-piece";
+import { type PlacePieceSize, placePieceOf } from "./place-piece";
 
 const GAP = -1;
-const PIECE = { height: 58, icon: 36, iconTop: 1, wordFoot: 21 } as const;
+const PIECE = { height: 66, icon: 34, iconTop: 6, wordFoot: 24 } as const;
+const STACKED_PIECE = { height: 58, icon: 30, iconTop: 4, wordFoot: 21 } as const;
 const ARROW = 11;
 
 export interface FootPlace {
   key: string;
   word: string;
   iconUrl: string;
+  reading?: { word: string; tint: UiColor };
   count?: BadgeOptions;
   arrowUrl?: string;
   chosen: boolean;
@@ -21,8 +23,8 @@ export interface FootPlace {
 
 export interface PlaceFootOptions {
   switching: { places: readonly FootPlace[]; element: UiElement };
-  before: readonly FootPlace[];
-  after: readonly FootPlace[];
+  places: readonly FootPlace[];
+  stacked?: boolean;
   element: UiElement;
 }
 
@@ -62,7 +64,7 @@ const joined = (stones: readonly Sized[], element?: UiElement): Sized => {
 export const placeFootOf = (look: UiLook) => {
   const { placePiece } = placePieceOf(look);
 
-  const stoneOf = (place: FootPlace, size: typeof PIECE & { width: number }): Sized => {
+  const stoneOf = (place: FootPlace, size: PlacePieceSize): Sized => {
     const { width, height } = size;
     const { arrowUrl, press } = place;
     const arrow = arrowUrl === undefined ? undefined : image(arrowUrl, ARROW);
@@ -81,8 +83,20 @@ export const placeFootOf = (look: UiLook) => {
     };
   };
 
-  return ({ switching, before, after, element }: PlaceFootOptions, { width: room }: { width: number }): UiBox => {
-    const places = [...switching.places, ...before, ...after];
+  const inAColumn = ({ switching, places, element }: PlaceFootOptions, width: number): UiBox => {
+    const stones = (of: readonly FootPlace[]) => of.map((place) => stoneOf(place, { ...STACKED_PIECE, width }));
+    return column([column(stones(switching.places), { element: switching.element }), ...stones(places)], {
+      width,
+      element,
+    });
+  };
+
+  return (
+    { switching, places: others, stacked = false, element }: PlaceFootOptions,
+    { width: room }: { width: number },
+  ): UiBox => {
+    const places = [...switching.places, ...others];
+    if (stacked) return inAColumn({ switching, places: others, element }, room);
     const size = { ...PIECE, width: widthOfEach(places.length, room) };
     const stones = places.map((place) => stoneOf(place, size));
     const switched = joined(stones.slice(0, switching.places.length), switching.element);

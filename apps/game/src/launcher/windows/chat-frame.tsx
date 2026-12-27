@@ -81,7 +81,9 @@ const useDockedChat = (content: ChatContent): ((width: number, room: number) => 
     const under = strip!(width);
     const size = { width, height: openChatHeight(room), phone: false };
     const isNarrow = width < DOCKED_CHAT.launcher.most;
-    const panel = isNarrow ? chatPanel(underItsCount(content, online), size, false) : chatPanel(content, size, online);
+    const panel = isNarrow
+      ? chatPanel(underItsCount(content, online), size, { inPlaceOfClose: false })
+      : chatPanel(content, size, { inPlaceOfClose: online });
     return column([panel, under], { gap: GAP });
   };
 };
@@ -139,17 +141,21 @@ const standingChat = (content: ChatContent, place: ChatStanding["place"]): Small
   close: content.close,
   onPhoneBar: place === "launcher",
   dialog: ({ width, height, phone }) =>
-    chatPanel(content, {
-      width: width - AT_THE_FOOT.width,
-      height: Math.min(place === "launcher" ? AT_THE_FOOT.most : Infinity, height - AT_THE_FOOT.height),
-      phone,
-    }),
+    chatPanel(
+      content,
+      {
+        width: width - AT_THE_FOOT.width,
+        height: Math.min(place === "launcher" ? AT_THE_FOOT.most : Infinity, height - AT_THE_FOOT.height),
+        phone,
+      },
+      { solid: place === "match" },
+    ),
 });
 
 const chatPanel = (
   content: ChatContent,
   { width, height, phone }: UiPageSize,
-  inPlaceOfClose?: UiNode | false,
+  { inPlaceOfClose, solid }: { inPlaceOfClose?: UiNode | false; solid?: boolean } = {},
 ): UiBox => {
   const { title, close, tabs } = content;
   const closing = inPlaceOfClose === undefined ? { label: words.close, close } : undefined;
@@ -159,6 +165,7 @@ const chatPanel = (
     closing,
     width,
     height,
+    solid,
     attributes: { "data-chat-pane": "" },
     body: (inside) => [chatBody(content, { ...inside, phone })],
   });

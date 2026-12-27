@@ -2,7 +2,6 @@ import type { AspectId } from "@bibliothecadao/types";
 
 import { aspectOnSea } from "@/tokens";
 
-import { PICKED_RIM, pickedRimOf } from "./picked-rim";
 import { insideFrame } from "../ui-faces";
 import { hexagon } from "./hexagon";
 import { outlinedIn } from "./outlined";
@@ -26,6 +25,8 @@ import {
 import { textWidth } from "../ui-type";
 
 export const MAP_DISC_SIZE = 34;
+const PICKED_LINE = 2;
+const PICKED_GLOW = { strength: 0.32, reach: 22 } as const;
 const DISC_ICON = 24;
 const ACROSS = (MAP_DISC_SIZE * Math.sqrt(3)) / 2;
 const RING = 2;
@@ -35,7 +36,6 @@ const WASH = { top: 0.6, foot: 0.45, radius: 4 } as const;
 const SIDE_BAR = 3;
 const BAR_GAP = 5;
 const COUNT_PLATE = { radius: 7, rim: 1.5, side: 8, height: 24 } as const;
-const PICTURE_EDGE = 3;
 const SIDE_DOT = { size: 8, rim: 1 } as const;
 const RIM_SIDES = [-1, 0, 1].flatMap((x) =>
   [-1, 0, 1].filter((y) => x !== 0 || y !== 0).map((y) => [x * SIDE_DOT.rim, y * SIDE_DOT.rim] as const),
@@ -174,7 +174,7 @@ export const mapLabelOf = (look: UiLook) => {
     return row([bar, column(rows, { height })], {
       gap: BAR_GAP,
       pad: insideFrame(look.frame.block, PLATE_ROOM, look.ends.block),
-      paint: selected ? { ...rest, border: tone.gold, borderWidth: PICKED_RIM.line } : rest,
+      paint: selected ? { ...rest, border: tone.gold, borderWidth: PICKED_LINE } : rest,
     });
   };
 
@@ -204,12 +204,18 @@ export const mapLabelOf = (look: UiLook) => {
       paint: { fill: tintOf(look, tint), border: tone.dark, borderWidth: SIDE_DOT.rim, radius: SIDE_DOT.size / 2 },
     });
 
-  const overPicture = (word: string): UiNode => {
-    const edge = { color: tone.dark, radius: PICTURE_EDGE };
-    return text(word, { ...type.strong, glow: [edge, edge, edge] }, tone.ink, { lines: 1 });
-  };
-
-  const pickedRim = pickedRimOf(look);
+  const pickedGlow = (across: number): UiBox =>
+    stack([], {
+      width: across,
+      height: across,
+      untouched: true,
+      silent: true,
+      paint: {
+        radius: across / 2,
+        fill: withAlpha(tone.gold, PICKED_GLOW.strength),
+        glow: { color: tone.gold, radius: PICKED_GLOW.reach },
+      },
+    });
 
   const crest = (iconUrl: string, colour: UiColor): UiBox => {
     const size = CREST.sign + 2 * CREST.ring;
@@ -309,8 +315,7 @@ export const mapLabelOf = (look: UiLook) => {
     message,
     refusal,
     warning,
-    overPicture,
-    pickedRim,
+    pickedGlow,
     crest,
   };
 };

@@ -395,7 +395,10 @@ export const GAME_TASKS = {
     goal: "Open Research for depth unlocks and Supply yard training",
     layouts: PHONE_AND_DESKTOP,
     view: "map",
-    presses: [{ name: "Research", text: "^Research$" }],
+    presses: [
+      { name: "Menu", layout: "phone", text: "^Menu$" },
+      { name: "Research", text: "^Research$" },
+    ],
     done: `document.querySelector('section[aria-label="Research"]') !== null`,
   },
   deploy: {

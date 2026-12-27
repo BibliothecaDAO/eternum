@@ -10,6 +10,7 @@ interface ClearFrameOptions {
   body: (inside: { width: number; height: number }) => UiChildren;
   width: number;
   height: number;
+  solid?: boolean;
   attributes?: UiElement["attributes"];
 }
 
@@ -17,12 +18,11 @@ const HEAD = { height: 40, gap: 8 } as const;
 const GAP = 10;
 
 export const clearFrameOf = (look: UiLook) => {
-  const surface = look.surface.clear ? "clear" : "pane";
-  const pad = insideFrame(look.frame[surface]!, [12, 12, 12, 12]);
-  const [top, right, foot, left] = pad;
-
-  const clearFrame = ({ label, head, closing, body, width, height, attributes }: ClearFrameOptions): UiBox =>
-    column(
+  const clearFrame = ({ label, head, closing, body, width, height, solid, attributes }: ClearFrameOptions): UiBox => {
+    const surface = look.surface.clear && !solid ? "clear" : "pane";
+    const pad = insideFrame(look.frame[surface]!, [12, 12, 12, 12]);
+    const [top, right, foot, left] = pad;
+    return column(
       [
         row(
           [
@@ -52,6 +52,7 @@ export const clearFrameOf = (look: UiLook) => {
         },
       },
     );
+  };
 
   return { clearFrame };
 };

@@ -930,7 +930,7 @@ const PAN_MS = 400;
 
 const HEX_CLOSE = 1;
 
-async function panToHex(browser, target, tolerance = HEX_CLOSE) {
+export async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   if (!target) throw new Error("The map has not published the hex to walk to");
   const camera = () => browser.read(`window.__eternumMapSelection?.camera ?? null`);
   const burst = async (key, ticks) => {
