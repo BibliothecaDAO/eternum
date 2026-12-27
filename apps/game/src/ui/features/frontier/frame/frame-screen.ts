@@ -472,10 +472,16 @@ const desktopFrame = (
     return Math.min(CHAT_LEAST, ...drawn.map((node) => heightWithin(node, width)));
   };
   const openedRoom = railHeight - (chat ? chatLeast() + COLUMN_GAP : 0);
+  const drawnOnce = new Map<HudGroup, readonly UiNode[]>();
+  const openedNodes = (each: Standing): readonly UiNode[] => {
+    const drawn = drawnOnce.get(each.group) ?? nodesOf(each, spaceOf(each));
+    drawnOnce.set(each.group, drawn);
+    return drawn;
+  };
   const openedTaken = (): number =>
     standing
       .filter(({ group, seat }) => OPENED.has(group) && sideOf(seat) === "right")
-      .flatMap((each) => nodesOf(each, spaceOf(each)))
+      .flatMap(openedNodes)
       .reduce((sum, node) => sum + heightWithin(node, railWidth) + COLUMN_GAP, 0);
   const roomOf = (group: HudGroup): number => {
     if (group === "chat") return railHeight - openedTaken();
@@ -490,8 +496,9 @@ const desktopFrame = (
   const lineOf = (line: readonly Standing[]): UiNode[] =>
     line.flatMap((each) => {
       const space = spaceOf(each);
-      const nodes = nodesOf(each, space);
-      return OPENED.has(each.group) ? nodes.map((node) => ({ ...node, width: space.width })) : nodes;
+      return OPENED.has(each.group)
+        ? openedNodes(each).map((node) => ({ ...node, width: space.width }))
+        : nodesOf(each, space);
     });
 
   const onTheBar = (side: ReturnType<typeof sideOf>) =>
