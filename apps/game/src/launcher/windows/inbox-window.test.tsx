@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatDate, formatDuration, sharedWords } from "@bibliothecadao/types";
 
+import { HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { frontierChanges, frontierNotes } from "@/shell/news/newest-note";
 import { identityClient } from "@/hooks/context/identity-session";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
@@ -298,6 +299,12 @@ it("tells each news in a line, and what changed once its line is pressed", async
   expect(page.text()).toContain(change);
   await page.press(frontierNotes[1]!.title);
   expect(page.text()).not.toContain(change);
+});
+
+it("opens Frontier's guide from the full rules under its news", async () => {
+  await openInbox("news");
+  await page.press(frontierNotes[1]!.title);
+  expect(page.button(words.news.fullRules)!.getAttribute("href")).toBe(HOW_TO_PLAY_BY_MODE.frontier);
 });
 
 it("tells a long update's changes under the system each belongs to", async () => {

@@ -1,6 +1,6 @@
 import { formatContentDay } from "@bibliothecadao/types";
 
-import { DOCS_ADDRESS } from "@/config/app-address";
+import { HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { frontierChanges, frontierNotes } from "@/shell/news/newest-note";
 import { PATCH_KINDS, type PatchChange, type PatchNote } from "@/shell/news/patch-note";
 import { PANE_LEAD, paneGroup, paneLine, paragraph, rule, TONE, TYPE } from "@/three/ui/ui-kit";
@@ -48,7 +48,9 @@ const changesOf = (note: PatchNote): UiChildren => {
     ...(kinds.length === 1
       ? changeRows(kinds[0]!.told)
       : kinds.map(({ kind, told }) => paneGroup(words.news.kinds[kind], changeRows(told)))),
-    paragraph({ parts: [{ link: words.news.fullRules, href: DOCS_ADDRESS, iconUrl: iconUrl("external-link") }] }),
+    paragraph({
+      parts: [{ link: words.news.fullRules, href: HOW_TO_PLAY_BY_MODE.frontier, iconUrl: iconUrl("external-link") }],
+    }),
   ];
 };
 
