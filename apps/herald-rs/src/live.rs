@@ -722,7 +722,9 @@ impl Follower {
             self.shared.broadcast(&mut hub, settled, Some(block), false, None, None)?;
         }
         self.shared.publish_outcomes(&mut hub, outcomes);
-        self.publish_refolded(&world, &mut pending, &mut hub, carried)
+        self.publish_refolded(&world, &mut pending, &mut hub, carried)?;
+        world.overlay.block = Some(window.through_block + 1);
+        Ok(())
     }
 
     fn publish_confirmed_head(&self, head: &ChainHead) {

@@ -19,6 +19,7 @@ import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/her
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
 import { handoverDifferences } from "./handover";
 import { latePlayDifferences } from "./late-play";
+import { openBlockAheadDifferences } from "./open-block-ahead";
 import { waitingBlockDifferences } from "./waiting-blocks";
 import { movedHistoryDifferences, recordHistoryTables } from "./history";
 import { seasonEndDifferences } from "./season-end";
@@ -635,6 +636,7 @@ async function recordedPhases(answers: Answers, postgres: Postgres): Promise<str
     ...(await overlayPhase(answers, overlay, chain, world, postgres)),
     ...(await latePlayDifferences(overlay, chain, world, postgres)),
     ...(await waitingBlockDifferences(overlay, chain, world, postgres)),
+    ...(await openBlockAheadDifferences(overlay, chain, world, postgres)),
     ...(await handoverPhase(overlay, chain, world, postgres)),
   ];
 }

@@ -11,7 +11,7 @@ import { homeRingAnswer, StreamClient, streamUrl, untilSettled } from "./streams
 
 const ORDERS = ["listed", "heard before the read ends", "heard after the read"] as const;
 type Order = (typeof ORDERS)[number];
-type OpenPlay = PreconfirmedBlock["transactions"][number];
+export type OpenPlay = PreconfirmedBlock["transactions"][number];
 
 interface Seen {
   read: number;
@@ -21,7 +21,7 @@ interface Seen {
   confirmedRows: Map<string, string>;
 }
 
-function openPlays(block: RecordedBlock): OpenPlay[] {
+export function openPlays(block: RecordedBlock): OpenPlay[] {
   return block.header.transactions.map((transaction_hash, index) => ({
     transaction: block.transactions?.[index] ?? { transaction_hash, type: "INVOKE" },
     receipt: {

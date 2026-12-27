@@ -59,6 +59,8 @@ interface FakeMadara {
   url: string;
   head(): number;
   setHead(block: number): void;
+  moveHeadUntold(block: number): void;
+  tellHead(block: number): void;
   addBlock(block: RecordedBlock): void;
   setPreconfirmed(block: PreconfirmedBlock | undefined): void;
   onceOpenEventsAsked(run: () => Promise<void>): void;
@@ -267,6 +269,12 @@ export function startFakeMadara(input: {
       head = block;
       for (let number = previous + 1; number <= block; number++)
         for (const subscriber of subscribers) if (subscriber.heads) notifyHead(subscriber, number);
+    },
+    moveHeadUntold: (block) => {
+      head = block;
+    },
+    tellHead: (block) => {
+      for (const subscriber of subscribers) if (subscriber.heads) notifyHead(subscriber, block);
     },
     addBlock: (added) => {
       input.blocks.set(added.header.block_number, added);
