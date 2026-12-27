@@ -1,4 +1,4 @@
-import { DOCS_ADDRESS } from "@/config/app-address";
+import { HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { words } from "@/ui/design-system/kit/words";
 
 import { toggleAbout, useIsAboutOpen } from "./about-open";
@@ -19,7 +19,7 @@ const AboutWindow = () => {
       close: toggleAbout,
       computerWidth: ABOUT_WIDTH,
       gap: 6,
-      body: () => linkLines(DOCS_ADDRESS, open),
+      body: () => linkLines(HOW_TO_PLAY_BY_MODE.frontier, open),
     }),
   );
   return reading;
