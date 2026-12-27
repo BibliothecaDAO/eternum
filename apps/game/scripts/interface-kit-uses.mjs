@@ -49,10 +49,10 @@ const kitElementsIn = (gallery) => {
 
 const kitExportsIn = (kit) => {
   const drawn = parsed(kit, "ui-kit.ts").find(
-    ({ type, id, init }) =>
-      type === "VariableDeclarator" && id.type === "ObjectPattern" && init?.callee?.name === "wornKit",
+    ({ type, id, init }) => type === "VariableDeclarator" && id.type === "ObjectPattern" && init?.name === "APP_KIT",
   );
-  return new Map(pairsOf(drawn?.id ?? { properties: [] }).map(({ name, as }) => [as, name]));
+  if (!drawn) throw new Error("No kit exports read from APP_KIT");
+  return new Map(pairsOf(drawn.id).map(({ name, as }) => [as, name]));
 };
 
 const elementsUsedIn = (source, path, kitExports) => {
