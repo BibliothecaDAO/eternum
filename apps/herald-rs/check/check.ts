@@ -18,6 +18,7 @@ import { checkpointDifferences, checkQueries } from "./query";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/herald-http-types";
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
 import { handoverDifferences } from "./handover";
+import { latePlayDifferences } from "./late-play";
 import { movedHistoryDifferences, recordHistoryTables } from "./history";
 import { seasonEndDifferences } from "./season-end";
 import { stoppedGameDifferences } from "./stopped-game";
@@ -623,6 +624,7 @@ async function recordedPhases(answers: Answers, postgres: Postgres): Promise<str
     ...(await rejectionPhase(answers, blocks.get(last)!, world, served, fake)),
     ...(await growthPhase(last, served, fake)),
     ...(await overlayPhase(answers, overlay, chain, world, postgres)),
+    ...(await latePlayDifferences(overlay, chain, world, postgres)),
     ...(await handoverPhase(overlay, chain, world, postgres)),
   ];
 }

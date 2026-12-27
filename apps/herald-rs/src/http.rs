@@ -445,6 +445,7 @@ fn health(shared: &Shared) -> Response {
     answer.insert("success".into(), json!(healthy));
     answer.insert("undecodable_events".into(), json!(world.undecodable_events));
     answer.insert("node".into(), crate::node::read_node_health());
+    answer.insert("failed_node_reads".into(), json!(crate::rpc::failed_reads()));
     let hub = shared.hub.lock();
     answer.insert("acting".into(), hub.acting_health());
     answer.insert("snapshots".into(), hub.snapshot_health());
