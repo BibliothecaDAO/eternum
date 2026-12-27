@@ -119,14 +119,14 @@ export const dayStand = (
   look: HudLook,
   { day, boons, quest }: { day: DayView; boons: readonly BoonToday[]; quest: QuestView | null },
 ): UiBox => {
-  const [beside, ...others] = boons;
   const [questAcross] = STAGE.quest;
+  const hasUnder = boons.length > 1;
+  const beside = hasUnder ? undefined : boons[0];
   const under = row(
-    others.map((boon) => boonPiece(look, boon, day.press)),
+    boons.map((boon) => boonPiece(look, boon, day.press)),
     { gap: UNDER_THE_DIAL.gap },
   );
   const { width: across, height: tall } = sizeWithin(under, Infinity);
-  const hasUnder = others.length > 0;
   return stack(
     [
       dialFace(look, day),

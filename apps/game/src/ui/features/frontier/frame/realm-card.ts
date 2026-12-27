@@ -130,18 +130,25 @@ const standingLine = (look: HudLook, view: RealmCardView): UiBox =>
     align: "center",
   });
 
-const stockCells = ({ stores, troops }: Pick<RealmCardView, "stores" | "troops">): readonly CardCell[] => [
-  ...stores,
-  ...troops.filter(({ value }) => value !== "0"),
-];
+const PLATE = { height: 68, crest: 46, side: 12, gap: 8, leastName: 168, between: 4 } as const;
+const ROOMY = { apart: 12, within: 4 } as const;
+const TIGHT = { apart: 6, within: 2 } as const;
 
-const PLATE = { height: 68, crest: 46, side: 12, gap: 8, apart: 12, leastName: 168 } as const;
-
-const stockWithin = (cells: readonly UiBox[], room: number): UiBox => {
-  const shown = cells.findLastIndex(
-    (_, index) => sizeWithin(row(cells.slice(0, index + 1), { gap: PLATE.apart }), Infinity).width <= room,
+const stockLines = (
+  look: HudLook,
+  lines: readonly (readonly CardCell[])[],
+  { apart, within }: typeof ROOMY | typeof TIGHT,
+) => {
+  const stock = column(
+    lines.map((cells) =>
+      row(
+        cells.map((cell) => stockFigure(look, cell, within)),
+        { gap: apart, align: "center" },
+      ),
+    ),
+    { gap: PLATE.between },
   );
-  return row(cells.slice(0, shown + 1), { gap: PLATE.apart, align: "center" });
+  return { stock, apart, width: Math.ceil(sizeWithin(stock, Infinity).width) + 2 * apart };
 };
 
 export const realmPlate = (
@@ -150,9 +157,10 @@ export const realmPlate = (
   { open, press }: { open: boolean; press: () => void },
   room: number,
 ): UiBox => {
-  const inner = room - 2 * PLATE.side;
-  const cells = stockCells(view).map((cell) => stockFigure(look, cell));
+  const troops = view.troops.filter(({ value }) => value !== "0");
+  const all = [...view.stores, ...troops];
   const beside = PLATE.crest + PLATE.gap;
+  const inner = room - 2 * PLATE.side - beside;
   const written = (width?: number) =>
     column(
       [
@@ -170,14 +178,16 @@ export const realmPlate = (
       ],
       { gap: 1, width },
     );
-  const stores = stockWithin(cells.slice(0, view.stores.length), Infinity);
-  const mostName = inner - sizeWithin(stores, Infinity).width - 2 * PLATE.apart - beside;
-  const nameWidth = Math.min(
-    Math.max(PLATE.leastName - beside, Math.ceil(sizeWithin(written(), Infinity).width)),
-    mostName,
-  );
-  const stock = stockWithin(cells, inner - beside - nameWidth - 2 * PLATE.apart);
-  const width = beside + nameWidth + 2 * PLATE.apart + Math.ceil(sizeWithin(stock, Infinity).width) + 2 * PLATE.side;
+  const wanted = Math.max(PLATE.leastName - beside, Math.ceil(sizeWithin(written(), Infinity).width));
+  const onTwoLines = stockLines(look, troops.length > 0 ? [view.stores, troops] : [view.stores], TIGHT);
+  const {
+    stock,
+    apart,
+    width: taken,
+  } = [stockLines(look, [all], ROOMY), stockLines(look, [all], TIGHT)].find(({ width }) => wanted + width <= inner) ??
+  onTwoLines;
+  const nameWidth = Math.min(wanted, inner - taken);
+  const width = 2 * PLATE.side + beside + nameWidth + taken;
   return kitOf(look).stoneBar(
     [
       {
@@ -190,7 +200,7 @@ export const realmPlate = (
             kitOf(look).rule({ height: 32, tint: "lineStrong" }),
             stock,
           ],
-          { gap: PLATE.apart, align: "center" },
+          { gap: apart, align: "center" },
         ),
         element: footButton({
           spoken: view.name,
@@ -203,10 +213,14 @@ export const realmPlate = (
   );
 };
 
-const stockFigure = (look: HudLook, { key, icon, value, valueColor, label, flyTarget, attributes }: CardCell) =>
+const stockFigure = (
+  look: HudLook,
+  { key, icon, value, valueColor, label, flyTarget, attributes }: CardCell,
+  within: number,
+) =>
   row([art(icon, 22), text(value ?? "", look.type.strong, valueColor ?? look.tone.ink, { lines: 1 })], {
     key,
-    gap: 4,
+    gap: within,
     align: "center",
     element: {
       tag: "span",

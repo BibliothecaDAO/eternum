@@ -197,7 +197,7 @@ it("shows a computer's Realm and its stock as one press onto the Realm card, a t
   expect(press).toHaveBeenCalledTimes(1);
 });
 
-it("keeps a computer's Realm, its stores and its press where the bar is short, and drops the troops first", () => {
+it("keeps a computer's Realm, every store, every troop held and its press where the bar is short", () => {
   const press = vi.fn();
   const troops = [store("troops", 40), store("archers", 40)];
   const view = realmCardView(
@@ -209,7 +209,7 @@ it("keeps a computer's Realm, its stores and its press where the bar is short, a
   const drawn = drawPart(look, realmPlate(look, view, { open: false, press }, 160 + 72 * view.stores.length));
   clear = drawn.clear;
   const shown = [...drawn.surface.querySelectorAll("[data-store]")].map((figure) => figure.getAttribute("data-store"));
-  expect(shown).toEqual(view.stores.map(({ key }) => key));
+  expect(shown).toEqual([...view.stores, ...view.troops].map(({ key }) => key));
   drawn.surface.querySelector<HTMLElement>("[data-frame-realm]")!.click();
   expect(press).toHaveBeenCalledTimes(1);
 });
