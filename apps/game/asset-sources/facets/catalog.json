@@ -3771,6 +3771,15 @@
         "kind": "painting",
         "sha256": "c6a5d72ebe885c724c73012ae1e230624208080378a9b3311fe9cf188501ce13"
       }
+    },
+    {
+      "id": "hyperstructure-sign",
+      "label": "Hyperstructure",
+      "family": "Minimap",
+      "source": {
+        "kind": "glyph",
+        "sha256": "24152c7cb80c148b192c186547bd8abacefc848ef5cb6fe15c15aabb833df694"
+      }
     }
   ]
 }

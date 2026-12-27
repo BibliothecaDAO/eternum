@@ -2253,5 +2253,10 @@
     "label": "Skins",
     "family": "Places",
     "art": "skins"
+  },
+  "hyperstructure-sign": {
+    "art": "hyperstructure-sign",
+    "label": "Hyperstructure",
+    "family": "Minimap"
   }
 }

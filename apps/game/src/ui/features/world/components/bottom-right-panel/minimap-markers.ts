@@ -27,6 +27,9 @@ import {
 import { realmSkinPainting } from "@/ui/design-system/home-icons";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { MarkerOwner } from "@/ui/design-system/marker-owner";
+
+const minimapSign = (name: IconMeaning): IconMeaning => (name === "hyperstructure" ? "hyperstructure-sign" : name);
+
 export interface MinimapMarker {
   name: IconMeaning;
   owner: MarkerOwner;
@@ -83,7 +86,7 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
               ? mineMeaning(row.metadata.mine_kind)
               : readStructureMeaning(store, row);
       markers.set(String(row.entity_id), {
-        name,
+        name: minimapSign(name),
         owner: ownership(row.owner, false),
         value: category === StructureType.Realm ? String(row.base.level) : undefined,
       });
@@ -129,7 +132,7 @@ const deepSiteMarker = (
 ): MinimapMarker => {
   const held = holder !== 0n;
   return {
-    name: deepSiteMeaning(site.kind),
+    name: minimapSign(deepSiteMeaning(site.kind)),
     owner: held ? ownership(holder, aspects.has(site.aspect)) : "nobody",
     undefended: held && site.garrisons.length === 0,
   };
