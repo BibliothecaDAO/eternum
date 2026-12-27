@@ -12,7 +12,7 @@ const glow = (hex: number, strength: number, reach: number): GroundLight => ({
 
 const HEARTH = glow(0xffa055, 3, 3);
 
-export const STRUCTURE_GROUND_LIGHTS: Record<StructureType, GroundLight | null> = {
+const STRUCTURE_GROUND_LIGHTS: Record<StructureType, GroundLight | null> = {
   [StructureType.Realm]: HEARTH,
   [StructureType.Village]: glow(0xffa055, 2.5, 2.5),
   [StructureType.Camp]: HEARTH,

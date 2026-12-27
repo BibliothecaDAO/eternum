@@ -23,7 +23,7 @@ import { createAsyncPassFence, createCoalescedAsyncUpdateRunner } from "./manage
 import { FXManager, type TroopNumberPlace } from "./fx-manager";
 import { StructureManager } from "./structure-manager";
 import { GroundLights } from "../terrain/ground-lights";
-import { STRUCTURE_GROUND_LIGHTS } from "../structures/structure-ground-lights";
+import { structureGroundLight } from "../structures/structure-ground-lights";
 import { campBeside, placeSite, SITE, SITE_TILE } from "@/ui/features/frontier/sites/site-fixture";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import type { SiteKind } from "@bibliothecadao/eternum";
@@ -638,7 +638,7 @@ it("keeps a camp as it stood while its beast fights its last fight, and lets go 
   const unmount = vi.fn();
   const removed = vi.fn();
   const lights = new GroundLights();
-  lights.set(`structure:${SITE}`, 0, 0, STRUCTURE_GROUND_LIGHTS[StructureType.Camp]!);
+  lights.set(`structure:${SITE}`, 0, 0, structureGroundLight({ structureType: StructureType.Camp })!);
   const firelight = () => (lights.follow(0, 0), lights.read(0, 0).r);
   const burning = firelight();
   const manager = Object.assign(Object.create(StructureManager.prototype), {
