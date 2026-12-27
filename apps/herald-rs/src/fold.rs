@@ -98,7 +98,7 @@ impl Row {
         }
     }
 
-    fn from_json_parts(key: Arc<str>, game: u32, key_json: &str, value_json: &str) -> Row {
+    pub fn from_json_parts(key: Arc<str>, game: u32, key_json: &str, value_json: &str) -> Row {
         let key_inner = &key_json[1..key_json.len() - 1];
         let value_inner = &value_json[1..value_json.len() - 1];
         let mut json = String::with_capacity(key_json.len() + value_json.len());

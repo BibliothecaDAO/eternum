@@ -19,7 +19,7 @@ use crate::places::{Place, Places};
 use crate::query::Queries;
 use crate::directory::{DirectoryCache, DirectoryInput, RowCache};
 use crate::felt::Felt;
-use crate::fold::{Change, Fold};
+use crate::fold::{Change, Fold, Row};
 use crate::outcome::{Outcome, read_outcomes};
 use crate::overlay::{Confirmed, Ledger, Publication, Routes};
 use crate::handover::{Handed, Meeting, Successor};
@@ -190,8 +190,8 @@ impl Shared {
         self.ring.adopt(&self.registry, handed.rings)?;
         let mut hub = self.hub.lock();
         self.publish(world);
-        for (block, changes) in changes {
-            self.broadcast(&mut hub, collapse(changes), Some(block), false, None, None)?;
+        for (block, changes) in rows_in_their_last_block(changes, |model| self.registry.model(model).is_none()) {
+            self.broadcast(&mut hub, changes, Some(block), false, None, None)?;
         }
         self.publish_heads(&mut hub, world.confirmed_block, world.clock, false);
         let (streams, messages) = (handed.streams.len(), handed.replay.len());
@@ -393,6 +393,27 @@ pub fn collapse(changes: Vec<Change>) -> Vec<Change> {
         }
     }
     order.into_iter().filter_map(|identity| latest.remove(&identity)).collect()
+}
+
+fn rows_in_their_last_block(blocks: Vec<BlockChanges>, is_event: impl Fn(&str) -> bool) -> Vec<BlockChanges> {
+    let identity = |change: &Change| (change.model.clone(), change.entity.clone());
+    let mut blocks: Vec<BlockChanges> = blocks.into_iter().map(|(block, changes)| (block, collapse(changes))).collect();
+    let mut written: HashMap<(Arc<str>, Arc<str>), (u64, Option<Arc<Row>>)> = HashMap::new();
+    for (block, changes) in &blocks {
+        for change in changes.iter().filter(|change| !is_event(&change.model)) {
+            written.entry(identity(change)).and_modify(|(last, _)| *last = *block).or_insert((*block, change.previous.clone()));
+        }
+    }
+    for (block, changes) in &mut blocks {
+        changes.retain_mut(|change| match written.get(&identity(change)) {
+            Some((last, previous)) => {
+                change.previous = previous.clone();
+                last == block
+            }
+            None => true,
+        });
+    }
+    blocks
 }
 
 type GameChanges = (Vec<SetRow>, Vec<DelRow>, Vec<SetRow>);
@@ -695,8 +716,9 @@ impl Follower {
             hub.end_game(*game, &stop.error);
         }
         let registry = &self.shared.registry;
-        for (block, changes) in changes {
-            let settled = pending.ledger.settle_confirmed(collapse(changes), |model| registry.model(model).is_none());
+        let is_event = |model: &str| registry.model(model).is_none();
+        for (block, changes) in rows_in_their_last_block(changes, is_event) {
+            let settled = pending.ledger.settle_confirmed(changes, is_event);
             self.shared.broadcast(&mut hub, settled, Some(block), false, None, None)?;
         }
         self.shared.publish_outcomes(&mut hub, outcomes);
@@ -937,6 +959,49 @@ mod tests {
         assert_eq!(taken(vec![head(7), HeadWork::Current, head(9)]), None);
         assert_eq!(taken(vec![HeadWork::Current, head(8)]), None);
     }
+
+    fn row(value: &str) -> Option<Arc<Row>> {
+        (!value.is_empty()).then(|| Arc::new(Row::from_json_parts("7".into(), 1, "{}", &format!("{{\"x\":{value}}}"))))
+    }
+
+    fn written(model: &str, before: &str, after: &str) -> Change {
+        Change { game: Some(1), model: model.into(), entity: "7".into(), row: row(after), previous: row(before) }
+    }
+
+    #[test]
+    fn a_row_a_play_has_shown_is_not_told_again_by_the_blocks_that_led_to_it() {
+        let told = |last: &str| -> usize {
+            let mut ledger = crate::overlay::Ledger::default();
+            assert_eq!(ledger.delta(vec![written("Army", "1", "3")], |_| row("1")).len(), 1);
+            ledger.reset();
+            let blocks = vec![(11, vec![written("Army", "1", "2")]), (12, vec![written("Army", "2", last)])];
+            rows_in_their_last_block(blocks, |_| false)
+                .into_iter()
+                .map(|(_, changes)| ledger.settle_confirmed(changes, |_| false).len())
+                .sum()
+        };
+        assert_eq!((told("3"), told("4")), (0, 1));
+    }
+
+    #[test]
+    fn of_the_blocks_worked_together_only_the_last_tells_a_stored_row() {
+        let blocks = vec![
+            (11, vec![written("Army", "1", "2"), written("Fight", "", "2")]),
+            (12, vec![written("Army", "2", "3"), written("Fight", "", "3")]),
+            (13, vec![written("Home", "4", "5")]),
+            (14, vec![written("Home", "5", "")]),
+        ];
+        let json = |row: &Option<Arc<Row>>| row.as_ref().map_or("none".to_string(), |row| row.json.to_string());
+        let told: Vec<String> = rows_in_their_last_block(blocks, |model| model == "Fight")
+            .iter()
+            .flat_map(|(block, changes)| changes.iter().map(move |change| format!("{block} {} {} to {}", change.model, json(&change.previous), json(&change.row))))
+            .collect();
+        assert_eq!(
+            told,
+            ["11 Fight none to {\"x\":2}", "12 Army {\"x\":1} to {\"x\":3}", "12 Fight none to {\"x\":3}", "14 Home {\"x\":4} to none"]
+        );
+    }
+
     #[tokio::test]
     async fn the_end_of_the_reader_says_why() {
         let reason = |ended| match ended {
