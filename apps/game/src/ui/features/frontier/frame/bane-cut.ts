@@ -12,7 +12,12 @@ export const cutFigure = (look: HudLook, value: string, style: UiTextStyle, { ki
   return row([text(value, style, bane), kitOf(look).turnSign(mark === "▲" ? "up" : "down", bane)], {
     gap: 2,
     align: "center",
-    element: { tag: "span", label: `${value}, ${line}`, tip: line, attributes: { "data-bane-figure": kind } },
+    element: {
+      tag: "span",
+      label: `${value}, ${line}`,
+      tip: line,
+      attributes: { "data-bane-figure": kind, "data-bane-sign": mark },
+    },
   });
 };
 

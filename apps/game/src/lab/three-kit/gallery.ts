@@ -17,7 +17,7 @@ import { chipSamples } from "./chip";
 import { codeBoxesSamples, sizeRowSamples, typingFieldSamples } from "./fields";
 import { figureSamples } from "./figure";
 import { listRowSamples, listSamples } from "./list";
-import { markSamples } from "./mark";
+import { markSamples, turnSignSamples } from "./mark";
 import { nameSamples } from "./name";
 import { shelfSamples } from "./shelf";
 import { tabsSamples } from "./tabs";
@@ -61,6 +61,7 @@ const GALLERY = {
   chip: chipSamples,
   badge: badgeSamples,
   mark: markSamples,
+  turnSign: turnSignSamples,
   portrait: portraitSamples,
   figure: figureSamples,
   bar: barSamples,

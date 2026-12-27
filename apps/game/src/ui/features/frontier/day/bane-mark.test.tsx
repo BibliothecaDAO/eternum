@@ -90,7 +90,9 @@ const everyFigure = (
 );
 
 const marked = (figure: BoonKind, within: HTMLElement = host) =>
-  [...within.querySelectorAll(`[data-bane-figure="${figure}"]`)].map(seenText);
+  [...within.querySelectorAll<HTMLElement>(`[data-bane-figure="${figure}"]`)].map(
+    (each) => `${seenText(each)}${each.dataset.baneSign ?? ""}`,
+  );
 
 const hover = (element: Element) => {
   const over = new MouseEvent("pointerover", { bubbles: true });
