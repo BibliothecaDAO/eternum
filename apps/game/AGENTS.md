@@ -279,11 +279,12 @@ Games (`/play`, home's **Play**) is three gates standing in the sea: Frontier's 
 closed in fog until they open. A player with a Realm sees it through Frontier's gate: the match loads behind the fog
 from the moment Games opens, its address already the Realm's (`/g/<chain>/<game>/hex`), held until **Enter**
 (`src/launcher/gate/crossing.ts`), which flies through the gate into the Realm. Enter pressed before the Realm shows
-stays at the gate with its bar, then flies through. A phone that opens a match by its link waits under the first screen
-and builds no gate. Every wait looks like that first screen: its dark purple mist (`src/three/thick-cloud.ts`, colours
-`MIST_COLORS`), the logo and the bar; for a player who asks for less motion the mist stands still and fades. A player
-with none sees the meadow their Realm is founded on. With more than one game open, two arrows on the middle sign pick
-the game Enter opens. Everything about how the fog clears is `src/three/launcher/fog-dispel.ts`.
+goes to the mist with its bar on a phone, then opens onto the map; a computer stays at the gate and flies through. A
+phone that opens a match by its link waits under the first screen and builds no gate. Every wait looks like that first
+screen: its dark purple mist (`src/three/thick-cloud.ts`, colours `MIST_COLORS`), the logo and the bar; for a player who
+asks for less motion the mist stands still and fades. A player with none sees the meadow their Realm is founded on. With
+more than one game open, two arrows on the middle sign pick the game Enter opens. Everything about how the fog clears is
+`src/three/launcher/fog-dispel.ts`.
 
 Every landing plays the short list `LANDING_PLAYS` (`scripts/run-landing-playtest.mjs`) through one flow kind,
 `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once, checks that

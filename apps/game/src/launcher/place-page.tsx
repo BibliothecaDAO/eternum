@@ -21,7 +21,7 @@ import {
   endTravelTo,
   enterPlace,
   leavePlaces,
-  liftFirstScreenOffTheGate,
+  waitForTheMatch,
   type PlaceName,
   prepareNeighbours,
   useHasLanded,
@@ -82,7 +82,7 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
     return leavePlaces;
   }, [name]);
   useEffect(() => {
-    if (name === "gate" && underWindow) liftFirstScreenOffTheGate();
+    if (name === "gate" && underWindow) waitForTheMatch();
   }, [name, underWindow]);
   useEffect(() => {
     if (stands) prepareNeighbours(name);

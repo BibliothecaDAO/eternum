@@ -317,10 +317,10 @@ chevron.
 - Games (`/play`) is three gates standing in the sea: Frontier's in the middle under its star, Blitz's and Eternum's
   beside it, closed in fog with a sign that says so until they open. With a Realm in the running season a computer shows
   it through Frontier's gate, and the address is already the Realm's; **Enter** clears the fog and flies through into
-  the Realm. Escape or **Home** leads Home. Enter pressed before the Realm shows stays at the gate with its bar, then
-  flies through. Without a Realm the gate shows the meadow it is founded on, and Enter leads to Create your Realm;
-  signed out, it asks for sign-in first. Once your season has ended the button is **Results**. An open Blitz is picked
-  by its own sign, and Enter is its match queue.
+  the Realm. Escape or **Home** leads Home. Enter pressed before the Realm shows waits for it, a phone in the mist and a
+  computer at the gate. Without a Realm the gate shows the meadow it is founded on, and Enter leads to Create your
+  Realm; signed out, it asks for sign-in first. Once your season has ended the button is **Results**. An open Blitz is
+  picked by its own sign, and Enter is its match queue.
 - With two or more games open, the middle sign has two arrows: each press picks the next game, its name and state (open
   now and its day, when it starts, when it ended) stand between them, and the one button enters it, or opens its
   **Results**; one that has not started cannot be entered yet, except the next season, whose **Enter** opens

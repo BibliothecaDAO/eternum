@@ -119,6 +119,10 @@ export class Launcher {
     return Boolean(this.stopLoop) && this.standing !== null && this.standing === this.keptPlaceOf(files);
   }
 
+  get hasLandBehind(): boolean {
+    return this.behind !== null;
+  }
+
   holds(files: PlaceFiles): boolean {
     return Boolean(this.keptPlaceOf(files));
   }

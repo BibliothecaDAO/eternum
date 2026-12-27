@@ -14,7 +14,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
 
-import { useCrossing } from "./gate/crossing";
+import { letGoOfTheGate, useCrossing } from "./gate/crossing";
 import { oneEntryAtATime } from "./one-entry";
 
 export type PlaceName =
@@ -163,8 +163,11 @@ async function prepareOpening(
 
 const isAskedFor = (name: PlaceName): boolean => useStandingPlace.getState().wanted === name;
 
+const showsWhatIsEntered = (walker: Launcher, gate: PlaceFiles): boolean =>
+  walker.isStandingOn(gate) && (walker.hasLandBehind || useCrossing.getState().crossing !== "waiting");
+
 const passesInTheMist = (walker: Launcher, gate: PlaceFiles): boolean =>
-  drawsOnAPhone() && useCrossing.getState().heldFor === null && !walker.isStandingOn(gate);
+  drawsOnAPhone() && useCrossing.getState().heldFor === null && !showsWhatIsEntered(walker, gate);
 
 async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
   const isOpening = opensTheLauncher(name);
@@ -210,15 +213,19 @@ async function waitInTheMist(walker: Launcher, isWanted: () => boolean): Promise
   if (isWanted()) useStandingPlace.setState({ standing: null, drawn: true, opened: true });
 }
 
-export const liftFirstScreenOffTheGate = (): void => {
+export const waitForTheMatch = (): void => {
   const isWanted = () => isAskedFor("gate");
   void launcher
     ?.then(async (walker) => {
       const gate = await PLACE_FILES.gate();
-      if (isWanted() && passesInTheMist(walker, gate) && !useStandingPlace.getState().opened)
-        await waitInTheMist(walker, isWanted);
+      if (isWanted() && passesInTheMist(walker, gate)) await waitInTheMist(walker, isWanted);
     })
     .catch(() => undefined);
+};
+
+export const enterTheMatch = (): void => {
+  letGoOfTheGate();
+  waitForTheMatch();
 };
 
 async function reportOpenedWith(walker: Launcher): Promise<void> {
