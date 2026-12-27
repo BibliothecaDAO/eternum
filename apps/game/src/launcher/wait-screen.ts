@@ -21,8 +21,10 @@ const MARK_WIDER_THAN_TALL = 1.1;
 
 const failedLoad = ({ retry, home }: NonNullable<WaitView["failed"]>): UiChildren => [
   text(words.doorway.placeNotDrawn, TYPE.strong, TONE.ink, { align: "center" }),
-  button(words.tryAgain, retry, { kind: "primary" }),
-  home && button(words.launcherVictory.home, home),
+  column([button(words.tryAgain, retry, { kind: "primary" }), home && button(words.launcherVictory.home, home)], {
+    gap: 14,
+    align: "stretch",
+  }),
 ];
 
 const markOver = ({ width, height, phone }: PlaceScreen): UiBox => {

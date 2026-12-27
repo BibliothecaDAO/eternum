@@ -22,6 +22,7 @@ import {
   enterPlace,
   leavePlaces,
   waitForTheMatch,
+  waitsForAPlace,
   type PlaceName,
   prepareNeighbours,
   useHasLanded,
@@ -63,7 +64,7 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   const shown = useStandingPlace(({ standing }) => standing?.name ?? null);
   const stands = shown === name;
   const { key } = useLocation();
-  const waits = useStandingPlace(({ wanted, opened, standing }) => wanted === name && opened && standing === null);
+  const waits = useStandingPlace((state) => state.wanted === name && waitsForAPlace(state));
   const troubled = useStandingPlace((state) => state.trouble !== null);
   const isHeld = useStandingPlace((state) => state.waits && state.wanted === name);
   const View = shown && VIEWS[shown];

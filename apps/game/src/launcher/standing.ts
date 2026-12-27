@@ -86,6 +86,9 @@ export const useStandingPlace = create<StandingState>()(() => ({
   waits: false,
 }));
 
+export const waitsForAPlace = ({ wanted, opened, standing }: StandingState): boolean =>
+  wanted !== null && opened && standing === null;
+
 export const useHasLanded = (): boolean => useStandingPlace(({ flies }) => !flies);
 
 interface PlacesOfTheirOwn {

@@ -1,12 +1,14 @@
 import { act } from "react";
 import { Routes, Route } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { openLauncherPage, leaveLauncherPages, settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
+import type { Place } from "@/three/launcher/place";
 import { words } from "@/ui/design-system/kit/words";
 
+import { useStandingPlace } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { AddressedWindow } from "./addressed-window";
 import { AddressedChat, LauncherChat } from "./launcher-chat";
@@ -28,6 +30,17 @@ it("stands the closed chat once at the foot of a computer, and never on a phone,
   expect(strips(await stand(1440)).map(({ textContent }) => textContent)).toEqual([words.chat.signInToChat]);
   await leaveLauncherPages();
   expect(strips(await stand(390))).toEqual([]);
+});
+
+it("takes the closed chat away while the mist covers, and brings it back with the place", async () => {
+  player = signInTestPlayer();
+  const page = await stand(1440);
+  const before = useStandingPlace.getState();
+  onTestFinished(() => useStandingPlace.setState(before));
+  await act(async () => useStandingPlace.setState({ wanted: "victory", opened: true, standing: null }));
+  expect(strips(page)).toEqual([]);
+  await act(async () => useStandingPlace.setState({ standing: { name: "victory", place: {} as Place } }));
+  expect(strips(page)).toHaveLength(1);
 });
 
 it("opens the chat over the strip, which stays and closes it", async () => {
