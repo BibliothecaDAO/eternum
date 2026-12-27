@@ -26,14 +26,14 @@ import { barAcross } from "./top-bar";
 
 const GAP = 6;
 const UNDER_BAR_GAP = 8;
-const EDGE = 12;
-const BAR = 60;
+const EDGE = 16;
+const BAR = 68;
 const BAR_SHADE = 0.86;
 const RAIL = 384;
 const WIDE_RAIL = 440;
 const SIDEWAYS_FOOT = 72;
 const CHAT_LEAST = 260;
-const COLUMN_GAP = 12;
+const COLUMN_GAP = 16;
 const TABLET_RAIL = 380;
 const SIDE_COLUMN = 360;
 const SIDE_RAIL = 64;
@@ -191,7 +191,7 @@ export const frameScreen = (
 };
 
 const isMenuAtTheTop = (view: FrameView, seats: HudSeats): boolean => {
-  const opener = seatOf(view.form, view.form === "desktop" ? "armies" : "places", seats);
+  const opener = seatOf(view.form, view.form === "desktop" ? "switch" : "places", seats);
   return opener !== null && isAtTheTop(opener);
 };
 
@@ -546,6 +546,16 @@ const desktopFrame = (
     });
   };
 
+  const openerFoot = (): number => {
+    const opener = seatOf("desktop", "switch", seats);
+    const over = linesOf(
+      standing.filter(({ seat }) => seat.at === opener?.at && seat.line > 0 && seat.line <= opener.line),
+    );
+    return over.reduce(
+      (foot, line) => foot + Math.max(...lineOf(line).map((node) => heightWithin(node, inner))) + UNDER_BAR_GAP,
+      0,
+    );
+  };
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.desktop, 0, width);
   return stack(
     [
@@ -554,7 +564,7 @@ const desktopFrame = (
       ...CORNERS.map(cornerOf),
       menu &&
         (isMenuAtTheTop(view, seats)
-          ? { ...menu, offset: [0, top - 4] as const }
+          ? { ...menu, offset: [0, top + openerFoot()] as const }
           : stack([menu], { width, height: height - EDGE - footHeight - UNDER_BAR_GAP, align: "end" })),
     ],
     { width, height },

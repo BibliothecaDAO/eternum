@@ -14,7 +14,6 @@ import { dayClock } from "../hud/day-clock";
 import { armyFiguresRise, armyLine, armyRow } from "./army-slots";
 import type { ArmyView, OpenSlotView, SlotView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
-import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
 import { dayPlate, menuButton, phoneStock, type QuestView } from "./top-bar";
 import { HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
@@ -40,21 +39,6 @@ const army = (id: number): ArmyView => ({
 
 const standing = (label: string, height: number) => column([], { height, element: { tag: "section", label } });
 
-const SWITCHER: PlaceSwitchView = {
-  realm: { icon: "realm", current: false, open: () => {} },
-  layer: { icon: "map", label: words.world, current: true, open: false, single: true, press: () => {} },
-};
-const PLACES = (["research", "season", "shop", "chat"] as const).map(
-  (key): PlaceView => ({
-    key,
-    label: key,
-    spoken: key,
-    icon: key === "season" ? "crown" : key,
-    current: false,
-    press: () => {},
-  }),
-);
-
 const EMPTY: FrameGroups = {
   stock: null,
   clock: null,
@@ -62,6 +46,7 @@ const EMPTY: FrameGroups = {
   boons: null,
   quest: null,
   visitors: null,
+  switch: null,
   places: null,
   boss: null,
   watching: null,
@@ -90,16 +75,7 @@ const desktop: FrameView = {
   groups: {
     ...EMPTY,
     boons: () => standing(BOONS, BOONS_HEIGHT),
-    armies: ({ width }) =>
-      footBar(
-        look,
-        {
-          places: PLACES,
-          switcher: SWITCHER,
-          armies: (room) => armyRow(look, [1, 2, 3, 4, 5, 6].map(army), room),
-        },
-        width,
-      ),
+    armies: ({ width }) => armyRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
   },
   menuPage: null,
   layers: null,
@@ -127,11 +103,11 @@ it.each([
   expect(new Set(buttons).size).toBe(1);
   for (const button of nonEmpty([...armies.querySelectorAll("button")]))
     expect(parseFloat(button.style.width)).toBeGreaterThanOrEqual(LEAST_ARMY_WIDTH);
-  const foot = stoodAt(drawn.surface.querySelector<HTMLElement>(`[aria-label="${words.hud.places}"]`)!);
+  const foot = stoodAt(armies);
   const map = stoodAt(minimap);
   expect(foot.left >= map.right || foot.top >= map.foot).toBe(true);
   expect(foot.left).toBeGreaterThanOrEqual(0);
-  expect(stoodAt(armies).foot).toBeLessThanOrEqual(height);
+  expect(foot.foot).toBeLessThanOrEqual(height);
   expect(stoodAt(minimap).foot).toBeLessThanOrEqual(height);
 });
 

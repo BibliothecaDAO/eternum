@@ -38,7 +38,7 @@ import { useVictoryBurstPlaying } from "../sites/victory-burst";
 import { armyFiguresRise, armyLine, armyRow } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
-import { footBar, layerMenu, placeButtons, sideBar } from "./places";
+import { footBar, layerMenu, placeDoors, placePlate, sideBar } from "./places";
 import { realmCardView } from "./realm-card-view";
 import { realmCard, realmCardInside, stockBlock } from "./realm-card";
 import { storeCard } from "./store-card";
@@ -182,7 +182,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     onSwitch: close,
     realmIcon: realm ? homeIcon(realm.painting ?? realm.kind, realm.level) : "realm",
     lines: own ? placeLines(armies) : undefined,
-    surfaceOpen: surface !== null,
+    surfaceOpen: !desktop && surface !== null,
   });
   const places = usePlaceViews({
     form: navFormOf(form),
@@ -251,24 +251,14 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           boons: shownMarks.length > 0 ? () => shownMarks : null,
           quest: quest ? ({ brief }) => questPill(look, quest, brief.quest) : null,
           visitors: visitors.length > 0 ? () => visitors : null,
+          switch: desktop ? () => placePlate(look, switchViews.switcher) : null,
           places: desktop
-            ? () => placeButtons(look, places)
+            ? () => placeDoors(look, places)
             : ({ width, upright }) =>
                 (upright ? footBar : sideBar)(look, { places, switcher: switchViews.switcher }, width),
           boss: bossStands && (({ width }) => bossBar(bossStands, look, width)),
           watching: viewer?.panel ? () => viewerPanel(look, viewer.panel!) : null,
-          armies: desktop
-            ? ({ width }) =>
-                footBar(
-                  look,
-                  {
-                    places,
-                    switcher: switchViews.switcher,
-                    armies: armySlots && ((room: number) => armyRow(look, armySlots, room)),
-                  },
-                  width,
-                )
-            : armySlots && (({ width }) => armyLine(look, armySlots, width)),
+          armies: armySlots && (({ width }) => (desktop ? armyRow : armyLine)(look, armySlots, width)),
           tray: tray ? ({ width }) => tray(look, width) : null,
           power: power ? () => powerBadge(power, day.clock.secondsLeft, look) : null,
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,

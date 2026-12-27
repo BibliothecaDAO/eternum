@@ -1,6 +1,5 @@
 import { iconUrl, placePicture } from "@/ui/design-system/icon-meaning";
 
-import { row, text } from "@/three/ui/ui-node";
 import type { FootPlace } from "@/three/ui/ui-kit";
 
 import type { PartSamples } from "./gallery";
@@ -40,8 +39,8 @@ const footPlace = ({ word, iconUrl, count }: { word: string; iconUrl: string; co
 });
 
 const footOn =
-  (width: number, phone: boolean, before: readonly FootPlace[]): PartSamples =>
-  ({ kit, look }) => [
+  (width: number, before: readonly FootPlace[]): PartSamples =>
+  ({ kit }) => [
     kit.placeBar(
       {
         switching: {
@@ -50,16 +49,9 @@ const footOn =
         },
         before,
         after: [footPlace(TALK)],
-        held: phone
-          ? null
-          : () =>
-              row(
-                ["One", "Two", "Three"].map((word) => text(word, look.type.strong, look.tone.ink)),
-                { gap: 16, pad: [0, 12, 0, 12] },
-              ),
         element: { tag: "div", label: "Ways in a match", attributes: { role: "navigation" } },
       },
-      { width, phone },
+      { width, phone: true },
     ),
   ];
 
@@ -73,11 +65,26 @@ const homeBars: PartSamples = (stand) =>
     : [...barOn(1024, false, null, "Begin")(stand), ...barOn(1440, false, TALK.href, "Begin now")(stand)];
 
 const matchFeet: PartSamples = (stand) =>
-  stand.phone
-    ? [...footOn(360, true, [footPlace(RACE)])(stand), ...footOn(360, true, [])(stand)]
-    : footOn(1024, false, [footPlace(RACE)])(stand);
+  stand.phone ? [...footOn(360, [footPlace(RACE)])(stand), ...footOn(360, [])(stand)] : [];
 
 export const placeBarSamples: PartSamples = (stand) => ("mode" in stand.look ? matchFeet(stand) : homeBars(stand));
+
+export const stoneBarSamples: PartSamples = ({ kit }) => [
+  kit.stoneBar(
+    [
+      { key: "race", word: RACE.word, iconUrl: RACE.iconUrl, element: { tag: "button", press } },
+      { key: "store", word: STORE.word, iconUrl: STORE.iconUrl, chosen: true, badge: { face: "news", word: "3" } },
+    ],
+    { height: 68 },
+  ),
+  kit.stoneBar(
+    [
+      { key: "race", word: RACE.word, chosen: true, element: { tag: "button", press } },
+      { key: "talk", word: TALK.word, arrowUrl: iconUrl("chevron-down"), element: { tag: "button", press } },
+    ],
+    { height: 54 },
+  ),
+];
 
 export const wordPlateSamples: PartSamples = ({ kit }) => [
   kit.wordPlate({ word: SKINS.word, iconUrl: SKINS.iconUrl, press }),

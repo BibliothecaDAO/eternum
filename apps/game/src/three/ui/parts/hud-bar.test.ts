@@ -1,15 +1,19 @@
-import { expect, it, vi } from "vitest";
+import { beforeAll, expect, it, vi } from "vitest";
+
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { kitOf } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { stack } from "../ui-node";
+
+beforeAll(giveTestPageAnInterfaceSurface);
 
 const kit = kitOf(APP_LOOK);
 
 it("gives each door its own hit area and keeps the selected one lit", () => {
   const press = vi.fn();
   const element = { tag: "button", press } as const;
-  const first = kit.stackedPart({ key: "one", word: "One", iconUrl: "a", width: 92, element });
-  const second = kit.besidePart({ key: "two", word: "Two", iconUrl: "b", width: 124, chosen: true, element });
+  const first = { key: "one", word: "One", iconUrl: "a", width: 92, element };
+  const second = { key: "two", word: "Two", arrowUrl: "b", width: 124, chosen: true, element };
   const bar = kit.stoneBar([first, second], { height: 68 });
   expect(bar.width).toBe(216);
   const [base, left, right, line] = bar.children;
