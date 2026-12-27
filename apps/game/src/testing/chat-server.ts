@@ -130,12 +130,13 @@ export const openChatServer = () => {
       const greeting = welcome(...threads);
       await server.inbox().receive({ ...greeting, channels: [...greeting.channels, ...server.teamRooms] });
     },
-    join: async (joined: readonly string[] = [GLOBAL_CHAT_CHANNEL_ID, ...server.teamRooms]): Promise<void> => {
+    join: async (joined?: readonly string[]): Promise<void> => {
+      const rooms = joined ?? [GLOBAL_CHAT_CHANNEL_ID, ...server.teamRooms];
       await act(async () => server.roomSocket().open());
       const history = server.room(null);
       await server
         .roomSocket()
-        .receive(...joined.map((zoneId) => ({ type: "joined:zone", zoneId, canWrite: true, history })));
+        .receive(...rooms.map((zoneId) => ({ type: "joined:zone", zoneId, canWrite: true, history })));
     },
     connect: async (...threads: ReturnType<typeof listed>[]): Promise<void> => {
       await server.greet(...threads);
