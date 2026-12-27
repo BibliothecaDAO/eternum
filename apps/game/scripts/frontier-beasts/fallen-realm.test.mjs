@@ -1,10 +1,17 @@
 import { it, expect } from "vitest";
 import { Mesh } from "three";
-import { LARGEST_BEAST_SCALE } from "@bibliothecadao/eternum";
-import { DEEPLESS_FOURTH_LAYER_BEASTS, StructureType, beastModel, beastsOfFamily } from "@bibliothecadao/types";
+import { LARGEST_BEAST_SCALE, beastScale } from "@bibliothecadao/eternum";
+import {
+  DEEPLESS_FOURTH_LAYER_BEASTS,
+  RESOURCE_PRECISION_BIGINT,
+  StructureType,
+  beastModel,
+  beastsOfFamily,
+} from "@bibliothecadao/types";
 import { frontierBeast } from "../../src/three/structures/frontier-beast";
 import { riggedBeastPlaceAt } from "../../src/three/structures/rigged-beasts";
 import { RUIN_VARIANTS, createRuinKit } from "../../src/three/structures/ruin-kit";
+import { nonEmpty } from "../../src/testing/non-empty";
 import { measureBeastPlacement } from "../frontier/verify-beast-placement.mjs";
 
 function extractRuinGeometry(variant) {
@@ -30,16 +37,19 @@ function extractRuinGeometry(variant) {
   return { vertices, triangles };
 }
 
-for (const { layer: depth, name, ...row } of [...beastsOfFamily("ruin"), DEEPLESS_FOURTH_LAYER_BEASTS.ruin]) {
+for (const { layer: depth, name, ...row } of nonEmpty([...beastsOfFamily("ruin"), DEEPLESS_FOURTH_LAYER_BEASTS.ruin])) {
   const beast = beastModel(row);
-  for (const variant of RUIN_VARIANTS) {
-    it(`depth ${depth}: ${name} (${beast}) clears procedural ruin variant ${variant}`, async () => {
-      const ruin = extractRuinGeometry(variant);
-      const place = riggedBeastPlaceAt(StructureType.Ruin, beast);
-      const result = await measureBeastPlacement(beast, 1, ruin, place);
-      console.log(JSON.stringify({ depth, variant, ...result }));
-      expect(result.masonryContacts).toBe(0);
-    });
+  for (const variant of nonEmpty(RUIN_VARIANTS)) {
+    for (const troops of [1_000n, 3_000n, 30_000n]) {
+      it(`depth ${depth}: ${name} (${beast}) with ${troops} troops clears procedural ruin variant ${variant}`, async () => {
+        const ruin = extractRuinGeometry(variant);
+        const scale = beastScale(troops * RESOURCE_PRECISION_BIGINT);
+        const place = riggedBeastPlaceAt(StructureType.Ruin, { beast, scale });
+        const result = await measureBeastPlacement(beast, place.scale, ruin, place);
+        console.log(JSON.stringify({ depth, variant, troops: Number(troops), ...result }));
+        expect(result.masonryContacts).toBe(0);
+      });
+    }
   }
 }
 

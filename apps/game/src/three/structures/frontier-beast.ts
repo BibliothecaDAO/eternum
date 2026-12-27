@@ -1,4 +1,4 @@
-import { isGuardedSite, siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
+import { isGuardedSite, LARGEST_BEAST_SCALE, siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
 import { StructureType } from "@bibliothecadao/types";
 import type { FrontierSpecies } from "@bibliothecadao/eternum";
 import { CAMP_KIT_PATHS } from "./camp-kit";
@@ -48,6 +48,7 @@ export interface FrontierSiteComposition {
   readonly baseZ: number;
   readonly beastZ: number;
   readonly beastY: number;
+  readonly largestBeastScale: number;
 }
 
 const DEFAULT_SITE_COMPOSITION: FrontierSiteComposition = {
@@ -55,6 +56,7 @@ const DEFAULT_SITE_COMPOSITION: FrontierSiteComposition = {
   baseZ: 0,
   beastZ: 0,
   beastY: 0,
+  largestBeastScale: LARGEST_BEAST_SCALE,
 };
 
 const GUARDED_SITE_COMPOSITIONS = {
@@ -64,12 +66,14 @@ const GUARDED_SITE_COMPOSITIONS = {
     baseZ: 0,
     beastZ: 0.05,
     beastY: 0,
+    largestBeastScale: 1,
   },
   Rift: {
     baseScale: 1,
     baseZ: 0,
     beastZ: 0,
     beastY: 0.2,
+    largestBeastScale: LARGEST_BEAST_SCALE,
   },
   Beasts: DEFAULT_SITE_COMPOSITION,
   VeilBoss: DEFAULT_SITE_COMPOSITION,

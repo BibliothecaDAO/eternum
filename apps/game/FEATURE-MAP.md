@@ -577,7 +577,8 @@ single-use rewards need an eligible player. The lab proof does not establish tho
   procedurally at runtime in `src/three/structures/ruin-kit.ts` as four deterministic per-hex variants
   (`procedural:ruin:0..3`) sharing `ProcgenMasonryNodeMaterial` and runtime ground mist. `/lab/biomes?structures=1`
   shows them with every site on each biome and layer. The `verify:fallen-realm` collision gate checks zero masonry
-  contact across all four procedural variants and four runtime beasts.
+  contact across all four procedural variants and four runtime beasts, from the weakest guard to the strongest: a ruin
+  fills its tile, so its beast grows no larger than 100%.
 
 ### Blitz rules a player meets
 
@@ -933,16 +934,17 @@ Surface, roaming Beasts show Grain Raiders for a herd and Oathsworn for a band (
 Archers are a band), Forge Brutes stand alone on their tile, a rift has Essence Weavers hovering above it and a ruin a
 Wyvern flying over its masonry; in the Surface's Dark a herd, the Brutes and a rift each show a stronger one
 (`SURFACE_DARK_BEASTS`). A beast's size tells its strength: 70% at 1,000 troops, 160% at 30,000 and more, about 18%
-larger at every doubling, from the troops it started with (`beastScale`); a boss that gains troops grows on screen. Each
-layer below has its own beast of the same family and mark; a beast without its own model stands as its fallback's model.
-A game without a Deep (the base, Devcon and playground presets) has a fourth personal layer, whose beasts are the ones
-Season 0 showed there (`DEEPLESS_FOURTH_LAYER_BEASTS`); Season 1's fourth layer is the Deep. Explore on each army tracks
-its own empty-reveal streak across the personal layers. Detection changes the limit for the army that holds it. Spire
-rolls still belong to the Realm and layer. Every beast has its own subtle GPU idle, one line of its row (`idle`):
-planted breathing, a lifting shroud (the Oathsworn) or the fey's hover and wings; a beast standing on another's model
-keeps its own motion (the rift's deeper beasts breathe on the fey's). Instance phases differ; clearing a site removes
-its guard and standing effects. All standing beasts and their landmarks share the settlements' south-facing orientation,
-toward the fixed map camera at every hex and zoom. The idle motion remains in model-local coordinates.
+larger at every doubling, from the troops it started with (`beastScale`), and never over 100% inside a ruin; a boss that
+gains troops grows on screen. Each layer below has its own beast of the same family and mark; a beast without its own
+model stands as its fallback's model. A game without a Deep (the base, Devcon and playground presets) has a fourth
+personal layer, whose beasts are the ones Season 0 showed there (`DEEPLESS_FOURTH_LAYER_BEASTS`); Season 1's fourth
+layer is the Deep. Explore on each army tracks its own empty-reveal streak across the personal layers. Detection changes
+the limit for the army that holds it. Spire rolls still belong to the Realm and layer. Every beast has its own subtle
+GPU idle, one line of its row (`idle`): planted breathing, a lifting shroud (the Oathsworn) or the fey's hover and
+wings; a beast standing on another's model keeps its own motion (the rift's deeper beasts breathe on the fey's).
+Instance phases differ; clearing a site removes its guard and standing effects. All standing beasts and their landmarks
+share the settlements' south-facing orientation, toward the fixed map camera at every hex and zoom. The idle motion
+remains in model-local coordinates.
 
 `/lab/game?scenario=beasts` puts a herd and a band of the same size beside the first army, each standing and cleared,
 with their fights in the Feed; `pnpm --dir apps/game playtest:landing lab-beasts` opens each card and reads the Feed on
@@ -955,7 +957,7 @@ the troops before and after, each beast at its reach by its look as the map play
 
 `verify:beasts` checks every delivery's budgets, footprint and exact `sourceSha256`/`fitSha256` hashes against its
 committed `asset-sources/tripo/` source GLB and `fit.json` through `ship-model.mjs`; `verify:fallen-realm` checks
-decoded triangles for zero masonry contacts at each production scale. Every species ships through
+decoded triangles for zero masonry contacts from the weakest guard to the strongest. Every species ships through
 `pnpm --dir apps/game ship:model --kind beast`, with one production path per species and no separate study GLB.
 
 Training buildings grant their first rank when built: 12,000 Essence + 3,000 Labor, with the lodge's kind chosen on the

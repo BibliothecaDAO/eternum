@@ -3,7 +3,6 @@
   "apps/game/scripts/client-playtest/integrated-gpu.test.mjs": 1,
   "apps/game/scripts/client-playtest/steps.test.mjs": 1,
   "apps/game/scripts/frontier-beasts/beast-assets.test.mjs": 6,
-  "apps/game/scripts/frontier-beasts/fallen-realm.test.mjs": 1,
   "apps/game/scripts/plain-words-guards.test.mjs": 2,
   "apps/game/scripts/prove-play-game.test.mjs": 1,
   "apps/game/scripts/run-client-playtest.test.mjs": 2,

@@ -23,6 +23,7 @@ import { RING_GUARDS } from "@/testing/frontier/site-guards";
 import {
   beastScale,
   HOLLOW_DEPTH,
+  LARGEST_BEAST_SCALE,
   readFrontierBeast,
   readStandingFrontierBeast,
   siteReward,
@@ -200,6 +201,7 @@ describe("Frontier guard identity", () => {
       baseZ: 0,
       beastZ: 0,
       beastY: 0,
+      largestBeastScale: LARGEST_BEAST_SCALE,
     });
     expect(readStandingFrontierBeast(facts(StructureType.Rift, depth), 1, 9)).toEqual({
       beast: beastModel(rift),
@@ -211,6 +213,7 @@ describe("Frontier guard identity", () => {
       baseZ: 0,
       beastZ: 0,
       beastY: 0.2,
+      largestBeastScale: LARGEST_BEAST_SCALE,
     });
   });
   it.each(RING_GUARDS.filter(({ depth }) => depth !== HOLLOW_DEPTH))(

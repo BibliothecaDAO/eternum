@@ -1274,8 +1274,8 @@ export class StructureManager {
     const models = this.structureModels.get(structure.structureType);
     const composition = frontierSiteComposition(structure.structureType);
     const landmark = (models?.get(this.getBaseStructureModelIndex(structure))?.height ?? 0) * composition.baseScale;
-    const guard = riggedBeastHeight(structure.frontierBeast.beast, structure.frontierBeast.scale);
-    const { y } = riggedBeastPlaceAt(structure.structureType, structure.frontierBeast.beast);
+    const { y, scale } = riggedBeastPlaceAt(structure.structureType, structure.frontierBeast);
+    const guard = riggedBeastHeight(structure.frontierBeast.beast, scale);
     return Math.max(landmark, guard + y + (structure.frontierBeast.beast === "dark-fey" ? 0.04 : 0));
   }
 
@@ -1634,7 +1634,7 @@ export class StructureManager {
   }
 
   private mountSiteBeast(structure: StructureInfo, beast: SiteBeast): void {
-    const place = riggedBeastPlaceAt(structure.structureType, beast.beast);
+    const place = riggedBeastPlaceAt(structure.structureType, beast);
     const originalPosition = this.dummy.position.clone();
     this.dummy.translateZ(place.z);
     this.dummy.translateY(place.y);
@@ -1644,7 +1644,7 @@ export class StructureManager {
         species: beast.beast,
         position: this.dummy.position,
         rotationY: this.dummy.rotation.y,
-        scale: beast.scale,
+        scale: place.scale,
         layer: this.beastLayerOf(structure),
       });
     } finally {

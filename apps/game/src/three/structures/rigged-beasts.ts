@@ -34,7 +34,7 @@ import { qualityModelPath } from "@/three/utils/quality-model";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { clipVariantsOf, pickClipVariant } from "../characters/clip-variants";
-import { FRONTIER_BEASTS, frontierSiteComposition, type FrontierSpecies } from "./frontier-beast";
+import { FRONTIER_BEASTS, frontierSiteComposition, type FrontierSpecies, type SiteBeast } from "./frontier-beast";
 import { createRiggedBeastLayerMaterial, type BeastLayer } from "./beast-layer-material";
 import { RiggedBeastEffects, type SpellSchool } from "./rigged-beast-effects";
 import { sunkShare } from "./sites-going-down";
@@ -305,10 +305,13 @@ export function riggedBeastRenderScale(species: FrontierSpecies, scale: number):
   return scale * RIGGED_BEAST_SPECS[species].fitScale;
 }
 
-export function riggedBeastPlaceAt(category: StructureType, species: FrontierSpecies): { y: number; z: number } {
-  const { beastY, beastZ } = frontierSiteComposition(category);
-  const { up, ahead } = { up: 0, ahead: 0, ...(RIGGED_BEAST_SPECS[species] as RiggedBeastSpec).aloft };
-  return { y: beastY + up, z: beastZ + ahead };
+export function riggedBeastPlaceAt(
+  category: StructureType,
+  { beast, scale }: Pick<SiteBeast, "beast" | "scale">,
+): { y: number; z: number; scale: number } {
+  const { beastY, beastZ, largestBeastScale } = frontierSiteComposition(category);
+  const { up, ahead } = { up: 0, ahead: 0, ...(RIGGED_BEAST_SPECS[beast] as RiggedBeastSpec).aloft };
+  return { y: beastY + up, z: beastZ + ahead, scale: Math.min(scale, largestBeastScale) };
 }
 
 export function riggedBeastHeight(species: FrontierSpecies, scale: number): number {
