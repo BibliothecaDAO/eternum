@@ -7,7 +7,7 @@ import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import { createPipelineCompiler } from "@/three/pipeline-compiler";
 import { runRaceLoop } from "@/three/race/race-backend";
 import PHONE_GRAPHICS_BUDGET from "@/three/phone-graphics-budget.json";
-import { buildsTheGate, drawsOnAPhone, placesHeld, settledGraphics } from "@/three/render-profile";
+import { drawsOnAPhone, placesHeld, settledGraphics } from "@/three/render-profile";
 import { setWorldOrigin, worldOrigin } from "@/three/world-origin";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { pageOpenedAfter } from "@/utils/page-navigation";
@@ -112,12 +112,12 @@ export class Launcher {
     return (heldMb["as the mist lifts over a match"] + (unpacksToBc7 ? bc7AddsMb : 0)) * MB;
   }
 
-  get buildsTheGate(): boolean {
-    return buildsTheGate();
-  }
-
   get lastMatchWasOverBudget(): boolean {
     return this.overBudget;
+  }
+
+  isStandingOn(files: PlaceFiles): boolean {
+    return Boolean(this.stopLoop) && this.standing !== null && this.standing === this.keptPlaceOf(files);
   }
 
   holds(files: PlaceFiles): boolean {

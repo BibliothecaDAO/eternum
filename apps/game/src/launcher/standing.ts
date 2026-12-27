@@ -7,12 +7,14 @@ import type { Place, PlaceFiles } from "@/three/launcher/place";
 import type { SeasonPlace } from "@/three/launcher/season";
 import type { HomePlace } from "@/three/launcher/skins";
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
+import { drawsOnAPhone } from "@/three/render-profile";
 import { GraphicsBlockedError } from "@/three/renderer-backend";
 import { IS_MOBILE } from "@/ui/config";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
 
+import { useCrossing } from "./gate/crossing";
 import { oneEntryAtATime } from "./one-entry";
 
 export type PlaceName =
@@ -161,6 +163,9 @@ async function prepareOpening(
 
 const isAskedFor = (name: PlaceName): boolean => useStandingPlace.getState().wanted === name;
 
+const passesInTheMist = (walker: Launcher, gate: PlaceFiles): boolean =>
+  drawsOnAPhone() && useCrossing.getState().heldFor === null && !walker.isStandingOn(gate);
+
 async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
   const isOpening = opensTheLauncher(name);
   useStandingPlace.setState({ trouble: null, waits: false, share: isOpening ? OPENING_SHARE.begun : 0 });
@@ -168,7 +173,7 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
     if (!isWanted()) return;
-    if (name === "gate" && !walker.buildsTheGate) {
+    if (name === "gate" && passesInTheMist(walker, files)) {
       if (useStandingPlace.getState().opened) await waitInTheMist(walker, isWanted);
       return;
     }
@@ -209,11 +214,19 @@ export const liftFirstScreenOffTheGate = (): void => {
   const isWanted = () => isAskedFor("gate");
   void launcher
     ?.then(async (walker) => {
-      if (isWanted() && !walker.buildsTheGate && !useStandingPlace.getState().opened)
+      const gate = await PLACE_FILES.gate();
+      if (isWanted() && passesInTheMist(walker, gate) && !useStandingPlace.getState().opened)
         await waitInTheMist(walker, isWanted);
     })
     .catch(() => undefined);
 };
+
+export async function waitForTheMatch(): Promise<void> {
+  if (useCrossing.getState().crossing !== "waiting" || !drawsOnAPhone()) return;
+  const isWanted = () => isAskedFor("gate");
+  const walker = await launcher;
+  if (walker && isWanted()) await waitInTheMist(walker, isWanted);
+}
 
 async function reportOpenedWith(walker: Launcher): Promise<void> {
   const loaded = await Promise.allSettled(
@@ -284,18 +297,24 @@ const giveVisitedPlacesBack = (walker: Launcher | null): void => {
 
 const GATE_WAITS_AT_MOST_MS = 15_000;
 
-export const buildMeadowBehindTheGate = async (isWanted: () => boolean): Promise<void> => {
-  try {
-    const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES.founding()]);
-    if (isWanted() && walker.buildsTheGate) await walker.showBehind(files, isWanted);
-  } catch (error) {
-    console.error("launcher_place_not_prepared", error);
-  }
+const layMeadow = async (isWanted: () => boolean): Promise<void> => {
+  const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES.founding()]);
+  if (isWanted()) await walker.showBehind(files, isWanted);
 };
+
+const layMeadowForWhoAsks = async (isWanted: () => boolean): Promise<void> => {
+  const [walker, gate] = await Promise.all([openLauncher(), PLACE_FILES.gate()]);
+  if (!passesInTheMist(walker, gate)) await layMeadow(isWanted);
+};
+
+const tellMeadowNotLaid = (error: unknown): void => console.error("launcher_place_not_prepared", error);
+
+export const buildMeadowBehindTheGate = (isWanted: () => boolean): Promise<void> =>
+  layMeadow(isWanted).catch(tellMeadowNotLaid);
 
 export const standMeadowBehindTheGate = (isWanted: () => boolean): Promise<void> =>
   Promise.race([
-    buildMeadowBehindTheGate(isWanted),
+    layMeadowForWhoAsks(isWanted).catch(tellMeadowNotLaid),
     new Promise<void>((leave) => setTimeout(leave, GATE_WAITS_AT_MOST_MS)),
   ]);
 

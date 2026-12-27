@@ -6,7 +6,6 @@ import { primeGameEntry } from "@/game-entry-preload";
 import { buildPlayHref } from "@/play/navigation/play-route";
 import { isGameLive } from "@/runtime/world/directory";
 import { entryHref } from "@/shell/game-links";
-import { buildsTheGate } from "@/three/render-profile";
 import { type DirectoryGame, gameRefOf } from "@/shell/herald";
 import type { PlayItem } from "@/shell/play/play-board";
 import { type PlayFacts, usePlayFacts } from "@/shell/play/play-facts";
@@ -23,9 +22,15 @@ import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePurse } from "../use-purse";
 import { type GameDoor, GAMES_IN_ORDER, type GamesByMode, type GamesFacts, type OpenGame } from "./games-screen";
+import { waitForTheMatch } from "../standing";
 import { useBlitzGames } from "./use-blitz-games";
 
 const NEXT_SEASON = "next-season";
+
+const enterTheRealm = (): void => {
+  letGoOfTheGate();
+  void waitForTheMatch();
+};
 
 const dayOf = (game: DirectoryGame, now: number) => seasonDayLabel(directoryDay(game, now).day, seasonDaysOf(game));
 
@@ -63,7 +68,7 @@ const useGameDoor = ({ signedIn, opening }: PlayFacts) => {
     if (verb === "results") return { word: words.app.results, press: () => navigate(resultsHref(gameRefOf(game))) };
     if (!isGameLive(game)) return opening && !isRehearsal(game) ? toGate : null;
     const href = verb === "resume" ? realmHref(game) : entryHref(game);
-    if (isAtTheGate) return { word: words.app.enter, href, press: letGoOfTheGate };
+    if (isAtTheGate) return { word: words.app.enter, href, press: enterTheRealm };
     return {
       word: signedIn && verb === "play" ? words.homeStep.found : words.app.enter,
       href: signedIn ? href : undefined,
@@ -133,7 +138,7 @@ export const useGamesFacts = () => {
   const games = isStillRead(facts) ? null : { frontier, blitz: blitz.games, eternum: [] };
   const picked = games && pickedFrom(games, pickedKey);
   const resumed = itemsOf(facts).find(({ key, verb }) => key === picked?.key && verb === "resume")?.game;
-  const waitsBehind = pathname === GAMES_PATH && !isBeneath && resumed !== undefined && buildsTheGate();
+  const waitsBehind = pathname === GAMES_PATH && !isBeneath && resumed !== undefined;
   const isEnteredNext = resumed !== undefined;
   useEffect(() => {
     if (isEnteredNext) primeGameEntry();

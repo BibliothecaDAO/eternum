@@ -1065,7 +1065,7 @@ export class StructureManager {
         return models;
       })
       .catch((error) => {
-        console.warn(`[StructureManager] Failed to load cosmetic models for ${cosmeticId}:`, error);
+        this.tellFailedLoad(`[StructureManager] Failed to load cosmetic models for ${cosmeticId}:`, error);
         const empty: StructureModel[] = [];
         this.cosmeticStructureModels.set(cosmeticId, empty);
         return empty;
@@ -1091,6 +1091,10 @@ export class StructureManager {
       models.forEach((model) => model.dispose());
       throw error;
     }
+  }
+
+  private tellFailedLoad(line: string, error: unknown): void {
+    if (!this.isDestroyed) console.error(line, error);
   }
 
   private requireActiveModelOwner(): void {
@@ -1473,7 +1477,7 @@ export class StructureManager {
     try {
       await Promise.all(preloadPromises);
     } catch (error) {
-      console.error("Failed to preload structure models", error);
+      this.tellFailedLoad("Failed to preload structure models", error);
     }
   }
 

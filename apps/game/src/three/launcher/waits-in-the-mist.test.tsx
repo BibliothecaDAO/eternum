@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 
+import { holdAtTheGate, useCrossing } from "@/launcher/gate/crossing";
 import { MatchGate } from "@/launcher/gate/match-gate";
 import { standMeadowBehindTheGate, useStandingPlace } from "@/launcher/standing";
 import { useCountsAsOpen } from "@/launcher/windows/open-windows";
@@ -10,6 +11,7 @@ import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { settleGraphics } from "@/three/render-profile";
 import { words } from "@/ui/design-system/kit/words";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
+import { lateLoads } from "@/utils/late-loads";
 
 import { foundingPlace } from "./founding";
 import { gamesPlace } from "./games";
@@ -33,6 +35,8 @@ afterEach(async () => {
   await leaveLauncherPages();
   await nextFrameOrTimeout();
   useStandingPlace.setState(useStandingPlace.getInitialState());
+  useCrossing.setState(useCrossing.getInitialState());
+  window.history.replaceState(null, "");
   vi.restoreAllMocks();
 });
 
@@ -51,11 +55,16 @@ it.each([true, false])(
   },
 );
 
-it("builds the gate on a computer while its match loads", async () => {
-  settleOn("computer", false);
-  const loadsGate = vi.spyOn(gamesPlace, "load").mockImplementation(neverLoaded);
+it.each([
+  { where: "on a computer", device: "computer", isHeld: false },
+  { where: "on a phone that came from Games", device: "phone", isHeld: true },
+] as const)("builds the gate $where while its match loads", async ({ device, isHeld }) => {
+  settleOn(device, device === "phone");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const loadsGate = vi.spyOn(gamesPlace, "load").mockRejectedValue(new Error("its files did not come"));
   useStandingPlace.setState({ opened: true });
-  await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE });
+  if (isHeld) holdAtTheGate("0xa:5");
+  await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390 });
   await vi.waitFor(() => expect(loadsGate).toHaveBeenCalledTimes(1));
 });
 
@@ -101,3 +110,14 @@ it("sends a new player on a phone to the meadow at once, with nothing built behi
   const loadedOnTheWay = await standMeadowBehindTheGate(() => true).then(() => loadsMeadow.mock.calls.length);
   expect(loadedOnTheWay).toBe(0);
 });
+
+it.each(["phone", "computer"] as const)(
+  "lets a new player on a %s out of the gate when the launcher's files do not come",
+  async (device) => {
+    settleOn(device, true);
+    vi.spyOn(lateLoads, "load").mockRejectedValue(new Error("the files did not come"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(standMeadowBehindTheGate(() => true)).resolves.toBeUndefined();
+    expect(errors).toHaveBeenCalledTimes(1);
+  },
+);

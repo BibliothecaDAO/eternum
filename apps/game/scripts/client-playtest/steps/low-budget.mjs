@@ -95,6 +95,21 @@ const HALL_AT_REST = [
   { name: "home-from-hall", play: wayHome, watchMs: 0, verify: () => completed({}) },
 ];
 
+const REALMS_SHOWN = 'JSON.stringify(performance.getEntriesByName("scene:hex:presentable").length)';
+const REALM_WAIT_MS = 30_000;
+
+const restWithTheRealmInTheGate = restIn("games", async (context) => {
+  const realmsShown = () => context.browser.read(REALMS_SHOWN);
+  const before = await realmsShown();
+  await pressAndArrive(DOORS.games, "gate")(context);
+  const after = await readUntil(realmsShown, (shown) => shown > before, REALM_WAIT_MS);
+  if (!(after > before)) throw new Error("The Realm was never shown in Frontier's gate");
+  return {};
+});
+
+const restBehindDoor = (place, label) =>
+  place === "games" ? restWithTheRealmInTheGate : restIn(place, pressAndArrive(label, place));
+
 export const lowBudgetSteps = (openTheMatch, backHome) => [
   restIn("map", async (context) => {
     if (!(await openTheMatch(context)).onMap) throw new Error("The match's map was never drawn");
@@ -106,7 +121,7 @@ export const lowBudgetSteps = (openTheMatch, backHome) => [
   HOME_AT_REST,
   ...HALL_AT_REST,
   ...Object.entries(DOORS).flatMap(([place, label]) => [
-    restIn(place, pressAndArrive(label, place)),
+    restBehindDoor(place, label),
     { name: `home-from-${place}`, play: wayHome, watchMs: 0, verify: () => completed({}) },
   ]),
 ];

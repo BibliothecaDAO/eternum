@@ -7,7 +7,7 @@ const PHONE = { width: 360, height: 740 };
 const SHORT = { width: 360, height: 590 };
 const PLACE_BEHIND = {
   "/": "home",
-  "/play": "games",
+  "/play": "gate",
   "/season": "season",
   "/shop": "shop",
   "/cosmetics": "skins",

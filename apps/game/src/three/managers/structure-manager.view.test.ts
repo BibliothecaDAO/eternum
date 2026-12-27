@@ -159,3 +159,23 @@ it("draws the mines where the player looks, each once: far across the map, and h
   expect(map.labels()).toEqual([[101, placeAt(near)]]);
   expect(map.buildings()).toEqual([placeAt(near)]);
 });
+
+it.each([
+  { when: "while the map stands", leaves: false, told: 1 },
+  { when: "after the player left the map", leaves: true, told: 0 },
+])("tells of $told failed building when its model fails $when", async ({ leaves, told }) => {
+  let refuse: (reason: Error) => void = () => {};
+  vi.mocked(gltfLoader.loadAsync).mockImplementation(() => new Promise((_, reject) => (refuse = reject)));
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { look, found } = openMap();
+  found(7, { col: 2, row: 2 });
+  const looked = look(HOME_VIEW);
+  await vi.waitFor(() => expect(gltfLoader.loadAsync).toHaveBeenCalled());
+  if (leaves) {
+    close?.();
+    close = undefined;
+  }
+  refuse(new Error("the model did not come"));
+  await looked;
+  expect(errors).toHaveBeenCalledTimes(told);
+});

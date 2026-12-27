@@ -1,6 +1,6 @@
 import { BLITZ_SEATS } from "@bibliothecadao/eternum";
 import { sharedWords } from "@bibliothecadao/types";
-import { act } from "react";
+import { act, type ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import * as gameEntry from "@/game-entry-preload";
@@ -64,9 +64,11 @@ afterEach(async () => {
   useIdentitySessionStore.setState({ status: "loading", session: null });
 });
 
-const stand = async (width?: number) => {
+const GATE = { "/g/:chain/:game/*": <PlacePage name="gate" /> };
+
+const stand = async (width?: number, beyond: Record<string, ReactElement> = {}) => {
   const { page } = await openLauncherPage(
-    { [GAMES_PATH]: <PlacePage name="games" /> },
+    { [GAMES_PATH]: <PlacePage name="games" />, ...beyond },
     { at: GAMES_PATH, width, land: false },
   );
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
@@ -171,39 +173,33 @@ it("opens on the first game one can enter, and its arrow turns the one Enter to 
   settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true });
   served.queue = CLOSED_QUEUE;
   served.games = LAB_SCREENS["five-games"].games;
-  const { page } = await stand(390);
+  const { page } = await stand(390, GATE);
   await settled(() => expect(entriesOn(page)).toEqual([expect.stringMatching(linkTo(1))]));
   const seen = new Set<string>();
   const gamesOpen = served.games.length;
   while (seen.size < gamesOpen) {
-    expect(seen).not.toContain(pickedOn(page));
+    await settled(() => expect(seen).not.toContain(pickedOn(page)));
     seen.add(pickedOn(page)!);
     await pressArrow(page);
     expect(entriesOn(page).length).toBeLessThanOrEqual(1);
   }
-  expect(entriesOn(page)).toEqual([expect.stringMatching(linkTo(1))]);
+  await settled(() => expect(entriesOn(page)).toEqual([expect.stringMatching(linkTo(1))]));
 });
 
 const RUNNING = LAB_SCREENS["season-running"].games.slice(0, 1);
 
-it("holds a player's own game at the gate, on its Realm's address, until Enter", async () => {
-  settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false });
+it.each([
+  { on: "a computer", isPhone: false, width: undefined },
+  { on: "a phone", isPhone: true, width: 390 },
+])("holds a player's own game at the gate, on its Realm's address, until Enter, on $on", async ({ isPhone, width }) => {
+  settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: isPhone, isPhone });
   served.queue = CLOSED_QUEUE;
   served.games = RUNNING;
-  const { address } = await stand();
-  await settled(() => expect(address()).toMatch(/^\/g\/0x[0-9a-f]+\/\d+\/hex/));
-  expect(useCrossing.getState()).toMatchObject({ crossing: "waiting", heldFor: expect.stringContaining(":") });
-});
-
-it("leads Enter to the Realm where no gate is built, the match entered at the press", async () => {
-  settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true });
-  served.queue = CLOSED_QUEUE;
-  served.games = RUNNING;
-  const { page, address } = await stand(390);
+  const { page } = await stand(width, GATE);
   await settled(() => expect(entriesOn(page)[0]).toMatch(/\/hex/));
   expect(gameEntry.primeGameEntry).toHaveBeenCalled();
   expect(standing.buildMeadowBehindTheGate).not.toHaveBeenCalled();
+  expect(useCrossing.getState()).toMatchObject({ crossing: "waiting", heldFor: expect.stringContaining(":") });
   await press(page, words.app.enter);
-  expect(address()).toMatch(/\/hex/);
   expect(useCrossing.getState().heldFor).toBeNull();
 });

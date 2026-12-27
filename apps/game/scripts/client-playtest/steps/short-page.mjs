@@ -12,12 +12,12 @@ const PLACE_WAIT_MS = 15_000;
 const doorTo = (href) => inThePlace(`a[href="${href}"]`);
 const PLACES = [
   { name: "home", door: null, showsItsLand: true },
-  { name: "games", door: doorTo("/play"), showsItsLand: true },
+  { name: "games", landsOn: "gate", door: doorTo("/play"), showsItsLand: true },
   { name: "season", door: doorTo("/season"), showsItsLand: true },
   { name: "shop", door: doorTo("/shop"), showsItsLand: false },
   { name: "skins", door: doorTo("/cosmetics"), showsItsLand: true },
   { name: "hall", door: doorTo("/profile"), showsItsLand: false },
-  { name: "chat", over: "home", door: doorTo("/chat"), showsItsLand: false },
+  { name: "chat", landsOn: "home", opensWindow: true, door: doorTo("/chat"), showsItsLand: false },
 ];
 
 const CLOSE_WINDOW = `[role="dialog"] button[aria-label="${wordAt("close")}"]`;
@@ -56,9 +56,9 @@ const PAGE = `JSON.stringify((() => {
   return { size: [innerWidth, innerHeight], landed: document.documentElement.dataset.landed ?? null, inWindow: opened !== undefined, controls: controls.length, covered, clear };
 })())`;
 
-const hasArrived = (page, { name, over }) =>
-  page?.landed === (over ?? name) &&
-  page.inWindow === (over !== undefined) &&
+const hasArrived = (page, { name, landsOn = name, opensWindow = false }) =>
+  page?.landed === landsOn &&
+  page.inWindow === opensWindow &&
   page.size.join("x") === `${SHORT_PAGE.width}x${SHORT_PAGE.height}`;
 
 async function visit(browser, place) {
