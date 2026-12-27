@@ -1,9 +1,9 @@
 import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
 import { readCameraView } from "@/three/scenes/worldmap-camera-view";
 import type { HudLook } from "@/three/ui/hud-look";
-import { GROUND_LINE, groundTint, ownerTint } from "@/three/ui/map-tints";
+import { GROUND_LINE, UNEXPLORED_GROUND, UNEXPLORED_LINE, groundTint, ownerTint } from "@/three/ui/map-tints";
 import { kitOf } from "@/three/ui/ui-kit";
-import { colorOf, stack, type UiBox, type UiElement } from "@/three/ui/ui-node";
+import { stack, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { markerShape, markerSide } from "@/ui/design-system/marker-owner";
@@ -20,9 +20,6 @@ interface MinimapView {
 
 const CENTER = HUD_SEATS.hex.radius;
 const SIZE = CENTER * 2;
-const UNKNOWN = colorOf("#30204d", 0.86);
-const EDGE = colorOf("#775796", 0.75);
-
 const sunlight = (x: number, y: number) => {
   const distance = readCameraView()?.screenReach?.(x / HEX_SIZE, y / HEX_SIZE);
   if (distance === undefined) return 1;
@@ -38,8 +35,8 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
         hexagon({
           at: [CENTER + at.x, CENTER + at.y],
           radius: HEX_SIZE * zoom,
-          fill: tile ? groundTint(tile.biome, 0.95) : UNKNOWN,
-          line: tile ? GROUND_LINE : EDGE,
+          fill: tile ? groundTint(tile.biome, 0.95) : UNEXPLORED_GROUND,
+          line: tile ? GROUND_LINE : UNEXPLORED_LINE,
           lineWidth: 0.65,
         }),
       ],
@@ -53,26 +50,17 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
   );
   const badges = signs.map((sign) => {
     const { marker, at, tile } = sign;
-    return stack(
-      [
-        mapMark({
-          at: [radius, radius],
-          radius,
-          iconUrl: iconUrl(marker.name),
-          emblem: { size: 22, y: -11 },
-          tint: ownerTint(markerSide(marker.owner)),
-          shape: markerShape(marker.owner),
-          dashed: marker.undefended,
-        }),
-      ],
-      {
-        key: tile.col + "," + tile.row,
-        offset: [CENTER + at.x - radius, CENTER + at.y - radius],
-        width: radius * 2,
-        height: radius * 2,
-        element: { tag: "button", label: iconDefinition(marker.name).label, press: () => press(sign) },
-      },
-    );
+    return mapMark({
+      key: tile.col + "," + tile.row,
+      at: [CENTER + at.x, CENTER + at.y],
+      radius,
+      iconUrl: iconUrl(marker.name),
+      emblem: { size: 22, y: -11 },
+      tint: ownerTint(markerSide(marker.owner)),
+      shape: markerShape(marker.owner),
+      dashed: marker.undefended,
+      action: { label: iconDefinition(marker.name).label, press: () => press(sign) },
+    });
   });
   return stack([...land, ...badges], {
     width: SIZE,

@@ -1,7 +1,6 @@
-import { AnimationClip, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Texture } from "three";
-import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { Mesh, type Texture } from "three";
+import { serveKnight } from "./serve-knight";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { gltfLoader } from "../../utils/gltf-loader";
 import { ClipTroopActor, loadClipTroopTemplate, RESTING_CLIP, type ClipTroopTemplate } from "./clip-troop-actor";
 import { FAKE_CLIP_SECONDS, fakeClipTroopTemplate } from "./clip-troop-fixtures";
 
@@ -19,17 +18,6 @@ const paintOf = ({ scene }: ClipTroopTemplate) => {
   scene.traverse((part) => part instanceof Mesh && paints.push(part.material.map));
   return paints;
 };
-
-function serveKnight() {
-  const paint = new Texture();
-  const letGo = vi.fn();
-  paint.addEventListener("dispose", letGo);
-  const load = vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => {
-    const scene = new Group().add(new Mesh(new PlaneGeometry(), new MeshStandardMaterial({ map: paint })));
-    return { scene, animations: [new AnimationClip(RESTING_CLIP, 1, [])] } as unknown as GLTF;
-  });
-  return { paint, letGo, load };
-}
 
 describe("a troop's model", () => {
   it("is loaded once for every land that stands it, and given back with the last", async () => {

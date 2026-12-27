@@ -1,29 +1,13 @@
 import { TroopType } from "@bibliothecadao/types";
-import { Group, Mesh, type Material } from "three";
-import { expect, it, vi } from "vitest";
-
-import { loadClipTroopTemplate } from "../characters/clip-troops/clip-troop-actor";
-import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
+import { Mesh, type Material } from "three";
+import { afterEach, expect, it, vi } from "vitest";
+import { serveKnight } from "../characters/clip-troops/serve-knight";
 import { HudStage } from "./hud-stage";
 import { HUD_SEATS, type HudStageView } from "./hud-stage-view";
 
-vi.mock("../characters/clip-troops/clip-troop-actor", () => ({
-  loadClipTroopTemplate: vi.fn(),
-  ClipTroopActor: class {
-    readonly object = new Group();
-    dye() {}
-    setPlaybackRate() {}
-    update() {}
-    dispose() {
-      this.object.removeFromParent();
-    }
-  },
-}));
-
+afterEach(() => vi.restoreAllMocks());
 const map: HudStageView = { slots: [null], aspect: null, dayShare: 0.5, finished: false, quest: true, onMap: true };
 const army = { id: 1, category: TroopType.Knight, tired: false, selected: false };
-const template = () => ({ scene: new Group(), clips: [], model: CLIP_TROOP_MODELS[army.category], dispose: vi.fn() });
-
 it("centres the shield row, keeps the map at its seat and frees each solid once", async () => {
   const stage = new HudStage();
   await stage.prepare(map, 1440, 900);
@@ -52,24 +36,24 @@ it("centres the shield row, keeps the map at its seat and frees each solid once"
 
 it("releases a model that arrives after its seat disappears", async () => {
   const stage = new HudStage();
-  const model = template();
-  vi.mocked(loadClipTroopTemplate).mockResolvedValueOnce(model);
+  const { letGo, load } = serveKnight();
   const loading = stage.prepare({ ...map, slots: [army] }, 1440, 900);
   await stage.prepare(map, 1440, 900);
   await loading;
-  expect(model.dispose).toHaveBeenCalledOnce();
+  expect(load).toHaveBeenCalledOnce();
+  expect(letGo).toHaveBeenCalledOnce();
   await stage.dispose();
-  expect(model.dispose).toHaveBeenCalledOnce();
+  expect(letGo).toHaveBeenCalledOnce();
 });
 
 it("reuses a standing figure when stamina changes and frees it on exit", async () => {
   const stage = new HudStage();
-  const model = template();
-  vi.mocked(loadClipTroopTemplate).mockResolvedValueOnce(model);
+  const { letGo, load } = serveKnight();
   await stage.prepare({ ...map, slots: [army] }, 1440, 900);
   await stage.prepare({ ...map, slots: [{ ...army, tired: true }] }, 1440, 900);
   stage.advance(1 / 60);
-  expect(model.dispose).not.toHaveBeenCalled();
+  expect(letGo).not.toHaveBeenCalled();
+  expect(load).toHaveBeenCalledOnce();
   await stage.dispose();
-  expect(model.dispose).toHaveBeenCalledOnce();
+  expect(letGo).toHaveBeenCalledOnce();
 });

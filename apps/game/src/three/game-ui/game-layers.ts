@@ -68,6 +68,16 @@ const scaleOf = ({ width, height }: Size): number =>
   window.matchMedia(HUD_QUERIES.desktop).matches ? hudScaleFor(width, height) : 1;
 
 export class GameLayers {
+  hud: HudStage | null = null;
+  hudFrame: (Size & { view: HudStageView }) | null = null;
+
+  closeHud() {
+    this.hudFrame = null;
+    const current = this.hud;
+    this.hud = null;
+    void current?.dispose();
+  }
+
   private open: readonly { name: GameLayerName; layer: GameLayer }[] = [];
   private kept: HTMLElement | null = null;
   private size: Size = { width: 0, height: 0 };
@@ -160,19 +170,7 @@ function createHost(style: string): HTMLElement {
   return host;
 }
 
-class MatchLayers extends GameLayers {
-  hud: HudStage | null = null;
-  hudFrame: (Size & { view: HudStageView }) | null = null;
-
-  closeHud() {
-    this.hudFrame = null;
-    const current = this.hud;
-    this.hud = null;
-    void current?.dispose();
-  }
-}
-
-export const gameLayers = new MatchLayers("position:absolute;z-index:2;pointer-events:none;", MATCH_SOUNDS);
+export const gameLayers = new GameLayers("position:absolute;z-index:2;pointer-events:none;", MATCH_SOUNDS);
 export const launcherLayers = new GameLayers("position:fixed;z-index:40;touch-action:none;", LAUNCHER_SOUNDS);
 
 let forward: GameLayers = gameLayers;

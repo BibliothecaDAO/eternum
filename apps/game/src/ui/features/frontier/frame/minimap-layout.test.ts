@@ -1,4 +1,6 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
+import { frontierDay } from "../deploy/deploy-fixture";
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { forgetCameraView, publishCameraView } from "@/three/scenes/worldmap-camera-view";
 import { hudLook } from "@/three/ui/hud-look";
 import { FELT_CENTER } from "@/ui/config";
@@ -7,10 +9,9 @@ import type { MinimapMarker } from "@/ui/features/world/components/bottom-right-
 import { minimapLayout } from "./minimap-layout";
 import { minimapCard } from "./minimap";
 
-vi.mock("@/ui/config", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/ui/config")>()),
-  FELT_CENTER: () => 2 ** 31,
-}));
+beforeEach(() => {
+  frontierDay();
+});
 afterEach(forgetCameraView);
 
 const tile = (col: number, row: number): MinimapTile => ({ col: col + FELT_CENTER(), row: row + FELT_CENTER() });
@@ -32,16 +33,15 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
   expect(layout.signs.map((sign) => sign.tile)).not.toContain(tiles[15]);
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
   expect(card.children).toHaveLength(15);
-  for (const badge of card.children) {
+  for (const badge of nonEmpty(card.children)) {
     const mark = badge.kind === "box" && badge.children[0];
     const icon = mark && mark.kind === "box" && mark.children.find((child) => child.kind === "image");
     expect(icon && icon.width * scale).toBeGreaterThanOrEqual(14);
   }
-  for (const [index, sign] of layout.signs.entries()) {
-    const { x, y } = sign.at;
-    for (const other of layout.signs.slice(index + 1))
-      expect(Math.hypot(x - other.at.x, y - other.at.y) * scale).toBeGreaterThanOrEqual(21);
-  }
+  const distances = layout.signs.flatMap(({ at }, index) =>
+    layout.signs.slice(index + 1).map((other) => Math.hypot(at.x - other.at.x, at.y - other.at.y) * scale),
+  );
+  expect(Math.min(...nonEmpty(distances))).toBeGreaterThanOrEqual(21);
 });
 
 it("keeps every marker at rest across a camera move and sends a shifted press to its own tile", () => {
@@ -56,7 +56,7 @@ it("keeps every marker at rest across a camera move and sends a shifted press to
   const card = minimapCard(hudLook("frontier", false), { layout, press, drag: () => vi.fn(), wheel: vi.fn() });
   for (const node of card.children) node.element?.press?.();
   expect(press).toHaveBeenCalledTimes(tiles.length);
-  for (const original of tiles) {
+  for (const original of nonEmpty(tiles)) {
     const target = offsetToPixel(original.col - FELT_CENTER(), original.row - FELT_CENTER());
     expect(press).toHaveBeenCalledWith(expect.objectContaining({ tile: original, target }));
   }
