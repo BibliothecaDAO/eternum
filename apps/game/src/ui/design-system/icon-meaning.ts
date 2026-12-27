@@ -1,4 +1,4 @@
-import { ABOUT_PICTURE, INBOX_PICTURE } from "@/three/constants/kit-pictures";
+import { ABOUT_PICTURE, INBOX_PICTURE } from "../../three/constants/kit-pictures";
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
 import type { AspectId, ResourcesIds } from "@bibliothecadao/types";
