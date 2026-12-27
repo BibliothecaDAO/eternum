@@ -252,7 +252,7 @@ const armyRow = (look: HudLook, slots: readonly SlotView[], room: number): UiBox
     const drawn = isArmy ? armyInTheRow(look, slot, width, foot) : openInTheRow(look, slot, width, foot);
     return kitOf(look).panel({
       ...door,
-      face: "bare",
+      face: "hung",
       width,
       height,
       voice: "tab",
@@ -264,16 +264,17 @@ const armyRow = (look: HudLook, slots: readonly SlotView[], room: number): UiBox
 
 interface ArmyStripView {
   open: boolean;
+  holdsRefill: boolean;
   press: () => void;
 }
 
 const STRIP_WORDS = [
   ["shrine", words.unitDetails.oaths],
   ["item-sword", words.unitDetails.relics],
-  ["stamina", words.shop.items.StaminaRefill.short],
 ] as const;
+const REFILL_WORD = ["stamina", words.shop.items.StaminaRefill.short] as const;
 
-const armyStrip = (look: HudLook, { open, press }: ArmyStripView): UiBox =>
+const armyStrip = (look: HudLook, { open, holdsRefill, press }: ArmyStripView): UiBox =>
   kitOf(look).panel({
     face: "strip",
     width: STRIP.width,
@@ -286,7 +287,7 @@ const armyStrip = (look: HudLook, { open, press }: ArmyStripView): UiBox =>
     body: [
       row(
         [
-          ...STRIP_WORDS.flatMap(([icon, word]) => [
+          ...[...STRIP_WORDS, ...(holdsRefill ? [REFILL_WORD] : [])].flatMap(([icon, word]) => [
             art(icon, STRIP.icon),
             text(word, look.type.strong, look.tone.ink, { lines: 1 }),
           ]),
@@ -397,7 +398,7 @@ const shieldOf = (look: HudLook, slot: SlotView): UiBox => {
   const lift = isArmy && slot.selected ? -rise : 0;
   return kitOf(look).panel({
     ...door,
-    face: "bare",
+    face: "hung",
     chosen: !isArmy && slot.lit,
     width: pitch,
     height: SHIELD.height,

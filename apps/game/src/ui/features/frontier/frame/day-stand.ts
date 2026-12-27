@@ -43,7 +43,7 @@ type Piece = Pick<Parameters<ReturnType<typeof kitOf>["panel"]>[0], "attributes"
 const hungPiece = (look: HudLook, picture: UiNode, tag: UiBox, { attributes, ...door }: Piece): UiBox =>
   kitOf(look).panel({
     ...door,
-    face: "bare",
+    face: "hung",
     gap: PIECE.gap,
     align: "center",
     voice: "tab",
@@ -64,7 +64,7 @@ const boonPiece = (look: HudLook, boon: BoonToday, press: () => void, width?: nu
   });
 
 const questPiece = (look: HudLook, quest: QuestView): UiBox => {
-  const waits = quest.waits && at(kitOf(look).badge({ word: "1", label: quest.label, tint: "good" }), 22, -8);
+  const waits = quest.waits && at(kitOf(look).badge({ word: "1", label: quest.label, face: "news" }), 22, -8);
   const picture = stack([art(quest.icon, 28), waits], { width: 28, height: 28 });
   return hungPiece(look, picture, nameTag(look, words.dayBanner.quest, quest.badge?.value), {
     key: "quest",
@@ -99,7 +99,7 @@ const dialFace = (look: HudLook, { clock, giftWaits, open, press }: DayView): Ui
   return at(
     kitOf(look).panel({
       key: "day",
-      face: "bare",
+      face: "hung",
       width: across,
       height: across,
       label: words.todayWord,

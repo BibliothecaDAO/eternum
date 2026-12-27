@@ -18,6 +18,7 @@ export interface LessonShown {
   rules: OpeningRules;
   status: TutorialDisplayStatus;
   phone: boolean;
+  onMap: boolean;
   dismiss: () => void;
   show?: () => void;
   skipAll?: () => void;
@@ -34,7 +35,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const [enemySeenOn, setEnemySeenOn] = useState<OpeningMoment | null>(null);
   useRetireConfirmed(shown);
   if (!shown) return null;
-  const { moment, rules, status, phone, dismiss, show, skipAll } = shown;
+  const { moment, rules, status, phone, onMap, dismiss, show, skipAll } = shown;
   const foldedAt = `${moment}:${framesOpen}:${mapNeedsRoom}`;
   const aspect = teacherAspectOf(moment, rules.ownAspect);
   if (aspect === null) return null;
@@ -51,10 +52,13 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     expanded: expandedAt === foldedAt,
   });
   const acts = !("actsWhen" in spec) || spec.actsWhen(rules);
-  const sight = completed || asked ? undefined : sightOf(moment, rules);
+  const wayThere = acts ? wayTo(moment, onMap) : undefined;
+  const sight = completed || asked || wayThere !== undefined ? undefined : sightOf(moment, rules);
   const folded = completed ? undefined : foldedOf(moment);
-  const action = acts ? actionLine(moment, phone) : undefined;
-  const taught = form === "strip" ? asks?.line(rules) : words.opening.lines[moment](rules);
+  const action = acts ? (wayThere ?? actionLine(moment, phone)) : undefined;
+  const reason = words.opening.lines[moment](rules);
+  const saysTheNextPress = wayThere !== undefined && reason === sightOf(moment, rules);
+  const taught = form === "strip" ? asks?.line(rules) : saysTheNextPress ? undefined : reason;
   return {
     form,
     aspect,
@@ -98,6 +102,12 @@ const actionLine = (moment: OpeningMoment, phone: boolean): string | undefined =
   if (!(moment in words.opening.actions)) return undefined;
   const line = words.opening.actions[moment as keyof typeof words.opening.actions];
   return typeof line === "string" ? line : line[phone ? "phone" : "desktop"];
+};
+
+const wayTo = (moment: OpeningMoment, onMap: boolean): string | undefined => {
+  const spec = OPENING[moment];
+  if (!("doneOn" in spec) || spec.doneOn === (onMap ? "map" : "realm")) return undefined;
+  return words.opening.goTo[spec.doneOn];
 };
 
 const sightOf = (moment: OpeningMoment, rules: OpeningRules): string | undefined =>

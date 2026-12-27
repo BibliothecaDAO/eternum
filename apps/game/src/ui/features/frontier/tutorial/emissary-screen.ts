@@ -47,11 +47,11 @@ export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: num
       );
 
 const emissaryCard = (lesson: EmissaryLesson, look: HudLook, width: number): UiBox => {
-  const { aspect, completed, action, sight, picture, line = "" } = lesson;
+  const { aspect, completed, action, sight, picture, line } = lesson;
   const { type, tone } = look;
   const skips = lesson.skipping && row(skipControls(lesson, look), { gap: 4, wrap: true });
   const taught = [
-    text(line, type.body, tone.ink, { shrink: true }),
+    line !== undefined && text(line, type.body, tone.ink, { shrink: true }),
     sight !== undefined && sight !== line && text(sight, type.strong, tone.ink, { shrink: true }),
     action && lessonAction(action, look),
   ];

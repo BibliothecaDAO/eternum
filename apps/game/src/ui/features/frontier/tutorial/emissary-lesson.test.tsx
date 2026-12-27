@@ -44,6 +44,11 @@ const CardSaying = ({ says }: { says: string }) => {
   return null;
 };
 
+const isDoneOnTheMap = (moment: OpeningMoment): boolean => {
+  const spec = OPENING[moment];
+  return !("doneOn" in spec) || spec.doneOn === "map";
+};
+
 const teach = (
   { phone = false, ...shown }: Partial<LessonShown> & Pick<LessonShown, "moment">,
   sheet: string | null = null,
@@ -55,6 +60,7 @@ const teach = (
     rules: OPENING_RULES,
     status: "showing",
     phone,
+    onMap: isDoneOnTheMap(shown.moment),
     dismiss,
     skipAll,
     ...shown,
@@ -232,6 +238,28 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.textContent).toContain(words.opening.sights.spire(veil));
     expect(asksWhatToDo()).toBeUndefined();
   });
+
+  it.each([
+    ["barracks", true, words.opening.goTo.realm],
+    ["explore", false, words.opening.goTo.map],
+    ["attack", false, words.opening.goTo.map],
+    ["well-lore", false, words.opening.goTo.map],
+    ["shrine-lore", false, words.opening.goTo.map],
+  ] as const)(
+    "tells the way to the %s lesson's screen while another is shown, and no press of it",
+    (moment, onMap, way) => {
+      const pressesThere = Object.values(words.opening.nextPress);
+      for (const phone of [true, false]) {
+        teach({ moment, phone, onMap });
+        expect(asksWhatToDo()).toBe(way);
+        press(words.opening.showLesson);
+        expect(asksWhatToDo()).toBe(way);
+        for (const each of nonEmpty(pressesThere)) expect(dock()!.textContent).not.toContain(each);
+        teach({ moment, phone, onMap: !onMap });
+        expect(dock()!.textContent).not.toContain(way);
+      }
+    },
+  );
 
   it("says to tap a lit tile on a phone and to right-click it on a computer", () => {
     teach({ moment: "explore", phone: true });

@@ -1,5 +1,8 @@
 import { drawPart } from "@/testing/drawn-part";
+import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import type { UiBox, UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -112,4 +115,40 @@ it("names the day on a phone, opens Today, and counts 1 while a gift or the ques
     [QUEST.label, "1"],
     null,
   ]);
+});
+
+const pressedPieces = (node: UiNode): UiBox[] =>
+  node.kind !== "box" ? [] : [...(node.element?.press ? [node] : []), ...node.children.flatMap(pressedPieces)];
+const labelled = (node: UiNode, label: string): UiBox | undefined =>
+  node.kind !== "box"
+    ? undefined
+    : node.element?.tag === "span" && node.element.label === label
+      ? node
+      : node.children.map((child) => labelled(child, label)).find(Boolean);
+
+const QUEST: QuestView = {
+  icon: "hourglass",
+  label: "Deploy 1/1",
+  open: false,
+  standing: "completed",
+  color: [1, 1, 1, 1],
+  running: false,
+  waits: true,
+  ringShare: 1,
+  badge: { value: words.dayBanner.claim },
+  press: () => {},
+};
+
+it("counts a waiting quest and a waiting gift in the doors' own red badge", () => {
+  const day = { clock: MORNING, giftWaits: true, open: false, press: () => {} };
+  const stand = dayStand(look, { day, boons: [], quest: QUEST });
+  const news = kitOf(look).badge({ word: "1", face: "news" });
+  for (const label of [QUEST.label, words.gifts.one]) expect(labelled(stand, label)?.paint).toEqual(news.paint);
+});
+
+it("draws no plate behind the dial or the quest under the pointer", () => {
+  const day = { clock: MORNING, giftWaits: false, open: false, press: () => {} };
+  const pieces = pressedPieces(dayStand(look, { day, boons: [], quest: QUEST }));
+  expect(pieces).toHaveLength(2);
+  for (const piece of nonEmpty(pieces)) expect(piece.hover?.fill?.[3] ?? 0).toBe(0);
 });

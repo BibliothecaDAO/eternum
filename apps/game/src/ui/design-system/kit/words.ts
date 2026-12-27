@@ -1184,13 +1184,14 @@ const OPENING_WORDS = {
     "shrine-lore": "Find a shrine, move beside it, press Use.",
     city: "Train scouts for cheaper mist reveals.",
     barracks: "Pick the lit plot to build.",
-    deploy: "Press Deploy to send an army.",
+    deploy: { phone: "In Armies, press Deploy.", desktop: "Press Deploy to send an army." },
     explore: { phone: "Pick an army, tap a lit tile.", desktop: "Pick an army, right-click a lit tile." },
     attack: {
       phone: "Move beside the enemy, tap it, press Attack.",
       desktop: "Move beside the enemy, right-click it, press Attack.",
     },
   },
+  goTo: { realm: "Press Realm first.", map: `Press ${layerName(0)} first.` },
   sights: {
     attack: firstFightNextPress,
     spire: spireSight,

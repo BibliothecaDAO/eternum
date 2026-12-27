@@ -15,6 +15,7 @@ import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 
+import { useArmyRefill } from "../army/army-refill";
 import { closeDeployOrder } from "../hud/one-panel";
 import { useSeasonRank } from "../board/season-board";
 import { useResearchReady } from "../research/research-facts";
@@ -216,7 +217,9 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   });
 
   const [armiesAsked, setArmiesAsked] = useState(false);
-  const isOwnArmyPicked = own !== null && isMapView && armies.some(({ explorerId }) => explorerId === selectedId);
+  const pickedArmy = armies.find(({ explorerId }) => explorerId === selectedId) ?? null;
+  const holdsRefill = useArmyRefill(own && pickedArmy) !== undefined;
+  const isOwnArmyPicked = own !== null && isMapView && pickedArmy !== null;
   const armiesStand = !desktop && slots !== null && (armiesAsked || isOwnArmyPicked);
   const backToTheBar = () => {
     setArmiesAsked(false);
@@ -233,7 +236,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       const pickedSlot = armySlots?.find((slot) => slot.kind === "army" && slot.selected && slot.pick);
       const strip =
         pickedSlot?.kind === "army" && openArmy && !tray
-          ? { open: surface === "army", press: surface === "army" ? close : () => openArmy(pickedSlot.id) }
+          ? { open: surface === "army", holdsRefill, press: surface === "army" ? close : () => openArmy(pickedSlot.id) }
           : null;
       const visitors = [
         cart && cartChip(day.clock.secondsLeft, surface === "cart", toggle("cart"), look),

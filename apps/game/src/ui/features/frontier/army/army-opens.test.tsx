@@ -179,6 +179,18 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     expect(useUIStore.getState().mapSelection).toEqual({ kind: "army", entityId: ARMY, tile: "own" });
   });
 
+  it("names the Refill over the picked army only while its panel holds one", async () => {
+    const store = await renderHud();
+    await act(async () => store.applyFacts(sellingFragments(store) as never));
+    await select(ARMY);
+    const refill = words.shop.items.StaminaRefill.short;
+    const strip = () => host.querySelector(`button[aria-label="${words.hud.armyDetails}"]`)!.textContent;
+    expect(strip()).toContain(words.unitDetails.relics);
+    expect(strip()).not.toContain(refill);
+    await leaveStamina(store, 0);
+    expect(strip()).toContain(refill);
+  });
+
   it("opens the army's card from its token", async () => {
     await renderHud();
     await select(ARMY);

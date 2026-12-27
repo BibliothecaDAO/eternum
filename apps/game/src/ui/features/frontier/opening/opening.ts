@@ -51,6 +51,7 @@ interface OpeningEntry {
   readonly teacher: OpeningTeacher;
   readonly parts: readonly string[];
   readonly toldOnMap?: true;
+  readonly doneOn?: "realm" | "map";
   readonly asks?: { readonly sheet: string; readonly line: (rules: OpeningRules) => string };
   readonly skipForVeteran?: boolean;
   readonly reachedWhen: (ctx: OpeningContext) => boolean;
@@ -81,6 +82,7 @@ export const OPENING = {
     icon: "barracks",
     teacher: 2,
     parts: ["building-list"],
+    doneOn: "realm",
     asks: { sheet: words.build, line: words.opening.inSheet.barracks },
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.hasBarracks,
@@ -101,6 +103,7 @@ export const OPENING = {
     icon: "explore",
     teacher: 4,
     parts: [],
+    doneOn: "map",
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.hasFoundEnemy,
     showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && !ctx.hasFoundEnemy && ctx.wheatNeed !== "out",
@@ -110,6 +113,7 @@ export const OPENING = {
     icon: "attack",
     teacher: 1,
     parts: [],
+    doneOn: "map",
     skipForVeteran: true,
     toldOnMap: true,
     reachedWhen: (ctx) => ctx.hasWonFight,
@@ -212,6 +216,7 @@ export const OPENING = {
     icon: "well",
     teacher: 4,
     parts: [],
+    doneOn: "map",
     reachedWhen: (ctx) => ctx.hasWellLore,
     showsWhen: (ctx) => ctx.hasWellLore,
   },
@@ -219,6 +224,7 @@ export const OPENING = {
     icon: "shrine",
     teacher: 4,
     parts: ["depth-tabs"],
+    doneOn: "map",
     reachedWhen: (ctx) => ctx.hasShrineLore,
     showsWhen: (ctx) => ctx.hasShrineLore,
   },

@@ -126,13 +126,13 @@ export const dayTip = (clock: DayClock): string =>
     .join(" · ");
 
 export const GIFT_ON_THE_SUN: BadgeOptions = {
-  iconUrl: iconUrl("reward-chest"),
+  word: "1",
   label: words.gifts.one,
-  size: "large",
+  face: "news",
 };
 
 const newsOfTheDay = (giftWaits: boolean, quest: QuestView | null): BadgeOptions | undefined => {
-  if (giftWaits) return { word: "1", label: words.gifts.one, face: "news" };
+  if (giftWaits) return GIFT_ON_THE_SUN;
   return quest?.waits ? { word: "1", label: quest.label, face: "news" } : undefined;
 };
 

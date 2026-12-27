@@ -385,14 +385,14 @@ it.each([
       );
       expect(initialDock).not.toBeNull();
       expect(initialDock?.dataset.tutorialForm).toBe("reminder");
-      expect(initialDock?.querySelector("[data-tutorial-action]")?.textContent).toContain(
-        wordTable.opening.actions.explore[layout],
-      );
+      const asksWhatToDo = () => document.querySelector("[data-tutorial-action]")?.textContent;
+      expect(asksWhatToDo()).toBe(wordTable.opening.goTo.map);
 
       await act(async () => {
         window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=2&row=2");
         window.dispatchEvent(new Event("urlChanged"));
       });
+      expect(asksWhatToDo()).toBe(wordTable.opening.actions.explore[layout]);
       expect(useOpeningStore.getState().showing).toBe("explore");
       expect(document.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
 

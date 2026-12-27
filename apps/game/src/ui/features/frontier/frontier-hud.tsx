@@ -192,6 +192,7 @@ function FrontierHudBodyView({
               rules: lesson.rules,
               status: lesson.status,
               phone: !desktop,
+              onMap: isMapView,
               dismiss: opening.dismiss,
               skipAll: opening.skipAll,
               show: showFight(lesson),

@@ -7,7 +7,7 @@ import { modelPath } from "@/three/utils/model-url";
 import { ASPECT_HEX, SIDE_HEX } from "@/tokens";
 import type { ArmyFace } from "@/ui/design-system/army-face";
 
-export const ARMY_FACE_LIGHT = WORLD_ATMOSPHERE_PRESETS.dusk!;
+export const ARMY_FACE_LIGHT = WORLD_ATMOSPHERE_PRESETS.day!;
 
 export interface FacePose {
   clip: string;
