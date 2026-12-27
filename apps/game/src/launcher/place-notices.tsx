@@ -9,11 +9,12 @@ import { column, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { clearOfHall } from "./hall/hall-place";
 import { underHead } from "./place-frame";
 import { useStandingPlace } from "./standing";
 import { usePlaceNotice } from "./use-place-view";
 
-const NOTICE = { width: 340, height: 56, gap: 6 };
+const NOTICE = { width: 340, gap: 6 };
 
 const LOST_ICON = iconUrl("network-off");
 let keptIcon: HTMLImageElement | null = null;
@@ -25,18 +26,22 @@ const keepLostIcon = () => {
 export const PlaceNotices = () => {
   const online = useOnline();
   useEffect(keepLostIcon, []);
-  const stands = useStandingPlace(({ standing }) => standing !== null);
+  const place = useStandingPlace(({ standing }) => standing?.name ?? null);
   const retryAlerts = useAlertsAttention(({ retry }) => retry);
-  return stands && (!online || retryAlerts) ? <NoticesUnderHead offline={!online} retryAlerts={retryAlerts} /> : null;
+  if (place === null || (online && !retryAlerts)) return null;
+  return <NoticesOver offline={!online} retryAlerts={retryAlerts} inHall={place === "hall"} />;
 };
 
 interface Told {
   offline: boolean;
   retryAlerts: (() => void) | null;
+  inHall: boolean;
 }
 
-const NoticesUnderHead = ({ offline, retryAlerts }: Told) => {
-  usePlaceNotice(useCallback((screen) => noticesUnderHead(screen, { offline, retryAlerts }), [offline, retryAlerts]));
+const NoticesOver = ({ offline, retryAlerts, inHall }: Told) => {
+  usePlaceNotice(
+    useCallback((screen) => noticesOver(screen, { offline, retryAlerts, inHall }), [offline, retryAlerts, inHall]),
+  );
   useEffect(() => {
     if (offline) return readAgainOnceBack;
   }, [offline]);
@@ -47,12 +52,12 @@ const readAgainOnceBack = () => {
   if (navigator.onLine) void appQueryClient.refetchQueries({ type: "active" });
 };
 
-const noticesUnderHead = ({ width, height, phone }: PlaceScreen, { offline, retryAlerts }: Told): UiBox => {
-  const { side, top } = underHead(phone);
+const noticesOver = ({ width, height, phone }: PlaceScreen, { offline, retryAlerts, inHall }: Told): UiBox => {
+  const { side, top } = inHall ? clearOfHall(phone) : underHead(phone);
   const across = phone ? width - side * 2 : NOTICE.width;
   return column(
     [
-      offline && { ...reconnecting(), width: across, height: NOTICE.height, align: "center" },
+      offline && { ...reconnecting(), width: across },
       retryAlerts && { ...alertsStillOn(retryAlerts, appLook()), width: across },
     ],
     {

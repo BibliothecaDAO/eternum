@@ -1,4 +1,5 @@
 import type { PlayerNames } from "@/hooks/use-player-profile";
+import { alertsStillOn } from "@/pwa/alerts-attention";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
@@ -30,6 +31,7 @@ export interface LostConnection {
 
 interface NewsBand {
   connection: LostConnection | null;
+  retryAlerts: (() => void) | null;
   news: readonly News[];
   nameOf: PlayerNames["reading"];
   aspectOf: (player: bigint) => AspectId | null;
@@ -39,6 +41,7 @@ const TOP = { desktop: parseFloat(HUD_LAYOUT.header), frontier: 100, blitz: 140 
 const GAP = 8;
 const SIDE = 16;
 const WIDEST = 640;
+const NOTICE_WIDEST = 480;
 
 const CONNECTION_LINES: Record<LostConnection["state"], string> = {
   reconnecting: words.offlineBanner.reconnecting,
@@ -55,9 +58,11 @@ export const newsBandScreen = (
   width: number,
 ): { node: UiBox; top: number; foot: number } => {
   const across = Math.min(WIDEST, width - SIDE * 2);
+  const notice = { width: Math.min(NOTICE_WIDEST, across) };
   const news = band.news.map((each) => ({ ...newsCard(each, band, look), key: each.id, width: across }));
   const cards = [
-    band.connection && connectionNotice(band.connection, look),
+    band.connection && { ...connectionNotice(band.connection, look), ...notice },
+    band.retryAlerts && { ...alertsStillOn(band.retryAlerts, look), ...notice },
     news.length > 0 && column(news, { gap: GAP, untouched: true }),
   ];
   const top = topOf(look);

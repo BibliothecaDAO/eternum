@@ -245,7 +245,7 @@ chevron.
   `/lab/app/home/message/<name>` (`shell/lab/lab-messages.tsx`).
 - **No connection** (`launcher/place-notices.tsx`): while the browser is offline, a notice under the top row of any
   place says Reconnecting…, at home where its news stands; back online, the open place reads its data again.
-- **Alerts still on** (the same notices, in a match its own notice): when an account leaves and this device's alerts
+- **Alerts still on** (the same notices; in every match the news band): when an account leaves and this device's alerts
   could not be turned off, it says so with Retry, until they are off.
 - **About** (`launcher/windows/about-window.tsx`, in a computer's bar, with no address of its own): the Guide, the
   community links, each in a new tab, and Terms, Privacy and Credits, read in a window over it (`reading-window.tsx`;
@@ -854,9 +854,9 @@ standing popups take one turn at a time: one due while another stands waits for 
 open in the order of `STANDING_PROMPTS` (a gift reveal arriving under a banner opens when the banner ends;
 `shell/standing-prompts.ts`). News cards take the same turn. Every announcement is one card of the band under the top
 bar (`news-headlines/news-band.tsx`, drawn by `news-band-screen.ts`; icon, Faction mark where it has one, kicker, title,
-line, timer bar): a lost connection first, then the news, then the newest notice, its kicker by its kind (Blocked, Done,
-Warning, Notice; older notices stay in the Feed). In Frontier a fight at a Deep site of yours is a card: your guard
-under attack or fallen, your Faction's site under attack, one per site per 30 min
+line, timer bar): a lost connection first, then a leaving account's alerts still on, the news, and the newest notice,
+its kicker by its kind (Blocked, Done, Warning, Notice; older notices stay in the Feed). In Frontier a fight at a Deep
+site of yours is a card: your guard under attack or fallen, your Faction's site under attack, one per site per 30 min
 (`news-headlines/deep-attack-headlines.ts`). A line the map draws at a tile (an order, why none) stands under every HUD
 part (`HUD_LAYERS.map`). Code: `hooks/store/use-day-end-store.ts`, `ExpeditionRollover`, `rollover/day-done.tsx`,
 `day-end.tsx` and `day-end-screen.ts`.

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
+import { useAlertsAttention } from "@/pwa/alerts-attention";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
@@ -133,6 +134,7 @@ it("writes a player's name in the colour of their Aspect", () => {
   const { node } = newsBandScreen(
     {
       connection: null,
+      retryAlerts: null,
       news: [{ id: "1", icon: "realm", eyebrow: "News", title: "Xeswet", line: [{ player: 1n }], lastsMs: 8000 }],
       nameOf: () => ({ state: "named", text: "Maelis", claimed: true }),
       aspectOf: () => 4,
@@ -171,6 +173,21 @@ it("follows the stream: nothing while connected, no retry while it retries by it
   expect(reload).toHaveBeenCalledWith("new-version");
   reload.mockRestore();
 });
+
+it.each(["frontier", "blitz"] as const)(
+  "says in a %s match that the alerts of an account that left are still on, and turns them off again when asked",
+  async (mode) => {
+    const retry = vi.fn(() => useAlertsAttention.setState({ retry: null }));
+    await draw(null, mode);
+    expect(cards("alert")).toEqual([]);
+    await act(async () => useAlertsAttention.setState({ retry }));
+    expect(cards("alert").map((card) => card.textContent)).toEqual([`${words.notificationAttention}${words.retry}`]);
+    expect(useNoticeBandStore.getState().foot).toBeGreaterThan(0);
+    await act(async () => cards("alert")[0]!.querySelector("button")!.click());
+    expect(retry).toHaveBeenCalledOnce();
+    expect(cards("alert")).toEqual([]);
+  },
+);
 
 it("stands the lost connection above the news, and says where both end while they stand", async () => {
   const foot = () => useNoticeBandStore.getState().foot;

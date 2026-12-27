@@ -4,7 +4,15 @@ import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
-import { inTheMiddle, type PlaceDoors, placeMeasures, placeOnBar, type PlaceRoom } from "../place-frame";
+import {
+  inTheMiddle,
+  type PlaceDoors,
+  placeMeasures,
+  placeOnBar,
+  type PlaceRoom,
+  STACK_GAP,
+  underHead,
+} from "../place-frame";
 import type { Purse } from "../use-purse";
 
 const PANE = {
@@ -51,6 +59,13 @@ const paneRoom = ({ width: across, phone }: PlaceScreen) => {
   return { side, width: Math.min(width, across - side * 2), tallest, landInSight };
 };
 
+const underTabs = (top: number): number => top + TABS.height + TABS.gap;
+
+export const clearOfHall = (phone: boolean): { side: number; top: number } => {
+  const { side, top } = underHead(phone);
+  return phone ? { side, top: underTabs(top) } : { side: side + PANE.desktop.width + STACK_GAP, top };
+};
+
 export const hallRowsWidth = (screen: PlaceScreen): number => paneRoom(screen).width - INSIDE.side * 2 - BESIDE_LIST;
 
 const onceLanded =
@@ -89,7 +104,7 @@ export const ownHallPlace = (
     frame,
     ({ top, foot }) => {
       const { side, width: across } = paneRoom(screen);
-      const under = plates ? { top: top + TABS.height + TABS.gap, foot } : { top, foot };
+      const under = plates ? { top: underTabs(top), foot } : { top, foot };
       return [
         ...(signs?.(under) ?? []),
         plates &&

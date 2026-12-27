@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 
 import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
 import { useFramePart } from "@/hooks/use-frame-part";
-import { alertsStillOn, useAlertsAttention } from "@/pwa/alerts-attention";
 import type { PlayScene } from "@/play/navigation/play-route";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -20,20 +19,15 @@ let told = false;
 export const FrameNotices = () => {
   const undrawn = usePlayRouteReadinessStore((state) => state.sceneFailure?.scene ?? null);
   const reopened = useReopenedCause();
-  const retryAlerts = useAlertsAttention((state) => state.retry);
   useFramePart(
     "notice",
-    undrawn || reopened || retryAlerts
+    undrawn || reopened
       ? {
           build: ({ look, width }) =>
-            column(
-              [
-                undrawn && sceneNotDrawn(undrawn, look),
-                retryAlerts && alertsStillOn(retryAlerts, look),
-                reopened && openedAgain(reopened, look),
-              ],
-              { width, gap: 6 },
-            ),
+            column([undrawn && sceneNotDrawn(undrawn, look), reopened && openedAgain(reopened, look)], {
+              width,
+              gap: 6,
+            }),
         }
       : null,
   );

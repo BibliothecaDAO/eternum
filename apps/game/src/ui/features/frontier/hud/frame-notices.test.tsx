@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
-import { useAlertsAttention } from "@/pwa/alerts-attention";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { words } from "@/ui/design-system/kit/words";
 import * as pageNavigations from "@/utils/page-navigation";
@@ -54,17 +53,5 @@ it.each([
   expect(container.querySelector('[role="alert"]')?.textContent).toContain(line);
   act(() => buttonSeen(container, words.tryAgain)!.click());
   expect(reload).toHaveBeenCalledOnce();
-  await unmount();
-});
-
-it("says the alerts of an account that left are still on, and turns them off again when asked", async () => {
-  const retry = vi.fn();
-  const { container, unmount } = await render();
-  await act(async () => useAlertsAttention.setState({ retry }));
-  expect(container.querySelector('[role="alert"]')?.textContent).toContain(words.notificationAttention);
-  act(() => buttonSeen(container, words.retry)!.click());
-  expect(retry).toHaveBeenCalledOnce();
-  await act(async () => useAlertsAttention.setState({ retry: null }));
-  expect(seenText(container)).toBe("");
   await unmount();
 });

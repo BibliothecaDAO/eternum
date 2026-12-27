@@ -5,6 +5,7 @@ import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
 import { useGameView } from "@/hooks/use-game-view";
 import { playerAspectOf, usePlayerAspects } from "@/hooks/use-player-aspect";
 import { usePlayerNames } from "@/hooks/use-player-profile";
+import { useAlertsAttention } from "@/pwa/alerts-attention";
 import { recoverGameSyncSession } from "@/sync/active-game-client";
 import type { HudMode } from "@/tokens";
 import { words } from "@/ui/design-system/kit/words";
@@ -25,13 +26,14 @@ const HEADLINE_THEME_MAP: Record<ThemedHeadlineType, Pick<News, "icon" | "tone">
 
 export const NewsBand = ({ headline, mode }: { headline: Headline | null; mode: HudMode }) => {
   const connection = useLostConnection();
+  const retryAlerts = useAlertsAttention(({ retry }) => retry);
   const notice = useNoticeNews();
   const names = usePlayerNames();
   const aspects = usePlayerAspects();
   const news = [headline && headlineNews(headline), mode === "frontier" && notice].filter((each) => !!each);
   useGameView("notice", mode, (look, { width }) => {
     const { node, top, foot } = newsBandScreen(
-      { connection, news, nameOf: names.reading, aspectOf: (player) => playerAspectOf(aspects, player) },
+      { connection, retryAlerts, news, nameOf: names.reading, aspectOf: (player) => playerAspectOf(aspects, player) },
       look,
       width,
     );
