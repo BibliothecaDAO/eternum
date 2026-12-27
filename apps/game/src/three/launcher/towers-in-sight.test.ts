@@ -165,6 +165,11 @@ it.each(SCREENS.flatMap(([width, height]) => ([null, "board"] as const).map((ope
   },
 );
 
+const isSaying =
+  (said: string) =>
+  ({ children }: UiBox): boolean =>
+    children.some((child) => child.kind === "text" && child.text === said);
+
 const RICH = { lords: 1_234_567n * 10n ** 18n, fragments: 12_500 };
 const NAMED = { ...WAYS, player: { name: "Gwenllian Aberffraws", portraitUrl: null, tier: undefined } };
 
@@ -249,6 +254,27 @@ it("lets a phone's panel grow by its Join line into the water under the names", 
   const pane = paneIn(shown)!;
   expect(pane.maxHeight).toBeGreaterThanOrEqual(sizeWithin({ ...pane, maxHeight: undefined }, pane.width!).height);
 });
+
+it.each(["board", "prizes", "past"] as const)(
+  "keeps the next season's Pre-register whole in a computer's window with %s open",
+  (opened) => {
+    const shown = seasonScreen(
+      {
+        ...AT_REST,
+        view: { state: "race", race: RACE, past: PAST },
+        pools: PRIZES,
+        next: { title: "Season 3", line: "", isRegistered: false },
+        opened,
+        feetIn: () => [],
+      },
+      DOORS,
+      { width: 1440, height: 900, phone: false },
+    );
+    const pane = paneIn(shown)!;
+    expect(boxIn(pane, isSaying(words.preseason.register))).not.toBeNull();
+    expect(sizeWithin({ ...pane, maxHeight: undefined }, pane.width!).height).toBeLessThanOrEqual(pane.maxHeight!);
+  },
+);
 
 it.each(["result", "prizes", "past"] as const)(
   "shows every line again when the open %s goes away on a phone",

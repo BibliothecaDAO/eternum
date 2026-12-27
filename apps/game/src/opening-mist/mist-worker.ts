@@ -5,7 +5,7 @@ export interface MistCanvas {
   isStill: boolean;
 }
 export type MistOrder = MistCanvas | { width: number; height: number } | { share: number } | { opens: boolean };
-export type MistNews = "drawn" | "cleared";
+export type MistNews = "drawn" | "slow" | "cleared";
 
 declare const VERTEX_SHADER: string;
 declare const NOISE_SHADER: string;
@@ -117,6 +117,7 @@ const startMist = ({ canvas, width, height, isStill }: MistCanvas): ((order: Mis
     quickest = Math.min(quickest, painter.timed(now));
     timedFrames += 1;
     isWhole = timedFrames === TIMED_FRAMES && quickest <= DRAWS_WHOLE_WITHIN_MS;
+    if (timedFrames === TIMED_FRAMES && !isWhole) tell("slow");
     if (!isWhole) return;
     fit();
     painter.paint(now);

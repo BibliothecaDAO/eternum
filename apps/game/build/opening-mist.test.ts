@@ -57,6 +57,7 @@ const lift = async () => {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
   for (const mark of ["bootState", "bootCover"]) delete root.dataset[mark];
@@ -93,6 +94,79 @@ it("fills the logo with gold as far as the loading has come, then lets it leave 
   mark.tell("gone");
   expect(mark.ended).toHaveBeenCalledOnce();
   expect(shell().dataset.mark).toBeUndefined();
+});
+
+it("rests the logo between its frames once the mist finds the device slow", async () => {
+  const { tell, mark } = await openPage();
+  tell("drawn");
+  expect(mark.asked).not.toContainEqual({ rests: true });
+  tell("slow");
+  expect(mark.asked.at(-1)).toEqual({ rests: true });
+  expect(hasMist()).toBe(true);
+});
+
+const TRIANGLE = {
+  size: [10, 10],
+  points: [1, 1, 9, 1, 5, 9],
+  lit: [0, 128, 255],
+  level: [0],
+  starts: [0],
+  ends: [2],
+  index: [0, 1, 2],
+};
+
+const drawLogo = async () => {
+  const scripts: string[] = [];
+  vi.stubGlobal(
+    "Blob",
+    class {
+      constructor([script]: [string]) {
+        scripts.push(script);
+      }
+    },
+  );
+  await openPage();
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "performance"] });
+  const [drawnApart, told]: [number[], MarkNews[]] = [[], []];
+  let apart = 0;
+  const pen: Record<string, unknown> = {
+    getProgramParameter: () => true,
+    getUniformLocation: (_: unknown, name: string) => name,
+    uniform1f: (name: string, value: number) => {
+      if (name === "apart") apart = value;
+    },
+    drawElements: () => drawnApart.push(apart),
+  };
+  const gl = new Proxy(pen, { get: (known, name: string) => known[name] ?? (() => ({})) });
+  const worker = {
+    postMessage: (news: MarkNews) => told.push(news),
+    onmessage: null as ((order: { data: MarkOrder }) => void) | null,
+  };
+  new Function("self", "fetch", scripts[1]!)(worker, async () => ({ json: async () => TRIANGLE }));
+  const order = (data: MarkOrder) => worker.onmessage!({ data });
+  order({ canvas: { getContext: () => gl } as unknown as OffscreenCanvas, pixels: 10, box: 3, mark: "/mark.json" });
+  await vi.advanceTimersByTimeAsync(0);
+  return { drawnApart, told, order };
+};
+
+it("opens a resting logo at once when the loading ends, and draws its opening whole", async () => {
+  const { drawnApart, told, order } = await drawLogo();
+  order({ rests: true });
+  await vi.advanceTimersByTimeAsync(1_000);
+  const beforeRest = drawnApart.length;
+  while (drawnApart.length === beforeRest) await vi.advanceTimersByTimeAsync(1);
+  const resting = drawnApart.length;
+  await vi.advanceTimersByTimeAsync(20);
+  expect(drawnApart).toHaveLength(resting);
+  order({ opens: true });
+  await vi.advanceTimersByTimeAsync(20);
+  expect(drawnApart.length).toBeGreaterThan(resting);
+  await vi.advanceTimersByTimeAsync(1_000);
+  const opening = drawnApart.slice(resting);
+  expect(told).toEqual(["drawn", "gone"]);
+  expect(opening[0]).toBe(0);
+  expect(opening).toEqual([...opening].sort((one, other) => one - other));
+  expect(opening.length).toBeGreaterThan(40);
 });
 
 it.each([
