@@ -49,6 +49,7 @@ const OpenPage = ({ page, turn, read, close }: Reading) => {
       line: `${words.news.updated} ${updated}`,
       close,
       computerWidth: COMPUTER_WIDTH,
+      reading: true,
       over: (phone) => FOOTER_PAGES.some((each) => each === page) && [footerTabs(page, turn, phone)],
       body: () => readingLines(sections, follow),
     }),

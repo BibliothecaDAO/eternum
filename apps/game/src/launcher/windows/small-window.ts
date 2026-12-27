@@ -27,6 +27,7 @@ interface WindowOptions {
   actions?: UiChildren;
   attributes?: Readonly<Record<string, string>>;
   computerWidth?: number;
+  reading?: boolean;
 }
 
 interface SmallWindowOptions extends Omit<WindowOptions, "body" | "over"> {
@@ -54,7 +55,7 @@ export const smallWindow = (options: SmallWindowOptions): SmallWindow => ({
 });
 
 const windowWithin = (
-  { title, line, cue, close, over, body, gap = 12, actions, attributes }: WindowOptions,
+  { title, line, cue, close, over, body, gap = 12, actions, attributes, reading }: WindowOptions,
   { width, maxHeight }: { width: number; maxHeight: number },
 ): UiBox =>
   frame({
@@ -68,6 +69,7 @@ const windowWithin = (
     width,
     maxHeight,
     attributes,
+    reading,
   });
 
 interface Question {
