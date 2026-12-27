@@ -27,6 +27,7 @@ import {
   SHEET_WAIT_MS,
   VEIL,
   armyDeployed,
+  armyEntered,
   armyOnScreen,
   armyRegion,
   armySelected,
@@ -40,6 +41,7 @@ import {
   clickToResultStep,
   deployFromTheDock,
   elementAt,
+  enterLayer,
   exactly,
   exploreBesideArmy,
   focusTheArmyFromItsDock,
@@ -451,20 +453,55 @@ const refillTheArmy =
     return { bought: refill.name, shown, onTheMap, watching: true, region: panel.region };
   };
 
+const SPIRE_KEY = elementAt('[data-map-key="spire"]');
+
+async function keyWithThePanelOpen(browser, readKey) {
+  const { sheet } = await openTheArmyPanel(browser);
+  if (!sheet) return { panel: null, key: null };
+  if (!onADesktop()) {
+    const underThePanel = browser.read(readKey);
+    if (underThePanel) return { panel: sheet, underThePanel, key: null };
+    await closeEverySheet(browser);
+    await focusTheArmyFromItsDock(browser);
+  }
+  const key = await readUntil(() => browser.read(readKey), Boolean, SHEET_WAIT_MS);
+  return { panel: onADesktop() ? browser.read(SHEET_NAME) : sheet, key };
+}
+
+async function askToEnterWithThePanelOpen({ browser, extraScreenshot }) {
+  const { panel, underThePanel, key } = await keyWithThePanelOpen(browser, SPIRE_KEY);
+  extraScreenshot("enter-key");
+  return panel && key ? { panel, ...(await pressSpire({ browser })) } : { panel, underThePanel, key };
+}
+
+function theEnterKeyAsks({ played, seen }) {
+  if (!played.panel) return failed("the picked army's panel is not open", played);
+  if (played.underThePanel) return failed("a key stands under the phone's panel", played);
+  if (!played.state) return failed("no Enter key stands at the picked army's Spire", played);
+  return spireCardOffers(VEIL)({ played, seen });
+}
+
 async function refillFromTheMap({ browser, extraScreenshot }) {
+  await openTheArmyPanel(browser);
   browser.read(`(window.__labChain.passHours(1), true)`);
   const held = await barFallsTo(browser, SPENT_TO);
   const inTheSheet = await offeredRefill(browser);
-  await closeEverySheet(browser);
-  await focusTheArmyFromItsDock(browser);
-  const refill = await readUntil(() => browser.read(REFILL_ON_THE_MAP), Boolean, SHEET_WAIT_MS);
+  const { panel, key: refill } = await keyWithThePanelOpen(browser, REFILL_ON_THE_MAP);
   extraScreenshot("refill-on-the-map");
-  if (!inTheSheet || !refill) return { inTheSheet, refill, held };
+  if (!inTheSheet || !panel || !refill) return { inTheSheet, panel, refill, held };
   const gives = gainSaidBy(inTheSheet);
   reportTheFirstFrame(browser, "refilled-on-the-map", refilledOnTheMap(held + gives));
   browser.tap(refill.offset);
-  return { bought: refill.name, held, gives, watching: true, region: refill.region };
+  return { bought: refill.name, held, gives, panel, watching: true, region: refill.region };
 }
+
+const refillOnTheMapStep = (name) =>
+  clickToResultStep(
+    name,
+    "UseItem",
+    refillFromTheMap,
+    ({ played }) => played.watching && { watch: "refilled-on-the-map" },
+  );
 
 const refillStep = (name, prepare) =>
   clickToResultStep(name, "UseItem", refillTheArmy(prepare), ({ played }) => played.watching && { watch: "refilled" });
@@ -477,12 +514,15 @@ export const REPEATED_REFILL_STEPS = [
       await spendTheRefilledBar(browser);
     }),
   ),
-  clickToResultStep(
-    "refill-5-on-the-map",
-    "UseItem",
-    refillFromTheMap,
-    ({ played }) => played.watching && { watch: "refilled-on-the-map" },
-  ),
+  refillOnTheMapStep("refill-5-on-the-map"),
+];
+
+export const ARMY_KEYS_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "enter-key-with-the-panel-open", play: askToEnterWithThePanelOpen, watchMs: 0, verify: theEnterKeyAsks },
+  { name: "enter-the-veil", play: enterLayer(VEIL), watchMs: 1_500, verify: armyEntered(1) },
+  refillStep("refill-in-the-panel"),
+  refillOnTheMapStep("refill-key-with-the-panel-open"),
 ];
 
 export const SHOP_ACTION_STEPS = [
