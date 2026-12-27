@@ -42,6 +42,7 @@ import {
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type NodeMaterial } from "three/webgpu";
 
 import { ClipTroopActor, loadClipTroopTemplate } from "../characters/clip-troops/clip-troop-actor";
+import { removeShieldLogo } from "../characters/clip-troops/shield-logo";
 import { CLIP_TROOP_MODELS, TROOP_CLIPS } from "../characters/clip-troops/clip-troop-models";
 
 import { isTripoTroopNodeMaterial } from "../materials/tripo-model-material";
@@ -253,8 +254,9 @@ class Shield {
 
   private async load(category: TroopType, version: number) {
     const model = CLIP_TROOP_MODELS[category];
-    const template = await loadClipTroopTemplate(model);
+    const template = await loadClipTroopTemplate(model, "low");
     if (this.version !== version) return template.dispose();
+    removeShieldLogo(template.scene);
     const actor = new ClipTroopActor(template);
     const removePaint = paintBust(actor.object, this.bust);
     this.release = () => {
@@ -277,6 +279,7 @@ class Shield {
     for (const { part, at, z } of this.front) standsFlat(part, at, z, eye, from);
     this.lift += ((this.army.selected ? 1 : 0) - this.lift) * Math.min(1, seconds * 9);
     this.block.position.y = this.lift * SHIELD.rise;
+    this.beam.mesh.visible = this.lift > 0.001;
     this.beam.power.value = this.lift * 0.9;
     this.gold.emissiveIntensity = 1 + this.lift * 3;
     this.bust.middle.value = from.x - eye.x;
