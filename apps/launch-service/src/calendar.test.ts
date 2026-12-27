@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { frontierSeasonAt } from "../../../config/source/frontier/season";
+import { isSeasonGame } from "../../../packages/types/src/constants/seasons";
 import { D1CalendarStore } from "./calendar-store";
 import { runLaunchSchedule } from "./schedule";
 import { frontierSeasonRequest } from "./schemas";
@@ -54,6 +55,21 @@ test.each([1, 2, 10])("the calendar creates a %i-bag Frontier game once with the
       durationSeconds: (Date.parse(season.endsAt) - Date.parse(season.startsAt)) / 1000,
     },
   });
+});
+
+test("Season 2's own dates open a game the launcher takes for the season, numbered 2", async () => {
+  const { launches, calendar, tick } = stores();
+  const opening = new Date("2027-01-07T20:00:00Z");
+  const { season } = await calendar.set(
+    { phase: "frontier", startsAt: opening.toISOString(), endsAt: "2027-02-10T04:00:00.000Z" },
+    Date.parse("2027-01-02T00:00:00Z"),
+  );
+  expect(season).toBe(2);
+
+  await tick(opening);
+  const [game] = await launches.list("madara.frontier");
+  expect(game!.name).toBe("frontier-1799352000");
+  expect(isSeasonGame(game!.name)).toBe(true);
 });
 
 const seasonFrom = (startsAt: string) => ({
