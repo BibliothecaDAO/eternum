@@ -130,6 +130,7 @@ export class AppScreen {
       resize: (width, height) => this.interface.resize(width, height),
       advance: (seconds) => this.advanceMatch(seconds),
       renderFrame: (pipeline) => {
+        if (gameLayers.hud) (pipeline.overlayPasses ??= []).push(gameLayers.hud);
         if (this.holder === "match") this.interface.renderFrame(pipeline);
         else if (this.isMatchPictured) this.pictureOfMatch = this.interface.renderBehind(pipeline);
         else this.interface.prepareFrame(pipeline);

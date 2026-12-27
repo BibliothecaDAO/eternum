@@ -7,6 +7,7 @@ import { UiView, type UiViewStyle } from "@/three/ui/ui-view";
 import { WindowMove } from "@/three/ui/window-move";
 
 import { hudScaleFor } from "./hud-scale";
+import type { HudStage } from "./hud-stage";
 import { scaledPainter } from "./scaled-painter";
 
 const VOICES: Record<UiVoice, SoundId> = {
@@ -158,7 +159,15 @@ function createHost(style: string): HTMLElement {
   return host;
 }
 
-export const gameLayers = new GameLayers("position:absolute;z-index:2;pointer-events:none;", MATCH_SOUNDS);
+class MatchLayers extends GameLayers {
+  hud: HudStage | null = null;
+  override advance(seconds: number) {
+    super.advance(seconds);
+    this.hud?.advance(seconds);
+  }
+}
+
+export const gameLayers = new MatchLayers("position:absolute;z-index:2;pointer-events:none;", MATCH_SOUNDS);
 export const launcherLayers = new GameLayers("position:fixed;z-index:40;touch-action:none;", LAUNCHER_SOUNDS);
 
 let forward: GameLayers = gameLayers;
