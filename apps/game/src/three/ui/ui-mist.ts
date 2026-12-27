@@ -1,5 +1,5 @@
 import type { Node, UniformNode } from "three/webgpu";
-import { float, length, max, mix, sin, smoothstep, step, texture, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { clamp, float, length, max, mix, sin, smoothstep, step, texture, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { mistPicture } from "./ui-mist-picture";
 
 const BURST = { spread: 0.34, climbs: 0.17, turns: 0.02, inner: 0.44, licks: 0.8 };
