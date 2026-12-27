@@ -1,7 +1,7 @@
 import type { UiPlaced } from "./ui-layout";
 import type { UiPaint, UiText } from "./ui-node";
 import { tileCut, tileRim } from "./ui-tile-pen";
-import { textWidth } from "./ui-type";
+import { letterSizeOf, textWidth } from "./ui-type";
 
 interface Area {
   left: number;
@@ -31,7 +31,7 @@ const lettersIn = (placed: UiPlaced, { style, align }: UiText): Area => {
   const across = Math.max(0, ...lines.map((line) => textWidth(line, style)));
   const free = width - across;
   const left = align === "center" ? free / 2 : align === "end" ? free : 0;
-  return middleOf(placed, across, (lines.length - 1) * style.line + style.size * LETTER_SHARE, left);
+  return middleOf(placed, across, (lines.length - 1) * style.line + letterSizeOf(style) * LETTER_SHARE, left);
 };
 
 const seenOf = (placed: UiPlaced): Area | null => {

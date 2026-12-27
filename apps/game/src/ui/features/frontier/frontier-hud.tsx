@@ -257,7 +257,6 @@ function FrontierHudBodyView({
       pickArmy={pickArmy}
       chatUnread={unreadChat}
       home={realm}
-      spectating={spectating}
       viewing={spectating && !isPlayingVisitor}
     />
   );

@@ -53,9 +53,15 @@ describe("the rules the client's source tests read from its text, held as lint g
     ],
     [
       "a launcher screen that dresses itself as a match",
-      'import { hudLook } from "@/three/ui/hud-look";\nexport const look = hudLook("frontier", true);',
+      'import { matchLook } from "@/three/game-ui/match-look";\nexport const look = matchLook("frontier", true);',
       "apps/game/src/launcher/zz-guard-fixture.ts",
       "source-rule/launcher-wears-the-worn-look",
+    ],
+    [
+      "a match's screen that builds its look with no least letter",
+      'import { hudLook } from "@/three/ui/hud-look";\nexport const look = hudLook("frontier", false);',
+      "apps/game/src/ui/features/zz-guard-fixture.ts",
+      "source-rule/match-look-keeps-its-least-letter",
     ],
     [
       "a core view that names a player from a name it read",
@@ -111,7 +117,7 @@ describe("the rules the client's source tests read from its text, held as lint g
     ],
     [
       "a match's chat in its own look",
-      'import { hudLook } from "@/three/ui/hud-look";\nexport const look = hudLook("blitz", false);',
+      'import { matchLook } from "@/three/game-ui/match-look";\nexport const look = matchLook("blitz", false);',
       "apps/game/src/launcher/match-chat/zz-guard-fixture.ts",
     ],
     [

@@ -26,10 +26,12 @@ const phoneSizeOf = (role: HudRole): string | undefined => {
 
 const spaced = (style: UiTextStyle, share: number): UiTextStyle => ({ ...style, spacing: style.size * share });
 
-const typeOf = (phone: boolean) => {
+const typeOf = (phone: boolean, leastLetter: number) => {
   const style = (role: HudRole): UiTextStyle => {
     const { size, line, weight } = HUD_TYPE[role];
-    return { family: FONTS.body, size: pixels((phone && phoneSizeOf(role)) || size), line: pixels(line), weight };
+    const drawn = pixels((phone && phoneSizeOf(role)) || size);
+    const raised = Math.max(0, leastLetter - drawn);
+    return { family: FONTS.body, size: drawn + raised, line: pixels(line) + raised, weight, leastLetter };
   };
   const letters = {
     hero: style("hero"),
@@ -71,8 +73,8 @@ export interface HudLook extends UiLook {
   tone: typeof tone;
 }
 
-const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
-  const type = typeOf(phone);
+const buildHudLook = (mode: HudMode, phone: boolean, leastLetter: number): HudLook => {
+  const type = typeOf(phone, leastLetter);
   return {
     ...SKIN_LOOK,
     mode,
@@ -115,11 +117,11 @@ const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
 
 const looks = new Map<string, HudLook>();
 
-export const hudLook = (mode: HudMode, phone: boolean): HudLook => {
-  const key = `${mode}|${phone}`;
+export const hudLook = (mode: HudMode, phone: boolean, leastLetter = 0): HudLook => {
+  const key = `${mode}|${phone}|${leastLetter}`;
   const known = looks.get(key);
   if (known) return known;
-  const look = buildHudLook(mode, phone);
+  const look = buildHudLook(mode, phone, leastLetter);
   looks.set(key, look);
   return look;
 };

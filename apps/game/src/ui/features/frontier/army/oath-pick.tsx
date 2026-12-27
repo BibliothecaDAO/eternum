@@ -6,7 +6,7 @@ import { type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { usePlaceWindow } from "@/launcher/use-place-view";
-import { hudLook } from "@/three/ui/hud-look";
+import { matchLook } from "@/three/game-ui/match-look";
 import { useFragmentCommandEnabled, useFragmentsHeld } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
 import { usePickEffectBase } from "../pick-effect-text";
@@ -77,7 +77,10 @@ const ArmyOathPick = ({
   const pick = useOathPick(army, progress, fragments, rerollsHeld);
   const baseFor = usePickEffectBase(army.explorerId);
   usePlaceWindow((page) =>
-    oathPickScreen({ army, progress, pick, baseFor, rerollsHeld }, { ...page, look: hudLook("frontier", page.phone) }),
+    oathPickScreen(
+      { army, progress, pick, baseFor, rerollsHeld },
+      { ...page, look: matchLook("frontier", page.phone) },
+    ),
   );
   return null;
 };

@@ -49,7 +49,7 @@ import { cutOf, drawPicture, writeLine } from "./ui-pen";
 import { STONE_PICTURE } from "../constants/kit-pictures";
 import { cutTile, tileBox, type TilePiece, type UiRendered } from "./ui-tile";
 import { drawTile, tileDrawnSize, tileMargin } from "./ui-tile-pen";
-import { textOverhang, textWidth, typeKeyOf } from "./ui-type";
+import { letterSizeOf, textOverhang, textWidth, typeKeyOf } from "./ui-type";
 import type { UiClip, UiFade, UiPainter } from "./ui-view";
 
 export interface UiStageSize {
@@ -308,7 +308,7 @@ export class UiCanvas implements UiPainter {
     const before = 2 + Math.ceil(overhang.left * raster);
     const width = before + Math.ceil((textWidth(line, style) + overhang.right) * raster) + 2;
     const height = Math.ceil(style.line * raster);
-    const beyond = Math.ceil((Math.max(0, style.size * TALLEST_LETTERS - style.line) / 2) * raster);
+    const beyond = Math.ceil((Math.max(0, letterSizeOf(style) * TALLEST_LETTERS - style.line) / 2) * raster);
     const write = (pen: CanvasRenderingContext2D, left: number, top: number) => {
       pen.fillStyle = "#ffffff";
       writeLine(pen, line, style, raster, left, top);

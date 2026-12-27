@@ -45,15 +45,6 @@ const FOOT_PAD: UiInsets = [4, 8, 4, 8];
 
 const nameColor = (look: HudLook, aspect: AspectId | null) => (aspect === null ? look.tone.muted : look.aspect[aspect]);
 
-export const watchedChip = (look: HudLook, { name, aspect }: NamedPlayer, press: () => void): UiBox =>
-  kitOf(look).chip(name, {
-    pill: true,
-    iconUrl: iconUrl("eye"),
-    tint: nameColor(look, aspect),
-    label: name,
-    press,
-  });
-
 export const viewerChip = (look: HudLook, view: ViewerView): UiBox => {
   const { icon, word, label, figure, waiting, open, press } = view;
   const chip = kitOf(look).chip(word, {

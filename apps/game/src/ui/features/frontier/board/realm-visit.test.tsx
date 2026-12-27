@@ -31,7 +31,7 @@ import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 
 import { useVisitView } from "../frame/use-watching";
-import { type VisitView, visitFoot, watchedChip } from "../frame/watching";
+import { type VisitView, visitFoot } from "../frame/watching";
 import { useRealmVisitNavigation, useVisitedRealm } from "./realm-visit";
 
 const look = hudLook("frontier", false);
@@ -143,16 +143,6 @@ describe("a realm visit", () => {
     const view = seen.at(-1)!;
     expect(view.player).toEqual({ name: "Rival", aspect: 3 });
     expect(view.crest).toMatchObject({ label: aspectName(1), tip: catalogOrder(1).fullOrderName });
-  });
-
-  it("names the spectated player on their chip and opens on press", () => {
-    const onOpen = vi.fn();
-    const { surface, clear } = drawPart(look, watchedChip(look, { name: "Rival", aspect: 3 }, onOpen));
-    const button = surface.querySelector("button")!;
-    expect(spokenName(button)).toBe("Rival");
-    button.click();
-    expect(onOpen).toHaveBeenCalledOnce();
-    clear();
   });
 
   it("streams the visited realm, opens it as a spectator once it arrives, and leaves for home whole", () => {

@@ -8,11 +8,13 @@ interface TextOverhang {
   right: number;
 }
 
-export const fontOf = ({ family, size, weight }: UiTextStyle, scale = 1): string =>
-  `${weight} ${size * scale}px ${family}`;
+export const letterSizeOf = ({ size, leastLetter = 0 }: UiTextStyle): number => Math.max(size, leastLetter);
+
+export const fontOf = (style: UiTextStyle, scale = 1): string =>
+  `${style.weight} ${letterSizeOf(style) * scale}px ${style.family}`;
 
 const FACE_LOADED_AT = 16;
-export const faceOfLetters = (style: UiTextStyle): string => fontOf({ ...style, size: FACE_LOADED_AT });
+export const faceOfLetters = (style: UiTextStyle): string => fontOf({ ...style, size: FACE_LOADED_AT, leastLetter: 0 });
 
 export const typeKeyOf = (style: UiTextStyle, scale = 1): string => `${fontOf(style, scale)}|${style.spacing ?? 0}`;
 

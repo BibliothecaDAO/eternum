@@ -14,7 +14,7 @@ import { useCallback } from "react";
 import { dayBounds, dayClock, seasonDay } from "../hud/day-clock";
 
 import { useDayShare } from "../rollover/day-share-sheet";
-import { hudLook } from "@/three/ui/hud-look";
+import { useMatchLook } from "@/hooks/helpers/use-match-look";
 import { useBoonsToday } from "../day/boon-face";
 import { useQuestView } from "../frame/use-quest-view";
 import { usePartShown } from "../opening/opening-context";
@@ -32,7 +32,6 @@ interface QuestFacts {
   questFragments: QuestFragmentDrip | undefined;
 }
 
-const PHONE_LOOK = hudLook("frontier", true);
 const NO_QUESTS: QuestFacts = { week: undefined, questFragments: undefined };
 
 const todayStanding = (store: NativeFactStore, realm: NativeRows["Structure"], now: number): QuestStanding => {
@@ -81,7 +80,7 @@ export const FrontierToday = ({
   const recap = useDayShare(realm, yesterday, playedYesterday);
   const glory = useGloryHeld(realm);
   const { week, questFragments } = useQuestFacts(mine, today, now);
-  const quest = useQuestView(mine, PHONE_LOOK);
+  const quest = useQuestView(mine, useMatchLook("frontier", true));
   const boons = useBoonsToday(mine);
   const openQuest = () => {
     onClose();
