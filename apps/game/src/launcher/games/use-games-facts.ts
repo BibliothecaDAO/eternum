@@ -17,7 +17,7 @@ import { countdownLine } from "@/ui/design-system/kit/clock-line";
 import { words } from "@/ui/design-system/kit/words";
 
 import { usePlaceFailure } from "../place-failure";
-import { letGoOfTheGate, holdAtTheGate, useGameAtTheGate, useWaitsToEnter } from "../gate/crossing";
+import { holdAtTheGate, isHeldFor, letGoOfTheGate, useGameAtTheGate, useWaitsToEnter } from "../gate/crossing";
 import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePurse } from "../use-purse";
@@ -58,7 +58,7 @@ const useGameDoor = ({ signedIn, opening }: PlayFacts) => {
   const requestSignIn = useRequestSignIn();
   const isAtTheGate = useGameAtTheGate() !== null;
   const toGate = { word: words.app.enter, press: () => navigate(NEXT_SEASON_PATH) };
-  const doorOf = ({ game, verb }: PlayItem): GameDoor | null => {
+  const doorOf = ({ key, game, verb }: PlayItem): GameDoor | null => {
     if (verb === "results") return { word: words.app.results, press: () => navigate(resultsHref(gameRefOf(game))) };
     if (!isGameLive(game)) return opening && !isRehearsal(game) ? toGate : null;
     const href = verb === "resume" ? realmHref(game) : entryHref(game);
@@ -67,6 +67,7 @@ const useGameDoor = ({ signedIn, opening }: PlayFacts) => {
       word: signedIn && verb === "play" ? words.homeStep.found : words.app.enter,
       href: signedIn ? href : undefined,
       press: () => {
+        if (isHeldFor(key)) return letGoOfTheGate();
         primeGameEntry();
         if (signedIn) navigate(href);
         else requestSignIn(href);
