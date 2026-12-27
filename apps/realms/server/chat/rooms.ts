@@ -33,7 +33,7 @@ export const parseChatRoom = (value: unknown): ChatRoomId | null => {
 
 const gameRoomOf = (chainId: string, gameId: number): ChatRoomId => `game:${chainId}:${gameId}`;
 
-export interface GameRooms {
+interface GameRooms {
   rooms: ChatRoomId[];
   isUnread: boolean;
 }
