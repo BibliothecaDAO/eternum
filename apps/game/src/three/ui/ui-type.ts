@@ -11,6 +11,9 @@ interface TextOverhang {
 export const fontOf = ({ family, size, weight }: UiTextStyle, scale = 1): string =>
   `${weight} ${size * scale}px ${family}`;
 
+const FACE_LOADED_AT = 16;
+export const faceOfLetters = (style: UiTextStyle): string => fontOf({ ...style, size: FACE_LOADED_AT });
+
 export const typeKeyOf = (style: UiTextStyle, scale = 1): string => `${fontOf(style, scale)}|${style.spacing ?? 0}`;
 
 let pen: CanvasRenderingContext2D | null = null;

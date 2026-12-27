@@ -77,7 +77,7 @@ const inFlames = (picture: UiNode, size: number): UiBox => {
     height: side,
     align: "center",
     justify: "center",
-    paint: { mist: { tint: "surface", on: "burst" } },
+    burning: true,
   });
 };
 

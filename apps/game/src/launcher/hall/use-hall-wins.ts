@@ -12,7 +12,7 @@ import { seasonRealm } from "@/shell/season-pick";
 import { ageOfGame, gameTitle } from "@/shell/season-tab/game-title";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { useWallClockSeconds } from "@/shell/use-now";
-import { clockLine } from "@/ui/design-system/kit/clock-chip";
+import { clockLine } from "@/ui/design-system/kit/clock-line";
 import { findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
 
 import { onPodium, PODIUM, useBlitzStandingsOf } from "../victory/blitz-standings";

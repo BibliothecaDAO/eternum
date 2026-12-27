@@ -5,7 +5,6 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { useDocumentClass } from "@/hooks/use-document-class";
 import { Icon } from "@/ui/design-system/icon";
-import AtomButton from "@/ui/design-system/atoms/button";
 import { OVERLAY_SURFACE_BASE } from "@/ui/design-system/atoms/overlay-surface";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { TipLine } from "@/ui/design-system/kit/named-tips";
@@ -59,11 +58,9 @@ import { playerReadings } from "@/ui/features/world/containers/top-header/identi
 import { HUD_DERIVED, HUD_MODES, HUD_SHEET, HUD_TYPE, type HudMode } from "@/tokens";
 import { FeedRowLine } from "@/ui/features/event-feed/feed-row-line";
 import { HoldingsList, useHoldings } from "@/ui/features/world/hud/holdings";
-import { Medallion } from "@/ui/features/world/hud/medallion";
 import { ProductionStatusBadge } from "@/ui/shared";
 import { orderTip } from "@/ui/features/frontier/hud/order-tip";
 import { ActionType } from "@bibliothecadao/eternum";
-import { AppSurfacesSection } from "./app-surfaces-section";
 import { LabTip } from "./lab-tip";
 import { DeploySection } from "./deploy-section";
 import { GlyphsSection } from "./glyphs-section";
@@ -170,7 +167,6 @@ export const StyleSheetLab = () => {
                 }
               />
               <MinimapSection />
-              <AppSurfacesSection />
             </main>
           </DeviceContext.Provider>
         </div>
@@ -401,23 +397,6 @@ const ButtonsSection = () => (
             </span>
           )}
         />
-      </>
-    }
-    today={
-      <>
-        {(["default", "primary", "gold", "outline", "secondary", "success", "red", "danger", "opaque"] as const).map(
-          (variant) => (
-            <AtomButton key={variant} variant={variant}>
-              {variant}
-            </AtomButton>
-          ),
-        )}
-        <AtomButton variant="outline" size="xs">
-          outline xs
-        </AtomButton>
-        <AtomButton variant="gold" disabled>
-          gold disabled
-        </AtomButton>
       </>
     }
   />
@@ -856,7 +835,7 @@ const TooltipSection = () => (
     sheet={
       <div className="flex flex-wrap items-start gap-4">
         <LabTip line="Wheat, 1,200 held" />
-        <LabTip line="Deploy an army here" />
+        <LabTip line={words.deployWord} />
         {ORDER_LINES.map((order) => (
           <LabTip key={rankedText(order.line)} line={order.line} cost={order.cost ?? undefined} />
         ))}
@@ -868,7 +847,6 @@ const TooltipSection = () => (
           Hover each: the game's tooltip, filled as its callers fill it.
         </span>
         <TodayTipAnchor label="named tip (TipLine)" content={<TipLine line={staminaShortfall(10, 30, 24)} />} />
-        <TodayTipAnchor label="plain string" content="Deploy an army here. Right-click." />
         <TodayTipAnchor label="caller's gold div" content={<div className="text-gold">Invite to tribe</div>} />
         <TodayTipAnchor
           label="order tip"
@@ -1099,7 +1077,6 @@ const RingSection = () => (
           timeRemainingSeconds={null}
           amount="6.4K"
         />
-        <Medallion icon="realm" size="lg" corner={2} foot="Lv 2" />
       </>
     }
   />

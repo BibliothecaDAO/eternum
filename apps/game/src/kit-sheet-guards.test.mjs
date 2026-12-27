@@ -22,19 +22,15 @@ describe("kit sheet class ownership guard", () => {
     expect(findUnownedKitSheetClasses()).toEqual([]);
   });
 
-  it("refuses a ui-* or app-* class in a kit sheet that no kit component uses", () => {
+  it("refuses a ui-* class in a kit sheet that no kit component uses", () => {
     const errors = withKitDir(
       {
         "hud-elements.tsx": `export const HudButton = () => <button className="ui-button" />;`,
         "hud-sheet.css": `.ui-button {} .ui-screen-only {}`,
-        "app-sheet.css": `.app-page-only {}`,
       },
       (kitDir) => findUnownedKitSheetClasses({ kitDir, allowed: {} }),
     );
-    expect(errors).toEqual([
-      expect.stringContaining("hud-sheet.css: .ui-screen-only"),
-      expect.stringContaining("app-sheet.css: .app-page-only"),
-    ]);
+    expect(errors).toEqual([expect.stringContaining("hud-sheet.css: .ui-screen-only")]);
   });
 
   it("refuses stale baseline entries once removed or adopted by a kit component", () => {
@@ -42,7 +38,6 @@ describe("kit sheet class ownership guard", () => {
       {
         "hud-elements.tsx": `export const HudSeat = () => <span className="ui-seat" />;`,
         "hud-sheet.css": `.ui-seat {}`,
-        "app-sheet.css": ``,
       },
       (kitDir) =>
         findUnownedKitSheetClasses({

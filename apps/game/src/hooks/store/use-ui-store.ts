@@ -10,7 +10,6 @@ import { subscribeWithSelector } from "zustand/middleware";
 import { BuildModeStore, createBuildModeStoreSlice } from "./use-build-mode-store";
 import { createRealmStoreSlice, RealmStore } from "./use-realm-store";
 import { createThreeStoreSlice, ThreeStore } from "./use-three-store";
-import { createWorldStoreSlice, WorldStore } from "./use-world-loading";
 import { resolveLeftViewSurface } from "@/ui/features/world/containers/left-view-policy";
 import { refusedBeforePlay } from "@/utils/can-issue-orders";
 
@@ -104,7 +103,7 @@ interface UIStore {
   setDayBaned: (baned: boolean) => void;
 }
 
-export type AppStore = UIStore & ThreeStore & BuildModeStore & RealmStore & WorldStore;
+export type AppStore = UIStore & ThreeStore & BuildModeStore & RealmStore;
 
 const readLocalBool = (key: string, fallback: boolean): boolean => {
   if (typeof window === "undefined") return fallback;
@@ -224,7 +223,6 @@ export const useUIStore = create(
     ...createThreeStoreSlice(set, get),
     ...createBuildModeStoreSlice(set),
     ...createRealmStoreSlice(set),
-    ...createWorldStoreSlice(set),
     // labor
     // cycle timing for storm effects
     cycleProgress: 0,

@@ -622,7 +622,7 @@ const recordMissing = ({ browser, viewportKey, outDir }, entry, source, reason) 
 
 async function openRoute({ browser, viewportKey }, entry, baseUrl, targetSpec) {
   const url = buildRouteUrl(baseUrl, targetSpec, viewportKey);
-  const waitTarget = entry.waitFor ?? entry.selector;
+  const waitTarget = entry.selector;
   openUrl(browser, url);
   const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
   return { opened, reason: `Expected route selector "${waitTarget}" did not render at ${url}` };
@@ -660,7 +660,7 @@ async function enterDevGameIfNeeded(browser, devUrl) {
   openUrl(browser, devUrl);
   await waitForPage(
     browser,
-    `document.querySelector(${JSON.stringify(`[data-surface='shell'], ${OPEN_PLACE}`)}) !== null || ${HUD_DRAWN}`,
+    `document.querySelector(${JSON.stringify(OPEN_PLACE)}) !== null || ${HUD_DRAWN}`,
     ROUTE_WAIT_MS,
   );
   const onMap = await readUntil(

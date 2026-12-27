@@ -9,11 +9,6 @@
  * - Change a value here, never in a component or in index.css. `pnpm shell:check` refuses one-off colours, sizes,
  *   radii, shadows and gradients in the shell's code and literal values in the stylesheet classes it renders;
  *   `pnpm hud:check` refuses any look of the HUD's own beside its sheet, and counts down what the migration has left.
- * - The shell and the HUD are two surfaces. The HUD reads `HUD_COLORS` and `HUD_FINISH` (on :root); the shell reads
- *   `SHELL_COLORS` and `SHELL_FINISH` (under `data-surface="shell"`, which PageFrame, the doorway and the install sheet
- *   set). The `kit-*` classes and index.css's shared classes (the primary button, sheet, chip, card, plate, painted
- *   card and leather) resolve to whichever surface they render in, so a shell value never moves a HUD pixel and
- *   a HUD value never moves a shell pixel.
  * - Faces (`FONTS`), the type scale, radii, widths, gutters, the spacing scale and screens are one set for the whole
  *   app: the HUD's kit components (a Button, a Panel) follow them too.
  * - /lab/kit/tokens draws every value from this file; /lab/app and /lab/kit show it in place.
@@ -212,12 +207,6 @@ type Finish = ReturnType<typeof finishOf>;
 
 /** The HUD's finish, from its palette. */
 export const HUD_FINISH: Finish = finishOf(HUD_COLORS);
-
-/**
- * The shell's finish, from its palette. To restyle a part of the shell alone, replace its group here
- * (`{ ...finishOf(SHELL_COLORS), primary: { ... } }`); a change inside `finishOf` moves both surfaces.
- */
-export const SHELL_FINISH: Finish = finishOf(SHELL_COLORS);
 
 /**
  * A surface's CSS variables: each colour as `--<name>` (`#rrggbb`, for stylesheets) and `--kit-<name>` (channels, for
@@ -715,10 +704,8 @@ const variablesOf = (entries: [string, string][]): Record<string, string> => {
 };
 
 /** Each mode's variables, and the derived values again, so a mode root (and the lab's editor on it) restyles them. */
-export const hudModeVariables = (mode: HudMode | "app"): Record<string, string> => ({
-  ...Object.fromEntries(
-    Object.entries(mode === "app" ? HUD_APP_MODE : HUD_MODES[mode]).map(([name, value]) => [`--hud-${name}`, value]),
-  ),
+export const hudModeVariables = (mode: HudMode): Record<string, string> => ({
+  ...Object.fromEntries(Object.entries(HUD_MODES[mode]).map(([name, value]) => [`--hud-${name}`, value])),
   ...Object.fromEntries(Object.entries(HUD_DERIVED).map(([name, value]) => [`--hud-${name}`, value])),
 });
 
@@ -858,16 +845,6 @@ export function mapAgeAccent(age: HudMode): string {
   );
 }
 
-/**
- * The app's style sheet: the shell's scope of this file, every page outside a game reads (/lab/kit/app shows each
- * element), written as `--app-*` CSS variables under `data-surface="shell"` (tailwind.config.js). The same idea as the
- * HUD's sheet: a handful of type roles, colour roles, and elements built only from them; its own colour scope, so an
- * app value never moves a HUD pixel. Where the app shows a game, that game's age (HUD_MODES) colours it: one source.
- *
- * The type scale, one face per role as the brand deck sets them (page 6): a game's title in its title face, headings in
- * the display face, controls in the labels face, everything read in the body face, nothing under 14px (the app's
- * floor). An app text takes a role (`text-app-body`), never a size.
- */
 export const APP_TYPE = {
   /** The one hero line of a page on the desktop: Play's call, a season's ending. */
   display: { size: "56px", line: "60px", weight: "400", face: "display" },
@@ -889,134 +866,14 @@ export const APP_TYPE = {
   figure: { size: "48px", line: "52px", weight: "700", face: "body" },
 } as const;
 
-/** The app's colours, sizes and motion, by role; its gold, ground and ink are the shell palette's. */
 export const APP_SHEET = {
-  /** Every page's ground, under its painting. */
-  ground: SHELL_COLORS.ground,
-  /** A panel's or a card's face, opaque; a raised one (a chosen row, a secondary button) is surface-2. */
-  surface: SHELL_COLORS.plate,
-  "surface-2": SHELL_COLORS.plate2,
-  /** What is read, and what is secondary. */
-  ink: SHELL_COLORS.cream,
-  muted: SHELL_COLORS.muted,
-  /** The brand accent: the current place in the navigation, focus rings, the player's own row. As channels. */
-  accent: channels(SHELL_COLORS.peach),
-  /** The primary button's face and what is earned (a place, LORDS), as channels; text on it is dark. */
-  gold: channels(SHELL_COLORS.gold),
-  dark: SHELL_COLORS.ink,
-  /** Edges: a panel's, a control's, a chosen one's. Never text. */
-  line: SHELL_COLORS.line,
-  "line-strong": SHELL_COLORS.line2,
-  /** A field's or a list's recess. */
-  well: "rgb(0 0 0 / 0.35)",
-  /**
-   * Eternum's ground where its lockup stands (the kit's Play card grades Eternum to parchment, its title being inked
-   * for parchment), and what reads on it: umber ink, and the Realms stamp's brown for what is secondary.
-   */
-  parchment: BRAND.parchment,
-  "parchment-ink": BRAND["umber-ink"],
-  "parchment-muted": KIT.games.eternum.stamp.toLowerCase(),
-  /** How a thing stands: good (live, gained), bad (refused, lost), warn (closing soon, waiting). */
-  good: SHELL_COLORS.sage,
-  bad: SHELL_COLORS.red,
-  warn: SHELL_COLORS.amber,
   /** A control's height, and a large one's (a page's one verb). */
   control: "44px",
   "control-lg": "56px",
-  /** The bar across the top of every page, and the widest a page's content runs on a desktop. */
-  bar: "72px",
-  /**
-   * The lettered mark in the bar, and in the phone's top row (owner, 29 October 2026: "the one with the realms in the
-   * circle as the logo in the top nav bar"): sized so its word reads, its R about 15 px and 13 px tall.
-   */
-  mark: "56px",
-  "mark-phone": "48px",
-  page: "1680px",
-  /** Corners: a chip's, a control's, a panel's, a round thing's. */
   "radius-chip": "6px",
   "radius-control": "12px",
   "radius-panel": "16px",
-  "radius-round": "9999px",
-  /** Elevation: a panel over a painting, a dialog over the page. */
-  "shadow-panel": "0 12px 32px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.04)",
-  "shadow-dialog": "0 24px 64px rgb(0 0 0 / 0.6)",
-  /** One speed for every hover and press. */
-  fast: "120ms",
-  ease: "cubic-bezier(0.2, 0.8, 0.2, 1)",
 } as const;
-
-/**
- * The HUD's elements drawn in the app (its chat, in a pane over a page or a page of its own): the app sheet's accent,
- * surfaces and ink in the HUD's roles, so the one chat reads as the app around it ([data-hud-mode="app"]).
- */
-const HUD_APP_MODE = {
-  accent: APP_SHEET.accent,
-  rim: APP_SHEET.accent,
-  "accent-deep": channels(tint("#000000", SHELL_COLORS.peach, 0.35)),
-  "surface-from": APP_SHEET["surface-2"],
-  "surface-to": APP_SHEET.surface,
-  ink: channels(SHELL_COLORS.cream),
-} as const;
-
-/** The app's values built from others: hover and chosen tints and the focus ring follow the accent. */
-const APP_DERIVED = {
-  hover: "rgb(var(--app-accent) / 0.08)",
-  chosen: "rgb(var(--app-accent) / 0.14)",
-  focus: "0 0 0 2px rgb(var(--app-accent) / 0.7)",
-} as const;
-
-/** The sheet's colours as Tailwind colour names (`text-app-muted`, `bg-app-surface`); each a role, none with opacity. */
-export const APP_COLOR_CLASSES: Record<string, string> = Object.fromEntries([
-  ...["accent", "gold"].map((name) => [name, `rgb(var(--app-${name}))`]),
-  ...[
-    "ground",
-    "surface",
-    "surface-2",
-    "ink",
-    "muted",
-    "dark",
-    "line",
-    "line-strong",
-    "well",
-    "good",
-    "bad",
-    "warn",
-  ].map((name) => [name, `var(--app-${name})`]),
-  ...["hover", "chosen"].map((name) => [name, `var(--app-${name})`]),
-  // The age of the game a card or a page shows (data-age), as its accent.
-  ["age", "rgb(var(--app-age))"],
-]);
-
-/**
- * The app sheet's CSS variables, under `data-surface="shell"`: `--app-<name>`, each type role as `--app-text-<role>`,
- * `--app-leading-<role>`, `--app-weight-<role>`, `--app-face-<role>`; and the age a game shows, Blitz's by default. A
- * role's leading is never `--app-line-*`: that is an edge's colour (line, line-strong).
- */
-export const appVariables = (): Record<string, string> =>
-  variablesOf([
-    ...Object.entries(APP_SHEET).map(([name, value]): [string, string] => [`--app-${name}`, value]),
-    ...Object.entries(APP_DERIVED).map(([name, value]): [string, string] => [`--app-${name}`, value]),
-    ...Object.entries(APP_TYPE).flatMap(([role, { size, line, weight, face }]): [string, string][] => [
-      [`--app-text-${role}`, size],
-      [`--app-leading-${role}`, line],
-      [`--app-weight-${role}`, weight],
-      [`--app-face-${role}`, FONTS[face]],
-    ]),
-    ...hudTextOnAppFloor(),
-    ...Object.entries(appAgeVariables("blitz")),
-  ]);
-
-const hudTextOnAppFloor = (): [string, string][] =>
-  Object.entries(HUD_TYPE)
-    .filter(([, { size }]) => parseFloat(size) < parseFloat(APP_TYPE.label.size))
-    .map(([role]) => [`--hud-text-${role}`, "var(--app-text-label)"]);
-
-/** A game's age, wherever the app shows one (`data-age` on its card or page): the HUD's own age colours, one source. */
-export const appAgeVariables = (age: HudMode): Record<string, string> => ({
-  "--app-age": HUD_MODES[age].accent,
-  "--app-age-from": HUD_MODES[age]["surface-from"],
-  "--app-age-to": HUD_MODES[age]["surface-to"],
-});
 
 export const RELIC_HEX = {
   Blade: "#ff6b00",
@@ -1045,9 +902,5 @@ const SEA_HEX = "#214aa4";
 export const aspectOnSea = (aspect: AspectId): string => lightenedToReadOn(SEA_HEX, ASPECT_HEX[aspect]);
 
 export const aspectVariables = (aspect: AspectId): Record<string, string> => {
-  const value = channels(ASPECT_HEX[aspect]);
-  return {
-    "--hud-aspect": value,
-    "--app-aspect": value,
-  };
+  return { "--hud-aspect": channels(ASPECT_HEX[aspect]) };
 };

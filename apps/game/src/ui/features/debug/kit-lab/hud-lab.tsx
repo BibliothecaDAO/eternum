@@ -21,13 +21,11 @@ import { transferTrainedArmies, TRANSFER_TAPPED } from "@/ui/features/frontier/a
 import { TransferTroopsSheet, useSelectedTransfer } from "@/ui/features/frontier/army/transfer-troops";
 import { useGame } from "@/hooks/context/game-context";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { homeIcon } from "@/ui/design-system/home-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
 import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
 import { HudBands } from "@/ui/features/frontier/hud/hud-bands";
 import { FrontierDesktop } from "@/ui/features/frontier/hud/frontier-desktop";
-import { PhoneTabBar, type HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
 import { LabGame, useLabPlayer } from "../../../../testing/frontier/lab-game";
@@ -86,8 +84,6 @@ import { column } from "@/three/ui/ui-node";
 import { QUEST_DOCK_CASES } from "@/ui/features/frontier/day/quest-dock-fixtures";
 import { questDockScreen } from "@/ui/features/frontier/day/quest-dock-screen";
 import { useQuestCard } from "@/ui/features/frontier/day/quest-dock-view";
-import type { MapLayers } from "@/ui/features/frontier/hud/map-layers";
-import { PhonePlaceTabs } from "@/ui/features/frontier/hud/surface-deep-switch";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 
 const HOUR = 3_600;
@@ -611,7 +607,6 @@ export const HudLab = () => {
   // The game wears Frontier's age (world.tsx's useHudMode); the lab draws it the same.
   useHudMode("frontier");
   useLabNotice(lab.notice);
-  const places = labPlaces(lab);
   if (lab.merge)
     return (
       <>
@@ -643,22 +638,6 @@ export const HudLab = () => {
               remind={lab.remind}
             />
           ) : undefined
-        }
-        nav={
-          <PhoneTabBar
-            {...places}
-            placeTabs={
-              <PhonePlaceTabs
-                isMapView={lab.realmView === undefined}
-                layers={LAB_MAP_LAYERS}
-                onGoRealm={noop}
-                onGoSurface={noop}
-                realm={{ mark: homeIcon("realm", 1) }}
-                lines={{ surface: words.armiesHere(lab.armies.length) }}
-                surfaceOpen={places.surface !== null}
-              />
-            }
-          />
         }
       >
         {lab.deploy && <LabDeploySheet deploy={lab.deploy} stores={lab.stores} open={labOpenSlots(lab)} />}
@@ -972,19 +951,6 @@ const LabConnectionLost = () => {
   }, []);
   return <NewsBand headline={null} mode="frontier" />;
 };
-
-const LAB_MAP_LAYERS: MapLayers = { layers: [0, 1], shown: 0, go: noop };
-
-/** The place a lab state has open, as the desktop's round places light it. */
-const labPlaces = (lab: LabState) => ({
-  surface: lab.menu ? ("menu" as const) : labSurface(lab),
-  onSurface: noop,
-  researchReady: !lab.offline,
-  feedUnread: lab.offline ? 0 : 2,
-  chatUnread: lab.offline ? 0 : 3,
-});
-
-const labSurface = (lab: LabState): HudSurface | null => (lab.research ? "research" : null);
 
 const labOpenSlots = (lab: LabState): SlotStart[] =>
   Array.from({ length: (lab.slots ?? SLOTS) - lab.armies.length }, (_, index) => {

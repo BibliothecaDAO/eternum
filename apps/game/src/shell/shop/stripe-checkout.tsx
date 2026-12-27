@@ -1,18 +1,17 @@
-import "./stripe-checkout.css";
-
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { StripePaymentIntent } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { HudActions, HudButton, HudNotice, HudWindow } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
-import { CheckoutFailure, type CheckoutStep } from "./checkout-failure";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
 import type { PaymentInFlight } from "./payment-in-flight";
 import { useDollarsHold } from "./payments-waiting";
 import { orderFields, paidOrderOf, type ShopOrder } from "./fragments-route";
 import { loadStripeJs, type StripeElements, type StripeInstance } from "./stripe-loader";
+
+type CheckoutStep = keyof typeof words.fragmentsPage.checkoutFailed;
 
 interface StripeCheckoutProps {
   readonly game: ShopGameRef;
@@ -60,6 +59,7 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel }: Strip
         element = paymentElement;
         setReady(true);
       } catch (caught) {
+        console.error("checkout_failed", { step, error: caught });
         if (active) setLoadFailure({ step, error: caught });
       }
     };
@@ -90,37 +90,39 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel }: Strip
   };
 
   return (
-    <AppPanel icon={summary.icon} title={words.fragmentsPage.stripeHeading}>
+    <HudWindow icon={summary.icon} title={words.fragmentsPage.stripeHeading} className="w-full max-w-md">
       <form className="flex flex-col gap-3" data-stripe-checkout onSubmit={(event) => void submit(event)}>
-        <AppFigure tone="gold" value={words.fragmentsPage.price(summary.cents)} label={summary.label} />
-        {!ready && loadFailure === null && <AppNotice line={words.fragmentsPage.stripeLoading} />}
-        <div ref={mountRef} className="shop-stripe-element" data-stripe-element />
-        {decline && <AppNotice tone="bad" line={decline} />}
-        {refusal && <AppNotice tone="warn" line={words.fragmentsPage.refused[refusal]} />}
+        <p className="flex flex-wrap items-baseline justify-between gap-2">
+          <span>{summary.label}</span>
+          <b className="text-title text-kit-gold">{words.fragmentsPage.price(summary.cents)}</b>
+        </p>
+        {!ready && loadFailure === null && <HudNotice line={words.fragmentsPage.stripeLoading} />}
+        <div ref={mountRef} className="min-h-10" data-stripe-element />
+        {decline && <HudNotice tone="bad" line={decline} />}
+        {refusal && <HudNotice tone="warn" line={words.fragmentsPage.refused[refusal]} />}
         {loadFailure && !refusal && (
-          <CheckoutFailure
-            step={loadFailure.step}
-            error={loadFailure.error}
+          <HudNotice
+            tone="bad"
+            line={words.fragmentsPage.checkoutFailed[loadFailure.step]}
             retry={() => setAttempt((count) => count + 1)}
           />
         )}
-        <div className="flex flex-wrap gap-2">
-          <AppButton
+        <HudActions>
+          <HudButton kind="quiet" onClick={onCancel} disabled={hold.isTaken}>
+            {cancelCheckoutLabel(order)}
+          </HudButton>
+          <HudButton
             kind="primary"
-            size="lg"
             type="submit"
             icon={summary.icon}
             disabled={!ready}
             busy={hold.isTaken ? words.fragmentsPage.stripeProcessing : undefined}
           >
             {words.fragmentsPage.pay(summary.cents)}
-          </AppButton>
-          <AppButton kind="quiet" onClick={onCancel} disabled={hold.isTaken}>
-            {cancelCheckoutLabel(order)}
-          </AppButton>
-        </div>
+          </HudButton>
+        </HudActions>
       </form>
-    </AppPanel>
+    </HudWindow>
   );
 };
 

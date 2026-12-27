@@ -6,7 +6,7 @@ import { identityUsername, useIdentitySession } from "@/hooks/context/identity-s
 
 import { useRealmsPlayer } from "./herald";
 
-export const ownNameOf = (session: Session, account: string | null | undefined): string =>
+const ownNameOf = (session: Session, account: string | null | undefined): string =>
   identityUsername(session) ?? (account ? unclaimedPlayerName(account) : UNCLAIMED_NAME);
 
 export const useOwnName = (): string => {

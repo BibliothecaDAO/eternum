@@ -44,6 +44,9 @@ vi.mock("@bibliothecadao/types", async (original) => ({
     }
     close = wire.close;
     setSeenRoom = vi.fn();
+    setRooms = vi.fn();
+    askRoomsAgain = vi.fn();
+    reconnectNow = vi.fn();
   },
 }));
 const identity = vi.hoisted(() => ({
@@ -645,7 +648,7 @@ it("offers the four layers, the Realm a place beside them, from a computer's map
 it("opens nothing in the desktop rail as the player enters the Realm: Build waits for a plot pressed", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  const buildSheet = () => document.querySelector('[data-rail-panel] [data-kit-sheet][aria-label="Build"]');
+  const buildSheet = () => document.querySelector(`[data-kit-sheet][aria-label="${wordTable.build}"]`);
   try {
     await renderHud();
     expect(buildSheet()).toBeNull();

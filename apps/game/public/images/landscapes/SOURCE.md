@@ -5,10 +5,9 @@ widths; a painting joins this folder only with the screen that draws it.
 
 ## App page additions
 
-`season-citadel` (Season) and `blitz-aftermath` (Blitz Results) extend the existing landscapes. The 1536 × 1024 masters,
-exact prompts, reference rationale, repeatable exporter and SHA-256 delivery manifest are in
-`asset-sources/app-backgrounds/`. Both use WebP quality 78 at 800 and 1536 pixels without upscaling. Compare them with
-`winter-fortress` and `blitz-spires` at `/lab/kit/app-art`. Both are wired to their real pages.
+`season-citadel` extends the existing landscapes. The 1536 × 1024 master, exact prompt, reference rationale, repeatable
+exporter and SHA-256 delivery manifest are in `asset-sources/app-backgrounds/`. It uses WebP quality 78 at 800 and 1536
+pixels without upscaling.
 
 ## The ages: the lore paintings
 
@@ -35,10 +34,9 @@ magick "<master>" -resize 800x -strip -quality 78 <painting>-800.webp
 
 The brand kit's landscape paintings (`Realms Eternum Brand Kit v2/Landscape Backgrounds`, 2688 × 1792, no text):
 
-- `dark-plains`: the first visit's hero
-- `brooding-plains`: sign-in ("The mist forgets.")
+- `brooding-plains`: the news and the update message
 - `stormy`: a failure state
-- `winter-fortress`: Profile signed out, a removed device
+- `winter-fortress`: the Starknet Bunker's message
 
 Each at 800, 1600, 1920 and 2688 px wide (the master's own width, the largest without enlarging it), from the kit's PNG:
 

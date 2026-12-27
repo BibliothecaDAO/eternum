@@ -21,11 +21,6 @@ const FRAMES = {
 };
 const VIDEO_BUDGET = 2.5 * 1024 * 1024;
 const SHOT_BUDGET = 250 * 1024;
-const HIDE_THE_BUILD_NAME = `addEventListener("DOMContentLoaded", () => {
-  const style = document.createElement("style");
-  style.textContent = "[data-build-tag] { display: none; }";
-  document.head.append(style);
-})`;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const args = Object.fromEntries(
@@ -383,7 +378,6 @@ const results = [];
 try {
   const page = await openPage(browser.ws);
   await page.send("Network.enable");
-  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: HIDE_THE_BUILD_NAME });
   for (const item of MEDIA) {
     if (only && !only.has(item.name)) continue;
     try {

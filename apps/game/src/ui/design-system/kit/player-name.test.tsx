@@ -79,7 +79,6 @@ describe("the one name rule", () => {
         expect(node.textContent).toBe(`Hero${id}`);
         expect(node.getAttribute("data-aspect")).toBe(String(id));
         expect(node.style.getPropertyValue("--hud-aspect")).toBe(aspectVariables(id)["--hud-aspect"]);
-        expect(node.style.getPropertyValue("--app-aspect")).toBe(aspectVariables(id)["--app-aspect"]);
         expect(window.getComputedStyle(node).color).toBe("rgb(var(--hud-aspect))");
       }
 

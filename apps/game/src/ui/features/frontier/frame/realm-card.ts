@@ -148,7 +148,6 @@ export const stockBlock = (
 ): UiBox =>
   kitOf(look).panel({
     face: "button",
-    pointed: true,
     chosen: open,
     press,
     label: name,

@@ -2,7 +2,7 @@ import { sizeWithin } from "../ui-layout";
 import type { UiLook } from "../ui-look";
 import { image, row, stack, type UiBox, type UiElement } from "../ui-node";
 import type { BadgeOptions } from "./badge";
-import { type PlaceWay, placePieceOf } from "./place-piece";
+import { placePieceOf } from "./place-piece";
 
 const GAP = -1;
 const GROUP_GAP = 8;
@@ -46,11 +46,6 @@ const footButton = ({ spoken, press, chosen, attributes }: FootPlace): UiElement
   },
 });
 
-const waysOf = (count: number): PlaceWay[] => {
-  const middle = (count - 1) / 2;
-  return Array.from({ length: count }, (_, index) => (index < middle ? "left" : index > middle ? "right" : "middle"));
-};
-
 const widthOfEach = (count: number, room: number): number => (room - GAP * (count - 1)) / count;
 
 const joined = (stones: readonly Sized[], element?: UiElement, gap = GAP): Sized => {
@@ -68,11 +63,7 @@ const joined = (stones: readonly Sized[], element?: UiElement, gap = GAP): Sized
 export const placeFootOf = (look: UiLook) => {
   const { placePiece, piece } = placePieceOf(look);
 
-  const stoneOf = (
-    place: FootPlace,
-    way: PlaceWay,
-    size: (typeof PHONE | typeof COMPUTER) & { width: number },
-  ): Sized => {
+  const stoneOf = (place: FootPlace, size: (typeof PHONE | typeof COMPUTER) & { width: number }): Sized => {
     const { width, height } = size;
     const { arrowUrl, press } = place;
     const arrow = arrowUrl === undefined ? undefined : image(arrowUrl, ARROW);
@@ -80,7 +71,6 @@ export const placeFootOf = (look: UiLook) => {
       ...placePiece(
         {
           ...place,
-          way,
           beside: arrow,
           faint: press === undefined,
           element: footButton(place),
@@ -97,7 +87,7 @@ export const placeFootOf = (look: UiLook) => {
     const height = Math.max(HELD.height, inside.height + HELD.room);
     const { width } = inside;
     const centred = row([held], { width, height, align: "center", justify: "center" });
-    return { ...piece([centred], { way: "middle" }, { width, height }), width, height };
+    return { ...piece([centred], {}, { width, height }), width, height };
   };
 
   return (
@@ -106,11 +96,8 @@ export const placeFootOf = (look: UiLook) => {
   ): UiBox => {
     const [first, last] = [switching.places.length, switching.places.length + before.length];
     const places = [...switching.places, ...before, ...after];
-    const ways: PlaceWay[] = phone
-      ? waysOf(places.length)
-      : places.map((_, index) => (index < last ? "left" : "right"));
-    const size = phone ? { ...PHONE, width: widthOfEach(ways.length, room) } : { ...COMPUTER, width: COMPUTER_PIECE };
-    const stones = places.map((place, index) => stoneOf(place, ways[index]!, size));
+    const size = phone ? { ...PHONE, width: widthOfEach(places.length, room) } : { ...COMPUTER, width: COMPUTER_PIECE };
+    const stones = places.map((place) => stoneOf(place, size));
     const switched = joined(stones.slice(0, first), switching.element);
     if (!held) return joined([switched, ...stones.slice(first)], element);
     const sides = [joined([switched, ...stones.slice(first, last)]), joined(stones.slice(last))] as const;

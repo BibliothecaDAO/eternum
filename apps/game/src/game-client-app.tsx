@@ -11,7 +11,7 @@ import { GameplayAccountSync } from "./hooks/context/gameplay-account-sync";
 import { useUIStore } from "./hooks/store/use-ui-store";
 import { BootAddress } from "./play/navigation/boot-address";
 import { normalizePlayBootLocation } from "./play/navigation/play-route-boot-normalization";
-import { LocalNotificationLifecycle } from "./pwa/local-notification-lifecycle";
+import { MatchAlerts } from "./pwa/match-alerts";
 import { InGameShopCheckoutHost } from "./launcher/shop/pay/in-game-checkout";
 import { PlayRouteDoorway } from "./ui/features/game-entry/doorway/play-route-doorway";
 import { GameEntryModal } from "./ui/features/game-entry/game-entry-modal";
@@ -24,7 +24,7 @@ const LazyGameRoute = lazyComponent(loadGameRouteForPlayEntry, "default");
 export const GameClientApp = () => {
   return (
     <GameplayAccountSync>
-      <LocalNotificationLifecycle />
+      <MatchAlerts />
       <Routes>
         <Route index element={<GameEntryRoute />} />
         <Route path=":scene" element={<GameRouteShell />} />
@@ -45,15 +45,13 @@ const GameEntryRoute = () => {
   }
 
   return (
-    <div className="min-h-screen">
-      <GameEntryModal
-        isOpen
-        game={{ chainId: entryContext.chainId, gameId: entryContext.gameId }}
-        isSpectateMode={entryContext.intent === "spectate"}
-        autoSettleEnabled={entryContext.autoSettle}
-        entryIntent={entryContext.intent === "settle" ? "settle" : "play"}
-      />
-    </div>
+    <GameEntryModal
+      isOpen
+      game={{ chainId: entryContext.chainId, gameId: entryContext.gameId }}
+      isSpectateMode={entryContext.intent === "spectate"}
+      autoSettleEnabled={entryContext.autoSettle}
+      entryIntent={entryContext.intent === "settle" ? "settle" : "play"}
+    />
   );
 };
 

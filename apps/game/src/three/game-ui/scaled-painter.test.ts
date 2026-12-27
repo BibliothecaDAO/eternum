@@ -11,10 +11,9 @@ const drawnAt = (scale: number, border: number, panelX: number) => {
   let panel = { x: 0, width: 0, border: 0 };
   let pictureX = 0;
   const page: UiPainter = {
-    holds: () => true,
     hasAllOf: () => true,
     plate: (x, _y, width, _height, { borderWidth = 0 }: UiPaint) => void (panel = { x, width, border: borderWidth }),
-    mist: () => {},
+    burst: () => {},
     moved: (_by, draw) => draw(),
     ring: () => {},
     line: () => {},

@@ -29,7 +29,7 @@ describe("no screen brings back a Back link or a row arrow", () => {
     ["a chevron Back", `export const A = () => <HudIconButton icon="chevron-left" label="Up" />;`],
     ["a row's opens prop", `export const A = () => <HudRow title="Research" opens onClick={go} />;`],
     ["a menu item that opens", `export const items = [{ label: "Build", opens: true }];`],
-    ["a Back prop", `export const A = () => <PageFrame back="/profile" title="Settings" />;`],
+    ["a Back prop", `export const A = () => <Page back="/profile" title="Settings" />;`],
     ["a Back label", `export const A = () => <button aria-label="Back" />;`],
     ["Back as a button's words", `export const A = () => <button type="button">Back</button>;`],
     ["the Back word", `export const A = () => <span>{BACK}</span>;`],

@@ -3,9 +3,9 @@ import { act, type ReactElement } from "react";
 import { standGameInterfaceInTestPage } from "./game-interface";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press } from "./launcher-page";
 
-export const openWindowInTestPage = async (window: ReactElement, at = "/", width = 390) => {
+export const openWindowInTestPage = async (window: ReactElement, at = "/", width = 390, ownHistory = false) => {
   standGameInterfaceInTestPage();
-  const { leave } = await openLauncherPage({ "*": window }, { at, width, land: false });
+  const { leave } = await openLauncherPage({ "*": window }, { at, width, land: false, ownHistory });
   const dialog = () =>
     [...document.body.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]')].at(-1) ?? null;
   const field = (label: string) => dialog()?.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);

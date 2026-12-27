@@ -11,9 +11,10 @@ import { buttonSeen } from "@/testing/frontier/drawn-sheet";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { wordsDrawn } from "@/testing/drawn-words";
 import { readsSettled, stateSettles } from "@/testing/settles";
 import { Position } from "@bibliothecadao/eternum";
-import { formatExact, sharedWords } from "@bibliothecadao/types";
+import { formatExact, resourceName, ResourcesIds, sharedWords } from "@bibliothecadao/types";
 
 import { endedDay } from "../hud/day-clock";
 
@@ -37,6 +38,8 @@ import {
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { words } from "@/ui/design-system/kit/words";
+import { CARD_CUTS } from "@/utils/card-image";
+import { TARGET_MARKS } from "../sites/site-marks";
 
 const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabFact => {
   const id = creditIdOf(body.id);
@@ -225,7 +228,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
 
 const { DayDone } = await import("./day-done");
 const { seeLine, useOpeningStore } = await import("../opening/opening-store");
-const { cardJpeg } = await import("@/utils/card-image");
+const { cardFile, cardJpeg } = vi.mocked(await import("@/utils/card-image"));
 const { setViewportWidth } = await import("@/shell/frame/test-viewport");
 const { watchDayTurn } = await import("@/ui/features/world/components/expeditions/expedition-rollover");
 const { isMatchCalm } = await import("../hud/match-calm");
@@ -360,30 +363,33 @@ it("shares day 2 as its card and a post: its best moment, the numbers it moved, 
   await openTheGame();
   await pressShare();
   const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-  // A phone draws the tall cut.
-  const shown = document.querySelector<HTMLElement>("[data-card-to-image='tall'] .day-card")!;
-  expect(shown.dataset.cut).toBe("tall");
-  expect(shown.querySelector(".day-card__day")?.textContent).toBe("Day 2");
-  expect(shown.querySelector(".day-card__realm")?.textContent).toBe("Temtinos");
-  // Prod's day 2: its strongest guard fell at a Beasts den.
-  expect(shown.querySelector(".day-card__headline")?.textContent).toBe("Beasts cleared");
-  expect(shown.querySelector(".day-card__detail")?.textContent).toBe(words.dayShare.guardBeaten("483"));
-  // It opened no chest and paid no LORDS: neither is on the card.
-  expect([...shown.querySelectorAll(".day-card__haul small")].map((label) => label.textContent)).toEqual([
-    "Reveals",
+  await vi.waitFor(() =>
+    expect(cardFile).toHaveBeenLastCalledWith(expect.anything(), CARD_CUTS.tall, words.dayShare.fileName(2)),
+  );
+  const shown = wordsDrawn(cardFile.mock.lastCall![0]);
+  expect(shown).toEqual([
+    words.dayShare.best.clear(TARGET_MARKS.Beasts.word),
+    words.dayShare.guardBeaten("483"),
+    "Ashwalker",
+    "Temtinos",
+    `${words.day} 2`,
+    `#1 ${words.dayShare.rank}`,
+    "35",
+    words.reveals,
+    "5",
     words.sitesCleared,
-    "Labor",
-    "Essence",
+    expect.stringMatching(/^\+/),
+    resourceName(ResourcesIds.Labor, true),
+    expect.stringMatching(/^\+/),
+    words.essence,
+    words.dayShare.playFree.toUpperCase(),
+    window.location.host.toUpperCase(),
   ]);
   expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 2 });
 
   // The link is made as the sheet opens; the post waits for nothing.
   await vi.waitFor(() => expect(sheet.textContent).toContain(words.dayShare.brought("12", "3")));
-  // The link unfurls as the wide cut, which a phone's sheet draws out of sight and makes into its image at once, on the
-  // device: nothing is published before a way to post is pressed.
-  const wide = document.querySelector<HTMLElement>("[data-card-to-image='wide'] .day-card")!;
-  expect(wide.dataset.cut).toBe("wide");
-  expect(cardJpeg).toHaveBeenCalledWith(wide, { width: 1200, height: 675 });
+  await vi.waitFor(() => expect(cardJpeg).toHaveBeenLastCalledWith(expect.anything(), CARD_CUTS.wide));
   expect(shares.uploadShareCard).not.toHaveBeenCalled();
   const open = vi.spyOn(window, "open").mockImplementation(() => null);
   const post = buttonSeen(sheet, words.share.post);
@@ -428,14 +434,15 @@ it("shares a phone's day through its own share sheet: the card, the post's line 
   }
 });
 
-it("draws a desktop's day card in the wide cut, the one its link unfurls as, and no second copy", async () => {
+it("draws a desktop's day card in the wide cut, the one its link unfurls as, the same card for both", async () => {
   setViewportWidth(1440);
   try {
     await openTheGame();
     await pressShare();
-    const cards = [...document.querySelectorAll<HTMLElement>("[data-card-to-image] .day-card")];
-    expect(cards.map((card) => card.dataset.cut)).toEqual(["wide"]);
-    await vi.waitFor(() => expect(cardJpeg).toHaveBeenLastCalledWith(cards[0], { width: 1200, height: 675 }));
+    await vi.waitFor(() =>
+      expect(cardFile).toHaveBeenLastCalledWith(expect.anything(), CARD_CUTS.wide, words.dayShare.fileName(2)),
+    );
+    expect(cardJpeg).toHaveBeenLastCalledWith(cardFile.mock.lastCall![0], CARD_CUTS.wide);
     expect(shares.uploadShareCard).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
@@ -916,7 +923,7 @@ describe("a device arriving in a new day", () => {
 
       await pressShare();
       const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-      expect(document.querySelector("[data-card-to-image] .day-card__day")?.textContent).toBe("Day 1");
+      await vi.waitFor(() => expect(wordsDrawn(cardFile.mock.lastCall![0])).toContain(`${words.day} 1`));
       expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 1 });
       act(() => sheet.querySelector<HTMLButtonElement>("button[aria-label='Close']")!.click());
 

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = new URL("./", import.meta.url);
 const delivery = new URL("../../public/images/landscapes/", root);
-const ids = ["season-citadel", "blitz-aftermath"];
+const ids = ["season-citadel"];
 const check = process.argv.includes("--check");
 const hash = (buffer) => createHash("sha256").update(buffer).digest("hex");
 const manifest = [];

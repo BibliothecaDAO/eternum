@@ -108,7 +108,12 @@ export const answerLabChat = ({
       this.#zoneId = zoneId;
       const canWrite = !isLobbyRoom(zoneId);
       setTimeout(() => {
-        this.#emit({ type: "joined:zone", zoneId, canWrite });
+        this.#emit({
+          type: "joined:zone",
+          zoneId,
+          canWrite,
+          history: { messages: history(zoneId), nextCursor: null },
+        });
         this.#emit({ type: "presence:sync", players: PLAYERS_ONLINE });
       }, 50);
     }

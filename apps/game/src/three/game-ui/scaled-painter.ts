@@ -38,7 +38,6 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
     glow: style.glow?.map(glowBy),
   });
   return {
-    holds: (rendered) => painter.holds(rendered),
     hasAllOf: (draw) => painter.hasAllOf(draw),
     moved: ({ x, y, scale: zoom, strength }, draw) => {
       const within = moving;
@@ -54,10 +53,8 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
       const [top, tall] = thinEdge(by(y) - out, by(height) + out * 2);
       painter.plate(left, top, wide, tall, scaled, clipBy(clip));
     },
-    mist: (x, y, width, height, shown, clip) => {
-      const look = { ...shown.look, reach: by(shown.look.reach) };
-      painter.mist(by(x), by(y), by(width), by(height), { ...shown, look, radius: by(shown.radius) }, clipBy(clip));
-    },
+    burst: (x, y, width, height, still, clip) =>
+      painter.burst(by(x), by(y), by(width), by(height), still, clipBy(clip)),
     ring: (x, y, ring, clip) =>
       painter.ring(
         by(x),
@@ -68,12 +65,13 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
     line: (x, y, line, node, clip) => {
       painter.line(by(x), by(y), line, { ...node, style: styleBy(node.style) }, clipBy(clip));
     },
-    image: (x, y, node, clip) =>
+    image: (x, y, node, clip, ink) =>
       painter.image(
         by(x),
         by(y),
         { ...node, width: by(node.width), height: by(node.height), radius: node.radius && by(node.radius) },
         clipBy(clip),
+        ink,
       ),
   };
 }

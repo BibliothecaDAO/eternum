@@ -41,17 +41,6 @@ import {
   playFrontierHud,
 } from "@/testing/frontier/frontier-hud-page";
 
-const wire = vi.hoisted(() => ({ made: 0, close: vi.fn() }));
-vi.mock("@bibliothecadao/types", async (original) => ({
-  ...(await original<typeof import("@bibliothecadao/types")>()),
-  RealtimeClient: class {
-    constructor() {
-      wire.made += 1;
-    }
-    close = wire.close;
-    setSeenRoom = vi.fn();
-  },
-}));
 vi.mock("@realms-world/identity", async (original) => ({
   ...(await original<typeof import("@realms-world/identity")>()),
   fetchIdentityProfiles: async (_origin: string, accounts: string[]) =>

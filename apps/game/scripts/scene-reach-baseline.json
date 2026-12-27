@@ -16,7 +16,6 @@
   "src/shell/chat/chat-page.test.tsx",
   "src/shell/cosmetics/cosmetics-page.test.tsx",
   "src/shell/detour-return.test.tsx",
-  "src/shell/frame/page-frame.test.tsx",
   "src/shell/lab/app-lab.test.tsx",
   "src/shell/play/play-page.test.tsx",
   "src/shell/player-portrait.test.tsx",

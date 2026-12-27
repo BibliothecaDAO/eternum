@@ -1,12 +1,11 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { useFramePart } from "@/hooks/use-frame-part";
-import { placePicture } from "@/three/constants/kit-pictures";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { button, clearFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { iconUrl, placePicture } from "@/ui/design-system/icon-meaning";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
 import { words } from "@/ui/design-system/kit/words";

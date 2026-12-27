@@ -20,7 +20,6 @@ import { identityClient, useIdentitySession, useIdentitySessionStore } from "@/h
 import { pageNavigation } from "@/utils/page-navigation";
 import { setViewportWidth } from "../frame/test-viewport";
 import { useRequestSignIn, useConnectStore } from "./connect";
-import { TabBar } from "../frame/tabs";
 import { accountAnswers, leaveThePage } from "../standing-prompts-fixture";
 import { ConnectFlow } from "./connect-flow";
 import { APP_WAIT_MS, discordAndroidIntent, discordAppUrl } from "./discord-app";
@@ -60,7 +59,7 @@ const Page = ({ next }: { next?: string }) => {
   );
 };
 
-const mount = async (path: string, next?: string, bar = false) => {
+const mount = async (path: string, next?: string) => {
   standGameInterfaceInTestPage();
   setViewportWidth(390);
   const container = document.createElement("div");
@@ -71,7 +70,6 @@ const mount = async (path: string, next?: string, bar = false) => {
     root.render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[path]}>
-          {bar && <TabBar />}
           <Page next={next} />
         </MemoryRouter>
       </QueryClientProvider>,
@@ -284,20 +282,6 @@ describe("Connect", () => {
       await act(async () => {});
       expect(ui.window()).toBeNull();
       expect(ui.where()).toBe("/season?tab=frontier");
-    } finally {
-      await ui.unmount();
-    }
-  });
-
-  it("opens from the bar's Connect, which stands for You while no one is signed in", async () => {
-    useIdentitySessionStore.setState({ status: "anonymous", session: null });
-    const ui = await mount("/season", undefined, true);
-    try {
-      const connect = ui.query<HTMLButtonElement>('button[data-role="tab"]')!;
-      expect(connect.textContent).toBe("Connect");
-      await act(async () => connect.click());
-      expect(ui.window()?.getAttribute("aria-label")).toBe(words.app.signIn);
-      expect(ui.where()).toBe("/season");
     } finally {
       await ui.unmount();
     }

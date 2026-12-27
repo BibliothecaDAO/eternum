@@ -1,4 +1,4 @@
-import { type Stops, TILE_LINES, TILE_SHADOW, tileCut, tileInsets, tileRimLayers, VIOLET } from "./ui-tile-pen";
+import { type Stops, VIOLET_LINE, TILE_SHADOW, tileCut, tileInsets, tileRimLayers, VIOLET } from "./ui-tile-pen";
 import { MIST_COLORS } from "@/tokens";
 
 const HEIGHT = 52;
@@ -9,7 +9,7 @@ const px = (value: number): string => `${rounded(value)}px`;
 
 const gradient = (stops: readonly string[]): string => `linear-gradient(${stops.join(", ")})`;
 const gradientOf = (stops: Stops): string =>
-  gradient(stops.map(([at, colour]) => (at % 1 === 0 ? colour : `${colour} ${at * 100}%`)));
+  gradient(stops.map(([at, colour]) => (at % 1 === 0 ? colour : `${colour} ${rounded(at * 100)}%`)));
 
 const rimRings = (): Record<string, string> =>
   Object.fromEntries(
@@ -33,6 +33,6 @@ export const loadingBar = (): Record<string, string> => {
     "bar-line-cut": px(tileCut(PICTURE, line)),
     "bar-well": gradient(MIST_COLORS.well),
     "bar-fill": gradientOf(VIOLET),
-    "bar-line": TILE_LINES.lit,
+    "bar-line": VIOLET_LINE,
   };
 };

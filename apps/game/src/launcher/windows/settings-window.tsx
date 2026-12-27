@@ -2,6 +2,7 @@ import type { Session } from "@realms-world/identity";
 import { useState } from "react";
 
 import { DOCS_ADDRESS } from "@/config/app-address";
+import { RUNNING_BUILD } from "@/config/build-version";
 import { signOutIdentitySession, useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { useInstall } from "@/pwa/install-state";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
@@ -15,8 +16,8 @@ import { isCoarsePointer } from "@/utils/pointer";
 
 import { removalQuestion } from "./devices-window";
 import { useGraphicsLines } from "./graphics-lines";
-import { openInNewTab } from "./link-lines";
 import { useProfileForm } from "./profile-window";
+import { useReadingOver } from "./reading-over";
 import { settingsSheet, type SettingsFold, type SettingsPlayer } from "./settings-sheet";
 import { questionWindow, type SmallWindow } from "./small-window";
 import { useSoundLines } from "./sound-lines";
@@ -91,6 +92,7 @@ const SettingsSheet = ({
   match,
   onClose,
 }: Shown & { player: SettingsPlayer | "unread" | null }) => {
+  const { open: follow, reading } = useReadingOver();
   const signIn = useRequestSignIn();
   const hasAbout = useHudNavForm() === "desktop";
   const { offered, install } = useInstall();
@@ -101,7 +103,8 @@ const SettingsSheet = ({
       player,
       sound,
       graphics,
-      links: match || !hasAbout ? { guide: match?.guide ?? DOCS_ADDRESS, open: openInNewTab } : null,
+      links: match || !hasAbout ? { guide: match?.guide ?? DOCS_ADDRESS, open: follow } : null,
+      build: RUNNING_BUILD && { ...RUNNING_BUILD, open: follow },
       hasShortcuts: match !== undefined && !isCoarsePointer(),
       open,
       toggle,
@@ -111,7 +114,7 @@ const SettingsSheet = ({
       close: onClose,
     }),
   );
-  return null;
+  return reading;
 };
 
 const Question = ({ asked }: { asked: SmallWindow }) => {

@@ -169,7 +169,7 @@ describe("the Deep's sites on the minimap", () => {
     const { store } = deepMinimap();
     const markers = minimapMarkersView.read(store, ContractAddress(VIEWER));
     expect(Object.fromEntries(FAMILIES.map((family) => [family, markers.get(String(siteEntity(family)))]))).toEqual({
-      foundation: { name: DEEP_SITE_MEANINGS.foundation, owner: "nobody", undefended: false },
+      foundation: { name: "hyperstructure-sign", owner: "nobody", undefended: false },
       core: { name: DEEP_SITE_MEANINGS.core, owner: "own", undefended: true },
       mine: { name: DEEP_SITE_MEANINGS.mine, owner: "enemy", undefended: true },
       altar: { name: DEEP_SITE_MEANINGS.altar, owner: "ally", undefended: false },
@@ -183,7 +183,7 @@ describe("the Deep's sites on the minimap", () => {
     const markers = minimapMarkersView.read(store, ContractAddress(VIEWER));
     for (const family of FAMILIES) {
       expect(markers.get(String(siteEntity(family)))).toEqual({
-        name: DEEP_SITE_MEANINGS[family],
+        name: family === "foundation" ? "hyperstructure-sign" : DEEP_SITE_MEANINGS[family],
         owner: "nobody",
         undefended: false,
       });

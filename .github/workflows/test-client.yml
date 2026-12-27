@@ -46,6 +46,8 @@ jobs:
             apps/game/public/images/kit
             apps/game/public/images/landscapes
             apps/game/public/images/logos
+            apps/game/public/images/shop/pack-expedition.webp
+            apps/game/public/images/shop/pack-welcome.webp
             apps/game/public/models/biome-creatures
             apps/game/public/models/ethereal
             apps/game/public/models/frontier

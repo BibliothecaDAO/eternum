@@ -15,15 +15,11 @@ const PREEXISTING_UNOWNED = {
     "ui-contours__vignette",
     "ui-contours__grid",
   ]),
-  "app-sheet.css": new Set(["app-frame", "app-frame__painting", "app-frame__page", "app-mark"]),
 };
 
 export const findUnownedKitSheetClasses = ({
   kitDir = KIT_DIR,
-  sheets = [
-    { file: "hud-sheet.css", prefix: "ui" },
-    { file: "app-sheet.css", prefix: "app" },
-  ],
+  sheets = [{ file: "hud-sheet.css", prefix: "ui" }],
   allowed = PREEXISTING_UNOWNED,
 } = {}) => {
   const kitSource = readdirSync(kitDir)

@@ -3,8 +3,8 @@ import { readHerald } from "@bibliothecadao/eternum/game-client";
 import type { HeraldGameDirectoryEntry } from "@bibliothecadao/eternum/game-sync";
 import { aspectChatRoom, aspects, GLOBAL_CHAT_CHANNEL_ID, parseAspectChatRoom } from "@bibliothecadao/types";
 
-import { aspectOn } from "../account-aspect";
-import { directoryShard, type DirectoryShard } from "../directory";
+import { aspectOnShard } from "../account-aspect";
+import { directoryShard, whileAwaited, type DirectoryShard } from "../directory";
 import type { IdentityEnv } from "../env";
 
 export type ChatRoomId =
@@ -33,34 +33,45 @@ export const parseChatRoom = (value: unknown): ChatRoomId | null => {
 
 const gameRoomOf = (chainId: string, gameId: number): ChatRoomId => `game:${chainId}:${gameId}`;
 
-export const gameRoomsOf = async (db: D1Database, realmsId: string): Promise<ChatRoomId[]> => {
-  const { results: accounts } = await db
-    .prepare('SELECT "address" FROM "realms_accounts" WHERE "realmsId" = ?')
-    .bind(realmsId)
-    .all<{ address: string }>();
-  if (accounts.length === 0) return [];
-  const shard = await directoryShard(db);
-  if (!shard) return [];
-  try {
-    return [...new Set((await Promise.all(accounts.map(({ address }) => accountRoomsOf(db, shard, address)))).flat())];
-  } catch (error) {
-    console.error("chat_membership_unavailable", shard.url, error);
-    return [];
-  }
+interface GameRooms {
+  rooms: ChatRoomId[];
+  isUnread: boolean;
+}
+
+const UNREAD: GameRooms = { rooms: [], isUnread: true };
+
+const together = (reads: GameRooms[]): GameRooms => ({
+  rooms: [...new Set(reads.flatMap(({ rooms }) => rooms))],
+  isUnread: reads.some(({ isUnread }) => isUnread),
+});
+
+export const gameRoomsOf = async (db: D1Database, realmsId: string): Promise<GameRooms> => {
+  const [{ results: accounts }, shard] = await Promise.all([
+    db
+      .prepare('SELECT "address" FROM "realms_accounts" WHERE "realmsId" = ?')
+      .bind(realmsId)
+      .all<{ address: string }>(),
+    directoryShard(db),
+  ]);
+  if (!shard) return together([]);
+  return together(await Promise.all(accounts.map(({ address }) => accountRoomsOf(shard, address))));
 };
 
-const accountRoomsOf = async (db: D1Database, shard: DirectoryShard, account: string): Promise<ChatRoomId[]> => {
-  const directory = await readHerald(shard.url, "directory", { player: account });
-  const open = directory.games.filter(isOpen);
-  const blitz = open
-    .filter((game) => game.mode === "blitz" && Boolean(game.player_state?.registered || game.player_state?.settled))
-    .map((game) => gameRoomOf(shard.chainId, game.game_id));
-  const aspectRooms = await Promise.all(
-    open
-      .filter((game) => game.mode === "frontier")
-      .map((game) => aspectRoomOf(db, { chainId: shard.chainId, gameId: game.game_id }, account)),
-  );
-  return [...blitz, ...aspectRooms.flat()];
+const accountRoomsOf = async (shard: DirectoryShard, account: string): Promise<GameRooms> => {
+  try {
+    const directory = await readHerald(shard.url, "directory", { player: account }, whileAwaited(fetch));
+    const open = directory.games.filter(isOpen);
+    const blitz = open
+      .filter((game) => game.mode === "blitz" && Boolean(game.player_state?.registered || game.player_state?.settled))
+      .map((game) => gameRoomOf(shard.chainId, game.game_id));
+    const aspectRooms = await Promise.all(
+      open.filter((game) => game.mode === "frontier").map((game) => aspectRoomOf(shard, game.game_id, account)),
+    );
+    return together([{ rooms: blitz, isUnread: false }, ...aspectRooms]);
+  } catch (error) {
+    console.error("chat_membership_unavailable", shard.url, error);
+    return UNREAD;
+  }
 };
 
 const isOpen = (game: HeraldGameDirectoryEntry) => game.status === "Registration" || game.status === "Live";
@@ -99,19 +110,15 @@ const slotRooms = async (launch: IdentityEnv["LAUNCH"]): Promise<{ id: ChatRoomI
   });
 };
 
-const aspectRoomOf = async (
-  db: D1Database,
-  game: { chainId: string; gameId: number },
-  account: string,
-): Promise<ChatRoomId[]> => {
+const aspectRoomOf = async (shard: DirectoryShard, gameId: number, account: string): Promise<GameRooms> => {
   try {
-    const aspect = await aspectOn({ DB: db }, fetch, game, account);
-    return aspect === null ? [] : [aspectChatRoom(game.chainId, game.gameId, aspect)];
+    const aspect = await aspectOnShard(shard.url, fetch, gameId, account);
+    return { rooms: aspect === null ? [] : [aspectChatRoom(shard.chainId, gameId, aspect)], isUnread: false };
   } catch (error) {
-    console.error("chat_aspect_unavailable", game.chainId, game.gameId, error);
-    return [];
+    console.error("chat_aspect_unavailable", shard.chainId, gameId, error);
+    return UNREAD;
   }
 };
 
 export const isRoomMember = async (db: D1Database, realmsId: string, room: ChatRoomId): Promise<boolean> =>
-  room === GLOBAL_CHAT_CHANNEL_ID || (await gameRoomsOf(db, realmsId)).includes(room);
+  room === GLOBAL_CHAT_CHANNEL_ID || (await gameRoomsOf(db, realmsId)).rooms.includes(room);

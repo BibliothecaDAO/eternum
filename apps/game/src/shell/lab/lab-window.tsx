@@ -6,12 +6,14 @@ import { PlacePage } from "@/launcher/place-page";
 import { AppChatWindow } from "@/launcher/windows/chat-window";
 import { InboxWindow } from "@/launcher/windows/inbox-window";
 import { PrizeWalletWindow } from "@/launcher/windows/prize-wallet-window";
+import { ReadingWindow } from "@/launcher/windows/reading-window";
 import { SettingsWindow } from "@/launcher/windows/settings-window";
 import { WalletBackupWindow } from "@/launcher/windows/wallet-backup-window";
 import { WalletRecoveryWindow } from "@/launcher/windows/wallet-recovery-window";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { WalletSendWindow } from "@/launcher/windows/wallet-send-window";
 
+import type { LegalPage } from "../legal-pages";
 import { LAB_PRIVY_APP_ID, LAB_SESSION } from "./app-lab-fixtures";
 
 const LAB_WINDOWS = {
@@ -38,6 +40,16 @@ export const LabWindow = ({ shown }: { shown?: LabWindowName }) => {
   return (
     <WindowStage>
       <Shown onClose={() => navigate(`/lab/app/${screen}`)} />
+    </WindowStage>
+  );
+};
+
+export const LabReading = ({ page }: { page: LegalPage }) => {
+  const { screen } = useParams();
+  const navigate = useNavigate();
+  return (
+    <WindowStage>
+      <ReadingWindow opensAt={page} onClose={() => navigate(`/lab/app/${screen}`)} />
     </WindowStage>
   );
 };

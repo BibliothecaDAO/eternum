@@ -18,6 +18,7 @@ import {
   type UiTextStyle,
   withAlpha,
 } from "../ui-node";
+import { tileOutline } from "../ui-tile-pen";
 import { badgeOf, type BadgeOptions } from "./badge";
 import { cssOf, drawnUrl } from "./drawn";
 import { hexagon } from "./hexagon";
@@ -38,7 +39,7 @@ type MarkState = "lit" | "faint" | "locked" | "open" | "waiting";
 type MarkFace = { iconUrl: string; sign?: undefined } | { sign: string; iconUrl?: undefined };
 type MarkShape =
   | { shape?: "round"; ring?: { share: number; tint: UiTint } }
-  | { shape: "gem" | "shield" | "hexagon"; ring?: undefined };
+  | { shape: "gem" | "shield" | "hexagon" | "tile"; ring?: undefined };
 
 export type MarkOptions = {
   label: string;
@@ -69,7 +70,7 @@ const SHIELD =
 const SHIELD_WIDTH = 40 / 46;
 const HEXAGON_ACROSS = Math.sqrt(3) / 2;
 const HEXAGON_LINE = 2;
-const HEXAGON_ICON = 26 / 36;
+const MARK_ICON = 26 / 36;
 const RING_REACH = 41.5 / 44;
 const RING_ON_BUTTON = 0.8;
 const RING_THICKNESS = 3.5 / 44;
@@ -128,7 +129,7 @@ export const markOf = (look: UiLook) => {
     const width = isGem ? size * GEM_WIDTH : isShield ? size * SHIELD_WIDTH : size;
     const height = isGem ? size * GEM_HEIGHT : size;
     const { icon: usualIcon, badgeOut } = SIZES[size];
-    const icon = shape === "hexagon" ? size * HEXAGON_ICON : usualIcon;
+    const icon = shape === "hexagon" || shape === "tile" ? size * MARK_ICON : usualIcon;
     const [right, bottom] = badge ? badgeOut : [0, 0];
 
     const edgeStrength = state === "faint" ? 0.5 : ring && !expanded ? 0.6 : 1;
@@ -147,6 +148,17 @@ export const markOf = (look: UiLook) => {
       };
     };
     const ground = (): UiNode => {
+      if (shape === "tile") {
+        const points = tileOutline({ width, height }, 1).join(" ");
+        return image(
+          drawnUrl(
+            size,
+            size,
+            `<polygon points='${points}' fill='${cssOf(tone.well)}' stroke='${cssOf(color)}' stroke-width='2'/>`,
+          ),
+          size,
+        );
+      }
       if (shape === "hexagon") {
         const across = size * HEXAGON_ACROSS;
         const radius = (across - HEXAGON_LINE) / Math.sqrt(3);

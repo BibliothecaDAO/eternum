@@ -3,7 +3,7 @@ import { isCoarsePointer } from "@/utils/pointer";
 import { overTheirFrame } from "./ui-frame";
 import { slidesAcross, type UiPlaced } from "./ui-layout";
 import { column, type UiElement, type UiInput, type UiMove, type UiNode, type UiSlider } from "./ui-node";
-import { tipsOf } from "./ui-tile";
+import { tileOutline } from "./ui-tile-pen";
 import { ELLIPSIS, everyWordIsWhole, fontOf } from "./ui-type";
 
 const PLACED_STYLE = {
@@ -351,17 +351,7 @@ const tagOf = ({ node }: UiPlaced): string => node.element?.tag ?? plainTagOf(no
 
 const pressAreaOf = ({ node, width, height }: UiPlaced): string => {
   if (node.kind !== "box" || !node.paint?.rendered) return "";
-  if (node.paint.rendered.nine) return "";
-  const [left, right] = tipsOf(node.paint.rendered, { width, height }).map(Math.round) as [number, number];
-  const [point, notch] = [(tip: number) => Math.max(0, tip), (tip: number) => Math.max(0, -tip)];
-  const corners = [
-    [point(left), 0],
-    [width - point(right), 0],
-    [width - notch(right), height / 2],
-    [width - point(right), height],
-    [point(left), height],
-    [notch(left), height / 2],
-  ];
+  const corners = tileOutline({ width, height }, 0);
   return `clip-path:polygon(${corners.map(([x, y]) => `${x}px ${y}px`).join(",")});`;
 };
 

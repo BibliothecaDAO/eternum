@@ -102,13 +102,13 @@
     "resourceId": 24
   },
   "realm": {
-    "art": "realm",
+    "art": "realm-2",
     "label": "Realm · level 2",
     "family": "Structures"
   },
   "camp": {
     "art": "camp",
-    "label": "Camp",
+    "label": "Conscription Camp",
     "family": "Structures"
   },
   "hyperstructure": {
@@ -127,9 +127,9 @@
     "family": "Controls"
   },
   "explore": {
-    "art": "explore",
+    "art": "map",
     "label": "Explore",
-    "family": "Actions"
+    "family": "Places"
   },
   "attack": {
     "art": "attack",
@@ -137,9 +137,9 @@
     "family": "Actions"
   },
   "build": {
-    "art": "build",
+    "art": "labor",
     "label": "Build",
-    "family": "Controls"
+    "family": "Resources"
   },
   "trade": {
     "art": "trade",
@@ -152,19 +152,19 @@
     "family": "Controls"
   },
   "victory": {
-    "art": "victory",
+    "art": "crown",
     "label": "Victory points",
-    "family": "Statuses"
+    "family": "Places"
   },
   "settings": {
     "art": "settings",
     "label": "Settings",
-    "family": "HUD"
+    "family": "Places"
   },
   "chat": {
     "art": "chat",
     "label": "Message",
-    "family": "Controls"
+    "family": "Places"
   },
   "map-army": {
     "art": "map-army",
@@ -442,7 +442,7 @@
     "family": "Actions"
   },
   "military": {
-    "art": "military",
+    "art": "map-army",
     "label": "Military",
     "family": "Controls"
   },
@@ -454,10 +454,10 @@
   "map": {
     "art": "map",
     "label": "World Map",
-    "family": "Controls"
+    "family": "Places"
   },
   "guild": {
-    "art": "guild",
+    "art": "people",
     "label": "Guild",
     "family": "Controls"
   },
@@ -554,7 +554,7 @@
   "crown": {
     "art": "crown",
     "label": "Crown",
-    "family": "Controls"
+    "family": "Places"
   },
   "pickaxe": {
     "art": "pickaxe",
@@ -579,7 +579,7 @@
   "star": {
     "art": "star",
     "label": "Star",
-    "family": "Controls"
+    "family": "Places"
   },
   "flame": {
     "art": "flame",
@@ -589,7 +589,7 @@
   "sun": {
     "art": "sun",
     "label": "Sun",
-    "family": "Controls"
+    "family": "Places"
   },
   "moon": {
     "art": "moon",
@@ -602,14 +602,14 @@
     "family": "Controls"
   },
   "target": {
-    "art": "target",
+    "art": "attack",
     "label": "Target",
     "family": "Controls"
   },
   "calendar": {
-    "art": "calendar",
+    "art": "sun",
     "label": "Calendar",
-    "family": "Controls"
+    "family": "Places"
   },
   "expand": {
     "art": "expand",
@@ -682,7 +682,7 @@
     "family": "Controls"
   },
   "flag": {
-    "art": "flag",
+    "art": "deploy",
     "label": "Flag",
     "family": "Controls"
   },
@@ -876,7 +876,7 @@
   "chronicles": {
     "art": "chronicles",
     "label": "Chronicles",
-    "family": "Shell"
+    "family": "Places"
   },
   "news": {
     "art": "news",
@@ -909,17 +909,17 @@
     "family": "Statuses"
   },
   "strength": {
-    "art": "strength",
+    "art": "attack",
     "label": "Strength",
     "family": "Statuses"
   },
   "claim": {
-    "art": "claim",
+    "art": "reward-chest",
     "label": "Claim",
-    "family": "Actions"
+    "family": "Places"
   },
   "raid": {
-    "art": "raid",
+    "art": "attack",
     "label": "Raid",
     "family": "Actions"
   },
@@ -1000,12 +1000,12 @@
   },
   "workers-hut": {
     "art": "workers-hut",
-    "label": "Workers hut",
+    "label": "Workers Hut",
     "family": "Structures"
   },
   "war-hall": {
-    "art": "war-hall",
-    "label": "War hall",
+    "art": "range",
+    "label": "Range",
     "family": "Structures"
   },
   "supply-yard": {
@@ -1015,7 +1015,7 @@
   },
   "scout-lodge": {
     "art": "scout-lodge",
-    "label": "Scout lodge",
+    "label": "Scouts' lodge",
     "family": "Structures"
   },
   "hearth": {
@@ -1024,7 +1024,7 @@
     "family": "Structures"
   },
   "fields": {
-    "art": "fields",
+    "art": "wheat",
     "label": "Fields",
     "family": "Research"
   },
@@ -1034,13 +1034,13 @@
     "family": "Structures"
   },
   "tools": {
-    "art": "tools",
+    "art": "labor",
     "label": "Tools",
     "family": "Research"
   },
   "storehouse": {
     "art": "storehouse",
-    "label": "Storehouse",
+    "label": "Storeroom",
     "family": "Structures"
   },
   "drill": {
@@ -1050,7 +1050,7 @@
   },
   "rations": {
     "art": "rations",
-    "label": "Rations",
+    "label": "Rations Depot",
     "family": "Research"
   },
   "final-seal": {
@@ -1089,9 +1089,9 @@
     "family": "Statuses"
   },
   "reward": {
-    "art": "reward",
+    "art": "star",
     "label": "Reward",
-    "family": "Shell"
+    "family": "Places"
   },
   "stable": {
     "art": "stable",
@@ -1149,9 +1149,9 @@
     "family": "Minimap"
   },
   "produce": {
-    "art": "production",
+    "art": "labor",
     "label": "Produce",
-    "family": "Actions"
+    "family": "Resources"
   },
   "capacity": {
     "art": "resources",
@@ -1316,9 +1316,9 @@
     "family": "Minimap"
   },
   "reward-chest": {
-    "rewardChest": "band-4-sealed",
     "label": "Reward chest",
-    "family": "Rewards"
+    "family": "Rewards",
+    "art": "reward-chest"
   },
   "reward-chest-0": {
     "rewardChest": "band-0-sealed",
@@ -1655,7 +1655,7 @@
     "family": "Aspects"
   },
   "combat-blade": {
-    "art": "combat-blade",
+    "art": "attack",
     "label": "Melee",
     "family": "Combat"
   },
@@ -1670,22 +1670,22 @@
     "family": "Banes"
   },
   "bane-blood-moon": {
-    "art": "bane-blood-moon",
+    "art": "attack",
     "label": "Blood Moon",
     "family": "Banes"
   },
   "bane-mist-tide": {
-    "art": "bane-mist-tide",
+    "art": "move",
     "label": "Mist Tide",
     "family": "Banes"
   },
   "bane-ash-fall": {
-    "art": "bane-ash-fall",
+    "art": "wheat",
     "label": "Ash Fall",
     "family": "Banes"
   },
   "bane-altar-curse": {
-    "art": "bane-altar-curse",
+    "art": "beasts",
     "label": "Altar Curse",
     "family": "Banes"
   },
@@ -1885,24 +1885,24 @@
     "family": "Shop"
   },
   "pack-refills-10": {
-    "art": "pack-refills-10",
+    "art": "item-stamina-refill",
     "label": "10x Stamina Refills",
     "family": "Shop"
   },
   "pack-rerolls-10": {
-    "art": "pack-rerolls-10",
+    "art": "item-oath-reroll",
     "label": "10x Oath Rerolls",
     "family": "Shop"
   },
   "pack-fill-relics-10": {
-    "art": "pack-fill-relics-10",
+    "art": "item-fill-relics",
     "label": "10x Fill Relics",
     "family": "Shop"
   },
   "shop": {
     "art": "shop",
     "label": "Shop",
-    "family": "Shell"
+    "family": "Places"
   },
   "bane-stand": {
     "art": "bane-stand",
@@ -1925,7 +1925,7 @@
     "family": "Quests"
   },
   "quest-cartographers": {
-    "art": "quest-cartographers",
+    "art": "map",
     "label": "Cartographers",
     "family": "Quests"
   },
@@ -1935,17 +1935,17 @@
     "family": "Triumphs"
   },
   "triumph-second-wind": {
-    "art": "triumph-second-wind",
+    "art": "move",
     "label": "Second Wind",
     "family": "Triumphs"
   },
   "triumph-pale-moon": {
-    "art": "triumph-pale-moon",
+    "art": "attack",
     "label": "Pale Moon",
     "family": "Triumphs"
   },
   "triumph-spoils": {
-    "art": "triumph-spoils",
+    "art": "beasts",
     "label": "Spoils",
     "family": "Triumphs"
   },
@@ -1996,7 +1996,7 @@
   },
   "pack-swords-shields-5": {
     "art": "pack-swords-shields-5",
-    "label": "5x Swords and 5x Shields",
+    "label": "Swords and Shields",
     "family": "Shop"
   },
   "labor-store": {
@@ -2248,5 +2248,30 @@
     "army": "archer-gilded-bone-insight",
     "label": "Archer, gilded-bone, Insight",
     "family": "Armies"
+  },
+  "skins": {
+    "label": "Skins",
+    "family": "Places",
+    "art": "skins"
+  },
+  "hyperstructure-sign": {
+    "art": "hyperstructure-sign",
+    "label": "Hyperstructure",
+    "family": "Minimap"
+  },
+  "range": {
+    "art": "range",
+    "label": "Range",
+    "family": "Structures"
+  },
+  "pack-boon": {
+    "art": "pack-boon",
+    "label": "Boon Pack",
+    "family": "Shop"
+  },
+  "pack-boss": {
+    "art": "pack-boss",
+    "label": "Boss Pack",
+    "family": "Shop"
   }
 }

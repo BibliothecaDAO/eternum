@@ -142,8 +142,8 @@ const RULES = {
     "The client turns a profile into a shown name in one place, services/identity/player-profiles.ts: read the name through it.",
   ),
   "launcher-wears-the-worn-look": selectorRule(
-    "ImportDeclaration[importKind='value'] > ImportSpecifier[importKind='value'][imported.name=/^(APP_LOOKS?|SKIN_LOOKS|KIT_FACES|UI_SKINS|hudLook|lookNow)$/]",
-    "A launcher screen names no look: it takes the kit's parts, TONE or appLook() from three/ui/ui-kit.ts, which wear the launcher's look in the launcher and the match's in a match.",
+    "ImportDeclaration[importKind='value'] > ImportSpecifier[importKind='value'][imported.name=/^(APP_LOOK|SKIN_LOOK|KIT_FACES|UI_SKIN|hudLook|lookNow)$/]",
+    "A launcher screen names no look: it takes the kit's parts, TONE or appLook() from three/ui/ui-kit.ts for the shared look.",
   ),
   "core-names-by-resolver": selectorRule(
     "CallExpression[callee.name='displayPlayerName']:not([arguments.1.callee.name='playerName']):not([arguments.1.expression.callee.name='resolvePlayerName'])",

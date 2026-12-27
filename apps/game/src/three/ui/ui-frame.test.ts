@@ -4,17 +4,15 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { overTheirFrame } from "./ui-frame";
 import { UiLayout } from "./ui-layout";
-import { APP_LOOK, APP_LOOKS } from "./ui-look";
+import { APP_LOOK } from "./ui-look";
 import { column, image, row, text, type UiBox, type UiNode, type UiPaint } from "./ui-node";
 
-const { surface, type, tone, disc } = APP_LOOKS.match;
+const { surface, type, tone, disc } = APP_LOOK;
 const WORD = "Oakmoor";
 const SIGN = image("/images/sign.webp", 40);
-const PLATE = "plate-rest.webp";
+const PLATE = "tile-stone-rest";
 const word = text(WORD, type.label, tone.ink);
-const { rendered } = surface.secondary.rest;
-const CHEVRON = { rendered: { ...rendered!, tall: undefined, tips: [40, -40] as const } };
-const lowered = { ...word, offset: [0, 14] } as const;
+const lowered = { ...word, offset: [0, 16] } as const;
 
 const overIn = (paint: UiPaint, inside: UiNode, box: Partial<UiBox> = {}): string[] => {
   giveTestPageAnInterfaceSurface();
@@ -34,19 +32,14 @@ it("lets a word and a picture stand in the middle of any piece", () => {
 
 it("names the word that stands on a piece's lower rim", () => {
   expect(overIn(surface.secondary.rest, lowered)).toEqual([`${WORD} over ${PLATE}`]);
-  expect(overIn(surface.card.rest, { ...word, offset: [0, 40] }, { height: 100 })).toHaveLength(1);
+  expect(overIn(surface.card.rest, { ...word, offset: [0, 44] }, { height: 100 })).toHaveLength(1);
 });
 
 it("names the word that runs out of a piece's end, and the picture that stands in its slope", () => {
   expect(overIn(surface.secondary.rest, word, { width: 50 })).toEqual([`${WORD} over ${PLATE}`]);
-  const atTheEnd = { justify: "start", height: 60 } as const;
-  expect(overIn(CHEVRON, SIGN, { ...atTheEnd, pad: [0, 0, 0, 20] })).toEqual([]);
-  expect(overIn(CHEVRON, SIGN, atTheEnd)).toEqual([`sign.webp over ${PLATE}`]);
-});
-
-it("lets a word stand by a chevron's point and refuses it in the notch at the other end", () => {
-  const at = (justify: "start" | "end") => overIn(CHEVRON, word, { justify, pad: [0, 8, 0, 8] });
-  expect([at("start"), at("end")]).toEqual([[], [`${WORD} over ${PLATE}`]]);
+  expect(overIn(surface.secondary.rest, { ...SIGN, offset: [-8, 0] }, { justify: "start" })).toEqual([
+    `sign.webp over ${PLATE}`,
+  ]);
 });
 
 it("leaves what a list hides and what a badge carries on its own ground alone", () => {

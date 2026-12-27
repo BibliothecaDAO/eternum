@@ -16,9 +16,7 @@ vi.mock("@/shell/herald", async (importOriginal) => ({
 }));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { DesktopBar, TabBar } from "@/shell/frame/tabs";
 import { useStandingPrompt } from "@/shell/standing-prompts";
-import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconPixelsForSize } from "@/ui/design-system/icon";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -61,11 +59,9 @@ afterEach(() => {
 });
 
 describe("unknown-before-known transient state contract", () => {
-  it("T1: holds neutral unknown placeholders in DesktopBar, TabBar, and IdentityChip while identity is loading", async () => {
+  it("T1: holds a neutral unknown placeholder in IdentityChip while identity is loading", async () => {
     vi.spyOn(identityClient, "getSession").mockImplementation(() => new Promise(() => {}));
     useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
-    setViewportWidth(1440);
-
     expect(
       resolveIdentityChipState({
         isExplicitSpectateSession: false,
@@ -75,25 +71,6 @@ describe("unknown-before-known transient state contract", () => {
         owned: { structures: 0, realms: 0 },
       }),
     ).toEqual({ kind: "loading" });
-
-    const desktop = await mount(<DesktopBar notice={null} />);
-    try {
-      expect(desktop.host.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
-      expect(desktop.host.querySelector('button[data-action="connect"]')).toBeNull();
-      expect(desktop.host.textContent).not.toContain(words.app.connect);
-    } finally {
-      await desktop.unmount();
-    }
-
-    setViewportWidth(390);
-    const phone = await mount(<TabBar />);
-    try {
-      expect(phone.host.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
-      expect(phone.host.querySelector('button[data-action="connect"]')).toBeNull();
-      expect(phone.host.textContent).not.toContain(words.app.connect);
-    } finally {
-      await phone.unmount();
-    }
 
     const chip = await mount(<IdentityChip />);
     try {

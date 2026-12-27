@@ -119,17 +119,20 @@
     {
       "meaning": "camp",
       "group": "Models",
-      "note": "Canvas tents and palisade from the outpost model."
+      "note": "Canvas tents and palisade from the outpost model.",
+      "modelSha256": "0dd902e5ece650c5877774913b753d2e8ee98ef2a3cf6801834408c3a18578f8"
     },
     {
       "meaning": "hyperstructure",
       "group": "Models",
-      "note": "Completed runtime Hyperstructure: full shaft and crown, entity 17 at 100%."
+      "note": "Completed runtime Hyperstructure: full shaft and crown, entity 17 at 100%.",
+      "modelSha256": "c763fc51f18f7126525b8cae86350989dee5f336e292d2a6273a062c125a7abd"
     },
     {
       "meaning": "chest",
       "group": "Models",
-      "note": "Chest body only, with no tile, pedestal, seals or orbit gems."
+      "note": "Chest body only, with no tile, pedestal, seals or orbit gems.",
+      "modelSha256": "aaa0f4b663fa1621e9a411d56dff4774b3801fa28c8f110691ba1587bb8fa928"
     },
     {
       "meaning": "stamina-relic-1",
@@ -229,27 +232,32 @@
     {
       "meaning": "rift",
       "group": "Models",
-      "note": "Actual stone basin and violet pool; earth tile removed."
+      "note": "Actual stone basin and violet pool; earth tile removed.",
+      "modelSha256": "cb1cfec239ce610c9b0c95ec05a825448bd8d758356d12057dfd5b1c8da5e042"
     },
     {
       "meaning": "spire",
       "group": "Models",
-      "note": "Dark suspended spire and portal orb from the shipped spire model."
+      "note": "Dark suspended spire and portal orb from the shipped spire model.",
+      "modelSha256": "47129dcb5c0d97326c4f1a92c3aa8abda6f71943d1b041266afff7ddca8083dc"
     },
     {
       "meaning": "farm",
       "group": "Models",
-      "note": "Windmill, wheat field and fence from the current farm model."
+      "note": "Windmill, wheat field and fence from the current farm model.",
+      "modelSha256": "a079e1d37c4e1ba81d3d91d5672ec763dd08897f4e60e82f1f3ae3a482fa1108"
     },
     {
       "meaning": "workers-hut",
       "group": "Models",
-      "note": "Tiled timber hut and yard from the current workers hut model."
+      "note": "Tiled timber hut and yard from the current workers hut model.",
+      "modelSha256": "6096265b77a6487de2d187d1714c2faa8bb78f3327a54cafe8c911ac53d58f76"
     },
     {
       "meaning": "workshop",
       "group": "Models",
-      "note": "Orange tiled roofs, open timber work bays and workbench from the shipped Craft Yard model."
+      "note": "Orange tiled roofs, open timber work bays and workbench from the shipped Craft Yard model.",
+      "modelSha256": "471e22240c48bd27da1980a93eb53856c87cb200458aaa206f7801179cc97835"
     }
   ],
   "kept": [

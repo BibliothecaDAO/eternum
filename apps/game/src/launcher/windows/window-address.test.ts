@@ -16,3 +16,12 @@ it("returns a player who came to link a wallet to where they were", () => {
 it.each(["/", "/profile", "/profile#wallet", "/season", "/shop"])("opens no window at a place: %s", (address) =>
   expect(at(address)).toBeNull(),
 );
+
+it.each([
+  ["/terms", "terms"],
+  ["/terms/", "terms"],
+  ["/privacy", "privacy"],
+  ["/credits", "credits"],
+  ["/pre-registration", "preregistration-rules"],
+  ["/account/delete", "account-delete"],
+])("opens the page to read at %s", (address, page) => expect(at(address)).toEqual({ kind: "reading", page }));

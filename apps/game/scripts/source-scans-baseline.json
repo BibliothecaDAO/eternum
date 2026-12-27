@@ -5,7 +5,6 @@
   "apps/game/src/entity-names.test.ts": 1,
   "apps/game/src/hud-sends.test.ts": 1,
   "apps/game/src/lab/game/frontier-command-mask.test.ts": 2,
-  "apps/game/src/shell/frame/page-frame.test.tsx": 1,
   "apps/game/src/shell/not-found.test.ts": 1,
   "apps/game/src/three/model-warmup-guard.test.ts": 4,
   "apps/game/src/ui/design-system/form-prompts.test.ts": 1,

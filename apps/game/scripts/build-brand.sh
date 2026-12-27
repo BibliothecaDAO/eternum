@@ -121,7 +121,7 @@ ico "$OUT/game-dev-favicon.ico"
 # The link preview, 1200 x 630: the first visit's painting under Hearth at 80%, the lettered mark at its middle. Named
 # by its content's hash, which LINK_PREVIEW in src/ui/design-system/icon-meaning.ts and the README's picture carry, so a
 # new image is a new address for every unfurl.
-magick "$OUT/landscapes/dark-plains-1600.webp" -resize "1200x630^" -gravity center -extent 1200x630 \
+magick asset-sources/link-preview/dark-plains-1600.webp -resize "1200x630^" -gravity center -extent 1200x630 \
   \( -size 1200x630 "xc:$HEARTH" -alpha set -channel A -evaluate set 80% +channel \) -composite \
   \( "$LETTERED" -trim +repage -resize x380 \) -gravity center -composite -strip "$WORK/link-preview.png"
 PREVIEW="covers/link-preview-$(sha256sum "$WORK/link-preview.png" | cut -c1-8).png"

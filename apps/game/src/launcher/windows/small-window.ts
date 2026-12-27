@@ -21,14 +21,17 @@ interface WindowOptions {
   line?: string;
   cue?: UiChildren;
   close?: () => void;
+  over?: UiChildren;
   body: (width: number, height: number) => UiChildren;
   gap?: number;
   actions?: UiChildren;
   attributes?: Readonly<Record<string, string>>;
   computerWidth?: number;
+  reading?: boolean;
 }
 
-interface SmallWindowOptions extends Omit<WindowOptions, "body"> {
+interface SmallWindowOptions extends Omit<WindowOptions, "body" | "over"> {
+  over?: (phone: boolean) => UiChildren | false;
   body: (width: number, height: number, phone: boolean) => UiChildren;
 }
 
@@ -42,6 +45,7 @@ export const smallWindow = (options: SmallWindowOptions): SmallWindow => ({
       {
         ...options,
         close: size.seated === "open" ? undefined : options.close,
+        over: options.over?.(size.phone) || undefined,
         body: (width, height) => options.body(width, height, size.phone),
       },
       size.seated
@@ -51,7 +55,7 @@ export const smallWindow = (options: SmallWindowOptions): SmallWindow => ({
 });
 
 const windowWithin = (
-  { title, line, cue, close, body, gap = 12, actions, attributes }: WindowOptions,
+  { title, line, cue, close, over, body, gap = 12, actions, attributes, reading }: WindowOptions,
   { width, maxHeight }: { width: number; maxHeight: number },
 ): UiBox =>
   frame({
@@ -59,11 +63,13 @@ const windowWithin = (
     line,
     cue,
     closing: close && { label: words.close, iconUrl: iconUrl("close"), close },
+    over,
     body: [column(body(width - WINDOW_SIDES, maxHeight - WINDOW_HEAD_AND_FOOT), { gap })],
     actions,
     width,
     maxHeight,
     attributes,
+    reading,
   });
 
 interface Question {

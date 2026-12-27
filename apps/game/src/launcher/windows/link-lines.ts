@@ -1,7 +1,6 @@
 import { sharedWords } from "@bibliothecadao/types";
 
 import { COMMUNITY } from "@/shell/community";
-import { REALMS_WORLD_LINK } from "@/shell/frame/footer-links";
 import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
 import { paneGroup, paneLine, panel, rule, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
@@ -9,6 +8,8 @@ import { iconUrl, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 const LINE_HEIGHT = 44;
+
+const REALMS_WORLD = { word: "realms.world", to: "https://realms.world" };
 
 type CommunityMark = (typeof COMMUNITY)[number]["icon"];
 type Open = (address: string) => void;
@@ -75,7 +76,7 @@ export const linkLines = (guide: string, open: Open): UiChildren => {
     paneGroup(talk, placeRows("talk", open)),
     paneGroup(behind, [
       ...placeRows("behind", open),
-      linkRow(REALMS_MARK.small, REALMS_WORLD_LINK.word, words.footer.home, REALMS_WORLD_LINK.to, open),
+      linkRow(REALMS_MARK.small, REALMS_WORLD.word, words.footer.home, REALMS_WORLD.to, open),
     ]),
     column([rule(), quietLine(open)], { key: "quiet" }),
   ];

@@ -2,7 +2,7 @@ import { useWallClockSeconds } from "@/shell/use-now";
 import { button, chip, icon, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { clockIcon, clockLine } from "@/ui/design-system/kit/clock-chip";
+import { clockIcon, clockLine } from "@/ui/design-system/kit/clock-line";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "./failure-text";

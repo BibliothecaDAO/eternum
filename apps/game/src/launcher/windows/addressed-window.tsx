@@ -11,6 +11,7 @@ import { useLeaveWindow } from "./leave-window";
 import { PrizeWalletWindow } from "./prize-wallet-window";
 import { windowAt } from "./window-address";
 
+const ReadingWindow = lazyComponent(() => import("./reading-window"), "ReadingWindow");
 const SettingsWindow = lazyComponent(() => import("./settings-window"), "SettingsWindow");
 
 export const AddressedWindow = () => {
@@ -21,6 +22,12 @@ export const AddressedWindow = () => {
       return <AddressedChat onClose={close} />;
     case "news":
       return <OpensNews />;
+    case "reading":
+      return (
+        <Suspense fallback={null}>
+          <ReadingWindow key={shown.page} opensAt={shown.page} onClose={close} />
+        </Suspense>
+      );
     case "settings":
       return (
         <Suspense fallback={null}>

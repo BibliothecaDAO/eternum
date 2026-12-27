@@ -48,7 +48,11 @@ describe("what a right-click on a tile does, said before the click", () => {
   it("names the realm's Help on its army beside it a reinforcement, priced on its sheet", () => {
     const help = [step(ActionType.Move), step(ActionType.Help)];
     expect(tip(help, { byRealm: true })).toEqual({ line: "Reinforce", cost: null });
-    expect(line([step(ActionType.Move), step(ActionType.CreateArmy)], { byRealm: true })).toBeNull();
+  });
+
+  it("names the realm's deploy on a tile beside it, priced on its sheet", () => {
+    const deploy = [step(ActionType.Move), step(ActionType.CreateArmy)];
+    expect(tip(deploy, { byRealm: true })).toEqual({ line: words.deployWord, cost: null });
   });
 
   it("puts what the order costs on one compact line under it, rounded as every charge reads, and none when it costs nothing", () => {

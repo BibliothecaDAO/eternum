@@ -36,6 +36,10 @@ export interface WorldChatMessage {
   readonly location?: { readonly x: number; readonly y: number; readonly z?: number };
   readonly metadata?: Readonly<Record<string, unknown>>;
 }
+export interface WorldChatHistory {
+  readonly messages: readonly WorldChatMessage[];
+  readonly nextCursor: string | null;
+}
 export interface WorldChatPublishPayload extends Schema.Schema.Type<typeof worldChatPublishSchema> {}
 /** A request for a page of a zone's world-chat history. */
 export interface WorldChatHistoryQuery {

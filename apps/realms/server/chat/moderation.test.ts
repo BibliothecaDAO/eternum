@@ -227,6 +227,8 @@ it("keeps a timed-out player from writing in every room, on every device, until 
   global.write("to them");
   await waitUntil(() => phone.room.contents().length === 1 && tablet.room.contents().length === 1, 5_000);
   expect(phone.room.contents()).toEqual(["to them"]);
+  const reopened = await openRoom(worker, writer, GLOBAL);
+  expect(reopened.of("joined:zone")[0]!.history).toMatchObject({ messages: [{ content: "to them" }] });
 
   await worker.chatModeration.liftTimeout(writer.realmsId);
   await worker.chatModeration.liftTimeout(writer.realmsId);
@@ -329,8 +331,8 @@ it("posts no slur hidden beside a message's text, without timing out a player wh
   expect(await history(worker, writer, GLOBAL)).toEqual([]);
 });
 
-it("times no deleted account out, and a deletion ends the timeout it held", async () => {
-  const { worker, writer } = await startWithPlayers(newStorage());
+it("times no deleted account out, lets it hear nothing, and a deletion ends the timeout it held", async () => {
+  const { worker, writer, reader } = await startWithPlayers(newStorage());
   running = worker;
   const room = await openRoom(worker, writer, GLOBAL);
   room.write("mine");
@@ -339,6 +341,17 @@ it("times no deleted account out, and a deletion ends the timeout it held", asyn
   const namespace = await worker.mf.getDurableObjectNamespace("CHAT_INBOX");
   const inbox = namespace.get(namespace.idFromName(writer.realmsId)) as unknown as Pick<ChatInbox, "forgetOwner">;
   await inbox.forgetOwner(writer.realmsId);
+  const { webSocket } = await worker.mf.dispatchFetch(`${ORIGIN}/api/chat/rooms/${encodeURIComponent(GLOBAL)}`, {
+    headers: { upgrade: "websocket", cookie: writer.cookie, origin: ORIGIN },
+  });
+  const heard: unknown[] = [];
+  webSocket!.addEventListener("message", ({ data }) => heard.push(data));
+  webSocket!.accept();
+  const theirs = await openRoom(worker, reader, GLOBAL);
+  expect(theirs.of("joined:zone")[0]!.history).toMatchObject({ messages: [{ content: "mine" }] });
+  theirs.write("after");
+  await waitUntil(() => theirs.contents().length === 1, 5_000);
+  expect(heard).toEqual([]);
   expect(await worker.chatModeration.timedOut()).toEqual([]);
   expect(await worker.chatModeration.timeOut(writer.realmsId, 24)).toBeNull();
   expect(await worker.chatModeration.timedOut()).toEqual([]);

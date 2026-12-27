@@ -1,7 +1,7 @@
 import { DataTexture, LinearFilter, RedFormat, RepeatWrapping, UnsignedByteType } from "three";
 
 const WIDE = 128;
-export const TALL_PER_WIDE = 3;
+const TALL_PER_WIDE = 3;
 const SPOTS = [
   [3, 1],
   [6, 0.55],

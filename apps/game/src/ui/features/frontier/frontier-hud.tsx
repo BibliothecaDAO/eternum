@@ -1,6 +1,5 @@
 import { ArmyMapKeys } from "./army/army-map-keys";
 import { FrontierFrame } from "./frame/frontier-frame";
-import { useFrameRoom } from "./frame/frame-room";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -26,7 +25,6 @@ import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
 import { BaneDayProvider } from "./day/bane-mark";
 import { closeQuestDock, QuestDock, useQuestDockOpen } from "./day/quest-dock";
-import { FrontierDesktop } from "./hud/frontier-desktop";
 import { FrontierFeed } from "./hud/frontier-feed";
 import { type HudSurface } from "./hud/frontier-nav";
 import { useHudNavForm } from "./hud/hud-places";
@@ -35,7 +33,6 @@ import { AchievementsSheet } from "./achievements/achievements-sheet";
 import { CartSheet } from "./cart/cart-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy, usePlaceChangeClosesSurface } from "./hud/one-panel";
 import { RealmCalls } from "./build/realm-calls";
-import { HudBands } from "./hud/hud-bands";
 import { MatchShop } from "./shop/match-shop";
 import { ShopOpener } from "./shop/shop-opener";
 import { DeepAttackHeadlines } from "@/ui/features/news-headlines";
@@ -149,7 +146,6 @@ function FrontierHudBodyView({
   usePlaceChangeClosesSurface(isMapView, setSurface);
   const unreadChat = useRealtimeChatSelector(chatUnread);
   const own = realm && !visit ? realm : null;
-  const frameRoom = useFrameRoom();
   const goToPlace = useGoToFrontierPlace(shown);
   const questOpen = useQuestDockOpen();
   useEffect(() => {
@@ -206,7 +202,6 @@ function FrontierHudBodyView({
     identityUsername(identity.session) !== null &&
     !isExplicitSpectateSession(),
   );
-  const phoneStrip = <div style={{ paddingTop: frameRoom.bar + STRIP_GAP }} />;
   const railSheet =
     surface === "army" && realm && !visit ? (
       <FrontierArmy realm={realm} onClose={close} />
@@ -257,13 +252,6 @@ function FrontierHudBodyView({
       viewing={spectating && !isPlayingVisitor}
     />
   );
-  const layout = desktop ? (
-    <FrontierDesktop>{sheets}</FrontierDesktop>
-  ) : (
-    <HudBands strip={phoneStrip} nav={<div style={{ height: frameRoom.foot }} />}>
-      {sheets}
-    </HudBands>
-  );
   const hud = (
     <BaneDayProvider realm={shown}>
       <ShopOpener.Provider value={own ? openShop : null}>
@@ -273,7 +261,7 @@ function FrontierHudBodyView({
         {questDock}
         {todayCard}
         {openingNotice}
-        {layout}
+        {sheets}
         <MatchChat open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />
       </ShopOpener.Provider>
     </BaneDayProvider>
@@ -289,5 +277,3 @@ const showFight = ({ moment, status, rules }: TutorialDisplay): (() => void) | u
 };
 
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "day-done";
-
-const STRIP_GAP = 8;

@@ -32,13 +32,14 @@ interface ComposerOptions {
   to: string;
   players: readonly Omit<MentionablePlayer, "portrait">[];
   disabled: boolean;
+  away?: boolean;
   answered: Answered | null;
   forgetAnswered: () => void;
   send: (content: string, metadata?: Record<string, unknown>) => Promise<void>;
 }
 
 export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
-  const { conversation, to, players, disabled, answered, forgetAnswered } = options;
+  const { conversation, to, players, disabled, away, answered, forgetAnswered } = options;
   const { docked, called } = useContext(ChatStand);
   const map = useChatMap();
   const readPlace = useChatPlaceReader();
@@ -102,8 +103,8 @@ export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
             typingField({
               label: `${words.chat.message} ${to}`,
               labelUnseen: true,
-              placeholder: `${words.chat.message} ${to}`,
-              value: draft,
+              placeholder: away ? words.offlineBanner.reconnecting : `${words.chat.message} ${to}`,
+              value: away ? "" : draft,
               mostLetters: MESSAGE_MAX_LENGTH,
               disabled,
               grow: 1,

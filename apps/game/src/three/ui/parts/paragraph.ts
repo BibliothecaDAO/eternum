@@ -36,7 +36,7 @@ export const paragraphOf =
       const underLetters = Math.round((style.line - style.size) / 2) - 1;
       const underline = column([], { height: 1, offset: [0, -underLetters], paint: { fill: color } });
       const underlined = column([text(word, style, color), underline], { height: style.line, shrink: true });
-      const icon = iconUrl !== undefined && image(iconUrl, style.size);
+      const icon = iconUrl !== undefined && image(iconUrl, style.size, { sign: true });
       return row([underlined, icon], { gap: 2, align: "center", element: { tag: "a", href, press } });
     };
 

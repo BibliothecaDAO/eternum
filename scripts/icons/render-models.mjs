@@ -17,7 +17,10 @@ const isStale = ({ source }) =>
   !source.sha256 ||
   Object.entries(source.inputs ?? {}).some(([input, sha]) => hash(readFileSync(`${repo}/${input}`)) !== sha);
 const models = catalog.icons.filter(
-  (icon) => icon.source?.model && (selected.length ? selected.includes(icon.id) : isStale(icon)),
+  (icon) =>
+    icon.source?.kind !== "painting" &&
+    icon.source?.model &&
+    (selected.length ? selected.includes(icon.id) : isStale(icon)),
 );
 if (selected.length && models.length !== selected.length)
   throw new Error(`Model-backed icons missing among: ${selected.join(", ")}`);

@@ -6,7 +6,7 @@ import { lordsTextOf } from "@/shell/value/ledger";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
-import { placePicture } from "@/three/constants/kit-pictures";
+import { placePicture } from "@/ui/design-system/icon-meaning";
 import { appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
@@ -33,8 +33,8 @@ const go = vi.fn();
 const QUIET: HomeHappenings = { attack: null };
 const DOORS = {
   skins: { iconUrl: placePicture("skins"), word: home.skins, href: "/cosmetics" },
-  season: { iconUrl: placePicture("season"), word: words.desktopAppPlace.season, href: "/season" },
-  shop: { iconUrl: placePicture("shop"), word: words.desktopAppPlace.shop, href: "/shop" },
+  season: { iconUrl: placePicture("season"), word: words.app.season, href: "/season" },
+  shop: { iconUrl: placePicture("shop"), word: words.app.shop, href: "/shop" },
   chat: { iconUrl: placePicture("chat"), word: words.chat.chat, href: "/chat", count: 3 },
   about: { iconUrl: placePicture("about"), word: home.about, href: "#about" },
 };

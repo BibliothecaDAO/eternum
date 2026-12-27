@@ -124,17 +124,18 @@ export interface InitializeRealtimeClientParams {
   baseUrl: string;
   /** The rooms the player has where they stand (chatRooms): the only rooms opened, of those the server allows. */
   rooms: string[];
+  playerId: string;
 }
 
-export interface LoadWorldChatHistoryParams extends Pick<WorldChatHistoryQuery, "cursor" | "limit" | "since"> {
+export interface LoadWorldChatHistoryParams extends Pick<WorldChatHistoryQuery, "limit" | "since"> {
   zoneId: string;
+  cursor: string;
 }
 
 export interface RealtimeChatActions {
   initializeClient(params: InitializeRealtimeClientParams): void;
   resetClient(): void;
   setConnectionStatus(status: RealtimeConnectionStatus, errorMessage?: string): void;
-  joinZone(zoneId: string): void;
   /** Shows a room, joined and read there. */
   showRoom(zoneId: string): void;
   /** Shows the list of private conversations. */

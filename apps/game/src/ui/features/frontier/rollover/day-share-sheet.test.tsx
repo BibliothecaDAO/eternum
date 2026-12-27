@@ -8,7 +8,9 @@ import type { SharedDay } from "@/shell/share/day-card";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { buttonSeen, seenText } from "@/testing/frontier/drawn-sheet";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
+import { wordsDrawn } from "@/testing/drawn-words";
 import { readsSettled, stateSettles } from "@/testing/settles";
+import type { UiNode } from "@/three/ui/ui-node";
 
 /** The signed-in Realms account as the app holds it, and identity answering as the Worker does for that account. */
 const identity = vi.hoisted(() => {
@@ -54,8 +56,8 @@ vi.mock("@/hooks/use-player-profile", () => ({
 /** The browser's images of a drawn card (jsdom has no canvas): each made afresh from what the card says. */
 vi.mock("@/utils/card-image", async (original) => ({
   ...(await original<typeof import("@/utils/card-image")>()),
-  cardJpeg: vi.fn(async (node: HTMLElement) => new Blob([node.textContent ?? ""], { type: "image/jpeg" })),
-  cardFile: vi.fn(async (node: HTMLElement, _size: unknown, name: string) => new File([node.textContent ?? ""], name)),
+  cardJpeg: vi.fn(async (card: UiNode) => new Blob(wordsDrawn(card), { type: "image/jpeg" })),
+  cardFile: vi.fn(async (card: UiNode, _size: unknown, name: string) => new File(wordsDrawn(card), name)),
 }));
 
 const { DayShareSheet } = await import("./day-share-sheet");

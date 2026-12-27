@@ -6,10 +6,12 @@ import { settledGraphics } from "@/three/render-profile";
 import type { RendererBackend, RendererFramePipeline, RendererSurfaceLike } from "@/three/renderer-backend";
 import { interfaceRatio } from "@/three/ui/stage-size";
 import type { UiStageSize } from "@/three/ui/ui-canvas";
+import { drawUiPicture, type PictureRenderer } from "@/three/ui/ui-picture";
 import { UiStage } from "@/three/ui/ui-stage";
 import type { TravelLook } from "@/three/ui/ui-travel";
 
 import { type GameLayers, gameLayers } from "./game-layers";
+import { kitPictures } from "./kit-pictures";
 
 interface GameInterfaceInput {
   backend: RendererBackend & { renderer: RendererSurfaceLike };
@@ -29,6 +31,7 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
   private sceneRatio: number;
   private layers: GameLayers = gameLayers;
   private leave: () => void = () => {};
+  private readonly stopPictures: () => void;
 
   constructor({ backend, size, sceneRatio }: GameInterfaceInput) {
     this.backend = backend;
@@ -43,6 +46,8 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
     });
     this.compiler = this.stage.sceneCompiler;
     this.layers.resize(size);
+    const renderer = backend.renderer as unknown as PictureRenderer;
+    this.stopPictures = kitPictures.stand((node, picture) => drawUiPicture(renderer, node, picture));
   }
 
   applyRenderVisuals({ width, height, pixelRatio, shadows }: RenderVisuals): void {
@@ -108,6 +113,7 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
 
   dispose(): void {
     this.leave();
+    this.stopPictures();
     this.stage.dispose();
   }
 

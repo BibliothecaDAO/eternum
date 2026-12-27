@@ -2,6 +2,7 @@ import { troopName } from "@bibliothecadao/types";
 import { Icon, SvgIcon } from "@/ui/design-system/icon";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { HudBubble, HudMenu, HudMinimapFrame, HudTierChip } from "@/ui/design-system/kit/hud-elements";
+import { words } from "@/ui/design-system/kit/words";
 import { LabTip } from "./lab-tip";
 import { orderTip } from "@/ui/features/frontier/hud/order-tip";
 import { ActionType } from "@bibliothecadao/eternum";
@@ -226,7 +227,7 @@ export const MapContextSection = ({ world }: { world?: ReactNode }) => (
             name="Deploy picker"
             when="A right-click on a tile beside your realm: the Deploy army layout picked above, hung on the tile."
           >
-            <LabTip line="Deploy an army here" />
+            <LabTip line={words.deployWord} />
           </OnMap>
           <OnMap
             name="Arrivals"

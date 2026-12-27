@@ -16,9 +16,12 @@ import { InstallCard } from "./launcher/windows/install-card";
 import { AccountWindows } from "./launcher/windows/account-windows";
 import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
+import { LocalNotificationLifecycle } from "./pwa/local-notification-lifecycle";
 import { PwaInstallRuntime } from "./pwa/pwa-install-control";
 import { appQueryClient } from "./runtime/query-client";
-import { AppShell, PlaceCompany } from "./shell/app-shell";
+import { AppMusic } from "./shell/app-music";
+import { AppShell } from "./shell/app-shell";
+import { ChatConnection } from "./shell/chat/app-chat";
 import { IS_DEV_ENVIRONMENT } from "./shell/frame/environment";
 import { LostPage } from "./launcher/windows/lost-page";
 import { SettingsRedirect } from "./shell/profile/settings-redirect";
@@ -32,12 +35,6 @@ import { LAB_GAME_ROUTE } from "./lab/game/lab-shard";
 
 const LabApp = lazyComponent(() => import("./lab/lab-app"), "LabApp");
 const LabGameRoute = lazyComponent(() => import("./lab/game/lab-game-route"), "LabGameRoute");
-// Reading matter loads on demand, so the cold path carries no post or legal text.
-const PreregistrationRulesPage = lazyComponent(() => import("./shell/legal"), "PreregistrationRulesPage");
-const TermsPage = lazyComponent(() => import("./shell/legal"), "TermsPage");
-const PrivacyPage = lazyComponent(() => import("./shell/legal"), "PrivacyPage");
-const AccountDeletionPage = lazyComponent(() => import("./shell/legal"), "AccountDeletionPage");
-const CreditsPage = lazyComponent(() => import("./shell/legal"), "CreditsPage");
 const GameClientApp = lazyComponent(() => import("./game-client-app"), "GameClientApp");
 
 const AppFallback = FirstFrame;
@@ -63,7 +60,7 @@ const MatchRoute = ({ children }: { children: ReactNode }) => {
   return (
     <>
       <MatchGate />
-      {isHeld && <PlaceCompany />}
+      {isHeld && <AppMusic />}
       <SceneRoute fallback={null}>{children}</SceneRoute>
     </>
   );
@@ -89,46 +86,6 @@ export const appRoutes = (
       <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
       <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
       <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlacePage name="hall" />} />
-      <Route
-        path={SHELL_ROUTE_PATHS["preregistration-rules"].slice(1)}
-        element={
-          <LazyRoute>
-            <PreregistrationRulesPage />
-          </LazyRoute>
-        }
-      />
-      <Route
-        path={SHELL_ROUTE_PATHS.terms.slice(1)}
-        element={
-          <LazyRoute>
-            <TermsPage />
-          </LazyRoute>
-        }
-      />
-      <Route
-        path={SHELL_ROUTE_PATHS.privacy.slice(1)}
-        element={
-          <LazyRoute>
-            <PrivacyPage />
-          </LazyRoute>
-        }
-      />
-      <Route
-        path={SHELL_ROUTE_PATHS["account-delete"].slice(1)}
-        element={
-          <LazyRoute>
-            <AccountDeletionPage />
-          </LazyRoute>
-        }
-      />
-      <Route
-        path={SHELL_ROUTE_PATHS.credits.slice(1)}
-        element={
-          <LazyRoute>
-            <CreditsPage />
-          </LazyRoute>
-        }
-      />
       <Route path="*" element={<LostPage />} />
     </Route>
     <Route
@@ -177,6 +134,8 @@ function App() {
       <QueryClientProvider client={appQueryClient}>
         <PwaUpdateRuntime />
         <PwaInstallRuntime />
+        <ChatConnection />
+        <LocalNotificationLifecycle />
         <AppPages />
         <AccountWindows />
         <InstallCard />

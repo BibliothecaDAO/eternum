@@ -15,7 +15,6 @@ import type { PlaceScreen } from "@/three/launcher/place";
 import { appViewStyle, PHONE_BAR_HEIGHT } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { hungUnder, overPage } from "@/three/ui/ui-window";
-import { wornSkin } from "@/three/ui/worn-skin";
 
 import { placeMeasures, underHead } from "./place-frame";
 
@@ -32,13 +31,10 @@ const OPENS = {
   window: (layers) => openGameWindow(placeStyle(), layers),
 } as const satisfies Record<string, OpenView>;
 
-const inTheSkinOf = <Drawn>(layers: GameLayers, draw: () => Drawn): Drawn =>
-  layers === launcherLayers ? wornSkin.drawIn("launcher", draw) : draw();
-
 const useDrawnOver = (open: OpenView, layers: GameLayers, draw: PageDrawing): void => {
   const opened = useRef<ReturnType<typeof openGameView> | null>(null);
   useEffect(() => {
-    const view = inTheSkinOf(layers, () => open(layers));
+    const view = open(layers);
     opened.current = view;
     return () => {
       view.close();
@@ -47,9 +43,7 @@ const useDrawnOver = (open: OpenView, layers: GameLayers, draw: PageDrawing): vo
   }, [open, layers]);
   useEffect(() => {
     opened.current!.view.show((width, height, footInset, headInset) =>
-      inTheSkinOf(layers, () =>
-        draw({ width, height, phone: !window.matchMedia(HUD_QUERIES.desktop).matches, headInset, footInset }),
-      ),
+      draw({ width, height, phone: !window.matchMedia(HUD_QUERIES.desktop).matches, headInset, footInset }),
     );
   }, [layers, draw]);
 };

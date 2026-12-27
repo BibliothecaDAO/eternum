@@ -40,7 +40,7 @@ export const useWorldChatControls = (zoneId?: string) => {
   );
 
   const loadHistory = useCallback(
-    (cursor?: string) => {
+    (cursor: string) => {
       if (!zoneId) return Promise.resolve();
       return actions.loadWorldHistory({ zoneId, cursor, limit: WORLD_HISTORY_PAGE_LIMIT });
     },

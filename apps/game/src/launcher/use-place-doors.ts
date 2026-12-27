@@ -14,7 +14,7 @@ import type { DirectoryGame } from "@/shell/herald";
 import { chooseSeason, ownGloryTier } from "@/shell/season-pick";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
-import { placePicture } from "@/three/constants/kit-pictures";
+import { placePicture } from "@/ui/design-system/icon-meaning";
 import type { PlaceDoor } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";

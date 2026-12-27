@@ -33,7 +33,7 @@ const MAP_READY = `document.documentElement.dataset.bootState === "app-ready" &&
 const ENDED_LINE = "This game has ended.";
 const READY_TIMEOUT_MS = 60_000;
 const STEP_TIMEOUT_MS = 20_000;
-const RESULTS_SHOWN = `location.pathname.startsWith("/results/") && document.querySelector('main[data-band="body"]') !== null && document.querySelector('main[data-band="body"] [role="status"]') === null`;
+const RESULTS_SHOWN = `location.pathname.startsWith("/results/") && document.querySelector("html[data-place='season'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))") !== null`;
 
 /** The game's own addresses: its doorway, its map, and its Results page. */
 export const gameAddresses = (spec, { watch = false } = {}) => {

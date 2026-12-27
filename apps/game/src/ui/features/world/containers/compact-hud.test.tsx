@@ -33,6 +33,7 @@ import { setActiveGame } from "@/runtime/world/store";
 import { InGame } from "@/testing/in-game";
 import { installLabGame } from "../../../../testing/frontier/fixture-game";
 import { CompactHud } from "./compact-hud";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 const Hud = ({ lane }: Parameters<typeof CompactHud>[0]) => (
@@ -85,7 +86,7 @@ it("draws the Details tab's empty state with the explore painting, not a broken 
     img.parentElement?.textContent?.includes(words.hud.noTileSelected),
   )!;
   expect(painting.dataset.icon).toBe("explore");
-  expect(painting.getAttribute("src")).toMatch(/^\/icons\/facets\/\d+\/explore\.webp$/);
+  expect(painting.getAttribute("src")).toBe(iconUrl("explore", 64));
   // Every painting the sheet draws loads from an address, never from a meaning's bare name.
   expect([...sheet.querySelectorAll("img")].map((img) => img.getAttribute("src")?.startsWith("/"))).not.toContain(
     false,

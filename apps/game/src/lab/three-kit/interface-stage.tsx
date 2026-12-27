@@ -1,6 +1,6 @@
 import "./interface-stage.css";
 
-import { AppNotice } from "@/ui/design-system/kit/app-elements";
+import { HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { useInterfaceStage } from "./use-interface-stage";
@@ -14,6 +14,6 @@ export const InterfaceStage = ({ canvasHost, surface, ready, blocked }: ReturnTy
   >
     <div ref={canvasHost} className="interface-stage__canvas" aria-hidden />
     <div ref={surface} className="interface-stage__surface" />
-    {blocked && <AppNotice tone="bad" line={words.doorway.graphicsBlocked} />}
+    {blocked && <HudNotice tone="bad" line={words.doorway.graphicsBlocked} />}
   </div>
 );

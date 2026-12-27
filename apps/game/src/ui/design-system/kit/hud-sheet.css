@@ -2158,7 +2158,6 @@ button.ui-relic:focus-visible {
 }
 /* Inside a button the spinner takes the button's own ink, so it reads on the gold primary as on a secondary. */
 .ui-button .ui-spinner,
-.app-button .ui-spinner,
 .frontier-primary .ui-spinner {
   border-color: color-mix(in srgb, currentColor 25%, transparent);
   border-top-color: currentColor;

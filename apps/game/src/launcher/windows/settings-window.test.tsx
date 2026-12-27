@@ -16,6 +16,7 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { DOCS_ADDRESS } from "@/config/app-address";
 import { COMMUNITY } from "@/shell/community";
+import { LEGAL_TEXTS } from "@/shell/legal";
 import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
 import { settled } from "@/testing/launcher-page";
@@ -26,7 +27,9 @@ import { words } from "@/ui/design-system/kit/words";
 import { toggleAbout } from "./about-open";
 import { AboutOverPlaces } from "./about-window";
 import { AppChatWindow } from "./chat-window";
+import { settingsSheet } from "./settings-sheet";
 import { SettingsWindow } from "./settings-window";
+import { useSmallWindow } from "./window-slot";
 
 const LORDS = WALLET_TOKENS.find(({ key }) => key === "lords")!;
 const FIVE_LORDS = 5n * 10n ** 18n;
@@ -84,29 +87,36 @@ it.each([
   page = await openWindowInTestPage(place, "/", width);
   const { terms, privacy, credits } = words.footer.short;
   expect(document.querySelectorAll("[data-cut-words]")).toHaveLength(0);
-  const addressesOf = () => [...page.dialog()!.querySelectorAll("a")];
   if (width === 390) await page.press(words.settings.aboutRealms);
-  for (const link of addressesOf()) await page.click(link);
+  const title = page.title();
+  const isOwnPage = (link: HTMLAnchorElement) => link.getAttribute("href")!.startsWith("/");
+  const links = [...page.dialog()!.querySelectorAll("a")];
+  for (const link of links.filter((link) => !isOwnPage(link))) await page.click(link);
   const pressed = opened.mock.calls.map(([address]) => address);
   expect(new Set(pressed)).toEqual(
-    new Set([
-      DOCS_ADDRESS,
-      ...COMMUNITY.map(({ href }) => href),
-      "/terms",
-      "/privacy",
-      "/credits",
-      "https://realms.world",
-    ]),
+    new Set([DOCS_ADDRESS, ...COMMUNITY.map(({ href }) => href), "https://realms.world"]),
   );
-  expect(pressed).toHaveLength(COMMUNITY.length + 5);
-  for (const word of [words.footer.guide.word, terms, privacy, credits]) expect(page.text()).toContain(word);
+  expect(pressed).toHaveLength(COMMUNITY.length + 2);
+  expect(links.filter(isOwnPage)).toHaveLength(3);
+  for (const [word, read] of [
+    [terms, LEGAL_TEXTS.terms.title],
+    [privacy, LEGAL_TEXTS.privacy.title],
+    [credits, LEGAL_TEXTS.credits.title],
+  ] as const) {
+    await page.press(word);
+    await settled(() => expect(page.title()).toBe(read));
+    await page.press(words.close);
+    expect(page.title()).toBe(title);
+  }
+  expect(opened).toHaveBeenCalledTimes(pressed.length);
+  expect(page.text()).toContain(words.footer.guide.word);
   opened.mockRestore();
 });
 
 it("leaves the links to About on a computer, and holds them there in a match, which has no About", async () => {
   visitor();
   page = await openWindowInTestPage(<SettingsWindow onClose={onClose} />, "/", 1440);
-  expect(page.text()).not.toContain(words.footer.realms);
+  expect(page.button(words.settings.aboutRealms)).toBeUndefined();
   await page.close();
   page = await openWindowInTestPage(
     <SettingsWindow match={{ guide: DOCS_ADDRESS, leave: vi.fn() }} onClose={onClose} />,
@@ -198,4 +208,32 @@ it("asks a visitor to sign in to chat", async () => {
   expect(page.title()).toBe(words.chat.chat);
   expect(page.text()).toContain(words.chat.signInToChat);
   expect(page.button(words.app.signIn)?.disabled).toBe(false);
+});
+
+it("names the build it runs, and opens that build's own page", async () => {
+  visitor();
+  const open = vi.fn();
+  const build = { name: "91fa88f", address: "https://github.com/BibliothecaDAO/eternum/commit/91fa88f", open };
+  const Sheet = () => {
+    useSmallWindow(
+      settingsSheet({
+        player: null,
+        sound: [],
+        graphics: () => [],
+        links: null,
+        build,
+        hasShortcuts: false,
+        open: null,
+        toggle: vi.fn(),
+        signIn: vi.fn(),
+        install: null,
+        close: onClose,
+      }),
+    );
+    return null;
+  };
+  page = await openWindowInTestPage(<Sheet />);
+  expect(page.text()).toContain(build.name);
+  await page.press(words.settings.version);
+  expect(open.mock.calls).toEqual([[build.address]]);
 });

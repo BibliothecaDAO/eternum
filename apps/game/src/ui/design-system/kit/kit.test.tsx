@@ -1,64 +1,11 @@
-import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { ClockLine } from "./clock-line";
-import { DayDial } from "./day-dial";
-import { ListRow } from "./list-row";
-import { Pill } from "./pill";
 import { Portrait } from "./portrait";
 import { shortfallLine, staminaShortfall } from "./reasons";
-import { StoreBar } from "./store-bar";
 import { words } from "./words";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";
-
-let host: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-  host = document.createElement("div");
-  document.body.append(host);
-  root = createRoot(host);
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  host.remove();
-});
-
-describe("the clock", () => {
-  it("says when today ends, the time left and tomorrow's length, and dashes what it does not know", () => {
-    const endsAt = new Date(2026, 9, 7, 21, 40).getTime() / 1000;
-    const line = text(
-      renderToStaticMarkup(
-        <ClockLine endsAt={endsAt} secondsLeft={7 * 3600 + 14 * 60} tomorrowSeconds={12 * 3600} tone="calm" />,
-      ),
-    );
-    expect(line).toBe("Day ends21:40·7h 14mleft·Tomorrow lasts12h");
-    const unknown = text(
-      renderToStaticMarkup(
-        <ClockLine endsAt={undefined} secondsLeft={undefined} tomorrowSeconds={undefined} tone="calm" />,
-      ),
-    );
-    expect(unknown).toBe("Day ends—·—left·Tomorrow lasts—");
-  });
-
-  it("draws the day in its dial, a dash before the day is known", () => {
-    expect(renderToStaticMarkup(<DayDial day={12} shareLeft={0.4} tone="calm" />)).toContain('aria-label="Day 12"');
-    expect(text(renderToStaticMarkup(<DayDial day={undefined} shareLeft={undefined} tone="calm" />))).toBe("—");
-  });
-});
-
-describe("stores and prices", () => {
-  it("fills a store bar to its share of the limit, and keeps the room empty for a store with no limit", () => {
-    expect(renderToStaticMarkup(<StoreBar amount={9_000} limit={18_000} tone="calm" />)).toContain("width:50%");
-    expect(renderToStaticMarkup(<StoreBar amount={20_000} limit={18_000} tone="ember" />)).toContain("width:100%");
-    expect(renderToStaticMarkup(<StoreBar amount={undefined} limit={18_000} tone="calm" />)).toContain("width:0%");
-    expect(renderToStaticMarkup(<StoreBar amount={5} tone="calm" />)).not.toContain("meter");
-  });
-});
 
 describe("a shortfall's line", () => {
   it("names what is counted, with the exact wait", () => {
@@ -91,28 +38,6 @@ describe("a shortfall's line", () => {
   });
 });
 
-describe("Pill", () => {
-  it("runs its step when it is a button, and crosses out the icon of a prize that does not come", () => {
-    const onClick = vi.fn();
-    act(() =>
-      root.render(
-        <Pill as="button" size="lg" tone="muted" icon="refresh" onClick={onClick}>
-          Another wallet
-        </Pill>,
-      ),
-    );
-    act(() => host.querySelector("button")!.click());
-    expect(onClick).toHaveBeenCalledTimes(1);
-    expect(
-      renderToStaticMarkup(
-        <Pill size="lg" tone="muted" icon="lords" struck>
-          No LORDS
-        </Pill>,
-      ),
-    ).toContain("bg-kit-red");
-  });
-});
-
 describe("Portrait", () => {
   it("shows the chosen portrait, else the account's stock one, and a dash for a player not named", () => {
     const chosen = renderToStaticMarkup(<Portrait account="0x1" portrait="04" size={28} weight={1.5} />);
@@ -122,28 +47,6 @@ describe("Portrait", () => {
     );
     expect(renderToStaticMarkup(<Portrait portrait="04" size={24} weight={2} />)).toContain("width:24px");
     expect(text(renderToStaticMarkup(<Portrait.Empty />))).toBe("—");
-  });
-});
-
-describe("ListRow", () => {
-  it("taps as a whole when it opens something, with no arrow, and only shows otherwise", () => {
-    const onClick = vi.fn();
-    act(() => root.render(<ListRow onClick={onClick} title="Settings" />));
-    const button = host.querySelector("button");
-    expect(button?.getAttribute("type")).toBe("button");
-    expect(button?.textContent).toBe("Settings");
-    expect(button?.querySelector("[data-icon]")).toBeNull();
-    act(() => button?.click());
-    expect(onClick).toHaveBeenCalledOnce();
-    const shown = renderToStaticMarkup(<ListRow title="Music" trailing={<input />} />);
-    expect(shown).toMatch(/^<div /);
-  });
-
-  it("opens another site in a new tab, and says the reader's own row", () => {
-    const link = renderToStaticMarkup(<ListRow href="https://realms.world" current title="Guide" />);
-    expect(link).toContain('target="_blank"');
-    expect(link).toContain('rel="noopener noreferrer"');
-    expect(link).toContain('aria-current="true"');
   });
 });
 

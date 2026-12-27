@@ -11,7 +11,9 @@
     "line": "#b27a22",
     "divider": "rgba(217,212,238,.22)",
     "ground": "#06070b",
-    "surface": "#0c0e16"
+    "surface": "#0c0e16",
+    "raised": "#33363f",
+    "well": "#090a0f"
   },
   "letters": {
     "onMain": {
@@ -57,11 +59,53 @@
           "y": 1
         }
       ]
+    },
+    "onGold": {
+      "ink": "#2b1708",
+      "muted": "#54340f",
+      "edges": []
+    },
+    "light": {
+      "ink": "#fbf3e2",
+      "muted": "#d8cdb4",
+      "edges": [
+        {
+          "color": "rgba(11,9,18,.95)",
+          "radius": 1.5,
+          "y": 1
+        }
+      ]
+    },
+    "chosen": {
+      "ink": "#ffe08a",
+      "muted": "#f3e2b8",
+      "edges": [
+        {
+          "color": "rgba(11,9,18,.95)",
+          "radius": 1.5,
+          "y": 1
+        }
+      ]
+    },
+    "off": {
+      "ink": "#a29cab",
+      "muted": "#8f8a98",
+      "edges": [
+        {
+          "color": "rgba(11,9,18,.95)",
+          "radius": 1.5,
+          "y": 1
+        }
+      ]
+    },
+    "paper": {
+      "ink": "#291509",
+      "muted": "#32180e",
+      "edges": []
     }
   },
   "surface": {
     "sheet": {
-      "piece": "panel",
       "letters": "light",
       "fill": "#0c0e16",
       "states": {
@@ -70,13 +114,9 @@
         }
       },
       "edge": 14,
-      "small": {
-        "under": 120,
-        "piece": "tray"
-      }
+      "tile": "window"
     },
     "card": {
-      "piece": "card",
       "letters": "light",
       "fill": "#0c0e16",
       "states": {
@@ -85,10 +125,7 @@
         }
       },
       "edge": 17,
-      "small": {
-        "under": 150,
-        "piece": "tray"
-      }
+      "tile": "window"
     },
     "row": {
       "letters": "light",
@@ -111,26 +148,23 @@
           "letters": "off"
         }
       },
-      "piece": "well"
+      "tile": "well"
     },
     "field": {
       "letters": "light",
       "fill": "#0c0913",
-      "piece": "plate",
       "states": {
-        "rest": {
-          "shown": "pressed"
-        },
-        "hover": {
-          "shown": "pressed"
+        "chosen": {
+          "line": "#ffcf6b",
+          "lineWidth": 2
         },
         "off": {
           "letters": "off"
         }
-      }
+      },
+      "tile": "clear"
     },
     "primary": {
-      "piece": "glass",
       "letters": "onMain",
       "fill": "#7b47d0",
       "sinks": 2,
@@ -138,10 +172,10 @@
         "off": {
           "letters": "offOnColour"
         }
-      }
+      },
+      "tile": "violet"
     },
     "secondary": {
-      "piece": "plate",
       "letters": "light",
       "fill": "#33363f",
       "sinks": 2,
@@ -153,11 +187,8 @@
           "letters": "off"
         }
       },
-      "tall": {
-        "over": 64,
-        "piece": "block"
-      },
-      "ends": 8
+      "ends": 8,
+      "tile": "stone"
     },
     "quiet": {
       "letters": "light",
@@ -171,7 +202,7 @@
           "letters": "off"
         }
       },
-      "piece": "block"
+      "tile": "stone"
     },
     "danger": {
       "letters": "onDanger",
@@ -182,10 +213,9 @@
           "letters": "offOnColour"
         }
       },
-      "piece": "danger"
+      "tile": "red"
     },
     "notice": {
-      "piece": "plate",
       "letters": "light",
       "fill": "#33363f",
       "states": {
@@ -193,11 +223,8 @@
           "letters": "off"
         }
       },
-      "tall": {
-        "over": 64,
-        "piece": "block"
-      },
-      "ends": 8
+      "ends": 8,
+      "tile": "stone"
     },
     "tag": {
       "letters": "light",
@@ -210,11 +237,7 @@
           "letters": "off"
         }
       },
-      "piece": "pill",
-      "tall": {
-        "over": 64,
-        "piece": "block"
-      }
+      "tile": "stone"
     },
     "own": {
       "letters": "onSide",
@@ -224,7 +247,7 @@
           "letters": "offOnColour"
         }
       },
-      "piece": "pill-own"
+      "tile": "green"
     },
     "ally": {
       "letters": "onSide",
@@ -234,7 +257,7 @@
           "letters": "offOnColour"
         }
       },
-      "piece": "pill-ally"
+      "tile": "blue"
     },
     "foe": {
       "letters": "onSide",
@@ -244,7 +267,7 @@
           "letters": "offOnColour"
         }
       },
-      "piece": "pill-foe"
+      "tile": "red"
     },
     "tab": {
       "letters": "light",
@@ -257,10 +280,9 @@
           "letters": "off"
         }
       },
-      "piece": "cell"
+      "tile": "stone"
     },
     "play": {
-      "piece": "play",
       "letters": "onMain",
       "fill": "#7b47d0",
       "sinks": 2,
@@ -268,10 +290,10 @@
         "off": {
           "letters": "offOnColour"
         }
-      }
+      },
+      "tile": "violet"
     },
     "block": {
-      "piece": "block",
       "letters": "light",
       "fill": "#33363f",
       "sinks": 2,
@@ -282,28 +304,23 @@
         "off": {
           "letters": "off"
         }
-      }
+      },
+      "tile": "stone"
     },
     "pane": {
-      "piece": "panel",
       "letters": "light",
-      "fill": "#0c0e16",
+      "fill": "#1c1829",
       "states": {
         "off": {
           "letters": "off"
         }
       },
-      "edge": 14,
-      "small": {
-        "under": 120,
-        "piece": "tray"
-      }
+      "tile": "pane"
     },
     "light": {
-      "piece": "plate",
       "letters": "light",
-      "fill": "#33363f",
-      "sinks": 2,
+      "fill": "#3a3545",
+      "sinks": 1,
       "states": {
         "chosen": {
           "letters": "chosen"
@@ -312,22 +329,38 @@
           "letters": "off"
         }
       },
-      "tall": {
-        "over": 64,
-        "piece": "block"
-      },
-      "ends": 8
+      "tile": "slate"
     },
     "send": {
-      "piece": "glass",
-      "letters": "onMain",
-      "fill": "#7b47d0",
+      "letters": "onGold",
+      "fill": "#e4b35b",
       "sinks": 2,
       "states": {
         "off": {
           "letters": "offOnColour"
         }
-      }
+      },
+      "tile": "gold"
+    },
+    "mark": {
+      "letters": "onDanger",
+      "fill": "#ee2f22",
+      "tile": "red"
+    },
+    "news": {
+      "letters": "onGold",
+      "fill": "#e4b35b",
+      "tile": "gold"
+    },
+    "clear": {
+      "letters": "light",
+      "fill": "rgba(20,15,30,.62)",
+      "tile": "clear"
+    },
+    "paper": {
+      "tile": "paper",
+      "letters": "paper",
+      "fill": "#e4c28e"
     }
   },
   "disc": {
@@ -340,7 +373,7 @@
           "letters": "off"
         }
       },
-      "piece": "medal"
+      "tile": "stone"
     },
     "portrait": {
       "letters": "light",
@@ -364,7 +397,7 @@
           "letters": "off"
         }
       },
-      "piece": "seal-own"
+      "tile": "green"
     },
     "ally": {
       "letters": "light",
@@ -374,7 +407,7 @@
           "letters": "off"
         }
       },
-      "piece": "seal-ally"
+      "tile": "blue"
     },
     "foe": {
       "letters": "light",
@@ -384,7 +417,18 @@
           "letters": "off"
         }
       },
-      "piece": "seal-foe"
+      "tile": "red"
+    },
+    "add": {
+      "letters": "onMain",
+      "fill": "#7b47d0",
+      "sinks": 1,
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "violet"
     }
   },
   "bar": {
@@ -444,5 +488,10 @@
   "shade": {
     "top": "#0b0611",
     "foot": "#0b0611"
+  },
+  "window": {
+    "rim": 7,
+    "corner": 24,
+    "inside": 24
   }
 }

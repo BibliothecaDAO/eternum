@@ -58,6 +58,7 @@ export const RoomWindow = ({
     to: room.label,
     players: mentionable.choices,
     disabled: !chat.joined || chat.muted === null,
+    away: !chat.joined && chat.hasLines,
     answered: answered
       ? {
           id: answered.id,
@@ -81,14 +82,18 @@ export const RoomWindow = ({
     return { reply, message: () => chatActions.openConversation(senderId), mute, realm: map?.realmOf(senderId) };
   };
 
+  const waitingLine = () => {
+    if (chat.reconnecting) return words.offlineBanner.reconnecting;
+    return chat.shut ? words.chat.unavailableLine : words.chat.loading;
+  };
+
   const list = (): UiChildren => {
-    if (!chat.joined)
-      return [chatLine(chat.reconnecting ? words.offlineBanner.reconnecting : words.chat.unavailableLine)];
-    if (!chat.zone || chat.muted === null) return [chatLine(words.chat.loading)];
+    if (!chat.zone || !chat.hasLines) return [chatLine(waitingLine())];
+    if (chat.muted === null) return [chatLine(words.chat.loading)];
     const { historyError, isFetchingHistory, lastFetchedCursor } = chat.zone;
     const isEmpty = chat.messages.length === 0 && !isFetchingHistory && !historyError;
     return [
-      historyError && historyFailure(historyError, () => void chat.loadHistory(lastFetchedCursor ?? undefined)),
+      historyError && lastFetchedCursor && historyFailure(historyError, () => void chat.loadHistory(lastFetchedCursor)),
       isFetchingHistory && chatLine(words.chat.loadingOlder),
       isEmpty && chatLine(words.chat.noMessages),
       ...chatLines({

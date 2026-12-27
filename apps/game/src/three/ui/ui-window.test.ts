@@ -8,7 +8,6 @@ import { sizeWithin, UiLayout, type UiPlaced } from "./ui-layout";
 import { hudLook } from "./hud-look";
 import { APP_LOOK, type UiLook } from "./ui-look";
 import { column, stack, text, type UiNode } from "./ui-node";
-import { UiMistMemory } from "./ui-mist-memory";
 import { UiView } from "./ui-view";
 import { overPage } from "./ui-window";
 
@@ -304,30 +303,6 @@ it("gives a note taller than its button room of its own, and leaves a short note
   const buttonHeight = parseFloat(surface.querySelector("button")!.style.height);
   expect(heightWith(text("Short", TYPE.body, INK))).toBe(bare);
   expect(heightWith(column([], { height: buttonHeight + 30 }))).toBe(bare + 30 + 8);
-});
-
-it.each([330, 720])("keeps the mist in the head of a window %i wide, clear of its title and of all below", (width) => {
-  const drawn = frame({
-    title: "The rules of the Season",
-    closing: { label: "Close", iconUrl: "/close.png", close: () => {} },
-    width,
-    maxHeight: 500,
-    body: [column([], { height: 100 })],
-  });
-  const placed = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  ).place(drawn, 0, 0, width, 500);
-  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
-  const title = every(placed).find(({ node }) => node.element?.tag === "h2")!;
-  const body = every(placed).find(({ node }) => node.kind === "box" && node.scroll)!;
-  const root = { ...placed, id: "page", children: [placed] };
-  const mists = new UiMistMemory(() => true);
-  mists.follow(root);
-  const { foot, words } = mists.shownOn(placed.id, drawn.paint!, "rest")!.head!;
-  expect(foot).toBe(body.y);
-  expect(words[0]).toBeLessThanOrEqual(title.x);
-  expect(words[1]).toBeGreaterThanOrEqual(title.x + sizeWithin(title.node, title.width).width);
 });
 
 it("says its line right under its title, from the same left edge", () => {

@@ -1,5 +1,4 @@
-import type { UiBox, UiInsets, UiNode, UiPaint, UiRows, UiText } from "./ui-node";
-import { renderedAt } from "./ui-tile";
+import type { UiBox, UiInsets, UiNode, UiRows, UiText } from "./ui-node";
 import { textLines, textWidth } from "./ui-type";
 
 export interface UiPlaced {
@@ -26,22 +25,6 @@ export interface RowsInView {
   held: number | null;
 }
 
-const paintAt = <Paint extends UiPaint>(paint: Paint, width: number, height: number): Paint =>
-  paint.rendered ? { ...paint, rendered: renderedAt(paint.rendered, width, height) } : paint;
-
-const drawnFor = (node: UiNode, width: number, height: number): UiNode => {
-  if (node.kind !== "box" || !node.paint?.rendered) return node;
-  const { paint, hover } = node;
-  return {
-    ...node,
-    paint: { ...paintAt(paint, width, height), pressed: paint.pressed && paintAt(paint.pressed, width, height) },
-    hover: hover && {
-      ...paintAt(hover, width, height),
-      pressed: hover.pressed && paintAt(hover.pressed, width, height),
-    },
-  };
-};
-
 interface Size {
   width: number;
   height: number;
@@ -66,7 +49,7 @@ export class UiLayout {
   ) {}
 
   place(given: UiNode, x: number, y: number, width: number, height: number, id = "ui"): UiPlaced {
-    const node = drawnFor(this.asItFits(given, width), width, height);
+    const node = this.asItFits(given, width);
     const inner = this.placeInside(node, x, y, width, height, id);
     const [, right, bottom] = node.kind === "box" ? padOf(node) : NO_PAD;
     return {

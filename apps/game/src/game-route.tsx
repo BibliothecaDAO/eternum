@@ -5,7 +5,7 @@ import { getGameModeId } from "@/config/game-modes";
  * Game route module - lazy loaded to avoid pulling heavy deps (World, native contracts, Three.js, etc.)
  * into the landing page bundle.
  */
-import { ErrorBoundary, WorldLoading } from "@/ui/shared";
+import { ErrorBoundary } from "@/ui/shared";
 import { useEffect, useLayoutEffect } from "react";
 import { PlaySceneHandoff } from "./game-entry/play-scene-handoff";
 import { markGameEntryMilestone } from "./ui/layouts/game-entry-timeline";
@@ -60,7 +60,6 @@ const ReadyApp = ({ setupResult, account }: ReadyAppProps) => {
         )}
         <TransactionListenerBridge />
         <World />
-        <WorldLoading />
       </ErrorBoundary>
     </GameProvider>
   );

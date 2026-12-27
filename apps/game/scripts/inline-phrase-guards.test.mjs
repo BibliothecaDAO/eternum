@@ -107,7 +107,7 @@ describe("the inline phrase guard", () => {
   it("leaves out the legal page and the pre-registration's rules alone, the documents kept in English", async () => {
     const source = 'export const RULE = { title: "Ships wait" };';
 
-    expect(DOCUMENTS).toEqual(["apps/game/src/shell/legal.tsx", "apps/game/src/shell/play/preregistration-rules.ts"]);
+    expect(DOCUMENTS).toEqual(["apps/game/src/shell/legal.ts", "apps/game/src/shell/play/preregistration-rules.ts"]);
     expect((await Promise.all(DOCUMENTS.map((document) => flagged(document, source)))).flat()).toEqual([]);
     expect(await flagged("apps/game/src/shell/zz-inline-probe.tsx", source)).toEqual([[INLINE_PHRASE_RULE, source]]);
   });

@@ -1,3 +1,4 @@
+import type { BuildVersion } from "@/config/build-version";
 import type { AlertSettings } from "@/shell/profile/alert-settings";
 import { button, loadingRows, paneGroup, paneLine, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -41,6 +42,7 @@ interface SettingsSheet {
   sound: UiChildren;
   graphics: (phone: boolean) => UiChildren;
   links: { guide: string; open: (address: string) => void } | null;
+  build: (BuildVersion & { open: (address: string) => void }) | null;
   hasShortcuts: boolean;
   open: SettingsFold | null;
   toggle: (fold: SettingsFold) => void;
@@ -99,6 +101,7 @@ const playerGroups = (view: SettingsSheet, width: number): UiChildren => {
       view.links && aboutLine(view, view.links),
       player && signOutLine(player),
       player && deletionLine(view, player, width),
+      view.build && buildLine(view.build),
     ]),
   ];
 };
@@ -187,6 +190,9 @@ const aboutLine = (view: SettingsSheet, { guide, open }: NonNullable<SettingsShe
     { lead: iconUrl("info"), title: words.settings.aboutRealms, detail: words.settings.aboutLine },
     () => linkLines(guide, open),
   );
+
+const buildLine = ({ name, address, open }: NonNullable<SettingsSheet["build"]>): UiBox =>
+  paneLine({ lead: iconUrl("info"), title: words.settings.version, mark: told(name), press: () => open(address) });
 
 const signOutLine = ({ askSignOut }: SettingsPlayer): UiBox =>
   paneLine({

@@ -123,29 +123,6 @@ export const ROOMS: LabRoom[] = [
         ],
       },
       {
-        title: "App sheet",
-        views: [
-          view(
-            "Sheet",
-            "/lab/kit/app",
-            "kit/app",
-            lazyComponent(() => import("../ui/features/debug/kit-lab/app-lab/app-sheet-lab"), "AppSheetLab"),
-          ),
-          view(
-            "Shell kit",
-            "/lab/kit/shell",
-            "kit/shell",
-            lazyComponent(() => import("../ui/features/debug/kit-lab/shell-kit-lab"), "ShellKitLab"),
-          ),
-          view(
-            "Paintings",
-            "/lab/kit/app-art",
-            "kit/app-art",
-            lazyComponent(() => import("../ui/features/debug/kit-lab/app-art-lab"), "AppArtLab"),
-          ),
-        ],
-      },
-      {
         title: "Three.js kit",
         modes: GAME_MODES,
         devices: ["desktop", "phone"],

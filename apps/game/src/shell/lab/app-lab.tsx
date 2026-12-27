@@ -24,10 +24,9 @@ import {
   type SealCodeRefusal,
 } from "@realms-world/identity";
 
-import { PageAddress } from "../frame/page-address";
 import { type DirectoryGame, GUARDIAN_QUERY } from "../herald";
 import { appQueryClient } from "@/runtime/query-client";
-import { AccountDeletionPage, CreditsPage, PreregistrationRulesPage, PrivacyPage, TermsPage } from "../legal";
+import { LEGAL_PAGES } from "../legal-pages";
 import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { seasonPlayerAspect } from "../season";
@@ -98,11 +97,10 @@ import { answerLabChat } from "./lab-chat";
 import { LabPay } from "./lab-pay";
 import { answerWalletReads, labWalletAnswers } from "./lab-wallet";
 import { LabMessage } from "./lab-messages";
-import { LabWindow } from "./lab-window";
-import { AppChatConnection } from "../chat/app-chat";
+import { LabReading, LabWindow } from "./lab-window";
 import { seasonRealm } from "../season-pick";
 import { seasonRewardLedgerKey, seasonRewardRosterKey, type SeasonRewardLedgerRead } from "../value/season-reward";
-import { ConnectionNotice } from "@/launcher/connection-notice";
+import { PlaceNotices } from "@/launcher/place-notices";
 import { type SeasonPrizes, seasonPrizesKey } from "../value/season-prizes";
 import { SeasonRewardProvider } from "../value/season-reward-provider";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
@@ -132,54 +130,46 @@ const LabScreenView = ({ screen }: { screen: LabScreen }) => {
   return (
     <QueryClientProvider client={client}>
       <LabPages screen={screen} />
-      {/* The app shell's one chat connection, for a signed-in screen, over the lab's answered sockets. */}
-      {LAB_SCREENS[screen].signedIn && <AppChatConnection />}
       <LauncherChat />
       <AboutOverPlaces />
     </QueryClientProvider>
   );
 };
 
-/** The real pages at their addresses under the screen's, each told its own so the places light it. */
 const LabPages = ({ screen }: { screen: LabScreen }) => {
   useLabSession(screen);
-  const { "*": page = "" } = useParams();
   return (
-    <PageAddress.Provider value={`/${page}`}>
-      <SeasonRewardProvider>
-        <Routes>
-          <Route index element={<PlacePage name="home" />} />
-          <Route path={SHELL_ROUTE_PATHS.games.slice(1)} element={<PlacePage name="games" />} />
-          <Route path={SHELL_ROUTE_PATHS["next-season"].slice(1)} element={<PlacePage name="before" />} />
-          <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
-          <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<PlacePage name="hall" />} />
-          <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
-          <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlacePage name="hall" />} />
-          <Route path={SHELL_ROUTE_PATHS["preregistration-rules"].slice(1)} element={<PreregistrationRulesPage />} />
-          <Route path={SHELL_ROUTE_PATHS.terms.slice(1)} element={<TermsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.privacy.slice(1)} element={<PrivacyPage />} />
-          <Route path={SHELL_ROUTE_PATHS["account-delete"].slice(1)} element={<AccountDeletionPage />} />
-          <Route path={SHELL_ROUTE_PATHS.credits.slice(1)} element={<CreditsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<LabWindow shown="chat" />} />
-          <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<LabWindow shown="news" />} />
-          <Route path="window/:name" element={<LabWindow />} />
-          <Route path="connect/:step" element={<LabConnect />} />
-          <Route path="doorway/:state" element={<LabDoorway />} />
-          <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<LinkPlace />} />
-          <Route path="share/cards" element={<LabShareCards />} />
-          <Route path="pay/:state" element={<LabPay />} />
-          <Route path="message/:name" element={<LabMessage />} />
-          <Route path="partner/:state" element={<LabPartnerCheck />} />
-          <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
-          <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
-          <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
-          <Route path="*" element={<LostPage />} />
-        </Routes>
-        <ConnectionNotice />
-        <InboxOverPlaces />
-      </SeasonRewardProvider>
-    </PageAddress.Provider>
+    <SeasonRewardProvider>
+      <Routes>
+        <Route index element={<PlacePage name="home" />} />
+        <Route path={SHELL_ROUTE_PATHS.games.slice(1)} element={<PlacePage name="games" />} />
+        <Route path={SHELL_ROUTE_PATHS["next-season"].slice(1)} element={<PlacePage name="before" />} />
+        <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
+        <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
+        <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<PlacePage name="hall" />} />
+        <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
+        <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlacePage name="hall" />} />
+        {LEGAL_PAGES.map((page) => (
+          <Route key={page} path={SHELL_ROUTE_PATHS[page].slice(1)} element={<LabReading page={page} />} />
+        ))}
+        <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<LabWindow shown="chat" />} />
+        <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<LabWindow shown="news" />} />
+        <Route path="window/:name" element={<LabWindow />} />
+        <Route path="connect/:step" element={<LabConnect />} />
+        <Route path="doorway/:state" element={<LabDoorway />} />
+        <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<LinkPlace />} />
+        <Route path="share/cards" element={<LabShareCards />} />
+        <Route path="pay/:state" element={<LabPay />} />
+        <Route path="message/:name" element={<LabMessage />} />
+        <Route path="partner/:state" element={<LabPartnerCheck />} />
+        <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
+        <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
+        <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
+        <Route path="*" element={<LostPage />} />
+      </Routes>
+      <PlaceNotices />
+      <InboxOverPlaces />
+    </SeasonRewardProvider>
   );
 };
 

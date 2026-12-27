@@ -13,7 +13,6 @@ const WALLET_MODULES = [
   "launcher/windows/wallet-backup-window.tsx",
   "launcher/windows/wallet-code-window.ts",
   "launcher/windows/wallet-tokens-window.ts",
-  "shell/value/season-reward-surfaces.tsx",
   "shell/value/use-wallet-action.ts",
 ];
 

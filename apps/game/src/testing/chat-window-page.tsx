@@ -6,7 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { GLOBAL_ROOM } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
 
-import type { listed, openChatServer } from "./chat-server";
+import { type listed, ME, type openChatServer } from "./chat-server";
 import { openWindowInTestPage } from "./small-window";
 
 export const chatActions = () => useRealtimeChatStore.getState().actions;
@@ -36,7 +36,7 @@ export const startChat = async (
 ): Promise<void> => {
   await act(async () => {
     chatActions().resetClient();
-    chatActions().initializeClient({ baseUrl: window.location.origin, rooms: [GLOBAL_CHAT_CHANNEL_ID] });
+    chatActions().initializeClient({ baseUrl: window.location.origin, rooms: [GLOBAL_CHAT_CHANNEL_ID], playerId: ME });
   });
   await server.connect(...threads);
 };

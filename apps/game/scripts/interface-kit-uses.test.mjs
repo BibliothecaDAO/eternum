@@ -3,12 +3,16 @@ import { expect, it } from "vitest";
 import { kitUses, loneElements, stillLone } from "./interface-kit-uses.mjs";
 
 const gallery = "const GALLERY = { bar: bars, menu: menus, switch: switches, tip: tips } satisfies Samples;";
-const kit = "export const { bar, menu, switch: switchNode, tip } = wornKit();";
+const kit = "export const { bar, menu, switch: switchNode, tip } = APP_KIT;";
 const screen = (path, source) => ({ path: `apps/game/src/${path}`, source });
 const ofApp = `import { bar, switchNode } from "@/three/ui/ui-kit";`;
 const ofMatch = `import { kitOf } from "@/three/ui/ui-kit";`;
 
 const usesOf = (screens) => Object.fromEntries(kitUses({ gallery, kit, screens }));
+
+it("refuses a kit whose launcher exports cannot be read", () => {
+  expect(() => kitUses({ gallery, kit: "const { bar } = other;", screens: [] })).toThrow("APP_KIT");
+});
 
 it("counts the screens that reach an element, once each, however they reach it", () => {
   expect(

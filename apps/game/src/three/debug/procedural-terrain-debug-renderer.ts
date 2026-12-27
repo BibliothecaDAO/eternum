@@ -19,6 +19,7 @@ import {
   Vector3,
 } from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
+import { type PictureReader, readPicture } from "@/three/utils/read-picture";
 import { resolveWebGpuRendererActiveMode } from "@/three/webgpu-renderer-backend";
 import { WebGPURenderer } from "@/three/webgpu-renderer";
 import type { RendererSurfaceLike } from "@/three/renderer-backend";
@@ -118,19 +119,12 @@ type MountProceduralTerrainDebugRendererInput = {
   | { stage: LabStage; mapSheet?: undefined }
 );
 
-interface TerrainDebugRendererSurface extends RendererSurfaceLike {
+interface TerrainDebugRendererSurface extends RendererSurfaceLike, PictureReader {
   init(): Promise<void>;
   setAnimationLoop(callback: ((time: number) => void) | null): void;
   setOutputRenderTarget(target: RenderTarget | null): void;
   /** WebGPU's device; absent on the WebGL2 backend. */
-  backend?: { device?: { lost: Promise<{ message: string }> } };
-  readRenderTargetPixelsAsync(
-    target: RenderTarget,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-  ): Promise<ArrayLike<number>>;
+  backend?: PictureReader["backend"] & { device?: { lost: Promise<{ message: string }> } };
   setClearColor(color: Color, alpha?: number): void;
   setSize(width: number, height: number, updateStyle?: boolean): void;
   /** three's renderer lets go of its GPU device asynchronously. */
@@ -501,9 +495,7 @@ async function captureDrawnFrame(
   const target = new RenderTarget(width, height);
   try {
     drawOnce(runtime, target);
-    const readback = await runtime.renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height);
-    const topRowFirst = resolveWebGpuRendererActiveMode(runtime.renderer) === "webgpu";
-    const pixels = packRows(readback, width, height, topRowFirst);
+    const pixels = await readPicture(runtime.renderer, target);
     return { png: encodePng(pixels, width, height), coverage: drawnShare(pixels) };
   } finally {
     target.dispose();
@@ -518,26 +510,6 @@ function drawOnce(runtime: TerrainDebugRuntime, target: RenderTarget): void {
   } finally {
     runtime.renderer.setOutputRenderTarget(null);
   }
-}
-
-/**
- * The readback as an image's rows, top first: WebGPU pads each row to 256 bytes and starts at the top, WebGL packs its
- * rows and starts at the bottom.
- */
-function packRows(
-  readback: ArrayLike<number>,
-  width: number,
-  height: number,
-  topRowFirst: boolean,
-): Uint8ClampedArray<ArrayBuffer> {
-  const rowBytes = width * 4;
-  const stride = height > 1 ? (readback.length - rowBytes) / (height - 1) : rowBytes;
-  const pixels = new Uint8ClampedArray(rowBytes * height);
-  for (let row = 0; row < height; row += 1) {
-    const source = (topRowFirst ? row : height - 1 - row) * stride;
-    for (let byte = 0; byte < rowBytes; byte += 1) pixels[row * rowBytes + byte] = readback[source + byte];
-  }
-  return pixels;
 }
 
 function encodePng(pixels: Uint8ClampedArray<ArrayBuffer>, width: number, height: number): string {

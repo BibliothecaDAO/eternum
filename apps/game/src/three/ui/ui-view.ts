@@ -16,17 +16,17 @@ import {
   type UiPaint,
   type UiRing,
   type UiText,
-  type UiTextStyle,
   type UiVoice,
   withAlpha,
 } from "./ui-node";
-import { UiMistMemory, type UiTouch } from "./ui-mist-memory";
-import type { UiMistShown } from "./ui-mist-look";
 import { drawText } from "./ui-pen";
 import { UiPointedRise, UiPressFall } from "./ui-press-fall";
 import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
 import { tileOf, type UiRendered } from "./ui-tile";
-import { fontOf, forgetTextMeasures, textLines, textWidth, typedPieces } from "./ui-type";
+import { faceOfLetters, forgetTextMeasures, textLines, textWidth, typedPieces } from "./ui-type";
+
+const effectsOff =
+  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("effects") === "off";
 
 export interface UiClip {
   left: number;
@@ -48,11 +48,10 @@ export interface UiFade {
 export interface UiPainter {
   moved(by: UiMove, draw: () => void): void;
   plate(x: number, y: number, width: number, height: number, paint: UiPaint, clip: UiClip): void;
-  mist(x: number, y: number, width: number, height: number, shown: UiMistShown, clip: UiClip): void;
+  burst(x: number, y: number, width: number, height: number, still: boolean, clip: UiClip): void;
   ring(x: number, y: number, ring: UiRing, clip: UiClip): void;
   line(x: number, y: number, line: string, node: UiText, clip: UiClip): void;
-  image(x: number, y: number, node: UiImage, clip: UiClip): void;
-  holds(rendered: UiRendered): boolean;
+  image(x: number, y: number, node: UiImage, clip: UiClip, ink?: UiColor): void;
   hasAllOf(draw: () => void): boolean;
 }
 
@@ -159,7 +158,6 @@ const FOCUS_TILE = tileOf({ face: "light" }, "rest");
 const POINTED_LIFT_PX = 3;
 const FOCUS_WIDTH_PX = 2;
 const ROUND_FOCUS_PX = 4;
-const FOCUS_GLOW_PX = 10;
 const CARET_WIDTH_PX = 1;
 const CARET_BLINK_MS = 530;
 const SELECTION_STRENGTH = 0.35;
@@ -228,7 +226,6 @@ export class UiView {
   private stale = true;
   private awaitsDrawing: (() => void) | null = null;
   private touchedSinceDrawn = false;
-  private readonly mists = new UiMistMemory(() => this.standsStill());
   private readonly falls = new UiPressFall(() => this.standsStill());
   private readonly rises = new UiPointedRise(() => this.standsStill());
   private windowShare = 1;
@@ -404,7 +401,6 @@ export class UiView {
     this.wasSeen = false;
     this.root = this.layout().place(node, 0, 0, this.width, this.height);
     this.mirror.show(this.root);
-    this.mists.follow(this.root);
     const standing = new Set<string>();
     this.eachScroller(this.root, (placed) => {
       standing.add(placed.id);
@@ -605,7 +601,14 @@ export class UiView {
       if (!this.fonts.get(faceOfLetters(node.style))) return;
       return drawText(painter, { ...placed, node: this.lettered(node) }, y, clip);
     }
-    if (node.kind === "image") return painter.image(x, y, node.fill ? { ...node, width, height } : node, clip);
+    if (node.kind === "image")
+      return painter.image(
+        x,
+        y,
+        node.fill ? { ...node, width, height } : node,
+        clip,
+        node.sign ? this.ink?.paper : undefined,
+      );
     if (node.kind === "ring") return painter.ring(x, y, { ...node, color: inkedOn(node.color, this.ink) }, clip);
     if (node.kind === "rows") {
       for (const row of placed.children) this.drawPlaced(painter, row, shift, clip);
@@ -616,27 +619,28 @@ export class UiView {
     if (node.whenPointed && !this.isGroupPointed) return;
     if (!this.hasCome(painter, placed, shift, clip)) return;
     if (node.element?.layer && this.windowShare < 1) return this.drawMovingWindow(painter, placed, node, y, clip);
-    const paint = this.paintReady(painter, placed.id, node);
+    const paint = this.paintOf(placed.id, node);
     const pointedAt = this.pointedOf(node);
     const lit = paint?.rendered && pointedAt && placed.id !== this.held && node.paint;
     if (lit) {
-      const isReady = painter.holds(pointedAt);
-      const opacity = isReady ? this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0) : 0;
+      const opacity = this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0);
       const pointed = { ...lit, ...node.hover };
       if (opacity < 1) painter.plate(x, y, width, height, lit, clip);
       if (opacity > 0)
         painter.moved({ x: 0, y: 0, scale: 1, strength: opacity }, () =>
           painter.plate(x, y, width, height, pointed, clip),
         );
-    } else if (paint) painter.plate(x, y, width, height, paint, clip);
+    } else if (paint) {
+      const shown =
+        this.ink?.paper && paint.fill && !paint.rendered ? { ...paint, fill: inkedOn(paint.fill, this.ink) } : paint;
+      painter.plate(x, y, width, height, shown, clip);
+    }
     const depth = paint?.sinks ? this.falls.depthOf(placed.id, placed.id === this.held) : 0;
     if (paint?.pressed && depth > 0 && depth < 1) {
       const leaving = { ...paint, ...paint.pressed };
       painter.moved({ x: 0, y: 0, scale: 1, strength: depth }, () => painter.plate(x, y, width, height, leaving, clip));
     }
-    const mist =
-      paint?.mist && !paint.rendered?.tile ? this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node)) : null;
-    if (mist) painter.mist(x, y, width, height, mist, clip);
+    if (node.burning && !effectsOff) painter.burst(x, y, width, height, this.standsStill(), clip);
     const { ink } = this;
     this.ink = paint?.letters ?? ink;
     const { raised, isGroupPointed } = this;
@@ -659,24 +663,8 @@ export class UiView {
     if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint, clip);
   }
 
-  private touchOf(id: string, { element }: UiBox): UiTouch {
-    if (!element?.press && element?.href === undefined) return "rest";
-    if (id === this.held) return "pressed";
-    return id === this.hovered ? "pointed" : "rest";
-  }
-
   private pointedOf({ hover }: UiBox): UiRendered | undefined {
     return this.hasMouse ? hover?.rendered : undefined;
-  }
-
-  private paintReady(painter: UiPainter, id: string, node: UiBox): UiPaint | undefined {
-    const asked = this.paintOf(id, node);
-    const rest = node.paint?.rendered;
-    if (!rest) return asked;
-    const pointed = this.pointedOf(node);
-    const held = [rest, pointed, node.paint?.pressed?.rendered].filter((state) => state && painter.holds(state));
-    if (held.includes(asked?.rendered)) return asked;
-    return { ...asked, rendered: id === this.hovered && held.includes(pointed) ? pointed : rest };
   }
 
   private drawMovingWindow(painter: UiPainter, placed: UiPlaced, ground: UiBox, y: number, clip: UiClip): void {
@@ -706,7 +694,7 @@ export class UiView {
     return {
       ...node,
       color: inkedOn(node.color, this.ink),
-      style: style.glow ? style : { ...style, glow: this.ink.edges },
+      style: style.glow && !this.ink.paper ? style : { ...style, glow: this.ink.edges },
     };
   }
 
@@ -815,13 +803,17 @@ export class UiView {
     const pinned = pinnedIn(placed);
     const pin = pinned ? pinShift(placed, offset) : 0;
     const room = scrollRoom(placed);
+    const inset = this.ink?.paper && placed.node.kind === "box" ? Math.min(...(placed.node.pad ?? [0])) : 0;
+    const from = y + inset;
+    const to = y + placed.height - inset;
+    const after = this.ink?.paper ? FADE_PX.down.before : FADE_PX.down.after;
     const fade = {
-      from: y,
+      from,
       before: pin > 0 ? 0 : clamp(offset, 0, FADE_PX.down.before),
-      to: y + placed.height,
-      after: pin < 0 ? 0 : clamp(room - offset, 0, FADE_PX.down.after),
+      to,
+      after: pin < 0 ? 0 : clamp(room - offset, 0, after),
     };
-    const list = { ...inside, fade };
+    const list = { ...inside, top: Math.max(inside.top, from), bottom: Math.min(inside.bottom, to), fade };
     for (const child of placed.children) this.drawPlaced(painter, child, shift - offset, list);
     if (pinned && pin !== 0) this.drawPlaced(painter, pinned, shift - offset + pin, inside);
     if (room <= 0) return;
@@ -831,23 +823,20 @@ export class UiView {
       y + 2 + ((placed.height - thumb - 4) * offset) / room,
       SCROLLBAR_WIDTH_PX,
       thumb,
-      { fill: this.style.scrollbar, radius: SCROLLBAR_WIDTH_PX / 2 },
+      { fill: inkedOn(this.style.scrollbar, this.ink), radius: SCROLLBAR_WIDTH_PX / 2 },
       inside,
     );
   }
 
   private drawFocus(painter: UiPainter, placed: UiPlaced, y: number, paint: UiPaint | undefined, clip: UiClip): void {
-    if (paint?.rendered?.tile)
-      return painter.plate(placed.x, y, placed.width, placed.height, { rendered: FOCUS_TILE }, clip);
+    if (paint?.rendered) return painter.plate(placed.x, y, placed.width, placed.height, { rendered: FOCUS_TILE }, clip);
     const radius = paint?.radius ?? 0;
     painter.plate(
       placed.x - FOCUS_WIDTH_PX,
       y - FOCUS_WIDTH_PX,
       placed.width + FOCUS_WIDTH_PX * 2,
       placed.height + FOCUS_WIDTH_PX * 2,
-      paint?.rendered
-        ? { glow: { color: this.style.focus, radius: FOCUS_GLOW_PX }, radius: FOCUS_GLOW_PX }
-        : { border: this.style.focus, borderWidth: FOCUS_WIDTH_PX, radius: radius + FOCUS_WIDTH_PX },
+      { border: this.style.focus, borderWidth: FOCUS_WIDTH_PX, radius: radius + FOCUS_WIDTH_PX },
       clip,
     );
   }
@@ -1443,9 +1432,6 @@ function pageKeyTravel(key: string, page: number): Travel | null {
   if (key === "End") return bothWays(Infinity);
   return key === "Home" ? bothWays(-Infinity) : null;
 }
-
-const FACE_LOADED_AT = 16;
-const faceOfLetters = (style: UiTextStyle): string => fontOf({ ...style, size: FACE_LOADED_AT });
 
 function collectFonts(node: UiNode, fonts: Set<string>, tipOf: (words: string) => UiNode): void {
   if (node.kind === "text" || node.kind === "input") fonts.add(faceOfLetters(node.style));

@@ -7,7 +7,7 @@ import { useWallClockSeconds } from "@/shell/use-now";
 import { button, read } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { clockLine } from "@/ui/design-system/kit/clock-chip";
+import { clockLine } from "@/ui/design-system/kit/clock-line";
 import { words } from "@/ui/design-system/kit/words";
 import type { DoorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 

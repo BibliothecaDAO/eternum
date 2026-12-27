@@ -11,7 +11,6 @@ import type { LabConnectStep, LabDoorwayState, LabPartnerState } from "@/shell/l
 import type { LabMessageName } from "@/shell/lab/lab-messages";
 import type { LabPayState } from "@/shell/lab/lab-pay";
 import type { LabWindow } from "@/shell/lab/lab-window";
-import type { DesktopAppPlace } from "@/ui/design-system/kit/words";
 import type { FrontierOverlaySheetKind } from "../frontier-hud";
 import type { SelectionCardKind } from "../frontier-selection-sheet";
 import type { HudSurface } from "./frontier-nav";
@@ -44,7 +43,6 @@ interface PanelSweepEntry {
   readonly category: string;
   readonly viewports: readonly string[];
   readonly selector: string;
-  readonly waitFor?: string;
   readonly local: PanelLocalTarget;
   readonly dev: PanelDevTarget;
 }
@@ -90,13 +88,6 @@ const OVERLAY_SHEET_SWEEP = {
 const SHOP_CONFIRM_SWEEP = {
   "shop-confirm": "shop-confirm",
 } as const satisfies Record<"shop-confirm", PanelSweepId>;
-
-const DESKTOP_APP_PLACE_SWEEP = {
-  play: "shell-play",
-  season: "shell-season",
-  cosmetics: "shell-cosmetics",
-  shop: "shell-shop",
-} as const satisfies Record<DesktopAppPlace, PanelSweepId>;
 
 const HALL_TAB_SWEEP = {
   achievements: "shell-profile",
@@ -248,7 +239,6 @@ describe("panel sweep registry", () => {
       ...Object.values(SELECTION_CARD_SWEEP).flat(),
       ...Object.values(OVERLAY_SHEET_SWEEP),
       ...Object.values(SHOP_CONFIRM_SWEEP),
-      ...Object.values(DESKTOP_APP_PLACE_SWEEP),
       ...Object.values(HALL_TAB_SWEEP),
       ...Object.values(SHELL_ROUTE_SWEEP).flat(),
       ...Object.values(SHELL_MODAL_SWEEP),

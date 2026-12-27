@@ -4,6 +4,8 @@ import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { runProof } from "../../apps/game/scripts/prove-run.mjs";
 
+import { isUtility } from "./validate.mjs";
+
 const pages = [
   ["catalog", "/lab/kit/icons", ".icon-card"],
   ["hud-menu", "/lab/kit/hud/menu", "[data-icon]"],
@@ -111,17 +113,12 @@ export async function proveMinimapEmblems(b, out, records, url) {
 }
 
 /** Expected bytes come from the checkout being proved, not the server's own manifest. */
-function ivoryDeliveries() {
+function utilityDeliveries() {
   const source = new URL("../../apps/game/asset-sources/facets/", import.meta.url);
-  const { icons } = JSON.parse(readFileSync(new URL("catalog.json", source), "utf8"));
   const meanings = JSON.parse(readFileSync(new URL("semantic-map.json", source), "utf8"));
-  const utilities = Object.entries(meanings).filter(([, entry]) =>
-    ["Controls", "Actions", "Statuses", "HUD", "Shell"].includes(entry.family),
-  );
+  const utilities = Object.entries(meanings).filter(([, entry]) => isUtility(entry));
   const hashes = {};
   for (const [, entry] of utilities) {
-    if (icons.find((icon) => icon.id === entry.art)?.source?.kind !== "ivory-relief")
-      throw new Error(`Utility ${entry.art} must use the approved Ivory relief master.`);
     for (const size of [64, 128, 256]) {
       const url = `/icons/facets/${size}/${entry.art}.webp`;
       if (!hashes[url])
@@ -134,7 +131,7 @@ function ivoryDeliveries() {
 }
 
 export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages, missingSvg = false) {
-  const ivory = ivoryDeliveries();
+  const delivery = utilityDeliveries();
   mkdirSync(out, { recursive: true });
   for (const [layout, width, height] of [
     ["desktop", 1440, 1000],
@@ -159,7 +156,7 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
       }
       const state = await b.evaluate(`(async () => {
         const {meanings} = await (await fetch('/icons/facets/manifest.json')).json();
-        const utilityMeanings = ${JSON.stringify(ivory.meanings)};
+        const utilityMeanings = ${JSON.stringify(delivery.meanings)};
         const icons = await Promise.all([...document.querySelectorAll('img[data-icon],image[data-icon]')].map(async element => {
           const html = element instanceof HTMLImageElement;
           const url = element.getAttribute(html ? 'src' : 'href');
@@ -197,10 +194,10 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
       });
       const utilities = state.icons.filter((icon) => icon.utility);
       record.checks.push({
-        check: "Rendered UI glyphs use the approved Ivory relief delivery bytes",
+        check: "Rendered UI glyphs use the reviewed catalog delivery bytes",
         ok:
           utilities.length > 0 &&
-          utilities.every((icon) => typeof icon.sha256 === "string" && ivory.hashes[icon.url] === icon.sha256),
+          utilities.every((icon) => typeof icon.sha256 === "string" && delivery.hashes[icon.url] === icon.sha256),
       });
       const lords = state.icons.filter((icon) => icon.meaning === "lords");
       if (name === "catalog") {
@@ -447,7 +444,7 @@ export async function proveBeastIcons(b, out, records, baseUrl, selected = beast
     const record = { name: `${layout}-beast-icons`, ready: false, presses: [], checks: [] };
     records.push(record);
     await b.run("set", "viewport", String(width), String(height));
-    await b.run("open", `${baseUrl}/lab/kit/shell`, "--ignore-https-errors");
+    await b.run("open", `${baseUrl}/lab/kit/icons`, "--ignore-https-errors");
     await b.run("wait", 'a[href="/lab/kit/beast-icons"]');
     await b.run("click", 'a[href="/lab/kit/beast-icons"]');
     await b.run("wait", '[data-beast-study="selected"]');

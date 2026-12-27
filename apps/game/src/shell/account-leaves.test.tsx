@@ -1,19 +1,22 @@
 import type { AccountHistory, Session } from "@realms-world/identity";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { appRoutes } from "@/app";
+import App, { appRoutes } from "@/app";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { AccountWindows } from "@/launcher/windows/account-windows";
 import { INBOX_PATH } from "@/launcher/windows/inbox-open";
 import { appQueryClient } from "@/runtime/query-client";
-import { ALDRIC, listed, ME, openChatServer, whispered } from "@/testing/chat-server";
+import { ALDRIC, CORWIN, listed, ME, openChatServer, said, whispered } from "@/testing/chat-server";
 import { chatActions } from "@/testing/chat-window-page";
 import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
+import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
 
+import { ChatConnection } from "./chat/app-chat";
 import { SHELL_ROUTE_PATHS } from "./shell-routes";
 
 const FIRST = { realmsId: ME, name: "Aldric", friend: "Aldwina" };
@@ -81,6 +84,7 @@ const standAt = (at: string) =>
     {
       "/*": (
         <QueryClientProvider client={appQueryClient}>
+          <ChatConnection />
           <Routes>{appRoutes}</Routes>
           <AccountWindows />
         </QueryClientProvider>
@@ -140,7 +144,7 @@ it.each(Object.entries(PLACES))(
   },
 );
 
-it("leaves nothing of a player's private messages to the next one, not even an answer still on its way", async () => {
+const openChatBesidePages = () => {
   const answerPages = fetch;
   const chat = openChatServer();
   const answerChat = fetch;
@@ -149,6 +153,35 @@ it("leaves nothing of a player's private messages to the next one, not even an a
       ? answerChat(input, init)
       : answerPages(input, init),
   );
+  return chat;
+};
+
+it.each(["signs out first", "replaces it at once"])(
+  "leaves no line of a player's rooms to the next account, which %s",
+  async (way) => {
+    const chat = openChatBesidePages();
+    const line = said("m1", [CORWIN, "Corwin"], `${FIRST.friend} holds the river`, 1);
+    chat.room = () => ({ messages: [line], nextCursor: null });
+    await signIn(FIRST);
+    await standAt("/");
+    await settled(() => expect(chat.inbox()).toBeDefined());
+    await chat.connect();
+    await settled(() => expect(shown()).toContain(line.content));
+    const before = chat.roomSocket();
+
+    if (way === "signs out first") await signIn(null);
+    await signIn(SECOND);
+    await settled(() => expect(shown()).toContain(SECOND.name));
+    const history = chat.room(null);
+    await before.receive({ type: "joined:zone", zoneId: line.zoneId, canWrite: true, history });
+    expect(shown()).not.toContain(line.content);
+    expect(Object.values(useRealtimeChatStore.getState().worldZones).flatMap(({ messages }) => messages)).toEqual([]);
+    chat.close();
+  },
+);
+
+it("leaves nothing of a player's private messages to the next one, not even an answer still on its way", async () => {
+  const chat = openChatBesidePages();
   const line = whispered("d1", ALDRIC, `${FIRST.friend} waits at the gate`, 1);
   chat.conversation = () => ({ messages: [line], nextCursor: null });
   await signIn(FIRST);
@@ -179,4 +212,34 @@ it("shows nothing of one player once another account has replaced theirs without
   await signIn(SECOND);
   await settled(() => expect(page.textContent).toContain(SECOND.name));
   expect(document.body.innerHTML).not.toMatch(TRACE_OF_FIRST);
+});
+
+it("tells a player who signs out on the launcher while offline that this device's alerts are still on, until Retry", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const getRegistration = vi.fn(async (): Promise<undefined> => undefined);
+  Object.defineProperty(navigator, "serviceWorker", {
+    configurable: true,
+    value: Object.assign(new EventTarget(), { getRegistration, getRegistrations: async () => [] }),
+  });
+  await signIn(FIRST);
+  const { page } = await openLauncherPage({}, { at: "/", land: false });
+  const root = createRoot(document.createElement("div"));
+  await act(async () => root.render(<App />));
+  try {
+    await settled(() => expect(page.textContent).toContain(FIRST.name));
+    expect(shown()).not.toContain(words.notificationAttention);
+
+    getRegistration.mockRejectedValue(new Error("offline"));
+    await signIn(null);
+    await settled(() =>
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain(words.notificationAttention),
+    );
+
+    getRegistration.mockResolvedValue(undefined);
+    await press(page, words.retry);
+    await settled(() => expect(shown()).not.toContain(words.notificationAttention));
+  } finally {
+    await act(async () => root.unmount());
+    Reflect.deleteProperty(navigator, "serviceWorker");
+  }
 });

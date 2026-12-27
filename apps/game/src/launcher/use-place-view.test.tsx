@@ -7,7 +7,6 @@ import { buttonSaying, openLauncherPage } from "@/testing/launcher-page";
 import { gameLayers, launcherLayers, forwardLayers } from "@/three/game-ui/game-layers";
 import { button, typingField } from "@/three/ui/ui-kit";
 import { stack } from "@/three/ui/ui-node";
-import { wornSkin } from "@/three/ui/worn-skin";
 
 import { usePlaceView } from "./use-place-view";
 import { smallWindow } from "./windows/small-window";
@@ -121,7 +120,7 @@ it("draws a place clear of the phone's notch and home bar", async () => {
 });
 
 const seen = { place: "", window: "", act: "" };
-const dressOf = () => (button("Go", () => {}).paint!.rendered!.tile ? "launcher" : "match");
+const dressOf = () => button("Go", () => {}).paint!.rendered!.tile.face;
 
 const Dressed = () => {
   usePlaceView(() => {
@@ -141,19 +140,17 @@ const Dressed = () => {
   return null;
 };
 
-it("dresses a place as the launcher always, and a window as where the player stands", async () => {
+it("keeps the same buttons when moving between launcher and match", async () => {
   await page.close();
   const { draw, leave } = await openLauncherPage({ "*": <Dressed /> }, { at: "/", width: 390, land: false });
   const atHome = { ...seen };
-  wornSkin.standIn("match");
   await act(async () => forwardLayers.bring(gameLayers));
   await draw();
   const inAMatch = { ...seen };
-  wornSkin.standIn("launcher");
   await act(async () => forwardLayers.bring(launcherLayers));
   await leave();
-  expect(atHome).toEqual({ place: "launcher", window: "launcher", act: "launcher" });
-  expect(inAMatch).toEqual({ place: "launcher", window: "match", act: "match" });
+  expect(atHome).toEqual({ place: "stone", window: "stone", act: "stone" });
+  expect(inAMatch).toEqual(atHome);
 });
 
 it("stands a small window above the phone's home bar", async () => {

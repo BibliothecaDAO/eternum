@@ -11,7 +11,10 @@
       "id": "knight-t1",
       "label": "Knight · T1",
       "family": "Troops",
-      "prompt": "prompts/knight-t1.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "5664ff0a2e537b6740583368f4d9893d5a81dd667e41f5486525ceb052cfcc76"
+      }
     },
     {
       "id": "knight-t2",
@@ -29,7 +32,10 @@
       "id": "archer-t1",
       "label": "Archer · T1",
       "family": "Troops",
-      "prompt": "prompts/archer-t1.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "5362e5eac4edac7824f7b4705baa970963e6edf93a176230d497342aa5464ae6"
+      }
     },
     {
       "id": "archer-t2",
@@ -47,7 +53,10 @@
       "id": "paladin-t1",
       "label": "Paladin · T1",
       "family": "Troops",
-      "prompt": "prompts/paladin-t1.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "c45c9df26af5671736d061cd827a3a4d845a6ae67fa0c4f35d7aa2ecff3f7562"
+      }
     },
     {
       "id": "paladin-t2",
@@ -89,7 +98,10 @@
       "id": "wheat",
       "label": "Wheat",
       "family": "Resources",
-      "prompt": "prompts/wheat.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "e5b20439acc54380dcbaab2289fae77d14f40a3d99f5e1facc838c11141f3094"
+      }
     },
     {
       "id": "fish",
@@ -101,18 +113,18 @@
       "id": "labor",
       "label": "Labor",
       "family": "Resources",
-      "prompt": "prompts/labor.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "f121d2f6607c688c272eeedbc629a86e227ef4f79d98e750e4ef69b084a2cd1e"
+      }
     },
     {
       "id": "essence",
       "label": "Essence",
       "family": "Resources",
-      "prompt": "prompts/essence.txt",
       "source": {
-        "revision": "301ca1d55a2",
-        "path": "apps/game/asset-sources/facets/masters/essence.png",
-        "committedPath": "apps/game/asset-sources/rss-icons/selected/essence-shipped.png",
-        "sha256": "94617d6f15d644acd4ade83200bf7c51f3b13e0c120f3e51a3badbda5efd249f"
+        "kind": "painting",
+        "sha256": "cfe7aac34259151ce0a7d0b1789c028305c399264007e628900a8965db8df530"
       }
     },
     {
@@ -131,51 +143,37 @@
       "id": "fragment",
       "label": "Ancient Fragment",
       "family": "Resources",
-      "prompt": "prompts/fragment.txt",
       "source": {
-        "sha256": "ea21c647aaf54aa1386561c29c21fb48f8db78708af84d10d0fd535deb26eec4"
+        "kind": "painting",
+        "sha256": "e0b2569cbb7a554b5e2f9b369176a34641d52d6dc5e99204b6b6d32d7716c154"
       }
     },
     {
-      "id": "realm",
-      "label": "Realm · level 2",
-      "family": "Structures",
-      "prompt": "prompts/realm.txt"
-    },
-    {
       "id": "camp",
-      "label": "Camp",
+      "label": "Conscription Camp",
       "family": "Structures",
-      "prompt": "prompts/camp.txt",
       "source": {
-        "model": "procedural:outpost:camp",
+        "kind": "painting",
+        "model": "procedural:realm-support:camp",
         "inputs": {
-          "apps/game/src/three/structures/outpost-kit.ts": "0b0385d582e94bb057dacf0c7818b02320d0cea3433520dcab637f0ff7f7d4a3",
-          "apps/game/src/three/structures/outpost-kit-geometry.ts": "a78b519c19d52430af9f8aed242573a71e205740a41af33b2fd0389c83abe578",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
+          "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },
-        "sha256": "f95174d97ed152b1357ec03c4af22364fe8bbeb6308f94865e08e83b19a4b811"
+        "sha256": "008abd0150c141cfc499d46cc30e2dbb0d1925ab77c2e23f99799a608bc38af1"
       }
     },
     {
       "id": "hyperstructure",
       "label": "Hyperstructure",
       "family": "Structures",
-      "prompt": "prompts/hyperstructure.txt",
       "source": {
+        "kind": "painting",
         "model": "procedural:hyperstructure",
         "inputs": {
-          "apps/game/src/three/structures/hyperstructure-kit.ts": "c5087793528d9c9d7369d2308732aed1b98f967266d61399bb714538e4f7d315",
-          "apps/game/src/three/structures/hyperstructure-design.ts": "7f8e2b19a146a61136a4c6855cdbf7859f426807ad18191ff9fa1a53d3d489e4",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb",
-          "apps/game/src/three/structures/hyperstructure-model.ts": "3058da36c62c97bbadc9367776ff7fd9b843573c0e06dbc9f9f16adceee280a3",
-          "apps/game/src/three/structures/hyperstructure-power.ts": "746833fb8cf54252aa7333ce993a9c2ff8641c477336fcc5f189a2cbec18ca0e",
-          "apps/game/src/three/structures/procgen-geometry.ts": "e910c2293341b9ceddb03ee072c61a6b53f26a66b5aec6b6d7ab75c77c411d81",
-          "apps/game/src/three/structures/procgen-glow-material.ts": "66c52809f359a6afa5f4f189fc8cc13d272a90a6aadc153b2781f105c4297665",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+          "apps/game/src/three/structures/hyperstructure-kit.ts": "c5087793528d9c9d7369d2308732aed1b98f967266d61399bb714538e4f7d315"
         },
-        "sha256": "426807cbffdc97641c9d01773e7c73e6ed3ff58009add803249f09a84ef9d30c"
+        "sha256": "61a286dd0e27575394d04bf4cc54eda18bacf10aee55cb6f95282b499e1eaed7"
       }
     },
     {
@@ -198,76 +196,18 @@
       "id": "move",
       "label": "Move",
       "family": "Actions",
-      "prompt": "prompts/move.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 1280,
-          "top": 0,
-          "width": 256,
-          "height": 256
-        },
-        "sha256": "d03152fcce7106db29c9db12c51538221ebd32e5136ddf5abc049cc75587c45e"
-      }
-    },
-    {
-      "id": "explore",
-      "label": "Explore",
-      "family": "Actions",
-      "prompt": "prompts/explore.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 0,
-          "top": 0,
-          "width": 256,
-          "height": 265
-        },
-        "sha256": "93a14945cb987c502ca89c62431fcf7b81b0844a62c0e5cde1127c8737f91c8f"
+        "kind": "glyph",
+        "sha256": "fbd4504642bf984cefaee53705b56d9d5e35b6392bba5a8c3025125c9ceaa18f"
       }
     },
     {
       "id": "attack",
       "label": "Attack",
       "family": "Actions",
-      "prompt": "prompts/attack.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 768,
-          "top": 0,
-          "width": 256,
-          "height": 257
-        },
-        "sha256": "449bab324daa0552ce5cd78d5c07bd25c83dc38308c94979a946d969ec373b6f"
-      }
-    },
-    {
-      "id": "build",
-      "label": "Build",
-      "family": "Actions",
-      "prompt": "prompts/build.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 256,
-          "top": 0,
-          "width": 256,
-          "height": 258
-        },
-        "sha256": "1e595163b12b313d42cd7e09246afed19b1f5de0156dc2d699eb7e4553e3bd38"
+        "kind": "glyph",
+        "sha256": "c76f8ebd54b0e66781a1a8fd78ba60499fadab589166547bb98a5927eefc5624"
       }
     },
     {
@@ -293,19 +233,9 @@
       "id": "stamina",
       "label": "Stamina",
       "family": "Statuses",
-      "prompt": "prompts/stamina.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 768,
-          "top": 0,
-          "width": 256,
-          "height": 271
-        },
-        "sha256": "3830880e5016bda4b4574bf6f02c9d53ea213277b41ca1f339d0b21677c48b5a"
+        "kind": "glyph",
+        "sha256": "43d4f709b21967eaef83a6605555eca3aea5f6d85022450194910cdfc8c5e90f"
       }
     },
     {
@@ -330,46 +260,29 @@
     {
       "id": "settings",
       "label": "Settings",
-      "family": "HUD",
-      "prompt": "prompts/settings.txt",
+      "family": "Places",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 267,
-          "top": 0,
-          "width": 245,
-          "height": 259
-        },
-        "sha256": "59b314c2f4ed4e2fb21a7712d19adebeee00b7b6293201e770cee58be16f7d9c"
+        "kind": "painting",
+        "sha256": "bd129764f53ad8dd2133b2ec6a42213db2f6d7c9e021dd8aae87f386f1df77a4"
       }
     },
     {
       "id": "chat",
       "label": "Chat",
-      "family": "HUD",
-      "prompt": "prompts/chat.txt",
+      "family": "Places",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 768,
-          "top": 257,
-          "width": 256,
-          "height": 255
-        },
-        "sha256": "58c114e454577caeeeb7348c3b81001c49d5905d569ca85cc5ae65b7a70cab8f"
+        "kind": "painting",
+        "sha256": "384a02bdf37f579ef29bd4c31bf13890ab645217eeb81dbee9e6f31e0e30d245"
       }
     },
     {
       "id": "map-army",
       "label": "Army marker",
       "family": "Minimap",
-      "prompt": "prompts/map-army.txt"
+      "source": {
+        "kind": "glyph",
+        "sha256": "afa10ac4394ab7023216b22b7bd114062a40dd10fbfb89893480af049b352b38"
+      }
     },
     {
       "id": "map-realm",
@@ -387,7 +300,15 @@
       "id": "map-mine",
       "label": "Mine marker",
       "family": "Minimap",
-      "prompt": "prompts/map-mine.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "72df78bd8a4709db6d7fca9a57d663bba7a4452ff56ee5495ae6ff48fc78ef5b",
+        "model": "/models/new-buildings-opt/mine.glb",
+        "inputs": {
+          "apps/game/public/models/new-buildings-opt/mine.glb": "4408d0b816bd6f20ca3d8701999c2e3266a5fc4b2ca8658f4379eaf3fb86fc98",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
+        }
+      }
     },
     {
       "id": "coal",
@@ -657,9 +578,9 @@
       "id": "stamina-relic-2",
       "label": "Stamina Relic2",
       "family": "Relics",
-      "prompt": "prompts/stamina-relic-2.txt",
       "source": {
-        "sha256": "4f71e61e39e3a0a0078800356e4df7a26342a34edc92286cde1af299ff70b8e6"
+        "kind": "painting",
+        "sha256": "d72dda9908e5727965b248b4c54599bd0846027d570d1a11ffd13fd1bdb2542b"
       }
     },
     {
@@ -677,9 +598,9 @@
       "id": "damage-relic-2",
       "label": "Damage Relic2",
       "family": "Relics",
-      "prompt": "prompts/damage-relic-2.txt",
       "source": {
-        "sha256": "f749c856e91b31c71cf9981199c2b9ec61e785beb7e0bdcaa0120e1da40159db"
+        "kind": "painting",
+        "sha256": "bdd449bc8264deecdd819db51519772cbeb5e35c133154ab3dddd8cba1d63993"
       }
     },
     {
@@ -697,9 +618,9 @@
       "id": "damage-reduction-relic-2",
       "label": "Damage Reduction Relic2",
       "family": "Relics",
-      "prompt": "prompts/damage-reduction-relic-2.txt",
       "source": {
-        "sha256": "462ecb2b12fa0da92c7cc09ac1dc216f080cc7734b11a44c7dd962e8937df1fd"
+        "kind": "painting",
+        "sha256": "875411019a62831f8393a4dcaad457ed97746e3ea898d0f00674d82c2332550e"
       }
     },
     {
@@ -836,12 +757,12 @@
       "id": "research",
       "label": "Research",
       "family": "Resources",
-      "prompt": "prompts/research.txt",
       "source": {
+        "kind": "painting",
         "inputs": {
           "apps/game/asset-sources/rss-icons/selected/research-shipped.png": "db588a91ffca6098edd9dbbd60ac970fdaf358780442148abdf296ef1f262757"
         },
-        "sha256": "e3b101ff5456bd82246ab7650984f55db7804504673566c26782210dfd647b60"
+        "sha256": "c90f398354648218ed7344cbe82dfc0805a8cefe54d41d38c41b7e59f086379c"
       }
     },
     {
@@ -849,25 +770,6 @@
       "label": "S A T",
       "family": "Resources",
       "prompt": "prompts/s-a-t.txt"
-    },
-    {
-      "id": "military",
-      "label": "Military",
-      "family": "Controls",
-      "prompt": "prompts/military.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 1024,
-          "top": 0,
-          "width": 248,
-          "height": 262
-        },
-        "sha256": "9c4c26f4831f1099230553721b423dd43872d41db04dc1935471829c06c50ee8"
-      }
     },
     {
       "id": "automation",
@@ -891,39 +793,10 @@
     {
       "id": "map",
       "label": "World Map",
-      "family": "Controls",
-      "prompt": "prompts/map.txt",
+      "family": "Places",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 512,
-          "top": 256,
-          "width": 256,
-          "height": 256
-        },
-        "sha256": "b74c08682d279e09dcfbbbcb789527af99350bc429ce2f4224e29530d47af972"
-      }
-    },
-    {
-      "id": "guild",
-      "label": "Guild",
-      "family": "Controls",
-      "prompt": "prompts/guild.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 0,
-          "top": 265,
-          "width": 256,
-          "height": 247
-        },
-        "sha256": "8703fd1ffdcd675dfc594f84ba9b24c4780a77380550fce71352aaab5e7d1284"
+        "kind": "painting",
+        "sha256": "4ef5574c9a5558e465fba146e21ec2a078e0e40549fded6a51321111729a1cd7"
       }
     },
     {
@@ -1022,25 +895,6 @@
       }
     },
     {
-      "id": "search",
-      "label": "Search",
-      "family": "Controls",
-      "prompt": "prompts/search.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 0,
-          "top": 512,
-          "width": 267,
-          "height": 241
-        },
-        "sha256": "df5db02ee8776ad17cbc47893cda0c613f8a8a15497f99e41715e96403d3a353"
-      }
-    },
-    {
       "id": "pause",
       "label": "Pause",
       "family": "Controls",
@@ -1082,38 +936,18 @@
       "id": "refresh",
       "label": "Refresh",
       "family": "Controls",
-      "prompt": "prompts/refresh.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 1280,
-          "top": 512,
-          "width": 256,
-          "height": 249
-        },
-        "sha256": "9d4f2d2782c1a9b2a85ed097241a7e3c7f79e04c52bcc81da31e7426ec9ce5df"
+        "kind": "glyph",
+        "sha256": "c406e946d5bde4214715553b137e92c91ee5fa3bddd0e0a1785f4f89432531d1"
       }
     },
     {
       "id": "warning",
       "label": "Warning",
       "family": "Controls",
-      "prompt": "prompts/warning.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 0,
-          "top": 753,
-          "width": 267,
-          "height": 271
-        },
-        "sha256": "53333fc46197edab02929b4357b470d1c9219aee8bf20c9da0741791d25c70cf"
+        "kind": "glyph",
+        "sha256": "d80312c8a8004a102edc456105fbe74be07997a8577fb2510173fb3d15c6a9f3"
       }
     },
     {
@@ -1136,60 +970,21 @@
       }
     },
     {
-      "id": "copy",
-      "label": "Copy",
-      "family": "Controls",
-      "prompt": "prompts/copy.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 512,
-          "top": 753,
-          "width": 256,
-          "height": 271
-        },
-        "sha256": "74f90dd1f1783b8850b58fd4b0e93f9e4ad66c187d1b1ef985fdb147d7e37ec6"
-      }
-    },
-    {
       "id": "eye",
       "label": "Eye",
       "family": "Controls",
-      "prompt": "prompts/eye.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 768,
-          "top": 271,
-          "width": 256,
-          "height": 241
-        },
-        "sha256": "1145f5cfed281bd08d8ec789165295afcae6f2de4c46f6f5997ace996f89b1e1"
+        "kind": "glyph",
+        "sha256": "505a8bf3feecb08adcb49ed2961929fa09b0541591dd91f55a6bfba8ca66ac17"
       }
     },
     {
       "id": "lock",
       "label": "Lock",
       "family": "Controls",
-      "prompt": "prompts/lock.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 1024,
-          "top": 262,
-          "width": 248,
-          "height": 250
-        },
-        "sha256": "a4b0c0040b09453388def3309699b7bd0619da6ee2e3a9945e6df1b396bc33f6"
+        "kind": "glyph",
+        "sha256": "88f311c8ac2341d39fda9c28c5b814bd8e7c98b182167a9f44a20601cbef4fca"
       }
     },
     {
@@ -1234,19 +1029,9 @@
       "id": "trash",
       "label": "Trash",
       "family": "Controls",
-      "prompt": "prompts/trash.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 256,
-          "top": 512,
-          "width": 256,
-          "height": 247
-        },
-        "sha256": "5ee7b4156a2ab996b2bc4012f6a98fdf6cf407ab80427c6b5c74dc319f9cf110"
+        "kind": "glyph",
+        "sha256": "76cc0003124e79fd38b4b0bb6a9a3bf62fcb5a69d0a768a210437e94cbd4635c"
       }
     },
     {
@@ -1271,58 +1056,28 @@
     {
       "id": "crown",
       "label": "Crown",
-      "family": "Controls",
-      "prompt": "prompts/crown.txt",
+      "family": "Places",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 768,
-          "top": 512,
-          "width": 256,
-          "height": 242
-        },
-        "sha256": "c3d3a4c9b51187997251e3a2b66e562d2b94b30e528ff350236b94ce4a48d5f0"
+        "kind": "painting",
+        "sha256": "e0919918479baf205ce1c535da4378a1277ab659159657ccd4219628f6a0d15c"
       }
     },
     {
       "id": "pickaxe",
       "label": "Pickaxe",
       "family": "Controls",
-      "prompt": "prompts/pickaxe.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 1024,
-          "top": 512,
-          "width": 248,
-          "height": 249
-        },
-        "sha256": "d0c4651332d95318ec5e1fe12bf124079bff9745d5cb20bff446bd778528ff12"
+        "kind": "glyph",
+        "sha256": "38efa7e0c949973f50f8b0ed9af941d80c2d06825a03445b7f73a423b06cb810"
       }
     },
     {
       "id": "people",
       "label": "People",
       "family": "Controls",
-      "prompt": "prompts/people.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 1272,
-          "top": 512,
-          "width": 264,
-          "height": 241
-        },
-        "sha256": "5c552518ec03b3a30c0d1eb0c2f7370450faa057d11e2073040951bfd823edc5"
+        "kind": "glyph",
+        "sha256": "aac76f721e0d9ec9d3606404c61cf5019def19b5bc74787e9c6abcfda4390e37"
       }
     },
     {
@@ -1348,76 +1103,36 @@
       "id": "skull",
       "label": "Skull",
       "family": "Controls",
-      "prompt": "prompts/skull.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 0,
-          "top": 756,
-          "width": 256,
-          "height": 268
-        },
-        "sha256": "1ab1cde8bbcef58c39ec8c53708eb34632d468c55c7b413ec512420d391e5481"
+        "kind": "glyph",
+        "sha256": "56f8d820a08b0f5e8ed266745909499e95e2345e3e58e126279862431c36812f"
       }
     },
     {
       "id": "star",
       "label": "Star",
-      "family": "Controls",
-      "prompt": "prompts/star.txt",
+      "family": "Places",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 256,
-          "top": 759,
-          "width": 256,
-          "height": 265
-        },
-        "sha256": "256059ba81e33aebd1f55d971b5a14809980387b56d2c57a5f4dec0581809557"
+        "kind": "painting",
+        "sha256": "139c7153ac3dadee8f57563fe644bb63fc0483dadc02b99da6daf000c6a57b40"
       }
     },
     {
       "id": "flame",
       "label": "Flame",
       "family": "Controls",
-      "prompt": "prompts/flame.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 512,
-          "top": 754,
-          "width": 256,
-          "height": 270
-        },
-        "sha256": "71c035d9514fe1c1c6342b90df52ffbbd670321c8fe237927e5d547d3e1080a8"
+        "kind": "glyph",
+        "sha256": "13ee493b5680744292af7d1452057d8bc038567bffaa233c94fd74a0ef47c69d"
       }
     },
     {
       "id": "sun",
       "label": "Sun",
-      "family": "Controls",
-      "prompt": "prompts/sun.txt",
+      "family": "Places",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-2.png",
-        "sheetSha256": "3fd4c44a687765f7200c4c23076edd77cb157052d9d8c96dcac79e5540d7dfde",
-        "crop": {
-          "left": 768,
-          "top": 754,
-          "width": 256,
-          "height": 270
-        },
-        "sha256": "e540a605fee72d5e3429641c49c4845d41999bb7624fa734ddcc3263ea62dd3d"
+        "kind": "painting",
+        "sha256": "2862f78ba2a6244a282067bbd190f7d333c41eaf837c54af23f52a1940a29614"
       }
     },
     {
@@ -1456,44 +1171,6 @@
           "height": 271
         },
         "sha256": "92ecbfa098268ecc915e7bb0c6cfe6ba82664efbfb1fccd1f9ded697f7e564c8"
-      }
-    },
-    {
-      "id": "target",
-      "label": "Target",
-      "family": "Controls",
-      "prompt": "prompts/target.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-3.png",
-        "sheetSha256": "14267d192248ebf5440c936101540b4bda7692237052bc3854807fe7c540e7a7",
-        "crop": {
-          "left": 0,
-          "top": 0,
-          "width": 256,
-          "height": 256
-        },
-        "sha256": "731785f5edd28554d2ea2affafa4931c7ec38ea2b5d6b5dc7d9d2d532589d213"
-      }
-    },
-    {
-      "id": "calendar",
-      "label": "Calendar",
-      "family": "Controls",
-      "prompt": "prompts/calendar.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-3.png",
-        "sheetSha256": "14267d192248ebf5440c936101540b4bda7692237052bc3854807fe7c540e7a7",
-        "crop": {
-          "left": 256,
-          "top": 0,
-          "width": 256,
-          "height": 256
-        },
-        "sha256": "001708d45e272f609b82193f0c067a1f02a9a2a3ed4964a292e7becc00653f5f"
       }
     },
     {
@@ -1538,19 +1215,9 @@
       "id": "menu",
       "label": "Menu",
       "family": "Controls",
-      "prompt": "prompts/menu.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 0,
-          "top": 0,
-          "width": 267,
-          "height": 256
-        },
-        "sha256": "0ed55beac7c4b32e23602180f5f7053c14cc2490ddfcbc67375efe1561f9f056"
+        "kind": "glyph",
+        "sha256": "896585c13f93ec3511100dcd97e487206b7c5f6a140637b76d66c0309673127b"
       }
     },
     {
@@ -1763,25 +1430,6 @@
       }
     },
     {
-      "id": "flag",
-      "label": "Flag",
-      "family": "Controls",
-      "prompt": "prompts/flag.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-3.png",
-        "sheetSha256": "14267d192248ebf5440c936101540b4bda7692237052bc3854807fe7c540e7a7",
-        "crop": {
-          "left": 768,
-          "top": 512,
-          "width": 256,
-          "height": 236
-        },
-        "sha256": "2a998c8a520be8f7ccc6dbfd114d94ba32e4866fede91e17f190829df6aef4e9"
-      }
-    },
-    {
       "id": "layers",
       "label": "Layers",
       "family": "Controls",
@@ -1842,38 +1490,18 @@
       "id": "share",
       "label": "Share",
       "family": "Controls",
-      "prompt": "prompts/share.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-3.png",
-        "sheetSha256": "14267d192248ebf5440c936101540b4bda7692237052bc3854807fe7c540e7a7",
-        "crop": {
-          "left": 256,
-          "top": 761,
-          "width": 256,
-          "height": 263
-        },
-        "sha256": "530bf1b58366293d8d6e466695413d7d376428b09232f6a6a87d8fb35befd9bc"
+        "kind": "glyph",
+        "sha256": "398b495e03cf46b4ec669ca54e4c248a4c30f91b74b6eac49b35c3c5bb27aa1e"
       }
     },
     {
       "id": "notifications",
       "label": "Bell",
       "family": "Controls",
-      "prompt": "prompts/notifications.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 1024,
-          "top": 751,
-          "width": 256,
-          "height": 273
-        },
-        "sha256": "7316edfbebd935ee6b2526a23d64d85e059500e23bf5f6a9238072e3d1abf1d4"
+        "kind": "glyph",
+        "sha256": "ea1a88da92d32d2600638e4e29ea8b34511e34c666af758c8985fd3c96e824a6"
       }
     },
     {
@@ -2007,25 +1635,6 @@
           "height": 256
         },
         "sha256": "f1eea979cd0666c52e9f1dc24cc2f3e14eddee36a10f1268d658cdb29a9fe74c"
-      }
-    },
-    {
-      "id": "network-off",
-      "label": "Network Off",
-      "family": "Controls",
-      "prompt": "prompts/network-off.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-4.png",
-        "sheetSha256": "b2691233a5b2b89a7cf1c61a72940cbc111916a5e4d9528e82be7eabad6da3e6",
-        "crop": {
-          "left": 768,
-          "top": 0,
-          "width": 256,
-          "height": 266
-        },
-        "sha256": "34e753500367313e7e5795fda9d511f60e91c7666e4056c36861e84a25cf870b"
       }
     },
     {
@@ -2247,19 +1856,9 @@
       "id": "defend",
       "label": "Defend",
       "family": "Statuses",
-      "prompt": "prompts/defend.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 1024,
-          "top": 0,
-          "width": 256,
-          "height": 259
-        },
-        "sha256": "fa48b9b7d5170a37c523bdacb567bfe4a4f9d073ce89bb0c55f0dbbf27046fa2"
+        "kind": "glyph",
+        "sha256": "f77f7a3ccfe7c47ac226567652e4fefb8505e8b350895a38c62863b11278a2d4"
       }
     },
     {
@@ -2285,57 +1884,27 @@
       "id": "exit",
       "label": "Leave",
       "family": "Shell",
-      "prompt": "prompts/exit.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-4.png",
-        "sheetSha256": "b2691233a5b2b89a7cf1c61a72940cbc111916a5e4d9528e82be7eabad6da3e6",
-        "crop": {
-          "left": 1024,
-          "top": 512,
-          "width": 255,
-          "height": 243
-        },
-        "sha256": "059cf45a9723703c3127684e7e342043e8e68a5de9a5373695c1bf6447411511"
+        "kind": "glyph",
+        "sha256": "f8aaaa4311f0654e51e2ec3ea162b719dacc79f399d84753081b4165e4d63b25"
       }
     },
     {
       "id": "guide",
       "label": "Guide",
       "family": "Shell",
-      "prompt": "prompts/guide.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-4.png",
-        "sheetSha256": "b2691233a5b2b89a7cf1c61a72940cbc111916a5e4d9528e82be7eabad6da3e6",
-        "crop": {
-          "left": 1279,
-          "top": 512,
-          "width": 257,
-          "height": 256
-        },
-        "sha256": "79d3bf14fcbad345ecc4b7a64d2ad2756f338e0d117e89e5d248c7cdfffad2f6"
+        "kind": "glyph",
+        "sha256": "9e15b9108bcf752027433551f63c791291c1df4a088b6c50a2c606b66eafd971"
       }
     },
     {
       "id": "chronicles",
       "label": "Chronicles",
-      "family": "Shell",
-      "prompt": "prompts/chronicles.txt",
+      "family": "Places",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-4.png",
-        "sheetSha256": "b2691233a5b2b89a7cf1c61a72940cbc111916a5e4d9528e82be7eabad6da3e6",
-        "crop": {
-          "left": 0,
-          "top": 751,
-          "width": 268,
-          "height": 273
-        },
-        "sha256": "ada3a21d79d0a3749e7126c6d5f874c47ba918b24b6b3a2922538693159ce442"
+        "kind": "painting",
+        "sha256": "231096ce4894b4c76b406095f8cd3393c683b8510af5aee2ee32848feb33ccef"
       }
     },
     {
@@ -2361,19 +1930,9 @@
       "id": "help",
       "label": "Help",
       "family": "Shell",
-      "prompt": "prompts/help.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-4.png",
-        "sheetSha256": "b2691233a5b2b89a7cf1c61a72940cbc111916a5e4d9528e82be7eabad6da3e6",
-        "crop": {
-          "left": 531,
-          "top": 756,
-          "width": 237,
-          "height": 268
-        },
-        "sha256": "20b834226ba09412f8039f8137b1c370b23835fd963c024d20d3fa1c2798012e"
+        "kind": "glyph",
+        "sha256": "ed08624a95699b09d66f53657576654dfe3c8a0afb37fc285bd79de397ac1b31"
       }
     },
     {
@@ -2386,25 +1945,22 @@
       "id": "portal",
       "label": "Portal",
       "family": "Structures",
-      "prompt": "prompts/portal.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "c2a318b5a6c327fd0f62a30c46089d21aa9c05dd28af946d972c8b08256cc246",
+        "model": "gate:4",
+        "inputs": {
+          "apps/game/src/three/structures/deep-gate-kit.ts": "4c65d08794950aad43b7ed2830384caed24f9977bf7e1c89b3497041659ab250"
+        }
+      }
     },
     {
       "id": "relics",
       "label": "Relics",
       "family": "Statuses",
-      "prompt": "prompts/relics.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-4.png",
-        "sheetSha256": "b2691233a5b2b89a7cf1c61a72940cbc111916a5e4d9528e82be7eabad6da3e6",
-        "crop": {
-          "left": 768,
-          "top": 752,
-          "width": 256,
-          "height": 272
-        },
-        "sha256": "5e52c58cbe76e6daec91e263d1ba73f1f0bef734398f4a6c6b4c1e6c41bc29b9"
+        "kind": "glyph",
+        "sha256": "9b7c48b4bc9e2ac1f881526babb0f15ebde799281dc01ae670ad627b2f159f6a"
       }
     },
     {
@@ -2427,98 +1983,21 @@
       }
     },
     {
-      "id": "strength",
-      "label": "Strength",
-      "family": "Statuses",
-      "prompt": "prompts/strength.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-4.png",
-        "sheetSha256": "b2691233a5b2b89a7cf1c61a72940cbc111916a5e4d9528e82be7eabad6da3e6",
-        "crop": {
-          "left": 1024,
-          "top": 755,
-          "width": 255,
-          "height": 269
-        },
-        "sha256": "94c9fce3085ed9ea9e3340105ed98a5633088b8ef1c6db7c764f98fa0b9d47ef"
-      }
-    },
-    {
-      "id": "claim",
-      "label": "Claim",
-      "family": "Actions",
-      "prompt": "prompts/claim.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-4.png",
-        "sheetSha256": "b2691233a5b2b89a7cf1c61a72940cbc111916a5e4d9528e82be7eabad6da3e6",
-        "crop": {
-          "left": 1279,
-          "top": 768,
-          "width": 257,
-          "height": 256
-        },
-        "sha256": "a8a9a9cf17fc87d3219c3c862da657acd0a0172ce0348a9d8f2ba0be28b58986"
-      }
-    },
-    {
-      "id": "raid",
-      "label": "Raid",
-      "family": "Actions",
-      "prompt": "prompts/raid.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-5.png",
-        "sheetSha256": "06692c8d539b910a2f759fdf523a21972d2c92001e1c346f9c557d1905a8d05b",
-        "crop": {
-          "left": 0,
-          "top": 0,
-          "width": 373,
-          "height": 385
-        },
-        "sha256": "ab1ca5d989ef61eda7bd0810dcd70beb6588ae6286c261f4c4bc04622dfd149e"
-      }
-    },
-    {
       "id": "deploy",
       "label": "Deploy",
       "family": "Actions",
-      "prompt": "prompts/deploy.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-5.png",
-        "sheetSha256": "06692c8d539b910a2f759fdf523a21972d2c92001e1c346f9c557d1905a8d05b",
-        "crop": {
-          "left": 373,
-          "top": 0,
-          "width": 351,
-          "height": 391
-        },
-        "sha256": "de75be1227dd76a524c5c298ed50cf6475f90f820357c077423b5eaa4d7688ec"
+        "kind": "glyph",
+        "sha256": "7a4c532c04b023ee89681c679c31ae6a42f595eeb715b6894cb99929e0510466"
       }
     },
     {
       "id": "upgrade",
       "label": "Upgrade",
       "family": "Actions",
-      "prompt": "prompts/upgrade.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-5.png",
-        "sheetSha256": "06692c8d539b910a2f759fdf523a21972d2c92001e1c346f9c557d1905a8d05b",
-        "crop": {
-          "left": 724,
-          "top": 0,
-          "width": 336,
-          "height": 373
-        },
-        "sha256": "55462947c67ab286540edcdc8ac2331277e9106e47ac0cb1446d28793029ef3e"
+        "kind": "glyph",
+        "sha256": "ea5fa9a079a91b06e46754c903faa3ebabe0eab7eb139248560f8874c5cdd07e"
       }
     },
     {
@@ -2544,81 +2023,134 @@
       "id": "beasts",
       "label": "Beasts",
       "family": "Structures",
-      "prompt": "prompts/beasts.txt"
+      "source": {
+        "kind": "glyph",
+        "sha256": "fe5a18ad9717438b2a79ebb7f09f1e40c5e7212c3fcf3930cd9742a6f010913b"
+      }
     },
     {
       "id": "shrine",
       "label": "Shrine",
       "family": "Structures",
-      "prompt": "prompts/shrine.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "a67f2bf13f10cea2bbe16975ce0e10fc9e23a37ad2e46a788e269a52c5174977",
+        "model": "procedural:well-shrine:shrine",
+        "inputs": {
+          "apps/game/src/three/structures/well-shrine-kit.ts": "1a4b38cc9b1201383aeaf5a93a8b7b4ced93fe2a3e647ed6c6ab77315feb0ed6"
+        }
+      }
     },
     {
       "id": "well",
       "label": "Well",
       "family": "Structures",
-      "prompt": "prompts/well.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "7b7a0aab52b2d7d9591c54bec66da6c2e0e6033877a90c326f07fe3c14b83e25",
+        "model": "procedural:well-shrine:well",
+        "inputs": {
+          "apps/game/src/three/structures/well-shrine-kit.ts": "1a4b38cc9b1201383aeaf5a93a8b7b4ced93fe2a3e647ed6c6ab77315feb0ed6"
+        }
+      }
     },
     {
       "id": "ruin",
       "label": "Ruin",
       "family": "Structures",
-      "prompt": "prompts/ruin.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "59e83be7dda15e8bfa3502c8c47ff090103c4c28fc825472dba40a5a863e7cb4",
+        "model": "procedural:ruin:0",
+        "inputs": {
+          "apps/game/src/three/structures/ruin-kit.ts": "ffd40c061ca9743aa75fc14c3140bcb64d63721cd6ee684f19902e1682ac329c"
+        }
+      }
     },
     {
       "id": "rift",
       "label": "Rift",
       "family": "Structures",
-      "prompt": "prompts/rift.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "9f85226d76fbe58dbb8ee399cb0b7a84fbdf3240800358b2bd8b27c5908c1bb1"
+        "kind": "painting",
+        "sha256": "b7f690bc73eb0a550e3b81df8974591d04b8ac637447a597ad0dff5e617ff477",
+        "model": "procedural:reward-tile:rift",
+        "inputs": {
+          "apps/game/src/three/structures/reward-tile-kit.ts": "807dbb09274e41a248e3ad95f9e7a0b363015eefea1b67d7e81af65b82ef647a",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
+          "apps/game/src/three/structures/rift-kit.ts": "0ab3d07780416a84e097deadfbb399225e96eeb466c07b26d2c7be6d44115a85",
+          "apps/game/src/three/terrain/terrain-rift.ts": "a2f0dc1fbacaf48105a48ffec83bd66321b8fa1fc429da37a16cf76a3a54e862",
+          "apps/game/src/three/terrain/terrain-rift-node.ts": "fa63f76368cfa57899df04d2f0e7f015cb1c16bfcf59089aadbfff44ae2526ae",
+          "apps/game/src/three/terrain/terrain-rift-shell.ts": "f6c696ea6e744de8623599a5cccb3c19cc22f21063f5f9b7e2a5c103b22b2b7f"
+        }
       }
     },
     {
       "id": "spire",
       "label": "Spire",
       "family": "Structures",
-      "prompt": "prompts/spire.txt",
       "source": {
+        "kind": "painting",
         "model": "procedural:spire",
         "inputs": {
-          "apps/game/src/three/structures/spire-kit.ts": "ccd296b9c54a2c6b4afd371363bd0340b199f45cb4c746164464d69eefad3ad7",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
+          "apps/game/src/three/structures/spire-kit.ts": "ccd296b9c54a2c6b4afd371363bd0340b199f45cb4c746164464d69eefad3ad7"
         },
-        "sha256": "80e149103a03f320e6df6c32ec5821e6a02eef533c12edf157930bb9747eb8be"
+        "sha256": "4c38d5cd5323b6c0e18143efc6c7ffdf545f4851f238b7346910f3bfed489211"
       }
     },
     {
       "id": "realm-0",
       "label": "Settlement",
       "family": "Structures",
+      "source": {
+        "kind": "painting",
+        "sha256": "cbe6484dd404ffc455591db9ba7ea6b554d936a16f2af247207ea573b991d3c2",
+        "model": "procedural:base-realm:0",
+        "inputs": {
+          "apps/game/src/three/structures/base-realm-kit.ts": "736decd8f4036387d540e4273cfd8a261c2560589aaff0e2141e720027a68f8d"
+        }
+      },
       "prompt": "prompts/realm-0.txt"
     },
     {
       "id": "realm-1",
       "label": "City",
       "family": "Structures",
+      "source": {
+        "kind": "painting",
+        "sha256": "10263fbf6cc665faef1bbe05366439a601a928bf8f81640d2c60ceab3e2461ae",
+        "model": "procedural:base-realm:1",
+        "inputs": {
+          "apps/game/src/three/structures/base-realm-kit.ts": "736decd8f4036387d540e4273cfd8a261c2560589aaff0e2141e720027a68f8d"
+        }
+      },
       "prompt": "prompts/realm-1.txt"
     },
     {
       "id": "realm-3",
       "label": "Empire",
       "family": "Structures",
+      "source": {
+        "kind": "painting",
+        "sha256": "9795ba97f5a1af9d3b5de855d73ba8ddc8e7efa74985bab7507f81cb8d3bfc01",
+        "model": "procedural:base-realm:3",
+        "inputs": {
+          "apps/game/src/three/structures/base-realm-kit.ts": "736decd8f4036387d540e4273cfd8a261c2560589aaff0e2141e720027a68f8d"
+        }
+      },
       "prompt": "prompts/realm-3.txt"
     },
     {
       "id": "farm",
       "label": "Farm",
       "family": "Structures",
-      "prompt": "prompts/farm.txt",
       "source": {
-        "model": "/models/new-buildings-opt/farm.glb",
+        "kind": "painting",
+        "model": "procedural:realm-building:farm:1",
         "inputs": {
-          "apps/game/public/models/new-buildings-opt/farm.glb": "074cf27667933b5dc12923660e1bda6cf616140ef3083c26f52e7113e20ea4e3",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
+          "apps/game/src/three/structures/realm-building-kit.ts": "0f649cac2116516017b53146efa9d5b7cbf9c6560f897dbe64a23538c6a87dc2"
         },
-        "sha256": "49f4a1575eac5132a80da5f5b7bb6341b6025fa80bc35acfacf0a3d6ec92d68c"
+        "sha256": "ae18105d7485f20f655faf7112bac968a57ed630e294ad80faac4abc2fbb5ad9"
       }
     },
     {
@@ -2626,51 +2158,70 @@
       "label": "Workshop",
       "family": "Structures",
       "source": {
-        "model": "/models/new-buildings-opt/workshop.glb",
+        "kind": "painting",
+        "model": "procedural:realm-building:workshop:1",
         "inputs": {
-          "apps/game/public/models/new-buildings-opt/workshop.glb": "dcb3e1896eb4f075a9147f0e34cc46d8590a1ff4f1547d673053f8f8f5bd6d23",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
+          "apps/game/src/three/structures/realm-building-kit.ts": "0f649cac2116516017b53146efa9d5b7cbf9c6560f897dbe64a23538c6a87dc2"
         },
-        "sha256": "2e44340b8dab57e73e17919bb9f339783a91ff34e33653679e29e7fc5a63b069"
+        "sha256": "8bb5cfba45ecd08445c30a4be08edf0af020d3378624ddd7fc22d07f2887d6f9"
       }
     },
     {
       "id": "barracks",
       "label": "Barracks",
       "family": "Structures",
-      "prompt": "prompts/barracks.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "2572e472f231c9d0cdca4066fb1960363b8249802623e0bb53e48b6dbb41600b",
+        "model": "procedural:realm-building:barracks:1",
+        "inputs": {
+          "apps/game/src/three/structures/realm-building-kit.ts": "0f649cac2116516017b53146efa9d5b7cbf9c6560f897dbe64a23538c6a87dc2"
+        }
+      }
     },
     {
       "id": "workers-hut",
-      "label": "Workers hut",
+      "label": "Workers Hut",
       "family": "Structures",
-      "prompt": "prompts/workers-hut.txt",
       "source": {
+        "kind": "painting",
         "model": "/models/new-buildings-opt/workers_hut.glb",
         "inputs": {
           "apps/game/public/models/new-buildings-opt/workers_hut.glb": "bb85dd53824d2ac14d8a51364bd3d441eda2027a05f14d61d64907aaff90dde5",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
         },
-        "sha256": "7ff693774bcc1a90183de717338c9920301221ad7f7b206774b85647f8bb71b0"
+        "sha256": "4611c8263c103406f56ff56ab234a966a29e5bff0c84b83799fd8553de8f6aa4"
       }
-    },
-    {
-      "id": "war-hall",
-      "label": "War hall",
-      "family": "Structures",
-      "prompt": "prompts/war-hall.txt"
     },
     {
       "id": "supply-yard",
       "label": "Supply yard",
       "family": "Structures",
-      "prompt": "prompts/supply-yard.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "fa539777716172c8ec55931573452f25a843e0065a3eb2a0c85f9f7dc7bc893f",
+        "model": "procedural:realm-support:supply-yard",
+        "inputs": {
+          "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        }
+      }
     },
     {
       "id": "scout-lodge",
-      "label": "Scout lodge",
+      "label": "Scouts' lodge",
       "family": "Structures",
-      "prompt": "prompts/scout-lodge.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "de6c5085d65b690428c74a9d999d523fccc2e4ccfe8521de3e103bbd8ab52e0c",
+        "model": "procedural:realm-support:scouts-lodge",
+        "inputs": {
+          "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        }
+      }
     },
     {
       "id": "hearth",
@@ -2679,28 +2230,25 @@
       "prompt": "prompts/hearth.txt"
     },
     {
-      "id": "fields",
-      "label": "Fields",
-      "family": "Research",
-      "prompt": "prompts/fields.txt"
-    },
-    {
       "id": "granary",
       "label": "Granary",
       "family": "Structures",
       "prompt": "prompts/granary.txt"
     },
     {
-      "id": "tools",
-      "label": "Tools",
-      "family": "Research",
-      "prompt": "prompts/tools.txt"
-    },
-    {
       "id": "storehouse",
-      "label": "Storehouse",
+      "label": "Storeroom",
       "family": "Structures",
-      "prompt": "prompts/storehouse.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "0be7c7543933399747c389a44ec84d45aad22c91799b75556a78c9376c18cfce",
+        "model": "procedural:realm-support:storeroom",
+        "inputs": {
+          "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        }
+      }
     },
     {
       "id": "drill",
@@ -2710,17 +2258,26 @@
     },
     {
       "id": "rations",
-      "label": "Rations",
+      "label": "Rations Depot",
       "family": "Research",
-      "prompt": "prompts/rations.txt"
+      "source": {
+        "kind": "painting",
+        "sha256": "5de456da01abe3778ff1312f089d2eeabb7eed9865f2bbf7530f1b5698b9df2e",
+        "model": "procedural:realm-support:rations-depot",
+        "inputs": {
+          "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        }
+      }
     },
     {
       "id": "final-seal",
       "label": "Ancient Seal",
       "family": "Resources",
-      "prompt": "prompts/final-seal.txt",
       "source": {
-        "sha256": "f73c018115ae3c1fb650c1a4636ced8698d2bc8fe207d81a50647ea765f751ec"
+        "kind": "painting",
+        "sha256": "d649276fbb2500e9cdbfae9c5cf72267e7459195e00c52a4a67a5c8795f5deca"
       }
     },
     {
@@ -2765,95 +2322,36 @@
       "id": "hourglass",
       "label": "Time remaining",
       "family": "Statuses",
-      "prompt": "prompts/hourglass.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 768,
-          "top": 751,
-          "width": 256,
-          "height": 273
-        },
-        "sha256": "0ef6da6df4add9e03d43912f3234a0b2e1a300e3e98578c206159514f7db4193"
+        "kind": "glyph",
+        "sha256": "53170c70880bdaffb3a5023fe8befa0903b5751936ef68be5e6d0a15afa0b2d4"
       }
     },
     {
       "id": "depth-1",
       "label": "Veil",
       "family": "Statuses",
-      "prompt": "prompts/depth-1.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-5.png",
-        "sheetSha256": "06692c8d539b910a2f759fdf523a21972d2c92001e1c346f9c557d1905a8d05b",
-        "crop": {
-          "left": 1060,
-          "top": 371,
-          "width": 388,
-          "height": 353
-        },
-        "sha256": "a5d87346ca6f8a3717f130e4ca152ac7d55c416a8ced6e1a7c9580023a36e8bb"
+        "kind": "glyph",
+        "sha256": "c22fc929e6713dac50cae7f100a3fb69bfc554b307610ac5033e5046024566e0"
       }
     },
     {
       "id": "depth-2",
       "label": "Hollow",
       "family": "Statuses",
-      "prompt": "prompts/depth-2.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-5.png",
-        "sheetSha256": "06692c8d539b910a2f759fdf523a21972d2c92001e1c346f9c557d1905a8d05b",
-        "crop": {
-          "left": 0,
-          "top": 720,
-          "width": 373,
-          "height": 366
-        },
-        "sha256": "f7a25e5d7d46da7a07858c482eee74566607bbe85097fc0b1989818ac44516da"
+        "kind": "glyph",
+        "sha256": "14ba8b125fb6d9dc2df6f1f9509c5af94aabe1a7dd7330622845f4122adb9cf6"
       }
     },
     {
       "id": "depth-3",
       "label": "Deep",
       "family": "Statuses",
-      "prompt": "prompts/depth-3.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-5.png",
-        "sheetSha256": "06692c8d539b910a2f759fdf523a21972d2c92001e1c346f9c557d1905a8d05b",
-        "crop": {
-          "left": 373,
-          "top": 710,
-          "width": 351,
-          "height": 376
-        },
-        "sha256": "cb058714ef437783c36a155d94fb2634eb5de774e43702036413cb35744866a2"
-      }
-    },
-    {
-      "id": "reward",
-      "label": "Reward",
-      "family": "Shell",
-      "prompt": "prompts/reward.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-5.png",
-        "sheetSha256": "06692c8d539b910a2f759fdf523a21972d2c92001e1c346f9c557d1905a8d05b",
-        "crop": {
-          "left": 724,
-          "top": 719,
-          "width": 336,
-          "height": 367
-        },
-        "sha256": "9b87ee0a2319c2c8b73383ab2b14173ba88f9ccbca2d81f011c41d700d178e7a"
+        "kind": "glyph",
+        "sha256": "f6f9ed02a61c0afdf0cffd6e9f806d459067b47f96fdf05e59f5f3e095eca5cb"
       }
     },
     {
@@ -2953,6 +2451,14 @@
       "id": "realm-2",
       "label": "Kingdom",
       "family": "Structures",
+      "source": {
+        "kind": "painting",
+        "sha256": "c66476e3f68ff93e5c36527b4c221c463b9ead66482ce872787467a87deb1d82",
+        "model": "procedural:base-realm:2",
+        "inputs": {
+          "apps/game/src/three/structures/base-realm-kit.ts": "736decd8f4036387d540e4273cfd8a261c2560589aaff0e2141e720027a68f8d"
+        }
+      },
       "prompt": "prompts/realm-2.txt"
     },
     {
@@ -2971,99 +2477,81 @@
       "id": "transfer",
       "label": "Transfer",
       "family": "Actions",
-      "prompt": "prompts/transfer.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-1.png",
-        "sheetSha256": "78ff9677f99451ac30d0b877102a92874f401896274ea60115f43fc3983ae33a",
-        "crop": {
-          "left": 0,
-          "top": 256,
-          "width": 267,
-          "height": 256
-        },
-        "sha256": "f42cf6a7a7183a888e47358a46ea3240808183849456e3a8303f1dfa2028cbc7"
+        "kind": "glyph",
+        "sha256": "29b9be42df33db270e988dd988795bcc621775babf1198af8e49802343142427"
       }
     },
     {
       "id": "beast-troll",
       "label": "Orc",
       "family": "Beasts",
-      "prompt": "prompts/beast-troll.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "f1d9da7c88d7d706a7a3770141de3ed73ef007ce684e22f5b6ec8adc9cf648aa"
+        "kind": "painting",
+        "sha256": "2ec42f18285d40469b6af0adce056b2ef48ba006b8f63f4540359ea0d407097a"
       }
     },
     {
       "id": "beast-wyvern",
       "label": "Wyvern",
       "family": "Beasts",
-      "prompt": "prompts/beast-wyvern.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "6429f4a77ecec9e0c8287045343b16a9b8e8367c32455997166d117d1685b3c8"
+        "kind": "painting",
+        "sha256": "adef2300b386461fe941e44736c82343fdb4e0f17469a9db30114c01e8676ca0"
       }
     },
     {
       "id": "beast-hydra",
       "label": "Hydra",
       "family": "Beasts",
-      "prompt": "prompts/beast-hydra.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "28c887a4fdeb7d477f065021756e308c78a821e49f46654170e03a4eeb0a54cb"
+        "kind": "painting",
+        "sha256": "985dd1d2c280f891c1b0df4265a9f5a7eb2563c1a8b352a7376a8f25f31661f4"
       }
     },
     {
       "id": "beast-wraith",
       "label": "Wraith",
       "family": "Beasts",
-      "prompt": "prompts/beast-wraith.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "a72531babf571eea4d4512ea89a479ef68ab9b6d8185b7604a2a6587dbdee78c"
+        "kind": "painting",
+        "sha256": "f3fece085daffbc4b6e558f87ce339f5c14b18da1d2c70cd5411be88b0e507e0"
       }
     },
     {
       "id": "beast-cyclops",
       "label": "Cyclops",
       "family": "Beasts",
-      "prompt": "prompts/beast-cyclops.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "c709a8f63a1709b972d91805c079c7e7fdd0f44742f771f8b545b2de76705b33"
+        "kind": "painting",
+        "sha256": "964724ecabefaa5d8cec23957fe7596a398690cf0434f6f0c2b4decd43a351fd"
       }
     },
     {
       "id": "beast-ammit",
       "label": "Ammit",
       "family": "Beasts",
-      "prompt": "prompts/beast-ammit.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "2253b85d67ee33bceb93e52723b962848eed387b177113980a661b6eededd304"
+        "kind": "painting",
+        "sha256": "ddba2237d403110158149a2eac80ce0b4f73a6acfd4880100749515838ec09be"
       }
     },
     {
       "id": "beast-basilisk",
       "label": "Basilisk",
       "family": "Beasts",
-      "prompt": "prompts/beast-basilisk.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "6f96faad2b3a0c494f2eb7e2454674f37c3021ef4925c8b20cc21941a5104538"
+        "kind": "painting",
+        "sha256": "ccb8791bf4e022dd394d1ea2bac1a75e68f074df0b631229834306ed798123be"
       }
     },
     {
       "id": "beast-dark-fey",
       "label": "Dark fey",
       "family": "Beasts",
-      "prompt": "prompts/beast-dark-fey.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "f5f1754fd64077d290d68e39e9fc6efbedf67aea8291d719ccece4ab8cdd4491"
+        "kind": "painting",
+        "sha256": "170ba3515286d29e682555174b23ff10a68bc563c3c42379a16d514bdafff98b"
       }
     },
     {
@@ -3443,13 +2931,13 @@
       "label": "Balrog",
       "family": "Beasts",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "/models/frontier/rigged/beast-balrog.glb",
-        "sha256": "7a0cf18de327e7ee9a18e980f0c11d6b54adec55eda38dca853a1503ed0098a8",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-balrog.glb": "97d25f362e28676590fb173100dc2752c04d4a723079125f4b72b00ed6adedb3",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+        },
+        "sha256": "29980c59416d1fbcbe287ef707991ae57734076b46fad9f999b31bf585443311"
       }
     },
     {
@@ -3457,13 +2945,13 @@
       "label": "Colossus",
       "family": "Beasts",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "/models/frontier/rigged/beast-colossus.glb",
-        "sha256": "b45194f40a73dbe24a11c734a5659d2e17b9e4725a8c9221cf2911b07f0eef2e",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-colossus.glb": "ec4dd491f96b6016db14e7a87b091442df029644332c6ed13857738a138dd4a8",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+        },
+        "sha256": "6e4957f2b51f46353a1a77bb526395fec3268ba7f0cb3c968484872706480fc0"
       }
     },
     {
@@ -3471,13 +2959,13 @@
       "label": "Warlock",
       "family": "Beasts",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "/models/frontier/rigged/beast-warlock.glb",
-        "sha256": "429e3b9eb22b2b4997427bda5702d737f0ca9f9b3abc4e94b46733734aeda7b7",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-warlock.glb": "42774778a617de5d69fff0b8fa25a5726bc84e6e3775162593ee29d9f1f5b6b1",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+        },
+        "sha256": "4533b5f0a3c98489400e9837e7db5421f82d4a6d42f344a2fc187fc9f9e9d86e"
       }
     },
     {
@@ -3485,13 +2973,13 @@
       "label": "Banshee",
       "family": "Beasts",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "/models/frontier/rigged/beast-banshee.glb",
-        "sha256": "30b7d490f78c08c203f8b5999d72b126282ed992624c8241113d31c191ce1ae1",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-banshee.glb": "47558316b0911f79f61c64fe8cd20cb30bb9554f76c687b7cf57e4c30b71b5ea",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+        },
+        "sha256": "33d413fa66002931c72a8ed425af4ce876d61edfb570c57987d562f5d6ace5c5"
       }
     },
     {
@@ -3499,13 +2987,13 @@
       "label": "Golem",
       "family": "Beasts",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "/models/frontier/rigged/beast-golem.glb",
-        "sha256": "ac69756bbf6e52c8f65c5f116264cef0f212b135a3ddc5e9f133ce8c54a01206",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-golem.glb": "3ed8086e2c6206f3e8e5d02d220f199a6cd19c5c7decf5fbaea92d493cdc58d3",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+        },
+        "sha256": "bb2ba4e33601e4993ecb50b9a176123d45bdd00a08162fd99501482ae511539a"
       }
     },
     {
@@ -3513,13 +3001,13 @@
       "label": "Kappa",
       "family": "Beasts",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "/models/frontier/rigged/beast-kappa.glb",
-        "sha256": "9a4c74e1795a8fec3bf62b3464dfe872243ea07e03554c9e8c154b526add49b9",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-kappa.glb": "c04e02f30bdb19a93131df022823944d320b6b298afc9f178081fbd220309224",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+        },
+        "sha256": "41af924fdbe6d42902044f80a395d5e839e82abed74004f15662f9edd5ba1e05"
       }
     },
     {
@@ -3527,13 +3015,13 @@
       "label": "Tarrasque",
       "family": "Beasts",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "/models/frontier/rigged/beast-tarrasque.glb",
-        "sha256": "62f9c807c78c23f32a71f0e359097f47b99756d569109a06c6820ce36aa9fe25",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-tarrasque.glb": "181043c8a24bccc0a26668acbc486dfb12680b76e026e8a443e4865e659d7a69",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+        },
+        "sha256": "334061f556a96ca08aad7021a341c533d181df8a964d5b094cefc24aedb785f2"
       }
     },
     {
@@ -3541,13 +3029,13 @@
       "label": "Lich",
       "family": "Beasts",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "/models/frontier/rigged/beast-lich.glb",
-        "sha256": "0fafb426a743a21d0be27b38b0662eee6033610731069106817c82ee3c893d65",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-lich.glb": "1e08afc0b73be535ac570e949e86e4880caab8e63791a11667e0388729381cd8",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+        },
+        "sha256": "51cc406aab178e0aaa418d0d7afae8bf7dade6f086f78f73092769f258389e32"
       }
     },
     {
@@ -3555,13 +3043,13 @@
       "label": "Ettin",
       "family": "Beasts",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "/models/frontier/rigged/beast-ettin.glb",
-        "sha256": "be68b61101c01e7e0ed735f6708454aa2a044e710493daa1e16cb7c218a1a590",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-ettin.glb": "f3b471bf15b477db29d117a4ad3b89bdbdadc42cb0810d9f20f4cd8a3b328f0f",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+        },
+        "sha256": "ba56b3944cc04901c12ed78f29d1d55c878770472552d0debd09f7091473f670"
       }
     },
     {
@@ -3569,13 +3057,13 @@
       "label": "Kitsune",
       "family": "Beasts",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "/models/frontier/rigged/beast-kitsune.glb",
-        "sha256": "9108ab75b448f5467f6c277e2a13a1db2f79118376a5a2739ec85e163d1eef8c",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-kitsune.glb": "213244c211a55c21ad3b601f151bb4d42dcc922dcc1e026b1770b031af38db33",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+        },
+        "sha256": "549eec820da995491e509363e33d8939e8d62a60f7320074ff1df3c7c10a571c"
       }
     },
     {
@@ -3583,13 +3071,13 @@
       "label": "Minotaur",
       "family": "Beasts",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "/models/frontier/rigged/beast-minotaur.glb",
-        "sha256": "7d3675fd63419c5f75a8f5679c4cfc9ccaadde57aad0c39cfb9ee94c26b4fb5d",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-minotaur.glb": "70e7e8b15baacc02705ee4ff2196739532eb1cf73fc1b95e2e0f0861edd873a0",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+        },
+        "sha256": "4cf4c482ab329d89716cfda094db067bdafc51a8cd795af003b300f786ae3150"
       }
     },
     {
@@ -3629,16 +3117,13 @@
       }
     },
     {
-      "id": "combat-blade",
-      "label": "Melee",
-      "family": "Combat",
-      "prompt": "prompts/combat-blade.txt"
-    },
-    {
       "id": "combat-bow",
       "label": "Ranged",
       "family": "Combat",
-      "prompt": "prompts/combat-bow.txt"
+      "source": {
+        "kind": "glyph",
+        "sha256": "cb98762c1f4717007db467eb9cd19d51a3d08c0666ae746ea545e689cc4b247b"
+      }
     },
     {
       "id": "bane-world",
@@ -3650,48 +3135,12 @@
       }
     },
     {
-      "id": "bane-blood-moon",
-      "label": "Blood Moon",
-      "family": "Banes",
-      "source": {
-        "kind": "painted",
-        "sha256": "fb7428830fbefadd307c4780ffac4609f5a1fd62aa04210c22e0b9e454c05ec5"
-      }
-    },
-    {
-      "id": "bane-mist-tide",
-      "label": "Mist Tide",
-      "family": "Banes",
-      "source": {
-        "kind": "painted",
-        "sha256": "70b08051efd02e34a3141ad19b2d56d055e5c32bd1a4cef7012bd73585afe1bb"
-      }
-    },
-    {
-      "id": "bane-ash-fall",
-      "label": "Ash Fall",
-      "family": "Banes",
-      "source": {
-        "kind": "painted",
-        "sha256": "92cc3e77fb74bb3b66b68628a38a053dc6614cb7abe54ba14b353d0d21c04b5a"
-      }
-    },
-    {
-      "id": "bane-altar-curse",
-      "label": "Altar Curse",
-      "family": "Banes",
-      "source": {
-        "kind": "painted",
-        "sha256": "dca72d4ab1c61b88c665c635444a5096ca6b07089b9835186e9c4fe1adfa6804"
-      }
-    },
-    {
       "id": "poison",
       "label": "Deep poison",
       "family": "Statuses",
       "source": {
-        "kind": "ivory-relief",
-        "sha256": "7380031ea4eeda26db3ebbab54feb8e50255b164244981135db9f780cacc53b1"
+        "kind": "glyph",
+        "sha256": "3537dc85b8ecafa7626ad9ae9581a23a0115e99957e7f4d8c2af704013790efa"
       }
     },
     {
@@ -3987,7 +3436,8 @@
       "label": "Antidote Relic",
       "family": "Relics",
       "source": {
-        "sha256": "05e35b4965faa7e700c85e3e4e3d47cbd8026367e4c587e6beead7e75c797f1e"
+        "kind": "painting",
+        "sha256": "bc3fbfc913d06b2f648f07362e0af64c16dd5fff65dc5a761235f5be999f5be2"
       }
     },
     {
@@ -3995,7 +3445,8 @@
       "label": "Stamina Refill",
       "family": "Shop",
       "source": {
-        "sha256": "73ccb1f837815b195cf21f97479e4966e2dd9f6d1a2a5e9fec88451e26cd1b49"
+        "kind": "painting",
+        "sha256": "04727d7ff192e76f59ecfc6b11afa7c0c01ca6dc3abd006a73b9e14ab9a00bf5"
       }
     },
     {
@@ -4003,7 +3454,8 @@
       "label": "Oath Reroll",
       "family": "Shop",
       "source": {
-        "sha256": "d38958017e81a002acd7133a89aaf75d2dc8dbc15e75ea923ce859b49c8c6e74"
+        "kind": "painting",
+        "sha256": "bd087bf21bcaf8a744c9f882c9de0fac75e95a7bd6e8e3803ad7f8308579ca4e"
       }
     },
     {
@@ -4011,7 +3463,8 @@
       "label": "Fill Relics",
       "family": "Shop",
       "source": {
-        "sha256": "399b28296e96eed0417d908d6d6cc273983f403189c61e1607cc13eaaada42d9"
+        "kind": "painting",
+        "sha256": "7b65524c997625e0619de8f4dc6a57e1c648cf611766d69362b8f55cc3b6feb1"
       }
     },
     {
@@ -4019,7 +3472,11 @@
       "label": "Welcome Pack",
       "family": "Shop",
       "source": {
-        "sha256": "5336c15f8c030f5bf76f7ac8604d7cb9d067653eab136401809a2c334b3e1e82"
+        "kind": "painting",
+        "sha256": "e99dd100564640a41bf5ec9df47062338e3ae650e35ec5403ab3344d27b09f1e",
+        "inputs": {
+          "apps/game/public/images/shop/pack-welcome.webp": "bf500f34d03d415f9ab8f3325a9438a926ce2e9120051da582fd54e20b295802"
+        }
       }
     },
     {
@@ -4027,40 +3484,20 @@
       "label": "Expedition Pack",
       "family": "Shop",
       "source": {
-        "sha256": "6c76753b7d6fe85294a8374e5aaf787bc5aed35e0f40dc43836526d36ca95756"
-      }
-    },
-    {
-      "id": "pack-refills-10",
-      "label": "10x Stamina Refills",
-      "family": "Shop",
-      "source": {
-        "sha256": "b02f2e676634bad791432a9fd59b98c39730ecc26d63dee5c7a8fb1ff6743911"
-      }
-    },
-    {
-      "id": "pack-rerolls-10",
-      "label": "10x Oath Rerolls",
-      "family": "Shop",
-      "source": {
-        "sha256": "ab86d718869bab2ea0d03a4261404fe3736193631c84788ae4732d375d13c4a9"
-      }
-    },
-    {
-      "id": "pack-fill-relics-10",
-      "label": "10x Fill Relics",
-      "family": "Shop",
-      "source": {
-        "sha256": "767a0a15d28122555337ec0d35596dab9429224d2edb4a8b708b6d3cab2e123f"
+        "kind": "painting",
+        "sha256": "a85ccc3154c1cd177459e0783855415ebdd9072518ce06e6598315539a776e63",
+        "inputs": {
+          "apps/game/public/images/shop/pack-expedition.webp": "b9dc17a0238bc5bd5d9128bf32573ef718c97fe8252ebece2d64800ec0f6aca5"
+        }
       }
     },
     {
       "id": "shop",
       "label": "Shop",
-      "family": "Shell",
+      "family": "Places",
       "source": {
-        "kind": "ivory-relief",
-        "sha256": "2ebd80c5708e78456ed23626743c54dbe325e93d32c44d9fb4964c9b4ed0dc5e"
+        "kind": "painting",
+        "sha256": "d82300b50c7947749bd30d6373f8c554bc32b2a4eb953a3aa313e2b0087af0f7"
       }
     },
     {
@@ -4104,16 +3541,6 @@
       }
     },
     {
-      "id": "quest-cartographers",
-      "label": "Cartographers",
-      "family": "Quests",
-      "prompt": "prompts/quest-cartographers.txt",
-      "source": {
-        "kind": "painted",
-        "sha256": "1ded63a52dc953759e4da289403da8156d51fcdcbdba78b309bd8e8731a41ad9"
-      }
-    },
-    {
       "id": "triumph-clear-mist",
       "label": "Clear Mist",
       "family": "Triumphs",
@@ -4124,41 +3551,12 @@
       }
     },
     {
-      "id": "triumph-second-wind",
-      "label": "Second Wind",
-      "family": "Triumphs",
-      "prompt": "prompts/triumph-second-wind.txt",
-      "source": {
-        "kind": "painted",
-        "sha256": "842e6da792b4b82e69a5e8daf501ab2ed4cc0ede7bf967f7567c35c9747cff7f"
-      }
-    },
-    {
-      "id": "triumph-pale-moon",
-      "label": "Pale Moon",
-      "family": "Triumphs",
-      "prompt": "prompts/triumph-pale-moon.txt",
-      "source": {
-        "kind": "painted",
-        "sha256": "decd9e62a2e20536571e1c5ec928f1cc80fcf13142fc5ada0be82dcc07e6b48e"
-      }
-    },
-    {
-      "id": "triumph-spoils",
-      "label": "Spoils",
-      "family": "Triumphs",
-      "prompt": "prompts/triumph-spoils.txt",
-      "source": {
-        "kind": "painted",
-        "sha256": "5914b29dd324aeb49b3a2743f4dae53e195adafbb5be27c18fb319f5d5196857"
-      }
-    },
-    {
       "id": "item-sword",
       "label": "Sword",
       "family": "Shop",
       "source": {
-        "sha256": "c7f88a9a92d9457fcf58707e73b87aa54732692b01d7ef668f806ef2d501d1c7"
+        "kind": "painting",
+        "sha256": "90b4246bbf7906300ea5a605429e3d381f888d679dc404671dce09720e61a099"
       }
     },
     {
@@ -4166,15 +3564,8 @@
       "label": "Shield",
       "family": "Shop",
       "source": {
-        "sha256": "55ee39fe1e56aa0c3a36b78fe25a7b424215f6c14c91f69fbba52bdbf03f612b"
-      }
-    },
-    {
-      "id": "pack-swords-shields-5",
-      "label": "5x Swords and 5x Shields",
-      "family": "Shop",
-      "source": {
-        "sha256": "cb50cac22055741778fcb45af1af982ca3a452cd4dda3e740c6847a88e5fbfc5"
+        "kind": "painting",
+        "sha256": "cee70a663eb504d982d75eba745e7e6f8b4235039bbe03a18fae8cae424c8171"
       }
     },
     {
@@ -4182,15 +3573,14 @@
       "label": "Labor store",
       "family": "Structures",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "procedural:realm-support:labor-store",
-        "sha256": "263320e17be470e2e982fa7a0e766542a13a6d192ab0e51a0ef03da28ee09081",
         "inputs": {
           "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        },
+        "sha256": "18c9fbcd202e2012819764f818c1b7c8571d8bc5724926227abc7b295f9219d8"
       }
     },
     {
@@ -4198,15 +3588,14 @@
       "label": "Wheat store",
       "family": "Structures",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "procedural:realm-support:wheat-store",
-        "sha256": "25859d53ff350f78a731aae378c09ae056e2e6f2982c2f41f9a79835276fd1f5",
         "inputs": {
           "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        },
+        "sha256": "17506fbb7c4e7e302d9c569edd6121cc457ebf4f66d70bd7075a3f66b191aa7d"
       }
     },
     {
@@ -4214,15 +3603,14 @@
       "label": "Troop store",
       "family": "Structures",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "procedural:realm-support:troop-store",
-        "sha256": "4e847eb3c8c6743620d2b02cadb6bf0dfffd4b5051c022fd6fd91677321759f5",
         "inputs": {
           "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        },
+        "sha256": "290ee77dea10c32e4ced7a7ea14e5304a932ba46ff68ade248d88a48f94021a6"
       }
     },
     {
@@ -4230,16 +3618,15 @@
       "label": "Pond",
       "family": "Structures",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "procedural:nature:pond",
-        "sha256": "7d27bd12c441944e5e235a398923f22876b970e41c2c716ab8600937ff259151",
         "inputs": {
           "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        },
+        "sha256": "8285810b6e0984818c981e25fb1143719b068a8e71bcf4cf8b4b0214e3adb1a4"
       }
     },
     {
@@ -4247,16 +3634,15 @@
       "label": "Garden",
       "family": "Structures",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "procedural:nature:garden",
-        "sha256": "4fe1acf0bb889f6c358ee85024b6c61bb6faa3edf62469b77f6d4cb130e77d9e",
         "inputs": {
           "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        },
+        "sha256": "c054f0de92e794dbf4539fdbebc7ece36aff9e5a968fb9b0e94456c2550365f1"
       }
     },
     {
@@ -4264,16 +3650,15 @@
       "label": "Meadow",
       "family": "Structures",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "procedural:nature:meadow",
-        "sha256": "6a4b2713fa7a00e141bb22692f95f2f3a31608179a2908558e6a900fabffca60",
         "inputs": {
           "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        },
+        "sha256": "b08aea76e0825faed48183110041e657e0d9213c0ef08e4ade9057f6d2dba4bb"
       }
     },
     {
@@ -4281,16 +3666,15 @@
       "label": "Orchard",
       "family": "Structures",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "procedural:nature:orchard",
-        "sha256": "5c39fe2ebd5687c68c5e6b2e47e15e5397590cc95a5ada96e0b740d24305bafb",
         "inputs": {
           "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        },
+        "sha256": "a132b899471aa3d4f727aeb08576fed00f3c9e9458ec68f00a706f6d2f080fb7"
       }
     },
     {
@@ -4298,16 +3682,15 @@
       "label": "Grove",
       "family": "Structures",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "procedural:nature:grove",
-        "sha256": "230f1d80efa63607d2210337e7a8ea71b58216c13dfdfaae6c8be4e82da464f6",
         "inputs": {
           "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        },
+        "sha256": "4841021cb792a40b62ea5792e3cfb949d45b42060ab3a0547a811628722bfce5"
       }
     },
     {
@@ -4315,16 +3698,15 @@
       "label": "Pasture",
       "family": "Structures",
       "source": {
-        "kind": "model-render",
+        "kind": "painting",
         "model": "procedural:nature:pasture",
-        "sha256": "f80bd8fd32b38ce1932062fca1e1d8eab5a118c8bd6d0515bd99a1dc096a3d1d",
         "inputs": {
           "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
-        }
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        },
+        "sha256": "97ebc3534128eab1b86306cd88e67bf63c2edebec69d4db93016103ffeef56a5"
       }
     },
     {
@@ -4420,6 +3802,102 @@
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "acd03c2790ef62341c8a402c3234a466af2a9d8b1e32ba89d3bb49e4f58798bb"
         },
         "sha256": "545703f3db76bc0c83e22177cf03332c580c035e913b9a12df9c9b382dff5f93"
+      }
+    },
+    {
+      "id": "skins",
+      "label": "Skins",
+      "family": "Places",
+      "source": {
+        "kind": "painting",
+        "sha256": "89070065953b6ae7b5e4941333395944fd78007b777853335cbe962994a7523f"
+      }
+    },
+    {
+      "id": "reward-chest",
+      "label": "Gift",
+      "family": "Places",
+      "source": {
+        "kind": "painting",
+        "sha256": "c6a5d72ebe885c724c73012ae1e230624208080378a9b3311fe9cf188501ce13"
+      }
+    },
+    {
+      "id": "hyperstructure-sign",
+      "label": "Hyperstructure",
+      "family": "Minimap",
+      "source": {
+        "kind": "glyph",
+        "sha256": "24152c7cb80c148b192c186547bd8abacefc848ef5cb6fe15c15aabb833df694"
+      }
+    },
+    {
+      "id": "range",
+      "label": "Range",
+      "family": "Structures",
+      "source": {
+        "kind": "painting",
+        "sha256": "6ca917510ddbb43f58d42e1eff67ecc88e68ffe0535024c6fc0e3249902ba54f",
+        "model": "procedural:realm-support:archer-range",
+        "inputs": {
+          "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
+        }
+      }
+    },
+    {
+      "id": "pack-boon",
+      "label": "Boon Pack",
+      "family": "Shop",
+      "source": {
+        "kind": "painting",
+        "sha256": "14a43d50c90d23680e1413a8ce052b6efdfd352e0974a1c0869e5fbde8b44405"
+      }
+    },
+    {
+      "id": "pack-boss",
+      "label": "Boss Pack",
+      "family": "Shop",
+      "source": {
+        "kind": "painting",
+        "sha256": "a36b5559a0cfef407fe3dde5537068c95738dc0303d05b6989ba6e97d9b88d65"
+      }
+    },
+    {
+      "id": "pack-swords-shields-5",
+      "label": "Swords and Shields",
+      "family": "Shop",
+      "source": {
+        "kind": "painting",
+        "sha256": "1d6645f0b497954204266c34c872ddab639e7388bd9665c5bb0a3ef54ced873b"
+      }
+    },
+    {
+      "id": "copy",
+      "label": "Copy",
+      "family": "Controls",
+      "source": {
+        "kind": "glyph",
+        "sha256": "936fa6666635585e87764c53bff654122f5cbd1ad9593c8dde78e7ddfe41c933"
+      }
+    },
+    {
+      "id": "network-off",
+      "label": "Network Off",
+      "family": "Controls",
+      "source": {
+        "kind": "glyph",
+        "sha256": "6257df4525c105d97c453997748a7c4330ae9352344e61c10ec1dbc4c65af962"
+      }
+    },
+    {
+      "id": "search",
+      "label": "Search",
+      "family": "Controls",
+      "source": {
+        "kind": "glyph",
+        "sha256": "e59d76eb054e5032dbb4976c8ed85d94c591e9e710792f8af623d3ff498bdbf9"
       }
     }
   ]

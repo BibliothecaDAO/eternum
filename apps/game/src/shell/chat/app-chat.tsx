@@ -1,43 +1,52 @@
+import { CHAT_PATH } from "@bibliothecadao/notifications";
 import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
+import { useIdentitySession } from "@/hooks/context/identity-session";
 import { chatAlertOpening, useChatAlertPresses } from "@/pwa/chat-alert-press";
 import { usePushDeviceId } from "@/pwa/use-push-device-id";
 import { useChatRevealed } from "@/ui/features/social/realtime-chat/hooks/use-chat-revealed";
-import { CHAT_PATH } from "@bibliothecadao/notifications";
 import {
   useRealtimeChatInitializer,
   useRealtimeChatSelector,
 } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
+import { useReconnectOnReturn } from "@/ui/features/social/realtime-chat/hooks/use-reconnect-on-return";
 import { useSeenRoom } from "@/ui/features/social/realtime-chat/hooks/use-seen-room";
 
 import { useAppChatPlace, useAppChatRooms } from "./app-chat-place";
 
-/**
- * The app's one chat connection, while a player is signed in: the same chat as a game's (one implementation), on the
- * app's origin, its rooms moving with the player (a lobby's room joins on the lobby's page) on the one connection.
- */
-export const AppChatConnection = () => {
-  const rooms = useAppChatRooms();
-  const config = useMemo(() => ({ baseUrl: window.location.origin, rooms: rooms.map((room) => room.zoneId) }), [rooms]);
-  useRealtimeChatInitializer(config);
+export const ChatConnection = () => {
   const identity = useIdentitySession();
-  useSeenRoom(usePushDeviceId(identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null));
+  if (identity.status !== "signed-in") return null;
+  const { realmsId } = identity.session.user;
+  return <PlayerChat key={realmsId} playerId={realmsId} />;
+};
+
+const PlayerChat = ({ playerId }: { playerId: string }) => {
+  const isInMatch = useAppChatPlace((state) => state.matchRooms !== null);
+  const rooms = useRoomsHere();
+  useRealtimeChatInitializer(useMemo(() => ({ baseUrl: window.location.origin, playerId, rooms }), [playerId, rooms]));
+  useReconnectOnReturn();
+  useSeenRoom(usePushDeviceId(playerId));
   const navigate = useNavigate();
-  const openAlert = useRealtimeChatSelector((state) => state.actions.openAlert);
+  const { openAlert, setShellOpen } = useRealtimeChatSelector((state) => state.actions);
   useChatAlertPresses((press) => {
     const opening = chatAlertOpening(press);
-    if (!("page" in opening)) return openAlert(opening);
-    navigate(opening.page);
+    if (!("page" in opening)) openAlert(opening);
+    else if (!isInMatch) navigate(opening.page);
   });
   useChatRevealed(() => {
-    if (useAppChatPlace.getState().shown === 0) navigate(CHAT_PATH);
+    if (!isInMatch && useAppChatPlace.getState().shown === 0) navigate(CHAT_PATH);
   });
-  const shown = useAppChatPlace((state) => state.shown > 0);
-  const setShellOpen = useRealtimeChatSelector((state) => state.actions.setShellOpen);
+  const isShown = useAppChatPlace((state) => state.shown > 0);
   useEffect(() => {
-    setShellOpen(shown);
-  }, [setShellOpen, shown]);
+    if (!isInMatch) setShellOpen(isShown);
+  }, [setShellOpen, isShown, isInMatch]);
   return null;
+};
+
+const useRoomsHere = (): string[] => {
+  const matchRooms = useAppChatPlace((state) => state.matchRooms);
+  const appRooms = useAppChatRooms();
+  return useMemo(() => [...(matchRooms ?? appRooms.map(({ zoneId }) => zoneId))], [matchRooms, appRooms]);
 };

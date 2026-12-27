@@ -190,7 +190,7 @@ const BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {
 
 const FRONTIER_BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {
   [BuildingType.ResourceKnightT1]: "barracks",
-  [BuildingType.ResourceArcherT1]: "war-hall",
+  [BuildingType.ResourceArcherT1]: "range",
 };
 
 export function buildingMeaning(building: BuildingType, frontier = false): IconMeaning {
@@ -298,8 +298,8 @@ const SHOP_PACK_MEANINGS = {
   City: "realm-1",
   Kingdom: "realm-2",
   Empire: "realm-3",
-  Boss: "beasts",
-  Boon: "reward",
+  Boss: "pack-boss",
+  Boon: "pack-boon",
 } as const satisfies Record<PackForSale, IconMeaning>;
 
 export function shopPackMeaning(packId: PackForSale): IconMeaning {

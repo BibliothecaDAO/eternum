@@ -1,6 +1,7 @@
 import type { InstancedBufferGeometry } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { tileOf } from "./ui-tile";
 import { UiAtlas } from "./ui-atlas";
 import { UiCanvas } from "./ui-canvas";
 import { spinner } from "./parts/spinner";
@@ -103,8 +104,25 @@ const PLAIN_LETTERS = {
   actualBoundingBoxRight: 20,
 };
 let letters = PLAIN_LETTERS;
-const drawWithAnyPen = () => {
-  const pen = new Proxy({}, { get: () => () => letters, set: () => true });
+const drawWithAnyPen = (lineTo: (x: number, y: number) => void = () => {}) => {
+  vi.stubGlobal(
+    "Path2D",
+    class {
+      lineTo() {}
+    },
+  );
+  const pen = new Proxy(
+    {},
+    {
+      get: (_, key) =>
+        key === "lineTo"
+          ? lineTo
+          : String(key).endsWith("Gradient")
+            ? () => ({ addColorStop: () => {} })
+            : () => letters,
+      set: () => true,
+    },
+  );
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);
 };
 
@@ -196,12 +214,7 @@ it("turns a waiting ring once a second, and never one that shows a share", () =>
 
 const RED = [1, 0, 0, 1] as const;
 const DRAWN_PLATE = {
-  rendered: {
-    url: "/plate.webp",
-    mask: "/mask.webp",
-    face: { left: 0, top: 0, width: 510, height: 510 },
-    ends: [85, 85] as const,
-  },
+  rendered: tileOf({ face: "stone" }, "rest"),
   border: RED,
 };
 
@@ -318,12 +331,26 @@ it("draws no picture for a panel that has no room yet, and draws it once it has"
     () => {},
   );
   canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
-  const face = { left: 5, top: 5, width: 500, height: 500 };
-  const rendered = { url: "/panel.webp", face, ends: [50, 50], nine: { tops: [50, 50], pixels: 5, rim: 2 } } as const;
+  const rendered = tileOf({ face: "window" }, "rest");
   const paintWide = (width: number) => canvas.paint((painter) => painter.plate(0, 0, width, 80, { rendered }, PAGE));
   paintWide(-40);
   paintWide(0);
   expect(copied).toEqual([]);
   paintWide(90);
-  expect(copied).toEqual([[104, 104]]);
+  expect(copied).toEqual([[124, 114]]);
+});
+
+it("keeps all four lit corners of a single selected tile inside its rim", () => {
+  const trace = vi.fn();
+  drawWithAnyPen(trace);
+  const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
+  canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
+  const outline = (paint: UiPaint) => {
+    trace.mockClear();
+    canvas.paint((painter) => painter.plate(0, 0, 90, 58, paint, PAGE));
+    return trace.mock.calls.slice(-8);
+  };
+  const face = outline({ rendered: tileOf({ face: "stone" }, "rest") });
+  expect(face).toHaveLength(8);
+  expect(outline({ rendered: tileOf({ face: "lit", cut: "alone" }, "rest") })).toEqual(face);
 });

@@ -5,18 +5,13 @@ import { Link } from "react-router-dom";
 
 import { Element } from "./sheet-element";
 
-/** The Ivory relief UI glyphs: the semantic map's Controls family, read from it so the sheet shows every one it holds. */
 const GLYPHS = iconMeanings.filter((name) => iconDefinition(name).family === "Controls");
 
-/**
- * The approved Ivory relief UI glyphs as their own family of
- * the sheet: each at the size a regular button draws it, named, then the two sizes the sheet's buttons use.
- */
 export const GlyphsSection = () => (
   <Element
     name="UI glyphs"
     wide
-    rule="The Ivory relief UI glyphs, one family: a button's painting at 20 px, a small button's at 16 px, never another size on the HUD. Each named as the game names it."
+    rule="The Controls family at 20 px, with button examples at 20 and 16 px."
     sheet={
       <div data-glyphs className="flex flex-col gap-4">
         <div className="flex items-center gap-2">

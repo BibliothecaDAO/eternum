@@ -2,8 +2,7 @@ import { formatOrdinal } from "@bibliothecadao/types";
 import { vi } from "vitest";
 
 import type { PlaceDoors } from "@/launcher/place-frame";
-import { placePicture } from "@/three/constants/kit-pictures";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { iconUrl, placePicture } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 const doorTo = (place: "skins" | "season" | "shop" | "chat" | "about" | "settings", word: string) => ({
@@ -14,8 +13,8 @@ const doorTo = (place: "skins" | "season" | "shop" | "chat" | "about" | "setting
 export const WAYS = {
   doors: {
     skins: doorTo("skins", words.launcherHome.skins),
-    season: doorTo("season", words.desktopAppPlace.season),
-    shop: doorTo("shop", words.desktopAppPlace.shop),
+    season: doorTo("season", words.app.season),
+    shop: doorTo("shop", words.app.shop),
     chat: { ...doorTo("chat", words.chat.chat), count: 3 },
     about: doorTo("about", words.launcherHome.about),
   },

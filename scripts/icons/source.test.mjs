@@ -11,16 +11,20 @@ import { normalizeMaster, deliverIcon } from "./normalize.mjs";
 import { readHistoricalArtwork } from "./resource-history.mjs";
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
-test("Farm, Workers Hut and Workshop icons follow their construction models and appear in the model comparison", async () => {
+test("Farm, Workers Hut and Workshop icons follow their in-game models and appear in the model comparison", async () => {
   const game = fileURLToPath(new URL("../../apps/game/", import.meta.url));
   const { icons } = JSON.parse(await readFile(`${game}/asset-sources/facets/catalog.json`, "utf8"));
+  const tiers = JSON.parse(await readFile(`${game}/src/three/structures/frontier-painted-buildings.json`, "utf8"));
   const thumbnails = JSON.parse(await readFile(`${game}/asset-sources/building-thumbnails.json`, "utf8"));
   const study = JSON.parse(await readFile(`${game}/asset-sources/rss-icons/catalog.json`, "utf8"));
   for (const id of ["farm", "workers-hut", "workshop"]) {
-    const { model } = thumbnails[`/images/buildings/construction/${id.replaceAll("-", "_")}.png`];
+    const model =
+      tiers.find((tier) => tier.id === id + "-1")?.path ??
+      thumbnails[`/images/buildings/construction/${id.replaceAll("-", "_")}.png`].model;
     const icon = icons.find((icon) => icon.id === id);
     assert.equal(icon.source?.model, model, `${id} must render its shipped model`);
-    assert.equal(icon.source.inputs[`apps/game/public${model}`], hash(await readFile(`${game}/public${model}`)));
+    assert.equal(icon.source.kind, "painting");
+    assert.ok(Object.keys(icon.source.inputs).length);
     assert.ok(study.changes.some((entry) => entry.meaning === id && entry.group === "Models"));
     assert.ok(!study.kept.includes(id));
     for (const size of [64, 128]) {
@@ -72,7 +76,7 @@ test("all 18 production relics and Season 1 item paintings use their pinned appr
     assert.ok(icon, `Missing Season 1 relic Facets entry: ${id}`);
     assert.equal(meanings[id].art, id);
     assert.equal(meanings[id].family, "Relics");
-    assert.equal(icon.source.kind, undefined);
+    assert.equal(icon.source.kind, "painting");
     assert.equal(icon.source.committedPath, undefined);
     const master = await readFile(`${source}/facets/masters/${id}.png`);
     assert.equal(hash(master), icon.source.sha256);
@@ -82,14 +86,14 @@ test("all 18 production relics and Season 1 item paintings use their pinned appr
     assert.ok(icon, `Missing Season 1 Facets entry: ${id}`);
     assert.equal(meanings[id].art, id);
     assert.equal(meanings[id].family, "Resources");
-    assert.equal(icon.source.kind, undefined);
+    assert.equal(icon.source.kind, "painting");
     assert.equal(icon.source.committedPath, undefined);
     const master = await readFile(`${source}/facets/masters/${id}.png`);
     assert.equal(hash(master), icon.source.sha256);
   }
 });
 
-test("all 22 live production resource masters match the pinned committed archive", async () => {
+test("every archived resource still in production matches its pinned master", async () => {
   const repo = fileURLToPath(new URL("../../", import.meta.url));
   const source = `${repo}/apps/game/asset-sources`;
   const { icons } = JSON.parse(await readFile(`${source}/facets/catalog.json`, "utf8"));
@@ -98,6 +102,13 @@ test("all 22 live production resource masters match the pinned committed archive
   assert.equal(selected.length, 22);
   for (const [id, entry] of selected) {
     const icon = icons.find((icon) => icon.id === id);
+    if (id === "essence") {
+      const current = await readFile(`${source}/facets/masters/essence.png`);
+      assert.equal(icon.source.kind, "painting");
+      assert.equal(hash(current), icon.source.sha256);
+      assert.notEqual(hash(current), entry.sha256);
+      continue;
+    }
     assert.equal(icon.source.revision, "638fd7fb410");
     assert.equal(icon.source.committedPath, `apps/game/asset-sources${entry.url}`);
     assert.deepEqual(await readFile(`${source}/facets/masters/${id}.png`), await readHistoricalArtwork(entry));
