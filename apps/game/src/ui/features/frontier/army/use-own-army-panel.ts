@@ -5,7 +5,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { HudLook } from "@/three/ui/hud-look";
-import { column, type UiNode } from "@/three/ui/ui-node";
+import { column, row, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { canIssueOrders } from "@/utils/can-issue-orders";
@@ -81,7 +81,12 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
       control: (look) => heldItemButton(refill, look, nextRefill ? words.shop.refillGives(nextRefill) : undefined),
     },
     asking: deletion.asking,
-    keys: (look) => [deletion.askButton(look), column([], { grow: 1 }), fill && heldItemButton(fill, look)],
+    foot: (look) => {
+      const remove = deletion.askButton(look);
+      const relics = fill && heldItemButton(fill, look);
+      if (!remove && !relics) return [];
+      return [row([remove, column([], { grow: 1 }), relics], { gap: 8, align: "center" })];
+    },
     close,
   };
 };

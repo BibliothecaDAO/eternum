@@ -54,7 +54,6 @@ export interface ArmyPanelView {
   openWhole?: () => void;
   asking?: { busy: boolean; remove: () => void; cancel: () => void };
   note?: (look: HudLook) => UiNode | undefined;
-  keys?: (look: HudLook) => UiChildren;
   foot?: (look: HudLook) => UiChildren;
   close: () => void;
 }
@@ -133,7 +132,6 @@ const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: F
           (view.side === "own" || view.oaths.held.length > 0) &&
           armyOaths(view.oaths, view.side === "own", look),
         together([view.relics && relicDock(view.relics, look), view.receipt?.(look)]),
-        view.keys && row(view.keys(look), { gap: 8, align: "center" }),
       ]),
     ],
     { gap },
