@@ -10,7 +10,6 @@ const PLACED_STYLE = {
   position: "absolute",
   margin: "0",
   padding: "0",
-  border: "0",
   "background-color": "transparent",
   "list-style": "none",
   outline: "none",
@@ -187,7 +186,7 @@ export class UiMirror {
     this.byId.set(placed.id, element);
     this.writeStyle(
       element,
-      `${styleOf(placed)};left:${area.x - frame.x}px;top:${area.y - frame.y}px;width:${area.width}px;height:${area.height}px;${pressAreaOf(area)}${cssOf(frame.untouched ? UNTOUCHED : {})}`,
+      `${styleOf(placed)};${borderOff(element)}left:${area.x - frame.x}px;top:${area.y - frame.y}px;width:${area.width}px;height:${area.height}px;${pressAreaOf(area)}${cssOf(frame.untouched ? UNTOUCHED : {})}`,
     );
     this.writeAttributes(element, attributesOf(element, placed));
     element.onclick = clickOf(placed.node.element, () => this.press(placed));
@@ -341,6 +340,9 @@ function clickOf(described: UiElement | undefined, press: () => void): ((event: 
     };
   return null;
 }
+
+const borderOff = ({ localName }: Element): string =>
+  localName === "button" || localName === "input" ? "border:0;" : "";
 
 const plainTagOf = (kind: UiNode["kind"]): string => {
   if (kind === "input" || kind === "slider") return "input";
