@@ -363,7 +363,7 @@ const CHAT = "Chat";
 const MENU = "Menu";
 const unreadChatMessages = (count: number) => `Unread chat messages: ${count}`;
 const unreadFeedEvents = (count: number) => `Unread feed events: ${count}`;
-const unreadNews = (count: number) => `Unread news: ${count}`;
+const unreadUpdates = (count: number) => `Unread updates: ${count}`;
 
 /** The Menu's rows and its two buttons. */
 const TODAY = "Today";
@@ -3371,7 +3371,7 @@ const en = {
   menu: MENU,
   unreadChatMessages: unreadChatMessages,
   unreadFeedEvents: unreadFeedEvents,
-  unreadNews: unreadNews,
+  unreadUpdates: unreadUpdates,
   todayWord: TODAY,
   yesterday: YESTERDAY,
   today: TODAY_WORDS,

@@ -57,7 +57,7 @@ const drawMenuWith = (waiting: Waiting) => {
 
 it("counts on Menu the unread Feed and the new steps its rows show, before the reminder's dot", () => {
   const { place, row, has } = drawMenuWith({ feedUnread: 2, newSteps: 3, remind: true });
-  expect(has(place, words.unreadNews(5))).toBe(true);
+  expect(has(place, words.unreadUpdates(5))).toBe(true);
   expect(has(place, words.alertSettings.reminder)).toBe(false);
   expect(has(row(words.events.feed), words.unreadFeedEvents(2))).toBe(true);
   expect(has(row(words.achievements.title), words.achievements.newSteps(3))).toBe(true);

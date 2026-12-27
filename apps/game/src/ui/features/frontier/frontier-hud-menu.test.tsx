@@ -66,20 +66,20 @@ const markedNew = () =>
 
 it("marks the new steps in Achievements, and counts them as seen once it is closed", async () => {
   await openMatch([BUILDER]);
-  expect(marked(words.unreadNews(1))).not.toBeNull();
+  expect(marked(words.unreadUpdates(1))).not.toBeNull();
   await press(menuPlace());
   await press(rowNamed(words.achievements.title));
   expect(markedNew()).toEqual(["FIGHTER"]);
   expect(useOpeningStore.getState().seen.has(FIGHTER)).toBe(false);
   await press(surfaceNamed(words.achievements.title)!.querySelector(`button[aria-label="${words.close}"]`)!);
   expect(useOpeningStore.getState().seen.has(FIGHTER)).toBe(true);
-  expect(marked(words.unreadNews(1))).toBeNull();
+  expect(marked(words.unreadUpdates(1))).toBeNull();
 });
 
 it("does not call a step new that the player saw in an earlier season, reached then or passed", async () => {
   const further = achievementLine("FIGHTER", stepsAt("FIGHTER", FIGHTS) + 1);
   await openMatch([BUILDER, further]);
-  expect(marked(words.unreadNews(1))).toBeNull();
+  expect(marked(words.unreadUpdates(1))).toBeNull();
   await press(menuPlace());
   await press(rowNamed(words.achievements.title));
   expect(document.querySelector('[data-achievement="FIGHTER"]')).not.toBeNull();

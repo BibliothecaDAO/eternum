@@ -49,7 +49,7 @@ export const usePlaceViews = (input: PlacesInput): PlaceView[] => {
     label: words.menu,
     spoken: words.menu,
     icon: "menu",
-    count: news > 0 ? { value: formatAmount(news), label: words.unreadNews(news), good: false } : undefined,
+    count: news > 0 ? { value: formatAmount(news), label: words.unreadUpdates(news), good: false } : undefined,
     dot: news === 0 && remind ? words.alertSettings.reminder : undefined,
   });
   return DESKTOP_ORDER.flatMap((key) => desktop.get(key) ?? []);
