@@ -1,6 +1,7 @@
-import { expect, test } from "bun:test";
-import { openGame, readOpenGames } from "./games";
+import { afterEach, expect, mock, setSystemTime, test } from "bun:test";
+import { openGame, readOpenGames, refuseBeforeTheOpening } from "./games";
 import { environments } from "./settings";
+import { FRONTIER_SEASON } from "../../config/source/frontier/season";
 
 const SAVED = {
   frontier: { startsAt: "2026-12-20T12:00:00Z", endsAt: "2026-12-21T12:00:00Z", speed: 4 },
@@ -27,6 +28,58 @@ test("a game the launch service would refuse stops before anything is deployed, 
   expect(refusal({ frontier: { startsAt: "2026-12-20T12:00:30Z" } })).toThrow("starts on a 60 s tick");
   expect(refusal({ frontier: { speed: 5 } })).toThrow("testnet_speed_5_unknown");
   expect(refusal({ frontier: { speed: 4 } }, environments.production)).toThrow("testnet_speed_staging_only");
+});
+
+const siteFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = siteFetch;
+  setSystemTime();
+});
+
+const calendarHolds = (...phases: object[]) => {
+  const asked: string[] = [];
+  globalThis.fetch = mock(async (url) => {
+    asked.push(String(url));
+    return Response.json({ phases });
+  }) as unknown as typeof fetch;
+  return asked;
+};
+const seasonBefore = { phase: "frontier", startsAt: "2026-12-02T12:00:00.000Z", endsAt: "2027-01-04T20:00:00.000Z" };
+const thisSeason = {
+  phase: "frontier",
+  season: FRONTIER_SEASON,
+  startsAt: "2027-01-07T20:00:00.000Z",
+  endsAt: "2027-02-10T04:00:00.000Z",
+};
+
+test("production opens no game until its calendar's season has begun, and does from that second on", async () => {
+  const asked = calendarHolds(thisSeason);
+  setSystemTime(new Date("2027-01-07T19:59:59Z"));
+  await expect(refuseBeforeTheOpening(environments.production)).rejects.toThrow(
+    `Season ${FRONTIER_SEASON} opens 2027-01-07T20:00:00.000Z`,
+  );
+  setSystemTime(new Date("2027-01-07T20:00:00Z"));
+  await refuseBeforeTheOpening(environments.production);
+  setSystemTime(new Date("2027-02-11T00:00:00Z"));
+  await refuseBeforeTheOpening(environments.production);
+  expect(new Set(asked)).toEqual(new Set([`${environments.production.origin}/api/factory/calendar`]));
+});
+
+test("the season before, still in production's calendar, opens no game for the next one", async () => {
+  setSystemTime(new Date("2027-01-01T12:00:00Z"));
+  for (const phase of [seasonBefore, { ...seasonBefore, season: FRONTIER_SEASON - 1 }]) {
+    calendarHolds(phase);
+    await expect(refuseBeforeTheOpening(environments.production)).rejects.toThrow(
+      `Season ${FRONTIER_SEASON} has no opening`,
+    );
+  }
+});
+
+test("dev opens its games at any time", async () => {
+  setSystemTime(new Date("2027-01-01T12:00:00Z"));
+  const asked = calendarHolds(thisSeason);
+  await refuseBeforeTheOpening(environments.dev);
+  expect(asked).toEqual([]);
 });
 
 test("opening a game waits for its run, and opening it again answers the same game without waiting", async () => {

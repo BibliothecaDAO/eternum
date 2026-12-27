@@ -5,6 +5,7 @@ import { deploymentEnvironment } from "./deploy";
 import { deploymentStage, PublicError, reportFailure } from "./errors";
 import { PrivateStore } from "./private-store";
 import type { Secrets } from "./platform";
+import { requireOpenedSeason } from "./season-steps";
 import { environments, root, type Target } from "./settings";
 import type { FactoryRunRecord } from "../../apps/launch-service/src/operator-api";
 import { testnetRequest } from "../../apps/launch-service/src/schemas";
@@ -28,6 +29,10 @@ export function readOpenGames(store: Pick<PrivateStore, "read">, target: Pick<Ta
   const [startsAt, endsAt] = dates.map((date) => Date.parse(date!)) as [number, number];
   refusedByName(() => testnetRequest({ startsAt, endsAt, speed: frontier!.speed! }, target.worker));
   return { frontier: frontier as OpenGames["frontier"] };
+}
+
+export async function refuseBeforeTheOpening(target: Target) {
+  if (target.environment === "production") await requireOpenedSeason(target);
 }
 
 const operatorOf =
@@ -81,6 +86,7 @@ async function main() {
   const secrets = store.read<Secrets>("secrets.json");
   if (!secrets) throw new PublicError("Service credentials are missing; run setup with --apply first");
   const games = readOpenGames(store, target);
+  await refuseBeforeTheOpening(target);
   const revision = await deploymentRevision(environment);
 
   await runHalf("deploy.ts", environment);

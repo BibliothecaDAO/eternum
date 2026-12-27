@@ -8,8 +8,9 @@ import type { Inputs } from "./settings";
 import { chainIdOf } from "./season-change/steps";
 
 export type Season = Omit<Deployment, "revision">;
+type Site = Pick<Season, "target" | "apply" | "secrets">;
 
-async function service<T>(context: Season, path: string, method = "GET", body?: unknown): Promise<T> {
+async function service<T>(context: Site, path: string, method = "GET", body?: unknown): Promise<T> {
   if (!context.apply && method !== "GET") throw new PublicError("Dry run cannot write a service");
   const response = await fetch(`${context.target.origin}${path}`, {
     method,
@@ -29,11 +30,11 @@ async function service<T>(context: Season, path: string, method = "GET", body?: 
   }
   return response.json() as Promise<T>;
 }
+const readCalendar = async (site: Site) =>
+  (await service<{ phases: SeasonPhase[] }>(site, "/api/factory/calendar")).phases;
 async function currentCalendar(context: Season) {
-  const calendar = await service<{ phases: SeasonPhase[] }>(context, "/api/factory/calendar");
   const now = Date.now();
-  const phases = calendar.phases.filter((phase) => Date.parse(phase.endsAt) > now);
-  return phases;
+  return (await readCalendar(context)).filter((phase) => Date.parse(phase.endsAt) > now);
 }
 const thisSeasonIn = (phases: readonly SeasonPhase[]) =>
   phases.find(({ phase, season }) => phase === "frontier" && season === FRONTIER_SEASON);
@@ -42,6 +43,14 @@ const holdsSavedDates = (phase: SeasonPhase | undefined, inputs: Inputs) =>
   Date.parse(phase.startsAt) === Date.parse(inputs.frontierStart) &&
   Date.parse(phase.endsAt) === Date.parse(inputs.frontierEnd);
 const hasOpened = (phase: SeasonPhase | undefined) => phase !== undefined && Date.parse(phase.startsAt) <= Date.now();
+export async function requireOpenedSeason(target: Season["target"]) {
+  const season = thisSeasonIn(await readCalendar({ target, apply: false }));
+  if (hasOpened(season)) return;
+  const opening = season ? `opens ${season.startsAt}` : "has no opening in the calendar yet";
+  throw new PublicError(
+    `Season ${FRONTIER_SEASON} ${opening}: a game before it would let its players pass the opening's joining line`,
+  );
+}
 async function requireListedChain(context: Season) {
   const { chainName, origin } = context.target;
   const { shard } = await service<{ shard: { chainId: string } | null }>(context, "/api/directory");
