@@ -3,6 +3,7 @@ import { beforeEach, expect, it } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { BIG_BUTTON_FACE, FONT_FACES, FONTS, LETTERS_OF_EVERY_FACE, TITLE_FACE } from "@/tokens";
+import { words } from "@/ui/design-system/kit/words";
 
 import { hudLook } from "../hud-look";
 import { sizeWithin } from "../ui-layout";
@@ -13,14 +14,24 @@ import type { UiElement, UiMove, UiNode, UiText } from "../ui-node";
 beforeEach(giveTestPageAnInterfaceSurface);
 
 const LETTER = 16;
-const widthOf = (word: string, phone: boolean) =>
-  sizeWithin(bigButton({ word, press: () => {} }, { phone }), Infinity).width;
+const PAGE_WIDTH = 720;
+const widthOf = (word: string, phone: boolean, width = PAGE_WIDTH) =>
+  sizeWithin(bigButton({ word, press: () => {} }, { phone, width }), Infinity).width;
 
 it.each([true, false])("keeps the gold button's usual width until its word needs more (phone: %s)", (phone) => {
   const usual = widthOf("Play", phone);
   expect(widthOf("Enter", phone)).toBe(usual);
   const letters = Math.ceil(usual / LETTER);
   expect(widthOf("W".repeat(letters), phone)).toBe(letters * LETTER + 56);
+});
+
+it.each([360, 390])("keeps a long gold button whole on a phone %s wide, its letters made small enough", (width) => {
+  const word = words.homeStep.found.repeat(2);
+  const lettersOn = (page: number) =>
+    wordsOf(bigButton({ word, press: () => {} }, { phone: true, width: page }))[0]!.style.size;
+  expect(widthOf(word, true, width)).toBe(width - 16);
+  const shrunkTo = lettersOn(width) / lettersOn(PAGE_WIDTH);
+  expect(word.length * LETTER * shrunkTo).toBeLessThanOrEqual(width - 44);
 });
 
 const pressedPartOf = (node: UiNode): UiElement | undefined => {
@@ -32,7 +43,7 @@ const pressedPartOf = (node: UiNode): UiElement | undefined => {
 it("shows the gold button waiting while it has nothing to do yet, off when turned off, and ready once it has", () => {
   const go = () => {};
   const [waiting, off, ready] = [{ press: null }, { press: null, disabled: true }, { press: go }].map((state) =>
-    pressedPartOf(bigButton({ word: "Begin", ...state }, { phone: true })),
+    pressedPartOf(bigButton({ word: "Begin", ...state }, { phone: true, width: PAGE_WIDTH })),
   );
   expect(waiting).toMatchObject({ attributes: { disabled: "", "aria-busy": "true" } });
   expect(waiting!.press).toBeUndefined();
@@ -47,7 +58,7 @@ const wordsOf = (node: UiNode): UiText[] =>
 
 it("letters the main button and every title in the titles' face, and what is read in the reading face", () => {
   const press = () => {};
-  const [play] = wordsOf(bigButton({ word: "Play", press }, { phone: true }));
+  const [play] = wordsOf(bigButton({ word: "Play", press }, { phone: true, width: PAGE_WIDTH }));
   expect([play.text, play.style.family]).toEqual(["Play", BIG_BUTTON_FACE]);
   for (const { type } of [APP_LOOK, hudLook("frontier", true), hudLook("frontier", false)]) {
     const { heading, place, ...read } = type;

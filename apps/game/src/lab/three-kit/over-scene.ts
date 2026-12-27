@@ -5,10 +5,10 @@ import type { PartSamples } from "./gallery";
 const LINE = "Over a scene";
 const press = () => {};
 
-export const bigButtonSamples: PartSamples = ({ kit, phone }) => [
-  kit.bigButton({ word: "Begin", press }, { phone }),
-  kit.bigButton({ word: "Begin", note: "What it opens", press }, { phone }),
-  kit.bigButton({ word: "Begin", press: null }, { phone }),
+export const bigButtonSamples: PartSamples = ({ kit, phone, width }) => [
+  kit.bigButton({ word: "Begin", press }, { phone, width }),
+  kit.bigButton({ word: "Begin", note: "What it opens", press }, { phone, width }),
+  kit.bigButton({ word: "Begin", press: null }, { phone, width }),
 ];
 
 export const shadeSamples: PartSamples = ({ kit, width }) => [

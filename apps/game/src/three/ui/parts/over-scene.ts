@@ -43,7 +43,7 @@ interface LandTitlePlace {
   attributes?: UiElement["attributes"];
 }
 
-const BIG_BUTTON = { phone: 262, desktop: 320, height: 72, beside: 28, leastBeside: 14 };
+const BIG_BUTTON = { phone: 262, desktop: 320, height: 72, beside: 28, leastBeside: 14, edge: 8 };
 const BUSY_MARK = 24;
 const BEYOND_EDGE = 64;
 const TITLE = { phone: 44, desktop: 62 };
@@ -96,18 +96,19 @@ export const overSceneOf = (look: UiLook) => {
   const { type, tone, title: titles } = look;
   const plate = plateOf(look);
 
-  const bigButton = (options: BigButtonOptions, { phone }: { phone: boolean }): UiBox => {
+  const bigButton = (options: BigButtonOptions, page: { phone: boolean; width: number }): UiBox => {
     const { note, width, press, disabled = false } = options;
     const ink = disabled ? tone.muted : tone.ink;
     const { word } = options;
     const full = onBigButton(type.title);
-    const wordRoom = width === undefined ? Infinity : width - BIG_BUTTON.leastBeside * 2;
+    const most = page.width - BIG_BUTTON.edge * 2;
+    const wordRoom = (width ?? most) - BIG_BUTTON.leastBeside * 2;
     const usualLetters = {
       ...full,
       size: Math.min(full.size, Math.floor((full.size * wordRoom) / textWidth(word, full))),
     };
     const letters = note ? { ...usualLetters, line: usualLetters.size } : usualLetters;
-    const usual = phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
+    const usual = page.phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
     const said = column(
       [
         row([press === null && !disabled && spinner(ink, BUSY_MARK), text(word, letters, ink, { lines: 1 })], {
@@ -120,7 +121,7 @@ export const overSceneOf = (look: UiLook) => {
     );
     return plate(
       row([said], {
-        width: width ?? Math.max(usual, Math.ceil(textWidth(word, letters)) + BIG_BUTTON.beside * 2),
+        width: width ?? Math.min(most, Math.max(usual, Math.ceil(textWidth(word, letters)) + BIG_BUTTON.beside * 2)),
         height: BIG_BUTTON.height,
         align: "center",
         justify: "center",
