@@ -42,6 +42,7 @@ const PAGE_SHARE = 0.52;
 const TALL_SHARE = 0.72;
 const BESIDE_GAP = 8;
 const BADGE_ROOM = 2;
+const BADGE_RISE = 14;
 const MARKS_BESIDE_A_PANEL = 2;
 const LAYER_MENU = { desktop: 192, phone: 250 };
 
@@ -528,13 +529,13 @@ const desktopFrame = (
     return stack([held], {
       width,
       height: atTop
-        ? height - top
+        ? height - top + BADGE_RISE
         : height - EDGE - (side === "middle" ? 0 : liftOver(sizeWithin(held, Infinity).width)),
       clipped: atTop,
-      offset: [0, atTop ? top : 0],
+      offset: [0, atTop ? top - BADGE_RISE : 0],
       justify: side === "middle" ? "center" : side === "right" ? "end" : "start",
       align: atTop ? "start" : "end",
-      pad: [0, EDGE, 0, EDGE],
+      pad: [atTop ? BADGE_RISE : 0, EDGE, 0, EDGE],
     });
   };
 
