@@ -24,10 +24,10 @@ import {
 import { disposeSceneTemplates } from "@/three/utils/scene-templates";
 import { gltfLoader } from "../../utils/gltf-loader";
 import { modelPath } from "../../utils/model-url";
-import { inLowFolder, qualityModelPath } from "../../utils/quality-model";
+import { qualityModelPath } from "../../utils/quality-model";
 import { releaseDrawnObject } from "../../utils/release-drawn-object";
 import { sharedByKey } from "../../utils/shared-by-key";
-import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
+import { portraitOf, TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
 import type { FighterTiming } from "../../combat/fight-choreography";
 import { FightMotion } from "../../combat/fight-motion";
@@ -61,9 +61,9 @@ const shareTroopModel = sharedByKey(loadTroopModel, (loading) => {
 
 export async function loadClipTroopTemplate(
   model: ClipTroopModel,
-  detail: "auto" | "low" = "auto",
+  detail: "auto" | "portrait" = "auto",
 ): Promise<ClipTroopTemplate> {
-  const path = detail === "low" ? modelPath(inLowFolder(model.file)) : qualityModelPath(model.file);
+  const path = detail === "portrait" ? modelPath(portraitOf(model).file) : qualityModelPath(model.file);
   const share = shareTroopModel(path);
   try {
     const { scene: shared, animations } = await share.asset;

@@ -6,6 +6,7 @@ export interface ClipTroopModel {
   walksUp?: OwnPace;
   strikeLandsAt?: Readonly<Record<string, number>>;
   file: string;
+  mount?: string;
   worldScale: number;
   contactShadowWidth: number;
   runStride?: number;
@@ -48,7 +49,19 @@ export const CLIP_TROOP_MODELS: Record<TroopType, ClipTroopModel> = {
   [TroopType.Paladin]: {
     walksUp: { clip: TROOP_CLIPS.run, unitsPerSecond: 1.93, stopsBefore: 1.3 },
     file: "troops/paladin-t1.glb",
+    mount: "U3DMesh",
     worldScale: MOUNTED_WORLD_SCALE,
     contactShadowWidth: 1.32,
   },
 };
+
+export const PORTRAIT = { halfWidth: 39, height: 96, floor: 3 };
+
+export function portraitOf(model: ClipTroopModel) {
+  return {
+    file: model.file.replace(/([^/]+)$/, "portraits/$1"),
+    scale: model.worldScale * (model.mount ? 292 : 242),
+    y: model.mount ? -182 : -140,
+    yaw: model.mount ? 0.55 : 0.12,
+  };
+}

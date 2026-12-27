@@ -1,7 +1,7 @@
 import { Mesh, SRGBColorSpace, type Material, type Object3D, type Texture } from "three";
 import { createPaintedTexture } from "../../utils/painted-texture";
 
-const SHIELD_LOGO_NODE = "shield_logo";
+export const SHIELD_LOGO_NODE = "shield_logo";
 const LOGO_PIXELS = 256;
 const LOGO_MARGIN = 0.12;
 

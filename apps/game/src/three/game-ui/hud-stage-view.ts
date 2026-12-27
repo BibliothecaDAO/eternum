@@ -10,6 +10,7 @@ interface StagedArmy {
 export interface HudStageView {
   slots: readonly (StagedArmy | null)[];
   aspect: AspectId | null;
+  order?: number;
   dayShare: number;
   finished: boolean;
   quest: boolean;

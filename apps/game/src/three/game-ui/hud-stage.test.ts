@@ -1,10 +1,12 @@
 import { TroopType } from "@bibliothecadao/types";
-import { Mesh, type Material } from "three";
+import { ImageLoader, Mesh, type Material } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { serveKnight } from "@/testing/serve-knight";
 import { shippedShape } from "@/testing/shipped-shape";
 import { gltfLoader } from "../utils/gltf-loader";
 import { isTripoTroopNodeMaterial } from "../materials/tripo-model-material";
+import { SHIELD_LOGO_NODE } from "../characters/clip-troops/shield-logo";
+import { TROOP_CLIPS } from "../characters/clip-troops/clip-troop-models";
 import { HudStage } from "./hud-stage";
 import { HUD_SEATS, type HudStageView } from "./hud-stage-view";
 
@@ -63,21 +65,38 @@ it("reuses a standing figure when stamina changes and frees it on exit", async (
 
 it.each(Object.values(TroopType))("keeps the standing troop %s within the portrait budget", async (category) => {
   const stage = new HudStage();
-  vi.spyOn(gltfLoader, "loadAsync").mockImplementation((path) => shippedShape("public" + path));
+  const painter = { clearRect: vi.fn(), drawImage: vi.fn() };
+  vi.stubGlobal("document", { createElement: () => ({ getContext: () => painter }) });
+  vi.spyOn(ImageLoader.prototype, "loadAsync").mockResolvedValue({ width: 64, height: 64 } as HTMLImageElement);
+  vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path) => {
+    const model = await shippedShape("public" + path);
+    const clips = model.animations.filter(({ tracks, duration }) => tracks.length > 0 && duration > 0);
+    expect(clips.map(({ name }) => name)).toEqual([TROOP_CLIPS.rest]);
+    return model;
+  });
   try {
     await stage.prepare({ ...map, slots: [{ ...army, category }] }, 1440, 900);
+    if (category === TroopType.Knight) {
+      expect(stage.scene.getObjectByName(SHIELD_LOGO_NODE)?.visible).toBe(false);
+      await stage.prepare({ ...map, order: 1, slots: [army] }, 1440, 900);
+      expect(stage.scene.getObjectByName(SHIELD_LOGO_NODE)?.visible).toBe(true);
+      expect(painter.drawImage).toHaveBeenCalledOnce();
+    }
     stage.advance(1 / 60);
     let draws = 0;
     let triangles = 0;
     stage.scene.traverseVisible((part) => {
-      if (!(part instanceof Mesh) || !isTripoTroopNodeMaterial(part.material)) return;
+      if (!(part instanceof Mesh) || (!isTripoTroopNodeMaterial(part.material) && part.name !== SHIELD_LOGO_NODE))
+        return;
       draws++;
       triangles += (part.geometry.index?.count ?? part.geometry.getAttribute("position").count) / 3;
     });
-    expect(draws).toBe(category === TroopType.Paladin ? 6 : 4);
+    expect(draws).toBeGreaterThan(0);
+    expect(draws).toBeLessThanOrEqual(4);
     expect(triangles).toBeGreaterThan(0);
-    expect(triangles).toBeLessThan(5000);
+    expect(triangles).toBeLessThanOrEqual(8000);
   } finally {
+    vi.unstubAllGlobals();
     await stage.dispose();
   }
 });

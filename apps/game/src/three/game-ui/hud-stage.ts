@@ -1,4 +1,10 @@
-import { ASPECT_HEX } from "@/tokens";
+import {
+  loadTroopShieldEmblem,
+  resolveTroopHeraldry,
+  troopShieldEmblemKey,
+  type TroopHeraldry,
+  type TroopShieldEmblem,
+} from "../characters/clip-troops/troop-heraldry";
 import type { TroopType } from "@bibliothecadao/types";
 import {
   AdditiveBlending,
@@ -41,9 +47,9 @@ import {
 } from "three/tsl";
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type NodeMaterial } from "three/webgpu";
 
+import { SHIELD_LOGO_NODE } from "../characters/clip-troops/shield-logo";
 import { ClipTroopActor, loadClipTroopTemplate } from "../characters/clip-troops/clip-troop-actor";
-import { removeShieldLogo } from "../characters/clip-troops/shield-logo";
-import { CLIP_TROOP_MODELS, TROOP_CLIPS } from "../characters/clip-troops/clip-troop-models";
+import { CLIP_TROOP_MODELS, PORTRAIT, portraitOf } from "../characters/clip-troops/clip-troop-models";
 
 import { isTripoTroopNodeMaterial } from "../materials/tripo-model-material";
 import { disposeSceneTemplates } from "../utils/scene-templates";
@@ -67,10 +73,16 @@ function paintBust(figure: Group, { floor, middle, tired }: ReturnType<typeof bu
     const prior = worn.get(material);
     if (prior) return prior;
     const own = material.clone();
+    if (own.transparent) {
+      own.forceSinglePass = true;
+      own.userData.ownershipCloth = false;
+    }
     own.outputNode = Fn(() => {
       const seen = positionView.xy.div(positionView.z.negate()).mul(FAR);
       const up = seen.y.sub(floor);
-      Discard(up.lessThan(0).or(up.greaterThan(96)).or(seen.x.sub(middle).abs().greaterThan(39)));
+      Discard(
+        up.lessThan(0).or(up.greaterThan(PORTRAIT.height)).or(seen.x.sub(middle).abs().greaterThan(PORTRAIT.halfWidth)),
+      );
       const lit = screenTone().toVar();
       const grey = lit.r.mul(0.3).add(lit.g.mul(0.59)).add(lit.b.mul(0.11)).mul(0.4).add(0.045);
       const rim = normalView.z.abs().oneMinus().pow(4).mul(0.7);
@@ -227,22 +239,24 @@ class Shield {
     this.group.add(shadow, this.block, this.empty);
   }
   private cloth = "";
+  private crestKey = "";
   private release?: () => void;
   private version = 0;
 
-  hold(army: StagedArmy | null, cloth: string) {
+  hold(army: StagedArmy | null, { clothColor: cloth, shieldEmblem }: TroopHeraldry) {
     const before = this.army;
     this.army = army;
     this.cloth = cloth;
     this.bust.tired.value = army?.tired ? 1 : 0;
     this.block.visible = !!army;
     this.empty.visible = !army;
-    if (before?.category !== army?.category) {
+    const crestKey = troopShieldEmblemKey(shieldEmblem);
+    if (before?.category !== army?.category || crestKey !== this.crestKey) {
+      this.crestKey = crestKey;
       this.clear();
-      if (army) return this.load(army.category, this.version);
+      if (army) return this.load(army.category, this.version, shieldEmblem);
     }
     this.actor?.dye(cloth);
-    if (army?.selected && !before?.selected) this.actor?.playOnce(TROOP_CLIPS.strike);
   }
 
   clear() {
@@ -252,11 +266,10 @@ class Shield {
     this.actor = null;
   }
 
-  private async load(category: TroopType, version: number) {
+  private async load(category: TroopType, version: number, crest: TroopShieldEmblem | undefined) {
     const model = CLIP_TROOP_MODELS[category];
-    const template = await loadClipTroopTemplate(model, "low");
+    const template = await loadClipTroopTemplate(model, "portrait");
     if (this.version !== version) return template.dispose();
-    removeShieldLogo(template.scene);
     const actor = new ClipTroopActor(template);
     const removePaint = paintBust(actor.object, this.bust);
     this.release = () => {
@@ -264,13 +277,18 @@ class Shield {
       removePaint();
       template.dispose();
     };
-    const mounted = model.worldScale < 0.5;
-    actor.object.scale.multiplyScalar(mounted ? 292 : 242);
-    actor.object.position.set(0, mounted ? -182 : -140, 6);
-    actor.object.rotation.y = mounted ? 0.55 : 0.12;
+    const pose = portraitOf(model);
+    actor.object.scale.setScalar(pose.scale);
+    actor.object.position.set(0, pose.y, 6);
+    actor.object.rotation.y = pose.yaw;
     actor.dye(this.cloth);
     this.actor = actor;
     this.block.add(actor.object);
+    actor.emblazon(null);
+    if (crest && actor.object.getObjectByName(SHIELD_LOGO_NODE)) {
+      const art = await loadTroopShieldEmblem(crest);
+      if (this.actor === actor) actor.emblazon(art ?? null);
+    }
   }
 
   advance(seconds: number, eye: Vector3) {
@@ -283,8 +301,8 @@ class Shield {
     this.beam.power.value = this.lift * 0.9;
     this.gold.emissiveIntensity = 1 + this.lift * 3;
     this.bust.middle.value = from.x - eye.x;
-    this.bust.floor.value = from.y + this.block.position.y + 3 - eye.y;
-    this.actor?.setPlaybackRate(this.army.tired ? 0.35 : 1);
+    this.bust.floor.value = from.y + this.block.position.y + PORTRAIT.floor - eye.y;
+    this.actor?.setPlaybackRate(this.army.tired ? 0.35 : 1 + this.lift * 0.5);
     this.actor?.update(seconds);
   }
 }
@@ -415,8 +433,8 @@ export class HudStage {
     return Promise.all(this.pending);
   }
 
-  private arrangeArmies({ slots, aspect }: HudStageView) {
-    const cloth = aspect === null ? "#d9b15a" : ASPECT_HEX[aspect];
+  private arrangeArmies({ slots, aspect, order }: HudStageView) {
+    const heraldry = resolveTroopHeraldry({ realmOrder: order, realmAspect: aspect, fallbackColor: "#d9b15a" });
     while (this.shields.length < slots.length) {
       const shield = new Shield();
       this.shields.push(shield);
@@ -429,7 +447,7 @@ export class HudStage {
         -this.height + SHIELD.foot,
         0,
       );
-      const loading = shield.hold(slots[index] ?? null, cloth);
+      const loading = shield.hold(slots[index] ?? null, heraldry);
       if (loading) {
         this.pending.add(loading);
         const done = () => this.pending.delete(loading);
