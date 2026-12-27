@@ -66,7 +66,7 @@ it("reuses a standing figure when stamina changes and frees it on exit", async (
 it.each(Object.values(TroopType))("keeps the standing troop %s within the portrait budget", async (category) => {
   const stage = new HudStage();
   const painter = { clearRect: vi.fn(), drawImage: vi.fn() };
-  vi.stubGlobal("document", { createElement: () => ({ getContext: () => painter }) });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(painter as unknown as CanvasRenderingContext2D);
   vi.spyOn(ImageLoader.prototype, "loadAsync").mockResolvedValue({ width: 64, height: 64 } as HTMLImageElement);
   vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path) => {
     const model = await shippedShape("public" + path);
@@ -96,7 +96,6 @@ it.each(Object.values(TroopType))("keeps the standing troop %s within the portra
     expect(triangles).toBeGreaterThan(0);
     expect(triangles).toBeLessThanOrEqual(8000);
   } finally {
-    vi.unstubAllGlobals();
     await stage.dispose();
   }
 });
