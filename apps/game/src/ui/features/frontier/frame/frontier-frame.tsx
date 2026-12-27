@@ -8,6 +8,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useSealHolder } from "@/hooks/use-seal-holder";
 import { FigureRoll } from "@/three/ui/figure-roll";
 import { column, type UiBox } from "@/three/ui/ui-node";
+import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
 import { homeIcon } from "@/ui/design-system/home-icons";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
@@ -85,6 +86,13 @@ const usePlayerRoll = (): FigureRoll => useState(() => new FigureRoll(wantsLessM
 
 const navFormOf = (form: FrameView["form"]): HudNavForm => (form === "sideways" ? "phone" : form);
 
+const isPicked = (explorerId: number): boolean => useUIStore.getState().entityActions.selectedEntityId === explorerId;
+
+const openOncePickIsDrawn = async (explorerId: number, openArmy: (explorerId: number) => void): Promise<void> => {
+  await afterFrameIsDrawn();
+  if (isPicked(explorerId)) openArmy(explorerId);
+};
+
 export const FrontierFrame = (props: FrontierFrameProps) =>
   props.viewing ? <WatchedFrame {...props} /> : <DrawnFrame {...props} viewer={null} />;
 
@@ -154,9 +162,10 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const pickThenOpen =
     pickArmy &&
     ((explorerId: number) => {
-      const picked = useUIStore.getState().entityActions.selectedEntityId === explorerId;
+      const picked = isPicked(explorerId);
       if (!picked || !openArmy) pickArmy(explorerId);
-      if (picked || desktop) openArmy?.(explorerId);
+      if (picked) openArmy?.(explorerId);
+      else if (desktop && openArmy) void openOncePickIsDrawn(explorerId, openArmy);
     });
   const slots = useArmySlots(shown, armies, pickThenOpen);
   const tray = useTrayView(!desktop && isMapView, armies);
