@@ -41,7 +41,7 @@ it("reads the bar beside its figures, and when it is full while it fills", () =>
   const sheet = filling.closest("[data-kit-sheet]")!;
   const meter = sheet.querySelector(`[role="meter"][aria-label="${words.stamina}"]`)!;
   expect([meter.getAttribute("aria-valuenow"), meter.getAttribute("aria-valuemax")]).toEqual(["169", "348"]);
-  expect(sheet.querySelector("[data-stamina-line]")!.textContent).toBe("169/348");
+  expect(sheet.querySelector("[data-stamina-line]")!.textContent).toContain("169/348");
   expect(sheet.textContent).toContain(`${words.fullIn} ${formatDuration(SECONDS)}`);
   expect(
     stats({ stamina: { current: 348, max: 348, perExplore: 20 }, secondsToFull: 0 }).closest("[data-kit-sheet]")!

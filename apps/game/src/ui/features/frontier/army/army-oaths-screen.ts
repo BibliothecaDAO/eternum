@@ -1,6 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { textWidth } from "@/three/ui/ui-type";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -27,6 +28,7 @@ const PRESSED_LINE = { phone: 44, computer: 32 } as const;
 export const armyOaths = ({ held, slots, most, hint, toggleHint }: ArmyOathsView, isOwn: boolean, look: HudLook) => {
   const { type, tone } = look;
   const free = Math.max(0, slots - held.length);
+  const nameWidth = Math.ceil(Math.max(0, ...held.map(({ name }) => textWidth(name, type.strong))));
   return column(
     [
       row(
@@ -37,7 +39,7 @@ export const armyOaths = ({ held, slots, most, hint, toggleHint }: ArmyOathsView
         ],
         { gap: 6, align: "center", height: PICTURE },
       ),
-      ...held.map((oath) => oathLine(oath, look)),
+      ...held.map((oath) => oathLine(oath, nameWidth, look)),
       free > 0 && freeLine(free, isOwn ? toggleHint : undefined, look),
       isOwn &&
         hint &&
@@ -64,11 +66,11 @@ const lockSign = (look: HudLook): UiBox =>
     },
   );
 
-const oathLine = ({ icon, name, effect, figure, unit }: HeldOath, { type, tone }: HudLook): UiBox =>
+const oathLine = ({ icon, name, effect, figure, unit }: HeldOath, nameWidth: number, { type, tone }: HudLook): UiBox =>
   row(
     [
       image(iconUrl(icon), PICTURE),
-      text(name, type.strong, tone.gold, { lines: 1 }),
+      column([text(name, type.strong, tone.gold, { lines: 1 })], { width: nameWidth }),
       text(figure, type.strong, tone.good, { lines: 1 }),
       text(unit, type.label, tone.muted, { shrink: true }),
     ],

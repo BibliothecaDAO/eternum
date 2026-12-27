@@ -1,6 +1,7 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
+import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { Fix, Refusal } from "@/ui/design-system/kit/refusal";
@@ -8,6 +9,7 @@ import { type TroopFigures, words } from "@/ui/design-system/kit/words";
 import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
 
 import { compareTable } from "../compare-table";
+import { deleteAsk } from "../delete-ask";
 import { troopTraits } from "../deploy/troop-figures";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
 import { isPrice, type PerHour, researchReason } from "../research/research-reason";
@@ -65,14 +67,15 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
       column(
         [
           makes && bane && cutLine(look, bane),
-          troop && troopTraitsCard(troop.category, troop.figures, look),
-          node && outputTable(node, next, orders !== undefined, look),
-          orders && removalRow(orders.removal, look),
+          ...kitOf(look).ruled([
+            troop && troopTraitsCard(troop.category, troop.figures, look),
+            node && outputTable(node, next, orders !== undefined, look),
+          ]),
         ],
         { gap: GAP },
       ),
     ],
-    ...(next && orders && researchFoot(next, orders, look)),
+    ...(orders && buildingFoot(next, orders, look, width)),
   });
 };
 
@@ -103,23 +106,42 @@ const buildingHead = ({ name, icon, standing, makes, bane }: BuildingScreen, wid
   );
 };
 
-const removalRow = ({ asking, busy, refund, ask, keep, remove }: BuildingOrders["removal"], look: HudLook): UiBox => {
+interface Foot {
+  note?: UiBox;
+  actions?: UiBox[];
+}
+
+const buildingFoot = (next: TreeNode | undefined, orders: BuildingOrders, look: HudLook, width: number): Foot => {
+  const { asking, busy, ask } = orders.removal;
+  if (asking) return removalQuestion(orders.removal, look);
+  const upgrade = next && researchFoot(next, orders, look);
+  const removal = deleteAsk(look, words.buildingPanel.delete, ask, busy);
+  if (!upgrade) return { note: row([removal]) };
+  const { note, actions } = upgrade;
+  const doors = row([removal, column([], { grow: 1 }), ...actions], { gap: GAP, align: "center" });
+  const beside = width - 2 * look.skin.window.inside - sizeWithin(doors, Infinity).width;
+  if (!fitsInTwoLines(note, beside)) return { actions: [column([note, doors], { gap: GAP })] };
+  return { note: row([removal, column([note], { grow: 1 })], { gap: GAP, align: "center" }), actions };
+};
+
+const fitsInTwoLines = (note: UiBox, width: number): boolean =>
+  heightWithin(note, width) <= 2 * heightWithin(note, Infinity);
+
+const removalQuestion = ({ busy, refund, keep, remove }: BuildingOrders["removal"], look: HudLook): Foot => {
   const { button } = kitOf(look);
-  const bin = iconUrl("trash");
-  return row(
-    [
-      column([asking && refund !== undefined && refundLine(refund, look)], { grow: 1 }),
-      asking && button(words.cancel, keep, { size: "small", disabled: busy }),
-      button(words.buildingPanel.delete, asking ? remove : ask, {
-        kind: asking ? "danger" : "secondary",
+  return {
+    note: column([refund !== undefined && refundLine(refund, look)]),
+    actions: [
+      button(words.cancel, keep, { size: "small", disabled: busy }),
+      button(words.buildingPanel.delete, remove, {
+        kind: "danger",
         size: "small",
-        iconUrl: bin,
+        iconUrl: iconUrl("trash"),
         disabled: busy,
-        spoken: asking ? words.buildingPanel.confirmDelete : undefined,
+        spoken: words.buildingPanel.confirmDelete,
       }),
     ],
-    { gap: 8, align: "center", pad: [0, 8, 0, 0] },
-  );
+  };
 };
 
 const refundLine = (

@@ -1,5 +1,5 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, row, text, type UiBox } from "../ui-node";
+import { column, row, text, type UiBox, type UiChildren, type UiNode } from "../ui-node";
 
 export const ruleOf = (look: UiLook) => {
   const rule = ({
@@ -20,3 +20,8 @@ export const ruleOf = (look: UiLook) => {
   };
   return rule;
 };
+
+export const ruledOf =
+  (look: UiLook) =>
+  (parts: UiChildren): UiNode[] =>
+    parts.flatMap((each) => (each ? [ruleOf(look)(), each] : []));

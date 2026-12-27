@@ -1,6 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
+import { textWidth } from "@/three/ui/ui-type";
 import { isArmyFace } from "@/ui/design-system/army-face";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -16,7 +17,7 @@ const TOKEN_PORTRAIT = 40;
 const UNDER_COUNT = 2;
 const LINE_SLACK = 2;
 const LINE_SIDE = 8;
-const DRAIN = { height: 20, side: 3 } as const;
+const DRAIN = { height: 20, side: 6, tightSide: 3, drop: 14, gap: 2, apart: 2 } as const;
 const FIGURE_OVERLAP = 5;
 const LINE = {
   phone: { entry: 72, height: 48, figureFoot: 38, rim: 42, countAt: 12, bar: 5, plus: 20 },
@@ -76,12 +77,20 @@ const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
   element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "", ...STANDS_OUT } },
 });
 
+const drainToldIn = (look: HudLook, { figure, short }: DrainView, room: number) => {
+  const taken = DRAIN.drop + DRAIN.gap + 2 * DRAIN.side + DRAIN.apart;
+  const said = [figure, short].find((each) => textWidth(each, look.type.labelStrong) + taken <= room);
+  return { said: said ?? short, drop: said !== undefined };
+};
+
 const drainMark = (look: HudLook, drain: DrainView, bar: number): UiBox => {
-  const plate = kitOf(look).mapLabel.tag([text(drain.figure, look.type.label, look.tone.poison, { lines: 1 })], {
-    tint: look.tone.poison,
+  const { said, drop } = drainToldIn(look, drain, bar + 2 * LINE_SIDE);
+  const told = [drop && art("poison", DRAIN.drop), text(said, look.type.labelStrong, look.tone.bad, { lines: 1 })];
+  const plate = kitOf(look).mapLabel.tag([row(told, { gap: DRAIN.gap, align: "center" })], {
+    tint: look.tone.bad,
     height: DRAIN.height,
     plate: "dark",
-    sidePad: DRAIN.side,
+    sidePad: drop ? DRAIN.side : DRAIN.tightSide,
   });
   return row([{ ...plate, ...toldDrain(drain) }], {
     width: bar,

@@ -54,7 +54,6 @@ export interface ArmyPanelView {
   openWhole?: () => void;
   asking?: { busy: boolean; remove: () => void; cancel: () => void };
   note?: (look: HudLook) => UiNode | undefined;
-  keys?: (look: HudLook) => UiChildren;
   foot?: (look: HudLook) => UiChildren;
   close: () => void;
 }
@@ -62,7 +61,7 @@ export interface ArmyPanelView {
 const NARROW_PHONE = 400;
 const PORTRAIT = 52;
 const STAMINA_HEIGHT = 12;
-const UNDER_BAR = 24;
+const STAMINA_SIGN = 24;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
@@ -117,21 +116,25 @@ const lowArmyFight = (view: ArmyPanelView, fight: UiChildren, openWhole: () => v
 
 const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: FrameSpace): UiBox => {
   const { look, width } = space;
+  const gap = width <= NARROW_PHONE ? 4 : 8;
+  const together = (parts: UiChildren): UiBox | null => (parts.some(Boolean) ? column(parts, { gap }) : null);
   return column(
     [
       view.owner ? ownerLine(view.owner, view.side, look) : relation(view.side, look),
-      ...(combat ?? []),
-      staminaLine(view, look),
-      view.bane && cutLine(look, view.bane),
-      view.army.drain && deepPoison(view.army.drain, look),
-      view.oaths &&
-        (view.side === "own" || view.oaths.held.length > 0) &&
-        armyOaths(view.oaths, view.side === "own", look),
-      view.relics && relicDock(view.relics, look),
-      view.receipt?.(look),
-      view.keys && row(view.keys(look), { gap: 8, align: "center" }),
+      ...kitOf(look).ruled([
+        combat && column(combat, { gap }),
+        together([
+          staminaLine(view, look),
+          view.bane && cutLine(look, view.bane),
+          view.army.drain && deepPoison(view.army.drain, look),
+        ]),
+        view.oaths &&
+          (view.side === "own" || view.oaths.held.length > 0) &&
+          armyOaths(view.oaths, view.side === "own", look),
+        together([view.relics && relicDock(view.relics, look), view.receipt?.(look)]),
+      ]),
     ],
-    { gap: width <= NARROW_PHONE ? 4 : 8 },
+    { gap },
   );
 };
 
@@ -242,33 +245,29 @@ const staminaLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
   const fills = secondsToFull !== undefined && secondsToFull > 0;
   return row(
     [
+      image(iconUrl("stamina"), STAMINA_SIGN),
       column(
         [
+          kitOf(look).bar({
+            label: words.stamina,
+            value: stamina.current,
+            max: stamina.max,
+            segment: STAMINA_SEGMENT,
+            tint: barTint(view),
+            height: STAMINA_HEIGHT,
+          }),
           row(
             [
-              image(iconUrl("stamina"), 18),
-              kitOf(look).bar({
-                label: words.stamina,
-                value: stamina.current,
-                max: stamina.max,
-                segment: STAMINA_SEGMENT,
-                tint: barTint(view),
-                height: STAMINA_HEIGHT,
-                grow: 1,
-              }),
               figure(view, look, words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink),
+              fills && figure(view, look, `${words.fullIn} ${formatDuration(secondsToFull)}`, type.label, tone.muted),
             ],
-            { gap: 6, align: "center", element: { tag: "span", attributes: { "data-stamina-line": "" } } },
+            { gap: 6, align: "center", justify: "between" },
           ),
-          fills &&
-            row([figure(view, look, `${words.fullIn} ${formatDuration(secondsToFull)}`, type.label, tone.muted)], {
-              pad: [0, 0, 0, UNDER_BAR],
-            }),
         ],
-        { gap: 2, grow: 1 },
+        { gap: 2, grow: 1, element: { tag: "span", attributes: { "data-stamina-line": "" } } },
       ),
       view.refill?.control(look),
     ],
-    { gap: 10, align: "center" },
+    { gap: 8, align: "center" },
   );
 };

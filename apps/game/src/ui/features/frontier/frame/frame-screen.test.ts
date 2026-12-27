@@ -72,6 +72,12 @@ const EMPTY: FrameGroups = {
   realmCard: null,
 };
 
+const drainOf = (loss: number) => ({
+  line: words.deep.poisonPanel(loss, "1m", "4m"),
+  figure: words.deep.poisonToken(loss),
+  short: words.deep.poisonTokenShort(loss),
+});
+
 const desktop: FrameView = {
   form: "desktop",
   safe: { top: 0, right: 0, bottom: 0, left: 0 },
@@ -345,48 +351,52 @@ describe("the phone's armies", () => {
   });
 
   it.each([
-    [344, 1],
-    [344, 4],
-    [344, 5],
-    [344, 6],
-    [374, 5],
-    [374, 6],
-  ])("tells each army's poison on the page and off every head, on a row %i wide with %i armies", (width, count) => {
-    const phoneLook = hudLook("frontier", true);
-    const drain = { line: words.deep.poisonPanel(2_000, "1m", "4m"), figure: words.deep.poisonToken(2_000) };
-    const armies = Array.from({ length: count }, (_, at) => ({
-      ...army(at + 1),
-      drain,
-      icon: armyFaceMeaning(ARMY_FACES[0]!),
-    }));
-    const drawn = drawPart(phoneLook, armyRow(phoneLook, armies, width));
-    clear = drawn.clear;
-    const plates = [...drawn.surface.querySelectorAll<HTMLElement>("[data-poison]")].map(stoodAt);
-    const heads = [...drawn.surface.querySelectorAll<HTMLElement>("[data-stands-out]:not([data-poison])")]
-      .map(stoodAt)
-      .map(({ left, right, top }) => {
-        const [middle, half] = [(left + right) / 2, (right - left) * HEAD_HALF];
-        return { left: middle - half, right: middle + half, top };
-      });
-    expect([plates.length, heads.length]).toEqual([count, count]);
-    for (const plate of nonEmpty(plates)) {
-      expect(plate.left).toBeGreaterThanOrEqual(0);
-      expect(plate.right).toBeLessThanOrEqual(width);
-      const covered = heads.filter(
-        (head) => plate.left < head.right && plate.right > head.left && plate.foot > head.top,
-      );
-      expect(covered).toEqual([]);
-    }
-  });
+    [344, 1, 2_000],
+    [344, 4, 12_400],
+    [344, 5, 2_000],
+    [344, 5, 12_400],
+    [344, 6, 2_000],
+    [344, 6, 12_400],
+    [374, 5, 2_000],
+    [374, 6, 12_400],
+  ])(
+    "tells each loss on the page, off every head and every other loss (row %i, %i armies, %i)",
+    (width, count, loss) => {
+      const phoneLook = hudLook("frontier", true);
+      const drain = drainOf(loss);
+      const armies = Array.from({ length: count }, (_, at) => ({
+        ...army(at + 1),
+        drain,
+        icon: armyFaceMeaning(ARMY_FACES[0]!),
+      }));
+      const drawn = drawPart(phoneLook, armyRow(phoneLook, armies, width));
+      clear = drawn.clear;
+      const plates = [...drawn.surface.querySelectorAll<HTMLElement>("[data-poison]")].map(stoodAt);
+      const heads = [...drawn.surface.querySelectorAll<HTMLElement>("[data-stands-out]:not([data-poison])")]
+        .map(stoodAt)
+        .map(({ left, right, top }) => {
+          const [middle, half] = [(left + right) / 2, (right - left) * HEAD_HALF];
+          return { left: middle - half, right: middle + half, top };
+        });
+      expect([plates.length, heads.length]).toEqual([count, count]);
+      for (const plate of nonEmpty(plates)) {
+        expect(plate.left).toBeGreaterThanOrEqual(0);
+        expect(plate.right).toBeLessThanOrEqual(width);
+        const covered = heads.filter(
+          (head) => plate.left < head.right && plate.right > head.left && plate.foot > head.top,
+        );
+        expect(covered).toEqual([]);
+        const over = plates.filter((other) => other !== plate && plate.left < other.right && plate.right > other.left);
+        expect(over).toEqual([]);
+      }
+    },
+  );
 
   it("stay on the page under the open list of layers, each with the whole figure its poison costs it", () => {
     const phoneLook = hudLook("frontier", true);
     const poisoned: ArmyView = {
       ...army(1),
-      drain: {
-        line: words.deep.poisonPanel(300, "1m", "4m"),
-        figure: words.deep.poisonToken(300),
-      },
+      drain: drainOf(300),
     };
     const view: FrameView = {
       ...desktop,
@@ -443,7 +453,7 @@ it.each([
   "stands the order over the head and the poison of every army, by one gap (%s %ix%i)",
   (form, width, height) => {
     const phoneLook = hudLook("frontier", true);
-    const drain = { line: words.deep.poisonPanel(300, "1m", "4m"), figure: words.deep.poisonToken(300) };
+    const drain = drainOf(300);
     const poisoned = { ...army(1), drain, icon: armyFaceMeaning(ARMY_FACES[0]!) };
     const phone: FrameView = {
       ...desktop,

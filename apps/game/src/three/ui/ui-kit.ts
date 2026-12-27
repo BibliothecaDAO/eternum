@@ -5,7 +5,7 @@ import { chipOf } from "./parts/chip";
 import { closeButton } from "./parts/close-button";
 import { figureOf } from "./parts/figure";
 import { listOf } from "./parts/list";
-import { ruleOf } from "./parts/rule";
+import { ruledOf, ruleOf } from "./parts/rule";
 import { markOf } from "./parts/mark";
 import { fieldsOf } from "./ui-field";
 import { barOf } from "./parts/bar";
@@ -269,6 +269,7 @@ export const kitOf = (look: UiLook) => {
   };
 
   const rule = ruleOf(look);
+  const ruled = ruledOf(look);
 
   const button = (label: string, press: UiPress, options: UiButtonOptions = {}): UiBox => {
     const { kind = "secondary", size = "regular", iconUrl, end, endWords } = options;
@@ -433,6 +434,7 @@ export const kitOf = (look: UiLook) => {
     read,
     panel,
     rule,
+    ruled,
     chip: chipOf(look),
     badge: badgeOf(look),
     mark: markOf(look),
