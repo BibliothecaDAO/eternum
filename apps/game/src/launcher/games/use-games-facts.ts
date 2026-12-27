@@ -5,6 +5,7 @@ import { useMonotonicLoadingProgress } from "@/game-entry/loading-progress";
 import { primeGameEntry } from "@/game-entry-preload";
 import { buildPlayHref } from "@/play/navigation/play-route";
 import { isGameLive } from "@/runtime/world/directory";
+import { useRemovedDevice } from "@/shell/account-state";
 import { entryHref } from "@/shell/game-links";
 import { type DirectoryGame, gameRefOf } from "@/shell/herald";
 import type { PlayItem } from "@/shell/play/play-board";
@@ -58,10 +59,17 @@ const useGameDoor = ({ signedIn, opening }: PlayFacts) => {
   const navigate = useNavigate();
   const requestSignIn = useRequestSignIn();
   const isAtTheGate = useGameAtTheGate() !== null;
+  const removed = useRemovedDevice();
   const toGate = { word: words.app.enter, press: () => navigate(NEXT_SEASON_PATH) };
   const doorOf = ({ key, game, verb }: PlayItem): GameDoor | null => {
     if (verb === "results") return { word: words.app.results, press: () => navigate(resultsHref(gameRefOf(game))) };
     if (!isGameLive(game)) return opening && !isRehearsal(game) ? toGate : null;
+    if (removed)
+      return {
+        word: removed.label,
+        note: removed.error ?? removed.line,
+        press: removed.pending ? null : removed.signInAgain,
+      };
     const href = verb === "resume" ? realmHref(game) : entryHref(game);
     if (isAtTheGate) return { word: words.app.enter, href, press: enterTheMatch };
     return {

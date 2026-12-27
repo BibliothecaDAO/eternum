@@ -20,23 +20,20 @@ export interface AccountStatePromptView {
   actions: readonly ({ label: string } & ({ href: string } | { press: () => void }))[];
 }
 
-export const useAccountStatePrompt = (onRetry?: () => void): AccountStatePromptView | null => {
-  const state = useAccountStore((store) => store.provisioningError);
+interface RemovedDevice {
+  line: string;
+  label: string;
+  pending: boolean;
+  error: string | null;
+  signInAgain: () => void;
+}
+
+export const useRemovedDevice = (): RemovedDevice | null => {
+  const isRemoved = isAccountStatePrompt(useAccountStore((store) => store.provisioningError));
   const requestSignIn = useRequestSignIn();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (state === DEVICE_LIMIT_REACHED)
-    return {
-      line: words.doorway.deviceLimit,
-      pending: false,
-      error: null,
-      actions: [
-        { label: words.doorway.removeDevice, href: DEVICES_PATH },
-        ...(onRetry ? [{ label: words.tryAgain, press: onRetry }] : []),
-      ],
-    };
-  if (!isAccountStatePrompt(state)) return null;
-
+  if (!isRemoved) return null;
   const signInAgain = async () => {
     setPending(true);
     setError(null);
@@ -53,12 +50,29 @@ export const useAccountStatePrompt = (onRetry?: () => void): AccountStatePromptV
   };
   return {
     line: words.profile.deviceRemovedLine,
+    label: pending ? words.profile.signingOut : words.profile.signInAgain,
     pending,
     error,
-    actions: [
-      { label: pending ? words.profile.signingOut : words.profile.signInAgain, press: () => void signInAgain() },
-    ],
+    signInAgain: () => void signInAgain(),
   };
+};
+
+export const useAccountStatePrompt = (onRetry?: () => void): AccountStatePromptView | null => {
+  const isAtDeviceLimit = useAccountStore((store) => store.provisioningError === DEVICE_LIMIT_REACHED);
+  const removed = useRemovedDevice();
+  if (isAtDeviceLimit)
+    return {
+      line: words.doorway.deviceLimit,
+      pending: false,
+      error: null,
+      actions: [
+        { label: words.doorway.removeDevice, href: DEVICES_PATH },
+        ...(onRetry ? [{ label: words.tryAgain, press: onRetry }] : []),
+      ],
+    };
+  if (!removed) return null;
+  const { line, label, pending, error, signInAgain } = removed;
+  return { line, pending, error, actions: [{ label, press: signInAgain }] };
 };
 
 export const AccountStatePrompt = ({ onRetry }: { onRetry?: () => void }) => {

@@ -1,13 +1,16 @@
-import { BLITZ_SEATS } from "@bibliothecadao/eternum";
+import { BLITZ_SEATS, DeviceRemovedError } from "@bibliothecadao/eternum";
 import { sharedWords } from "@bibliothecadao/types";
 import { act, type ReactElement } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 
 import * as gameEntry from "@/game-entry-preload";
+import { markGameplayAccountUnavailable } from "@/hooks/context/gameplay-account-sync";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { useAccountStore } from "@/hooks/store/use-account-store";
 import { buildEntryHref } from "@/play/navigation/play-route";
 import type { BlitzQueue } from "@/shell/blitz-queue/blitz-queue";
 import { LAB_GUARDIAN, LAB_SCREENS } from "@/shell/lab/app-lab-fixtures";
+import { useConnectStore } from "@/shell/sign-in/connect";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { settleGraphics } from "@/three/render-profile";
@@ -202,6 +205,28 @@ it("keeps an Enter pressed on Games in the moment its game came to the gate", as
   await press(page, words.app.enter);
   expect(useCrossing.getState().heldFor).toBeNull();
   expect(address()).toBeUndefined();
+});
+
+it.each([
+  { from: "Games", at: undefined },
+  { from: "the gate that holds their game", at: "the gate" },
+])("says a removed device at $from itself, and signs in again in Enter's place", async ({ at }) => {
+  served.queue = CLOSED_QUEUE;
+  served.games = RUNNING;
+  onTestFinished(() => {
+    useAccountStore.getState().setGameplayAccount(null, null);
+    useConnectStore.setState(useConnectStore.getInitialState());
+  });
+  const { page, says } = at
+    ? await stand(390, GATE)
+    : await stand(390, {}, { pathname: GAMES_PATH, state: { isBeneath: true } });
+  await settled(() => expect(entriesOn(page)).toHaveLength(1));
+  await act(async () => markGameplayAccountUnavailable(new DeviceRemovedError("0x1")));
+  await says(words.profile.deviceRemovedLine);
+  expect(entriesOn(page)).toEqual([]);
+  expect(buttonSaying(page, words.app.enter)).toBeUndefined();
+  await press(page, words.profile.signInAgain);
+  await settled(() => expect(useConnectStore.getState().request).toEqual({ next: null }));
 });
 
 it.each([

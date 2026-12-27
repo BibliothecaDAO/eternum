@@ -14,8 +14,9 @@ import type { Purse } from "../use-purse";
 
 export interface GameDoor {
   word: string;
+  note?: string;
   href?: string;
-  press: () => void;
+  press: (() => void) | null;
 }
 
 export interface OpenGame {
