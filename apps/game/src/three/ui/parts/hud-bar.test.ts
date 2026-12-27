@@ -37,7 +37,7 @@ it("keeps a news count above its own cell and leaves room for more digits", () =
   const bar = kit.stoneBar(cells, { height: 68 });
   expect(bar.children.slice(-2)).toMatchObject([
     { offset: [51, -11], untouched: true },
-    { offset: [161, -11], untouched: true },
+    { offset: [141, -11], untouched: true },
   ]);
   expect(kit.badge({ ...mark, word: "123" }).width).toBeGreaterThan(22);
   expect(kit.badge({ word: "3" }).paint).not.toEqual(kit.badge(mark).paint);

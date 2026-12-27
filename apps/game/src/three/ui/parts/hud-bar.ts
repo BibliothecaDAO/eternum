@@ -74,7 +74,7 @@ export const hudBarOf = (look: UiLook) => {
         if (index) lines.push(barDivider(look.tone.gold, start, height / 2, height / 2 - EDGE_INSET));
         if (news)
           marks.push({
-            ...badge(news, { right: last ? width : width - BADGE_INSET, stands: last ? "alone" : "joined" }),
+            ...badge(news, { right: width - BADGE_INSET, stands: "joined" }),
             key: "badge-" + key,
           });
         const box = stack([inside], {
