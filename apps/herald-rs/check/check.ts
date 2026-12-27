@@ -237,15 +237,23 @@ async function livePhase(
     const directoryChanged = async (head: number, before: number) =>
       answers.record("live directory stream", String(head), String(await untilStreamed(directory, before)));
     await directoryChanged(start, 0);
+    const oneAtATime = async (first: number, last: number) => {
+      for (let head = first; head <= last; head++) {
+        fake.setHead(head);
+        await herald.untilConfirmed(head);
+      }
+    };
     let paths = 0;
+    let given = start;
     for (const [index, step] of [0, ...LIVE_STEPS].entries()) {
       const head = Math.min(start + step, last);
       if (step > 0) {
         const before = directory.seen.messages;
+        const next = given + 1;
         if (step === DATABASE_CUT_STEP)
-          differences.push(...(await withDatabaseCut(world.databaseUrl, herald, () => fake.setHead(head))));
-        else fake.setHead(head);
-        await herald.untilConfirmed(head);
+          differences.push(...(await withDatabaseCut(world.databaseUrl, herald, () => fake.setHead(next))));
+        await oneAtATime(next, head);
+        given = head;
         await directoryChanged(head, before);
         const missing = await games.heard(head);
         if (missing > 0) differences.push(`${missing} game streams never heard head ${head}`);
