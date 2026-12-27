@@ -68,7 +68,7 @@ export const menuList = (tiles: readonly MenuTile[], close: () => void, look: Hu
 const menuRow = (tile: MenuTile, look: HudLook): UiNode => {
   const { badge, panel } = kitOf(look);
   const news = tile.badge
-    ? badge({ word: tile.badge.count, label: tile.badge.label, isNews: true })
+    ? badge({ word: tile.badge.count, label: tile.badge.label, face: "news" })
     : tile.dot && badge({ label: tile.dot });
   return panel({
     face: "bare",

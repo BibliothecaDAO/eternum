@@ -22,8 +22,16 @@ export const useSeenLines = (): SeenLines => useOpeningStore(({ seen, status }) 
 
 export const useSeenOnceLeft = (page: string | null, newLines: readonly string[]): void => {
   const shown = useRef(newLines);
+  const standing = useRef<string | null>(null);
   useEffect(() => {
-    return () => shown.current.forEach((line) => void seeLine(line));
+    standing.current = page;
+    return () => {
+      standing.current = null;
+      const lines = shown.current;
+      queueMicrotask(() => {
+        if (standing.current !== page) lines.forEach((line) => void seeLine(line));
+      });
+    };
   }, [page]);
   useEffect(() => {
     shown.current = newLines;
