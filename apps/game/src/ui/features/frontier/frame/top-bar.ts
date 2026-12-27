@@ -221,7 +221,6 @@ export interface QuestView {
   running: boolean;
   waits: boolean;
   ringShare: number | undefined;
-  barShare: number | undefined;
   badge: { icon?: IconMeaning; value?: string } | null;
   count?: { shown: string; spoken: string };
   name?: string;

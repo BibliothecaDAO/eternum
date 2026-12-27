@@ -107,7 +107,6 @@ describe("Today", () => {
         running: true,
         waits: false,
         ringShare: 0,
-        barShare: 0,
         badge: null,
         press,
       },

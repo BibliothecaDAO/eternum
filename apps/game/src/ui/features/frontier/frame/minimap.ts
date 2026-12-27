@@ -65,6 +65,7 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
       emblem: { size: 22, y: -11 },
       tint: ownerTint(markerSide(marker.owner)),
       shape: markerShape(marker.owner),
+      value: marker.value,
       dashed: marker.undefended,
       action: { label: iconDefinition(marker.name).label, press: () => press(sign) },
     });

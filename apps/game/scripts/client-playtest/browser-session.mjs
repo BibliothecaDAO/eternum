@@ -104,7 +104,9 @@ export function createBrowserSession(
       }
       const menu = read(placeSlotExpression("Menu"));
       if (!menu) throw new Error(`The place bar shows no ${word}`);
-      run(["batch", `mouse move ${menu.x} ${menu.y}`, "mouse down", "mouse up"]);
+      const listed = `section[aria-label="Menu"] button[aria-label="${word}"]`;
+      if (!read(`Boolean(document.querySelector('${listed}'))`))
+        run(["batch", `mouse move ${menu.x} ${menu.y}`, "mouse down", "mouse up"]);
       run(["find", "role", "button", "click", "--name", word, "--exact"]);
     },
     viewChoices: () => read(VIEW_CHOICES_EXPRESSION),

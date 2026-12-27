@@ -89,7 +89,6 @@ const QUEST: QuestView = {
   running: false,
   waits: true,
   ringShare: 1,
-  barShare: 1,
   badge: null,
   press: () => {},
 };

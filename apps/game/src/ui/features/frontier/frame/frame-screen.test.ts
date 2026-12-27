@@ -226,7 +226,6 @@ it.each([
     running: true,
     waits: false,
     ringShare: 0,
-    barShare: 0,
     badge: { value: count.shown },
     count,
     press: () => {},
