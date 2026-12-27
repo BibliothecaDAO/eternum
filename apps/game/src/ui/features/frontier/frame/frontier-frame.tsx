@@ -10,7 +10,7 @@ import { FigureRoll } from "@/three/ui/figure-roll";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { homeIcon } from "@/ui/design-system/home-icons";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
-import type { ExpeditionRules } from "@bibliothecadao/eternum";
+import { DEEP_DEPTH, type ExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 
@@ -295,5 +295,5 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     roll,
     setTipOpen,
   );
-  return desktop && isMapView ? <FrameMinimap /> : null;
+  return desktop && isMapView ? <FrameMinimap deep={layers?.shown === DEEP_DEPTH} /> : null;
 };

@@ -6,6 +6,7 @@ import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node"
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
 
 import {
+  COMPUTER_EDGE,
   type HudCorner,
   type HudForm,
   type HudGroup,
@@ -26,7 +27,7 @@ import { barAcross } from "./top-bar";
 
 const GAP = 6;
 const UNDER_BAR_GAP = 8;
-const EDGE = 16;
+const EDGE = COMPUTER_EDGE;
 const BAR = 68;
 const RAIL = 384;
 const WIDE_RAIL = 440;
@@ -60,7 +61,6 @@ const FILLS: ReadonlySet<HudGroup> = new Set([
   "today",
 ]);
 const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
-  minimap: 220,
   boss: 620,
   questCard: 620,
   lesson: 620,

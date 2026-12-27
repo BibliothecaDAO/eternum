@@ -26,7 +26,7 @@ it("stands the minimap once the map holds something to draw on it, never as an e
     act(() =>
       root.render(
         <InGame key={key} store={store}>
-          <FrameMinimap />
+          <FrameMinimap deep={false} />
         </InGame>,
       ),
     );
