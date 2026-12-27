@@ -16,6 +16,7 @@ import { InstallCard } from "./launcher/windows/install-card";
 import { AccountWindows } from "./launcher/windows/account-windows";
 import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
+import { LocalNotificationLifecycle } from "./pwa/local-notification-lifecycle";
 import { PwaInstallRuntime } from "./pwa/pwa-install-control";
 import { appQueryClient } from "./runtime/query-client";
 import { AppMusic } from "./shell/app-music";
@@ -134,6 +135,7 @@ function App() {
         <PwaUpdateRuntime />
         <PwaInstallRuntime />
         <ChatConnection />
+        <LocalNotificationLifecycle />
         <AppPages />
         <AccountWindows />
         <InstallCard />

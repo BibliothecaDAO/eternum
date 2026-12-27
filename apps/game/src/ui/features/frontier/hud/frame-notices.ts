@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
 import { useFramePart } from "@/hooks/use-frame-part";
-import { useAlertsAttention } from "@/pwa/alerts-attention";
+import { alertsStillOn, useAlertsAttention } from "@/pwa/alerts-attention";
 import type { PlayScene } from "@/play/navigation/play-route";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -62,16 +62,6 @@ const sceneNotDrawn = (scene: PlayScene, look: HudLook): UiBox => {
     tint: "bad",
     line: notDrawnLine(scene),
     action: button(words.tryAgain, () => pageNavigation.reload(), { size: "small" }),
-    urgent: true,
-  });
-};
-
-const alertsStillOn = (retry: () => void, look: HudLook): UiBox => {
-  const { notice, button } = kitOf(look);
-  return notice({
-    tint: "bad",
-    line: words.notificationAttention,
-    action: button(words.retry, retry, { size: "small" }),
     urgent: true,
   });
 };

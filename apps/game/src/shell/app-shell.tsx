@@ -4,7 +4,7 @@ import { Outlet, useLocation } from "react-router-dom";
 
 import { resetLoadingProgress } from "@/game-entry/loading-progress";
 import { useAccountsLeft, useIdentitySession } from "@/hooks/context/identity-session";
-import { ConnectionNotice } from "@/launcher/connection-notice";
+import { PlaceNotices } from "@/launcher/place-notices";
 import { isPlaceAddress } from "@/launcher/places-route";
 import { UpdateCard } from "@/launcher/windows/update-card";
 
@@ -32,7 +32,7 @@ export const AppShell = () => {
   return (
     <SeasonRewardProvider key={accountsLeft}>
       <Outlet />
-      <ConnectionNotice />
+      <PlaceNotices />
       <UpdateCard />
       <AppMusic />
       {signedIn && (

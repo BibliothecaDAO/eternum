@@ -1,10 +1,11 @@
 import type { AccountHistory, Session } from "@realms-world/identity";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { appRoutes } from "@/app";
+import App, { appRoutes } from "@/app";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { AccountWindows } from "@/launcher/windows/account-windows";
 import { INBOX_PATH } from "@/launcher/windows/inbox-open";
@@ -211,4 +212,34 @@ it("shows nothing of one player once another account has replaced theirs without
   await signIn(SECOND);
   await settled(() => expect(page.textContent).toContain(SECOND.name));
   expect(document.body.innerHTML).not.toMatch(TRACE_OF_FIRST);
+});
+
+it("tells a player who signs out on the launcher while offline that this device's alerts are still on, until Retry", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const getRegistration = vi.fn(async (): Promise<undefined> => undefined);
+  Object.defineProperty(navigator, "serviceWorker", {
+    configurable: true,
+    value: Object.assign(new EventTarget(), { getRegistration, getRegistrations: async () => [] }),
+  });
+  await signIn(FIRST);
+  const { page } = await openLauncherPage({}, { at: "/", land: false });
+  const root = createRoot(document.createElement("div"));
+  await act(async () => root.render(<App />));
+  try {
+    await settled(() => expect(page.textContent).toContain(FIRST.name));
+    expect(shown()).not.toContain(words.notificationAttention);
+
+    getRegistration.mockRejectedValue(new Error("offline"));
+    await signIn(null);
+    await settled(() =>
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain(words.notificationAttention),
+    );
+
+    getRegistration.mockResolvedValue(undefined);
+    await press(page, words.retry);
+    await settled(() => expect(shown()).not.toContain(words.notificationAttention));
+  } finally {
+    await act(async () => root.unmount());
+    Reflect.deleteProperty(navigator, "serviceWorker");
+  }
 });
