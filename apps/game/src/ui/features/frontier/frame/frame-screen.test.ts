@@ -645,5 +645,5 @@ it.each([
   expect(chat!.top).toBeGreaterThan(card!.foot);
   expect(chat!.foot - chat!.top).toBeGreaterThanOrEqual(260);
   expect(chat!.foot).toBe(floor);
-  expect([chat!.left, chat!.width]).toEqual([1064, 360]);
+  expect([chat!.left, chat!.width]).toEqual([card!.left, card!.width]);
 });
