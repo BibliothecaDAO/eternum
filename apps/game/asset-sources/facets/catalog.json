@@ -2104,10 +2104,11 @@
       "family": "Structures",
       "source": {
         "kind": "painting",
-        "sha256": "cbe6484dd404ffc455591db9ba7ea6b554d936a16f2af247207ea573b991d3c2",
+        "sha256": "4c4e027d4f261e93d89cd78439cb2bed4de0ce069877fe1623c5a4f11829c3bb",
         "model": "procedural:base-realm:0",
         "inputs": {
-          "apps/game/src/three/structures/base-realm-kit.ts": "736decd8f4036387d540e4273cfd8a261c2560589aaff0e2141e720027a68f8d"
+          "apps/game/src/three/structures/base-realm-kit.ts": "bbf92570b5d9e4b5fabaf0b2a6bc004b9f98da570bc765517b9e96f8add0fde7",
+          "apps/game/src/three/structures/castle-standard.ts": "ca121e6f43c41bec24bcc2287a6099c04a39a0348b4c27252459252171b56036"
         }
       },
       "prompt": "prompts/realm-0.txt"
@@ -2118,10 +2119,11 @@
       "family": "Structures",
       "source": {
         "kind": "painting",
-        "sha256": "10263fbf6cc665faef1bbe05366439a601a928bf8f81640d2c60ceab3e2461ae",
+        "sha256": "eed2879c214635e612de43d34003cac9581474c57ba05ae5e0c73a4e129acda1",
         "model": "procedural:base-realm:1",
         "inputs": {
-          "apps/game/src/three/structures/base-realm-kit.ts": "736decd8f4036387d540e4273cfd8a261c2560589aaff0e2141e720027a68f8d"
+          "apps/game/src/three/structures/base-realm-kit.ts": "bbf92570b5d9e4b5fabaf0b2a6bc004b9f98da570bc765517b9e96f8add0fde7",
+          "apps/game/src/three/structures/castle-standard.ts": "ca121e6f43c41bec24bcc2287a6099c04a39a0348b4c27252459252171b56036"
         }
       },
       "prompt": "prompts/realm-1.txt"
@@ -2132,10 +2134,11 @@
       "family": "Structures",
       "source": {
         "kind": "painting",
-        "sha256": "9795ba97f5a1af9d3b5de855d73ba8ddc8e7efa74985bab7507f81cb8d3bfc01",
+        "sha256": "0c18770b8ffc2f173d861ecc70fd6c840071c479a2af647fcfa10c8cf1efc8bf",
         "model": "procedural:base-realm:3",
         "inputs": {
-          "apps/game/src/three/structures/base-realm-kit.ts": "736decd8f4036387d540e4273cfd8a261c2560589aaff0e2141e720027a68f8d"
+          "apps/game/src/three/structures/base-realm-kit.ts": "bbf92570b5d9e4b5fabaf0b2a6bc004b9f98da570bc765517b9e96f8add0fde7",
+          "apps/game/src/three/structures/castle-standard.ts": "ca121e6f43c41bec24bcc2287a6099c04a39a0348b4c27252459252171b56036"
         }
       },
       "prompt": "prompts/realm-3.txt"
@@ -2453,10 +2456,11 @@
       "family": "Structures",
       "source": {
         "kind": "painting",
-        "sha256": "c66476e3f68ff93e5c36527b4c221c463b9ead66482ce872787467a87deb1d82",
+        "sha256": "e1975ae28832789ff42ecb0bfb3d3227a1ed4baa736ba60007635a3563ae4ae4",
         "model": "procedural:base-realm:2",
         "inputs": {
-          "apps/game/src/three/structures/base-realm-kit.ts": "736decd8f4036387d540e4273cfd8a261c2560589aaff0e2141e720027a68f8d"
+          "apps/game/src/three/structures/base-realm-kit.ts": "bbf92570b5d9e4b5fabaf0b2a6bc004b9f98da570bc765517b9e96f8add0fde7",
+          "apps/game/src/three/structures/castle-standard.ts": "ca121e6f43c41bec24bcc2287a6099c04a39a0348b4c27252459252171b56036"
         }
       },
       "prompt": "prompts/realm-2.txt"
@@ -3902,6 +3906,15 @@
       "source": {
         "kind": "glyph",
         "sha256": "e59d76eb054e5032dbb4976c8ed85d94c591e9e710792f8af623d3ff498bdbf9"
+      }
+    },
+    {
+      "id": "realm",
+      "label": "Realm",
+      "family": "Structures",
+      "source": {
+        "kind": "painting",
+        "sha256": "c66476e3f68ff93e5c36527b4c221c463b9ead66482ce872787467a87deb1d82"
       }
     }
   ]

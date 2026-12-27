@@ -33,6 +33,7 @@ for (const [meaning, wrongArt, expected] of [
   ["production", "settings", "production"],
   ["shop", "trade", "shop"],
   ["shop", "fragment", "shop"],
+  ["realm", "realm-2", "realm"],
 ]) {
   test(`${meaning} rejects the previously reused ${wrongArt} painting`, () => {
     const input = valid();

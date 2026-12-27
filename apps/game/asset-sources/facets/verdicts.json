@@ -633,15 +633,15 @@
   },
   "faceted/realm-0": {
     "verdict": "beats shipped",
-    "reason": "Settlement keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Settlement shows the low gold standard beside the gate and the same view as the other ranks."
   },
   "faceted/realm-1": {
     "verdict": "beats shipped",
-    "reason": "City keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "City shows the low gold standard beside the gate and the same view as the other ranks."
   },
   "faceted/realm-3": {
     "verdict": "beats shipped",
-    "reason": "Empire keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Empire shows the low gold standard beside the gate and the same view as the other ranks."
   },
   "faceted/farm": {
     "verdict": "beats shipped",
@@ -769,7 +769,7 @@
   },
   "faceted/realm-2": {
     "verdict": "beats shipped",
-    "reason": "Realm keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Kingdom shows the low gold standard beside the gate and the same view as the other ranks."
   },
   "faceted/map-realm-2": {
     "verdict": "beats shipped",
@@ -1422,5 +1422,9 @@
   "faceted/search": {
     "verdict": "beats shipped",
     "reason": "Search has a distinct silhouette at control size."
+  },
+  "faceted/realm": {
+    "verdict": "beats shipped",
+    "reason": "The front gate and two towers mark the Realm action at button size."
   }
 }

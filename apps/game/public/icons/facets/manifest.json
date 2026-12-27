@@ -103,8 +103,8 @@
       "resourceId": 24
     },
     "realm": {
-      "art": "realm-2",
-      "label": "Realm · level 2",
+      "art": "realm",
+      "label": "Realm",
       "family": "Structures"
     },
     "camp": {
