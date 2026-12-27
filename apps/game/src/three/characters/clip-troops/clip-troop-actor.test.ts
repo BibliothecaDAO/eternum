@@ -1,5 +1,5 @@
 import { Mesh, type Texture } from "three";
-import { serveKnight } from "./serve-knight";
+import { serveKnight } from "@/testing/serve-knight";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClipTroopActor, loadClipTroopTemplate, RESTING_CLIP, type ClipTroopTemplate } from "./clip-troop-actor";
 import { FAKE_CLIP_SECONDS, fakeClipTroopTemplate } from "./clip-troop-fixtures";

@@ -1,7 +1,7 @@
 import { TroopType } from "@bibliothecadao/types";
 import { Mesh, type Material } from "three";
 import { afterEach, expect, it, vi } from "vitest";
-import { serveKnight } from "../characters/clip-troops/serve-knight";
+import { serveKnight } from "@/testing/serve-knight";
 import { HudStage } from "./hud-stage";
 import { HUD_SEATS, type HudStageView } from "./hud-stage-view";
 
