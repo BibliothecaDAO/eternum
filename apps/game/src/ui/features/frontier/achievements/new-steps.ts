@@ -22,7 +22,9 @@ export const useSeenLines = (): SeenLines => useOpeningStore(({ seen, status }) 
 
 export const useSeenOnceLeft = (page: string | null, newLines: readonly string[]): void => {
   const shown = useRef(newLines);
-  useEffect(() => () => shown.current.forEach((line) => void seeLine(line)), [page]);
+  useEffect(() => {
+    return () => shown.current.forEach((line) => void seeLine(line));
+  }, [page]);
   useEffect(() => {
     shown.current = newLines;
   });
