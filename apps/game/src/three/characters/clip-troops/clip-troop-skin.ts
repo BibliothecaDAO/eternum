@@ -27,9 +27,21 @@ export async function dressTroopInSkin(
   return { ...troop, scene, paint: skin.paint, dispose: () => owned.forEach((resource) => resource.dispose()) };
 }
 
+export function dressPortraitInSkin(portrait: ClipTroopTemplate, skin: TroopSkin): Promise<ClipTroopTemplate> {
+  const shown = Object.entries(skin.meshes).filter(([, part]) => meshOf(portrait.scene, part));
+  return dressTroopInSkin(portrait, { ...skin, meshes: Object.fromEntries(shown) });
+}
+
+const meshOf = (scene: Object3D, part: string): Mesh | undefined => {
+  const found: Mesh[] = [];
+  scene.getObjectByName(part)?.traverse((object) => {
+    if (object instanceof Mesh) found.push(object);
+  });
+  return found[0];
+};
+
 function paintedMesh(scene: Object3D, skin: TroopSkin, surface: string) {
-  const mesh = scene.getObjectByName(skin.meshes[surface]!);
-  if (mesh instanceof Mesh && isTripoTroopNodeMaterial(mesh.material))
-    return mesh as Mesh<Mesh["geometry"], typeof mesh.material>;
+  const mesh = meshOf(scene, skin.meshes[surface]!);
+  if (mesh && isTripoTroopNodeMaterial(mesh.material)) return mesh as Mesh<Mesh["geometry"], typeof mesh.material>;
   throw new Error(`The ${skin.troop} has no part ${skin.meshes[surface]} for the ${skin.paint} skin`);
 }

@@ -1,18 +1,24 @@
-import { TroopType } from "@bibliothecadao/types";
-import { ImageLoader, Mesh, type Material } from "three";
+import { ASPECT_KNIGHT_SKINS, TroopType } from "@bibliothecadao/types";
+import { ImageLoader, Mesh, Texture, type Material } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { serveKnight } from "@/testing/serve-knight";
 import { shippedShape } from "@/testing/shipped-shape";
-import { gltfLoader } from "../utils/gltf-loader";
+import { nonEmpty } from "@/testing/non-empty";
+import { gltfLoader, loadModelTexture } from "../utils/gltf-loader";
 import { isTripoTroopNodeMaterial } from "../materials/tripo-model-material";
 import { SHIELD_LOGO_NODE } from "../characters/clip-troops/shield-logo";
 import { TROOP_CLIPS } from "../characters/clip-troops/clip-troop-models";
 import { HudStage } from "./hud-stage";
 import { HUD_SEATS, type HudStageView } from "./hud-stage-view";
 
+vi.mock("../utils/gltf-loader", async (original) => ({
+  ...(await original<typeof import("../utils/gltf-loader")>()),
+  loadModelTexture: vi.fn(),
+}));
+
 afterEach(() => vi.restoreAllMocks());
 const map: HudStageView = { slots: [null], aspect: null, dayShare: 0.5, finished: false, quest: true, onMap: true };
-const army = { id: 1, category: TroopType.Knight, tired: false, selected: false };
+const army = { id: 1, category: TroopType.Knight, skin: undefined, tired: false, selected: false };
 it("centres the shield row, keeps the map at its seat and frees each solid once", async () => {
   const stage = new HudStage();
   await stage.prepare(map, 1440, 900);
@@ -49,6 +55,31 @@ it("releases a model that arrives after its seat disappears", async () => {
   expect(letGo).toHaveBeenCalledOnce();
   await stage.dispose();
   expect(letGo).toHaveBeenCalledOnce();
+});
+
+it("stands an army in the skin it wears on the map, and frees its paint once it is worn no more", async () => {
+  const stage = new HudStage();
+  const paints = new Map<string, { texture: Texture; freed: boolean }>();
+  vi.mocked(loadModelTexture).mockImplementation(async (file) => {
+    const paint = { texture: new Texture(), freed: false };
+    paint.texture.addEventListener("dispose", () => (paint.freed = true));
+    paints.set(file, paint);
+    return paint.texture;
+  });
+  vi.spyOn(gltfLoader, "loadAsync").mockImplementation((path) => shippedShape("public" + path));
+  const skin = ASPECT_KNIGHT_SKINS[1];
+  await stage.prepare({ ...map, slots: [{ ...army, skin }] }, 1440, 900);
+  const worn = new Set<Texture | null>();
+  stage.scene.traverse((part) => {
+    if (part instanceof Mesh && isTripoTroopNodeMaterial(part.material)) worn.add(part.material.map);
+  });
+  const { body, hood, shield } = skin.textures;
+  expect([...paints.keys()].toSorted()).toEqual([body, hood, shield].toSorted());
+  for (const { texture } of nonEmpty([...paints.values()])) expect(worn).toContain(texture);
+  expect(stage.scene.getObjectByName(SHIELD_LOGO_NODE)).toBeUndefined();
+  await stage.prepare({ ...map, slots: [army] }, 1440, 900);
+  expect([...paints.values()].map(({ freed }) => freed)).toEqual([true, true, true]);
+  await stage.dispose();
 });
 
 it("reuses a standing figure when stamina changes and frees it on exit", async () => {

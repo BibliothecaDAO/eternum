@@ -5,7 +5,6 @@ import {
   type TroopHeraldry,
   type TroopShieldEmblem,
 } from "../characters/clip-troops/troop-heraldry";
-import type { TroopType } from "@bibliothecadao/types";
 import {
   AdditiveBlending,
   AmbientLight,
@@ -49,6 +48,7 @@ import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type NodeMaterial } fr
 
 import { SHIELD_LOGO_NODE } from "../characters/clip-troops/shield-logo";
 import { ClipTroopActor, loadClipTroopTemplate } from "../characters/clip-troops/clip-troop-actor";
+import { dressPortraitInSkin } from "../characters/clip-troops/clip-troop-skin";
 import { CLIP_TROOP_MODELS, PORTRAIT, portraitOf } from "../characters/clip-troops/clip-troop-models";
 
 import { isTripoTroopNodeMaterial } from "../materials/tripo-model-material";
@@ -251,10 +251,10 @@ class Shield {
     this.block.visible = !!army;
     this.empty.visible = !army;
     const crestKey = troopShieldEmblemKey(shieldEmblem);
-    if (before?.category !== army?.category || crestKey !== this.crestKey) {
+    if (before?.category !== army?.category || before?.skin !== army?.skin || crestKey !== this.crestKey) {
       this.crestKey = crestKey;
       this.clear();
-      if (army) return this.load(army.category, this.version, shieldEmblem);
+      if (army) return this.load(army, this.version, shieldEmblem);
     }
     this.actor?.dye(cloth);
   }
@@ -266,16 +266,23 @@ class Shield {
     this.actor = null;
   }
 
-  private async load(category: TroopType, version: number, crest: TroopShieldEmblem | undefined) {
+  private async load({ category, skin }: StagedArmy, version: number, crest: TroopShieldEmblem | undefined) {
     const model = CLIP_TROOP_MODELS[category];
-    const template = await loadClipTroopTemplate(model, "portrait");
-    if (this.version !== version) return template.dispose();
+    const plain = await loadClipTroopTemplate(model, "portrait");
+    if (this.version !== version) return plain.dispose();
+    const dressed = skin && (await dressPortraitInSkin(plain, skin));
+    const template = dressed ?? plain;
+    const putAway = () => {
+      dressed?.dispose();
+      plain.dispose();
+    };
+    if (this.version !== version) return putAway();
     const actor = new ClipTroopActor(template);
     const removePaint = paintBust(actor.object, this.bust);
     this.release = () => {
       actor.dispose();
       removePaint();
-      template.dispose();
+      putAway();
     };
     const pose = portraitOf(model);
     actor.object.scale.setScalar(pose.scale);

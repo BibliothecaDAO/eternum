@@ -1,8 +1,9 @@
-import type { AspectId, TroopType } from "@bibliothecadao/types";
+import type { AspectId, TroopSkin, TroopType } from "@bibliothecadao/types";
 
 interface StagedArmy {
   id: number;
   category: TroopType;
+  skin: TroopSkin | undefined;
   tired: boolean;
   selected: boolean;
 }

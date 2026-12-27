@@ -18,6 +18,7 @@ import {
   armyOaths,
   configManager,
   type EtherealLayer,
+  homeTroopSkin,
   isViewerOwner,
   liveHomeArmies,
   realmAspect,
@@ -43,6 +44,7 @@ import {
   formatExact,
   frontierTroopName,
   RESOURCE_PRECISION_BIGINT,
+  type TroopSkin,
 } from "@bibliothecadao/types";
 import { useCallback, useMemo } from "react";
 
@@ -70,6 +72,7 @@ export type DockArmy = {
   label: string;
   kind: string;
   art: IconMeaning;
+  skin?: TroopSkin;
 
   /** Its tier in each attribute, 0 to 5, by its field on the progress; unknown while its progress is. */
   stamina: StaminaBar | undefined;
@@ -111,6 +114,7 @@ const readArmySummary = (
     label: `${armyName(army.troops.category, troops)}${options?.mark ?? ""}`,
     kind: `${frontierTroopName(army.troops.category) ?? words.troops}${options?.mark ?? ""}`,
     art: readArmyMeaning(store, army),
+    skin: homeTroopSkin(store, { game_id: army.game_id, home: army.owner, troop: army.troops.category }),
     stamina,
     nextRefill,
     secondsToFull,

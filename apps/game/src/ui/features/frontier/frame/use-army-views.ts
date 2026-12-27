@@ -173,11 +173,17 @@ export const useArmySlots = (
 };
 
 export const stagedArmies = (slots: readonly SlotView[], armies: readonly DockArmy[]): HudStageView["slots"] => {
-  const categories = new Map(armies.map(({ explorerId, troopsFact }) => [explorerId, troopsFact.category]));
+  const standing = new Map(armies.map((army) => [army.explorerId, army]));
   return slots.map((slot) => {
     if (slot.kind === "open") return null;
-    const category = categories.get(slot.id);
-    if (category === undefined) throw new Error(`Army ${slot.id} stands in the row without its troops`);
-    return { id: slot.id, category, tired: cannotExplore(slot), selected: slot.selected };
+    const army = standing.get(slot.id);
+    if (!army) throw new Error(`Army ${slot.id} stands in the row without its troops`);
+    return {
+      id: slot.id,
+      category: army.troopsFact.category,
+      skin: army.skin,
+      tired: cannotExplore(slot),
+      selected: slot.selected,
+    };
   });
 };
