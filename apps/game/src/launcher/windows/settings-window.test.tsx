@@ -14,8 +14,7 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   l2Provider: () => chain,
 }));
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { DOCS_ADDRESS } from "@/config/app-address";
-import { COMMUNITY } from "@/shell/community";
+import { COMMUNITY, HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { LEGAL_TEXTS } from "@/shell/legal";
 import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
@@ -94,7 +93,7 @@ it.each([
   for (const link of links.filter((link) => !isOwnPage(link))) await page.click(link);
   const pressed = opened.mock.calls.map(([address]) => address);
   expect(new Set(pressed)).toEqual(
-    new Set([DOCS_ADDRESS, ...COMMUNITY.map(({ href }) => href), "https://realms.world"]),
+    new Set([HOW_TO_PLAY_BY_MODE.frontier, ...COMMUNITY.map(({ href }) => href), "https://realms.world"]),
   );
   expect(pressed).toHaveLength(COMMUNITY.length + 2);
   expect(links.filter(isOwnPage)).toHaveLength(3);
@@ -119,7 +118,7 @@ it("leaves the links to About on a computer, and holds them there in a match, wh
   expect(page.button(words.settings.aboutRealms)).toBeUndefined();
   await page.close();
   page = await openWindowInTestPage(
-    <SettingsWindow match={{ guide: DOCS_ADDRESS, leave: vi.fn() }} onClose={onClose} />,
+    <SettingsWindow match={{ guide: HOW_TO_PLAY_BY_MODE.frontier, leave: vi.fn() }} onClose={onClose} />,
     "/",
     1440,
   );

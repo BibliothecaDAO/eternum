@@ -1,12 +1,12 @@
 import type { Session } from "@realms-world/identity";
 import { useState } from "react";
 
-import { DOCS_ADDRESS } from "@/config/app-address";
 import { RUNNING_BUILD } from "@/config/build-version";
 import { signOutIdentitySession, useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { useInstall } from "@/pwa/install-state";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { useRealmsPlayer } from "@/shell/herald";
+import { HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { useOwnName } from "@/shell/own-name";
 import { useAlertSettings } from "@/shell/profile/alert-settings";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
@@ -103,7 +103,7 @@ const SettingsSheet = ({
       player,
       sound,
       graphics,
-      links: match || !hasAbout ? { guide: match?.guide ?? DOCS_ADDRESS, open: follow } : null,
+      links: match || !hasAbout ? { guide: match?.guide ?? HOW_TO_PLAY_BY_MODE.frontier, open: follow } : null,
       build: RUNNING_BUILD && { ...RUNNING_BUILD, open: follow },
       hasShortcuts: match !== undefined && !isCoarsePointer(),
       open,
