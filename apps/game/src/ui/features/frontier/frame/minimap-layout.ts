@@ -64,7 +64,7 @@ function framing(points: readonly Point[], deep: boolean) {
   if (followsCamera && camera)
     return { center: groundToPixel(camera.target), zoom: MIN_TILE / HEX_SIZE, followsCamera };
   const ring = HEX_SIZE * (1 + ROOT) + 1;
-  const zoom = deep ? LAND / extent : Math.min(LAND / extent, RADIUS / (extent + ring));
+  const zoom = Math.min(LAND / extent, RADIUS / (extent + ring));
   return { center, zoom, followsCamera };
 }
 
@@ -137,14 +137,17 @@ export function minimapLayout({ tiles, markerOf, deep, scale }: LayoutInput) {
     points.push(target);
     if (marker) marks.push({ tile, target, marker });
   }
+  if (!points.length) {
+    for (const tile of tiles) points.push(offsetToPixel(tile.col - offset, tile.row - offset, origin));
+  }
   const { center, zoom, followsCamera } = framing(points, deep);
   const radius = (deep ? 10 : 12) / scale;
   const signs = pack(
     marks.map((mark) => ({ ...mark, at: local(mark.target, center, zoom) })),
     radius,
   );
-  const terrain = deep ? [] : terrainCells(tiles, center, zoom, { x: origin.col + offset, y: origin.row + offset });
-  return { signs, radius, terrain, zoom, followsCamera, center };
+  const terrain = terrainCells(tiles, center, zoom, { x: origin.col + offset, y: origin.row + offset });
+  return { signs, radius, terrain, deep, zoom, followsCamera, center };
 }
 
 export type MinimapLayout = ReturnType<typeof minimapLayout>;

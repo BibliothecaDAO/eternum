@@ -10,5 +10,6 @@ export const groundTint = (biomeId: number | undefined, strength: number): UiCol
   colorOf(groundColor(biomeId), strength);
 
 export const GROUND_LINE = colorOf(MAP_GROUND_LINE);
+export const DEEP_GROUND = colorOf("#745794");
 export const UNEXPLORED_GROUND = colorOf("#30204d", 0.86);
 export const UNEXPLORED_LINE = colorOf("#775796", 0.75);

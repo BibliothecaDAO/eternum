@@ -32,8 +32,8 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
   expect(layout.signs).toHaveLength(15);
   expect(layout.signs.map((sign) => sign.tile)).not.toContain(tiles[15]);
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
-  expect(card.children).toHaveLength(15);
-  for (const badge of nonEmpty(card.children)) {
+  expect(card.children).toHaveLength(layout.terrain.length + 15);
+  for (const badge of nonEmpty(card.children.slice(layout.terrain.length))) {
     const mark = badge.kind === "box" && badge.children[0];
     const icon = mark && mark.kind === "box" && mark.children.find((child) => child.kind === "image");
     expect(icon && icon.width * scale).toBeGreaterThanOrEqual(14);
@@ -84,4 +84,23 @@ it("surrounds the first discovery with one ring and eases outward as the army ex
   expect(homeX(half)).toBeCloseTo((homeX(first) + homeX(next)) / 2);
   expect(widenMap(next, next)).toBeUndefined();
   expect(widenMap(next, first)).toBeUndefined();
+});
+
+it("draws lighter explored ground among dark hexes in the Deep even without a site", () => {
+  const ground = tile(45, 80);
+  const layout = minimapLayout({ tiles: [ground], deep: true, scale: 1, markerOf: () => null });
+  expect(layout.terrain).toHaveLength(7);
+  const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
+  const fills = card.children.map((node) => {
+    const hex = node.kind === "box" && node.children[0];
+    if (!hex || hex.kind !== "box" || !hex.paint?.hexagon || !hex.paint.fill) throw new Error("Missing ground");
+    return hex.paint.fill;
+  });
+  const known = layout.terrain.findIndex((cell) => cell.tile === ground);
+  const unexplored = layout.terrain.findIndex((cell) => !cell.tile);
+  expect(fills).toHaveLength(7);
+  const [red, green, blue] = fills[known]!;
+  expect(blue).toBeGreaterThan(red);
+  expect(red).toBeGreaterThan(green);
+  expect(green).toBeGreaterThan(fills[unexplored]![1]);
 });
