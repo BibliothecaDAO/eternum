@@ -5,6 +5,7 @@ import { ActionHighlightDescriptor, ActionType } from "@bibliothecadao/eternum";
 import type { HexPosition } from "@bibliothecadao/types";
 import gsap from "gsap";
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, Scene, Vector3 } from "three";
+import { hexKey } from "../utils/hex-lattice";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { layOnGround, layCopyOnGround } from "./hex-ring";
 import { HIGHLIGHT_LAYER_PALETTES, resolveHighlightLayerPalette } from "./worldmap-interaction-palette";
@@ -34,8 +35,6 @@ interface HighlightRenderLayer {
 
 type IsEntering = (descriptor: ActionHighlightDescriptor) => boolean;
 
-const hexKey = (descriptor: ActionHighlightDescriptor): string => `${descriptor.hex.col},${descriptor.hex.row}`;
-
 const sameOptionalHex = (
   left: { col: number; row: number } | null,
   right: { col: number; row: number } | null,
@@ -52,7 +51,7 @@ const isAlreadyDrawn = (
   drawn: ReadonlyMap<string, ActionHighlightDescriptor>,
 ): boolean =>
   descriptors.length === drawn.size &&
-  descriptors.every((descriptor) => looksTheSame(drawn.get(hexKey(descriptor)), descriptor));
+  descriptors.every((descriptor) => looksTheSame(drawn.get(hexKey(descriptor.hex)), descriptor));
 
 const createMesh = (geometry: BufferGeometry, material: MeshBasicMaterial, renderOrder: number): Mesh => {
   const mesh = new Mesh(geometry, material);
@@ -160,12 +159,12 @@ export class HighlightHexManager {
   highlightHexes(descriptors: ActionHighlightDescriptor[], landEdges: readonly LandEdgeHex[] = []) {
     this.landEdges.draw(landEdges);
     const next = descriptors;
-    const drawn = new Map(this.drawnDescriptors.map((descriptor) => [hexKey(descriptor), descriptor]));
+    const drawn = new Map(this.drawnDescriptors.map((descriptor) => [hexKey(descriptor.hex), descriptor]));
     if (isAlreadyDrawn(next, drawn)) {
       return;
     }
 
-    this.drawLayers(next, (descriptor) => !drawn.has(hexKey(descriptor)));
+    this.drawLayers(next, (descriptor) => !drawn.has(hexKey(descriptor.hex)));
   }
 
   setTeachHex(hex: { col: number; row: number } | null): void {

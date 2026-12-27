@@ -4,10 +4,11 @@ import { interactiveHexMaterial } from "@/three/shaders/border-hex-material";
 import { PerformanceMonitor } from "@/three/utils/performance-monitor";
 import * as THREE from "three";
 import type { MeshBasicNodeMaterial } from "three/webgpu";
+import { hexKey } from "../utils/hex-lattice";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { layOnGround } from "./hex-ring";
 import { plotLookOn, type HoverVisualPalette, type PlotLook } from "./worldmap-interaction-palette";
-import { BiomeType } from "@bibliothecadao/types";
+import { BiomeType, type HexPosition } from "@bibliothecadao/types";
 import { HEX_SIZE } from "@/three/constants";
 import { createFilledHexagonOverlayGeometry } from "@/three/geometry/hexagon-geometry";
 
@@ -26,10 +27,10 @@ const plotBandShape = (look: PlotLook): THREE.BufferGeometry =>
 export class InteractiveHexManager {
   private scene: THREE.Scene;
   // Store all interactive hexes
-  private allHexes: Set<string> = new Set();
-  private hexBuckets: Map<string, Set<string>> = new Map();
+  private readonly allHexes: Map<string, HexPosition> = new Map();
+  private readonly hexBuckets: Map<string, Map<string, HexPosition>> = new Map();
   // Store only currently visible hexes for the current chunk
-  private visibleHexes: Set<string> = new Set();
+  private readonly visibleHexes: Map<string, HexPosition> = new Map();
   private readonly band: THREE.Mesh;
   private bandShape = plotBandShape(plotLookOn(BiomeType.Grassland));
   private hoverAura: Aura;
@@ -41,19 +42,6 @@ export class InteractiveHexManager {
   private useRimLighting: boolean = true; // New feature flag
   private readonly bucketSize = 16;
   private isRenderingAllHexes = false;
-
-  // Phase 1 optimization: Typed array cache to avoid string parsing
-  // Stores [col, row] pairs for all hexes in insertion order
-  private hexCoordsCache: Int32Array = new Int32Array(0);
-  private hexCoordsCount: number = 0;
-  private hexCoordsCapacity: number = 0;
-  // Map from hex string key to index in the coords cache
-  private hexKeyToIndex: Map<string, number> = new Map();
-
-  // Visible hex cache to avoid per-frame string parsing in renderHexes
-  private visibleHexCoordsCache: Int32Array = new Int32Array(0);
-  private visibleHexCoordsCount: number = 0;
-  private visibleHexCoordsCapacity: number = 0;
   private surfaceVisible = true;
   private bareHexes: Set<string> = new Set();
   private litHexes: ReadonlySet<string> = new Set();
@@ -149,26 +137,26 @@ export class InteractiveHexManager {
     this.applyHoverPalette(look.hover);
   }
 
-  public setBandBare(hexCoords: { col: number; row: number }, bare: boolean): void {
-    const key = `${hexCoords.col},${hexCoords.row}`;
+  public setBandBare(hexCoords: HexPosition, bare: boolean): void {
+    const key = hexKey(hexCoords);
     if (bare) this.bareHexes.add(key);
     else this.bareHexes.delete(key);
   }
 
-  public leaveToLight(hexes: readonly { col: number; row: number }[]): void {
+  public leaveToLight(hexes: readonly HexPosition[]): void {
     if (hexes.length === 0 && this.litHexes.size === 0) return;
-    this.litHexes = new Set(hexes.map(({ col, row }) => `${col},${row}`));
+    this.litHexes = new Set(hexes.map(hexKey));
     if (this.isRenderingAllHexes) this.renderAllHexes();
     else this.renderHexes();
   }
 
-  private hasBand({ col, row }: { col: number; row: number }): boolean {
-    const key = `${col},${row}`;
+  private hasBand(hex: HexPosition): boolean {
+    const key = hexKey(hex);
     return !this.bareHexes.has(key) && !this.litHexes.has(key);
   }
 
-  public isHexInteractive(hexCoords: { col: number; row: number }): boolean {
-    const key = `${hexCoords.col},${hexCoords.row}`;
+  public isHexInteractive(hexCoords: HexPosition): boolean {
+    const key = hexKey(hexCoords);
     return this.isRenderingAllHexes ? this.allHexes.has(key) : this.visibleHexes.has(key);
   }
 
@@ -210,77 +198,25 @@ export class InteractiveHexManager {
     return picked && { hexCoords: picked.hexCoords, position: picked.position.clone() };
   }
 
-  private getBucketKey(col: number, row: number): string {
-    const bucketCol = Math.floor(col / this.bucketSize);
-    const bucketRow = Math.floor(row / this.bucketSize);
-    return `${bucketCol},${bucketRow}`;
+  private getBucketKey(hex: HexPosition): string {
+    return hexKey({ col: Math.floor(hex.col / this.bucketSize), row: Math.floor(hex.row / this.bucketSize) });
   }
 
   // Add hex to the global collection of all interactive hexes
-  addHex(hex: { col: number; row: number }) {
-    const key = `${hex.col},${hex.row}`;
-    if (this.allHexes.has(key)) {
-      return;
-    }
+  addHex(hex: HexPosition) {
+    const key = hexKey(hex);
+    if (this.allHexes.has(key)) return;
 
-    this.allHexes.add(key);
-
-    // Phase 1 optimization: Store in typed array cache
-    this.addToHexCoordsCache(key, hex.col, hex.row);
-
-    const bucketKey = this.getBucketKey(hex.col, hex.row);
-    const bucket = this.hexBuckets.get(bucketKey) ?? new Set<string>();
-    bucket.add(key);
-    this.hexBuckets.set(bucketKey, bucket);
-  }
-
-  /**
-   * Phase 1 optimization: Add hex coordinates to typed array cache
-   */
-  private addToHexCoordsCache(key: string, col: number, row: number): void {
-    // Grow cache if needed
-    if (this.hexCoordsCount >= this.hexCoordsCapacity) {
-      const newCapacity = Math.max(1024, this.hexCoordsCapacity * 2);
-      const newCache = new Int32Array(newCapacity * 2); // 2 ints per hex (col, row)
-      if (this.hexCoordsCache.length > 0) {
-        newCache.set(this.hexCoordsCache);
-      }
-      this.hexCoordsCache = newCache;
-      this.hexCoordsCapacity = newCapacity;
-    }
-
-    // Store coordinates
-    const idx = this.hexCoordsCount;
-    this.hexCoordsCache[idx * 2] = col;
-    this.hexCoordsCache[idx * 2 + 1] = row;
-    this.hexKeyToIndex.set(key, idx);
-    this.hexCoordsCount++;
-  }
-
-  /**
-   * Cache visible hex coordinates for fast render iteration.
-   */
-  private addToVisibleHexCoordsCache(col: number, row: number): void {
-    if (this.visibleHexCoordsCount >= this.visibleHexCoordsCapacity) {
-      const newCapacity = Math.max(1024, this.visibleHexCoordsCapacity * 2);
-      const newCache = new Int32Array(newCapacity * 2);
-      if (this.visibleHexCoordsCache.length > 0) {
-        newCache.set(this.visibleHexCoordsCache);
-      }
-      this.visibleHexCoordsCache = newCache;
-      this.visibleHexCoordsCapacity = newCapacity;
-    }
-
-    const idx = this.visibleHexCoordsCount;
-    this.visibleHexCoordsCache[idx * 2] = col;
-    this.visibleHexCoordsCache[idx * 2 + 1] = row;
-    this.visibleHexCoordsCount++;
+    this.allHexes.set(key, hex);
+    const bucketKey = this.getBucketKey(hex);
+    const bucket = this.hexBuckets.get(bucketKey);
+    if (bucket) bucket.set(key, hex);
+    else this.hexBuckets.set(bucketKey, new Map([[key, hex]]));
   }
 
   // Filter visible hexes for the current chunk
   updateVisibleHexes(startRow: number, startCol: number, width: number, height: number) {
     this.visibleHexes.clear();
-    this.visibleHexCoordsCount = 0;
 
     // Calculate chunk boundaries
     const halfWidth = Math.max(0, width) / 2;
@@ -297,27 +233,9 @@ export class InteractiveHexManager {
 
     for (let bucketCol = minBucketCol; bucketCol <= maxBucketCol; bucketCol++) {
       for (let bucketRow = minBucketRow; bucketRow <= maxBucketRow; bucketRow++) {
-        const bucketKey = `${bucketCol},${bucketRow}`;
-        const bucket = this.hexBuckets.get(bucketKey);
-        if (!bucket) continue;
-
-        bucket.forEach((hexString) => {
-          let col: number;
-          let row: number;
-          const cachedIndex = this.hexKeyToIndex.get(hexString);
-          if (cachedIndex !== undefined) {
-            col = this.hexCoordsCache[cachedIndex * 2];
-            row = this.hexCoordsCache[cachedIndex * 2 + 1];
-          } else {
-            const parsed = hexString.split(",").map(Number);
-            col = parsed[0];
-            row = parsed[1];
-          }
-          if (col >= minCol && col <= maxCol && row >= minRow && row <= maxRow) {
-            if (!this.visibleHexes.has(hexString)) {
-              this.visibleHexes.add(hexString);
-              this.addToVisibleHexCoordsCache(col, row);
-            }
+        this.hexBuckets.get(hexKey({ col: bucketCol, row: bucketRow }))?.forEach((hex, key) => {
+          if (hex.col >= minCol && hex.col <= maxCol && hex.row >= minRow && hex.row <= maxRow) {
+            this.visibleHexes.set(key, hex);
           }
         });
       }
@@ -331,14 +249,9 @@ export class InteractiveHexManager {
   clearHexes() {
     this.allHexes.clear();
     this.visibleHexes.clear();
-    this.visibleHexCoordsCount = 0;
     this.hexBuckets.clear();
     this.bareHexes.clear();
     this.isRenderingAllHexes = false;
-
-    // Clear typed array cache
-    this.hexCoordsCount = 0;
-    this.hexKeyToIndex.clear();
     this.drawBands([]);
   }
 
@@ -347,33 +260,20 @@ export class InteractiveHexManager {
   renderAllHexes() {
     this.isRenderingAllHexes = true;
     PerformanceMonitor.begin("renderAllHexes");
-    this.drawBands(
-      Array.from(this.allHexes, (hexString) => {
-        const index = this.hexKeyToIndex.get(hexString);
-        if (index === undefined) throw new Error(`Interactive hex ${hexString} is missing from the coordinate cache`);
-        return { col: this.hexCoordsCache[index * 2], row: this.hexCoordsCache[index * 2 + 1] };
-      }),
-    );
+    this.drawBands(this.allHexes.values());
     PerformanceMonitor.end("renderAllHexes");
   }
 
   renderHexes() {
     this.isRenderingAllHexes = false;
     PerformanceMonitor.begin("renderHexes");
-    this.drawBands(
-      this.surfaceVisible
-        ? Array.from({ length: this.visibleHexCoordsCount }, (_, index) => ({
-            col: this.visibleHexCoordsCache[index * 2],
-            row: this.visibleHexCoordsCache[index * 2 + 1],
-          }))
-        : [],
-    );
+    this.drawBands(this.visibleHexes.values());
     PerformanceMonitor.end("renderHexes");
   }
 
-  private drawBands(hexes: readonly { col: number; row: number }[]): void {
+  private drawBands(hexes: Iterable<HexPosition>): void {
     const open = this.surfaceVisible
-      ? hexes.filter((hex) => this.hasBand(hex)).map(({ col, row }) => this.space.positionForHex({ col, row }))
+      ? [...hexes].filter((hex) => this.hasBand(hex)).map((hex) => this.space.positionForHex(hex))
       : [];
     this.band.visible = open.length > 0;
     this.band.geometry.dispose();
@@ -428,14 +328,5 @@ export class InteractiveHexManager {
     this.allHexes.clear();
     this.visibleHexes.clear();
     this.hexBuckets.clear();
-
-    // Clear typed array cache
-    this.hexCoordsCache = new Int32Array(0);
-    this.hexCoordsCount = 0;
-    this.hexCoordsCapacity = 0;
-    this.hexKeyToIndex.clear();
-    this.visibleHexCoordsCache = new Int32Array(0);
-    this.visibleHexCoordsCount = 0;
-    this.visibleHexCoordsCapacity = 0;
   }
 }

@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import { InteractiveHexManager } from "./interactive-hex-manager";
 import { BiomeType } from "@bibliothecadao/types";
+import { setWorldOrigin } from "../world-origin";
+import { WORLD_HEX_SPACE } from "../utils/utils";
 import { plotLookOn } from "./worldmap-interaction-palette";
 
 const GRASS = plotLookOn(BiomeType.Grassland);
@@ -67,5 +69,24 @@ describe("a buildable hex's band", () => {
     expect(bandOf(scene)).toBeUndefined();
     const raycaster = new THREE.Raycaster(new THREE.Vector3(0, 10, 0), new THREE.Vector3(0, -1, 0));
     expect(manager.pick(raycaster)?.hexCoords).toEqual({ col: 0, row: 0 });
+  });
+});
+
+const LAST_HOME_AT_THE_LARGEST_OFFSET = { col: 3_220_958_164, row: -1_000 };
+
+describe("a tile of the world map", () => {
+  afterEach(() => setWorldOrigin({ col: 0, row: 0 }));
+
+  it("is tapped as itself at the home furthest from the map's centre", () => {
+    const home = LAST_HOME_AT_THE_LARGEST_OFFSET;
+    setWorldOrigin(home);
+    const manager = new InteractiveHexManager(new THREE.Scene(), slopedGround(0));
+    manager.setSurfaceVisibility(false);
+    manager.addHex(home);
+    manager.updateVisibleHexes(home.row, home.col, 48, 48);
+
+    const { x, z } = WORLD_HEX_SPACE.positionForHex(home);
+    const tap = new THREE.Raycaster(new THREE.Vector3(x, 10, z), new THREE.Vector3(0, -1, 0));
+    expect(manager.pick(tap)?.hexCoords).toEqual(home);
   });
 });
