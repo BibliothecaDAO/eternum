@@ -92,7 +92,6 @@ export class Launcher {
     private readonly emblemUrl: string,
   ) {
     this.travel = screen.travel;
-    void screen.interface.readyTravel();
     const cut = (event: Event) => {
       if (isOnControl(event) || (this.travel.flownTo !== null && isEscape(event))) return;
       this.travel.cut();
@@ -127,6 +126,7 @@ export class Launcher {
   async prepareCovered(places: readonly PlaceFiles[], stop: string, told: (share: number) => void): Promise<void> {
     const turn = ++this.turn;
     const isWanted = () => this.turn === turn;
+    void this.screen.interface.readyTravel();
     const held = places
       .filter((files, index) => index === 0 || !drawsOnAPhone() || this.staysOnAPhone(files))
       .slice(0, placesHeld());

@@ -59,5 +59,7 @@ it("keeps the first screen of a phone's link until the match stands, draws and b
   await vi.waitFor(() => expect(covered).toHaveBeenCalled());
   expect(standPlace.mock.lastCall).toEqual([true]);
   expect(document.documentElement.dataset.bootCover).toBeUndefined();
-  await vi.waitFor(() => expect(page.textContent!.toLowerCase()).toContain(words.launcherVictory.home.toLowerCase()));
+  await vi.waitFor(() =>
+    expect(page.querySelector('[role="meter"]')?.getAttribute("aria-label")).toBe(words.launcherVictory.home),
+  );
 });

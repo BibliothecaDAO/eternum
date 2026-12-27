@@ -68,6 +68,12 @@
         --veil: #0a0806;
         --shade: #000000;
         --mist-sky: linear-gradient(#2c1754, #45277a 38%, #2f1a5a 66%, #170b30);
+        --phone-mark: 168px;
+        --phone-bar: 342px;
+        --phone-foot: 46px;
+        --computer-mark: 240px;
+        --computer-bar: 560px;
+        --computer-foot: 40px;
         --bar-height: 52px;
         --bar-shade: drop-shadow(0 5px 5px rgba(4, 2, 12, 0.75));
         --bar-ring-0: -1.8px;
@@ -141,7 +147,7 @@
       }
 
       .boot-shell__mark {
-        --tall: 168px;
+        --tall: var(--phone-mark);
         --foot: calc(150px + env(safe-area-inset-bottom));
         position: absolute;
         inset: 0 0 max(0px, var(--tall) + 2 * var(--foot) - 100dvh);
@@ -175,24 +181,24 @@
 
       #boot-shell footer {
         position: absolute;
-        bottom: calc(46px + env(safe-area-inset-bottom));
+        bottom: calc(var(--phone-foot) + env(safe-area-inset-bottom));
         left: 50%;
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 14px;
-        width: min(342px, 100% - 32px);
+        width: min(var(--phone-bar), 100% - 32px);
         transform: translateX(-50%);
       }
 
       @media (min-width: 1024px) and (orientation: landscape), (min-width: 1440px) {
         .boot-shell__mark {
-          --tall: 240px;
+          --tall: var(--computer-mark);
         }
 
         #boot-shell footer {
-          bottom: 40px;
-          width: 560px;
+          bottom: var(--computer-foot);
+          width: var(--computer-bar);
         }
       }
 

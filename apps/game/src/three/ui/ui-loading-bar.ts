@@ -1,8 +1,12 @@
 import { type Stops, VIOLET_LINE, TILE_SHADOW, tileCut, tileInsets, tileRimLayers, VIOLET } from "./ui-tile-pen";
 import { MIST_COLORS } from "@/tokens";
 
-const HEIGHT = 52;
-const PICTURE = { width: 160, height: HEIGHT };
+export const LOADING_SCREEN = {
+  phone: { mark: 168, clearOfMark: 150, bar: 342, foot: 46 },
+  computer: { mark: 240, clearOfMark: 150, bar: 560, foot: 40 },
+} as const;
+export const LOADING_BAR_HEIGHT = 52;
+const PICTURE = { width: 160, height: LOADING_BAR_HEIGHT };
 
 const rounded = (value: number): number => Math.round(value * 100) / 100;
 const px = (value: number): string => `${rounded(value)}px`;
@@ -20,11 +24,19 @@ const rimRings = (): Record<string, string> =>
     ]),
   );
 
+const screenSizes = (device: string, { mark, bar, foot }: Record<"mark" | "bar" | "foot", number>) => ({
+  [`${device}-mark`]: px(mark),
+  [`${device}-bar`]: px(bar),
+  [`${device}-foot`]: px(foot),
+});
+
 export const loadingBar = (): Record<string, string> => {
   const { face, line } = tileInsets(PICTURE);
   return {
     "mist-sky": gradient(MIST_COLORS.sky),
-    "bar-height": px(HEIGHT),
+    ...screenSizes("phone", LOADING_SCREEN.phone),
+    ...screenSizes("computer", LOADING_SCREEN.computer),
+    "bar-height": px(LOADING_BAR_HEIGHT),
     "bar-shade": `drop-shadow(${["0", px(TILE_SHADOW.down), px(TILE_SHADOW.blur / 2), TILE_SHADOW.color].join(" ")})`,
     ...rimRings(),
     "bar-face": px(face),

@@ -1,5 +1,6 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, row, stack, type UiBox, type UiColor } from "../ui-node";
+import { column, row, stack, type UiBox, type UiColor, type UiElement } from "../ui-node";
+import { framedBarOf } from "./framed-bar";
 
 export interface BarOptions {
   label?: string;
@@ -12,6 +13,7 @@ export interface BarOptions {
   height?: number;
   width?: number;
   grow?: number;
+  framed?: { width: number };
 }
 
 const LEAST_EDGED = 6;
@@ -19,8 +21,23 @@ const SEGMENT_GAP = 1.5;
 
 export const barOf =
   (look: UiLook) =>
-  ({ label, value, max, tint = "good", track, gain = 0, segment, height = 6, width, grow }: BarOptions): UiBox => {
+  ({
+    label,
+    value,
+    max,
+    tint = "good",
+    track,
+    gain = 0,
+    segment,
+    height = 6,
+    width,
+    grow,
+    framed,
+  }: BarOptions): UiBox => {
     const held = shareOf(value ?? 0, max);
+    const element: UiElement | undefined =
+      label === undefined ? undefined : { tag: "div", label, attributes: meterAttributes(value, max) };
+    if (framed) return framedBarOf(look)(held, framed.width, element);
     const gained = value === null ? 0 : Math.min(1 - held, shareOf(gain, max));
     const radius = height / 2;
     const litBy = (tone: UiTint) => {
@@ -50,7 +67,7 @@ export const barOf =
         width,
         grow,
         height,
-        element: label === undefined ? undefined : { tag: "div", label, attributes: meterAttributes(value, max) },
+        element,
       },
     );
   };

@@ -102,6 +102,13 @@ export const SHELL_COLORS: Palette = {
 export const MIST_COLORS = {
   sky: ["#2c1754", "#45277a 38%", "#2f1a5a 66%", "#170b30"],
   well: ["#221e2c", "#0d0a15"],
+  cloud: {
+    deep: [0.092, 0.046, 0.205],
+    body: [0.19, 0.095, 0.4],
+    lit: [0.4, 0.24, 0.74],
+    warm: [0.6, 0.27, 0.72],
+    heart: [0.42, 0.22, 0.95],
+  },
 } as const;
 
 export const STAMINA_SEGMENT = 30;

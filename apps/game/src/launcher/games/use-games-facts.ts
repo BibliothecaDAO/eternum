@@ -22,15 +22,9 @@ import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePurse } from "../use-purse";
 import { type GameDoor, GAMES_IN_ORDER, type GamesByMode, type GamesFacts, type OpenGame } from "./games-screen";
-import { waitForTheMatch } from "../standing";
 import { useBlitzGames } from "./use-blitz-games";
 
 const NEXT_SEASON = "next-season";
-
-const enterTheRealm = (): void => {
-  letGoOfTheGate();
-  void waitForTheMatch();
-};
 
 const dayOf = (game: DirectoryGame, now: number) => seasonDayLabel(directoryDay(game, now).day, seasonDaysOf(game));
 
@@ -68,7 +62,7 @@ const useGameDoor = ({ signedIn, opening }: PlayFacts) => {
     if (verb === "results") return { word: words.app.results, press: () => navigate(resultsHref(gameRefOf(game))) };
     if (!isGameLive(game)) return opening && !isRehearsal(game) ? toGate : null;
     const href = verb === "resume" ? realmHref(game) : entryHref(game);
-    if (isAtTheGate) return { word: words.app.enter, href, press: enterTheRealm };
+    if (isAtTheGate) return { word: words.app.enter, href, press: letGoOfTheGate };
     return {
       word: signedIn && verb === "play" ? words.homeStep.found : words.app.enter,
       href: signedIn ? href : undefined,

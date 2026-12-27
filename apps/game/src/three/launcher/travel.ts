@@ -81,8 +81,7 @@ export class Travel {
     const { closed, drift, words, fades, stage } = this;
     return {
       mist: fades ? 0 : smooth(closed),
-      still: fades ? closed : 0,
-      darkness: stage === "covered" ? clamped(this.seconds / WAITING_WORDS) : 0,
+      fade: fades ? smooth(closed) : 0,
       words,
       wordsStay: stage === "leaves" || stage === "goesIn",
       drift,
@@ -95,7 +94,6 @@ export class Travel {
     if (this.stage !== "leaves") {
       this.leftFrom = { offset: this.offset, words: this.words };
       this.enter("leaves");
-      if (this.fades) this.cover();
     }
     return this.stage === "leaves" ? new Promise((covered) => void this.waiting.add(covered)) : Promise.resolve();
   }
@@ -156,7 +154,7 @@ export class Travel {
   advance(seconds: number): void {
     const step = Math.min(seconds, LONGEST_FRAME);
     this.seconds += step;
-    this.drift += step;
+    if (!this.fades) this.drift += step;
     if (this.stage === "leaves") this.close(step);
     else if (this.stage === "covered") this.words = clamped(this.seconds / WAITING_WORDS);
     else if (this.stage === "arrives") this.uncover(step);
@@ -175,7 +173,7 @@ export class Travel {
   private get offset(): Offset {
     if (this.stage === "leaves") {
       const { offset } = this.leftFrom;
-      const share = clamped(this.seconds / CLOSING) ** 2;
+      const share = this.fades ? 0 : clamped(this.seconds / CLOSING) ** 2;
       return {
         distance: offset.distance * between(1, GOING_IN.distance, share),
         turn: offset.turn + GOING_IN.turn * share,
@@ -193,7 +191,7 @@ export class Travel {
   }
 
   private close(step: number): void {
-    this.closed += step / CLOSING;
+    this.closed += step / (this.fades ? FADING : CLOSING);
     this.words = this.leftFrom.words * (1 - clamped(this.seconds / OLD_WORDS_GONE));
     if (this.closed >= 1) this.cover();
   }

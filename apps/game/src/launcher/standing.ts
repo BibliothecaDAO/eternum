@@ -221,13 +221,6 @@ export const liftFirstScreenOffTheGate = (): void => {
     .catch(() => undefined);
 };
 
-export async function waitForTheMatch(): Promise<void> {
-  if (useCrossing.getState().crossing !== "waiting" || !drawsOnAPhone()) return;
-  const isWanted = () => isAskedFor("gate");
-  const walker = await launcher;
-  if (walker && isWanted()) await waitInTheMist(walker, isWanted);
-}
-
 async function reportOpenedWith(walker: Launcher): Promise<void> {
   const loaded = await Promise.allSettled(
     OPENING_PLACES.map(async (place) => ({ place, files: await PLACE_FILES[place]() })),

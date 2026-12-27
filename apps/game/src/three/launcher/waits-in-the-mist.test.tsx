@@ -50,7 +50,9 @@ it.each([true, false])(
     await vi.waitFor(() =>
       expect(useStandingPlace.getState()).toMatchObject({ wanted: "gate", standing: null, drawn: true }),
     );
-    await vi.waitFor(() => expect(page.textContent!.toLowerCase()).toContain(words.doorway.entering.toLowerCase()));
+    await vi.waitFor(() =>
+      expect(page.querySelector('[role="meter"]')?.getAttribute("aria-label")).toBe(words.doorway.entering),
+    );
     expect(loadsGate).not.toHaveBeenCalled();
   },
 );
