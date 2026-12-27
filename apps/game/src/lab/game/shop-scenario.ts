@@ -15,6 +15,7 @@ import { SPIRE_ARMY, SPIRE_DAY_NOW } from "@/ui/features/frontier/spire-fixture"
 import { fragmentGiftEventId, type GiftedSealCode } from "@realms-world/identity";
 import { freshPlace, LAB_GAME, wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { type AbiItem, decodeCommandValue } from "@/testing/frontier/command-abi";
+import { labQuestRulesFact } from "./quest-scenario";
 import { seedArmyRelics } from "./relics-scenario";
 import { spireScenario } from "./spire-scenario";
 import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
@@ -41,6 +42,7 @@ export const shopScenario = (): LabScenario => {
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   holdFragments(store, spire.player, FRAGMENTS_HELD);
   store.applyFacts([
+    labQuestRulesFact(),
     accountItemHeld(spire.player, "StaminaRefill", INITIAL_REFILLS),
     ...seedArmyRelics(spire.startsAt),
     ...musteredInFirstSlot(store, army, spire.startsAt),
