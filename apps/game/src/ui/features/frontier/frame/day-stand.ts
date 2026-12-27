@@ -11,7 +11,7 @@ import { sharedWords } from "@bibliothecadao/types";
 import type { BoonToday } from "../day/boon-face";
 import { boonMark } from "./boon-marks";
 import { art, HUD_PART, shownMark, toneColor } from "./frame-marks";
-import { type DayView, dayTip, GIFT_ON_THE_SUN, questAttributes, type QuestView } from "./top-bar";
+import { type DayView, dayTip, GIFT_ON_THE_SUN, questAttributes, type QuestView, timeLeftShort } from "./top-bar";
 
 export const DAY_STAND_WIDTH = 320;
 
@@ -66,7 +66,7 @@ const boonPiece = (look: HudLook, boon: BoonToday, press: () => void, width?: nu
 const questPiece = (look: HudLook, quest: QuestView): UiBox => {
   const waits = quest.waits && at(kitOf(look).badge({ word: "1", label: quest.label, tint: "good" }), 22, -8);
   const picture = stack([art(quest.icon, 28), waits], { width: 28, height: 28 });
-  return hungPiece(look, picture, nameTag(look, words.dayBanner.quest, quest.count?.shown ?? quest.badge?.value), {
+  return hungPiece(look, picture, nameTag(look, words.dayBanner.quest, quest.badge?.value), {
     key: "quest",
     label: quest.label,
     press: quest.press,
@@ -79,17 +79,16 @@ const dialFace = (look: HudLook, { clock, giftWaits, open, press }: DayView): Ui
   const { radius, at: middle } = STAGE.dial;
   const across = radius * 2;
   const spoken = `${words.day} ${clock.day ?? sharedWords.unknown}`;
-  const reading = words.dayLeftCompact(clock.secondsLeft);
-  const left = words.dayLeft(clock.secondsLeft);
+  const left = timeLeftShort(clock);
   const told = column(
     [
       text(spoken, titled(look.type.strong), look.tone.ink, { lines: 1 }),
-      reading !== "" &&
-        text(words.phraseText({ ...left, reading }), look.type.labelStrong, toneColor(look, clock.tone), {
+      left &&
+        text(left, look.type.labelStrong, toneColor(look, clock.tone), {
           lines: 1,
           element: {
             tag: "span",
-            label: `${spoken} · ${words.phraseText(left)}`,
+            label: `${spoken} · ${words.phraseText(words.dayLeft(clock.secondsLeft))}`,
             attributes: { role: "timer", "data-tone": clock.tone },
           },
         }),

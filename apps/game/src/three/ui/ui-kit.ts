@@ -458,7 +458,6 @@ export const kitOf = (look: UiLook) => {
     switch: switchOf(look),
     price: priceOf(look),
     placeBar: placeBarOf(look),
-    wordPlate,
     ...overSceneOf(look),
     notice: noticeOf(look),
     ...cardsOf(look),

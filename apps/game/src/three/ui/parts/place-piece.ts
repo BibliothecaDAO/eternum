@@ -1,13 +1,24 @@
 import type { UiLook } from "../ui-look";
-import { image, row, stack, text, type UiBox, type UiElement, type UiNode, type UiTextStyle } from "../ui-node";
+import {
+  image,
+  row,
+  stack,
+  text,
+  type UiBox,
+  type UiColor,
+  type UiElement,
+  type UiNode,
+  type UiTextStyle,
+} from "../ui-node";
 import { type BadgeOptions, cornerBadgeOf } from "./badge";
 import { LIT_ICON, litPartOf } from "./lit-part";
 import { plateOf } from "./plate";
 
 const FAINT = 0.6;
-const WORD = { size: 12, line: 15 } as const;
+const WORD = { size: 13, line: 16 } as const;
+const READING = { size: 14, line: 18 } as const;
 
-interface PlacePieceSize {
+export interface PlacePieceSize {
   width: number;
   height: number;
   icon: number;
@@ -18,6 +29,7 @@ interface PlacePieceSize {
 interface PlacePieceOptions {
   word: string;
   iconUrl: string;
+  reading?: { word: string; tint: UiColor };
   count?: BadgeOptions;
   beside?: UiNode;
   faint?: boolean;
@@ -62,8 +74,10 @@ export const placePieceOf = (look: UiLook) => {
     { width, height, icon, iconTop, wordFoot }: PlacePieceSize,
   ): UiBox[] => {
     const centred = (node: UiNode, top: number): UiBox => row([node], { width, justify: "center", offset: [0, top] });
+    const { reading } = options;
+    const told = reading && text(reading.word, { ...wordStyle, ...READING }, reading.tint, { lines: 1 });
     return [
-      centred(picture(options, icon), iconTop),
+      told ? centred(told, iconTop + (icon - READING.line) / 2) : centred(picture(options, icon), iconTop),
       centred(text(options.word, wordStyle, tone.ink, { lines: 1 }), height - wordFoot),
     ];
   };

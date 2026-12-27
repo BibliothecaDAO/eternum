@@ -154,7 +154,7 @@ export const windowsOf = (look: UiLook) => {
         isGiven(body) &&
           column(body, {
             paint: reading ? look.surface.paper.rest : undefined,
-            pad: [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : RIM, INSIDE],
+            pad: [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : reading ? RIM : 0, INSIDE],
             scroll: {},
           }),
         hasFoot && line(),

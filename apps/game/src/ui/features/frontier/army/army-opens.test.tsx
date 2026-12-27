@@ -106,6 +106,7 @@ const spectate = async () => {
 };
 /** The army's row on a desktop, its token on a phone. */
 const pickInDock = async () => {
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-place-key="armies"]')?.click());
   await act(async () =>
     [...host.querySelectorAll<HTMLButtonElement>("button")]
       .find((each) => each.getAttribute("aria-label") === "5,000 Knights")!
@@ -232,14 +233,13 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
   });
 
   const place = async (word: string) => {
-    const direct = [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button, [data-hud-menu]')].find(
-      (button) => button.getAttribute("aria-label") === word || button.textContent?.endsWith(word),
-    );
-    if (direct) {
-      await act(async () => direct.click());
-      return;
-    }
-    await act(async () => host.querySelector<HTMLButtonElement>('button[data-hud-menu][aria-label="Menu"]')!.click());
+    const placeNamed = (name: string) =>
+      [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button')].find(
+        (button) => button.getAttribute("aria-label") === name || button.textContent?.endsWith(name),
+      );
+    const direct = placeNamed(word);
+    await act(async () => (direct ?? placeNamed(words.menu)!).click());
+    if (direct) return;
     await act(async () =>
       host.querySelector<HTMLButtonElement>(`section[aria-label="Menu"] button[aria-label="${word}"]`)!.click(),
     );
@@ -277,10 +277,10 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
 
   // Owner, 27 October 2026: "tapping/clicking any selectable thing (army, structure, site) always selects it and closes
   // whatever sheet belonged to the previous selection". A transfer to it is the hold's (or a desktop's right-click).
-  it("selects the realm a tap lands on beside the picked army, the page and the army's row put away", async () => {
+  it("selects the realm a tap lands on beside the picked army, the army's panel and its row put away", async () => {
     const store = await renderHud();
     await select(ARMY);
-    await place("Research");
+    await act(async () => details()!.click());
     expect(openPage()).not.toBeNull();
 
     const realm = [...store.rows("Structure")].find((structure) => structure.base.category === 1)!;

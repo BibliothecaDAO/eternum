@@ -20,7 +20,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
 import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
-import { aspectChatRoom, aspects, BUILDINGS_CENTER } from "@bibliothecadao/types";
+import { aspectChatRoom, aspects, BUILDINGS_CENTER, layerName } from "@bibliothecadao/types";
 import {
   viewport,
   host,
@@ -126,9 +126,7 @@ it.each([1440, 390])("watches no page-wide change, at %i px, before and after Re
   viewport.set(width);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  await act(async () =>
-    host.querySelector<HTMLButtonElement>('[aria-label="Places"] button[aria-label="Research"]')!.click(),
-  );
+  await openPlaceOf(width, wordTable.research);
   expect(document.querySelector('section[aria-label="Research"]')).not.toBeNull();
   const targets = watched.mock.calls.map(([target]) => target);
   watched.mockRestore();
@@ -310,24 +308,19 @@ it("gives a phone Realm beside one layer menu under its pill, whose presses swit
   expect(surfaceNamed("Feed")).toBeNull();
 });
 
-it("opens and closes a place from a phone's bar, and marks the one shown there and on the Menu", async () => {
+it("keeps the place the player stands in lit on a phone's bar while a page is open, and shuts its list on a change of view", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   const shown = () => host.querySelector('[aria-label="Places"] [aria-current="page"]')?.getAttribute("aria-label");
-  const menuButton = () => host.querySelector<HTMLButtonElement>("button[data-hud-menu]")!;
-  expect(shown()).toBe("Map view, Surface");
-  expect(menuButton().getAttribute("aria-current")).toBeNull();
-  await pressPlace("Research");
-  expect(surfaceNamed("Research")).not.toBeNull();
-  expect(shown()).toBe("Research");
-  await pressPlace("Research");
-  expect(surfaceNamed("Research")).toBeNull();
+  const standsAt = `${wordTable.mapView}, ${layerName(0)}`;
+  expect(shown()).toBe(standsAt);
+  await fromMenu(wordTable.research);
+  expect(surfaceNamed(wordTable.research)).not.toBeNull();
+  expect(shown()).toBe(standsAt);
   await fromMenu("Today");
-  expect(menuButton().getAttribute("aria-current")).toBeNull();
   expect(host.querySelector('button[aria-label="Today"]')?.getAttribute("aria-expanded")).toBe("true");
-  await fromMenu(wordTable.settingsWord);
-  expect(menuButton().getAttribute("aria-current")).toBe("page");
+  expect(shown()).toBe(standsAt);
 });
 
 it("keeps a computer's chat open under a page, whichever opens first, until the chat's own bar folds it", async () => {
@@ -357,7 +350,7 @@ it("closes a popover first and the page under it next, one Escape each", async (
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   const popovers = () => document.querySelectorAll("[data-surface-deep-switch]").length;
-  await pressPlace("Season");
+  await fromMenu("Season");
   expect(surfaceNamed(words.seasonBoard.phoneTitle)).not.toBeNull();
   await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
   expect([popovers(), surfaceNamed(words.seasonBoard.phoneTitle) !== null]).toEqual([1, true]);
@@ -384,7 +377,7 @@ it("closes the open popover when the player goes from the map to the Realm", asy
 
 const pressPlace = (word: string) =>
   act(async () =>
-    [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button, [data-hud-menu]')]
+    [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button')]
       .find((button) => button.getAttribute("aria-label") === word || button.textContent?.endsWith(word))!
       .click(),
   );
@@ -398,7 +391,7 @@ it.each([
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  await pressPlace(place);
+  await fromMenu(place);
   const page = surfaceNamed(title)!;
   expect(page.hasAttribute("data-kit-sheet")).toBe(true);
   await act(async () => page.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
@@ -427,6 +420,24 @@ const fromMenu = async (word: string) => {
   await pressPlace("Menu");
   await act(async () => menuRow(word).click());
 };
+const openPlaceOf = (width: number, word: string) => (width < 1024 ? fromMenu(word) : pressPlace(word));
+const showArmies = async (width: number) => {
+  if (width < 1024) await pressPlace(wordTable.armies);
+};
+
+it("swaps a phone's bar for its armies, and Back lets the army go and brings the bar home", async () => {
+  viewport.set(390);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  await renderHud();
+  const standing = () =>
+    [wordTable.hud.places, wordTable.armies].map((name) => host.querySelector(`[aria-label="${name}"][role]`) !== null);
+  expect(standing()).toEqual([true, false]);
+  await showArmies(390);
+  expect(standing()).toEqual([false, true]);
+  await act(async () => host.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.hud.back}"]`)!.click());
+  expect(standing()).toEqual([true, false]);
+  expect(useUIStore.getState().entityActions.selectedEntityId).toBeNull();
+});
 
 it("opens a phone's Shop from the Menu as a page, which its × closes", async () => {
   viewport.set(390);
@@ -523,7 +534,8 @@ it("closes the Menu's Today with the system back, and the next back leaves the g
 it("keeps one entry while the places swap pages, and one back closes the last", async () => {
   await enterFromAnotherPage();
   await fromMenu("Feed");
-  for (const place of ["Chat", "Research"]) await pressPlace(place);
+  await pressPlace("Chat");
+  await fromMenu("Research");
   await pressPlace("Menu");
   await historySettles();
   expect(surfaceNamed("Menu")).not.toBeNull();
@@ -541,7 +553,7 @@ it("leaves no entry behind however often pages open and close", async () => {
     await pressPlace("Menu");
     await fromMenu("Today");
     await closeFrame("Today");
-    await pressPlace("Season");
+    await fromMenu("Season");
     await fromMenu("Feed");
     await closeFrame("Feed");
     await historySettles();
@@ -622,12 +634,14 @@ it.each([1440, 390])("keeps the armies dock visible in both map and Realm views 
   viewport.set(width);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
+  await showArmies(width);
+  const armies = () => host.querySelector('[role="navigation"][aria-label="Armies"]');
+  expect(armies()).not.toBeNull();
   await act(async () => {
     window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
     window.dispatchEvent(new Event("urlChanged"));
   });
-  expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
+  expect(armies()).not.toBeNull();
 });
 
 const DeploySheetOpen = () => {
@@ -641,6 +655,7 @@ it.each([1440, 390])(
     viewport.set(width);
     window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
     await renderHud();
+    await showArmies(width);
     const openSlots = () => [
       ...host.querySelectorAll(`[aria-label="Armies"] button[aria-label="${wordTable.deployWord}"]`),
     ];

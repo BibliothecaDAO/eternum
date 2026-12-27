@@ -1134,23 +1134,71 @@ describe("lab-hud-devices", () => {
     expect(MAP_LEAST_SHARE).toBe(HUD_MAP_LEAST_SHARE);
   });
 
-  it("fails a state that leaves the map under its least share, Chat's sheet as any other", () => {
+  it("fails a state that leaves the map under its least share", () => {
     const menu = steps.find((step) => step.name === "menu").verify;
     expect(menu(share(24.9)).status).toBe("failed");
     expect(menu(share(25)).status).toBe("completed");
-    const chat = steps.find((step) => step.name === "chat").verify;
-    expect(chat(share(8.6)).status).toBe("failed");
-    expect(chat(share(25)).status).toBe("completed");
     expect(menu({ played: { share: { canvas: false, map: 0 } } }).status).toBe("blocked");
+  });
+
+  const chatPage = (presses) => {
+    const { document } = new JSDOM(`<main><button data-chat-strip></button></main>`).window;
+    const pane = () => document.querySelector("[data-chat-pane]");
+    const open = () => {
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<section data-chat-pane><input><button aria-label="${words.close}"></button></section>`,
+      );
+      pane()
+        .querySelector("button")
+        .addEventListener("click", () => pane().remove());
+    };
+    document.querySelector("[data-chat-strip]").addEventListener("click", () => (pane() ? pane().remove() : open()));
+    return {
+      read: (expression) => {
+        const value = runInNewContext(expression, { document });
+        return typeof value === "string" ? JSON.parse(value) : value;
+      },
+      run: ([verb, target, value]) => {
+        if (verb === "fill") {
+          document.querySelector(target).value = value;
+          return;
+        }
+        presses.push([verb, target]);
+        document.querySelector(target).click();
+      },
+      tapPlace: (word) => {
+        presses.push(["place", word]);
+        if (word === words.chatWord) open();
+      },
+    };
+  };
+
+  it("asks of Chat that it opens, takes what is written and closes back to the match", async () => {
+    const chat = steps.find((step) => step.name === "chat");
+    setViewport({ width: 390, height: 844 });
+    try {
+      const browser = {
+        ...chatPage([]),
+        press: () => undefined,
+        mapShare: () => ({ canvas: true, map: 60 }),
+      };
+      const played = await chat.play({ browser, extraScreenshot: () => "written.jpg" });
+      expect(chat.verify({ played }).status).toBe("completed");
+      expect(chat.verify({ played: { ...played, opened: false } }).status).toBe("failed");
+      expect(chat.verify({ played: { ...played, written: "" } }).status).toBe("failed");
+      expect(chat.verify({ played: { ...played, closed: false } }).status).toBe("failed");
+      expect(chat.verify({ played: { ...played, ...share(0).played } }).status).toBe("failed");
+    } finally {
+      setViewport({ width: 1920, height: 1080 });
+    }
   });
 
   const pressesOf = async (viewport) => {
     const presses = [];
     const browser = {
+      ...chatPage(presses),
       press: () => undefined,
-      run: ([verb, target]) => presses.push([verb, target]),
-      clickTab: (name) => presses.push(["tab", name]),
-      tapPlace: (word) => presses.push(["place", word]),
       mapShare: () => ({ canvas: true, map: 60 }),
       hudLayout: () => ({ parts: Object.fromEntries(presses.map((press) => [press.join(" "), {}])) }),
     };
@@ -1158,7 +1206,7 @@ describe("lab-hud-devices", () => {
     vi.useFakeTimers();
     try {
       for (const name of ["chat", "menu"]) {
-        const playing = steps.find((step) => step.name === name).play({ browser });
+        const playing = steps.find((step) => step.name === name).play({ browser, extraScreenshot: () => "still.jpg" });
         await vi.runAllTimersAsync();
         await playing;
       }
@@ -1489,6 +1537,7 @@ describe("a place pressed in the testnet game (s1-testnet)", () => {
       },
       click: press("button:not([role])"),
       clickTab: press('[role="tab"]'),
+      showPlaces: () => {},
       observe: () => ({ playable: true, scene: scene(), rendered: scene(), drawnMsAgo: 16, place, timeOrigin: 1 }),
     };
     return { browser, pressed };
@@ -1614,6 +1663,7 @@ describe("a place pressed under a standing popup", () => {
     const browser = {
       read: (expression) => JSON.parse(dom.window.eval(expression)),
       observe: () => seen,
+      showPlaces: () => {},
       press: (key) => {
         presses.push(key);
         popup()?.remove();

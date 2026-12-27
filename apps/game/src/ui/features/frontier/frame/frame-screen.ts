@@ -37,6 +37,7 @@ const COLUMN_GAP = 16;
 const TABLET_RAIL = 380;
 const SIDE_COLUMN = 360;
 const SIDE_RAIL = 64;
+const RAIL_BADGE_ROOM = 8;
 const TRAY_SHARE = 0.35;
 const PAGE_SHARE = 0.52;
 const TALL_SHARE = 0.72;
@@ -58,6 +59,7 @@ const FILLS: ReadonlySet<HudGroup> = new Set([
   "lesson",
   "notice",
   "sheet",
+  "menu",
   "realmCard",
   "today",
 ]);
@@ -106,9 +108,8 @@ export interface FrameView {
   partIn: (name: FramePlaceName) => FramePart | null;
   coveredByWeb: boolean;
   picked: Picked;
-  armiesRise: number;
+  shieldsRise: number;
   groups: FrameGroups;
-  menuPage: ((width: number, room: number) => UiNode) | null;
   layers: { middle: number; draw: (width: number) => UiNode } | null;
 }
 
@@ -123,10 +124,7 @@ const drawOf = (look: HudLook, view: FrameView, group: HudGroup): DrawGroup | nu
     const stood = view.partIn(place);
     return stood && (({ width, room }) => stood.build({ width, height: room, look }));
   };
-  if (group === "sheet") {
-    const { menuPage } = view;
-    return menuPage ? ({ width, room }) => menuPage(width, room) : (part("page") ?? part("sheet"));
-  }
+  if (group === "sheet") return part("page") ?? part("sheet");
   return group in STOOD ? part(STOOD[group as StoodGroup]) : view.groups[group as keyof FrameGroups];
 };
 
@@ -188,12 +186,13 @@ const isMenuAtTheTop = (view: FrameView, seats: HudSeats): boolean => {
 };
 
 const roomFor = (group: HudGroup, view: FrameView, height: number): number => {
+  if (view.form === "sideways" && (group === "sheet" || group === "menu")) return height - SIDEWAYS_FOOT;
   if (group === "sheet") {
-    if (view.form === "sideways") return height - SIDEWAYS_FOOT;
-    return Math.round(height * (view.partIn("page")?.size === "tall" ? TALL_SHARE : PAGE_SHARE));
+    if (view.partIn("page")?.size !== "tall") return Math.round(height * PAGE_SHARE);
+    return view.form === "phone" ? height : Math.round(height * TALL_SHARE);
   }
   if (group === "tray") return Math.round(height * TRAY_SHARE);
-  return ["realmCard", "questCard", "today"].includes(group) ? Math.round(height * TALL_SHARE) : height;
+  return ["realmCard", "questCard", "today", "menu"].includes(group) ? Math.round(height * TALL_SHARE) : height;
 };
 
 const spaceFor = (view: FrameView, { group }: Standing, width: number, height: number): GroupSpace => ({
@@ -203,10 +202,16 @@ const spaceFor = (view: FrameView, { group }: Standing, width: number, height: n
 });
 
 const barOf = (look: HudLook, view: FrameView, line: readonly Standing[], width: number, height: number): UiBox => {
+  const besideStores = new Map(
+    line
+      .filter(({ group }) => group !== "stock")
+      .map((each) => [each, nodesOf(each, spaceFor(view, each, width, height))]),
+  );
+  const left = width - [...besideStores.values()].reduce((taken, nodes) => taken + widthOf(nodes, 0), 0);
   const on = (side: ReturnType<typeof sideOf>) =>
     line
       .filter(({ seat }) => sideOf(seat) === side)
-      .flatMap((each) => nodesOf(each, spaceFor(view, each, width, height)));
+      .flatMap((each) => besideStores.get(each) ?? nodesOf(each, spaceFor(view, each, left, height)));
   return barAcross(look, { left: on("left"), middle: on("middle"), right: on("right") }, width);
 };
 
@@ -288,22 +293,8 @@ const bandOf = (view: FrameView, standing: readonly Standing[], width: number, h
   return bands;
 };
 
-const bandsUpFrom = (
-  look: HudLook,
-  view: FrameView,
-  standing: readonly Standing[],
-  seats: HudSeats,
-  width: number,
-  height: number,
-): UiNode[] => {
-  const armiesLine = standing.some(({ group }) => group === "armies") ? seatOf(view.form, "armies", seats)!.line : -1;
-  const isOver = ({ seat }: Standing) => seat.line > armiesLine;
-  const bands = (of: readonly Standing[]) => bandOf(view, of, width, height).toReversed();
-  const over = bands(standing.filter(isOver));
-  if (armiesLine < 0 || over.length === 0) return bands(standing);
-  const clearOfFigures = column(over, { gap: GAP, pad: [0, 0, view.armiesRise, 0] });
-  return [clearOfFigures, ...bands(standing.filter((each) => !isOver(each)))];
-};
+const bandsUpFrom = (view: FrameView, standing: readonly Standing[], width: number, height: number): UiNode[] =>
+  bandOf(view, standing, width, height).toReversed();
 
 const openedWithin =
   (most: number) =>
@@ -343,7 +334,7 @@ const uprightFrame = (
   const footTop = height - keyboard - foot - heightWithin(column(edge, { gap: GAP }), inner) - GAP;
   const least = Math.round(height * PAGE_SHARE);
   const aboveIn = (room: number, groups: readonly Standing[] = feet) =>
-    column(bandsUpFrom(look, view, groups.filter(inside).map(openedWithin(room)), seats, inner, height), { gap: GAP });
+    column(bandsUpFrom(view, groups.filter(inside).map(openedWithin(room)), inner, height), { gap: GAP });
   const standingAbove = heightWithin(
     aboveIn(
       least,
@@ -409,6 +400,7 @@ const sidewaysFrame = (
     [
       column(places ? nodesOf(places, spaceFor(view, places, SIDE_RAIL, room)) : [], {
         width: SIDE_RAIL,
+        pad: [RAIL_BADGE_ROOM, 0, 0, 0],
         element: { tag: "div", attributes: HUD_COLUMN_MARK },
       }),
       lessonOverMap(
@@ -426,7 +418,7 @@ const sidewaysFrame = (
               ],
               { gap: GAP },
             ),
-            column([view.layers?.draw(LAYER_MENU.phone), ...bandsUpFrom(look, view, feet, seats, SIDE_COLUMN, room)], {
+            column([view.layers?.draw(LAYER_MENU.phone), ...bandsUpFrom(view, feet, SIDE_COLUMN, room)], {
               gap: GAP,
             }),
             SIDE_COLUMN,
@@ -457,7 +449,7 @@ const desktopFrame = (
 ): UiBox => {
   const inner = width - EDGE * 2;
   const top = EDGE * 2 + BAR;
-  const railWidth = view.menuPage ? MENU_LIST_WIDTH : view.partIn("page")?.size === "wide" ? WIDE_RAIL : RAIL;
+  const railWidth = view.groups.menu ? MENU_LIST_WIDTH : view.partIn("page")?.size === "wide" ? WIDE_RAIL : RAIL;
   const stands = (group: HudGroup) => standing.some((each) => each.group === group);
   const footed = standing.filter(({ seat }) => seat.at === "bottom" && seat.line === 0);
   const foot = footed.flatMap((each) => nodesOf(each, spaceFor(view, each, inner, height)));
@@ -525,7 +517,7 @@ const desktopFrame = (
     });
     const marks = side === "middle" ? (atTop ? {} : HUD_FOOT_MARK) : atTop ? HUD_COLUMN_MARK : {};
     const held = column(fromTop(rows, atTop), {
-      gap: side !== "middle" ? COLUMN_GAP : !atTop && stands("armies") ? view.armiesRise + GAP : UNDER_BAR_GAP,
+      gap: side !== "middle" ? COLUMN_GAP : !atTop && stands("armies") ? view.shieldsRise + GAP : UNDER_BAR_GAP,
       align: side === "middle" ? "center" : side === "right" ? "end" : "start",
       ...(keepsRail && { width: railWidth, height: railHeight }),
       element: { tag: "div", attributes: { ...marks, ...(keepsRail && { "data-frontier-rail": "" }) } },

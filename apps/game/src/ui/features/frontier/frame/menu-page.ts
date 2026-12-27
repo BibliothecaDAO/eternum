@@ -19,10 +19,11 @@ interface MenuArea {
   tablet: boolean;
 }
 
-const PHONE_TILE = { gap: 8, height: 90, leastHeight: 72, columns: 3 } as const;
+const PHONE_TILE = { gap: 8, height: 90, leastHeight: 56, columns: 3 } as const;
 const TABLET_TILE = { gap: 12, height: 112, leastHeight: 72, leastWidth: 110 } as const;
 const LIST = { row: 44, icon: 28, pad: 8 } as const;
-const ICON_SIZE = 40;
+const TILE_FACES = { tall: { icon: 40, gap: 8 }, low: { icon: 28, gap: 2 } } as const;
+const TALL_TILE = 72;
 const MENU_TILE = { "data-menu-tile": "" } as const;
 
 export const menuPage = (tiles: readonly MenuTile[], close: () => void, look: HudLook, area: MenuArea): UiBox => {
@@ -100,8 +101,9 @@ const tileSize = (width: number, tablet: boolean) => {
 
 const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number): UiNode => {
   const { badge, panel } = kitOf(look);
-  const face = column([image(iconUrl(tile.icon), ICON_SIZE), text(tile.label, look.type.tile, look.tone.ink)], {
-    gap: 8,
+  const { icon, gap } = TILE_FACES[height < TALL_TILE ? "low" : "tall"];
+  const face = column([image(iconUrl(tile.icon), icon), text(tile.label, look.type.tile, look.tone.ink)], {
+    gap,
     align: "center",
   });
   return panel({
@@ -115,7 +117,7 @@ const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number):
           stack([face], { width, height, align: "center", justify: "center" }),
           tile.dot && { ...badge({ label: tile.dot }), offset: [width - 20, 12] as const },
           tile.badge &&
-            row([badge({ word: tile.badge.count, label: tile.badge.label, size: "large" })], {
+            row([badge({ word: tile.badge.count, label: tile.badge.label, face: "news" })], {
               width,
               pad: [8, 8, 0, 0],
               justify: "end",

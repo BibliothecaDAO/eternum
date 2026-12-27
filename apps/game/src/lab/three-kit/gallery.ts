@@ -29,7 +29,7 @@ import { mapMarkSamples } from "./map-mark";
 import { switchSamples } from "./switch";
 import { bigButtonSamples, bigTitleSamples, shadeSamples } from "./over-scene";
 import { priceSamples } from "./price";
-import { placeBarSamples, stoneBarSamples, wordPlateSamples } from "./place-bar";
+import { placeBarSamples, stoneBarSamples } from "./place-bar";
 import { noticeSamples } from "./notice";
 import { menuSamples } from "./menu";
 import { treeSamples } from "./tree";
@@ -72,7 +72,6 @@ const GALLERY = {
   price: priceSamples,
   placeBar: placeBarSamples,
   stoneBar: stoneBarSamples,
-  wordPlate: wordPlateSamples,
   bigButton: bigButtonSamples,
   shade: shadeSamples,
   bigTitle: bigTitleSamples,

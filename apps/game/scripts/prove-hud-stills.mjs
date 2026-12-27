@@ -87,7 +87,7 @@ const fieldHolds = (selector, words) =>
 
 const tab = (name) => pressNamed('[role="tab"]', name);
 
-const OPEN_MENU = press('[data-hud-menu], [data-place-key="menu"]');
+const OPEN_MENU = press('[data-place-key="menu"]');
 const inMenu = (word) => pressNamed('section[aria-label="Menu"] button', word);
 
 const OPEN_SHOP = [
@@ -127,11 +127,12 @@ const PANELS = [
   {
     name: "army",
     act: press('[aria-label="Armies"] button'),
+    or: [press('[data-place-key="armies"]'), press('[aria-label="Armies"] button')],
   },
 ].map((step) => ({ ...step, laidOut: true }));
 
 const SHOP_ENTRY = `(() => {
-  const menu = document.querySelector("[data-hud-menu]") !== null;
+  const menu = document.querySelector('[data-place-key="menu"]') !== null;
   const place = [...document.querySelectorAll("[data-place-key]")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
   return { menu, place };
 })()`;

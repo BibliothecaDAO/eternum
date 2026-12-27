@@ -108,7 +108,6 @@ const pillMiddle = (): number => {
 interface SwitchInput extends PlaceSwitchProps {
   realmIcon: IconMeaning;
   lines?: Partial<Record<LayerKey, string>>;
-  surfaceOpen: boolean;
 }
 
 const useRealmCall = (): string | undefined =>
@@ -123,7 +122,7 @@ interface SwitchViews {
 }
 
 export const useSwitchView = (input: SwitchInput): SwitchViews => {
-  const { isMapView, canOpenRealm, layers, lines, realmIcon, surfaceOpen, onGoRealm } = input;
+  const { isMapView, canOpenRealm, layers, lines, realmIcon, onGoRealm } = input;
   const [opened, setOpened] = useState<{ middle: number; onMap: boolean } | null>(null);
   const open = opened !== null && opened.onMap === isMapView;
   const depthsShown = usePartShown("depth-tabs");
@@ -141,8 +140,8 @@ export const useSwitchView = (input: SwitchInput): SwitchViews => {
     switcher: {
       realm: {
         icon: realmIcon,
-        count: call === undefined ? undefined : { value: "1", label: call, good: true },
-        current: !isMapView && !surfaceOpen,
+        count: call === undefined ? undefined : { value: "1", label: call },
+        current: !isMapView,
         open:
           canOpenRealm === false
             ? undefined
@@ -154,7 +153,7 @@ export const useSwitchView = (input: SwitchInput): SwitchViews => {
       layer: {
         icon: shown.mark,
         label: shown.label,
-        current: isMapView && !surfaceOpen,
+        current: isMapView,
         open,
         single,
         press: single ? shown.choose : () => setOpened(open ? null : { middle: pillMiddle(), onMap: isMapView }),

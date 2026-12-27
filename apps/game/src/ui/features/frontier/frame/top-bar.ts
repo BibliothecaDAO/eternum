@@ -1,17 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { BadgeOptions } from "@/three/ui/parts/badge";
-import { kitOf } from "@/three/ui/ui-kit";
-import {
-  column,
-  row,
-  stack,
-  text,
-  type UiBox,
-  type UiColor,
-  type UiInsets,
-  type UiNode,
-  type UiTextStyle,
-} from "@/three/ui/ui-node";
+import { footButton, kitOf } from "@/three/ui/ui-kit";
+import { column, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { sharedWords } from "@bibliothecadao/types";
@@ -21,13 +11,10 @@ import { art, HUD_PART, shownMark, storeColor, toneColor } from "./frame-marks";
 import { FRAME_BAR_MARK } from "./frame-room";
 import type { StoreFigure } from "./store-figures";
 
-const PLATE_HEIGHT = 48;
-const BAR_HEIGHT = 52;
+const BAR = { height: 52, plate: 49, gap: 4, icon: 22 } as const;
+const DAY_WIDTH = 84;
+const WIDEST_STOCK = 460;
 const BAR_SHADE = { height: 64, power: 0.86, beyond: 24 } as const;
-const SMALLEST_PHONE = 370;
-const NARROW_PLATE = 56;
-const SMALL_PHONE = 440;
-
 export interface DayView {
   clock: DayClock;
   giftWaits: boolean;
@@ -43,30 +30,6 @@ interface PhoneStockView {
   stores: readonly StoreFigure[];
 }
 
-interface MenuButtonView {
-  open: boolean;
-  dot?: string;
-  press: () => void;
-}
-
-interface BarSizes {
-  icon: number;
-  pad: number;
-  side: number;
-  gap: number;
-  stores: number;
-  figure: number;
-  plate: UiInsets;
-  label: boolean;
-}
-
-const barSizes = (width: number): BarSizes =>
-  width <= SMALLEST_PHONE
-    ? { icon: 30, pad: 0, side: 4, gap: 6, stores: 5, figure: 0, plate: [0, 2, 4, 0], label: true }
-    : width <= SMALL_PHONE
-      ? { icon: 30, pad: 0, side: 6, gap: 6, stores: 6, figure: 0, plate: [0, 2, 4, 0], label: false }
-      : { icon: 20, pad: 8, side: 14, gap: 8, stores: 6, figure: 2, plate: [0, 6, 4, 4], label: false };
-
 interface BarSides {
   left: readonly UiNode[];
   middle: readonly UiNode[];
@@ -74,7 +37,7 @@ interface BarSides {
 }
 
 export const barAcross = (look: HudLook, { left, middle, right }: BarSides, width: number): UiBox => {
-  const { gap, side } = barSizes(width);
+  const { gap } = BAR;
   const group = { gap, align: "center" } as const;
   return stack(
     [
@@ -91,37 +54,33 @@ export const barAcross = (look: HudLook, { left, middle, right }: BarSides, widt
         {
           width,
           justify: "between",
-          height: BAR_HEIGHT,
+          height: BAR.height,
           align: "center",
           gap,
-          pad: [0, side, 0, side],
         },
       ),
     ],
-    { width, height: BAR_HEIGHT, element: { tag: "div", attributes: FRAME_BAR_MARK } },
+    { width, height: BAR.height, element: { tag: "div", attributes: FRAME_BAR_MARK } },
   );
 };
 
-export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): UiBox => {
+export const phoneStock = (look: HudLook, view: PhoneStockView, room: number): UiBox => {
   const { realmName, sealed, realmOpen, openRealm, stores } = view;
-  const sizes = barSizes(width);
   const press = realmName === null ? undefined : openRealm;
-  const style = sizes.label ? look.type.labelStrong : look.type.strong;
   return kitOf(look).panel({
-    face: "button",
+    face: "strip",
     chosen: realmOpen,
-    height: PLATE_HEIGHT,
-    pad: sizes.plate,
-    width: width - sizes.side * 2 - 2 * NARROW_PLATE - 2 * sizes.gap,
+    height: BAR.plate,
+    width: Math.min(WIDEST_STOCK, room - BAR.gap),
     align: "center",
     justify: "center",
     press,
     label: press ? (realmName ?? undefined) : words.realmCard.stores,
     attributes: press ? { "aria-expanded": String(realmOpen), "data-frame-realm": "" } : { role: "group" },
     body: [
-      row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store, style, sizes))], {
+      row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store))], {
         align: "center",
-        gap: sizes.stores,
+        gap: 8,
       }),
     ],
   });
@@ -139,12 +98,11 @@ const joltedSign = ({ icon, jolt = 1, flyTarget }: StoreFigure, size: number): U
   });
 };
 
-const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes: BarSizes): UiBox =>
-  row([joltedSign(store, sizes.icon), text(store.value, style, storeColor(look, store.tone))], {
-    gap: sizes.figure,
+const stockChip = (look: HudLook, store: StoreFigure): UiBox =>
+  row([joltedSign(store, BAR.icon), text(store.value, look.type.labelStrong, storeColor(look, store.tone))], {
+    gap: 4,
     height: 34,
     align: "center",
-    pad: [0, sizes.pad, 0, sizes.pad],
     element: {
       tag: "span",
       label: store.line,
@@ -153,21 +111,10 @@ const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes:
     },
   });
 
-export const menuButton = (look: HudLook, { open, dot, press }: MenuButtonView): UiBox =>
-  kitOf(look).wordPlate({
-    word: words.menu,
-    iconUrl: iconUrl("menu"),
-    size: "narrow",
-    press,
-    chosen: open,
-    badge: dot === undefined ? undefined : { label: dot },
-    attributes: {
-      ...HUD_PART,
-      "data-hud-menu": "",
-      "aria-expanded": String(open),
-      ...(open && { "aria-current": "page" }),
-    },
-  });
+export const timeLeftShort = ({ secondsLeft }: DayClock): string | undefined => {
+  const reading = words.dayLeftCompact(secondsLeft);
+  return reading === "" ? undefined : words.phraseText({ ...words.dayLeft(secondsLeft), reading });
+};
 
 export const dayTip = (clock: DayClock): string =>
   [
@@ -178,39 +125,49 @@ export const dayTip = (clock: DayClock): string =>
     .flatMap((phrase) => (phrase ? [words.phraseText(phrase)] : []))
     .join(" · ");
 
-const questOnTheSun = ({ waits, label, count }: QuestView): BadgeOptions | undefined => {
-  if (waits) return { word: "1", label, tint: "good" };
-  return count && { word: count.shown, label: count.spoken, tint: "ink", face: "outlined" };
-};
-
 export const GIFT_ON_THE_SUN: BadgeOptions = {
   iconUrl: iconUrl("reward-chest"),
   label: words.gifts.one,
   size: "large",
 };
 
-const markOnTheSun = (giftWaits: boolean, quest: QuestView | null): BadgeOptions | undefined => {
-  if (giftWaits) return GIFT_ON_THE_SUN;
-  return quest ? questOnTheSun(quest) : undefined;
+const newsOfTheDay = (giftWaits: boolean, quest: QuestView | null): BadgeOptions | undefined => {
+  if (giftWaits) return { word: "1", label: words.gifts.one, face: "news" };
+  return quest?.waits ? { word: "1", label: quest.label, face: "news" } : undefined;
 };
 
-export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayView, quest: QuestView | null): UiBox =>
-  kitOf(look).wordPlate({
-    word: `${words.day} ${clock.day ?? sharedWords.unknown}`,
-    label: words.todayWord,
-    tip: dayTip(clock),
-    iconUrl: iconUrl("sun"),
-    size: "narrow",
-    tint: clock.tone === "calm" ? undefined : toneColor(look, clock.tone),
-    press,
-    chosen: open,
-    badge: markOnTheSun(giftWaits, quest),
-    attributes: {
-      ...HUD_PART,
-      "aria-expanded": String(open),
-      ...(quest && { "data-quest-standing": quest.standing }),
-    },
-  });
+export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayView, quest: QuestView | null): UiBox => {
+  const left = timeLeftShort(clock);
+  const style = look.type.labelStrong;
+  const day = `${words.day} ${clock.day ?? sharedWords.unknown}`;
+  return kitOf(look).stoneBar(
+    [
+      {
+        key: "day",
+        width: DAY_WIDTH,
+        chosen: open,
+        badge: newsOfTheDay(giftWaits, quest),
+        inside: column(
+          [
+            text(day, { ...style, size: 15, line: 19 }, look.tone.ink, { lines: 1 }),
+            left && text(left, { ...style, size: 13, line: 16 }, toneColor(look, clock.tone), { lines: 1 }),
+          ],
+          { align: "center" },
+        ),
+        element: footButton({
+          spoken: words.todayWord,
+          press,
+          attributes: {
+            ...HUD_PART,
+            "aria-expanded": String(open),
+            ...(quest && { "data-quest-standing": quest.standing }),
+          },
+        }),
+      },
+    ],
+    { height: BAR.plate },
+  );
+};
 
 export interface QuestView {
   icon: IconMeaning;
@@ -222,7 +179,6 @@ export interface QuestView {
   waits: boolean;
   ringShare: number | undefined;
   badge: { icon?: IconMeaning; value?: string } | null;
-  count?: { shown: string; spoken: string };
   name?: string;
   objective?: string;
   press: () => void;
