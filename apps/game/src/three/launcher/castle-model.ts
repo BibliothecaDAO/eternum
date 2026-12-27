@@ -11,6 +11,7 @@ export interface ShownCastle {
   rank: RealmLevels;
 }
 
+export const SHOWN_CASTLE_ORDER = 10;
 const HOME_CASTLE = realmCastle("home");
 
 export const castleModelPath = (castle: ShownCastle | null): string => {

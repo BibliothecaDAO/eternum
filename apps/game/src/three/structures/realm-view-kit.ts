@@ -7,7 +7,6 @@ import { localHexPosition } from "../scenes/hexception-layout";
 import { getLocalHexDisk } from "../scenes/hexception-terrain";
 import { HEX_HORIZONTAL_SPACING } from "../utils/hex-lattice";
 import { realmKitBlueprint } from "./realm-kit";
-import type { FlagAnchor } from "./flag-anchors";
 import {
   assembleRealmKit,
   combineParts,
@@ -49,7 +48,6 @@ interface WallModules {
 interface ModuleGeometry {
   readonly masonry: BufferGeometry | null;
   readonly glow: BufferGeometry | null;
-  readonly anchors: readonly FlagAnchor[];
 }
 
 interface Placement {
@@ -145,7 +143,6 @@ function moduleGeometryOf(module: RealmKitParts): ModuleGeometry {
   return {
     masonry: module.masonry.length > 0 ? combineParts(module.masonry) : null,
     glow: module.glow.length > 0 ? combineParts(module.glow) : null,
-    anchors: module.anchors,
   };
 }
 
@@ -155,9 +152,7 @@ function placedGeometryOf(placements: readonly Placement[]): RealmKitGeometry {
   return {
     masonry: mergedOf(placements.flatMap(({ module, frame }) => placed(module.masonry, frame)))!,
     glow: mergedOf(placements.flatMap(({ module, frame }) => placed(module.glow, frame))),
-    anchors: placements.flatMap(({ module, frame }) =>
-      module.anchors.map((anchor) => anchorIn(anchor, frameMatrix(frame), headingOf(frame))),
-    ),
+    anchors: [],
     smokeAnchors: [],
   };
 }
@@ -204,9 +199,7 @@ function wallModulesOf(blueprint: RealmKitBlueprint): WallModules {
   const module = (keep: (x: number, z: number) => boolean, frame: Frame): RealmKitParts => ({
     masonry: wall.masonry.filter((part) => keep(...centreOf(part))).map((part) => intoFrame(part, frame)),
     glow: wall.glow.filter((part) => keep(...centreOf(part))).map((part) => intoFrame(part, frame)),
-    anchors: wall.anchors
-      .filter(({ top }) => keep(top[0], top[2]))
-      .map((anchor) => anchorIn(anchor, frameMatrix(frame).invert(), -headingOf(frame))),
+    anchors: [],
     smokeAnchors: [],
   });
   const gateModule = module(atGate, { origin: gate, outward: { x: 0, z: 1 }, stretch: 1 });
@@ -279,15 +272,6 @@ function convexVertices(edges: readonly BoardEdge[], radius: number): Array<{ at
       at,
       outward: unit({ x: normals.reduce((sum, n) => sum + n.x, 0), z: normals.reduce((sum, n) => sum + n.z, 0) }),
     }));
-}
-
-function anchorIn(anchor: FlagAnchor, matrix: Matrix4, turn: number): FlagAnchor {
-  const top = new Vector3(...anchor.top).applyMatrix4(matrix);
-  return { top: [top.x, top.y, top.z], width: anchor.width, facing: anchor.facing + turn };
-}
-
-function headingOf({ outward }: Frame): number {
-  return (Math.atan2(outward.x, outward.z) * 180) / Math.PI;
 }
 
 function intoFrame(part: KitPart, frame: Frame): KitPart {

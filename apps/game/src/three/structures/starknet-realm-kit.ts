@@ -11,6 +11,7 @@ import {
   Vector2,
 } from "three";
 import { BASE_REALM_PERIMETER, POINTY_HEX_PERIMETER } from "./base-realm-kit";
+import { plantCastleStandard } from "./castle-standard";
 import {
   dressKitGltf,
   cutStoneBlock,
@@ -247,6 +248,7 @@ export function starknetRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint
   const kit = emptyRealmKit();
   buildProofDome(kit.keep, PROOF_DOMES[level]);
   buildBlastWall(kit.wall, PROOF_DOMES[level].wall, PROOF_DOMES[level].portal.width + 0.06);
+  plantCastleStandard(kit.keep);
   return {
     ...kit,
     perimeter: BASE_REALM_PERIMETER,
@@ -464,7 +466,6 @@ function addGateway(parts: RealmKitParts, gate: BlastWall["gate"], opening: numb
       piece(new BoxGeometry(0.03, 0.03, 0.03), PALETTE.coral, side * reach, pylon.height + 0.04, z + pylon.depth * 0.3),
     ),
   );
-  addBanners(parts, 2 * reach - 0.11, pylon.height * 0.92, z + pylon.depth / 2 + 0.012);
 }
 
 function addCasemate(parts: KitParts, casemate: Casemate, floor: number, dugIn: boolean): void {
@@ -906,23 +907,4 @@ function addBlastDoor(parts: KitParts, door: { y: number; z: number; radius: num
     { geometry: faceOn(field, 0.02), color: STARKNET_MARK_FIELD },
     { geometry: faceOn(mark, 0.02), color: STARKNET_MARK_WHITE },
   );
-}
-
-function addBanners(parts: KitParts, width: number, top: number, front: number): void {
-  const bannerWidth = 0.08;
-  for (const side of [-1, 1]) {
-    const x = side * (width / 2 + 0.055);
-    const z = front - 0.02;
-    parts.masonry.push(
-      piece(new CylinderGeometry(0.009, 0.012, top + 0.04, 6), PALETTE.armourDark, x, (top + 0.04) / 2, z),
-      piece(
-        new CylinderGeometry(0.006, 0.006, bannerWidth + 0.03, 5).rotateZ(Math.PI / 2),
-        PALETTE.armourDark,
-        x,
-        top,
-        z + 0.012,
-      ),
-    );
-    parts.anchors.push({ top: [x, top, z + 0.022], width: bannerWidth, facing: 0 });
-  }
 }

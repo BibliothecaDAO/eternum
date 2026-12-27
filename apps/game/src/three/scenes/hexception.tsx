@@ -164,7 +164,7 @@ import { localCameraMaxDistance } from "./local-camera-reach";
 import { SelectedHexManager } from "../managers/selected-hex-manager";
 import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
-import { castleUpgradeFace, hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
+import { hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
 import { type WordsFace, WorldWords } from "../world-words";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { words } from "@/ui/design-system/kit/words";
@@ -260,8 +260,6 @@ const releaseGridMatrices = (terrainMatricesByBiome: Record<BiomeType | "Empty" 
 };
 
 const HOVERED_BUILDING = "hovered-building";
-const CASTLE_UPGRADE = "castle-upgrade";
-const CASTLE_MARK_ASIDE = 0.6;
 const pausedKey = ({ col, row }: HexPosition): string => `paused:${col},${row}`;
 
 const isSamePlot = (one: HexPosition, other: HexPosition): boolean => one.col === other.col && one.row === other.row;
@@ -434,12 +432,6 @@ export default class HexceptionScene extends HexagonScene {
     );
 
     this.lightPlotsAsWanted();
-    this.storeUnsubscribes.push(
-      useUIStore.subscribe(
-        (state) => state.castleUpgrade,
-        () => this.markCastleUpgrade(),
-      ),
-    );
 
     // Re-render the hex grid when the loading overlay dismisses.
     // Buildings may not be in native store when the scene first sets up;
@@ -733,10 +725,7 @@ export default class HexceptionScene extends HexagonScene {
     const realmKey = `${realmPosition.col},${realmPosition.row}`;
     const realmChanged = !this.isInitialized || this.lastRealmKey !== realmKey;
 
-    if (realmChanged) {
-      this.words.clear();
-      this.markCastleUpgrade();
-    }
+    if (realmChanged) this.words.clear();
 
     if (realmChanged) {
       const realmGeneration = this.advanceRealmGeneration();
@@ -1757,15 +1746,6 @@ export default class HexceptionScene extends HexagonScene {
     const mixer = new AnimationMixer(instance);
     animations.forEach((clip) => mixer.clipAction(clip).play());
     this.buildingMixers.set(key, mixer);
-  }
-
-  private markCastleUpgrade(): void {
-    const upgrade = useUIStore.getState().castleUpgrade;
-    if (upgrade === null) return this.words.drop(CASTLE_UPGRADE);
-    const { x, z } = localHexPosition({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] });
-    const besideTheRoof = new Vector3(x + CASTLE_MARK_ASIDE, 0, z);
-    besideTheRoof.y = this.proceduralTerrain.sampleHeight(besideTheRoof.x, besideTheRoof.z);
-    this.sayOverPlot(CASTLE_UPGRADE, besideTheRoof, castleUpgradeFace(upgrade));
   }
 
   private reconcilePausedBuildingLabel(building: HexceptionBuilding): void {

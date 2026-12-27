@@ -15,6 +15,7 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { baseRealmKitBlueprintAt, isBaseRealmKitPath } from "./base-realm-kit";
+import { plantCastleStandard } from "./castle-standard";
 import { devconRealmKitBlueprint, parseDevconRealmKitPath } from "./devcon-realm-kit";
 import { parseStarknetRealmKitPath, starknetRealmKitBlueprint } from "./starknet-realm-kit";
 import { PROCGEN_ASPECT_GLOW_STYLES, createProcgenGlowMaterial } from "./procgen-glow-material";
@@ -49,7 +50,6 @@ interface AspectKitPalette {
   readonly gem: string;
   readonly emissive: string;
   readonly emissiveIntensity: number;
-  readonly rail: string;
 }
 
 const SEASON_ONE_KIT_PREFIX = "procedural:season-1-realm:";
@@ -66,7 +66,6 @@ const ASPECT_PALETTES = {
     gem: brandPalette.aspects.prowess.gem,
     emissive: brandPalette.aspects.prowess.gem,
     emissiveIntensity: 1.35,
-    rail: brandPalette.aspects.prowess.trim,
   },
   2: {
     stone: brandPalette.aspects.luminary.stone,
@@ -78,7 +77,6 @@ const ASPECT_PALETTES = {
     gem: brandPalette.aspects.luminary.gem,
     emissive: "#d8f8f5",
     emissiveIntensity: 1.15,
-    rail: brandPalette.aspects.luminary.trim,
   },
   3: {
     stone: brandPalette.aspects.havoc.stone,
@@ -90,7 +88,6 @@ const ASPECT_PALETTES = {
     gem: brandPalette.aspects.havoc.heart,
     emissive: brandPalette.aspects.havoc.heart,
     emissiveIntensity: 1.55,
-    rail: "#7a5e42",
   },
   4: {
     stone: brandPalette.aspects.insight.stone,
@@ -102,7 +99,6 @@ const ASPECT_PALETTES = {
     gem: brandPalette.aspects.insight.gem,
     emissive: brandPalette.aspects.insight.gem,
     emissiveIntensity: 1.4,
-    rail: brandPalette.brand["mark-gold"],
   },
 } as const satisfies Record<AspectId, AspectKitPalette>;
 
@@ -161,23 +157,6 @@ const ASPECT_WONDER_BUILDERS = {
     4: buildInsightWonderEmpire,
   },
 } as const satisfies Record<RealmLevels, Record<AspectId, AspectKitBuilder>>;
-
-const SETTLEMENT_BANNER_X = 0.41;
-const SETTLEMENT_BANNER_Y = 0.31;
-const SETTLEMENT_BANNER_Z = 0.655;
-const SETTLEMENT_BANNER_WIDTH = 0.125;
-
-const CITY_BANNER_X = 0.44;
-const CITY_BANNER_Z = 0.675;
-const CITY_BANNER_WIDTH = 0.13;
-
-const KINGDOM_BANNER_X = 0.45;
-const KINGDOM_BANNER_Z = 0.68;
-const KINGDOM_BANNER_WIDTH = 0.135;
-
-const EMPIRE_BANNER_X = 0.46;
-const EMPIRE_BANNER_Z = 0.68;
-const EMPIRE_BANNER_WIDTH = 0.14;
 
 const HEX_PERIMETER_POINTS: readonly (readonly [number, number])[] = [
   [-0.22, 0.62],
@@ -291,6 +270,7 @@ function aspectKitBlueprint(
   const palette = ASPECT_PALETTES[aspect];
   const kit = emptyRealmKit();
   build(kit, palette);
+  plantCastleStandard(kit.keep);
   const name = `${family}-${aspectName(aspect).toLowerCase()}-${level}`;
   return {
     ...kit,
@@ -327,7 +307,6 @@ function buildProwessSettlement(kit: RealmKitSides, palette: AspectKitPalette): 
   });
   addPerimeterPilasters(kit.wall, 0.38, 0.13, palette.timber, palette.trim, true);
   addClosedBastionGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   addPitchedHut(kit.keep, {
     x: -0.28,
@@ -385,7 +364,6 @@ function buildLuminarySettlement(kit: RealmKitSides, palette: AspectKitPalette):
   });
   addPerimeterPilasters(kit.wall, 0.38, 0.135, palette.stone, palette.trim, false);
   addArchedGatehouse(kit.wall, palette.stone, palette.trim, palette.gem, "orb");
-  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   addVaultedSanctuaryHut(kit.keep, {
     x: -0.28,
@@ -412,7 +390,6 @@ function buildLuminarySettlement(kit: RealmKitSides, palette: AspectKitPalette):
 function buildHavocSettlement(kit: RealmKitSides, palette: AspectKitPalette): void {
   addSpikedPalisade(kit.wall, palette);
   addOpenTimberGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   addPitchedHut(kit.keep, {
     x: -0.29,
@@ -471,7 +448,6 @@ function buildInsightSettlement(kit: RealmKitSides, palette: AspectKitPalette): 
   });
   addPerimeterPilasters(kit.wall, 0.38, 0.13, palette.stone, palette.trim, false);
   addArchedGatehouse(kit.wall, palette.stone, palette.trim, palette.gem, "astrolabe");
-  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   addPitchedHut(kit.keep, {
     x: -0.28,
@@ -524,7 +500,6 @@ function buildProwessCity(kit: RealmKitSides, palette: AspectKitPalette): void {
   addWallCrenelations(kit.wall, 0.46, 0.105, palette.stone, palette.trim, "flat");
   addPerimeterPilasters(kit.wall, 0.53, 0.16, palette.stone, palette.trim, true);
   addProwessCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.41, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
   addProwessCrossHall(kit.keep, palette);
 }
 
@@ -546,7 +521,6 @@ function buildLuminaryCity(kit: RealmKitSides, palette: AspectKitPalette): void 
     );
   }
   addLuminaryCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.39, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
   addLuminaryCrossVault(kit.keep, palette);
 }
 
@@ -570,7 +544,6 @@ function buildHavocCity(kit: RealmKitSides, palette: AspectKitPalette): void {
     );
   }
   addHavocCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.4, 0.685, CITY_BANNER_X, CITY_BANNER_WIDTH);
   addHavocCityHall(kit.keep, palette);
 }
 
@@ -602,7 +575,6 @@ function buildInsightCity(kit: RealmKitSides, palette: AspectKitPalette): void {
   }
   addPerimeterPilasters(kit.wall, 0.5, 0.15, palette.trim, palette.accent, false);
   addInsightCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.39, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
   addInsightObservatory(kit.keep, palette);
 }
 
@@ -619,7 +591,6 @@ function buildProwessKingdom(kit: RealmKitSides, palette: AspectKitPalette): voi
   addWallCrenelations(kit.wall, 0.54, 0.11, palette.stone, palette.trim, "flat");
   addPerimeterPilasters(kit.wall, 0.62, 0.16, palette.stone, palette.trim, true);
   addProwessCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.45, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
   addProwessTwinTowers(kit.keep, palette);
 }
 
@@ -636,7 +607,6 @@ function buildLuminaryKingdom(kit: RealmKitSides, palette: AspectKitPalette): vo
   addWallArcades(kit.wall, palette.stoneShade, palette.accent);
   addPerimeterPilasters(kit.wall, 0.58, 0.155, palette.stone, palette.accent, false);
   addLuminaryCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.43, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
   addLuminaryTwinTowers(kit.keep, palette);
 }
 
@@ -660,7 +630,6 @@ function buildHavocKingdom(kit: RealmKitSides, palette: AspectKitPalette): void 
     );
   }
   addHavocCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.44, 0.69, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
   addHavocTwinTowers(kit.keep, palette);
 }
 
@@ -692,7 +661,6 @@ function buildInsightKingdom(kit: RealmKitSides, palette: AspectKitPalette): voi
   }
   addPerimeterPilasters(kit.wall, 0.58, 0.15, palette.trim, palette.accent, false);
   addInsightCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.43, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
   addInsightTwinTowers(kit.keep, palette);
 }
 
@@ -709,7 +677,6 @@ function buildProwessEmpire(kit: RealmKitSides, palette: AspectKitPalette): void
   addWallCrenelations(kit.wall, 0.56, 0.115, palette.stone, palette.trim, "flat");
   addPerimeterPilasters(kit.wall, 0.64, 0.165, palette.stone, palette.trim, true);
   addProwessCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.46, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
   addProwessEmpireSpire(kit.keep, palette);
 }
 
@@ -726,7 +693,6 @@ function buildLuminaryEmpire(kit: RealmKitSides, palette: AspectKitPalette): voi
   addWallArcades(kit.wall, palette.stoneShade, palette.accent);
   addPerimeterPilasters(kit.wall, 0.6, 0.16, palette.stone, palette.accent, false);
   addLuminaryCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.44, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
   addLuminaryEmpireSpire(kit.keep, palette);
 }
 
@@ -750,7 +716,6 @@ function buildHavocEmpire(kit: RealmKitSides, palette: AspectKitPalette): void {
     );
   }
   addHavocCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.45, 0.69, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
   addHavocEmpireSpire(kit.keep, palette);
 }
 
@@ -782,7 +747,6 @@ function buildInsightEmpire(kit: RealmKitSides, palette: AspectKitPalette): void
   }
   addPerimeterPilasters(kit.wall, 0.6, 0.155, palette.trim, palette.accent, false);
   addInsightCityGate(kit.wall, palette);
-  addWallBannerRails(kit.wall, palette.rail, 0.44, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
   addInsightEmpireSpire(kit.keep, palette);
 }
 
@@ -1891,7 +1855,6 @@ function buildProwessWonderSettlement(kit: RealmKitSides, palette: AspectKitPale
     bandY: 0.17,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.trim, palette.timber, palette.stoneShade);
-  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   for (const [x, z] of HEX_PERIMETER_POINTS) {
     kit.wall.masonry.push(
@@ -1940,7 +1903,6 @@ function buildLuminaryWonderSettlement(kit: RealmKitSides, palette: AspectKitPal
     bandY: 0.2,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.roof, palette.stoneShade);
-  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   const turretCorners: readonly (readonly [number, number])[] = [
     [-0.6, 0.62],
@@ -2028,7 +1990,6 @@ function buildHavocWonderSettlement(kit: RealmKitSides, palette: AspectKitPalett
     bandY: 0.12,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.timber, palette.stoneShade);
-  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2133,7 +2094,6 @@ function buildInsightWonderSettlement(kit: RealmKitSides, palette: AspectKitPale
     bandY: 0.33,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.roof, palette.accent, palette.stoneShade);
-  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2193,7 +2153,6 @@ function buildProwessWonderCity(kit: RealmKitSides, palette: AspectKitPalette): 
     bandY: 0.22,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.trim, palette.timber, palette.stoneShade, 0.5);
-  addWallBannerRails(kit.wall, palette.rail, 0.36, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2271,7 +2230,6 @@ function buildLuminaryWonderCity(kit: RealmKitSides, palette: AspectKitPalette):
     bandY: 0.25,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.roof, palette.stoneShade, 0.54);
-  addWallBannerRails(kit.wall, palette.rail, 0.37, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
 
   const turretCorners: readonly (readonly [number, number])[] = [
     [-0.6, 0.62],
@@ -2362,7 +2320,6 @@ function buildHavocWonderCity(kit: RealmKitSides, palette: AspectKitPalette): vo
     bandY: 0.14,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.timber, palette.stoneShade, 0.52);
-  addWallBannerRails(kit.wall, palette.rail, 0.36, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2476,7 +2433,6 @@ function buildInsightWonderCity(kit: RealmKitSides, palette: AspectKitPalette): 
     bandY: 0.435,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.roof, palette.accent, palette.stoneShade, 0.52);
-  addWallBannerRails(kit.wall, palette.rail, 0.36, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2562,7 +2518,6 @@ function buildProwessWonderKingdom(kit: RealmKitSides, palette: AspectKitPalette
     bandY: 0.24,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.trim, palette.timber, palette.stoneShade, 0.54);
-  addWallBannerRails(kit.wall, palette.rail, 0.38, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2655,7 +2610,6 @@ function buildLuminaryWonderKingdom(kit: RealmKitSides, palette: AspectKitPalett
     bandY: 0.27,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.roof, palette.stoneShade, 0.58);
-  addWallBannerRails(kit.wall, palette.rail, 0.38, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
 
   const spireCorners: readonly (readonly [number, number])[] = [
     [-0.6, 0.62],
@@ -2756,7 +2710,6 @@ function buildHavocWonderKingdom(kit: RealmKitSides, palette: AspectKitPalette):
     bandY: 0.15,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.timber, palette.stoneShade, 0.56);
-  addWallBannerRails(kit.wall, palette.rail, 0.37, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2886,7 +2839,6 @@ function buildInsightWonderKingdom(kit: RealmKitSides, palette: AspectKitPalette
     bandY: 0.465,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.roof, palette.accent, palette.stoneShade, 0.55);
-  addWallBannerRails(kit.wall, palette.rail, 0.37, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2990,7 +2942,6 @@ function buildProwessWonderEmpire(kit: RealmKitSides, palette: AspectKitPalette)
     bandY: 0.25,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.trim, palette.timber, palette.stoneShade, 0.56);
-  addWallBannerRails(kit.wall, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -3083,7 +3034,6 @@ function buildLuminaryWonderEmpire(kit: RealmKitSides, palette: AspectKitPalette
     bandY: 0.28,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.roof, palette.stoneShade, 0.6);
-  addWallBannerRails(kit.wall, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
 
   const spireCorners: readonly (readonly [number, number])[] = [
     [-0.6, 0.62],
@@ -3205,7 +3155,6 @@ function buildHavocWonderEmpire(kit: RealmKitSides, palette: AspectKitPalette): 
     bandY: 0.16,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.timber, palette.stoneShade, 0.58);
-  addWallBannerRails(kit.wall, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -3349,7 +3298,6 @@ function buildInsightWonderEmpire(kit: RealmKitSides, palette: AspectKitPalette)
     bandY: 0.485,
   });
   addWonderBastionGate(kit.wall, palette.stone, palette.roof, palette.accent, palette.stoneShade, 0.57);
-  addWallBannerRails(kit.wall, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -3651,37 +3599,6 @@ function addArchedGatehouse(
     parts.glow.push(piece(new IcosahedronGeometry(0.055, 1), gemColor, 0, 0.56, 0.65));
   } else {
     addAstrolabeMedallion(parts, 0, 0.56, 0.655, 0.095, trimColor, brandPalette.brand["mark-gold"], gemColor);
-  }
-}
-
-function addWallBannerRails(
-  parts: KitParts,
-  railColor: string,
-  y: number,
-  bannerZ = SETTLEMENT_BANNER_Z,
-  bannerX = SETTLEMENT_BANNER_X,
-  bannerWidth = SETTLEMENT_BANNER_WIDTH,
-): void {
-  const railLength = bannerWidth + 0.045;
-  const finialOffset = railLength / 2 + 0.003;
-  for (const side of [-1, 1]) {
-    const x = side * bannerX;
-    parts.masonry.push(
-      piece(
-        new CylinderGeometry(0.013, 0.013, railLength, 6).rotateZ(Math.PI / 2),
-        railColor,
-        x,
-        y + 0.01,
-        bannerZ + 0.015,
-      ),
-      piece(new SphereGeometry(0.02, 6, 5), railColor, x - finialOffset, y + 0.01, bannerZ + 0.015),
-      piece(new SphereGeometry(0.02, 6, 5), railColor, x + finialOffset, y + 0.01, bannerZ + 0.015),
-    );
-    parts.anchors.push({
-      top: [x, y, bannerZ + 0.032],
-      width: bannerWidth,
-      facing: 0,
-    });
   }
 }
 

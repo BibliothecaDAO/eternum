@@ -3,14 +3,29 @@ import { expect, it } from "vitest";
 import { isRealmModelPath } from "@/three/constants/scene-constants";
 import { castleModelPath } from "@/three/launcher/castle-model";
 import { kingdomLand } from "@/three/launcher/kingdom";
-import { BASE_REALM_KIT_LEVELS, baseRealmKitBlueprintAt, baseRealmKitPath } from "./base-realm-kit";
+import { baseRealmKitBlueprintAt, baseRealmKitPath } from "./base-realm-kit";
+import { REALM_ASSETS } from "./realm-design";
+import { realmKitBlueprint } from "./realm-kit";
 import type { RealmKitBlueprint } from "./realm-kit-primitives";
+import { REALM_BANNER_TILE } from "./settlement-appearance";
 
-it("flies one great banner over a Realm at every rank", () => {
-  const banners = BASE_REALM_KIT_LEVELS.map((level) => baseRealmKitBlueprintAt(baseRealmKitPath(level))!.whole.anchors);
-  expect(banners.map((anchors) => anchors.length)).toEqual([1, 1, 1, 1]);
-  expect(new Set(banners.flat().map(({ width }) => width)).size).toBe(1);
-});
+it.each(REALM_ASSETS.filter(({ devcon }) => devcon === undefined).map(({ label, path }) => [label, path]))(
+  "flies one flag in front of %s, clear of its walls and off the ground",
+  (_, path) => {
+    const { wall, whole } = realmKitBlueprint(path)!;
+    expect(whole.anchors).toHaveLength(1);
+    const { top, width } = whole.anchors[0]!;
+    const [x, y, z] = top;
+    expect(y).toBeGreaterThan((width * REALM_BANNER_TILE.height) / REALM_BANNER_TILE.width);
+    const behindTheCloth = wall.masonry.flatMap(({ geometry }) => {
+      const corners = geometry.getAttribute("position");
+      return Array.from({ length: corners.count }, (_, index) => index)
+        .filter((index) => Math.abs(corners.getX(index) - x) <= width / 2)
+        .map((index) => corners.getZ(index));
+    });
+    expect(Math.max(...behindTheCloth)).toBeLessThan(z);
+  },
+);
 
 const worn = ({ whole }: RealmKitBlueprint) => ({
   banners: whole.anchors.map(({ top: [x], width }) => ({ x, width })),
@@ -36,7 +51,7 @@ it.each([
     lyingFlat: 0,
   });
   const onTheMap = worn(baseRealmKitBlueprintAt(baseRealmKitPath(RealmLevels.Kingdom))!);
-  expect(onTheMap.banners).toEqual([{ x: -0.28, width: 0.3 }]);
+  expect(onTheMap.banners).toEqual([{ x: -0.52, width: 0.25 }]);
   expect(onTheMap.smokes).toBe(1);
   expect(onTheMap.lyingFlat).toBeGreaterThan(0);
 });

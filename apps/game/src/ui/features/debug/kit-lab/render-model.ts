@@ -6,6 +6,7 @@ import { CLIP_TROOP_MODELS } from "@/three/characters/clip-troops/clip-troop-mod
 import { dressTroopInSkin } from "@/three/characters/clip-troops/clip-troop-skin";
 import { WebGPURenderer } from "@/three/webgpu-renderer";
 import type { RendererSurfaceLike } from "@/three/renderer-backend";
+import { isRealmModelPath } from "@/three/constants/scene-constants";
 import { SPIRE_MODEL_PATH } from "@/three/structures/spire-kit";
 import { gltfLoader, configureGltfTextureSupport } from "@/three/utils/gltf-loader";
 import { PROCEDURAL_CHEST_PATH } from "@/three/structures/reward-tile-kit";
@@ -44,6 +45,11 @@ export async function renderModel(model: string, pixels = 384) {
       object = new T.Group();
       object.add(...built.instancedMeshes);
       disposeModel = () => built.dispose();
+    } else if (isRealmModelPath(model)) {
+      const castle = await castleUnderItsFlag(model);
+      object = new T.Group();
+      object.add(...castle.instancedMeshes);
+      disposeModel = () => castle.dispose();
     } else if (model.startsWith(TROOP_SKIN_MODEL)) {
       const { troop, skin } = await loadTroopInSkin(model.slice(TROOP_SKIN_MODEL.length));
       poseAtIdle(troop.scene, [...troop.clips]);
@@ -112,6 +118,17 @@ export async function renderModel(model: string, pixels = 384) {
     renderer.dispose();
     renderer.domElement.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
   }
+}
+
+async function castleUnderItsFlag(model: string) {
+  const { SettlementModel } = await import("@/three/structures/settlement-model");
+  const { SHOWN_CASTLE_ORDER } = await import("@/three/launcher/castle-model");
+  const castle = new SettlementModel(await gltfLoader.loadAsync(model), 1, "realm");
+  castle.setMatrixAt(0, new T.Matrix4());
+  castle.setOrderAt(0, SHOWN_CASTLE_ORDER);
+  castle.setCount(1);
+  await castle.prepare();
+  return castle;
 }
 
 async function loadTroopInSkin(paint: string) {

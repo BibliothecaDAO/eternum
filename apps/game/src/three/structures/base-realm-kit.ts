@@ -32,6 +32,7 @@ import {
   varying,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
+import { plantCastleStandard } from "./castle-standard";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { troddenEdge, troddenGround } from "./trodden-ground";
 import {
@@ -58,7 +59,6 @@ const BASE_REALM_GLOW_KEY = "eternum-base-realm-glow-v1";
 const BASE_REALM_GLOW_INTENSITY = 1.48;
 const TAU = 6.2831853;
 const MATTE = "aMatte";
-const GREAT_BANNER_WIDTH = 0.3;
 
 class BaseRealmGlowNodeMaterial extends MeshStandardNodeMaterial {
   constructor() {
@@ -210,7 +210,11 @@ export function baseRealmKitBlueprintAt(path: string): RealmKitBlueprint | null 
 }
 
 function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
-  return blueprintOf(`base-realm-${BASE_REALM_META[level].id}`, BASE_REALM_BUILDERS[level], true);
+  const buildUnderItsStandard = (kit: RealmKitSides) => {
+    BASE_REALM_BUILDERS[level](kit);
+    plantCastleStandard(kit.keep);
+  };
+  return blueprintOf(`base-realm-${BASE_REALM_META[level].id}`, buildUnderItsStandard, true);
 }
 
 function blueprintOf(name: string, build: (kit: RealmKitSides) => void, standsOnItsFloor: boolean): RealmKitBlueprint {
@@ -276,12 +280,6 @@ function buildSettlement(kit: RealmKitSides): void {
   addMarketStall(kit.keep, -0.38, 0.32, 0.28, BASE_PALETTE.canvas, BASE_PALETTE.canvasShade);
   addCampfireCourtyard(kit.keep, 0.04, 0.26);
   addCourtyardClutter(kit.keep, 0.46, 0.34);
-  addBanner(kit.keep, {
-    at: [0, 1.24, -0.36],
-    width: GREAT_BANNER_WIDTH,
-    railColor: BASE_PALETTE.timber,
-    onPost: true,
-  });
 }
 
 function buildCity(kit: RealmKitSides): void {
@@ -311,12 +309,6 @@ function buildCity(kit: RealmKitSides): void {
   addMarketStall(kit.keep, -0.34, 0.26, 0.18, BASE_PALETTE.canvas, BASE_PALETTE.canvasLight);
   addMarketStall(kit.keep, 0.36, 0.32, -0.22, BASE_PALETTE.canvasShade, BASE_PALETTE.canvas);
   addChimney(kit.keep, 0.1, 1, -0.34);
-  addBanner(kit.keep, {
-    at: [-0.56, 1.36, -0.3],
-    width: GREAT_BANNER_WIDTH,
-    railColor: BASE_PALETTE.gold,
-    onPost: true,
-  });
 }
 
 interface KingdomDressing {
@@ -327,16 +319,12 @@ interface KingdomDressing {
 const KINGDOM_DRESSING = {
   map: {
     layFloor: ({ keep }) => addPavedFloor(keep, ["#d3cfc4", "#bfbbb0", "#e2dfd5"]),
-    hangOnTop: ({ keep }) => {
-      addChimney(keep, -0.02, 1.04, -0.36);
-      addBanner(keep, { at: [-0.28, 1.24, 0.13], width: GREAT_BANNER_WIDTH, railColor: BASE_PALETTE.goldBright });
-    },
+    hangOnTop: ({ keep }) => addChimney(keep, -0.02, 1.04, -0.36),
   },
   home: {
     layFloor: () => {},
     hangOnTop: ({ wall }) => {
-      for (const x of [-0.23, 0.23])
-        addBanner(wall, { at: [x, 0.58, 0.805], width: 0.15, railColor: BASE_PALETTE.goldBright });
+      for (const x of [-0.23, 0.23]) addGateBanner(wall, x);
     },
   },
 } as const satisfies Record<"map" | "home", KingdomDressing>;
@@ -407,7 +395,6 @@ function buildEmpire(kit: RealmKitSides): void {
   addImperialSpireTurret(kit.keep, -0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0, -0.58, 1.32);
-  addBanner(kit.keep, { at: [0, 1.52, 0.4], width: GREAT_BANNER_WIDTH, railColor: BASE_PALETTE.goldBright });
   addChimney(kit.keep, -0.36, 1.0, -0.42);
 }
 
@@ -893,27 +880,20 @@ function addCornerTurrets(
   }
 }
 
-function addBanner(
-  parts: KitParts,
-  {
-    at: [x, y, z],
-    width,
-    railColor,
-    onPost = false,
-  }: { at: readonly [number, number, number]; width: number; railColor: string; onPost?: boolean },
-): void {
+function addGateBanner(parts: KitParts, x: number): void {
+  const { y, z, width } = { y: 0.58, z: 0.805, width: 0.15 };
   const railEnd = width / 2 + 0.03;
   parts.masonry.push(
-    piece(new CylinderGeometry(0.014, 0.014, railEnd * 2, 8).rotateZ(Math.PI / 2), railColor, x, y + 0.01, z),
+    piece(
+      new CylinderGeometry(0.014, 0.014, railEnd * 2, 8).rotateZ(Math.PI / 2),
+      BASE_PALETTE.goldBright,
+      x,
+      y + 0.01,
+      z,
+    ),
     piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x - railEnd, y + 0.01, z),
     piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x + railEnd, y + 0.01, z),
   );
-  if (onPost) {
-    parts.masonry.push(
-      piece(new CylinderGeometry(0.018, 0.024, y + 0.06, 7), railColor, x, (y + 0.06) / 2, z - 0.014),
-      piece(new SphereGeometry(0.024, 7, 6), BASE_PALETTE.gold, x, y + 0.072, z - 0.014),
-    );
-  }
   parts.anchors.push({ top: [x, y, z + 0.014], width, facing: 0 });
 }
 

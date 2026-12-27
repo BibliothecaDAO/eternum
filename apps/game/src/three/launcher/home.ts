@@ -21,13 +21,14 @@ import type { PlaceFiles, PlaceScreen } from "./place";
 import { beforeTheStall } from "./shop";
 import { type HomePlace, standWardrobe, type WardrobeStand } from "./skins";
 import { SKINS_FRAMES } from "./skins-stand";
+import { SHOWN_CASTLE_ORDER } from "./castle-model";
 import { type SeasonPlace, seasonStop } from "./season";
 import type { ThingName } from "./things";
 import { wornCourt } from "./worn-court";
 
 const { Knight, Archer, Paladin } = TroopType;
 const MIDDLE = [0, 0] as const;
-const CASTLE_ORDER = 10;
+const BRAZIERS_CLEAR_OF_THE_FLAG = 0.9;
 const FACES_THE_CAMERA = 0;
 const SHOP_LAMP = { tint: "#ff9f45", power: 2.6, reach: 3 };
 const SPIRE_FRONT = { from: [0.8, 3.4, 3.4], tint: "#ffe6d8", power: 26, reach: 9 } as const;
@@ -129,12 +130,12 @@ const towerIsle = (stage: Stage, tower: Spot): void => {
   put(finishedMesh(foot, createProcgenMasonryMaterial(), "tower foot"), tower, { lift: -0.05, thing: "season" });
 };
 
-const castleIsle = (stage: Stage, castle: Spot, reach: number): void => {
+const castleIsle = (stage: Stage, castle: Spot, { castle: size, court: reach }: (typeof SIZES)[SizeName]): void => {
   const put = placedOn(stage);
   stage.add(
     wornCourt({ at: beside(castle, [0, 2.7]), reach, heightAt: stage.heightAt, distanceToSea: stage.distanceToSea }),
   );
-  for (const side of [-1.35, 1.35]) put(standBrazier(0.75), beside(castle, [side, 0.3]));
+  for (const side of [-1, 1]) put(standBrazier(0.75), beside(castle, [side * size * BRAZIERS_CLEAR_OF_THE_FLAG, -0.2]));
 };
 
 const spotOf = ([x, z]: readonly [number, number, number]): Spot => [x, z];
@@ -159,7 +160,7 @@ const homeLand = (
   stands: () => HomeStands,
   seasonsStop: () => ReturnType<typeof seasonStop>["stop"],
 ): LandSet => {
-  const { spire: spireSize, tower, court } = SIZES[name];
+  const { spire: spireSize, tower } = SIZES[name];
   const isles = HOME_ISLES[name];
   const castle = spotOf(isles.castle);
   const [spire, shop, season] = [isles.spire, isles.shop, isles.season].map(spotOf) as [Spot, Spot, Spot];
@@ -202,7 +203,7 @@ const homeLand = (
       stands().heightAt = stage.heightAt;
       stage.add(stands().castle, "castle");
       stage.add(stands().soldiers);
-      castleIsle(stage, castle, court);
+      castleIsle(stage, castle, SIZES[name]);
       await stage.breathe();
       shopIsle(stage, shop);
       spireIsle(stage, spire);
@@ -220,7 +221,7 @@ const wardrobeStand = (name: SizeName) => {
   const { castle, troops, stands } = SIZES[name];
   const isle = spotOf(HOME_ISLES[name].castle);
   return {
-    castleStand: { at: beside(isle, [0, -2.1]), size: castle, order: CASTLE_ORDER },
+    castleStand: { at: beside(isle, [0, -2.1]), size: castle, order: SHOWN_CASTLE_ORDER },
     soldierStands: [
       { troop: Knight, at: beside(isle, stands.knight), yaw: 0.12 },
       { troop: Paladin, at: beside(isle, stands.paladin), yaw: 0.3 },
