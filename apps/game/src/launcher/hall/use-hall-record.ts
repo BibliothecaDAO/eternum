@@ -1,10 +1,10 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 
 import { useArchivedRecords, usePlayerRecord, type SeasonRecord } from "@/shell/season-tab/season-records";
-import { seeLine, useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
+import { useSeenLines } from "@/ui/features/frontier/achievements/new-steps";
 
 import { useReportedFailure } from "../windows/service-failure";
-import { freshLines, type HallRecord, hallRecordOf, type HallTrophy } from "./hall-record";
+import { type HallRecord, hallRecordOf } from "./hall-record";
 
 export type HallRecordView =
   | { state: "reading" }
@@ -12,9 +12,6 @@ export type HallRecordView =
   | { state: "read"; record: HallRecord };
 
 const NONE_ARCHIVED: readonly SeasonRecord[] = [];
-
-const useSeenLines = (): ReadonlySet<string> | null =>
-  useOpeningStore(({ seen, status }) => (status === "ready" ? seen : null));
 
 export const useOwnHallRecord = (account: string, realmsId: string): HallRecordView => {
   const played = usePlayerRecord(account);
@@ -37,12 +34,4 @@ export const useOtherHallRecord = (account: string): HallRecordView => {
   const read = useMemo(() => data && hallRecordOf(data, NONE_ARCHIVED, null), [data]);
   if (read) return { state: "read", record: read };
   return error ? { state: "failed", retry: () => void refetch() } : { state: "reading" };
-};
-
-export const useSeenOnceLeft = (trophy: HallTrophy | null): void => {
-  const lines = trophy ? freshLines(trophy).join() : "";
-  useEffect(() => {
-    if (lines === "") return;
-    return () => lines.split(",").forEach((line) => void seeLine(line));
-  }, [lines]);
 };

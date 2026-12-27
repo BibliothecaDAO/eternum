@@ -16,6 +16,7 @@ import { nextOf } from "@/shell/return-path";
 import type { HallThing } from "@/three/launcher/hall-stands";
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { UiBox } from "@/three/ui/ui-node";
+import { useSeenOnceLeft } from "@/ui/features/frontier/achievements/new-steps";
 import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { useMute } from "@/ui/features/social/realtime-chat/hooks/use-mute";
 
@@ -40,6 +41,7 @@ import {
   unreadGuestHall,
 } from "./hall-screen";
 import { type HallFrame, loadingGuestHall, loadingHall } from "./hall-place";
+import { freshLines } from "./hall-record";
 import { HALL_TAB_PATH, HALL_THINGS, type HallTab, hallTabAt, trophyAt, trophyPath } from "./hall-tabs";
 import { useStandingHall } from "./use-standing-hall";
 import { PrizeWalletWindow } from "../windows/prize-wallet-window";
@@ -48,7 +50,7 @@ import { WalletSendWindow } from "../windows/wallet-send-window";
 import { useHallFriends } from "./use-hall-friends";
 import { useHallInvite } from "./use-hall-invite";
 import { useHallPanes } from "./use-hall-panes";
-import { useOtherHallRecord, useOwnHallRecord, useSeenOnceLeft } from "./use-hall-record";
+import { useOtherHallRecord, useOwnHallRecord } from "./use-hall-record";
 import { type HallVisitor, useHallVisitor } from "./use-hall-visitor";
 import { useHallWallet } from "./use-hall-wallet";
 import { useHallWins } from "./use-hall-wins";
@@ -106,7 +108,8 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const record = useOwnHallRecord(account, owner);
   const won = recordRead(record);
   const signs = useStandingHall(won, player.aspect, tab === "achievements" ? chosen : "panel");
-  useSeenOnceLeft(won?.trophies.find(({ place }) => tab === "achievements" && place === chosen) ?? null);
+  const trophyRead = won?.trophies.find(({ place }) => tab === "achievements" && place === chosen);
+  useSeenOnceLeft(trophyRead ? freshLines(trophyRead) : []);
   const { open, close: closePane } = useHallPanes(tab !== "achievements" || chosen !== null);
   const chooseTrophy = useCallback((trophy: HallThing) => open(trophyPath(trophy)), [open]);
   usePressedThings(useBuiltPlace("hall"), trophyWays(chooseTrophy));

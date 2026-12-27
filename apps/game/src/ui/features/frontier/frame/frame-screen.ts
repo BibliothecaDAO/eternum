@@ -20,6 +20,7 @@ import {
   seatOf,
   sideOf,
 } from "./hud-seats";
+import { MENU_LIST_WIDTH } from "./menu-page";
 import { LEAST_MARGIN } from "./safe-area";
 import { barAcross } from "./top-bar";
 
@@ -465,7 +466,7 @@ const desktopFrame = (
 ): UiBox => {
   const inner = width - EDGE * 2;
   const top = EDGE * 2 + BAR;
-  const railWidth = view.partIn("page")?.size === "wide" ? WIDE_RAIL : RAIL;
+  const railWidth = view.menuPage ? MENU_LIST_WIDTH : view.partIn("page")?.size === "wide" ? WIDE_RAIL : RAIL;
   const stands = (group: HudGroup) => standing.some((each) => each.group === group);
   const footed = standing.filter(({ seat }) => seat.at === "bottom" && seat.line === 0);
   const foot = footed.flatMap((each) => nodesOf(each, spaceFor(view, each, inner, height)));

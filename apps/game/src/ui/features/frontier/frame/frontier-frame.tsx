@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useSeasonRank } from "../board/season-board";
 import { useResearchReady } from "../research/research-facts";
 import { useFragmentsHeld } from "../value/fragments";
+import { newStepsOf, useSeenLines } from "../achievements/new-steps";
 import { useGloryStanding } from "../achievements/use-glory-standing";
 import { cartChip } from "../cart/cart-screen";
 import { useRealmCart } from "../cart/use-realm-cart";
@@ -115,7 +116,9 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const quest = useQuestView(own, look);
   const boons = useBoonsToday(own);
   const sealed = useSealHolder(shown?.owner);
-  const achievements = useGloryStanding(own) !== null;
+  const glory = useGloryStanding(own);
+  const seenLines = useSeenLines();
+  const newSteps = glory ? newStepsOf(glory, seenLines).length : 0;
   const cart = useRealmCart(own);
   const boss = useVeilBoss(own);
   const bossStands = boss && !boss.beaten && isMapView && layers?.shown === VEIL ? boss : null;
@@ -189,7 +192,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     feedUnread,
     chatUnread,
     shop: own !== null,
-    achievements,
+    newSteps,
     remind,
   });
   const menu = useMenuView({
@@ -197,7 +200,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     openSurface,
     feedUnread,
     shop: own !== null,
-    achievements,
+    achievements: glory !== null,
+    newSteps,
     remind,
   });
   const menuPress = usePhoneMenuProps({ surface, onSurface: openSurface, feedUnread, remind });

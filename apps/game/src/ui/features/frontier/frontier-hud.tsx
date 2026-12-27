@@ -218,7 +218,7 @@ function FrontierHudBodyView({
     ) : surface === "feed" ? (
       <FrontierFeed onClose={close} />
     ) : surface === "settings" ? (
-      <MatchSettingsWindow onClose={close} />
+      <MatchSettingsWindow leavesByTheMenu={desktop} onClose={close} />
     ) : null;
   const sheets = (
     <>

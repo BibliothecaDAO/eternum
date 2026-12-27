@@ -91,7 +91,7 @@ const OPEN_SHOP = [
   {
     name: "store",
     act: pressNamed("[data-place-key]", SHOP),
-    or: [press("[data-hud-menu]"), pressNamed('section[aria-label="Menu"] button', SHOP)],
+    or: [OPEN_MENU, inMenu(SHOP)],
   },
 ];
 
@@ -110,16 +110,19 @@ const isUnfolded = (name) =>
 const QUEST_CHIP = "[data-daily-quest-chip]";
 const QUEST_CARD = { name: "quest-card", act: press(QUEST_CHIP), or: [OPEN_TODAY, press(QUEST_CHIP)] };
 
+const OPEN_MENU = press('[data-hud-menu], [data-place-key="menu"]');
+const inMenu = (word) => pressNamed('section[aria-label="Menu"] button', word);
+
 const PANELS = [
   { name: "today", act: OPEN_TODAY },
   { name: "today-closed", act: OPEN_TODAY },
   {
     name: "shop",
     act: pressNamed("[data-place-key]", SHOP),
-    or: [press("[data-hud-menu]"), pressNamed('section[aria-label="Menu"] button', SHOP)],
+    or: [OPEN_MENU, inMenu(SHOP)],
   },
-  { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed("[data-place-key]", SETTINGS)] },
-  { name: "menu-closed", act: press("[data-hud-menu]"), or: [pressNamed("[data-place-key]", SETTINGS)] },
+  { name: "menu", act: OPEN_MENU },
+  { name: "menu-closed", act: OPEN_MENU },
   QUEST_CARD,
   {
     name: "army",
@@ -179,8 +182,8 @@ const OPEN_SEASON = { name: "season", act: pressPlace(wordAt("seasonWord")), rea
 const MATCH_WINDOWS = [
   {
     name: "settings",
-    act: pressNamed("[data-place-key]", SETTINGS),
-    or: [press("[data-hud-menu]"), pressNamed('section[aria-label="Menu"] button', SETTINGS)],
+    act: inMenu(SETTINGS),
+    or: [OPEN_MENU, inMenu(SETTINGS)],
     shows: windowNamed(SETTINGS),
   },
   { name: "about", act: inWindow(ABOUT_REALMS), shows: isUnfolded(ABOUT_REALMS) },

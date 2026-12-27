@@ -389,7 +389,7 @@ edge; each board swept point by point, each hovered then tapped, a visit failing
 building than its hover or offers more than its close, an open plot's card, or any command signed, and home failing on
 such a card or on no open plot opening Build), `--steps lab-reenter` (`/lab/game?scenario=from-home`, the spire's game
 opened on the home page: entered by Play then Enter, the view changed seven times and left from the Realm by two Backs,
-the Map then Home, then by the HUD's way out (a phone's Menu, Exit; a desktop's Settings, Leave game), and entered again
+the Map then Home, then by the HUD's way out (Menu, then a phone's Exit or a desktop's Leave game), and entered again
 each time: each leave failing short of Home, on a page loaded again or with the game's label layer still mounted, each
 return on the map's labels or plates read on entry missing, and every entry, here and in `lab-cosmetics`, on a first
 screen that lifted over a Home whose land is not in the picture, or before Games stood, or before a picture its bar
@@ -413,39 +413,39 @@ the first; the nodes also count the buttons the test tool pressed, which it keep
 from Home, then the match's map and its Realm: each fails when its middle frame at rest draws more triangles or more
 draws than `LOW_BUDGET` allows, `scripts/client-playtest/steps/low-budget.mjs`; every landing plays it),
 `--steps lab-hud-devices` (`/lab/game?scenario=map-sites`, the map's share of the page on a device: at rest, the army
-picked, its panel, a site's card, Chat and the Menu (a desktop's Settings), each read by hit-testing a grid 8 px apart
-for where the map's canvas is the first thing a press reaches and which HUD part takes each other point, with the share
-above a phone's keyboard; run it at each device's size with `--viewport`), `--steps lab-camp-fight`
-(`/lab/game?scenario=camp-fight`, the owner's army beside the camp before its fight: the army picked from the HUD must
-bring the camera onto it; then, on a phone with the camp first panned under where its card opens, the camp's card opened
-from the map (a right-click, a tap) and **Attack** pressed must leave the camera where it was, the chain's BattleGuard
-answered, the camp gone, the army at its forecast; then the Feed, opened from its place, must tell the attack and the
-clear it won as one row, the clear's; play it at `--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its
-fight, with nothing selected and the dev overlays on, at each wheel step from the closest zoom to the farthest: each
-army's token must stand over its own model, and the pointer on its model at its feet, middle and top must open its
-plate; `--steps lab-hover-zoom-pair` the same with the realm's two armies side by side, the merge game's),
-`--steps lab-high-ground` (`/lab/game?scenario=high-ground`, the spire's game on snow, bare rock and tundra, its army at
-the edge of the revealed land, with the dev overlays on: the army picked, every tile it is lit on, the ones it may
-explore on the fog's floor among them, must lie on its ground, never under it nor 0.06 over it, and the army must stand
-on its own ground, never under it nor 0.06 over it), `--steps lab-day-turn`, `--steps lab-day-later`,
-`--steps lab-day-turn-slow` and `--steps lab-day-later-short` (the same game on Frontier's day 2 ending,
-`/lab/game?scenario=day-turn` in the session or `scenario=day-later` before it opened, over prod's recorded history of
-that day, the map opened where the realm stood on day 2: the summary's totals must be the recorded player's own day 2
-(slow: history answers only after the moment went on, and the summary opens then; short: a page of stories late in day 2
-leaves its start unread, and the card shows dashes and says why), and Continue must bring the camera onto the realm's
-day-3 site), `--steps lab-day-later-quiet` and `--steps lab-day-later-played-on` (day 2 not played, or the player
-already played on in day 3 on another device: no summary, and the day's end still brings the camera onto the day-3
-site), `--steps lab-season-opens` (a player in the season 30 s before its first day, their realm founded but on no site
-yet: the map must draw with no error, then day 1's turn must play, with no summary, and leave the camera on the realm's
-first site), `--steps lab-day-turn-asleep` (the owner's phone, at `--viewport 390x844`: a minute before day 2 ends the
-tab's window is minimized and the page frozen, its WebGL context lost and Herald's stream silent with its socket open,
-then brought back past the end; on WebGL the page must boot again and the map draw, its middle band no more than half
-black past what it was, the loss's two error lines its outcome; on WebGPU, whose device this machine keeps, the silent
-stream must be dropped and resumed; then the summary and Continue as above), `--steps lab-realm-load` (the lab's built
-Kingdom, `/lab/game?scenario=painted-buildings`, its realm view as first met: the map held still, the first press of
-Realm, the realm held still, back to the map, Realm again, and the realm reopened with `&scene=hex`; each step reports
-its downloads by kind with their bytes on the wire, the GPU work its frames asked for (pipelines and shaders compiled,
-bytes uploaded), long frames, the frames where the drawn scene changed and the scene marks `scene:<name>:requested` and
+picked, its panel, a site's card, Chat and the Menu, each read by hit-testing a grid 8 px apart for where the map's
+canvas is the first thing a press reaches and which HUD part takes each other point, with the share above a phone's
+keyboard; run it at each device's size with `--viewport`), `--steps lab-camp-fight` (`/lab/game?scenario=camp-fight`,
+the owner's army beside the camp before its fight: the army picked from the HUD must bring the camera onto it; then, on
+a phone with the camp first panned under where its card opens, the camp's card opened from the map (a right-click, a
+tap) and **Attack** pressed must leave the camera where it was, the chain's BattleGuard answered, the camp gone, the
+army at its forecast; then the Feed, opened from its place, must tell the attack and the clear it won as one row, the
+clear's; play it at `--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its fight, with nothing selected
+and the dev overlays on, at each wheel step from the closest zoom to the farthest: each army's token must stand over its
+own model, and the pointer on its model at its feet, middle and top must open its plate; `--steps lab-hover-zoom-pair`
+the same with the realm's two armies side by side, the merge game's), `--steps lab-high-ground`
+(`/lab/game?scenario=high-ground`, the spire's game on snow, bare rock and tundra, its army at the edge of the revealed
+land, with the dev overlays on: the army picked, every tile it is lit on, the ones it may explore on the fog's floor
+among them, must lie on its ground, never under it nor 0.06 over it, and the army must stand on its own ground, never
+under it nor 0.06 over it), `--steps lab-day-turn`, `--steps lab-day-later`, `--steps lab-day-turn-slow` and
+`--steps lab-day-later-short` (the same game on Frontier's day 2 ending, `/lab/game?scenario=day-turn` in the session or
+`scenario=day-later` before it opened, over prod's recorded history of that day, the map opened where the realm stood on
+day 2: the summary's totals must be the recorded player's own day 2 (slow: history answers only after the moment went
+on, and the summary opens then; short: a page of stories late in day 2 leaves its start unread, and the card shows
+dashes and says why), and Continue must bring the camera onto the realm's day-3 site), `--steps lab-day-later-quiet` and
+`--steps lab-day-later-played-on` (day 2 not played, or the player already played on in day 3 on another device: no
+summary, and the day's end still brings the camera onto the day-3 site), `--steps lab-season-opens` (a player in the
+season 30 s before its first day, their realm founded but on no site yet: the map must draw with no error, then day 1's
+turn must play, with no summary, and leave the camera on the realm's first site), `--steps lab-day-turn-asleep` (the
+owner's phone, at `--viewport 390x844`: a minute before day 2 ends the tab's window is minimized and the page frozen,
+its WebGL context lost and Herald's stream silent with its socket open, then brought back past the end; on WebGL the
+page must boot again and the map draw, its middle band no more than half black past what it was, the loss's two error
+lines its outcome; on WebGPU, whose device this machine keeps, the silent stream must be dropped and resumed; then the
+summary and Continue as above), `--steps lab-realm-load` (the lab's built Kingdom,
+`/lab/game?scenario=painted-buildings`, its realm view as first met: the map held still, the first press of Realm, the
+realm held still, back to the map, Realm again, and the realm reopened with `&scene=hex`; each step reports its
+downloads by kind with their bytes on the wire, the GPU work its frames asked for (pipelines and shaders compiled, bytes
+uploaded), long frames, the frames where the drawn scene changed and the scene marks `scene:<name>:requested` and
 `scene:<name>:presentable`; the boot reports the same as `bootWindow`), `--steps blitz-realm-load` (the same on the
 newest live Blitz game, the realm's address loaded again), `--steps entry` (the game entered from a fresh profile, then
 the same address loaded again from the HTTP cache, each followed by 10 s still on the map read for what keeps running:
@@ -812,9 +812,9 @@ new player's realm) and `scenario=hud-crowded` (six armies, every store past 100
 and `scenario=hud-deploy` (999,999 Knights to deploy), each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a
 360×740 phone and a 1440×900 desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and
 fails when a phone's top-bar store runs into the day clock, or when the shop has no entry (a phone's Menu, a desktop's
-Shop place) or is a place on a phone; on hud-crowded it then shoots Today opened and closed, the Shop and the Menu (a
-desktop's Settings); on a phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its amount, and fails when the
-sheet does not sit on the keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amount short.
-`match-chat` opens Settings, its About Realms unfolded, then Chat with a 20-letter name, a mention, a reply and a shared
-place, presses a message, types with the keyboard up and fails when a step does not show what it opens, a word is cut
-short or the field stands under the keyboard.
+Shop place) or is a place on a phone; on hud-crowded it then shoots Today opened and closed, the Shop and the Menu; on a
+phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its amount, and fails when the sheet does not sit on the
+keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amount short. `match-chat` opens Settings,
+its About Realms unfolded, then Chat with a 20-letter name, a mention, a reply and a shared place, presses a message,
+types with the keyboard up and fails when a step does not show what it opens, a word is cut short or the field stands
+under the keyboard.

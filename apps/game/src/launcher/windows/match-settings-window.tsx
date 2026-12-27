@@ -6,12 +6,18 @@ import { lazyComponent } from "@/utils/lazy-component";
 
 const SettingsWindow = lazyComponent(() => import("./settings-window"), "SettingsWindow");
 
-export const MatchSettingsWindow = ({ onClose }: { onClose: () => void }) => {
+export const MatchSettingsWindow = ({
+  leavesByTheMenu = false,
+  onClose,
+}: {
+  leavesByTheMenu?: boolean;
+  onClose: () => void;
+}) => {
   const guide = useHowToPlay();
   const navigate = useNavigate();
   return (
     <Suspense fallback={null}>
-      <SettingsWindow match={{ guide, leave: () => navigate("/") }} onClose={onClose} />
+      <SettingsWindow match={{ guide, leave: leavesByTheMenu ? undefined : () => navigate("/") }} onClose={onClose} />
     </Suspense>
   );
 };

@@ -5,11 +5,11 @@ import {
   type BestAchievement,
   bestAchievements,
 } from "@bibliothecadao/eternum/game-client";
-import { achievementLine } from "@realms-world/identity";
 
 import type { SeasonRecord } from "@/shell/season-tab/season-records";
 import type { TrophyMetal } from "@/three/launcher/hall-trophies";
 import { PAST_SEASONS, type PastSeason } from "@/three/launcher/past-seasons";
+import { isNewStep, lastStepLine, type SeenLines } from "@/ui/features/frontier/achievements/new-steps";
 
 export interface HallSeasons {
   played: readonly PastSeason[];
@@ -39,25 +39,19 @@ const metalOf = (done: number, all: number): TrophyMetal => {
   return done * 2 >= all ? "silver" : "bronze";
 };
 
-const lineOf = ({ name, stepsDone }: BestAchievement): string => achievementLine(name, stepsDone);
-
 export const freshLines = ({ achievements, fresh }: HallTrophy): string[] =>
-  achievements.filter(({ name }) => fresh.includes(name)).map(lineOf);
+  achievements.filter(({ name }) => fresh.includes(name)).map(lastStepLine);
 
-const trophyOf = (
-  { place, achievements }: Pick<HallTrophy, "place" | "achievements">,
-  seen: ReadonlySet<string> | null,
-): HallTrophy => {
+const trophyOf = ({ place, achievements }: Pick<HallTrophy, "place" | "achievements">, seen: SeenLines): HallTrophy => {
   const done = achievements.reduce((sum, { stepsDone }) => sum + stepsDone, 0);
   const all = achievements.reduce((sum, { steps }) => sum + steps.length, 0);
-  const isFresh = (each: BestAchievement) => seen !== null && each.stepsDone > 0 && !seen.has(lineOf(each));
   return {
     place,
     achievements,
     done,
     all,
     metal: metalOf(done, all),
-    fresh: achievements.filter(isFresh).map(({ name }) => name),
+    fresh: achievements.filter((each) => isNewStep(each, seen)).map(({ name }) => name),
   };
 };
 
@@ -82,7 +76,7 @@ const seasonsOf = (seasons: readonly SeasonRecord[]): HallSeasons => {
 export const hallRecordOf = (
   played: readonly SeasonRecord[],
   archived: readonly SeasonRecord[],
-  seen: ReadonlySet<string> | null,
+  seen: SeenLines,
 ): HallRecord => ({
   trophies: bestAchievements(played).map((group) => trophyOf(group, seen)),
   seasons: seasonsOf([...archived, ...played]),

@@ -1,17 +1,12 @@
 import { words } from "@/ui/design-system/kit/words";
+import { formatAmount } from "@bibliothecadao/types";
 
 import type { HudSurface } from "../hud/frontier-nav";
 import { feedInBar, type HudNavForm, useHudPlaces } from "../hud/hud-places";
 import type { PlaceView } from "./places";
 
-const DESKTOP_ORDER = [
-  "research",
-  "feed",
-  "season",
-  "achievements",
-  "shop",
-  "settings",
-] as const satisfies readonly HudSurface[];
+const DESKTOP_ORDER = ["research", "season", "shop", "menu"] as const satisfies readonly HudSurface[];
+const IN_THE_MENU: readonly (HudSurface | null)[] = ["menu", "feed", "achievements", "settings"];
 
 interface PlacesInput {
   form: HudNavForm;
@@ -21,12 +16,12 @@ interface PlacesInput {
   feedUnread: number;
   chatUnread: number;
   shop: boolean;
-  achievements: boolean;
+  newSteps: number;
   remind: boolean;
 }
 
 export const usePlaceViews = (input: PlacesInput): PlaceView[] => {
-  const { form, surface, openSurface, researchReady, feedUnread, chatUnread, shop, achievements, remind } = input;
+  const { form, surface, openSurface, researchReady, feedUnread, chatUnread, shop, newSteps, remind } = input;
   const places = useHudPlaces({ researchReady, feedUnread, chatUnread, chatOpen: surface === "chat" });
   const standing = (key: HudSurface) => ({
     key,
@@ -46,19 +41,15 @@ export const usePlaceViews = (input: PlacesInput): PlaceView[] => {
   const desktop = new Map<string, PlaceView>(views.map((view) => [view.key, view]));
   if (shop)
     desktop.set("shop", { ...standing("shop"), label: words.shop.title, spoken: words.shop.title, icon: "shop" });
-  if (achievements)
-    desktop.set("achievements", {
-      ...standing("achievements"),
-      label: words.achievements.title,
-      spoken: words.achievements.title,
-      icon: "star",
-    });
-  desktop.set("settings", {
-    ...standing("settings"),
-    label: words.settingsWord,
-    spoken: words.settingsWord,
-    icon: "settings",
-    dot: remind ? words.alertSettings.reminder : undefined,
+  const news = feedUnread + newSteps;
+  desktop.set("menu", {
+    ...standing("menu"),
+    current: IN_THE_MENU.includes(surface),
+    label: words.menu,
+    spoken: words.menu,
+    icon: "menu",
+    count: news > 0 ? { value: formatAmount(news), label: words.unreadNews(news), good: false } : undefined,
+    dot: news === 0 && remind ? words.alertSettings.reminder : undefined,
   });
   return DESKTOP_ORDER.flatMap((key) => desktop.get(key) ?? []);
 };

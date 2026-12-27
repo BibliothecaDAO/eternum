@@ -13,6 +13,8 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { formatShort, rankName, ResourcesIds } from "@bibliothecadao/types";
 
+import { isNewStep, type SeenLines } from "./new-steps";
+
 const SIGN = 32;
 const NEW_OVER_SIGN = [-3, -16] as const;
 const COLUMN_GAP = 16;
@@ -50,6 +52,7 @@ export const achievementsPage = (
   standing: GloryStanding,
   { close, openPrizes }: { close: () => void; openPrizes?: () => void },
   { look, width, height }: FrameSpace,
+  seen: SeenLines = null,
 ): UiBox => {
   const wide = width >= (LEAST_COLUMN + COLUMN_GAP) * (COLUMN_FOOTS.length + 1);
   const columns = wide ? splitAt(standing.places, COLUMN_FOOTS) : [standing.places];
@@ -69,7 +72,7 @@ export const achievementsPage = (
           row(
             columns.map((groups) =>
               column(
-                groups.map((group) => groupRows(group, look)),
+                groups.map((group) => groupRows(group, look, seen)),
                 { grow: 1, gap: 12 },
               ),
             ),
@@ -107,10 +110,13 @@ const gloryHead = ({ glory, renownPercent, renownLimitPercent }: GloryStanding, 
   });
 };
 
-const groupRows = ({ place, achievements }: Group, look: HudLook): UiBox => {
+const groupRows = ({ place, achievements }: Group, look: HudLook, seen: SeenLines): UiBox => {
   const title = words.achievements.places[place];
   return column(
-    [text(title, look.type.heading, look.tone.gold), ...achievements.map((each) => achievementRow(each, look))],
+    [
+      text(title, look.type.heading, look.tone.gold),
+      ...achievements.map((each) => achievementRow(each, look, { isNew: isNewStep(each, seen) })),
+    ],
     { key: place, gap: 4, element: { tag: "section", label: title } },
   );
 };
