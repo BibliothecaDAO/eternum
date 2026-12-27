@@ -3,7 +3,6 @@ import type { BadgeOptions } from "@/three/ui/parts/badge";
 import { kitOf } from "@/three/ui/ui-kit";
 import {
   column,
-  image,
   row,
   stack,
   text,
@@ -13,12 +12,11 @@ import {
   type UiNode,
   type UiTextStyle,
 } from "@/three/ui/ui-node";
-import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { sharedWords } from "@bibliothecadao/types";
 
-import { type DayClock, dayElapsedShare } from "../hud/day-clock";
+import type { DayClock } from "../hud/day-clock";
 import { art, HUD_PART, shownMark, storeColor, toneColor } from "./frame-marks";
 import { FRAME_BAR_MARK } from "./frame-room";
 import type { StoreFigure } from "./store-figures";
@@ -171,7 +169,7 @@ export const menuButton = (look: HudLook, { open, dot, press }: MenuButtonView):
     },
   });
 
-const dayTip = (clock: DayClock): string =>
+export const dayTip = (clock: DayClock): string =>
   [
     words.dayEnds(clock.endsAt),
     words.dayLeftCompact(clock.secondsLeft) ? words.dayLeft(clock.secondsLeft) : undefined,
@@ -185,7 +183,11 @@ const questOnTheSun = ({ waits, label, count }: QuestView): BadgeOptions | undef
   return count && { word: count.shown, label: count.spoken, tint: "ink", face: "outlined" };
 };
 
-const GIFT_ON_THE_SUN: BadgeOptions = { iconUrl: iconUrl("reward-chest"), label: words.gifts.one, size: "large" };
+export const GIFT_ON_THE_SUN: BadgeOptions = {
+  iconUrl: iconUrl("reward-chest"),
+  label: words.gifts.one,
+  size: "large",
+};
 
 const markOnTheSun = (giftWaits: boolean, quest: QuestView | null): BadgeOptions | undefined => {
   if (giftWaits) return GIFT_ON_THE_SUN;
@@ -210,47 +212,6 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
     },
   });
 
-const giftSign = (): UiNode =>
-  image(iconUrl("reward-chest"), 20, {
-    element: { tag: "span", label: words.gifts.one, attributes: { role: "img" } },
-  });
-
-export const dayPill = (look: HudLook, { clock, giftWaits, open, press }: DayView, ring: boolean): UiBox => {
-  const share = dayElapsedShare(clock);
-  const { tone, type } = look;
-  const left = words.dayLeftCompact(clock.secondsLeft);
-  const day = clock.day ?? sharedWords.unknown;
-  const mark = clock.tone === "ember" ? tone.bad : tone.gold;
-  const spoken = `${words.day} ${day}`;
-  const timeLeft =
-    left !== "" &&
-    text(left, type.strong, mark, {
-      element: {
-        tag: "span",
-        label: `${spoken} · ${words.phraseText(words.dayLeft(clock.secondsLeft))}`,
-        attributes: { role: "timer", "data-tone": clock.tone },
-      },
-    });
-  return kitOf(look).chip(spoken, {
-    pill: true,
-    label: words.todayWord,
-    tip: dayTip(clock),
-    press,
-    expanded: open,
-    start: ring
-      ? shownMark(look, {
-          size: 24,
-          iconUrl: iconUrl("sun"),
-          label: words.todayWord,
-          ring: { share: share ?? 0, tint: toneColor(look, clock.tone) },
-        })
-      : undefined,
-    bar: ring || share === undefined ? undefined : { value: share, max: 1, tint: mark },
-    end: row([giftWaits && giftSign(), timeLeft], { gap: 6, align: "center" }),
-    attributes: { ...HUD_PART, ...HUD_HUNG_MARK },
-  });
-};
-
 export interface QuestView {
   icon: IconMeaning;
   label: string;
@@ -268,7 +229,7 @@ export interface QuestView {
   press: () => void;
 }
 
-const questAttributes = (view: QuestView): Record<string, string> => ({
+export const questAttributes = (view: QuestView): Record<string, string> => ({
   ...HUD_PART,
   "aria-haspopup": "dialog",
   "data-daily-quest-chip": "",
@@ -278,14 +239,13 @@ const questAttributes = (view: QuestView): Record<string, string> => ({
 
 const WHOLE_HEIGHT = 66;
 
-export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name" | "none"): UiBox => {
+export const questPill = (look: HudLook, view: QuestView): UiBox => {
   const { tone, type } = look;
-  const { color, running, badge, name, objective, barShare } = view;
+  const { color, running, badge, name, objective } = view;
   const ink = running ? tone.ink : color;
-  const whole = detail === "all";
   return kitOf(look).chip("", {
     pill: true,
-    height: whole ? WHOLE_HEIGHT : undefined,
+    height: WHOLE_HEIGHT,
     label: view.label,
     press: view.press,
     expanded: view.open,
@@ -301,16 +261,15 @@ export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name"
       [
         column(
           [
-            detail !== "none" && name && text(name, type.strong, ink, { lines: 1 }),
-            whole && objective && text(objective, type.label, tone.muted, { shrink: true }),
+            name && text(name, type.strong, ink, { lines: 1 }),
+            objective && text(objective, type.label, tone.muted, { shrink: true }),
           ],
-          { grow: whole ? 1 : undefined },
+          { grow: 1 },
         ),
         badge && questCount(look, badge, running, color),
       ],
-      { gap: 8, align: "center", grow: whole ? 1 : undefined },
+      { gap: 8, align: "center", grow: 1 },
     ),
-    bar: barShare === undefined || whole ? undefined : { value: barShare, max: 1, tint: running ? "accent" : color },
     attributes: questAttributes(view),
   });
 };

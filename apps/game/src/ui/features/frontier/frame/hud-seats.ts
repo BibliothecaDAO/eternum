@@ -29,8 +29,6 @@ export const HUD_SEATS = {
   clock: { phone: seat("topRight", 0), computer: seat("top", 0) },
   menu: { phone: seat("topRight", 0), computer: null },
   switch: { phone: null, computer: seat("topLeft", 1) },
-  boons: { phone: null, computer: seat("topLeft", 3) },
-  quest: { phone: null, computer: seat("top", 0) },
   visitors: { phone: seat("topLeft", 2), computer: seat("topLeft", 2) },
   places: { phone: seat("bottom", 0), computer: seat("topRight", 0) },
   boss: { phone: seat("top", 3, "nothingPicked"), tablet: seat("topLeft", 1), computer: seat("top", 1) },
@@ -38,7 +36,7 @@ export const HUD_SEATS = {
   minimap: { phone: null, computer: seat("bottomLeft", 0) },
   armies: { phone: seat("bottom", 1), computer: seat("bottom", 0) },
   tray: { phone: seat("bottom", 2), tablet: seat("bottomRight", 2), computer: null },
-  power: { phone: seat("bottom", 2, "noArmyPicked"), computer: seat("topLeft", 4) },
+  power: { phone: seat("bottom", 2, "noArmyPicked"), computer: seat("topLeft", 3) },
   visit: { phone: seat("bottom", 3), computer: seat("bottom", 1) },
   questCard: { phone: seat("top", 5), computer: seat("bottom", 2) },
   lesson: {

@@ -1,7 +1,6 @@
 import { DOCKED_CHAT } from "@/launcher/windows/chat-size";
 import type { FramePart, FramePlaceName } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
@@ -21,6 +20,7 @@ import {
   sideOf,
 } from "./hud-seats";
 import { MENU_LIST_WIDTH } from "./menu-page";
+import { DAY_STAND_WIDTH } from "./day-stand";
 import { LEAST_MARGIN } from "./safe-area";
 import { barAcross } from "./top-bar";
 
@@ -28,7 +28,6 @@ const GAP = 6;
 const UNDER_BAR_GAP = 8;
 const EDGE = 16;
 const BAR = 68;
-const BAR_SHADE = 0.86;
 const RAIL = 384;
 const WIDE_RAIL = 440;
 const SIDEWAYS_FOOT = 72;
@@ -43,11 +42,6 @@ const TALL_SHARE = 0.72;
 const BESIDE_GAP = 8;
 const BADGE_ROOM = 2;
 const MARKS_BESIDE_A_PANEL = 2;
-const BRIEFS = [
-  { dayRing: true, quest: "name" },
-  { dayRing: true, quest: "none" },
-  { dayRing: false, quest: "none" },
-] as const;
 const LAYER_MENU = { desktop: 192, phone: 250 };
 
 const FILLS: ReadonlySet<HudGroup> = new Set([
@@ -82,12 +76,9 @@ export interface SafeArea {
   left: number;
 }
 
-type Brief = (typeof BRIEFS)[number];
-
 interface GroupSpace {
   width: number;
   room: number;
-  brief: Brief;
   upright: boolean;
 }
 
@@ -207,7 +198,6 @@ const roomFor = (group: HudGroup, view: FrameView, height: number): number => {
 const spaceFor = (view: FrameView, { group }: Standing, width: number, height: number): GroupSpace => ({
   width,
   room: roomFor(group, view, height),
-  brief: BRIEFS[0],
   upright: view.form !== "sideways",
 });
 
@@ -477,7 +467,7 @@ const desktopFrame = (
   const chat = standing.find(({ group }) => group === "chat");
   const chatLeast = (): number => {
     const width = DOCKED_CHAT.match;
-    const drawn = nodesOf(chat!, { width, room: railHeight, brief: BRIEFS[0], upright: true });
+    const drawn = nodesOf(chat!, { width, room: railHeight, upright: true });
     return Math.min(CHAT_LEAST, ...drawn.map((node) => heightWithin(node, width)));
   };
   const openedRoom = railHeight - (chat ? chatLeast() + COLUMN_GAP : 0);
@@ -490,26 +480,29 @@ const desktopFrame = (
     if (group === "chat") return railHeight - openedTaken();
     return OPENED.has(group) ? openedRoom : railHeight;
   };
-  const spaceOf = ({ group }: Standing, brief: Brief = BRIEFS[0]): GroupSpace => ({
-    width: group === "armies" ? inner : (ON_A_COMPUTER[group] ?? railWidth),
+  const stockWidth = (width - DAY_STAND_WIDTH) / 2 - EDGE;
+  const spaceOf = ({ group }: Standing): GroupSpace => ({
+    width: group === "stock" ? stockWidth : (ON_A_COMPUTER[group] ?? railWidth),
     room: roomOf(group),
-    brief,
     upright: true,
   });
-  const lineOf = (line: readonly Standing[], brief: Brief = BRIEFS[0]): UiNode[] =>
+  const lineOf = (line: readonly Standing[]): UiNode[] =>
     line.flatMap((each) => {
-      const space = spaceOf(each, brief);
+      const space = spaceOf(each);
       const nodes = nodesOf(each, space);
       return OPENED.has(each.group) ? nodes.map((node) => ({ ...node, width: space.width })) : nodes;
     });
 
-  const bar = barWithin(
-    standing.filter(({ seat }) => isAtTheTop(seat) && seat.line === 0),
-    lineOf,
-    inner,
-  );
-  const middleLeft = EDGE + bar.leftWidth + COLUMN_GAP;
-  const middleWidth = inner - bar.leftWidth - bar.rightWidth - COLUMN_GAP * 2;
+  const onTheBar = (side: ReturnType<typeof sideOf>) =>
+    lineOf(standing.filter(({ seat }) => isAtTheTop(seat) && seat.line === 0 && sideOf(seat) === side));
+  const middle = row(onTheBar("middle"), { width, justify: "center" });
+  const middleFoot = Math.max(top, heightWithin(middle, width) + UNDER_BAR_GAP);
+  const bar = row([...onTheBar("left"), column([], { grow: 1 }), ...onTheBar("right")], {
+    width: inner,
+    height: BAR,
+    align: "center",
+    offset: [EDGE, EDGE],
+  });
   const sheetAt = seatOf("desktop", "sheet", seats)?.at;
 
   const cornerOf = (at: HudCorner): UiBox | false => {
@@ -530,8 +523,7 @@ const desktopFrame = (
       element: { tag: "div", attributes: { ...marks, ...(keepsRail && { "data-frontier-rail": "" }) } },
     });
     if (atTop && side === "middle") {
-      const heldWidth = sizeWithin(held, Infinity).width;
-      return { ...held, offset: [Math.max(EDGE, middleLeft + (middleWidth - heldWidth) / 2), top - 4] };
+      return row([held], { width, justify: "center", offset: [0, middleFoot] });
     }
     return stack([held], {
       width,
@@ -559,8 +551,8 @@ const desktopFrame = (
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.desktop, 0, width);
   return stack(
     [
-      kitOf(look).shade(width, EDGE + BAR + EDGE, "top", BAR_SHADE),
-      { ...bar.row, offset: [EDGE, EDGE] as const },
+      middle,
+      bar,
       ...CORNERS.map(cornerOf),
       menu &&
         (isMenuAtTheTop(view, seats)
@@ -572,22 +564,3 @@ const desktopFrame = (
 };
 
 const CORNERS: readonly HudCorner[] = ["topLeft", "topRight", "top", "bottomLeft", "bottom", "bottomRight"];
-
-const barWithin = (
-  standing: readonly Standing[],
-  lineOf: (line: readonly Standing[], brief: Brief) => UiNode[],
-  inner: number,
-): { row: UiBox; leftWidth: number; rightWidth: number } => {
-  const on = (side: ReturnType<typeof sideOf>) => standing.filter(({ seat }) => sideOf(seat) === side);
-  const drawnAt = (brief: Brief) => {
-    const [left, middle, right] = [on("left"), on("middle"), on("right")].map((line) => lineOf(line, brief));
-    const [leftWidth, middleWidth, rightWidth] = [left!, middle!, right!].map((nodes) => widthOf(nodes, COLUMN_GAP));
-    const taken = leftWidth! + middleWidth! + rightWidth! + COLUMN_GAP * 2;
-    const across = row(
-      [...left!, row(middle!, { grow: 1, gap: COLUMN_GAP, justify: "center", align: "center" }), ...right!],
-      { width: inner, height: BAR, gap: COLUMN_GAP, align: "center" },
-    );
-    return { row: across, leftWidth: leftWidth!, rightWidth: rightWidth!, fits: taken <= inner };
-  };
-  return drawnAt(BRIEFS.find((brief) => drawnAt(brief).fits) ?? BRIEFS[BRIEFS.length - 1]!);
-};

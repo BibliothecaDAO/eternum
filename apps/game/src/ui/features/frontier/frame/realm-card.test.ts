@@ -13,7 +13,7 @@ import { type StoreReading, storeLine } from "../hud/status-strip";
 import { FRONTIER_STORES, isTroopStore, STORE_KINDS } from "../stores";
 import { readRealmBag } from "../value/shop-items";
 import type { BaneCut } from "./bane-cut";
-import { realmCard, stockBlock } from "./realm-card";
+import { realmCard, realmPlate } from "./realm-card";
 import { type RealmCardFacts, realmCardView } from "./realm-card-view";
 
 const look = hudLook("frontier", false);
@@ -186,7 +186,7 @@ it("shows a computer's Realm and its stock as one press onto the Realm card, a t
     new FigureRoll(() => true),
     undefined,
   );
-  const drawn = drawPart(look, stockBlock(look, view, { open: false, press }));
+  const drawn = drawPart(look, realmPlate(look, view, { open: false, press }, 900));
   clear = drawn.clear;
   const shown = [...drawn.surface.querySelectorAll("[data-store]")].map((figure) => figure.getAttribute("data-store"));
   expect(shown).toEqual(["essence", "labor", "fragments", "lords", "archers"]);
@@ -194,5 +194,22 @@ it("shows a computer's Realm and its stock as one press onto the Realm card, a t
   expect(block.textContent).toContain(FACTS.name);
   expect(block.getAttribute("aria-expanded")).toBe("false");
   block.click();
+  expect(press).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a computer's Realm, its stores and its press where the bar is short, and drops the troops first", () => {
+  const press = vi.fn();
+  const troops = [store("troops", 40), store("archers", 40)];
+  const view = realmCardView(
+    { ...FACTS, stores: [...FACTS.stores, ...troops] },
+    look,
+    new FigureRoll(() => true),
+    undefined,
+  );
+  const drawn = drawPart(look, realmPlate(look, view, { open: false, press }, 240 + 72 * view.stores.length));
+  clear = drawn.clear;
+  const shown = [...drawn.surface.querySelectorAll("[data-store]")].map((figure) => figure.getAttribute("data-store"));
+  expect(shown).toEqual(view.stores.map(({ key }) => key));
+  drawn.surface.querySelector<HTMLElement>("[data-frame-realm]")!.click();
   expect(press).toHaveBeenCalledTimes(1);
 });

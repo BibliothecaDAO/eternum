@@ -6,7 +6,8 @@ import { dailyQuests } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { type DayClock, dayClock } from "../hud/day-clock";
-import { dayPill, dayPlate, type QuestView } from "./top-bar";
+import { dayStand } from "./day-stand";
+import { dayPlate, type QuestView } from "./top-bar";
 
 const look = hudLook("frontier", false);
 const HOUR = 3_600;
@@ -26,7 +27,10 @@ afterEach(() => {
 });
 
 const drawDay = (clock: DayClock, press = () => {}, giftWaits = false) => {
-  const drawn = drawPart(look, dayPill(look, { clock, giftWaits, open: false, press }, true));
+  const drawn = drawPart(
+    look,
+    dayStand(look, { day: { clock, giftWaits, open: false, press }, boons: [], quest: null }),
+  );
   clear = drawn.clear;
   const timer = drawn.surface.querySelector<HTMLElement>('[role="timer"]')!;
   return { timer, button: drawn.surface.querySelector<HTMLElement>(`button[aria-label="${words.todayWord}"]`)! };

@@ -7,8 +7,7 @@ import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useSealHolder } from "@/hooks/use-seal-holder";
 import { FigureRoll } from "@/three/ui/figure-roll";
-import type { UiBox } from "@/three/ui/ui-node";
-import { kitOf } from "@/three/ui/ui-kit";
+import { column, type UiBox } from "@/three/ui/ui-node";
 import { homeIcon } from "@/ui/design-system/home-icons";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
@@ -26,6 +25,7 @@ import { useVeilBoss } from "../use-veil-boss";
 import { useRealmCardFacts } from "./use-realm-facts";
 import { baneOn } from "../day/bane-on";
 import { useBoonsToday } from "../day/boon-face";
+import { dayElapsedShare } from "../hud/day-clock";
 import { useDockArmies } from "../hud/dock-armies";
 import { type HudSurface, usePhoneMenuProps } from "../hud/frontier-nav";
 import { useStoreReadings } from "../hud/frontier-strip";
@@ -35,19 +35,19 @@ import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
 import { useVictoryBurstPlaying } from "../sites/victory-burst";
-import { armyFiguresRise, armyLine, armyRow } from "./army-slots";
+import { armyFiguresRise, armyLine, armyShields } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
 import { footBar, layerMenu, placeDoors, placePlate, sideBar } from "./places";
 import { realmCardView } from "./realm-card-view";
-import { realmCard, realmCardInside, stockBlock } from "./realm-card";
+import { realmCard, realmCardInside, realmPlate } from "./realm-card";
 import { storeCard } from "./store-card";
-import { dayPill, dayPlate, menuButton, phoneStock, questPill } from "./top-bar";
+import { dayPlate, menuButton, phoneStock } from "./top-bar";
 import { FrameMinimap } from "./frame-minimap";
 import { finishedPill } from "./game-finished";
 import { useGameFinishedView } from "./use-game-finished-view";
-import { useArmiesBeforeBlow, useArmySlots, useRolledStamina } from "./use-army-views";
-import { boonMark } from "./boon-marks";
+import { stagedArmies, useArmiesBeforeBlow, useArmySlots, useRolledStamina } from "./use-army-views";
+import { dayStand } from "./day-stand";
 import { useDayView } from "./use-day-view";
 import { useFrame, useFrameForm, useFrameLook } from "./use-frame";
 import { useMenuView } from "./use-menu-view";
@@ -209,10 +209,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   useFrame(
     look,
     (rolling) => {
-      const kit = kitOf(look);
-      const shownMarks = boons.map((boon) =>
-        kit.mark({ ...boonMark(boon, look), named: { word: boon.name, width: 110 } }),
-      );
       const realmView = realmFacts && realmCardView(realmFacts, look, rolling, storeCut);
       const armySlots = slots && slots.slots(rolling);
       const visitors = [
@@ -222,13 +218,23 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       ].filter((node): node is UiBox => Boolean(node));
       return {
         form,
+        stage: desktop
+          ? {
+              slots: armySlots ? stagedArmies(armySlots, armies) : [],
+              aspect: realm?.aspect ?? null,
+              dayShare: dayElapsedShare(day.clock) ?? 0,
+              finished: finished !== null,
+              quest: quest !== null && finished === null,
+              onMap: isMapView,
+            }
+          : undefined,
         coveredByWeb,
         picked,
         armiesRise: armyFiguresRise(look, armySlots || []),
         groups: {
           stock: desktop
             ? realmView
-              ? () => stockBlock(look, realmView, { open: surface === "realm", press: toggle("realm") })
+              ? ({ width }) => realmPlate(look, realmView, { open: surface === "realm", press: toggle("realm") }, width)
               : null
             : ({ width }) =>
                 phoneStock(
@@ -242,14 +248,13 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                   },
                   width,
                 ),
-          clock: ({ brief }) => {
-            if (finished && !desktop) return finishedPill(look, finished);
-            if (!desktop) return dayPlate(look, day, quest);
-            return finished ? finishedPill(look, finished) : dayPill(look, day, brief.dayRing);
+          clock: () => {
+            if (!desktop) return finished ? finishedPill(look, finished) : dayPlate(look, day, quest);
+            return finished
+              ? column([finishedPill(look, finished)], { pad: [32, 0, 0, 0] })
+              : dayStand(look, { day, boons, quest });
           },
           menu: () => menuButton(look, { open: menuPress.open, dot: menuPress.dot, press: menuPress.onOpen }),
-          boons: shownMarks.length > 0 ? () => shownMarks : null,
-          quest: quest ? ({ brief }) => questPill(look, quest, brief.quest) : null,
           visitors: visitors.length > 0 ? () => visitors : null,
           switch: desktop ? () => placePlate(look, switchViews.switcher) : null,
           places: desktop
@@ -258,7 +263,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                 (upright ? footBar : sideBar)(look, { places, switcher: switchViews.switcher }, width),
           boss: bossStands && (({ width }) => bossBar(bossStands, look, width)),
           watching: viewer?.panel ? () => viewerPanel(look, viewer.panel!) : null,
-          armies: armySlots && (({ width }) => (desktop ? armyRow : armyLine)(look, armySlots, width)),
+          armies:
+            armySlots && (({ width }) => (desktop ? armyShields(look, armySlots) : armyLine(look, armySlots, width))),
           tray: tray ? ({ width }) => tray(look, width) : null,
           power: power ? () => powerBadge(power, day.clock.secondsLeft, look) : null,
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,

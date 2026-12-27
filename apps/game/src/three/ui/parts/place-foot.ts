@@ -28,7 +28,12 @@ export interface PlaceFootOptions {
 
 type Sized = UiBox & { width: number; height: number };
 
-export const footButton = ({ spoken, press, chosen, attributes }: FootPlace): UiElement => ({
+export const footButton = ({
+  spoken,
+  press,
+  chosen = false,
+  attributes,
+}: Pick<FootPlace, "spoken" | "press" | "attributes"> & { chosen?: boolean }): UiElement => ({
   tag: "button",
   label: spoken,
   press,

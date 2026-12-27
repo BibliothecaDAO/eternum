@@ -10,6 +10,7 @@ import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
+import type { HudStageView } from "@/three/game-ui/hud-stage-view";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 import { canIssueOrders, useIsWatching } from "@/utils/can-issue-orders";
 import { configManager, heldOaths } from "@bibliothecadao/eternum";
@@ -23,6 +24,7 @@ import { slotStart } from "../deploy/slot-start";
 import { useOpenSlots } from "../deploy/use-deploy-plan";
 import { useOpeningStore } from "../opening/opening-store";
 import type { DockArmy } from "../hud/dock-armies";
+import { cannotExplore } from "../shop/held-item-press";
 import { REFILL_BEAT_MS, takeWellRefill } from "../sites/well-refill";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
 
@@ -168,4 +170,14 @@ export const useArmySlots = (
       ...free.map(openSlot),
     ],
   };
+};
+
+export const stagedArmies = (slots: readonly SlotView[], armies: readonly DockArmy[]): HudStageView["slots"] => {
+  const categories = new Map(armies.map(({ explorerId, troopsFact }) => [explorerId, troopsFact.category]));
+  return slots.map((slot) => {
+    if (slot.kind === "open") return null;
+    const category = categories.get(slot.id);
+    if (category === undefined) throw new Error(`Army ${slot.id} stands in the row without its troops`);
+    return { id: slot.id, category, tired: cannotExplore(slot), selected: slot.selected };
+  });
 };

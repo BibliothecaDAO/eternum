@@ -45,7 +45,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
       column(
         [
           dayBar(view.clock, look),
-          look.phone && view.quest && questPill(look, view.quest, "all"),
+          look.phone && view.quest && questPill(look, view.quest),
           look.phone && boonsOf(view.boons, look),
           questsOf(view, look),
           kitOf(look).rule(),
