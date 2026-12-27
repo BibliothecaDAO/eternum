@@ -223,7 +223,7 @@ const tabBadge = (tab: HallTab, isShown: boolean, { fresh, lordsWaiting }: HallT
 function pageBody(page: HallPage, links: HallLinks, screen: PlaceScreen): UiChildren {
   switch (page.tab) {
     case "achievements":
-      return recordBody(page.record, page.chosen);
+      return recordBody(page.record, page.chosen, screen.phone);
     case "you":
       return youBody(page.player, page.realms, links, screen);
     case "wins":
@@ -235,12 +235,12 @@ function pageBody(page: HallPage, links: HallLinks, screen: PlaceScreen): UiChil
   }
 }
 
-const recordBody = (view: HallRecordView, chosen: HallThing | null): UiChildren => {
+const recordBody = (view: HallRecordView, chosen: HallThing | null, phone: boolean): UiChildren => {
   if (view.state === "failed") return [serviceFailure("results", view.retry)];
   if (view.state === "reading") return [loadingRows(words.homeStep.loading)];
   if (chosen === "seasons") return seasonRows(view.record.seasons);
   const trophy = view.record.trophies.find(({ place }) => place === chosen);
-  return trophy ? trophyRows(trophy) : [];
+  return trophy ? trophyRows(trophy, phone) : [];
 };
 
 const footButton = (standing: UiBox, width: number): UiBox => ({ ...standing, width });

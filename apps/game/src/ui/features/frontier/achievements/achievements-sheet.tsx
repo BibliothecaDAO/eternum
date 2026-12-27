@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { useFrameSheet } from "../use-frame-sheet";
 import { achievementsPage } from "./achievements-screen";
+import { lastStepLine, newStepsOf, useSeenLines, useSeenOnceLeft } from "./new-steps";
 import { prizesPage } from "./prizes-screen";
 import { useGloryStanding } from "./use-glory-standing";
 import { usePrizePools, useSharesPrizePools } from "./use-prize-pools";
@@ -33,11 +34,13 @@ const StandingAchievements = ({
 }) => {
   const size = usePageSize();
   const paysPrizes = useSharesPrizePools();
+  const seen = useSeenLines();
+  useSeenOnceLeft("achievements", newStepsOf(standing, seen).map(lastStepLine));
   useFrameSheet({
     label: words.achievements.title,
     close: onClose,
     build: (space) =>
-      achievementsPage(standing, { close: onClose, openPrizes: paysPrizes ? openPrizes : undefined }, space),
+      achievementsPage(standing, { close: onClose, openPrizes: paysPrizes ? openPrizes : undefined }, space, seen),
     place: "page",
     size,
   });

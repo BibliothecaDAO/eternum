@@ -1,3 +1,4 @@
+import type { HudStageView } from "./hud-stage-view";
 import type { SoundId } from "@/audio/config/registry";
 import { playSound } from "@/audio/sound-cues";
 import { HUD_QUERIES } from "@/tokens";
@@ -6,7 +7,8 @@ import type { UiLayer } from "@/three/ui/ui-stage";
 import { UiView, type UiViewStyle } from "@/three/ui/ui-view";
 import { WindowMove } from "@/three/ui/window-move";
 
-import { hudScaleFor, type HudSurface } from "./hud-scale";
+import { hudScaleFor } from "./hud-scale";
+import type { HudStage } from "./hud-stage";
 import { scaledPainter } from "./scaled-painter";
 
 const VOICES: Record<UiVoice, SoundId> = {
@@ -62,10 +64,20 @@ interface Size {
 
 const depthOf = (name: GameLayerName): number => GAME_LAYERS.indexOf(name);
 
-const scaleOf = ({ width, height }: Size, face: HudSurface): number =>
-  window.matchMedia(HUD_QUERIES.desktop).matches ? hudScaleFor(width, height, face) : 1;
+const scaleOf = ({ width, height }: Size): number =>
+  window.matchMedia(HUD_QUERIES.desktop).matches ? hudScaleFor(width, height) : 1;
 
 export class GameLayers {
+  hud: HudStage | null = null;
+  hudFrame: (Size & { view: HudStageView }) | null = null;
+
+  closeHud() {
+    this.hudFrame = null;
+    const current = this.hud;
+    this.hud = null;
+    void current?.dispose();
+  }
+
   private open: readonly { name: GameLayerName; layer: GameLayer }[] = [];
   private kept: HTMLElement | null = null;
   private size: Size = { width: 0, height: 0 };
@@ -75,7 +87,6 @@ export class GameLayers {
   constructor(
     private readonly hostStyle: string,
     readonly sounds: LayerSounds,
-    private readonly face: HudSurface,
   ) {}
 
   private get host(): HTMLElement {
@@ -91,7 +102,7 @@ export class GameLayers {
   }
 
   get scale(): number {
-    return scaleOf(this.size, this.face);
+    return scaleOf(this.size);
   }
 
   add(name: GameLayerName, layer: GameLayer): () => void {
@@ -159,12 +170,8 @@ function createHost(style: string): HTMLElement {
   return host;
 }
 
-export const gameLayers = new GameLayers("position:absolute;z-index:2;pointer-events:none;", MATCH_SOUNDS, "match");
-export const launcherLayers = new GameLayers(
-  "position:fixed;z-index:40;touch-action:none;",
-  LAUNCHER_SOUNDS,
-  "launcher",
-);
+export const gameLayers = new GameLayers("position:absolute;z-index:2;pointer-events:none;", MATCH_SOUNDS);
+export const launcherLayers = new GameLayers("position:fixed;z-index:40;touch-action:none;", LAUNCHER_SOUNDS);
 
 let forward: GameLayers = gameLayers;
 const forwardFollowers = new Set<() => void>();

@@ -21,6 +21,7 @@ interface MenuArea {
 
 const PHONE_TILE = { gap: 8, height: 90, leastHeight: 72, columns: 3 } as const;
 const TABLET_TILE = { gap: 12, height: 112, leastHeight: 72, leastWidth: 110 } as const;
+const LIST = { row: 44, icon: 28, pad: 8 } as const;
 const ICON_SIZE = 40;
 const MENU_TILE = { "data-menu-tile": "" } as const;
 
@@ -45,6 +46,46 @@ export const menuPage = (tiles: readonly MenuTile[], close: () => void, look: Hu
   const lower = Math.ceil(over / Math.ceil(tiles.length / columns));
   const frame = frameWith(Math.max(leastHeight, height - lower), area.height);
   return { ...frame, element: { ...frame.element!, layer: { modal: false, close } } };
+};
+
+export const MENU_LIST_WIDTH = 232;
+
+export const menuList = (tiles: readonly MenuTile[], close: () => void, look: HudLook): UiBox => {
+  const { panel, ruled } = kitOf(look);
+  const [first, ...rest] = tiles.map((tile) => menuRow(tile, look));
+  const list = panel({
+    face: "block",
+    width: MENU_LIST_WIDTH,
+    pad: [LIST.pad, LIST.pad, LIST.pad, LIST.pad],
+    body: [column([first, ...ruled(rest)])],
+  });
+  return {
+    ...list,
+    element: { tag: "section", label: words.menu, layer: { modal: false, close, closesOutside: true } },
+  };
+};
+
+const menuRow = (tile: MenuTile, look: HudLook): UiNode => {
+  const { badge, panel } = kitOf(look);
+  const news = tile.badge
+    ? badge({ word: tile.badge.count, label: tile.badge.label, face: "news" })
+    : tile.dot && badge({ label: tile.dot });
+  return panel({
+    face: "bare",
+    key: tile.label,
+    label: tile.label,
+    ...opened(tile),
+    body: [
+      row(
+        [
+          image(iconUrl(tile.icon), LIST.icon),
+          text(tile.label, look.type.strong, look.tone.ink, { grow: 1, lines: 1 }),
+          news,
+        ],
+        { height: LIST.row, gap: 12, pad: [0, 12, 0, 12], align: "center" },
+      ),
+    ],
+  });
 };
 
 const tileSize = (width: number, tablet: boolean) => {

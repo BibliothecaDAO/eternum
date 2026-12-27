@@ -1,17 +1,7 @@
 import { onBigButton, type UiLook } from "../ui-look";
-import {
-  column,
-  image,
-  row,
-  stack,
-  text,
-  type UiBox,
-  type UiColor,
-  type UiElement,
-  type UiTextStyle,
-  withAlpha,
-} from "../ui-node";
+import { column, image, row, stack, text, type UiBox, type UiElement, type UiTextStyle } from "../ui-node";
 import { textOverhang, textWidth } from "../ui-type";
+import { barDivider } from "./bar-divider";
 import { cornerBadgeOf } from "./badge";
 import { placeCornerOf, type PlaceCornerOptions } from "./place-corner";
 import { placeFootOf, type PlaceFootOptions } from "./place-foot";
@@ -68,7 +58,7 @@ const LEAST_LETTERS = 12;
 const LINE_SHARE = 1.2;
 const MIDDLE_ROOM = 8;
 const HOME = { letters: 0.75, proud: 5 } as const;
-const LINE = { width: 1.5, half: 24, strength: 0.6 } as const;
+
 const NEWS_SIGN = "!";
 const BREAKS = /(?<=[-\s])/;
 
@@ -140,18 +130,7 @@ export const placeBarOf = (look: UiLook) => {
         const cut = left === 0 ? "left" : left + doorWidth === width ? "right" : undefined;
         return doorOn(each, measures, { at: [left, top], width: doorWidth, cut, phone: screen.phone }, open);
       });
-    const lineAt = (x: number): UiBox => {
-      const half = (key: string, y: number, fill: UiColor, fillTo: UiColor) =>
-        stack([], { key, width: LINE.width, height: LINE.half, offset: [0, y], paint: { fill, fillTo } });
-      const [gold, clear] = [withAlpha(tone.gold, LINE.strength), withAlpha(tone.gold, 0)];
-      return stack([half("rising", 0, clear, gold), half("falling", LINE.half, gold, clear)], {
-        key: `line-${x}`,
-        width: LINE.width,
-        height: LINE.half * 2,
-        offset: [x - LINE.width / 2, top + rail / 2 - LINE.half],
-        untouched: true,
-      });
-    };
+    const lineAt = (x: number) => barDivider(tone.gold, x, top + rail / 2, 24);
     const marksOf = (doors: readonly PlaceDoor[], start: number) =>
       doors.map(({ word, count, news }, index) => {
         const said = count ? String(count) : news && NEWS_SIGN;

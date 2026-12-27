@@ -14,15 +14,10 @@ import {
   openTheArmyPanel,
   openTheBuildSheet,
   opensAPartBeyond,
+  wheelIntoView,
 } from "./shared.mjs";
 
-const BUILD_CARDS = `JSON.stringify([...document.querySelectorAll("[data-build-card]")].map((card) => {
-  const { left, top, width, height } = card.getBoundingClientRect();
-  return {
-    name: card.dataset.buildCard,
-    offset: [left + width / 2 - innerWidth / 2, top + height / 2 - innerHeight / 2],
-  };
-}))`;
+const BUILD_CARDS = `JSON.stringify([...document.querySelectorAll("[data-build-card]")].map((card) => card.dataset.buildCard))`;
 
 const SHOWN_TIP = `JSON.stringify((() => {
   const owner = document.querySelector("[data-tip-shown]");
@@ -86,10 +81,9 @@ const openPanel = ([name, open]) =>
 
 async function hoverEveryBuildCard({ browser, extraScreenshot }) {
   const { tapped, plot } = await openTheBuildSheet(browser);
-  const cards = browser.read(BUILD_CARDS);
-  if (cards.length > 0) browser.hover(cards.at(-1).offset);
   const tips = [];
-  for (const { name, offset } of cards) {
+  for (const name of browser.read(BUILD_CARDS)) {
+    const { offset } = await wheelIntoView(browser, `[data-build-card="${name}"]`);
     browser.hover(offset);
     const shown = await readUntil(
       () => browser.read(SHOWN_TIP),

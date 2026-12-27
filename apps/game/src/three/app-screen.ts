@@ -1,3 +1,4 @@
+import { HudStage } from "./game-ui/hud-stage";
 import type { Texture } from "three";
 
 import { env } from "../../env";
@@ -97,6 +98,15 @@ export class AppScreen {
 
   private advanceMatch(seconds: number): void {
     gameLayers.advance(seconds);
+    const frame = gameLayers.hudFrame;
+    if (frame) {
+      gameLayers.hudFrame = null;
+      const stage = (gameLayers.hud ??= new HudStage());
+      void stage
+        .prepare(frame.view, frame.width, frame.height)
+        .catch((error) => console.error("HUD figure preparation failed", error));
+    }
+    gameLayers.hud?.advance(seconds);
     if (this.holder !== "match") return;
     this.travel.advanceOver(seconds);
     this.interface.showTravel(this.travel.look);
@@ -130,6 +140,7 @@ export class AppScreen {
       resize: (width, height) => this.interface.resize(width, height),
       advance: (seconds) => this.advanceMatch(seconds),
       renderFrame: (pipeline) => {
+        if (gameLayers.hud) (pipeline.overlayPasses ??= []).push(gameLayers.hud);
         if (this.holder === "match") this.interface.renderFrame(pipeline);
         else if (this.isMatchPictured) this.pictureOfMatch = this.interface.renderBehind(pipeline);
         else this.interface.prepareFrame(pipeline);

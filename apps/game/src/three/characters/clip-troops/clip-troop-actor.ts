@@ -23,10 +23,11 @@ import {
 } from "../../materials/tripo-model-material";
 import { disposeSceneTemplates } from "@/three/utils/scene-templates";
 import { gltfLoader } from "../../utils/gltf-loader";
+import { modelPath } from "../../utils/model-url";
 import { qualityModelPath } from "../../utils/quality-model";
 import { releaseDrawnObject } from "../../utils/release-drawn-object";
 import { sharedByKey } from "../../utils/shared-by-key";
-import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
+import { portraitOf, TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
 import type { FighterTiming } from "../../combat/fight-choreography";
 import { FightMotion } from "../../combat/fight-motion";
@@ -58,8 +59,12 @@ const shareTroopModel = sharedByKey(loadTroopModel, (loading) => {
   );
 });
 
-export async function loadClipTroopTemplate(model: ClipTroopModel): Promise<ClipTroopTemplate> {
-  const share = shareTroopModel(model.file);
+export async function loadClipTroopTemplate(
+  model: ClipTroopModel,
+  detail: "auto" | "portrait" = "auto",
+): Promise<ClipTroopTemplate> {
+  const path = detail === "portrait" ? modelPath(portraitOf(model).file) : qualityModelPath(model.file);
+  const share = shareTroopModel(path);
   try {
     const { scene: shared, animations } = await share.asset;
     const scene = cloneSkinnedScene(shared) as Group;
@@ -90,8 +95,8 @@ export async function loadMapTroopTemplate(model: ClipTroopModel): Promise<ClipT
   return { ...troop, dispose };
 }
 
-async function loadTroopModel(file: string): Promise<Pick<GLTF, "scene" | "animations">> {
-  const gltf = await gltfLoader.loadAsync(qualityModelPath(file));
+async function loadTroopModel(path: string): Promise<Pick<GLTF, "scene" | "animations">> {
+  const gltf = await gltfLoader.loadAsync(path);
   gltf.scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     object.frustumCulled = false;

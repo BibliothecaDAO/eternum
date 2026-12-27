@@ -2,7 +2,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { UiLook } from "@/three/ui/ui-look";
-import { column, image, row, stack, text, type UiBox } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import {
@@ -13,8 +13,9 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { formatShort, rankName, ResourcesIds } from "@bibliothecadao/types";
 
+import { isNewStep, type SeenLines } from "./new-steps";
+
 const SIGN = 32;
-const NEW_OVER_SIGN = [-3, -16] as const;
 const COLUMN_GAP = 16;
 const LEAST_COLUMN = 300;
 const COLUMN_FOOTS = [2, 5];
@@ -50,6 +51,7 @@ export const achievementsPage = (
   standing: GloryStanding,
   { close, openPrizes }: { close: () => void; openPrizes?: () => void },
   { look, width, height }: FrameSpace,
+  seen: SeenLines = null,
 ): UiBox => {
   const wide = width >= (LEAST_COLUMN + COLUMN_GAP) * (COLUMN_FOOTS.length + 1);
   const columns = wide ? splitAt(standing.places, COLUMN_FOOTS) : [standing.places];
@@ -69,7 +71,7 @@ export const achievementsPage = (
           row(
             columns.map((groups) =>
               column(
-                groups.map((group) => groupRows(group, look)),
+                groups.map((group) => groupRows(group, look, seen)),
                 { grow: 1, gap: 12 },
               ),
             ),
@@ -86,31 +88,33 @@ const splitAt = (groups: readonly Group[], foots: readonly number[]): (readonly 
   [0, ...foots].map((from, index) => groups.slice(from, foots[index]));
 
 const gloryHead = ({ glory, renownPercent, renownLimitPercent }: GloryStanding, look: HudLook): UiBox => {
-  const { type, tone } = look;
+  const { type, tone, phone } = look;
+  const crown = image(iconUrl("crown"), SIGN);
+  const won = text(words.deep.glory(Math.floor(glory)), type.heading, tone.gold, { grow: phone ? 0 : 1, lines: 1 });
+  const renown = text(words.achievements.renown(renownPercent), type.heading, tone.ink, { lines: 1 });
+  const rule = text(
+    words.achievements.renownRule(rules.QUEST_RENOWN_PERCENT, renownLimitPercent),
+    type.label,
+    tone.muted,
+    { align: phone ? "start" : "end" },
+  );
   return kitOf(look).panel({
     face: "well",
     gap: 4,
     pad: [10, 14, 10, 14],
-    body: [
-      row(
-        [
-          image(iconUrl("crown"), SIGN),
-          text(words.deep.glory(Math.floor(glory)), type.heading, tone.gold, { grow: 1 }),
-          text(words.achievements.renown(renownPercent), type.heading, tone.ink),
-        ],
-        { gap: 8, align: "center" },
-      ),
-      text(words.achievements.renownRule(rules.QUEST_RENOWN_PERCENT, renownLimitPercent), type.label, tone.muted, {
-        align: "end",
-      }),
-    ],
+    body: phone
+      ? [row([crown, column([won, renown, rule], { gap: 4, grow: 1 })], { gap: 12, align: "center" })]
+      : [row([crown, won, renown], { gap: 8, align: "center" }), rule],
   });
 };
 
-const groupRows = ({ place, achievements }: Group, look: HudLook): UiBox => {
+const groupRows = ({ place, achievements }: Group, look: HudLook, seen: SeenLines): UiBox => {
   const title = words.achievements.places[place];
   return column(
-    [text(title, look.type.heading, look.tone.gold), ...achievements.map((each) => achievementRow(each, look))],
+    [
+      text(title, look.type.heading, look.tone.gold),
+      ...achievements.map((each) => achievementRow(each, look, { isNew: isNewStep(each, seen) })),
+    ],
     { key: place, gap: 4, element: { tag: "section", label: title } },
   );
 };
@@ -119,37 +123,29 @@ interface AchievementMarks {
   bare?: boolean;
   isNew?: boolean;
   bestIn?: number | null;
+  seasonUnder?: boolean;
 }
-
-const signOf = (name: AchievementName, isNew: boolean, look: UiLook): UiBox =>
-  stack(
-    [
-      image(iconUrl(SIGNS[name]), SIGN),
-      isNew && {
-        ...kitOf(look).badge({ word: words.achievements.fresh, label: words.achievements.fresh }),
-        offset: NEW_OVER_SIGN,
-      },
-    ],
-    { width: SIGN, height: SIGN },
-  );
 
 export const achievementRow = (
   standing: AchievementStanding,
   look: UiLook,
-  { bare = false, isNew = false, bestIn = null }: AchievementMarks = {},
+  { bare = false, isNew = false, bestIn = null, seasonUnder = false }: AchievementMarks = {},
 ): UiBox => {
   const { name, stepsDone, steps, next } = standing;
   const { type, tone } = look;
+  const season = bestIn !== null && text(words.seasonNamed(bestIn), type.label, tone.gold, { lines: 1 });
+  const nameLine = row(
+    [
+      text(words.achievements.names[name], type.strong, tone.ink, { lines: 1 }),
+      isNew && kitOf(look).badge({ word: words.achievements.fresh, label: words.achievements.fresh }),
+      !seasonUnder && season,
+    ],
+    { gap: 6, align: "center" },
+  );
   return kitOf(look).listRow({
     key: name,
-    lead: [signOf(name, isNew, look)],
-    title: row(
-      [
-        text(words.achievements.names[name], type.strong, tone.ink, { lines: 1 }),
-        bestIn !== null && text(words.seasonNamed(bestIn), type.label, tone.gold, { lines: 1 }),
-      ],
-      { gap: 6, align: "center" },
-    ),
+    lead: [image(iconUrl(SIGNS[name]), SIGN)],
+    title: seasonUnder ? column([nameLine, season]) : nameLine,
     bare,
     detail: words.achievements.lines[name],
     wraps: true,

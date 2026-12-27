@@ -431,6 +431,13 @@ export default class HexceptionScene extends HexagonScene {
       ),
     );
 
+    this.storeUnsubscribes.push(
+      useUIStore.subscribe(
+        (state) => state.detailsOpen,
+        () => this.clearHoverLabel(),
+      ),
+    );
+
     this.lightPlotsAsWanted();
 
     // Re-render the hex grid when the loading overlay dismisses.
@@ -951,7 +958,7 @@ export default class HexceptionScene extends HexagonScene {
     // Always clear the tooltip first to prevent it from persisting when other elements overlap
     useTooltipStore.getState().setTooltip(null);
 
-    if (hex === null) {
+    if (hex === null || useUIStore.getState().detailsOpen) {
       this.clearHoverLabel();
       return;
     }

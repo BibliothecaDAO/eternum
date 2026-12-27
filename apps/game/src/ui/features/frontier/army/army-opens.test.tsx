@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
 import { openMatchPage, sizeMatchPage } from "@/testing/match-page";
 import { words } from "@/ui/design-system/kit/words";
+import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
 
 // The real Frontier HUD on the lab's game with an army out (the lab's frontier-army view); only the network and the
 // identity stand in.
@@ -104,12 +105,14 @@ const spectate = async () => {
   await act(async () => useUIStore.setState({ isSpectating: true }));
 };
 /** The army's row on a desktop, its token on a phone. */
-const pickInDock = () =>
-  act(async () =>
+const pickInDock = async () => {
+  await act(async () =>
     [...host.querySelectorAll<HTMLButtonElement>("button")]
       .find((each) => each.getAttribute("aria-label") === "5,000 Knights")!
       .click(),
   );
+  await act(afterFrameIsDrawn);
+};
 
 const details = () =>
   host.querySelector<HTMLButtonElement>(
@@ -303,19 +306,18 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
 describe("the army's panel on a desktop", () => {
   beforeEach(() => layout(true));
 
-  it("stays closed for a pick on the map or in the dock, and opens for a second press on the picked army", async () => {
+  it("stays closed for a pick on the map, and opens for one press on the army in the dock", async () => {
     await renderHud();
     await select(ARMY);
     expect(panel()).toBeNull();
     await select(null);
-    await pickInDock();
-    expect(panel()).toBeNull();
-    expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
+    takeArmySelectRequest();
 
     const opens = vi.spyOn(useUIStore.getState(), "closeSelectedTile");
     await pickInDock();
     expect(panel()!.textContent).toContain("Full in");
     expect(opens).toHaveBeenCalledOnce();
+    expect(takeArmySelectRequest()).toEqual({ entityId: ARMY, forSite: null });
     opens.mockRestore();
     await closePanel();
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);

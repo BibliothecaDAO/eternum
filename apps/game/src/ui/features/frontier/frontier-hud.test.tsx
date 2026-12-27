@@ -159,7 +159,7 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
 
 const openRealmCard = () => act(async () => host.querySelector<HTMLButtonElement>("[data-frame-realm]")!.click());
 
-it("treats the desktop's Feed as any other panel: closed at start, opened from its place, replaced and closed as the others", async () => {
+it("treats the desktop's Feed as any other panel: closed at start, opened from Menu, whose place it lights, replaced and closed as the others", async () => {
   // Owner, 30 October 2026: "the feed is opened by default … whereas it should be replaced by season, it works like that
   // for season and research already", "no special rules for feed please".
   viewport.set(1920);
@@ -172,31 +172,33 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
   const press = (name: string) => act(async () => place(name).click());
   try {
     expect(panel()).toBeNull();
-    expect(place("Feed").getAttribute("aria-selected")).toBe("false");
-    await press("Feed");
+    expect(place(words.menu).hasAttribute("aria-current")).toBe(false);
+    await fromMenu("Feed");
     expect([
       open("Feed"),
       host.querySelector('[aria-label="Armies"]') !== null,
-      place("Feed").getAttribute("aria-selected"),
-    ]).toEqual([true, true, "true"]);
+      place(words.menu).hasAttribute("aria-current"),
+    ]).toEqual([true, true, true]);
     await press("Season");
     expect([
       open("Feed"),
       host.querySelector(SEASON_PAGE) !== null,
-      place("Feed").getAttribute("aria-selected"),
-    ]).toEqual([false, true, "false"]);
+      place(words.menu).hasAttribute("aria-current"),
+    ]).toEqual([false, true, false]);
     expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
     await press("Season");
     expect(host.querySelector(SEASON_PAGE)).toBeNull();
-    await press("Feed");
-    await press("Feed");
-    expect(open("Feed")).toBe(false);
-    await press("Feed");
+    await fromMenu("Feed");
+    await press(words.menu);
+    expect([open("Feed"), open(words.menu)]).toEqual([false, true]);
+    await press(words.menu);
+    expect(open(words.menu)).toBe(false);
+    await fromMenu("Feed");
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[aria-label="Feed"][data-kit-sheet] button[aria-label="Close"]')!.click(),
     );
     expect(open("Feed")).toBe(false);
-    await press("Feed");
+    await fromMenu("Feed");
     await historySettles();
     window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
     await act(async () =>
@@ -208,8 +210,8 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
       open("Feed"),
       open("Build"),
       host.querySelector("[data-frame-realm]") !== null,
-      place("Feed").getAttribute("aria-selected"),
-    ]).toEqual([false, true, true, "false"]);
+      place(words.menu).hasAttribute("aria-current"),
+    ]).toEqual([false, true, true, false]);
     await press(words.research);
     expect(open(words.research)).toBe(true);
     await press(words.research);
@@ -229,7 +231,7 @@ it("keeps the desktop's places where they stand whichever panel opens beside the
   const standing = () => places().map(({ style }) => [style.left, style.top, style.width]);
   const atRest = standing();
   expect(atRest.length).toBeGreaterThan(0);
-  const pages = { Research: 'section[aria-label="Research"]', Season: SEASON_PAGE, Feed: 'section[aria-label="Feed"]' };
+  const pages = { Research: 'section[aria-label="Research"]', Season: SEASON_PAGE, Menu: 'section[aria-label="Menu"]' };
   for (const [name, page] of Object.entries(pages)) {
     const place = places().find((button) => button.getAttribute("aria-label") === name)!;
     await act(async () => place.click());
@@ -328,7 +330,7 @@ it("opens and closes a place from a phone's bar, and marks the one shown there a
   expect(menuButton().getAttribute("aria-current")).toBe("page");
 });
 
-it("gives way between a computer's chat and a page: opening one closes the other, and the chat's bar stays", async () => {
+it("keeps a computer's chat open under a page, whichever opens first, until the chat's own bar folds it", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
@@ -341,8 +343,12 @@ it("gives way between a computer's chat and a page: opening one closes the other
   await pressPlace("Research");
   expect(open()).toEqual({ chat: false, page: true, bar: "false" });
   await act(async () => bar().click());
+  expect(open()).toEqual({ chat: true, page: true, bar: "true" });
+  await pressPlace("Research");
   expect(open()).toEqual({ chat: true, page: false, bar: "true" });
   await pressPlace("Research");
+  expect(open()).toEqual({ chat: true, page: true, bar: "true" });
+  await act(async () => bar().click());
   expect(open()).toEqual({ chat: false, page: true, bar: "false" });
 });
 
@@ -432,6 +438,26 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
   expect(page.hasAttribute("data-shop-page")).toBe(true);
   await act(async () => page.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
   expect(surfaceNamed(words.shop.title)).toBeNull();
+});
+
+it("lists Feed, Settings and Leave game under a computer's Menu, and leaves by the Menu alone", async () => {
+  viewport.set(1440);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  await renderHud();
+  await pressPlace("Menu");
+  const rows = [...surfaceNamed("Menu")!.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"));
+  expect(rows.filter((row) => row !== wordTable.achievements.title)).toEqual([
+    wordTable.events.feed,
+    wordTable.settingsWord,
+    wordTable.settings.leaveGame,
+  ]);
+  await act(async () => menuRow(wordTable.settingsWord).click());
+  await vi.waitFor(() => expect(surfaceNamed(wordTable.settingsWord)).not.toBeNull());
+  expect(surfaceNamed("Menu")).toBeNull();
+  const offered = [...surfaceNamed(wordTable.settingsWord)!.querySelectorAll("button")].map(
+    ({ textContent }) => textContent,
+  );
+  expect(offered).not.toContain(wordTable.settings.leaveGame);
 });
 
 it("opens the launcher's Settings over the match from the Menu, with Leave game, and closes it", async () => {

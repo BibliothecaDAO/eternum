@@ -1,79 +1,78 @@
+import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
+import { readCameraView } from "@/three/scenes/worldmap-camera-view";
 import type { HudLook } from "@/three/ui/hud-look";
-import { GROUND_LINE, groundTint, ownerTint } from "@/three/ui/map-tints";
+import {
+  DEEP_GROUND,
+  GROUND_LINE,
+  UNEXPLORED_GROUND,
+  UNEXPLORED_LINE,
+  groundTint,
+  ownerTint,
+} from "@/three/ui/map-tints";
 import { kitOf } from "@/three/ui/ui-kit";
-import { row, stack, type UiBox, type UiElement, type UiMove } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { stack, type UiBox, type UiElement } from "@/three/ui/ui-node";
+import { iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { markerEmblem, markerShape, markerSide } from "@/ui/design-system/marker-owner";
-import type { MinimapMarker } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
-import { type DrawnTile, HEX_SIZE, LOOKS } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
-
+import { markerShape, markerSide } from "@/ui/design-system/marker-owner";
+import { HEX_SIZE } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 import { HUD_PART } from "./frame-marks";
-
-const ROOM = 7;
-const GROUND_LINE_WIDTH = 0.6;
+import type { MinimapLayout } from "./minimap-layout";
 
 interface MinimapView {
-  tiles: readonly DrawnTile[];
-  markerOf: (tile: DrawnTile["tile"]) => MinimapMarker | null;
-  move: (across: number) => UiMove;
+  layout: MinimapLayout;
+  press: (sign: MinimapLayout["signs"][number]) => void;
   drag: NonNullable<UiElement["drag"]>;
   wheel: NonNullable<UiElement["wheel"]>;
-  hide: () => void;
 }
 
-export const minimapInside = (width: number): number => width - ROOM * 2;
-
-export const minimapCard = (look: HudLook, view: MinimapView, width: number): UiBox => {
-  const { panel, iconButton } = kitOf(look);
-  const inside = minimapInside(width);
-  const map = stack(mapNodes(look, view), {
-    width: inside,
-    height: inside,
-    view: () => view.move(inside),
-    clipped: true,
-    element: { tag: "div", drag: view.drag, wheel: view.wheel },
-  });
-  const hide = iconButton(words.minimap.hide, iconUrl("close"), view.hide, { size: "small" });
-  return panel({
-    face: "block",
-    section: true,
-    width,
-    height: width,
-    pad: [ROOM, ROOM, ROOM, ROOM],
-    label: words.hud.minimap,
-    attributes: HUD_PART,
-    body: [stack([map, row([hide], { width: inside, justify: "end", pad: [6, 6, 0, 0] })])],
-  });
+const CENTER = HUD_SEATS.hex.radius;
+const SIZE = CENTER * 2;
+const sunlight = (x: number, y: number) => {
+  const distance = readCameraView()?.screenReach?.(x / HEX_SIZE, y / HEX_SIZE);
+  if (distance === undefined) return 1;
+  return 1 - 0.52 * Math.min(1, Math.max(0, (distance - 0.9) / 0.3));
 };
 
-const mapNodes = (look: HudLook, { tiles, markerOf }: MinimapView): UiBox[] => {
+export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: MinimapView): UiBox => {
   const { hexagon, mapMark } = kitOf(look);
-  const ground = tiles.map(({ tile, pixel }) =>
-    hexagon({
-      at: [pixel.x, pixel.y],
-      radius: HEX_SIZE,
-      fill: groundTint(tile.biome, LOOKS.badges.terrainOpacity),
-      line: GROUND_LINE,
-      lineWidth: GROUND_LINE_WIDTH,
-    }),
+  const { radius, signs, terrain, zoom } = layout;
+  const land = terrain.map(({ tile, target, at, fade }) =>
+    stack(
+      [
+        hexagon({
+          at: [CENTER + at.x, CENTER + at.y],
+          radius: HEX_SIZE * zoom,
+          fill: !tile ? UNEXPLORED_GROUND : layout.deep ? DEEP_GROUND : groundTint(tile.biome, 0.95),
+          line: tile ? (layout.deep ? UNEXPLORED_GROUND : GROUND_LINE) : UNEXPLORED_LINE,
+          lineWidth: 0.65,
+        }),
+      ],
+      {
+        width: SIZE,
+        height: SIZE,
+        untouched: true,
+        view: () => ({ x: 0, y: 0, scale: 1, strength: fade * sunlight(target.x, target.y) }),
+      },
+    ),
   );
-  const marks = tiles.flatMap(({ tile, pixel }) => {
-    const marker = markerOf(tile);
-    if (!marker) return [];
+  const badges = signs.map((sign) => {
+    const { marker, at, tile } = sign;
     return mapMark({
-      at: [pixel.x, pixel.y],
-      radius: HEX_SIZE,
+      key: tile.col + "," + tile.row,
+      at: [CENTER + at.x, CENTER + at.y],
+      radius,
       iconUrl: iconUrl(marker.name),
-      emblem: markerEmblem(marker.name),
+      emblem: { size: 22, y: -11 },
       tint: ownerTint(markerSide(marker.owner)),
       shape: markerShape(marker.owner),
       value: marker.value,
       dashed: marker.undefended,
+      action: { label: iconDefinition(marker.name).label, press: () => press(sign) },
     });
   });
-  return [...ground, ...marks];
+  return stack([...land, ...badges], {
+    width: SIZE,
+    height: SIZE,
+    element: { tag: "section", label: words.hud.minimap, attributes: HUD_PART, drag, wheel },
+  });
 };
-
-export const minimapOpener = (look: HudLook, show: () => void): UiBox =>
-  kitOf(look).iconButton(words.minimap.show, iconUrl("map"), show);

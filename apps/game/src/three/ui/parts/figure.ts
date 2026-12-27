@@ -1,7 +1,7 @@
 import type { FigureRoll } from "../figure-roll";
 import { groundOf } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
+import { column, image, row, stack, text, type UiBox, type UiElement, type UiImage, type UiNode } from "../ui-node";
 
 interface FigureRolling {
   by: FigureRoll;
@@ -16,6 +16,7 @@ export interface FigureOptions extends Pick<UiBox, "key" | "width" | "height" | 
   iconUrl?: string;
   tint?: UiTint;
   captionTint?: UiTint;
+  captionSign?: UiImage;
   layout?: "stacked" | "beside" | "inline";
   align?: "start" | "center";
   size?: "small" | "regular" | "large" | "huge";
@@ -94,6 +95,7 @@ export const figureOf =
     iconUrl,
     tint = "ink",
     captionTint = "muted",
+    captionSign,
     layout = "stacked",
     align = "center",
     size = "regular",
@@ -121,14 +123,16 @@ export const figureOf =
         shrink: true,
         leastSize: type.label.size,
       });
+    const said =
+      caption !== undefined &&
+      text(caption, type[sizes.captionRole], tintOf(look, captionTint), {
+        align: layout === "beside" ? "start" : align,
+        ...(size === "small" && { lines: 1, shrink: true }),
+      });
     const words = column(
       [
         layout === "inline" ? row([picture, number], { gap: iconGap, align: "center" }) : number,
-        caption !== undefined &&
-          text(caption, type[sizes.captionRole], tintOf(look, captionTint), {
-            align: layout === "beside" ? "start" : align,
-            ...(size === "small" && { lines: 1, shrink: true }),
-          }),
+        captionSign ? row([said, captionSign], { gap: 2, align: "center" }) : said,
       ],
       { gap: sizes.captionGap, align: layout === "beside" ? "start" : align, shrink: true },
     );

@@ -1,3 +1,4 @@
+import { hudBarOf } from "./parts/hud-bar";
 import { APP_SHEET } from "@/tokens";
 
 import { type BadgeOptions, badgeOf, cornerBadgeOf } from "./parts/badge";
@@ -24,7 +25,7 @@ import { spinner } from "./parts/spinner";
 import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
-import { chevronOf } from "./parts/chevron";
+import { chevronOf, turnSign } from "./parts/chevron";
 import { type PanelSteps, stepsOf } from "./parts/steps";
 import { clearFrameOf } from "./parts/clear-frame";
 import { speechOf } from "./parts/speech";
@@ -437,6 +438,7 @@ export const kitOf = (look: UiLook) => {
     ruled,
     chip: chipOf(look),
     badge: badgeOf(look),
+    stoneBar: hudBarOf(look),
     mark: markOf(look),
     button,
     iconButton,
@@ -467,6 +469,7 @@ export const kitOf = (look: UiLook) => {
     ...speechOf(look),
     tree: treeOf(look),
     menu: menuOf(look),
+    turnSign,
     ...fieldsOf(look),
     ...windows,
     confirm: confirmOf(look, button, windows.frame),
@@ -478,7 +481,7 @@ export { cssOf } from "./parts/drawn";
 export { COMPUTER_BAR, homeBarHeight, PHONE_BAR_HEIGHT, placeBarHang, type PlaceDoor } from "./parts/place-bar";
 export { PANE_LEAD } from "./parts/pane";
 export { COMPUTER_CORNER } from "./parts/place-corner";
-export type { FootPlace } from "./parts/place-foot";
+export { type FootPlace, footButton } from "./parts/place-foot";
 export { landmarkHeight, MAP_DISC_SIZE } from "./parts/map-label";
 const APP_KIT = kitOf(APP_LOOK);
 export const appLook = (): UiLook => APP_LOOK;

@@ -45,7 +45,6 @@ export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLoo
     running: standing === "running",
     waits,
     ringShare: share,
-    barShare: reading && share,
     badge: badgeOf(badge, reading ? count : null),
     count:
       face && standing === "running"

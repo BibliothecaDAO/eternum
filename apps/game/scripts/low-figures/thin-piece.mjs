@@ -39,7 +39,7 @@ function floatsOf(accessor, width) {
   return values;
 }
 
-function keepOnly(document, primitive, thinned) {
+export function keepOnly(document, primitive, thinned) {
   const kept = [...new Set(thinned)];
   const placeOf = new Map(kept.map((point, place) => [point, place]));
   const buffer = document.getRoot().listBuffers()[0];

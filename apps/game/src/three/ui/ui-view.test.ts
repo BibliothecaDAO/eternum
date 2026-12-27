@@ -668,6 +668,18 @@ it("shows where the keyboard is, on a button and on a plain field", () => {
   expect(new Set([atRest, ...lit]).size).toBe(3);
 });
 
+it("makes the latest layout available to the overlay before painting the frame", () => {
+  const shown = vi.fn();
+  view.showWhenDrawn(() => column([button("First", () => {})]), shown);
+  view.showWhenDrawn(() => column([button("Second", () => {})]), shown);
+
+  view.advance(1 / 60);
+  expect(surface.textContent).toContain("Second");
+  expect(shown).toHaveBeenCalledOnce();
+  expect(view.takeStale()).toBe(true);
+  expect(shown).toHaveBeenCalledOnce();
+});
+
 it("lays out only the last of the screens it is given before it is drawn", () => {
   const built: string[] = [];
   const shown = vi.fn();

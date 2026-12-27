@@ -1,3 +1,4 @@
+import type { Camera } from "three";
 import type { HexPosition } from "@bibliothecadao/types";
 
 import { worldOrigin } from "../world-origin";
@@ -13,17 +14,35 @@ export interface CameraView {
   origin: HexPosition;
   target: GroundPoint;
   distance: number;
+  screenReach?: (x: number, z: number) => number;
 }
 
 let latest: CameraView | null = null;
 const listeners = new Set<(view: CameraView) => void>();
 
+function cameraFootprint(camera: Camera) {
+  camera.updateMatrixWorld();
+  const m = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse).elements;
+  return (x: number, z: number) => {
+    const w = m[3] * x + m[11] * z + m[15];
+    if (w <= 0) return Infinity;
+    const across = m[0] * x + m[8] * z + m[12];
+    const up = m[1] * x + m[9] * z + m[13];
+    return Math.max(Math.abs(across), Math.abs(up)) / w;
+  };
+}
+
 /**
  * The world map tells where its camera looks, and from how far, each time the camera changes, before that frame draws: whoever follows the
  * camera (the minimap) draws it in the same frame.
  */
-export const publishCameraView = (target: GroundPoint, distance: number): void => {
-  latest = { origin: worldOrigin(), target: { x: target.x, z: target.z }, distance };
+export const publishCameraView = (target: GroundPoint, distance: number, camera?: Camera): void => {
+  latest = {
+    origin: worldOrigin(),
+    target: { x: target.x, z: target.z },
+    distance,
+    screenReach: camera && cameraFootprint(camera),
+  };
   for (const listener of listeners) listener(latest);
 };
 

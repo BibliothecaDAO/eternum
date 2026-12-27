@@ -1,3 +1,4 @@
+import { HudStage } from "./game-ui/hud-stage";
 import { aspects } from "@bibliothecadao/types";
 import {
   AmbientLight,
@@ -122,6 +123,15 @@ const launcherDressing = (): Mesh[] => {
 };
 
 const SWEPT = {
+  "game-ui/hud-stage.ts": async () => {
+    const stage = new HudStage();
+    await stage.prepare(
+      { slots: [null], aspect: null, dayShare: 0.5, finished: false, quest: true, onMap: true },
+      1440,
+      900,
+    );
+    return nodeMeshesOf(stage.scene);
+  },
   "terrain/terrain-ground-node.ts": terrainMeshes,
   "terrain/terrain-rift-node.ts": terrainMeshes,
   "effects/endgame/field.ts": terrainMeshes,
@@ -154,6 +164,7 @@ const SWEPT = {
 } satisfies Record<string, () => Mesh[] | Promise<Mesh[]>>;
 
 const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
+  "game-ui/hud-stage.ts": 2,
   "terrain/terrain-ground-node.ts": 1,
   "terrain/terrain-rift-node.ts": 1,
   "effects/endgame/field.ts": 1,

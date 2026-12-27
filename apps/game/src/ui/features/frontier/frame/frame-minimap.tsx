@@ -1,115 +1,135 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { DEEP_DEPTH, expeditionCenter, expeditionDepth, type ExpeditionRules } from "@bibliothecadao/eternum";
+import { useUIStore } from "@/hooks/store/use-ui-store";
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
+import { hexKey } from "@/three/utils/hex-lattice";
+import type { MapLayer } from "../hud/map-layers";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
-import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { useFactView } from "@/hooks/use-fact-view";
 import { type FramePart, framePlaces } from "@/three/game-ui/frame-places";
-import { gameLayers } from "@/three/game-ui/game-layers";
+import { hudScaleFor } from "@/three/game-ui/hud-scale";
+import { HUD_SEATS as STAGE } from "@/three/game-ui/hud-stage-view";
 import { readCameraView, subscribeCameraView } from "@/three/scenes/worldmap-camera-view";
-import { WORLDMAP_CAMERA_ZOOM } from "@/three/scenes/worldmap-camera-view-profile";
 import { useMinimapReading } from "@/ui/features/world/components/bottom-right-panel";
 import { minimapMarkersView } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
 import {
-  boxOf,
-  type Framing,
-  framingFor,
+  groundToPixel,
   type MinimapTile,
   moveCameraTo,
   resolveTileMarker,
-  scaleAt,
-  tilesInWindow,
-  tilesMiddle,
   viewOrigin,
-  windowAround,
-  windowHolds,
   zoomCameraBy,
 } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 
-import { minimapCard, minimapInside, minimapOpener } from "./minimap";
+import { COMPUTER_EDGE } from "./hud-seats";
+import { minimapCard } from "./minimap";
+import { type MinimapLayout, minimapLayout, widenMap } from "./minimap-layout";
 
-const CARD_WIDTH = 220;
-const INSIDE = minimapInside(CARD_WIDTH);
-const VIEWPORT = { width: INSIDE, height: INSIDE };
+const { at, radius } = STAGE.hex;
+const IN_THE_HEXAGON = [at[0] - radius - COMPUTER_EDGE, COMPUTER_EDGE + radius - at[1]] as const;
 
-const inHudPixels = (framing: Framing): Framing => ({ ...framing, scale: framing.scale / gameLayers.scale });
+const cameraPlace = (followsCamera: boolean): string => {
+  const view = readCameraView();
+  const { col, row } = viewOrigin(view);
+  const { x, z } = view?.target ?? { x: 0, z: 0 };
+  return followsCamera ? `${col},${row},${Math.round(x)},${Math.round(z)}` : `${col},${row}`;
+};
 
-const useStand = (build: FramePart["build"], stands = true) => {
+const windowScale = () => hudScaleFor(window.innerWidth, window.innerHeight);
+
+const useWindowScale = (): number => {
+  const [scale, setScale] = useState(windowScale);
+  useEffect(() => {
+    const fit = () => setScale(windowScale());
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  return scale;
+};
+
+const useLayout = (tiles: readonly MinimapTile[], deep: boolean): MinimapLayout => {
+  const markers = useFactView(minimapMarkersView);
+  const mode = useGameModeConfig().id;
+  const scale = useWindowScale();
+  const read = useCallback(
+    () => minimapLayout({ tiles, markerOf: (tile) => resolveTileMarker(tile, markers, mode), deep, scale }),
+    [tiles, markers, mode, deep, scale],
+  );
+  const [layout, setLayout] = useState(read);
+  const current = useRef(layout);
+  useEffect(() => {
+    let drawnFrom: { followsCamera: boolean; place: string } | null = null;
+    let animation = 0;
+    const show = (next: MinimapLayout) => {
+      current.current = next;
+      setLayout(next);
+    };
+    const follow = () => {
+      if (drawnFrom?.place === cameraPlace(drawnFrom?.followsCamera ?? false)) return;
+      const next = read();
+      drawnFrom = { followsCamera: next.followsCamera, place: cameraPlace(next.followsCamera) };
+      cancelAnimationFrame(animation);
+      const widen = !wantsLessMotion() && widenMap(current.current, next);
+      if (!widen) return show(next);
+      const start = performance.now();
+      const step = (now: number) => {
+        const elapsed = (now - start) / 250;
+        if (elapsed >= 1) return show(next);
+        show(widen(1 - (1 - Math.max(0, elapsed)) ** 3));
+        animation = requestAnimationFrame(step);
+      };
+      animation = requestAnimationFrame(step);
+    };
+    follow();
+    const stop = subscribeCameraView(follow);
+    return () => {
+      stop();
+      cancelAnimationFrame(animation);
+    };
+  }, [read]);
+  return layout;
+};
+
+interface Board {
+  layer: MapLayer;
+  rules: Pick<ExpeditionRules, "spacing">;
+}
+
+export const FrameMinimap = ({ layer, rules }: Board) => {
+  const { tiles: all } = useMinimapReading();
+  const board = useUIStore(
+    ({ cameraTargetHex }) => cameraTargetHex && hexKey(expeditionCenter(rules, cameraTargetHex)),
+  );
+  const depth = layer === "deep" ? DEEP_DEPTH : layer;
+  const tiles = useMemo(
+    () =>
+      all.filter(
+        (tile) =>
+          expeditionDepth(rules, { y: tile.row }) === depth &&
+          (!board || hexKey(expeditionCenter(rules, tile)) === board),
+      ),
+    [all, board, depth, rules],
+  );
+  const layout = useLayout(tiles, layer === "deep");
+  const build = useCallback<FramePart["build"]>(
+    ({ look }) => ({
+      ...minimapCard(look, {
+        layout,
+        press: ({ target }) => moveCameraTo(target.x, target.y),
+        drag: () => {
+          const { x, y } = groundToPixel(readCameraView()?.target ?? { x: 0, z: 0 });
+          return (across, down) => moveCameraTo(x - across / layout.zoom, y - down / layout.zoom);
+        },
+        wheel: zoomCameraBy,
+      }),
+      offset: IN_THE_HEXAGON,
+    }),
+    [layout],
+  );
+  const stands = tiles.length > 0;
   useEffect(() => {
     if (stands) return framePlaces.stand("minimap", { build });
   }, [build, stands]);
-};
-
-export const FrameMinimap = () =>
-  useWorldAppearanceStore((state) => state.minimap) ? <ShownMinimap /> : <HiddenMinimap />;
-
-const HiddenMinimap = () => {
-  const setMinimap = useWorldAppearanceStore((state) => state.setMinimap);
-  useStand(useCallback(({ look }) => minimapOpener(look, () => setMinimap(true)), [setMinimap]));
-  return null;
-};
-
-const useMinimapWindow = (tiles: readonly MinimapTile[]) => {
-  const [origin, setOrigin] = useState(() => viewOrigin(readCameraView()));
-  const beforeCamera = useMemo(
-    (): Framing => ({
-      ...tilesMiddle(tiles, origin),
-      scale: scaleAt(WORLDMAP_CAMERA_ZOOM.defaultDistance, "badges"),
-    }),
-    [tiles, origin],
-  );
-  const framing = useCallback((): Framing => {
-    const view = readCameraView();
-    return inHudPixels(view ? framingFor(view, "badges") : beforeCamera);
-  }, [beforeCamera]);
-  const [shown, setShown] = useState(() => windowAround(boxOf(framing(), VIEWPORT)));
-  useEffect(() => {
-    const follow = () => {
-      const next = viewOrigin(readCameraView());
-      const box = boxOf(framing(), VIEWPORT);
-      setOrigin((current) => (current.col === next.col && current.row === next.row ? current : next));
-      setShown((current) => (windowHolds(current, box) ? current : windowAround(box)));
-    };
-    follow();
-    return subscribeCameraView(follow);
-  }, [framing]);
-  const drawn = useMemo(() => tilesInWindow(tiles, origin, shown), [tiles, origin, shown]);
-  return { drawn, framing };
-};
-
-const ShownMinimap = () => {
-  const { tiles } = useMinimapReading();
-  const { drawn, framing } = useMinimapWindow(tiles);
-  const markers = useFactView(minimapMarkersView);
-  const mode = useGameModeConfig().id;
-  const setMinimap = useWorldAppearanceStore((state) => state.setMinimap);
-  const latest = useRef(framing);
-  useEffect(() => {
-    latest.current = framing;
-  }, [framing]);
-  useStand(
-    useCallback(
-      ({ look }) =>
-        minimapCard(
-          look,
-          {
-            tiles: drawn,
-            markerOf: (tile) => resolveTileMarker(tile, markers, mode),
-            move: (inside) => {
-              const { x, y, scale } = framing();
-              return { x: inside / 2 - x * scale, y: inside / 2 - y * scale, scale };
-            },
-            drag: () => {
-              const { x, y, scale } = latest.current();
-              return (across, down) => moveCameraTo(x - across / scale, y - down / scale);
-            },
-            wheel: zoomCameraBy,
-            hide: () => setMinimap(false),
-          },
-          CARD_WIDTH,
-        ),
-      [drawn, framing, markers, mode, setMinimap],
-    ),
-    tiles.length > 0,
-  );
   return null;
 };

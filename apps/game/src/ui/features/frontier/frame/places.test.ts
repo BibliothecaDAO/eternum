@@ -1,13 +1,12 @@
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
-import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
-import { afterEach, beforeAll, expect, it } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { LIT_BUTTONS } from "../../../../../scripts/client-playtest/browser-session.mjs";
 import { layerMark } from "../hud/map-layers";
-import { footBar, type PlaceSwitchView, placeButtons, type PlaceView } from "./places";
+import { footBar, placeDoors, placePlate, type PlaceSwitchView, type PlaceView } from "./places";
 
 const switcher: PlaceSwitchView = {
   realm: { icon: "wonder-havoc-realm-0", current: false, open: () => undefined },
@@ -20,11 +19,7 @@ let clear: (() => void) | undefined;
 afterEach(() => clear?.());
 
 it.each([
-  [
-    "a computer's foot",
-    hudLook("frontier", false),
-    (look: ReturnType<typeof hudLook>) => footBar(look, { places: [], switcher }, 1440),
-  ],
+  ["a computer's plate", hudLook("frontier", false), (look: ReturnType<typeof hudLook>) => placePlate(look, switcher)],
   [
     "a phone's bar",
     hudLook("frontier", true),
@@ -55,27 +50,41 @@ it.each([
   expect(names.slice(2)).toEqual(keys);
 });
 
-it("stands a computer's places on both sides of its armies, and leaves the rare ones to the top", () => {
+it("draws a computer's places in one bar, each pressed by its own door, a count over the door it belongs to", () => {
   const look = hudLook("frontier", false);
-  const armies = () => column([], { width: 200, height: 80, element: { tag: "section", label: words.armies } });
-  const all = placesNamed(["research", "feed", "season", "achievements", "shop", "chat", "settings"]);
-  const namesIn = (box: ReturnType<typeof footBar>) => {
-    clear?.();
-    const drawn = drawPart(look, box);
-    clear = drawn.clear;
-    return [...drawn.surface.querySelectorAll("button, section")].map((part) => part.getAttribute("aria-label"));
-  };
-  const foot = namesIn(footBar(look, { places: all, switcher, armies }, 1440));
-  expect(foot.slice(2)).toEqual(["research", words.armies, "season", "shop", "chat"]);
-  expect(namesIn(placeButtons(look, all))).toEqual(["feed", "achievements", "settings"]);
+  const pressed: string[] = [];
+  const doors = placesNamed(["research", "season", "shop", "menu"]).map((place) => ({
+    ...place,
+    press: () => pressed.push(place.key),
+    count: place.key === "menu" ? { value: "12", label: "news", good: false } : undefined,
+  }));
+  const drawn = drawPart(look, placeDoors(look, doors));
+  clear = drawn.clear;
+  const buttons = [...drawn.surface.querySelectorAll("button")];
+  buttons.forEach((button) => button.click());
+  expect(pressed).toEqual(["research", "season", "shop", "menu"]);
+  expect(drawn.surface.querySelector('[role="img"][aria-label="news"]')!.textContent).toBe("12");
+});
+
+it("lights the place a computer's player is in, and opens the other", () => {
+  const look = hudLook("frontier", false);
+  const open = vi.fn();
+  const drawn = drawPart(look, placePlate(look, { ...switcher, realm: { ...switcher.realm, open } }));
+  clear = drawn.clear;
+  const [realm, layer] = [words.realm, `${words.mapView}, ${words.world}`].map(
+    (name) => drawn.surface.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!,
+  );
+  expect([realm, layer].map((button) => button!.getAttribute("aria-current"))).toEqual([null, "page"]);
+  realm!.click();
+  expect(open).toHaveBeenCalledOnce();
 });
 
 it.each([
-  ["season", "a computer's foot", (look: HudLook, places: PlaceView[]) => footBar(look, { places, switcher }, 1440)],
-  ["feed", "the row above", placeButtons],
+  ["season", "a phone's bar", (look: HudLook, places: PlaceView[]) => footBar(look, { places, switcher }, 390)],
+  ["menu", "a computer's doors", placeDoors],
 ])("shows the playtest that %s is lit in %s", (lit, _, build) => {
   const look = hudLook("frontier", false);
-  const places = placesNamed(["feed", "season"]).map((place) => ({ ...place, current: place.key === lit }));
+  const places = placesNamed(["menu", "season"]).map((place) => ({ ...place, current: place.key === lit }));
   const drawn = drawPart(look, build(look, places));
   clear = drawn.clear;
   const read = [...drawn.surface.querySelectorAll(LIT_BUTTONS)].map((button) => button.getAttribute("data-place-key"));

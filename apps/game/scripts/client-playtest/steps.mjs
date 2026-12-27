@@ -422,8 +422,8 @@ export const STEP_SETS = {
           const ok = onADesktop()
             ? h.places.includes(HUD_WORDS.research) &&
               h.places.includes(HUD_WORDS.season) &&
-              h.places.includes(HUD_WORDS.feed) &&
-              h.places.includes(HUD_WORDS.settings) &&
+              h.places.includes(wordAt("shop.title")) &&
+              h.places.includes(HUD_WORDS.menu) &&
               !h.places.includes(HUD_WORDS.chat) &&
               !h.places.includes("Relics") &&
               h.questChip &&
@@ -669,30 +669,27 @@ export const STEP_SETS = {
         name: "panel-menu",
         watchMs: 0,
         play: async ({ browser, extraScreenshot }) => {
-          const target = onADesktop() ? HUD_WORDS.settings : HUD_WORDS.menu;
-          if (onADesktop()) browser.clickTab(HUD_WORDS.settings);
-          else browser.tapPlace(HUD_WORDS.menu);
+          browser.tapPlace(HUD_WORDS.menu);
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('[aria-label="${target}"]:not(button)')),
+                open: Boolean(document.querySelector('[aria-label="${HUD_WORDS.menu}"]:not(button)')),
                 rows: [...document.querySelectorAll('section[aria-label="Menu"] button[aria-label]')].map((row) => row.getAttribute('aria-label')),
                 places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label')),
               })`),
-            (state) => state.open && (onADesktop() || state.rows.length > 0),
+            (state) => state.open && state.rows.length > 0,
             SHEET_WAIT_MS,
           );
-          return { ...ready, target, shot: extraScreenshot("menu") };
+          return { ...ready, shot: extraScreenshot("menu") };
         },
         verify: ({ played }) =>
           played.open &&
-          (onADesktop() ||
-            (played.rows.includes(HUD_WORDS.feed) &&
-              played.rows.includes(HUD_WORDS.settings) &&
-              played.places.includes(HUD_WORDS.research) &&
-              played.places.includes(HUD_WORDS.chat)))
+          played.rows.includes(HUD_WORDS.feed) &&
+          played.rows.includes(HUD_WORDS.settings) &&
+          played.places.includes(HUD_WORDS.research) &&
+          played.places.includes(HUD_WORDS.chat) !== onADesktop()
             ? completed(played)
-            : failed("Menu or Settings must open from its control", played),
+            : failed("Menu must open from its place and list Feed and Settings", played),
       },
       {
         name: "panel-settings",

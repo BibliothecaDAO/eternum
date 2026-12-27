@@ -193,13 +193,13 @@ it("drops what Chat kept once the player picks again: a bare tile is nothing to 
   }
 });
 
-it("shares the realm a desktop player selected, chat opened from its bar", async () => {
+it("shares the realm a desktop player selected, chat opened from its bar beside the realm's card", async () => {
   await renderHud(1440);
   await act(async () => useUIStore.getState().selectOnMap({ kind: "structure", entityId: REALM }));
   const chat = host.querySelector<HTMLButtonElement>("[data-chat-strip]")!;
   await act(async () => chat.click());
   await connect();
-  expect(useUIStore.getState().mapSelection).toBeNull();
+  expect(useUIStore.getState().mapSelection).toMatchObject({ kind: "structure", entityId: REALM });
   expect(share()?.disabled).toBe(false);
   await sendWithPlace("meet here");
 });

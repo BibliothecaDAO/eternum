@@ -1169,10 +1169,10 @@ describe("lab-hud-devices", () => {
     }
   };
 
-  it("opens a desktop's Chat from its bar and its Settings, and a phone's Chat and Menu, by their places", async () => {
+  it("opens a desktop's Chat from its bar and its Menu, and a phone's Chat and Menu, by their places", async () => {
     expect(await pressesOf({ width: 1920, height: 1080 })).toEqual([
       ["click", "[data-chat-strip]"],
-      ["place", words.settingsWord],
+      ["place", words.menu],
     ]);
     expect(await pressesOf({ width: 390, height: 844 })).toEqual([
       ["place", words.chatWord],

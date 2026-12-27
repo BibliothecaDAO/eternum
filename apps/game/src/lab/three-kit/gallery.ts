@@ -17,7 +17,7 @@ import { chipSamples } from "./chip";
 import { codeBoxesSamples, sizeRowSamples, typingFieldSamples } from "./fields";
 import { figureSamples } from "./figure";
 import { listRowSamples, listSamples } from "./list";
-import { markSamples } from "./mark";
+import { markSamples, turnSignSamples } from "./mark";
 import { nameSamples } from "./name";
 import { shelfSamples } from "./shelf";
 import { tabsSamples } from "./tabs";
@@ -29,7 +29,7 @@ import { mapMarkSamples } from "./map-mark";
 import { switchSamples } from "./switch";
 import { bigButtonSamples, bigTitleSamples, shadeSamples } from "./over-scene";
 import { priceSamples } from "./price";
-import { placeBarSamples, wordPlateSamples } from "./place-bar";
+import { placeBarSamples, stoneBarSamples, wordPlateSamples } from "./place-bar";
 import { noticeSamples } from "./notice";
 import { menuSamples } from "./menu";
 import { treeSamples } from "./tree";
@@ -61,6 +61,7 @@ const GALLERY = {
   chip: chipSamples,
   badge: badgeSamples,
   mark: markSamples,
+  turnSign: turnSignSamples,
   portrait: portraitSamples,
   figure: figureSamples,
   bar: barSamples,
@@ -70,6 +71,7 @@ const GALLERY = {
   switch: switchSamples,
   price: priceSamples,
   placeBar: placeBarSamples,
+  stoneBar: stoneBarSamples,
   wordPlate: wordPlateSamples,
   bigButton: bigButtonSamples,
   shade: shadeSamples,

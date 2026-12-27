@@ -363,6 +363,7 @@ const CHAT = "Chat";
 const MENU = "Menu";
 const unreadChatMessages = (count: number) => `Unread chat messages: ${count}`;
 const unreadFeedEvents = (count: number) => `Unread feed events: ${count}`;
+const unreadUpdates = (count: number) => `Unread updates: ${count}`;
 
 /** The Menu's rows and its two buttons. */
 const TODAY = "Today";
@@ -514,6 +515,7 @@ const SUPPLY_POST = {
 const ofAHundred = (percent: number): string => formatPercent(percent / 100);
 const ACHIEVEMENTS = {
   title: "Achievements",
+  newSteps: (count: number) => `New achievement steps: ${formatExact(count)}`,
   renown: (percent: number) => `Renown ${ofAHundred(percent)}`,
   renownRule: (each: number, most: number) => `+${ofAHundred(each)} per daily quest, up to ${ofAHundred(most)}`,
   done: "Done",
@@ -3369,6 +3371,7 @@ const en = {
   menu: MENU,
   unreadChatMessages: unreadChatMessages,
   unreadFeedEvents: unreadFeedEvents,
+  unreadUpdates: unreadUpdates,
   todayWord: TODAY,
   yesterday: YESTERDAY,
   today: TODAY_WORDS,

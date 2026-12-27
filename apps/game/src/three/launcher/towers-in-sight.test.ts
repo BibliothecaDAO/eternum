@@ -202,7 +202,7 @@ const titleOver = (screen: PlaceScreen, facts: Partial<Parameters<typeof seasonS
 };
 
 const computerPage = (width: number, height: number): PlaceScreen => {
-  const scale = hudScaleFor(width, height, "launcher");
+  const scale = hudScaleFor(width, height);
   return { width: width / scale, height: height / scale, phone: false };
 };
 

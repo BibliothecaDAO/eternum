@@ -262,9 +262,13 @@ export class UiView {
     if (this.touchedSinceDrawn) this.layOut();
   }
 
+  private layOutPendingScreen(): void {
+    if (this.awaitsDrawing) this.layOut();
+  }
+
   private layOutBeforeTouch(): void {
     this.touchedSinceDrawn = true;
-    if (this.awaitsDrawing) this.layOut();
+    this.layOutPendingScreen();
   }
 
   private fit(): void {
@@ -296,7 +300,7 @@ export class UiView {
   }
 
   takeStale(): boolean {
-    if (this.awaitsDrawing) this.layOut();
+    this.layOutPendingScreen();
     this.touchedSinceDrawn = false;
     const stale = this.stale;
     this.stale = false;
@@ -310,6 +314,7 @@ export class UiView {
   }
 
   advance(seconds: number): void {
+    this.layOutPendingScreen();
     for (const [id, scroller] of this.scrollers) {
       const left = scroller.target - scroller.offset;
       if (left === 0) continue;

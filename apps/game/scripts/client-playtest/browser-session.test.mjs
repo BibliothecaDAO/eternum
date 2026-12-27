@@ -13,6 +13,7 @@ import {
   serveModelOverrides,
   setViewport,
 } from "./browser-session.mjs";
+import { wordAt } from "../words-table.mjs";
 
 const { spawnSync } = vi.hoisted(() => ({ spawnSync: vi.fn(() => ({ status: 0, stdout: "", stderr: "" })) }));
 vi.mock("node:child_process", async (original) => ({ ...(await original()), spawnSync }));
@@ -156,6 +157,31 @@ it.each([
       place,
     });
   } finally {
+    dom.window.close();
+  }
+});
+
+it.each([
+  ["shut", ["batch", "find"]],
+  ["open", ["find"]],
+])("reaches Settings when the Menu that lists it is %s", (menu, sent) => {
+  const settings = wordAt("settingsWord");
+  const dom = new JSDOM(
+    `<nav aria-label="Places"><button aria-label="Menu">Menu</button></nav>${menu === "open" ? `<section aria-label="Menu"><button aria-label="${settings}"></button></section>` : ""}`,
+    { url: "https://play.test/game/map", runScripts: "outside-only" },
+  );
+  const silent = spawnSync.getMockImplementation();
+  spawnSync.mockClear();
+  spawnSync.mockImplementation((_command, args) => {
+    const at = args.indexOf("eval");
+    return { status: 0, stdout: at < 0 ? "" : JSON.stringify(dom.window.eval(args[at + 1]) ?? null), stderr: "" };
+  });
+  try {
+    createBrowserSession("menu-proof", { profile: "/tmp/menu-proof" }).tapPlace(settings);
+    const verbs = spawnSync.mock.calls.flatMap(([, args]) => args.filter((arg) => ["batch", "find"].includes(arg)));
+    expect(verbs).toEqual(sent);
+  } finally {
+    spawnSync.mockImplementation(silent);
     dom.window.close();
   }
 });

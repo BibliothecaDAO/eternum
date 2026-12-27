@@ -19,6 +19,7 @@ interface MapMarkOptions {
   shape: keyof typeof MARKER_SHAPES;
   value?: string;
   dashed?: boolean;
+  action?: { label: string; press: () => void };
 }
 
 const shapeOf = (shape: MapMarkOptions["shape"]): string => {
@@ -36,10 +37,10 @@ const shapeUrl = (shape: MapMarkOptions["shape"], fill: UiColor, rim: UiColor): 
 
 export const mapMarkOf =
   ({ tone, type }: UiLook) =>
-  ({ key, at: [x, y], radius, iconUrl, emblem, tint, shape, value, dashed = false }: MapMarkOptions): UiBox => {
+  ({ key, at: [x, y], radius, iconUrl, emblem, tint, shape, value, action, dashed = false }: MapMarkOptions): UiBox => {
     const unit = radius / DRAWN_AT;
     const px = (length: number) => length * unit;
-    return stack(
+    const mark = stack(
       [
         hexagon({
           at: [0, 0],
@@ -61,6 +62,14 @@ export const mapMarkOf =
             paint: { fill: tone.well, radius: px(2) },
           }),
       ],
-      { key, width: 0, height: 0, offset: [x, y], silent: true },
+      { key, width: 0, height: 0, offset: action ? [radius, radius] : [x, y], silent: true },
     );
+    if (!action) return mark;
+    return stack([mark], {
+      key,
+      offset: [x - radius, y - radius],
+      width: radius * 2,
+      height: radius * 2,
+      element: { tag: "button", ...action },
+    });
   };

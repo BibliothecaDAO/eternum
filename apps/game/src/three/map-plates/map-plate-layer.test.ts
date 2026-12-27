@@ -3,6 +3,7 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import { drawInterfaceFrame } from "@/testing/drawn-frame";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { screen } from "@/testing/screen";
@@ -418,6 +419,20 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     frame();
     expect(viewOf("structure:1")).toBe("token");
     useFightHoldStore.setState({ isVictoryTold: false });
+    frame();
+    expect(viewOf("structure:1")).toBe("open");
+  });
+
+  it("keeps the hovered thing's plate closed while details are open beside the map, and opens it once they close", () => {
+    const structures = layer.createScope("structure");
+    structures.setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });
+    structures.setHover(1);
+    frame();
+    expect(viewOf("structure:1")).toBe("open");
+    useUIStore.getState().setDetailsOpen(true);
+    frame();
+    expect(viewOf("structure:1")).toBe("token");
+    useUIStore.getState().setDetailsOpen(false);
     frame();
     expect(viewOf("structure:1")).toBe("open");
   });

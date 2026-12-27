@@ -1,12 +1,12 @@
 import { DOCKED_CHAT } from "@/launcher/windows/chat-size";
 import type { FramePart, FramePlaceName } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
 
 import {
+  COMPUTER_EDGE,
   type HudCorner,
   type HudForm,
   type HudGroup,
@@ -20,19 +20,20 @@ import {
   seatOf,
   sideOf,
 } from "./hud-seats";
+import { MENU_LIST_WIDTH } from "./menu-page";
+import { DAY_STAND_WIDTH } from "./day-stand";
 import { LEAST_MARGIN } from "./safe-area";
 import { barAcross } from "./top-bar";
 
 const GAP = 6;
 const UNDER_BAR_GAP = 8;
-const EDGE = 12;
-const BAR = 60;
-const BAR_SHADE = 0.86;
+const EDGE = COMPUTER_EDGE;
+const BAR = 68;
 const RAIL = 384;
 const WIDE_RAIL = 440;
 const SIDEWAYS_FOOT = 72;
 const CHAT_LEAST = 260;
-const COLUMN_GAP = 12;
+const COLUMN_GAP = 16;
 const TABLET_RAIL = 380;
 const SIDE_COLUMN = 360;
 const SIDE_RAIL = 64;
@@ -41,12 +42,8 @@ const PAGE_SHARE = 0.52;
 const TALL_SHARE = 0.72;
 const BESIDE_GAP = 8;
 const BADGE_ROOM = 2;
+const BADGE_RISE = 14;
 const MARKS_BESIDE_A_PANEL = 2;
-const BRIEFS = [
-  { dayRing: true, quest: "name" },
-  { dayRing: true, quest: "none" },
-  { dayRing: false, quest: "none" },
-] as const;
 const LAYER_MENU = { desktop: 192, phone: 250 };
 
 const FILLS: ReadonlySet<HudGroup> = new Set([
@@ -65,7 +62,6 @@ const FILLS: ReadonlySet<HudGroup> = new Set([
   "today",
 ]);
 const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
-  minimap: 220,
   boss: 620,
   questCard: 620,
   lesson: 620,
@@ -81,12 +77,9 @@ export interface SafeArea {
   left: number;
 }
 
-type Brief = (typeof BRIEFS)[number];
-
 interface GroupSpace {
   width: number;
   room: number;
-  brief: Brief;
   upright: boolean;
 }
 
@@ -190,7 +183,7 @@ export const frameScreen = (
 };
 
 const isMenuAtTheTop = (view: FrameView, seats: HudSeats): boolean => {
-  const opener = seatOf(view.form, view.form === "desktop" ? "armies" : "places", seats);
+  const opener = seatOf(view.form, view.form === "desktop" ? "switch" : "places", seats);
   return opener !== null && isAtTheTop(opener);
 };
 
@@ -206,7 +199,6 @@ const roomFor = (group: HudGroup, view: FrameView, height: number): number => {
 const spaceFor = (view: FrameView, { group }: Standing, width: number, height: number): GroupSpace => ({
   width,
   room: roomFor(group, view, height),
-  brief: BRIEFS[0],
   upright: view.form !== "sideways",
 });
 
@@ -465,7 +457,7 @@ const desktopFrame = (
 ): UiBox => {
   const inner = width - EDGE * 2;
   const top = EDGE * 2 + BAR;
-  const railWidth = view.partIn("page")?.size === "wide" ? WIDE_RAIL : RAIL;
+  const railWidth = view.menuPage ? MENU_LIST_WIDTH : view.partIn("page")?.size === "wide" ? WIDE_RAIL : RAIL;
   const stands = (group: HudGroup) => standing.some((each) => each.group === group);
   const footed = standing.filter(({ seat }) => seat.at === "bottom" && seat.line === 0);
   const foot = footed.flatMap((each) => nodesOf(each, spaceFor(view, each, inner, height)));
@@ -476,39 +468,49 @@ const desktopFrame = (
   const chat = standing.find(({ group }) => group === "chat");
   const chatLeast = (): number => {
     const width = DOCKED_CHAT.match;
-    const drawn = nodesOf(chat!, { width, room: railHeight, brief: BRIEFS[0], upright: true });
+    const drawn = nodesOf(chat!, { width, room: railHeight, upright: true });
     return Math.min(CHAT_LEAST, ...drawn.map((node) => heightWithin(node, width)));
   };
   const openedRoom = railHeight - (chat ? chatLeast() + COLUMN_GAP : 0);
+  const drawnOnce = new Map<HudGroup, readonly UiNode[]>();
+  const openedNodes = (each: Standing): readonly UiNode[] => {
+    const drawn = drawnOnce.get(each.group) ?? nodesOf(each, spaceOf(each));
+    drawnOnce.set(each.group, drawn);
+    return drawn;
+  };
   const openedTaken = (): number =>
     standing
       .filter(({ group, seat }) => OPENED.has(group) && sideOf(seat) === "right")
-      .flatMap((each) => nodesOf(each, spaceOf(each)))
+      .flatMap(openedNodes)
       .reduce((sum, node) => sum + heightWithin(node, railWidth) + COLUMN_GAP, 0);
   const roomOf = (group: HudGroup): number => {
     if (group === "chat") return railHeight - openedTaken();
     return OPENED.has(group) ? openedRoom : railHeight;
   };
-  const spaceOf = ({ group }: Standing, brief: Brief = BRIEFS[0]): GroupSpace => ({
-    width: group === "armies" ? inner : (ON_A_COMPUTER[group] ?? railWidth),
+  const stockWidth = (width - DAY_STAND_WIDTH) / 2 - EDGE;
+  const spaceOf = ({ group }: Standing): GroupSpace => ({
+    width: group === "stock" ? stockWidth : (ON_A_COMPUTER[group] ?? railWidth),
     room: roomOf(group),
-    brief,
     upright: true,
   });
-  const lineOf = (line: readonly Standing[], brief: Brief = BRIEFS[0]): UiNode[] =>
+  const lineOf = (line: readonly Standing[]): UiNode[] =>
     line.flatMap((each) => {
-      const space = spaceOf(each, brief);
-      const nodes = nodesOf(each, space);
-      return OPENED.has(each.group) ? nodes.map((node) => ({ ...node, width: space.width })) : nodes;
+      const space = spaceOf(each);
+      return OPENED.has(each.group)
+        ? openedNodes(each).map((node) => ({ ...node, width: space.width }))
+        : nodesOf(each, space);
     });
 
-  const bar = barWithin(
-    standing.filter(({ seat }) => isAtTheTop(seat) && seat.line === 0),
-    lineOf,
-    inner,
-  );
-  const middleLeft = EDGE + bar.leftWidth + COLUMN_GAP;
-  const middleWidth = inner - bar.leftWidth - bar.rightWidth - COLUMN_GAP * 2;
+  const onTheBar = (side: ReturnType<typeof sideOf>) =>
+    lineOf(standing.filter(({ seat }) => isAtTheTop(seat) && seat.line === 0 && sideOf(seat) === side));
+  const middle = row(onTheBar("middle"), { width, justify: "center" });
+  const middleFoot = Math.max(top, heightWithin(middle, width) + UNDER_BAR_GAP);
+  const bar = row([...onTheBar("left"), column([], { grow: 1 }), ...onTheBar("right")], {
+    width: inner,
+    height: BAR,
+    align: "center",
+    offset: [EDGE, EDGE],
+  });
   const sheetAt = seatOf("desktop", "sheet", seats)?.at;
 
   const cornerOf = (at: HudCorner): UiBox | false => {
@@ -529,31 +531,40 @@ const desktopFrame = (
       element: { tag: "div", attributes: { ...marks, ...(keepsRail && { "data-frontier-rail": "" }) } },
     });
     if (atTop && side === "middle") {
-      const heldWidth = sizeWithin(held, Infinity).width;
-      return { ...held, offset: [Math.max(EDGE, middleLeft + (middleWidth - heldWidth) / 2), top - 4] };
+      return row([held], { width, justify: "center", offset: [0, middleFoot] });
     }
     return stack([held], {
       width,
       height: atTop
-        ? height - top
+        ? height - top + BADGE_RISE
         : height - EDGE - (side === "middle" ? 0 : liftOver(sizeWithin(held, Infinity).width)),
       clipped: atTop,
-      offset: [0, atTop ? top : 0],
+      offset: [0, atTop ? top - BADGE_RISE : 0],
       justify: side === "middle" ? "center" : side === "right" ? "end" : "start",
       align: atTop ? "start" : "end",
-      pad: [0, EDGE, 0, EDGE],
+      pad: [atTop ? BADGE_RISE : 0, EDGE, 0, EDGE],
     });
   };
 
+  const openerFoot = (): number => {
+    const opener = seatOf("desktop", "switch", seats);
+    const over = linesOf(
+      standing.filter(({ seat }) => seat.at === opener?.at && seat.line > 0 && seat.line <= opener.line),
+    );
+    return over.reduce(
+      (foot, line) => foot + Math.max(...lineOf(line).map((node) => heightWithin(node, inner))) + UNDER_BAR_GAP,
+      0,
+    );
+  };
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.desktop, 0, width);
   return stack(
     [
-      kitOf(look).shade(width, EDGE + BAR + EDGE, "top", BAR_SHADE),
-      { ...bar.row, offset: [EDGE, EDGE] as const },
+      middle,
+      bar,
       ...CORNERS.map(cornerOf),
       menu &&
         (isMenuAtTheTop(view, seats)
-          ? { ...menu, offset: [0, top - 4] as const }
+          ? { ...menu, offset: [0, top + openerFoot()] as const }
           : stack([menu], { width, height: height - EDGE - footHeight - UNDER_BAR_GAP, align: "end" })),
     ],
     { width, height },
@@ -561,22 +572,3 @@ const desktopFrame = (
 };
 
 const CORNERS: readonly HudCorner[] = ["topLeft", "topRight", "top", "bottomLeft", "bottom", "bottomRight"];
-
-const barWithin = (
-  standing: readonly Standing[],
-  lineOf: (line: readonly Standing[], brief: Brief) => UiNode[],
-  inner: number,
-): { row: UiBox; leftWidth: number; rightWidth: number } => {
-  const on = (side: ReturnType<typeof sideOf>) => standing.filter(({ seat }) => sideOf(seat) === side);
-  const drawnAt = (brief: Brief) => {
-    const [left, middle, right] = [on("left"), on("middle"), on("right")].map((line) => lineOf(line, brief));
-    const [leftWidth, middleWidth, rightWidth] = [left!, middle!, right!].map((nodes) => widthOf(nodes, COLUMN_GAP));
-    const taken = leftWidth! + middleWidth! + rightWidth! + COLUMN_GAP * 2;
-    const across = row(
-      [...left!, row(middle!, { grow: 1, gap: COLUMN_GAP, justify: "center", align: "center" }), ...right!],
-      { width: inner, height: BAR, gap: COLUMN_GAP, align: "center" },
-    );
-    return { row: across, leftWidth: leftWidth!, rightWidth: rightWidth!, fits: taken <= inner };
-  };
-  return drawnAt(BRIEFS.find((brief) => drawnAt(brief).fits) ?? BRIEFS[BRIEFS.length - 1]!);
-};

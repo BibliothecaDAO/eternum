@@ -154,7 +154,7 @@ const hexCorners = (center: { x: number; y: number }) => {
   return corners;
 };
 
-export type DrawnTile = { tile: MinimapTile; pixel: { x: number; y: number }; points: string };
+type DrawnTile = { tile: MinimapTile; pixel: { x: number; y: number }; points: string };
 
 export const tilesInWindow = (tiles: readonly MinimapTile[], origin: HexPosition, window: TileWindow): DrawnTile[] => {
   const center = FELT_CENTER();

@@ -1,6 +1,7 @@
 import type { GameModeId } from "@/config/game-modes";
 import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
 import { isSeasonEnding, useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-layer";
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
 import { cssOf, kitOf, MAP_DISC_SIZE as DISC } from "@/three/ui/ui-kit";
@@ -57,6 +58,7 @@ export const mapLabelDrawing = (gameMode: GameModeId): MapDrawing => {
     faceOf: (plate, view, selected) => labelFace(look(), plate, view, selected),
     orderLine: (tip) => orderLineFace(look(), tip),
     isHidden: () => isSeasonEnding(useSeasonEndingStore.getState().phase),
+    hasDetailsOpen: () => useUIStore.getState().detailsOpen,
   };
 };
 
