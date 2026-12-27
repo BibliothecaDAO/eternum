@@ -789,6 +789,7 @@ impl Follower {
                 if payload.get("id").is_none() {
                     if acknowledged.len() == SUBSCRIPTIONS {
                         self.dispatch(payload, received, &heads)?;
+                        tokio::task::yield_now().await;
                     } else {
                         held.push((payload, received));
                     }
