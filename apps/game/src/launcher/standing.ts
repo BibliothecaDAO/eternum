@@ -169,12 +169,24 @@ const showsWhatIsEntered = (walker: Launcher, gate: PlaceFiles): boolean =>
 const passesInTheMist = (walker: Launcher, gate: PlaceFiles): boolean =>
   drawsOnAPhone() && useCrossing.getState().heldFor === null && !showsWhatIsEntered(walker, gate);
 
+const filesUnderTheMist = async (name: PlaceName, walker: Launcher, isWanted: () => boolean): Promise<PlaceFiles> => {
+  const loading = PLACE_FILES[name]();
+  const areHere = loading.then(
+    () => true,
+    () => false,
+  );
+  const cameAtOnce = await Promise.race([areHere, nextFrameOrTimeout().then(() => false)]);
+  if (!cameAtOnce && isWanted() && useStandingPlace.getState().opened) await waitInTheMist(walker, isWanted);
+  return loading;
+};
+
 async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
   const isOpening = opensTheLauncher(name);
   useStandingPlace.setState({ trouble: null, waits: false, share: isOpening ? OPENING_SHARE.begun : 0 });
   const others = isOpening ? loadOthers(name) : null;
   try {
-    const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
+    const walker = await openLauncher();
+    const files = await filesUnderTheMist(name, walker, isWanted);
     if (!isWanted()) return;
     if (name === "gate" && passesInTheMist(walker, files)) {
       if (useStandingPlace.getState().opened) await waitInTheMist(walker, isWanted);
