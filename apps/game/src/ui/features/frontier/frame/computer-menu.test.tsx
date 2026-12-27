@@ -4,8 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it } from "vitest";
 
 import { drawPart } from "@/testing/drawn-part";
-import { installFixtureGame } from "@/testing/frontier/fixture-game";
+import { installLabGame } from "@/testing/frontier/fixture-game";
 import { InGame } from "@/testing/in-game";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -26,9 +27,8 @@ let clear: (() => void) | undefined;
 afterEach(() => clear?.());
 
 const drawMenuWith = (waiting: Waiting) => {
+  giveTestPageAnInterfaceSurface();
   const state = { ...waiting, form: "desktop", openSurface: () => {}, shop: true } as const;
-  window.history.replaceState({}, "", "/g/0xa1/1/map");
-  const store = installFixtureGame();
   let drawn: ReturnType<typeof drawPart>;
   const Drawn = () => {
     const places = usePlaceViews({ ...state, surface: "menu", chatUnread: 0 });
@@ -40,7 +40,7 @@ const drawMenuWith = (waiting: Waiting) => {
   act(() =>
     root.render(
       <MemoryRouter>
-        <InGame store={store}>
+        <InGame store={installLabGame("frontier", false)}>
           <Drawn />
         </InGame>
       </MemoryRouter>,
