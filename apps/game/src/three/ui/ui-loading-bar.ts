@@ -2,8 +2,10 @@ import { type Stops, VIOLET_LINE, TILE_SHADOW, tileCut, tileInsets, tileRimLayer
 import { MIST_COLORS } from "@/tokens";
 
 export const LOADING_SCREEN = {
-  phone: { mark: 168, clearOfMark: 150, bar: 342, foot: 46 },
-  computer: { mark: 240, clearOfMark: 150, bar: 560, foot: 40 },
+  clearOfMark: 150,
+  leastSide: 16,
+  phone: { mark: 168, bar: 342, foot: 46 },
+  computer: { mark: 240, bar: 560, foot: 40 },
 } as const;
 export const LOADING_BAR_HEIGHT = 52;
 const PICTURE = { width: 160, height: LOADING_BAR_HEIGHT };
@@ -34,6 +36,8 @@ export const loadingBar = (): Record<string, string> => {
   const { face, line } = tileInsets(PICTURE);
   return {
     "mist-sky": gradient(MIST_COLORS.sky),
+    "clear-of-mark": px(LOADING_SCREEN.clearOfMark),
+    "least-side": px(LOADING_SCREEN.leastSide),
     ...screenSizes("phone", LOADING_SCREEN.phone),
     ...screenSizes("computer", LOADING_SCREEN.computer),
     "bar-height": px(LOADING_BAR_HEIGHT),

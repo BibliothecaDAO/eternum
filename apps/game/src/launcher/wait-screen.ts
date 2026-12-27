@@ -16,7 +16,6 @@ interface WaitView {
   failed: { retry: () => void; home: (() => void) | null } | null;
 }
 
-const LEAST_SIDE = 16;
 const MARK_WIDER_THAN_TALL = 1.1;
 
 const failedLoad = ({ retry, home }: NonNullable<WaitView["failed"]>): UiChildren => [
@@ -28,8 +27,9 @@ const failedLoad = ({ retry, home }: NonNullable<WaitView["failed"]>): UiChildre
 ];
 
 const markOver = ({ width, height, phone }: PlaceScreen): UiBox => {
-  const { mark, clearOfMark } = LOADING_SCREEN[phone ? "phone" : "computer"];
-  const tall = Math.min(mark, height - clearOfMark - LEAST_SIDE);
+  const { clearOfMark, leastSide } = LOADING_SCREEN;
+  const { mark } = LOADING_SCREEN[phone ? "phone" : "computer"];
+  const tall = Math.min(mark, height - clearOfMark - leastSide);
   const clear = Math.max(0, mark + 2 * clearOfMark - height);
   return column([image(REALMS_MARK.lettered, tall * MARK_WIDER_THAN_TALL, { height: tall })], {
     width,
@@ -43,7 +43,7 @@ export const waitScreen = ({ name, isLong, percent, underWindow, failed }: WaitV
   const { width, height, phone } = screen;
   const { bar: longest, foot } = LOADING_SCREEN[phone ? "phone" : "computer"];
   const isShown = !underWindow && (isLong || failed !== null);
-  const framed = { width: Math.min(longest, width - 2 * LEAST_SIDE) };
+  const framed = { width: Math.min(longest, width - 2 * LOADING_SCREEN.leastSide) };
   const reached = bar({ label: PLACE_TITLES[name], value: percent, max: 100, framed });
   return stack(
     [

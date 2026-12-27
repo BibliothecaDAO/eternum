@@ -68,6 +68,8 @@
         --veil: #0a0806;
         --shade: #000000;
         --mist-sky: linear-gradient(#2c1754, #45277a 38%, #2f1a5a 66%, #170b30);
+        --clear-of-mark: 150px;
+        --least-side: 16px;
         --phone-mark: 168px;
         --phone-bar: 342px;
         --phone-foot: 46px;
@@ -148,11 +150,11 @@
 
       .boot-shell__mark {
         --tall: var(--phone-mark);
-        --foot: calc(150px + env(safe-area-inset-bottom));
+        --foot: calc(var(--clear-of-mark) + env(safe-area-inset-bottom));
         position: absolute;
         inset: 0 0 max(0px, var(--tall) + 2 * var(--foot) - 100dvh);
         width: fit-content;
-        height: min(var(--tall), 100dvh - var(--foot) - 16px);
+        height: min(var(--tall), 100dvh - var(--foot) - var(--least-side));
         margin: auto;
       }
 
@@ -187,7 +189,7 @@
         flex-direction: column;
         align-items: center;
         gap: 14px;
-        width: min(var(--phone-bar), 100% - 32px);
+        width: min(var(--phone-bar), 100% - 2 * var(--least-side));
         transform: translateX(-50%);
       }
 
