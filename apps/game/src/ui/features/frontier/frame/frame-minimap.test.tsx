@@ -26,7 +26,7 @@ it("stands the minimap once the map holds something to draw on it, never as an e
     act(() =>
       root.render(
         <InGame key={key} store={store}>
-          <FrameMinimap deep={false} />
+          <FrameMinimap layer={0} rules={store.require("SettlementRules", { game_id: 1 })} />
         </InGame>,
       ),
     );

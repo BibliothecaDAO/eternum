@@ -6,7 +6,7 @@ import { hudLook } from "@/three/ui/hud-look";
 import { FELT_CENTER } from "@/ui/config";
 import { offsetToPixel, type MinimapTile } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 import type { MinimapMarker } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
-import { minimapLayout } from "./minimap-layout";
+import { minimapLayout, widenMap } from "./minimap-layout";
 import { minimapCard } from "./minimap";
 
 beforeEach(() => {
@@ -70,4 +70,18 @@ it("moves to distant land only when the whole field would be illegible", () => {
   expect(frame().signs.map((sign) => sign.tile)).toEqual([tiles[0]]);
   publishCameraView({ x: 90 * Math.sqrt(3), z: 0 }, 17);
   expect(frame().signs.map((sign) => sign.tile)).toEqual([tiles[1]]);
+});
+
+it("surrounds the first discovery with one ring and eases outward as the army explores", () => {
+  const home = tile(0, 0);
+  const first = minimapLayout({ tiles: [home], deep: false, scale: 1, markerOf });
+  expect(first.terrain).toHaveLength(7);
+  const next = minimapLayout({ tiles: [home, tile(1, 0), tile(2, 0)], deep: false, scale: 1, markerOf });
+  const widen = widenMap(first, next)!;
+  const half = widen(0.5);
+  expect(half.zoom).toBeCloseTo((first.zoom + next.zoom) / 2);
+  const homeX = (layout: typeof first) => layout.signs.find((sign) => sign.tile === home)!.at.x;
+  expect(homeX(half)).toBeCloseTo((homeX(first) + homeX(next)) / 2);
+  expect(widenMap(next, next)).toBeUndefined();
+  expect(widenMap(next, first)).toBeUndefined();
 });

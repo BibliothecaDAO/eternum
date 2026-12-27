@@ -57,13 +57,15 @@ function framing(points: readonly Point[], deep: boolean) {
     bottom = Math.max(bottom, y);
   }
   const center = points.length ? { x: (left + right) / 2, y: (top + bottom) / 2 } : { x: 0, y: 0 };
-  let extent = deep ? 1 : 58;
+  let extent = 1;
   for (const point of points) extent = Math.max(extent, reach(local(point, center, 1)));
   const camera = readCameraView();
   const followsCamera = !deep && extent > MAX_REACH;
   if (followsCamera && camera)
     return { center: groundToPixel(camera.target), zoom: MIN_TILE / HEX_SIZE, followsCamera };
-  return { center, zoom: LAND / extent, followsCamera };
+  const ring = HEX_SIZE * (1 + ROOT) + 1;
+  const zoom = deep ? LAND / extent : Math.min(LAND / extent, RADIUS / (extent + ring));
+  return { center, zoom, followsCamera };
 }
 
 function signSeats(radius: number) {
@@ -142,7 +144,28 @@ export function minimapLayout({ tiles, markerOf, deep, scale }: LayoutInput) {
     radius,
   );
   const terrain = deep ? [] : terrainCells(tiles, center, zoom, { x: origin.col + offset, y: origin.row + offset });
-  return { signs, radius, terrain, zoom, followsCamera };
+  return { signs, radius, terrain, zoom, followsCamera, center };
 }
 
 export type MinimapLayout = ReturnType<typeof minimapLayout>;
+
+export function widenMap(from: MinimapLayout, to: MinimapLayout) {
+  if (from.zoom <= to.zoom || !from.terrain.length || !to.terrain.length || from.followsCamera) return;
+  const before = new Map(from.signs.map(({ tile, at }) => [hexKey(tile), at]));
+  const known = new Set(from.terrain.flatMap(({ tile }) => (tile ? [hexKey(tile)] : [])));
+  if (!to.terrain.some(({ tile }) => tile && known.has(hexKey(tile)))) return;
+  return (share: number): MinimapLayout => {
+    const blend = (a: number, b: number) => a + (b - a) * share;
+    const move = (a: Point, b: Point) => ({ x: blend(a.x, b.x), y: blend(a.y, b.y) });
+    const zoom = blend(from.zoom, to.zoom);
+    const center = move(from.center, to.center);
+    const terrain = to.terrain.flatMap((cell) => {
+      const at = local(cell.target, center, zoom);
+      const room = RADIUS - reach(at);
+      if (room < HEX_SIZE * zoom) return [];
+      return [{ ...cell, at, fade: Math.min(cell.fade, room / 23) }];
+    });
+    const signs = to.signs.map((sign) => ({ ...sign, at: move(before.get(hexKey(sign.tile)) ?? sign.at, sign.at) }));
+    return { ...to, terrain, signs, center, zoom };
+  };
+}
