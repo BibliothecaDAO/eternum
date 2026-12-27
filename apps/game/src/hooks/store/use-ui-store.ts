@@ -40,6 +40,8 @@ interface UIStore {
   /** The map layer the scene shows: false is the surface, true the ethereal layer, as in TileOpt.alt. */
   mapLayer: boolean;
   setMapLayer: (alt: boolean) => void;
+  detailsOpen: boolean;
+  setDetailsOpen: (open: boolean) => void;
   isSideMenuOpened: boolean;
   toggleSideMenu: () => void;
   isSoundOn: boolean;
@@ -150,6 +152,8 @@ export const useUIStore = create(
       // The selection shows only on the layer its entity stands on.
       get().refreshMapSelection();
     },
+    detailsOpen: false,
+    setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
     isSideMenuOpened: true,
     toggleSideMenu: () => set((state) => ({ isSideMenuOpened: !state.isSideMenuOpened })),
     isSoundOn: readLocalBool("soundEnabled", true),

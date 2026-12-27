@@ -48,12 +48,13 @@ it from here.
    on the map and every order (explore, move, attack, build, deploy, claim) leave the camera where the player put it;
    `src/three/scenes/worldmap-camera-stays.test.tsx` holds it for Frontier's and Blitz's orders and allows the
    keyboard's framing alone. One panel stands at a time: among Frontier's HUD surfaces, the map's selection card and the
-   deploy order, opening one puts the others away (`useOnePanel`, `src/ui/features/frontier/hud/one-panel.ts:37`), and
-   the playtest's `hud-layout` step fails a HUD part drawn over another. A notice over the map stands long enough to
-   read, then goes by itself. An army's loss has none: the map shows it fall and its count reach 0, its place in the row
-   turns to Deploy, and the Feed keeps it. Pages outside a match, such as Results, are left by their own buttons
-   (`placeUnderHead`, `src/launcher/place-frame.ts`). Not yet: Frontier's day turn. A summary that is shown covers the
-   map and takes every press until Continue, which Back presses too
+   deploy order, opening one puts the others away (`useOnePanel`, `src/ui/features/frontier/hud/one-panel.ts:37`). A
+   computer's chat is no panel: it stands under whichever is open until its own bar folds it, and on a phone it is a
+   page like the others. The playtest's `hud-layout` step fails a HUD part drawn over another. A notice over the map
+   stands long enough to read, then goes by itself. An army's loss has none: the map shows it fall and its count reach
+   0, its place in the row turns to Deploy, and the Feed keeps it. Pages outside a match, such as Results, are left by
+   their own buttons (`placeUnderHead`, `src/launcher/place-frame.ts`). Not yet: Frontier's day turn. A summary that is
+   shown covers the map and takes every press until Continue, which Back presses too
    (`src/ui/features/frontier/rollover/day-end-screen.ts:46`, `src/hooks/store/use-day-end-store.ts:115`), and the day's
    turn then brings the camera onto the realm's new site, with or without a summary
    (`src/ui/features/world/components/expeditions/expedition-rollover.tsx:75`). The playtest's `lab-day-*` and

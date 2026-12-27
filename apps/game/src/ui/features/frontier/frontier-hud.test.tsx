@@ -330,7 +330,7 @@ it("opens and closes a place from a phone's bar, and marks the one shown there a
   expect(menuButton().getAttribute("aria-current")).toBe("page");
 });
 
-it("gives way between a computer's chat and a page: opening one closes the other, and the chat's bar stays", async () => {
+it("keeps a computer's chat open under a page, whichever opens first, until the chat's own bar folds it", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
@@ -343,8 +343,12 @@ it("gives way between a computer's chat and a page: opening one closes the other
   await pressPlace("Research");
   expect(open()).toEqual({ chat: false, page: true, bar: "false" });
   await act(async () => bar().click());
+  expect(open()).toEqual({ chat: true, page: true, bar: "true" });
+  await pressPlace("Research");
   expect(open()).toEqual({ chat: true, page: false, bar: "true" });
   await pressPlace("Research");
+  expect(open()).toEqual({ chat: true, page: true, bar: "true" });
+  await act(async () => bar().click());
   expect(open()).toEqual({ chat: false, page: true, bar: "false" });
 });
 

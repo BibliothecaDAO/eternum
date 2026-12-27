@@ -100,14 +100,18 @@ export const useOnePanel = (
   return { surface, openSurface, showsCard };
 };
 
-export const usePlaceChangeClosesSurface = (isMapView: boolean, openSurface: (surface: HudSurface | null) => void) => {
+export const usePlaceChangeClosesSurface = (
+  isMapView: boolean,
+  openSurface: (surface: HudSurface | null) => void,
+  followsThePlayer = false,
+) => {
   const previousMapView = useRef(isMapView);
   useEffect(() => {
     if (previousMapView.current === isMapView) return;
     previousMapView.current = isMapView;
-    openSurface(null);
+    if (!followsThePlayer) openSurface(null);
     closeHudPopover();
-  }, [isMapView, openSurface]);
+  }, [isMapView, openSurface, followsThePlayer]);
 };
 
 export const useOrderSettledReturnsToTheArmy = (

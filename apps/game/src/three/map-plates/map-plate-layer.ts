@@ -61,6 +61,7 @@ export interface MapLabelDrawing {
   style: UiViewStyle;
   faceOf(plate: MapPlate, view: LabelView, selected: boolean): UiBox;
   isHidden(): boolean;
+  hasDetailsOpen(): boolean;
 }
 
 interface LabelFace {
@@ -158,6 +159,7 @@ export class MapPlateLayer {
   private readonly drawn = new Camera();
   private visible = true;
   private hidden = false;
+  private detailsOpen = false;
   private contentDirty = true;
   private layoutDirty = true;
   private lastViewport = "";
@@ -262,8 +264,10 @@ export class MapPlateLayer {
 
   public update(camera: Camera, width: number, height: number): void {
     const hidden = this.drawing.isHidden();
-    if (hidden !== this.hidden) {
+    const detailsOpen = this.drawing.hasDetailsOpen();
+    if (hidden !== this.hidden || detailsOpen !== this.detailsOpen) {
       this.hidden = hidden;
+      this.detailsOpen = detailsOpen;
       this.contentDirty = true;
     }
     const viewport = `${width}x${height}`;
@@ -436,9 +440,8 @@ export class MapPlateLayer {
   /** How a thing asks to be drawn: its plate while it is hovered (not as it was selected), else its token. */
   private askedViewOf(entry: PlateEntry): LabelView {
     const isAsked = entry.key === this.hovered && entry.key !== this.restingHover;
-    return isAsked && !this.isInTheFight(entry.entityId) && !useFightHoldStore.getState().isVictoryTold
-      ? "open"
-      : this.restViewOf(entry);
+    const isCovered = this.detailsOpen || useFightHoldStore.getState().isVictoryTold;
+    return isAsked && !isCovered && !this.isInTheFight(entry.entityId) ? "open" : this.restViewOf(entry);
   }
 
   private restViewOf(entry: PlateEntry): LabelView {

@@ -206,7 +206,7 @@ it("keeps a computer's Realm, its stores and its press where the bar is short, a
     new FigureRoll(() => true),
     undefined,
   );
-  const drawn = drawPart(look, realmPlate(look, view, { open: false, press }, 240 + 72 * view.stores.length));
+  const drawn = drawPart(look, realmPlate(look, view, { open: false, press }, 160 + 72 * view.stores.length));
   clear = drawn.clear;
   const shown = [...drawn.surface.querySelectorAll("[data-store]")].map((figure) => figure.getAttribute("data-store"));
   expect(shown).toEqual(view.stores.map(({ key }) => key));

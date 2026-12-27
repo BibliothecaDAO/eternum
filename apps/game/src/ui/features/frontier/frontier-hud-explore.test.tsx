@@ -159,7 +159,7 @@ describe("an explore on a crowded map", () => {
     ] as never);
   };
 
-  const MINIMAP_PARTS = ["ShownMinimap"];
+  const MINIMAP_PARTS = ["FrameMinimap"];
 
   const anExplore = async (count: number, explorer: "own" | "rival") => {
     let shown!: NativeFactStore;

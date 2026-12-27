@@ -153,10 +153,11 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const { openArmy, pickArmy } = props;
   const pickThenOpen =
     pickArmy &&
-    ((explorerId: number) =>
-      openArmy && useUIStore.getState().entityActions.selectedEntityId === explorerId
-        ? openArmy(explorerId)
-        : pickArmy(explorerId));
+    ((explorerId: number) => {
+      const picked = useUIStore.getState().entityActions.selectedEntityId === explorerId;
+      if (!picked || !openArmy) pickArmy(explorerId);
+      if (picked || desktop) openArmy?.(explorerId);
+    });
   const slots = useArmySlots(shown, armies, pickThenOpen);
   const tray = useTrayView(!desktop && isMapView, armies);
 

@@ -17,7 +17,7 @@ const MIDDLE = DAY_STAND_WIDTH / 2;
 const PICTURE = 40;
 const PIECE = { width: 124, gap: 4 } as const;
 const TAG = { height: 22, side: 7 } as const;
-const UNDER_THE_DIAL = { across: 78, down: 128, height: 176 } as const;
+const UNDER_THE_DIAL = { across: 78, down: 128, row: 72, foot: 48 } as const;
 
 const at = (node: UiBox, x: number, y: number): UiBox => ({ ...node, offset: [x, y] });
 
@@ -27,7 +27,7 @@ const nameTag = (look: HudLook, word: string, count?: string): UiBox =>
       text(word, look.type.labelStrong, look.tone.ink, { lines: 1 }),
       count !== undefined && text(count, look.type.labelStrong, look.tone.gold, { lines: 1 }),
     ],
-    { plate: "dark", height: TAG.height, sidePad: TAG.side },
+    { tint: "lineStrong", plate: "dark", height: TAG.height, sidePad: TAG.side },
   );
 
 type Piece = Pick<Parameters<ReturnType<typeof kitOf>["panel"]>[0], "attributes"> & {
@@ -122,7 +122,11 @@ export const dayStand = (
   const [beside, ...under] = boons;
   const [questAcross, questDown] = STAGE.quest;
   const underSeat = (index: number) =>
-    [index % 2 === 0 ? -UNDER_THE_DIAL.across : UNDER_THE_DIAL.across, UNDER_THE_DIAL.down] as const;
+    [
+      index % 2 === 0 ? -UNDER_THE_DIAL.across : UNDER_THE_DIAL.across,
+      UNDER_THE_DIAL.down + Math.floor(index / 2) * UNDER_THE_DIAL.row,
+    ] as const;
+  const lowest = under.length > 0 && underSeat(under.length - 1)[1] + UNDER_THE_DIAL.foot;
   return stack(
     [
       dialFace(look, day),
@@ -132,7 +136,7 @@ export const dayStand = (
     ],
     {
       width: DAY_STAND_WIDTH,
-      height: under.length > 0 ? UNDER_THE_DIAL.height : STAGE.dial.at[1] + STAGE.dial.radius,
+      height: lowest || STAGE.dial.at[1] + STAGE.dial.radius,
     },
   );
 };

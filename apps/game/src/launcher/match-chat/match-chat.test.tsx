@@ -319,7 +319,7 @@ describe("the panel on a computer", () => {
     expect(pane()).toBeNull();
   });
 
-  it("stays open while the map is dragged, and closes on a click on it", async () => {
+  it("stays open while the map is dragged and clicked", async () => {
     await enterMatch(1440);
     await openStrip();
     const map = document.createElement("canvas");
@@ -337,7 +337,7 @@ describe("the panel on a computer", () => {
     await travel([400, 300], [500, 300], [402, 301]);
     expect(chat.lineIds()).toEqual(["m1"]);
     await travel([400, 300], [403, 302]);
-    expect(pane()).toBeNull();
+    expect(pane()).not.toBeNull();
     map.remove();
   });
 });

@@ -14,7 +14,6 @@ import { ChatStand } from "../windows/chat-frame";
 import { ChatWindow } from "../windows/chat-window";
 import { useChatStrip } from "./chat-strip";
 import { useChatKey } from "./use-chat-key";
-import { useMapClick } from "./use-map-click";
 
 interface MatchChatProps {
   open: boolean;
@@ -35,7 +34,6 @@ const ChatOnTheMap = ({ open, onOpenChange }: MatchChatProps) => {
   const called = useChatKey(() => onOpenChange(true), isSignedIn);
   const close = () => onOpenChange(false);
   const strip = useChatStrip({ zoneId, sign: iconUrl("chat"), isOpen: open, press: () => onOpenChange(!open) });
-  useMapClick(close, open && docked);
   useEffect(() => {
     setShellOpen(open);
     return () => setShellOpen(false);

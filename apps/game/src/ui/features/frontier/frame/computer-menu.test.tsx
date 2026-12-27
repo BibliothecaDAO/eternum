@@ -1,10 +1,10 @@
-import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it } from "vitest";
 
 import { drawPart } from "@/testing/drawn-part";
+import { installFixtureGame } from "@/testing/frontier/fixture-game";
 import { InGame } from "@/testing/in-game";
 import { hudLook } from "@/three/ui/hud-look";
 import { column } from "@/three/ui/ui-node";
@@ -27,6 +27,8 @@ afterEach(() => clear?.());
 
 const drawMenuWith = (waiting: Waiting) => {
   const state = { ...waiting, form: "desktop", openSurface: () => {}, shop: true } as const;
+  window.history.replaceState({}, "", "/g/0xa1/1/map");
+  const store = installFixtureGame();
   let drawn: ReturnType<typeof drawPart>;
   const Drawn = () => {
     const places = usePlaceViews({ ...state, surface: "menu", chatUnread: 0 });
@@ -38,7 +40,7 @@ const drawMenuWith = (waiting: Waiting) => {
   act(() =>
     root.render(
       <MemoryRouter>
-        <InGame store={new NativeFactStore()}>
+        <InGame store={store}>
           <Drawn />
         </InGame>
       </MemoryRouter>,

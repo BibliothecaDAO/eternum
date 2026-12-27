@@ -610,7 +610,7 @@ it.each([
   [900, 420],
   [900, 700],
   [720, 700],
-])("keeps chat clear under the open card, down to the foot bar (%i high, a card asking %i)", (height, asked) => {
+])("keeps chat clear under the open card, down to the page's edge (%i high, a card asking %i)", (height, asked) => {
   const drawn = drawPart(
     look,
     frameScreen(
@@ -640,8 +640,7 @@ it.each([
     };
   };
   const [card, chat] = ["card", "chat"].map(edges);
-  const foot = drawn.surface.querySelector<HTMLElement>("[data-hud-foot]")!;
-  const floor = pageTop(foot) - 16;
+  const floor = height - 16;
   expect(card!.foot - card!.top).toBe(Math.min(asked, floor - 100 - 260 - 16));
   expect(chat!.top).toBeGreaterThan(card!.foot);
   expect(chat!.foot - chat!.top).toBeGreaterThanOrEqual(260);

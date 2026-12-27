@@ -135,6 +135,15 @@ function FrontierHudBodyView({
   const desktop = navForm === "desktop";
   const noticeAtFoot = navForm !== "phone";
   const { surface, openSurface: setSurface, showsCard } = useOnePanel(card?.key ?? null, !desktop);
+  const [chatBeside, setChatBeside] = useState(false);
+  const chatOpen = desktop ? chatBeside : surface === "chat";
+  const turnChat = (open: boolean) => (desktop ? setChatBeside(open) : setSurface(open ? "chat" : null));
+  const setDetailsOpen = useUIStore((state) => state.setDetailsOpen);
+  const detailsOpen = desktop && (surface !== null || showsCard);
+  useEffect(() => {
+    setDetailsOpen(detailsOpen);
+    return () => setDetailsOpen(false);
+  }, [detailsOpen, setDetailsOpen]);
   useEffect(() => {
     onSurfaceChange(surface);
   }, [surface, onSurfaceChange]);
@@ -143,7 +152,7 @@ function FrontierHudBodyView({
   useOrderSettledReturnsToTheArmy(card?.key ?? null, armyPanel.returnTo);
   const pickArmy = usePickArmy();
   const layers = useMapLayers(rules, shown, visit ? null : realm);
-  usePlaceChangeClosesSurface(isMapView, setSurface);
+  usePlaceChangeClosesSurface(isMapView, setSurface, isMapView && surface === "army");
   const unreadChat = useRealtimeChatSelector(chatUnread);
   const own = realm && !visit ? realm : null;
   const goToPlace = useGoToFrontierPlace(shown);
@@ -262,7 +271,7 @@ function FrontierHudBodyView({
         {todayCard}
         {openingNotice}
         {sheets}
-        <MatchChat open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />
+        <MatchChat open={chatOpen} onOpenChange={turnChat} />
       </ShopOpener.Provider>
     </BaneDayProvider>
   );

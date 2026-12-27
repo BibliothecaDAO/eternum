@@ -476,55 +476,56 @@ signed-out fixture count as a played match.
 ## Frontier in a match
 
 On a desktop, every part of the frame has its seat in `src/ui/features/frontier/frame/hud-seats.ts` (`HUD_SEATS`),
-scaled by `hudScaleFor` (`src/three/game-ui/hud-scale.ts`). Top left, the realm's plate: its name, rank and stores;
-pressing it opens the realm card at the top right. Under it, a medallion for each Boon and Bane of the day, named on
-hover with its figure and when it ends. Top centre, the day pill (the day's number and the time left; pressing it opens
-**Today** under it), then the day's quest pill (name and progress; pressing it opens the quest in the emissary's speaker
-card at the foot). Top right, **Feed**, **Achievements** and **Settings**, each a press to open and a second to close
-(Feed with its unread count). Bottom left, the minimap on the World view. At the foot, one bar (`footBar`,
-`frame/places.ts`): the place switch (`[data-place-switch]`, **Realm** beside the layer dropdown `[data-place-pill]`
-with **Surface / Veil / Hollow / Deep**, a locked depth with its lock; until the realm learns Shrine lore it reads
-**Surface** alone, with no menu), **Research**, the armies and their open slots, **Season**, **Shop** and **Chat**.
-Every page and action sheet (**Feed**, **Research**, **Season**, **Build**, **Castle**, a building's card, **Deploy**,
-**Army**, **Shop**, a map site's card) opens at the top right, 384 px wide or 440 for a wide one. **Chat** opens a panel
-at the bottom right; Escape or a click on the map closes it. The **Feed** (`frontier/hud/frontier-feed.tsx`) is the
-world's history live, one line a story (its act's icon, its time, who did what to what, how it went, what it paid at its
-end), your own in gold; each row's painting is its story's act (`storyMeaning`) and a site's guard as the map draws it,
-under **All** (first and the default), **Important**, or **Mine**, the lenses in the Feed's head. A point spent reads
-"spent a point on Battle IV" (`/lab/game?scenario=point-spent`, **Feed**). The Feed tells only what the game writes as a
-story: a research purchase has none, so it has no row until the contracts write one. Whole-screen proofs for the Season
-race and in-game panels (Research, Feed, Chat, Settings) run as `lab-race` (`/lab/game?scenario=race`) and `lab-panels`
-(`/lab/game?scenario=panels`). A desktop has no Menu: **Settings** at the top right holds Alerts, Leave game and How to
-play. Frontier has no Next up (owner, 4 November 2026: "Do cut next up indeed for frontier"), so Settings draws no Next
-up switch there. Leaving by Settings' Leave game, by a phone's Menu, Exit or by Back frees the game's renderer and keeps
-its client: Back goes up one level at a time (an open window closes, the Realm goes to the Map, the Map goes Home),
-however often the view was changed and by link too (`play/navigation/match-history.ts`), a computer still has every
-launcher place standing there, and Games' **Enter** boots the map again, its labels and plates as they were
-(`/lab/game?scenario=from-home`, `playtest --steps lab-reenter`). A loading picture on the way to home says **Going
-home**. Orders go from the map as in Blitz: hover a tile for its order, right-click to give it. On a phone it keeps its
-own bands (`frontier/hud/hud-bands.tsx`, `phone-top-bar.tsx`, `frontier-nav.tsx`): at the top, unobstructed left
-resource stock chips (**Essence**, **Labor**, **Wheat**; tapping opens the Realm card on demand) beside the
-right-aligned inline `Day` sun progress ring pill and a separate top-right **Menu** button (with the Feed unread dot
-from `hud-places.ts`) (the day's quest is in **Today**); at the bottom, one 5-tab bar (**Realm**, **Surface ▾** with
-upward layer popover for **Surface / Veil / Hollow / Deep** once the realm learns Shrine lore, **Surface** with no
-popover before, **Research**, **Season**, **Chat**) sits beneath the armies dock. **Menu** reaches **Feed**, **Today**,
-**Shop**, **Settings**, **Guide**, and **Exit**. On the Realm view idle, the 3D castle and plots stay unobstructed until
-the player taps the stock chips to toggle the Realm card open on demand. A page or a sheet stands over the foot, as tall
-as what it holds and at most 45% of the screen, and short enough that the map keeps at least 40% of it between the strip
-and the place bar (never under 12rem; past that it scrolls inside), under one row (its name and its way out; a drag down
-on it closes a sheet), its verb in its foot; while one is open, the stores' row folds away. Chat is such a sheet too.
-Any screen held sideways below the desktop's width (a phone, a Fold's inner screen, a tablet) takes the sideways HUD:
-the places in a rail at the left, the rest in one column at the right, a sheet in that column. An upright tablet keeps
-the phone's bands, its sheets and the Oath pick in a rail at the right, the realm card and the lesson dock in the column
-left of it, the lesson dock at the foot. The map's share per device:
-`playtest --steps lab-hud-devices --viewport <w>x<h>`, failing a state under 40%. Tapping a build plot keeps the realm
-camera still. The realm view zooms out until every plot of the castle’s reach fits the screen’s width, including an
-Empire on an upright phone. Chat's tabs are its rooms (Global; a game's own only where its mode keeps one, none for now)
-and **Messages**, the private conversations. One panel at a time, on both (`frontier/hud/one-panel.ts`): a page or sheet
-the HUD opens, the card of what the map selected, or the deploy order; the one opened last stands alone and puts the
-others away, so no panel opens over another. A detail opened from a page (a Research row's sheet, a realm on the
-Season's board) stands in the page's place, and its cross returns to the page. Dev: HUD → In game
-(`/lab/hud?mode=frontier`) draws the HUD as the game mounts it, its frame drawn by three.js
+scaled by `hudScaleFor` (`src/three/game-ui/hud-scale.ts`). Top left, one frame: the realm's name, rank and stores;
+pressing it opens the realm card. Under it, **Realm** and **Surface** (`placePlate`, `frame/places.ts`;
+`[data-place-switch]`, the layer dropdown `[data-place-pill]` with **Surface / Veil / Hollow / Deep**, a locked depth
+with its lock; until the realm learns Shrine lore it reads **Surface** alone, with no menu), the one you are in lit. Top
+middle, the sundial (`frame/day-stand.ts`): the day and its time left, a press opening **Today** under it; the day's
+Boons and Banes at its left and under it; the quest at its right, a press opening it in the emissary's speaker card at
+the foot. Top right, one frame (`placeDoors`): **Research**, **Season**, **Shop** and **Menu**, each a press to open and
+a second to close; **Menu** lists Feed, Achievements, Settings and Leave game, and its number adds their unread news.
+Bottom left, the small map in its hexagon on the World view: all the known land, shaded where the camera does not look;
+a press on a sign takes the camera there. At the foot, each army on its shield, and the open slots: one press on an army
+opens its details. Every page and action sheet (**Feed**, **Research**, **Season**, **Build**, **Castle**, a building's
+card, **Deploy**, **Army**, **Shop**, a map site's card) opens at the top right, 384 px wide or 440 for a wide one.
+**Chat** opens a panel at the bottom right, under whichever page is open; its bar or Escape closes it. The **Feed**
+(`frontier/hud/frontier-feed.tsx`) is the world's history live, one line a story (its act's icon, its time, who did what
+to what, how it went, what it paid at its end), your own in gold; each row's painting is its story's act
+(`storyMeaning`) and a site's guard as the map draws it, under **All** (first and the default), **Important**, or
+**Mine**, the lenses in the Feed's head. A point spent reads "spent a point on Battle IV"
+(`/lab/game?scenario=point-spent`, **Feed**). The Feed tells only what the game writes as a story: a research purchase
+has none, so it has no row until the contracts write one. Whole-screen proofs for the Season race and in-game panels
+(Research, Feed, Chat, Settings) run as `lab-race` (`/lab/game?scenario=race`) and `lab-panels`
+(`/lab/game?scenario=panels`). **Menu**, then **Settings** holds Alerts and How to play. Frontier has no Next up (owner,
+4 November 2026: "Do cut next up indeed for frontier"), so Settings draws no Next up switch there. Leaving by Menu
+(Leave game, a phone's Exit) or by Back frees the game's renderer and keeps its client: Back goes up one level at a time
+(an open window closes, the Realm goes to the Map, the Map goes Home), however often the view was changed and by link
+too (`play/navigation/match-history.ts`), a computer still has every launcher place standing there, and Games' **Enter**
+boots the map again, its labels and plates as they were (`/lab/game?scenario=from-home`,
+`playtest --steps lab-reenter`). A loading picture on the way to home says **Going home**. Orders go from the map as in
+Blitz: hover a tile for its order, right-click to give it. On a phone it keeps its own bands
+(`frontier/hud/hud-bands.tsx`, `phone-top-bar.tsx`, `frontier-nav.tsx`): at the top, unobstructed left resource stock
+chips (**Essence**, **Labor**, **Wheat**; tapping opens the Realm card on demand) beside the right-aligned inline `Day`
+sun progress ring pill and a separate top-right **Menu** button (with the Feed unread dot from `hud-places.ts`) (the
+day's quest is in **Today**); at the bottom, one 5-tab bar (**Realm**, **Surface ▾** with upward layer popover for
+**Surface / Veil / Hollow / Deep** once the realm learns Shrine lore, **Surface** with no popover before, **Research**,
+**Season**, **Chat**) sits beneath the armies dock. **Menu** reaches **Feed**, **Today**, **Shop**, **Settings**,
+**Guide**, and **Exit**. On the Realm view idle, the 3D castle and plots stay unobstructed until the player taps the
+stock chips to toggle the Realm card open on demand. A page or a sheet stands over the foot, as tall as what it holds
+and at most 45% of the screen, and short enough that the map keeps at least 40% of it between the strip and the place
+bar (never under 12rem; past that it scrolls inside), under one row (its name and its way out; a drag down on it closes
+a sheet), its verb in its foot; while one is open, the stores' row folds away. Chat is such a sheet too. Any screen held
+sideways below the desktop's width (a phone, a Fold's inner screen, a tablet) takes the sideways HUD: the places in a
+rail at the left, the rest in one column at the right, a sheet in that column. An upright tablet keeps the phone's
+bands, its sheets and the Oath pick in a rail at the right, the realm card and the lesson dock in the column left of it,
+the lesson dock at the foot. The map's share per device: `playtest --steps lab-hud-devices --viewport <w>x<h>`, failing
+a state under 40%. Tapping a build plot keeps the realm camera still. The realm view zooms out until every plot of the
+castle’s reach fits the screen’s width, including an Empire on an upright phone. Chat's tabs are its rooms (Global; a
+game's own only where its mode keeps one, none for now) and **Messages**, the private conversations. One panel at a
+time, on both (`frontier/hud/one-panel.ts`): a page or sheet the HUD opens, the card of what the map selected, or the
+deploy order; the one opened last stands alone and puts the others away, so no panel opens over another. A detail opened
+from a page (a Research row's sheet, a realm on the Season's board) stands in the page's place, and its cross returns to
+the page. Dev: HUD → In game (`/lab/hud?mode=frontier`) draws the HUD as the game mounts it, its frame drawn by three.js
 (`/lab/kit/unified/frontier`, `frontier-army`), and Frontier's pages and sheets without the frame
 (`/lab/kit/hud/<state>`) on a desktop and a phone side by side.
 
