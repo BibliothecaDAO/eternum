@@ -66,7 +66,6 @@ import {
   getGuardsByStructure,
   getStructureInfoFromTileOccupier,
   getStructureName,
-  unpackBuildingCounts,
   type GuardArmy,
   type IncomingTroopArrival,
 } from "@bibliothecadao/eternum";
@@ -76,7 +75,7 @@ import type {
   WorldSpatialBounds,
   WorldSpatialProjection,
 } from "@bibliothecadao/eternum/game-sync";
-import { BuildingType, ID, StructureType, TileOccupier, type TroopType } from "@bibliothecadao/types";
+import { ID, StructureType, TileOccupier, type TroopType } from "@bibliothecadao/types";
 import { STRUCTURE_GROUND_LIGHTS } from "../structures/structure-ground-lights";
 import { Box3, type Matrix4, Object3D, Scene, Sphere, Vector3 } from "three";
 import { findCosmeticById, resolveStructureCosmetic } from "../cosmetics";
@@ -464,7 +463,6 @@ export class StructureManager {
           } else if (
             change.model === "Structure" ||
             change.model === "ExpeditionSite" ||
-            change.model === "StructureBuildings" ||
             change.model === "RealmSkin"
           ) {
             const row = change.current ?? change.previous;
@@ -656,7 +654,6 @@ export class StructureManager {
       siteKind: this.resolveSiteKind(renderable.entityId, renderInfo.type),
       campMight: this.resolveCampMight(renderable.entityId),
       guardArmies: guardsToTell(this.resolveGuardArmies(guards), configManager.hasGuardSlots()),
-      activeProductions: this.resolveActiveProductions(renderable.entityId),
       incomingTroopArrivals: this.incomingTroopArrivalsByStructure.get(renderable.entityId),
       attackedFromDegrees: battleDirections?.attackedFromDegrees,
       attackedTowardDegrees: battleDirections?.attackedTowardDegrees,
@@ -674,24 +671,6 @@ export class StructureManager {
   private resolveCampMight(entityId: ID): number | undefined {
     const site = this.store?.get("ExpeditionSite", { game_id: configManager.getActiveGameId(), entity_id: entityId });
     return site?.category === StructureType.Camp && this.store ? campMight(this.store, site) : undefined;
-  }
-
-  private resolveActiveProductions(entityId: ID): Array<{ buildingCount: number; buildingType: BuildingType }> {
-    if (!this.store) return [];
-    const buildings = this.store.get("StructureBuildings", {
-      game_id: configManager.getActiveGameId(),
-      entity_id: entityId,
-    });
-    if (!buildings) return [];
-
-    const counts = unpackBuildingCounts([
-      BigInt(buildings.packed_counts_1 ?? 0),
-      BigInt(buildings.packed_counts_2 ?? 0),
-      BigInt(buildings.packed_counts_3 ?? 0),
-    ]);
-    return counts.flatMap((buildingCount, index) =>
-      buildingCount > 0 ? [{ buildingCount, buildingType: (index + 1) as BuildingType }] : [],
-    );
   }
 
   private readGuards(entityId: ID): ReturnType<typeof getGuardsByStructure> {

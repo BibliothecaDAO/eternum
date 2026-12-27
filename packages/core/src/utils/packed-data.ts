@@ -45,7 +45,7 @@ export function setBuildingCount(category: BuildingType, packedValues: bigint[],
   return packBuildingCounts(unpackedValues);
 }
 
-export function unpackBuildingCounts(packedValues: bigint[]): number[] {
+function unpackBuildingCounts(packedValues: bigint[]): number[] {
   const unpackedValues: number[] = [];
 
   // Each packed value stores up to 16 categories (128 bits / 8 bits per category)
