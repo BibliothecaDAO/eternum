@@ -9,6 +9,7 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (original) => ({
   useHudTablet: () => form.tablet,
 }));
 
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
 import { feedInBar, type HudNavForm } from "./hud-places";
@@ -37,16 +38,18 @@ it("opens named menu actions independently of their badges, with their own seman
       ),
     );
     for (const [label, name, callback] of [
-      ["Today", "calendar", onToday],
-      ["Feed", "chronicles", onFeed],
-      ["Shop", "shop", onShop],
-      ["Settings", "settings", onSettings],
+      [words.todayWord, "calendar", onToday],
+      [words.events.feed, "chronicles", onFeed],
+      [words.shop.title, "shop", onShop],
+      [words.settingsWord, "settings", onSettings],
     ] as const) {
       const button = [...host.querySelectorAll<HTMLButtonElement>("nav button")].find(
         (b) => b.getAttribute("aria-label") === label,
       )!;
       expect(button).toBeTruthy();
-      expect(button.querySelector("img")?.getAttribute("src")).toBe(`/icons/facets/128/${name}.webp`);
+      const image = button.querySelector("img");
+      expect(image?.dataset.icon).toBe(name);
+      expect(image?.getAttribute("src")).toBe(iconUrl(name, 128));
       await act(async () => button.click());
       expect(callback).toHaveBeenCalledTimes(1);
     }
@@ -80,7 +83,7 @@ it("opens the Guide, the game's guide on the docs site, in a new tab with the gu
     expect(link.target).toBe("_blank");
     expect(link.rel).toBe("noopener noreferrer");
     expect(link.textContent).toBe("Guide");
-    expect(link.querySelector("img")?.getAttribute("src")).toBe("/icons/facets/128/guide.webp");
+    expect(link.querySelector("img")?.getAttribute("src")).toBe(iconUrl("guide", 128));
   } finally {
     await act(async () => root.unmount());
     host.remove();
