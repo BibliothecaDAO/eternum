@@ -9,7 +9,7 @@ export interface BuildVersion {
   address: string;
 }
 
-export const buildVersionOf = (version: string): BuildVersion | null => {
+const buildVersionOf = (version: string): BuildVersion | null => {
   if (!version) return null;
   return COMMIT.test(version)
     ? { name: version.slice(0, SHORT_COMMIT), address: `${REPOSITORY}/commit/${version}` }

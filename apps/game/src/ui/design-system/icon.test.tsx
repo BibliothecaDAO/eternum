@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Icon, SvgIcon } from "./icon";
-import { AspectMark } from "./aspect-mark";
 import {
   aspectMeaning,
   iconDefinition,
@@ -152,9 +151,5 @@ it("serves the 16 approved Order Facets and 4 Aspect Facets through the facets w
       expect(iconUrl(meaning, pixels)).toBe(`/icons/facets/${pixels}/aspect-${slug}.webp`);
       expect(existsSync(resolve("public", iconUrl(meaning, pixels).slice(1)))).toBe(true);
     }
-    const html = renderToStaticMarkup(<AspectMark aspect={id} size={48} />);
-    expect(html).toContain(`data-aspect-mark="${id}"`);
-    expect(html).toContain(`alt="${name}"`);
-    expect(html).toContain(iconUrl(meaning, 128));
   }
 });

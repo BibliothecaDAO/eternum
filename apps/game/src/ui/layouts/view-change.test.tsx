@@ -6,7 +6,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { words } from "@/ui/design-system/kit/words";
 
-import { CHANGE_FELT_MS, ViewChange } from "./view-change";
+import { ViewChange } from "./view-change";
 
 it("says the view is changing once the change is felt, until the next one shows, and never over the game's own loading screen", async () => {
   vi.useFakeTimers();
@@ -19,14 +19,14 @@ it("says the view is changing once the change is felt, until the next one shows,
   const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
   try {
     await show(true, false);
-    await pass(CHANGE_FELT_MS - 1);
+    await pass(499);
     expect(told()).toBeNull();
     await pass(1);
     expect(told()).toBe(words.changingView);
     await show(false, false);
     expect(told()).toBeNull();
     await show(true, true);
-    await pass(CHANGE_FELT_MS);
+    await pass(500);
     expect(told()).toBeNull();
   } finally {
     await act(async () => root.unmount());

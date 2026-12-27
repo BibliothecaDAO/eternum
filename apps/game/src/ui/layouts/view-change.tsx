@@ -7,7 +7,7 @@ import { column } from "@/three/ui/ui-node";
 import type { HudMode } from "@/tokens";
 import { words } from "@/ui/design-system/kit/words";
 
-export const CHANGE_FELT_MS = 500;
+const CHANGE_FELT_MS = 500;
 
 export const ViewChange = ({ mode }: { mode: HudMode }) => {
   const isChanging = useUIStore((state) => state.isLoadingScreenEnabled && !state.showBlankOverlay);
