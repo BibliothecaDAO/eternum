@@ -223,6 +223,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           ? {
               slots: armySlots ? stagedArmies(armySlots, armies) : [],
               aspect: realm?.aspect ?? null,
+              order: shown?.metadata.order,
               dayShare: dayElapsedShare(day.clock) ?? 0,
               finished: finished !== null,
               quest: quest !== null && finished === null,
