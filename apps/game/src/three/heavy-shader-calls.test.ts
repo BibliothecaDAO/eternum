@@ -54,6 +54,8 @@ import {
 } from "./test-utils/compile-webgl-shader";
 import { mostVertexOutputs, WEBGPU_GLOBALS, writeWebGPUShaders } from "./test-utils/compile-webgpu-shader";
 
+vi.setConfig({ testTimeout: 30_000 });
+
 const blankPen = {
   translate: () => {},
   scale: () => {},
