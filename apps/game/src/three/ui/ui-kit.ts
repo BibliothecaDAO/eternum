@@ -1,3 +1,4 @@
+import { hudBarOf } from "./parts/hud-bar";
 import { APP_SHEET } from "@/tokens";
 
 import { type BadgeOptions, badgeOf, cornerBadgeOf } from "./parts/badge";
@@ -437,6 +438,7 @@ export const kitOf = (look: UiLook) => {
     ruled,
     chip: chipOf(look),
     badge: badgeOf(look),
+    ...hudBarOf(look),
     mark: markOf(look),
     button,
     iconButton,

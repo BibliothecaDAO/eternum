@@ -7,7 +7,7 @@ export interface BadgeOptions {
   iconUrl?: string;
   label?: string;
   tint?: UiTint;
-  face?: "filled" | "outlined";
+  face?: "filled" | "outlined" | "news";
   size?: "regular" | "large";
   isNews?: boolean;
 }
@@ -64,6 +64,16 @@ export const badgeOf =
         ...said,
       });
 
+    if (face === "news" && word !== undefined) {
+      const style = { ...type.strong, size: 15, line: 18 };
+      const diameter = 22;
+      return tileWith(
+        text(word, style, [1, 1, 0.95, 1]),
+        Math.max(diameter, Math.ceil(textWidth(word, style)) + 8),
+        diameter,
+        { fill: [0.76, 0.05, 0.06, 1], border: [1, 0.8, 0.55, 1], borderWidth: RIM_WIDTH, radius: diameter / 2 },
+      );
+    }
     const tile = look.surface[isNews ? "news" : "mark"];
     if (counts && tile && word !== undefined) return countTile(word, tile.rest);
     if (tile && !filled && word === undefined && iconUrl !== undefined) return pictureTile(iconUrl);
