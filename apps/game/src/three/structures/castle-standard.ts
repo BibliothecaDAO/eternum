@@ -1,8 +1,8 @@
 import { CylinderGeometry, SphereGeometry } from "three";
 import { piece, type RealmKitParts } from "./realm-kit-primitives";
 
-const STANDS_AT = { x: -0.52, z: 0.79 } as const;
-const CLOTH_WIDTH = 0.25;
+const STANDS_AT = { x: -0.58, z: 0.79 } as const;
+const CLOTH_WIDTH = 0.24;
 const RAIL_HEIGHT = 0.55;
 const WOOD = "#6e472b";
 const GOLD = "#e2b04a";

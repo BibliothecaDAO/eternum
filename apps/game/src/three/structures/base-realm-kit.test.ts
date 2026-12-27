@@ -51,7 +51,7 @@ it.each([
     lyingFlat: 0,
   });
   const onTheMap = worn(baseRealmKitBlueprintAt(baseRealmKitPath(RealmLevels.Kingdom))!);
-  expect(onTheMap.banners).toEqual([{ x: -0.52, width: 0.25 }]);
+  expect(onTheMap.banners).toEqual([{ x: -0.58, width: 0.24 }]);
   expect(onTheMap.smokes).toBe(1);
   expect(onTheMap.lyingFlat).toBeGreaterThan(0);
 });

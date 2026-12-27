@@ -16,6 +16,7 @@ test("realm icon comparisons show renders of the current level models", async ()
   const kitSource = Buffer.concat([
     await readFile(new URL("src/three/structures/base-realm-kit.ts", game)),
     await readFile(new URL("src/three/structures/realm-kit-primitives.ts", game)),
+    await readFile(new URL("src/three/structures/castle-standard.ts", game)),
   ]);
   const kitSha256 = createHash("sha256").update(kitSource).digest("hex");
   assert.deepEqual(
