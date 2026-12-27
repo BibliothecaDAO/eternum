@@ -176,12 +176,22 @@ const opened = (seconds: number) => {
 
 const asked: { share: number; rests: boolean; opensAt: number | null } = { share: 0, rests: false, opensAt: null };
 
+let wake: (() => void) | null = null;
+
 const startMark = async ({ canvas, box, mark }: MarkCanvas): Promise<void> => {
   const gl = canvas.getContext("webgl2", { antialias: true, failIfMajorPerformanceCaveat: true });
   if (!gl) return tell("gone");
   const paint = markPainter(gl, (await (await fetch(mark)).json()) as MarkDrawing, box);
   const startedAt = performance.now();
   let [share, lastAt] = [0, startedAt];
+  const rest = (forMs: number): void => {
+    const resting = setTimeout(() => wake?.(), forMs);
+    wake = () => {
+      clearTimeout(resting);
+      wake = null;
+      requestAnimationFrame(draw);
+    };
+  };
   const draw = (): void => {
     const now = performance.now();
     const leaving = asked.opensAt === null ? 0 : (now - asked.opensAt) / 1000;
@@ -193,8 +203,7 @@ const startMark = async ({ canvas, box, mark }: MarkCanvas): Promise<void> => {
     const seconds = (now - startedAt) / 1000;
     const [across, nod] = swaying(seconds);
     paint({ turn: [across * sways, nod * sways], rise: RISE, share, apart, shown });
-    if (asked.rests && asked.opensAt === null)
-      setTimeout(() => requestAnimationFrame(draw), restAfter(seconds, asked.share - share));
+    if (asked.rests && asked.opensAt === null) rest(restAfter(seconds, asked.share - share));
     else requestAnimationFrame(draw);
   };
   draw();
@@ -213,5 +222,8 @@ self.onmessage = ({ data }: MessageEvent<MarkOrder>) => {
   } else if ("pixels" in data) fit(data.pixels);
   else if ("share" in data) asked.share = data.share;
   else if ("rests" in data) asked.rests = data.rests;
-  else asked.opensAt = data.opens ? performance.now() : null;
+  else {
+    asked.opensAt = data.opens ? performance.now() : null;
+    wake?.();
+  }
 };
