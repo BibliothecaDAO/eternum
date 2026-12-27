@@ -4,7 +4,8 @@ import { expect, it, vi } from "vitest";
 
 import { loadClipTroopTemplate } from "../characters/clip-troops/clip-troop-actor";
 import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
-import { HUD_SEATS, HudStage, type HudStageView } from "./hud-stage";
+import { HudStage } from "./hud-stage";
+import { HUD_SEATS, type HudStageView } from "./hud-stage-view";
 
 vi.mock("../characters/clip-troops/clip-troop-actor", () => ({
   loadClipTroopTemplate: vi.fn(),

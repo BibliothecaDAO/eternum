@@ -5,7 +5,7 @@ import { useHudLayout, useHudSideways, useHudTablet } from "@/hooks/helpers/use-
 import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { framePlaces } from "@/three/game-ui/frame-places";
-import { HudStage, type HudStageView } from "@/three/game-ui/hud-stage";
+import type { HudStageView } from "@/three/game-ui/hud-stage-view";
 import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
 import { subscribeCameraView } from "@/three/scenes/worldmap-camera-view";
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
@@ -36,18 +36,6 @@ type OpenedFrame = ReturnType<typeof openGameView> & {
 type FrameContent = Omit<FrameView, "safe" | "keyboard" | "noticeFoot" | "partIn">;
 type FrameDrawing = (roll: FigureRoll) => FrameContent & { stage?: HudStageView };
 
-function closeStage() {
-  const current = gameLayers.hud;
-  gameLayers.hud = null;
-  void current?.dispose();
-}
-
-function showStage(stage: HudStageView | undefined, width: number, height: number) {
-  if (!stage) return closeStage();
-  const current = (gameLayers.hud ??= new HudStage());
-  void current.prepare(stage, width, height).catch((error) => console.error("HUD figure preparation failed", error));
-}
-
 export const useFrame = (
   look: HudLook,
   draw: FrameDrawing,
@@ -64,7 +52,7 @@ export const useFrame = (
     const room = followFrameRoom(frame.surface);
     opened.current = { ...frame, room, safeAreaAt: readSafeArea(frame.surface) };
     return () => {
-      closeStage();
+      gameLayers.closeHud();
       room.stop();
       frame.close();
       opened.current = null;
@@ -78,7 +66,8 @@ export const useFrame = (
       view.showWhenDrawn((width, height) => {
         const safe = safeAreaAt(width, height);
         const { stage, ...content } = draw(roll);
-        showStage(content.form === "desktop" ? stage : undefined, width, height);
+        if (content.form === "desktop" && stage) gameLayers.hudFrame = { view: stage, width, height };
+        else gameLayers.closeHud();
         return frameScreen(look, { ...content, keyboard, noticeFoot, safe, partIn }, width, height);
       }, room.frameShown);
     show();

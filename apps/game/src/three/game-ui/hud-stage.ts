@@ -1,5 +1,5 @@
 import { ASPECT_HEX } from "@/tokens";
-import type { AspectId, TroopType } from "@bibliothecadao/types";
+import type { TroopType } from "@bibliothecadao/types";
 import {
   AdditiveBlending,
   AmbientLight,
@@ -47,28 +47,8 @@ import { CLIP_TROOP_MODELS, TROOP_CLIPS } from "../characters/clip-troops/clip-t
 import { isTripoTroopNodeMaterial } from "../materials/tripo-model-material";
 import { disposeSceneTemplates } from "../utils/scene-templates";
 import { releaseDrawnObject } from "../utils/release-drawn-object";
-interface StagedArmy {
-  id: number;
-  category: TroopType;
-  tired: boolean;
-  selected: boolean;
-}
-
-export interface HudStageView {
-  slots: readonly (StagedArmy | null)[];
-  aspect: AspectId | null;
-  dayShare: number;
-  finished: boolean;
-  quest: boolean;
-  onMap: boolean;
-}
-
-export const HUD_SEATS = {
-  dial: { radius: 44, at: [0, 60] },
-  quest: [96, 38],
-  hex: { radius: 124, at: [148, 136] },
-  shield: { wide: 80, tall: 80, pitch: 96, rise: 8, foot: 56 },
-} as const;
+import { HUD_SEATS, type HudStageView } from "./hud-stage-view";
+type StagedArmy = NonNullable<HudStageView["slots"][number]>;
 const { shield: SHIELD } = HUD_SEATS;
 const FAR = 1700;
 const GOLD = "#e8ae45";

@@ -1,3 +1,4 @@
+import type { HudStageView } from "./hud-stage-view";
 import type { SoundId } from "@/audio/config/registry";
 import { playSound } from "@/audio/sound-cues";
 import { HUD_QUERIES } from "@/tokens";
@@ -161,9 +162,13 @@ function createHost(style: string): HTMLElement {
 
 class MatchLayers extends GameLayers {
   hud: HudStage | null = null;
-  override advance(seconds: number) {
-    super.advance(seconds);
-    this.hud?.advance(seconds);
+  hudFrame: (Size & { view: HudStageView }) | null = null;
+
+  closeHud() {
+    this.hudFrame = null;
+    const current = this.hud;
+    this.hud = null;
+    void current?.dispose();
   }
 }
 
