@@ -8,7 +8,6 @@ import {
   TroopTier,
   TroopType,
   aspects,
-  beastOfModel,
   catalogOrder,
   type AspectId,
   type ID,
@@ -751,7 +750,7 @@ export class StudioStage {
       if (!scene || !this.cast.has("battle")) continue;
       const actor = new RiggedBeastActor(beast.template, beast.species, { castShadow: true });
       const { attacker } = STUDIO_PLACES.battleLine[beast.pair]!;
-      actor.setPlacement(this.hexPosition(beast.hex), facing(beast.hex, attacker), beastOfModel(beast.species).scale);
+      actor.setPlacement(this.hexPosition(beast.hex), facing(beast.hex, attacker), 1);
       scene.add(actor.root);
       beast.actor = actor;
     }

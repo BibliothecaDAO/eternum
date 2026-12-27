@@ -33,8 +33,22 @@ export type FrontierSpecies = BeastModel;
 export interface FrontierBeast {
   beast: FrontierSpecies;
   name: string;
+}
+export interface SiteBeast extends FrontierBeast {
   scale: number;
 }
+
+const FEWEST_TROOPS = 1_000;
+const MOST_TROOPS = 30_000;
+const SMALLEST_SCALE = 0.7;
+export const LARGEST_BEAST_SCALE = 1.6;
+
+export const beastScale = (troopsAtStart: bigint): number => {
+  const troops = Number(troopsAtStart) / Number(RESOURCE_PRECISION_BIGINT);
+  const counted = Math.min(MOST_TROOPS, Math.max(FEWEST_TROOPS, troops));
+  const growth = Math.log(counted / FEWEST_TROOPS) / Math.log(MOST_TROOPS / FEWEST_TROOPS);
+  return SMALLEST_SCALE * (LARGEST_BEAST_SCALE / SMALLEST_SCALE) ** growth;
+};
 
 type BeastSite = Pick<NativeRows["ExpeditionSite"], "game_id" | "entity_id" | "category">;
 
@@ -66,10 +80,9 @@ export const siteBeastFamily = (
   depth: number,
 ): BeastFamily | undefined => familyOf(site.category, siteGuardKind(store, site), depth);
 
-const identityOf = (beast: { name: string; scale: number; model: BeastModel }): FrontierBeast => ({
+const identityOf = (beast: { name: string; model: BeastModel }): FrontierBeast => ({
   beast: beastModel(beast),
   name: beast.name,
-  scale: beast.scale,
 });
 
 export const frontierBeast = (depth: number, family: BeastFamily = "ruin"): FrontierBeast =>
@@ -88,10 +101,19 @@ export function readStandingFrontierBeast(
   store: Pick<NativeFactStore, "get">,
   gameId: number,
   entityId: number,
-): FrontierBeast | undefined {
-  if (store.get("ExpeditionSite", { game_id: gameId, entity_id: entityId })?.clear) return undefined;
-  return readFrontierBeast(store, gameId, entityId);
+): SiteBeast | undefined {
+  const site = store.get("ExpeditionSite", { game_id: gameId, entity_id: entityId });
+  return site && !site.clear ? siteBeastAtSize(store, site, siteGuardKind(store, site)) : undefined;
 }
+
+export const siteBeastAtSize = (
+  store: Pick<NativeFactStore, "get">,
+  site: Pick<NativeRows["ExpeditionSite"], "game_id" | "category" | "col" | "row" | "initial_guard_count">,
+  guard: TroopType | undefined,
+): SiteBeast | undefined => {
+  const beast = siteFrontierBeast(store, site, guard);
+  return beast && { ...beast, scale: beastScale(site.initial_guard_count) };
+};
 
 export function siteFrontierBeast(
   store: Pick<NativeFactStore, "get">,

@@ -105,8 +105,8 @@ describe("rigged Frontier beasts runtime", () => {
       const row = beastOfModel(spec.species);
       expect(spec.path).toBe(FRONTIER_BEASTS[spec.species].path);
       expect(riggedBeastCatalogName(spec.species)).toBe(row.name);
-      expect(riggedBeastRenderScale(spec.species, row.scale)).toBeGreaterThan(0);
-      expect(riggedBeastHeight(spec.species, row.scale)).toBeGreaterThan(0.5);
+      expect(riggedBeastRenderScale(spec.species, 1)).toBeGreaterThan(0);
+      expect(riggedBeastHeight(spec.species, 1)).toBeGreaterThan(0.5);
     }
   });
 
@@ -170,7 +170,7 @@ describe("rigged Frontier beasts runtime", () => {
         species: "golem",
         position: new Vector3(0, 0, 0),
         rotationY: 0,
-        catalogScale: beastOfModel("golem").scale,
+        scale: 1,
         layer: depth,
       });
       const mesh = layer.group.children[0].children.find((child) => child instanceof Mesh) as Mesh;
@@ -218,7 +218,7 @@ describe("rigged Frontier beasts runtime", () => {
           species: "wyvern",
           position: new Vector3(x, 0, 0),
           rotationY: 0,
-          catalogScale: beastOfModel("wyvern").scale,
+          scale: 1,
           layer: 0,
         });
         strikeAt(layer, id, new Vector3(x, 0, 4));
@@ -249,14 +249,14 @@ describe("rigged Frontier beasts runtime", () => {
       species: "wyvern",
       position: new Vector3(-6, 0, 0),
       rotationY: 0,
-      catalogScale: beastOfModel("wyvern").scale,
+      scale: 1,
       layer: 0,
     });
     layer.mount(2, {
       species: "wyvern",
       position: new Vector3(6, 0, 0),
       rotationY: 0,
-      catalogScale: beastOfModel("wyvern").scale,
+      scale: 1,
       layer: 0,
     });
 
@@ -267,7 +267,7 @@ describe("rigged Frontier beasts runtime", () => {
       species: "wyvern",
       position: new Vector3(-6, 0, 0),
       rotationY: 0,
-      catalogScale: beastOfModel("wyvern").scale,
+      scale: 1,
       layer: 0,
     });
 
@@ -295,7 +295,7 @@ describe("rigged Frontier beasts runtime", () => {
       species: "wyvern",
       position: new Vector3(0, 0, 0),
       rotationY: 0,
-      catalogScale: beastOfModel("wyvern").scale,
+      scale: 1,
       layer: 0,
     });
     const clone: string[] = [];
@@ -310,6 +310,24 @@ describe("rigged Frontier beasts runtime", () => {
 
     expect(clone.length).toBeGreaterThan(1);
     expect([...forgotten].sort()).toEqual(clone.sort());
+  });
+
+  it("stands at its site's size at once, then grows to a larger one little by little", () => {
+    const actor = new RiggedBeastActor(makeRiggedGltf("balrog"), "balrog");
+    const sizeAfter = (seconds: number) => {
+      actor.update(seconds, null);
+      return actor.root.scale.x / riggedBeastRenderScale("balrog", 1);
+    };
+    actor.setPlacement(new Vector3(), 0, 1);
+    expect(sizeAfter(0)).toBeCloseTo(1, 5);
+
+    actor.setPlacement(new Vector3(), 0, 1.3);
+    expect(sizeAfter(0)).toBeCloseTo(1, 5);
+    expect(sizeAfter(0.5)).toBeCloseTo(1.1, 5);
+    actor.setPlacement(new Vector3(), 0, 1.3);
+    expect(sizeAfter(0.5)).toBeCloseTo(1.2, 5);
+    expect(sizeAfter(5)).toBeCloseTo(1.3, 5);
+    actor.dispose();
   });
 
   it("loops each beast's idle at its own pace and plays its other clips at full speed", () => {
@@ -341,7 +359,7 @@ describe("rigged Frontier beasts runtime", () => {
       species: "troll",
       position: new Vector3(0, 0, 0),
       rotationY: 0,
-      catalogScale: beastOfModel("troll").scale,
+      scale: 1,
       layer: 0,
     });
     const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
@@ -385,7 +403,7 @@ describe("rigged Frontier beasts runtime", () => {
       species: "wyvern",
       position: new Vector3(4, 0, 4),
       rotationY: 0,
-      catalogScale: beastOfModel("wyvern").scale,
+      scale: 1,
       layer: 0,
     });
     expect(shadows.consumeRefresh(0, 0)).toBe(true);
@@ -421,7 +439,7 @@ describe("rigged Frontier beasts runtime", () => {
       species: "troll",
       position: new Vector3(4, 0, 4),
       rotationY: 0,
-      catalogScale: beastOfModel("troll").scale,
+      scale: 1,
       layer: 0,
     });
     const [beast] = layer.group.children;
@@ -435,7 +453,7 @@ describe("rigged Frontier beasts runtime", () => {
     expect([beast.position.x, beast.position.z]).toEqual([4, 4]);
     expect(beast.position.y).toBeLessThan(-0.2);
     layer.update(0.15);
-    expect(beast.position.y).toBeCloseTo(-riggedBeastHeight("troll", beastOfModel("troll").scale), 5);
+    expect(beast.position.y).toBeCloseTo(-riggedBeastHeight("troll", 1), 5);
     layer.update(0.3);
     expect(layer.group.children).toHaveLength(0);
     layer.dispose();
@@ -458,7 +476,7 @@ describe("rigged Frontier beasts runtime", () => {
       species: "troll",
       position: new Vector3(0, 0, 0),
       rotationY: 0,
-      catalogScale: beastOfModel("troll").scale,
+      scale: 1,
       layer: 0,
     });
     const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
@@ -484,7 +502,7 @@ describe("rigged Frontier beasts runtime", () => {
       species: "wyvern",
       position: new Vector3(4, 0, 4),
       rotationY: 0,
-      catalogScale: beastOfModel("wyvern").scale,
+      scale: 1,
       layer: 0,
     });
     const fighter = layer.fighter(42, new Vector3(0, 0, 4), true)!;
@@ -513,7 +531,7 @@ describe("rigged Frontier beasts runtime", () => {
         species: "wyvern",
         position: new Vector3(4, 0, 4),
         rotationY: 0,
-        catalogScale: beastOfModel("wyvern").scale,
+        scale: 1,
         layer: 0,
       }),
     ).toBe(true);
@@ -545,7 +563,7 @@ describe("rigged Frontier beasts runtime", () => {
         species: "wyvern",
         position: new Vector3(4, 0, 4),
         rotationY: 0,
-        catalogScale: beastOfModel("wyvern").scale,
+        scale: 1,
         layer: 0,
       }),
     ).toBe(true);
@@ -558,7 +576,7 @@ describe("rigged Frontier beasts runtime", () => {
         species: "wyvern",
         position: new Vector3(4, 0, 4),
         rotationY: 0,
-        catalogScale: beastOfModel("wyvern").scale,
+        scale: 1,
         layer: 0,
       }),
     ).toBe(true);

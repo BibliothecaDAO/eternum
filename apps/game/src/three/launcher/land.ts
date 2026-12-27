@@ -1,4 +1,4 @@
-import { beastOfModel, type HexPosition, TroopTier } from "@bibliothecadao/types";
+import { type HexPosition, TroopTier } from "@bibliothecadao/types";
 import {
   AmbientLight,
   Color,
@@ -404,7 +404,7 @@ async function buildLand(
         actor.dispose();
         releaseMeshes(template.scene);
       });
-      actor.setPlacement(spotOf(at), yaw, beastOfModel(species).scale * scale);
+      actor.setPlacement(spotOf(at), yaw, scale);
       await compile(actor.root, scene);
       scene.add(actor.root);
       updates.push((delta) => actor.update(delta, null));

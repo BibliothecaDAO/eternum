@@ -3,7 +3,7 @@ import type { IncomingTroopArrival, SiteKind } from "@bibliothecadao/eternum";
 
 import { ID, StructureType, TroopTier, TroopType, type AspectId } from "@bibliothecadao/types";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
-import type { FrontierBeast } from "../structures/frontier-beast";
+import type { SiteBeast } from "../structures/frontier-beast";
 
 export enum SceneName {
   WorldMap = "map",
@@ -30,10 +30,9 @@ export interface StructureInfo {
   hasWonder: boolean;
   /** A guarded Frontier site's kind (its ExpeditionSite stands): its plate reads kind and strength, never an id. */
   siteKind?: SiteKind;
-  campMight?: number;
   supplyPost?: true;
   /** The standing site's beast identity shared by its model and plate. */
-  frontierBeast?: FrontierBeast;
+  frontierBeast?: SiteBeast;
   realmOrder?: number;
   realmAspect?: AspectId | null;
   realmSkin?: number;

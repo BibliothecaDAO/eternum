@@ -1,7 +1,6 @@
 import { BuildingType, StructureType } from "@bibliothecadao/types";
 import type { GameModeId } from "@/config/game-modes";
 import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
-import { FRONTIER_CAMP_MODEL_PATHS } from "../structures/frontier-beast";
 import { BUILDINGS_GROUPS, buildingModelPaths, getStructureModelPaths } from "./scene-constants";
 
 function resolveBuildingModelPaths(undrawn: readonly BuildingType[]) {
@@ -23,7 +22,7 @@ function frontierBuildingModels() {
 
 function frontierStructureModels() {
   const paths = getStructureModelPaths();
-  paths[StructureType.Camp] = [...FRONTIER_CAMP_MODEL_PATHS];
+  paths[StructureType.Camp] = [];
   return paths;
 }
 

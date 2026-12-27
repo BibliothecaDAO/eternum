@@ -665,7 +665,7 @@ const beastFamilies = [
     veil: beastOf("band", 1).name,
   },
   {
-    name: "Camp",
+    name: beastOf("camp", 0).name,
     icon: beastMeaning(beastOf("camp", 0).model),
     ...guardMark(false),
     pays: `Labor (${surfaceGuardPay})`,

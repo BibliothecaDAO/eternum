@@ -4,19 +4,9 @@ import type { FrontierSpecies } from "@bibliothecadao/eternum";
 import { CAMP_KIT_PATHS } from "./camp-kit";
 import { RUIN_KIT_PATHS, ruinKitPath, type RuinVariant } from "./ruin-kit";
 import { modelPath } from "../utils/model-url";
-export { frontierBeast, type FrontierSpecies, type FrontierBeast } from "@bibliothecadao/eternum";
+export { frontierBeast, type FrontierSpecies, type FrontierBeast, type SiteBeast } from "@bibliothecadao/eternum";
 
 export const FALLEN_REALM_RUIN_PATH = ruinKitPath(0);
-export const FRONTIER_CAMP_MODEL_PATHS: readonly string[] = [
-  CAMP_KIT_PATHS.poor,
-  CAMP_KIT_PATHS.armed,
-  CAMP_KIT_PATHS.fortified,
-  CAMP_KIT_PATHS.dreaded,
-];
-export const campModelIndex = (might: number): number => {
-  if (!FRONTIER_CAMP_MODEL_PATHS[might - 1]) throw new Error(`No camp is built for might ${might}`);
-  return might - 1;
-};
 export const SUPPLY_POST_MODEL_PATH = CAMP_KIT_PATHS.freed;
 
 const stragglerPath = (model: FrontierSpecies) => modelPath(`frontier/stragglers/${model}.glb`);
@@ -68,16 +58,11 @@ const DEFAULT_SITE_COMPOSITION: FrontierSiteComposition = {
 };
 
 const GUARDED_SITE_COMPOSITIONS = {
-  Camp: {
-    baseScale: 1,
-    baseZ: 0,
-    beastZ: 0.22,
-    beastY: 0,
-  },
+  Camp: DEFAULT_SITE_COMPOSITION,
   Ruin: {
     baseScale: 1,
     baseZ: 0,
-    beastZ: 0,
+    beastZ: 0.05,
     beastY: 0,
   },
   Rift: {

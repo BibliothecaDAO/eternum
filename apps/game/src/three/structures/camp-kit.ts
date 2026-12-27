@@ -6,12 +6,11 @@ import {
   Group,
   Mesh,
   OctahedronGeometry,
-  Quaternion,
   SphereGeometry,
   Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { createCampGlowMaterial, createCampWarPennantMaterial, type CampStyle } from "./camp-materials";
+import { createCampGlowMaterial } from "./camp-materials";
 import {
   addBox,
   addCylinder as addKitCylinder,
@@ -28,53 +27,15 @@ import {
 } from "./outpost-kit-geometry";
 import type { FlagAnchor } from "./flag-anchors";
 import { createStoneMaterial } from "./procgen-finish";
-import { troddenGround } from "./trodden-ground";
 
 const CAMP_KIT_PREFIX = "procedural:camp:";
 
-interface CampMight {
-  readonly stakes: number;
-  readonly stakeRise: number;
-  readonly towers: number;
-  readonly warGear: boolean;
-}
-
-const CAMP_MIGHTS = {
-  poor: { stakes: 11, stakeRise: 0.75, towers: 0, warGear: false },
-  armed: { stakes: 22, stakeRise: 1, towers: 0, warGear: true },
-  fortified: { stakes: 22, stakeRise: 1.4, towers: 1, warGear: true },
-  dreaded: { stakes: 26, stakeRise: 1.8, towers: 2, warGear: true },
-} as const satisfies Record<string, CampMight>;
-
-type CampKind = keyof typeof CAMP_MIGHTS | "freed";
-
-const CAMP_KIT = createProceduralKitRegistry(
-  CAMP_KIT_PREFIX,
-  [...(Object.keys(CAMP_MIGHTS) as (keyof typeof CAMP_MIGHTS)[]), "freed"] satisfies CampKind[],
-  createCampKit,
-);
+const CAMP_KIT = createProceduralKitRegistry(CAMP_KIT_PREFIX, ["freed"], createFreedCamp);
 
 export const CAMP_KIT_PATHS = CAMP_KIT.paths;
 
 const PALETTE = {
-  stakeBark: "#5b4130",
-  stakeBarkDark: "#443023",
-  stakeTip: "#cdb994",
   chainIron: "#383d42",
-  darkHide: "#7d2c22",
-  darkHideShade: "#5c1f19",
-  darkHideInside: "#1a1512",
-  bone: "#cfc4ad",
-  troddenEarth: "#7d603f",
-  skullShade: "#a99e89",
-  sootStone: "#464546",
-  sootStoneDark: "#323133",
-  charredLog: "#281e18",
-  crimsonFlame: "#d93616",
-  emberCore: "#ff6a1f",
-  warRed: "#8f1b1b",
-  warRedShade: "#591313",
-  warCharcoal: "#241b1a",
   oakPost: "#6c4b2e",
   oakLight: "#8a6440",
   oakDark: "#4b321e",
@@ -101,18 +62,11 @@ interface GlowPart {
   readonly seed: number;
 }
 
-interface ClothPart {
-  readonly geometry: BufferGeometry;
-  readonly wave: readonly number[];
-  readonly colors?: readonly string[];
-}
-
 const FREED_STANDARD_WIDTH = 0.15;
 
 interface CampParts {
   readonly body: SolidPart[];
   readonly glow: GlowPart[];
-  readonly cloth: ClothPart[];
   readonly anchors: FlagAnchor[];
 }
 
@@ -124,39 +78,26 @@ export function resolveProceduralCampKit(path: string): GLTF | null {
   return CAMP_KIT.resolve(path);
 }
 
-function createCampKit(kind: CampKind): GLTF {
-  const parts: CampParts = { body: [], glow: [], cloth: [], anchors: [] };
-  if (kind === "freed") buildFreedCamp(parts);
-  else buildOccupiedCamp(parts, CAMP_MIGHTS[kind]);
-  return assembleCampGltf(kind, kind === "freed" ? "freed" : "occupied", parts);
-}
+const CAMP_BODY_FINISH = { tintVariance: 0.02, topWear: 0.022 } as const;
 
-function assembleCampGltf(kind: CampKind, style: CampStyle, parts: CampParts): GLTF {
+function createFreedCamp(): GLTF {
+  const parts: CampParts = { body: [], glow: [], anchors: [] };
+  buildFreedCamp(parts);
   const scene = new Group();
-  scene.name = `camp-${kind}`;
+  scene.name = "camp-freed";
 
   const bodyGeometry = combineBodyParts(parts.body, CAMP_BODY_FINISH);
   const glowGeometry = combineGlowParts(parts.glow);
-  const clothGeometry = parts.cloth.length > 0 ? combineClothParts(parts.cloth) : null;
-
-  const lift = groundGeometriesToZero(
-    clothGeometry ? [bodyGeometry, glowGeometry, clothGeometry] : [bodyGeometry, glowGeometry],
-  );
+  const lift = groundGeometriesToZero([bodyGeometry, glowGeometry]);
 
   const bodyMesh = new Mesh(bodyGeometry, createStoneMaterial());
   bodyMesh.name = `${scene.name}:body`;
   scene.add(bodyMesh);
 
-  const glowMesh = new Mesh(glowGeometry, createCampGlowMaterial(style));
+  const glowMesh = new Mesh(glowGeometry, createCampGlowMaterial());
   glowMesh.name = `${scene.name}:glow`;
   scene.add(glowMesh);
 
-  if (clothGeometry) {
-    const clothMesh = new Mesh(clothGeometry, createCampWarPennantMaterial());
-    clothMesh.name = `${scene.name}:cloth`;
-    scene.add(clothMesh);
-  }
-  scene.userData.standsOnItsFloor = style === "occupied";
   scene.userData.flagAnchors = parts.anchors.map(({ top, width, facing }) => ({
     top: [top[0], top[1] + lift, top[2]] as const,
     width,
@@ -164,30 +105,6 @@ function assembleCampGltf(kind: CampKind, style: CampStyle, parts: CampParts): G
   }));
 
   return wrapProceduralGltf(scene);
-}
-
-const CAMP_GROUND_REACH = 0.76;
-const CAMP_BODY_FINISH = { tintVariance: 0.02, topWear: 0.022 } as const;
-
-const campFloor = (): SolidPart => ({ geometry: troddenGround(CAMP_GROUND_REACH), color: PALETTE.troddenEarth });
-
-export const createCampFloorGeometry = (): BufferGeometry => combineBodyParts([campFloor()], CAMP_BODY_FINISH);
-const TOWER_PLACES = [-0.56, 0.56] as const;
-
-function buildOccupiedCamp(parts: CampParts, might: CampMight): void {
-  parts.body.push(campFloor());
-  addOccupiedPalisade(parts.body, might);
-  addOccupiedGateBraziers(parts);
-  addOccupiedHideTent(parts.body, 0.36, -0.32, -0.68);
-  addOccupiedFirepit(parts, -0.46, 0.29);
-  addOccupiedCauldronTripod(parts.body, -0.46, 0.29);
-  if (might.warGear) {
-    addOccupiedTrophyRack(parts.body, -0.38, -0.3, 0.58);
-    addOccupiedSpoils(parts.body);
-    addOccupiedWarDrum(parts.body, 0.46, 0.34);
-    addOccupiedWarPennant(parts, 0.14, -0.72, 1.3);
-  }
-  for (const x of TOWER_PLACES.slice(0, might.towers)) addOccupiedWatchtower(parts, x, -0.36);
 }
 
 function buildFreedCamp(parts: CampParts): void {
@@ -202,129 +119,6 @@ function buildFreedCamp(parts: CampParts): void {
   addFreedSupplyCart(parts.body, -0.46, 0.34, 0.65);
   addFreedLanternPosts(parts);
   addFreedAspectStandard(parts, 0.54, -0.44, 1.08);
-}
-
-function addOccupiedWatchtower(parts: CampParts, cx: number, cz: number): void {
-  const deckY = 0.7;
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      addTimber(
-        parts.body,
-        [cx + sx * 0.16, 0, cz + sz * 0.13],
-        [cx + sx * 0.11, deckY, cz + sz * 0.09],
-        0.02,
-        PALETTE.stakeBark,
-        5,
-      );
-      addTimber(
-        parts.body,
-        [cx + sx * 0.12, deckY, cz + sz * 0.1],
-        [cx + sx * 0.12, deckY + 0.13, cz + sz * 0.1],
-        0.014,
-        PALETTE.stakeTip,
-        4,
-      );
-    }
-    addTimber(
-      parts.body,
-      [cx - sx * 0.15, 0.14, cz + 0.12],
-      [cx + sx * 0.12, 0.54, cz + 0.1],
-      0.012,
-      PALETTE.stakeBarkDark,
-      4,
-    );
-  }
-  addBox(parts.body, 0.34, 0.04, 0.29, cx, deckY, cz, PALETTE.stakeBarkDark);
-  addBox(parts.body, 0.3, 0.07, 0.02, cx, deckY + 0.08, cz + 0.12, PALETTE.darkHide);
-  addCylinder(parts.body, 0.07, 0.045, 0.06, 7, cx, deckY + 0.06, cz, PALETTE.chainIron, true);
-  addGlowCone(parts.glow, cx, deckY + 0.08, cz, 0.06, 0.2, PALETTE.crimsonFlame, 1, 0.33 + cx);
-  addGlowCone(parts.glow, cx, deckY + 0.08, cz, 0.036, 0.25, PALETTE.emberCore, 1, 0.71 + cx);
-}
-
-function addOccupiedPalisade(body: SolidPart[], { stakes, stakeRise }: CampMight): void {
-  const stakeCount = stakes;
-  const radiusX = 0.76;
-  const radiusZ = 0.73;
-  const points: Array<[number, number, number]> = [];
-  for (let i = 0; i < stakeCount; i++) {
-    const t = i / (stakeCount - 1);
-    const angle = -Math.PI * 0.82 + t * Math.PI * 1.64;
-    const jitter = Math.sin(i * 7.13) * 0.025;
-    const x = Math.sin(angle) * (radiusX + jitter);
-    const z = -Math.cos(angle) * (radiusZ + jitter);
-    const rise = z > 0 ? Math.min(1, stakeRise) : stakeRise;
-    const height = (0.42 + ((i * 5) % 4) * 0.05 + Math.sin(i * 3.7) * 0.03) * rise;
-    const tiltOut = 0.04 + (i % 3) * 0.02;
-    const topX = x + Math.sin(angle) * height * tiltOut;
-    const topZ = z - Math.cos(angle) * height * tiltOut;
-    addJaggedStake(body, x, z, topX, topZ, height, (0.029 + (i % 2) * 0.004) * Math.sqrt(rise), i);
-    points.push([x, z, height]);
-  }
-  for (let i = 0; i < points.length - 1; i++) {
-    const [x0, z0] = points[i];
-    const [x1, z1] = points[i + 1];
-    addTimber(body, [x0, 0.15, z0], [x1, 0.16, z1], 0.009, PALETTE.chainIron, 4);
-    addTimber(body, [x0, 0.27, z0], [x1, 0.255, z1], 0.01, PALETTE.stakeBarkDark, 4);
-  }
-  for (const side of [-1, 1]) {
-    addTimber(body, [side * 0.34, 0, 0.64], [side * 0.29, 0.32, 0.72], 0.018, PALETTE.stakeBark, 4);
-    addTimber(body, [side * 0.29, 0.32, 0.72], [side * 0.27, 0.39, 0.75], 0.008, PALETTE.stakeTip, 4);
-  }
-}
-
-function addJaggedStake(
-  body: SolidPart[],
-  x0: number,
-  z0: number,
-  topX: number,
-  topZ: number,
-  height: number,
-  radius: number,
-  index: number,
-): void {
-  const shaftFrac = 0.76;
-  const midX = x0 + (topX - x0) * shaftFrac;
-  const midZ = z0 + (topZ - z0) * shaftFrac;
-  const midY = height * shaftFrac;
-  addTimber(
-    body,
-    [x0, 0, z0],
-    [midX, midY, midZ],
-    radius,
-    index % 2 === 0 ? PALETTE.stakeBark : PALETTE.stakeBarkDark,
-    6,
-  );
-  const tipLength = Math.hypot(topX - midX, height - midY, topZ - midZ);
-  const cone = new CylinderGeometry(0.002, radius * 0.96, tipLength, 6, 1, true);
-  const dir = new Vector3(topX - midX, height - midY, topZ - midZ).normalize();
-  cone.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dir));
-  cone.translate((midX + topX) / 2, (midY + height) / 2, (midZ + topZ) / 2);
-  body.push({ geometry: cone, color: PALETTE.stakeTip });
-}
-
-function addOccupiedHideTent(body: SolidPart[], cx: number, cz: number, yaw: number): void {
-  const local: SolidPart[] = [];
-  addTentBody(local, {
-    width: 0.5,
-    depth: 0.46,
-    peak: 0.52,
-    outer: PALETTE.darkHide,
-    shade: PALETTE.darkHideShade,
-    inside: PALETTE.darkHideInside,
-    pole: PALETTE.stakeBark,
-    ragged: 0.03,
-  });
-  for (const side of [-1, 1]) {
-    addTimber(local, [side * 0.05, 0.5, 0.25], [side * 0.11, 0.62, 0.29], 0.012, PALETTE.stakeBark, 5);
-    addTimber(local, [side * 0.05, 0.5, -0.25], [side * 0.11, 0.6, -0.29], 0.012, PALETTE.stakeBark, 5);
-  }
-  for (const zStrap of [-0.12, 0.04]) {
-    addBox(local, 0.034, 0.016, 0.02, 0.13, 0.24, zStrap, PALETTE.bone, 0.32);
-    addBox(local, 0.034, 0.016, 0.02, -0.13, 0.24, zStrap, PALETTE.bone, -0.32);
-  }
-  const skull = new SphereGeometry(0.03, 8, 6).scale(0.95, 1.1, 0.85).translate(0, 0.5, 0.25);
-  local.push({ geometry: skull, color: PALETTE.bone, smooth: true });
-  appendTransformed(body, local, cx, cz, yaw);
 }
 
 interface TentLook {
@@ -396,161 +190,6 @@ function addTentBody(local: SolidPart[], look: TentLook): void {
   addTimber(local, [0, 0, -hd], [0, look.peak + 0.04, -hd], 0.014, look.pole, 6);
   addTimber(local, [0, 0, hd], [0, look.peak + 0.04, hd], 0.014, look.pole, 6);
   addTimber(local, [0, look.peak + 0.012, -hd - 0.04], [0, look.peak + 0.012, hd + 0.04], 0.013, look.pole, 6);
-}
-
-function addOccupiedTrophyRack(body: SolidPart[], cx: number, cz: number, yaw: number): void {
-  const local: SolidPart[] = [];
-  addTimber(local, [-0.18, 0, 0], [-0.17, 0.44, 0.01], 0.016, PALETTE.stakeBark, 5);
-  addTimber(local, [0.18, 0, 0], [0.17, 0.46, -0.01], 0.016, PALETTE.stakeBark, 5);
-  addTimber(local, [-0.24, 0.39, 0], [0.24, 0.41, 0], 0.014, PALETTE.stakeBarkDark, 5);
-
-  for (const [tx, ty] of [
-    [-0.1, 0.31],
-    [0.01, 0.3],
-    [0.11, 0.32],
-  ]) {
-    const shield = new CylinderGeometry(0.044, 0.044, 0.014, 7);
-    shield.rotateX(Math.PI / 2);
-    shield.translate(tx, ty, 0.018);
-    local.push({ geometry: shield, color: tx < 0 ? PALETTE.chainIron : PALETTE.stakeBarkDark });
-    const skull = new SphereGeometry(0.022, 6, 5);
-    skull.scale(0.95, 1.1, 0.85);
-    skull.translate(tx, ty + 0.004, 0.028);
-    local.push({ geometry: skull, color: PALETTE.bone, smooth: true });
-  }
-  addTimber(local, [-0.21, 0, 0.09], [-0.08, 0.48, 0.02], 0.01, PALETTE.stakeTip, 5);
-  addBox(local, 0.28, 0.024, 0.11, 0, 0.11, 0.08, PALETTE.stakeBarkDark);
-  addBox(local, 0.026, 0.11, 0.09, -0.11, 0.055, 0.08, PALETTE.stakeBark);
-  addBox(local, 0.026, 0.11, 0.09, 0.11, 0.055, 0.08, PALETTE.stakeBark);
-  appendTransformed(body, local, cx, cz, yaw);
-}
-
-function addOccupiedFirepit(parts: CampParts, cx: number, cz: number): void {
-  for (let i = 0; i < 7; i++) {
-    const angle = (i * Math.PI * 2) / 7;
-    const stone = new SphereGeometry(0.036, 5, 4);
-    stone.scale(1.12, 0.62, 0.94);
-    stone.translate(cx + Math.cos(angle) * 0.105, 0.02, cz + Math.sin(angle) * 0.105);
-    parts.body.push({
-      geometry: stone,
-      color: i % 2 === 0 ? PALETTE.sootStone : PALETTE.sootStoneDark,
-      smooth: true,
-    });
-  }
-  for (let i = 0; i < 3; i++) {
-    const angle = (i * Math.PI) / 3 + 0.3;
-    const dx = Math.cos(angle) * 0.07;
-    const dz = Math.sin(angle) * 0.07;
-    addTimber(parts.body, [cx - dx, 0.018, cz - dz], [cx + dx, 0.048, cz + dz], 0.016, PALETTE.charredLog, 4);
-  }
-  addGlowCone(parts.glow, cx, 0.028, cz, 0.068, 0.11, PALETTE.crimsonFlame, 1, 0.14);
-  addGlowCone(parts.glow, cx + 0.014, 0.036, cz - 0.01, 0.042, 0.14, PALETTE.emberCore, 1, 0.58);
-  addGlowCone(parts.glow, cx - 0.018, 0.03, cz + 0.012, 0.036, 0.095, PALETTE.crimsonFlame, 1, 0.87);
-}
-
-function addOccupiedSpoils(body: SolidPart[]): void {
-  addBarrel(body, 0.54, 0.02, 0.14, 0.048, PALETTE.stakeBark, PALETTE.chainIron);
-  addBarrel(body, 0.57, -0.1, 0.125, 0.044, PALETTE.stakeBarkDark, PALETTE.chainIron);
-  addBarrel(body, -0.57, -0.05, 0.14, 0.046, PALETTE.stakeBark, PALETTE.chainIron);
-  addBox(body, 0.15, 0.11, 0.12, 0.48, 0.055, 0.15, PALETTE.stakeBarkDark, 0.35);
-  addTimber(body, [-0.38, 0.012, 0.38], [-0.29, 0.012, 0.42], 0.008, PALETTE.bone, 4);
-  addTimber(body, [0.34, 0.012, 0.36], [0.41, 0.012, 0.3], 0.008, PALETTE.skullShade, 4);
-}
-
-function addOccupiedGateBraziers(parts: CampParts): void {
-  for (const [index, side] of [-1, 1].entries()) {
-    const bx = side * 0.44;
-    const bz = 0.54;
-    for (let leg = 0; leg < 3; leg++) {
-      const a = (leg / 3) * Math.PI * 2 + side * 0.4;
-      addTimber(
-        parts.body,
-        [bx + Math.cos(a) * 0.052, 0, bz + Math.sin(a) * 0.052],
-        [bx + Math.cos(a) * 0.018, 0.22, bz + Math.sin(a) * 0.018],
-        0.009,
-        PALETTE.chainIron,
-        4,
-      );
-    }
-    addCylinder(parts.body, 0.062, 0.038, 0.056, 7, bx, 0.22, bz, PALETTE.chainIron, true);
-    addGlowCone(parts.glow, bx, 0.23, bz, 0.046, 0.105, PALETTE.crimsonFlame, 1, 0.25 + index * 0.45);
-    addGlowCone(parts.glow, bx, 0.24, bz, 0.026, 0.125, PALETTE.emberCore, 1, 0.62 + index * 0.28);
-  }
-}
-
-function addOccupiedCauldronTripod(body: SolidPart[], cx: number, cz: number): void {
-  for (let leg = 0; leg < 3; leg++) {
-    const a = (leg / 3) * Math.PI * 2 + 0.35;
-    addTimber(
-      body,
-      [cx + Math.cos(a) * 0.145, 0, cz + Math.sin(a) * 0.145],
-      [cx, 0.31, cz],
-      0.01,
-      PALETTE.stakeBark,
-      4,
-    );
-  }
-  addTimber(body, [cx, 0.3, cz], [cx, 0.19, cz], 0.006, PALETTE.chainIron, 4);
-  const pot = new SphereGeometry(0.058, 7, 5);
-  pot.scale(1.08, 0.85, 1.08);
-  pot.translate(cx, 0.155, cz);
-  body.push({ geometry: pot, color: PALETTE.chainIron, smooth: true });
-}
-
-function addOccupiedWarDrum(body: SolidPart[], cx: number, cz: number): void {
-  addCylinder(body, 0.072, 0.076, 0.115, 8, cx, 0.065, cz, PALETTE.stakeBarkDark, true);
-  addCylinder(body, 0.068, 0.068, 0.012, 8, cx, 0.124, cz, PALETTE.bone, true);
-  addCylinder(body, 0.078, 0.078, 0.014, 8, cx, 0.098, cz, PALETTE.chainIron, true, true);
-  addTimber(body, [cx - 0.045, 0.132, cz - 0.02], [cx + 0.05, 0.138, cz + 0.03], 0.006, PALETTE.bone, 4);
-}
-
-function addOccupiedWarPennant(parts: CampParts, poleX: number, poleZ: number, poleHeight: number): void {
-  addTimber(parts.body, [poleX, 0, poleZ], [poleX - 0.015, poleHeight, poleZ + 0.01], 0.018, PALETTE.stakeBarkDark, 6);
-  addCylinder(parts.body, 0.025, 0.027, 0.026, 6, poleX, 0.013, poleZ, PALETTE.chainIron);
-  addCylinder(parts.body, 0.003, 0.022, 0.095, 5, poleX - 0.015, poleHeight + 0.045, poleZ + 0.01, PALETTE.chainIron);
-  const topY = poleHeight - 0.04;
-  addTimber(parts.body, [poleX - 0.05, topY, poleZ], [poleX + 0.06, topY + 0.01, poleZ], 0.01, PALETTE.chainIron, 5);
-
-  const clothWidth = 0.3;
-  const clothHeight = 0.2;
-  const rows = 5;
-  const cols = 7;
-  const positions: number[] = [];
-  const waves: number[] = [];
-  const colors: string[] = [];
-  for (let row = 0; row < rows; row++) {
-    const v = row / (rows - 1);
-    for (let col = 0; col < cols; col++) {
-      const u = col / (cols - 1);
-      const notch = col === cols - 1 ? Math.sin(v * Math.PI) * 0.075 : 0;
-      const tatter = row === rows - 1 ? Math.sin(u * Math.PI * 3.5) * 0.016 : 0;
-      const x = poleX - 0.015 - u * clothWidth + notch;
-      const y = topY - 0.02 - v * clothHeight * (1 - u * 0.22) + tatter;
-      const z = poleZ + 0.01 + Math.sin(u * Math.PI * 1.4) * 0.024 * u;
-      positions.push(x, y, z);
-      waves.push(u);
-      const isEdge = row === 0 || row === rows - 1 || col === cols - 1;
-      const isEmblem = Math.abs(u - 0.38) < 0.14 && Math.abs(v - 0.48) < 0.22;
-      colors.push(
-        isEmblem ? PALETTE.bone : isEdge ? PALETTE.warCharcoal : u > 0.65 ? PALETTE.warRedShade : PALETTE.warRed,
-      );
-    }
-  }
-  const indices: number[] = [];
-  for (let row = 0; row < rows - 1; row++) {
-    for (let col = 0; col < cols - 1; col++) {
-      const a = row * cols + col;
-      const b = a + 1;
-      const c = a + cols;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  parts.cloth.push({ geometry, wave: waves, colors });
 }
 
 function addFreedRopePerimeter(body: SolidPart[]): void {
@@ -859,30 +498,6 @@ function combineGlowParts(parts: readonly GlowPart[]): BufferGeometry {
     }
     prepared.setAttribute("color", new Float32BufferAttribute(colors, 3));
     prepared.setAttribute("campMotion", new Float32BufferAttribute(motion, 2));
-    return prepared;
-  });
-  return mergeAndIndexGeometries(
-    geometries,
-    parts.map((part) => part.geometry),
-  );
-}
-
-function combineClothParts(parts: readonly ClothPart[]): BufferGeometry {
-  const geometries = parts.map(({ geometry, wave, colors }) => {
-    const base = geometry.clone();
-    base.setAttribute("campWave", new Float32BufferAttribute(wave, 1));
-    {
-      const vertexColors = new Float32Array(wave.length * 3);
-      const tmp = new Color();
-      for (let i = 0; i < wave.length; i++) {
-        tmp.set(colors?.[i] ?? PALETTE.warRed).toArray(vertexColors, i * 3);
-      }
-      base.setAttribute("color", new Float32BufferAttribute(vertexColors, 3));
-    }
-    const prepared = base.index ? base.toNonIndexed() : base;
-    if (prepared !== base) base.dispose();
-    if (!prepared.getAttribute("normal")) prepared.computeVertexNormals();
-    prepared.deleteAttribute("uv");
     return prepared;
   });
   return mergeAndIndexGeometries(

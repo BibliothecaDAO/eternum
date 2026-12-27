@@ -6,8 +6,8 @@ import { hudLook } from "@/three/ui/hud-look";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { buildStructurePlate, type StructurePlate } from "@/three/map-plates/map-plate-model";
 import { kindsHeld } from "@/ui/features/world/hud/holdings-model";
-import { buildStoryEventPresentation, readFrontierBeast, siteDisplayName } from "@bibliothecadao/eternum";
-import { BEASTS, StructureType } from "@bibliothecadao/types";
+import { buildStoryEventPresentation, readStandingFrontierBeast, siteDisplayName } from "@bibliothecadao/eternum";
+import { BEASTS, structureName, StructureType } from "@bibliothecadao/types";
 import { attackTargetName } from "./site-marks";
 import type { UiNode } from "@/three/ui/ui-node";
 import { siteCard } from "./site-card-screen";
@@ -35,10 +35,10 @@ const plateText = (plate: StructurePlate) => {
   return text;
 };
 
-it("names a known camp by its beast on the plate, cards, receipt and Events, and the kind alone by its family", () => {
+it("names a known camp by its beast on the plate, cards, receipt and Events, and an unknown guard as beasts", () => {
   const { store, site, structure } = campBeside();
   const mode = getGameModeConfig(GAME_FAMILIES.frontier);
-  const beast = readFrontierBeast(store, 1, SITE)!;
+  const beast = readStandingFrontierBeast(store, 1, SITE)!;
   expect(beast.name).toBe(BEASTS.troll.name);
   const identity = { ...beast, art: "beast-troll" as const, combatClass: "Knight" as const };
   const plate = buildStructurePlate({
@@ -75,10 +75,6 @@ it("names a known camp by its beast on the plate, cards, receipt and Events, and
       store,
     ),
   ];
-  const kindWords = {
-    listHeading: kindsHeld([{ category: StructureType.Camp, structure }], mode.id)[0].plural,
-    unknownGuard: attackTargetName("Camp"),
-  };
   const words = {
     kindLine: plateText(plate),
     selectionLabel: attackTargetName("Camp", identity),
@@ -107,10 +103,7 @@ it("names a known camp by its beast on the plate, cards, receipt and Events, and
     expect(text, surface).not.toMatch(/\bcamps?\b/i);
     expect(text, surface).not.toContain(`${beast.name} ${beast.name}`);
   }
-  for (const [surface, text] of Object.entries(kindWords)) {
-    expect(text, surface).toMatch(/\bCamps?\b/);
-    expect(text, surface).not.toContain(beast.name);
-  }
+  expect(attackTargetName("Camp")).toBe(structureName(StructureType.Beasts));
   expect(mode.structure.getName(structure, {} as never).name).toBe(siteDisplayName(Number(structure.entity_id)));
   expect(words.kindLine.split(beast.name)).toHaveLength(2);
   expect(events[0].title).toBe(`${siteDisplayName(SITE)} cleared`);

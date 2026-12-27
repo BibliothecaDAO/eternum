@@ -1,4 +1,4 @@
-import { Color, DoubleSide, Vector2 } from "three";
+import { Color } from "three";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import {
   attribute,
@@ -18,56 +18,24 @@ import {
   vec3,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
-import type { WeatherState } from "../managers/weather-manager";
-
-export type CampStyle = "occupied" | "freed";
 
 const CAMP_GLOW_KEY = "eternum-camp-glow-v1";
-const CAMP_WAR_PENNANT_KEY = "eternum-camp-war-pennant-v1";
 const TAU = 6.2831853;
 
-const campWind = uniform(new Vector2(0.4, -0.25));
-
-export function setCampWind(wind?: Pick<WeatherState, "windX" | "windZ">): void {
-  if (!wind) return;
-  campWind.value.set(wind.windX, wind.windZ);
-}
-
-function createWarPennantWaveNode() {
-  const speed = uniform(4.4);
-  const amp = uniform(0.048);
-  const rippleAmp = uniform(0.022);
-
-  const waveWeight = attribute<"float">("campWave", "float");
-  const phase = mapAnimationTime.mul(speed).add(hash(instanceIndex).mul(TAU));
-  const primary = sin(phase.sub(waveWeight.mul(5.8)).add(positionLocal.y.mul(8.5)));
-  const secondary = sin(phase.mul(1.85).sub(waveWeight.mul(10.5)));
-  const swayZ = primary.mul(amp).add(secondary.mul(rippleAmp)).mul(waveWeight);
-  const flutterY = cos(phase.mul(1.3).sub(waveWeight.mul(6.4)))
-    .mul(amp.mul(0.28))
-    .mul(waveWeight);
-  const tugX = primary.abs().mul(amp.mul(0.18)).mul(waveWeight).negate();
-
-  return positionLocal.add(vec3(tugX, flutterY, swayZ));
-}
-
 class CampGlowNodeMaterial extends MeshStandardNodeMaterial {
-  private readonly campStyle: CampStyle;
-
-  constructor(style: CampStyle) {
+  constructor() {
     super();
-    this.campStyle = style;
-    this.name = style === "occupied" ? "Camp occupied fire glow" : "Camp freed hearth glow";
+    this.name = "Camp freed hearth glow";
     this.vertexColors = true;
     this.roughness = 0.28;
     this.metalness = 0.08;
     this.flatShading = false;
 
-    const strength = uniform(style === "occupied" ? 2.15 : 1.85);
-    const flickerSpeed = uniform(style === "occupied" ? 7.6 : 5.4);
-    const flickerDepth = uniform(style === "occupied" ? 0.34 : 0.22);
-    const sparkLift = uniform(style === "occupied" ? 0.34 : 0.42);
-    const hotTint = uniform(new Color(style === "occupied" ? "#ff9838" : "#ffe89e"));
+    const strength = uniform(1.85);
+    const flickerSpeed = uniform(5.4);
+    const flickerDepth = uniform(0.22);
+    const sparkLift = uniform(0.42);
+    const hotTint = uniform(new Color("#ffe89e"));
 
     const motion = attribute<"vec2">("campMotion", "vec2");
     const kind = motion.x;
@@ -125,31 +93,10 @@ class CampGlowNodeMaterial extends MeshStandardNodeMaterial {
   }
 
   override customProgramCacheKey(): string {
-    return `${CAMP_GLOW_KEY}:${this.campStyle}`;
+    return CAMP_GLOW_KEY;
   }
 }
 
-class CampWarPennantNodeMaterial extends MeshStandardNodeMaterial {
-  constructor() {
-    super();
-    this.name = "Camp occupied war pennant";
-    this.vertexColors = true;
-    this.color.set("#ffffff");
-    this.roughness = 0.92;
-    this.metalness = 0;
-    this.side = DoubleSide;
-    this.positionNode = createWarPennantWaveNode();
-  }
-
-  override customProgramCacheKey(): string {
-    return CAMP_WAR_PENNANT_KEY;
-  }
-}
-
-export function createCampGlowMaterial(style: CampStyle): MeshStandardNodeMaterial {
-  return new CampGlowNodeMaterial(style);
-}
-
-export function createCampWarPennantMaterial(): MeshStandardNodeMaterial {
-  return new CampWarPennantNodeMaterial();
+export function createCampGlowMaterial(): MeshStandardNodeMaterial {
+  return new CampGlowNodeMaterial();
 }

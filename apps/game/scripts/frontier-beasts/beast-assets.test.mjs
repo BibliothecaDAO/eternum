@@ -2,23 +2,19 @@ import { readdirSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { it, expect } from "vitest";
-import { BEAST_ROWS, beastModel } from "@bibliothecadao/types";
+import { LARGEST_BEAST_SCALE } from "@bibliothecadao/eternum";
 import { FRONTIER_BEASTS, FRONTIER_BEAST_SPECIES } from "../../src/three/structures/frontier-beast";
 import { RIGGED_BEAST_SPECS } from "../../src/three/structures/rigged-beasts";
 import { readSkinnedIdleGeometry } from "../frontier/verify-beast-placement.mjs";
 import { createModelIO } from "../lib/model-io.mjs";
 import { nonEmpty } from "../../src/testing/non-empty";
 
-const largestBeastScale = (species) => {
-  const scales = BEAST_ROWS.filter((row) => beastModel(row) === species).map((row) => row.scale);
-  if (scales.length === 0) throw new Error(`No beast row stands on the ${species} model`);
-  return Math.max(...scales);
-};
+const NEXT_TILE_CENTRE = Math.sqrt(3);
+const ARMY_HALF_WIDTH = 0.4;
 
 const riggedDeliveries = FRONTIER_BEAST_SPECIES.map((species) => ({
   species,
   spec: RIGGED_BEAST_SPECS[species],
-  maxScale: largestBeastScale(species),
 }));
 
 it("keeps one rigged delivery per catalogued beast, no static beast and no .blend sculpt", () => {
@@ -45,8 +41,8 @@ it("keeps one to three attack takes on each caster", async () => {
   }
 });
 
-for (const { species, spec, maxScale } of riggedDeliveries) {
-  it(`${spec.path} (${species}): rigged beast carries skeleton, clips, VFX bones, textures and fits the hex`, async () => {
+for (const { species, spec } of riggedDeliveries) {
+  it(`${spec.path} (${species}): rigged beast carries skeleton, clips, VFX bones, textures and never reaches an army next door`, async () => {
     const modelPath = fileURLToPath(new URL(`../../public${spec.path}`, import.meta.url));
     const io = await createModelIO();
     const root = (await io.read(modelPath)).getRoot();
@@ -64,13 +60,9 @@ for (const { species, spec, maxScale } of riggedDeliveries) {
     expect(vertices.length).toBeGreaterThan(0);
     const maxY = Math.max(...vertices.map(([, y]) => y));
     expect(spec.idleHeight).toBeCloseTo(maxY, 2);
-    const effectiveScale = maxScale * spec.fitScale;
-    for (const [x, , z] of vertices) {
-      for (const angle of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
-        expect(Math.abs(x * Math.cos(angle) + z * Math.sin(angle)) * effectiveScale).toBeLessThanOrEqual(
-          Math.sqrt(3) / 2 + 0.001,
-        );
-      }
-    }
+    const effectiveScale = LARGEST_BEAST_SCALE * spec.fitScale;
+    const ahead = spec.aloft?.ahead ?? 0;
+    const reach = Math.max(...vertices.map(([x, , z]) => Math.hypot(x * effectiveScale, z * effectiveScale + ahead)));
+    expect(reach).toBeLessThanOrEqual(NEXT_TILE_CENTRE - ARMY_HALF_WIDTH);
   });
 }

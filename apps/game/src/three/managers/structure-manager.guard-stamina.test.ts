@@ -15,11 +15,7 @@ import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import type { StructurePlate } from "../map-plates/map-plate-model";
 import { CameraView } from "../scenes/camera-view";
-import {
-  SITE_LANDMARK_MODEL_INDEX,
-  frontierSiteComposition,
-  ruinVariantModelIndex,
-} from "../structures/frontier-beast";
+import { SITE_LANDMARK_MODEL_INDEX, ruinVariantModelIndex } from "../structures/frontier-beast";
 import { ruinVariantForHex } from "../structures/ruin-kit";
 import { SettlementModel } from "../structures/settlement-model";
 import { SitesGoingDown } from "../structures/sites-going-down";
@@ -219,7 +215,7 @@ describe("Frontier camp and Outpost models", () => {
       structureInstanceFreeSlots: new Map(),
       structureModelDrawCounts: new Map(),
       sitesLeaving: new Set(),
-      sitesGoingDown: new SitesGoingDown({ lay: () => null, fade: () => {} }),
+      sitesGoingDown: new SitesGoingDown(),
       dummy,
       scratchPosition: new Vector3(),
       resolveVisibleStructureRotationY: () => 0,
@@ -233,20 +229,15 @@ describe("Frontier camp and Outpost models", () => {
     return manager;
   };
 
-  it("composes a guarded camp from its camp model and its rigged beast guard at the composed offset", () => {
-    const campModel = makeModel();
-    const composition = frontierSiteComposition(StructureType.Camp);
-    const mounted: Array<{ position: Vector3; rotationY: number; catalogScale: number; species: string }> = [];
-    const manager = Object.assign(
-      bindManager(new Map([[StructureType.Camp, new Map([[SITE_LANDMARK_MODEL_INDEX, campModel]])]])),
-      {
-        beastLayerOf: () => 0,
-        riggedBeasts: {
-          mount: (_id: number, placement: (typeof mounted)[number]) =>
-            mounted.push({ ...placement, position: placement.position.clone() }),
-        },
+  it("stands a camp's beast alone on its tile, at its site's size, with no landmark under it", () => {
+    const mounted: Array<{ position: Vector3; rotationY: number; scale: number; species: string }> = [];
+    const manager = Object.assign(bindManager(new Map()), {
+      beastLayerOf: () => 0,
+      riggedBeasts: {
+        mount: (_id: number, placement: (typeof mounted)[number]) =>
+          mounted.push({ ...placement, position: placement.position.clone() }),
       },
-    );
+    });
     const structure = {
       entityId: SITE,
       structureName: "Galecrag",
@@ -260,21 +251,14 @@ describe("Frontier camp and Outpost models", () => {
       hasWonder: false,
       frontierBeast: { beast: "ettin" as const, name: "Ettin", scale: 0.85 },
     };
-    expect(manager.getStructureModelIndices(structure)).toEqual([SITE_LANDMARK_MODEL_INDEX]);
+    expect(manager.getStructureModelIndices(structure)).toEqual([]);
     manager.addVisibleStructureInstance(structure, new Set(), new Set());
-    expect(campModel.matrices).toHaveLength(1);
-    expect(placementOf(campModel.matrices[0])).toEqual({
-      x: 0,
-      y: 0,
-      z: composition.baseZ,
-      scale: composition.baseScale,
-    });
     expect(mounted).toEqual([
       {
         species: "ettin",
-        position: new Vector3(0, composition.beastY, composition.beastZ),
+        position: new Vector3(0, 0, 0),
         rotationY: 0,
-        catalogScale: 0.85,
+        scale: 0.85,
         layer: 0,
       },
     ]);
@@ -319,10 +303,9 @@ describe("Frontier camp and Outpost models", () => {
 
     await manager.prewarmExploreModels();
 
-    expect(ensured).toContainEqual([StructureType.Camp, SITE_LANDMARK_MODEL_INDEX]);
     expect(ensured).toContainEqual([StructureType.VeilBoss, SITE_LANDMARK_MODEL_INDEX]);
     expect(new Set(ensured.map(([type]) => type))).toEqual(
-      new Set([StructureType.Camp, StructureType.Rift, StructureType.Ruin, StructureType.VeilBoss]),
+      new Set([StructureType.Rift, StructureType.Ruin, StructureType.VeilBoss]),
     );
     expect(prewarmEffects).toHaveBeenCalledTimes(1);
   });
@@ -378,15 +361,11 @@ describe("Frontier camp and Outpost models", () => {
   });
 
   it("stands resting beasts on camp and ruin sites facing the camera and hands their fights to the rigged layer", () => {
-    const campModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
     const ruinModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
     const riggedMount = vi.fn();
     const fighter = vi.fn();
     const base = bindManager(
-      new Map([
-        [StructureType.Camp, new Map([[SITE_LANDMARK_MODEL_INDEX, campModel]])],
-        [StructureType.Ruin, new Map([[ruinVariantModelIndex(ruinVariantForHex(13, 19)), ruinModel]])],
-      ]),
+      new Map([[StructureType.Ruin, new Map([[ruinVariantModelIndex(ruinVariantForHex(13, 19)), ruinModel]])]]),
     );
     const manager = Object.assign(base, {
       resolveVisibleStructureRotationY: StructureManager.prototype["resolveVisibleStructureRotationY"],

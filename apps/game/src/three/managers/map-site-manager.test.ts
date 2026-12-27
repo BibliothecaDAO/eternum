@@ -12,6 +12,7 @@ import {
 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const DEEP_GUARD = 10_000n * RESOURCE_PRECISION_BIGINT;
 const { load, models, mode, beastTroops, clock, publish, viewer } = vi.hoisted(() => ({
   mode: { id: "frontier" },
   load: vi.fn(),
@@ -62,6 +63,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => {
           beastTroops: beastTroops.get(10 + index) ?? 0n,
           aspect: 0,
           garrisons: [],
+          rates: { guard: DEEP_GUARD },
         })),
       };
     },
@@ -110,7 +112,7 @@ import {
   TileOccupier,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
-import { configManager } from "@bibliothecadao/eternum";
+import { beastScale, configManager } from "@bibliothecadao/eternum";
 import { deepGateTiles, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { DeepLandmarkModel } from "../structures/deep-landmarks";
@@ -227,11 +229,11 @@ describe("the Deep's sites on the map", () => {
     expect(load).toHaveBeenCalledWith(FRONTIER_BEASTS[beastModel(DEEP_BEASTS.altar)].path);
     const lich = standingBeast(scene, beastModel(DEEP_BEASTS.altar))!;
     expect(lich.position.x).toBeCloseTo(getWorldPositionForHex({ col: altar, row: 0 }).x);
-    expect(lich.scale.x).toBeCloseTo(riggedBeastRenderScale(beastModel(DEEP_BEASTS.altar), DEEP_BEASTS.altar.scale));
+    expect(lich.scale.x).toBeCloseTo(riggedBeastRenderScale(beastModel(DEEP_BEASTS.altar), beastScale(DEEP_GUARD)));
     expect(models.map(({ name }) => name)).toEqual(["Essence core"]);
     const altarPlate = plates.setLabel.mock.calls.findLast(([plate]) => plate.entityId === altar)![0];
     expect(altarPlate.position.y).toBeCloseTo(
-      riggedBeastHeight(beastModel(DEEP_BEASTS.altar), DEEP_BEASTS.altar.scale) + PLATE_CLEARANCE,
+      riggedBeastHeight(beastModel(DEEP_BEASTS.altar), beastScale(DEEP_GUARD)) + PLATE_CLEARANCE,
     );
     const published = publish.mock.lastCall![0];
     expect(published.drawnSites).toMatchObject({ "deep:altar": 1, "deep:core": 1 });

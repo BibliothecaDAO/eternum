@@ -2,6 +2,8 @@ import { StructureType } from "@bibliothecadao/types";
 import { Color } from "three";
 
 import type { GroundLight } from "../terrain/ground-lights";
+import type { StructureInfo } from "../types/common";
+import { frontierSiteComposition } from "./frontier-beast";
 
 const glow = (hex: number, strength: number, reach: number): GroundLight => ({
   colour: new Color(hex).multiplyScalar(strength),
@@ -24,3 +26,11 @@ export const STRUCTURE_GROUND_LIGHTS: Record<StructureType, GroundLight | null> 
   [StructureType.VeilBoss]: null,
   [StructureType.DeepShadow]: null,
 };
+
+export const structureGroundLight = ({
+  structureType,
+  frontierBeast,
+}: Pick<StructureInfo, "structureType" | "frontierBeast">): GroundLight | null =>
+  frontierBeast && frontierSiteComposition(structureType).baseScale === 0
+    ? null
+    : STRUCTURE_GROUND_LIGHTS[structureType];

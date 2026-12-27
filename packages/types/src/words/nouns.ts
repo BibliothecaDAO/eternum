@@ -147,62 +147,59 @@ type BeastRow = {
   name: string;
   family: BeastFamily;
   layer: MapLayer;
-  scale: number;
 } & BeastLook;
-type DeepBeastRow = { name: string; scale: number } & BeastLook;
+type DeepBeastRow = { name: string } & BeastLook;
 
 export const BEASTS = {
-  cyclops: { name: sharedWords.beastNames.cyclops, family: "herd", layer: 0, scale: 1, model: "cyclops" },
-  hydra: { name: sharedWords.beastNames.hydra, family: "herd", layer: 1, scale: 1.2, model: "hydra" },
-  tarrasque: { name: sharedWords.beastNames.tarrasque, family: "herd", layer: 2, scale: 1, model: "tarrasque" },
-  wraith: { name: sharedWords.beastNames.wraith, family: "band", layer: 0, scale: 1, model: "wraith" },
-  banshee: { name: sharedWords.beastNames.banshee, family: "band", layer: 1, scale: 1, model: "banshee" },
-  lich: { name: sharedWords.beastNames.lich, family: "band", layer: 2, scale: 1, model: "lich" },
-  troll: { name: sharedWords.beastNames.troll, family: "camp", layer: 0, scale: 0.85, model: "troll" },
-  golem: { name: sharedWords.beastNames.golem, family: "camp", layer: 1, scale: 0.85, model: "golem" },
-  ettin: { name: sharedWords.beastNames.ettin, family: "camp", layer: 2, scale: 0.85, model: "ettin" },
-  fairy: { name: sharedWords.beastNames.fairy, family: "rift", layer: 0, scale: 0.75, model: "dark-fey" },
-  kappa: { name: sharedWords.beastNames.kappa, family: "rift", layer: 1, scale: 0.75, model: "kappa" },
-  kitsune: { name: sharedWords.beastNames.kitsune, family: "rift", layer: 2, scale: 0.75, model: "kitsune" },
-  wyvern: { name: sharedWords.beastNames.wyvern, family: "ruin", layer: 0, scale: 1.35, model: "wyvern" },
-  ammit: { name: sharedWords.beastNames.ammit, family: "ruin", layer: 1, scale: 1.2, model: "ammit" },
-  minotaur: { name: sharedWords.beastNames.minotaur, family: "ruin", layer: 2, scale: 1.2, model: "minotaur" },
+  cyclops: { name: sharedWords.beastNames.cyclops, family: "herd", layer: 0, model: "cyclops" },
+  hydra: { name: sharedWords.beastNames.hydra, family: "herd", layer: 1, model: "hydra" },
+  tarrasque: { name: sharedWords.beastNames.tarrasque, family: "herd", layer: 2, model: "tarrasque" },
+  wraith: { name: sharedWords.beastNames.wraith, family: "band", layer: 0, model: "wraith" },
+  banshee: { name: sharedWords.beastNames.banshee, family: "band", layer: 1, model: "banshee" },
+  lich: { name: sharedWords.beastNames.lich, family: "band", layer: 2, model: "lich" },
+  troll: { name: sharedWords.beastNames.troll, family: "camp", layer: 0, model: "troll" },
+  golem: { name: sharedWords.beastNames.golem, family: "camp", layer: 1, model: "golem" },
+  ettin: { name: sharedWords.beastNames.ettin, family: "camp", layer: 2, model: "ettin" },
+  fairy: { name: sharedWords.beastNames.fairy, family: "rift", layer: 0, model: "dark-fey" },
+  kappa: { name: sharedWords.beastNames.kappa, family: "rift", layer: 1, model: "kappa" },
+  kitsune: { name: sharedWords.beastNames.kitsune, family: "rift", layer: 2, model: "kitsune" },
+  wyvern: { name: sharedWords.beastNames.wyvern, family: "ruin", layer: 0, model: "wyvern" },
+  ammit: { name: sharedWords.beastNames.ammit, family: "ruin", layer: 1, model: "ammit" },
+  minotaur: { name: sharedWords.beastNames.minotaur, family: "ruin", layer: 2, model: "minotaur" },
 } as const satisfies Record<string, BeastRow>;
 
 export type VeilBossKind = "Hydra" | "Wyvern" | "Ammit" | "Kappa" | "Kitsune" | "Basilisk";
 export const VEIL_BOSSES = {
-  Hydra: { name: sharedWords.beastNames.hydra, scale: 1.35, model: "hydra" },
-  Wyvern: { name: sharedWords.beastNames.wyvern, scale: 1.35, model: "wyvern" },
-  Ammit: { name: sharedWords.beastNames.ammit, scale: 1.35, model: "ammit" },
-  Kappa: { name: sharedWords.beastNames.kappa, scale: 1.35, model: "kappa" },
-  Kitsune: { name: sharedWords.beastNames.kitsune, scale: 1.35, model: "kitsune" },
-  Basilisk: { name: sharedWords.beastNames.basilisk, scale: 1.35, model: "basilisk" },
+  Hydra: { name: sharedWords.beastNames.hydra, model: "hydra" },
+  Wyvern: { name: sharedWords.beastNames.wyvern, model: "wyvern" },
+  Ammit: { name: sharedWords.beastNames.ammit, model: "ammit" },
+  Kappa: { name: sharedWords.beastNames.kappa, model: "kappa" },
+  Kitsune: { name: sharedWords.beastNames.kitsune, model: "kitsune" },
+  Basilisk: { name: sharedWords.beastNames.basilisk, model: "basilisk" },
 } as const satisfies Record<VeilBossKind, DeepBeastRow>;
 
 export const DEEP_BEASTS = {
-  foundation: { name: sharedWords.deepBeastNames.foundation, scale: 1.3, model: "colossus" },
-  core: { name: sharedWords.deepBeastNames.core, scale: 1.4, model: "warlock" },
-  mine: { name: sharedWords.deepBeastNames.mine, scale: 1.1, model: "balrog" },
-  altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "lich" },
+  foundation: { name: sharedWords.deepBeastNames.foundation, model: "colossus" },
+  core: { name: sharedWords.deepBeastNames.core, model: "warlock" },
+  mine: { name: sharedWords.deepBeastNames.mine, model: "balrog" },
+  altar: { name: sharedWords.deepBeastNames.altar, model: "lich" },
 } as const satisfies Record<DeepSiteFamily, DeepBeastRow>;
 
 const BASILISK = {
   name: sharedWords.beastNames.basilisk,
-  scale: 1.2,
   model: "basilisk",
 } as const satisfies DeepBeastRow;
 
 export const DEEP_SHADOW = {
   name: sharedWords.structureNames[StructureType.DeepShadow].one,
-  scale: 2,
   model: "lich",
 } as const satisfies DeepBeastRow;
 
 export type StragglerModel = "scout" | "knight" | "archer";
 export const STRAGGLERS = {
-  [TroopType.Paladin]: { name: sharedWords.stragglerNames[TroopType.Paladin].one, scale: 1, model: "scout" },
-  [TroopType.Knight]: { name: sharedWords.stragglerNames[TroopType.Knight].one, scale: 1, model: "knight" },
-  [TroopType.Archer]: { name: sharedWords.stragglerNames[TroopType.Archer].one, scale: 1, model: "archer" },
+  [TroopType.Paladin]: { name: sharedWords.stragglerNames[TroopType.Paladin].one, model: "scout" },
+  [TroopType.Knight]: { name: sharedWords.stragglerNames[TroopType.Knight].one, model: "knight" },
+  [TroopType.Archer]: { name: sharedWords.stragglerNames[TroopType.Archer].one, model: "archer" },
 } as const satisfies Record<TroopType, DeepBeastRow & { model: StragglerModel }>;
 
 const DEEPLESS_FOURTH_LAYER = 3;
@@ -211,7 +208,7 @@ export const DEEPLESS_FOURTH_LAYER_BEASTS = {
   band: { ...BEASTS.wraith, layer: 3 },
   camp: { ...BEASTS.troll, layer: 3 },
   rift: { ...BEASTS.fairy, name: sharedWords.beastNames.darkFey, layer: 3 },
-  ruin: { ...BEASTS.hydra, family: "ruin", layer: 3, scale: 1.2 },
+  ruin: { ...BEASTS.hydra, family: "ruin", layer: 3 },
 } as const satisfies Record<BeastFamily, BeastRow>;
 
 const SURFACE_DARK_BEASTS = {
@@ -228,7 +225,7 @@ const NAMED_BEASTS: readonly DeepBeastRow[] = [
   BASILISK,
   ...Object.values(STRAGGLERS),
 ];
-export const BEAST_ROWS: readonly ({ scale: number } & BeastLook)[] = [
+export const BEAST_ROWS: readonly BeastLook[] = [
   ...NAMED_BEASTS,
   ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
   ...Object.values(SURFACE_DARK_BEASTS),
@@ -266,7 +263,7 @@ export const frontierSiteName = (type: StructureType, beast?: { name: string }):
     type === StructureType.DeepShadow) &&
   beast
     ? beast.name
-    : structureName(type);
+    : structureName(type === StructureType.Camp ? StructureType.Beasts : type);
 
 export const guardedSiteKind = (type: StructureType, beast?: { name: string }): string =>
   beast && (type === StructureType.Rift || type === StructureType.Ruin)

@@ -1,4 +1,3 @@
-import { beastOfModel } from "@bibliothecadao/types";
 import { Box3, type Object3D, type PerspectiveCamera, type Scene, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { biomesLabLight, biomesLabTerrainRequest } from "@/lab/biomes/biomes-lab-catalog";
@@ -114,11 +113,10 @@ async function standBeast(
 ): Promise<MotionFigure> {
   const template: GLTF = await gltfLoader.loadAsync(FRONTIER_BEASTS[subject.species].path);
   const actor = new RiggedBeastActor(template, subject.species, { castShadow: true });
-  const scale = beastOfModel(subject.species).scale;
-  actor.setPlacement(new Vector3(), 0, scale);
+  actor.setPlacement(new Vector3(), 0, 1);
   return {
     root: actor.root,
-    place: (position, foe) => actor.setPlacement(position, foe ? worldYawBetween(position, foe, 0) : 0, scale),
+    place: (position, foe) => actor.setPlacement(position, foe ? worldYawBetween(position, foe, 0) : 0, 1),
     fighter: (foe) => riggedBeastFighter(actor, actor.reachByLook, foe),
     clips: template.animations.map((clip) => ({
       name: clip.name,

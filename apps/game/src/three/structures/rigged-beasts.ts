@@ -1,4 +1,4 @@
-import { beastOfModel, TroopType, type ID } from "@bibliothecadao/types";
+import { beastOfModel, type StructureType, TroopType, type ID } from "@bibliothecadao/types";
 import {
   AnimationMixer,
   Group,
@@ -34,7 +34,7 @@ import { qualityModelPath } from "@/three/utils/quality-model";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { clipVariantsOf, pickClipVariant } from "../characters/clip-variants";
-import { FRONTIER_BEASTS, type FrontierSpecies } from "./frontier-beast";
+import { FRONTIER_BEASTS, frontierSiteComposition, type FrontierSpecies } from "./frontier-beast";
 import { createRiggedBeastLayerMaterial, type BeastLayer } from "./beast-layer-material";
 import { RiggedBeastEffects, type SpellSchool } from "./rigged-beast-effects";
 import { sunkShare } from "./sites-going-down";
@@ -67,6 +67,7 @@ export interface RiggedBeastSpec {
   readonly species: FrontierSpecies;
   readonly path: string;
   readonly fitScale: number;
+  readonly aloft?: { readonly up: number; readonly ahead: number };
   readonly idleHeight: number;
   readonly idleRate: number;
   readonly walksUp?: OwnPace;
@@ -100,7 +101,7 @@ export const RIGGED_BEAST_SPECS = {
   troll: {
     species: "troll",
     path: FRONTIER_BEASTS.troll.path,
-    fitScale: 1.7 / 0.85,
+    fitScale: 1.54,
     idleHeight: 0.57,
     idleRate: 1,
     attack: { kind: "blow", at: 0.97 },
@@ -112,7 +113,7 @@ export const RIGGED_BEAST_SPECS = {
   cyclops: {
     species: "cyclops",
     path: FRONTIER_BEASTS.cyclops.path,
-    fitScale: 1.35,
+    fitScale: 1.43,
     idleHeight: 0.577,
     idleRate: 0.75,
     attack: { kind: "blow", at: 1.33 },
@@ -120,7 +121,7 @@ export const RIGGED_BEAST_SPECS = {
   colossus: {
     species: "colossus",
     path: FRONTIER_BEASTS.colossus.path,
-    fitScale: 2,
+    fitScale: 1.46,
     idleHeight: 0.66,
     idleRate: 1,
     attack: { kind: "blow", at: 1.33 },
@@ -128,7 +129,8 @@ export const RIGGED_BEAST_SPECS = {
   wyvern: {
     species: "wyvern",
     path: FRONTIER_BEASTS.wyvern.path,
-    fitScale: 0.85,
+    fitScale: 1.35,
+    aloft: { up: 0.25, ahead: 0.2 },
     idleHeight: 0.924,
     idleRate: 1,
     attack: { kind: "breath", bone: "mixamorigHead", mouth: [10.7, 5.3, -5.9], from: 0.85, to: 1.85 },
@@ -136,7 +138,8 @@ export const RIGGED_BEAST_SPECS = {
   "dark-fey": {
     species: "dark-fey",
     path: FRONTIER_BEASTS["dark-fey"].path,
-    fitScale: 1,
+    fitScale: 0.9,
+    aloft: { up: 0.15, ahead: 0 },
     idleHeight: 1.337,
     idleRate: 1,
     attack: {
@@ -152,7 +155,7 @@ export const RIGGED_BEAST_SPECS = {
   wraith: {
     species: "wraith",
     path: FRONTIER_BEASTS.wraith.path,
-    fitScale: 1,
+    fitScale: 1.25,
     idleHeight: 1.031,
     idleRate: 1,
     attack: {
@@ -168,7 +171,7 @@ export const RIGGED_BEAST_SPECS = {
   golem: {
     species: "golem",
     path: FRONTIER_BEASTS.golem.path,
-    fitScale: 2,
+    fitScale: 1.67,
     idleHeight: 0.583,
     idleRate: 1,
     attack: { kind: "blow", at: 1.33 },
@@ -176,7 +179,7 @@ export const RIGGED_BEAST_SPECS = {
   ettin: {
     species: "ettin",
     path: FRONTIER_BEASTS.ettin.path,
-    fitScale: 2.2,
+    fitScale: 1.55,
     idleHeight: 0.533,
     idleRate: 1,
     attack: { kind: "blow", at: 1.33 },
@@ -184,7 +187,7 @@ export const RIGGED_BEAST_SPECS = {
   kappa: {
     species: "kappa",
     path: FRONTIER_BEASTS.kappa.path,
-    fitScale: 1.8,
+    fitScale: 1.4,
     idleHeight: 0.629,
     idleRate: 1,
     attack: { kind: "blow", at: 1.33 },
@@ -192,7 +195,7 @@ export const RIGGED_BEAST_SPECS = {
   balrog: {
     species: "balrog",
     path: FRONTIER_BEASTS.balrog.path,
-    fitScale: 1.7,
+    fitScale: 1.6,
     idleHeight: 0.663,
     idleRate: 0.5,
     attack: { kind: "blow", at: 0.35 },
@@ -200,7 +203,7 @@ export const RIGGED_BEAST_SPECS = {
   minotaur: {
     species: "minotaur",
     path: FRONTIER_BEASTS.minotaur.path,
-    fitScale: 1.5,
+    fitScale: 1.6,
     idleHeight: 0.583,
     idleRate: 0.45,
     attack: { kind: "blow", at: 0.85 },
@@ -208,7 +211,7 @@ export const RIGGED_BEAST_SPECS = {
   ammit: {
     species: "ammit",
     path: FRONTIER_BEASTS.ammit.path,
-    fitScale: 1,
+    fitScale: 1.1,
     idleHeight: 0.827,
     idleRate: 0.75,
     attack: { kind: "blow", at: 0.7 },
@@ -216,7 +219,7 @@ export const RIGGED_BEAST_SPECS = {
   basilisk: {
     species: "basilisk",
     path: FRONTIER_BEASTS.basilisk.path,
-    fitScale: 1.55,
+    fitScale: 1.6,
     idleHeight: 0.743,
     idleRate: 1,
     attack: { kind: "blow", at: 0.8 },
@@ -224,7 +227,7 @@ export const RIGGED_BEAST_SPECS = {
   hydra: {
     species: "hydra",
     path: FRONTIER_BEASTS.hydra.path,
-    fitScale: 1,
+    fitScale: 1.15,
     idleHeight: 0.737,
     idleRate: 1,
     attack: { kind: "blow", at: 0.73 },
@@ -232,7 +235,7 @@ export const RIGGED_BEAST_SPECS = {
   kitsune: {
     species: "kitsune",
     path: FRONTIER_BEASTS.kitsune.path,
-    fitScale: 1,
+    fitScale: 0.86,
     idleHeight: 1.148,
     idleRate: 1,
     attack: { kind: "blow", at: 1.13 },
@@ -240,7 +243,7 @@ export const RIGGED_BEAST_SPECS = {
   tarrasque: {
     species: "tarrasque",
     path: FRONTIER_BEASTS.tarrasque.path,
-    fitScale: 1,
+    fitScale: 0.77,
     idleHeight: 0.94,
     idleRate: 1,
     attack: { kind: "blow", at: 0.83 },
@@ -248,7 +251,7 @@ export const RIGGED_BEAST_SPECS = {
   banshee: {
     species: "banshee",
     path: FRONTIER_BEASTS.banshee.path,
-    fitScale: 0.95,
+    fitScale: 1.05,
     idleHeight: 1.208,
     idleRate: 0.45,
     attack: {
@@ -264,7 +267,7 @@ export const RIGGED_BEAST_SPECS = {
   lich: {
     species: "lich",
     path: FRONTIER_BEASTS.lich.path,
-    fitScale: 0.95,
+    fitScale: 1.05,
     idleHeight: 1.219,
     idleRate: 0.45,
     attack: {
@@ -280,7 +283,7 @@ export const RIGGED_BEAST_SPECS = {
   warlock: {
     species: "warlock",
     path: FRONTIER_BEASTS.warlock.path,
-    fitScale: 0.95,
+    fitScale: 1.05,
     idleHeight: 1.198,
     idleRate: 0.45,
     attack: {
@@ -298,12 +301,18 @@ export const RIGGED_BEAST_SPECS = {
   archer: stragglerSpec("archer", TroopType.Archer, 1.68),
 } as const satisfies Record<FrontierSpecies, RiggedBeastSpec>;
 
-export function riggedBeastRenderScale(species: FrontierSpecies, catalogScale: number): number {
-  return catalogScale * RIGGED_BEAST_SPECS[species].fitScale;
+export function riggedBeastRenderScale(species: FrontierSpecies, scale: number): number {
+  return scale * RIGGED_BEAST_SPECS[species].fitScale;
 }
 
-export function riggedBeastHeight(species: FrontierSpecies, catalogScale: number): number {
-  return RIGGED_BEAST_SPECS[species].idleHeight * riggedBeastRenderScale(species, catalogScale);
+export function riggedBeastPlaceAt(category: StructureType, species: FrontierSpecies): { y: number; z: number } {
+  const { beastY, beastZ } = frontierSiteComposition(category);
+  const { up, ahead } = { up: 0, ahead: 0, ...(RIGGED_BEAST_SPECS[species] as RiggedBeastSpec).aloft };
+  return { y: beastY + up, z: beastZ + ahead };
+}
+
+export function riggedBeastHeight(species: FrontierSpecies, scale: number): number {
+  return RIGGED_BEAST_SPECS[species].idleHeight * riggedBeastRenderScale(species, scale);
 }
 
 export function riggedBeastCatalogName(species: FrontierSpecies): string {
@@ -311,6 +320,7 @@ export function riggedBeastCatalogName(species: FrontierSpecies): string {
 }
 
 const CROSSFADE_SECONDS = 0.18;
+const GROWS_IN_SECONDS = 1.5;
 const SPELL_REACH = 3;
 const AURA_CULL_DISTANCE_SQ = 48 * 48;
 const UP_AXIS = new Vector3(0, 1, 0);
@@ -410,7 +420,9 @@ export class RiggedBeastActor {
   private readonly clips = new Map<string, AnimationAction>();
   private readonly attackBone: Object3D | null;
   private readonly auraBone: Object3D | null;
-  private renderScale = 1;
+  private renderScale = 0;
+  private grownScale = 0;
+  private growthPerSecond = 0;
   private restRotationY = 0;
   private activeLayer: BeastLayer | "authored" = "authored";
   private combatTarget: Vector3 | null = null;
@@ -446,16 +458,35 @@ export class RiggedBeastActor {
     }
   }
 
-  public setPlacement(position: Readonly<Vector3>, rotationY: number, catalogScale: number, layer?: BeastLayer): void {
+  public setPlacement(position: Readonly<Vector3>, rotationY: number, scale: number, layer?: BeastLayer): void {
     this.position.copy(position);
     this.restRotationY = rotationY;
-    this.renderScale = riggedBeastRenderScale(this.spec.species, catalogScale);
     this.root.position.copy(position);
-    this.root.scale.setScalar(this.renderScale);
+    this.growTo(riggedBeastRenderScale(this.spec.species, scale));
     this.root.rotation.set(0, this.combatYaw ?? rotationY, 0);
     if (layer !== undefined && this.activeLayer !== layer) {
       this.applyLayer(layer);
     }
+  }
+
+  private growTo(scale: number): void {
+    if (scale === this.grownScale) return;
+    this.grownScale = scale;
+    if (this.renderScale === 0) this.standAtScale(scale);
+    else this.growthPerSecond = (scale - this.renderScale) / GROWS_IN_SECONDS;
+  }
+
+  private grow(seconds: number): void {
+    if (this.renderScale === this.grownScale) return;
+    const left = this.grownScale - this.renderScale;
+    const step = this.growthPerSecond * seconds;
+    this.standAtScale(Math.abs(step) >= Math.abs(left) ? this.grownScale : this.renderScale + step);
+    markShadowCastersChanged();
+  }
+
+  private standAtScale(scale: number): void {
+    this.renderScale = scale;
+    this.root.scale.setScalar(scale);
   }
 
   public setCastShadow(castShadow: boolean): void {
@@ -521,7 +552,13 @@ export class RiggedBeastActor {
 
   public get ownPace(): OwnPace | undefined {
     const { walksUp, fitScale } = this.spec;
-    return walksUp && { ...walksUp, unitsPerSecond: (walksUp.unitsPerSecond * this.renderScale) / fitScale };
+    if (!walksUp) return undefined;
+    const size = this.renderScale / fitScale;
+    return {
+      ...walksUp,
+      unitsPerSecond: walksUp.unitsPerSecond * size,
+      stopsBefore: (walksUp.stopsBefore * (1 + size)) / 2,
+    };
   }
 
   public facesInFight(foe: Readonly<Vector3>): void {
@@ -604,6 +641,7 @@ export class RiggedBeastActor {
   }
 
   public update(deltaSeconds: number, effects: RiggedBeastEffects | null, emitAura = true): void {
+    this.grow(deltaSeconds);
     this.mixer.update(this.motion.update(deltaSeconds));
     if (this.returnToIdleAfterOneShot && this.playing && !this.playing.isRunning()) {
       this.returnToIdleAfterOneShot = false;
@@ -705,7 +743,7 @@ export interface WorldRiggedBeastPlacement {
   readonly species: FrontierSpecies;
   readonly position: Readonly<Vector3>;
   readonly rotationY: number;
-  readonly catalogScale: number;
+  readonly scale: number;
   readonly layer: BeastLayer;
 }
 
@@ -791,7 +829,7 @@ export class RiggedBeastLayer {
 
     const existing = this.actors.get(entityId);
     if (existing && existing.spec.species === placement.species) {
-      existing.setPlacement(placement.position, placement.rotationY, placement.catalogScale, placement.layer);
+      existing.setPlacement(placement.position, placement.rotationY, placement.scale, placement.layer);
       return true;
     }
     if (existing) {
@@ -803,7 +841,7 @@ export class RiggedBeastLayer {
       castShadow: this.shadowsEnabled,
       phaseOffset: phaseOffsetForEntity(entityId),
     });
-    actor.setPlacement(placement.position, placement.rotationY, placement.catalogScale, placement.layer);
+    actor.setPlacement(placement.position, placement.rotationY, placement.scale, placement.layer);
     this.group.add(actor.root);
     markShadowCastersChanged();
     this.actors.set(entityId, actor);

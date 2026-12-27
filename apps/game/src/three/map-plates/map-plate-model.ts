@@ -240,7 +240,7 @@ export const buildStructurePlate = (
     beast: structure.frontierBeast?.name,
     name: named
       ? structure.structureName.trim()
-      : structure.frontierBeast
+      : structure.frontier && structure.mineKind == null
         ? frontierSiteName(structure.structureType, structure.frontierBeast)
         : structureName(structure.structureType, structure.mineKind ?? undefined),
     named,

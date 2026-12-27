@@ -186,10 +186,10 @@ class BiomesLabModels {
     return Promise.all(
       BIOMES_LAB_BEASTS.map(async (species, index) => {
         const position = slotPosition(BEAST_SLOTS[index], this.ground);
-        const { name, scale } = beastOfModel(species);
+        const { name } = beastOfModel(species);
         const gltf = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
         if (!isCurrent()) return { label: name, position };
-        this.standRigged(gltf, species, position, scale, layer);
+        this.standRigged(gltf, species, position, layer);
         return { label: name, position };
       }),
     );
@@ -241,15 +241,9 @@ class BiomesLabModels {
     this.models.push(model);
   }
 
-  private standRigged(
-    template: GLTF,
-    species: FrontierSpecies,
-    position: Vector3,
-    scale: number,
-    layer: BeastLayer,
-  ): void {
+  private standRigged(template: GLTF, species: FrontierSpecies, position: Vector3, layer: BeastLayer): void {
     const actor = new RiggedBeastActor(template, species, { castShadow: true });
-    actor.setPlacement(position, 0, scale, layer);
+    actor.setPlacement(position, 0, 1, layer);
     actor.playAction("idle");
     this.group.add(actor.root);
     this.actors.push({ actor, template });

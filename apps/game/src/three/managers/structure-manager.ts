@@ -15,21 +15,19 @@ import {
   realmWornSkinFamily,
   siteDisplayName,
   siteKindOf,
-  campMight,
   underBane,
   type SiteKind,
 } from "@bibliothecadao/eternum";
 import { BaneRing, REALM_BANE_DIAMETER } from "./bane-ring";
 import {
-  campModelIndex,
   FRONTIER_BEASTS,
   SITE_LANDMARK_MODEL_INDEX,
   frontierSiteComposition,
   ruinVariantModelIndex,
-  type FrontierBeast,
   type FrontierSpecies,
+  type SiteBeast,
 } from "../structures/frontier-beast";
-import { RiggedBeastLayer, riggedBeastHeight } from "../structures/rigged-beasts";
+import { RiggedBeastLayer, riggedBeastHeight, riggedBeastPlaceAt } from "../structures/rigged-beasts";
 import { projectionChangesForLayer } from "@bibliothecadao/eternum/game-sync";
 import { activeMapLayer } from "@/three/map-layer";
 import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
@@ -41,7 +39,6 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
 import { type Fighter } from "../combat/fight-choreography";
 import { SettlementModel } from "../structures/settlement-model";
-import { FadingFloors } from "../structures/fading-floors";
 import { GroundLids } from "../structures/ground-lids";
 import { SitesGoingDown } from "../structures/sites-going-down";
 import { createStructureModel, type StructureModel } from "../structures/structure-model-factory";
@@ -76,7 +73,7 @@ import type {
   WorldSpatialProjection,
 } from "@bibliothecadao/eternum/game-sync";
 import { ID, StructureType, TileOccupier, type TroopType } from "@bibliothecadao/types";
-import { STRUCTURE_GROUND_LIGHTS } from "../structures/structure-ground-lights";
+import { structureGroundLight } from "../structures/structure-ground-lights";
 import { Box3, type Matrix4, Object3D, Scene, Sphere, Vector3 } from "three";
 import { findCosmeticById, resolveStructureCosmetic } from "../cosmetics";
 import { resolveAllSkinGltfs } from "../cosmetics/skin-asset-source";
@@ -92,7 +89,7 @@ import {
 import { CentralizedVisibilityManager } from "../utils/centralized-visibility-manager";
 import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geometry";
 import { getBattleTimerLeft } from "../utils/combat-directions";
-import { presentedMineKind, readStandingFrontierBeast, siteFrontierBeast } from "@bibliothecadao/eternum";
+import { presentedMineKind, readStandingFrontierBeast, siteBeastAtSize } from "@bibliothecadao/eternum";
 import { presentOrSkip } from "@/utils/presentation-miss";
 import type { FoughtTroops, FXManager, TroopNumberPlace } from "./fx-manager";
 import {
@@ -140,7 +137,6 @@ import {
   type FrameBudgetWorkScheduler,
 } from "../frame-budget-work-queue";
 
-import { setCampWind } from "../structures/camp-materials";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
 import { TROOP_NUMBER_HEIGHT } from "../constants/army-constants";
@@ -261,9 +257,8 @@ export class StructureManager {
   private hasWarnedStructureCapacityOverflow = false;
   private structureModelDrawCounts: Map<StructureModel, number> = new Map();
   private readonly sitesLeaving = new Set<ID>();
-  private readonly fadingFloors = new FadingFloors();
   private readonly groundLids = new GroundLids(() => this.resolveTerrainSurface());
-  private readonly sitesGoingDown = new SitesGoingDown(this.fadingFloors);
+  private readonly sitesGoingDown = new SitesGoingDown();
   private dummy: Object3D = new Object3D();
   private currentChunk: string = MANAGER_UNCOMMITTED_CHUNK;
   private renderChunkSize: RenderChunkSize;
@@ -331,8 +326,6 @@ export class StructureManager {
     this.scene = scene;
     scene.add(this.realmBanes.mesh);
     void compilePipelines?.(this.realmBanes.mesh, scene);
-    scene.add(this.fadingFloors.mesh);
-    void compilePipelines?.(this.fadingFloors.mesh, scene);
     scene.add(this.groundLids.mesh);
     void compilePipelines?.(this.groundLids.mesh, scene);
     this.worldSpatialProjection = worldSpatialProjection;
@@ -652,7 +645,6 @@ export class StructureManager {
       cosmeticAssetPaths: cosmetic.skin.assetPaths,
       usesFallbackCosmeticSkin: cosmetic.skin.isFallback,
       siteKind: this.resolveSiteKind(renderable.entityId, renderInfo.type),
-      campMight: this.resolveCampMight(renderable.entityId),
       guardArmies: guardsToTell(this.resolveGuardArmies(guards), configManager.hasGuardSlots()),
       incomingTroopArrivals: this.incomingTroopArrivalsByStructure.get(renderable.entityId),
       attackedFromDegrees: battleDirections?.attackedFromDegrees,
@@ -666,11 +658,6 @@ export class StructureManager {
   private resolveSiteKind(entityId: ID, structureType: StructureType): SiteKind | undefined {
     const site = this.store?.get("ExpeditionSite", { game_id: configManager.getActiveGameId(), entity_id: entityId });
     return site && !site.clear ? siteKindOf(structureType) : undefined;
-  }
-
-  private resolveCampMight(entityId: ID): number | undefined {
-    const site = this.store?.get("ExpeditionSite", { game_id: configManager.getActiveGameId(), entity_id: entityId });
-    return site?.category === StructureType.Camp && this.store ? campMight(this.store, site) : undefined;
   }
 
   private readGuards(entityId: ID): ReturnType<typeof getGuardsByStructure> {
@@ -873,7 +860,6 @@ export class StructureManager {
     }
 
     this.realmBanes.dispose();
-    this.fadingFloors.dispose();
     this.groundLids.dispose();
     this.riggedBeasts?.dispose();
 
@@ -957,8 +943,7 @@ export class StructureManager {
         structureType === StructureType.Ruin ||
         structureType === StructureType.VeilBoss;
       if (!Number.isFinite(structureType) || !basePath || !isExploreShell) continue;
-      const variants = structureType === StructureType.Ruin || structureType === StructureType.Camp;
-      const indices = variants ? [...paths.keys()] : [SITE_LANDMARK_MODEL_INDEX];
+      const indices = structureType === StructureType.Ruin ? [...paths.keys()] : [SITE_LANDMARK_MODEL_INDEX];
       for (const index of indices) {
         if (this.isDestroyed) return;
         if (this.structureModels.get(structureType)?.has(index)) continue;
@@ -1290,7 +1275,8 @@ export class StructureManager {
     const composition = frontierSiteComposition(structure.structureType);
     const landmark = (models?.get(this.getBaseStructureModelIndex(structure))?.height ?? 0) * composition.baseScale;
     const guard = riggedBeastHeight(structure.frontierBeast.beast, structure.frontierBeast.scale);
-    return Math.max(landmark, guard + composition.beastY + (structure.frontierBeast.beast === "dark-fey" ? 0.04 : 0));
+    const { y } = riggedBeastPlaceAt(structure.structureType, structure.frontierBeast.beast);
+    return Math.max(landmark, guard + y + (structure.frontierBeast.beast === "dark-fey" ? 0.04 : 0));
   }
 
   private getModelForStructure(structure: StructureInfo): StructureModel | undefined {
@@ -1314,9 +1300,6 @@ export class StructureManager {
   private getBaseStructureModelIndex(structure: StructureInfo): number {
     if (structure.structureType === StructureType.Ruin) {
       return ruinVariantModelIndex(ruinVariantForHex(structure.hexCoords.col, structure.hexCoords.row));
-    }
-    if (structure.structureType === StructureType.Camp && structure.campMight !== undefined) {
-      return campModelIndex(structure.campMight);
     }
     if (structure.frontierBeast) return SITE_LANDMARK_MODEL_INDEX;
     if (structure.structureType === StructureType.Hyperstructure) return 0;
@@ -1650,18 +1633,18 @@ export class StructureManager {
     return bindings.filter(isBoundStructureInstance);
   }
 
-  private mountSiteBeast(structure: StructureInfo, beast: FrontierBeast): void {
-    const composition = frontierSiteComposition(structure.structureType);
+  private mountSiteBeast(structure: StructureInfo, beast: SiteBeast): void {
+    const place = riggedBeastPlaceAt(structure.structureType, beast.beast);
     const originalPosition = this.dummy.position.clone();
-    this.dummy.translateZ(composition.beastZ);
-    this.dummy.translateY(composition.beastY);
+    this.dummy.translateZ(place.z);
+    this.dummy.translateY(place.y);
     this.dummy.updateMatrix();
     try {
       this.riggedBeasts?.mount(structure.entityId, {
         species: beast.beast,
         position: this.dummy.position,
         rotationY: this.dummy.rotation.y,
-        catalogScale: beast.scale,
+        scale: beast.scale,
         layer: this.beastLayerOf(structure),
       });
     } finally {
@@ -1761,7 +1744,7 @@ export class StructureManager {
   }
 
   private lightGroundAround(structure: StructureInfo, position: Vector3): void {
-    const light = STRUCTURE_GROUND_LIGHTS[structure.structureType];
+    const light = structureGroundLight(structure);
     if (light)
       this.hexagonScene?.getGroundLights()?.set(groundLightKey(structure.entityId), position.x, position.z, light);
   }
@@ -2018,7 +2001,6 @@ export class StructureManager {
       const context = this.resolveAnimationVisibilityContext(visibility);
       const nightAmount = resolveRewardNightAmount(useUIStore.getState().cycleProgress);
       const weather = this.hexagonScene?.getWeatherAtmosphereState();
-      setCampWind(weather);
       this.forEachStructureModel((model) => {
         if (model instanceof RewardTileModel) model.updatePresentation(nightAmount);
         if (model instanceof SettlementModel) model.setWind(weather);
@@ -2068,7 +2050,7 @@ export class StructureManager {
       entity_id: entityId,
     });
     if (!this.store || !site?.clear) return undefined;
-    const beast = siteFrontierBeast(this.store, site, troops);
+    const beast = siteBeastAtSize(this.store, site, troops);
     const renderable = this.worldSpatialProjection.getStructure(entityId);
     if (!beast || !renderable) return undefined;
     if (!this.riggedBeasts.hasSpecies(beast.beast)) {
@@ -2078,7 +2060,6 @@ export class StructureManager {
     const fallen = {
       ...this.buildSiteInfo(renderable, site.category as StructureType, 0n),
       frontierBeast: beast,
-      campMight: site.category === StructureType.Camp ? campMight(this.store, site) : undefined,
     };
     this.placeStructure(fallen, this.resolveVisibleStructureRotationY(fallen));
     this.mountSiteBeast(fallen, beast);

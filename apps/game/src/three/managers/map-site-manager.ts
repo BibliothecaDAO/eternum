@@ -3,6 +3,7 @@ import { DEEP_SITE_FACES, deepSitePlatePay } from "@/ui/features/frontier/deep/d
 import { words } from "@/ui/design-system/kit/words";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import {
+  beastScale,
   DEEP_DEPTH,
   configManager,
   mapDay,
@@ -460,7 +461,7 @@ export class MapSiteManager {
       }
       for (const hex of this.guardedHexes(kind.id)) {
         standing.add(hex.entityId);
-        this.beasts.mount(hex.entityId, this.beastPlacement(hex, kind.family));
+        this.beasts.mount(hex.entityId, this.beastPlacement(hex, kind));
       }
     }
     this.beasts.forEachMountedEntityId((entityId) => {
@@ -478,14 +479,13 @@ export class MapSiteManager {
       .finally(() => this.loadingBeasts.delete(species));
   }
 
-  private beastPlacement(hex: SiteHex, family: DeepSiteFamily): WorldRiggedBeastPlacement {
-    const beast = DEEP_BEASTS[family];
+  private beastPlacement(hex: PlacedSite, { family }: DeepKind): WorldRiggedBeastPlacement {
     const position = getWorldPositionForHex({ col: hex.col - FELT_CENTER(), row: hex.row - FELT_CENTER() });
     return {
-      species: beastModel(beast),
+      species: beastModel(DEEP_BEASTS[family]),
       position: placePositionOnTerrain(position, this.terrain),
       rotationY: 0,
-      catalogScale: beast.scale,
+      scale: this.beastScaleOf(hex.entityId),
       layer: DEEP_DEPTH,
     };
   }
@@ -506,7 +506,7 @@ export class MapSiteManager {
 
   private plateHeight(entityId: number, { key, family }: DeepKind): number {
     if (this.beastStands(entityId))
-      return riggedBeastHeight(beastModel(DEEP_BEASTS[family]), DEEP_BEASTS[family].scale);
+      return riggedBeastHeight(beastModel(DEEP_BEASTS[family]), this.beastScaleOf(entityId));
     return this.heights.get(`deep:${key}`) ?? 0;
   }
 
@@ -527,6 +527,12 @@ export class MapSiteManager {
 
   private beastTroops(entityId: number): bigint {
     return this.drawnSites.get(entityId)?.beastTroops ?? 0n;
+  }
+
+  private beastScaleOf(entityId: number): number {
+    const site = this.drawnSites.get(entityId);
+    if (!site) throw new Error(`Site ${entityId} is not drawn`);
+    return beastScale(site.rates.guard);
   }
 
   private beastStands(entityId: number): boolean {

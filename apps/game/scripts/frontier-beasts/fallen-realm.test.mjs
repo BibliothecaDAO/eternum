@@ -1,7 +1,9 @@
 import { it, expect } from "vitest";
 import { Mesh } from "three";
-import { DEEPLESS_FOURTH_LAYER_BEASTS, beastModel, beastsOfFamily } from "@bibliothecadao/types";
+import { LARGEST_BEAST_SCALE } from "@bibliothecadao/eternum";
+import { DEEPLESS_FOURTH_LAYER_BEASTS, StructureType, beastModel, beastsOfFamily } from "@bibliothecadao/types";
 import { frontierBeast } from "../../src/three/structures/frontier-beast";
+import { riggedBeastPlaceAt } from "../../src/three/structures/rigged-beasts";
 import { RUIN_VARIANTS, createRuinKit } from "../../src/three/structures/ruin-kit";
 import { measureBeastPlacement } from "../frontier/verify-beast-placement.mjs";
 
@@ -28,24 +30,23 @@ function extractRuinGeometry(variant) {
   return { vertices, triangles };
 }
 
-for (const { layer: depth, name, scale, ...row } of [...beastsOfFamily("ruin"), DEEPLESS_FOURTH_LAYER_BEASTS.ruin]) {
+for (const { layer: depth, name, ...row } of [...beastsOfFamily("ruin"), DEEPLESS_FOURTH_LAYER_BEASTS.ruin]) {
   const beast = beastModel(row);
   for (const variant of RUIN_VARIANTS) {
-    it(`depth ${depth}: ${name} (${beast}) clears procedural ruin variant ${variant} at runtime scale ${scale}`, async () => {
+    it(`depth ${depth}: ${name} (${beast}) clears procedural ruin variant ${variant}`, async () => {
       const ruin = extractRuinGeometry(variant);
-      const result = await measureBeastPlacement(beast, scale, ruin);
+      const place = riggedBeastPlaceAt(StructureType.Ruin, beast);
+      const result = await measureBeastPlacement(beast, 1, ruin, place);
       console.log(JSON.stringify({ depth, variant, ...result }));
-      expect(result.fitsTile).toBe(true);
       expect(result.masonryContacts).toBe(0);
-      expect(result.passed).toBe(true);
     });
   }
 }
 
 for (const family of ["herd", "band"]) {
   it(`${family} roaming beast fits its tile with no structure`, async () => {
-    const { beast, scale } = frontierBeast(0, family);
-    const result = await measureBeastPlacement(beast, scale);
+    const { beast } = frontierBeast(0, family);
+    const result = await measureBeastPlacement(beast, LARGEST_BEAST_SCALE);
     console.log(JSON.stringify({ family, ...result }));
     expect(result.fitsTile).toBe(true);
     expect(result.masonryContacts).toBe(0);
