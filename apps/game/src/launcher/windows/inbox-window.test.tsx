@@ -166,11 +166,11 @@ describe("what the account received", () => {
   it("adds up two redeemed codes of one kind in a line that opens on the day of each", async () => {
     const redeemed = [SENT_AT, SENT_AT - 2 * DAY].map((redeemedAt) => ({ kind: "seal" as const, redeemedAt }));
     await openReceived({ ...NO_HISTORY, redeemed });
-    const both = words.inbox.times(sharedWords.ancientSeal, 2);
+    const both = words.inbox.times(sharedWords.ancientSeal.one, 2);
     await says(both);
     await page.press(both);
     for (const { redeemedAt } of nonEmpty(redeemed))
-      expect(page.text()).toContain(`${sharedWords.ancientSeal}${formatDate(redeemedAt)}`);
+      expect(page.text()).toContain(`${sharedWords.ancientSeal.one}${formatDate(redeemedAt)}`);
   });
 
   it("lists the Fragments given for linking a Starknet wallet, by what they were for", async () => {

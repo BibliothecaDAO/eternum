@@ -102,7 +102,7 @@ it.each([
   [TroopType.Knight, research.DOCTRINE_KNIGHTS],
   [TroopType.Archer, research.DOCTRINE_ARCHERS],
   [TroopType.Paladin, research.DOCTRINE_SCOUTS],
-])("sends and reads back the Doctrine's %s as %s", (troop, code) => {
+])("sends and reads back Training focus's %s as %s", (troop, code) => {
   expect(doctrineTroopCode(troop)).toBe(code);
   expect(doctrineTroopOf(levelStore({ [research.DOCTRINE_KIND]: code }), 7, 9)).toBe(troop);
 });

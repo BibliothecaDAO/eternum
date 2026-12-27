@@ -108,7 +108,7 @@ and `fixed_cents` of `referral_leaders`, migration 0073) stay as its record: onl
   case, as `{realmsId, name, leader}` (`404 unknown_account` for none): the way to find the `realmsId` the routes below
   take.
 - `POST /api/operator/referral-leaders` (operator token, `{realmsId}`): makes the account a leader and mints them
-  `LEADER_SEAL_CODES` Ancient Seal gift codes in the open Season game, ids `leader:<realmsId>:<n>` (once, however often
+  `LEADER_SEAL_CODES` Season Pass gift codes in the open Season game, ids `leader:<realmsId>:<n>` (once, however often
   it is sent; `409 no_season_game` while none is open). `DELETE` with the same body ends it: their next friends pay
   `FRIEND_FRAGMENTS`.
 - `GET /api/shares/friends` answers a leader's `leader: {codes}` (the events of their own codes in
@@ -140,10 +140,10 @@ curl -s -X POST -H "authorization: Bearer $OPERATOR_TOKEN" -H "content-type: app
   https://<identity origin>/api/operator/credits/fragments
 ```
 
-## Free Ancient Seal codes
+## Free Season Pass codes
 
 - `POST /api/operator/seal-codes` (operator token, JSON `{label, count, expiresAt?}`): mints `1..200` formatted
-  (`XXXX-XXXX`) Ancient Seal codes for `label` (`[a-z0-9-]{1,40}`, optional future Unix `expiresAt`), stores only their
+  (`XXXX-XXXX`) Season Pass codes for `label` (`[a-z0-9-]{1,40}`, optional future Unix `expiresAt`), stores only their
   HMAC-SHA256 hashes keyed by `BETTER_AUTH_SECRET` in D1, and returns the plaintext codes with
   `cache-control: no-store`. Codes are derived deterministically from the operator secret and `label`, and inserted with
   `ON CONFLICT DO NOTHING`, so retrying a dropped request returns the exact same codes without adding rows. Reusing a

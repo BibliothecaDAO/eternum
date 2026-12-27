@@ -61,7 +61,7 @@
     "label": "Shop Confirm",
     "category": "overlay-sheet",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-kit-sheet][aria-label='Ancient Seal']",
+    "selector": "[data-kit-sheet][aria-label='Season Pass']",
     "local": {
       "kind": "lab-game",
       "scenario": "shop",

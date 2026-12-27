@@ -141,7 +141,7 @@
     },
     {
       "id": "fragment",
-      "label": "Ancient Fragment",
+      "label": "Fragments",
       "family": "Resources",
       "source": {
         "kind": "painting",
@@ -2276,7 +2276,7 @@
     },
     {
       "id": "final-seal",
-      "label": "Ancient Seal",
+      "label": "Season Pass",
       "family": "Resources",
       "source": {
         "kind": "painting",

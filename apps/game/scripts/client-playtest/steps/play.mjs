@@ -277,7 +277,7 @@ const CODE_BOX_SHOWN = `JSON.stringify(document.querySelector("${CODE_FIELD}") !
 async function applySealCode({ browser }) {
   browser.run(["eval", "location.assign('/shop')"]);
   if (!(await readUntil(() => browser.read(SEAL_ROW), Boolean, SKIN_WAIT_MS)))
-    return { missing: "the Shop shows no Ancient Seal" };
+    return { missing: "the Shop shows no Season Pass" };
   if (browser.read(`JSON.stringify(${SEAL_HELD})`)) return { held: true, already: true };
   browser.click(wordAt("sealCode.haveCode"));
   if (!(await readUntil(() => browser.read(CODE_BOX_SHOWN), Boolean, SKIN_WAIT_MS)))
@@ -304,7 +304,7 @@ async function applySealCode({ browser }) {
 
 function sealHeld({ played }) {
   if (played.missing) return failed(played.missing, played);
-  if (!played.held) return failed("the applied Ancient Seal code never showed held", played);
+  if (!played.held) return failed("the applied Season Pass code never showed held", played);
   return completed(played.already ? { already: true } : { pressToRevealedMs: played.pressToRevealedMs });
 }
 

@@ -218,7 +218,7 @@ describe("Deep site icon meanings", () => {
 });
 
 describe("Season 1 relic and item icon meanings", () => {
-  it("maps every army relic kind to a distinct Relics painting and places Ancient Seal beside Ancient Fragment in Resources", () => {
+  it("maps every army relic kind to a distinct Relics painting and places Season Pass beside Fragments in Resources", () => {
     expect(RELIC_KINDS.length).toBeGreaterThan(0);
     const resolved = RELIC_KINDS.map((kind) => relicMeaning(kind));
     expect(new Set(resolved).size).toBe(RELIC_KINDS.length);

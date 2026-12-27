@@ -243,7 +243,7 @@ function openUrl(browser, url) {
   }
 }
 
-const SEAL_BUTTON = shopButton(sharedWords.ancientSeal);
+const SEAL_BUTTON = shopButton(sharedWords.ancientSeal.one);
 
 async function openShopConfirm(browser, viewportKey, selector) {
   if (!(await openShopSheet(browser, viewportKey, "[data-shop-page]"))) return false;

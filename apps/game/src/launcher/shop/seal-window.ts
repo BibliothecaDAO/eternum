@@ -68,6 +68,7 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
             ],
           }),
         row([image(SEAL_ART_URL, ART)], { justify: "center" }),
+        read(words.shop.passOptional, { align: "center" }),
         ...rewardRows(purchaseItems({ kind: "seal" }, questBonusPercent)),
         sales.gift && (sealFor === "gift" ? giftNote() : column([], { height: heightWithin(giftNote(), width) })),
         paysInFragments && read(words.shop.youHave(fragments), { align: "center" }),

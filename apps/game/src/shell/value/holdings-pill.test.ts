@@ -26,7 +26,7 @@ const game = (game_id: number, name: string, fragments: number | null, ancient_s
     },
   }) as unknown as DirectoryGame;
 
-describe("the top bar's Fragments and Ancient Seal", () => {
+describe("the top bar's Fragments and Season Pass", () => {
   it("are the season's, even while the player also plays the testnet", () => {
     const season = game(1, "frontier-1", 40, false);
     const testnet = game(2, "testnet-2", 1_500, true, true);
@@ -74,7 +74,7 @@ describe("the top bar's Fragments and Ancient Seal", () => {
     expect(holdingsOf([upcoming], null)).toEqual({ fragments: 0, ancientSeal: false });
   });
 
-  it("keeps an on-chain Ancient Seal even where the game sells no Fragments, and shows nothing when neither is held", () => {
+  it("keeps an on-chain Season Pass even where the game sells no Fragments, and shows nothing when neither is held", () => {
     expect(holdingsOf([game(1, "frontier-1", null, true)], null)).toEqual({ fragments: null, ancientSeal: true });
     expect(holdingsOf([game(1, "frontier-1", null, false)], null)).toBeNull();
     expect(holdingsOf([], null)).toBeNull();

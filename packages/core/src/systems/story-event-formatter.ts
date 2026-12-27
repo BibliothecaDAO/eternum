@@ -304,9 +304,9 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     if (id === null) throw new Error("Incomplete gift seal story");
     return {
       title: isViewer(event.ownerAddress, event.viewerAddress ?? null)
-        ? `${sharedWords.ancientSeal} gift bought`
-        : `${playerOf(event, components, resolvePlayerName)} bought an ${sharedWords.ancientSeal} gift`,
-      description: `${sharedWords.ancientSeal} gift ready to share`,
+        ? `${sharedWords.ancientSeal.one} gift bought`
+        : `${playerOf(event, components, resolvePlayerName)} bought a ${sharedWords.ancientSeal.one} gift`,
+      description: `${sharedWords.ancientSeal.one} gift ready to share`,
       icon: "prize",
     };
   },

@@ -40,7 +40,10 @@ const askedFor = (wanted: WantedPurchase | null): { title: string; pictureUrl?: 
 const contentsOf = (wanted: WantedPurchase | null, questBonusPercent: number | null): UiChildren => {
   switch (wanted?.kind) {
     case "seal":
-      return insideLines(purchaseItems({ kind: "seal" }, questBonusPercent));
+      return [
+        read(words.shop.passOptional, { align: "center" }),
+        ...insideLines(purchaseItems({ kind: "seal" }, questBonusPercent)),
+      ];
     case "pack":
       return insideLines(purchaseItems(wanted, questBonusPercent));
     case "item":

@@ -638,7 +638,7 @@ describe("a Deep site's card", () => {
   });
 
   it("tells a player of the holder's Aspect that only the owner guards a Mine, its empty tiles muted", () => {
-    draw(DEEP_SITE_CASES["Ethereal mine held by an ally, where only its owner guards"]);
+    draw(DEEP_SITE_CASES["Labor mine held by an ally, where only its owner guards"]);
     expect(text()).toContain(words.deep.ownerOnly);
     expect([...document.querySelectorAll("[data-empty]")].map((tile) => tile.getAttribute("aria-label"))).toEqual(
       Array.from({ length: 3 }, () => `${words.slotEmpty} · ${words.deep.ownerOnly}`),
@@ -660,7 +660,7 @@ describe("a Deep site's card", () => {
   });
 
   it("holds Attack disabled and says why when the stamina is short", () => {
-    draw(DEEP_SITE_CASES["Ethereal mine, its beast, army short of stamina"]);
+    draw(DEEP_SITE_CASES["Labor mine, its beast, army short of stamina"]);
     expect(labels([words.deep.attack])[0]!.disabled).toBe(true);
     expect(text()).toContain("Needs 30 stamina, holds 12");
   });

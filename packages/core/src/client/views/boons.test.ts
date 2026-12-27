@@ -97,7 +97,7 @@ it("takes a Farm from 348 to 435 under the Worker's Boon and to 261 under its Ba
   expect(rateToday(realm({ boon: "Hunter" }), ResourcesIds.Wheat, 348n)).toBeUndefined();
 });
 
-it("adds the Worker's percent to the Doctrine's, 30% to 55%, on a game clock of any speed", () => {
+it("adds the Worker's percent to Training focus's, 30% to 55%, on a game clock of any speed", () => {
   for (const clock_scale of [1, 12]) {
     const store = realm({ boon: "Worker" }, clock_scale);
     const rules = release.definition.structures.research_rules.Some;

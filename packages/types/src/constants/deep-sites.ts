@@ -3,10 +3,10 @@ import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schem
 export const deepSites = [
   { id: nativeRuleConstants.DEEP_FOUNDATION, name: "Hyperstructure archive", key: "foundation", family: "foundation" },
   { id: nativeRuleConstants.DEEP_CORE, name: "Essence core", key: "core", family: "core" },
-  { id: nativeRuleConstants.DEEP_MINE, name: "Ethereal mine", key: "mine", family: "mine" },
+  { id: nativeRuleConstants.DEEP_MINE, name: "Labor mine", key: "mine", family: "mine" },
   { id: nativeRuleConstants.DEEP_ALTAR, name: "Bane altar", key: "altar", family: "altar" },
   { id: nativeRuleConstants.DEEP_RICH_CORE, name: "Rich Essence core", key: "richCore", family: "core" },
-  { id: nativeRuleConstants.DEEP_RICH_MINE, name: "Rich Ethereal mine", key: "richMine", family: "mine" },
+  { id: nativeRuleConstants.DEEP_RICH_MINE, name: "Rich Labor mine", key: "richMine", family: "mine" },
   {
     id: nativeRuleConstants.DEEP_ALTAR_TRAVELLER,
     name: "Altar of the Traveller",

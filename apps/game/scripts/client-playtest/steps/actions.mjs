@@ -538,7 +538,7 @@ async function getThePass({ browser, extraScreenshot }) {
 }
 
 const SEAL_CARD = `JSON.stringify((() => {
-  const card = document.querySelector(${JSON.stringify(shopButton(sharedWords.ancientSeal))});
+  const card = document.querySelector(${JSON.stringify(shopButton(sharedWords.ancientSeal.one))});
   if (!card) return null;
   card.scrollIntoView({ block: "nearest" });
   const rect = card.getBoundingClientRect();

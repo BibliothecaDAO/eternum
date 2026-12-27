@@ -205,7 +205,7 @@ const doctrineRealm = (level: number, raisedTroop: TroopType | null): RealmResea
 const raises = (percent: string, troop: TroopType) => tree.doctrine.raises(percent, frontierTroopName(troop)!);
 const summary = () => seenText(one("[data-choice-summary]")!);
 
-it("holds the Doctrine until a troop kind is picked, each of the three offered", () => {
+it("holds Training focus until a troop kind is picked, each of the three offered", () => {
   const realm = doctrineRealm(3, TroopType.Knight);
   const { research: order, pickTroop } = show(realm, { picked: DOCTRINE });
   expect(summary()).toBe([tree.names.doctrine, tree.level(3), raises("+30%", TroopType.Knight)].join(" · "));
@@ -248,18 +248,21 @@ it.each([
   [0, tree.step("0%", tree.effects.homecoming("3%")), tree.shortEffects.homecoming(tree.reaches("3%"))],
   [4, tree.step("12%", tree.effects.homecoming("15%")), tree.shortEffects.homecoming(tree.reaches("15%"))],
   [33, tree.step("99%", tree.effects.homecoming("100%")), tree.shortEffects.homecoming(tree.reaches("100%"))],
-])("says what share of the troops Homecoming brings back at level %s, never past all of them", (level, long, short) => {
-  const HOMECOMING = `row-${research.HOMECOMING_RESEARCH}`;
-  const realm = {
-    ...COMPLETE_ROWS_REALM,
-    level: (row: number) => (row === research.HOMECOMING_RESEARCH ? level : COMPLETE_ROWS_REALM.level(row)),
-  };
-  show(realm, { picked: HOMECOMING });
-  expect(summary().endsWith(long)).toBe(true);
-  expect(seenText(card(HOMECOMING)).endsWith(short)).toBe(true);
-});
+])(
+  "says what share of the troops Troop recovery brings back at level %s, never past all of them",
+  (level, long, short) => {
+    const HOMECOMING = `row-${research.HOMECOMING_RESEARCH}`;
+    const realm = {
+      ...COMPLETE_ROWS_REALM,
+      level: (row: number) => (row === research.HOMECOMING_RESEARCH ? level : COMPLETE_ROWS_REALM.level(row)),
+    };
+    show(realm, { picked: HOMECOMING });
+    expect(summary().endsWith(long)).toBe(true);
+    expect(seenText(card(HOMECOMING)).endsWith(short)).toBe(true);
+  },
+);
 
-it("finishes Homecoming once every troop comes home, with nothing left to buy", () => {
+it("finishes Troop recovery once every troop comes home, with nothing left to buy", () => {
   const HOMECOMING = `row-${research.HOMECOMING_RESEARCH}`;
   const allHome = Math.ceil(10_000 / COMPLETE_ROWS_REALM.board.homecomingStepBps);
   const realm = {

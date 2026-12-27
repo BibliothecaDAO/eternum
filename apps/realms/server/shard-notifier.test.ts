@@ -491,7 +491,7 @@ describe.concurrent("shard notifications", () => {
         await clock.advance(earliest - 100 - clock.now());
         await clock.waitFor(() => push.received.length === 1, ticks(2) + polls(3));
         expect(push.times[0]).toBeGreaterThanOrEqual(earliest);
-        expect(await push.words()).toEqual([siteWords("Ethereal mine")]);
+        expect(await push.words()).toEqual([siteWords("Labor mine")]);
         await clock.advance(polls(3));
         expect(push.received).toEqual([201]);
       } finally {
@@ -556,7 +556,7 @@ describe.concurrent("shard notifications", () => {
     herald.siteChanged(false, "DeepDay");
     await clock.waitFor(() => push.received.length === 1, 20000);
     expect(herald.state.requestedModels.some((models) => models.split(",").includes("DeepDay"))).toBe(true);
-    expect(await push.words()).toEqual([siteWords("Ethereal mine")]);
+    expect(await push.words()).toEqual([siteWords("Labor mine")]);
     herald.siteChanged();
     await clock.advance(polls(2));
     expect(push.received).toEqual([201]);
@@ -579,7 +579,7 @@ describe.concurrent("shard notifications", () => {
       await clock.advance(polls(2));
       expect(push.received).toEqual([]);
       await clock.waitFor(() => push.received.length === 1, 60000);
-      expect(await push.words()).toEqual([siteWords("Ethereal mine")]);
+      expect(await push.words()).toEqual([siteWords("Labor mine")]);
     } finally {
       await worker.dispose();
     }

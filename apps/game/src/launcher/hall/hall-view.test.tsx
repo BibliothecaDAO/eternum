@@ -829,7 +829,7 @@ it("gives no place to a player with no Glory yet", async () => {
   expect(page.textContent).not.toContain(words.hall.inTheRace);
 });
 
-it("marks an Ancient Seal's holder with no game open, the player's own and another's", async () => {
+it("marks a Season Pass's holder with no game open, the player's own and another's", async () => {
   const marked = (page: Element) => page.querySelector("[data-seal-holder]") !== null;
   const realm = { structures: [HAVOC_REALM] };
   reads.games = [{ ...LIVE_SEASON, player_state: { ...realm, ancient_seal: true } }];

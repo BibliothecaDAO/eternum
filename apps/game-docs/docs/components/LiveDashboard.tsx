@@ -1,4 +1,4 @@
-import { formatDollars } from "@bibliothecadao/types";
+import { formatDollars, sharedWords } from "@bibliothecadao/types";
 import { useCallback, useEffect, useState } from "react";
 import { GameIcon } from "./GameIcon";
 import type { HeraldGameDirectoryEntry } from "../../../../packages/core/src/sync/herald-http-types";
@@ -292,7 +292,7 @@ export function LiveDashboard() {
               <span>{snapshot ? formatMaybe(snapshot.signedInAccounts) : "—"}</span>
             </li>
             <li>
-              <span>Ancient Seals</span>
+              <span>{sharedWords.ancientSeal.other}</span>
               <span>{snapshot ? formatMaybe(snapshot.seals) : "—"}</span>
             </li>
             <li>
@@ -392,7 +392,7 @@ export function LiveDashboard() {
                 </span>
                 <span className="docs-dash-aspect-meta">
                   <strong>{snapshot ? n(row.height) : "—"}</strong>
-                  {row.finishHeight > 0 ? ` / ${n(row.finishHeight)} height` : " height"} ·{" "}
+                  {row.finishHeight > 0 ? ` / ${n(row.finishHeight)} Progress` : " Progress"} ·{" "}
                   {snapshot ? n(row.members) : "—"} members ·{" "}
                   <strong>{snapshot && row.gloryTotal !== null ? formatBig(row.gloryTotal) : "—"}</strong> Glory
                 </span>

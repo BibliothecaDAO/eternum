@@ -234,7 +234,7 @@ const FLOWS = {
     ...OPEN_SHOP,
     { name: "items", act: tab(wordAt("shop.tabs.items")) },
     { name: "packs", act: tab(wordAt("shop.tabs.packs")) },
-    { name: "gift-seal", act: press(shopButton(sharedWords.ancientSeal)) },
+    { name: "gift-seal", act: press(shopButton(sharedWords.ancientSeal.one)) },
   ],
 };
 

@@ -179,7 +179,7 @@ describe("the one name rule", () => {
   });
 });
 
-describe("the Ancient Seal mark", () => {
+describe("the Season Pass mark", () => {
   it("follows a holder's name, from the host's word or the game's Seal rows", () => {
     profiles.set("0xa7", { name: "Sealed", portrait: null });
     profiles.set("0xa8", { name: "Plain", portrait: null });

@@ -108,7 +108,7 @@ from `/games`.
 
 ### 1. Game directory (`GET /games`)
 
-Lists every game on the shard with its clock, player count, Faction member counts, and hyperstructure heights. Pass an
+Lists every game on the shard with its clock, player count, Faction member counts, and Faction Progress. Pass an
 optional `?player=0x...` address to include that player's state.
 
 <Fold label="Example request">
@@ -482,10 +482,10 @@ console. Every recipe was run against the live shard on 24 November 2026.
 
 ### My Faction's standing
 
-Finds the active season (or testnet) game, reads your Faction's hyperstructure height and member count, and loads its
-top 10 Glory earners. Change `myAspect` to {PUBLIC_DATA.aspects[0].id} ({PUBLIC_DATA.aspects[0].name}),
-{PUBLIC_DATA.aspects[1].id} ({PUBLIC_DATA.aspects[1].name}), {PUBLIC_DATA.aspects[2].id}
-({PUBLIC_DATA.aspects[2].name}), or {PUBLIC_DATA.aspects[3].id} ({PUBLIC_DATA.aspects[3].name}).
+Finds the active season (or testnet) game, reads your Faction's Progress and member count, and loads its top 10 Glory
+earners. Change `myAspect` to {PUBLIC_DATA.aspects[0].id} ({PUBLIC_DATA.aspects[0].name}), {PUBLIC_DATA.aspects[1].id}
+({PUBLIC_DATA.aspects[1].name}), {PUBLIC_DATA.aspects[2].id} ({PUBLIC_DATA.aspects[2].name}), or
+{PUBLIC_DATA.aspects[3].id} ({PUBLIC_DATA.aspects[3].name}).
 
 <Fold label="Script">
 

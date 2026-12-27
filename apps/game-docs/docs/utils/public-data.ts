@@ -1,4 +1,4 @@
-import { RESOURCE_PRECISION, aspects } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, aspects, sharedWords } from "@bibliothecadao/types";
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import productionRelease from "../../../../deploy/release/production.json";
 import {
@@ -39,7 +39,7 @@ const ROSTER_MEMBER_FIELDS = {
   realm_id: "realm_id",
   owner: "owner",
   glory: `glory as ${gloryUnitNote}`,
-  ancient_seal: "ancient_seal (whether the owner holds the Ancient Seal in that game)",
+  ancient_seal: `ancient_seal (whether the owner holds the ${sharedWords.ancientSeal.one} in that game)`,
   eternal_glory: `eternal_glory as the owner's Glory across all seasons, a decimal string scaled by ${precisionText}`,
 } satisfies Record<keyof HeraldAspectRosterMember, string>;
 
@@ -207,7 +207,7 @@ export const buildAgentPrompt = (routes: readonly PublicRouteSpec[]) => {
     "",
     "Example questions you can answer for me:",
     "1. Show the top Glory earners per Faction this season.",
-    "2. Show my Faction's standing (hyperstructure height, member count, top 10 Glory).",
+    "2. Show my Faction's standing (Progress, member count, top 10 Glory).",
     "3. Export all Faction rosters as a CSV.",
     "4. Count realms created per UTC day.",
     "",

@@ -537,6 +537,7 @@ const hollow = {
 
 type DeepRing = (typeof deepPreset.sizes)[number][number];
 type DeepSiteKey = (typeof deepSites)[number]["key"];
+const deepSiteName = (key: DeepSiteKey) => deepSites.find((site) => site.key === key)!.name;
 const deepSitesIn = (ring: DeepRing, key: DeepSiteKey) =>
   (ring.sites as Partial<Record<DeepSiteKey, number>>)[key] ?? 0;
 const deepRings = deepPreset.sizes.flat();
@@ -582,7 +583,7 @@ const deepSizes = deepPreset.sizes.map((rings, index) => {
   };
 });
 const deepSitePays: Record<DeepSiteFamily, string> = {
-  foundation: `${n(deepPreset.buildingPay.center)} at the Heart or ${n(deepPreset.buildingPay.ring)} in a ring, in hyperstructure height per tick`,
+  foundation: `${n(deepPreset.buildingPay.center)} at the Heart or ${n(deepPreset.buildingPay.ring)} in a ring, in Progress per tick`,
   core: `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
   mine: `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
   altar: `1 minute on the Boon bar per minute held (full at ${n(deepPreset.altarThreshold)})`,
@@ -852,6 +853,10 @@ export const FRONTIER = {
     wheatStore: buildingName(research.WHEAT_STORE, true),
     troopStore: buildingName(research.TROOP_STORE, true),
     deep: sharedWords.layerNames[3],
+    seasonPass: sharedWords.ancientSeal.one,
+    trainingFocus: words.researchTree.names.doctrine,
+    troopRecovery: words.researchTree.names.homecoming,
+    laborMine: deepSiteName("mine"),
   },
   rangeOpens: castleLevelInline(buildingOpensAtLevel(research.RANGE)),
   scoutsLodgeOpens: castleLevelInline(buildingOpensAtLevel(research.SCOUTS_LODGE)),
@@ -1058,14 +1063,14 @@ export const FRONTIER = {
     starknetWallets: PAYOUT_WALLET.wallets,
     layerswapRoutes,
     directEvmTokens,
-    lordsNote: `When paying from a Starknet wallet, the Shop accepts ${allPayTokens} for Fragments, packs, and the Ancient Seal (card and other wallets are also supported).`,
+    lordsNote: `When paying from a Starknet wallet, the Shop accepts ${allPayTokens} for Fragments, packs, and the ${sharedWords.ancientSeal.one} (card and other wallets are also supported).`,
     statusNote: anySpendEnabled ? "Spending Fragments is on." : "Spending Fragments is turned off.",
-    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence and +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS)}). Buy with Fragments or directly in dollars (card, Starknet wallet, or another wallet); you can also gift an Ancient Seal or redeem a code.`,
+    sealRule: `${words.shop.passOptional} Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence and +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS)}). Buy with Fragments or directly in dollars (card, Starknet wallet, or another wallet); you can also gift a ${sharedWords.ancientSeal.one} or redeem a code.`,
     sealPaysNext: words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS),
     staminaRule: `Refills 100% of one army's bar. Each next Stamina Refill on that army today gives ${n(fragments.STAMINA_REFILL_DECAY_PERCENT)}% less, resetting each game day. Above the ${sharedWords.layerNames[3]} only.`,
     fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
     giftSealName: words.shop.giftPass,
-    giftSealRule: `Creates a shareable Ancient Seal code you can copy or send to another player. Buy with Fragments or directly in dollars (including by card).`,
+    giftSealRule: `Creates a shareable ${sharedWords.ancientSeal.one} code you can copy or send to another player. Buy with Fragments or directly in dollars (including by card).`,
     fragmentPrice: dollars(FRAGMENT_CENTS),
     dailyCap: n(FRAGMENTS_A_DAY),
     sealFragments: n(fragments.SEAL_FRAGMENTS),
@@ -1075,7 +1080,7 @@ export const FRONTIER = {
     fillRelicsFragments: n(fragments.ITEM_PRICE_FILL_RELICS),
     welcomePackPrice: dollars(SHOP_PACKS.Welcome.cents),
     welcomePackDays: n(welcomePackDaysValue),
-    welcomePackSummary: `Once per account. Grants ${n(SHOP_PACKS.Welcome.fragments)} Fragments, ${packItems("Welcome").join(", ")}, ${n(welcomePackDaysValue)} days of +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence (does not stack with the Ancient Seal or a Realm NFT; the highest applies), and +${n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments total drip; stacks with Ancient Seal to +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)}/day).`,
+    welcomePackSummary: `Once per account. Grants ${n(SHOP_PACKS.Welcome.fragments)} Fragments, ${packItems("Welcome").join(", ")}, ${n(welcomePackDaysValue)} days of +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence (does not stack with the ${sharedWords.ancientSeal.one} or a Realm NFT; the highest applies), and +${n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments total drip; stacks with the ${sharedWords.ancientSeal.one} to +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)}/day).`,
     expeditionPackPrice: dollars(SHOP_PACKS.Expedition.cents),
     expeditionPackSummary: `${listAnd(packItems("Expedition"))}.`,
     refills10PackPrice: dollars(SHOP_PACKS.Refills10.cents),

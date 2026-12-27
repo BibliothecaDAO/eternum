@@ -81,7 +81,7 @@ export const fragmentsFace = (fragments: number): Pick<CreditRow, "icon" | "titl
 
 const givenFace = (target: DirectPurchaseTarget): Pick<CreditRow, "icon" | "title"> => {
   const { icon, label } = purchaseSummary(target);
-  return { icon, title: target.kind === "seal" ? sharedWords.ancientSeal : label };
+  return { icon, title: target.kind === "seal" ? sharedWords.ancientSeal.one : label };
 };
 
 const creditFace = (credit: AccountCredit): Pick<CreditRow, "icon" | "title" | "fragments"> | null => {

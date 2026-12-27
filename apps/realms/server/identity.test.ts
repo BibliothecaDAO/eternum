@@ -5542,7 +5542,7 @@ describe("shared links", () => {
     expect(await leader.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 300 });
   });
 
-  it("makes a leader with five Ancient Seal codes, once however often the operator asks, and no leader once removed", async () => {
+  it("makes a leader with five Season Pass codes, once however often the operator asks, and no leader once removed", async () => {
     const leader = await player("leader-made");
     await env.DB.prepare(`UPDATE "user" SET "name" = 'Nexo' WHERE "realmsId" = ?`).bind(leader.realmsId).run();
     const named = async (name?: string) => {

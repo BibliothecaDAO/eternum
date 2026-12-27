@@ -103,7 +103,7 @@ it("says what all of a type's buildings make together for its card, with the rea
   expect(buildingsMake(store, row, BuildingType.ResourceWheat, now)!.perSecond * 60).toBeCloseTo(3 * 5.04 * 1.5, 6);
 });
 
-it("raises only the kind the Doctrine picked, by its level", () => {
+it("raises only the kind Training focus picked, by its level", () => {
   const { store, row, now } = realm();
   const knights = buildingsMake(store, row, BuildingType.ResourceKnightT1, now)!.perSecond;
   store.applyFacts([
@@ -119,7 +119,7 @@ it("raises only the kind the Doctrine picked, by its level", () => {
   expect(buildingsMake(store, row, BuildingType.ResourceKnightT1, now)!.perSecond).toBeCloseTo(knights, 9);
 });
 
-it("adds the Worker's percent to the Doctrine's, and leaves the castle's labor alone", () => {
+it("adds the Worker's percent to Training focus's, and leaves the castle's labor alone", () => {
   const { store, row } = realm();
   const now = boonDay(store).start + 60;
   const make = (category: number) => buildingsMake(store, row, category, now)!.perSecond;

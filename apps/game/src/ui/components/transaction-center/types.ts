@@ -45,8 +45,8 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.APPLY_RELIC]: "Relic used",
   [TransactionType.BUY_ITEM]: "Item bought",
   [TransactionType.USE_ITEM]: "Item used",
-  [TransactionType.BUY_GIFT_SEAL]: `Gift ${sharedWords.ancientSeal} bought`,
-  [TransactionType.BUY_SEAL]: `${sharedWords.ancientSeal} bought`,
+  [TransactionType.BUY_GIFT_SEAL]: `Gift ${sharedWords.ancientSeal.one} bought`,
+  [TransactionType.BUY_SEAL]: `${sharedWords.ancientSeal.one} bought`,
 };
 
 export const getTxMessage = (type: TransactionType): string => TX_MESSAGES[type];

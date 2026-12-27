@@ -48,6 +48,8 @@ import {
 } from "@bibliothecadao/types";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
+const seasonPass = sharedWords.ancientSeal.one;
+const laborMine = deepSites.find(({ key }) => key === "mine").name;
 
 /** Thousands with commas, as the pages write them. */
 const n = (value) => value.toLocaleString("en-US");
@@ -99,7 +101,7 @@ function packPhrases(preset, nativeFragments, shopWords, listAnd) {
   const named = {
     Welcome: [
       "Welcome Pack",
-      `Once per account. Grants ${n(SHOP_PACKS.Welcome.fragments)} Fragments, ${items("Welcome").join(", ")}, ${n(SHOP_PACKS.Welcome.questBoostDays)} days of +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor and Essence (does not stack with the Ancient Seal or a Realm NFT; the highest applies), and +${n(nativeFragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest`,
+      `Once per account. Grants ${n(SHOP_PACKS.Welcome.fragments)} Fragments, ${items("Welcome").join(", ")}, ${n(SHOP_PACKS.Welcome.questBoostDays)} days of +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor and Essence (does not stack with the ${seasonPass} or a Realm NFT; the highest applies), and +${n(nativeFragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest`,
     ],
     Expedition: ["Expedition Pack", `${listAnd(items("Expedition"))}.`],
     Refills10: [`${count("Refills10")}× Stamina Refills`],
@@ -335,7 +337,7 @@ export const frontierPhrases = (
       page: "frontier/realm",
       phrases: [
         `A new realm starts with ${start(26)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} waiting at home (no army is deployed yet), ${start(35)} wheat, and ${start(23)} labor.`,
-        `boosts quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%; a home settled on a Wonder Realm NFT, the Ancient Seal, or an active Welcome Pack boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}% (the highest applies).`,
+        `boosts quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%; a home settled on a Wonder Realm NFT, the ${seasonPass}, or an active Welcome Pack boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}% (the highest applies).`,
         ...caps.map(
           (cap, index) =>
             `Level ${index + 1} (${rankName(index)}) ${n(buildablePlotCount(index))} ${n(cap)} ${castleLaborRate(index)} ${n(preset.board.resourceStoreCaps[index])}`,
@@ -384,7 +386,7 @@ export const frontierPhrases = (
         `The ${aspects.length} Factions and their ${aspectOrderCount} Orders`,
         ...aspects.map((aspect) => aspect.name),
         ...aspectOrders.map((order) => order.orderName),
-        `${n(finishHeight)} height wins the season immediately.`,
+        `${n(finishHeight)} Progress wins the season immediately.`,
         `up to ${poolLords(Object.values(RACE_POOL_LORDS).reduce((sum, lords) => sum + lords, 0n))} LORDS are shared`,
         `Glory pool ${poolLords(RACE_POOL_LORDS.glory)} Realms that beat at least one Veil Boss`,
         `Progress pool ${poolLords(RACE_POOL_LORDS.progress)} Realms that earned Progress`,
@@ -424,8 +426,8 @@ export const frontierPhrases = (
         ...deepSites.filter(({ key }) => deepRings.some((ring) => ring.sites[key])).map((site) => site.name),
         `a claimed Deep site has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots.`,
         "Any player of the owner's Faction can garrison any Deep site, guarded or not.",
-        `An Essence core pays ${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} on a rich core), and an Ethereal mine pays ${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} on a rich mine).`,
-        `the Heart adds ${n(preset.deep.buildingPay.center)} hyperstructure height per tick, and a ring Archive adds ${n(preset.deep.buildingPay.ring)} (the whole Faction gains it).`,
+        `An Essence core pays ${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} on a rich core), and a ${laborMine} pays ${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} on a rich mine).`,
+        `the Heart adds ${n(preset.deep.buildingPay.center)} Progress per tick, and a ring Archive adds ${n(preset.deep.buildingPay.ring)} (the whole Faction gains it).`,
         `Each step you reach pays Glory once (${new Intl.ListFormat("en").format(preset.glory.byStep.map(n))} for steps 1 to ${n(preset.glory.byStep.length)}; Crown has ${n(preset.glory.achievements.crown.times.length)} steps).`,
         `Renown raises your Glory by ${n(preset.glory.questRenownPercent)}% for each daily quest you finish, up to ${n(preset.glory.questRenownPercent * preset.glory.renownQuestLimit)}%.`,
         `Vitriol lowers poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} per tick`,
@@ -493,7 +495,7 @@ export const frontierPhrases = (
           return `${quest.name} ${questObjective(quest)} ${targets.join(" ")}`;
         }),
         `in the last ${n(nativeQuest.UPGRADE_DAYS_BEFORE + 1)} days counts too`,
-        `boosts daily quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%. A home settled on a Wonder Realm NFT, an Ancient Seal, or an active Welcome Pack`,
+        `boosts daily quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%. A home settled on a Wonder Realm NFT, a ${seasonPass}, or an active Welcome Pack`,
         `boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}%. They do not stack: the highest applies.`,
         `+${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments`,
         shopWords.sealPaysNext(Math.ceil(nativeFragments.SEAL_FRAGMENTS / nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)),
@@ -544,7 +546,7 @@ export const frontierPhrases = (
     {
       page: "account/lords",
       phrases: [
-        `When paying from a Starknet wallet, the Shop accepts ${allPayTokens} for Fragments, packs, and the Ancient Seal (card and other wallets are also supported).`,
+        `When paying from a Starknet wallet, the Shop accepts ${allPayTokens} for Fragments, packs, and the ${seasonPass} (card and other wallets are also supported).`,
       ],
     },
   ];

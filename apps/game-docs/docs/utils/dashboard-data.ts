@@ -105,7 +105,7 @@ const RAIL_LABELS: Record<PurchaseRail, string> = words.fragmentsPage.rails;
 const ITEM_LABELS: Record<RevenueItem, string> = {
   fragments: sharedWords.fragments.other,
   pack: words.shop.tabs.packs,
-  seal: sharedWords.ancientSeal,
+  seal: sharedWords.ancientSeal.one,
   gift: words.shop.giftsHeading,
 };
 

@@ -179,7 +179,7 @@ test("summarizeRevenue keeps the public route's dollars and names each rail and 
     byItem: [
       { key: "gift", label: words.shop.giftsHeading, count: 1, cents: 999 },
       { key: "pack", label: words.shop.tabs.packs, count: 1, cents: 499 },
-      { key: "seal", label: sharedWords.ancientSeal, count: 1, cents: 999 },
+      { key: "seal", label: sharedWords.ancientSeal.one, count: 1, cents: 999 },
     ],
   });
 });

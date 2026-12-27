@@ -89,7 +89,7 @@ describe("the realm's stores", () => {
     expect(read("scouts", later)).toMatchObject({ amount: 0, fullIn: 0, tone: "amber" });
   });
 
-  it("raises a held Essence Core's home Essence and Ethereal Mine's home Labor each tick without a command and caps Labor at its store limit", () => {
+  it("raises a held Essence Core's home Essence and Labor mine's home Labor each tick without a command and caps Labor at its store limit", () => {
     const { store, row } = frontierDay();
     const rules = readExpeditionRules(store, 1)!;
     const tick = Number(store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);

@@ -194,7 +194,7 @@ export const DEEP_SITE_CASES = {
       guard: deepTransferFixture("guard"),
     },
   },
-  "Ethereal mine held by an ally, where only its owner guards": {
+  "Labor mine held by an ally, where only its owner guards": {
     ...base,
     ring: 1,
     site: "mine",
@@ -301,7 +301,7 @@ export const DEEP_SITE_CASES = {
     },
     order: { kind: "attack", verb: "attack", stamina: 30, onAct: noop },
   },
-  "Ethereal mine, its beast, army short of stamina": {
+  "Labor mine, its beast, army short of stamina": {
     ...base,
     ring: 1,
     site: "mine",

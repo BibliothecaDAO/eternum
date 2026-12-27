@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Analytics } from "@vercel/analytics/react";
+import { ETERNUM_SEASON_PASS } from "@/lib/constants";
 import "./styles.css";
 import PriceHeader from "./components/PriceHeader";
 import RevenuePage from "./pages/RevenuePage";
@@ -106,9 +107,9 @@ export function StatsShell({ page, rewardTab }: StatsShellProps): React.JSX.Elem
           <Link
             to="/stats/season-pass"
             className={`tab-button ${page === "season-pass" ? "active" : ""}`}
-            aria-label="View season pass value analysis"
+            aria-label={`View ${ETERNUM_SEASON_PASS} value analysis`}
           >
-            <span className="tab-text">Season Pass</span>
+            <span className="tab-text">{ETERNUM_SEASON_PASS}</span>
           </Link>
           <Link
             to="/stats/rewards"

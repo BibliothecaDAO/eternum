@@ -221,12 +221,12 @@ describe("plain-words guard reads the player docs too", () => {
     return repo;
   };
 
-  it("names each docs page line that calls the Ancient Seal a Battle Pass, and leaves the rest and published patch notes alone", () => {
+  it("names each docs page line that calls the Season Pass a Battle Pass, and leaves the rest and published patch notes alone", () => {
     const repo = docs({
-      "apps/game/content/patch-notes/2026-12-01.md": "The Ancient Seal is here.\nBuy the battle pass today.\n",
+      "apps/game/content/patch-notes/2026-12-01.md": "The Season Pass is here.\nBuy the battle pass today.\n",
       "apps/game-docs/docs/pages/frontier/shop.mdx": "# Shop\n\nThe Battle-Pass gives more.\n",
       "apps/game-docs/docs/pages/frontier/wrapped.mdx": "- Anyone may buy the Battle\n  Pass in the shop.\n",
-      "apps/game-docs/docs/pages/frontier/clean.mdx": "The Ancient Seal gives more.\n",
+      "apps/game-docs/docs/pages/frontier/clean.mdx": "The Season Pass gives more.\n",
     });
     expect(
       findBannedInDocs(repo)

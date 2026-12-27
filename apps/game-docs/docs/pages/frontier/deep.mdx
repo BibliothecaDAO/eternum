@@ -35,11 +35,11 @@ One Archive always stands at the Heart, and sites within each ring are placed in
 {FRONTIER.deep.sizes[0].sites} sites, the inner ring holds {FRONTIER.deep.altars} Altars
 ({FRONTIER.deep.counts.travellerAltar} Traveller, {FRONTIER.deep.counts.hunterAltar} Hunter,
 {FRONTIER.deep.counts.workerAltar} Worker), and the outer ring holds {FRONTIER.deep.counts.core} Essence cores and
-{FRONTIER.deep.counts.mine} Ethereal mines. With {FRONTIER.deep.sizes[1].sites} sites, a new inner ring opens beside the
-Heart with {FRONTIER.deep.innerArchives} Archives and {FRONTIER.deep.counts.warriorAltar} Warrior Altars. The
-{FRONTIER.deep.altars} starting Altars move out into the middle ring beside {FRONTIER.deep.counts.richCore} rich Essence
-cores and {FRONTIER.deep.counts.richMine} rich Ethereal mines, while the outer ring keeps its
-{FRONTIER.deep.counts.core} Essence cores and {FRONTIER.deep.counts.mine} Ethereal mines.
+{FRONTIER.deep.counts.mine} {FRONTIER.names.laborMine}s. With {FRONTIER.deep.sizes[1].sites} sites, a new inner ring
+opens beside the Heart with {FRONTIER.deep.innerArchives} Archives and {FRONTIER.deep.counts.warriorAltar} Warrior
+Altars. The {FRONTIER.deep.altars} starting Altars move out into the middle ring beside {FRONTIER.deep.counts.richCore}
+rich Essence cores and {FRONTIER.deep.counts.richMine} rich {FRONTIER.names.laborMine}s, while the outer ring keeps its
+{FRONTIER.deep.counts.core} Essence cores and {FRONTIER.deep.counts.mine} {FRONTIER.names.laborMine}s.
 
 Each day the Deep settles before it opens: the day's first orders, from any player anywhere in the game, give each
 Faction its gate for the day and set out fresh sites. On a busy morning this takes a few orders. Until it is ready,
@@ -92,10 +92,10 @@ troops pay out on every army tick ({FRONTIER.stamina.tickMinutes} minutes):
 {FRONTIER.glory.renownPerQuest} for each daily quest you finish, up to {FRONTIER.glory.renownMost}. Holding Deep sites
 pays no Glory of its own, though achievements count what you do in the Deep.
 
-Essence cores and Ethereal mines pay your realm directly in Essence or labor. An Essence core pays
-{FRONTIER.deep.corePerTick} Essence per tick ({FRONTIER.deep.richCorePerTick} on a rich core), and an Ethereal mine pays
-{FRONTIER.deep.minePerTick} labor per tick ({FRONTIER.deep.richMinePerTick} on a rich mine). Each site's payout is one
-pool, shared among its surviving guards by troop count.
+Essence cores and {FRONTIER.names.laborMine}s pay your realm directly in Essence or labor. An Essence core pays
+{FRONTIER.deep.corePerTick} Essence per tick ({FRONTIER.deep.richCorePerTick} on a rich core), and a
+{FRONTIER.names.laborMine} pays {FRONTIER.deep.minePerTick} labor per tick ({FRONTIER.deep.richMinePerTick} on a rich
+mine). Each site's payout is one pool, shared among its surviving guards by troop count.
 
 ## Guard slots, troop drain, and PvP
 
@@ -122,7 +122,7 @@ pool, shared among its surviving guards by troop count.
   gains nothing more while it holds troops, and loses everything when it empties. Select a guard to inspect its Oaths,
   relic effects, and poison rate.
 - **Daily reset:** sites return to their beasts at the start of each game day. Any troops left in the garrison are lost.
-- **Pay by ring:** the Heart adds {FRONTIER.deep.payCenter} hyperstructure height per tick, and a ring Archive adds
+- **Pay by ring:** the Heart adds {FRONTIER.deep.payCenter} Progress per tick, and a ring Archive adds
   {FRONTIER.deep.payRing} (the whole Faction gains it).
 - **Altars:** each Altar your Faction holds adds 1 minute to its Boon bar for every minute held. A full bar
   ({FRONTIER.deep.altarThreshold} minutes) gives a Boon to your Faction and a Bane to a rival for the next game day

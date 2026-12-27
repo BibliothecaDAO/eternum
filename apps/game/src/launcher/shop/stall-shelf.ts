@@ -190,7 +190,11 @@ const sealWare = (view: ShopView, state: StallState): Ware => {
     inFragments,
     buy: sealPress(view, state),
     waits: sale?.busy ?? null,
-    inside: () => [...insideLines(rewards), ...(state.signIn ? [] : sealPayment(view, state))],
+    inside: () => [
+      read(words.shop.passOptional),
+      ...insideLines(rewards),
+      ...(state.signIn ? [] : sealPayment(view, state)),
+    ],
   };
 };
 

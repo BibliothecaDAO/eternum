@@ -10,7 +10,7 @@ const alert: DeepAttackAlert = {
   gameId: 1,
   owner: "0x1",
   siteId: "801",
-  siteName: "Ethereal mine",
+  siteName: "Labor mine",
   col: -3,
   row: 4,
   wave: 1_000,
@@ -35,8 +35,8 @@ it("counts merged attacks in a new alert under the same tag, so the phone replac
   expect(third.tag).toBe(first.tag);
   expect(third.id).not.toBe(first.id);
   expect([third.title, third.body]).toEqual([
-    pushes.guardAttacked("Ethereal mine", 3).title,
-    `Frontier: ${pushes.guardAttacked("Ethereal mine", 3).line}`,
+    pushes.guardAttacked("Labor mine", 3).title,
+    `Frontier: ${pushes.guardAttacked("Labor mine", 3).line}`,
   ]);
 });
 
@@ -46,16 +46,16 @@ it("words each Deep attack kind from the words table", () => {
     return [built.title, built.body];
   };
   expect(words("guard-fell")).toEqual([
-    pushes.guardFell("Ethereal mine").title,
-    `Frontier: ${pushes.guardFell("Ethereal mine").line}`,
+    pushes.guardFell("Labor mine").title,
+    `Frontier: ${pushes.guardFell("Labor mine").line}`,
   ]);
   expect(words("aspect-site-attacked")).toEqual([
-    pushes.aspectSiteAttacked("Ethereal mine").title,
-    `Frontier: ${pushes.aspectSiteAttacked("Ethereal mine").line}`,
+    pushes.aspectSiteAttacked("Labor mine").title,
+    `Frontier: ${pushes.aspectSiteAttacked("Labor mine").line}`,
   ]);
   expect(words("site-lost", "Havoc")).toEqual([
-    pushes.siteLost("Ethereal mine", "Havoc").title,
-    `Frontier: ${pushes.siteLost("Ethereal mine", "Havoc").line}`,
+    pushes.siteLost("Labor mine", "Havoc").title,
+    `Frontier: ${pushes.siteLost("Labor mine", "Havoc").line}`,
   ]);
   expect(() => words("site-lost")).toThrow("A lost site names the Aspect that took it");
 });

@@ -9,7 +9,7 @@ it("opens the site's coordinate and gives it one identity per owner, site kind a
     chainId: "0xa",
     gameId: 1,
     kind: 2,
-    siteName: "Ethereal mine",
+    siteName: "Labor mine",
     col: -50,
     row: 350,
     day: 2,
@@ -19,7 +19,7 @@ it("opens the site's coordinate and gives it one identity per owner, site kind a
   };
   const alert = buildSiteVulnerableNotification(input)!;
   expect(alert.target).toBe("/g/0xa/1/map?col=-50&row=350");
-  expect(alert.title).toBe(sharedWords.alerts.pushes.siteVulnerable("Ethereal mine").title);
+  expect(alert.title).toBe(sharedWords.alerts.pushes.siteVulnerable("Labor mine").title);
   expect(buildSiteVulnerableNotification({ ...input, col: 10, row: 10 })!.id).toBe(alert.id);
   expect(buildSiteVulnerableNotification({ ...input, kind: 1 })!.id).not.toBe(alert.id);
   expect(buildSiteVulnerableNotification({ ...input, now: 2000 })!.id).toBe(alert.id);

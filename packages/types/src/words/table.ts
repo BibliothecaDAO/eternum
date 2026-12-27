@@ -26,7 +26,8 @@ const WORD_GAP = " ";
 
 const LORDS = "LORDS";
 const FRAGMENTS = { one: "Fragment", other: "Fragments" } as const satisfies PluralForms;
-const ANCIENT_SEAL = "Ancient Seal";
+const SEASON_PASS = { one: "Season Pass", other: "Season Passes" } as const satisfies PluralForms;
+const TRAINING_FOCUS = "Training focus";
 const TIER_WORDS = ["Common", "Uncommon", "Rare", "Epic", "Legendary"] as const;
 const SHRINE_USED_LINE = "Shrine used: Oath offered";
 const SHRINE_USED = "Shrine used";
@@ -197,7 +198,7 @@ const RESOURCE_NAMES = {
   [ResourcesIds.EtherealSilica]: "Ethereal Silica",
   [ResourcesIds.Dragonhide]: "Dragonhide",
   [ResourcesIds.Labor]: "Labor",
-  [ResourcesIds.AncientFragment]: "Ancient Fragment",
+  [ResourcesIds.AncientFragment]: FRAGMENTS.other,
   [ResourcesIds.Donkey]: "Donkey",
   [ResourcesIds.Wheat]: "Wheat",
   [ResourcesIds.Fish]: "Fish",
@@ -266,7 +267,7 @@ const REVERT_WORDS = {
   buildingTop: "This building is at its highest level.",
   noMaker: "None of your buildings makes this. Build one first.",
   castleFirst: "Raise the castle first.",
-  troopChoice: "Pick a troop kind for Doctrine, and none for other research.",
+  troopChoice: `Pick a troop kind for ${TRAINING_FOCUS}, and none for other research.`,
   armyLimit: "Army limit reached. Upgrade your castle to deploy another.",
   castleStays: "The castle cannot be destroyed.",
   noRealm: "You hold no realm in this match.",
@@ -323,7 +324,7 @@ const BUILDING_NAMES = {
   [BuildingType.ResourceEtherealSilica]: "Ethereal Silica",
   [BuildingType.ResourceDragonhide]: "Dragon Lair",
   [BuildingType.ResourceLabor]: BLITZ_BUILDING_NAMES[BuildingType.ResourceLabor].one,
-  [BuildingType.ResourceAncientFragment]: "Ancient Fragment",
+  [BuildingType.ResourceAncientFragment]: FRAGMENTS.other,
   [BuildingType.ResourceDonkey]: "Market",
   [BuildingType.ResourceKnightT1]: BLITZ_BUILDING_NAMES[BuildingType.ResourceKnightT1].one,
   [BuildingType.ResourceKnightT2]: TROOP_WORDS.Knight.T2.other,
@@ -391,7 +392,8 @@ const en = {
   wordGap: WORD_GAP,
   lords: LORDS,
   fragments: FRAGMENTS,
-  ancientSeal: ANCIENT_SEAL,
+  ancientSeal: SEASON_PASS,
+  trainingFocus: TRAINING_FOCUS,
   faction: FACTION,
   aspectOf: (faction: string) => `Aspect of ${faction}`,
   tier: TIER_WORDS,

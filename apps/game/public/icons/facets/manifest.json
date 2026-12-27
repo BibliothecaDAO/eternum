@@ -98,7 +98,7 @@
     },
     "fragment": {
       "art": "fragment",
-      "label": "Ancient Fragment",
+      "label": "Fragments",
       "family": "Resources",
       "resourceId": 24
     },
@@ -1056,7 +1056,7 @@
     },
     "final-seal": {
       "art": "final-seal",
-      "label": "Ancient Seal",
+      "label": "Season Pass",
       "family": "Resources"
     },
     "army-capacity": {

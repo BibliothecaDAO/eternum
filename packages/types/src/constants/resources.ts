@@ -238,7 +238,7 @@ export const resources: Array<Resources> = [
     value: 29,
     colour: "#ec4899",
     id: ResourcesIds.AncientFragment,
-    description: "Ancient Fragment is a rare and powerful resource that can be used to create powerful items.",
+    description: "Fragments are a rare and powerful resource that can be used to create powerful items.",
     ticker: "$FRAGMENT",
   },
   {

@@ -1,6 +1,6 @@
 ---
 title: Daily quests
-description: Daily quests, castle-level rewards, and Realm NFT, Ancient Seal, and Wonder bonuses
+description: Daily quests, castle-level rewards, and Realm NFT, Season Pass, and Wonder bonuses
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -23,14 +23,16 @@ close).
   counts too. Moving or removing a building, or upgrading your castle, does not count.
 - The labor and Essence you collect double at each castle level.
 - A home settled on a **Realm NFT** (a Realms collection NFT held in your linked Starknet wallet) boosts daily quest
-  labor and Essence by {FRONTIER.quest.realmBonusExtra}. A home settled on a **Wonder Realm NFT**, an **Ancient Seal**,
-  or an active **Welcome Pack** ({FRONTIER.shop.welcomePackDays} days) boosts both by {FRONTIER.quest.bonusExtra}. They
-  do not stack: the highest applies. A Realm NFT only held, or bought after you create your home, adds nothing.
-- An **Ancient Seal** adds +{FRONTIER.quest.sealDailyFragments} Fragments each time you collect your daily quest
-  ({FRONTIER.quest.sealSeasonDrip} over {FRONTIER.day.seasonDays} days — {FRONTIER.shop.sealPaysNext}). An active
+  labor and Essence by {FRONTIER.quest.realmBonusExtra}. A home settled on a **Wonder Realm NFT**, a
+  **{FRONTIER.names.seasonPass}**, or an active **Welcome Pack** ({FRONTIER.shop.welcomePackDays} days) boosts both by
+  {FRONTIER.quest.bonusExtra}. They do not stack: the highest applies. A Realm NFT only held, or bought after you create
+  your home, adds nothing.
+- A **{FRONTIER.names.seasonPass}** adds +{FRONTIER.quest.sealDailyFragments} Fragments each time you collect your daily
+  quest ({FRONTIER.quest.sealSeasonDrip} over {FRONTIER.day.seasonDays} days — {FRONTIER.shop.sealPaysNext}). An active
   **Welcome Pack** adds +{FRONTIER.quest.welcomeDailyFragments} Fragments per daily quest for
-  {FRONTIER.shop.welcomePackDays} days ({FRONTIER.quest.welcomeTotalDrip} total; stacks with the Ancient Seal to
-  +{FRONTIER.quest.combinedDailyFragments}/day during those {FRONTIER.shop.welcomePackDays} days).
+  {FRONTIER.shop.welcomePackDays} days ({FRONTIER.quest.welcomeTotalDrip} total; stacks with the
+  {FRONTIER.names.seasonPass} to +{FRONTIER.quest.combinedDailyFragments}/day during those
+  {FRONTIER.shop.welcomePackDays} days).
 
 <Shot
   name="frontier/today"
@@ -48,9 +50,9 @@ close).
 
 ## Rewards by castle level
 
-| Castle level                     | Base reward                     | On a Realm NFT                        | On a Wonder, or with a Seal or a Welcome Pack |
-| -------------------------------- | ------------------------------- | ------------------------------------- | --------------------------------------------- |
-| {FRONTIER.quest.levels[0].level} | {FRONTIER.quest.levels[0].base} | {FRONTIER.quest.levels[0].realmBonus} | {FRONTIER.quest.levels[0].bonus}              |
-| {FRONTIER.quest.levels[1].level} | {FRONTIER.quest.levels[1].base} | {FRONTIER.quest.levels[1].realmBonus} | {FRONTIER.quest.levels[1].bonus}              |
-| {FRONTIER.quest.levels[2].level} | {FRONTIER.quest.levels[2].base} | {FRONTIER.quest.levels[2].realmBonus} | {FRONTIER.quest.levels[2].bonus}              |
-| {FRONTIER.quest.levels[3].level} | {FRONTIER.quest.levels[3].base} | {FRONTIER.quest.levels[3].realmBonus} | {FRONTIER.quest.levels[3].bonus}              |
+| Castle level                     | Base reward                     | On a Realm NFT                        | On a Wonder, or with a {FRONTIER.names.seasonPass} or a Welcome Pack |
+| -------------------------------- | ------------------------------- | ------------------------------------- | -------------------------------------------------------------------- |
+| {FRONTIER.quest.levels[0].level} | {FRONTIER.quest.levels[0].base} | {FRONTIER.quest.levels[0].realmBonus} | {FRONTIER.quest.levels[0].bonus}                                     |
+| {FRONTIER.quest.levels[1].level} | {FRONTIER.quest.levels[1].base} | {FRONTIER.quest.levels[1].realmBonus} | {FRONTIER.quest.levels[1].bonus}                                     |
+| {FRONTIER.quest.levels[2].level} | {FRONTIER.quest.levels[2].base} | {FRONTIER.quest.levels[2].realmBonus} | {FRONTIER.quest.levels[2].bonus}                                     |
+| {FRONTIER.quest.levels[3].level} | {FRONTIER.quest.levels[3].base} | {FRONTIER.quest.levels[3].realmBonus} | {FRONTIER.quest.levels[3].bonus}                                     |
