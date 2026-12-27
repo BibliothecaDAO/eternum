@@ -6,7 +6,6 @@
   "apps/game/src/lab/rooms.ts": 2,
   "apps/game/src/lab/sheet-map/view.tsx": 1,
   "apps/game/src/lab/studio/view.tsx": 6,
-  "apps/game/src/ui/features/debug/kit-lab/app-surfaces-section.tsx": 2,
   "apps/game/src/ui/features/debug/kit-lab/area-d-lab.tsx": 1,
   "apps/game/src/ui/features/debug/kit-lab/beast-icons-lab.tsx": 2,
   "apps/game/src/ui/features/debug/kit-lab/deploy-section.tsx": 3,

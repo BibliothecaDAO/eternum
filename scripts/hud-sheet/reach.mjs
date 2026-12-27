@@ -73,7 +73,6 @@ const AREAS = {
     "ui/modules/boot-loader",
     "ui/modules/entity-details/realm/realm-details.tsx",
     "ui/shared/error-boundary.tsx",
-    "ui/shared/components/world-loading.tsx",
     "ui/features/news-headlines",
     "ui/motion",
     "ui/design-system/hex-marker.tsx",
