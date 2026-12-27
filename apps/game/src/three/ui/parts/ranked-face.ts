@@ -30,9 +30,8 @@ const facedTile = (
   url: string | null,
   size: number,
   centred: (width: number, height: number) => readonly [number, number],
-): UiBox[] | null => {
+): UiBox[] => {
   const paint = surface.well.rest;
-  if (!paint.rendered?.tile) return null;
   const whole = Math.round(size * TILE.share);
   const face = whole - TILE.rim * 2;
   return [
@@ -44,7 +43,7 @@ const facedTile = (
 const facedRing = (
   url: string | null,
   size: number,
-  rank: Rank,
+  rank: GloryTier,
   centred: (width: number, height: number) => readonly [number, number],
 ): UiImage[] => {
   const face = Math.round(size * FACE_SHARE);
@@ -66,7 +65,7 @@ export const rankedFace = (
   const lift = RANKS[rank].hasBlades ? bladesLift : 0;
   const centred = (width: number, height: number) => [(room - width) / 2, (size - height) / 2 - lift] as const;
   const spoken = rank === "none" ? undefined : gloryTierName(rank);
-  return stack((rank === "none" && facedTile(look, url, size, centred)) || facedRing(url, size, rank, centred), {
+  return stack(rank === "none" ? facedTile(look, url, size, centred) : facedRing(url, size, rank, centred), {
     width: room,
     height: size,
     silent: !pressed && spoken === undefined,

@@ -3,7 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 
 import { FACE_RADIUS, insideFrame, KIT_FACES, type UiFace, type UiFaces } from "./ui-faces";
 import { colorOf, type UiColor, type UiInsets, type UiTextStyle, withAlpha } from "./ui-node";
-import { type SkinName, UI_SKINS, type UiSkin } from "./ui-skin";
+import { UI_SKIN, type UiSkin } from "./ui-skin";
 
 type UiRole =
   | "display"
@@ -230,9 +230,9 @@ export const withPaneLetters = ({ type }: Pick<UiLook, "type">) => ({
 
 const UNDRAWN = { radius: FACE_RADIUS };
 
-const skinLookOf = (name: SkinName) => {
-  const skin = UI_SKINS[name];
-  const faces = KIT_FACES[name];
+const skinLookOf = () => {
+  const skin = UI_SKIN;
+  const faces = KIT_FACES;
   const tone = tonesOf(skin);
   const hover = withAlpha(tone.accent, 0.1);
   const { bar, count, title, shade } = skin;
@@ -273,7 +273,7 @@ const skinLookOf = (name: SkinName) => {
   } satisfies Partial<UiLook>;
 };
 
-export const SKIN_LOOKS = { launcher: skinLookOf("launcher"), match: skinLookOf("match") } as const;
+export const SKIN_LOOK = skinLookOf();
 
 const radius = {
   chip: pixels(APP_SHEET["radius-chip"]),
@@ -281,7 +281,7 @@ const radius = {
   panel: pixels(APP_SHEET["radius-panel"]),
 };
 
-const appLookIn = (worn: (typeof SKIN_LOOKS)[SkinName]): UiLook => ({
+const appLookIn = (worn: typeof SKIN_LOOK): UiLook => ({
   ...worn,
   type,
   windowTitle,
@@ -311,8 +311,4 @@ const appLookIn = (worn: (typeof SKIN_LOOKS)[SkinName]): UiLook => ({
   },
 });
 
-export const APP_LOOKS: Readonly<Record<SkinName, UiLook>> = {
-  launcher: appLookIn(SKIN_LOOKS.launcher),
-  match: appLookIn(SKIN_LOOKS.match),
-};
-export const APP_LOOK = APP_LOOKS.launcher;
+export const APP_LOOK = appLookIn(SKIN_LOOK);

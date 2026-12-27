@@ -101,6 +101,7 @@ export const windowsOf = (look: UiLook) => {
     maxHeight,
     layer,
     mist = "surface",
+    reading = false,
     attributes,
   }: {
     title: string | { spoken: string };
@@ -117,6 +118,7 @@ export const windowsOf = (look: UiLook) => {
     maxHeight: number;
     layer?: UiElement["layer"];
     mist?: UiMistTint;
+    reading?: boolean;
     attributes?: UiElement["attributes"];
   }): UiBox => {
     const hasFoot = note !== undefined || isGiven(actions);
@@ -153,7 +155,11 @@ export const windowsOf = (look: UiLook) => {
         head,
         isGiven(over) && column(over, { gap: 8, pad: [top, INSIDE, 0, INSIDE] }),
         isGiven(body) &&
-          column(body, { pad: [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : RIM, INSIDE], scroll: {} }),
+          column(body, {
+            paint: reading ? look.surface.paper.rest : undefined,
+            pad: [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : RIM, INSIDE],
+            scroll: {},
+          }),
         hasFoot && line(),
         hasFoot && footOf(note, isGiven(actions) ? actions : undefined, width),
       ],

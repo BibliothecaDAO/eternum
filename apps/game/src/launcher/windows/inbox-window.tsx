@@ -99,6 +99,7 @@ const hungWindow = (
     const { foot } = placeMeasures(phone);
     const { most, tabs: across } = phone ? PHONE : COMPUTER;
     return frame({
+      reading: true,
       title: { spoken: words.inbox.title },
       cue: [row([head(phone)], { width: across })],
       closing: phone ? { label: words.close, iconUrl: iconUrl("close"), close } : undefined,

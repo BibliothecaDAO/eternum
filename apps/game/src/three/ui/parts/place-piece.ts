@@ -4,11 +4,8 @@ import { type BadgeOptions, cornerBadgeOf } from "./badge";
 import { LIT_ICON, litPartOf } from "./lit-part";
 import { plateOf } from "./plate";
 
-const PIECES = { left: "placeLeft", middle: "placeMiddle", right: "placeRight" } as const;
 const FAINT = 0.6;
 const WORD = { size: 12, line: 15 } as const;
-
-export type PlaceWay = keyof typeof PIECES;
 
 interface PlacePieceSize {
   width: number;
@@ -19,7 +16,6 @@ interface PlacePieceSize {
 }
 
 interface PlacePieceOptions {
-  way: PlaceWay;
   word: string;
   iconUrl: string;
   count?: BadgeOptions;
@@ -53,19 +49,16 @@ export const placePieceOf = (look: UiLook) => {
   const piece = (
     inside: readonly (UiNode | false | undefined)[],
     {
-      way,
-      chosen,
       key,
-      offset,
       element,
-    }: Pick<PlacePieceOptions, "way" | "chosen" | "key" | "offset"> & {
+    }: Pick<PlacePieceOptions, "key"> & {
       element?: UiElement;
     },
     { width, height }: Pick<PlacePieceSize, "width" | "height">,
-  ): UiBox => plate(stack(inside, { key, width, height, offset, element }), { face: PIECES[way], chosen });
+  ): UiBox => plate(stack(inside, { key, width, height, element }), { face: "block" });
 
   const pictureOverWord = (
-    options: Omit<PlacePieceOptions, "way" | "element">,
+    options: Omit<PlacePieceOptions, "element">,
     { width, height, icon, iconTop, wordFoot }: PlacePieceSize,
   ): UiBox[] => {
     const centred = (node: UiNode, top: number): UiBox => row([node], { width, justify: "center", offset: [0, top] });
@@ -79,7 +72,7 @@ export const placePieceOf = (look: UiLook) => {
     const { chosen, count } = options;
     const { width, height } = size;
     const inside = stack(pictureOverWord(options, size), { width, height });
-    const face = piece([chosen ? litPart(inside) : inside], { ...options, chosen: false, offset: undefined }, size);
+    const face = piece([chosen ? litPart(inside, "alone") : inside], options, size);
     return stack([face, count && cornerBadge(count, { right: width, stands: "joined" })], {
       width,
       height,
@@ -87,5 +80,5 @@ export const placePieceOf = (look: UiLook) => {
     });
   };
 
-  return { placePiece, piece, picture, pictureOverWord };
+  return { placePiece, piece };
 };

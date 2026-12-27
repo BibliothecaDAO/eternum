@@ -78,8 +78,7 @@ const matchFeet: PartSamples = (stand) =>
     ? [...footOn(360, true, [footPlace(RACE)])(stand), ...footOn(360, true, [])(stand)]
     : footOn(1024, false, [footPlace(RACE)])(stand);
 
-export const placeBarSamples: PartSamples = (stand) =>
-  stand.look.surface.placeLeft ? matchFeet(stand) : homeBars(stand);
+export const placeBarSamples: PartSamples = (stand) => ("mode" in stand.look ? matchFeet(stand) : homeBars(stand));
 
 export const wordPlateSamples: PartSamples = ({ kit }) => [
   kit.wordPlate({ word: SKINS.word, iconUrl: SKINS.iconUrl, press }),

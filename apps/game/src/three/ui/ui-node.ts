@@ -21,6 +21,7 @@ export interface UiGlow {
 }
 
 export interface UiInk {
+  paper?: UiColor;
   swaps: readonly (readonly [written: UiColor, shown: UiColor])[];
   edges: readonly UiGlow[];
 }
@@ -152,6 +153,7 @@ export interface UiImage extends UiPlacement {
   fill?: boolean;
   focus?: readonly [across: number, down: number];
   grey?: boolean;
+  sign?: boolean;
 }
 
 export interface UiRing extends UiPlacement {

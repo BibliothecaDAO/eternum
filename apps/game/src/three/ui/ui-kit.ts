@@ -34,7 +34,7 @@ import { plateOf, type PlateOptions, roomIn } from "./parts/plate";
 import { floatingOf } from "./parts/floating";
 import { cardsOf } from "./parts/card";
 import { confirmOf } from "./parts/confirm";
-import { APP_LOOKS, FINGER_PRESS, tintOf, type UiButtonKind, type UiLook, type UiTint, underTitle } from "./ui-look";
+import { APP_LOOK, FINGER_PRESS, tintOf, type UiButtonKind, type UiLook, type UiTint, underTitle } from "./ui-look";
 import { portraitOf } from "./parts/portrait";
 import { wordPlateOf } from "./parts/word-plate";
 import {
@@ -56,9 +56,7 @@ import {
 } from "./ui-node";
 import type { UiViewStyle } from "./ui-view";
 import { insideFrame } from "./ui-faces";
-import type { SkinName } from "./ui-skin";
 import { windowsOf } from "./ui-window";
-import { wornSkin } from "./worn-skin";
 
 const TIP_LINES_WIDTH = 264;
 const TIP_PAD: UiInsets = [8, 14, 8, 14];
@@ -479,39 +477,14 @@ export const kitOf = (look: UiLook) => {
 
 export { cssOf } from "./parts/drawn";
 export { COMPUTER_BAR, homeBarHeight, PHONE_BAR_HEIGHT, placeBarHang, type PlaceDoor } from "./parts/place-bar";
+export { PANE_LEAD } from "./parts/pane";
 export { COMPUTER_CORNER } from "./parts/place-corner";
 export type { FootPlace } from "./parts/place-foot";
 export { landmarkHeight, MAP_DISC_SIZE } from "./parts/map-label";
-type Kit = ReturnType<typeof kitOf>;
-type KitParts = Omit<Kit, "viewStyle">;
-
-const APP_KITS: Readonly<Record<SkinName, Kit>> = {
-  launcher: kitOf(APP_LOOKS.launcher),
-  match: kitOf(APP_LOOKS.match),
-};
-
-const asWornNow = <Name extends keyof KitParts>(part: Name): KitParts[Name] => {
-  const drawn = (...given: unknown[]) => (APP_KITS[wornSkin.now()][part] as (...given: unknown[]) => unknown)(...given);
-  return drawn as unknown as KitParts[Name];
-};
-
-const wornKit = () =>
-  Object.fromEntries(
-    (Object.keys(APP_KITS.launcher) as (keyof KitParts)[]).map((part) => [part, asWornNow(part)]),
-  ) as unknown as KitParts;
-
-export const appLook = (): UiLook => APP_LOOKS[wornSkin.now()];
-export const appViewStyle = (): UiViewStyle => APP_KITS[wornSkin.now()].viewStyle;
-export const { type: TYPE } = APP_LOOKS.launcher;
-export const TONE = Object.defineProperties(
-  {},
-  Object.fromEntries(
-    (Object.keys(APP_LOOKS.launcher.tone) as (keyof UiLook["tone"])[]).map((tone) => [
-      tone,
-      { enumerable: true, get: () => appLook().tone[tone] },
-    ]),
-  ),
-) as UiLook["tone"];
+const APP_KIT = kitOf(APP_LOOK);
+export const appLook = (): UiLook => APP_LOOK;
+export const appViewStyle = (): UiViewStyle => APP_KIT.viewStyle;
+export const { type: TYPE, tone: TONE } = APP_LOOK;
 export const {
   read,
   panel,
@@ -555,4 +528,4 @@ export const {
   shade,
   outlined,
   bigTitle,
-} = wornKit();
+} = APP_KIT;

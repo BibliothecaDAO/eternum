@@ -19,7 +19,7 @@ import { serviceFailure } from "./service-failure";
 const PICTURE = 44;
 const RECEIVED_PICTURE = 36;
 const PART_DATE = 78;
-const EMPTY = { picture: 72, faint: 0.45, air: 24 } as const;
+const EMPTY = { picture: 72, air: 24 } as const;
 const PAID = "paid";
 
 type Prize<Status extends SeasonRewardState["status"]> = Extract<SeasonRewardState, { status: Status }>;
@@ -158,7 +158,7 @@ const partLine = ({ key, title, detail, at }: ReceivedPart): UiBox =>
 const nothingReceived = (): UiBox =>
   column(
     [
-      image(COINS_PICTURE, EMPTY.picture, { opacity: EMPTY.faint, grey: true }),
+      image(COINS_PICTURE, EMPTY.picture),
       text(words.inbox.empty, TYPE.strong, TONE.ink, { align: "center" }),
       text(words.inbox.emptyLine, TYPE.label, TONE.muted, { align: "center" }),
     ],

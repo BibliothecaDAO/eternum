@@ -50,8 +50,7 @@ export interface UiPainter {
   mist(x: number, y: number, width: number, height: number, shown: UiMistShown, clip: UiClip): void;
   ring(x: number, y: number, ring: UiRing, clip: UiClip): void;
   line(x: number, y: number, line: string, node: UiText, clip: UiClip): void;
-  image(x: number, y: number, node: UiImage, clip: UiClip): void;
-  holds(rendered: UiRendered): boolean;
+  image(x: number, y: number, node: UiImage, clip: UiClip, ink?: UiColor): void;
   hasAllOf(draw: () => void): boolean;
 }
 
@@ -158,7 +157,6 @@ const FOCUS_TILE = tileOf({ face: "light" }, "rest");
 const POINTED_LIFT_PX = 3;
 const FOCUS_WIDTH_PX = 2;
 const ROUND_FOCUS_PX = 4;
-const FOCUS_GLOW_PX = 10;
 const CARET_WIDTH_PX = 1;
 const CARET_BLINK_MS = 530;
 const SELECTION_STRENGTH = 0.35;
@@ -604,7 +602,14 @@ export class UiView {
       if (!this.fonts.get(faceOfLetters(node.style))) return;
       return drawText(painter, { ...placed, node: this.lettered(node) }, y, clip);
     }
-    if (node.kind === "image") return painter.image(x, y, node.fill ? { ...node, width, height } : node, clip);
+    if (node.kind === "image")
+      return painter.image(
+        x,
+        y,
+        node.fill ? { ...node, width, height } : node,
+        clip,
+        node.sign ? this.ink?.paper : undefined,
+      );
     if (node.kind === "ring") return painter.ring(x, y, { ...node, color: inkedOn(node.color, this.ink) }, clip);
     if (node.kind === "rows") {
       for (const row of placed.children) this.drawPlaced(painter, row, shift, clip);
@@ -615,26 +620,29 @@ export class UiView {
     if (node.whenPointed && !this.isGroupPointed) return;
     if (!this.hasCome(painter, placed, shift, clip)) return;
     if (node.element?.layer && this.windowShare < 1) return this.drawMovingWindow(painter, placed, node, y, clip);
-    const paint = this.paintReady(painter, placed.id, node);
+    const paint = this.paintOf(placed.id, node);
     const pointedAt = this.pointedOf(node);
     const lit = paint?.rendered && pointedAt && placed.id !== this.held && node.paint;
     if (lit) {
-      const isReady = painter.holds(pointedAt);
-      const opacity = isReady ? this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0) : 0;
+      const opacity = this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0);
       const pointed = { ...lit, ...node.hover };
       if (opacity < 1) painter.plate(x, y, width, height, lit, clip);
       if (opacity > 0)
         painter.moved({ x: 0, y: 0, scale: 1, strength: opacity }, () =>
           painter.plate(x, y, width, height, pointed, clip),
         );
-    } else if (paint) painter.plate(x, y, width, height, paint, clip);
+    } else if (paint) {
+      const shown =
+        this.ink?.paper && paint.fill && !paint.rendered ? { ...paint, fill: inkedOn(paint.fill, this.ink) } : paint;
+      painter.plate(x, y, width, height, shown, clip);
+    }
     const depth = paint?.sinks ? this.falls.depthOf(placed.id, placed.id === this.held) : 0;
     if (paint?.pressed && depth > 0 && depth < 1) {
       const leaving = { ...paint, ...paint.pressed };
       painter.moved({ x: 0, y: 0, scale: 1, strength: depth }, () => painter.plate(x, y, width, height, leaving, clip));
     }
     const mist =
-      paint?.mist && !paint.rendered?.tile ? this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node)) : null;
+      paint?.mist && !paint.rendered ? this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node)) : null;
     if (mist) painter.mist(x, y, width, height, mist, clip);
     const { ink } = this;
     this.ink = paint?.letters ?? ink;
@@ -668,16 +676,6 @@ export class UiView {
     return this.hasMouse ? hover?.rendered : undefined;
   }
 
-  private paintReady(painter: UiPainter, id: string, node: UiBox): UiPaint | undefined {
-    const asked = this.paintOf(id, node);
-    const rest = node.paint?.rendered;
-    if (!rest) return asked;
-    const pointed = this.pointedOf(node);
-    const held = [rest, pointed, node.paint?.pressed?.rendered].filter((state) => state && painter.holds(state));
-    if (held.includes(asked?.rendered)) return asked;
-    return { ...asked, rendered: id === this.hovered && held.includes(pointed) ? pointed : rest };
-  }
-
   private drawMovingWindow(painter: UiPainter, placed: UiPlaced, ground: UiBox, y: number, clip: UiClip): void {
     const { x, width, height } = placed;
     const { paint } = ground;
@@ -705,7 +703,7 @@ export class UiView {
     return {
       ...node,
       color: inkedOn(node.color, this.ink),
-      style: style.glow ? style : { ...style, glow: this.ink.edges },
+      style: style.glow && !this.ink.paper ? style : { ...style, glow: this.ink.edges },
     };
   }
 
@@ -814,13 +812,17 @@ export class UiView {
     const pinned = pinnedIn(placed);
     const pin = pinned ? pinShift(placed, offset) : 0;
     const room = scrollRoom(placed);
+    const inset = this.ink?.paper && placed.node.kind === "box" ? Math.min(...(placed.node.pad ?? [0])) : 0;
+    const from = y + inset;
+    const to = y + placed.height - inset;
+    const after = this.ink?.paper ? FADE_PX.down.before : FADE_PX.down.after;
     const fade = {
-      from: y,
+      from,
       before: pin > 0 ? 0 : clamp(offset, 0, FADE_PX.down.before),
-      to: y + placed.height,
-      after: pin < 0 ? 0 : clamp(room - offset, 0, FADE_PX.down.after),
+      to,
+      after: pin < 0 ? 0 : clamp(room - offset, 0, after),
     };
-    const list = { ...inside, fade };
+    const list = { ...inside, top: Math.max(inside.top, from), bottom: Math.min(inside.bottom, to), fade };
     for (const child of placed.children) this.drawPlaced(painter, child, shift - offset, list);
     if (pinned && pin !== 0) this.drawPlaced(painter, pinned, shift - offset + pin, inside);
     if (room <= 0) return;
@@ -830,23 +832,20 @@ export class UiView {
       y + 2 + ((placed.height - thumb - 4) * offset) / room,
       SCROLLBAR_WIDTH_PX,
       thumb,
-      { fill: this.style.scrollbar, radius: SCROLLBAR_WIDTH_PX / 2 },
+      { fill: inkedOn(this.style.scrollbar, this.ink), radius: SCROLLBAR_WIDTH_PX / 2 },
       inside,
     );
   }
 
   private drawFocus(painter: UiPainter, placed: UiPlaced, y: number, paint: UiPaint | undefined, clip: UiClip): void {
-    if (paint?.rendered?.tile)
-      return painter.plate(placed.x, y, placed.width, placed.height, { rendered: FOCUS_TILE }, clip);
+    if (paint?.rendered) return painter.plate(placed.x, y, placed.width, placed.height, { rendered: FOCUS_TILE }, clip);
     const radius = paint?.radius ?? 0;
     painter.plate(
       placed.x - FOCUS_WIDTH_PX,
       y - FOCUS_WIDTH_PX,
       placed.width + FOCUS_WIDTH_PX * 2,
       placed.height + FOCUS_WIDTH_PX * 2,
-      paint?.rendered
-        ? { glow: { color: this.style.focus, radius: FOCUS_GLOW_PX }, radius: FOCUS_GLOW_PX }
-        : { border: this.style.focus, borderWidth: FOCUS_WIDTH_PX, radius: radius + FOCUS_WIDTH_PX },
+      { border: this.style.focus, borderWidth: FOCUS_WIDTH_PX, radius: radius + FOCUS_WIDTH_PX },
       clip,
     );
   }

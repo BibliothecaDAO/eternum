@@ -3,11 +3,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { button, list, panel, TYPE, appViewStyle } from "./ui-kit";
+import { button, frame, paragraph, list, panel, TYPE, appViewStyle } from "./ui-kit";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import {
   column,
+  colorOf,
   image,
   input,
   row,
@@ -19,7 +20,7 @@ import {
   type UiStanding,
   type UiPaint,
 } from "./ui-node";
-import type { UiRendered } from "./ui-tile";
+import { tileOf } from "./ui-tile";
 import { textLines, textWidth } from "./ui-type";
 import { type UiPainter, UiView } from "./ui-view";
 
@@ -160,7 +161,6 @@ const drawn = async (node: UiNode) => {
   const lines: { line: string; x: number }[] = [];
   const pictures: { width: number; height: number }[] = [];
   const painter: UiPainter = {
-    holds: () => true,
     hasAllOf: () => true,
     plate: () => {},
     mist: () => {},
@@ -305,7 +305,6 @@ it("makes a tip card no taller than its words need at the card's own width", () 
   const words = "Its troops leave with the army at nightfall";
   const heights: number[] = [];
   const painter: UiPainter = {
-    holds: () => true,
     hasAllOf: () => true,
     moved: (_by, draw) => draw(),
     plate: (_x, _y, _width, height) => heights.push(height),
@@ -324,7 +323,6 @@ it("makes a tip card no taller than its words need at the card's own width", () 
 it("opens a tip on a press of what only tells, and never on a press of what acts or of a part inside it", () => {
   let drawn = 0;
   const painter: UiPainter = {
-    holds: () => true,
     hasAllOf: () => true,
     moved: (_by, draw) => draw(),
     plate: () => (drawn += 1),
@@ -382,7 +380,6 @@ it("draws what a view holds where the view stands, its named parts with it, and 
   const moves: unknown[] = [];
   const lines: string[] = [];
   const painter: UiPainter = {
-    holds: () => true,
     hasAllOf: () => true,
     moved: (by, draw) => (moves.push(by), draw()),
     plate: () => {},
@@ -511,27 +508,13 @@ it("lets a press through a part that draws nothing and does nothing, and keeps o
   expect(surface.querySelector("button")!.style.pointerEvents).toBe("auto");
 });
 
-it("takes presses on a rendered button's hexagon, so tiles that lock together do not cover each other", () => {
-  const face = { left: 0, top: 0, width: 364, height: 305 };
-  const paint: UiPaint = { rendered: { url: "/tile.webp", face, ends: [133, 133] } };
-  const press = { tag: "button", label: "Shop", press: () => {} } as const;
-  view.show(() => row([column([], { width: 120, height: 104, paint, element: press })], { align: "start" }));
-  const { clipPath } = surface.querySelector("button")!.style;
-  const corners = "30px 0px,90px 0px,120px 52px,90px 104px,30px 104px,0px 52px";
-  expect(clipPath.replaceAll(", ", ",")).toBe(`polygon(${corners})`);
-});
-
-it("takes presses on a chevron's point and not in its notch, and on the whole of a piece with straight sides", () => {
-  const drawn = { url: "/piece.webp", face: { left: 0, top: 0, width: 475, height: 210 }, ends: [95, 95] } as const;
-  const pressed = (rendered: UiRendered) => {
-    const element = { tag: "button", label: "Shop", press: () => {} } as const;
-    view.show(() => row([column([], { width: 120, height: 60, paint: { rendered }, element })], { align: "start" }));
-    return surface.querySelector("button")!.style.clipPath.replaceAll(", ", ",");
-  };
-  expect(pressed({ ...drawn, tips: [70, -70] })).toBe(
-    "polygon(20px 0px,120px 0px,100px 30px,120px 60px,20px 60px,0px 30px)",
+it("takes presses inside the eight edges of the painted tile", () => {
+  const paint = { rendered: tileOf({ face: "stone" }, "rest") };
+  const element = { tag: "button", label: "Shop", press: () => {} } as const;
+  view.show(() => row([column([], { width: 120, height: 60, paint, element })], { align: "start" }));
+  expect(surface.querySelector("button")!.style.clipPath.replaceAll(", ", ",")).toBe(
+    "polygon(8px 0px,112px 0px,120px 8px,120px 52px,112px 60px,8px 60px,0px 52px,0px 8px)",
   );
-  expect(pressed({ ...drawn, nine: { tops: [50, 50], pixels: 2.5, rim: 3 } })).toBe("");
 });
 
 it("lets a sinking button fall with its word at once and rise again", async () => {
@@ -554,42 +537,6 @@ it("lets a sinking button fall with its word at once and rise again", async () =
   expect(wordTop()).toBe(rest + 4);
   point("pointerup");
   await vi.waitFor(() => expect(wordTop()).toBe(rest));
-});
-
-it("asks for a button's pointed picture once a mouse moves on the page, for the others at rest, and keeps the one it shows until the next is ready", async () => {
-  const face = { left: 0, top: 0, width: 120, height: 40 };
-  const picture = (url: string) => ({ rendered: { url, face, ends: [20, 20] as [number, number] } });
-  const paint: UiPaint = { ...picture("/rest.webp"), pressed: picture("/pressed.webp") };
-  const element = { tag: "button", label: "Play", press: () => {} } as const;
-  view.show(() =>
-    row([column([], { width: 120, height: 40, paint, hover: picture("/pointed.webp"), element })], { align: "start" }),
-  );
-  const ready = new Set(["/rest.webp"]);
-  const asked = new Set<string>();
-  const shown = () => {
-    let url: string | undefined;
-    view.draw({
-      ...NOTHING_DRAWN,
-      holds: (state) => (asked.add(state.url), ready.has(state.url)),
-      plate: (_x, _y, _width, _height, { rendered }) => void (url = rendered?.url ?? url),
-    });
-    return url;
-  };
-  const point = (type: string) =>
-    surface
-      .querySelector("button")!
-      .dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true }), { pointerId: 1, pointerType: "mouse" }));
-  expect(shown()).toBe("/rest.webp");
-  expect([...asked].sort()).toEqual(["/pressed.webp", "/rest.webp"]);
-  point("pointermove");
-  expect(shown()).toBe("/rest.webp");
-  expect(asked).toContain("/pointed.webp");
-  ready.add("/pointed.webp");
-  expect(shown()).toBe("/pointed.webp");
-  point("pointerdown");
-  expect(shown()).toBe("/pointed.webp");
-  ready.add("/pressed.webp");
-  expect(shown()).toBe("/pressed.webp");
 });
 
 it("keeps a long tip inside a page narrower than the tip's widest", () => {
@@ -641,7 +588,6 @@ it("keeps a chat on its newest line, says when the reader leaves it or comes bac
       plate: () => {},
       ring: () => {},
       mist: () => {},
-      holds: () => true,
       hasAllOf: () => true,
       moved: (_by, draw) => draw(),
       image: () => {},
@@ -777,4 +723,47 @@ it("keeps every key and press that comes before the next picture", async () => {
     await isAnswered(next);
     expect(field.value).toBe(String(next));
   }
+});
+
+it("prints the reading body and its links in dark ink while keeping the title, close and picture in colour", async () => {
+  const { tone, skin } = APP_LOOK;
+  const paper = skin.letters.paper!;
+  view.show(() =>
+    column([
+      frame({
+        reading: true,
+        title: "Ledger",
+        closing: { label: "Shut", iconUrl: "/shut.webp", close: () => {} },
+        width: 300,
+        maxHeight: 240,
+        body: [
+          image("/seal.webp", 24),
+          text("Entry", TYPE.body, tone.muted),
+          paragraph({ parts: [{ link: "Source", href: "/" }] }),
+        ],
+      }),
+    ]),
+  );
+  await vi.waitFor(() => {
+    const words = new Map<string, UiColor>();
+    const faces: string[] = [];
+    const pictures: unknown[] = [];
+    view.draw({
+      ...NOTHING_DRAWN,
+      plate: (_x, _y, _width, _height, { rendered }) => {
+        if (rendered) faces.push(rendered.url);
+      },
+      line: (_x, _y, line, node) => void words.set(line, node.color),
+      image: (_x, _y, { url, grey, opacity }) => void pictures.push([url, grey ?? false, opacity ?? 1]),
+    });
+    expect(words.get("Ledger")).toEqual(tone.ink);
+    expect(words.get("Entry")).toEqual(colorOf(paper.muted));
+    expect(words.get("Source")).toEqual(colorOf(paper.ink));
+    expect(faces).toEqual([
+      APP_LOOK.surface.pane.rest.rendered!.url,
+      APP_LOOK.close.rest.url,
+      APP_LOOK.surface.paper.rest.rendered!.url,
+    ]);
+    expect(pictures).toEqual([["/seal.webp", false, 1]]);
+  });
 });

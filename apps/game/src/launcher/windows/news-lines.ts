@@ -3,9 +3,9 @@ import { formatContentDay } from "@bibliothecadao/types";
 import { DOCS_ADDRESS } from "@/config/app-address";
 import { frontierChanges, frontierNotes } from "@/shell/news/newest-note";
 import { PATCH_KINDS, type PatchChange, type PatchNote } from "@/shell/news/patch-note";
-import { icon, paneGroup, paneLine, paragraph, rule, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { PANE_LEAD, paneGroup, paneLine, paragraph, rule, TONE, TYPE } from "@/three/ui/ui-kit";
+import { image, column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { iconDefinition, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 const CHANGE_ICON = 32;
@@ -20,10 +20,13 @@ interface OpenNote {
 export const newsLines = (view: OpenNote): UiChildren =>
   frontierNotes.flatMap((note, index) => [index > 0 && rule(), noteLine(note, view)]);
 
+const signOrPainting = (name: IconMeaning, size: number) =>
+  image(iconUrl(name), size, { sign: iconDefinition(name).family === "Controls" });
+
 const noteLine = (note: PatchNote, { open, toggle, newDate }: OpenNote): UiBox =>
   paneLine({
     key: note.date,
-    lead: iconUrl(frontierChanges(note)[0]!.icon),
+    lead: signOrPainting(frontierChanges(note)[0]!.icon, PANE_LEAD),
     title: note.title,
     detail: note.summary,
     mark: column(
@@ -57,7 +60,7 @@ const changeRows = (changes: readonly PatchChange[]): UiBox[] =>
 const changeRow = ({ icon: picture, title, line, from, to }: PatchChange): UiBox =>
   row(
     [
-      icon(iconUrl(picture), CHANGE_ICON),
+      signOrPainting(picture, CHANGE_ICON),
       column(
         [
           text(title, TYPE.labelStrong, TONE.ink),
@@ -71,7 +74,10 @@ const changeRow = ({ icon: picture, title, line, from, to }: PatchChange): UiBox
   );
 
 const move = (from: string, to: string): UiBox =>
-  row([text(from, TYPE.label, TONE.muted), icon(iconUrl("arrow-right"), ARROW), text(to, TYPE.labelStrong, TONE.ink)], {
-    gap: 4,
-    align: "center",
-  });
+  row(
+    [text(from, TYPE.label, TONE.muted), signOrPainting("arrow-right", ARROW), text(to, TYPE.labelStrong, TONE.ink)],
+    {
+      gap: 4,
+      align: "center",
+    },
+  );

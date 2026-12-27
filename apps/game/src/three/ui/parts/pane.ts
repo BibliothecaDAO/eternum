@@ -42,7 +42,7 @@ interface PaneGroupOptions {
   maxHeight?: number;
 }
 
-const LEAD = 26;
+export const PANE_LEAD = 26;
 const LEAST_LINE = 36;
 const GAP = 10;
 const SIDE = 6;
@@ -132,8 +132,8 @@ export const paneOf = (look: UiLook) => {
     const besideControls = isPressed && controls.children.length > 0;
     const named = row(
       [
-        row([typeof lead === "string" ? image(lead, LEAD, { opacity: faint ? FAINT : 1 }) : lead], {
-          width: Math.max(LEAD + 2, typeof lead === "string" ? 0 : (lead.width ?? 0)),
+        row([typeof lead === "string" ? image(lead, PANE_LEAD, { opacity: faint ? FAINT : 1 }) : lead], {
+          width: Math.max(PANE_LEAD + 2, typeof lead === "string" ? 0 : (lead.width ?? 0)),
           height: LEAST_LINE,
           align: "center",
           justify: "center",

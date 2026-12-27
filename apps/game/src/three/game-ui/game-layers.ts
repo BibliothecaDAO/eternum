@@ -1,13 +1,12 @@
 import type { SoundId } from "@/audio/config/registry";
 import { playSound } from "@/audio/sound-cues";
 import { HUD_QUERIES } from "@/tokens";
-import type { SkinName } from "@/three/ui/ui-skin";
 import type { UiVoice } from "@/three/ui/ui-node";
 import type { UiLayer } from "@/three/ui/ui-stage";
 import { UiView, type UiViewStyle } from "@/three/ui/ui-view";
 import { WindowMove } from "@/three/ui/window-move";
 
-import { hudScaleFor } from "./hud-scale";
+import { hudScaleFor, type HudSurface } from "./hud-scale";
 import { scaledPainter } from "./scaled-painter";
 
 const VOICES: Record<UiVoice, SoundId> = {
@@ -63,7 +62,7 @@ interface Size {
 
 const depthOf = (name: GameLayerName): number => GAME_LAYERS.indexOf(name);
 
-const scaleOf = ({ width, height }: Size, face: SkinName): number =>
+const scaleOf = ({ width, height }: Size, face: HudSurface): number =>
   window.matchMedia(HUD_QUERIES.desktop).matches ? hudScaleFor(width, height, face) : 1;
 
 export class GameLayers {
@@ -76,7 +75,7 @@ export class GameLayers {
   constructor(
     private readonly hostStyle: string,
     readonly sounds: LayerSounds,
-    private readonly face: SkinName,
+    private readonly face: HudSurface,
   ) {}
 
   private get host(): HTMLElement {

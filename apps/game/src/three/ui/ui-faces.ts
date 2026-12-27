@@ -1,16 +1,7 @@
-import { kitPiece } from "../constants/kit-pictures";
 import { MIST_TINTS, type UiMist } from "./ui-mist-look";
 import { colorOf, type UiInk, type UiInsets, type UiPaint } from "./ui-node";
-import {
-  type DiscName,
-  type SkinFace,
-  type SkinState,
-  type SkinName,
-  type SurfacesOf,
-  UI_SKINS,
-  type UiSkin,
-} from "./ui-skin";
-import type { UiRendered } from "./ui-tile";
+import { type DiscName, type SkinFace, type SkinState, type SurfacesOf, UI_SKIN, type UiSkin } from "./ui-skin";
+import { tileOf, type UiRendered } from "./ui-tile";
 
 export type UiFace = Readonly<Record<Exclude<SkinState, "pressed">, UiPaint>>;
 
@@ -46,37 +37,36 @@ const lightOf = (name: string | undefined): UiMist | undefined => {
 const inEach = <Name extends string, Given, Told>(given: Readonly<Record<Name, Given>>, told: (given: Given) => Told) =>
   Object.fromEntries(Object.entries<Given>(given).map(([name, each]) => [name, told(each)])) as Record<Name, Told>;
 
-const onEachSurface = <Told>({ surface }: UiSkin, told: (face: SkinFace) => Told) =>
-  inEach(surface as Readonly<Record<string, SkinFace>>, told) as SurfacesOf<Told>;
+const onEachSurface = <Told>({ surface }: UiSkin, told: (face: SkinFace) => Told) => inEach(surface, told);
 
-const facesOf = (name: SkinName, skin: UiSkin): UiFaces => {
+const facesOf = (skin: UiSkin): UiFaces => {
   const inkOf = (letters: string): UiInk => {
     const written = skin.letters[letters];
-    if (!written) throw new Error(`The ${name}'s look has no letters called ${letters}`);
+    if (!written) throw new Error(`The kit has no letters called ${letters}`);
+    const paper = letters === "paper";
     return {
-      swaps: [
-        [colorOf(skin.tone.ink), colorOf(written.ink)],
-        [colorOf(skin.tone.muted), colorOf(written.muted)],
-      ],
+      paper: paper ? colorOf(written.ink) : undefined,
+      swaps: paper
+        ? [
+            [colorOf(skin.tone.well), colorOf("#fff2cf")],
+            [colorOf(skin.tone.divider), colorOf(written.ink)],
+            [colorOf(skin.tone.muted), colorOf(written.muted)],
+            ...[skin.tone.ink, skin.tone.accent, skin.tone.gold, skin.tone.bad, skin.tone.warn, skin.tone.good].map(
+              (tone) => [colorOf(tone), colorOf(written.ink)] as const,
+            ),
+          ]
+        : [
+            [colorOf(skin.tone.ink), colorOf(written.ink)],
+            [colorOf(skin.tone.muted), colorOf(written.muted)],
+          ],
       edges: written.edges.map(({ color, radius, y }) => ({ color: colorOf(color), radius, y })),
     };
   };
 
-  const pictureOf = (piece: string, state: SkinState): UiRendered => {
-    const drawn = kitPiece(name, piece);
-    return drawn[state] ?? drawn.rest;
-  };
-
-  const renderedIn = (state: SkinState, piece: string, { tall, small }: SkinFace): UiRendered => ({
-    ...pictureOf(piece, state),
-    tall: tall && { over: tall.over, as: pictureOf(tall.piece, state) },
-    small: small && { under: small.under, as: pictureOf(small.piece, state) },
-  });
-
   const paintIn = (state: SkinState, face: SkinFace, radius: number): UiPaint => {
-    const { piece, shown = state, letters, fill, fillTo, line, lineWidth } = { ...face, ...face.states?.[state] };
+    const { tile, letters, fill, fillTo, line, lineWidth } = { ...face, ...face.states?.[state] };
     return {
-      rendered: piece === undefined ? undefined : renderedIn(shown, piece, face),
+      rendered: tile && tileOf({ face: tile }, state),
       fill: colourOf(fill),
       fillTo: colourOf(fillTo),
       border: colourOf(line),
@@ -98,17 +88,14 @@ const facesOf = (name: SkinName, skin: UiSkin): UiFaces => {
     };
   };
 
-  const { rest, hover = rest, pressed = rest } = kitPiece(name, "close");
+  const close = (state: SkinState) => tileOf({ face: "slate", crossed: true }, state);
   return {
     surface: onEachSurface(skin, (face) => faceOf(face, FACE_RADIUS)),
     frame: onEachSurface(skin, ({ edge = 0 }) => edge),
     ends: onEachSurface(skin, ({ ends = 0 }) => ends),
     disc: inEach(skin.disc, (face) => faceOf(face, Infinity)),
-    close: { rest, hover, pressed },
+    close: { rest: close("rest"), hover: close("hover"), pressed: close("pressed") },
   };
 };
 
-export const KIT_FACES: Readonly<Record<SkinName, UiFaces>> = {
-  launcher: facesOf("launcher", UI_SKINS.launcher),
-  match: facesOf("match", UI_SKINS.match),
-};
+export const KIT_FACES = facesOf(UI_SKIN);

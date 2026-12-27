@@ -4,7 +4,6 @@ import { env } from "../../env";
 
 import { GameInterface } from "./game-ui/game-interface";
 import { forwardLayers, gameLayers, launcherLayers } from "./game-ui/game-layers";
-import { wornSkin } from "./ui/worn-skin";
 import { Travel } from "./launcher/travel";
 import type { Lens } from "./map-finish";
 import type { PipelineCompilingRenderer } from "./pipeline-compiler";
@@ -116,7 +115,6 @@ export class AppScreen {
     this.renderer.domElement.style.display = holder ? "" : "none";
     const layers = holder === "place" ? launcherLayers : gameLayers;
     this.interface.bringForward(layers);
-    wornSkin.standIn(holder === "match" ? "match" : "launcher");
     forwardLayers.bring(layers);
     gameLayers.setShown(holder === "match");
     launcherLayers.setShown(holder === "place");

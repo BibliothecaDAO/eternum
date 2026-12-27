@@ -38,7 +38,6 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
     glow: style.glow?.map(glowBy),
   });
   return {
-    holds: (rendered) => painter.holds(rendered),
     hasAllOf: (draw) => painter.hasAllOf(draw),
     moved: ({ x, y, scale: zoom, strength }, draw) => {
       const within = moving;
@@ -68,12 +67,13 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
     line: (x, y, line, node, clip) => {
       painter.line(by(x), by(y), line, { ...node, style: styleBy(node.style) }, clipBy(clip));
     },
-    image: (x, y, node, clip) =>
+    image: (x, y, node, clip, ink) =>
       painter.image(
         by(x),
         by(y),
         { ...node, width: by(node.width), height: by(node.height), radius: node.radius && by(node.radius) },
         clipBy(clip),
+        ink,
       ),
   };
 }

@@ -14,7 +14,6 @@ const VIEW_STYLE = kitOf(hudLook("frontier", false)).viewStyle;
 const plates: number[][] = [];
 let isPictureComing = false;
 const painter: UiPainter = {
-  holds: () => true,
   hasAllOf: (draw) => {
     const before = plates.length;
     draw();
