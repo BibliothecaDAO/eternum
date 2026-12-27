@@ -30,7 +30,7 @@ interface Answered {
 interface ComposerOptions {
   conversation: string;
   to: string;
-  players: readonly Omit<MentionablePlayer, "portrait">[];
+  players: readonly MentionablePlayer[];
   disabled: boolean;
   away?: boolean;
   answered: Answered | null;

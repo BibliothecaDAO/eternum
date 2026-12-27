@@ -2,7 +2,7 @@ import { type PlayerNames, usePlayerNames } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { useRealmsAccountOf } from "@/shell/herald";
 import { UNCLAIMED_NAME } from "@bibliothecadao/types";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 /**
  * Chat names its players by their Realms id, while identity keys every name and portrait by the player's account on our
@@ -20,14 +20,18 @@ interface ChatPeople {
 
 const isHex = (value: string): boolean => /^0x[0-9a-fA-F]+$/.test(value);
 
+export const useChatAccountOf = (): ChatPeople["accountOf"] => {
+  const realmsAccountOf = useRealmsAccountOf();
+  return useCallback((playerId) => (isHex(playerId) ? realmsAccountOf(playerId) : null), [realmsAccountOf]);
+};
+
 export const useChatPeople = (): ChatPeople => {
-  const accountOf = useRealmsAccountOf();
+  const accountOf = useChatAccountOf();
   const names = usePlayerNames();
   return useMemo(() => chatPeople(accountOf, names), [accountOf, names]);
 };
 
-const chatPeople = (realmsAccountOf: (realmsId: string) => string | null, names: PlayerNames): ChatPeople => {
-  const accountOf = (playerId: string) => (isHex(playerId) ? realmsAccountOf(playerId) : null);
+const chatPeople = (accountOf: ChatPeople["accountOf"], names: PlayerNames): ChatPeople => {
   return {
     accountOf,
     nameOf: (playerId, displayName) => {

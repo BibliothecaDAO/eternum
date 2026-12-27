@@ -5,7 +5,6 @@ import { getActiveGame } from "@/runtime/world/store";
 import { useRealmsAccountOf } from "@/shell/herald";
 import { getBlockTimestamp, isRealmCategory } from "@bibliothecadao/eternum";
 import { usePlayers } from "@/hooks/use-player-profile";
-import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { type ReactNode, useMemo } from "react";
 
 import { placeOnMap, sharedPlaceOf } from "../model/place";
@@ -32,7 +31,6 @@ export const GameChatMap = ({ children }: { children: ReactNode }) => {
           : [
               {
                 name: player.name,
-                portrait: playerPortraitUrl(player.address, player.portrait),
                 aspect: playerAspectOf(playerAspects, player.address),
               },
             ],

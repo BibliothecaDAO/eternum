@@ -83,6 +83,61 @@ it("answers a message with its words over the field, sends the reply, and leaves
   expect(chat.field(FIELD)!.value).toBe("");
 });
 
+const HISTORY = Array.from({ length: 50 }, (_, index) =>
+  said(`h${index}`, index % 2 ? CORWINS : ALDRICS, `line ${index}`, index),
+);
+const idsFrom = (index: number) => HISTORY.slice(index).map(({ id }) => id);
+const openFullRoom = async (...later: ReturnType<typeof said>[]) => {
+  await chat.close();
+  server.asked = [];
+  server.room = (cursor) =>
+    cursor
+      ? { messages: LINES.toReversed(), nextCursor: null }
+      : { messages: [...later, ...HISTORY.toReversed()], nextCursor: "h0" };
+  chat = await openChatWindow(server);
+};
+const olderAsked = () => server.asked.flatMap(({ cursor }) => cursor ?? []);
+const scrollUp = () =>
+  act(async () => {
+    const line = chat.message(chat.lineIds()[0]!);
+    const finger = (type: string, clientY: number) =>
+      line.dispatchEvent(
+        Object.assign(new MouseEvent(type, { bubbles: true, clientX: 180, clientY }), {
+          pointerId: 1,
+          pointerType: "touch",
+        }),
+      );
+    finger("pointerdown", 400);
+    finger("pointermove", 420);
+    finger("pointermove", 3_000);
+    finger("pointercancel", 3_000);
+  });
+
+it("draws a full room's newest lines first, then its older ones as the player scrolls up, then asks for more", async () => {
+  await openFullRoom();
+  const opened = chat.lineIds();
+  expect(opened.length).toBeLessThan(25);
+  expect(opened).toEqual(idsFrom(50 - opened.length));
+  await scrollUp();
+  const scrolled = chat.lineIds();
+  expect(scrolled.length).toBeGreaterThan(opened.length);
+  expect(scrolled).toEqual(idsFrom(50 - scrolled.length));
+  expect(olderAsked()).toEqual([]);
+  while (chat.lineIds()[0] !== "h0" && chat.lineIds()[0] !== "m1") await scrollUp();
+  await scrollUp();
+  expect(olderAsked()).toEqual(["h0"]);
+});
+
+it("draws back to an older line a reply answers, when its quote is pressed", async () => {
+  const answer = said("answer", CORWINS, "found it", 55, {
+    replyTo: { id: "h3", playerId: CORWIN, excerpt: "line 3" },
+  });
+  await openFullRoom(answer);
+  expect(chat.lineIds()).not.toContain("h3");
+  await pressIn("answer", "line 3");
+  expect(chat.lineIds()).toEqual([...idsFrom(3), "answer"]);
+});
+
 it("puts a reply away with its cross, and sends what follows as a plain message", async () => {
   await reply("m2");
   await chat.press(words.chat.cancelReply);

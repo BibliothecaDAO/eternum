@@ -43,8 +43,7 @@ export interface ChatMap {
   realmOf: (playerId: string) => SharedPlace | null;
   aspectOf: (playerId: string) => AspectId | null;
   sealOf: (playerId: string) => boolean;
-  /** The game's registered players with a claimed name, each with their portrait: whom chat mentions in a game. */
-  players: readonly { name: string; portrait: string | null; aspect?: AspectId | null }[];
+  players: readonly { name: string; aspect?: AspectId | null }[];
 }
 
 export type ReadPlace = (place: SharedPlace) => PlaceReading;
