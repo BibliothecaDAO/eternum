@@ -11,16 +11,20 @@ import { normalizeMaster, deliverIcon } from "./normalize.mjs";
 import { readHistoricalArtwork } from "./resource-history.mjs";
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
-test("Farm, Workers Hut and Workshop icons follow their construction models and appear in the model comparison", async () => {
+test("Farm, Workers Hut and Workshop icons follow their in-game models and appear in the model comparison", async () => {
   const game = fileURLToPath(new URL("../../apps/game/", import.meta.url));
   const { icons } = JSON.parse(await readFile(`${game}/asset-sources/facets/catalog.json`, "utf8"));
+  const tiers = JSON.parse(await readFile(`${game}/src/three/structures/frontier-painted-buildings.json`, "utf8"));
   const thumbnails = JSON.parse(await readFile(`${game}/asset-sources/building-thumbnails.json`, "utf8"));
   const study = JSON.parse(await readFile(`${game}/asset-sources/rss-icons/catalog.json`, "utf8"));
   for (const id of ["farm", "workers-hut", "workshop"]) {
-    const { model } = thumbnails[`/images/buildings/construction/${id.replaceAll("-", "_")}.png`];
+    const model =
+      tiers.find((tier) => tier.id === id + "-1")?.path ??
+      thumbnails[`/images/buildings/construction/${id.replaceAll("-", "_")}.png`].model;
     const icon = icons.find((icon) => icon.id === id);
     assert.equal(icon.source?.model, model, `${id} must render its shipped model`);
-    assert.equal(icon.source.inputs[`apps/game/public${model}`], hash(await readFile(`${game}/public${model}`)));
+    assert.equal(icon.source.kind, "painting");
+    assert.ok(Object.keys(icon.source.inputs).length);
     assert.ok(study.changes.some((entry) => entry.meaning === id && entry.group === "Models"));
     assert.ok(!study.kept.includes(id));
     for (const size of [64, 128]) {

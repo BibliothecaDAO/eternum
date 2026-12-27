@@ -1,3 +1,4 @@
+import { SHOP_PACKS, isPackForSale } from "@bibliothecadao/eternum/game-client";
 import { armyFaceMeaning } from "./army-face";
 import { describe, expect, it } from "vitest";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
@@ -29,6 +30,8 @@ import {
   realmMarkerMeaning,
   RELIC_KINDS,
   relicMeaning,
+  shopPackArt,
+  shopPackMeaning,
   storyMeaning,
   structureMeaning,
   troopMeaning,
@@ -38,6 +41,12 @@ import {
 } from "./domain-icon-meaning";
 import { realmSkinPainting } from "./home-icons";
 import { iconDefinition, resourceMeaning } from "./icon-meaning";
+
+it("gives every pack its own shelf painting and a product or realm meaning", () => {
+  const packs = Object.keys(SHOP_PACKS).filter(isPackForSale);
+  expect(new Set(packs.map(shopPackArt)).size).toBe(packs.length);
+  for (const pack of packs) expect(iconDefinition(shopPackMeaning(pack)).art).toMatch(/^(pack-|item-|realm-)/);
+});
 
 describe("story icon meanings", () => {
   it("paints every story the game can emit, and refuses one it cannot", () => {

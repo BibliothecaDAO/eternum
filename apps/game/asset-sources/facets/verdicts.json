@@ -33,11 +33,11 @@
   },
   "faceted/camp": {
     "verdict": "beats shipped",
-    "reason": "Camp keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Conscription Camp follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/hyperstructure": {
     "verdict": "beats shipped",
-    "reason": "Hyperstructure keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Hyperstructure follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/chest": {
     "verdict": "equal",
@@ -121,7 +121,7 @@
   },
   "faceted/map-mine": {
     "verdict": "beats shipped",
-    "reason": "Mine keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Mine marker follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/coal": {
     "verdict": "equal",
@@ -585,7 +585,7 @@
   },
   "faceted/portal": {
     "verdict": "beats shipped",
-    "reason": "Portal keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Portal follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/relics": {
     "verdict": "beats shipped",
@@ -609,7 +609,7 @@
   },
   "faceted/shrine": {
     "verdict": "beats shipped",
-    "reason": "Shrine keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Shrine follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/well": {
     "verdict": "beats shipped",
@@ -621,7 +621,7 @@
   },
   "faceted/ruin": {
     "verdict": "beats shipped",
-    "reason": "Ruin keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Ruin follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/rift": {
     "verdict": "beats shipped",
@@ -645,31 +645,27 @@
   },
   "faceted/farm": {
     "verdict": "beats shipped",
-    "reason": "Farm keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Farm follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/workshop": {
     "verdict": "beats shipped",
-    "reason": "Workshop keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Workshop follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/barracks": {
     "verdict": "beats shipped",
-    "reason": "Barracks keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Barracks follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/workers-hut": {
     "verdict": "beats shipped",
     "reason": "Workers hut keeps its silhouette under the warm light on Dawn and on parchment."
   },
-  "faceted/war-hall": {
-    "verdict": "beats shipped",
-    "reason": "War hall keeps its silhouette under the warm light on Dawn and on parchment."
-  },
   "faceted/supply-yard": {
     "verdict": "beats shipped",
-    "reason": "Supply yard keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Supply yard follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/scout-lodge": {
     "verdict": "beats shipped",
-    "reason": "Scout lodge keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Scouts' lodge follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/hearth": {
     "verdict": "equal",
@@ -681,7 +677,7 @@
   },
   "faceted/storehouse": {
     "verdict": "beats shipped",
-    "reason": "Storehouse keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Storeroom follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/drill": {
     "verdict": "equal",
@@ -689,7 +685,7 @@
   },
   "faceted/rations": {
     "verdict": "beats shipped",
-    "reason": "Rations keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Rations Depot follows the game model with a clear silhouette at map and card sizes."
   },
   "faceted/final-seal": {
     "verdict": "beats shipped",
@@ -1258,11 +1254,11 @@
   },
   "faceted/pack-welcome": {
     "verdict": "beats shipped",
-    "reason": "Welcome Pack keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Welcome Pack uses the shelf painting for gifts, payments and news."
   },
   "faceted/pack-expedition": {
     "verdict": "beats shipped",
-    "reason": "Expedition Pack keeps its silhouette under the warm light on Dawn and on parchment."
+    "reason": "Expedition Pack uses the shelf painting for gifts, payments and news."
   },
   "faceted/shop": {
     "verdict": "beats shipped",
@@ -1398,5 +1394,33 @@
   "faceted/hyperstructure-sign": {
     "verdict": "beats shipped",
     "reason": "A flat ring and ball keep the crown distinct from the mine and altar at minimap size."
+  },
+  "faceted/range": {
+    "verdict": "beats shipped",
+    "reason": "Range follows the game model with a clear silhouette at map and card sizes."
+  },
+  "faceted/pack-boss": {
+    "verdict": "beats shipped",
+    "reason": "Boss Pack shows the contents together on the shelf."
+  },
+  "faceted/pack-boon": {
+    "verdict": "beats shipped",
+    "reason": "Boon Pack shows the contents together on the shelf."
+  },
+  "faceted/pack-swords-shields-5": {
+    "verdict": "beats shipped",
+    "reason": "Swords and Shields shows the contents together on the shelf."
+  },
+  "faceted/network-off": {
+    "verdict": "beats shipped",
+    "reason": "Network Off has a distinct silhouette at control size."
+  },
+  "faceted/copy": {
+    "verdict": "beats shipped",
+    "reason": "Copy has a distinct silhouette at control size."
+  },
+  "faceted/search": {
+    "verdict": "beats shipped",
+    "reason": "Search has a distinct silhouette at control size."
   }
 }

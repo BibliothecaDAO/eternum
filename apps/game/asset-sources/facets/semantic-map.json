@@ -108,7 +108,7 @@
   },
   "camp": {
     "art": "camp",
-    "label": "Camp",
+    "label": "Conscription Camp",
     "family": "Structures"
   },
   "hyperstructure": {
@@ -457,7 +457,7 @@
     "family": "Places"
   },
   "guild": {
-    "art": "deploy",
+    "art": "people",
     "label": "Guild",
     "family": "Controls"
   },
@@ -487,9 +487,9 @@
     "family": "Controls"
   },
   "search": {
-    "art": "map",
+    "art": "search",
     "label": "Search",
-    "family": "Places"
+    "family": "Controls"
   },
   "pause": {
     "art": "pause",
@@ -517,7 +517,7 @@
     "family": "Controls"
   },
   "copy": {
-    "art": "share",
+    "art": "copy",
     "label": "Copy",
     "family": "Controls"
   },
@@ -747,7 +747,7 @@
     "family": "Controls"
   },
   "network-off": {
-    "art": "refresh",
+    "art": "network-off",
     "label": "Network Off",
     "family": "Controls"
   },
@@ -1000,12 +1000,12 @@
   },
   "workers-hut": {
     "art": "workers-hut",
-    "label": "Workers hut",
+    "label": "Workers Hut",
     "family": "Structures"
   },
   "war-hall": {
-    "art": "war-hall",
-    "label": "War hall",
+    "art": "range",
+    "label": "Range",
     "family": "Structures"
   },
   "supply-yard": {
@@ -1015,7 +1015,7 @@
   },
   "scout-lodge": {
     "art": "scout-lodge",
-    "label": "Scout lodge",
+    "label": "Scouts' lodge",
     "family": "Structures"
   },
   "hearth": {
@@ -1040,7 +1040,7 @@
   },
   "storehouse": {
     "art": "storehouse",
-    "label": "Storehouse",
+    "label": "Storeroom",
     "family": "Structures"
   },
   "drill": {
@@ -1050,7 +1050,7 @@
   },
   "rations": {
     "art": "rations",
-    "label": "Rations",
+    "label": "Rations Depot",
     "family": "Research"
   },
   "final-seal": {
@@ -1995,8 +1995,8 @@
     "family": "Shop"
   },
   "pack-swords-shields-5": {
-    "art": "item-sword",
-    "label": "5x Swords and 5x Shields",
+    "art": "pack-swords-shields-5",
+    "label": "Swords and Shields",
     "family": "Shop"
   },
   "labor-store": {
@@ -2258,5 +2258,20 @@
     "art": "hyperstructure-sign",
     "label": "Hyperstructure",
     "family": "Minimap"
+  },
+  "range": {
+    "art": "range",
+    "label": "Range",
+    "family": "Structures"
+  },
+  "pack-boon": {
+    "art": "pack-boon",
+    "label": "Boon Pack",
+    "family": "Shop"
+  },
+  "pack-boss": {
+    "art": "pack-boss",
+    "label": "Boss Pack",
+    "family": "Shop"
   }
 }
