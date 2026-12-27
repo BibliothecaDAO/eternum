@@ -1,6 +1,5 @@
 import { pageNavigation } from "@/utils/page-navigation";
-import { HudButton, HudPanel } from "@/ui/design-system/kit/hud-elements";
-import React, { Component, ReactNode } from "react";
+import React, { Component, type CSSProperties, type ReactNode } from "react";
 import { selectHasPendingTransactions, useTransactionStore } from "@/hooks/store/use-transaction-store";
 import { claimNewVersionReload } from "@/utils/chunk-load-recovery";
 import { isDynamicImportChunkError } from "./error-boundary.dynamic-import-recovery";
@@ -8,7 +7,6 @@ import { words } from "@/ui/design-system/kit/words";
 
 interface Props {
   children: ReactNode;
-  fallback?: ReactNode;
 }
 
 interface State {
@@ -40,33 +38,41 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public render() {
-    if (this.state.hasError) {
-      const isDynamicImportError = isDynamicImportChunkError(this.state.error);
-      const title = isDynamicImportError ? words.errorScreen.updateTitle : words.errorScreen.failedTitle;
-      const buttonLabel = isDynamicImportError ? words.errorScreen.reloadAssets : words.errorScreen.reloadGame;
-
-      return (
-        this.props.fallback || (
-          <div className="flex h-screen w-screen items-center justify-center bg-hud-dark p-4">
-            <HudPanel collapsible={false} className="max-w-md">
-              <div className="flex flex-col items-center gap-4 p-2 text-center">
-                <h2 className="text-hud-display text-hud-ink">{title}</h2>
-                <HudButton
-                  kind="primary"
-                  onClick={() => {
-                    this.setState({ hasError: false, error: undefined });
-                    pageNavigation.reload();
-                  }}
-                >
-                  {buttonLabel}
-                </HudButton>
-              </div>
-            </HudPanel>
-          </div>
-        )
-      );
-    }
-
-    return this.props.children;
+    if (!this.state.hasError) return this.props.children;
+    const { errorScreen } = words;
+    const [title, verb] = isDynamicImportChunkError(this.state.error)
+      ? [errorScreen.updateTitle, errorScreen.reloadAssets]
+      : [errorScreen.failedTitle, errorScreen.reloadGame];
+    return (
+      <div role="alert" style={PAGE}>
+        <h1 style={TITLE}>{title}</h1>
+        <button type="button" style={VERB} onClick={() => pageNavigation.reload()}>
+          {verb}
+        </button>
+      </div>
+    );
   }
 }
+
+const PAGE: CSSProperties = {
+  position: "fixed",
+  inset: 0,
+  zIndex: 2147483647,
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 24,
+  padding: 24,
+  background: "var(--mist-sky)",
+  color: "var(--cream)",
+  textAlign: "center",
+};
+const TITLE: CSSProperties = { font: "400 32px/1.2 var(--face-display)" };
+const VERB: CSSProperties = {
+  padding: "14px 28px",
+  background: "var(--gold)",
+  color: "var(--ink)",
+  font: "700 18px/1.2 var(--face-body)",
+  cursor: "pointer",
+};

@@ -26,7 +26,7 @@ import { sendSiteUse, siteUseFacts, usableSiteAt } from "@/ui/features/frontier/
 import { canIssueOrders, refusedBeforePlay } from "@/utils/can-issue-orders";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import { publishMapSelection } from "@/observability/map-selection";
-import { resolveSpawnActionPath, showArmyDeploymentTooltip } from "./worldmap-army-deployment";
+import { resolveSpawnActionPath } from "./worldmap-army-deployment";
 import {
   tellFirstPicturesDrawn,
   tellGroundStands,
@@ -2210,8 +2210,6 @@ export default class WorldmapScene extends WarpTravel {
       return;
     }
     this.lastHoverReconciliation = nextHoverReconciliation;
-    const spawnPath = resolveSpawnActionPath(nextHexCoords, getLiveWorldmapEntityActions().actionPaths);
-    showArmyDeploymentTooltip(spawnPath && nextHexCoords ? projectHexToScreen(nextHexCoords, this.camera) : null);
 
     if (hex === null) {
       if (this.previouslyHoveredHex) {
@@ -2289,10 +2287,14 @@ export default class WorldmapScene extends WarpTravel {
 
   /** The tile's line where it sits on screen now; with an army selected in every mode, and always where the HUD names tiles. */
   private placeOrderTip(hexCoords: HexPosition): PlacedLine | null {
-    if (!this.hudCarriesOrderVerb() && this.selectedArmyId() === null) return null;
+    if (!this.hudCarriesOrderVerb() && this.selectedArmyId() === null && !this.isDeployTile(hexCoords)) return null;
     if (this.isToldAtTheFight(hexCoords)) return null;
     const tip = this.nameOrderAt(hexCoords);
     return tip && this.placeBesideTile(hexCoords, tip);
+  }
+
+  private isDeployTile(hexCoords: HexPosition): boolean {
+    return resolveSpawnActionPath(hexCoords, getLiveWorldmapEntityActions().actionPaths) !== null;
   }
 
   private isToldAtTheFight(hexCoords: HexPosition): boolean {
@@ -3437,7 +3439,6 @@ export default class WorldmapScene extends WarpTravel {
     if (viewer === null || !canIssueStructureOrders) {
       this.updateEntityActionPaths(new Map());
       this.highlightHexManager.highlightHexes([]);
-      showArmyDeploymentTooltip(null);
       return;
     }
 
@@ -4079,7 +4080,6 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private clearEntitySelection() {
-    showArmyDeploymentTooltip(null);
     this.highlightHexManager.highlightHexes([]);
     this.updateEntityActionPaths(new Map());
     this.state.deselectEntity();
@@ -8238,7 +8238,6 @@ export default class WorldmapScene extends WarpTravel {
           if (!spectating) return;
           this.updateEntityActionPaths(new Map());
           this.highlightHexManager.highlightHexes([]);
-          showArmyDeploymentTooltip(null);
           usePopoverStore.getState().close("army-deployment");
         },
       ),

@@ -7,11 +7,12 @@ import { useGame } from "@/hooks/context/game-context";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useGameView } from "@/hooks/use-game-view";
-import { usePlayerName, usePlayerNames } from "@/hooks/use-player-profile";
+import { usePlayerName, usePlayerProfile } from "@/hooks/use-player-profile";
 import { getActiveGame } from "@/runtime/world";
+import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { ageOf } from "@/shell/play/ages";
 import { type CardWays, useCardWays } from "@/shell/share/card-ways";
-import { DayCard, type SharedDay } from "@/shell/share/day-card";
+import { type CardPlayer, dayCard, type SharedDay } from "@/shell/share/day-card";
 import { useShareLink, useShareTally } from "@/shell/share/own-shares";
 import { usePreparedCard } from "@/shell/share/prepared-card";
 import { words } from "@/ui/design-system/kit/words";
@@ -24,17 +25,16 @@ import { dayShareScreen, type DayShareView } from "./day-share-screen";
 
 export const DayShareSheet = ({ shared, onClose }: { shared: SharedDay; onClose: () => void }) => {
   const phone = useHudLayout() === "phone";
-  const cut: CardCut = phone ? "tall" : "wide";
+  const cut = cutFor(phone);
   const size = CARD_CUTS[cut];
-  const [card, setCard] = useState<HTMLDivElement | null>(null);
-  const [wide, setWide] = useState<HTMLDivElement | null>(null);
   const link = useShareLink({ kind: "frontier-day", ...shared.game, moment: shared.day });
-  const names = usePlayerNames();
-  const drawn = usePlayerName(shared.player)?.state !== "waiting" && shared.rank !== undefined;
-  const drawnFrom = [JSON.stringify(shared), names];
+  const player = useCardPlayer(shared.player);
+  const drawn = player !== null && shared.rank !== undefined;
+  const cardIn = (asked: CardCut) => dayCard(shared, player!, asked);
+  const drawnFrom = JSON.stringify([shared, player]);
   const fileName = words.dayShare.fileName(shared.day);
-  const picture = usePreparedCard(card, [...drawnFrom, cut], drawn, (node) => cardFile(node, size, fileName));
-  const publish = useCardPublication(link, cut === "wide" ? card : wide, drawnFrom, drawn);
+  const picture = usePreparedCard(`${cut} ${drawnFrom}`, drawn, () => cardFile(cardIn(cut), size, fileName));
+  const publish = useCardPublication(link, drawnFrom, drawn, () => cardJpeg(cardIn("wide"), CARD_CUTS.wide));
   const told = dayPostText({ ...shared, game: ageOf("frontier").name });
   const ways = useCardWays({ image: picture.image, line: told, link, onSend: publish });
   const view: DayShareView = {
@@ -47,27 +47,17 @@ export const DayShareSheet = ({ shared, onClose }: { shared: SharedDay; onClose:
     close: onClose,
   };
   useGameView("popup", "frontier", (look, page) => dayShareScreen(view, look, page));
-  return (
-    <>
-      <CardToImage cut={cut} shared={shared} cardRef={setCard} />
-      {cut !== "wide" && <CardToImage cut="wide" shared={shared} cardRef={setWide} />}
-    </>
-  );
+  return null;
 };
 
-const CardToImage = ({
-  cut,
-  shared,
-  cardRef,
-}: {
-  cut: CardCut;
-  shared: SharedDay;
-  cardRef: (card: HTMLDivElement | null) => void;
-}) => (
-  <div data-surface="shell" data-card-to-image={cut} className="pointer-events-none fixed right-full top-0" aria-hidden>
-    <DayCard cardRef={cardRef} cut={cut} shared={shared} />
-  </div>
-);
+const cutFor = (phone: boolean): CardCut => (phone ? "tall" : "wide");
+
+const useCardPlayer = (address: string): CardPlayer | null => {
+  const { portrait } = usePlayerProfile(address);
+  const name = usePlayerName(address);
+  if (name?.state === "waiting") return null;
+  return { name: name?.text ?? "", portrait: playerPortraitUrl(address, portrait) };
+};
 
 type SheetPicture = Pick<ReturnType<typeof usePreparedCard<File>>, "image" | "failed" | "makeAgain">;
 
@@ -161,38 +151,28 @@ const realmOnCard = (realm: NativeRows["Structure"], store: NativeFactStore): Sh
   order: realm.metadata.order > 0 ? realm.metadata.order : undefined,
 });
 
-/**
- * The card the link unfurls as, published by the player's press of a way to post (Post on X, Share) and by nothing
- * else, and only ever the card as drawn at that press. The wide card's JPEG is made ahead from the values it is drawn
- * from (usePreparedCard); a press asks for that snapshot, and it is handed to identity once made, usually before the
- * post's page has opened. A card not yet whole, or changed since the press, is not published: the link keeps the
- * game's own preview until a press finds a whole card. One upload per snapshot, however often it is pressed; a press
- * after the card changed publishes the new one. Uploads go one after another, so the link keeps the last press's card,
- * and a failed one lets the next press try again. Closing the sheet without a press publishes nothing.
- */
 const useCardPublication = (
   link: ReturnType<typeof useShareLink>,
-  card: HTMLDivElement | null,
-  drawnFrom: readonly unknown[],
+  drawnFrom: string,
   ready: boolean,
+  make: () => Promise<Blob>,
 ) => {
-  const prepared = usePreparedCard(card, drawnFrom, ready, (node) => cardJpeg(node, CARD_CUTS.wide));
-  const [asked, setAsked] = useState<{ snapshot: unknown } | null>(null);
-  const published = useRef<unknown>(null);
+  const { image, failed, makeAgain } = usePreparedCard(drawnFrom, ready, make);
+  const [asked, setAsked] = useState<{ drawnFrom: string } | null>(null);
+  const published = useRef<string | null>(null);
   const uploads = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
-    const { snapshot, image } = prepared;
-    if (asked?.snapshot !== snapshot || !image || published.current === snapshot) return;
-    published.current = snapshot;
+    if (asked?.drawnFrom !== drawnFrom || !image || published.current === drawnFrom) return;
+    published.current = drawnFrom;
     uploads.current = uploads.current
       .then(() => link.publish(image))
       .catch(() => {
-        if (published.current === snapshot) published.current = null;
+        if (published.current === drawnFrom) published.current = null;
       });
-  }, [asked, prepared, link]);
+  }, [asked, drawnFrom, image, link]);
   return () => {
     if (!link.code) return;
-    if (prepared.failed) prepared.makeAgain();
-    setAsked({ snapshot: prepared.snapshot });
+    if (failed) makeAgain();
+    setAsked({ drawnFrom });
   };
 };

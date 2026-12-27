@@ -41,6 +41,7 @@ describe("the launcher and the match draw no web element of their own", () => {
 
   it.each([
     ["the card company's form", "apps/game/src/shell/shop/stripe-checkout.tsx"],
+    ["the page that says the game broke", "apps/game/src/ui/shared/error-boundary.tsx"],
     ["the typing field and the screen readers' layer", "apps/game/src/three/ui/ui-mirror.ts"],
     ["the lab", "apps/game/src/lab/zz.tsx"],
   ])("leaves %s its elements", async (_, path) => {

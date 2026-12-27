@@ -1,4 +1,6 @@
-import { cardCapture, holdsText, type CardSize } from "@/utils/card-image";
+import type { UiPlaced } from "@/three/ui/ui-layout";
+import type { UiNode } from "@/three/ui/ui-node";
+import type { CardSize } from "@/utils/card-image";
 import { lateLoads } from "@/utils/late-loads";
 
 export interface TextFault {
@@ -8,77 +10,45 @@ export interface TextFault {
 
 interface TextBox {
   text: string;
-  box: DOMRect;
-  lines: number;
-  lineHeight: number;
-  element: Element;
+  lines: readonly string[];
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
 }
 
 const TOLERANCE_PX = 1;
-const METRIC_DRIFT = "0.04em";
 
-const drifted = (size: CardSize) => {
-  const capture = cardCapture(size);
-  return {
-    ...capture,
-    onCloneEachNode: (cloned: Node) => {
-      if (!holdsText(cloned)) return;
-      cloned.style.letterSpacing = `calc(${cloned.style.letterSpacing || "0px"} + ${METRIC_DRIFT})`;
-    },
-  };
-};
-
-export async function cardTextFaults(card: HTMLElement, size: CardSize): Promise<TextFault[]> {
-  const { domToForeignObjectSvg } = await lateLoads.load(() => import("modern-screenshot"));
-  const drawing = await domToForeignObjectSvg(card, drifted(size));
-  const stage = document.body.appendChild(document.createElement("div"));
-  stage.style.cssText = "position: fixed; inset: 0 auto auto 0; opacity: 0; pointer-events: none";
-  stage.appendChild(drawing);
-  try {
-    const boxes = [...drawing.querySelectorAll("*")].filter(holdsText).map(textBox);
-    return [...boxes.flatMap(spills), ...overlaps(boxes)];
-  } finally {
-    stage.remove();
-  }
+export async function cardTextFaults(card: UiNode, size: CardSize): Promise<TextFault[]> {
+  const { placeStill } = await lateLoads.load(() => import("@/three/ui/ui-picture"));
+  const boxes = textBoxes(await placeStill(card, size));
+  return [
+    ...boxes.filter(isCutShort).map(cutShort),
+    ...boxes.filter((box) => isOutside(box, size)).map(outside),
+    ...overlaps(boxes),
+  ];
 }
 
-function textBox(element: Element): TextBox {
-  const tops = new Set(
-    [...element.childNodes]
-      .filter((child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim())
-      .flatMap((child) => {
-        const range = document.createRange();
-        range.selectNodeContents(child);
-        return [...range.getClientRects()].filter(({ height }) => height > 0).map(({ top }) => Math.round(top));
-      }),
+const textBoxes = ({ node, x, y, width, height, lines, children }: UiPlaced): TextBox[] =>
+  node.kind === "text"
+    ? [{ text: node.text, lines, left: x, top: y, right: x + width, bottom: y + height }]
+    : children.flatMap(textBoxes);
+
+const isCutShort = ({ text, lines }: TextBox): boolean => lines.join(" ") !== text;
+const cutShort = ({ text, lines }: TextBox): TextFault => ({ text, fault: `cut short to "${lines.join(" ")}"` });
+
+const isOutside = ({ left, top, right, bottom }: TextBox, { width, height }: CardSize): boolean =>
+  left < 0 || top < 0 || right > width || bottom > height;
+const outside = ({ text }: TextBox): TextFault => ({ text, fault: "drawn past the card's edge" });
+
+const overlaps = (boxes: TextBox[]): TextFault[] =>
+  boxes.flatMap((first, index) =>
+    boxes
+      .slice(index + 1)
+      .filter((second) => intersect(first, second))
+      .map((second) => ({ text: first.text, fault: `drawn over "${second.text}"` })),
   );
-  const style = getComputedStyle(element);
-  const lineHeight = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.2;
-  return {
-    text: element.textContent!.trim(),
-    box: element.getBoundingClientRect(),
-    lines: tops.size,
-    lineHeight,
-    element,
-  };
-}
 
-const spills = ({ text, box, lines, lineHeight }: TextBox): TextFault[] =>
-  lines * lineHeight > box.height + lineHeight / 2
-    ? [{ text, fault: `${lines} lines spill out of a box ${Math.round(box.height)}px high` }]
-    : [];
-
-function overlaps(boxes: TextBox[]): TextFault[] {
-  const faults: TextFault[] = [];
-  boxes.forEach((first, index) =>
-    boxes.slice(index + 1).forEach((second) => {
-      if (first.element.contains(second.element) || second.element.contains(first.element)) return;
-      if (intersect(first.box, second.box)) faults.push({ text: first.text, fault: `drawn over "${second.text}"` });
-    }),
-  );
-  return faults;
-}
-
-const intersect = (a: DOMRect, b: DOMRect): boolean =>
+const intersect = (a: TextBox, b: TextBox): boolean =>
   Math.min(a.right, b.right) - Math.max(a.left, b.left) > TOLERANCE_PX &&
   Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > TOLERANCE_PX;

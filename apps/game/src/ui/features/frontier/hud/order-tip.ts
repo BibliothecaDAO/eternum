@@ -62,6 +62,7 @@ const ORDERS: Partial<Record<ActionType, string>> = {
   [ActionType.Explore]: words.explore,
   [ActionType.Move]: words.move,
   [ActionType.Attack]: words.attack,
+  [ActionType.CreateArmy]: words.deployWord,
   [ActionType.Help]: words.transferTroops.title,
   [ActionType.EnterDepth]: words.spire.order,
   [ActionType.UseSite]: words.use,
@@ -73,7 +74,7 @@ const orderOf = ({ path, exploreStamina, food, guardGrowth, ambush, site, byReal
   if (path && byRealm && actionType === ActionType.Help) return { line: words.reinforce.verb, cost: null };
   const line = actionType === undefined ? undefined : ORDERS[actionType];
   if (!path || line === undefined) return null;
-  if (actionType === ActionType.EnterDepth) return { line, cost: null };
+  if (actionType === ActionType.EnterDepth || actionType === ActionType.CreateArmy) return { line, cost: null };
   if (actionType === ActionType.UseSite)
     return site
       ? { line: words.siteUse.verb(mapSite(site.kind).name), cost: siteGainLine(site.kind, site.gain, site.stamina) }

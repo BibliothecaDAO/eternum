@@ -129,7 +129,6 @@ const tomorrowLasts = (seconds: number | undefined): ClockPhrase => ({
 const phraseText = ({ words, reading, readingFirst }: ClockPhrase): string =>
   readingFirst ? `${reading} ${words}` : `${words} ${reading}`;
 
-/** clockLine's prefix words: a moment that begins something, or one that ends it. */
 const CLOCK_WORDS = {
   starts: "Starts",
   opens: "Opens",
@@ -690,6 +689,7 @@ const SETTINGS_WORDS = {
   installLine: "Keep Realms as an app",
   aboutRealms: "About Realms",
   aboutLine: "Guide, community, terms",
+  version: "Version",
 } as const;
 const EXIT = "Exit";
 const SIGN_IN = "Sign in";
@@ -1869,7 +1869,7 @@ const ALERT_SETTINGS = {
   installFirst: "On an iPhone, alerts need Realms on your Home Screen first.",
 } as const;
 const NOTIFICATION_SAVE_FAILED = "Could not save your alert settings.";
-const NOTIFICATION_ATTENTION = "Alerts on this device need attention.";
+const NOTIFICATION_ATTENTION = "Could not update alerts on this device. Retry to finish.";
 const INVITE_POPUP_TITLE = `Earn ${sharedWords.fragments.other} with friends`;
 const REALM_NUMBER = "Realm number";
 const YOUR_REALMS = "Your Realms";
@@ -3534,6 +3534,7 @@ const en = {
   alertSettings: ALERT_SETTINGS,
   notificationSaveFailed: NOTIFICATION_SAVE_FAILED,
   notificationAttention: NOTIFICATION_ATTENTION,
+  changingView: "Changing view",
   invitePopupTitle: INVITE_POPUP_TITLE,
   realmNumber: REALM_NUMBER,
   yourRealms: YOUR_REALMS,

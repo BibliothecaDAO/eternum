@@ -19,8 +19,6 @@ import {
   hudVariables,
   RADII,
   SCREENS,
-  SHELL_COLORS,
-  SHELL_FINISH,
   SPACING,
   surfaceVariables,
   TYPE,
@@ -31,10 +29,6 @@ import {
 const prefixed = (group, prefix) =>
   Object.fromEntries(Object.entries(group).map(([name, value]) => [`${prefix}-${name}`, value]));
 
-/**
- * A finish group as theme values that read the surface's variable (`var(--shadow-mark)`), so one class draws the HUD's
- * value on :root and the shell's under `data-surface="shell"`.
- */
 const finishTheme = (group, prefix) =>
   Object.fromEntries(Object.keys(HUD_FINISH[group]).map((name) => [name, `var(--${prefix}-${name})`]));
 
@@ -351,8 +345,6 @@ export default {
       addVariant("hud-desk", `@media ${HUD_QUERIES.desktop}`);
       addVariant("hud-compact", `@media ${HUD_QUERIES.compact}`);
     }),
-    // The token file's values as CSS variables, and its faces, for stylesheets and code that cannot take a class: the
-    // HUD's palette and finish on :root, the shell's under data-surface="shell".
     plugin(function ({ addBase }) {
       addBase({ "@font-face": FONT_FACES });
       addBase({
@@ -360,12 +352,6 @@ export default {
           ...surfaceVariables(HUD_COLORS, HUD_FINISH),
           ...Object.fromEntries(Object.entries(FONTS).map(([name, value]) => [`--font-${name}`, value])),
           ...Object.fromEntries(Object.entries(RADII).map(([name, value]) => [`--radius-${name}`, value])),
-        },
-        '[data-surface="shell"]': {
-          ...surfaceVariables(SHELL_COLORS, SHELL_FINISH),
-          // What the shell inherits from html and body, restated so it resolves to the shell's own values.
-          color: "var(--gold)",
-          textShadow: "var(--text-shadow-ambient)",
         },
       });
       // The HUD's style sheet (src/tokens.ts): its values on :root in Blitz's surface, each mode's surface on its root,

@@ -13,9 +13,10 @@ import { PlacePage } from "@/launcher/place-page";
 import { CodeWindow } from "@/launcher/windows/sign-in-code-window";
 import { HandoffWindow } from "@/launcher/windows/sign-in-handoff-window";
 import { StartWindow } from "@/launcher/windows/sign-in-start-window";
-import { CARD_CUTS, type CardCut } from "@/utils/card-image";
+import { playerPortraitUrl } from "@/services/identity/player-portrait";
+import { CARD_CUTS, type CardCut, cardFile } from "@/utils/card-image";
 
-import { DayCard, type SharedDay } from "../share/day-card";
+import { dayCard, type SharedDay } from "../share/day-card";
 import { cardTextFaults, type TextFault } from "./share-card-overlaps";
 import { gameRefOf, useDirectory } from "../herald";
 import { LostPage } from "@/launcher/windows/lost-page";
@@ -191,11 +192,13 @@ const LAB_HERO_BESTS: readonly DayBest[] = [
   { kind: "reveals", count: LONGEST_FIGURE },
 ];
 
+const LAB_CARD_PLAYER = { name: "Ashwalker", portrait: playerPortraitUrl(LAB_PLAYER, null) };
+
 const LAB_SHARE_CARDS = LAB_HERO_BESTS.flatMap((best) =>
   (Object.keys(CARD_CUTS) as CardCut[]).map((cut) => ({
     id: `${best.kind === "clear" ? best.site : best.kind}-${cut}`,
-    best,
-    cut,
+    card: dayCard({ ...LAB_SHARED_DAY, best }, LAB_CARD_PLAYER, cut),
+    size: CARD_CUTS[cut],
   })),
 );
 
@@ -206,27 +209,29 @@ declare global {
 }
 
 export const LabShareCards = () => {
+  const [pictures, setPictures] = useState<string[]>([]);
   useEffect(() => {
-    const cardOf = (id: string) => document.querySelector<HTMLElement>(`[data-share-card="${id}"] .day-card`)!;
     window.__shareCardFaults = () =>
       Promise.all(
-        LAB_SHARE_CARDS.map(async ({ id, cut }) => ({
-          card: id,
-          faults: await cardTextFaults(cardOf(id), CARD_CUTS[cut]),
-        })),
+        LAB_SHARE_CARDS.map(async ({ id, card, size }) => ({ card: id, faults: await cardTextFaults(card, size) })),
       );
+    void Promise.all(LAB_SHARE_CARDS.map(({ id, card, size }) => cardFile(card, size, id))).then((files) =>
+      setPictures(files.map((file) => URL.createObjectURL(file))),
+    );
     return () => {
       delete window.__shareCardFaults;
     };
   }, []);
   return (
-    <div data-hud-mode="frontier">
-      {LAB_SHARE_CARDS.map(({ id, best, cut }) => (
-        <div key={id} data-share-card={id}>
-          <DayCard cut={cut} shared={{ ...LAB_SHARED_DAY, best }} />
-        </div>
-      ))}
-    </div>
+    <>
+      <PlacePage name="home" />
+      {LAB_SHARE_CARDS.map(
+        ({ id, size }, index) =>
+          pictures[index] && (
+            <img key={id} className="relative" data-share-card={id} src={pictures[index]} alt={id} {...size} />
+          ),
+      )}
+    </>
   );
 };
 

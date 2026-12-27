@@ -8,6 +8,7 @@ import { dayBounds } from "../hud/day-clock";
 import { RECORDED_DAY } from "../rollover/recorded-day-history";
 import { words } from "@/ui/design-system/kit/words";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
+import { wordsDrawn } from "@/testing/drawn-words";
 import { readsSettled } from "@/testing/settles";
 import { InGame } from "@/testing/in-game";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -43,6 +44,7 @@ const shares = vi.hoisted(() => ({
 vi.mock("@/utils/card-image", async (original) => ({
   ...(await original<typeof import("@/utils/card-image")>()),
   cardJpeg: vi.fn(async () => new Blob(["card"], { type: "image/jpeg" })),
+  cardFile: vi.fn(async () => new File(["card"], "day-card.png", { type: "image/png" })),
 }));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
@@ -96,6 +98,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
 
 const { buttonSeen, DrawnSheet } = await import("@/testing/frontier/drawn-sheet");
 const { FrontierToday } = await import("./frontier-today");
+const { cardFile } = vi.mocked(await import("@/utils/card-image"));
 
 const RULES = RECORDED_DAY.calendar as never;
 /** The player's realm, as Today is handed it. */
@@ -150,7 +153,7 @@ it("opens yesterday's card from Today, as the day-done card does: its card, its 
       .click(),
   );
   const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-  expect(document.querySelector("[data-card-to-image] .day-card__day")?.textContent).toBe("Day 2");
+  await vi.waitFor(() => expect(wordsDrawn(cardFile.mock.lastCall![0])).toContain(`${words.day} 2`));
   expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 2 });
 
   await readsSettled(client);

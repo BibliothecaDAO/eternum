@@ -16,7 +16,6 @@ import {
   type UiPaint,
   type UiRing,
   type UiText,
-  type UiTextStyle,
   type UiVoice,
   withAlpha,
 } from "./ui-node";
@@ -26,7 +25,7 @@ import { drawText } from "./ui-pen";
 import { UiPointedRise, UiPressFall } from "./ui-press-fall";
 import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
 import { tileOf, type UiRendered } from "./ui-tile";
-import { fontOf, forgetTextMeasures, textLines, textWidth, typedPieces } from "./ui-type";
+import { faceOfLetters, forgetTextMeasures, textLines, textWidth, typedPieces } from "./ui-type";
 
 export interface UiClip {
   left: number;
@@ -1443,9 +1442,6 @@ function pageKeyTravel(key: string, page: number): Travel | null {
   if (key === "End") return bothWays(Infinity);
   return key === "Home" ? bothWays(-Infinity) : null;
 }
-
-const FACE_LOADED_AT = 16;
-const faceOfLetters = (style: UiTextStyle): string => fontOf({ ...style, size: FACE_LOADED_AT });
 
 function collectFonts(node: UiNode, fonts: Set<string>, tipOf: (words: string) => UiNode): void {
   if (node.kind === "text" || node.kind === "input") fonts.add(faceOfLetters(node.style));

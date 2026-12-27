@@ -11,10 +11,7 @@ const MODES = Object.keys(tokens.HUD_MODES) as tokens.HudMode[];
 const ASPECTS = Object.keys(tokens.ASPECT_HEX).map(Number) as AspectId[];
 
 const EVERY_SHEET = {
-  surfaceVariables: () => [
-    tokens.surfaceVariables(tokens.HUD_COLORS, tokens.HUD_FINISH),
-    tokens.surfaceVariables(tokens.SHELL_COLORS, tokens.SHELL_FINISH),
-  ],
+  surfaceVariables: () => [tokens.surfaceVariables(tokens.HUD_COLORS, tokens.HUD_FINISH)],
   hudVariables: () => [tokens.hudVariables()],
   hudModeVariables: () => MODES.map(tokens.hudModeVariables),
   aspectVariables: () => ASPECTS.map(tokens.aspectVariables),

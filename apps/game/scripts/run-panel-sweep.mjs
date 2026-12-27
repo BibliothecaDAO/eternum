@@ -660,7 +660,7 @@ async function enterDevGameIfNeeded(browser, devUrl) {
   openUrl(browser, devUrl);
   await waitForPage(
     browser,
-    `document.querySelector(${JSON.stringify(`[data-surface='shell'], ${OPEN_PLACE}`)}) !== null || ${HUD_DRAWN}`,
+    `document.querySelector(${JSON.stringify(OPEN_PLACE)}) !== null || ${HUD_DRAWN}`,
     ROUTE_WAIT_MS,
   );
   const onMap = await readUntil(

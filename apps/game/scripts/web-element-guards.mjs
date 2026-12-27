@@ -4,6 +4,7 @@ const STAYS_ON_THE_PAGE = [
   "shell/shop/stripe-checkout.tsx",
   "shell/shop/stripe-loader.ts",
   "shell/shop/card-layer.tsx",
+  "ui/shared/error-boundary.tsx",
   "three/game-ui/game-layers.ts",
   "three/ui/ui-mirror.ts",
   "three/ui/ui-view.ts",
@@ -19,7 +20,7 @@ const NOT_THE_GAME = [
 ];
 
 const message =
-  "The launcher and the match are drawn by three.js: build this from the interface kit (src/three/ui), not from a web element. Only the card company's form, the hidden typing field and the screen readers' layer stay on the page (web-element-guards.mjs).";
+  "The launcher and the match are drawn by three.js: build this from the interface kit (src/three/ui), not from a web element. Only the card company's form, the page that says the game broke (it must show when three.js is what broke), the hidden typing field and the screen readers' layer stay on the page (web-element-guards.mjs).";
 
 const isWebTag = (name) => /^[a-z]/.test(name);
 

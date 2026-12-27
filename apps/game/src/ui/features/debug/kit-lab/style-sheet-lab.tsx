@@ -835,7 +835,7 @@ const TooltipSection = () => (
     sheet={
       <div className="flex flex-wrap items-start gap-4">
         <LabTip line="Wheat, 1,200 held" />
-        <LabTip line="Deploy an army here" />
+        <LabTip line={words.deployWord} />
         {ORDER_LINES.map((order) => (
           <LabTip key={rankedText(order.line)} line={order.line} cost={order.cost ?? undefined} />
         ))}
@@ -847,7 +847,6 @@ const TooltipSection = () => (
           Hover each: the game's tooltip, filled as its callers fill it.
         </span>
         <TodayTipAnchor label="named tip (TipLine)" content={<TipLine line={staminaShortfall(10, 30, 24)} />} />
-        <TodayTipAnchor label="plain string" content="Deploy an army here. Right-click." />
         <TodayTipAnchor label="caller's gold div" content={<div className="text-gold">Invite to tribe</div>} />
         <TodayTipAnchor
           label="order tip"

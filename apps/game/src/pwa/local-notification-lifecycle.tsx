@@ -7,7 +7,7 @@ import { notificationWorkerRequest, reportNotificationDeliveryError } from "./lo
 import { startPushForegroundLifecycle } from "./push-foreground-lifecycle";
 import { iosAppBridge } from "./ios-app-bridge";
 import { listenForIosAppPushTaps, reconcileIosAppPush } from "./ios-app-push";
-import { words } from "@/ui/design-system/kit/words";
+import { useAlertsAttention } from "./alerts-attention";
 
 /**
  * Keeps account preferences available outside Settings and revokes local device delivery on logout/account switch. In
@@ -48,6 +48,15 @@ export function LocalNotificationLifecycle() {
     });
   }, [ready, owner]);
   useEffect(() => {
+    if (!detachOwner) return;
+    const retry = () =>
+      void reconcilePushAccount()
+        .then(() => detach(detachOwner))
+        .catch(reportNotificationDeliveryError);
+    useAlertsAttention.setState({ retry });
+    return () => useAlertsAttention.setState({ retry: null });
+  }, [detachOwner]);
+  useEffect(() => {
     if (!owner) return;
     return startPushForegroundLifecycle(owner);
   }, [owner]);
@@ -58,30 +67,7 @@ export function LocalNotificationLifecycle() {
     const taps = listenForIosAppPushTaps(app);
     return () => void taps.remove();
   }, [ready, owner]);
-  return (
-    <>
-      {ready && <LoadPreferences key={owner ?? "anonymous"} owner={owner} />}
-      {detachOwner && (
-        <aside
-          role="alert"
-          className="fixed bottom-4 left-4 z-[200] max-w-sm rounded border border-kit-gold/40 bg-kit-shade p-3 text-sm text-kit-gold"
-        >
-          {words.notificationAttention}
-          <button
-            type="button"
-            className="ml-2 underline"
-            onClick={() => {
-              void reconcilePushAccount()
-                .then(() => detach(detachOwner))
-                .catch(reportNotificationDeliveryError);
-            }}
-          >
-            {words.retry}
-          </button>
-        </aside>
-      )}
-    </>
-  );
+  return ready ? <LoadPreferences key={owner ?? "anonymous"} owner={owner} /> : null;
 }
 
 function LoadPreferences({ owner }: { owner: string | null }) {

@@ -27,7 +27,9 @@ import { words } from "@/ui/design-system/kit/words";
 import { toggleAbout } from "./about-open";
 import { AboutOverPlaces } from "./about-window";
 import { AppChatWindow } from "./chat-window";
+import { settingsSheet } from "./settings-sheet";
 import { SettingsWindow } from "./settings-window";
+import { useSmallWindow } from "./window-slot";
 
 const LORDS = WALLET_TOKENS.find(({ key }) => key === "lords")!;
 const FIVE_LORDS = 5n * 10n ** 18n;
@@ -206,4 +208,32 @@ it("asks a visitor to sign in to chat", async () => {
   expect(page.title()).toBe(words.chat.chat);
   expect(page.text()).toContain(words.chat.signInToChat);
   expect(page.button(words.app.signIn)?.disabled).toBe(false);
+});
+
+it("names the build it runs, and opens that build's own page", async () => {
+  visitor();
+  const open = vi.fn();
+  const build = { name: "91fa88f", address: "https://github.com/BibliothecaDAO/eternum/commit/91fa88f", open };
+  const Sheet = () => {
+    useSmallWindow(
+      settingsSheet({
+        player: null,
+        sound: [],
+        graphics: () => [],
+        links: null,
+        build,
+        hasShortcuts: false,
+        open: null,
+        toggle: vi.fn(),
+        signIn: vi.fn(),
+        install: null,
+        close: onClose,
+      }),
+    );
+    return null;
+  };
+  page = await openWindowInTestPage(<Sheet />);
+  expect(page.text()).toContain(build.name);
+  await page.press(words.settings.version);
+  expect(open).toHaveBeenCalledExactlyOnceWith(build.address);
 });

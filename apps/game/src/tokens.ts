@@ -9,11 +9,6 @@
  * - Change a value here, never in a component or in index.css. `pnpm shell:check` refuses one-off colours, sizes,
  *   radii, shadows and gradients in the shell's code and literal values in the stylesheet classes it renders;
  *   `pnpm hud:check` refuses any look of the HUD's own beside its sheet, and counts down what the migration has left.
- * - The shell and the HUD are two surfaces. The HUD reads `HUD_COLORS` and `HUD_FINISH` (on :root); the shell reads
- *   `SHELL_COLORS` and `SHELL_FINISH` (under `data-surface="shell"`, which the shared day's picture
- *   sets). The `kit-*` classes and index.css's shared classes (the primary button, sheet, chip, card, plate, painted
- *   card and leather) resolve to whichever surface they render in, so a shell value never moves a HUD pixel and
- *   a HUD value never moves a shell pixel.
  * - Faces (`FONTS`), the type scale, radii, widths, gutters, the spacing scale and screens are one set for the whole
  *   app: the HUD's kit components (a Button, a Panel) follow them too.
  * - /lab/kit/tokens draws every value from this file; /lab/app and /lab/kit show it in place.
@@ -212,12 +207,6 @@ type Finish = ReturnType<typeof finishOf>;
 
 /** The HUD's finish, from its palette. */
 export const HUD_FINISH: Finish = finishOf(HUD_COLORS);
-
-/**
- * The shell's finish, from its palette. To restyle a part of the shell alone, replace its group here
- * (`{ ...finishOf(SHELL_COLORS), primary: { ... } }`); a change inside `finishOf` moves both surfaces.
- */
-export const SHELL_FINISH: Finish = finishOf(SHELL_COLORS);
 
 /**
  * A surface's CSS variables: each colour as `--<name>` (`#rrggbb`, for stylesheets) and `--kit-<name>` (channels, for
@@ -856,10 +845,6 @@ export function mapAgeAccent(age: HudMode): string {
   );
 }
 
-/**
- * The type scale and sizes of the interface kit (src/three/ui): one face per role as the brand deck sets them (page 6),
- * nothing under 14px (the app's floor).
- */
 export const APP_TYPE = {
   /** The one hero line of a page on the desktop: Play's call, a season's ending. */
   display: { size: "56px", line: "60px", weight: "400", face: "display" },
@@ -885,7 +870,6 @@ export const APP_SHEET = {
   /** A control's height, and a large one's (a page's one verb). */
   control: "44px",
   "control-lg": "56px",
-  /** Corners: a chip's, a control's, a panel's. */
   "radius-chip": "6px",
   "radius-control": "12px",
   "radius-panel": "16px",

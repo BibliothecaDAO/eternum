@@ -139,7 +139,6 @@ const LabScreenView = ({ screen }: { screen: LabScreen }) => {
   );
 };
 
-/** The real pages at their addresses under the screen's. */
 const LabPages = ({ screen }: { screen: LabScreen }) => {
   useLabSession(screen);
   return (

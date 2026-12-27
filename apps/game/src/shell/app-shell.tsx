@@ -17,12 +17,6 @@ import { SeasonRewardProvider } from "./value/season-reward-provider";
 import { useOpeningOwner } from "./standing-prompts";
 import { useClaimCarriedShareCode } from "./share/own-shares";
 
-/**
- * Every screen outside a game, in the player app's one visual system. This
- * route marks the app ready, holds the type, plays the app's music when it is on and runs the signed-in player's
- * account sync. It carries no three.js and no game asset; a game loads only under
- * `/g/:chain/:game`.
- */
 export const AppShell = () => {
   const { pathname } = useLocation();
   useBootDocumentState(isPlaceAddress(pathname) ? null : "app-ready");

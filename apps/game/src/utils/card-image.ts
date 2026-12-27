@@ -1,5 +1,7 @@
 import { SHARE_CARD } from "@realms-world/identity";
-import { lateLoads } from "@/utils/late-loads";
+
+import { kitPictures } from "@/three/game-ui/kit-pictures";
+import type { UiNode } from "@/three/ui/ui-node";
 
 export type CardSize = { width: number; height: number };
 
@@ -13,56 +15,30 @@ export const CARD_CUTS = {
 } as const satisfies Record<string, CardSize>;
 export type CardCut = keyof typeof CARD_CUTS;
 
-/**
- * A card node made into an image at its own size: a PNG for every way the player sends it, a JPEG where a link's
- * unfurl shows it (lighter, as an unfurl's crawler fetches it). The library is loaded only now, so it is no part of the
- * page until an image is asked for.
- */
+const JPEG_QUALITY = 0.9;
+
 const cardImage = async (
-  card: HTMLElement,
+  card: UiNode,
   size: CardSize,
   type: "image/png" | "image/jpeg" = "image/png",
 ): Promise<Blob> => {
-  const { domToBlob } = await lateLoads.load(() => import("modern-screenshot"));
-  return domToBlob(card, { ...cardCapture(size), type, quality: 0.9 });
+  const drawn = await kitPictures.draw(card, size);
+  const canvas = Object.assign(document.createElement("canvas"), size);
+  canvas.getContext("2d")!.putImageData(drawn, 0, 0);
+  return new Promise((made, failed) =>
+    canvas.toBlob(
+      (image) => (image ? made(image) : failed(new Error("The browser made no image of the card"))),
+      type,
+      JPEG_QUALITY,
+    ),
+  );
 };
-
-const GROWN_SIZES = [
-  ["width", "min-width"],
-  ["height", "min-height"],
-  ["inline-size", "min-inline-size"],
-  ["block-size", "min-block-size"],
-] as const;
-
-export const holdsText = (node: Node): node is HTMLElement =>
-  node instanceof HTMLElement &&
-  [...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim());
-
-const growAroundText = (card: Node) => {
-  if (!(card instanceof HTMLElement)) return;
-  for (const box of card.querySelectorAll<HTMLElement>("*")) {
-    if (!box.textContent?.trim()) continue;
-    for (const [size, floor] of GROWN_SIZES) {
-      const drawn = box.style.getPropertyValue(size);
-      if (!drawn) continue;
-      box.style.setProperty(floor, drawn);
-      box.style.removeProperty(size);
-    }
-  }
-};
-
-export const cardCapture = ({ width, height }: CardSize) => ({
-  width,
-  height,
-  scale: 1,
-  onCloneNode: growAroundText,
-});
 
 /** The card as a JPEG, the image a shared link unfurls as. */
-export const cardJpeg = (card: HTMLElement, size: CardSize): Promise<Blob> => cardImage(card, size, "image/jpeg");
+export const cardJpeg = (card: UiNode, size: CardSize): Promise<Blob> => cardImage(card, size, "image/jpeg");
 
 /** The card's image as a PNG file, the one a device's share sheet hands to the app the player picks. */
-export const cardFile = async (card: HTMLElement, size: CardSize, fileName: string): Promise<File> =>
+export const cardFile = async (card: UiNode, size: CardSize, fileName: string): Promise<File> =>
   new File([await cardImage(card, size)], fileName, { type: "image/png" });
 
 /** Whether this device's share sheet takes an image file: only there is the card offered to share through it. */

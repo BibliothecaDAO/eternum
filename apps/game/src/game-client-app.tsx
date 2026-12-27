@@ -45,15 +45,13 @@ const GameEntryRoute = () => {
   }
 
   return (
-    <div className="min-h-screen">
-      <GameEntryModal
-        isOpen
-        game={{ chainId: entryContext.chainId, gameId: entryContext.gameId }}
-        isSpectateMode={entryContext.intent === "spectate"}
-        autoSettleEnabled={entryContext.autoSettle}
-        entryIntent={entryContext.intent === "settle" ? "settle" : "play"}
-      />
-    </div>
+    <GameEntryModal
+      isOpen
+      game={{ chainId: entryContext.chainId, gameId: entryContext.gameId }}
+      isSpectateMode={entryContext.intent === "spectate"}
+      autoSettleEnabled={entryContext.autoSettle}
+      entryIntent={entryContext.intent === "settle" ? "settle" : "play"}
+    />
   );
 };
 

@@ -302,10 +302,6 @@ html.classic-hud .hud-value {
 html.classic-hud :is(.hud-caps, .hud-caps-tight) {
   font-size: 0.875rem;
 }
-/* The kit's shared classes below draw only the token file's values (src/tokens.ts, the finish's `--<group>-<name>`
-   variables), so each takes the HUD's look on :root and the shell's under data-surface="shell"; `pnpm shell:check`
-   refuses a literal colour or image in them. The overlay surface's gradient is the one warm ink every mode's panels and
-   sheets share. */
 .frontier-card {
   background: var(--card-face);
   border: 1px solid var(--line);
