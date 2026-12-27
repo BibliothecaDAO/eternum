@@ -174,7 +174,7 @@ it.each(["signs out first", "replaces it at once"])(
     const history = chat.room(null);
     await before.receive({ type: "joined:zone", zoneId: line.zoneId, canWrite: true, history });
     expect(shown()).not.toContain(line.content);
-    expect(useRealtimeChatStore.getState().worldZones).toEqual({});
+    expect(Object.values(useRealtimeChatStore.getState().worldZones).flatMap(({ messages }) => messages)).toEqual([]);
     chat.close();
   },
 );

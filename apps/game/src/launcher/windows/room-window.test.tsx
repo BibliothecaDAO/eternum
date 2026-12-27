@@ -1,4 +1,5 @@
 import { act } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
@@ -7,6 +8,8 @@ import { chatActions, openChatWindow } from "@/testing/chat-window-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
+
+import { useComposer } from "./use-composer";
 
 const ALDRICS = [ALDRIC, "Aldric"] as const;
 const CORWINS = [CORWIN, "Corwin"] as const;
@@ -149,11 +152,7 @@ it("keeps the lines and says in the field that chat is reconnecting, until the r
   await chat.type(FIELD, "both of us");
   await act(async () => server.roomSocket().drop());
   expect(chat.lineIds()).toEqual(["m1", "m2", "m3", "m4", "m5"]);
-  expect(chat.field(FIELD)).toMatchObject({
-    disabled: true,
-    placeholder: words.offlineBanner.reconnecting,
-    value: "",
-  });
+  expect([chat.field(FIELD)!.disabled, chat.field(FIELD)!.value]).toEqual([true, ""]);
 
   const missed = said("m6", CORWINS, "while you were away", 21);
   server.room = () => ({ messages: [missed, ...LINES.toReversed().filter(({ id }) => id !== "m2")], nextCursor: null });
@@ -162,7 +161,29 @@ it("keeps the lines and says in the field that chat is reconnecting, until the r
   expect(server.roomSocket()).not.toBe(dropped);
   await server.join();
   expect(chat.lineIds()).toEqual(["m1", "m3", "m4", "m5", "m6"]);
-  expect(chat.field(FIELD)).toMatchObject({ disabled: false, value: "both of us" });
+  expect([chat.field(FIELD)!.disabled, chat.field(FIELD)!.value]).toEqual([false, "both of us"]);
+});
+
+it.each([
+  [true, words.offlineBanner.reconnecting],
+  [false, FIELD],
+])("writes in the empty field what it waits for (away: %s)", (away, written) => {
+  let drawn: unknown;
+  const Field = () => {
+    drawn = useComposer({
+      conversation: "nowhere",
+      to: words.chat.globalRoom,
+      players: [],
+      disabled: away,
+      away,
+      answered: null,
+      forgetAnswered: () => {},
+      send: async () => {},
+    })();
+    return null;
+  };
+  renderToStaticMarkup(<Field />);
+  expect(JSON.stringify(drawn)).toContain(`"placeholder":{"text":"${written}"`);
 });
 
 it("says chat is loading, not unavailable, while the first connection is on its way", async () => {

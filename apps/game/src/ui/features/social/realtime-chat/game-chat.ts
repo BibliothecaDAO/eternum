@@ -37,6 +37,8 @@ export const GameChatRooms = () => {
     return () => useAppChatPlace.setState({ matchRooms: null });
   }, [rooms]);
   const client = useRealtimeChatSelector((state) => state.client);
-  useEffect(() => client?.askRoomsAgain(), [client]);
+  useEffect(() => {
+    client?.askRoomsAgain();
+  }, [client]);
   return null;
 };
