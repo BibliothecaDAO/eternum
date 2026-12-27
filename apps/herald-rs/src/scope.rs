@@ -12,7 +12,7 @@ const TABLES_JSON: &str =
     include_str!("../../../contracts/l3/world-native/schema/native-tables.json");
 
 const SYNC_SETS: [&str; 5] = ["owners", "entities", "realms", "realmTraits", HOMES];
-const HOMES: &str = "homes";
+pub const HOMES: &str = "homes";
 
 pub enum Rule {
     Shared,

@@ -144,6 +144,7 @@ async function frontierPhase(answers: Answers, postgres: Postgres): Promise<stri
   await seedCheckpoint(databaseUrl, chain.chainId, chain.world, chain.checkpoint.payload, chain.checkpoint.block);
   try {
     const differences = await frontierHeads(answers, chain, world, fake);
+    await storeReviewsWithoutRealmKey(databaseUrl);
     await frontierRestart(answers, chain.last, world);
     differences.push(...(await movedHistoryDifferences(world, chain.last)));
     console.log(
@@ -177,6 +178,12 @@ async function frontierHeads(answers: Answers, chain: ReturnType<typeof frontier
   } finally {
     await herald.stop("SIGKILL");
   }
+}
+
+async function storeReviewsWithoutRealmKey(databaseUrl: string) {
+  const sql = openDatabase(databaseUrl);
+  await sql`UPDATE herald_game_review_rows SET scope_keys = array_remove(scope_keys, 'homes')`;
+  await sql.close();
 }
 
 async function frontierRestart(answers: Answers, last: number, world: World) {

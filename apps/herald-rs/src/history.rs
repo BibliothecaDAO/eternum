@@ -11,7 +11,7 @@ use crate::layout::{self, Addition, Removal};
 use crate::frontier::{DayClosing, REWARD_STORIES, closing_ranks};
 use crate::ingest::Window;
 use crate::schema::{Registry, STORY_EVENT};
-use crate::scope::{ExpeditionRules, RowKeys, ScopeReader, ScopeRow, derive_scope, row_keys, scope_input_keys};
+use crate::scope::{self, ExpeditionRules, RowKeys, ScopeReader, ScopeRow, derive_scope, row_keys, scope_input_keys};
 use crate::values::{Fact, field, number};
 use crate::felt::Felt;
 use crate::tables::{StoryParticipants, TABLES};
@@ -117,6 +117,9 @@ const TABLES_AND_INDEXES: &[Addition] = &[
     Addition::Index { name: "herald_game_review_inputs", table: "herald_game_review_rows", on: "USING GIN (input_keys) WITH (fastupdate = off)" },
 ];
 
+const SHOW_REALMS_OF_STORED_REVIEWS: &str = "
+  UPDATE herald_game_review_rows SET scope_keys = array_append(scope_keys, $1::text)
+  WHERE model = 'Structure' AND fact->'value'->'base'->>'category' = $2 AND NOT $1::text = ANY(scope_keys)";
 const EVENTS_HOLD_SUBJECTS: &str =
     "SELECT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('herald_history_events') AND attname = 'participants' AND NOT attisdropped)";
 const EVENTS_PER_MOVE: i64 = 10_000;
@@ -383,6 +386,10 @@ impl History {
             .iter()
             .map(|row| row.get::<_, String>(0).parse::<u32>().map_err(|error| error.to_string()))
             .collect::<Result<_, _>>()?;
+        client
+            .execute(SHOW_REALMS_OF_STORED_REVIEWS, &[&scope::HOMES, &format!("0x{:x}", scope::SCOPE.realm_category)])
+            .await
+            .map_err(failed)?;
         drop(client);
         let history = History {
             chain: chain.to_string(),
