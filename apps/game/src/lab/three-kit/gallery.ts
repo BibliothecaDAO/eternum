@@ -9,6 +9,7 @@ import {
   loadingRowsSamples,
   panelSamples,
   readSamples,
+  ruledSamples,
   ruleSamples,
   tipSamples,
 } from "./basics";
@@ -76,6 +77,7 @@ const GALLERY = {
   notice: noticeSamples,
   name: nameSamples,
   rule: ruleSamples,
+  ruled: ruledSamples,
   typingField: typingFieldSamples,
   codeBoxes: codeBoxesSamples,
   sizeRow: sizeRowSamples,

@@ -13,6 +13,7 @@ export interface NamedMark {
 export interface DrainView {
   line: string;
   figure: string;
+  short: string;
 }
 
 export interface ArmyView {

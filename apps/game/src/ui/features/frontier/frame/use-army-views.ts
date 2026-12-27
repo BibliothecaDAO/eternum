@@ -69,6 +69,7 @@ const drainView = (drain: DeepArmyLife): DrainView => {
   return {
     line: words.deep.poisonPanel(loss, cadence, time),
     figure: words.deep.poisonToken(loss),
+    short: words.deep.poisonTokenShort(loss),
   };
 };
 

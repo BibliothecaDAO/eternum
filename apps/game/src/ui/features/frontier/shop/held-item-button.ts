@@ -1,6 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { image, type UiNode } from "@/three/ui/ui-node";
+import type { UiNode } from "@/three/ui/ui-node";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 
@@ -14,7 +14,6 @@ export const heldItemButton = (
   const button = kitOf(look).button(uses && gain ? `${label} ${gain}` : label, press, {
     size: "small",
     iconUrl: iconUrl(shopItemMeaning(item)),
-    end: uses ? undefined : image(iconUrl("shop"), 14),
     busy,
     disabled,
   });

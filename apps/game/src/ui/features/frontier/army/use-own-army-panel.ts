@@ -5,9 +5,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { canIssueOrders } from "@/utils/can-issue-orders";
@@ -15,6 +13,7 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import { configManager } from "@bibliothecadao/eternum";
 import { sharedWords } from "@bibliothecadao/types";
 import { useBaneCut } from "../day/bane-mark";
+import { deleteAsk } from "../delete-ask";
 import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import type { DockArmy } from "../hud/dock-armies";
 import { useArmyFillPress } from "../relics/use-army-fill-press";
@@ -61,14 +60,7 @@ const useArmyDelete = (explorerId: number, deleted: () => void) => {
   return {
     asking: asked ? { busy, remove: () => void remove(), cancel: () => setAsked(false) } : undefined,
     askButton: (look: HudLook): UiNode | null =>
-      allowed
-        ? kitOf(look).button(words.armyManagement.remove, () => setAsked(true), {
-            kind: "quiet",
-            size: "small",
-            iconUrl: iconUrl("trash"),
-            disabled: busy,
-          })
-        : null,
+      allowed ? deleteAsk(look, words.armyManagement.remove, () => setAsked(true), busy) : null,
   };
 };
 
