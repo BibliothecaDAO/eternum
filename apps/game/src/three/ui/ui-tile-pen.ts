@@ -1,3 +1,4 @@
+import { HUD_MODES } from "../../tokens";
 import type { SkinState } from "./ui-skin";
 
 export type TileFace =
@@ -76,7 +77,7 @@ const SLATE: Stops = [
   [0, "#665064"],
   [1 / 3, "#413654"],
   [2 / 3, "#211b39"],
-  [1, "#14101d"],
+  [1, HUD_MODES.frontier["surface-to"]],
 ];
 const STONE: Stops = [
   [0, "#633917"],
@@ -334,7 +335,7 @@ function paintStone(pen: Pen, size: Size, { face, state }: TileDrawn) {
       [0, "#ffad54aa"],
       [0.13, "#2e184338"],
       [0.5, violet ? "#29086833" : "#0a05202b"],
-      [1, "#14101d00"],
+      [1, `${HUD_MODES.frontier["surface-to"]}00`],
     ]);
     pen.fill();
   }
