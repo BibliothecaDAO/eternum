@@ -123,26 +123,29 @@ interface AchievementMarks {
   bare?: boolean;
   isNew?: boolean;
   bestIn?: number | null;
+  seasonUnder?: boolean;
 }
 
 export const achievementRow = (
   standing: AchievementStanding,
   look: UiLook,
-  { bare = false, isNew = false, bestIn = null }: AchievementMarks = {},
+  { bare = false, isNew = false, bestIn = null, seasonUnder = false }: AchievementMarks = {},
 ): UiBox => {
   const { name, stepsDone, steps, next } = standing;
   const { type, tone } = look;
+  const season = bestIn !== null && text(words.seasonNamed(bestIn), type.label, tone.gold, { lines: 1 });
+  const nameLine = row(
+    [
+      text(words.achievements.names[name], type.strong, tone.ink, { lines: 1 }),
+      isNew && kitOf(look).badge({ word: words.achievements.fresh, label: words.achievements.fresh }),
+      !seasonUnder && season,
+    ],
+    { gap: 6, align: "center" },
+  );
   return kitOf(look).listRow({
     key: name,
     lead: [image(iconUrl(SIGNS[name]), SIGN)],
-    title: row(
-      [
-        text(words.achievements.names[name], type.strong, tone.ink, { lines: 1 }),
-        isNew && kitOf(look).badge({ word: words.achievements.fresh, label: words.achievements.fresh }),
-        bestIn !== null && text(words.seasonNamed(bestIn), type.label, tone.gold, { lines: 1 }),
-      ],
-      { gap: 6, align: "center", wrap: true },
-    ),
+    title: seasonUnder ? column([nameLine, season]) : nameLine,
     bare,
     detail: words.achievements.lines[name],
     wraps: true,

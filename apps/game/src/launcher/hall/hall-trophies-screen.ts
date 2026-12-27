@@ -95,7 +95,7 @@ const paneTitle = (title: string, count?: UiNode): UiBox =>
     pad: [0, 12, 4, 12],
   });
 
-export const trophyRows = (trophy: HallTrophy): UiChildren => [
+export const trophyRows = (trophy: HallTrophy, phone: boolean): UiChildren => [
   paneTitle(
     words.achievements.places[trophy.place],
     text(countOf(trophy), TYPE.strong, METAL_INK[trophy.metal], { lines: 1 }),
@@ -105,6 +105,7 @@ export const trophyRows = (trophy: HallTrophy): UiChildren => [
       bare: true,
       isNew: trophy.fresh.includes(standing.name),
       bestIn: standing.bestIn,
+      seasonUnder: phone,
     }),
   ),
 ];
