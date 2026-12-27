@@ -51,6 +51,7 @@ export const standWithNoLand = () => {
       tell: () => {},
       wear: async () => {},
       dress: () => {},
+      fly: () => {},
       look: () => {},
       light: () => {},
       faceFront: () => {},

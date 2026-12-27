@@ -30,7 +30,7 @@ import {
   wornWardrobeFamily,
 } from "@/three/cosmetics/realm-skins";
 import type { ShownCastle } from "@/three/launcher/castle-model";
-import type { SoldierSkins } from "@/three/launcher/skins";
+import type { RealmColours, SoldierSkins } from "@/three/launcher/skins";
 import type { SkinsSight } from "@/three/launcher/skins-stand";
 import { troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { castlePictureUrl, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -183,12 +183,14 @@ const isRank = (level: number | null): level is RealmLevels => REALM_RANKS.some(
 interface OwnLook {
   castle: ShownCastle | null;
   soldiers: SoldierSkins;
+  colours: RealmColours | null;
 }
 
 export const ownLookOf = ({ facts, rank, realm }: CosmeticStanding): OwnLook => {
   const { code, aspectMatched } = wornWardrobeFamily(facts);
   const castle = realm && isRank(rank) ? { code, aspect: aspectMatched ? facts.aspect : null, rank } : null;
-  return { castle, soldiers: soldierSkins(facts, null) };
+  const colours = realm && { order: realm.order || undefined, aspect: realm.aspect };
+  return { castle, soldiers: soldierSkins(facts, null), colours };
 };
 
 const castlePicture = (family: WardrobeSkinFamily, aspect: AspectId | null, rank: RealmLevels): string =>

@@ -42,6 +42,7 @@ it("stays over Home until Home's bar is drawn with all its pictures", async () =
     dispose: () => {},
     wear: async () => {},
     dress: () => {},
+    fly: () => {},
     look: () => {},
     skinsPose: () => homeStand,
     turn: () => {},

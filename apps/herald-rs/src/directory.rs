@@ -379,6 +379,7 @@ impl<'a> Game<'a> {
             "resources_packed": felt(field(row, "resources_packed")).unwrap_or_default().decimal(),
             "aspect": aspect,
             "has_wonder": truthy(&row["metadata"]["has_wonder"]),
+            "order": number(&row["metadata"]["order"]),
             "realm_skin": skin,
         }))
     }

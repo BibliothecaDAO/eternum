@@ -245,6 +245,7 @@ const playerState = (chain: NativeFactStore, player: string) => {
       resources_packed: String(structure.resources_packed),
       aspect: homeAspect(chain, structure.entity_id),
       has_wonder: holdsWonder(structure),
+      order: structure.metadata.order,
       realm_skin: equippedRealmSkin(chain, structure),
     }));
   const entitlements = [...chain.rows("EntryEntitlement")];

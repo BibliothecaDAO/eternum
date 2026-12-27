@@ -10,7 +10,7 @@ import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { skinsScreen } from "./skins-screen";
 import { useSkinsView } from "./use-skins-view";
-import { useShownCastle } from "./use-own-look";
+import { useOwnColours, useShownCastle } from "./use-own-look";
 import { useTurnedCastle } from "./use-turned-castle";
 
 export const SkinsView = () => {
@@ -20,6 +20,7 @@ export const SkinsView = () => {
   const place = useBuiltPlace("skins");
   const hasLanded = useHasLanded();
   useShownCastle(place, view.state === "ready" ? view.shown : undefined, true);
+  useOwnColours(place);
   const soldiers = view.state === "ready" ? view.shown.soldiers : NO_SKINS;
   const section = view.state === "ready" ? view.section : "castle";
   useEffect(() => {

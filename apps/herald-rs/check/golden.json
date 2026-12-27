@@ -64,7 +64,7 @@
   "live /games/:id/snapshot?models": "864 a7c07daaca1a4deece49d12b3d9b4c59",
   "live /games/:id/snapshot?models&owner": "45 52b9d5770d9a239b8d39d5cfaa1c4184",
   "live /games/:id/stats": "18 be635f0775a66224c35470c0eda3fc6b",
-  "live /games?player": "1177 ade798ade41f6a497c4d809db584b793",
+  "live /games?player": "1177 a3050d8efa5f66860ddb098f88e015a7",
   "live /health": "9 e06d69e15d7a2b549ba253cb25728103",
   "live /history/story-events": "9 b70e3ed6f585537f17054afe63d05823",
   "live /history/story-events?after": "36 a30fc9b92440fba80e2808d1f2a8fab3",

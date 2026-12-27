@@ -221,7 +221,7 @@ const wardrobeStand = (name: SizeName) => {
   const { castle, troops, stands } = SIZES[name];
   const isle = spotOf(HOME_ISLES[name].castle);
   return {
-    castleStand: { at: beside(isle, [0, -2.1]), size: castle, order: SHOWN_CASTLE_ORDER },
+    castleStand: { at: beside(isle, [0, -2.1]), size: castle, orderWithoutRealm: SHOWN_CASTLE_ORDER },
     soldierStands: [
       { troop: Knight, at: beside(isle, stands.knight), yaw: 0.12 },
       { troop: Paladin, at: beside(isle, stands.paladin), yaw: 0.3 },

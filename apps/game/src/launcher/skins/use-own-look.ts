@@ -20,10 +20,18 @@ export const useShownCastle = (
   }, [place, isKnown, isTried, code, aspect, rank]);
 };
 
+export const useOwnColours = (place: HomePlace | null): void => {
+  const standing = useCosmeticStanding();
+  useEffect(() => {
+    if (standing) place?.fly(ownLookOf(standing).colours);
+  });
+};
+
 export const useOwnLook = (place: HomePlace | null): void => {
   const standing = useCosmeticStanding();
   const own = standing ? ownLookOf(standing) : null;
   useShownCastle(place, own?.castle);
+  useOwnColours(place);
   useEffect(() => {
     if (own) place?.dress(own.soldiers);
   });

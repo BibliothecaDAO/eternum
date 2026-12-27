@@ -1,8 +1,9 @@
-import { type TroopSkin, TroopTier, type TroopType } from "@bibliothecadao/types";
+import { type AspectId, type TroopSkin, TroopTier, type TroopType } from "@bibliothecadao/types";
 import { Box3, Euler, type Group, Matrix4, type Object3D, Scene, Vector3 } from "three";
 
 import { SIDE_HEX } from "@/tokens";
 import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
+import { resolveTroopHeraldry } from "@/three/characters/clip-troops/troop-heraldry";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
@@ -16,7 +17,13 @@ import { poseFraming, type SKINS_FRAMES, type SkinsSight } from "./skins-stand";
 
 export type SoldierSkins = ReadonlyMap<TroopType, TroopSkin>;
 
+export interface RealmColours {
+  order: number | undefined;
+  aspect: AspectId | null;
+}
+
 export interface HomePlace extends Place {
+  fly(realm: RealmColours | null): void;
   wear(castle: ShownCastle | null, isTried?: boolean): Promise<void>;
   dress(skins: SoldierSkins): void;
   look(sight: SkinsSight, isStill: boolean): void;
@@ -31,7 +38,7 @@ export interface HomePlace extends Place {
 
 export interface WardrobeStand {
   castle: Group;
-  castleStand: { at: Spot; size: number; order: number };
+  castleStand: { at: Spot; size: number; orderWithoutRealm: number };
   soldiers: Group;
   soldierStands: readonly { troop: TroopType; at: Spot; yaw: number }[];
   soldierSize: number;
@@ -50,13 +57,14 @@ export async function standWardrobe(
   stand: WardrobeStand,
 ): Promise<HomePlace> {
   const { castle: castleGround, frame, heightAt } = stand;
-  const { at: castleAt, size: castleSize, order } = stand.castleStand;
+  const { at: castleAt, size: castleSize, orderWithoutRealm } = stand.castleStand;
   type Castle = ReturnType<typeof createStructureModel>;
   const framed = { castleHeight: 0, castleZ: castleAt[1], keptClear: 0 };
   const shownFrame = { ...framed };
   const { troops, dress } = await standSoldiers(compile, stand);
   let standing: Castle | null = null;
   let wanted: string | null = null;
+  let colours: RealmColours | null | undefined;
   let arriving = Promise.resolve();
   let left = false;
   let turned = 0;
@@ -82,14 +90,16 @@ export async function standWardrobe(
     );
     markShadowCastersChanged();
   };
+  const raiseFlag = () => {
+    if (!(standing instanceof SettlementModel)) return;
+    if (colours) standing.setOrderAt(0, colours.order, colours.aspect);
+    else standing.setOrderAt(0, orderWithoutRealm);
+  };
   const buildCastle = async (path: string) => {
     const model = await gltfLoader.loadAsync(path);
     const { max } = new Box3().setFromObject(model.scene);
     const castle = createStructureModel(model, path, 1, path);
-    if (castle instanceof SettlementModel) {
-      castle.setOrderAt(0, order);
-      await castle.prepare();
-    }
+    if (castle instanceof SettlementModel) await castle.prepare();
     castle.setCount(1);
     await compile(castle.group, land.scene);
     return { castle, height: max.y * castleSize };
@@ -115,6 +125,7 @@ export async function standWardrobe(
     if (left || wanted !== path) return built.castle.dispose();
     takeDown();
     standing = built.castle;
+    raiseFlag();
     framed.castleHeight = built.height;
     if (isUnseen) shownFrame.castleHeight = built.height;
     turned = isTried && !isUnseen ? SHOWS_ITSELF_FROM : 0;
@@ -129,6 +140,10 @@ export async function standWardrobe(
     skinsPose,
     dress,
     wear,
+    fly(realm) {
+      colours = realm;
+      raiseFlag();
+    },
     whole: () => arriving,
     shown() {
       land.shown();
@@ -168,7 +183,7 @@ export async function standWardrobe(
         turned += (turnWanted - turned) * share;
         placeCastle();
       }
-      if (troops.advance(seconds)) land.things?.put("army", troops.standing());
+      if (colours !== undefined && troops.advance(seconds, colours)) land.things?.put("army", troops.standing());
       standing?.updateAnimations(seconds);
     },
     dispose() {
@@ -204,7 +219,12 @@ async function standSoldiers(
           const [across, down, tall] = seenAt(foot, size, pose, aspect);
           return Math.abs(x - across) < (tall * 0.45) / aspect && y < down && y > down - tall;
         }),
-      advance: (seconds: number): boolean => {
+      advance: (seconds: number, colours: RealmColours | null): boolean => {
+        const { clothColor, shieldEmblem } = resolveTroopHeraldry({
+          realmOrder: colours?.order,
+          realmAspect: colours?.aspect,
+          fallbackColor: SIDE_HEX.own,
+        });
         layer.sync(
           soldierStands.map(({ troop, yaw }, index) => ({
             entityId: index + 1,
@@ -215,7 +235,8 @@ async function standSoldiers(
             position: feet[index]!.clone().divideScalar(size),
             skin: skins.get(troop),
             rotation: new Euler(0, yaw, 0),
-            color: SIDE_HEX.own,
+            color: clothColor,
+            shieldEmblem,
           })),
         );
         layer.update(seconds);

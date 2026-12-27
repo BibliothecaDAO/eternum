@@ -39,6 +39,7 @@ export interface HeraldPlayerStructure {
   resources_packed: string;
   aspect: AspectId | null;
   has_wonder: boolean;
+  order?: number;
   realm_skin: number;
 }
 
