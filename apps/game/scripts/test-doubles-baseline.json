@@ -44,7 +44,6 @@
   "apps/game/src/shell/shop/pay-tokens.test.ts": 1,
   "apps/game/src/shell/sign-in/connect-flow.test.tsx": 1,
   "apps/game/src/shell/unavailable-games.test.tsx": 1,
-  "apps/game/src/shell/value/lords-balance-pill.test.tsx": 3,
   "apps/game/src/sync/initial-structure-selection.test.ts": 1,
   "apps/game/src/three/cosmetics/__tests__/cosmetic-pipeline.integration.test.ts": 3,
   "apps/game/src/three/debug/weather-lab-runtime.test.ts": 2,

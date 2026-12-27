@@ -129,7 +129,7 @@ const tomorrowLasts = (seconds: number | undefined): ClockPhrase => ({
 const phraseText = ({ words, reading, readingFirst }: ClockPhrase): string =>
   readingFirst ? `${reading} ${words}` : `${words} ${reading}`;
 
-/** ClockChip's prefix words: a moment that begins something, or one that ends it. */
+/** clockLine's prefix words: a moment that begins something, or one that ends it. */
 const CLOCK_WORDS = {
   starts: "Starts",
   opens: "Opens",
@@ -242,7 +242,6 @@ const NO_END = "no end";
 /** A store's line on its tooltip: "Wheat 1,771 of 6,000 · +5/min · Full in 14h". */
 const OF = "of";
 
-const OFFLINE = "Offline";
 const RETRY = "Retry";
 const OFFLINE_BANNER = {
   connectionLost: "Connection lost",
@@ -829,13 +828,6 @@ const REALM_LEVEL_WORDS = {
   settlementLevel: "Settlement level",
   maxLevel: "Max level reached",
   setupFailed: "Realm setup failed.",
-} as const;
-const WORLD_LOADING_WORDS = {
-  market: "Gathering Merchants",
-  structures: "Constructing Settlements",
-  hyperstructures: "Awakening Ancient Powers",
-  marketHistory: "Counting Gold",
-  leaderboard: "Ranking Players",
 } as const;
 const ERROR_SCREEN_WORDS = {
   updateTitle: "Game update detected",
@@ -1930,10 +1922,7 @@ const WORDS = {
   market: "Market",
   /** The player's own place: their card, their finished games, Settings. */
   you: "You",
-  /** You while signed out: the bar's way in. */
-  connect: "Connect",
   signIn: SIGN_IN,
-  dev: "Dev",
   /** Go into a Blitz game the player is on. */
   enter: "Enter",
   /** Look at a Blitz game the player is not on. */
@@ -1942,15 +1931,13 @@ const WORDS = {
   /** Play's lead when no mode has a game live or scheduled. */
 } as const;
 
-/** The desktop footer on the pages that scroll: its columns and their links. */
 const FOOTER_WORDS = {
-  community: "Community",
   realms: BRAND,
   legal: "Legal",
   terms: "Terms of Service",
   privacy: "Privacy Policy",
   credits: "Credits and licences",
-  short: { terms: "Terms of use", privacy: "Your privacy", credits: "Who made it" },
+  short: { terms: "Terms", privacy: "Privacy", credits: "Credits" },
   learn: "Learn",
   talk: "Talk to us",
   behind: "Behind the game",
@@ -1963,7 +1950,6 @@ const FOOTER_WORDS = {
     "brand-github": "The code our games are made of",
   },
   home: "Our home page",
-  owner: "© 2026 BibliothecaDAO",
 } as const;
 
 /** Play: what is under way now, and each mode's next and finished games behind its switch. */
@@ -2033,15 +2019,6 @@ const SIGN_IN_WORDS = {
       ? `Your network reached today's email code limit, so wait until tomorrow (midnight UTC) or sign in with ${otherWaysIn(providers)} now.`
       : "Your network reached today's email code limit, so wait until tomorrow (midnight UTC) and try again.",
 } as const;
-
-export const DESKTOP_APP_PLACES = ["play", "season", "cosmetics", "shop"] as const;
-export type DesktopAppPlace = (typeof DESKTOP_APP_PLACES)[number];
-const DESKTOP_APP_PLACE_WORDS: Record<DesktopAppPlace, string> = {
-  play: WORDS.play,
-  season: WORDS.season,
-  cosmetics: COSMETICS_WORDS.title,
-  shop: WORDS.shop,
-};
 
 const GIFT_WORDS = {
   one: "A gift for you",
@@ -2433,7 +2410,6 @@ const SEASON_REWARD_WORDS = {
   urgentSub: "Unpaid LORDS return to the treasury when the window closes.",
   waitingBadge: "LORDS waiting for you",
   waiting: lordsWaiting,
-  waitingCompact: (lords: string, left: string) => `${lordsWaiting(lords)} · ${left}`,
   waitingPanelNote: (lords: string, date: string) =>
     `Link a wallet below and your ${lords} LORDS send automatically. Closes ${date}.`,
   sendingTitle: "Sending payout automatically",
@@ -2487,8 +2463,6 @@ const INBOX_WORDS = {
 
 /** The app's own states: install, update, offline, a page that does not exist. */
 const APP_STATE_WORDS = {
-  tabs: "Tabs",
-  install: "Install",
   updateReady: "Update ready",
   update: "Update",
   updating: "Updating…",
@@ -3362,7 +3336,6 @@ const en = {
   fullIn: FULL_IN,
   noEnd: NO_END,
   of: OF,
-  offline: OFFLINE,
   retry: RETRY,
   offlineBanner: OFFLINE_BANNER,
   tryAgain: TRY_AGAIN,
@@ -3370,7 +3343,6 @@ const en = {
   close: CLOSE,
   closeNamed: closeNamed,
   max: MAX,
-  brand: BRAND,
   player: PLAYER,
   notNow: NOT_NOW,
   ok: OK,
@@ -3484,7 +3456,6 @@ const en = {
   noneLost: NONE_LOST,
   upgrade: UPGRADE,
   realmLevel: REALM_LEVEL_WORDS,
-  worldLoading: WORLD_LOADING_WORDS,
   errorScreen: ERROR_SCREEN_WORDS,
   castle: CASTLE,
   layer: LAYER,
@@ -3584,7 +3555,6 @@ const en = {
   play: PLAY_WORDS,
   signInProviderNames: SIGN_IN_PROVIDER_NAMES,
   signIn: SIGN_IN_WORDS,
-  desktopAppPlace: DESKTOP_APP_PLACE_WORDS,
   players: PLAYERS_WORDS,
   chat: CHAT_WORDS,
   doorway: DOORWAY_WORDS,

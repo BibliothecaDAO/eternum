@@ -447,7 +447,7 @@ export async function proveBeastIcons(b, out, records, baseUrl, selected = beast
     const record = { name: `${layout}-beast-icons`, ready: false, presses: [], checks: [] };
     records.push(record);
     await b.run("set", "viewport", String(width), String(height));
-    await b.run("open", `${baseUrl}/lab/kit/shell`, "--ignore-https-errors");
+    await b.run("open", `${baseUrl}/lab/kit/icons`, "--ignore-https-errors");
     await b.run("wait", 'a[href="/lab/kit/beast-icons"]');
     await b.run("click", 'a[href="/lab/kit/beast-icons"]');
     await b.run("wait", '[data-beast-study="selected"]');

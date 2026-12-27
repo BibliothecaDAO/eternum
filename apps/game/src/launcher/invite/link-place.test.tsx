@@ -206,7 +206,7 @@ it("says a link is not valid over the usual home, and asks identity nothing for 
   vi.mocked(identityClient.openShare).mockRejectedValue(new IdentityRequestError(404, "share_unknown"));
   const unknown = await follow("/s/ABCD2345", 390);
   await unknown.says(words.sharedLink.unknown);
-  expect(buttonSaying(unknown.page, words.desktopAppPlace.shop)?.getAttribute("href")).toMatch(/^\/shop/);
+  expect(buttonSaying(unknown.page, words.app.shop)?.getAttribute("href")).toMatch(/^\/shop/);
   await leaveLauncherPages();
 
   vi.mocked(identityClient.openShare).mockClear();
@@ -257,5 +257,5 @@ it("hands a link opened by an account already signed in to that account at once,
   const { page, says } = await follow("/s/ABCD2345");
   await says(INVITED);
   await settled(() => expect(vi.mocked(identityClient.redeemSealCode).mock.calls).toEqual([["ABCD2345"]]));
-  expect(buttonSaying(page, words.desktopAppPlace.shop)?.getAttribute("href")).toMatch(/^\/shop/);
+  expect(buttonSaying(page, words.app.shop)?.getAttribute("href")).toMatch(/^\/shop/);
 });

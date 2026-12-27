@@ -17,7 +17,6 @@
   "apps/game/src/pwa/notification-database.test.ts": 3,
   "apps/game/src/shell/chat/app-chat.test.tsx": 1,
   "apps/game/src/shell/chat/chat-page.test.tsx": 8,
-  "apps/game/src/shell/frame/page-frame.test.tsx": 1,
   "apps/game/src/shell/game-links.test.ts": 1,
   "apps/game/src/shell/lab/app-lab.test.tsx": 3,
   "apps/game/src/shell/news/news.test.tsx": 4,

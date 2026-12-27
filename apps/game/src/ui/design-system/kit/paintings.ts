@@ -4,12 +4,10 @@ const KIT = [800, 1600, 1920, 2688] as const;
 
 const WIDTHS = {
   "season-citadel": LORE,
-  "blitz-aftermath": LORE,
   "blitz-spires": LORE,
   "frontier-mist": LORE,
   "eternum-restoration": LORE,
   "dominion-first-adventurer": LORE,
-  "dark-plains": KIT,
   "brooding-plains": KIT,
   stormy: KIT,
   "winter-fortress": KIT,

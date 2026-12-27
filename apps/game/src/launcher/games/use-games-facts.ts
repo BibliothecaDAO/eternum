@@ -13,7 +13,7 @@ import { directoryDay, endedOn, seasonDayLabel, seasonDaysOf, seasonTitle } from
 import { isRehearsal } from "@/shell/season-pick";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import { countdownLine } from "@/ui/design-system/kit/clock-chip";
+import { countdownLine } from "@/ui/design-system/kit/clock-line";
 import { words } from "@/ui/design-system/kit/words";
 
 import { usePlaceFailure } from "../place-failure";

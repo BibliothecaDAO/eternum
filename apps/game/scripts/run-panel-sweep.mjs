@@ -622,7 +622,7 @@ const recordMissing = ({ browser, viewportKey, outDir }, entry, source, reason) 
 
 async function openRoute({ browser, viewportKey }, entry, baseUrl, targetSpec) {
   const url = buildRouteUrl(baseUrl, targetSpec, viewportKey);
-  const waitTarget = entry.waitFor ?? entry.selector;
+  const waitTarget = entry.selector;
   openUrl(browser, url);
   const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
   return { opened, reason: `Expected route selector "${waitTarget}" did not render at ${url}` };

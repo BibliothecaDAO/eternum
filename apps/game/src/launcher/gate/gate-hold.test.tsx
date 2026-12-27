@@ -7,7 +7,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useConnectStore } from "@/shell/sign-in/connect";
 import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { clockLine } from "@/ui/design-system/kit/clock-chip";
+import { clockLine } from "@/ui/design-system/kit/clock-line";
 import { words } from "@/ui/design-system/kit/words";
 import { doorwayView, type GameRefusal } from "@/ui/features/game-entry/doorway/doorway-view";
 

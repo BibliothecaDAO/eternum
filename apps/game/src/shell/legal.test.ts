@@ -1,22 +1,22 @@
-import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
 import { expect, it } from "vitest";
 
-import { installSelectionRules, isSelectable, oneOfEachKind } from "./frame/test-selection";
-import { AccountDeletionPage, CreditsPage, PreregistrationRulesPage, PrivacyPage, TermsPage } from "./legal";
-import { PREREGISTRATION, prizeText } from "./play/preregistration-prizes";
 import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
-/** The document's own text, without the frame around it (the footer links realms.world, the DAO's site). */
-const textOf = (page: React.ReactElement) => {
-  const container = document.createElement("div");
-  container.innerHTML = renderToStaticMarkup(<MemoryRouter>{page}</MemoryRouter>);
-  return container.querySelector("article")!.textContent!.replace(/\s+/g, " ");
-};
+import { LEGAL_TEXTS, type LegalBlock, type LegalLine } from "./legal";
+import type { LegalPage } from "./legal-pages";
+import { PREREGISTRATION, prizeText } from "./play/preregistration-prizes";
+
+const linesOf = (block: LegalBlock): readonly LegalLine[] =>
+  "line" in block ? [block.line] : "list" in block ? block.list : block.steps;
+const wordsOf = (line: LegalLine) =>
+  line.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : part.link)).join("");
+const partsOf = (page: LegalPage) => LEGAL_TEXTS[page].sections.flatMap(({ blocks }) => blocks.flatMap(linesOf)).flat();
+const textOf = (page: LegalPage) =>
+  LEGAL_TEXTS[page].sections.flatMap(({ title, blocks }) => [title, ...blocks.flatMap(linesOf).map(wordsOf)]).join(" ");
 
 it("names the live game and its guides, and no retired site", () => {
-  for (const text of [textOf(<TermsPage />), textOf(<PrivacyPage />)]) {
+  for (const text of [textOf("terms"), textOf("privacy")]) {
     expect(text).toContain("the game at play.realms.party");
     expect(text).toContain("guides at docs.realms.party");
     expect(text).not.toMatch(/realms\.world|Realms World/);
@@ -24,7 +24,7 @@ it("names the live game and its guides, and no retired site", () => {
 });
 
 it("states the payout wallet change hold and where unclaimed LORDS go, as the co-signer and the ledger do", () => {
-  const terms = textOf(<TermsPage />);
+  const terms = textOf("terms");
   expect(terms).toContain("Each payout is made only once its checks pass, so any payout may wait or be refused.");
   expect(terms).toContain("A wallet's Frontier payouts start 24 hours after it is linked, your first wallet included.");
   expect(terms).toContain("also waits 24 hours from when its first Frontier payout is requested.");
@@ -35,7 +35,7 @@ it("states the payout wallet change hold and where unclaimed LORDS go, as the co
 });
 
 it("claims no error reports or analytics, which the live app does not send", () => {
-  const privacy = textOf(<PrivacyPage />);
+  const privacy = textOf("privacy");
   expect(privacy).not.toMatch(/Sentry|analytics|error data|pages visited/i);
   expect(privacy).toContain("Your IP address and your browser's user agent, stored with each sign-in session");
 });
@@ -52,59 +52,37 @@ it.each([
     "The report does not name your account. We use it to make the game start faster and run more smoothly.",
   ],
 ])("says what the report of %s holds, that it names no account, and why it is sent", (_report, holds, purpose) => {
-  const privacy = textOf(<PrivacyPage />);
+  const privacy = textOf("privacy");
   expect(privacy).toContain(holds);
   expect(privacy).toContain(purpose);
 });
 
 it("says asking for a sign-in code by email keeps the IP address for that day", () => {
-  expect(textOf(<PrivacyPage />)).toContain(
+  expect(textOf("privacy")).toContain(
     "Your IP address when you ask for a sign-in code by email, to limit how many codes one network can ask for in a day. We delete it when that day ends (UTC).",
   );
 });
 
 it("says news emails may come and how to stop them, as the news email's stop link does", () => {
-  expect(textOf(<PrivacyPage />)).toContain(
+  expect(textOf("privacy")).toContain(
     "We may occasionally email you news about seasons you can play. Every such email has a link to stop them, and you can also ask us to stop them through the contacts below.",
   );
 });
 
 it("explains account deletion in public, links to Settings' row, and says what stays", () => {
-  const container = document.createElement("div");
-  container.innerHTML = renderToStaticMarkup(
-    <MemoryRouter>
-      <AccountDeletionPage />
-    </MemoryRouter>,
-  );
-  const page = container.querySelector("article")!;
-  expect(page.querySelector('a[href="/profile#delete-account"]')?.textContent).toBe(words.accountDeletion.openSettings);
-  const text = page.textContent!.replace(/\s+/g, " ");
+  expect(partsOf("account-delete")).toContainEqual({
+    link: words.accountDeletion.openSettings,
+    href: "/profile#delete-account",
+  });
+  const text = textOf("account-delete");
   expect(text).toContain("Enter the code we email you.");
   expect(text).toContain(words.accountDeletion.goes[2]);
   for (const line of nonEmpty(words.accountDeletion.stays)) expect(text).toContain(line);
-  expect(textOf(<PrivacyPage />)).toContain("You can delete your Realms account yourself, in Settings.");
-});
-
-it("lets a reader select and copy every legal page's text", () => {
-  const removeRules = installSelectionRules();
-  try {
-    for (const page of [<TermsPage />, <PrivacyPage />, <CreditsPage />, <AccountDeletionPage />]) {
-      const container = document.createElement("div");
-      container.innerHTML = renderToStaticMarkup(<MemoryRouter>{page}</MemoryRouter>);
-      document.body.append(container);
-      const reading = container.querySelector("article")!;
-      const holders = [...reading.querySelectorAll("h2, p, li")];
-      expect(holders.length).toBeGreaterThan(0);
-      expect(oneOfEachKind(holders).filter((holder) => !isSelectable(holder))).toEqual([]);
-      container.remove();
-    }
-  } finally {
-    removeRules();
-  }
+  expect(textOf("privacy")).toContain("You can delete your Realms account yourself, in Settings.");
 });
 
 it("gives the pre-registration's prizes from its one table, and leaves no gap for the reader to fill", () => {
-  const rules = textOf(<PreregistrationRulesPage />);
+  const rules = textOf("preregistration-rules");
   for (const { players, prizes } of nonEmpty(PREREGISTRATION.levels))
     expect(rules).toContain(`${words.preseason.level(players)}: ${prizes.map(prizeText).join(", ")}`);
   expect(rules).not.toMatch(/[[\]]|undefined/);

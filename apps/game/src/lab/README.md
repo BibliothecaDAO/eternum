@@ -4,9 +4,6 @@ A lab proof that starts its own client does it through `scripts/lib/dev-client.m
 picks, stopped whatever happens, or the server `--base-url` names. Proofs of pages that need no dev server take a base
 URL and use `scripts/prove-run.mjs`.
 
-App painting comparison: `/lab/kit/app-art` shows Season and Blitz Results beside their existing reference art. Follow
-each page link to see the painting on its real component with local app fixtures.
-
 ## Rooms
 
 Open `/lab` in the dev environment: it opens on Kit → HUD sheet. The header's first row holds the rooms and the two
@@ -26,7 +23,6 @@ restore their network and identity overrides when you leave them.
 | Room   | Page                                                   | Views and address                                                                                         | Users                                                    |
 | ------ | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | Kit    | HUD sheet                                              | Sheet `/lab/kit` (every HUD element in every state; Game and Device), Tokens `/lab/kit/tokens`            | Owner; `hud:capture`, `hud:check`                        |
-| Kit    | App sheet                                              | Sheet `/lab/kit/app`, Shell kit `/lab/kit/shell`, Paintings `/lab/kit/app-art`                            | Owner                                                    |
 | Kit    | Icons                                                  | Catalog `/lab/kit/icons`, Resources `/lab/kit/resource-icons`, Chest tiers `/lab/kit/reward-chests`       | Owner; `icons:prove`                                     |
 | Kit    | Words                                                  | `/lab/kit/words`                                                                                          | Owner                                                    |
 | HUD    | In game                                                | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                                 | Owner; `capture:hud-lab`, `prove:windows`                |

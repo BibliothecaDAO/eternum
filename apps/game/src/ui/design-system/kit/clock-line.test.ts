@@ -1,7 +1,7 @@
 import { sharedWords, formatContentDay, formatCountdown } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
-import { clockLine, countdownLine } from "./clock-chip";
+import { clockLine, countdownLine } from "./clock-line";
 import { words } from "./words";
 
 /** A local moment, so the expectations read the same in every time zone. */

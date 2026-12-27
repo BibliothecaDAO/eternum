@@ -14,7 +14,6 @@ import { GiftRevealCard } from "@/ui/features/frontier/gifts/gift-reveal";
 import { InvitePopupCard } from "@/launcher/home/invite-popup";
 
 import { StarknetBunkerAskCard } from "../cosmetics/starknet-bunker-ask";
-import { PageAddress } from "../frame/page-address";
 import { LAB_QUEST_BONUS } from "./app-lab-fixtures";
 
 const noop = () => undefined;
@@ -74,9 +73,9 @@ export const LabMessage = () => {
   const { name = "" } = useParams();
   if (!Object.hasOwn(LAB_MESSAGES, name)) return <LostPage />;
   return (
-    <PageAddress.Provider value="/">
+    <>
       <PlacePage name="home" />
       {LAB_MESSAGES[name as LabMessageName]}
-    </PageAddress.Provider>
+    </>
   );
 };

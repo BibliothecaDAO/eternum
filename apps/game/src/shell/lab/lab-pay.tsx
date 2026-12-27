@@ -13,7 +13,6 @@ import { PlacePage } from "@/launcher/place-page";
 import { identityClient } from "@/hooks/context/identity-session";
 import { words } from "@/ui/design-system/kit/words";
 
-import { PageAddress } from "../frame/page-address";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { purchaseSummary } from "../shop/fragment-payment";
 import type { DirectPurchaseTarget } from "../shop/fragments-route";
@@ -189,13 +188,13 @@ export const LabPay = () => {
   const shown = windowOf(state);
   if (!shown) return <LostPage />;
   return (
-    <PageAddress.Provider value="/shop">
+    <>
       <PlacePage name="shop" />
       <BesideTheCounter>
         <PaySeat order={state === "delivered-fragments" ? 1_000 : PACK} questBonusPercent={LAB_QUEST_BONUS.full}>
           {shown}
         </PaySeat>
       </BesideTheCounter>
-    </PageAddress.Provider>
+    </>
   );
 };

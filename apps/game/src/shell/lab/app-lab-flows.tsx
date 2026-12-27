@@ -15,7 +15,6 @@ import { HandoffWindow } from "@/launcher/windows/sign-in-handoff-window";
 import { StartWindow } from "@/launcher/windows/sign-in-start-window";
 import { CARD_CUTS, type CardCut } from "@/utils/card-image";
 
-import { PageAddress } from "../frame/page-address";
 import { DayCard, type SharedDay } from "../share/day-card";
 import { cardTextFaults, type TextFault } from "./share-card-overlaps";
 import { gameRefOf, useDirectory } from "../herald";
@@ -250,7 +249,7 @@ export const LabPartnerCheck = () => {
   const { state = "" } = useParams();
   if (!Object.hasOwn(LAB_PARTNER_STEPS, state)) return <LostPage />;
   return (
-    <PageAddress.Provider value="/">
+    <>
       <PlacePage name="home" />
       <PartnerCheckCard
         partner="clash-of-coins"
@@ -258,6 +257,6 @@ export const LabPartnerCheck = () => {
         onCheck={noop}
         onClose={noop}
       />
-    </PageAddress.Provider>
+    </>
   );
 };

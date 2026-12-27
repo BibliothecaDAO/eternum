@@ -11,11 +11,9 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { contractRefusals } from "../../../packages/provider/scripts/contract-refusals.mjs";
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
-import { findAppTextUnderTheFloor } from "./app-text-floor-guards.mjs";
 import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
 import { kitUses, loneElements, SINGLE_USES, stillLone } from "./interface-kit-uses.mjs";
-import { RAW_BUTTON_RULE, rawButtonGuardConfigs } from "./raw-button-guards.mjs";
 import { SCREEN_PLACE_RULE, screenPlaceGuardConfigs } from "./screen-place-guards.mjs";
 import { NATIVE_REVISION_RULE, nativeRevisionGuardConfigs } from "./native-revision-guards.mjs";
 import { LAB_COPY_RULE, labCopyGuardConfigs } from "./lab-copy-guards.mjs";
@@ -30,6 +28,7 @@ import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
 import { RENDERER_INTERFACE_RULE, rendererInterfaceGuardConfigs } from "./renderer-interface-guards.mjs";
+import { WEB_ELEMENT_RULE, webElementGuardConfigs } from "./web-element-guards.mjs";
 import { webSocketGuardConfigs } from "./web-socket-guards.mjs";
 import { lateImportGuardConfigs } from "./late-import-guards.mjs";
 import { childProcessGuardConfigs } from "./child-process-guards.mjs";
@@ -169,21 +168,16 @@ const CHOSEN_IS_THE_KIT_PICK = [
 // one of the kit's own chosen forms (`ui-row`, `ui-tab`…), written on the element itself. A border or fill of its own
 // left four pickers on their own looks after the kit's one was made (review, 31 October: a guard slot, a resource card,
 // a transfer slot's Balance, a phone's action tile).
-const KIT_SHEETS = [
-  resolve(REPO, "apps/game/src/ui/design-system/kit/hud-sheet.css"),
-  resolve(REPO, "apps/game/src/ui/design-system/kit/app-sheet.css"),
-];
+const KIT_SHEET = resolve(REPO, "apps/game/src/ui/design-system/kit/hud-sheet.css");
 const KIT_CHOSEN_CLASSES = [
   ...new Set(
-    KIT_SHEETS.flatMap((file) =>
-      [
-        ...readFileSync(file, "utf8")
-          .replace(/\/\*[\s\S]*?\*\//g, "")
-          .matchAll(
-            /\.((?:ui|app)-[a-z0-9_-]+)(?:\[[^\]]*\])*(?:\[(?:aria-pressed|aria-selected)="true"\]|\[data-selected\]|:is\([^)]*(?:aria-pressed="true"|aria-selected="true"|data-selected)[^)]*\))/g,
-          ),
-      ].map((match) => match[1]),
-    ),
+    [
+      ...readFileSync(KIT_SHEET, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .matchAll(
+          /\.(ui-[a-z0-9_-]+)(?:\[[^\]]*\])*(?:\[(?:aria-pressed|aria-selected)="true"\]|\[data-selected\]|:is\([^)]*(?:aria-pressed="true"|aria-selected="true"|data-selected)[^)]*\))/g,
+        ),
+    ].map((match) => match[1]),
   ),
 ];
 const KIT_CLASS = `/(^|\\s)(${KIT_CHOSEN_CLASSES.join("|")})(\\s|$)/`;
@@ -402,7 +396,7 @@ const eslint = new ESLint({
     ...actWaitGuardConfigs,
     ...sourceRuleGuardConfigs,
     ...classSelectorGuardConfigs,
-    ...rawButtonGuardConfigs,
+    ...webElementGuardConfigs,
     ...screenPlaceGuardConfigs,
     ...interfaceKitGuardConfigs,
     ...nativeRevisionGuardConfigs,
@@ -436,7 +430,7 @@ const BASELINES = [
   { rule: WATCH_WINDOW_RULE, file: "watch-windows-baseline.json", flag: "--write-watch-windows-baseline" },
   { rule: SOURCE_SCAN_RULE, file: "source-scans-baseline.json", flag: "--write-source-scans-baseline" },
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
-  { rule: RAW_BUTTON_RULE, file: "raw-buttons-baseline.json", flag: "--write-raw-buttons-baseline" },
+  { rule: WEB_ELEMENT_RULE, file: "web-elements-baseline.json", flag: "--write-web-elements-baseline" },
   { rule: SCREEN_PLACE_RULE, file: "screen-places-baseline.json", flag: "--write-screen-places-baseline" },
   { rule: INTERFACE_KIT_RULE, file: "interface-kit-baseline.json", flag: "--write-interface-kit-baseline" },
   { rule: NATIVE_REVISION_RULE, file: "native-revisions-baseline.json", flag: "--write-native-revisions-baseline" },
@@ -623,6 +617,23 @@ const findContractReasonsReadFromMessages = () =>
         : [];
     });
 
+const SIZED_TO_THE_SCREEN = "apps/game/src/{shell,ui/design-system,ui/features/game-entry}/**/*.{ts,tsx,css}";
+
+const findHeightsUnderAPhonesToolbar = () =>
+  globSync(SIZED_TO_THE_SCREEN, { cwd: REPO })
+    .filter((file) => !/\.test\./.test(file))
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /\b\d+vh\b|\b(?:min-|max-)?h-screen\b/.test(text)
+            ? [
+                `${file}:${index + 1} sizes itself in vh, which on Android runs under Chrome's toolbar; use dvh, the visible screen.`,
+              ]
+            : [],
+        ),
+    );
+
 const hits = [
   ...errors.filter((error) => !isBaselined(error)).map(line),
   ...baselinedHits,
@@ -641,7 +652,7 @@ const hits = [
   ...findModelReadersOfTheirOwn(),
   ...findContractReasonsReadFromMessages(),
   ...findPythonFixedWaits(REPO),
-  ...findAppTextUnderTheFloor(REPO),
+  ...findHeightsUnderAPhonesToolbar(),
 ];
 for (const hit of hits) console.log(hit);
 console.log(`lint guards: ${hits.length} hit(s)`);

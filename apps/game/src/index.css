@@ -265,9 +265,6 @@ html.classic-hud {
 .hud-muted {
   font-style: italic;
 }
-.hud-caps-button {
-  text-transform: uppercase;
-}
 /* Both match HUDs read in sentence case, upright and untracked, whatever a shared part asks for (frontier-hud and
    classic-hud on <html>, each set while its HUD is mounted). */
 html:is(.frontier-hud, .classic-hud) .uppercase {
@@ -283,9 +280,6 @@ html:is(.frontier-hud, .classic-hud) :is(.hud-caps, .hud-caps-tight) {
   text-transform: none;
   letter-spacing: normal;
   font-size: 0.8125rem;
-}
-html:is(.frontier-hud, .classic-hud) .hud-caps-button {
-  text-transform: none;
 }
 html:is(.frontier-hud, .classic-hud) .hud-muted {
   font-style: normal;

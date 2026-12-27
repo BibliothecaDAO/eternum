@@ -1,16 +1,7 @@
-import { words } from "@/ui/design-system/kit/words";
 import { useEffect } from "react";
 
-import { AppIconButton } from "@/ui/design-system/kit/app-elements";
-
 import { isInstalledApp } from "./browser-capabilities";
-import { type InstallPrompt, useInstall, useInstallState } from "./install-state";
-
-export const InstallButton = () => {
-  const { offered, install } = useInstall();
-  if (!offered) return null;
-  return <AppIconButton icon="download" label={words.appState.install} onClick={() => void install()} />;
-};
+import { type InstallPrompt, useInstallState } from "./install-state";
 
 export function PwaInstallRuntime() {
   useEffect(() => {

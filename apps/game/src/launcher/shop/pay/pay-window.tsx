@@ -1,13 +1,12 @@
 import { Suspense } from "react";
 
-import { AppModalLayer } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
+import { CardLayer } from "@/shell/shop/card-layer";
 import type { ShopGameRef } from "@/shell/shop/fragment-payment";
 import { purchaseSummary } from "@/shell/shop/fragment-payment";
 import { orderOfPaid, type ShopOrder } from "@/shell/shop/fragments-route";
 import type { Paying, ShopCheckout } from "@/shell/shop/use-shop-checkout";
 import type { usePayer } from "@/shell/value/use-payer";
-import { Loading } from "@/shell/loading";
 import { lazyComponent } from "@/utils/lazy-component";
 
 import { PaySeat } from "../pay-seat";
@@ -102,17 +101,15 @@ const PayStep = ({ checkout, order, game, questBonusPercent, payer }: PayStepPro
       case "stripe":
         return (
           methods?.stripe && (
-            <AppModalLayer onClose={close}>
-              <Suspense fallback={<Loading />}>
-                <StripeCheckout
-                  game={game}
-                  order={order}
-                  publishableKey={methods.stripe.publishableKey}
-                  onPaid={recordPayment}
-                  onCancel={choose}
-                />
-              </Suspense>
-            </AppModalLayer>
+            <CardLayer onClose={close}>
+              <StripeCheckout
+                game={game}
+                order={order}
+                publishableKey={methods.stripe.publishableKey}
+                onPaid={recordPayment}
+                onCancel={choose}
+              />
+            </CardLayer>
           )
         );
       case "starknet":

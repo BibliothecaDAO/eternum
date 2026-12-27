@@ -39,11 +39,6 @@ vi.mock("../ui/features/debug/kit-lab/style-sheet-lab", () => ({
   StyleSheetLab: () => <Tool name="kit-style-sheet" />,
 }));
 vi.mock("../ui/features/debug/kit-lab/tokens-lab", () => ({ TokensLab: () => <Tool name="kit-tokens" /> }));
-vi.mock("../ui/features/debug/kit-lab/app-lab/app-sheet-lab", () => ({
-  AppSheetLab: () => <Tool name="kit-app-sheet" />,
-}));
-vi.mock("../ui/features/debug/kit-lab/shell-kit-lab", () => ({ ShellKitLab: () => <Tool name="kit-shell-kit" /> }));
-vi.mock("../ui/features/debug/kit-lab/app-art-lab", () => ({ AppArtLab: () => <Tool name="kit-app-art" /> }));
 vi.mock("../ui/features/debug/kit-lab/icon-lab", () => ({ IconLab: () => <Tool name="kit-icon" /> }));
 vi.mock("../ui/features/debug/kit-lab/resource-icons-lab", () => ({
   ResourceIconsLab: () => <Tool name="kit-resource-icons" />,
@@ -117,7 +112,6 @@ async function openLab(at: string) {
 it.each([
   ["/lab/kit", "kit-style-sheet", "Kit", "HUD sheet"],
   ["/lab/kit/tokens", "kit-tokens", "Kit", "HUD sheet"],
-  ["/lab/kit/shell", "kit-shell-kit", "Kit", "App sheet"],
   ["/lab/kit/reward-chests", "kit-reward-chests", "Kit", "Icons"],
   ["/lab/kit/beast-icons", "kit-beast-icons", "Kit", "Icons"],
   ["/lab/hud?mode=blitz&show=view:blitz", "hud", "HUD", "In game"],

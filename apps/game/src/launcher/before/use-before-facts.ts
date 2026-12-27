@@ -12,7 +12,7 @@ import { seasonTitle } from "@/shell/season";
 import { isRehearsal } from "@/shell/season-pick";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { keepPressedFaction } from "@/shell/sign-in/pressed-faction";
-import { countdownLine } from "@/ui/design-system/kit/clock-chip";
+import { countdownLine } from "@/ui/design-system/kit/clock-line";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { countdownParts, words } from "@/ui/design-system/kit/words";
 

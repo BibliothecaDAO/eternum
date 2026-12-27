@@ -1,5 +1,4 @@
 import { sharedWords, formatClockTime, formatDate, formatDuration, validUnixSeconds } from "@bibliothecadao/types";
-import { Pill } from "./pill";
 import { words } from "./words";
 
 type ClockPrefix = "starts" | "opens" | "entryOpens" | "ends" | "expires" | "closes";
@@ -38,11 +37,6 @@ export const clockIcon = ({ prefix, at, now }: ClockMoment) => {
   const valid = validUnixSeconds(at);
   return prefix !== null && valid !== null && isWithinADay(valid, now) ? "hourglass" : "calendar";
 };
-
-/** A moment as the shell kit's chip. */
-export const ClockChip = (moment: ClockMoment) => (
-  <Pill icon={clockIcon(moment)}>{clockLine(moment.prefix, moment.at, moment.now)}</Pill>
-);
 
 export const countdownLine = (prefix: ClockPrefix, at: number, now: number): string => {
   const valid = validUnixSeconds(at);

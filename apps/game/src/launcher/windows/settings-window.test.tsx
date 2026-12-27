@@ -16,6 +16,7 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { DOCS_ADDRESS } from "@/config/app-address";
 import { COMMUNITY } from "@/shell/community";
+import { LEGAL_TEXTS } from "@/shell/legal";
 import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
 import { settled } from "@/testing/launcher-page";
@@ -84,22 +85,29 @@ it.each([
   page = await openWindowInTestPage(place, "/", width);
   const { terms, privacy, credits } = words.footer.short;
   expect(document.querySelectorAll("[data-cut-words]")).toHaveLength(0);
-  const addressesOf = () => [...page.dialog()!.querySelectorAll("a")];
   if (width === 390) await page.press(words.settings.aboutRealms);
-  for (const link of addressesOf()) await page.click(link);
+  const title = page.title();
+  const isOwnPage = (link: HTMLAnchorElement) => link.getAttribute("href")!.startsWith("/");
+  const links = [...page.dialog()!.querySelectorAll("a")];
+  for (const link of links.filter((link) => !isOwnPage(link))) await page.click(link);
   const pressed = opened.mock.calls.map(([address]) => address);
   expect(new Set(pressed)).toEqual(
-    new Set([
-      DOCS_ADDRESS,
-      ...COMMUNITY.map(({ href }) => href),
-      "/terms",
-      "/privacy",
-      "/credits",
-      "https://realms.world",
-    ]),
+    new Set([DOCS_ADDRESS, ...COMMUNITY.map(({ href }) => href), "https://realms.world"]),
   );
-  expect(pressed).toHaveLength(COMMUNITY.length + 5);
-  for (const word of [words.footer.guide.word, terms, privacy, credits]) expect(page.text()).toContain(word);
+  expect(pressed).toHaveLength(COMMUNITY.length + 2);
+  expect(links.filter(isOwnPage)).toHaveLength(3);
+  for (const [word, read] of [
+    [terms, LEGAL_TEXTS.terms.title],
+    [privacy, LEGAL_TEXTS.privacy.title],
+    [credits, LEGAL_TEXTS.credits.title],
+  ] as const) {
+    await page.press(word);
+    await settled(() => expect(page.title()).toBe(read));
+    await page.press(words.close);
+    expect(page.title()).toBe(title);
+  }
+  expect(opened).toHaveBeenCalledTimes(pressed.length);
+  expect(page.text()).toContain(words.footer.guide.word);
   opened.mockRestore();
 });
 

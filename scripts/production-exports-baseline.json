@@ -22,7 +22,6 @@
   "apps/game/src/runtime/distribution-channel.ts": 1,
   "apps/game/src/scene-route.tsx": 1,
   "apps/game/src/shell/frame/environment.ts": 1,
-  "apps/game/src/shell/frame/tabs.tsx": 1,
   "apps/game/src/shell/herald.ts": 2,
   "apps/game/src/shell/shop/evm-wallet.ts": 2,
   "apps/game/src/shell/shop/pay-tokens.ts": 1,

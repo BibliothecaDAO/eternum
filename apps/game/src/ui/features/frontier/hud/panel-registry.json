@@ -688,10 +688,9 @@
   },
   "shell-preregistration-rules": {
     "label": "Pre-registration rules",
-    "category": "shell-page",
+    "category": "shell-modal",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
+    "selector": "html[data-place] [role='dialog'] section h2",
     "local": {
       "kind": "route",
       "path": "/lab/app/preseason/pre-registration"
@@ -703,10 +702,9 @@
   },
   "shell-terms": {
     "label": "Terms",
-    "category": "shell-page",
+    "category": "shell-modal",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
+    "selector": "html[data-place] [role='dialog'] section h2",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/terms"
@@ -718,10 +716,9 @@
   },
   "shell-privacy": {
     "label": "Privacy",
-    "category": "shell-page",
+    "category": "shell-modal",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
+    "selector": "html[data-place] [role='dialog'] section h2",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/privacy"
@@ -733,10 +730,9 @@
   },
   "shell-account-delete": {
     "label": "Account Deletion",
-    "category": "shell-page",
+    "category": "shell-modal",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
+    "selector": "html[data-place] [role='dialog'] section h2",
     "local": {
       "kind": "route",
       "path": "/account/delete"
@@ -748,10 +744,9 @@
   },
   "shell-credits": {
     "label": "Credits",
-    "category": "shell-page",
+    "category": "shell-modal",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
+    "selector": "html[data-place] [role='dialog'] section h2",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/credits"

@@ -33,8 +33,8 @@ const go = vi.fn();
 const QUIET: HomeHappenings = { attack: null };
 const DOORS = {
   skins: { iconUrl: placePicture("skins"), word: home.skins, href: "/cosmetics" },
-  season: { iconUrl: placePicture("season"), word: words.desktopAppPlace.season, href: "/season" },
-  shop: { iconUrl: placePicture("shop"), word: words.desktopAppPlace.shop, href: "/shop" },
+  season: { iconUrl: placePicture("season"), word: words.app.season, href: "/season" },
+  shop: { iconUrl: placePicture("shop"), word: words.app.shop, href: "/shop" },
   chat: { iconUrl: placePicture("chat"), word: words.chat.chat, href: "/chat", count: 3 },
   about: { iconUrl: placePicture("about"), word: home.about, href: "#about" },
 };
