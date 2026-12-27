@@ -21,11 +21,11 @@ void main() {
   vec2 p = swirled * cloudSize + vec2(3.1, 2.), folds, behind;
   float thick = cloud(p, folds), thickBehind = cloud(p + normalize(vec2(-.5, .9)) * .15, behind);
   float lit = clamp((thick - thickBehind) * 4.6 + .46, 0., 1.), body = smoothstep(.24, .7, thick);
-  vec3 shade = mix(vec3(.092, .046, .205), vec3(.19, .095, .40), body);
-  shade = mix(shade, vec3(.40, .24, .74), pow(lit, 2.2) * body * .85);
-  shade = mix(shade, vec3(.60, .27, .72), smoothstep(.52, .8, folds.x) * .22 * body);
+  vec3 shade = mix(CLOUD_DEEP, CLOUD_BODY, body);
+  shade = mix(shade, CLOUD_LIT, pow(lit, 2.2) * body * .85);
+  shade = mix(shade, CLOUD_WARM, smoothstep(.52, .8, folds.x) * .22 * body);
   shade *= mix(1., .72, smoothstep(.35, .62, folds.y));
-  shade += vec3(.42, .22, .95) * exp(-away * away * 5.5) * (.05 + .34 * glow) * (.45 + .9 * thick);
+  shade += CLOUD_HEART * exp(-away * away * 5.5) * (.05 + .34 * glow) * (.45 + .9 * thick);
   shade *= 1. - .3 * smoothstep(.45, 1.25, away);
   if (burst <= 0.) {
     color = vec4(shade, 1);

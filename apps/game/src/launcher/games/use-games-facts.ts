@@ -17,20 +17,15 @@ import { countdownLine } from "@/ui/design-system/kit/clock-line";
 import { words } from "@/ui/design-system/kit/words";
 
 import { usePlaceFailure } from "../place-failure";
-import { letGoOfTheGate, holdAtTheGate, useGameAtTheGate, useWaitsToEnter } from "../gate/crossing";
+import { holdAtTheGate, isHeldFor, useGameAtTheGate, useWaitsToEnter } from "../gate/crossing";
 import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePurse } from "../use-purse";
 import { type GameDoor, GAMES_IN_ORDER, type GamesByMode, type GamesFacts, type OpenGame } from "./games-screen";
-import { waitForTheMatch } from "../standing";
+import { enterTheMatch } from "../standing";
 import { useBlitzGames } from "./use-blitz-games";
 
 const NEXT_SEASON = "next-season";
-
-const enterTheRealm = (): void => {
-  letGoOfTheGate();
-  void waitForTheMatch();
-};
 
 const dayOf = (game: DirectoryGame, now: number) => seasonDayLabel(directoryDay(game, now).day, seasonDaysOf(game));
 
@@ -64,15 +59,16 @@ const useGameDoor = ({ signedIn, opening }: PlayFacts) => {
   const requestSignIn = useRequestSignIn();
   const isAtTheGate = useGameAtTheGate() !== null;
   const toGate = { word: words.app.enter, press: () => navigate(NEXT_SEASON_PATH) };
-  const doorOf = ({ game, verb }: PlayItem): GameDoor | null => {
+  const doorOf = ({ key, game, verb }: PlayItem): GameDoor | null => {
     if (verb === "results") return { word: words.app.results, press: () => navigate(resultsHref(gameRefOf(game))) };
     if (!isGameLive(game)) return opening && !isRehearsal(game) ? toGate : null;
     const href = verb === "resume" ? realmHref(game) : entryHref(game);
-    if (isAtTheGate) return { word: words.app.enter, href, press: enterTheRealm };
+    if (isAtTheGate) return { word: words.app.enter, href, press: enterTheMatch };
     return {
       word: signedIn && verb === "play" ? words.homeStep.found : words.app.enter,
       href: signedIn ? href : undefined,
       press: () => {
+        if (isHeldFor(key)) return enterTheMatch();
         primeGameEntry();
         if (signedIn) navigate(href);
         else requestSignIn(href);

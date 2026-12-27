@@ -44,7 +44,10 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-const saysEntering = (page: Element) => page.textContent!.toLowerCase().includes(words.doorway.entering.toLowerCase());
+const saysEntering = (page: Element) =>
+  [page.textContent!, page.querySelector('[role="meter"]')?.getAttribute("aria-label") ?? ""].some((said) =>
+    said.toLowerCase().includes(words.doorway.entering.toLowerCase()),
+  );
 
 it.each([
   ["before the gate stands, the gate skipped", false],

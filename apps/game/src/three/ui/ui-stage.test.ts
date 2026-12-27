@@ -123,21 +123,16 @@ it("keeps no drawing where the interface moves", () => {
   expect(stageThat(false).drawnIn(5)).toEqual([]);
 });
 
-it.each(["shown", "frozen"])(
-  "refuses no piece when the window changes size while they compile, the picture %s",
-  async (picture) => {
-    const { stage, refused } = stageThat(false);
-    const told: number[] = [];
-    const compiled = stage.sceneCompiler.compileAsync?.(new Object3D(), new Camera(), new Scene(), ({ loaded }) =>
-      told.push(loaded),
-    );
-    if (picture === "frozen")
-      stage.showTravel({ mist: 0, still: 1, darkness: 0, words: 1, wordsStay: false, drift: 0 });
-    stage.resize({ width: 320, height: 180, ratio: 1, sceneRatio: 1, origin: [0, 0] });
-    await compiled;
-    expect({ told, refused }).toEqual({ told: [1, 4], refused: [] });
-  },
-);
+it("refuses no piece when the window changes size while they compile", async () => {
+  const { stage, refused } = stageThat(false);
+  const told: number[] = [];
+  const compiled = stage.sceneCompiler.compileAsync?.(new Object3D(), new Camera(), new Scene(), ({ loaded }) =>
+    told.push(loaded),
+  );
+  stage.resize({ width: 320, height: 180, ratio: 1, sceneRatio: 1, origin: [0, 0] });
+  await compiled;
+  expect({ told, refused }).toEqual({ told: [1, 4], refused: [] });
+});
 
 it("passes on how much of a scene's programs is ready", async () => {
   const { stage } = stageThat(true);

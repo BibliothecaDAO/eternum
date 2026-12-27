@@ -14,7 +14,7 @@ import { settleGraphics } from "@/three/render-profile";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
-import { useCrossing } from "../gate/crossing";
+import { holdAtTheGate, useCrossing } from "../gate/crossing";
 import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 import * as standing from "../standing";
 import { PlacePage } from "../place-page";
@@ -66,10 +66,14 @@ afterEach(async () => {
 
 const GATE = { "/g/:chain/:game/*": <PlacePage name="gate" /> };
 
-const stand = async (width?: number, beyond: Record<string, ReactElement> = {}) => {
+const stand = async (
+  width?: number,
+  beyond: Record<string, ReactElement> = {},
+  at: Parameters<typeof openLauncherPage>[1]["at"] = GAMES_PATH,
+) => {
   const { page } = await openLauncherPage(
     { [GAMES_PATH]: <PlacePage name="games" />, ...beyond },
-    { at: GAMES_PATH, width, land: false },
+    { at, width, land: false },
   );
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
   return { page, says, address: () => page.querySelector("[data-where]")?.textContent };
@@ -187,6 +191,18 @@ it("opens on the first game one can enter, and its arrow turns the one Enter to 
 });
 
 const RUNNING = LAB_SCREENS["season-running"].games.slice(0, 1);
+
+it("keeps an Enter pressed on Games in the moment its game came to the gate", async () => {
+  served.queue = CLOSED_QUEUE;
+  served.games = RUNNING;
+  const { page, address } = await stand(390, {}, { pathname: GAMES_PATH, state: { isBeneath: true } });
+  await settled(() => expect(entriesOn(page)).toHaveLength(1));
+  const [, chain, game] = /^\/g\/([^/]+)\/([^/?]+)/.exec(entriesOn(page)[0]!)!;
+  holdAtTheGate(`${chain}:${game}`);
+  await press(page, words.app.enter);
+  expect(useCrossing.getState().heldFor).toBeNull();
+  expect(address()).toBeUndefined();
+});
 
 it.each([
   { on: "a computer", isPhone: false, width: undefined },

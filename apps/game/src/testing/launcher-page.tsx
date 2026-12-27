@@ -63,7 +63,7 @@ export const standWithNoLand = () => {
 };
 
 interface LauncherPageOptions {
-  at: string;
+  at: string | { pathname: string; state: object };
   width?: number;
   height?: number;
   land?: boolean;

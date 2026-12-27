@@ -26,6 +26,7 @@ const PLACES = {
 };
 
 const presses = (page: HTMLElement) => [...page.querySelectorAll("button, a")].map((button) => button.textContent);
+const loads = (page: HTMLElement) => page.querySelector('[role="meter"]')?.getAttribute("aria-label");
 const waitForShop = async () => {
   const { page } = await openLauncherPage(PLACES, { at: GAMES, width: 390, land: false });
   await press(page, words.app.shop);
@@ -42,11 +43,11 @@ afterEach(async () => {
 
 const waitLong = () => act(async () => vi.advanceTimersByTime(300));
 
-it("shows nothing between two places that both stand, and names the one that is long to load, with nothing to press", async () => {
+it("shows nothing between two places that both stand, then the bar of the one that is long to load, with nothing to press", async () => {
   const page = await waitForShop();
-  expect([page.querySelector("h1"), presses(page)]).toEqual([null, []]);
+  expect([loads(page), presses(page)]).toEqual([undefined, []]);
   await waitLong();
-  expect(page.querySelector("h1")?.textContent).toBe(words.app.shop.toUpperCase());
+  expect(loads(page)).toBe(words.app.shop);
   expect(presses(page)).toEqual([]);
   await act(async () => vi.advanceTimersByTime(1_000));
   expect(presses(page)).toEqual([]);
@@ -107,12 +108,11 @@ it.each([
     );
     await press(page, words.app.shop);
     await waitLong();
-    const title = PLACE_TITLES.founding.toUpperCase();
     expect(page.textContent).toContain(words.aspectStep.title);
-    expect(page.textContent).not.toContain(title);
+    expect(loads(page)).toBeUndefined();
     await pressEscape();
     expect(page.textContent).not.toContain(words.aspectStep.title);
-    expect(page.textContent).toContain(title);
+    expect(loads(page)).toBe(PLACE_TITLES.founding);
     await pressEscape();
     expect(presses(page)).toEqual([words.app.shop]);
   },

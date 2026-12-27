@@ -10,6 +10,7 @@ import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
 
 import { useChatStrip } from "../match-chat/chat-strip";
 import { useChatKey } from "../match-chat/use-chat-key";
+import { useStandingPlace, waitsForAPlace } from "../standing";
 import { ChatStand, useAtLowerRight } from "./chat-frame";
 import { AppChatWindow } from "./chat-window";
 
@@ -35,6 +36,7 @@ export const LauncherChat = () => useDocksChat() && <ChatAtLowerRight />;
 
 const ChatAtLowerRight = () => {
   const { open } = useChatDock();
+  const isUnderTheMist = useStandingPlace(waitsForAPlace);
   const isSignedIn = useIdentitySession().status === "signed-in";
   const called = useChatKey(openDock, isSignedIn);
   const [room] = useAppChatRooms();
@@ -44,7 +46,7 @@ const ChatAtLowerRight = () => {
     isOpen: open,
     press: open ? closeDock : openDock,
   });
-  if (!open) return <ClosedChat strip={strip} />;
+  if (!open) return !isUnderTheMist && <ClosedChat strip={strip} />;
   return (
     <ChatStand.Provider value={{ place: "launcher", docked: true, called, strip }}>
       <AppChatWindow onClose={closeDock} />

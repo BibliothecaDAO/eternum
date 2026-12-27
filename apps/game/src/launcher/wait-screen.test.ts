@@ -4,6 +4,8 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 
+import { words } from "@/ui/design-system/kit/words";
+
 import { PLACE_TITLES } from "./place-titles";
 import { waitScreen } from "./wait-screen";
 
@@ -41,6 +43,11 @@ it("shows how far a place is only once the wait is long", () => {
   expect(reached({ isLong: false })).toEqual([]);
 });
 
-it("shows no bar over a place that failed", () => {
+it("offers a new try in place of the bar over a place that failed", () => {
   expect(reached({ failed: FAILED })).toEqual([]);
+  expect(surface.querySelector('[role="alert"]')!.textContent).toContain(words.doorway.placeNotDrawn);
+});
+
+it("leaves the mist alone under a window the player must answer", () => {
+  expect(reached({ underWindow: true })).toEqual([]);
 });

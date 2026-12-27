@@ -45,10 +45,8 @@ interface UiStageInput {
 }
 
 export class UiStage {
-  private target: RenderTarget;
-  private frozen: RenderTarget | null = null;
+  private readonly target: RenderTarget;
   private behind: { picture: RenderTarget; finish: MapFinish } | null = null;
-  private readonly seen: TextureNode;
   private readonly travel: UiTravel;
   private readonly canvas: UiCanvas;
   private readonly kept: KeptDrawing | null;
@@ -58,7 +56,6 @@ export class UiStage {
   private readonly backend: StageBackend;
   private readonly layers: UiStageInput["layers"];
   private stale = true;
-  private width = 1;
   private wordsStay = false;
   private readonly awaitingPaint = new Set<() => void>();
 
@@ -75,13 +72,12 @@ export class UiStage {
       magFilter: LinearFilter,
     });
     this.canvas = new UiCanvas(renderer as unknown as UiAtlasRenderer, () => this.invalidate());
-    this.seen = presented(this.target.texture);
-    this.travel = new UiTravel(this.target.texture);
-    this.backdrop = new Mesh(new PlaneGeometry(2, 2), backdropMaterial(this.seen));
+    this.travel = new UiTravel();
+    this.backdrop = new Mesh(new PlaneGeometry(2, 2), backdropMaterial(presented(this.target.texture)));
     this.backdrop.frustumCulled = false;
     this.backdrop.renderOrder = -1;
     this.kept = keepsDrawing ? new KeptDrawing(this.canvas.mesh) : null;
-    this.scene.add(this.backdrop, this.travel.still, this.travel.mist, this.kept?.cover ?? this.canvas.mesh);
+    this.scene.add(this.backdrop, this.travel.mist, this.kept?.cover ?? this.canvas.mesh);
     this.resize(size);
   }
 
@@ -94,26 +90,27 @@ export class UiStage {
       height,
     });
     this.resizePicture(this.target, Math.round(width * sceneRatio), Math.round(height * sceneRatio));
-    for (const picture of [this.frozen, this.behind?.picture])
-      if (picture) this.resizePicture(picture, this.target.width, this.target.height);
+    if (this.behind) this.resizePicture(this.behind.picture, this.target.width, this.target.height);
     this.canvas.resize(size);
     this.kept?.resize(size);
     this.travel.resize(size);
-    this.width = width;
     this.invalidate();
   }
 
   showTravel(look: TravelLook): void {
-    if (look.still > 0 && !this.travel.still.visible) this.freezePicture();
-    this.travel.show(look, this.width);
+    this.travel.show(look, (cloud, picture) =>
+      this.into(picture, () => this.backend.renderer.render(cloud, this.camera)),
+    );
     (this.kept ?? this.canvas).strength.value = look.words;
     this.wordsStay = look.wordsStay;
   }
 
   async readyTravel(): Promise<void> {
-    const { mist } = this.travel;
+    const { mist, cloud, picture } = this.travel;
+    const { renderer } = this.backend;
+    const cloudReady = this.into(picture, () => renderer.compileAsync?.(cloud, this.camera));
     mist.visible = true;
-    await this.backend.renderer.compileAsync?.(mist, this.camera, this.scene);
+    await Promise.all([cloudReady, renderer.compileAsync?.(mist, this.camera, this.scene)]);
     mist.visible = false;
   }
 
@@ -182,14 +179,6 @@ export class UiStage {
     return { picture, finish: new MapFinish(this.backend.renderer) };
   }
 
-  private freezePicture(): void {
-    const shown = this.target;
-    this.target = this.frozen ?? shown.clone();
-    this.frozen = shown;
-    this.seen.value = this.target.texture;
-    this.travel.freeze(shown.texture);
-  }
-
   private paint(): void {
     if (this.wordsStay) return;
     this.paintStale();
@@ -229,7 +218,6 @@ export class UiStage {
     this.backdrop.geometry.dispose();
     this.backdrop.material.dispose();
     this.target.dispose();
-    this.frozen?.dispose();
     this.behind?.picture.dispose();
     this.behind?.finish.dispose();
     this.travel.dispose();

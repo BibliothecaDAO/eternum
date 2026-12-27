@@ -29,6 +29,8 @@ export const holdAtTheGate = (game: string): void => {
   useCrossing.setState({ heldFor: game });
 };
 
+export const isHeldFor = (game: string): boolean => useCrossing.getState().heldFor === game;
+
 export const letGoOfTheGate = (): void => {
   noteEntryWaitsForEnter(false);
   useCrossing.setState(({ crossing }) => ({ heldFor: null, waitsToEnter: crossing === "waiting" }));

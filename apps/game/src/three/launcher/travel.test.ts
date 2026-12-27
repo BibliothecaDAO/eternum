@@ -77,14 +77,19 @@ it("ends at once when a press asks it to, without skipping a place that is not r
   expect(travel.rests).toBe(true);
 });
 
-it("fades the old picture with a still camera and no mist when motion is reduced", () => {
+it("fades to the mist and back with a still camera when motion is reduced, the mist standing still", () => {
   const travel = standing(true);
   void travel.leave();
-  expect(travel.look).toMatchObject({ mist: 0, still: 1 });
+  play(travel, 0.08);
+  expect(travel.look.fade).toBeCloseTo(0.5, 1);
+  expect(travel.poseFrom(REST)).toEqual(REST);
+  play(travel, 5);
+  expect(travel.isCovered).toBe(true);
+  expect(travel.look).toMatchObject({ mist: 0, fade: 1, drift: 0 });
   travel.arrive();
   play(travel, 0.08);
   expect(travel.look.mist).toBe(0);
-  expect(travel.look.still).toBeCloseTo(0.5, 1);
+  expect(travel.look.fade).toBeCloseTo(0.5, 1);
   expect(travel.poseFrom(REST)).toEqual(REST);
   play(travel, 0.3);
   expect(travel.rests).toBe(true);
@@ -97,7 +102,7 @@ it("fades with a still camera when motion is reduced and the first place is open
   travel.arrive();
   travel.advance(FRAME);
   expect(travel.look.mist).toBe(0);
-  expect(travel.look.still).toBeGreaterThan(0.8);
+  expect(travel.look.fade).toBeGreaterThan(0.8);
   expect(travel.poseFrom(REST)).toEqual(REST);
 });
 
