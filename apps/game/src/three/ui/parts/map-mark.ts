@@ -1,7 +1,7 @@
 import { MARKER_SHAPES } from "@/tokens";
 
 import type { UiLook } from "../ui-look";
-import { image, stack, text, type UiBox, type UiColor } from "../ui-node";
+import { image, stack, type UiBox, type UiColor } from "../ui-node";
 import { cssOf, drawnUrl } from "./drawn";
 import { hexagon } from "./hexagon";
 
@@ -17,7 +17,6 @@ interface MapMarkOptions {
   emblem: { size: number; y: number };
   tint: UiColor;
   shape: keyof typeof MARKER_SHAPES;
-  value?: string;
   dashed?: boolean;
   action?: { label: string; press: () => void };
 }
@@ -36,8 +35,8 @@ const shapeUrl = (shape: MapMarkOptions["shape"], fill: UiColor, rim: UiColor): 
   );
 
 export const mapMarkOf =
-  ({ tone, type }: UiLook) =>
-  ({ key, at: [x, y], radius, iconUrl, emblem, tint, shape, value, action, dashed = false }: MapMarkOptions): UiBox => {
+  ({ tone }: UiLook) =>
+  ({ key, at: [x, y], radius, iconUrl, emblem, tint, shape, action, dashed = false }: MapMarkOptions): UiBox => {
     const unit = radius / DRAWN_AT;
     const px = (length: number) => length * unit;
     const mark = stack(
@@ -52,15 +51,6 @@ export const mapMarkOf =
         }),
         image(iconUrl, px(emblem.size), { offset: [px(-emblem.size / 2), px(emblem.y)] }),
         image(shapeUrl(shape, tint, tone.well), px(SIDE_ACROSS), { offset: [px(-10.5), px(4.5)] }),
-        value !== undefined &&
-          stack([text(value, { ...type.badge, size: px(6), line: px(7), weight: "700", spacing: 0 }, tone.ink)], {
-            width: px(12),
-            height: px(7),
-            offset: [px(-2), px(5)],
-            align: "center",
-            justify: "center",
-            paint: { fill: tone.well, radius: px(2) },
-          }),
       ],
       { key, width: 0, height: 0, offset: action ? [radius, radius] : [x, y], silent: true },
     );

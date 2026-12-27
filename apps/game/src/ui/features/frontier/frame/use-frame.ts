@@ -2,13 +2,14 @@ import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useLayoutEffect, useMemo, useRef } from "react";
 
 import { useHudLayout, useHudSideways, useHudTablet } from "@/hooks/helpers/use-compact-hud";
+import { useMatchLook } from "@/hooks/helpers/use-match-look";
 import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { framePlaces } from "@/three/game-ui/frame-places";
 import type { HudStageView } from "@/three/game-ui/hud-stage-view";
 import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
 import { subscribeCameraView } from "@/three/scenes/worldmap-camera-view";
-import { type HudLook, hudLook } from "@/three/ui/hud-look";
+import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { HudMode } from "@/tokens";
 import type { FigureRoll } from "@/three/ui/figure-roll";
@@ -27,7 +28,7 @@ export const useFrameForm = (): FrameForm => {
   return sideways ? "sideways" : tablet ? "tablet" : "phone";
 };
 
-export const useFrameLook = (mode: HudMode, form: FrameForm): HudLook => hudLook(mode, form !== "desktop");
+export const useFrameLook = (mode: HudMode, form: FrameForm): HudLook => useMatchLook(mode, form !== "desktop");
 
 type OpenedFrame = ReturnType<typeof openGameView> & {
   room: ReturnType<typeof followFrameRoom>;

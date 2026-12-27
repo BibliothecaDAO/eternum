@@ -33,6 +33,7 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
   const styleBy = (style: UiTextStyle): UiTextStyle => ({
     ...style,
     size: by(style.size),
+    leastLetter: style.leastLetter && by(style.leastLetter),
     line: by(style.line),
     spacing: style.spacing && by(style.spacing),
     glow: style.glow?.map(glowBy),

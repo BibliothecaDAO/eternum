@@ -6,6 +6,7 @@ export type UiInsets = readonly [top: number, right: number, bottom: number, lef
 export interface UiTextStyle {
   family: string;
   size: number;
+  leastLetter?: number;
   line: number;
   weight: string;
   spacing?: number;

@@ -1,11 +1,8 @@
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { forgetCameraView, publishCameraView } from "@/three/scenes/worldmap-camera-view";
 import { hudLook } from "@/three/ui/hud-look";
-import { realmMarkerMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { FELT_CENTER } from "@/ui/config";
 import { offsetToPixel, type MinimapTile } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 import type { MinimapMarker } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
@@ -45,28 +42,6 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
     layout.signs.slice(index + 1).map((other) => Math.hypot(at.x - other.at.x, at.y - other.at.y) * scale),
   );
   expect(Math.min(...nonEmpty(distances))).toBeGreaterThanOrEqual(21);
-});
-
-it("tells a strong army from a weak one, and a realm's level", () => {
-  giveTestPageAnInterfaceSurface();
-  const tiles = [tile(0, 0), tile(2, 0), tile(4, 0)];
-  const markers: MinimapMarker[] = [
-    { name: "map-army", owner: "enemy", value: "•" },
-    { name: "map-army", owner: "enemy", value: "•••" },
-    { name: realmMarkerMeaning(3), owner: "enemy", value: "3" },
-  ];
-  const layout = minimapLayout({
-    tiles,
-    deep: false,
-    scale: 1,
-    markerOf: (target) => markers[tiles.indexOf(target)] ?? null,
-  });
-  const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
-  expect(
-    laidOutLines(card, 248)
-      .map(({ value }) => value)
-      .toSorted(),
-  ).toEqual(["3", "•", "•••"]);
 });
 
 it("keeps every marker at rest across a camera move and sends a shifted press to its own tile", () => {

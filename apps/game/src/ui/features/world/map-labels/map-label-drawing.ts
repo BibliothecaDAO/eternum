@@ -1,9 +1,10 @@
 import type { GameModeId } from "@/config/game-modes";
 import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
+import { matchLook } from "@/three/game-ui/match-look";
 import { isSeasonEnding, useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-layer";
-import { type HudLook, hudLook } from "@/three/ui/hud-look";
+import type { HudLook } from "@/three/ui/hud-look";
 import { cssOf, kitOf, MAP_DISC_SIZE as DISC } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import type { UiTint } from "@/three/ui/ui-look";
@@ -52,7 +53,7 @@ interface MapDrawing extends MapLabelDrawing {
 }
 
 export const mapLabelDrawing = (gameMode: GameModeId): MapDrawing => {
-  const look = () => hudLook(hudModeOf(gameMode), hudLayoutNow() !== "desktop");
+  const look = () => matchLook(hudModeOf(gameMode), hudLayoutNow() !== "desktop");
   return {
     style: kitOf(look()).viewStyle,
     faceOf: (plate, view, selected) => labelFace(look(), plate, view, selected),

@@ -12,6 +12,7 @@ import {
 } from "@/sync/active-game-client";
 import { type GameClient, getStructureName, readExpeditionRules } from "@bibliothecadao/eternum";
 import { LabGame } from "@/testing/frontier/lab-game";
+import { words } from "@/ui/design-system/kit/words";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
 import { BuildingType } from "@bibliothecadao/types";
@@ -24,7 +25,6 @@ import {
   shownIn,
   wireRow,
   standing,
-  SEASON_PAGE,
   playFrontierHud,
 } from "@/testing/frontier/frontier-hud-page";
 
@@ -95,35 +95,31 @@ it("shows the visited realm on the desktop top bar without duplicating the playe
   expect(host.querySelector("[data-realm-castle]")).toBeNull();
 });
 
-const SPECTATED_CHIP = 'button[aria-label="Hope"]';
+const VISIT_BAR = `[role="status"][aria-label="${words.visit} Hope"]`;
 
-it("shows the spectated player's name in the top-bar chip rather than the signed-in viewer's identity", async () => {
+it("names the visited player once, on the bar that leaves, and never the signed-in viewer", async () => {
   viewport.set(1440);
   const { isSpectating } = useUIStore.getState();
   try {
-    await act(async () => useUIStore.setState({ isSpectating: false }));
-    await renderVisit();
-    expect(host.querySelector(SPECTATED_CHIP)).toBeNull();
-
     await act(async () => useUIStore.setState({ isSpectating: true }));
-    const chip = await shownIn(SPECTATED_CHIP);
+    await renderVisit();
+    const bar = await shownIn(VISIT_BAR);
+    expect(bar.textContent).toContain("Hope");
+    expect(host.textContent!.split("Hope")).toHaveLength(2);
     expect(host.textContent).not.toContain("uxplay");
-
-    await act(async () => chip.click());
-    expect(host.querySelector(SEASON_PAGE)).not.toBeNull();
   } finally {
     await act(async () => useUIStore.setState({ isSpectating }));
   }
 });
 
-it("keeps the account sign-in chip beside the spectated player chip for a signed-out spectator", async () => {
+it("keeps the account sign-in chip beside the visit's bar for a signed-out spectator", async () => {
   viewport.set(1440);
   const { isSpectating } = useUIStore.getState();
   try {
     signInAs(null);
     await renderVisit();
     await act(async () => useUIStore.setState({ isSpectating: true }));
-    await shownIn(SPECTATED_CHIP);
+    await shownIn(VISIT_BAR);
     const account = host.querySelector<HTMLButtonElement>('button[aria-label="Account"]');
     expect(account).not.toBeNull();
     expect(account?.textContent).toBe("Sign in");

@@ -61,7 +61,7 @@ import { placeLines, useSwitchView } from "./use-switch-view";
 import { useTrayView } from "./use-tray-view";
 import { useViewerView, useVisitView } from "./use-watching";
 import { useLessonRests } from "./use-lesson-rests";
-import { viewerChip, viewerPanel, type ViewerView, visitFoot, watchedChip } from "./watching";
+import { viewerChip, viewerPanel, type ViewerView, visitFoot } from "./watching";
 
 const BAR_STORES = ["essence", "labor", "wheat"] as const satisfies readonly StoreKind[];
 
@@ -80,7 +80,6 @@ interface FrontierFrameProps {
   pickArmy: ((explorerId: number) => void) | undefined;
   chatUnread: number;
   home: NativeRows["Structure"] | null;
-  spectating: boolean;
   viewing: boolean;
 }
 
@@ -183,7 +182,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const lessonRests = useLessonRests(foePicked || fightRuns || victoryPlays, !armyPicked && !placePicked);
   const picked = lessonRests ? "foe" : armyPicked ? "army" : placePicked ? "place" : "nothing";
 
-  const openSeason = () => openSurface("season");
   const visit = useVisitView(props.home, shown);
   const switchViews = useSwitchView({
     isMapView,
@@ -239,7 +237,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           : null;
       const visitors = [
         cart && cartChip(day.clock.secondsLeft, surface === "cart", toggle("cart"), look),
-        visit && props.spectating && watchedChip(look, visit.player, openSeason),
         viewer && viewerChip(look, viewer),
       ].filter((node): node is UiBox => Boolean(node));
       return {
