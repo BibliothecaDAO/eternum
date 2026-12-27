@@ -1,26 +1,29 @@
 import type { AchievementStanding, GloryStanding } from "@bibliothecadao/eternum/game-client";
 import { achievementLine } from "@realms-world/identity";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { seeLine, useOpeningStore } from "../opening/opening-store";
 
-type StepsDone = Pick<AchievementStanding, "name" | "stepsDone">;
+type StepsDone = Pick<AchievementStanding, "name" | "stepsDone" | "steps">;
 export type SeenLines = ReadonlySet<string> | null;
 
 export const lastStepLine = ({ name, stepsDone }: StepsDone): string => achievementLine(name, stepsDone);
 
+const isSeen = ({ name, stepsDone, steps }: StepsDone, seen: ReadonlySet<string>): boolean =>
+  steps.slice(stepsDone - 1).some((_, further) => seen.has(achievementLine(name, stepsDone + further)));
+
 export const isNewStep = (each: StepsDone, seen: SeenLines): boolean =>
-  seen !== null && each.stepsDone > 0 && !seen.has(lastStepLine(each));
+  seen !== null && each.stepsDone > 0 && !isSeen(each, seen);
 
 export const newStepsOf = ({ places }: GloryStanding, seen: SeenLines): AchievementStanding[] =>
   places.flatMap(({ achievements }) => achievements.filter((each) => isNewStep(each, seen)));
 
 export const useSeenLines = (): SeenLines => useOpeningStore(({ seen, status }) => (status === "ready" ? seen : null));
 
-export const useSeenOnceLeft = (newLines: readonly string[]): void => {
-  const lines = newLines.join();
+export const useSeenOnceLeft = (page: string | null, newLines: readonly string[]): void => {
+  const shown = useRef(newLines);
+  useEffect(() => () => shown.current.forEach((line) => void seeLine(line)), [page]);
   useEffect(() => {
-    if (lines === "") return;
-    return () => lines.split(",").forEach((line) => void seeLine(line));
-  }, [lines]);
+    shown.current = newLines;
+  });
 };

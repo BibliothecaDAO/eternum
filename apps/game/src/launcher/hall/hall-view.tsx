@@ -109,7 +109,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const won = recordRead(record);
   const signs = useStandingHall(won, player.aspect, tab === "achievements" ? chosen : "panel");
   const trophyRead = won?.trophies.find(({ place }) => tab === "achievements" && place === chosen);
-  useSeenOnceLeft(trophyRead ? freshLines(trophyRead) : []);
+  useSeenOnceLeft(trophyRead?.place ?? null, trophyRead ? freshLines(trophyRead) : []);
   const { open, close: closePane } = useHallPanes(tab !== "achievements" || chosen !== null);
   const chooseTrophy = useCallback((trophy: HallThing) => open(trophyPath(trophy)), [open]);
   usePressedThings(useBuiltPlace("hall"), trophyWays(chooseTrophy));

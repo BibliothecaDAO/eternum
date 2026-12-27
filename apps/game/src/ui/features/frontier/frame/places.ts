@@ -20,6 +20,7 @@ export interface PlaceView {
   count?: { value: string; label?: string; good: boolean };
   dot?: string;
   current: boolean;
+  expanded?: boolean;
   press: () => void;
 }
 
@@ -75,7 +76,11 @@ const placeOf = (
   };
 };
 
-const seatedPlace = (place: PlaceView): FootPlace => placeOf(place, { "data-place-key": place.key });
+const seatedPlace = (place: PlaceView): FootPlace =>
+  placeOf(place, {
+    "data-place-key": place.key,
+    ...(place.expanded !== undefined && { "aria-expanded": String(place.expanded) }),
+  });
 
 const switchPlaces = ({ realm, layer }: PlaceSwitchView, opens: "up" | "down"): FootPlace[] => [
   placeOf(

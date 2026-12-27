@@ -87,6 +87,9 @@ const fieldHolds = (selector, words) =>
 
 const tab = (name) => pressNamed('[role="tab"]', name);
 
+const OPEN_MENU = press('[data-hud-menu], [data-place-key="menu"]');
+const inMenu = (word) => pressNamed('section[aria-label="Menu"] button', word);
+
 const OPEN_SHOP = [
   {
     name: "store",
@@ -109,9 +112,6 @@ const isUnfolded = (name) =>
   `[...document.querySelectorAll('[role="dialog"] button[aria-expanded="true"]')].some((fold) => fold.textContent.includes(${JSON.stringify(name)}))`;
 const QUEST_CHIP = "[data-daily-quest-chip]";
 const QUEST_CARD = { name: "quest-card", act: press(QUEST_CHIP), or: [OPEN_TODAY, press(QUEST_CHIP)] };
-
-const OPEN_MENU = press('[data-hud-menu], [data-place-key="menu"]');
-const inMenu = (word) => pressNamed('section[aria-label="Menu"] button', word);
 
 const PANELS = [
   { name: "today", act: OPEN_TODAY },

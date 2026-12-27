@@ -59,7 +59,10 @@ export const menuList = (tiles: readonly MenuTile[], close: () => void, look: Hu
     pad: [LIST.pad, LIST.pad, LIST.pad, LIST.pad],
     body: [column([first, ...ruled(rest)])],
   });
-  return { ...list, element: { tag: "section", label: words.menu, layer: { modal: false, close } } };
+  return {
+    ...list,
+    element: { tag: "section", label: words.menu, layer: { modal: false, close, closesOutside: true } },
+  };
 };
 
 const menuRow = (tile: MenuTile, look: HudLook): UiNode => {

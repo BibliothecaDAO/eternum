@@ -35,7 +35,7 @@ const StandingAchievements = ({
   const size = usePageSize();
   const paysPrizes = useSharesPrizePools();
   const seen = useSeenLines();
-  useSeenOnceLeft(newStepsOf(standing, seen).map(lastStepLine));
+  useSeenOnceLeft("achievements", newStepsOf(standing, seen).map(lastStepLine));
   useFrameSheet({
     label: words.achievements.title,
     close: onClose,

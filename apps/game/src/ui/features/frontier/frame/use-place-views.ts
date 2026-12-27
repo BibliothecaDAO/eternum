@@ -45,6 +45,7 @@ export const usePlaceViews = (input: PlacesInput): PlaceView[] => {
   desktop.set("menu", {
     ...standing("menu"),
     current: IN_THE_MENU.includes(surface),
+    expanded: surface === "menu",
     label: words.menu,
     spoken: words.menu,
     icon: "menu",
