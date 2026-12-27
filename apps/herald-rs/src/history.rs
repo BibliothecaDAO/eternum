@@ -771,6 +771,9 @@ impl History {
     }
 
     pub async fn review_snapshot(&self, game: &str, actor: Option<&str>, visit: Option<&str>) -> Result<Option<String>, ReviewError> {
+        if !game.parse().is_ok_and(|game| self.is_frozen(game)) {
+            return Ok(None);
+        }
         let Some(review) = self
             .reader
             .query_opt(
