@@ -25,10 +25,13 @@ export const useRoomChat = (zoneId: string | undefined) => {
   const timeoutLeft = useTimeoutLeft();
   const shut = useRealtimeChatSelector((state) => isRoomShut(state, zoneId ?? ""));
   const hasLines = zone?.lastFetchedCursor !== undefined;
+  const isAnotherRoomAsked = useRealtimeChatSelector(
+    ({ view }) => view.kind === "room" && view.zoneId !== null && view.zoneId !== zoneId,
+  );
 
   useEffect(() => {
-    if (zoneId && hasLines) actions.showRoom(zoneId);
-  }, [actions, zoneId, hasLines]);
+    if (zoneId && !isAnotherRoomAsked) actions.showRoom(zoneId);
+  }, [actions, zoneId, isAnotherRoomAsked]);
 
   useEffect(() => {
     if (isActive && zoneId) markAsRead();

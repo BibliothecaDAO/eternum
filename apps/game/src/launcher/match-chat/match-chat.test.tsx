@@ -32,6 +32,7 @@ import { signInTestPlayer } from "@/testing/realms-wallet";
 import { armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
 import { usePlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
+import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
 
 import rowFixture from "../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 
@@ -239,6 +240,26 @@ describe("the strip on a computer", () => {
     await server.greet();
     expect(field().value).toBe("hold on");
     expect(chat.lineIds()).toEqual(["m1"]);
+  });
+
+  it("stays in Global, opened before any answer, when the Faction's room is known before Global's lines", async () => {
+    server.teamRooms = [TEAM_ROOM];
+    await enterMatch(1440, false);
+    await openStrip();
+    await server.greet();
+    await server.join([GLOBAL_CHAT_CHANNEL_ID]);
+    expect([field() !== null, chat.lineIds()]).toEqual([true, ["m1"]]);
+  });
+
+  it("opens the Faction's room an alert asked for, though Global's lines come first", async () => {
+    server.teamRooms = [TEAM_ROOM];
+    await enterMatch(1440, false);
+    await act(async () => useRealtimeChatStore.getState().actions.openAlert({ room: TEAM_ROOM }));
+    await server.join([GLOBAL_CHAT_CHANNEL_ID]);
+    await server.greet();
+    server.room = () => ({ messages: [toTeam("m2", "hold the river", 2)], nextCursor: null });
+    await server.join([TEAM_ROOM]);
+    expect(chat.lineIds()).toEqual(["m2"]);
   });
 
   it("shows Global's last message until the Faction's room has its own", async () => {
