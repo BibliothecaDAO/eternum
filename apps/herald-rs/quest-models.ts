@@ -16,7 +16,6 @@ export const QUEST_MODEL_SELECTOR = {
   QuestBoost: "account",
   SettledRealm: "home",
   DeepSite: "unused",
-  AspectHyperstructure: "unused",
   HomeAspect: "unused",
   GarrisonSlot: "unused",
   ArmyDay: "unused",

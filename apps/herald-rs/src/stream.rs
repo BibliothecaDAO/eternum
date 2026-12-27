@@ -102,6 +102,7 @@ pub struct Diff {
     pub block: Option<u64>,
     pub preconfirmed: bool,
     pub transaction_hash: Option<String>,
+    pub moves_views: bool,
     pub set: Vec<SetRow>,
     pub del: Vec<DelRow>,
 }

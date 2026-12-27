@@ -10,7 +10,7 @@ use crate::home_ring::{HomeRing, RING_MODEL};
 use crate::live::Head;
 use crate::schema::Registry;
 use crate::world::{GameReader, World};
-use crate::scope::{self, Rule, Scope, lookup, scope_input_keys};
+use crate::scope::{self, Rule, Scope, facts_of, lookup, scope_input_keys, view_facts};
 use crate::stream::{Body, DelRow, Diff, SetRow};
 use crate::tables::TABLES;
 
@@ -114,7 +114,7 @@ impl View<'_> {
                 }
             }
             if !set.is_empty() || !del.is_empty() {
-                diffs.push(Diff { block: transaction.block, preconfirmed: true, transaction_hash: Some(transaction.hash.clone()), set, del });
+                diffs.push(Diff { block: transaction.block, preconfirmed: true, transaction_hash: Some(transaction.hash.clone()), moves_views: true, set, del });
             }
         }
         diffs
@@ -172,6 +172,21 @@ fn moves_scope(inputs: &HashSet<String>, row: &SetRow, spacing: Option<i64>) -> 
         return Ok(true);
     }
     Ok(!inputs.is_empty() && scope_input_keys(&row.model, row.fact(), spacing)?.iter().any(|key| inputs.contains(key)))
+}
+
+pub fn moves_views(set: &[SetRow], del: &[DelRow], previous: &[SetRow], spacing: Option<i64>) -> Result<bool, String> {
+    if set.iter().any(|row| TABLES.scope_rule_models.iter().any(|model| **model == *row.model)) {
+        return Ok(true);
+    }
+    let known: HashSet<DelRow> = previous.iter().map(SetRow::identity).collect();
+    if del.iter().any(|row| view_facts(&row.model).is_some() && !known.contains(row)) {
+        return Ok(true);
+    }
+    let facts = |rows: &[SetRow]| -> Result<HashSet<String>, String> {
+        let read = rows.iter().filter_map(|row| facts_of(&row.model, row.fact(), spacing).transpose());
+        read.collect()
+    };
+    Ok(facts(set)? != facts(previous)?)
 }
 
 fn changes_by_keys(from: &Scope, to: &Scope) -> bool {
@@ -380,6 +395,9 @@ impl Subscription {
         let (Body::Diff(diff), Some(known)) = (body, &self.known) else {
             return Ok(());
         };
+        if !diff.moves_views {
+            return Ok(());
+        }
         let spacing = known.held.scope.expedition.as_ref().map(|expedition| expedition.spacing);
         let mut moved = false;
         for row in &diff.set {
@@ -404,12 +422,12 @@ impl Subscription {
         };
         self.published = Some(held);
         self.track(&set, &del, view);
-        let (block, preconfirmed, transaction_hash) = match body {
-            Body::Diff(diff) => (diff.block, diff.preconfirmed, diff.transaction_hash.clone()),
-            Body::Head { block, preconfirmed, .. } => (Some(*block), *preconfirmed, None),
+        let (block, preconfirmed, transaction_hash, moves_views) = match body {
+            Body::Diff(diff) => (diff.block, diff.preconfirmed, diff.transaction_hash.clone(), diff.moves_views),
+            Body::Head { block, preconfirmed, .. } => (Some(*block), *preconfirmed, None, true),
             Body::Tx(_) => unreachable!("a transaction never replaces a scope"),
         };
-        let diff = Body::Diff(Diff { block, preconfirmed, transaction_hash, set, del });
+        let diff = Body::Diff(Diff { block, preconfirmed, transaction_hash, moves_views, set, del });
         Ok(match body {
             Body::Head { .. } => vec![diff, body.clone()],
             _ => vec![diff],
@@ -523,6 +541,69 @@ impl Subscription {
         }
         for row in del {
             self.visible.remove(row);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    type Written = (&'static str, Option<Arc<Row>>, Option<Arc<Row>>);
+
+    fn row(key: &str, value: Value) -> Option<Arc<Row>> {
+        Some(Arc::new(Row::from_json_parts(Arc::from(key), 1, "{}", &value.to_string())))
+    }
+
+    fn moves(written: Vec<Written>) -> bool {
+        let (mut set, mut del, mut before) = (Vec::new(), Vec::new(), Vec::new());
+        for (model, previous, row) in written {
+            let of_model = |row: Arc<Row>| SetRow::new(Arc::from(model), row);
+            match (&previous, row) {
+                (_, Some(row)) => set.push(of_model(row)),
+                (Some(previous), None) => del.push(of_model(previous.clone()).identity()),
+                (None, None) => del.push(DelRow { model: Arc::from(model), key: Arc::from("7") }),
+            }
+            before.extend(previous.map(of_model));
+        }
+        moves_views(&set, &del, &before, Some(100)).unwrap()
+    }
+
+    fn army(owner: &str, count: &str) -> Option<Arc<Row>> {
+        row("7", json!({ "explorer_id": "7", "owner": owner, "troops": { "count": count, "stamina": "3" } }))
+    }
+
+    fn step(from: i64, to: i64) -> Vec<Written> {
+        let stands = |col: i64| row(&col.to_string(), json!({ "alt": false, "col": col, "row": 5, "entity_id": "7", "category": "15" }));
+        vec![("TileOccupancy", stands(from), None), ("TileOccupancy", None, stands(to))]
+    }
+
+    #[test]
+    fn only_a_change_of_what_a_view_reads_moves_the_views() {
+        let fought = |before, after| moves(vec![("ExplorerTroops", before, after)]);
+        assert!(!fought(army("1", "20"), army("1", "10")));
+        assert!(fought(army("1", "20"), army("1", "0")));
+        assert!(fought(army("1", "20"), army("2", "20")));
+        assert!(fought(None, army("1", "20")));
+        assert!(fought(army("1", "20"), None));
+        assert!(fought(None, None));
+        assert!(moves(step(99, 100)));
+        assert!(!moves(step(98, 99)));
+        let home = |owner: &str, realm: &str, category: &str, level: &str| {
+            row("1", json!({ "entity_id": "1", "owner": owner, "base": { "category": category, "level": level }, "metadata": { "realm_id": realm } }))
+        };
+        let became = |after| moves(vec![("Structure", home("5", "3", "1", "0"), after)]);
+        assert!(!became(home("5", "3", "1", "2")));
+        assert!(became(home("6", "3", "1", "0")));
+        assert!(became(home("5", "4", "1", "0")));
+        assert!(became(home("5", "3", "2", "0")));
+    }
+
+    #[test]
+    fn a_view_reads_every_kind_the_schema_calls_an_input() {
+        for model in TABLES.scope_input_models.iter() {
+            assert_eq!(view_facts(model).is_some(), !TABLES.scope_rule_models.contains(model), "{model}");
         }
     }
 }

@@ -26,7 +26,7 @@ use crate::handover::{Handed, Meeting, Successor};
 use crate::home_ring::{HomeRing, RingDay, RingRequests, ring_call, ring_rows};
 use crate::ingest::{BlockChanges, Ingestion, ReplayError, Window};
 use crate::stream::{Acting, Captured, DelRow, Diff, Hub, Outgoing, SetRow};
-use crate::subscription::{Selection, View};
+use crate::subscription::{Selection, View, moves_views};
 use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
 use crate::rules::ReleaseDefinitions;
@@ -216,7 +216,7 @@ impl Shared {
         let Ok(mut hub) = self.streaming_hub().await else { return };
         self.ring.accept(day, felts, rows.clone());
         let head = self.head();
-        let diff = Diff { block: Some(head.world.confirmed_block), preconfirmed: false, transaction_hash: None, set: rows, del: Vec::new() };
+        let diff = Diff { block: Some(head.world.confirmed_block), preconfirmed: false, transaction_hash: None, moves_views: true, set: rows, del: Vec::new() };
         let published = head
             .world
             .fold
@@ -304,11 +304,13 @@ impl Shared {
         let view = self.view(&head);
         for (game, (mut set, del, previous)) in group_by_game(changes, &streamed) {
             let published = head.world.fold.expedition_rules(game).and_then(|rules| {
+                let spacing = rules.map(|rules| rules.spacing);
+                let moves_views = moves_views(&set, &del, &previous, spacing)?;
                 let told: HashSet<DelRow> = set.iter().map(SetRow::identity).collect();
                 let rows = view.rows_with_other_keys(game, set.iter().chain(&previous))?;
                 set.extend(rows.into_iter().filter(|row| !told.contains(&row.identity())));
-                let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), set, del };
-                hub.publish_diff(game, diff, &previous, rules.map(|rules| rules.spacing), &view, acting)
+                let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), moves_views, set, del };
+                hub.publish_diff(game, diff, &previous, spacing, &view, acting)
             });
             if let Err(error) = published {
                 hub.end_game(game, &error);

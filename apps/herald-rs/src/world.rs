@@ -8,7 +8,7 @@ use crate::fold::{Fold, Row};
 use crate::holdings::Holdings;
 use crate::overlay::Overlay;
 use crate::schema::{Registry, Scope as ModelScope};
-use crate::scope::{self, Scope, ScopeReader, ScopeRow, derive_scope, row_in_scope, stored_keys};
+use crate::scope::{self, Scope, ScopeReader, ScopeRow, derive_scope, lookup, row_in_scope, stored_keys};
 use crate::tables::TABLES;
 use crate::values::{felt, field};
 
@@ -51,18 +51,18 @@ impl GameReader<'_> {
 }
 
 impl ScopeReader for GameReader<'_> {
-    fn key_member(&self, model: &str, keys: &[String], member: &str) -> Result<Vec<Value>, String> {
-        let index = self.model(model)?;
+    fn homes_of(&self, aspect: &str) -> Result<Vec<Value>, String> {
+        let index = self.model("HomeAspect")?;
         let names = &self.registry.models[index].keys;
-        let position = names.iter().position(|key| key.name == member).ok_or_else(|| format!("{member} is not a key of {model}"))?;
+        let position = names.iter().position(|key| key.name == "home").ok_or("HomeAspect is not kept by its home")?;
         self.fold
-            .scope_entities(index, self.game, keys)
+            .scope_entities(index, self.game, &[lookup::aspect_homes(&Value::String(aspect.to_string()))?])
             .into_iter()
             .map(|entity| {
                 let felts: Vec<&str> = entity.split(':').collect();
                 match felts.len() == names.len() {
                     true => Ok(Value::String(felts[position].to_string())),
-                    false => Err(format!("{model} has a key wider than one felt")),
+                    false => Err("HomeAspect has a key wider than one felt".into()),
                 }
             })
             .collect()
