@@ -195,9 +195,9 @@ impl Shared {
             self.broadcast(&mut hub, told, Some(block), false, None, None);
         }
         self.publish_heads(&mut hub, world.confirmed_block, world.clock, false);
-        let (streams, messages) = (handed.streams.len(), handed.replay.len());
+        let (streams, messages) = (handed.streams.len(), handed.texts.iter().map(|text| text.told.len()).sum::<usize>());
         let head = self.head();
-        let adopted = hub.adopt(handed.streams, handed.replay, &self.view(&head));
+        let adopted = hub.adopt(handed.streams, handed.texts, &self.view(&head));
         println!("{}", json!({ "event": "herald_streams_adopted", "streams": streams, "adopted": adopted.streams, "rebuilt": adopted.rebuilt, "messages": messages }));
         Ok(())
     }
@@ -773,8 +773,8 @@ impl Follower {
         self.shared.publish_waiting(&mut hub, world.overlay.block, untold.plays, untold.taken_back);
         self.shared.duty.send_replace(Duty::HandingOver);
         let head = self.shared.head();
-        let (streams, replay) = hub.hand_over(&self.shared.view(&head));
-        Ok(Handed { confirmed_block: world.confirmed_block, confirmed_timestamp: world.confirmed_timestamp, clock: world.clock, rings: self.shared.ring.hand_over(), streams, replay })
+        let (streams, texts) = hub.hand_over(&self.shared.view(&head));
+        Ok(Handed { confirmed_block: world.confirmed_block, confirmed_timestamp: world.confirmed_timestamp, clock: world.clock, rings: self.shared.ring.hand_over(), streams, texts, replay: [] })
     }
 
     async fn read_node(&self, ws_url: &str, heads: mpsc::UnboundedSender<HeadWork>) -> Result<Infallible, Ended> {

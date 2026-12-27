@@ -95,10 +95,11 @@ async fn serve(shared: Arc<Shared>, subscriber: Subscriber, socket: WebSocketStr
     loop {
         tokio::select! {
             message = outgoing.recv() => match message {
-                Some(Outgoing::Text(text)) => {
+                Some(Outgoing::Text(told)) => {
+                    let text = told.text();
                     let shown = match &watched {
                         Some(watched) => watched.narrow(&text),
-                        None => Some(Cow::Borrowed(&*text)),
+                        None => Some(Cow::Borrowed(text.as_str())),
                     };
                     if let Some(text) = shown && send_text(&mut sink, &text).await.is_err() {
                         break;
