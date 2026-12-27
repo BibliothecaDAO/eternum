@@ -1,4 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
 import { row, text, type UiBox, type UiNode, type UiTextStyle } from "@/three/ui/ui-node";
 
 import type { BoonToday } from "../day/boon-face";
@@ -8,7 +9,7 @@ export type BaneCut = Pick<BoonToday, "kind" | "line" | "mark" | "icon">;
 
 export const cutFigure = (look: HudLook, value: string, style: UiTextStyle, { kind, line, mark }: BaneCut): UiBox => {
   const { bane } = look.tone;
-  return row([text(value, style, bane), text(mark, look.type.badge, bane)], {
+  return row([text(value, style, bane), kitOf(look).turnSign(mark === "▲" ? "up" : "down", bane)], {
     gap: 2,
     align: "center",
     element: { tag: "span", label: `${value}, ${line}`, tip: line, attributes: { "data-bane-figure": kind } },

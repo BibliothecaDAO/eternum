@@ -1,6 +1,6 @@
 import type { UiLook } from "../ui-look";
-import { image, type UiImage } from "../ui-node";
-import { drawnUrl } from "./drawn";
+import { image, type UiColor, type UiImage } from "../ui-node";
+import { cssOf, drawnUrl } from "./drawn";
 
 export const CHEVRON_SIDE = 22;
 const POINTS = {
@@ -22,3 +22,9 @@ export const chevronOf =
       CHEVRON_SIDE,
       { sign: true },
     );
+
+const TURN_SIDE = 10;
+const TURNS = { up: "M5 2.5l4 5h-8z", down: "M5 7.5l4-5h-8z" } as const;
+
+export const turnSign = (turns: keyof typeof TURNS, tint: UiColor): UiImage =>
+  image(drawnUrl(TURN_SIDE, TURN_SIDE, `<path d='${TURNS[turns]}' fill='${cssOf(tint)}'/>`), TURN_SIDE, { sign: true });

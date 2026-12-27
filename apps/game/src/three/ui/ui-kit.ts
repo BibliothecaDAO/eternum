@@ -25,7 +25,7 @@ import { spinner } from "./parts/spinner";
 import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
-import { chevronOf } from "./parts/chevron";
+import { chevronOf, turnSign } from "./parts/chevron";
 import { type PanelSteps, stepsOf } from "./parts/steps";
 import { clearFrameOf } from "./parts/clear-frame";
 import { speechOf } from "./parts/speech";
@@ -469,6 +469,7 @@ export const kitOf = (look: UiLook) => {
     ...speechOf(look),
     tree: treeOf(look),
     menu: menuOf(look),
+    turnSign,
     ...fieldsOf(look),
     ...windows,
     confirm: confirmOf(look, button, windows.frame),
