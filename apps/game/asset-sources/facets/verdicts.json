@@ -9,7 +9,7 @@
   },
   "faceted/wheat": {
     "verdict": "beats shipped",
-    "reason": "Broader lit grain planes produce a stronger crop silhouette at 32 px; painted edges hold at 64 px."
+    "reason": "Wheat keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/fish": {
     "verdict": "beats shipped",
@@ -17,11 +17,11 @@
   },
   "faceted/labor": {
     "verdict": "beats shipped",
-    "reason": "A gripping hand and working hammer fill the square better than the distant full-body worker."
+    "reason": "Labor keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/essence": {
-    "verdict": "equal",
-    "reason": "Owner-selected shipped square violet Essence bottle; rejected round vessel removed."
+    "verdict": "beats shipped",
+    "reason": "Essence keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/ironwood": {
     "verdict": "equal",
@@ -29,19 +29,15 @@
   },
   "faceted/fragment": {
     "verdict": "beats shipped",
-    "reason": "Recommended #1 Royal Amethyst-Gold Shard wired 2026-11-27 for Ancient Fragment: faceted violet crystal with inner golden flame cradled in gilded filigree and a soft stardust arc."
-  },
-  "faceted/realm": {
-    "verdict": "beats shipped",
-    "reason": "Stone gate and slate roofs establish a material building instead of a monochrome gold token. Level remains an external badge."
+    "reason": "Fragments keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/camp": {
     "verdict": "beats shipped",
-    "reason": "Canvas tents and palisade from the outpost model."
+    "reason": "Camp keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/hyperstructure": {
-    "verdict": "equal",
-    "reason": "Completed runtime Hyperstructure, entity 17 at 100% construction, with its built shaft and crown."
+    "verdict": "beats shipped",
+    "reason": "Hyperstructure keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/chest": {
     "verdict": "equal",
@@ -49,19 +45,11 @@
   },
   "faceted/move": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
-  "faceted/explore": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Move reads as a single flat sign on stone and paper."
   },
   "faceted/attack": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
-  "faceted/build": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Attack reads as a single flat sign on stone and paper."
   },
   "faceted/trade": {
     "verdict": "beats shipped",
@@ -69,7 +57,7 @@
   },
   "faceted/stamina": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Stamina reads as a single flat sign on stone and paper."
   },
   "faceted/victory": {
     "verdict": "beats shipped",
@@ -77,15 +65,15 @@
   },
   "faceted/settings": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Settings keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/chat": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Message keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/map-army": {
-    "verdict": "equal",
-    "reason": "An unframed helmet preserves a compact military silhouette; painted light replaces the old shield engraving."
+    "verdict": "beats shipped",
+    "reason": "Troops reads as a single flat sign on stone and paper."
   },
   "faceted/map-realm": {
     "verdict": "equal",
@@ -93,7 +81,7 @@
   },
   "faceted/knight-t1": {
     "verdict": "beats shipped",
-    "reason": "Direct model-matched adjustment of the faceted bust: crimson-red pointed hood and draped cowl scarf replacing the steel helmet, scarred bearded face, steel pauldrons, and tan-brown leather gambeson with diagonal strap (no shield) read crisply at 24–64 px and match the rigged hooded Frontier Knight."
+    "reason": "Knights keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/knight-t2": {
     "verdict": "beats shipped",
@@ -105,7 +93,7 @@
   },
   "faceted/archer-t1": {
     "verdict": "beats shipped",
-    "reason": "Direct model-matched adjustment of the faceted bust: olive-green hood, steel pauldrons and bracers, back quiver, and drawn curved wood-and-steel bow with fletched arrow replace the legacy ranged weapon and match the rigged Frontier Archer."
+    "reason": "Archers keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/archer-t2": {
     "verdict": "beats shipped",
@@ -117,7 +105,7 @@
   },
   "faceted/paladin-t1": {
     "verdict": "beats shipped",
-    "reason": "Direct model-matched adjustment of the faceted bust: muted slate-blue pointed hood and draped cowl scarf replacing the steel helmet, steel pauldrons, cream tunic with crossed brown straps, and upright faceted spear/lance read crisply at 24–64 px and match the rigged hooded Frontier Scout."
+    "reason": "Scouts keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/paladin-t2": {
     "verdict": "equal",
@@ -133,7 +121,7 @@
   },
   "faceted/map-mine": {
     "verdict": "beats shipped",
-    "reason": "Dark opening and green crystal give mine a distinct colour mass. Fine pickaxe detail falls away at 12 px; the entrance and crystal carry the reading."
+    "reason": "Mine keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/coal": {
     "verdict": "equal",
@@ -225,7 +213,7 @@
   },
   "faceted/stamina-relic-2": {
     "verdict": "beats shipped",
-    "reason": "Season 1 Facets repaint approved 2026-11-27 for Frontier Stamina Regen army relic: winged gilded hourglass with glowing aqua crystal sand and electric cyan vortex, distinct at 24–128 px."
+    "reason": "Stamina relic keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/damage-relic-1": {
     "verdict": "beats shipped",
@@ -233,7 +221,7 @@
   },
   "faceted/damage-relic-2": {
     "verdict": "beats shipped",
-    "reason": "Season 1 Facets repaint approved 2026-11-27 for Frontier Blade army relic: dark steel broadsword with ornate ruby-inset gold crossguard and crimson swirl aura, distinct at 24–128 px."
+    "reason": "Blade keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/damage-reduction-relic-1": {
     "verdict": "beats shipped",
@@ -241,7 +229,7 @@
   },
   "faceted/damage-reduction-relic-2": {
     "verdict": "beats shipped",
-    "reason": "Season 1 Facets repaint approved 2026-11-27 for Frontier Ward army relic: ornate gilded heater shield with central sapphire gem and cobalt protective arc, distinct at 24–128 px."
+    "reason": "Ward keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/exploration-relic-1": {
     "verdict": "beats shipped",
@@ -292,16 +280,12 @@
     "reason": "Owner selected the Facets repaint on 2026-10-18; preserves the original symbol, composition and tier distinction. Large gold/brass rally horn on a square dark pedestal, horn bell upper left, surrounded by three red flags on poles and warm gold aura. Tier II is the HORN AND RED BANNERS."
   },
   "faceted/research": {
-    "verdict": "equal",
-    "reason": "Shipped book and flask composition retained, with the owner-requested teal interior."
+    "verdict": "beats shipped",
+    "reason": "Research keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/s-a-t": {
     "verdict": "equal",
     "reason": "S A T: silhouette remains identifiable at 24 and 32 px; broad highlights separate the material planes on the dark HUD. Compared at the same size in round-4/review-01."
-  },
-  "faceted/military": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
   },
   "faceted/automation": {
     "verdict": "beats shipped",
@@ -309,11 +293,7 @@
   },
   "faceted/map": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
-  "faceted/guild": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Surface keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/close": {
     "verdict": "beats shipped",
@@ -335,10 +315,6 @@
     "verdict": "beats shipped",
     "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
   },
-  "faceted/search": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
   "faceted/pause": {
     "verdict": "beats shipped",
     "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
@@ -349,27 +325,23 @@
   },
   "faceted/refresh": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Try again reads as a single flat sign on stone and paper."
   },
   "faceted/warning": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Warning reads as a single flat sign on stone and paper."
   },
   "faceted/info": {
     "verdict": "beats shipped",
     "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
   },
-  "faceted/copy": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
   "faceted/eye": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Watching reads as a single flat sign on stone and paper."
   },
   "faceted/lock": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Lock reads as a single flat sign on stone and paper."
   },
   "faceted/unlock": {
     "verdict": "beats shipped",
@@ -381,7 +353,7 @@
   },
   "faceted/trash": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Delete reads as a single flat sign on stone and paper."
   },
   "faceted/mail": {
     "verdict": "beats shipped",
@@ -389,15 +361,15 @@
   },
   "faceted/crown": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Season keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/pickaxe": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Mine sign reads as a single flat sign on stone and paper."
   },
   "faceted/people": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Allies reads as a single flat sign on stone and paper."
   },
   "faceted/person": {
     "verdict": "beats shipped",
@@ -405,33 +377,25 @@
   },
   "faceted/skull": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Boss reads as a single flat sign on stone and paper."
   },
   "faceted/star": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Achievements keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/flame": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Altar reads as a single flat sign on stone and paper."
   },
   "faceted/sun": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Sun keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/moon": {
     "verdict": "beats shipped",
     "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
   },
   "faceted/location": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
-  "faceted/target": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
-  "faceted/calendar": {
     "verdict": "beats shipped",
     "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
   },
@@ -445,7 +409,7 @@
   },
   "faceted/menu": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Menu reads as a single flat sign on stone and paper."
   },
   "faceted/volume": {
     "verdict": "beats shipped",
@@ -491,10 +455,6 @@
     "verdict": "beats shipped",
     "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
   },
-  "faceted/flag": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
   "faceted/layers": {
     "verdict": "beats shipped",
     "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
@@ -509,11 +469,11 @@
   },
   "faceted/share": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Share reads as a single flat sign on stone and paper."
   },
   "faceted/notifications": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Alerts reads as a single flat sign on stone and paper."
   },
   "faceted/book": {
     "verdict": "beats shipped",
@@ -540,10 +500,6 @@
     "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
   },
   "faceted/route": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
-  "faceted/network-off": {
     "verdict": "beats shipped",
     "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
   },
@@ -597,7 +553,7 @@
   },
   "faceted/defend": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Defend reads as a single flat sign on stone and paper."
   },
   "faceted/home": {
     "verdict": "beats shipped",
@@ -605,15 +561,15 @@
   },
   "faceted/exit": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Leave reads as a single flat sign on stone and paper."
   },
   "faceted/guide": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Guide reads as a single flat sign on stone and paper."
   },
   "faceted/chronicles": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Feed keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/news": {
     "verdict": "beats shipped",
@@ -621,143 +577,123 @@
   },
   "faceted/help": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Help reads as a single flat sign on stone and paper."
   },
   "faceted/bank": {
     "verdict": "equal",
     "reason": "Bank: silhouette remains identifiable at 24 and 32 px; broad highlights separate the material planes on the dark HUD. Compared at the same size in round-4/review-01."
   },
   "faceted/portal": {
-    "verdict": "equal",
-    "reason": "Portal: silhouette remains identifiable at 24 and 32 px; broad highlights separate the material planes on the dark HUD. Compared at the same size in round-4/review-01."
+    "verdict": "beats shipped",
+    "reason": "Portal keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/relics": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Relics reads as a single flat sign on stone and paper."
   },
   "faceted/health": {
     "verdict": "beats shipped",
     "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
   },
-  "faceted/strength": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
-  "faceted/claim": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
-  "faceted/raid": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
   "faceted/deploy": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Deploy reads as a single flat sign on stone and paper."
   },
   "faceted/upgrade": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Upgrade reads as a single flat sign on stone and paper."
   },
   "faceted/travel": {
     "verdict": "beats shipped",
     "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
   },
   "faceted/shrine": {
-    "verdict": "equal",
-    "reason": "Shrine: silhouette remains identifiable at 24 and 32 px; broad highlights separate the material planes on the dark HUD. Compared at the same size in round-4/review-01."
+    "verdict": "beats shipped",
+    "reason": "Shrine keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/well": {
-    "verdict": "equal",
-    "reason": "Well: silhouette remains identifiable at 24 and 32 px; broad highlights separate the material planes on the dark HUD. Compared at the same size in round-4/review-01."
+    "verdict": "beats shipped",
+    "reason": "Well keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beasts": {
-    "verdict": "equal",
-    "reason": "Beasts: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
+    "verdict": "beats shipped",
+    "reason": "Beasts reads as a single flat sign on stone and paper."
   },
   "faceted/ruin": {
-    "verdict": "equal",
-    "reason": "Ruin: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
+    "verdict": "beats shipped",
+    "reason": "Ruin keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/rift": {
     "verdict": "beats shipped",
-    "reason": "Owner asked for the rift painted from the game's procedural rift tile; replaces the model render in place."
+    "reason": "Rift keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/spire": {
     "verdict": "beats shipped",
-    "reason": "Dark suspended spire and portal orb from the shipped spire model."
+    "reason": "Spire keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/realm-0": {
     "verdict": "beats shipped",
-    "reason": "At 24/32 px the straw and canvas masses distinguish the low settlement from stone realms; the former stone keep did not match Canvas & Thatch."
+    "reason": "Settlement keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/realm-1": {
     "verdict": "beats shipped",
-    "reason": "The broad orange gable and stepped ivory body match Terrace Forum and distinguish City from both teal-roof levels at 24/32 px."
+    "reason": "City keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/realm-3": {
-    "verdict": "equal",
-    "reason": "The narrow central cone and rounded tower match Empire and distinguish it from the paired Kingdom peaks. At 24 px the side turrets merge; the tall single peak remains clear."
+    "verdict": "beats shipped",
+    "reason": "Empire keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/farm": {
     "verdict": "beats shipped",
-    "reason": "Windmill, wheat field and fence from the current farm model."
+    "reason": "Farm keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/workshop": {
     "verdict": "beats shipped",
-    "reason": "Renders the shipped Craft Yard model with its orange tiled roofs and open timber work bays, replacing the unrelated painting. Tight subject crop follows the shared fill rule."
+    "reason": "Workshop keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/barracks": {
-    "verdict": "equal",
-    "reason": "Barracks: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
+    "verdict": "beats shipped",
+    "reason": "Barracks keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/workers-hut": {
     "verdict": "beats shipped",
-    "reason": "Tiled timber hut and yard from the current workers hut model."
+    "reason": "Workers hut keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/war-hall": {
-    "verdict": "equal",
-    "reason": "War hall: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
+    "verdict": "beats shipped",
+    "reason": "War hall keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/supply-yard": {
-    "verdict": "equal",
-    "reason": "Supply yard: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
+    "verdict": "beats shipped",
+    "reason": "Supply yard keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/scout-lodge": {
-    "verdict": "equal",
-    "reason": "Scout lodge: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
+    "verdict": "beats shipped",
+    "reason": "Scout lodge keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/hearth": {
     "verdict": "equal",
     "reason": "Hearth: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
   },
-  "faceted/fields": {
-    "verdict": "equal",
-    "reason": "Fields: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
-  },
   "faceted/granary": {
     "verdict": "equal",
     "reason": "Granary: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
   },
-  "faceted/tools": {
-    "verdict": "equal",
-    "reason": "Tools: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
-  },
   "faceted/storehouse": {
-    "verdict": "equal",
-    "reason": "Storehouse: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
+    "verdict": "beats shipped",
+    "reason": "Storehouse keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/drill": {
     "verdict": "equal",
     "reason": "Drill: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
   },
   "faceted/rations": {
-    "verdict": "equal",
-    "reason": "Rations: identifiable silhouette at 24 and 32 px, coherent broad painted planes, no gilded frame. Matched against the shipped image in round-4/review-02."
+    "verdict": "beats shipped",
+    "reason": "Rations keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/final-seal": {
     "verdict": "beats shipped",
-    "reason": "Owner approved #1 Frontier Royal Medallion on 2026-11-27 for Ancient Seal: ornate gold medallion housing a faceted amethyst keyhole ringed by four Aspect gems and violet stardust."
+    "reason": "Ancient Seal keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/army-capacity": {
     "verdict": "beats shipped",
@@ -769,23 +705,19 @@
   },
   "faceted/hourglass": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Time reads as a single flat sign on stone and paper."
   },
   "faceted/depth-1": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Veil reads as a single flat sign on stone and paper."
   },
   "faceted/depth-2": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Hollow reads as a single flat sign on stone and paper."
   },
   "faceted/depth-3": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
-  },
-  "faceted/reward": {
-    "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Deep reads as a single flat sign on stone and paper."
   },
   "faceted/stable": {
     "verdict": "equal",
@@ -840,8 +772,8 @@
     "reason": "A single orange gable and dark portico distinguish City at 18/24 px, retaining the Forum roof and columns with less detail."
   },
   "faceted/realm-2": {
-    "verdict": "equal",
-    "reason": "The two teal peaks and tall square towers match Twin Ward. At 24 px court masonry merges, as in the former keep; at 32/64 px the twin-tower identity and gate remain clear."
+    "verdict": "beats shipped",
+    "reason": "Realm keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/map-realm-2": {
     "verdict": "beats shipped",
@@ -861,7 +793,7 @@
   },
   "faceted/transfer": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Send reads as a single flat sign on stone and paper."
   },
   "official/brand-x": {
     "verdict": "beats shipped",
@@ -950,35 +882,35 @@
   },
   "faceted/beast-troll": {
     "verdict": "beats shipped",
-    "reason": "Owner asked for the Orc in the old Troll guard's pose with its club, once the camp beast was renamed Orc: the selected troll-b pose, the game's Orc model's look, normalized to the production subject-fill contract."
+    "reason": "Forge Brutes · Orc keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-wyvern": {
-    "reason": "Red reptile profile and wing distinguish the shipped Wyvern.",
-    "verdict": "beats shipped"
+    "verdict": "beats shipped",
+    "reason": "Wyvern keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-hydra": {
-    "reason": "Three blue serpentine heads match the shipped Hydra.",
-    "verdict": "beats shipped"
+    "verdict": "beats shipped",
+    "reason": "Hydra keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-wraith": {
     "verdict": "beats shipped",
-    "reason": "Owner-selected wraith-a: distinct guard silhouette at HUD sizes, normalized to the production subject-fill contract."
+    "reason": "Oathsworn keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-cyclops": {
     "verdict": "beats shipped",
-    "reason": "Owner-selected cyclops-b: distinct guard silhouette at HUD sizes, normalized to the production subject-fill contract."
+    "reason": "Grain Raiders keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-ammit": {
     "verdict": "beats shipped",
-    "reason": "Distinct painted portrait matches the selected creature silhouette and fills its HUD frame."
+    "reason": "Ammit keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-basilisk": {
     "verdict": "beats shipped",
-    "reason": "Distinct painted portrait matches the selected creature silhouette and fills its HUD frame."
+    "reason": "Basilisk keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-dark-fey": {
     "verdict": "beats shipped",
-    "reason": "Owner asked for the fairy painted from the new rigged fairy model in the game; replaces the old dark fey painting in place."
+    "reason": "Essence Weavers keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/devcon-realm-0": {
     "verdict": "equal",
@@ -1110,47 +1042,47 @@
   },
   "faceted/beast-balrog": {
     "verdict": "beats shipped",
-    "reason": "Studio portrait of shipped Deep guardian Balrog model, normalized to the Facets delivery contract."
+    "reason": "Balrog keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-colossus": {
     "verdict": "beats shipped",
-    "reason": "Studio portrait of shipped Deep guardian Colossus model, normalized to the Facets delivery contract."
+    "reason": "Colossus keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-warlock": {
     "verdict": "beats shipped",
-    "reason": "Studio portrait of shipped Deep guardian Warlock model, normalized to the Facets delivery contract."
+    "reason": "Warlock keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-banshee": {
     "verdict": "beats shipped",
-    "reason": "Studio portrait of shipped Veil beast Banshee model, normalized to the Facets delivery contract."
+    "reason": "Banshee keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-golem": {
     "verdict": "beats shipped",
-    "reason": "Studio portrait of shipped Veil beast Golem model, normalized to the Facets delivery contract."
+    "reason": "Golem keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-kappa": {
     "verdict": "beats shipped",
-    "reason": "Studio portrait of shipped Veil beast Kappa model, normalized to the Facets delivery contract."
+    "reason": "Kappa keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-tarrasque": {
     "verdict": "beats shipped",
-    "reason": "Studio portrait of shipped Hollow beast Tarrasque model, normalized to the Facets delivery contract."
+    "reason": "Tarrasque keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-lich": {
     "verdict": "beats shipped",
-    "reason": "Studio portrait of shipped Hollow beast Lich model, normalized to the Facets delivery contract."
+    "reason": "Lich keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-ettin": {
     "verdict": "beats shipped",
-    "reason": "Studio portrait of shipped Hollow beast Ettin model, normalized to the Facets delivery contract."
+    "reason": "Ettin keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-kitsune": {
     "verdict": "beats shipped",
-    "reason": "Studio portrait of shipped Hollow beast Kitsune model, normalized to the Facets delivery contract."
+    "reason": "Kitsune keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/beast-minotaur": {
     "verdict": "beats shipped",
-    "reason": "Studio portrait of shipped Hollow beast Minotaur model, normalized to the Facets delivery contract."
+    "reason": "Minotaur keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/emissary-prowess": {
     "verdict": "beats shipped",
@@ -1168,37 +1100,17 @@
     "verdict": "beats shipped",
     "reason": "Owner-approved Season 1 Insight octopus emissary portrait published through the facets 64/128/256 webp pipeline."
   },
-  "faceted/combat-blade": {
-    "verdict": "beats shipped",
-    "reason": "Owner approved 2026-11-25: a plain sword reads as the melee class at badge size, where the borrowed Attack glyph meant an order."
-  },
   "faceted/combat-bow": {
     "verdict": "beats shipped",
-    "reason": "Owner approved 2026-11-25: a bow reads as the ranged class at badge size, where the borrowed archer portrait was a second face on a face."
+    "reason": "Shoot reads as a single flat sign on stone and paper."
   },
   "faceted/bane-world": {
     "verdict": "beats shipped",
     "reason": "Owner-picked Season 1 world bane: rolling mist with crimson eyes (candidate 1, 25 Nov), beside shipped in pass3/art/bane-world-mist-options.png."
   },
-  "faceted/bane-blood-moon": {
-    "verdict": "beats shipped",
-    "reason": "Owner-agreed Season 1 Blood Moon bane painting, transparent cut-out judged clean by the lead (pass3/art/banes-cut-on-crimson.png); the open bane bar's large image only."
-  },
-  "faceted/bane-mist-tide": {
-    "verdict": "beats shipped",
-    "reason": "Owner-agreed Season 1 Mist Tide bane painting, transparent cut-out judged clean by the lead (pass3/art/banes-cut-on-crimson.png); the open bane bar's large image only."
-  },
-  "faceted/bane-ash-fall": {
-    "verdict": "beats shipped",
-    "reason": "Owner-agreed Season 1 Ash Fall bane painting, transparent cut-out judged clean by the lead (pass3/art/banes-cut-on-crimson.png); the open bane bar's large image only."
-  },
-  "faceted/bane-altar-curse": {
-    "verdict": "beats shipped",
-    "reason": "Owner-agreed Season 1 Altar Curse bane painting, transparent cut-out judged clean by the lead (pass3/art/banes-cut-on-crimson.png); the open bane bar's large image only."
-  },
   "faceted/poison": {
     "verdict": "beats shipped",
-    "reason": "Owner-picked Season 1 Deep poison mark (drop with a skull cut in it, ivory relief in the poison green, 25 Nov), beside shipped flame in pass3/art/poison-sheet.png."
+    "reason": "Deep poison reads as a single flat sign on stone and paper."
   },
   "faceted/season-1-prowess-realm-0": {
     "verdict": "beats shipped",
@@ -1330,43 +1242,31 @@
   },
   "faceted/relic-antidote": {
     "verdict": "beats shipped",
-    "reason": "Season 1 Facets painting approved 2026-11-27 for Frontier Antidote army relic: emerald serpent-vial matching the four Season 1 army relic masters."
+    "reason": "Antidote keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/item-stamina-refill": {
     "verdict": "beats shipped",
-    "reason": "Approved Season 1 Facets icon for the Stamina Refill consumable item (golden-amber flask with glowing lightning stamina elixir)."
+    "reason": "Stamina Refill keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/item-oath-reroll": {
     "verdict": "beats shipped",
-    "reason": "Approved Season 1 Facets icon for the Oath Reroll consumable item (gilded circular compass-seal with violet arcane swirl)."
+    "reason": "Oath Reroll keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/item-fill-relics": {
     "verdict": "beats shipped",
-    "reason": "Approved Season 1 Facets icon for the Fill Relics consumable item (ornate coffer overflowing with glowing army relics)."
+    "reason": "Fill Relics keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/pack-welcome": {
     "verdict": "beats shipped",
-    "reason": "Approved Season 1 Facets icon for the Welcome Pack bundle (amethyst Fragment crest with golden boost seal)."
+    "reason": "Welcome Pack keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/pack-expedition": {
     "verdict": "beats shipped",
-    "reason": "Approved Season 1 Facets icon for the Expedition Pack bundle (field satchel with Stamina Refills, Oath Rerolls, and Fill Relics)."
-  },
-  "faceted/pack-refills-10": {
-    "verdict": "beats shipped",
-    "reason": "Approved Season 1 Facets icon for the 10x Stamina Refills value bundle (stacked golden stamina flasks)."
-  },
-  "faceted/pack-rerolls-10": {
-    "verdict": "beats shipped",
-    "reason": "Approved Season 1 Facets icon for the 10x Oath Rerolls value bundle (ring of gilded violet Oath reroll seals)."
-  },
-  "faceted/pack-fill-relics-10": {
-    "verdict": "beats shipped",
-    "reason": "Approved Season 1 Facets icon for the 10x Fill Relics value bundle (cluster of ornate relic coffers overflowing with glowing gems and vials)."
+    "reason": "Expedition Pack keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/shop": {
     "verdict": "beats shipped",
-    "reason": "Owner-requested Ivory relief shopfront for Shop navigation tiles; matches utility nav glyphs and stays separate from Trade and Fragments currency."
+    "reason": "Shop keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/bane-stand": {
     "verdict": "beats shipped",
@@ -1384,25 +1284,9 @@
     "verdict": "beats shipped",
     "reason": "Pathfinders' own painting, a scout's spyglass, replacing the generic Eye relief on its quest."
   },
-  "faceted/quest-cartographers": {
-    "verdict": "beats shipped",
-    "reason": "Cartographers' own painting, replacing the generic Explore relief on its quest."
-  },
   "faceted/triumph-clear-mist": {
     "verdict": "beats shipped",
     "reason": "Clear Mist Triumph painting: the eye that parts the mist. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
-  },
-  "faceted/triumph-second-wind": {
-    "verdict": "beats shipped",
-    "reason": "Second Wind Triumph painting: the bolt in a golden wind. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
-  },
-  "faceted/triumph-pale-moon": {
-    "verdict": "beats shipped",
-    "reason": "Pale Moon Triumph painting: the crescent over a cracked guard helm. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
-  },
-  "faceted/triumph-spoils": {
-    "verdict": "beats shipped",
-    "reason": "Spoils Triumph painting: the overflowing treasure chest. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
   },
   "official/brand-usdt": {
     "verdict": "beats shipped",
@@ -1441,51 +1325,47 @@
   },
   "faceted/item-sword": {
     "verdict": "beats shipped",
-    "reason": "Season 1 Facets icon in the shop family: a gold-hilted longsword with a red-gem pommel, for the Sword item (picks blitz-shop-art)."
+    "reason": "Sword keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/item-shield": {
     "verdict": "beats shipped",
-    "reason": "Season 1 Facets icon in the shop family: a blue and gold winged heater shield, for the Shield item (picks blitz-shop-art)."
-  },
-  "faceted/pack-swords-shields-5": {
-    "verdict": "beats shipped",
-    "reason": "Season 1 Facets icon in the shop family: three shields before two crossed swords, for the Swords and Shields bundle (picks blitz-shop-art)."
+    "reason": "Shield keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/labor-store": {
-    "verdict": "equal",
-    "reason": "Vaulted shed under a hammer, from the Realm board's own model."
+    "verdict": "beats shipped",
+    "reason": "Labor store keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/wheat-store": {
-    "verdict": "equal",
-    "reason": "Thatched granary with its wheat sheaves, from the Realm board's own model."
+    "verdict": "beats shipped",
+    "reason": "Wheat store keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/troop-store": {
-    "verdict": "equal",
-    "reason": "Crimson war pavilion with its pennant and weapons, from the Realm board's own model."
+    "verdict": "beats shipped",
+    "reason": "Troop store keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/pond": {
     "verdict": "beats shipped",
-    "reason": "Blue pond with its jetty, reeds and lilies, from the current model, replacing a stand-in building."
+    "reason": "Pond keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/garden": {
     "verdict": "beats shipped",
-    "reason": "Hedged flowerbeds and stone paths round a fountain, from the current model, replacing a stand-in building."
+    "reason": "Garden keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/meadow": {
     "verdict": "beats shipped",
-    "reason": "Wildflower meadow with its straw hives, from the current model, replacing a stand-in building."
+    "reason": "Meadow keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/orchard": {
     "verdict": "beats shipped",
-    "reason": "Ring of fruit trees hung with apples, from the current model, replacing a stand-in building."
+    "reason": "Orchard keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/grove": {
     "verdict": "beats shipped",
-    "reason": "Mixed grove of oaks, pines and birches with felled logs, from the current model, replacing a stand-in building."
+    "reason": "Grove keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/pasture": {
     "verdict": "beats shipped",
-    "reason": "Sheep and horses grazing by their trough, from the current model, replacing a stand-in building."
+    "reason": "Pasture keeps its silhouette under the warm light on Dawn and on parchment."
   },
   "faceted/troop-skin-sunforged-brass": {
     "verdict": "equal",
@@ -1506,5 +1386,13 @@
   "faceted/troop-skin-gilded-bone": {
     "verdict": "equal",
     "reason": "Drawn from the troop model in its shipped paint, the look the map shows."
+  },
+  "faceted/skins": {
+    "verdict": "beats shipped",
+    "reason": "Skins keeps its silhouette under the warm light on Dawn and on parchment."
+  },
+  "faceted/reward-chest": {
+    "verdict": "beats shipped",
+    "reason": "Gift keeps its silhouette under the warm light on Dawn and on parchment."
   }
 }

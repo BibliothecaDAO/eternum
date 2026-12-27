@@ -46,7 +46,7 @@ import { FrameMinimap } from "./frame-minimap";
 import { finishedPill } from "./game-finished";
 import { useGameFinishedView } from "./use-game-finished-view";
 import { useArmiesBeforeBlow, useArmySlots, useRolledStamina } from "./use-army-views";
-import { boonMarks } from "./boon-marks";
+import { boonMark } from "./boon-marks";
 import { useDayView } from "./use-day-view";
 import { useFrame, useFrameForm, useFrameLook } from "./use-frame";
 import { useMenuView } from "./use-menu-view";
@@ -206,7 +206,9 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     look,
     (rolling) => {
       const kit = kitOf(look);
-      const shownMarks = boonMarks(boons, look).map((boon) => kit.mark(boon));
+      const shownMarks = boons.map((boon) =>
+        kit.mark({ ...boonMark(boon, look), named: { word: boon.name, width: 110 } }),
+      );
       const realmView = realmFacts && realmCardView(realmFacts, look, rolling, storeCut);
       const armySlots = slots && slots.slots(rolling);
       const visitors = [

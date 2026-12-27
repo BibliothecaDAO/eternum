@@ -3,7 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-const PLACES = ["about", "chat", "inbox", "season", "settings", "shop", "skins"];
+const PLACES = ["about", "inbox"];
 const PICTURES = ["coins", "lords", "stone", ...PLACES.map((place) => `place-${place}`)];
 const SMALL_RING = /^rank[a-z]+small-rest$/;
 const SMALL_RING_PX = 292;

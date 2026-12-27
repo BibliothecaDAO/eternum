@@ -22,10 +22,7 @@ export function IconLab() {
     <main className="icon-lab" data-art="facets" data-hidden={!labels}>
       <header>
         <h1>Facets icons</h1>
-        <p>
-          Production artwork at actual HUD sizes. Utilities use Ivory relief; resources keep their paintings and LORDS
-          its official mark. Every meaning uses the same renderer as the game.
-        </p>
+        <p>Compare glyphs and paintings at HUD sizes. Each uses the game’s icon renderer.</p>
       </header>
       <RealmHexFillComparison />
       <RealmLevelIcons />

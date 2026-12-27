@@ -4,11 +4,10 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 
 import type { BoonToday } from "../day/boon-face";
 
-export const boonMarks = (boons: readonly BoonToday[], { tone }: HudLook): MarkOptions[] =>
-  boons.map(({ effect, icon, line }) => ({
-    iconUrl: iconUrl(icon),
-    label: line,
-    tint: effect === "boon" ? tone.good : tone.bane,
-    shape: "hexagon",
-    size: 36,
-  }));
+export const boonMark = ({ effect, icon, line }: BoonToday, { tone }: HudLook): MarkOptions => ({
+  iconUrl: iconUrl(icon),
+  label: line,
+  tint: effect === "boon" ? tone.good : tone.bane,
+  shape: "tile",
+  size: 36,
+});

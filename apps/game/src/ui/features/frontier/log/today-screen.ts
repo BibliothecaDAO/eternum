@@ -10,6 +10,7 @@ import { formatAmount, formatGain } from "@bibliothecadao/types";
 import { type DayClock, dayElapsedShare } from "../hud/day-clock";
 import type { DayGainsReading } from "./day-gains";
 import type { BoonToday } from "../day/boon-face";
+import { boonMark } from "../frame/boon-marks";
 import { questPill, type QuestView } from "../frame/top-bar";
 import type { WeekDay } from "./quest-week";
 
@@ -26,7 +27,6 @@ export interface TodayView {
   close: () => void;
 }
 
-const BOON_PICTURE = 28;
 const CLOCK_TINTS = { calm: undefined, amber: "warn", ember: "bad" } as const satisfies Record<
   DayClock["tone"],
   "warn" | "bad" | undefined
@@ -59,21 +59,23 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
     ],
   });
 
-const boonsOf = (boons: readonly BoonToday[], { type, tone }: HudLook): UiNode | null =>
-  boons.length === 0
-    ? null
-    : column(
-        boons.map(({ kind, icon, onItsDay, effect }) =>
-          row(
-            [
-              image(iconUrl(icon), BOON_PICTURE),
-              text(onItsDay, type.label, effect === "boon" ? tone.good : tone.bane, { grow: 1 }),
-            ],
-            { key: kind, gap: 8, align: "center" },
-          ),
-        ),
-        { gap: 6 },
-      );
+const boonsOf = (boons: readonly BoonToday[], look: HudLook): UiNode | null => {
+  if (!boons.length) return null;
+  const { type, tone } = look;
+  const kit = kitOf(look);
+  return column(
+    boons.map((boon) =>
+      row(
+        [
+          kit.mark(boonMark(boon, look)),
+          text(boon.onItsDay, type.label, boon.effect === "boon" ? tone.good : tone.bane, { grow: 1 }),
+        ],
+        { key: boon.kind, gap: 8, align: "center" },
+      ),
+    ),
+    { gap: 6 },
+  );
+};
 
 const titleOf = ({ day, lastDay }: TodayView): string =>
   day !== undefined && lastDay !== undefined

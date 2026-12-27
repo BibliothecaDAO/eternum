@@ -1,7 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-import { normalizeMaster } from "./normalize.mjs";
 import { buildResourceHistory } from "./resource-history.mjs";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
@@ -21,7 +20,7 @@ const emit = async (path, bytes) => {
     await writeFile(path, bytes);
   }
 };
-for (const { meaning } of study.changes) {
+for (const { meaning, group, modelSha256 } of study.changes) {
   const icon = icons.find(({ id }) => id === meaning);
   if (!icon?.source) throw new Error(`Missing production source for ${meaning}`);
   for (const size of [64, 128]) {
@@ -30,11 +29,11 @@ for (const { meaning } of study.changes) {
     if (createHash("sha256").update(bytes).digest("hex") !== study.beforeHashes[meaning][size])
       throw new Error(`Pinned before artwork changed: ${path}`);
   }
-  if (icon.source.model)
-    await emit(
-      `${output}/models/${meaning}.png`,
-      await normalizeMaster(`${game}/asset-sources/facets/masters/${meaning}.png`),
-    );
+  if (group === "Models") {
+    const model = await readFile(`${source}/models/${meaning}.png`);
+    if (createHash("sha256").update(model).digest("hex") !== modelSha256)
+      throw new Error(`Pinned model reference changed: ${meaning}`);
+  }
 }
 await emit(`${output}/manifest.json`, Buffer.from(JSON.stringify(study, null, 2) + "\n"));
 console.log(`${study.changes.length} production changes compared with pinned previous deliveries and model renders.`);

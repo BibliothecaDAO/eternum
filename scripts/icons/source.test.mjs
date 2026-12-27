@@ -72,7 +72,7 @@ test("all 18 production relics and Season 1 item paintings use their pinned appr
     assert.ok(icon, `Missing Season 1 relic Facets entry: ${id}`);
     assert.equal(meanings[id].art, id);
     assert.equal(meanings[id].family, "Relics");
-    assert.equal(icon.source.kind, undefined);
+    assert.equal(icon.source.kind, "painting");
     assert.equal(icon.source.committedPath, undefined);
     const master = await readFile(`${source}/facets/masters/${id}.png`);
     assert.equal(hash(master), icon.source.sha256);
@@ -82,14 +82,14 @@ test("all 18 production relics and Season 1 item paintings use their pinned appr
     assert.ok(icon, `Missing Season 1 Facets entry: ${id}`);
     assert.equal(meanings[id].art, id);
     assert.equal(meanings[id].family, "Resources");
-    assert.equal(icon.source.kind, undefined);
+    assert.equal(icon.source.kind, "painting");
     assert.equal(icon.source.committedPath, undefined);
     const master = await readFile(`${source}/facets/masters/${id}.png`);
     assert.equal(hash(master), icon.source.sha256);
   }
 });
 
-test("all 22 live production resource masters match the pinned committed archive", async () => {
+test("every archived resource still in production matches its pinned master", async () => {
   const repo = fileURLToPath(new URL("../../", import.meta.url));
   const source = `${repo}/apps/game/asset-sources`;
   const { icons } = JSON.parse(await readFile(`${source}/facets/catalog.json`, "utf8"));
@@ -98,6 +98,13 @@ test("all 22 live production resource masters match the pinned committed archive
   assert.equal(selected.length, 22);
   for (const [id, entry] of selected) {
     const icon = icons.find((icon) => icon.id === id);
+    if (id === "essence") {
+      const current = await readFile(`${source}/facets/masters/essence.png`);
+      assert.equal(icon.source.kind, "painting");
+      assert.equal(hash(current), icon.source.sha256);
+      assert.notEqual(hash(current), entry.sha256);
+      continue;
+    }
     assert.equal(icon.source.revision, "638fd7fb410");
     assert.equal(icon.source.committedPath, `apps/game/asset-sources${entry.url}`);
     assert.deepEqual(await readFile(`${source}/facets/masters/${id}.png`), await readHistoricalArtwork(entry));
