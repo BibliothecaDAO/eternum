@@ -97,7 +97,8 @@ it("leaves no inbox waiting for a player who went to read a page and came back t
 
 it("keeps the tower a player pressed while they read the pre-registration rules", async () => {
   player = signInTestPlayer({ hasWallet: false, linked: null });
-  page = await openWindowInTestPage(<PreRegistration />, SHELL_ROUTE_PATHS["next-season"]);
+  window.history.replaceState(null, "", SHELL_ROUTE_PATHS["next-season"]);
+  page = await openWindowInTestPage(<PreRegistration />, SHELL_ROUTE_PATHS["next-season"], 390, true);
   const tower = () => document.querySelector<HTMLButtonElement>("[data-tower]");
   await act(async () => tower()!.click());
   await follow(PREREGISTRATION_RULES_PATH);

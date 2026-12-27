@@ -5,12 +5,14 @@ import { MemoryRouter, Routes, useLocation } from "react-router-dom";
 import { expect, it } from "vitest";
 
 import { appRoutes } from "@/app";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { standWithNoLand } from "@/testing/launcher-page";
 
 import { FRAGMENTS_PATH } from "./fragments-route";
 
 it("sends the old Fragments address to the shop's, its query kept", async () => {
   standWithNoLand();
+  standGameInterfaceInTestPage();
   let seen = "";
   const Probe = () => {
     const { pathname, search } = useLocation();

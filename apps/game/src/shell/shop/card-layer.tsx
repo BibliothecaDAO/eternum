@@ -8,7 +8,9 @@ export const CardLayer = ({ onClose, children }: { onClose: () => void; children
   const layer = useRef<HTMLDivElement>(null);
   const id = useId();
   const close = useLatest(onClose);
-  useEffect(() => (layer.current ? openModalLayer(layer.current, id, () => close.current) : undefined), [id, close]);
+  useEffect(() => {
+    if (layer.current) return openModalLayer(layer.current, id, () => close.current);
+  }, [id, close]);
   return createPortal(
     <div
       ref={layer}

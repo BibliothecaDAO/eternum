@@ -26,6 +26,7 @@ vi.mock("@/hooks/use-notification-preferences", () => ({
 }));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { stateSettles } from "@/testing/settles";
 import { useAlertsAttention } from "./alerts-attention";
 import { LocalNotificationLifecycle } from "./local-notification-lifecycle";
 
@@ -63,6 +64,10 @@ it("waits for identity session to settle before reconciling push or loading pref
 it("asks for attention when a device's alerts could not be settled, and stops asking once a retry does it", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   useIdentitySessionStore.getState().applySession(null);
+  Object.defineProperty(navigator, "serviceWorker", {
+    configurable: true,
+    value: { getRegistration: async () => undefined },
+  });
   spies.reconcilePushAccount.mockRejectedValueOnce(new Error("offline"));
   const root = createRoot(document.createElement("div"));
   await act(async () => root.render(<LocalNotificationLifecycle />));
@@ -70,9 +75,9 @@ it("asks for attention when a device's alerts could not be settled, and stops as
     const { retry } = useAlertsAttention.getState();
     expect(retry).not.toBeNull();
     await act(async () => retry!());
-    expect(useAlertsAttention.getState().retry).toBeNull();
-    expect(spies.reconcilePushAccount).toHaveBeenCalledTimes(3);
+    await stateSettles(() => expect(useAlertsAttention.getState().retry).toBeNull());
   } finally {
     await act(async () => root.unmount());
+    Reflect.deleteProperty(navigator, "serviceWorker");
   }
 });

@@ -116,7 +116,7 @@ it.each([
 it("leaves the links to About on a computer, and holds them there in a match, which has no About", async () => {
   visitor();
   page = await openWindowInTestPage(<SettingsWindow onClose={onClose} />, "/", 1440);
-  expect(page.text()).not.toContain(words.footer.realms);
+  expect(page.button(words.settings.aboutRealms)).toBeUndefined();
   await page.close();
   page = await openWindowInTestPage(
     <SettingsWindow match={{ guide: DOCS_ADDRESS, leave: vi.fn() }} onClose={onClose} />,
@@ -235,5 +235,5 @@ it("names the build it runs, and opens that build's own page", async () => {
   page = await openWindowInTestPage(<Sheet />);
   expect(page.text()).toContain(build.name);
   await page.press(words.settings.version);
-  expect(open).toHaveBeenCalledExactlyOnceWith(build.address);
+  expect(open.mock.calls).toEqual([[build.address]]);
 });

@@ -6,7 +6,7 @@ import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-st
 import { useAlertsAttention } from "@/pwa/alerts-attention";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { words } from "@/ui/design-system/kit/words";
-import { keepLeavingCause, pageNavigation } from "@/utils/page-navigation";
+import * as pageNavigations from "@/utils/page-navigation";
 
 import { FrameNotices, REOPENED_NOTICE_MS } from "./frame-notices";
 
@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 it("tells why the game opened again by itself, goes by itself, and is told once", async () => {
-  keepLeavingCause(window, "gpu-lost");
+  vi.spyOn(pageNavigations, "unaskedReopen").mockReturnValue("gpu-lost");
   vi.useFakeTimers();
   const first = await render();
   expect(seenText(first.container)).toBe(words.reopened["gpu-lost"]);
@@ -48,7 +48,7 @@ it.each([
   ["map", words.doorway.mapNotDrawn],
   ["hex", words.doorway.realmNotDrawn],
 ] as const)("says the %s view did not load, and loads the page again when asked", async (scene, line) => {
-  const reload = vi.spyOn(pageNavigation, "reload").mockImplementation(() => {});
+  const reload = vi.spyOn(pageNavigations.pageNavigation, "reload").mockImplementation(() => {});
   usePlayRouteReadinessStore.setState({ sceneFailure: { scene, error: new Error("not drawn") } });
   const { container, unmount } = await render();
   expect(container.querySelector('[role="alert"]')?.textContent).toContain(line);

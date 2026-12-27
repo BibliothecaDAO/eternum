@@ -8,7 +8,7 @@ import { communityPlace } from "../community";
 import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { PREREGISTRATION, prizeText } from "./preregistration-prizes";
 
-export type RuleParts = readonly (string | { link: string; href: string })[];
+type RuleParts = readonly (string | { link: string; href: string })[];
 
 interface PreregistrationRule {
   title: string;

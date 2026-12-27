@@ -19,7 +19,7 @@ import {
   Vector3,
 } from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
-import { readPicture } from "@/three/utils/read-picture";
+import { type PictureReader, readPicture } from "@/three/utils/read-picture";
 import { resolveWebGpuRendererActiveMode } from "@/three/webgpu-renderer-backend";
 import { WebGPURenderer } from "@/three/webgpu-renderer";
 import type { RendererSurfaceLike } from "@/three/renderer-backend";
@@ -119,19 +119,12 @@ type MountProceduralTerrainDebugRendererInput = {
   | { stage: LabStage; mapSheet?: undefined }
 );
 
-interface TerrainDebugRendererSurface extends RendererSurfaceLike {
+interface TerrainDebugRendererSurface extends RendererSurfaceLike, PictureReader {
   init(): Promise<void>;
   setAnimationLoop(callback: ((time: number) => void) | null): void;
   setOutputRenderTarget(target: RenderTarget | null): void;
   /** WebGPU's device; absent on the WebGL2 backend. */
-  backend?: { device?: { lost: Promise<{ message: string }> } };
-  readRenderTargetPixelsAsync(
-    target: RenderTarget,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-  ): Promise<ArrayLike<number>>;
+  backend?: PictureReader["backend"] & { device?: { lost: Promise<{ message: string }> } };
   setClearColor(color: Color, alpha?: number): void;
   setSize(width: number, height: number, updateStyle?: boolean): void;
   /** three's renderer lets go of its GPU device asynchronously. */

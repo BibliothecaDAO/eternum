@@ -197,7 +197,7 @@ const LAB_CARD_PLAYER = { name: "Ashwalker", portrait: playerPortraitUrl(LAB_PLA
 const LAB_SHARE_CARDS = LAB_HERO_BESTS.flatMap((best) =>
   (Object.keys(CARD_CUTS) as CardCut[]).map((cut) => ({
     id: `${best.kind === "clear" ? best.site : best.kind}-${cut}`,
-    card: dayCard({ ...LAB_SHARED_DAY, best }, LAB_CARD_PLAYER, cut),
+    draw: () => dayCard({ ...LAB_SHARED_DAY, best }, LAB_CARD_PLAYER, cut),
     size: CARD_CUTS[cut],
   })),
 );
@@ -213,9 +213,9 @@ export const LabShareCards = () => {
   useEffect(() => {
     window.__shareCardFaults = () =>
       Promise.all(
-        LAB_SHARE_CARDS.map(async ({ id, card, size }) => ({ card: id, faults: await cardTextFaults(card, size) })),
+        LAB_SHARE_CARDS.map(async ({ id, draw, size }) => ({ card: id, faults: await cardTextFaults(draw(), size) })),
       );
-    void Promise.all(LAB_SHARE_CARDS.map(({ id, card, size }) => cardFile(card, size, id))).then((files) =>
+    void Promise.all(LAB_SHARE_CARDS.map(({ id, draw, size }) => cardFile(draw(), size, id))).then((files) =>
       setPictures(files.map((file) => URL.createObjectURL(file))),
     );
     return () => {

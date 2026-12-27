@@ -55,6 +55,7 @@ afterEach(async () => {
 it("answers fixture reads while mounted and restores the real runtime when leaving the tool", async () => {
   const network = vi.fn(async () => new Response(JSON.stringify({ source: "network" })));
   vi.stubGlobal("fetch", network);
+  standGameInterfaceInTestPage();
   const socket = window.WebSocket;
   const sendCode = identity.client.sendSignInCode;
   const readWallet = identity.client.readDefaultWallet;
