@@ -166,7 +166,7 @@ const BASE_REALM_META = {
 const BASE_REALM_BUILDERS = {
   [RealmLevels.Settlement]: buildSettlement,
   [RealmLevels.City]: buildCity,
-  [RealmLevels.Kingdom]: (kit) => buildKingdom(kit, KINGDOM_DRESSING.map),
+  [RealmLevels.Kingdom]: buildLivedInKingdom,
   [RealmLevels.Empire]: buildEmpire,
 } as const satisfies Record<RealmLevels, (kit: RealmKitSides) => void>;
 
@@ -203,18 +203,20 @@ export function createBaseRealmKit(level: RealmLevels): GLTF {
 }
 
 export function baseRealmKitBlueprintAt(path: string): RealmKitBlueprint | null {
-  if (path === HOME_KINGDOM_KIT_PATH)
-    return blueprintOf("base-realm-home", (kit) => buildKingdom(kit, KINGDOM_DRESSING.home), false);
+  if (path === HOME_KINGDOM_KIT_PATH) return blueprintOf("base-realm-home", underItsStandard(buildKingdom), false);
   const level = parseBaseRealmKitPath(path);
   return level === null ? null : baseRealmKitBlueprint(level);
 }
 
 function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
-  const buildUnderItsStandard = (kit: RealmKitSides) => {
-    BASE_REALM_BUILDERS[level](kit);
+  return blueprintOf(`base-realm-${BASE_REALM_META[level].id}`, underItsStandard(BASE_REALM_BUILDERS[level]), true);
+}
+
+function underItsStandard(build: (kit: RealmKitSides) => void): (kit: RealmKitSides) => void {
+  return (kit) => {
+    build(kit);
     plantCastleStandard(kit.keep);
   };
-  return blueprintOf(`base-realm-${BASE_REALM_META[level].id}`, buildUnderItsStandard, true);
 }
 
 function blueprintOf(name: string, build: (kit: RealmKitSides) => void, standsOnItsFloor: boolean): RealmKitBlueprint {
@@ -311,26 +313,13 @@ function buildCity(kit: RealmKitSides): void {
   addChimney(kit.keep, 0.1, 1, -0.34);
 }
 
-interface KingdomDressing {
-  layFloor(kit: RealmKitSides): void;
-  hangOnTop(kit: RealmKitSides): void;
+function buildLivedInKingdom(kit: RealmKitSides): void {
+  addPavedFloor(kit.keep, ["#d3cfc4", "#bfbbb0", "#e2dfd5"]);
+  buildKingdom(kit);
+  addChimney(kit.keep, -0.02, 1.04, -0.36);
 }
 
-const KINGDOM_DRESSING = {
-  map: {
-    layFloor: ({ keep }) => addPavedFloor(keep, ["#d3cfc4", "#bfbbb0", "#e2dfd5"]),
-    hangOnTop: ({ keep }) => addChimney(keep, -0.02, 1.04, -0.36),
-  },
-  home: {
-    layFloor: () => {},
-    hangOnTop: ({ wall }) => {
-      for (const x of [-0.23, 0.23]) addGateBanner(wall, x);
-    },
-  },
-} as const satisfies Record<"map" | "home", KingdomDressing>;
-
-function buildKingdom(kit: RealmKitSides, dressing: KingdomDressing): void {
-  dressing.layFloor(kit);
+function buildKingdom(kit: RealmKitSides): void {
   addPointyHexCurtainWall(kit.wall, {
     height: 0.42,
     thickness: 0.1,
@@ -369,7 +358,6 @@ function buildKingdom(kit: RealmKitSides, dressing: KingdomDressing): void {
   addCentralKeepHall(kit.keep);
   addBarbicanViaduct(kit.wall);
   addRearSlateHall(kit.keep);
-  dressing.hangOnTop(kit);
 }
 
 function buildEmpire(kit: RealmKitSides): void {
@@ -878,23 +866,6 @@ function addCornerTurrets(
       }
     }
   }
-}
-
-function addGateBanner(parts: KitParts, x: number): void {
-  const { y, z, width } = { y: 0.58, z: 0.805, width: 0.15 };
-  const railEnd = width / 2 + 0.03;
-  parts.masonry.push(
-    piece(
-      new CylinderGeometry(0.014, 0.014, railEnd * 2, 8).rotateZ(Math.PI / 2),
-      BASE_PALETTE.goldBright,
-      x,
-      y + 0.01,
-      z,
-    ),
-    piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x - railEnd, y + 0.01, z),
-    piece(new SphereGeometry(0.02, 7, 6), BASE_PALETTE.gold, x + railEnd, y + 0.01, z),
-  );
-  parts.anchors.push({ top: [x, y, z + 0.014], width, facing: 0 });
 }
 
 function addSouthGatehouse(

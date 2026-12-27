@@ -39,19 +39,14 @@ const worn = ({ whole }: RealmKitBlueprint) => ({
 it.each([
   ["Home", () => castleModelPath(null)],
   ["the kingdom", () => kingdomLand().pieces.find(({ order }) => order !== undefined)!.path],
-])("dresses the castle of %s: a small banner each side of the gate, no floor, no smoke", (_, castle) => {
+])("flies the same flag over the castle of %s as over the map's Kingdom, with no floor and no smoke", (_, castle) => {
   const path = castle();
   expect(isRealmModelPath(path)).toBe(true);
-  expect(worn(baseRealmKitBlueprintAt(path)!)).toEqual({
-    banners: [
-      { x: -0.23, width: 0.15 },
-      { x: 0.23, width: 0.15 },
-    ],
-    smokes: 0,
-    lyingFlat: 0,
-  });
+  const flag = [{ x: -0.58, width: 0.24 }];
+  const flagFoot = 1;
+  expect(worn(baseRealmKitBlueprintAt(path)!)).toEqual({ banners: flag, smokes: 0, lyingFlat: flagFoot });
   const onTheMap = worn(baseRealmKitBlueprintAt(baseRealmKitPath(RealmLevels.Kingdom))!);
-  expect(onTheMap.banners).toEqual([{ x: -0.58, width: 0.24 }]);
+  expect(onTheMap.banners).toEqual(flag);
   expect(onTheMap.smokes).toBe(1);
-  expect(onTheMap.lyingFlat).toBeGreaterThan(0);
+  expect(onTheMap.lyingFlat).toBeGreaterThan(flagFoot);
 });

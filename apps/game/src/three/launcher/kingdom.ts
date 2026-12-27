@@ -68,8 +68,8 @@ const GUARDS: readonly Troop[] = [
   guard(3, Paladin, [0.72, 3.7]),
 ];
 const BANNERS = [
-  [-1.28, 1.82, 0.1],
-  [1.36, 1.82, -0.1],
+  [-2.3, 1.82, 0.1],
+  [2.3, 1.82, -0.1],
 ] as const;
 
 export const kingdomLand = (): LandSet => ({
