@@ -141,8 +141,8 @@ const rehearsalButtons = ({ rehearsals }: BeforeFacts): UiBox | null =>
         { gap: 8, wrap: true, justify: "center" },
       );
 
-const leadButton = ({ lead }: BeforeFacts, { width, phone }: LinesRoom): UiBox =>
-  row([bigButton({ ...lead, width: width - 2 * BESIDE }, { phone })], { justify: "center" });
+const leadButton = ({ lead }: BeforeFacts, room: LinesRoom): UiBox =>
+  row([bigButton({ ...lead, width: room.width - 2 * BESIDE }, room)], { justify: "center" });
 
 const otherLines = (facts: BeforeFacts, doors: BeforeDoors, room: LinesRoom): UiBox => {
   const { width, phone } = room;
