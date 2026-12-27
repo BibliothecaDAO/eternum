@@ -110,11 +110,16 @@ const restWithTheRealmInTheGate = restIn("games", async (context) => {
 const restBehindDoor = (place, label) =>
   place === "games" ? restWithTheRealmInTheGate : restIn(place, pressAndArrive(label, place));
 
-export const lowBudgetSteps = (openTheMatch, backHome) => [
+const mapAtRest = (openTheMatch) =>
   restIn("map", async (context) => {
     if (!(await openTheMatch(context)).onMap) throw new Error("The match's map was never drawn");
     return {};
-  }),
+  });
+
+export const lowFloorSteps = (openTheMatch, backHome) => [mapAtRest(openTheMatch), backHome, HOME_AT_REST];
+
+export const lowBudgetSteps = (openTheMatch, backHome) => [
+  mapAtRest(openTheMatch),
   REALM_AT_REST,
   { name: "map-from-realm", play: goTo("Map", "map"), watchMs: 0, verify: inScene("map") },
   backHome,

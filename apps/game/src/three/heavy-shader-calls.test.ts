@@ -52,7 +52,7 @@ import {
   findRepeatedHeavyCalls,
   findUnbranchedHeavyCalls,
 } from "./test-utils/compile-webgl-shader";
-import { vertexOutputs, WEBGPU_GLOBALS, writeWebGPUShaders } from "./test-utils/compile-webgpu-shader";
+import { mostVertexOutputs, WEBGPU_GLOBALS, writeWebGPUShaders } from "./test-utils/compile-webgpu-shader";
 
 const blankPen = {
   translate: () => {},
@@ -230,16 +230,26 @@ const settleAt = (quality: (typeof QUALITIES)[number]): void =>
 afterEach(() => settleAt("high"));
 
 describe("what a shader hands from its corners to its pixels", () => {
+  it("is counted on the shader that hands the most, and refused where none can be read", () => {
+    const handing = (outputs: number) =>
+      `struct VaryingsStruct {\n${"@location( 0 ) a : f32,\n".repeat(outputs)}@builtin( position ) p : vec4<f32>\n};\n@vertex\nfn main( @location( 0 ) at : vec3<f32> ) -> VaryingsStruct {}`;
+
+    expect(mostVertexOutputs([handing(3), handing(17), "@fragment"])).toBe(17);
+    expect(() => mostVertexOutputs(["@vertex struct Renamed { @location( 0 ) a : f32 }"])).toThrow(
+      /outputs were not found/,
+    );
+    expect(() => mostVertexOutputs(["@fragment"])).toThrow(/no vertex shader/);
+  });
+
   it.each(QUALITIES)("fits what WebGPU allows at %s, for every ground and every swept shader", async (quality) => {
     settleAt(quality);
     const drawn = [everyGround, ...new Set(Object.values(SWEPT))];
     const meshes = (await Promise.all(drawn.map((build) => build()))).flat();
     const outputs: [string, number][] = [];
     for (const mesh of nonEmpty(meshes)) {
-      const written = await writeWebGPUShaders(mesh, litAsInAMatch(mesh));
-      outputs.push([nameOf(mesh), Math.max(...written.map(vertexOutputs))]);
+      outputs.push([nameOf(mesh), mostVertexOutputs(await writeWebGPUShaders(mesh, litAsInAMatch(mesh)))]);
     }
-    expect(outputs.filter(([, count]) => count > MOST_OUTPUTS_ON_WEBGPU)).toEqual([]);
+    expect(nonEmpty(outputs).filter(([, count]) => count > MOST_OUTPUTS_ON_WEBGPU)).toEqual([]);
   });
 });
 

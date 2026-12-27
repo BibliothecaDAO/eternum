@@ -89,7 +89,10 @@ describe("playEach", () => {
 
   it("keeps a WebGPU play apart from the same scene on WebGL2, and names the engine when it fails", () => {
     const rings = landingRuns(
-      LANDING_PLAYS.filter(({ scenario }) => scenario === "lab-rings-surface"),
+      [
+        { scenario: "lab-rings-surface", viewport: "384x832" },
+        { scenario: "lab-rings-surface", viewport: "1440x900", rendererMode: "webgpu-auto" },
+      ],
       "/run",
     );
     expect(rings.map(({ rendererMode, out }) => [rendererMode, out])).toEqual([

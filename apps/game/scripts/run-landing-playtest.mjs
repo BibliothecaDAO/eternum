@@ -33,11 +33,11 @@ export const LANDING_PLAYS = [
   { scenario: "lab-actions-refills", viewport: PHONE },
   { scenario: "lab-deep-army-battle", viewport: PHONE },
   { scenario: "lab-way-down", viewport: PHONE },
-  { scenario: "lab-rings-surface", viewport: NARROW_PHONE },
   { scenario: "lab-rings-surface", viewport: LAPTOP, rendererMode: WEBGPU },
   { scenario: "lab-nature-places", viewport: DESKTOP },
   { scenario: "lab-cosmetics", viewport: PHONE },
-  { scenario: "lab-low-budget", viewport: PHONE },
+  { scenario: "lab-low-budget", viewport: PHONE, rendererMode: WEBGPU },
+  { scenario: "lab-low-floor", viewport: PHONE },
   { scenario: "lab-translated", viewport: LAPTOP },
 ];
 
@@ -49,6 +49,7 @@ const SCENARIO_VIEWPORTS = {
   "lab-actions-refills": [LAPTOP, PHONE],
   "lab-cosmetics": [LAPTOP, PHONE],
   "lab-low-budget": [PHONE],
+  "lab-low-floor": [PHONE],
   "lab-deep-take": [LAPTOP, NARROW_PHONE],
   "lab-rings-surface": [LAPTOP, NARROW_PHONE],
   "lab-rings-veil": [LAPTOP, NARROW_PHONE],
@@ -60,7 +61,7 @@ const SCENARIO_VIEWPORTS = {
   "lab-round-trips": [LAPTOP, PHONE],
   "lab-way-down": [LAPTOP, PHONE],
 };
-const WEBGPU_SCENARIOS = ["lab-high-ground", "lab-rings-surface", "lab-round-trips"];
+const WEBGPU_SCENARIOS = ["lab-high-ground", "lab-low-budget", "lab-rings-surface", "lab-round-trips"];
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const RUNNER = join(SCRIPTS_DIR, "run-client-playtest.mjs");

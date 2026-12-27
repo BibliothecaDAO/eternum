@@ -54,11 +54,20 @@ export async function writeWebGPUShaders(mesh: Mesh, scene: Scene): Promise<stri
   mesh.frustumCulled = false;
   if (mesh instanceof InstancedMesh) mesh.count = Math.max(1, mesh.count);
   await renderer.compileAsync(mesh, new PerspectiveCamera(), scene);
-  if (written.length === 0) throw new Error(`no shader was written for ${mesh.name || "a mesh without a name"}`);
   return written;
 }
 
-const VERTEX_OUTPUTS = /struct VaryingsStruct \{([^}]*)\}/;
+const VERTEX_ANSWER = /@vertex\s+fn\s+\w+\([\s\S]*?\)\s*->\s*(\w+)\s*\{/;
 
-export const vertexOutputs = (wgsl: string): number =>
-  VERTEX_OUTPUTS.exec(wgsl)?.[1]?.match(/@location\(/g)?.length ?? 0;
+function vertexOutputs(wgsl: string): number {
+  const answer = VERTEX_ANSWER.exec(wgsl)?.[1];
+  const handed = answer && new RegExp(`struct ${answer}\\s*\\{([^}]*)\\}`).exec(wgsl)?.[1];
+  if (!handed) throw new Error("a vertex shader's outputs were not found");
+  return handed.match(/@location\(/g)?.length ?? 0;
+}
+
+export function mostVertexOutputs(shaders: readonly string[]): number {
+  const outputs = shaders.filter((wgsl) => wgsl.includes("@vertex")).map(vertexOutputs);
+  if (outputs.length === 0) throw new Error("no vertex shader was written");
+  return Math.max(...outputs);
+}
