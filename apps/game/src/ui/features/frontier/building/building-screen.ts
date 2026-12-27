@@ -1,6 +1,7 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
+import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { Fix, Refusal } from "@/ui/design-system/kit/refusal";
@@ -74,7 +75,7 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
         { gap: GAP },
       ),
     ],
-    ...(orders && buildingFoot(next, orders, look)),
+    ...(orders && buildingFoot(next, orders, look, width)),
   });
 };
 
@@ -106,20 +107,25 @@ const buildingHead = ({ name, icon, standing, makes, bane }: BuildingScreen, wid
 };
 
 interface Foot {
-  note: UiBox;
+  note?: UiBox;
   actions?: UiBox[];
 }
 
-const buildingFoot = (next: TreeNode | undefined, orders: BuildingOrders, look: HudLook): Foot => {
+const buildingFoot = (next: TreeNode | undefined, orders: BuildingOrders, look: HudLook, width: number): Foot => {
   const { asking, busy, ask } = orders.removal;
   if (asking) return removalQuestion(orders.removal, look);
   const upgrade = next && researchFoot(next, orders, look);
   const removal = deleteAsk(look, words.buildingPanel.delete, ask, busy);
-  return {
-    note: row([removal, upgrade && column([upgrade.note], { grow: 1 })], { gap: GAP, align: "center" }),
-    actions: upgrade?.actions,
-  };
+  if (!upgrade) return { note: row([removal]) };
+  const { note, actions } = upgrade;
+  const doors = row([removal, column([], { grow: 1 }), ...actions], { gap: GAP, align: "center" });
+  const beside = width - 2 * look.skin.window.inside - sizeWithin(doors, Infinity).width;
+  if (!fitsInTwoLines(note, beside)) return { actions: [column([note, doors], { gap: GAP })] };
+  return { note: row([removal, column([note], { grow: 1 })], { gap: GAP, align: "center" }), actions };
 };
+
+const fitsInTwoLines = (note: UiBox, width: number): boolean =>
+  heightWithin(note, width) <= 2 * heightWithin(note, Infinity);
 
 const removalQuestion = ({ busy, refund, keep, remove }: BuildingOrders["removal"], look: HudLook): Foot => {
   const { button } = kitOf(look);
