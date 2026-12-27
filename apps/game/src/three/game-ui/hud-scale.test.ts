@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
 
+import { SIX_PLACES_HIGH } from "@/ui/features/frontier/hud/hud-scale";
+
 import { hudScaleFor } from "./hud-scale";
 
 it.each([
@@ -24,6 +26,5 @@ it.each([
   [2_560, 1_080],
   [3_440, 1_440],
 ])("keeps the six places of the left column on a page of %i by %i", (width, height) => {
-  const sixPlacesHigh = 1_050;
-  expect(sixPlacesHigh * hudScaleFor(width, height)).toBeLessThanOrEqual(height + 1);
+  expect(SIX_PLACES_HIGH * hudScaleFor(width, height, SIX_PLACES_HIGH)).toBeLessThanOrEqual(height + 1);
 });

@@ -182,7 +182,7 @@ describe("the top row of a computer", () => {
         ...desktop.groups,
         quest: ({ brief: { quest } }) =>
           column([], { width: wide[quest], height: 40, element: { tag: "section", label: quest } }),
-        visitors: () =>
+        clock: () =>
           Array.from({ length: marks }, () =>
             column([], { width: 32, height: 32, element: { tag: "section", attributes: { "data-mark": "" } } }),
           ),
@@ -193,6 +193,10 @@ describe("the top row of a computer", () => {
     clear = drawn.clear;
     const right = Math.max(
       ...[...drawn.surface.querySelectorAll<HTMLElement>("[data-mark]")].map((mark) => pageLeft(mark) + 32),
+      ...(["name", "none"] as const).flatMap((form) => {
+        const quest = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${form}"]`);
+        return quest ? [pageLeft(quest) + wide[form]] : [];
+      }),
     );
     const placesLeft = pageLeft(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.places}"]`));
     const quest = (["name", "none"] as const).find((form) =>

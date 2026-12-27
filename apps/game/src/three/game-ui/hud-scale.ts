@@ -1,5 +1,4 @@
-const DESIGN = { width: 1_440, heights: { match: 1_050, launcher: 900 } } as const;
-export type HudSurface = keyof typeof DESIGN.heights;
+const DESIGN = { width: 1_440, height: 900 } as const;
 const READING_FLOOR = 0.8;
 
 const SCALE_AT_WIDTH: readonly (readonly [width: number, scale: number])[] = [
@@ -19,5 +18,5 @@ const widthScale = (width: number): number => {
   return width / DESIGN.width;
 };
 
-export const hudScaleFor = (width: number, height: number, face: HudSurface = "match"): number =>
-  Math.min(widthScale(width), Math.max(READING_FLOOR, height / DESIGN.heights[face]));
+export const hudScaleFor = (width: number, height: number, designHeight: number = DESIGN.height): number =>
+  Math.min(widthScale(width), Math.max(READING_FLOOR, height / designHeight));
