@@ -8,6 +8,8 @@ import type { HexPosition } from "@bibliothecadao/types";
 export const HEX_HORIZONTAL_SPACING = Math.sqrt(3);
 export const HEX_VERTICAL_SPACING = 1.5;
 
+export const hexKey = ({ col, row }: HexPosition): string => `${col},${row}`;
+
 const rowOffset = (row: number): number => ((row % 2) * Math.sign(row) * HEX_HORIZONTAL_SPACING) / 2;
 
 export function latticeToWorld(col: number, row: number): { x: number; z: number } {
