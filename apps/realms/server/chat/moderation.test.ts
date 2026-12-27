@@ -331,8 +331,8 @@ it("posts no slur hidden beside a message's text, without timing out a player wh
   expect(await history(worker, writer, GLOBAL)).toEqual([]);
 });
 
-it("times no deleted account out, and a deletion ends the timeout it held", async () => {
-  const { worker, writer } = await startWithPlayers(newStorage());
+it("times no deleted account out, lets it hear nothing, and a deletion ends the timeout it held", async () => {
+  const { worker, writer, reader } = await startWithPlayers(newStorage());
   running = worker;
   const room = await openRoom(worker, writer, GLOBAL);
   room.write("mine");
@@ -345,12 +345,13 @@ it("times no deleted account out, and a deletion ends the timeout it held", asyn
     headers: { upgrade: "websocket", cookie: writer.cookie, origin: ORIGIN },
   });
   const heard: unknown[] = [];
-  let closed = "";
   webSocket!.addEventListener("message", ({ data }) => heard.push(data));
-  webSocket!.addEventListener("close", ({ reason }) => (closed = reason));
   webSocket!.accept();
-  await waitUntil(() => closed !== "", 5_000);
-  expect([closed, heard]).toEqual(["account_deleted", []]);
+  const theirs = await openRoom(worker, reader, GLOBAL);
+  expect(theirs.of("joined:zone")[0]!.history).toMatchObject({ messages: [{ content: "mine" }] });
+  theirs.write("after");
+  await waitUntil(() => theirs.contents().length === 1, 5_000);
+  expect(heard).toEqual([]);
   expect(await worker.chatModeration.timedOut()).toEqual([]);
   expect(await worker.chatModeration.timeOut(writer.realmsId, 24)).toBeNull();
   expect(await worker.chatModeration.timedOut()).toEqual([]);
