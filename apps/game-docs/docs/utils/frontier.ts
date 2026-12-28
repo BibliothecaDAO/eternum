@@ -842,7 +842,7 @@ export const FRONTIER = {
   },
   buildingsCount: n(FRONTIER_BUILDING_TYPES.length),
   buildGroupsList,
-  buildingIcons: frontierBuildings.map(({ icon }) => icon),
+  buildingsTableIcons: frontierBuildings.map(({ icon }) => icon),
   buildingsTable: frontierBuildings
     .map(({ name, makes, opens, price }) => [name, makes, opens, price].join(" | "))
     .join("\n"),
