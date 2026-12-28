@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   type BufferGeometry,
   CircleGeometry,
   ConeGeometry,
@@ -37,54 +38,110 @@ import {
   type VillageLife,
   type WalkableVillage,
 } from "./village-lanes";
+import { ASPECT_HEX } from "@/tokens";
+import { latticeToWorld } from "../utils/hex-lattice";
+import type { HexPosition } from "@bibliothecadao/types";
+import { appearance } from "../utils/appearance";
 import { PasturePets } from "./pasture-pets";
 import { VillageTraffic } from "./village-traffic";
 
-const townsfolk = [
-  {
-    coat: "#287363",
-    hat: () => piece(new ConeGeometry(0.1, 0.06, 6), "#f5b946", 0, 0.25),
-    load: () => piece(new OctahedronGeometry(0.07).scale(1, 1.2, 0.7), "#c58437", 0, 0.15, -0.05),
-  },
-  {
-    coat: "#a53b1e",
-    hat: () => piece(new CylinderGeometry(0.04, 0.07, 0.05, 3), "#713721", 0, 0.24),
-    load: () => piece(new OctahedronGeometry(0.09).scale(0.85, 0.85, 1.4).rotateX(0.3), "#ffe49a", 0.09, 0.21, -0.025),
-  },
-  {
-    coat: "#275798",
-    hat: () => piece(new ConeGeometry(0.07, 0.09, 6), "#b1c9d6", 0, 0.27),
-    load: () => piece(new OctahedronGeometry(0.08).scale(0.3, 1, 0.8), "#9b2528", 0.06, 0.13, 0.02),
-  },
-  {
-    coat: "#df9a32",
-    hat: () => piece(new ConeGeometry(0.08, 0.1, 6).rotateX(-0.4), "#8e3356", 0, 0.26),
-    load: () => piece(new CylinderGeometry(0.04, 0.09, 0.13, 4, 1, true), "#713353", 0, 0.1, -0.025),
-  },
-];
+const coats = ["#287862", "#b73632", "#2f5b87", "#bc7934"];
+const linen = "#ffe4ab";
 
-function figure(index: number, seated: boolean) {
-  const { coat, hat, load } = townsfolk[index % townsfolk.length]!;
+function workGear(role: number, shield: string) {
+  switch (role) {
+    case 0:
+      return [
+        piece(new ConeGeometry(0.083, 0.043, 4).rotateY(Math.PI / 4), "#efb952", 0, 0.308),
+        piece(new OctahedronGeometry(0.055).scale(1, 0.9, 0.93), "#bc6333", -0.052, 0.142, 0.052),
+      ];
+    case 1:
+      return [
+        piece(new TetrahedronGeometry(0.067).scale(1.16, 0.73, 1.12).rotateZ(0.12), "#cf3327", 0, 0.297),
+        piece(new BoxGeometry(0.079, 0.076, 0.078), linen, -0.076, 0.232, 0.01),
+      ];
+    case 2:
+      return [
+        piece(new ConeGeometry(0.067, 0.074, 4).rotateY(Math.PI / 4), "#a5bacd", 0, 0.312),
+        piece(new OctahedronGeometry(0.056).scale(0.97, 1.16, 0.39).rotateY(-0.49), shield, -0.058, 0.153, 0.045),
+      ];
+    default:
+      return [
+        piece(new CylinderGeometry(0.046, 0.052, 0.04, 4, 1, true), linen, 0, 0.295),
+        piece(new OctahedronGeometry(0.052).scale(1.3, 0.72, 0.67).rotateZ(0.21), "#efa343", 0, 0.148, 0.056),
+      ];
+  }
+}
+
+function figure(index: number, seated: boolean, life: VillageLife, gear?: KitPart[]) {
+  const role = index % coats.length;
+  const { skin, hair, cut, build, height } = appearance(life.realmId + index * 7919);
+  const shield = life.aspect === null ? "#bd873a" : ASPECT_HEX[life.aspect];
   const outfit = [
-    piece(new CircleGeometry(1, 6).rotateX(-Math.PI / 2).scale(0.08, 1, 0.06), "#624630", 0.02, 0.005),
-    ...[-1, 1].map((side) => piece(new TetrahedronGeometry(0.05).scale(0.7, 1.4, 1), "#44281b", side * 0.03, 0.04)),
-    piece(new CylinderGeometry(0.05, 0.08, 0.12, 4, 1, true), coat, 0, 0.12, 0, Math.PI / 4),
-    piece(new OctahedronGeometry(0.07), "#ffba80", 0, 0.2, 0.01),
-    hat(),
-    load(),
+    piece(new CircleGeometry(1, 6).rotateX(-Math.PI / 2).scale(0.075, 1, 0.058), "#624630", 0.018, 0.005),
+    ...[-1, 1].map((side) =>
+      piece(new TetrahedronGeometry(0.05).scale(0.73, 1.74, 0.98), "#553328", side * 0.024, 0.054),
+    ),
+    piece(new CylinderGeometry(0.068 * build, 0.054 * build, 0.14, 4, 1, true), coats[role]!, 0, 0.15, 0, Math.PI / 4),
+    piece(new OctahedronGeometry(0.055).scale(0.94, 1.12, 1), skin, 0, 0.251, 0.009),
+    piece(new TetrahedronGeometry(0.069).scale(1.15, 0.77 + cut * 0.56, 0.89), hair, 0, 0.263, -0.028),
+    ...(gear ?? workGear(role, shield)),
   ];
+  for (const part of outfit.slice(1)) part.geometry.scale(1, height, 1);
   if (seated) {
     for (const boot of outfit.slice(1, 3)) boot.geometry.rotateX(-Math.PI / 2).translate(0, 0.03, 0.1);
     for (const part of outfit.slice(3)) part.geometry.translate(0, -0.06, 0);
   }
-  const geometry = combineParts(outfit);
-  const vertices = geometry.getAttribute("position").count;
-  geometry.setAttribute("walker", new Float32BufferAttribute(new Float32Array(vertices).fill(index), 1));
-  return geometry;
+  return combineParts(outfit);
 }
 
-function walkingMesh(places: Matrix4[], strides: number[], resting: number) {
-  const figures = places.map((_, index) => figure(index, index < resting && index % 2 === 0));
+function timberWorker(index: number, life: VillageLife) {
+  return figure(index, false, life, [
+    piece(new ConeGeometry(0.085, 0.07, 5), "#cc6331", 0, 0.313),
+    piece(new BoxGeometry(0.12, 0.1, 0.48).rotateX(-0.15), "#95532b", -0.09, 0.235),
+    piece(new BoxGeometry(0.115, 0.09, 0.012).rotateX(-0.15), "#ffce87", -0.09, 0.27, 0.24),
+    piece(new BoxGeometry(0.13, 0.11, 0.035).rotateX(-0.15), "#523129", -0.09, 0.25, 0.12),
+  ]);
+}
+
+function handcart(index: number, life: VillageLife) {
+  const parts: KitPart[] = [
+    piece(new BoxGeometry(0.27, 0.07, 0.34), "#924a22", 0, 0.13),
+    piece(new BoxGeometry(0.25, 0.12, 0.035), "#d18340", 0, 0.2, -0.16),
+  ];
+  for (const side of [-1, 1]) {
+    parts.push(
+      piece(new BoxGeometry(0.035, 0.09, 0.35), "#ca7130", 0.125 * side, 0.19),
+      piece(new BoxGeometry(0.03, 0.03, 0.27), "#6c351d", 0.09 * side, 0.138, 0.27),
+      piece(new CylinderGeometry(0.1, 0.1, 0.04, 7).rotateZ(Math.PI / 2), "#4c2920", 0.155 * side, 0.1),
+      piece(new OctahedronGeometry(0.043), "#e6ac58", 0.18 * side, 0.1),
+    );
+  }
+  const puller = figure(index, false, life, [piece(new ConeGeometry(0.078, 0.064, 5), "#906046", 0, 0.31)]).translate(
+    0,
+    0,
+    0.33,
+  );
+  const wagon = combineParts(parts);
+  const together = mergeGeometries([puller, wagon]);
+  puller.dispose();
+  wagon.dispose();
+  return together;
+}
+
+function cargo() {
+  return combineParts(
+    [-1, 1].map((side) =>
+      piece(new OctahedronGeometry(0.14).scale(0.95, 1, 0.8), side > 0 ? "#f4b937" : linen, 0, 0.235, side * 0.069),
+    ),
+  );
+}
+
+function walkingMesh(places: Matrix4[], strides: number[], figures: BufferGeometry[]) {
+  figures.forEach((figure, index) => {
+    const vertices = figure.getAttribute("position").count;
+    figure.setAttribute("walker", new Float32BufferAttribute(new Float32Array(vertices).fill(index), 1));
+  });
   const geometry = mergeGeometries(figures);
   figures.forEach((part) => part.dispose());
   const material = new MeshStandardNodeMaterial({ vertexColors: true });
@@ -133,13 +190,16 @@ function release(mesh?: Mesh<BufferGeometry, MeshStandardNodeMaterial>) {
 }
 
 export class VillageWalkers {
-  private readonly pets: PasturePets;
+  readonly pets: PasturePets;
   private readonly traffic = new VillageTraffic();
   private goods?: ReturnType<typeof waitingGoods>;
   private mesh?: ReturnType<typeof walkingMesh>;
   private resting = 0;
+  private cast?: string;
   private square?: StreetCorner;
   private time = 0;
+  private readonly builder = new Matrix4();
+  private carts: { wagon: Matrix4; goods: Matrix4 }[] = [];
   private places: Matrix4[] = [];
   private strides: number[] = [];
   private reducedMotion = false;
@@ -149,31 +209,59 @@ export class VillageWalkers {
     private readonly scene: Scene,
     private readonly surface: TerrainSurface,
   ) {
-    this.pets = new PasturePets(scene, surface);
+    this.pets = new PasturePets(surface);
   }
 
-  update(village: WalkableVillage, life: VillageLife, boardRadius: number) {
-    this.pets.update(life, village.castleDoor, this.reducedMotion);
+  update(village: WalkableVillage, life: VillageLife, boardRadius: number, free?: HexPosition) {
+    const previousPets = this.pets.poses;
+    this.pets.update(life, village, this.reducedMotion);
     this.square = village.castleDoor;
     this.traffic.update(village, life, boardRadius);
     release(this.goods);
     this.goods = waitingGoods(village, life, this.surface);
     if (this.goods) this.scene.add(this.goods);
-    this.placeWalkers(village);
+    this.placeWalkers(village, life, previousPets !== this.pets.poses, free);
   }
 
-  private placeWalkers(village: WalkableVillage) {
+  showBuilder(free?: HexPosition) {
+    if (!free) {
+      this.builder.makeTranslation(0, -100, 0);
+      return;
+    }
+    const { x, z } = latticeToWorld(free.col, free.row);
+    this.builder.makeRotationY(0.8).setPosition(x, this.surface.sampleHeight(x, z), z);
+  }
+
+  private placeWalkers(village: WalkableVillage, life: VillageLife, petsChanged: boolean, free?: HexPosition) {
     this.ground.clear();
     for (const corner of village.streets.values())
       this.ground.set(corner, this.surface.sampleHeight(corner.x, corner.z));
     const resting = this.traffic.gatherings.length * 2;
     const count = resting + this.traffic.walkers.length;
-    if (this.places.length !== count || this.resting !== resting) {
+    this.showBuilder(free);
+    const cast = [life.realmId, life.aspect, this.traffic.deliveries.length, !!free].join(":");
+    if (petsChanged || this.places.length !== count || this.resting !== resting || this.cast !== cast) {
+      this.cast = cast;
       this.resting = resting;
       release(this.mesh);
       this.places = Array.from({ length: count }, () => new Matrix4());
-      this.strides = this.places.map(() => 0);
-      this.mesh = walkingMesh(this.places, this.strides, resting);
+      const places = [...this.places, ...this.pets.poses];
+
+      const figures = this.places.map((_, index) => figure(index, index < resting && index % 2 === 0, life));
+      figures.push(...this.pets.geometries());
+      this.carts = this.traffic.deliveries.map((_, i) => {
+        const wagon = new Matrix4(),
+          goods = new Matrix4();
+        places.push(wagon, goods);
+        figures.push(handcart(count + i, life), cargo());
+        return { wagon, goods };
+      });
+      if (free) {
+        places.push(this.builder);
+        figures.push(timberWorker(count + this.carts.length, life));
+      }
+      this.strides = places.map(() => 0);
+      this.mesh = walkingMesh(places, this.strides, figures);
       this.scene.add(this.mesh);
     }
     this.traffic.gatherings.forEach((plot, i) => {
@@ -202,7 +290,28 @@ export class VillageWalkers {
     this.pose();
   }
 
+  private poseDeliveries() {
+    this.carts.forEach(({ wagon, goods }, i) => {
+      const path = this.traffic.deliveries[i]!;
+      const end = path.length - 1;
+      const travel = (this.time * 0.5 + end * (i === 0 ? 0.25 : 0.75)) % (2 * end + 2);
+      const loaded = travel < end + 1;
+      const distance = loaded ? Math.min(travel, end) : Math.max(0, 2 * end + 1 - travel);
+      const edge = Math.min(Math.floor(distance), end - 1);
+      const from = path[edge]!,
+        to = path[edge + 1]!;
+      const t = distance - edge;
+      const x = from.x + (to.x - from.x) * t;
+      const z = from.z + (to.z - from.z) * t;
+      const yaw = Math.atan2(to.x - from.x, to.z - from.z) + (loaded ? 0 : Math.PI);
+      wagon.makeRotationY(yaw).setPosition(x, this.surface.sampleHeight(x, z), z);
+      if (loaded && travel < end + 0.5) goods.copy(wagon);
+      else goods.makeTranslation(0, -100, 0);
+    });
+  }
+
   private pose() {
+    this.poseDeliveries();
     for (let i = 0; i < this.resting; i++) {
       const speaking = !this.reducedMotion && Math.sin(this.time * 2 + (i % 2) * Math.PI) > 0.3;
       this.strides[i] = speaking ? 0.35 * Math.sin(this.time * 9) : 0;
@@ -235,6 +344,8 @@ export class VillageWalkers {
     this.goods = undefined;
     this.mesh = undefined;
     this.ground.clear();
+    this.carts = [];
+    this.traffic.deliveries = [];
     this.traffic.walkers = [];
     this.traffic.gatherings = [];
     this.places = [];

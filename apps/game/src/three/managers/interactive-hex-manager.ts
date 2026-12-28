@@ -21,8 +21,10 @@ const RAY_PARALLEL_EPSILON = 1e-6;
 
 type InteractiveHexHoverVisualMode = HoverVisualMode;
 
-const plotBandShape = (look: PlotLook): THREE.BufferGeometry =>
-  createFilledHexagonOverlayGeometry(HEX_SIZE * 0.965, HEX_SIZE * 0.905, look);
+const plotBandShape = (look: PlotLook, placing = false): THREE.BufferGeometry =>
+  placing
+    ? createFilledHexagonOverlayGeometry(HEX_SIZE * 0.965, HEX_SIZE * 0.905, look)
+    : createFilledHexagonOverlayGeometry(HEX_SIZE * 0.17, HEX_SIZE * 0.12, look);
 
 export class InteractiveHexManager {
   private scene: THREE.Scene;
@@ -131,9 +133,9 @@ export class InteractiveHexManager {
     this.hoverHexManager.applyHoverPalette(palette);
   }
 
-  public applyPlotLook(look: PlotLook): void {
+  public applyPlotLook(look: PlotLook, placing = false): void {
     this.bandShape.dispose();
-    this.bandShape = plotBandShape(look);
+    this.bandShape = plotBandShape(look, placing);
     this.applyHoverPalette(look.hover);
   }
 

@@ -1,6 +1,8 @@
 import { beastOfPetKind } from "@bibliothecadao/types";
 import {
   Color,
+  BoxGeometry,
+  TorusGeometry,
   QuadraticBezierCurve3,
   TubeGeometry,
   Quaternion,
@@ -19,21 +21,21 @@ const dark = "#261939";
 
 const coats = {
   cyclops: ["#cc8047", "#784031", "#f2ba6e"],
-  hydra: ["#1a9988", "#135660", "#a6e386"],
-  tarrasque: ["#ba6037", "#51304f", "#f2b34a"],
-  wraith: ["#675ea1", "#493677", "#b6fff9"],
-  banshee: ["#b5dfef", "#7397d8", "#f4fcff"],
-  lich: ["#ffeec7", "#694487", "#d77aeb"],
-  troll: ["#7ba056", "#476953", "#f6db85"],
-  golem: ["#8b899c", "#514976", "#8affe2"],
-  ettin: ["#6ba4ca", "#3c4f7d", "#f0bf78"],
-  "dark-fey": ["#9855bb", "#462b79", "#ffb5ce"],
-  kappa: ["#7abd45", "#266555", "#fff69a"],
+  hydra: ["#87afcf", "#324e84", "#d7f1ff"],
+  tarrasque: ["#684180", "#3c2359", "#f2a943"],
+  wraith: ["#272138", "#53466a", "#ffc24e"],
+  banshee: ["#83badb", "#e5d6e5", "#cbfaff"],
+  lich: ["#eed8b9", "#642782", "#f57aff"],
+  troll: ["#c38443", "#744120", "#f6d18b"],
+  golem: ["#4a7fb3", "#2b466e", "#6efbff"],
+  ettin: ["#a157ab", "#5b3376", "#f1a4d5"],
+  "dark-fey": ["#bb81dd", "#6852b8", "#83f3ff"],
+  kappa: ["#338f97", "#174c6b", "#ffd36a"],
   kitsune: ["#5f5488", "#ebc4ee", "#fff1f4"],
   wyvern: ["#d95038", "#932e2b", "#fdc466"],
-  ammit: ["#55997c", "#d47c30", "#ffe99a"],
-  minotaur: ["#8e483b", "#44242d", "#ffa968"],
-  basilisk: ["#6cb645", "#c33b41", "#f9de52"],
+  ammit: ["#68afc6", "#285181", "#ffe29a"],
+  minotaur: ["#a4569a", "#793252", "#f3a968"],
+  basilisk: ["#c89454", "#67347b", "#ffe0a1"],
 } satisfies Record<Species, [string, string, string]>;
 
 export function petGeometry(pet: VillagePet, distant: boolean) {
@@ -62,52 +64,136 @@ export function petGeometry(pet: VillagePet, distant: boolean) {
     const middle = a.lerp(b, 0.5);
     parts.push(piece(geometry, tint, middle.x, middle.y, middle.z));
   }
-  function eye(x: number, y: number, z: number, r: number) {
-    oval([x, y, z], [r, r * 1.1, r * 0.52], dark, 0, 1);
+
+  function bend(a: Point, mid: Point, end: Point, radius: number, tint: string, pointed = false) {
+    const curve = new QuadraticBezierCurve3(new Vector3(...a), new Vector3(...mid), new Vector3(...end));
+    const tube = new TubeGeometry(curve, distant ? 3 : 8, radius, distant ? 4 : 8);
+    if (pointed) {
+      const points = tube.getAttribute("position");
+      const point = new Vector3();
+      for (let j = 0; j < points.count; j++) {
+        const t = tube.getAttribute("uv").getX(j);
+        point.fromBufferAttribute(points, j).lerp(curve.getPointAt(t), t * t);
+        points.setXYZ(j, point.x, point.y, point.z);
+      }
+      tube.computeVertexNormals();
+    }
+    parts.push(piece(tube, tint));
+  }
+  function block(at: Point, size: Point, tint: string, roll = 0) {
+    parts.push(piece(new BoxGeometry(...size).rotateZ(roll), tint, ...at));
+  }
+  function eye(x: number, y: number, z: number, r: number, closed = false) {
+    const glow = kind === "lich" || kind === "wraith";
+    if (closed && !distant) {
+      bend([x - r, y, z], [x, y - r, z + r * 0.5], [x + r, y, z], r * 0.2, dark);
+      return;
+    }
+    oval([x, y, z], [r, r * 1.1, r * 0.52], glow ? belly : dark, 0, 1);
     if (distant) return;
-    oval([x, y - r * 0.42, z + r * 0.42], [r * 0.58, r * 0.43, r * 0.12], fox ? "#999bfa" : "#f3a342");
+    oval([x, y - r * 0.42, z + r * 0.42], [r * 0.58, r * 0.43, r * 0.12], glow ? ivory : fox ? "#999bfa" : "#f3a342");
     oval([x - r * 0.28, y + r * 0.35, z + r * 0.45], [r * 0.29, r * 0.29, r * 0.16], "#ffffff");
   }
-
-  function head(x: number, y: number, scale: number) {
-    oval([x, y, 0.04], [0.43 * scale, 0.37 * scale, 0.36 * scale], coat, 0, 2);
-    if (kind === "cyclops") return;
-    for (const side of [-1, 1]) eye(x + side * 0.19 * scale, y + 0.04 * scale, 0.04 + 0.31 * scale, 0.087 * scale);
+  function smile(x: number, y: number, z: number, w: number, lift = 0, ink = dark) {
+    if (distant) return;
+    bend([x - w, y, z - 0.01], [x, y - w * 0.86, z + 0.02], [x + w, y + lift, z - 0.01], w * 0.17, ink);
   }
-  oval([0, 0.28, -0.05], [0.32, 0.31, 0.31], coat, 0, 1);
-  oval([0, 0.25, 0.15], [0.22, 0.23, 0.15], belly, 0, 1);
+  function head(x: number, y: number, scale: number) {
+    const stone = kind === "golem";
+    if (stone) block([0, y, 0.04], [0.69, 0.52, 0.61], coat);
+    else oval([x, y, 0.04], [0.43 * scale, 0.37 * scale, 0.36 * scale], coat, 0, 2);
+    if (kind === "cyclops") return;
+    const sleepy = kind === "banshee" || (kind === "ettin" && x > 0);
+    for (const side of [-1, 1]) {
+      const wink = side === 1 && (kind === "dark-fey" || kind === "troll" || (kind === "hydra" && x < 0));
+      eye(x + side * 0.19 * scale, y + 0.04 * scale, 0.04 + 0.31 * scale, 0.087 * scale, sleepy || wink);
+    }
+    const lip = y - 0.09 * scale,
+      z = 0.04 + 0.36 * scale;
+    if (kind === "banshee" || kind === "lich" || (kind === "ettin" && x > 0))
+      oval([x, lip, z], [0.042 * scale, 0.055 * scale, 0.018], dark, 0, 1);
+    if (
+      (kind === "ettin" && x < 0) ||
+      kind === "hydra" ||
+      kind === "dark-fey" ||
+      kind === "tarrasque" ||
+      stone ||
+      kind === "basilisk" ||
+      kind === "wraith"
+    )
+      smile(
+        x,
+        lip,
+        z,
+        0.09 * scale,
+        kind === "dark-fey" || kind === "basilisk" ? 0.04 : 0,
+        kind === "wraith" ? ivory : dark,
+      );
+    if (kind === "hydra") {
+      for (const side of [-1, 1])
+        bend(
+          [x + side * 0.21 * scale, y + 0.21 * scale, -0.01],
+          [x + side * 0.44 * scale, y + 0.39 * scale, -0.08],
+          [x + side * 0.35 * scale, y + 0.53 * scale, -0.16],
+          0.085 * scale,
+          belly,
+          true,
+        );
+    }
+  }
+  const snake = kind === "basilisk",
+    stone = kind === "golem";
+  if (snake) {
+    bend([0, 0.56, 0], [0, 0.03, -0.02], [-0.31, 0.16, 0], 0.155, coat);
+    oval([-0.21, 0.16, -0.07], [0.26, 0.158, 0.18], coat, 0, 1);
+    bend([-0.31, 0.16, 0], [-0.94, 0.16, -0.35], [0.34, 0.16, -0.48], 0.155, coat);
+    bend([0.34, 0.16, -0.48], [0.93, 0.11, -0.56], [0.67, 0.56, -0.36], 0.15, coat, true);
+    for (let i = 0; i < 4; i++) oval([0, 0.19 + i * 0.073, 0.12], [0.139, 0.057, 0.06], belly, 0, 1);
+  } else if (stone) {
+    block([0, 0.26, 0], [0.5, 0.38, 0.47], mane);
+    block([0, 0.23, 0.24], [0.15, 0.15, 0.04], belly, Math.PI / 4);
+  } else {
+    oval([0, 0.28, -0.05], [0.32, 0.31, 0.31], kind === "lich" ? mane : coat, 0, 1);
+    oval([0, 0.25, 0.15], [0.22, 0.23, 0.15], kind === "wraith" || kind === "lich" ? mane : belly, 0, 1);
+  }
   if (kind === "ettin") {
     head(-0.25, 0.65, 0.68);
     head(0.25, 0.73, 0.68);
+  } else if (kind === "hydra") {
+    for (const side of [-1, 0, 1]) {
+      const x = side * 0.55,
+        y = side === 0 ? 1.06 : 0.73 + side * 0.055;
+      bend([side * 0.12, 0.24, -0.05], [side * 0.57, 0.25, -0.12], [x, y, 0.02], 0.105, coat);
+      head(x, y, side === 0 ? 0.76 : 0.61);
+    }
   } else head(0, 0.63, 1);
-  if (gene(1) > 0.33 && kind !== "ettin") {
+  if (gene(1) > 0.33 && kind !== "ettin" && kind !== "hydra") {
     const stripe = gene(1) > 0.66;
     oval([0, 0.91, 0.24], [stripe ? 0.065 : 0.11, stripe ? 0.13 : 0.06, 0.05], crest);
   }
   if (gene(3) > 0.75) oval([0, 0.28, 0.31], [0.055, 0.075, 0.03], crest);
   for (const s of [-1, 1]) {
-    if (!spirit) oval([s * 0.2, 0.1, 0.1], [0.14, 0.12, 0.2], coat, 0, 1);
-    oval([s * 0.25, 0.25, 0.13], [0.1, 0.15, 0.12], coat, s * 0.45, 1);
+    if (stone) {
+      block([s * 0.165, 0.09, 0.04], [0.26, 0.17, 0.37], coat);
+      block([s * 0.39, 0.3, 0.05], [0.25, 0.33, 0.31], coat, s * 0.22);
+      block([s * 0.42, 0.36, 0.05], [0.27, 0.05, 0.33], mane, s * 0.22);
+    } else if (!snake) {
+      if (!spirit && kind !== "lich") oval([s * 0.2, 0.1, 0.1], [0.14, 0.12, 0.2], coat, 0, 1);
+      oval([s * 0.25, 0.25, 0.13], [0.1, 0.15, 0.12], coat, s * 0.45, 1);
+    }
     if (fox) {
       taper([s * 0.23, 0.84, 0.02], [s * 0.43, 1.22, 0], 0.19, 0.018, dark);
       taper([s * 0.25, 0.9, 0.16], [s * 0.4, 1.15, 0.06], 0.105, 0.003, "#f99eaf");
       oval([s * 0.28, 0.51, 0.18], [0.21, 0.1, 0.13], belly, s * 0.35);
     } else if (dragon || kind === "cyclops" || kind === "minotaur") {
-      const curve = new QuadraticBezierCurve3(
-        new Vector3(s * 0.28, 0.77, 0.02),
-        new Vector3(s * (dragon ? 0.57 : 0.65), 0.88, -0.04),
-        new Vector3(s * (dragon ? 0.59 : 0.41), 1.14, -0.12),
+      bend(
+        [s * 0.28, 0.77, 0.02],
+        [s * (dragon ? 0.57 : 0.65), 0.88, -0.04],
+        [s * (dragon ? 0.59 : 0.41), 1.14, -0.12],
+        0.13,
+        kind === "cyclops" || kind === "minotaur" ? "#a35728" : ivory,
+        true,
       );
-      const horn = new TubeGeometry(curve, distant ? 3 : 8, 0.13, distant ? 4 : 8);
-      const points = horn.getAttribute("position");
-      const point = new Vector3();
-      for (let j = 0; j < points.count; j++) {
-        const t = horn.getAttribute("uv").getX(j);
-        point.fromBufferAttribute(points, j).lerp(curve.getPointAt(t), t * t);
-        points.setXYZ(j, point.x, point.y, point.z);
-      }
-      horn.computeVertexNormals();
-      parts.push(piece(horn, kind === "cyclops" ? "#794127" : ivory));
     }
     if (dragon) {
       oval([s * 0.42, 0.38, -0.13], [0.26, 0.14, 0.06], mane, s * 0.92);
@@ -116,23 +202,52 @@ export function petGeometry(pet: VillagePet, distant: boolean) {
     }
 
     if (kind === "cyclops" || kind === "troll") taper([s * 0.13, 0.41, 0.36], [s * 0.14, 0.51, 0.41], 0.04, 0, ivory);
-    if (kind === "hydra") {
-      taper([s * 0.19, 0.22, -0.13], [s * 0.52, 0.84, -0.12], 0.1, 0.08, mane);
-      head(s * 0.51, 0.88, 0.43);
-    }
     if (kind === "troll" || kind === "dark-fey") taper([s * 0.31, 0.66, 0], [s * 0.63, 0.9, 0], 0.14, 0.01, coat);
     if (kind === "dark-fey") {
       oval([s * 0.45, 0.55, -0.24], [0.18, 0.48, 0.07], belly, -s * 0.55);
       oval([s * 0.45, 0.25, -0.24], [0.24, 0.14, 0.06], mane, s * 0.55);
     }
-    if (kind === "golem") oval([s * 0.38, 0.35, 0], [0.18, 0.22, 0.21], mane);
-    if (kind === "banshee") oval([s * 0.36, 0.61, 0], [0.14, 0.48, 0.21], mane, s * 0.25);
-    if (kind === "wraith") taper([s * 0.15, 0.17, 0], [s * 0.32, 0.06, -0.45], 0.14, 0, belly);
-    if (kind === "ammit") oval([s * 0.38, 0.69, 0], [0.15, 0.33, 0.21], mane, s * 0.3);
-    if (kind === "ettin") taper([s * 0.4, 0.83, 0], [s * 0.54, 1.05, 0], 0.08, 0, ivory);
-    if (kind === "tarrasque")
+
+    if (kind === "banshee") {
       for (let i = 0; i < 3; i++)
-        taper([s * 0.25, 0.89 - i * 0.2, -0.19], [s * 0.49, 1.13 - i * 0.25, -0.38], 0.14, 0, ivory);
+        bend(
+          [s * (0.05 + i * 0.08), 0.94, 0.12 - i * 0.1],
+          [s * (0.6 + i * 0.07), 0.88 - i * 0.15, 0],
+          [s * (0.38 + i * 0.17), 0.12 + i * 0.22, -0.32],
+          0.137,
+          mane,
+          true,
+        );
+      bend([0, 0.25, 0], [s * 0.25, 0.13, -0.08], [s * 0.34, 0.15, -0.32], 0.14, coat, true);
+    }
+    if (kind === "ammit") {
+      for (let i = 0; i < 4; i++)
+        bend(
+          [s * 0.28, 0.79 - i * 0.1, 0],
+          [s * (0.57 - i * 0.04), 0.74 - i * 0.13, 0],
+          [s * (0.48 - i * 0.07), 0.42 - i * 0.12, 0.14],
+          0.115,
+          mane,
+          true,
+        );
+      bend([s * 0.23, 0.86, 0], [s * 0.53, 1.31, -0.04], [s * 0.54, 0.81, -0.1], 0.113, ivory, true);
+    }
+    if (kind === "ettin") taper([s * 0.4, 0.83, 0], [s * 0.54, 1.05, 0], 0.08, 0, ivory);
+    if (kind === "tarrasque") {
+      for (let i = 0; i < 4; i++) {
+        const at: Point = [s * (0.23 + i * 0.067), 0.96 - i * 0.18, -0.21];
+        oval(at, [0.15, 0.32, 0.16], "#bf64ff", -s * 0.8);
+        oval([at[0], at[1], -0.17], [0.144, 0.3, 0.163], mane, -s * 0.8);
+      }
+      bend([s * 0.19, 0.86, 0.13], [s * 0.27, 1.04, 0.09], [s * 0.31, 1.19, -0.05], 0.085, belly, true);
+    }
+    if (kind === "lich") {
+      bend([0, 0.24, 0.2], [s * 0.47, 0.27, 0.2], [s * 0.54, 0.68, -0.02], 0.16, mane, true);
+      bend([0, 0.23, 0.35], [s * 0.47, 0.26, 0.35], [s * 0.54, 0.68, -0.02], 0.028, "#ffb643", true);
+    }
+    if (kind === "wraith") bend([0, 0.99, 0.19], [s * 0.72, 0.86, 0.24], [s * 0.29, 0.22, 0.15], 0.1, mane);
+    if (kind === "minotaur") oval([s * 0.39, 0.67, 0], [0.16, 0.08, 0.09], coat, s * 0.3, 1);
+    if (kind === "troll" || kind === "ettin") oval([s * 0.18, 0.56, 0.34], [0.055, 0.026, 0.018], "#eb897b");
   }
   if (fox) {
     for (let i = -2; i <= 2; i++) {
@@ -161,27 +276,61 @@ export function petGeometry(pet: VillagePet, distant: boolean) {
     for (let i = -1; i <= 1; i++) oval([i * 0.09, 0.97, 0.01], [0.08, 0.11, 0.09], mane, i * 0.3);
   }
 
-  if (kind === "ammit" || kind === "minotaur" || kind === "troll") {
-    oval([0, 0.5, 0.35], [0.22, 0.12, kind === "ammit" ? 0.3 : 0.16], belly, 0, 1);
-    for (const side of [-1, 1]) oval([side * 0.08, 0.55, kind === "ammit" ? 0.61 : 0.48], [0.03, 0.03, 0.02], dark);
-  }
-  if (kind === "basilisk" || kind === "kappa") {
-    oval([0, 0.54, 0.37], [0.14, 0.06, 0.15], "#ffad38");
-    if (kind === "kappa") {
-      taper([0, 0.92, 0], [0, 1, 0], 0.2, 0.26, mane);
-      taper([0, 1, 0], [0, 1.02, 0], 0.2, 0.2, "#77dbe6");
-      oval([0, 0.29, -0.29], [0.32, 0.3, 0.18], mane);
-    } else {
-      for (let i = -1; i <= 1; i++) oval([0, 1, i * 0.14], [0.08, 0.18 - Math.abs(i) * 0.05, 0.1], mane);
-      taper([0, 0.17, -0.13], [0.55, 0.32, -0.35], 0.18, 0, coat);
+  if (fox) smile(0, 0.535, 0.473, 0.058);
+  if (dragon) smile(0, 0.48, 0.52, 0.128, 0.026);
+  if (kind === "ammit") {
+    oval([0, 0.49, 0.42], [0.24, 0.125, 0.31], coat, 0, 2);
+    oval([0, 0.41, 0.42], [0.225, 0.097, 0.3], belly, 0, 1);
+    for (const side of [-1, 1]) {
+      oval([side * 0.09, 0.56, 0.66], [0.039, 0.025, 0.05], mane);
+      taper([side * 0.14, 0.47, 0.63], [side * 0.14, 0.38, 0.64], 0.042, 0, ivory);
     }
+    smile(0, 0.48, 0.735, 0.103);
+  }
+  if (kind === "minotaur" || kind === "troll") {
+    oval([0, 0.5, 0.35], [0.22, 0.12, 0.16], belly, 0, 2);
+    for (const side of [-1, 1]) oval([side * 0.08, 0.55, 0.48], [0.03, 0.03, 0.02], dark);
+    smile(0, 0.47, 0.506, 0.09, kind === "troll" ? 0.04 : 0);
+    if (kind === "minotaur")
+      parts.push(piece(new TorusGeometry(0.081, 0.021, distant ? 3 : 7, distant ? 8 : 20), "#ffa419", 0, 0.48, 0.535));
+  }
+  if (kind === "kappa") {
+    oval([0, 0.54, 0.37], [0.14, 0.06, 0.15], belly, 0, 1);
+    smile(0, 0.54, 0.521, 0.068);
+    taper([0, 0.92, 0], [0, 1, 0], 0.2, 0.26, mane);
+    taper([0, 1, 0], [0, 1.02, 0], 0.2, 0.2, "#77dbe6");
+    oval([0, 0.29, -0.29], [0.32, 0.3, 0.18], mane);
+    for (const side of [-1, 1])
+      for (let i = 0; i < 3; i++)
+        oval([side * (0.14 + i * 0.085), 0.93 - i * 0.065, 0.12], [0.105, 0.16, 0.1], mane, -side * 0.65, 1);
+  }
+  if (snake) {
+    for (let i = 0; i < 4; i++)
+      bend(
+        [0, 0.93 - i * 0.065, 0.13 - i * 0.118],
+        [0, 1.16 - i * 0.06, 0.1 - i * 0.15],
+        [0, 1.22 - i * 0.08, -0.08 - i * 0.15],
+        0.105,
+        mane,
+        true,
+      );
+    for (let i = 0; i < 5; i++) taper([i * 0.22 - 0.42, 0.22, -0.35], [i * 0.25 - 0.45, 0.46, -0.44], 0.086, 0, mane);
+    bend([0, 0.51, 0.4], [0, 0.45, 0.46], [0.065, 0.43, 0.5], 0.019, "#fb5164", true);
   }
   if (kind === "lich") {
     taper([0, 0.89, 0], [0, 1, 0], 0.21, 0.23, "#efa839");
     for (let i = -1; i <= 1; i++) taper([i * 0.16, 0.98, 0.07], [i * 0.23, 1.17, 0.06], 0.08, 0, "#ffcf42");
   }
-  if (kind === "wraith") taper([0, 0.78, -0.05], [0.21, 1.17, -0.08], 0.39, 0.04, mane);
-  if (kind === "golem") oval([0, 0.85, 0.32], [0.08, 0.12, 0.04], belly);
+
+  if (kind === "wraith") {
+    oval([0, 0.65, -0.09], [0.54, 0.48, 0.41], mane, 0, 2);
+    bend([0, 0.9, -0.12], [0.02, 1.36, -0.21], [0.46, 1.09, -0.23], 0.225, mane, true);
+  }
+  if (stone) {
+    block([0, 0.792, 0.352], [0.12, 0.12, 0.026], belly, Math.PI / 4);
+    block([0, 0.792, 0.37], [0.057, 0.057, 0.02], mane, Math.PI / 4);
+    block([0, 0.698, 0.352], [0.03, 0.104, 0.026], belly);
+  }
   const size = 0.85 + 0.3 * gene(2);
   return combineParts(parts).scale(size, size, size);
 }

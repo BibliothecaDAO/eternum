@@ -60,6 +60,7 @@ const realmWithAPasture = () => {
     shownRealmId: REALM,
     shownRealmBuildingsScoped: true,
     sinceVillageRead: 0,
+    highlights: [],
     village: { boardRadius: 4 },
     pokes: { step: () => {} },
     walkers: { step: () => {}, update: (_village: unknown, life: VillageLife) => drawn.push(life) },

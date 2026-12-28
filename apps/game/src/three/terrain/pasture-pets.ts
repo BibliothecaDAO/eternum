@@ -1,12 +1,9 @@
-import { Float32BufferAttribute, Matrix4, Vector3, Mesh, type Scene } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { attribute, Fn, normalLocal, positionLocal, transformNormal, uniformArray, vec4 } from "three/tsl";
-import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
-import type { Node } from "three/webgpu";
+import { Matrix4, Vector3, type Ray } from "three";
 import { petGeometry } from "../structures/freed-pet";
 import { latticeToWorld } from "../utils/hex-lattice";
 import type { TerrainSurface } from "./terrain-surface";
-import type { StreetCorner, VillageLife, VillagePet } from "./village-lanes";
+import { streetRoute } from "./village-traffic";
+import type { StreetCorner, VillageLife, WalkableVillage } from "./village-lanes";
 
 function residents(life: VillageLife, porch: StreetCorner) {
   const animals = life.plots.flatMap(({ col, row, pets }) =>
@@ -23,52 +20,89 @@ function residents(life: VillageLife, porch: StreetCorner) {
   return animals;
 }
 
-function herd(pets: VillagePet[], poses: Matrix4[]) {
-  const animals = pets.map((pet, i) => {
-    const geometry = petGeometry(pet, true);
-    geometry.setAttribute(
-      "pet",
-      new Float32BufferAttribute(new Float32Array(geometry.getAttribute("position").count).fill(i), 1),
-    );
-    return geometry;
-  });
-  const geometry = mergeGeometries(animals);
-  for (const animal of animals) animal.dispose();
-  const material = new MeshStandardNodeMaterial({ vertexColors: true });
-  const pose = uniformArray(poses, "mat4").element(
-    attribute<"float">("pet", "float").toInt(),
-  ) as unknown as Node<"mat4">;
-  material.positionNode = Fn(() => {
-    normalLocal.assign(transformNormal(normalLocal, pose));
-    return pose.mul(vec4(positionLocal, 1)).xyz;
-  })();
-  const mesh = new Mesh(geometry, material);
-  mesh.name = "Pasture pets";
-  mesh.frustumCulled = false;
-  return mesh;
+type Resident = ReturnType<typeof residents>[number];
+type Point = { x: number; z: number };
+
+function pathHome(village: WalkableVillage, start: Point, home: Resident) {
+  const distance = (p: Point) => Math.hypot(p.x - home.x, p.z - home.z);
+  let gate = village.castleDoor;
+  for (const corner of village.streets.values()) if (distance(corner) < distance(gate)) gate = corner;
+  const path: Point[] = [start, ...streetRoute(village.castleDoor, gate), home];
+  const lengths = path.slice(1).map((b, i) => Math.hypot(b.x - path[i]!.x, b.z - path[i]!.z));
+  const length = lengths.reduce((sum, value) => sum + value, 0);
+  return { home, path, lengths, length, travel: 0 };
+}
+
+function alongStreet(run: ReturnType<typeof pathHome>) {
+  let distance = run.travel;
+  for (const [index, length] of run.lengths.entries()) {
+    if (distance >= length) {
+      distance -= length;
+      continue;
+    }
+    const from = run.path[index]!,
+      to = run.path[index + 1]!;
+    const t = distance / length;
+    return {
+      x: from.x + (to.x - from.x) * t,
+      z: from.z + (to.z - from.z) * t,
+      yaw: Math.atan2(to.x - from.x, to.z - from.z),
+      leap: index === run.lengths.length - 1 ? Math.sin(t * Math.PI) : 0,
+    };
+  }
+  return null;
 }
 
 export class PasturePets {
-  private mesh?: ReturnType<typeof herd>;
   private animals: ReturnType<typeof residents> = [];
-  private poses: Matrix4[] = [];
+  poses: Matrix4[] = [];
   private time = 0;
+  private run?: ReturnType<typeof pathHome>;
+  private near = false;
+  private hello = 0;
+  private refusal = 0;
+  private facing = 0;
+  private readonly tilt = new Matrix4();
+  private readonly target = new Vector3();
   private readonly scale = new Vector3();
 
-  constructor(
-    private readonly scene: Scene,
-    private readonly surface: TerrainSurface,
-  ) {}
+  constructor(private readonly surface: TerrainSurface) {}
 
-  update(life: VillageLife, porch: StreetCorner, reduced: boolean) {
-    const next = residents(life, porch);
+  geometries() {
+    return this.animals.map(({ pet }) => petGeometry(pet, true));
+  }
+
+  underPointer(ray: Ray) {
+    const first = this.animals[0];
+    if (!first?.waiting) return;
+    this.target.setFromMatrixPosition(this.poses[0]!);
+    this.target.y += 0.24;
+    if (ray.distanceSqToPoint(this.target) <= 0.32 ** 2) return first.pet.id;
+  }
+
+  approach(near: boolean) {
+    if (near && !this.near) this.hello = 0.55;
+    this.near = near;
+  }
+
+  refused(plot: { col: number; row: number } | null) {
+    const pet = this.animals[0];
+    if (!pet?.waiting) return;
+    this.refusal = 1.5;
+    const goal = plot && latticeToWorld(plot.col, plot.row);
+    this.facing = goal ? Math.atan2(goal.x - pet.x, goal.z - pet.z) : 0;
+  }
+
+  update(life: VillageLife, village: WalkableVillage, reduced: boolean) {
+    const next = residents(life, village.castleDoor);
     if (
       next.length === this.animals.length &&
-      next.every(({ pet, x, z }, i) => {
+      next.every(({ pet, x, z, waiting }, i) => {
         const prior = this.animals[i]!;
         return (
           x === prior.x &&
           z === prior.z &&
+          waiting === prior.waiting &&
           pet.id === prior.pet.id &&
           pet.kind === prior.pet.kind &&
           pet.looks === prior.pet.looks
@@ -77,52 +111,77 @@ export class PasturePets {
     )
       return;
     const arrival = this.animals.length === 0;
+    const previous = this.animals[0];
+    const housed = previous?.waiting && next.find((animal) => !animal.waiting && animal.pet.id === previous.pet.id);
+    const run =
+      housed && !reduced ? pathHome(village, new Vector3().setFromMatrixPosition(this.poses[0]!), housed) : undefined;
     this.dispose();
     if (!next.length) return;
+    this.run = run;
     this.time = arrival ? 0 : 4;
     this.animals = next;
     this.poses = next.map(() => new Matrix4());
-    this.mesh = herd(
-      next.map(({ pet }) => pet),
-      this.poses,
-    );
-    this.scene.add(this.mesh);
     this.step(0, reduced);
   }
 
   step(seconds: number, reduced: boolean) {
-    if (!this.mesh) return;
+    if (!this.animals.length) return;
     this.time = reduced ? 4 : this.time + seconds;
-    this.animals.forEach(({ x, z, angle, pace, waiting }, i) => {
+    this.hello = reduced ? 0 : Math.max(0, this.hello - seconds);
+    this.refusal = reduced ? 0 : Math.max(0, this.refusal - seconds);
+    if (reduced) this.run = undefined;
+    if (this.run) {
+      this.run.travel += seconds * Math.max(2, this.run.length / 2.5);
+      if (this.run.travel >= this.run.length) this.run = undefined;
+    }
+    const runner = this.run && alongStreet(this.run);
+    this.animals.forEach((animal, i) => {
+      const { x, z, angle, pace, waiting } = animal;
+      if (runner && this.run?.home === animal) {
+        const hop = 0.045 * Math.abs(Math.sin(this.time * 18)) + 0.18 * runner.leap;
+        this.place(i, runner.x, runner.z, runner.yaw, 0.36, hop);
+        return;
+      }
       const greeting = i === 0 && this.time < 3;
-      const a = angle + Math.sin(this.time * 0.7) * 0.9;
       const approach = greeting ? Math.sin((Math.PI * this.time) / 3) : 0;
-      const px = waiting ? x + 0.27 * (1 - approach) : x + 0.38 * Math.sin(a) * (1 - approach);
-      const pz = waiting ? z - 0.24 * (1 - approach) : z + 0.38 * Math.cos(a) * (1 - approach) + 0.75 * approach;
-      const walking = Math.cos(this.time * 0.7);
-      const yaw = waiting
-        ? reduced
+      const wander = !waiting && angle === 0 && !greeting && !reduced;
+      const phase = wander ? (this.time - 3) * pace : 0;
+      const turn = Math.sin(phase);
+      const across = 0.41 * turn;
+      const along = 0.31 + 0.22 * Math.cos(phase);
+      const px = waiting ? x + 0.27 * (1 - approach) : x + (wander ? across : 0.53 * Math.sin(angle));
+      const pz = waiting ? z - 0.24 * (1 - approach) : z + (wander ? along : 0.53 * Math.cos(angle)) + 0.22 * approach;
+      const look = reduced ? 0 : Math.sin(this.time * pace * 1.6 + angle) * 0.4;
+      let yaw = greeting
+        ? this.time < 1.5
           ? 0
-          : Math.sin(this.time * 2) * 0.3
-        : greeting
-          ? this.time < 1.5
-            ? 0
-            : Math.PI
-          : a + (walking * Math.PI) / 2;
-      const hop =
-        reduced || (waiting && !greeting)
-          ? 0
-          : Math.abs(Math.sin(this.time * pace * 16)) * (greeting ? 0.08 : 0.035 * Math.abs(walking));
-      this.poses[i]!.makeRotationY(yaw)
-        .scale(this.scale.setScalar(waiting ? 0.43 : 0.33 + approach * 0.12))
-        .setPosition(px, this.surface.sampleHeight(px, pz) + hop, pz);
+          : Math.PI
+        : wander
+          ? Math.atan2(0.41 * Math.cos(phase), -0.22 * turn)
+          : waiting
+            ? look
+            : Math.sin(angle) * -0.65 + look;
+      let hop = greeting || wander ? Math.abs(Math.sin(this.time * pace * 16)) * (greeting ? 0.08 : 0.035) : 0;
+      const alert = waiting && this.near && !reduced;
+      if (alert) hop += Math.sin((Math.PI * this.hello) / 0.55) * 0.15;
+      if (waiting && this.refusal > 0)
+        yaw = this.refusal > 0.85 ? Math.sin((1.5 - this.refusal) * 20) * 0.72 : this.facing;
+      if (runner && this.run?.home.x === x && this.run.home.z === z) yaw = Math.atan2(runner.x - px, runner.z - pz);
+      this.place(i, px, pz, yaw, waiting ? 0.43 : 0.33 + approach * 0.12, hop, alert ? -0.32 : 0);
     });
   }
+
+  private place(index: number, x: number, z: number, yaw: number, size: number, hop: number, tilt = 0) {
+    const pose = this.poses[index]!.makeRotationY(yaw);
+    if (tilt) pose.multiply(this.tilt.makeRotationX(tilt));
+    pose.scale(this.scale.setScalar(size)).setPosition(x, this.surface.sampleHeight(x, z) + hop, z);
+  }
+
   dispose() {
-    this.mesh?.removeFromParent();
-    this.mesh?.geometry.dispose();
-    this.mesh?.material.dispose();
-    this.mesh = undefined;
+    this.run = undefined;
+    this.near = false;
+    this.hello = 0;
+    this.refusal = 0;
     this.animals = [];
     this.poses = [];
   }

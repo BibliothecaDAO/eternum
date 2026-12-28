@@ -1,3 +1,4 @@
+import type { TerrainWorldCoordinate } from "./terrain-coordinates";
 import type { EtherealSurface } from "./ethereal-depths";
 import type { DeepZone } from "@bibliothecadao/eternum/game-client";
 import type { BiomeClimateConfig } from "@bibliothecadao/eternum";
@@ -39,18 +40,13 @@ export interface TerrainSettlementAnchor {
   structureType: StructureType;
 }
 
-export interface TerrainVillageCell {
-  col: number;
-  row: number;
-  lanes: number;
-  paved: boolean;
-}
-
 export interface TerrainVillage {
-  centre: { col: number; row: number };
-  gate: { x: number; z: number };
+  centre: HexPosition;
+  gate: TerrainWorldCoordinate;
   paving: number;
-  cells: readonly TerrainVillageCell[];
+  roads: readonly { from: TerrainWorldCoordinate; to: TerrainWorldCoordinate; width: number }[];
+  yards: readonly TerrainWorldCoordinate[];
+  fields: readonly TerrainWorldCoordinate[];
 }
 
 export interface TerrainPageRequest {

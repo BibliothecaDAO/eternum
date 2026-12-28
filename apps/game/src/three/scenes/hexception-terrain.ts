@@ -78,7 +78,7 @@ interface Planar {
 export interface RealmVillageInput {
   castle: HexCell;
   boardRadius: number;
-  built: readonly HexCell[];
+  built: readonly (HexCell & { facing: number })[];
   paved: readonly HexCell[];
   wild: readonly HexCell[];
   paving: number;
@@ -119,7 +119,7 @@ export function createHexceptionTerrainRequest(
         structureType: StructureType.Village,
       })),
     strictBiomeParity: false,
-    subdivisions: 2,
+    subdivisions: 1,
   };
 }
 
@@ -164,7 +164,7 @@ export function createHexceptionVillage(village: RealmVillageInput): WalkableVil
     ...villageLanes({
       board: getLocalHexDisk(village.castle, village.boardRadius).map(onMap),
       castle: onMap(village.castle),
-      built: village.built.map(onMap),
+      built: village.built.map((plot) => ({ ...onMap(plot), facing: plot.facing })),
       paved: village.paved.map(onMap),
       wild: village.wild.map(onMap),
       gate,

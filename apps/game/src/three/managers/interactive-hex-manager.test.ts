@@ -34,6 +34,21 @@ const drawnPlot = (ground: TerrainSurface) => {
 };
 
 describe("a buildable hex's band", () => {
+  it("expands the same open plot mark to its boundary only while placing", () => {
+    const { scene, manager } = drawnPlot(slopedGround(0));
+    const radius = () => {
+      const band = bandOf(scene)!;
+      band.computeBoundingSphere();
+      return band.boundingSphere!.radius;
+    };
+    expect(radius()).toBeCloseTo(0.17);
+    manager.applyPlotLook(GRASS, true);
+    manager.renderAllHexes();
+    expect(radius()).toBeCloseTo(0.965);
+    manager.applyPlotLook(GRASS);
+    manager.renderAllHexes();
+    expect(radius()).toBeCloseTo(0.17);
+  });
   it("leaves a plot a building stands on bare, still a plot to tap, and draws it again once the building goes", () => {
     const { scene, manager } = drawnPlot(slopedGround(0));
     const drawn = bandOf(scene)!.getAttribute("position").count;

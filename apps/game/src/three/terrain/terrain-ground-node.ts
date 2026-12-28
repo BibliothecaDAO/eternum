@@ -5,13 +5,8 @@ import {
   Fn,
   If,
   abs,
-  atan,
-  cos,
   dFdx,
   dFdy,
-  exp2,
-  sin,
-  floor,
   clamp,
   dot,
   float,
@@ -25,6 +20,7 @@ import {
   smoothstep,
   step,
   struct,
+  texture,
   textureLoad,
   uniform,
   uniformArray,
@@ -56,8 +52,7 @@ import {
 } from "./terrain-water-node";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, TERRAIN_HEX_VERTICAL_SPACING } from "./terrain-coordinates";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
-import { VILLAGE_CELL, VILLAGE_PAVED, type TerrainVillageMap } from "./terrain-village-map";
-import { VILLAGE_GATE_ROAD, VILLAGE_PATH } from "./village-lanes";
+import type { TerrainVillageMap } from "./terrain-village-map";
 import { terrainBiomeTones, type TerrainGround } from "./terrain-palette";
 
 const GroundSurface = struct({
@@ -267,12 +262,11 @@ export function groundSurface(input: GroundSurfaceInput) {
     const paved = float(0).toVar();
     if (villageMap) {
       If(villageMap.paving.greaterThanEqual(0), () => {
-        const cell = biomeMapCoordOf(hexCellOfMiddle(at.sub(fromMiddle)));
-        const texel = textureLoad(villageMap.texture, cell).toVar();
-        paved.assign(villageFlag(texel, VILLAGE_PAVED));
-        const road = toGateRoad(villageMap, at);
-        If(villageFlag(texel, VILLAGE_CELL).greaterThan(0.5).or(road.distance.lessThan(GATE_ROAD_REACH)), () => {
-          albedo.assign(villageGround(villageMap, { at, local: fromMiddle, texel, paved, pixel, road }, albedo));
+        paved.assign(1);
+        const uv = at.sub(villageMap.centre).div(villageMap.span).add(0.5);
+        const ground = texture(villageMap.texture, uv).level(float(0)).toVar();
+        If(max(ground.r, max(ground.g, ground.b)).greaterThan(0), () => {
+          albedo.assign(villageGround(villageMap, at, ground, albedo));
         });
       });
     }
@@ -344,123 +338,46 @@ function washOver({
 }
 
 const HEX_INRADIUS = TERRAIN_HEX_HORIZONTAL_SPACING / 2;
-const LANE_FAR = 99;
-const GATE_ROAD_REACH = VILLAGE_GATE_ROAD.halfWidth * 2;
 const tone = (hex: string) => {
   const colour = new Color(hex);
   return vec3(colour.r, colour.g, colour.b);
 };
-const VILLAGE = {
-  earth: [tone("#a98157"), tone("#d0ab7a")],
-  gravel: [tone("#948e84"), tone("#cdc6b8")],
-  cobble: [tone("#6f6c69"), tone("#a9a49c")],
-  flagstone: [tone("#b9a27e"), tone("#e2d2b0")],
-  joint: tone("#3f3a35"),
-} as const;
-
-function stones(at: Node<"vec2">, scale: number, dark: Node<"vec3">, light: Node<"vec3">): Node<"vec3"> {
-  const cell = mx_worley_noise_vec2(at.mul(scale), 1).toVar();
-  const face = mix(dark, light, groundNoise(at.mul(scale).floor().add(0.5)).mul(0.5).add(0.5));
-  return mix(VILLAGE.joint, face, smoothstep(0, 0.09, cell.y.sub(cell.x)));
-}
-
-function paving(at: Node<"vec2">, tier: Node<"float">): Node<"vec3"> {
-  return Fn(() => {
-    const surface = vec3(0).toVar();
-    If(tier.lessThan(0.5), () => {
-      surface.assign(mix(VILLAGE.earth[0], VILLAGE.earth[1], groundNoise(at.mul(6)).mul(0.5).add(0.5)));
-    })
-      .ElseIf(tier.lessThan(1.5), () => {
-        surface.assign(mix(VILLAGE.gravel[0], VILLAGE.gravel[1], step(0.1, groundNoise(at.mul(48)))));
-      })
-      .ElseIf(tier.lessThan(2.5), () => {
-        surface.assign(stones(at, 14, VILLAGE.cobble[0], VILLAGE.cobble[1]));
-      })
-      .Else(() => {
-        surface.assign(stones(at, 7, VILLAGE.flagstone[0], VILLAGE.flagstone[1]));
-      });
-    return surface;
-  })();
-}
-
-interface VillagePoint {
-  at: Node<"vec2">;
-  local: Node<"vec2">;
-  texel: Node<"vec4">;
-  paved: Node<"float">;
-  pixel: Pixel;
-  road: Way;
-}
-
-interface Way {
-  distance: Node<"float">;
-  away: Node<"vec2">;
+function courses(at: Node<"vec2">, scale: number, light: Node<"vec3">, dark: Node<"vec3">) {
+  const block = at.mul(vec2(scale, scale * 1.6));
+  const rows = vec2(block.x.add(block.y.floor().mod(2).mul(0.5)), block.y).toVar();
+  const tint = groundNoise(rows.floor().add(0.5)).mul(0.5).add(0.5);
+  const local = rows.fract().sub(0.5).abs();
+  const edge = max(local.x, local.y).add(local.x.mul(local.y).mul(0.2));
+  const stone = mix(dark, light, tint);
+  return stone.mul(smoothstep(0.38, 0.54, edge).mul(-0.3).add(1));
 }
 
 function villageGround(
   village: TerrainVillageMap,
-  { at, local, texel, paved, pixel, road }: VillagePoint,
-  albedo: Node<"vec3">,
+  at: Node<"vec2">,
+  mask: Node<"vec4">,
+  grass: Node<"vec3">,
 ): Node<"vec3"> {
-  const flagged = (bit: number) => villageFlag(texel, bit).greaterThan(0.5);
-  const lanes = texel.g.mul(255).round();
-  const turn = atan(local.y, local.x)
-    .sub(Math.PI / 6)
-    .add(Math.PI * 2)
-    .mod(Math.PI * 2);
-  const edge = floor(turn.div(Math.PI / 3));
-  const facing = edge.add(1).mul(Math.PI / 3);
-  const toEdge = vec2(cos(facing), sin(facing)).toVar();
-  const fromEdge = float(HEX_INRADIUS).sub(dot(local, toEdge));
-  const edgeHasLane = floor(lanes.div(exp2(edge)))
-    .mod(2)
-    .greaterThan(0.5)
-    .and(flagged(VILLAGE_CELL));
-  const sway = groundNoise(at.mul(3.1)).mul(VILLAGE_PATH.swing);
-  const tier = village.paving;
-  const surface = paving(at, tier).toVar();
-  const lane = roadSurface(
-    surface,
-    tier,
-    { distance: select(edgeHasLane, fromEdge, float(LANE_FAR)), away: toEdge },
-    sway.add(VILLAGE_PATH.halfWidth),
-    pixel,
-  );
-  const gateRoad = roadSurface(surface, tier, road, sway.add(VILLAGE_GATE_ROAD.halfWidth), pixel);
-  const withFloor = mix(albedo, surface, paved);
-  return mix(mix(withFloor, lane.colour, lane.cover), gateRoad.colour, gateRoad.cover);
-}
-
-function roadSurface(
-  surface: Node<"vec3">,
-  tier: Node<"float">,
-  { distance, away }: Way,
-  width: Node<"float">,
-  { across, down }: Pixel,
-): { colour: Node<"vec3">; cover: Node<"float"> } {
-  const soft = dot(away, across).abs().add(dot(away, down).abs()).max(0.002).toVar();
-  const cover = softBelow(distance, width, soft).toVar();
-  const kerb = cover.sub(softBelow(distance, width.sub(VILLAGE_PATH.kerb), soft));
-  const rutted = step(tier, float(1.5));
-  const ruts = softBelow(distance.sub(width.mul(0.48)).abs(), float(0.012), soft).mul(rutted);
-  const shade = kerb.mul(0.32).add(ruts.mul(0.22));
-  return { colour: surface.mul(float(1).sub(shade)), cover };
-}
-
-function villageFlag(texel: Node<"vec4">, bit: number): Node<"float"> {
-  return floor(texel.r.mul(255).round().div(bit)).mod(2);
-}
-
-function softBelow(distance: Node<"float">, edge: Node<"float">, soft: Node<"float">): Node<"float"> {
-  return smoothstep(edge.add(soft), edge.sub(soft), distance);
-}
-
-function toGateRoad({ gate, centre }: TerrainVillageMap, at: Node<"vec2">): Way {
-  const along = gate.sub(centre).normalize();
-  const reached = dot(at.sub(gate), along).clamp(0, VILLAGE_GATE_ROAD.length);
-  const apart = at.sub(gate.add(along.mul(reached))).toVar();
-  const distance = apart.length().toVar();
-  return { distance, away: apart.div(distance.max(1e-4)) };
+  const broad = groundNoise(at.mul(3)).toVar();
+  const grain = groundNoise(at.mul(12)).toVar();
+  const wear = broad.mul(0.3).add(grain.mul(0.12));
+  const distance = at.sub(village.centre).length();
+  const front = village.paving.mul(2).sub(0.5).sub(distance.mul(0.1)).add(broad.mul(0.08));
+  const stone = smoothstep(-0.2, 0.2, front);
+  const soil = mix(tone("#ae794d"), tone("#e6bc81"), wear.add(0.5));
+  const brick = courses(at, 6, tone("#ce996a"), tone("#976753"));
+  const blocks = courses(at, 4, tone("#ffdfae"), tone("#b79c7e"));
+  const field = mix(tone("#ba8d31"), tone("#e1b54c"), wear.add(0.5));
+  const planted = mix(grass, field, smoothstep(0.28, 0.62, mask.b.add(wear)));
+  const court = smoothstep(0.22, 0.65, mask.r.add(wear));
+  const yards = mix(planted, mix(soil, brick, stone), court);
+  const track = mask.g.add(wear.mul(0.2));
+  const kerb = smoothstep(0.46, 0.55, track)
+    .sub(smoothstep(0.55, 0.64, track))
+    .mul(stone)
+    .mul(court.oneMinus());
+  const road = mix(soil.mul(1.3), blocks.mul(1.35), stone).mul(kerb.mul(0.42).oneMinus());
+  return mix(yards, road, smoothstep(0.4, 0.58, track));
 }
 
 interface Tones {

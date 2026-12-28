@@ -45,6 +45,7 @@ it("lists each building off the castle with its side, its pause and what the pla
       boost,
       affinity: 0,
       pets: [],
+      producing: false,
       full: false,
     },
     {
@@ -56,6 +57,7 @@ it("lists each building off the castle with its side, its pause and what the pla
       boost: 0,
       affinity: 0,
       pets: [],
+      producing: false,
       full: false,
     },
   ]);
@@ -110,4 +112,13 @@ it("shows the pet the Castle can house next and moves it to the Pasture on the s
   const housed = lifeWith([building(11, BuildingType.Pasture), pet(11, 10)]).life;
   expect(housed.waiting).toBeUndefined();
   expect(housed.plots[0]!.pets).toEqual([look]);
+});
+
+it("sends a delivery only from an active producer of a resource the Realm is making", () => {
+  const { life } = lifeWith([
+    building(11, BuildingType.ResourceWheat),
+    building(12, BuildingType.ResourceWheat, true),
+    building(13, BuildingType.ResourceKnightT1),
+  ]);
+  expect(life.plots.filter((plot) => plot.producing).map((plot) => plot.col)).toEqual([11]);
 });

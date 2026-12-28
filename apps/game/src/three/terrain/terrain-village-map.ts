@@ -1,44 +1,86 @@
-import { DataTexture, NearestFilter, RGBAFormat, UnsignedByteType, Vector2 } from "three";
+import { RealmLevels } from "@bibliothecadao/types";
+import { DataTexture, LinearFilter, RGBAFormat, UnsignedByteType, Vector2 } from "three";
 import { uniform } from "three/tsl";
-import type { HexPosition } from "@bibliothecadao/types";
-import { BIOME_MAP_SIZE, biomeMapTexel } from "./terrain-biome-map";
-import { terrainHexToWorld } from "./terrain-coordinates";
+import gsap from "gsap";
+import { terrainHexToWorld, TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
 import type { TerrainVillage } from "./terrain-types";
+import { VILLAGE_GATE_ROAD } from "./village-lanes";
 
-export const VILLAGE_CELL = 1;
-export const VILLAGE_PAVED = 2;
+const SIZE = 256;
+const FADE = 0.25;
+type Point = TerrainVillage["yards"][number];
 
 export class TerrainVillageMap {
   readonly texture: DataTexture;
   readonly centre = uniform(new Vector2());
-  readonly gate = uniform(new Vector2());
+  readonly span = uniform(1, "float");
   readonly paving = uniform(-1, "float");
-  private readonly texels = new Uint8Array(BIOME_MAP_SIZE * BIOME_MAP_SIZE * 4);
+  private readonly texels = new Uint8Array(SIZE * SIZE * 4);
 
   constructor() {
-    this.texture = new DataTexture(this.texels, BIOME_MAP_SIZE, BIOME_MAP_SIZE, RGBAFormat, UnsignedByteType);
+    this.texture = new DataTexture(this.texels, SIZE, SIZE, RGBAFormat, UnsignedByteType);
     this.texture.name = "terrain-village-map";
-    this.texture.magFilter = NearestFilter;
-    this.texture.minFilter = NearestFilter;
+    this.texture.magFilter = LinearFilter;
+    this.texture.minFilter = LinearFilter;
     this.texture.generateMipmaps = false;
     this.texture.needsUpdate = true;
   }
 
-  write(village: TerrainVillage | undefined, origin: HexPosition): void {
-    this.texels.fill(0);
-    for (const cell of village?.cells ?? []) {
-      const at = biomeMapTexel(cell.col - origin.col, cell.row - origin.row) * 4;
-      this.texels[at] = VILLAGE_CELL | (cell.paved ? VILLAGE_PAVED : 0);
-      this.texels[at + 1] = cell.lanes;
+  write(village: TerrainVillage | undefined, animate = false): void {
+    gsap.killTweensOf(this.paving);
+    if (!village) {
+      this.paving.value = -1;
+      return;
     }
+    const centre = terrainHexToWorld(village.centre.col, village.centre.row);
+    this.centre.value.set(centre.x, centre.z);
+    this.span.value = 2 * (Math.hypot(village.gate.x, village.gate.z) + VILLAGE_GATE_ROAD.length + 1);
+    this.texels.fill(0);
+    this.plots(village.yards, 0);
+    this.plots(village.fields, 2);
+    for (const { from, to, width } of village.roads) this.stroke(from, to, width, 1);
     this.texture.needsUpdate = true;
-    const centre = village ? terrainHexToWorld(village.centre.col, village.centre.row) : null;
-    this.centre.value.set(centre?.x ?? 0, centre?.z ?? 0);
-    this.gate.value.set((centre?.x ?? 0) + (village?.gate.x ?? 0), (centre?.z ?? 0) + (village?.gate.z ?? 0));
-    this.paving.value = village?.paving ?? -1;
+    this.paving.value = village.paving >= RealmLevels.Kingdom ? 1 : 0;
+    if (animate && village.paving === RealmLevels.Kingdom)
+      gsap.fromTo(this.paving, { value: 0 }, { value: 1, duration: 0.9, ease: "none" });
+  }
+
+  private plots(points: readonly Point[], channel: number) {
+    for (const [index, point] of points.entries()) {
+      this.stroke(point, point, 0.65, channel);
+      for (let j = 0; j < index; j++) {
+        const other = points[j]!;
+        if (Math.hypot(point.x - other.x, point.z - other.z) < TERRAIN_HEX_HORIZONTAL_SPACING + 0.01)
+          this.stroke(point, other, 0.56, channel);
+      }
+    }
+  }
+
+  private stroke(from: Point, to: Point, width: number, channel: number) {
+    const scale = SIZE / this.span.value;
+    const x = (from.x - this.centre.value.x) * scale + SIZE / 2 - 0.5;
+    const z = (from.z - this.centre.value.y) * scale + SIZE / 2 - 0.5;
+    const dx = (to.x - from.x) * scale;
+    const dz = (to.z - from.z) * scale;
+    const lengthSq = dx * dx + dz * dz;
+    const reach = (width + FADE) * scale;
+    const left = Math.max(0, Math.floor(x + Math.min(0, dx) - reach));
+    const top = Math.max(0, Math.floor(z + Math.min(0, dz) - reach));
+    const right = Math.min(SIZE - 1, x + Math.max(0, dx) + reach);
+    const bottom = Math.min(SIZE - 1, z + Math.max(0, dz) + reach);
+    for (let row = top; row <= bottom; row++) {
+      for (let col = left; col <= right; col++) {
+        const t = lengthSq ? Math.max(0, Math.min(1, ((col - x) * dx + (row - z) * dz) / lengthSq)) : 0;
+        const distance = Math.hypot(col - x - dx * t, row - z - dz * t);
+        const at = (row * SIZE + col) * 4 + channel;
+        const strength = Math.min(255, Math.round(((reach - distance) * 255) / (2 * FADE * scale)));
+        this.texels[at] = Math.max(this.texels[at]!, strength);
+      }
+    }
   }
 
   dispose(): void {
+    gsap.killTweensOf(this.paving);
     this.texture.dispose();
   }
 }

@@ -40,6 +40,7 @@ import {
 } from "./hexception-terrain";
 import type { VillageLife, WalkableVillage } from "@/three/terrain/village-lanes";
 import { VillageWalkers } from "@/three/terrain/village-walkers";
+import { pressWaitingPet } from "@/sync/waiting-pet";
 import { changesVillageLife, readVillageLife } from "@/three/scenes/realm-village-life";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
@@ -421,7 +422,12 @@ export default class HexceptionScene extends HexagonScene {
     this.storeUnsubscribes.push(
       useUIStore.subscribe(
         (state) => state.previewBuilding,
-        (building) => {
+        (building, previous) => {
+          if (!!building !== !!previous) {
+            this.applyPlotLook();
+            this.interactiveHexManager.renderAllHexes();
+            this.walkers.showBuilder(building ? undefined : nearestPlot(this.highlights));
+          }
           if (building) {
             this.interactiveHexManager.setAuraVisibility(false);
             this.pinnedPlots = building.plots;
@@ -947,6 +953,14 @@ export default class HexceptionScene extends HexagonScene {
     const account = useAccountStore.getState().account;
     const holdsShownRealm = this.playerStructures.some((structure) => structure.entityId === this.shownRealmId);
     const canConstruct = !!account && holdsShownRealm && canIssueOrders() && actNowRefusal() === null;
+    if (canConstruct && useUIStore.getState().previewBuilding === null) {
+      const pet = this.walkers.pets.underPointer(this.raycaster.ray);
+      if (pet !== undefined) {
+        const result = pressWaitingPet(pet);
+        if (!result.sent) this.walkers.pets.refused(result.plot);
+        return;
+      }
+    }
     if (BUILDINGS_CENTER[0] === hexCoords.col && BUILDINGS_CENTER[1] === hexCoords.row) {
       const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
 
@@ -999,7 +1013,10 @@ export default class HexceptionScene extends HexagonScene {
     // Always clear the tooltip first to prevent it from persisting when other elements overlap
     useTooltipStore.getState().setTooltip(null);
 
-    if (hex === null || useUIStore.getState().detailsOpen) {
+    const near =
+      !!hex && !useUIStore.getState().detailsOpen && this.walkers.pets.underPointer(this.raycaster.ray) !== undefined;
+    this.walkers.pets.approach(near);
+    if (near || hex === null || useUIStore.getState().detailsOpen) {
       this.clearHoverLabel();
       return;
     }
@@ -1180,12 +1197,12 @@ export default class HexceptionScene extends HexagonScene {
     if (!this.ownsRealmGeneration(realmGeneration)) return;
 
     this.buildings = reconciliation.buildings;
-    this.applyRealmGround();
 
     const key = buildingKey(reconciliation.position);
     runWithFrameWorkOwner("scene:hexception:building", () => {
       const latestBuilding = this.buildings.find((building) => buildingKey(building) === key);
       this.updateBuildingHighlight(reconciliation.position, Boolean(latestBuilding));
+      this.applyRealmGround();
       const action = this.reconcileBuildingInstance(
         reconciliation.position,
         latestBuilding,
@@ -1374,7 +1391,7 @@ export default class HexceptionScene extends HexagonScene {
 
   private applyPlotLook(): void {
     const look = plotLookOn(this.localBiome(this.centerColRow[0], this.centerColRow[1]));
-    this.interactiveHexManager.applyPlotLook(look);
+    this.interactiveHexManager.applyPlotLook(look, useUIStore.getState().previewBuilding !== null);
   }
 
   /** The terrain page request for the laid-out cells: only a cell with a building gets the packed structure pad. */
@@ -1414,14 +1431,18 @@ export default class HexceptionScene extends HexagonScene {
   private applyRealmGround(): void {
     const ground = realmGroundOf(this.buildings, this.structureStage);
     this.village = { ...createHexceptionVillage(ground), boardRadius: ground.boardRadius };
-    this.proceduralTerrain.writeVillage(this.village);
+    this.proceduralTerrain.writeVillage(
+      this.village,
+      this.newRingRadius !== null && !useWorldAppearanceStore.getState().reducedMotion,
+    );
     this.peopleVillage();
   }
 
   private peopleVillage(life = this.readShownVillageLife()): void {
     if (!life || !this.village) return;
     this.villageLifeRead = lifeSignature(life);
-    this.walkers.update(this.village, life, this.village.boardRadius);
+    this.walkers.update(this.village, life, this.village.boardRadius, nearestPlot(this.highlights));
+    if (useUIStore.getState().previewBuilding !== null) this.walkers.showBuilder(undefined);
   }
 
   private readShownVillageLife(): VillageLife | undefined {
@@ -2192,7 +2213,9 @@ function realmGroundOf(
     castle,
     boardRadius: buildableRadius(stage),
     paving: Math.min(3, Math.max(0, Number(stage))),
-    built: raised.map(plotOf).filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
+    built: raised
+      .map((building) => ({ ...plotOf(building), facing: building.facing }))
+      .filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
     paved: raised.filter((building) => !isFarm(building)).map(plotOf),
     wild: buildings.filter(({ category }) => isNaturePlace(category)).map(plotOf),
   };

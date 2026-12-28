@@ -15,8 +15,6 @@ afterEach(() => {
   for (const directory of temporary.splice(0)) rmSync(directory, { recursive: true, force: true });
 });
 
-const SYSTEM_PICKED_PORT = 41873;
-
 /** A `pnpm` on PATH that announces a dev server as Vite does, records its pid and waits to be stopped. */
 const fakePnpm = () => {
   const directory = mkdtempSync(join(tmpdir(), "dev-client-test-"));
@@ -25,7 +23,7 @@ const fakePnpm = () => {
   const pnpm = join(directory, "pnpm");
   writeFileSync(
     pnpm,
-    `#!/bin/sh\necho $$ > "${pidFile}"\n[ "$5" = 0 ] && echo "  Local:   https://127.0.0.1:${SYSTEM_PICKED_PORT}/"\nexec sleep 60\n`,
+    `#!/bin/sh\necho $$ > "${pidFile}"\nexec node -e 'const server = require("node:net").createServer();server.listen(Number(process.argv[1]) || 5173,"127.0.0.1",()=>console.log("  Local:   https://127.0.0.1:"+server.address().port+"/"))' "$5"\n`,
   );
   chmodSync(pnpm, 0o755);
   process.env.PATH = `${directory}:${originalPath}`;
@@ -48,9 +46,17 @@ describe("the dev client a lab proof drives", () => {
       expect(running(server.pid())).toBe(true);
       return baseUrl;
     });
-    expect(seen).toBe(`https://127.0.0.1:${SYSTEM_PICKED_PORT}`);
+    expect(seen).toMatch(/^https:\/\/127\.0\.0\.1:[1-9]\d*$/);
     expect(running(server.pid())).toBe(false);
     expect(readFileSync(join(server.directory, "client.log"), "utf8")).toContain("Local:");
+  });
+
+  it("keeps two live clients on different addresses", async () => {
+    const { directory } = fakePnpm();
+    const urls = await withDevClient({ out: directory }, (first) =>
+      withDevClient({ out: directory }, (second) => [first, second]),
+    );
+    expect(new Set(urls).size).toBe(2);
   });
 
   it("stops the server when the proof fails", async () => {
