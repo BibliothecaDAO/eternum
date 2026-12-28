@@ -2,7 +2,7 @@ import { access, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { normalizeMaster, assertIconFill, deliverIcon } from "./normalize.mjs";
-import { proceduralModelSourceFiles } from "../../apps/game/scripts/building-thumbnail-hash.mjs";
+import { MODEL_RENDERER, proceduralModelSourceFiles } from "../../apps/game/scripts/building-thumbnail-hash.mjs";
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 export async function validateIconFiles(icons, source, output) {
@@ -14,8 +14,6 @@ export async function validateIconFiles(icons, source, output) {
     }),
   );
 }
-
-const MODEL_RENDERER = "src/ui/features/debug/kit-lab/render-model.ts";
 
 function modelSourceFiles(model) {
   if (model.startsWith("/models/")) return [`public${model}`, MODEL_RENDERER];

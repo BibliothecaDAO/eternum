@@ -5,18 +5,41 @@ import {
   placesGain,
   readPlaceRules,
   readRealmBoard,
+  realmAspect,
   waitingPet,
   type RealmPet,
   ResourceManager,
   storeHolds,
   type TileManager,
 } from "@bibliothecadao/eternum";
-import { readRealmCart, safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { BUILDINGS_CENTER, type HexPosition, type ResourcesIds } from "@bibliothecadao/types";
+import {
+  type NativeFactChange,
+  readRealmCart,
+  safeInteger,
+  type NativeFactStore,
+  type NativeRows,
+} from "@bibliothecadao/eternum/game-client";
+import { BUILDINGS_CENTER, getProducedResource, type HexPosition, type ResourcesIds } from "@bibliothecadao/types";
 
 import type { VillageLife } from "../terrain/village-lanes";
 
 type RealmBuildings = ReturnType<TileManager["existingBuildings"]>;
+
+export const changesVillageLife = (change: NativeFactChange, gameId: number, realmId: bigint): boolean => {
+  switch (change.model) {
+    case "Pet":
+      return [change.previous, change.current].some((pet) => pet?.game_id === gameId && pet.home_id === realmId);
+    case "Building":
+    case "BuildingFacing":
+    case "PondFish":
+    case "RealmCart": {
+      const row = change.current ?? change.previous;
+      return row?.game_id === gameId && row.structure_id === realmId;
+    }
+    default:
+      return false;
+  }
+};
 
 export const readVillageLife = (
   store: NativeFactStore,
@@ -29,8 +52,11 @@ export const readVillageLife = (
   const board = readRealmBoard(store, realm);
   const waiting = waitingPet(board);
   return {
+    realmId: safeInteger(realm.entity_id),
+    aspect: realmAspect(store, realm),
     waiting: waiting && appearance(waiting),
     plots: buildings.filter(isOnPlot).map(({ col, row, category, facing, paused }) => {
+      const made = getProducedResource(category);
       const plot = { col, row, category };
       return {
         col,
@@ -38,6 +64,7 @@ export const readVillageLife = (
         category,
         facing,
         paused,
+        producing: !paused && made !== undefined && stores.isProducingAt(made, now),
         boost: placesAround(rules, board, plot).reduce((sum, around) => sum + placesGain(rules, around), 0),
         affinity: placeLiking(rules, board, plot),
         pets: board.pets.filter((pet) => isSamePlot(pet, plot)).map(appearance),

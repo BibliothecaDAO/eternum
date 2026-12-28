@@ -2,6 +2,7 @@ import type { MapSelectionIntent } from "@/hooks/store/map-selection";
 import { onOutcome, onSent } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LeftView } from "@/types";
+import { BuildingType, type HexPosition } from "@bibliothecadao/types";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { HudSurface } from "./frontier-nav";
@@ -135,6 +136,28 @@ export const useOrderSettledReturnsToTheArmy = (
       givenFrom.delete(key);
       if (!from || (!applied && from.keepCardOnFailure) || !stillStands(from.pick)) return;
       now.current.returnTo(Number(key));
+    });
+    return () => {
+      stopSent();
+      stopSettled();
+    };
+  }, []);
+};
+
+export const useNewPastureOpensItsCard = (nothingOpen: boolean, offer: (plot: HexPosition) => void) => {
+  const now = useRef({ nothingOpen, offer });
+  useEffect(() => {
+    now.current = { nothingOpen, offer };
+  });
+  useEffect(() => {
+    const pastures = new Map<string, HexPosition>();
+    const stopSent = onSent("plot", (key, { type, plots }) => {
+      if (type === BuildingType.Pasture && plots[0]) pastures.set(key, plots[0]);
+    });
+    const stopSettled = onOutcome("plot", (key, applied) => {
+      const plot = pastures.get(key);
+      pastures.delete(key);
+      if (plot && applied && now.current.nothingOpen) now.current.offer(plot);
     });
     return () => {
       stopSent();

@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+export const MODEL_RENDERER = "src/ui/features/debug/kit-lab/render-model.ts";
+
 const REALM_SUPPORT_SOURCE_FILES = [
   "src/three/structures/realm-support-kit.ts",
   "src/three/structures/realm-kit-primitives.ts",
@@ -10,6 +12,7 @@ const REALM_SUPPORT_SOURCE_FILES = [
 
 const NATURE_SOURCE_FILES = [
   "src/three/structures/nature-kit.ts",
+  "src/three/terrain/terrain-palette.ts",
   "src/three/structures/realm-kit-primitives.ts",
   "src/three/structures/building-motion-material.ts",
   "src/three/structures/procgen-masonry-material.ts",
@@ -30,6 +33,15 @@ const RIFT_SOURCE_FILES = [
 
 export function proceduralModelSourceFiles(model) {
   if (model.startsWith("procedural:realm-support:")) return REALM_SUPPORT_SOURCE_FILES;
+  if (model === "procedural:nature:pond")
+    return [
+      ...NATURE_SOURCE_FILES,
+      MODEL_RENDERER,
+      "src/three/terrain/terrain-material.ts",
+      "src/three/terrain/terrain-village-map.ts",
+      "src/three/terrain/terrain-ground-node.ts",
+      "src/three/terrain/terrain-water-node.ts",
+    ];
   if (model.startsWith("procedural:nature:")) return NATURE_SOURCE_FILES;
   if (model.startsWith("procedural:reward-tile:rift")) return RIFT_SOURCE_FILES;
   if (model.startsWith("procedural:reward-tile:")) return REWARD_TILE_SOURCE_FILES;

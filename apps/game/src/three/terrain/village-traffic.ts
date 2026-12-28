@@ -14,6 +14,7 @@ interface Stop {
   corner: StreetCorner;
   weight: number;
   linger?: boolean;
+  producer?: BuildingType;
 }
 
 function stops({ streets, castleDoor, gateDoor }: WalkableVillage, { plots }: VillageLife): Stop[] {
@@ -31,12 +32,18 @@ function stops({ streets, castleDoor, gateDoor }: WalkableVillage, { plots }: Vi
       plot.category === BuildingType.Pond ||
       plot.category === BuildingType.Garden ||
       plot.category === BuildingType.ResourceWheat;
-    if (corner) destinations.push({ corner, weight: 1 + plot.boost / 10_000, linger });
+    if (corner)
+      destinations.push({
+        corner,
+        producer: plot.producing ? plot.category : undefined,
+        weight: 1 + plot.boost / 10_000,
+        linger,
+      });
   }
   return destinations;
 }
 
-function route(from: StreetCorner, to: StreetCorner) {
+export function streetRoute(from: StreetCorner, to: StreetCorner) {
   const queue = [from];
   const previous = new Map([[from, from]]);
   for (const corner of queue) {
@@ -62,6 +69,7 @@ interface Walker {
 }
 
 export class VillageTraffic {
+  deliveries: { path: StreetCorner[]; wheat: boolean }[] = [];
   walkers: Walker[] = [];
   gatherings: VillagePlot[] = [];
   private readonly random = seededRandom(42);
@@ -69,6 +77,13 @@ export class VillageTraffic {
 
   update(village: WalkableVillage, life: VillageLife, radius: number) {
     this.destinations = stops(village, life);
+    this.deliveries = this.destinations
+      .filter(({ corner, producer }) => producer !== undefined && corner !== village.castleDoor)
+      .slice(0, 2)
+      .map(({ corner, producer }) => ({
+        path: streetRoute(corner, village.castleDoor),
+        wheat: producer === BuildingType.ResourceWheat,
+      }));
     const capacity = radius * 6;
     this.gatherings = life.plots
       .filter((plot) => plot.affinity > 0 && !plot.paused && !plot.full)
@@ -83,7 +98,7 @@ export class VillageTraffic {
       const visit = visits[index];
       const from = this.destinations[index % this.destinations.length]!.corner;
       const path = visit
-        ? route(visit.corner === village.castleDoor ? village.gateDoor : village.castleDoor, visit.corner)
+        ? streetRoute(visit.corner === village.castleDoor ? village.gateDoor : village.castleDoor, visit.corner)
         : this.depart(from);
       return {
         path,
@@ -107,7 +122,7 @@ export class VillageTraffic {
     let pick = this.random() * choices.reduce((sum, stop) => sum + stop.weight, 0);
     for (const { corner, weight } of choices) {
       pick -= weight;
-      if (pick <= 0) return route(from, corner);
+      if (pick <= 0) return streetRoute(from, corner);
     }
     throw new Error("No other village destination");
   }

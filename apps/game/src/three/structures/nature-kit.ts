@@ -9,6 +9,7 @@ import {
   SphereGeometry,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { FRESH_WATER } from "../terrain/terrain-palette";
 import { seededRandom } from "../utils/seeded-random";
 import {
   type AnimatedKitParts,
@@ -38,14 +39,12 @@ const CENTRE_SPAN = Math.sqrt(3);
 
 const PALETTE = {
   ...SHARED_PROP_PALETTE,
-  water: "#6fb9cf",
-  waterDeep: "#4f9fbb",
-  waterLight: "#a3d8e4",
-  bank: "#7c6a48",
+  water: FRESH_WATER.shelf,
+  waterLight: FRESH_WATER.shore,
   reed: "#6f8f3a",
   reedDark: "#4f6c2a",
   cattail: "#6b4428",
-  lily: "#4f8a3c",
+  lily: "#84bf49",
   lilyFlower: "#f2d7e4",
   leaf: "#4d7e37",
   leafLight: "#6a9a45",
@@ -137,29 +136,6 @@ function addJoin(parts: AnimatedKitParts, drawJoin: (parts: AnimatedKitParts) =>
   }
 }
 
-function blob(radius: number, wobble: number, seed: number, segments = 28): BufferGeometry {
-  const random = seededRandom(seed);
-  const disc = new CylinderGeometry(radius, radius, 1, segments, 1);
-  const position = disc.getAttribute("position");
-  const offsets = Array.from({ length: segments }, () => 1 + (random() - 0.5) * wobble);
-  for (let index = 0; index < position.count; index++) {
-    const x = position.getX(index);
-    const z = position.getZ(index);
-    const length = Math.hypot(x, z);
-    if (length < 1e-6) continue;
-    const angle = Math.atan2(z, x);
-    const slot = ((Math.round((angle / (Math.PI * 2)) * segments) % segments) + segments) % segments;
-    const scale = offsets[slot]!;
-    position.setXYZ(index, x * scale, position.getY(index), z * scale);
-  }
-  disc.computeVertexNormals();
-  return disc;
-}
-
-function slab(geometry: BufferGeometry, height: number): BufferGeometry {
-  return geometry.scale(1, height, 1).translate(0, height / 2, 0);
-}
-
 const PLOT_REACH = 0.7;
 
 function insidePlot(x: number, z: number, margin = 0): boolean {
@@ -220,34 +196,41 @@ function addReeds(parts: AnimatedKitParts, x: number, z: number, seed: number): 
 }
 
 function addLily(parts: AnimatedKitParts, x: number, z: number, radius: number, flower: boolean): void {
-  parts.masonry.push(piece(new CylinderGeometry(radius, radius, 0.006, 9, 1), PALETTE.lily, x, 0.04, z));
-  if (flower) addFlower(parts, x + radius * 0.2, z, 0.05, PALETTE.lilyFlower, 0.018);
+  parts.masonry.push(
+    piece(new CylinderGeometry(radius, radius, 0.006, 9, 1), PALETTE.lily, x, POND_WATER_Y + 0.005, z),
+  );
+  if (flower) addFlower(parts, x + radius * 0.2, z, 0.025, PALETTE.lilyFlower, 0.026);
 }
 
-export const POND_WATER_Y = 0.038;
+export const POND_WATER_Y = 0;
 export const POND_JETTY = { x: -0.3, z: 0.36 } as const;
 
-function addWater(parts: AnimatedKitParts, geometry: () => BufferGeometry): void {
-  parts.masonry.push(piece(slab(geometry().scale(1.1, 1, 1.1), 0.026), PALETTE.bank, 0, 0, 0));
-  parts.masonry.push(piece(slab(geometry(), 0.036), PALETTE.water, 0, 0, 0));
-  parts.masonry.push(piece(slab(geometry().scale(0.6, 1, 0.6), POND_WATER_Y), PALETTE.waterDeep, 0, 0, 0));
-}
-
-function buildPond(parts: AnimatedKitParts): void {
-  addWater(parts, () => blob(0.6, 0.16, 41).scale(1, 1, 0.92));
+function buildPond(parts: AnimatedKitParts, joins: number): void {
+  for (let edge = 0; edge < HEX_EDGES; edge++) {
+    if (isJoined(joins, edge)) continue;
+    const angle = edgeAngle(edge);
+    const x = Math.cos(angle),
+      z = Math.sin(angle);
+    const stones = edge % 2 === 0 ? 3 : 2;
+    for (let i = 0; i < stones; i++) {
+      const along = i * 0.1 - 0.18;
+      const reach = i === 1 ? 0.65 : 0.62;
+      addRock(
+        parts,
+        x * reach - z * along,
+        z * reach + x * along,
+        i === 1 ? 0.085 : 0.055,
+        angle + i,
+        i === 1 ? PALETTE.stoneLight : PALETTE.stone,
+      );
+    }
+    if (edge % 2 === 0) addReeds(parts, x * 0.62 - z * 0.16, z * 0.62 + x * 0.16, edge + 3);
+  }
   addLily(parts, 0.18, 0.14, 0.055, true);
   addLily(parts, 0.27, 0.05, 0.04, false);
   addLily(parts, -0.22, -0.2, 0.05, true);
   addLily(parts, -0.12, 0.28, 0.04, false);
   addLily(parts, 0.1, -0.3, 0.045, false);
-  addReeds(parts, -0.6, 0.1, 3);
-  addReeds(parts, 0.48, -0.38, 5);
-  addReeds(parts, 0.1, -0.6, 7);
-  addReeds(parts, 0.6, 0.22, 8);
-  addRock(parts, 0.6, -0.08, 0.06, 0.4, PALETTE.stone);
-  addRock(parts, 0.52, 0.36, 0.045, 1.2, PALETTE.stoneLight);
-  addRock(parts, -0.44, -0.46, 0.055, 2.1, PALETTE.stone);
-  addBush(parts, -0.52, -0.3, 0.06, PALETTE.leaf);
   addJetty(parts);
 }
 
@@ -272,9 +255,8 @@ function addJetty(parts: AnimatedKitParts): void {
 }
 
 function joinPond(parts: AnimatedKitParts): void {
-  addWater(parts, () => blob(0.5, 0.1, 43).scale(CENTRE_SPAN * 0.5, 1, 1.15));
   addLily(parts, 0.05, -0.1, 0.05, true);
-  addReeds(parts, 0, 0.42, 9);
+  addReeds(parts, 0, 0.54, 9);
 }
 
 const EDGE_APOTHEM = CENTRE_SPAN / 2;

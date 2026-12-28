@@ -40,6 +40,7 @@ const PAGE_TEST_FILES = [
   "src/three/managers/army-manager.arrivals.test.ts",
   "src/three/managers/structure-manager.view.test.ts",
   "src/three/scenes/worldmap-land-loading.test.ts",
+  "src/three/scenes/hexception-village-life.test.ts",
   "src/three/utils/project-hex-east-edge.test.ts",
 ];
 

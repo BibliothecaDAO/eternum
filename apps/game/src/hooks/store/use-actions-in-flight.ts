@@ -1,6 +1,7 @@
 import { holdFightFigures } from "@/three/combat/fight-hold";
 import { type SentCommand, untilApplied } from "@/sync/action-outcome";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
+import type { PetMove } from "@bibliothecadao/eternum";
 import type { BuildingType } from "@bibliothecadao/types";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
 import { useMemo } from "react";
@@ -33,6 +34,7 @@ interface InFlight {
   refill: true;
   tier: true;
   shipment: true;
+  pet: PetMove;
   seal: SealCall;
   relics: true;
   shopItem: ShopItemKind;
@@ -67,11 +69,19 @@ export const inFlight = <S extends Subject>(subject: S, key: Key): InFlight[S] |
 /** Every action in flight for one kind of subject, by its key: a list reads each of its rows from it. */
 export const useAllInFlight = <S extends Subject>(subject: S): ReadonlyMap<string, InFlight[S]> => {
   const flights = useActionsInFlight((state) => state.flights);
-  return useMemo(() => {
-    const prefix = `${subject}:`;
-    const ofSubject = [...flights].filter(([id]) => id.startsWith(prefix));
-    return new Map(ofSubject.map(([id, what]) => [id.slice(prefix.length), what as InFlight[S]]));
-  }, [flights, subject]);
+  return useMemo(() => flightsOf(flights, subject), [flights, subject]);
+};
+
+export const allInFlight = <S extends Subject>(subject: S): ReadonlyMap<string, InFlight[S]> =>
+  flightsOf(useActionsInFlight.getState().flights, subject);
+
+const flightsOf = <S extends Subject>(
+  flights: ReadonlyMap<string, unknown>,
+  subject: S,
+): ReadonlyMap<string, InFlight[S]> => {
+  const prefix = `${subject}:`;
+  const ofSubject = [...flights].filter(([id]) => id.startsWith(prefix));
+  return new Map(ofSubject.map(([id, what]) => [id.slice(prefix.length), what as InFlight[S]]));
 };
 
 /** Hears each action as it goes in flight for one kind of subject, by its key, with what it is. */

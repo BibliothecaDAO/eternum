@@ -2,9 +2,11 @@ import { FrontierFrame } from "./frame/frontier-frame";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { LeftView } from "@/types";
 import { isWatching } from "@/utils/can-issue-orders";
 import { isExplicitSpectateSession } from "@/utils/spectator-session";
 import { useRealmVisit } from "@/sync/active-game-client";
+import { offerNewPasture } from "@/sync/waiting-pet";
 import { MatchChat } from "@/launcher/match-chat/match-chat";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
@@ -30,7 +32,12 @@ import { useHudNavForm } from "./hud/hud-places";
 import { selectLayer, useMapLayers } from "./hud/map-layers";
 import { AchievementsSheet } from "./achievements/achievements-sheet";
 import { CartSheet } from "./cart/cart-sheet";
-import { useOnePanel, useOrderSettledReturnsToTheArmy, usePlaceChangeClosesSurface } from "./hud/one-panel";
+import {
+  useNewPastureOpensItsCard,
+  useOnePanel,
+  useOrderSettledReturnsToTheArmy,
+  usePlaceChangeClosesSurface,
+} from "./hud/one-panel";
 import { RealmCalls } from "./build/realm-calls";
 import { MatchShop } from "./shop/match-shop";
 import { ShopOpener } from "./shop/shop-opener";
@@ -106,7 +113,7 @@ function FrontierHudBodyView({
     preloadTroopPortraits();
   }, []);
   const showBlankOverlay = useUIStore((state) => state.showBlankOverlay);
-  const { isMapView } = useQuery();
+  const { isMapView, isRealmView } = useQuery();
   const spectating = useUIStore(isWatching);
   const isPlacing = useUIStore((state) => state.previewBuilding !== null);
   const identity = useIdentitySession();
@@ -135,6 +142,7 @@ function FrontierHudBodyView({
   const desktop = navForm === "desktop";
   const noticeAtFoot = navForm !== "phone";
   const { surface, openSurface: setSurface, showsCard } = useOnePanel(card?.key ?? null, !desktop);
+  const deploying = useUIStore((state) => state.leftNavigationView === LeftView.MilitaryView);
   const [chatBeside, setChatBeside] = useState(false);
   const chatOpen = desktop ? chatBeside : surface === "chat";
   const turnChat = (open: boolean) => (desktop ? setChatBeside(open) : setSurface(open ? "chat" : null));
@@ -157,6 +165,8 @@ function FrontierHudBodyView({
   const own = realm && !visit ? realm : null;
   const goToPlace = useGoToFrontierPlace(shown);
   const questOpen = useQuestDockOpen();
+  const nothingOpen = !card && surface === null && !deploying && !questOpen;
+  useNewPastureOpensItsCard(isRealmView && nothingOpen, (plot) => own && offerNewPasture(own, plot));
   useEffect(() => {
     return closeQuestDock;
   }, []);

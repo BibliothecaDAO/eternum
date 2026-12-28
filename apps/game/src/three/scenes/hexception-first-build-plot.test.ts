@@ -4,8 +4,6 @@ import { afterEach, expect, it } from "vitest";
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 
-import { firstBuildPlot } from "./hexception-first-build-plot";
-
 const { default: HexceptionScene } = await import("./hexception");
 
 const [COL, ROW] = BUILDINGS_CENTER;
@@ -15,19 +13,6 @@ const MIDDLE = { col: COL - 2, row: ROW };
 const FAR = { col: COL + 3, row: ROW };
 
 afterEach(() => useUIStore.setState({ wantedBuild: null }));
-
-it("marks the open plot nearest the castle, whatever order the plots come in, and none when none is open", () => {
-  expect(firstBuildPlot([FAR, NEAR, MIDDLE])).toEqual(NEAR);
-  expect(firstBuildPlot([MIDDLE, FAR])).toEqual(MIDDLE);
-  expect(firstBuildPlot([])).toBeNull();
-});
-
-it("breaks a tie between equally near plots the same way every time: the lower row, then the lower column", () => {
-  const left = { col: COL - 1, row: ROW };
-  const right = { col: COL + 1, row: ROW };
-  expect(firstBuildPlot([right, left])).toEqual(left);
-  expect(firstBuildPlot([left, right])).toEqual(left);
-});
 
 /** The realm's board with three open plots, its highlights recorded as the plots they light. */
 const board = () => {

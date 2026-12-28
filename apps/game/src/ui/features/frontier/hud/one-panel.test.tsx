@@ -1,5 +1,6 @@
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LeftView } from "@/types";
+import { BuildingType } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +13,7 @@ vi.mock("@/sync/active-game-client", async (original) => ({
 }));
 
 import { sendOnce } from "@/hooks/store/use-actions-in-flight";
-import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./one-panel";
+import { useNewPastureOpensItsCard, useOnePanel, useOrderSettledReturnsToTheArmy } from "./one-panel";
 
 /**
  * The HUD's three ways to open a panel, as FrontierHud draws them: a surface (Research here, opened by its button), the
@@ -370,5 +371,45 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
     await settle(APPLIED);
     expect(selection()).toEqual(newer);
     expect(open()).not.toContain("army");
+  });
+});
+
+describe("a new Pasture opens its card only while nothing else is open", () => {
+  const offer = vi.fn();
+  const PLOT = { col: 11, row: 10 };
+  const PastureHud = ({ nothingOpen }: { nothingOpen: boolean }) => {
+    useNewPastureOpensItsCard(nothingOpen, offer);
+    return null;
+  };
+  const built = async (type: BuildingType, status: string, openedMeanwhile = false) => {
+    offer.mockClear();
+    let settle: (outcome: unknown) => void = () => {};
+    waitForAction.mockReturnValue(new Promise((resolve) => (settle = resolve)));
+    act(() => root.render(<PastureHud nothingOpen />));
+    const sent = sendOnce(
+      "plot",
+      "7:11,10",
+      { type, plots: [PLOT], facing: 0 },
+      () => Promise.resolve({ transaction_hash: "0x1" }) as never,
+    ).catch(() => null);
+    act(() => root.render(<PastureHud nothingOpen={!openedMeanwhile} />));
+    await act(async () => {
+      settle({ hash: "0x1", block: 9, status });
+      await sent;
+    });
+    return offer.mock.calls;
+  };
+
+  it("offers it once the game applied the build", async () => {
+    expect(await built(BuildingType.Pasture, "SUCCEEDED")).toEqual([[PLOT]]);
+  });
+
+  it("leaves a page or a deploy order the player opened while it was being built", async () => {
+    expect(await built(BuildingType.Pasture, "SUCCEEDED", true)).toEqual([]);
+  });
+
+  it("offers nothing for a refused Pasture or another building", async () => {
+    expect(await built(BuildingType.Pasture, "REVERTED")).toEqual([]);
+    expect(await built(BuildingType.ResourceWheat, "SUCCEEDED")).toEqual([]);
   });
 });

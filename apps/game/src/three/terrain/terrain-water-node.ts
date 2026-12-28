@@ -18,6 +18,7 @@ import { atCorners } from "../corner-shading";
 import { settledGraphics } from "../render-profile";
 import { groundNoise } from "./ground-noise";
 import { terrainWaveTile } from "./terrain-detail-tile";
+import { FRESH_WATER } from "./terrain-palette";
 import { SHORE_ANSWERS } from "./terrain-shore";
 
 export interface WaterAir {
@@ -197,7 +198,10 @@ function mirrorOf(air: WaterAir, foam: Node<"float">) {
   };
 }
 
+const OCEAN = { shore: "#74d9cf", shelf: "#2ba7c6", deep: "#1d76a8" };
+
 interface WaterOver {
+  pond?: Node<"float">;
   at: Node<"vec2">;
   time: Node<"float">;
   under: Node<"vec3">;
@@ -214,14 +218,25 @@ export const bedBumps = (at: Node<"vec2">): Node<"float"> => groundNoise(at.mul(
 export const unevenBed = (bumps: Node<"float">, depth: Node<"float">): Node<"float"> =>
   depth.mul(bumps.abs().mul(1.4).add(1)).toVar();
 
-export function waterOver({ at, time, under, depth, bed, foam, air, pixel, swell }: WaterOver) {
+export function waterOver({ at, time, under, depth, bed, foam, air, pixel, swell, pond }: WaterOver) {
   const slope = seaSlope({ at, depth, time, pixel, swell }).toVar();
   const normalView = transformNormalToView(vec3(slope.x.negate(), 1, slope.y.negate()).normalize()).normalize();
 
-  const shelf = mix(color("#74d9cf"), color("#2ba7c6"), smoothstep(0.03, 0.4, bed));
-  const sea = mix(shelf, color("#1d76a8"), smoothstep(0.2, SEA_SHELF, bed)) as unknown as Node<"vec3">;
+  const tint = (zone: keyof typeof OCEAN) =>
+    pond ? mix(color(OCEAN[zone]), color(FRESH_WATER[zone]), pond) : color(OCEAN[zone]);
+  const shelf = mix(tint("shore"), tint("shelf"), smoothstep(0.03, 0.4, bed));
+  const sea = mix(shelf, tint("deep"), smoothstep(0.2, SEA_SHELF, bed)) as unknown as Node<"vec3">;
   const cloudy = depth.mul(-9).exp().oneMinus();
-  const seen = mix(under, liftDark(sea), cloudy);
+  const surface = liftDark(sea);
+  const litSurface = pond
+    ? surface.add(
+        vec3(0.05, 0.09, 0.08)
+          .mul(smoothstep(0.12, 0.2, slope.y))
+          .mul(smoothstep(0, 0.04, slope.x.abs()).oneMinus())
+          .mul(pond),
+      )
+    : surface;
+  const seen = mix(under, litSurface, cloudy);
   const glancing = normalView.dot(positionViewDirection).clamp(0, 1).oneMinus().pow(4).mul(cloudy);
   const lit = mix(seen, color("#d4efff"), glancing.mul(0.4)) as unknown as Node<"vec3">;
   const body = air

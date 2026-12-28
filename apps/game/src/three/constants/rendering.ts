@@ -27,7 +27,6 @@ export const CONTROL_CONFIG = {
 // scene itself must agree on this range so persisted values can be clamped consistently.
 export const LOCAL_CAMERA_ZOOM = {
   minDistance: CONTROL_CONFIG.minDistance,
-  maxDistance: IS_FLAT_MODE ? 36 : 20,
   defaultDistance: 14,
   pitchRadians: (52 * Math.PI) / 180,
 };

@@ -758,7 +758,7 @@ const places = {
   nearby: (percent: string) => `${percent} from places near it`,
   givesNone: "No building near it to help",
   strength: "Strength now",
-  house: (beast: string) => `Put the ${beast} here`,
+  fill: (pets: number) => `Fill with ${formatCount(pets, { one: "pet", other: "pets" })}`,
   housing: "Moving…",
   notHoused: "The pet could not move in",
   freePets: "Beat beasts on the map to free pets",

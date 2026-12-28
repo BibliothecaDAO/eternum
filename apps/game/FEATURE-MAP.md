@@ -778,11 +778,17 @@ migration.
 
 ## Life in the Realm
 
-Open a Realm or visit a friend’s. Watch for travellers on the roads, pairs at liked places and a pet running up in an
-occupied Pasture. Tap a Pond, Garden, Pasture, Farm or smoking chimney to see its reaction while the card opens. Pick an
-empty plot and a building with a door, then use Turn or R to watch the preview rotate and its path move. On the map, win
-a site battle that frees a pet to see the Mist lift and the pet head home. Reduced motion keeps the figures still, turns
-the preview immediately and shows the freed pet in place.
+Open a Realm or visit a friend’s. Drag the ground to pan up to two plots past the walls, pinch or use the wheel to zoom,
+and return from the map to start at the Castle. While placing, drag from the preview to add plots or from elsewhere to
+move the camera. Carts bring goods to the Castle from working plots. The timber carrier marks the nearest free plot.
+Small marks expand to plot outlines during placement. In your own Realm, tap the waiting pet at the Castle to send that
+pet to a Pasture. When there is no room, the build choice opens on a Pasture if land remains. Watch for travellers on
+the roads, pairs at liked places and a pet running up in an occupied Pasture. Tap a Pond, Garden, Pasture, Farm or
+smoking chimney to see its reaction while the card opens. Pick an empty plot and a building with a door, then use Turn,
+R, a horizontal right drag or a two-finger twist to watch the preview rotate and its path move. While placing, two
+fingers only turn. A short right click cancels. On the map, win a site battle that frees a pet to see the Mist lift and
+the pet head home. Reduced motion keeps the figures still, turns the preview immediately and shows the freed pet in
+place.
 
 ## Workshop — Craft Yard
 
@@ -813,14 +819,12 @@ resolves to its runtime procedural kit, with no `.glb` deliveries left under `pu
 
 ## Nature places
 
-Open `/lab/game?scenario=nature-places` and press Realm: a lone Pond, three Gardens in a row and a pair of each other
-nature place, on an Empire's realm board. The Pond, Garden, Meadow, Orchard, Grove and Pasture are on the Build sheet;
-one built beside another of its kind joins it, and demolishing one parts them. Two different kinds never join, and no
-village lane or paving runs between two of them. `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond
-beside the lone one and demolishes it, and fails unless the lone Pond is drawn again each time. It also reads the Farm's
-card there: a second Pond beside the Farm changes nothing, and an Orchard on that plot raises its wheat by the release's
-own share. The contract's outputs are proven by `tests/resources/src/tests/nature_places.cairo`, on the vectors the
-client's test reads.
+Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Gardens, Pastures and a Tavern.
+`pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond beside the lone one and demolishes it, and fails
+unless the lone Pond is drawn again each time. It checks the Farm's production on its card. Last, it builds a Pasture:
+its card opens by itself because pets wait at the Castle, and one press of Fill moves the strongest in
+(`src/sync/waiting-pet.ts`). The contract's outputs are proven by `tests/resources/src/tests/nature_places.cairo`, on
+the vectors the client's test reads.
 
 ## Frontier day end
 

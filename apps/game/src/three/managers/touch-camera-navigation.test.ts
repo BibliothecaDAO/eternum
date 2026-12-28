@@ -99,6 +99,58 @@ function createMap() {
 }
 
 describe("touch navigation with real MapControls and scene input", () => {
+  it("reserves both fingers for turning a placement, even as the span and midpoint change", () => {
+    const map = createMap();
+    const turn = vi.fn();
+    map.manager.placement = () => ({ turn });
+    const target = map.controls.target.clone();
+    const position = map.camera.position.clone();
+    map.send("pointerdown", 1, 120);
+    map.send("pointerdown", 2, 200);
+    map.send("pointermove", 2, 350, 410);
+    expect(turn).not.toHaveBeenCalled();
+    map.send("pointermove", 2, 180, 504);
+    map.send("pointermove", 2, 280, 400);
+    map.send("pointerup", 2, 280);
+    map.send("pointerup", 1, 120);
+    expect(turn.mock.calls).toEqual([[1], [-1]]);
+    expect(map.controls.target.distanceTo(target)).toBeLessThan(1e-8);
+    expect(map.camera.position.distanceTo(position)).toBeLessThan(1e-8);
+    expect(map.click).not.toHaveBeenCalled();
+    expect(map.order).not.toHaveBeenCalled();
+  });
+
+  it("turns with the right button without cancelling on the native menu, but cancels on a short press", () => {
+    const map = createMap();
+    const turn = vi.fn();
+    map.manager.placement = () => ({ turn });
+    const mouse = (type: string, x: number) =>
+      map.surface.dispatchEvent(
+        new PointerEvent(type, {
+          pointerType: "mouse",
+          pointerId: 1,
+          button: 2,
+          clientX: x,
+          clientY: 300,
+          cancelable: true,
+        }),
+      );
+    mouse("pointerdown", 120);
+    mouse("contextmenu", 120);
+    mouse("pointermove", 126);
+    expect(turn).not.toHaveBeenCalled();
+    mouse("pointermove", 240);
+    mouse("pointermove", 180);
+    mouse("pointerup", 180);
+    mouse("contextmenu", 180);
+    expect(turn.mock.calls).toEqual([[2], [-1]]);
+    expect(map.order).not.toHaveBeenCalled();
+    mouse("pointerdown", 180);
+    mouse("pointerup", 183);
+    expect(map.order).toHaveBeenCalledTimes(1);
+    expect(map.click).not.toHaveBeenCalled();
+  });
+
   it("pans with one finger without zoom, selects neither on drag nor release, and stops immediately", () => {
     const map = createMap();
     map.send("pointerdown", 1, 120);

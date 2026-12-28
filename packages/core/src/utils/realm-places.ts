@@ -34,7 +34,6 @@ export interface RealmBoard {
 
 export interface PetMove {
   id: bigint;
-  kind: number;
   pasture: HexPosition;
 }
 
@@ -202,17 +201,31 @@ export const placeFill = (rules: PlaceRules, board: RealmBoard, place: StandingP
 
 const isWaiting = ({ col }: RealmPet): boolean => col === 0;
 
-export const waitingPet = ({ pets }: RealmBoard): RealmPet | undefined =>
-  pets
-    .filter(isWaiting)
-    .toSorted((one, other) => other.strengthBps - one.strengthBps || Number(one.id - other.id))
-    .at(0);
+const waitingPets = ({ pets }: RealmBoard): RealmPet[] =>
+  pets.filter(isWaiting).toSorted((one, other) => other.strengthBps - one.strengthBps || Number(one.id - other.id));
 
-export const petToHouse = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): PetMove | undefined => {
-  if (place.category !== nativeResearchConstants.PASTURE) return undefined;
-  const free = joinedTo(rules, board, place).find((tile) => petsIn(board, [tile]).length < rules.rooms);
-  const best = waitingPet(board);
-  return free && best && { id: best.id, kind: best.kind, pasture: { col: free.col, row: free.row } };
+export const waitingPet = (board: RealmBoard): RealmPet | undefined => waitingPets(board).at(0);
+
+export const petsToHouse = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): PetMove[] => {
+  if (place.category !== nativeResearchConstants.PASTURE) return [];
+  const freeRooms = joinedTo(rules, board, place).flatMap((tile) =>
+    Array.from({ length: rules.rooms - petsIn(board, [tile]).length }, () => ({ col: tile.col, row: tile.row })),
+  );
+  return waitingPets(board)
+    .slice(0, freeRooms.length)
+    .map(({ id }, index) => ({ id, pasture: freeRooms[index]! }));
+};
+
+export const afterMoves = (board: RealmBoard, moves: readonly PetMove[]): RealmBoard => ({
+  ...board,
+  pets: board.pets.map((pet) => ({ ...pet, ...moves.find(({ id }) => id === pet.id)?.pasture })),
+});
+
+export const freeRoom = (rules: PlaceRules, board: RealmBoard): HexPosition | undefined => {
+  const pasture = board.plots.find(
+    (plot) => plot.category === nativeResearchConstants.PASTURE && petsIn(board, [plot]).length < rules.rooms,
+  );
+  return pasture && { col: pasture.col, row: pasture.row };
 };
 
 export const strengthNow = (
