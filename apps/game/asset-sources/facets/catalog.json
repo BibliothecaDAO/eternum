@@ -3635,7 +3635,7 @@
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
           "apps/game/src/three/terrain/terrain-palette.ts": "8865df69ee6137626529f7d64f8922e2f84a3c9894c4a181fe456a6fb406d0de",
           "apps/game/src/three/terrain/terrain-village-map.ts": "6775011277c93999e7807255393380b67bb15bc39e92b959e83444f2714fcf02",
-          "apps/game/src/three/terrain/terrain-ground-node.ts": "6a0bde92a912539b44f6e2d49f2d939108263b51d88f468c1815d48c6f29251c",
+          "apps/game/src/three/terrain/terrain-ground-node.ts": "c37ecf5d84bd056e500c90412a8e7e9fdff00e3560cfc43472d5d804b0a7d274",
           "apps/game/src/three/terrain/terrain-water-node.ts": "06d3c4fe0ff0472ebf4b8d65197ac749928461620e5d899b48e2ae4f61cb3ca3"
         },
         "sha256": "8285810b6e0984818c981e25fb1143719b068a8e71bcf4cf8b4b0214e3adb1a4"

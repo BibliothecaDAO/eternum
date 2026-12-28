@@ -65,7 +65,8 @@ const GroundSurface = struct({
 });
 
 export interface GroundSurfaceInput {
-  ponds: boolean;
+  realm: boolean;
+  biomeAt: Node<"vec2">;
   biomeMap: Texture;
   villageMap: TerrainVillageMap | null;
   at: Node<"vec2">;
@@ -195,10 +196,10 @@ export const hexReach = (fromMiddle: Node<"vec2">): Node<"float"> => {
 
 const biomeTexelOf = (biomeMap: Texture, cell: HexCell) => textureLoad(biomeMap, biomeMapCoordOf(cell));
 
-function broadStrokes({ biomeMap, at, sea }: GroundSurfaceInput) {
+function broadStrokes({ biomeMap, biomeAt, at, sea }: GroundSurfaceInput) {
   const drift = groundFractalNoise(at.mul(0.45), 3);
   if (!sea) return { drift: atCorners(drift), shore: null };
-  const land = landAround(biomeMap, at);
+  const land = landAround(biomeMap, biomeAt);
   const smooth = {
     drift: { kind: "float", node: drift },
     lateness: { kind: "float", node: waveLateness(at) },
@@ -220,8 +221,8 @@ export function groundSurface(input: GroundSurfaceInput) {
   return Fn(() => {
     const drift = strokes.drift.toVar();
     const pixel = { across: dFdx(at).toVar(), down: dFdy(at).toVar() };
-    const fromMiddle = nearestHexLocalPosition(at).toVar();
-    const ground = chooseGround({ biomeMap, at, fromMiddle, hasSea: input.sea !== null });
+    const fromMiddle = nearestHexLocalPosition(input.biomeAt).toVar();
+    const ground = chooseGround({ biomeMap, at: input.biomeAt, fromMiddle, hasSea: input.sea !== null });
     const inland = ground.get("inland") as Node<"float">;
     const biome = ground.get("biome") as Node<"float">;
     const kind = ground.get("kind") as Node<"float">;
@@ -261,7 +262,7 @@ export function groundSurface(input: GroundSurfaceInput) {
     albedo.assign(mix(vec3(dot(albedo, LUMA)), albedo, mix(1.1, 0.95, highland)));
 
     const paved = float(0).toVar();
-    const pond = input.ponds ? float(0).toVar() : null;
+    const pond = input.realm ? float(0).toVar() : null;
     if (villageMap) {
       If(villageMap.paving.greaterThanEqual(0), () => {
         paved.assign(1);
