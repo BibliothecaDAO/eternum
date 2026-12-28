@@ -83,8 +83,13 @@ export class PasturePets {
       if (this.close) {
         shape.translate(0, -0.5, 0).rotateX(-0.55).translate(0, 0.5, 0);
         const colors = shape.getAttribute("color");
-        for (let i = 0; i < colors.count; i++)
-          colors.setXYZ(i, colors.getX(i) * 1.3, colors.getY(i) * 1.3, colors.getZ(i) * 1.3);
+        for (let i = 0; i < colors.count; i++) {
+          const red = colors.getX(i),
+            green = colors.getY(i),
+            blue = colors.getZ(i);
+          const fill = (red + green + blue) * 0.1;
+          colors.setXYZ(i, red * 1.25 + fill, green * 1.6 + fill, blue * 1.65 + fill);
+        }
       }
       return shape;
     });

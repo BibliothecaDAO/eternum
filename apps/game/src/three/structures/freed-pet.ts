@@ -169,7 +169,7 @@ export function petGeometry(pet: VillagePet, distant: boolean) {
   } else head(0, 0.63, 1);
   if (gene(1) > 0.33 && kind !== "ettin" && kind !== "hydra") {
     const stripe = gene(1) > 0.66;
-    oval([0, 0.91, 0.24], [stripe ? 0.065 : 0.11, stripe ? 0.13 : 0.06, 0.05], crest);
+    oval([stone ? -0.34 : -0.41, 0.64, -0.02], [0.04, stripe ? 0.13 : 0.065, stripe ? 0.055 : 0.1], crest);
   }
   if (gene(3) > 0.75) oval([0, 0.28, 0.31], [0.055, 0.075, 0.03], crest);
   for (const s of [-1, 1]) {
