@@ -43,12 +43,12 @@ export interface PlaceRules extends Omit<NativeRows["PlaceRules"], "game_id"> {
   pets: Pick<NativeRows["PetRules"], "kind_bps" | "family_bps">;
 }
 
-export interface PlacesAround {
+interface PlacesAround {
   near: readonly number[];
   far: readonly number[];
 }
 
-export interface PlotEdge extends HexPosition {
+interface PlotEdge extends HexPosition {
   stepBps: number;
 }
 

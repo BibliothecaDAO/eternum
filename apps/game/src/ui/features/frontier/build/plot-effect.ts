@@ -17,12 +17,12 @@ import type { GhostEffect, GhostFigure } from "@/three/managers/building-ghost";
 import { plotRate } from "../production/store-makers";
 import { type MadeResource, storeMadeBy, FRONTIER_STORES } from "../stores";
 
-export interface PlotEffect {
+interface PlotEffect {
   makes?: { resource: MadeResource; perSecond: number; fromPlaces: number };
   ghost: GhostEffect;
 }
 
-export interface StandingNow {
+interface StandingNow {
   placesShare: number;
   strengthBps: number;
   fill?: PlaceFill;
