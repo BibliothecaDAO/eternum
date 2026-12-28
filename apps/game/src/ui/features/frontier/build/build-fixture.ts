@@ -22,7 +22,7 @@ export const HOUR = 3600;
  * A Frontier realm holding 1,000 labor and growing 300 wheat an hour with no barracks yet, on a board whose workshop
  * makes 50 labor an hour.
  */
-export const realmBoard = () => {
+export const realmBoard = (level = 0) => {
   const store = new NativeFactStore();
   store.applyFacts([
     set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 0 }),
@@ -69,7 +69,7 @@ export const realmBoard = () => {
       owner: "0x111",
       base: {
         category: StructureType.Realm,
-        level: 0,
+        level,
         created_at: "0x1",
         troop_max_guard_count: 0,
         troop_max_explorer_count: 3,

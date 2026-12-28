@@ -26,7 +26,7 @@ const farmRate = (store: NativeFactStore) =>
   Number(store.require("ResourceRule", { game_id: 1, resource_type: ResourcesIds.Wheat }).realm_rate) / 1e9;
 
 it("shows a Pond what it gives a Farm beside it and lights that Farm", () => {
-  const { store, realm } = realmBoard();
+  const { store, realm } = realmBoard(2);
   stand(store, 12, 10, BuildingType.ResourceWheat);
   const { ghost, makes, spotBps } = readPlotEffect(
     store,
@@ -43,7 +43,7 @@ it("shows a Pond what it gives a Farm beside it and lights that Farm", () => {
 });
 
 it("edges a Tavern green to the castle and a Farm, red to another Tavern", () => {
-  const { store, realm } = realmBoard();
+  const { store, realm } = realmBoard(2);
   stand(store, 12, 10, BuildingType.ResourceWheat);
   const tavern = { col: 11, row: 10, category: BuildingType.Tavern };
   const alone = readPlotEffect(store, realm, tavern, NOW)!;
@@ -61,7 +61,7 @@ it("edges a Tavern green to the castle and a Farm, red to another Tavern", () =>
 });
 
 it("shows a Workshop the wheat it costs when the Pond beside it dislikes it", () => {
-  const { store, realm } = realmBoard();
+  const { store, realm } = realmBoard(2);
   stand(store, 12, 10, BuildingType.Pond);
   stand(store, 13, 10, BuildingType.ResourceWheat);
   stand(store, 12, 11, BuildingType.Garden);
@@ -77,7 +77,7 @@ it("shows a Workshop the wheat it costs when the Pond beside it dislikes it", ()
 });
 
 it("tells a standing place its strength now and how many buildings it helps", () => {
-  const { store, realm } = realmBoard();
+  const { store, realm } = realmBoard(2);
   stand(store, 11, 10, BuildingType.Tavern);
   stand(store, 12, 10, BuildingType.ResourceLabor);
   const { strengthBps, helps } = readStanding(store, realm, { col: 11, row: 10, category: BuildingType.Tavern }, NOW);

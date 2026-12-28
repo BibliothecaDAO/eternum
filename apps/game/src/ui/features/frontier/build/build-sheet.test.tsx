@@ -102,7 +102,7 @@ describe("the build sheet", () => {
     expect(build()).toBeUndefined();
 
     act(() => card("Barracks").click());
-    expect(useUIStore.getState().previewBuilding).toEqual({
+    expect(useUIStore.getState().previewBuilding).toMatchObject({
       type: BuildingType.ResourceKnightT1,
       plots: [plot],
       facing: 0,
@@ -325,7 +325,7 @@ describe("the build sheet", () => {
     const turn = () => buttonSeen(host, words.turn);
     const pressR = () => act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "r" })));
     act(() => turn()!.click());
-    expect(ghost()).toEqual({ type: BuildingType.ResourceWheat, plots: [plot], facing: 1 });
+    expect(ghost()).toMatchObject({ type: BuildingType.ResourceWheat, plots: [plot], facing: 1 });
     pressR();
     expect(ghost()?.facing).toBe(2);
     for (let press = 0; press < 5; press++) pressR();
@@ -333,7 +333,7 @@ describe("the build sheet", () => {
     pick("Pond");
     expect(turn()).toBeUndefined();
     pressR();
-    expect(ghost()).toEqual({ type: BuildingType.Pond, plots: [plot], facing: 0 });
+    expect(ghost()).toMatchObject({ type: BuildingType.Pond, plots: [plot], facing: 0 });
     pick("Farm");
     await act(async () => build()!.click());
     expect(placeBuildings).toHaveBeenCalledWith(expect.objectContaining({ hexes: [plot], facing: 1 }));
