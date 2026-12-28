@@ -3916,6 +3916,33 @@
         "kind": "painting",
         "sha256": "c66476e3f68ff93e5c36527b4c221c463b9ead66482ce872787467a87deb1d82"
       }
+    },
+    {
+      "id": "keeper",
+      "label": "Keeper",
+      "family": "Places",
+      "source": {
+        "kind": "painting",
+        "sha256": "1d72ecd183c2cf4eeec06f1ae74b220a2e0597fd6266dd8a1494bf872408bd8a"
+      }
+    },
+    {
+      "id": "shepherd",
+      "label": "Shepherd",
+      "family": "Places",
+      "source": {
+        "kind": "painting",
+        "sha256": "8e8d0959c66f2bcfc1169f68571dc984da8b1a694b75d8bfeac5a877b35ed9c1"
+      }
+    },
+    {
+      "id": "angler",
+      "label": "Angler",
+      "family": "Places",
+      "source": {
+        "kind": "painting",
+        "sha256": "db6866822fd13deecc84d09b617e112bc36276794e96db676df3adf52888d390"
+      }
     }
   ]
 }

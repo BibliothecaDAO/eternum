@@ -1426,5 +1426,17 @@
   "faceted/realm": {
     "verdict": "beats shipped",
     "reason": "The front gate and two towers mark the Realm action at button size."
+  },
+  "faceted/keeper": {
+    "verdict": "equal",
+    "reason": "The fox and purple wisps remain distinct within the rim."
+  },
+  "faceted/shepherd": {
+    "verdict": "equal",
+    "reason": "Three faces and the red ribbon separate a family from a single pet."
+  },
+  "faceted/angler": {
+    "verdict": "equal",
+    "reason": "The gold fish arcs above blue water beside a red float."
   }
 }
