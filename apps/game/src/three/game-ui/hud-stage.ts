@@ -49,7 +49,7 @@ import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type NodeMaterial } fr
 
 import { SHIELD_LOGO_NODE } from "../characters/clip-troops/shield-logo";
 import { ClipTroopActor, loadClipTroopTemplate } from "../characters/clip-troops/clip-troop-actor";
-import { dressPortraitInSkin } from "../characters/clip-troops/clip-troop-skin";
+import { dressPortraitInSkin } from "../characters/clip-troops/portrait-skin";
 import { CLIP_TROOP_MODELS, PORTRAIT, portraitOf } from "../characters/clip-troops/clip-troop-models";
 
 import { isTripoTroopNodeMaterial } from "../materials/tripo-model-material";
