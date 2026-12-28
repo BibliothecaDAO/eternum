@@ -15,12 +15,14 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { buildRefusal, type StockOf } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/construction/send-building";
-import { DEEP_PAYOUT_MODELS, getRealmInfo } from "@bibliothecadao/eternum";
+import { DEEP_PAYOUT_MODELS, getRealmInfo, readPlotBoost } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, formatAmount, formatRate, type HexPosition } from "@bibliothecadao/types";
 import { useEffect, useMemo, useState } from "react";
 
 import { realmWait } from "@/ui/design-system/kit/reasons";
+import { isNaturePlace } from "@/three/structures/nature-joins";
+import { HEX_EDGES } from "@/three/structures/nature-kit";
 import { realmStock } from "../hud/army-order";
 
 import { FRONTIER_STORES, madeStore } from "../stores";
@@ -31,6 +33,7 @@ import { disclosedBuildOptions } from "./first-build";
 import type { BuildTile } from "./build-screen";
 import { BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
+import { useTurnKey } from "./turn-key";
 
 const BUILD_MODELS = [
   ...DEEP_PAYOUT_MODELS,
@@ -74,13 +77,18 @@ export const BuildSheet = ({
   const wanted = picked ?? sent?.type ?? wantedBuild;
   const option = options?.find((candidate) => candidate.category === wanted);
   const sending = sent !== undefined;
+  const [turned, setTurned] = useState(0);
+  const turns = option !== undefined && !isNaturePlace(option.category);
+  const facing = turns ? (sent?.facing ?? turned) : 0;
+  const turn = turns && !sending ? () => setTurned((facing + 1) % HEX_EDGES) : undefined;
+  useTurnKey(turn);
   const mode = useGameModeConfig();
   const names = usePlayerNames();
   const realmInfo = useMemo(
     () => getRealmInfo(safeInteger(realm.entity_id), facts.store, names.text),
     [realm.entity_id, facts, names],
   );
-  useBuildingGhost(option?.category, [plot]);
+  useBuildingGhost(option?.category, [plot], facing);
 
   // Until the realm's research is known, no building's tier or price is.
   if (!options) return null;
@@ -96,6 +104,7 @@ export const BuildSheet = ({
         realmId,
         type: option.category,
         plots: [plot],
+        facing,
         from: { isOpen: () => isPlotSelected(realmId, plot), close: onClose },
       });
     } catch (error) {
@@ -126,6 +135,8 @@ export const BuildSheet = ({
       onChoose={(key) => setPicked(Number(key) as BuildingType)}
       refusal={option && standing(option)}
       sending={sending}
+      boost={option && readPlotBoost(facts.store, realm, plot, option.category)}
+      onTurn={turn}
       onBuild={() => option && void build(option)}
       onClose={onClose}
     />

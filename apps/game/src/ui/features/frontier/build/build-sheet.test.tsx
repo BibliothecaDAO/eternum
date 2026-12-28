@@ -101,7 +101,11 @@ describe("the build sheet", () => {
     expect(build()).toBeUndefined();
 
     act(() => card("Barracks").click());
-    expect(useUIStore.getState().previewBuilding).toEqual({ type: BuildingType.ResourceKnightT1, plots: [plot] });
+    expect(useUIStore.getState().previewBuilding).toEqual({
+      type: BuildingType.ResourceKnightT1,
+      plots: [plot],
+      facing: 0,
+    });
     act(() => card("Farm").click());
     expect(build()).toBeDefined();
 
@@ -172,8 +176,8 @@ describe("the build sheet", () => {
     expect(placeBuildings).toHaveBeenCalledTimes(1);
     // The sheet is gone, as it always was once the building left; the plot still shows what is being built.
     expect(host.querySelector("section")).toBeNull();
-    expect(ghost()).toEqual({ type: BuildingType.ResourceWheat, plots: [plot] });
-    expect(inFlight("plot", "7:11,10")).toEqual({ type: BuildingType.ResourceWheat, plots: [plot] });
+    expect(ghost()).toEqual({ type: BuildingType.ResourceWheat, plots: [plot], facing: 0 });
+    expect(inFlight("plot", "7:11,10")).toEqual({ type: BuildingType.ResourceWheat, plots: [plot], facing: 0 });
     await settle({ hash: "0x1", block: 9, status: "SUCCEEDED" });
     expect(ghost()).toBeNull();
     expect(inFlight("plot", "7:11,10")).toBeUndefined();
@@ -315,6 +319,30 @@ describe("the build sheet", () => {
     });
   });
 
+  it("turns the ghost by the button and by R, builds on that side, and never turns a place of nature", async () => {
+    const { placeBuildings, build, pick, draw, plot, host, unmount, settle } = buildInFlight();
+    const turn = () => buttonSeen(host, words.turn);
+    const pressR = () => act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "r" })));
+    act(() => turn()!.click());
+    expect(ghost()).toEqual({ type: BuildingType.ResourceWheat, plots: [plot], facing: 1 });
+    pressR();
+    expect(ghost()?.facing).toBe(2);
+    for (let press = 0; press < 5; press++) pressR();
+    expect(ghost()?.facing).toBe(1);
+    pick("Pond");
+    expect(turn()).toBeUndefined();
+    pressR();
+    expect(ghost()).toEqual({ type: BuildingType.Pond, plots: [plot], facing: 0 });
+    pick("Farm");
+    await act(async () => build()!.click());
+    expect(placeBuildings).toHaveBeenCalledWith(expect.objectContaining({ hexes: [plot], facing: 1 }));
+    draw(true);
+    expect(ghost()?.facing).toBe(1);
+    expect(turn()).toBeUndefined();
+    await settle({ hash: "0x1", block: 9, status: "SUCCEEDED" });
+    unmount();
+  });
+
   const fact = (key: string, model: string, value: Record<string, unknown>) => ({ model, key, value });
   const labor = (store: ReturnType<typeof realmBoard>["store"], amount: bigint) =>
     store.applyFacts([
@@ -365,6 +393,45 @@ describe("the build sheet", () => {
     expect(pressedOn(later)).toEqual(["Workshop"]);
     expect(later.build()?.disabled).toBe(false);
     later.close();
+  });
+
+  it("says before Build what the plot gives a farm and what a pond there would give its neighbours", () => {
+    const { store, realm } = realmBoard();
+    const stand = (col: number, row: number, category: BuildingType) =>
+      fact(`0xb${col}${row}`, "Building", {
+        game_id: 1,
+        structure_id: "7",
+        inner_col: col,
+        inner_row: row,
+        category,
+        paused: false,
+        labor_paid: "0",
+      });
+    const gainOf = (place: BuildingType) =>
+      store.require("NatureRules", { game_id: 1 }).gains.find((gain) => gain.place === place)!;
+    const pond = gainOf(BuildingType.Pond);
+    const boost = (sheet: ReturnType<typeof open>) => sheet.host.querySelector("[data-build-boost]")?.textContent;
+    const pickIn = (sheet: ReturnType<typeof open>, category: BuildingType) =>
+      act(() => sheet.card(buildingName(category, true)).click());
+
+    const bare = open(store, realm);
+    pickIn(bare, pond.building);
+    expect(boost(bare)).toBeUndefined();
+    pickIn(bare, BuildingType.Pond);
+    expect(boost(bare)).toBe(words.plotGives(`${pond.gain_bps / 100}%`, 0));
+    bare.close();
+
+    store.applyFacts([stand(12, 10, pond.building)] as never);
+    const beside = open(store, realm);
+    pickIn(beside, BuildingType.Pond);
+    expect(boost(beside)).toBe(words.plotGives(`${pond.gain_bps / 100}%`, 1));
+    beside.close();
+
+    store.applyFacts([stand(12, 10, BuildingType.Pond)] as never);
+    const watered = open(store, realm);
+    pickIn(watered, pond.building);
+    expect(boost(watered)).toBe(words.plotGets(`${pond.gain_bps / 100}%`));
+    watered.close();
   });
 
   it("groups every building by what it makes, each locked one saying the rank it needs", () => {

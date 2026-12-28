@@ -7,6 +7,7 @@ export interface PlaceBuildingsInput {
   structureId: ID;
   buildingType: BuildingType;
   hexes: HexPosition[];
+  facing: number;
 }
 
 export interface BuildingSlotInput {
@@ -22,6 +23,7 @@ export const placeBuildings = async (client: ActionClient, input: PlaceBuildings
     input.structureId,
     input.buildingType,
     input.hexes,
+    input.facing,
   );
 
 export const raiseBuilding = async (client: ActionClient, input: BuildingSlotInput): Promise<PlaceBuildingResult> =>

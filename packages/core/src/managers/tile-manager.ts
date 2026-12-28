@@ -80,6 +80,7 @@ export class TileManager {
           category,
           resource: getProducedResource(category),
           paused: value.paused,
+          facing: this.getFacing({ col, row }),
           tier: buildingTypeTier(this.store, this.gameId, this.structure.entity_id, category),
           structureType: null,
           pending: false,
@@ -98,6 +99,17 @@ export class TileManager {
       inner_row: hexCoords.row,
     });
 
+  private getFacing({ col, row }: HexPosition): number {
+    const facing = this.store.requireOrAbsent("BuildingFacing", {
+      game_id: this.gameId,
+      structure_id: this.structure.entity_id,
+      inner_col: col,
+      inner_row: row,
+    });
+    if (!facing.known) throw new Error(`The side building ${col},${row} faces is not synchronized`);
+    return facing.known.facing;
+  }
+
   isHexOccupied = (hexCoords: HexPosition) => {
     const building = this.getBuilding(hexCoords);
     return building !== undefined && building.category !== BuildingType.None;
@@ -110,6 +122,7 @@ export class TileManager {
     structureEntityId: ID,
     buildingType: BuildingType,
     hexes: HexPosition[],
+    facing: number,
   ) => {
     if (hexes.some((hex) => this.isHexOccupied(hex))) {
       throw new OccupiedSpaceError();
@@ -127,6 +140,7 @@ export class TileManager {
       return await this.systemCalls.create_building({
         ...building,
         directions: getDirectionsArray([BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]], [hex.col, hex.row]),
+        facing,
       });
     } catch (error) {
       console.error(error);

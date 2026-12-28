@@ -11,7 +11,7 @@ import { worldOrigin } from "@/three/world-origin";
 import { holdPartHeadings } from "../structures/held-heading";
 import { frontierPaintedBuildingPath, tieredBuildingFamily } from "../structures/frontier-painted-buildings";
 import { buildingTypeTier, raisedLineOf, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
-import { isNaturePlace, natureJoins, type StandingBuilding } from "../structures/nature-joins";
+import { isNaturePlace, natureJoins } from "../structures/nature-joins";
 import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
 import { realmCastleKitPath, realmViewSource, realmWallKitPath } from "../structures/realm-view-kit";
@@ -179,6 +179,7 @@ interface HexceptionBuilding {
   col: number;
   matrix: Matrix4;
   paused: boolean;
+  facing: number;
   pending?: boolean;
   resource?: ResourcesIds;
   row: number;
@@ -411,7 +412,7 @@ export default class HexceptionScene extends HexagonScene {
             preview.setBuildingPlaces(
               building.plots.map((plot) => ({
                 position: this.interactiveHexManager.surfacePosition(plot),
-                turnY: buildingTurnY({ ...plot, category: building.type }),
+                turnY: buildingTurnY(building.facing),
               })),
             );
             this.renderPlotLights();
@@ -1207,12 +1208,12 @@ export default class HexceptionScene extends HexagonScene {
     };
   }
 
-  private createBuildingMatrix(standing: StandingBuilding): Matrix4 {
+  private createBuildingMatrix(standing: HexPosition & Pick<HexceptionBuilding, "facing">): Matrix4 {
     const building = new Object3D();
     const worldPosition = localHexPosition(standing);
     building.position.copy(worldPosition);
     building.scale.set(HEX_SIZE, HEX_SIZE, HEX_SIZE);
-    building.rotation.y = buildingTurnY(standing);
+    building.rotation.y = buildingTurnY(standing.facing);
     building.updateMatrix();
     return building.matrix.clone();
   }
@@ -1457,6 +1458,7 @@ export default class HexceptionScene extends HexagonScene {
       selection.group === BUILDINGS_GROUPS.REALMS ? (selection.tierPath ?? "base") : "base",
       building.resource ?? "none",
       building.pending ? "pending" : "ready",
+      `facing${building.facing}`,
       `joins${selection.joins ?? 0}`,
       `tier${building.tier ?? 1}`,
     ].join(":");
@@ -1862,6 +1864,7 @@ export default class HexceptionScene extends HexagonScene {
         category: BuildingType[this.centerBuildingCategory(structureType, realmId)],
         resource: undefined,
         paused: false,
+        facing: 0,
       });
     }
     return existingBuildings;

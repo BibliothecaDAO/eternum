@@ -6,6 +6,8 @@ export * from "./army-relics";
 export * from "./biome";
 export * from "./buildings";
 export * from "./building-line";
+export * from "./realm-plots";
+export * from "./plot-boost";
 export * from "./building-copy-cost";
 export * from "./canonical-realm";
 export * from "./castle-reach";

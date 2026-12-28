@@ -15,6 +15,7 @@ const farm = (plot = { col: 11, row: 10 }) => ({
   realmId: 7,
   type: BuildingType.ResourceWheat,
   plots: [plot],
+  facing: 4,
 });
 
 beforeEach(() => {
@@ -35,6 +36,7 @@ it("holds a plot until the game applied its building: a second send to it sends 
   await vi.waitFor(() => expect(client.outcome).toHaveBeenCalledOnce());
   expect(await sendBuilding(farm())).toBeNull();
   expect(client.place).toHaveBeenCalledOnce();
+  expect(client.place).toHaveBeenCalledWith(expect.objectContaining({ hexes: [{ col: 11, row: 10 }], facing: 4 }));
   applied();
   expect(await first).toBe("0xb1");
   client.outcome.mockResolvedValueOnce({ status: "SUCCEEDED" });

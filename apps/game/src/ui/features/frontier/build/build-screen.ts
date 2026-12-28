@@ -13,6 +13,7 @@ import { type BaneCut, cutFigure } from "../frame/bane-cut";
 import { pricesOf } from "../sites/site-card-screen";
 import { verbFoot } from "../verb-foot";
 import type { BuildGroup } from "./build-options";
+import type { PlotBoost } from "@bibliothecadao/eternum";
 
 export interface BuildTile {
   key: string;
@@ -41,6 +42,8 @@ export interface BuildScreen {
   refusal: Refusal | undefined;
   sending: boolean;
   onChoose: (key: string) => void;
+  boost?: PlotBoost;
+  onTurn?: () => void;
   onBuild: () => void;
   onClose: () => void;
 }
@@ -71,7 +74,7 @@ export const buildScreen = (view: BuildScreen, { look, width, height }: FrameSpa
     maxHeight: height,
     attributes: { "data-build-sheet": "" },
     body: [buildGroups(view, width - left - right, look)],
-    note: chosen && foot && chosenNote(chosen, foot.note, view.bane, look),
+    note: chosen && foot && chosenNote(chosen, foot.note, view, look),
     actions: foot?.actions,
   });
 };
@@ -199,12 +202,18 @@ const madeRate = (
     { gap: 2, align: "center" },
   );
 
-const chosenNote = (tile: BuildTile, costOrRefusal: UiBox, bane: BaneCut | null, look: HudLook): UiBox => {
+const chosenNote = (
+  tile: BuildTile,
+  costOrRefusal: UiBox,
+  { bane, boost }: Pick<BuildScreen, "bane" | "boost">,
+  look: HudLook,
+): UiBox => {
   const { type, tone } = look;
   return column(
     [
       text(tile.name, type.strong, tone.ink),
       whatItDoes(tile, bane, look),
+      boost && plotBoost(boost, look),
       tile.standing.kind === "price" &&
         tile.standing.raised !== undefined &&
         text(tile.standing.raised, type.label, tone.warn, { shrink: true }),
@@ -212,6 +221,19 @@ const chosenNote = (tile: BuildTile, costOrRefusal: UiBox, bane: BaneCut | null,
     ],
     { gap: 2, grow: 1, element: { tag: "div", attributes: { "data-build-chosen": "" } } },
   );
+};
+
+const plotBoost = (boost: PlotBoost, { type, tone }: HudLook): UiNode => {
+  const wasted = boost.kind === "gives" && boost.buildings === 0;
+  return text(boostLine(boost), type.label, wasted ? tone.warn : tone.good, {
+    shrink: true,
+    element: { tag: "span", attributes: { "data-build-boost": boost.kind } },
+  });
+};
+
+const boostLine = (boost: PlotBoost): string => {
+  const percent = `${boost.bps / 100}%`;
+  return boost.kind === "gets" ? words.plotGets(percent) : words.plotGives(percent, boost.buildings);
 };
 
 const raisedMark = (raised: string, { type, tone }: HudLook): UiNode =>
@@ -229,7 +251,7 @@ const whatItDoes = ({ makes, does }: BuildTile, bane: BaneCut | null, look: HudL
     { element: { tag: "span", attributes: { "data-build-does": "" } } },
   );
 
-const buildFoot = ({ standing }: BuildTile, { refusal, sending, onBuild }: BuildScreen, look: HudLook) =>
+const buildFoot = ({ standing }: BuildTile, { refusal, sending, onTurn, onBuild }: BuildScreen, look: HudLook) =>
   verbFoot(
     {
       word: words.build,
@@ -237,6 +259,7 @@ const buildFoot = ({ standing }: BuildTile, { refusal, sending, onBuild }: Build
       refusal,
       busy: sending ? words.building : undefined,
       press: onBuild,
+      beside: onTurn && { word: words.turn, icon: "refresh", press: onTurn },
     },
     look,
   );

@@ -1,6 +1,13 @@
 import { words } from "@/ui/design-system/kit/words";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
-import { buildingOutputLevel, doctrineBps, getBuildingQuantity, readBoonPercentAt } from "@bibliothecadao/eternum";
+import {
+  buildingOutputLevel,
+  doctrineBps,
+  getBuildingQuantity,
+  readBoard,
+  readBoonPercentAt,
+  touchingOn,
+} from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BUILDINGS_CENTER,
@@ -8,7 +15,6 @@ import {
   castleLaborScale,
   formatCount,
   formatRate,
-  getNeighborHexes,
   RESOURCE_PRECISION,
   ResourcesIds,
 } from "@bibliothecadao/types";
@@ -56,19 +62,16 @@ const standingRate = (
   now: number,
 ): number | undefined => {
   const category = storeBuilding(madeStore(resource));
-  const plots = [...store.inGame("Building", realm.game_id)]
-    .filter(({ structure_id }) => structure_id === realm.entity_id)
-    .map((building) => ({ col: building.inner_col, row: building.inner_row, category: building.category }));
-  const board = new Map(plots.map((plot) => [plotKey(plot), plot.category]));
-  const standing = plots.filter((plot) => plot.category === category && plotKey(plot) !== CASTLE_PLOT);
+  const board = readBoard(store, realm);
+  const standing = [...board.values()].filter((plot) => plot.category === category && plotKey(plot) !== CASTLE_PLOT);
   if (standing.length !== standingBuildings(store, safeInteger(realm.entity_id), category)) return undefined;
-  const rates = standing.map(({ col, row }) =>
+  const rates = standing.map((plot) =>
     buildingRate(
       store,
       realm,
       resource,
       now,
-      getNeighborHexes(col, row).flatMap((beside) => board.get(plotKey(beside)) ?? []),
+      touchingOn(board, plot).map((beside) => beside.category),
     ),
   );
   return rates.reduce<number | undefined>(

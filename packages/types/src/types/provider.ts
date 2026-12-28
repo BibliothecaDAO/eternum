@@ -35,6 +35,7 @@ export interface CreateBuildingProps extends SystemSigner {
   entity_id: BigNumberish;
   directions: BigNumberish[];
   building_category: BuildingType;
+  facing: number;
 }
 
 export interface PlaceBuildingsProps extends SystemSigner {

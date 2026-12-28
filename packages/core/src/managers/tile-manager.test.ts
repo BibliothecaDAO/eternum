@@ -18,9 +18,13 @@ const setup = ({ occupied = false, commands = ["CreateBuilding"] as NativeComman
   } as unknown as NativeFactStore;
   const manager = TileManager.forStructure(store, { create_building, place_buildings } as unknown as SystemCalls, 1);
   const place = () =>
-    manager.placeBuildings({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ResourceWheat, [
-      { col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] },
-    ]);
+    manager.placeBuildings(
+      { address: "0xabc" } as GameplayAccount,
+      1,
+      BuildingType.ResourceWheat,
+      [{ col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] }],
+      0,
+    );
   return { create_building, place_buildings, place, manager };
 };
 
@@ -42,7 +46,7 @@ it("orders several places in one list where the game takes a list of places", as
     { col: 11, row: 10 },
     { col: 9, row: 10 },
   ];
-  await manager.placeBuildings({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ResourceWheat, hexes);
+  await manager.placeBuildings({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ResourceWheat, hexes, 0);
   expect(place_buildings).toHaveBeenCalledWith(
     expect.objectContaining({
       places: [
@@ -89,23 +93,32 @@ it("draws Farms, Workshops and Barracks at their research's level", () => {
           model === "Building" && key.inner_col === BUILDINGS_CENTER[0] && key.inner_row === BUILDINGS_CENTER[1]
             ? { inner_col: key.inner_col, inner_row: key.inner_row, category, paused: false }
             : undefined,
-        requireOrAbsent: (_model: string, key: { row: number }) => ({ known: { level: key.row === row ? tier : 0 } }),
+        requireOrAbsent: (model: string, key: { row: number }) => ({
+          known: model === "BuildingFacing" ? { facing: 2 } : { level: key.row === row ? tier : 0 },
+        }),
       } as unknown as NativeFactStore;
       const manager = TileManager.forStructure(store, {} as SystemCalls, 1);
-      expect(manager.existingBuildings()).toEqual([expect.objectContaining({ category, tier: Math.max(1, tier) })]);
+      expect(manager.existingBuildings()).toEqual([
+        expect.objectContaining({ category, facing: 2, tier: Math.max(1, tier) }),
+      ]);
     }
   }
 });
 
-it("builds a Scout producer without buying Scouting research", async () => {
+it("builds a Scout producer on the side asked, without buying Scouting research", async () => {
   const { manager, create_building } = setup();
-  await manager.placeBuildings({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ScoutsLodge, [
-    { col: 11, row: 10 },
-  ]);
+  await manager.placeBuildings(
+    { address: "0xabc" } as GameplayAccount,
+    1,
+    BuildingType.ScoutsLodge,
+    [{ col: 11, row: 10 }],
+    5,
+  );
   expect(create_building).toHaveBeenCalledWith({
     signer: { address: "0xabc" },
     entity_id: 1,
     directions: expect.any(Array),
     building_category: BuildingType.ScoutsLodge,
+    facing: 5,
   });
 });

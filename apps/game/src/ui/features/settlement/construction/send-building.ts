@@ -24,22 +24,25 @@ export const sendBuilding = ({
   realmId,
   type,
   plots,
+  facing,
   from,
 }: {
   realmId: number;
   type: BuildingType;
   plots: HexPosition[];
+  facing: number;
   from?: SentFrom;
 }): Promise<string | null> =>
   sendOnce(
     "plot",
     plotKey(realmId, ...plots),
-    { type, plots: plots.map(({ col, row }) => ({ col, row })) },
+    { type, plots: plots.map(({ col, row }) => ({ col, row })), facing },
     async () => {
       const sent = await requireActiveGameClient().actions.placeBuildings({
         structureId: realmId,
         buildingType: type,
         hexes: plots,
+        facing,
       });
       if (from?.isOpen()) from.close();
       return sent;
@@ -47,6 +50,6 @@ export const sendBuilding = ({
   );
 
 export const sendRaise = ({ realmId, to, plot }: { realmId: number; to: BuildingType; plot: HexPosition }) =>
-  sendOnce("plot", plotKey(realmId, plot), { type: to, plots: [plot] }, () =>
+  sendOnce("plot", plotKey(realmId, plot), { type: to, plots: [plot], facing: 0 }, () =>
     requireActiveGameClient().actions.raiseBuilding({ structureId: realmId, hex: plot }),
   );

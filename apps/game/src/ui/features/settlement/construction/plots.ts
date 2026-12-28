@@ -74,14 +74,14 @@ export const useOpenPlot = (realm: Realm | null): HexPosition | null => {
   return open && tapped ? { col: tapped.innerCol, row: tapped.innerRow } : null;
 };
 
-export const useBuildingGhost = (category: BuildingType | undefined, plots: HexPosition[]) => {
+export const useBuildingGhost = (category: BuildingType | undefined, plots: HexPosition[], facing: number) => {
   const setPreviewBuilding = useUIStore((state) => state.setPreviewBuilding);
   const key = plots.map(({ col, row }) => `${col},${row}`).join(";");
   useEffect(() => {
     if (category === undefined || key === "") return;
-    setPreviewBuilding({ type: category, plots: plotsOfKey(key) });
+    setPreviewBuilding({ type: category, plots: plotsOfKey(key), facing });
     return () => setPreviewBuilding(null);
-  }, [category, key, setPreviewBuilding]);
+  }, [category, key, facing, setPreviewBuilding]);
 };
 
 const plotsOfKey = (key: string): HexPosition[] =>

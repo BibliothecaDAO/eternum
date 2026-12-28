@@ -591,6 +591,7 @@ export class EternumProvider extends EventEmitter {
           directions: props.directions,
           category: props.building_category,
           use_simple: true,
+          facing: props.facing,
         },
       },
       TransactionType.CREATE_BUILDING,
