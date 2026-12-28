@@ -658,10 +658,18 @@ describe("collectBrowserErrors", () => {
     expect(
       collectBrowserErrors("", "[warn] [WorldmapScene] Manager updates timed out: army, structure\n[log] ready"),
     ).toEqual(["[warn] [WorldmapScene] Manager updates timed out: army, structure"]);
-    expect(collectBrowserErrors("uncaught failure", "[error] shader failed")).toEqual([
+    const printed = (...errors) => JSON.stringify({ success: true, data: { errors } });
+    expect(collectBrowserErrors(printed({ text: "uncaught failure" }), "[error] shader failed")).toEqual([
       "uncaught failure",
       "[error] shader failed",
     ]);
+  });
+
+  it("names each page error on one line, and one without words by all the browser says of it", () => {
+    const wordless = { text: "", url: "https://game/main.js", line: 7 };
+    const printed = JSON.stringify({ data: { errors: [{ text: "TypeError: no pet\n  at card" }, wordless] } });
+    expect(collectBrowserErrors(printed, "")).toEqual(["TypeError: no pet at card", JSON.stringify(wordless)]);
+    expect(collectBrowserErrors("", "")).toEqual([]);
   });
 
   it("leaves out what the client logged for a failure a step provoked, and only that", () => {

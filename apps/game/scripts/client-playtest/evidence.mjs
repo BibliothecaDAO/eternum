@@ -746,7 +746,9 @@ export function collectBrowserErrors(browserErrors, consoleOutput, provoked = []
   const consoleFailures = parseLines(consoleOutput).filter((line) => /\[error\]|manager.*timed? out/i.test(line));
   // A step that provokes a failure (a refused order) records what the client logged for it; that is its outcome.
   const provokedLines = new Set(provoked);
-  return [...new Set([...parseLines(browserErrors), ...consoleFailures])].filter((line) => !provokedLines.has(line));
+  return [...new Set([...pageErrorLines(browserErrors), ...consoleFailures])].filter(
+    (line) => !provokedLines.has(line),
+  );
 }
 
 /**
@@ -968,6 +970,11 @@ function describeRun(result, reason) {
   const label = [result.rendererMode, result.iteration ? `#${result.iteration}` : null].filter(Boolean).join(" ");
   return `${label || "run"}: ${reason}`;
 }
+
+const pageErrorLines = (printed) =>
+  JSON.parse(printed || '{"data":{"errors":[]}}').data.errors.map(
+    (error) => parseLines(error.text).join(" ") || JSON.stringify(error),
+  );
 
 function parseLines(raw) {
   return String(raw ?? "")
