@@ -4,7 +4,6 @@ import {
   BUILD_BARRACKS_STEP,
   HUD_WORDS,
   LAB_CHAIN_LENGTH,
-  NEIGHBOUR_RING,
   SHEET_NAME,
   VEIL,
   armyEntered,
@@ -53,7 +52,7 @@ const LESSON = `JSON.stringify((() => {
 })())`;
 const LESSONS_SEEN = `JSON.stringify(Object.keys(localStorage).filter((key) => key.startsWith("eternum:opening:")).flatMap((key) => JSON.parse(localStorage.getItem(key)).seen))`;
 const reachesTheMap = (x, y) => `document.elementFromPoint(${x}, ${y})?.id === "main-canvas"`;
-const LIT_TILES = `JSON.stringify((window.__eternumMapSelection?.litTiles?.() ?? []).filter(({ x, y }) => ${reachesTheMap("x", "y")}).map(({ x, y }) => [Math.round(x - innerWidth / 2), Math.round(y - innerHeight / 2)]))`;
+const LIT_EXPLORES = `JSON.stringify((window.__eternumMapSelection?.litExplores?.() ?? []).filter(({ x, y }) => ${reachesTheMap("x", "y")}).map(({ x, y }) => [Math.round(x - innerWidth / 2), Math.round(y - innerHeight / 2)]))`;
 const isOnTheMap = (browser, [dx, dy]) =>
   browser.read(reachesTheMap(VIEWPORT.width / 2 + dx, VIEWPORT.height / 2 + dy));
 const FIRST_SITE = `JSON.stringify((() => {
@@ -105,32 +104,41 @@ const armyKeptAndToldWhy = ({ played }) =>
     ? completed(played)
     : failed("a dark tile out of reach must say it is too far and keep the army picked", played);
 
+async function litExplores(browser) {
+  if (!selectedArmy(browser)) await focusTheArmyFromItsDock(browser);
+  await readUntil(
+    () => selectedArmy(browser),
+    (army) => army?.orders > 0,
+    ANSWER_WAIT_MS,
+  );
+  await cameraAtRest(browser);
+  return browser.read(LIT_EXPLORES);
+}
+
+async function exploreAt(browser, target) {
+  const before = browser.read(LAB_CHAIN_LENGTH);
+  if (onADesktop()) browser.rightClick(target);
+  else {
+    browser.tap(target);
+    browser.tap(target);
+  }
+  const sent = await answered(browser, before);
+  return sent - before;
+}
+
 async function exploreTheLitTiles({ browser, extraScreenshot }) {
   const startedAt = Date.now();
   const lesson = await lessonIs(browser, "explore");
   if (lesson?.moment !== "explore") return { lesson, reveals: [], tiles: 0 };
   const reveals = [];
   for (let tiles = 1; tiles <= MOST_TILES; tiles += 1) {
-    if (!selectedArmy(browser)) await focusTheArmyFromItsDock(browser);
-    await readUntil(
-      () => selectedArmy(browser),
-      (army) => army?.orders > 0,
-      ANSWER_WAIT_MS,
-    );
-    await cameraAtRest(browser);
-    const lit = browser.read(LIT_TILES);
+    const lit = await litExplores(browser);
     const target = lit[0];
     if (tiles === 1 || !target) extraScreenshot(`lit-${tiles}`);
     if (!target) return { lesson, reveals, lit, stuck: true };
-    const before = browser.read(LAB_CHAIN_LENGTH);
-    if (onADesktop()) browser.rightClick(target);
-    else {
-      browser.tap(target);
-      browser.tap(target);
-    }
-    const sent = await answered(browser, before);
-    reveals.push({ target, lit: lit.length, sent: sent - before });
-    if (sent === before) return { lesson, reveals, stuck: true };
+    const sent = await exploreAt(browser, target);
+    reveals.push({ target, lit: lit.length, sent });
+    if (!sent) return { lesson, reveals, stuck: true };
     if (browser.read(FIRST_SITE)) break;
   }
   const found = await lessonIs(browser, "explore", "completed");
@@ -354,28 +362,10 @@ const questClaimed = ({ played }) =>
 async function exploreToTheSpire(context) {
   const { browser } = context;
   browser.press("Escape");
-  const reveals = [];
-  for (const target of NEIGHBOUR_RING) {
-    if (!selectedArmy(browser)) await focusTheArmyFromItsDock(browser);
-    await cameraAtRest(browser);
-    const at = armyOnScreen(browser, selectedArmy(browser).id);
-    const tile = [at[0] + target[0], at[1] + target[1]];
-    if (!isOnTheMap(browser, tile)) continue;
-    const before = browser.read(LAB_CHAIN_LENGTH);
-    if (onADesktop()) browser.rightClick(tile);
-    else {
-      browser.tap(tile);
-      browser.tap(tile);
-    }
-    const length = await readUntil(
-      () => browser.read(LAB_CHAIN_LENGTH),
-      (sent) => sent > before,
-      3_000,
-    );
-    reveals.push({ tile, sent: length - before });
-    if (browser.read(SPIRE_FOUND)) break;
-  }
-  return { reveals, found: browser.read(SPIRE_FOUND), lesson: browser.read(LESSON) };
+  const lit = await litExplores(browser);
+  const target = lit[0];
+  const sent = target ? await exploreAt(browser, target) : 0;
+  return { target, lit, sent, found: browser.read(SPIRE_FOUND), lesson: browser.read(LESSON) };
 }
 
 const spireOnTheMap = ({ played }) =>

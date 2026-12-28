@@ -3908,7 +3908,12 @@ export default class WorldmapScene extends WarpTravel {
     );
 
     this.litHexes = highlightedHexes.map(({ hex }) => hex);
-    publishMapSelection({ litTiles: () => this.litTilesOnScreen() });
+    publishMapSelection({
+      litExplores: () =>
+        highlightedHexes
+          .filter(({ actionType }) => actionType === ActionType.Explore)
+          .map(({ hex }) => projectHexToScreen(hex, this.camera)),
+    });
     this.updateEntityActionPaths(paths, actionPaths.getRefusals());
     this.highlightHexManager.highlightHexes(highlightedHexes, this.landEdgesOf(selectedEntityId, highlightedHexes));
     this.applyContextualHoverPalette(this.previouslyHoveredHex ?? null);

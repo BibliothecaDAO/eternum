@@ -183,6 +183,7 @@ export const OPENING = {
     parts: [],
     reachedWhen: (ctx) => ctx.besideSurfaceSpire || ctx.inVeil,
     showsWhen: (ctx) => ctx.inVeil,
+    comesFirstWhen: (ctx) => ctx.inVeil,
     completesWhen: (ctx) => ctx.hasBeatenBoss,
     actsWhen: (rules) => canWin(rules.veil?.boss),
   },

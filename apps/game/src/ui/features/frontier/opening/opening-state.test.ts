@@ -136,7 +136,12 @@ it("keeps the Surface crossing on the map while other lessons continue", () => {
   expect(step({ ...beside, hasFoundEnemy: true, enemyStands: true }, null)).toBe("attack");
   expect(step(exploring, "spire")).toBe("explore");
   expect(step(beside, "explore", ["spire"])).toBe("explore");
-  expect(step({ ...beside, inVeil: true, dailyQuestClaimable: true }, "daily-quest")).toBe("daily-quest");
+  const inVeil = { ...beside, inVeil: true, hasWellLore: true, canResearch: true, dailyQuestClaimable: true };
+  for (const reminder of ["well-lore", "essence", "daily-quest"] as const) {
+    expect(step({ ...inVeil, inVeil: false }, reminder)).toBe(reminder);
+    expect(step(inVeil, reminder)).toBe("spire");
+    expect(step(inVeil, reminder, ["spire"])).toBe(reminder);
+  }
 });
 
 it("does not show the Veil spire lesson when the army is in Hollow at the Hollow Spire", () => {
