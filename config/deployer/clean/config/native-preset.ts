@@ -189,6 +189,19 @@ function buildNatureRules(gains: NonNullable<ReturnType<typeof nativePresetForId
   return { gains: gains.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })) };
 }
 
+function buildPlaceRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["placeRules"]>) {
+  return {
+    far_bps: rules.farBps,
+    copy_bps: rules.copyBps,
+    likings: rules.likings.map(({ place, neighbour, liked, stepBps }) => ({
+      place,
+      neighbour,
+      liked,
+      step_bps: stepBps,
+    })),
+  };
+}
+
 function buildStructures(config: Config, preset: ReturnType<typeof nativePresetForId>) {
   const precision = config.resources.resourcePrecision;
   const board = preset.board;
@@ -215,6 +228,10 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
     nature_rules: new CairoOption<ReturnType<typeof buildNatureRules>>(
       preset.natureGains === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
       preset.natureGains === null ? undefined : buildNatureRules(preset.natureGains),
+    ),
+    place_rules: new CairoOption<ReturnType<typeof buildPlaceRules>>(
+      preset.placeRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.placeRules === null ? undefined : buildPlaceRules(preset.placeRules),
     ),
     buildings: buildingIds.map((category: number) => {
       // Essence is mine-only, and only a realm board has training buildings; legacy presets have no storehouse recipe.

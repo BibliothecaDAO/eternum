@@ -80,6 +80,25 @@ const natureGains = Object.entries(seasonOneDesign.buildings.natureGainPercent).
   })),
 );
 
+const PLACE_NEIGHBOURS = { castle: research.CASTLE_NEIGHBOUR, edge: research.EDGE_NEIGHBOUR } as const;
+
+const placeRules = {
+  farBps: seasonOneDesign.buildings.placeRules.farPercent * 100,
+  copyBps: seasonOneDesign.buildings.placeRules.copyPercent * 100,
+  likings: Object.entries(seasonOneDesign.buildings.placeRules.likings).flatMap(
+    ([place, { likes, dislikes, stepPercent }]) => {
+      const rowsOf = (neighbours: typeof likes, liked: boolean) =>
+        neighbours.map((neighbour) => ({
+          place: Number(place),
+          neighbour: typeof neighbour === "string" ? PLACE_NEIGHBOURS[neighbour] : neighbour,
+          liked,
+          stepBps: stepPercent * 100,
+        }));
+      return [...rowsOf(likes, true), ...rowsOf(dislikes, false)];
+    },
+  ),
+};
+
 export const frontierPreset = {
   orderAspects: [],
   deep: null,
@@ -138,6 +157,7 @@ export const frontierPreset = {
   },
   researchRules,
   natureGains,
+  placeRules,
   labor: { amount: 1000, campaignEssence: 0, goldenAmount: 1000, goldenEssence: 0 },
   // Daily chest prices cannot exceed 50 LORDS per share.
   chests: {

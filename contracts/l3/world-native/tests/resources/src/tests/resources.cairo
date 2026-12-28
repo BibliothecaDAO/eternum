@@ -271,7 +271,7 @@ fn stopping_the_last_producer_settles_it_and_clears_its_clock() {
     let before = held(d, home, 2);
     start_producing(d, home, 2, 2, 20, FIXTURE_START + 10);
     let mut spy = spy_events();
-    stop_producing(d, home, 2, 2, FIXTURE_START + 20);
+    stop_producing(d, home, 2, FIXTURE_START + 20);
     assert_eq!(held(d, home, 2), before + 20);
     assert_eq!(resources(d).resource_production(slot(home, 2)), Default::default());
     let events = spy.get_events().emitted_by(d.games);
@@ -308,9 +308,9 @@ fn start_producing(d: Deployment, home: ResourceKey, resource_type: u8, rate: u6
     stop_cheat_caller_address(d.games);
 }
 
-fn stop_producing(d: Deployment, home: ResourceKey, resource_type: u8, rate: u64, at: u64) {
+fn stop_producing(d: Deployment, home: ResourceKey, resource_type: u8, at: u64) {
     start_cheat_caller_address(d.games, d.games);
-    resources(d).stop_production(home, resource_type, rate, at, context(d, home));
+    resources(d).set_production(home, resource_type, 0, 0, at, context(d, home));
     stop_cheat_caller_address(d.games);
 }
 

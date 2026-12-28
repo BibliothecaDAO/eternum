@@ -82,6 +82,7 @@ const FRONTIER_BUILDING_NAMES = {
   [BuildingType.Orchard]: { one: "Orchard", other: "Orchards" },
   [BuildingType.Grove]: { one: "Grove", other: "Groves" },
   [BuildingType.Pasture]: { one: "Pasture", other: "Pastures" },
+  [BuildingType.Tavern]: { one: "Tavern", other: "Taverns" },
 } as const satisfies Partial<Record<BuildingType, PluralForms>>;
 
 const LAYER_NAMES = ["Surface", "Veil", "Hollow", "Deep"] as const;
@@ -352,6 +353,7 @@ const BUILDING_NAMES = {
   [BuildingType.Orchard]: FRONTIER_BUILDING_NAMES[BuildingType.Orchard].one,
   [BuildingType.Grove]: FRONTIER_BUILDING_NAMES[BuildingType.Grove].one,
   [BuildingType.Pasture]: FRONTIER_BUILDING_NAMES[BuildingType.Pasture].one,
+  [BuildingType.Tavern]: FRONTIER_BUILDING_NAMES[BuildingType.Tavern].one,
 } as const satisfies Record<BuildingType, string>;
 
 const REALM_LEVEL_NAMES = {

@@ -5,10 +5,11 @@ import {
   doctrineBps,
   getBuildingQuantity,
   readBoard,
+  type PlacesAround,
+  placesAround,
   readBoonPercentAt,
-  touchingOn,
 } from "@bibliothecadao/eternum";
-import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { playsToday, safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BUILDINGS_CENTER,
   BuildingType,
@@ -65,14 +66,9 @@ const standingRate = (
   const board = readBoard(store, realm);
   const standing = [...board.values()].filter((plot) => plot.category === category && plotKey(plot) !== CASTLE_PLOT);
   if (standing.length !== standingBuildings(store, safeInteger(realm.entity_id), category)) return undefined;
+  const { gains } = store.require("NatureRules", { game_id: realm.game_id });
   const rates = standing.map((plot) =>
-    buildingRate(
-      store,
-      realm,
-      resource,
-      now,
-      touchingOn(board, plot).map((beside) => beside.category),
-    ),
+    buildingRate(store, realm, resource, now, placesAround(gains, board.values(), plot)),
   );
   return rates.reduce<number | undefined>(
     (sum, rate) => (sum === undefined || rate === undefined ? undefined : sum + rate),
@@ -85,15 +81,17 @@ export const buildingRate = (
   realm: NativeRows["Structure"],
   resource: MadeResource,
   now: number,
-  touching: readonly BuildingType[] = [],
+  around: readonly PlacesAround[] = [],
 ): number | undefined => {
   const category = storeBuilding(madeStore(resource));
   const level = buildingOutputLevel(store, realm.game_id, realm.entity_id, category);
   const percent = readBoonPercentAt(store, realm.game_id, realm.entity_id, now, "Worker");
   const doctrine = doctrineBps(store, realm.game_id, realm.entity_id, category);
   if (level === undefined || percent === undefined || doctrine === undefined) return undefined;
-  const { total } = buildingOutput(store, realm, category, { level, touching });
-  return (total * (doctrine + percent * 100)) / 10_000;
+  const { total, perPlay } = buildingOutput(store, realm, category, { level, around });
+  const plays = playsToday(store, realm, now);
+  const played = perPlay.reduce((sum, { place, rate }) => sum + rate * plays(place), 0);
+  return ((total + played) * (doctrine + percent * 100)) / 10_000;
 };
 
 /**

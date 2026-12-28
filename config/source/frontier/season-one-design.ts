@@ -51,10 +51,11 @@ const opensAt = {
   [BuildingType.TroopStore]: Empire,
   [BuildingType.Pond]: Kingdom,
   [BuildingType.Garden]: Kingdom,
-  [BuildingType.Meadow]: Kingdom,
-  [BuildingType.Orchard]: Empire,
-  [BuildingType.Grove]: Empire,
+  [BuildingType.Meadow]: null,
+  [BuildingType.Orchard]: null,
+  [BuildingType.Grove]: null,
   [BuildingType.Pasture]: Empire,
+  [BuildingType.Tavern]: City,
 } as const satisfies Record<Exclude<BuildingType, BuildingType.None>, RealmLevels | null>;
 
 type ProducingBuilding =
@@ -63,13 +64,7 @@ type ProducingBuilding =
   | BuildingType.ResourceKnightT1
   | BuildingType.ResourceArcherT1
   | BuildingType.ScoutsLodge;
-type NaturePlace =
-  | BuildingType.Pond
-  | BuildingType.Garden
-  | BuildingType.Meadow
-  | BuildingType.Orchard
-  | BuildingType.Grove
-  | BuildingType.Pasture;
+type Place = BuildingType.Pond | BuildingType.Garden | BuildingType.Pasture | BuildingType.Tavern;
 
 const troopBuildings = (percent: number) => ({
   [BuildingType.ResourceKnightT1]: percent,
@@ -82,13 +77,41 @@ const everyBuilding = (percent: number) => ({
   ...troopBuildings(percent),
 });
 const natureGainPercent = {
-  [BuildingType.Pond]: everyBuilding(15),
-  [BuildingType.Garden]: everyBuilding(15),
-  [BuildingType.Meadow]: everyBuilding(15),
-  [BuildingType.Orchard]: { [BuildingType.ResourceWheat]: 30 },
-  [BuildingType.Grove]: { [BuildingType.ResourceLabor]: 30 },
-  [BuildingType.Pasture]: troopBuildings(30),
-} satisfies Record<NaturePlace, Partial<Record<ProducingBuilding, number>>>;
+  [BuildingType.Pond]: { [BuildingType.ResourceWheat]: 5 },
+  [BuildingType.Garden]: everyBuilding(10),
+  [BuildingType.Pasture]: troopBuildings(5),
+  [BuildingType.Tavern]: { [BuildingType.ResourceLabor]: 5 },
+} satisfies Record<Place, Partial<Record<ProducingBuilding, number>>>;
+
+const STORES = [BuildingType.LaborStore, BuildingType.WheatStore, BuildingType.TroopStore] as const;
+
+type Neighbour = BuildingType | "castle" | "edge";
+type Liking = { likes: readonly Neighbour[]; dislikes: readonly Neighbour[]; stepPercent: number };
+
+const likings: Record<Place, Liking> = {
+  [BuildingType.Pond]: {
+    likes: [BuildingType.Garden, BuildingType.Pond],
+    dislikes: [BuildingType.ResourceLabor],
+    stepPercent: 2,
+  },
+  [BuildingType.Garden]: { likes: ["castle", BuildingType.Pond], dislikes: STORES, stepPercent: 2 },
+  [BuildingType.Pasture]: {
+    likes: ["edge", BuildingType.Pond],
+    dislikes: [BuildingType.ResourceLabor],
+    stepPercent: 2,
+  },
+  [BuildingType.Tavern]: {
+    likes: ["castle", BuildingType.ResourceWheat],
+    dislikes: [BuildingType.Tavern],
+    stepPercent: 2,
+  },
+};
+
+const placeRules = {
+  likings,
+  farPercent: 50,
+  copyPercent: 50,
+};
 
 export const seasonOneDesign = {
   clock: {
@@ -113,6 +136,7 @@ export const seasonOneDesign = {
     copySurchargePercent: 100,
     demolitionRefundPercent: 50,
     natureGainPercent,
+    placeRules,
   },
   ratesPerHour: {
     farmWheat: 240,
@@ -285,7 +309,7 @@ export const seasonOneDesign = {
     byStep: [100, 200, 300, 400, 500],
     questRenownPercent: 1,
     renownQuestLimit: 50,
-    gardenPlaceKinds: 3,
+    gardenPlaceKinds: 2,
     tacticianFoePercent: 50,
     tacticianLossPercent: 15,
     raiderHeldTicks: 60,

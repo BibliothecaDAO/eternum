@@ -312,11 +312,12 @@ pub trait IResourceOperations<T> {
         timestamp: u64,
         game_context: crate::commands::ResourceContext,
     );
-    fn stop_production(
+    fn set_production(
         ref self: T,
         key: ResourceKey,
         resource_type: u8,
         rate: u64,
+        buildings: u8,
         timestamp: u64,
         game_context: crate::commands::ResourceContext,
     );

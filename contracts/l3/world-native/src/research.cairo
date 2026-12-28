@@ -38,6 +38,12 @@ pub const MEADOW: u8 = 50;
 pub const ORCHARD: u8 = 51;
 pub const GROVE: u8 = 52;
 pub const PASTURE: u8 = 53;
+pub const TAVERN: u8 = 54;
+
+pub const CASTLE_NEIGHBOUR: u8 = 100;
+pub const EDGE_NEIGHBOUR: u8 = 101;
+
+pub const PRODUCERS: [u8; 5] = [FARM, WORKSHOP, BARRACKS, RANGE, SCOUTS_LODGE];
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct ResearchRow {

@@ -9,6 +9,7 @@ import { buildingOutput } from "./building-output";
 const { structures, resources } = release.definition;
 const realm = { game_id: 1, base: { category: 1 } } as Pick<NativeRows["Structure"], "game_id" | "base">;
 const store = {
+  get: () => structures.place_rules.Some,
   require: (model: string, key: { resource_type?: number }) => {
     if (model === "BoardRules")
       return { ...structures.board.Some, workshop_rate: BigInt(structures.board.Some.workshop_rate) };
@@ -16,7 +17,7 @@ const store = {
     const rule = resources.resources.find(({ resource_type }) => resource_type === key.resource_type)!;
     return { ...rule, realm_rate: BigInt(rule.realm_rate) };
   },
-} as unknown as Pick<NativeFactStore, "require">;
+} as unknown as Pick<NativeFactStore, "get" | "require">;
 
 const readCases = () => {
   const values = vectors.trim().split("\n").map(Number);
@@ -24,15 +25,18 @@ const readCases = () => {
   const next = () => values[at++]!;
   const cases = Array.from({ length: next() }, () => {
     const [building, level, count] = [next(), next(), next()];
-    return { building, level, places: Array.from({ length: count }, next), rate: next() };
+    const around = Array.from({ length: count }, () => ({ place: next(), near: next(), far: next() }));
+    return { building, level, around, rate: next(), played: next() };
   });
   expect(at).toBe(values.length);
   return cases;
 };
 
 it("gives each building the output the contract gives it, on the vectors both read", () => {
-  for (const { building, level, places, rate } of nonEmpty(readCases())) {
+  for (const { building, level, around, rate, played } of nonEmpty(readCases())) {
     expect(getProducedResource(building)).toBeDefined();
-    expect(buildingOutput(store, realm, building, { level, touching: places }).total).toBe(rate / RESOURCE_PRECISION);
+    const { total, perPlay } = buildingOutput(store, realm, building, { level, around });
+    expect(total).toBe(rate / RESOURCE_PRECISION);
+    expect(perPlay.reduce((sum, play) => sum + play.rate * RESOURCE_PRECISION, 0)).toBeCloseTo(played, 3);
   }
 });

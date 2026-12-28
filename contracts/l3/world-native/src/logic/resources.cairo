@@ -259,20 +259,30 @@ pub mod ResourceState {
             }
             self.commit_resource(key, resource_type, previous, resource);
         }
-        fn stop_production(
+        fn set_production(
             ref self: ComponentState<TContractState>,
             key: ResourceKey,
             resource_type: u8,
             rate: u64,
+            buildings: u8,
             unit_weight: u128,
             now: u32,
         ) {
             let key = crate::logic::stores::store_key(key);
             assert_production(resource_type);
             let rate = crate::clock::per_second(key.game_id, rate);
+            let standing = crate::logic::resources::production(key, resource_type);
+            if standing.production_rate == rate && standing.building_count == buildings {
+                return;
+            }
             let (previous, mut resource) = self.load_settled(key, resource_type, unit_weight, now);
-            resource.production.building_count -= 1;
-            resource.production.production_rate -= rate;
+            resource.production.building_count = buildings;
+            resource.production.production_rate = rate;
+            resource.production.output_amount_left = if buildings == 0 {
+                0
+            } else {
+                crate::resources::UNLIMITED_OUTPUT
+            };
             self.commit_resource(key, resource_type, previous, resource);
         }
         fn start_buildings(

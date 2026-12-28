@@ -15,7 +15,7 @@ use crate::balance::glory::{ACHIEVEMENT_STEPS, GLORY_BY_STEPS, QUEST_RENOWN_PERC
 use crate::commands::Command;
 use crate::discovery::Discovery;
 use crate::logic::achievements as recorder;
-use crate::research::{BARRACKS, FARM, GARDEN, MEADOW, POND, WORKSHOP};
+use crate::research::{BARRACKS, FARM, GARDEN, POND, WORKSHOP};
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
 use crate::troops::{ExplorerKey, RealmSlotKey};
@@ -263,26 +263,29 @@ fn five_buildings_pay_builder_once_through_removals_and_rebuilds() {
 }
 
 #[test]
-fn a_farm_touched_by_three_kinds_of_place_fills_gardener_whichever_comes_last() {
-    for place_last in array![false, true] {
+fn a_farm_helped_by_a_pond_and_a_garden_fills_gardener_whichever_comes_last() {
+    for garden_last in array![false, true] {
         let (d, home, _) = realm();
         raise_castle(d, home, 4);
-        if place_last {
-            place(d, home, FARM, array![0].span());
-        }
+        let (first, last) = if garden_last {
+            (FARM, GARDEN)
+        } else {
+            (GARDEN, FARM)
+        };
+        let plot = |category| if category == FARM {
+            array![0_u8].span()
+        } else {
+            array![5_u8].span()
+        };
+        place(d, home, first, plot(first));
         place(d, home, POND, array![1].span());
-        place(d, home, GARDEN, array![5].span());
         assert_eq!(*counts(d, home).at((GARDENER - 1).into()), 0);
-        place(d, home, MEADOW, array![0, 0].span());
-        if !place_last {
-            assert_eq!(*counts(d, home).at((GARDENER - 1).into()), 0);
-            place(d, home, FARM, array![0].span());
-        }
-        assert_only(d, home, array![(BUILDER, 4), (GARDENER, 1)].span());
+        place(d, home, last, plot(last));
+        assert_only(d, home, array![(BUILDER, 3), (GARDENER, 1)].span());
         assert_eq!(glory(d, home), step_glory(1));
         remove(d, home, 0);
         place(d, home, FARM, array![0].span());
-        assert_only(d, home, array![(BUILDER, 4), (GARDENER, 1)].span());
+        assert_only(d, home, array![(BUILDER, 3), (GARDENER, 1)].span());
     }
 }
 

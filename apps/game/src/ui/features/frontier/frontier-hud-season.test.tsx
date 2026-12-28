@@ -555,7 +555,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
         shownStore!,
         shownStore!.require("Structure", { game_id: 1, entity_id: 7 }),
         BuildingType.ResourceKnightT1,
-        { level: 0, touching: [] },
+        { level: 0, around: [] },
       ).total,
     );
     expect(expectedRate).not.toBe("0/min");

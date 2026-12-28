@@ -346,6 +346,14 @@ fn derive_release_facts(
     {
         emit("NatureRules", nature, json!({}));
     }
+    if let Some(places) = structures
+        .get("place_rules")
+        .map(some)
+        .transpose()?
+        .flatten()
+    {
+        emit("PlaceRules", places, json!({}));
+    }
     emit(
         "UpgradeLimits",
         structures["upgrade_limits"].clone(),

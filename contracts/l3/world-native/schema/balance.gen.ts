@@ -298,7 +298,10 @@ export const nativeResearchConstants = {
   "MEADOW": 50,
   "ORCHARD": 51,
   "GROVE": 52,
-  "PASTURE": 53
+  "PASTURE": 53,
+  "TAVERN": 54,
+  "CASTLE_NEIGHBOUR": 100,
+  "EDGE_NEIGHBOUR": 101
 } as const;
 export const nativeFragmentConstants = {
   "SEAL_FRAGMENTS": 1000,
@@ -368,10 +371,11 @@ export const nativeStructureConstants = {
     3,
     2,
     2,
-    2,
+    4,
+    4,
+    4,
     3,
-    3,
-    3
+    1
   ]
 } as const;
 export const nativeRealmSkinConstants = {

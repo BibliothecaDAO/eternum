@@ -81,6 +81,24 @@ const natureGainPercent = () => {
     (gains[place] ??= {})[building] = percent(gain_bps);
   return gains as Design["buildings"]["natureGainPercent"];
 };
+const placeRules = () => {
+  const { far_bps, copy_bps, likings } = definition.structures.place_rules.Some;
+  const neighbourOf = (id: number) =>
+    id === research.CASTLE_NEIGHBOUR ? "castle" : id === research.EDGE_NEIGHBOUR ? "edge" : id;
+  const likingOf = (place: number) => {
+    const rows = likings.filter((row) => row.place === place);
+    const named = (liked: boolean) =>
+      rows.filter((row) => row.liked === liked).map(({ neighbour }) => neighbourOf(neighbour));
+    return { likes: named(true), dislikes: named(false), stepPercent: percent(rows[0]!.step_bps) };
+  };
+  return {
+    likings: Object.fromEntries(
+      [...new Set(likings.map(({ place }) => place))].map((place) => [place, likingOf(place)]),
+    ) as Design["buildings"]["placeRules"]["likings"],
+    farPercent: percent(far_bps),
+    copyPercent: percent(copy_bps),
+  };
+};
 const hasPopulation = () =>
   definition.rules.building_config.base_population > 0 ||
   definition.structures.buildings.some(({ rule }) => rule.population_cost > 0 || rule.capacity_grant > 0);
@@ -133,6 +151,7 @@ function generatedSeasonOne(): Design {
       copySurchargePercent: percent(definition.rules.building_config.base_cost_percent_increase),
       demolitionRefundPercent: percent(board.demolition_refund_bps),
       natureGainPercent: natureGainPercent(),
+      placeRules: placeRules(),
     },
     ratesPerHour: {
       farmWheat: realmRatePerHour(ResourcesIds.Wheat),
@@ -309,17 +328,17 @@ describe("the Season 1 release against the design of record", () => {
     expect(generated[system]).toEqual(seasonOneDesign[system]);
   });
 
-  test("every place together raises a building by three quarters of its base", () => {
-    const together: Record<number, number> = {};
-    for (const { building, gain_bps } of definition.structures.nature_rules.Some.gains)
-      together[building] = (together[building] ?? 0) + percent(gain_bps);
-    expect(together).toEqual({
-      [BuildingType.ResourceWheat]: 75,
-      [BuildingType.ResourceLabor]: 75,
-      [BuildingType.ResourceKnightT1]: 75,
-      [BuildingType.ResourceArcherT1]: 75,
-      [BuildingType.ScoutsLodge]: 75,
-    });
+  test("a place alone raises its own buildings by a twentieth, and a Garden every building by a tenth", () => {
+    const raised = (place: BuildingType) =>
+      definition.structures.nature_rules.Some.gains
+        .filter((gain) => gain.place === place)
+        .map(({ building, gain_bps }) => [building, percent(gain_bps)]);
+    const troops = [BuildingType.ResourceKnightT1, BuildingType.ResourceArcherT1, BuildingType.ScoutsLodge];
+    const every = [BuildingType.ResourceLabor, BuildingType.ResourceWheat, ...troops];
+    expect(raised(BuildingType.Pond)).toEqual([[BuildingType.ResourceWheat, 5]]);
+    expect(raised(BuildingType.Tavern)).toEqual([[BuildingType.ResourceLabor, 5]]);
+    expect(new Map(raised(BuildingType.Pasture) as [number, number][])).toEqual(new Map(troops.map((b) => [b, 5])));
+    expect(new Map(raised(BuildingType.Garden) as [number, number][])).toEqual(new Map(every.map((b) => [b, 10])));
   });
 
   test("the starting labor covers one of each building a Settlement opens", () => {

@@ -261,6 +261,25 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::buildings::PlaceLiking",
+    members: [
+      { name: "place", type: "core::integer::u8" },
+      { name: "neighbour", type: "core::integer::u8" },
+      { name: "liked", type: "core::bool" },
+      { name: "step_bps", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::buildings::PlaceRules",
+    members: [
+      { name: "far_bps", type: "core::integer::u16" },
+      { name: "copy_bps", type: "core::integer::u16" },
+      { name: "likings", type: "core::array::Span::<world_native::buildings::PlaceLiking>" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::resources::ResourceRule",
     members: [
       { name: "resource_type", type: "core::integer::u8" },
@@ -1361,6 +1380,7 @@ const presetDerivedModels = new Set([
   "BuildingRule",
   "BoardRules",
   "NatureRules",
+  "PlaceRules",
   "ResearchPrice",
   "ResearchRules",
   "UpgradeLimits",
@@ -2066,6 +2086,7 @@ export function defineFactModels({ struct, model: declare }) {
     model("ResearchRules", "game", [struct("resources::ResourceKey")[0]], struct("research::ResearchRules")),
     model("BoardRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::BoardRules")),
     model("NatureRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::NatureRules")),
+    model("PlaceRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::PlaceRules")),
     model("BuildingRule", "game", struct("buildings::BuildingRuleKey"), struct("buildings::BuildingRule")),
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
     model("BuildingFacing", "game", struct("buildings::BuildingKey"), struct("buildings::BuildingFacing")),
@@ -2310,6 +2331,7 @@ export const syncScopes = {
       "ProductionRecipe",
       "BoardRules",
       "NatureRules",
+      "PlaceRules",
       "ResearchPrice",
       "ResearchRules",
       "BuildingRule",

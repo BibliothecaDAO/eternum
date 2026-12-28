@@ -1,8 +1,8 @@
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { type BuildingType, getNeighborHexes, type HexPosition } from "@bibliothecadao/types";
+import type { BuildingType, HexPosition } from "@bibliothecadao/types";
 
-interface StandingPlot extends HexPosition {
+export interface StandingPlot extends HexPosition {
   category: BuildingType;
 }
 
@@ -22,6 +22,3 @@ export const readBoard = (
         return [plotKey(plot), plot];
       }),
   );
-
-export const touchingOn = (board: Board, plot: HexPosition): StandingPlot[] =>
-  getNeighborHexes(plot.col, plot.row).flatMap((beside) => board.get(plotKey(beside)) ?? []);

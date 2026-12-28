@@ -193,12 +193,19 @@ type ResearchRules = {
   rows: CairoRow[];
 };
 
+type PlaceRules = {
+  far_bps: number;
+  copy_bps: number;
+  likings: { place: number; neighbour: number; liked: boolean; step_bps: number }[];
+};
+
 function structuresModule(structures: PresetDefinition["structures"]): string {
   const board = present<CairoRow>(structures.board, "a realm board");
   const research = present<ResearchRules>(structures.research_rules, "research");
-  const nature = present<{ gains: CairoRow[] }>(structures.nature_rules, "nature places");
+  const { gains } = present<{ gains: CairoRow[] }>(structures.nature_rules, "places");
+  const { likings, ...reach } = present<PlaceRules>(structures.place_rules, "place rules");
   return [
-    "use crate::buildings::{BoardRules, BuildingRow, NatureGain};",
+    "use crate::buildings::{BoardRules, BuildingRow, NatureGain, PlaceLiking, PlaceReach};",
     "use crate::research::ResearchRow;",
     "use crate::resources::ResourceAmount;",
     "use crate::upgrades::UpgradeRow;",
@@ -209,7 +216,9 @@ function structuresModule(structures: PresetDefinition["structures"]): string {
     number("DOCTRINE_STEP_BPS", "u16", research.doctrine_step_bps),
     number("HOMECOMING_STEP_BPS", "u16", research.homecoming_step_bps),
     table("RESEARCH_ROWS", "ResearchRow", research.rows),
-    table("NATURE_GAINS", "NatureGain", nature.gains),
+    table("NATURE_GAINS", "NatureGain", gains),
+    record("PLACE_REACH", "PlaceReach", reach),
+    table("PLACE_LIKINGS", "PlaceLiking", likings),
     ...growthTables(structures),
   ].join("\n\n");
 }

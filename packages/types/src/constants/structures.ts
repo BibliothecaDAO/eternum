@@ -75,6 +75,7 @@ export enum BuildingType {
   Orchard = 51,
   Grove = 52,
   Pasture = 53,
+  Tavern = 54,
 }
 
 export const BLITZ_BUILDING_TYPES = [

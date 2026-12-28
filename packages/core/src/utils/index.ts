@@ -8,6 +8,7 @@ export * from "./buildings";
 export * from "./building-line";
 export * from "./realm-plots";
 export * from "./plot-boost";
+export * from "./place-strength";
 export * from "./building-copy-cost";
 export * from "./canonical-realm";
 export * from "./castle-reach";

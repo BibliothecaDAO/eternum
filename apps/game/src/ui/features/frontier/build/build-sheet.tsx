@@ -21,7 +21,6 @@ import { BuildingType, formatAmount, formatRate, type HexPosition } from "@bibli
 import { useEffect, useMemo, useState } from "react";
 
 import { realmWait } from "@/ui/design-system/kit/reasons";
-import { isNaturePlace } from "@/three/structures/nature-joins";
 import { HEX_EDGES } from "@/three/structures/nature-kit";
 import { realmStock } from "../hud/army-order";
 
@@ -49,6 +48,8 @@ const BUILD_MODELS = [
   "ResearchRules",
   "BoardRules",
   "NatureRules",
+  "PlaceRules",
+  "PlaceDay",
 ] as const;
 
 export const BuildSheet = ({
@@ -78,7 +79,7 @@ export const BuildSheet = ({
   const option = options?.find((candidate) => candidate.category === wanted);
   const sending = sent !== undefined;
   const [turned, setTurned] = useState(0);
-  const turns = option !== undefined && !isNaturePlace(option.category);
+  const turns = option !== undefined && !isPlaceBuilding(option.category);
   const facing = turns ? (sent?.facing ?? turned) : 0;
   const turn = turns && !sending ? () => setTurned((facing + 1) % HEX_EDGES) : undefined;
   useTurnKey(turn);
@@ -135,7 +136,7 @@ export const BuildSheet = ({
       onChoose={(key) => setPicked(Number(key) as BuildingType)}
       refusal={option && standing(option)}
       sending={sending}
-      boost={option && readPlotBoost(facts.store, realm, plot, option.category)}
+      boost={option && readPlotBoost(facts.store, realm, plot, option.category, tick)}
       onTurn={turn}
       onBuild={() => option && void build(option)}
       onClose={onClose}

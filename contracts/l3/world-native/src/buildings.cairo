@@ -41,7 +41,7 @@ pub const FACINGS: u8 = 6;
 const BYTE_SCALE: u128 = 256;
 const COUNTS_IN_FIELD: u8 = 16;
 pub const BUILDING_CATEGORY_COUNT: u8 = 44;
-pub const BOARD_CATEGORY_COUNT: u8 = 53;
+pub const BOARD_CATEGORY_COUNT: u8 = 54;
 const PAUSED_SCALE: u64 = 0x10000000000;
 
 pub impl BuildingPacking of starknet::storage_access::StorePacking<Building, felt252> {
@@ -178,6 +178,18 @@ pub struct NatureGain {
     pub place: u8,
     pub building: u8,
     pub gain_bps: u16,
+}
+#[derive(Copy, Drop, Serde)]
+pub struct PlaceLiking {
+    pub place: u8,
+    pub neighbour: u8,
+    pub liked: bool,
+    pub step_bps: u16,
+}
+#[derive(Copy, Drop, Serde)]
+pub struct PlaceReach {
+    pub far_bps: u16,
+    pub copy_bps: u16,
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
 pub struct BoardRules {

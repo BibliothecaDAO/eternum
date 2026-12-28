@@ -42,7 +42,7 @@ it("lists each building off the castle with its side, its pause and what the pla
   expect(life.cart).toBe(false);
 });
 
-it("says a building's store is full, on the maker and on the store that holds it, and on no other", () => {
+it("says a store is full on the building that holds it, never on the farm that fills it", () => {
   const { life } = lifeWith([
     building(11, BuildingType.ResourceWheat),
     building(12, BuildingType.WheatStore),
@@ -60,7 +60,7 @@ it("says a building's store is full, on the maker and on the store that holds it
   ]);
   const full = Object.fromEntries(life.plots.map((standing) => [standing.category, standing.full]));
   expect(full).toEqual({
-    [BuildingType.ResourceWheat]: true,
+    [BuildingType.ResourceWheat]: false,
     [BuildingType.WheatStore]: true,
     [BuildingType.ResourceKnightT1]: false,
   });

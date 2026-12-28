@@ -56,6 +56,7 @@ pub struct FactWire {
     pub mine_weight: crate::mines::MineWeight,
     pub board_rules: crate::buildings::BoardRules,
     pub nature_gain: crate::buildings::NatureGain,
+    pub place_liking: crate::buildings::PlaceLiking,
     pub frontier_discovery_rules: crate::expeditions::FrontierDiscoveryRules,
     pub research_row: crate::research::ResearchRow,
     pub resource_rule: crate::resources::ResourceRule,
