@@ -281,7 +281,7 @@ export class WorldmapProceduralTerrain {
   }
 
   setGridFocus(cursor: TerrainWorldCoordinate | null, army: TerrainWorldCoordinate | null): void {
-    this.terrain.setGridFocus(cursor, army);
+    this.terrain.setGridFocus(army || this.surfacePresentation === "ethereal" ? cursor : null, army);
   }
 
   setGroundLightStrength(strength: number): void {

@@ -264,6 +264,9 @@ export function groundSurface(input: GroundSurfaceInput) {
     const paved = float(0).toVar();
     const pond = input.realm ? float(0).toVar() : null;
     if (villageMap) {
+      const green = kind.equal(G("grass")).or(kind.equal(G("forest")));
+      const meadow = vec3(0.67, 0.96, 1.3);
+      if (input.sea && !input.realm) albedo.mulAssign(green.select(meadow, vec3(1)));
       If(villageMap.paving.greaterThanEqual(0), () => {
         paved.assign(1);
         const local = at.sub(villageMap.centre).toVar();
@@ -271,8 +274,7 @@ export function groundSurface(input: GroundSurfaceInput) {
         const sunlight = smoothstep(0, 9, local.add(vec2(3, 3)).length())
           .oneMinus()
           .toVar();
-        const green = kind.equal(G("grass")).or(kind.equal(G("forest")));
-        albedo.mulAssign(green.select(mix(vec3(0.67, 0.96, 1.3), vec3(1, 1.24, 1.65), sunlight), vec3(1)));
+        albedo.mulAssign(green.select(mix(meadow, vec3(1, 1.24, 1.65), sunlight), vec3(1)));
         const courtyard = smoothstep(0.6, 3.8, local.length()).oneMinus();
         glow.addAssign(vec3(0.1, 0.054, 0.012).mul(courtyard));
         const ground = texture(villageMap.texture, uv).level(float(0)).toVar();
