@@ -31,6 +31,7 @@ export type ExplorerRewardSystemUpdate = {
  * what the receipt paid home in whole units, where it stood and what the fight cost.
  */
 export type SitePayoutSystemUpdate = {
+  freedPet?: { id: bigint; home: ID; kind: number; looks: bigint };
   explorerId: ID;
   siteId: ID;
   ownerAddress: bigint | null;

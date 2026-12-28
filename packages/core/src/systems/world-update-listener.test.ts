@@ -92,6 +92,56 @@ describe("native scene updates", () => {
     stop();
   });
 
+  it("pairs the freed pet with its own site's blow and preserves the full trait word", () => {
+    const { store, listener } = fixture();
+    const delivered = vi.fn();
+    const stop = listener.SitePayouts.onSitePayout(delivered);
+    const at = (event_index: number) => ({
+      block_number: 9,
+      transaction_hash: "0xab",
+      transaction_index: 0,
+      event_index,
+    });
+    const site = { structure_id: 3, explorer_id: 7, site_id: 9 };
+    const story = (key: string, index: number, story: Record<string, unknown>) =>
+      store.applyEvent({
+        model: "StoryEvent",
+        key,
+        value: { game_id: 1, owner: "0x111", timestamp: 100, event_position: at(index), story },
+      });
+    story("clear", 0, { SitePayout: { ...site, category: StructureType.Beasts, reward: null } });
+    const pet = { ...site, pet_id: "8", kind: 1, looks: "18446744073709551615" };
+    story("pet", 1, { PetFreed: pet });
+    story("other", 2, { PetFreed: { ...pet, site_id: 8, pet_id: "4" } });
+    expect(delivered).not.toHaveBeenCalled();
+    store.applyEvent({
+      model: "BattleEvent",
+      key: "win",
+      value: {
+        game_id: 1,
+        defender_id: 9,
+        coord: { x: 40, y: 12 },
+        attacker: { before: "1000000000000", after: "900000000000" },
+        defender: { before: "100000000000", after: "0" },
+        event_position: at(3),
+      },
+    });
+    expect(delivered.mock.calls).toEqual([
+      [
+        {
+          siteId: 9,
+          explorerId: 7,
+          ownerAddress: 0x111n,
+          kind: "Beasts",
+          reward: null,
+          coord: { x: 40, y: 12 },
+          freedPet: { id: 8n, home: 3, kind: 1, looks: 18446744073709551615n },
+        },
+      ],
+    ]);
+    stop();
+  });
+
   it("pays a site whose foe ambushed the army, with what the army lost and the site's own tile", () => {
     const { store, listener } = fixture();
     const delivered = vi.fn();
