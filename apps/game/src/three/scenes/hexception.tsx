@@ -1,3 +1,4 @@
+import { BuildingPokes } from "../structures/building-pokes";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import {
   getBuildingDisplayName,
@@ -890,6 +891,7 @@ export default class HexceptionScene extends HexagonScene {
     // Dispose ambience system
     this.ambienceSystem?.dispose();
     this.ambienceSystem = null;
+    this.pokes.dispose();
     this.walkers.dispose();
     this.proceduralTerrain.dispose();
 
@@ -957,6 +959,13 @@ export default class HexceptionScene extends HexagonScene {
     } else if (this.tileManager.isHexOccupied(normalizedCoords)) {
       const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
 
+      if (building)
+        this.pokes.play(
+          this.scene,
+          localHexPosition(normalizedCoords),
+          building.category as BuildingType,
+          useWorldAppearanceStore.getState().reducedMotion,
+        );
       playBuildingSound(building?.category as BuildingType);
 
       this.state.setSelectedBuildingHex({
@@ -1427,7 +1436,10 @@ export default class HexceptionScene extends HexagonScene {
     );
   }
 
+  private readonly pokes = new BuildingPokes();
+
   private stepVillage(deltaTime: number): void {
+    this.pokes.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);
     this.walkers.step(deltaTime);
     this.sinceVillageRead += deltaTime;
     if (this.sinceVillageRead < VILLAGE_READ_SECONDS) return;
