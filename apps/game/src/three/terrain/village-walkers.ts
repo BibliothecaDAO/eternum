@@ -63,23 +63,28 @@ const townsfolk = [
   },
 ];
 
-function figure(index: number) {
+function figure(index: number, seated: boolean) {
   const { coat, hat, load } = townsfolk[index % townsfolk.length]!;
-  const geometry = combineParts([
+  const outfit = [
     piece(new CircleGeometry(1, 6).rotateX(-Math.PI / 2).scale(0.08, 1, 0.06), "#624630", 0.02, 0.005),
     ...[-1, 1].map((side) => piece(new TetrahedronGeometry(0.05).scale(0.7, 1.4, 1), "#44281b", side * 0.03, 0.04)),
     piece(new CylinderGeometry(0.05, 0.08, 0.12, 4, 1, true), coat, 0, 0.12, 0, Math.PI / 4),
     piece(new OctahedronGeometry(0.07), "#ffba80", 0, 0.2, 0.01),
     hat(),
     load(),
-  ]);
+  ];
+  if (seated) {
+    for (const boot of outfit.slice(1, 3)) boot.geometry.rotateX(-Math.PI / 2).translate(0, 0.03, 0.1);
+    for (const part of outfit.slice(3)) part.geometry.translate(0, -0.06, 0);
+  }
+  const geometry = combineParts(outfit);
   const vertices = geometry.getAttribute("position").count;
   geometry.setAttribute("walker", new Float32BufferAttribute(new Float32Array(vertices).fill(index), 1));
   return geometry;
 }
 
-function walkingMesh(places: Matrix4[], strides: number[]) {
-  const figures = places.map((_, index) => figure(index));
+function walkingMesh(places: Matrix4[], strides: number[], resting: number) {
+  const figures = places.map((_, index) => figure(index, index < resting && index % 2 === 0));
   const geometry = mergeGeometries(figures);
   figures.forEach((part) => part.dispose());
   const material = new MeshStandardNodeMaterial({ vertexColors: true });
@@ -131,6 +136,7 @@ export class VillageWalkers {
   private readonly traffic = new VillageTraffic();
   private goods?: ReturnType<typeof waitingGoods>;
   private mesh?: ReturnType<typeof walkingMesh>;
+  private resting = 0;
   private places: Matrix4[] = [];
   private strides: number[] = [];
   private reducedMotion = false;
@@ -153,14 +159,25 @@ export class VillageWalkers {
     this.ground.clear();
     for (const corner of village.streets.values())
       this.ground.set(corner, this.surface.sampleHeight(corner.x, corner.z));
-    const count = this.traffic.walkers.length;
-    if (this.places.length !== count) {
+    const resting = this.traffic.gatherings.length * 2;
+    const count = resting + this.traffic.walkers.length;
+    if (this.places.length !== count || this.resting !== resting) {
+      this.resting = resting;
       release(this.mesh);
       this.places = Array.from({ length: count }, () => new Matrix4());
       this.strides = this.places.map(() => 0);
-      this.mesh = walkingMesh(this.places, this.strides);
+      this.mesh = walkingMesh(this.places, this.strides, resting);
       this.scene.add(this.mesh);
     }
+    this.traffic.gatherings.forEach((plot, i) => {
+      const { centre, direction } = plotFront(plot);
+      for (const side of [-1, 1]) {
+        const x = centre.x + direction.x * 0.75 + side * direction.z * 0.14;
+        const z = centre.z + direction.z * 0.75 - side * direction.x * 0.14;
+        const yaw = Math.atan2(direction.x, direction.z) - (side * Math.PI) / 2;
+        this.places[2 * i + (side > 0 ? 1 : 0)]!.makeRotationY(yaw).setPosition(x, this.surface.sampleHeight(x, z), z);
+      }
+    });
     this.pose();
   }
 
@@ -176,7 +193,8 @@ export class VillageWalkers {
   }
 
   private pose() {
-    this.traffic.walkers.forEach(({ path, distance, wait }, index) => {
+    this.traffic.walkers.forEach(({ path, distance, wait }, walker) => {
+      const index = this.resting + walker;
       const edge = Math.min(Math.floor(distance), path.length - 2);
       const from = path[edge]!;
       const to = path[edge + 1]!;
@@ -199,6 +217,7 @@ export class VillageWalkers {
     this.mesh = undefined;
     this.ground.clear();
     this.traffic.walkers = [];
+    this.traffic.gatherings = [];
     this.places = [];
     this.strides = [];
   }

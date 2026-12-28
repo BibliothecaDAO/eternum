@@ -22,6 +22,7 @@ function town(radius: number) {
       full: false,
       facing: 0,
       boost: 0,
+      affinity: 0,
     }));
   const village = createHexceptionVillage({
     castle,
@@ -145,5 +146,22 @@ it("combines crates and a waiting cart in one extra draw only while they are pre
   people.update(village, { plots, cart: false }, 4);
   expect(scene.children).toHaveLength(1);
   expect(scene.getObjectByName("Waiting goods")).toBeUndefined();
+  people.dispose();
+});
+
+it("seats company at a liked place and leaves an unpopular place empty within the same population", () => {
+  const { village, plots } = town(3);
+  const traffic = new VillageTraffic();
+  const liked = { ...plots[0]!, affinity: 2 };
+  const disliked = { ...plots[1]!, affinity: -1 };
+  const life = { plots: [liked, disliked, ...plots.slice(2)], cart: false };
+  traffic.update(village, life, 3);
+  expect(traffic.gatherings).toEqual([liked]);
+  expect(traffic.walkers).toHaveLength(16);
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  people.update(village, life, 3);
+  expect(scene.children).toHaveLength(1);
+  expect((scene.children[0] as Mesh).geometry.index?.count).toBe(18 * 50 * 3);
   people.dispose();
 });

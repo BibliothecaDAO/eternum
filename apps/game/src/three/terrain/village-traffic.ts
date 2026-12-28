@@ -1,6 +1,13 @@
 import { seededRandom } from "../utils/seeded-random";
 import { TERRAIN_HEX_CORNER_OFFSETS } from "./terrain-coordinates";
-import { cornerKey, plotFront, type StreetCorner, type VillageLife, type WalkableVillage } from "./village-lanes";
+import {
+  cornerKey,
+  plotFront,
+  type StreetCorner,
+  type VillageLife,
+  type VillagePlot,
+  type WalkableVillage,
+} from "./village-lanes";
 
 interface Stop {
   corner: StreetCorner;
@@ -13,7 +20,7 @@ function stops({ streets, castleDoor, gateDoor }: WalkableVillage, { plots }: Vi
     { corner: gateDoor, weight: 1 },
   ];
   for (const plot of plots) {
-    if (plot.paused || plot.full) continue;
+    if (plot.paused || plot.full || plot.affinity < 0) continue;
     const { centre, direction } = plotFront(plot);
     const streetAt = (offset: typeof direction) =>
       streets.get(cornerKey({ x: centre.x + offset.x, z: centre.z + offset.z }));
@@ -50,12 +57,18 @@ interface Walker {
 
 export class VillageTraffic {
   walkers: Walker[] = [];
+  gatherings: VillagePlot[] = [];
   private readonly random = seededRandom(42);
   private destinations: Stop[] = [];
 
   update(village: WalkableVillage, life: VillageLife, radius: number) {
     this.destinations = stops(village, life);
-    const count = Math.min(radius * 6, this.destinations.length * 2);
+    const capacity = radius * 6;
+    this.gatherings = life.plots
+      .filter((plot) => plot.affinity > 0 && !plot.paused && !plot.full)
+      .sort((a, b) => b.affinity - a.affinity)
+      .slice(0, capacity / 2 - 1);
+    const count = Math.min(capacity - this.gatherings.length * 2, this.destinations.length * 2);
     this.walkers = Array.from({ length: count }, (_, index) => {
       const current = this.walkers[index];
       const ongoing = current && this.continueWalk(current, village);
