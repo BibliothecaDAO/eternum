@@ -203,28 +203,6 @@ export const petKindOf = ({ model }: BeastLook): number => {
   return index + 1;
 };
 
-const fishNames = sharedWords.fishNames;
-export const FISH = [
-  { name: fishNames.silverMinnow, species: "silver-minnow" },
-  { name: fishNames.speckledPerch, species: "speckled-perch" },
-  { name: fishNames.redCarp, species: "red-carp" },
-  { name: fishNames.pondLoach, species: "pond-loach" },
-  { name: fishNames.blueTrout, species: "blue-trout" },
-  { name: fishNames.sunPike, species: "sun-pike" },
-  { name: fishNames.lanternKoi, species: "lantern-koi" },
-  { name: fishNames.glassEel, species: "glass-eel" },
-  { name: fishNames.mistSturgeon, species: "mist-sturgeon" },
-  { name: fishNames.crownKoi, species: "crown-koi" },
-  { name: fishNames.moonCatfish, species: "moon-catfish" },
-  { name: fishNames.sunkenPearlback, species: "sunken-pearlback" },
-] as const;
-export type FishSpecies = (typeof FISH)[number]["species"];
-export const fishOfKind = (kind: number) => {
-  const fish = FISH[kind - 1];
-  if (!fish) throw new Error(`No fish of kind ${kind}`);
-  return fish;
-};
-
 export const DEEP_SHADOW = {
   name: sharedWords.structureNames[StructureType.DeepShadow].one,
   model: "lich",
