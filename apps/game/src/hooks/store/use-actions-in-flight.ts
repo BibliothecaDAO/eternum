@@ -33,6 +33,7 @@ interface InFlight {
   refill: true;
   tier: true;
   shipment: true;
+  pet: true;
   seal: SealCall;
   relics: true;
   shopItem: ShopItemKind;

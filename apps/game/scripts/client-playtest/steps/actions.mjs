@@ -675,6 +675,7 @@ const builtAsTurned = ({ actionLatency }) => {
   return facing === TURNS && { presented: `building:${PLOT_BESIDE_THE_POND}:${BuildingType.ResourceLabor}` };
 };
 
+const PETS_WAIT_MS = 15_000;
 const PLACE_CARD = `JSON.stringify(document.querySelector("[data-place-now]")?.textContent ?? null)`;
 
 const pondReadsItsStrength = {
@@ -689,6 +690,30 @@ const pondReadsItsStrength = {
     played.place?.includes(wordAt("places.strength"))
       ? completed(played)
       : failed("the Pond's card does not say its strength", played),
+};
+
+const PASTURE = sharedWords.buildingNames[BuildingType.Pasture];
+const EMPTY_PASTURE = new RegExp(wordTemplateAt("places.pets", ["0", "(\\d+)"]));
+
+const newPastureFills = {
+  name: "new-pasture-fills",
+  play: async ({ browser, extraScreenshot }) => {
+    const { plot, tapped } = await buildOnAnOpenPlot({ browser }, PASTURE, besideThePond());
+    const readsCard = (isRight) => readUntil(() => browser.read(PLACE_CARD), isRight, PETS_WAIT_MS);
+    const offered = await readsCard((card) => EMPTY_PASTURE.test(card ?? ""));
+    const rooms = EMPTY_PASTURE.exec(offered ?? "")?.[1];
+    if (!rooms) return { plot, tapped, offered };
+    const offer = extraScreenshot("offered");
+    browser.click(wordTemplateAt("places.fill", [`${rooms} pets`]));
+    const full = wordTemplateAt("places.pets", [rooms, rooms]);
+    const filled = await readsCard((card) => card?.includes(full));
+    return { plot, offered, offer, filled, isFull: filled?.includes(full) };
+  },
+  watchMs: 1_000,
+  verify: ({ played }) =>
+    played.isFull
+      ? completed(played)
+      : failed("a new Pasture did not open its card and take the pets that wait with one press", played),
 };
 
 const fromTheCastle = (step) => ({
@@ -731,6 +756,7 @@ export const NATURE_PLACES_STEPS = [
       lonePondRedrawn(partedFromThePond),
     ),
     farmReads("farm-as-before", (rate) => rate === farmMakes["farm-before"]),
+    newPastureFills,
   ].map(fromTheCastle),
 ];
 

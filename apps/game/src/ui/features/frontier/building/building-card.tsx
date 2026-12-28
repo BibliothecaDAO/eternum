@@ -4,19 +4,20 @@ import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { requireActiveGameClient } from "@/sync/active-game-client";
+import { movePets } from "@/sync/waiting-pet";
+import { useAllInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import {
   outputResearchOf,
   type PetMove,
-  petToHouse,
+  petsToHouse,
   readPlaceRules,
   readRealmBoard,
   ResourceManager,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
-import type { Account } from "starknet";
 
 import { buildingIcon, buildingName } from "../build/building-names";
 import { readStanding } from "../build/plot-effect";
@@ -24,7 +25,7 @@ import { placeTastes } from "../build/place-lines";
 import { buildingsMake, standingBuildings } from "../production/store-makers";
 import { FRONTIER_STORES, madeStore } from "../stores";
 import { useBaneCut } from "../day/bane-mark";
-import { beastOfPetKind, formatPercent, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { formatPercent, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { troopFigures } from "../deploy/troop-figures";
 import { useResearchActions } from "../research/research-actions";
 import { useResearchTree } from "../research/research-facts";
@@ -54,7 +55,7 @@ export const BuildingCard = ({
   const removal = { ...useRemoval(realm, building), refund: removalRefund(setup.store, realm, building, tick) };
   const plot = { col: building.innerCol, row: building.innerRow, category: building.category };
   const rules = readPlaceRules(setup.store, realm.game_id);
-  const move = petToHouse(rules, readRealmBoard(setup.store, realm), plot);
+  const moves = petsToHouse(rules, readRealmBoard(setup.store, realm), plot);
   const row = outputResearchOf(building.category);
   const node = tree?.nodes.find((each) => each.row === row);
   const orders: BuildingOrders = {
@@ -62,12 +63,12 @@ export const BuildingCard = ({
     fix: (need) => (node && tree ? actions.fixFor(need, node, tree.nodes) : undefined),
     perHour: actions.perHour,
     onResearch: () => node && actions.research(node, null),
-    housing: useHousing(realm, move),
+    housing: useHousing(realm, moves),
     removal,
   };
   const { placesShare, strengthBps, fill } = readStanding(setup.store, realm, plot, tick);
   const tastes = placeTastes(rules, building.category);
-  const wantsPets = fill !== undefined && fill.taken < fill.rooms && move === undefined;
+  const wantsPets = fill !== undefined && fill.taken < fill.rooms && moves.length === 0;
   const troopCategory = troopForBuilding(building.category);
   const troop = troopCategory
     ? { category: troopCategory, figures: troopFigures(setup.store, realm.game_id) }
@@ -105,26 +106,14 @@ const removalRefund = (
   return refund && { ...refund, back: Number(refund.back / RESOURCE_PRECISION_BIGINT) };
 };
 
-const useHousing = (realm: NativeRows["Structure"], move: PetMove | undefined): BuildingOrders["housing"] => {
-  const { setup, account } = useGame();
-  const [busy, setBusy] = useState(false);
-  if (!move) return undefined;
-  const house = async () => {
-    setBusy(true);
-    try {
-      await setup.systemCalls.house_pet({
-        signer: account.account as unknown as Account,
-        entity_id: realm.entity_id,
-        pet_id: move.id,
-        pasture: move.pasture,
-      });
-    } catch (error) {
-      toast.failed(error, words.places.notHoused);
-    } finally {
-      setBusy(false);
-    }
+const useHousing = (realm: NativeRows["Structure"], moves: readonly PetMove[]): BuildingOrders["housing"] => {
+  const moving = useAllInFlight("pet");
+  if (moves.length === 0) return undefined;
+  return {
+    pets: moves.length,
+    busy: moves.some(({ id }) => moving.has(String(id))),
+    house: () => void movePets(realm, moves),
   };
-  return { beast: beastOfPetKind(move.kind).name, busy, house: () => void house() };
 };
 
 const useRemoval = (

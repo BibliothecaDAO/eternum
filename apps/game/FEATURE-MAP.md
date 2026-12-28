@@ -817,8 +817,9 @@ one built beside another of its kind joins it, and demolishing one parts them. T
 village lane or paving runs between two of them. `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond
 beside the lone one and demolishes it, and fails unless the lone Pond is drawn again each time. It also reads the Farm's
 card there: a second Pond beside the Farm changes nothing, and an Orchard on that plot raises its wheat by the release's
-own share. The contract's outputs are proven by `tests/resources/src/tests/nature_places.cairo`, on the vectors the
-client's test reads.
+own share. Last, it builds a Pasture: its card opens by itself because pets wait at the Castle, and one press of Fill
+moves the strongest in (`src/sync/waiting-pet.ts`). The contract's outputs are proven by
+`tests/resources/src/tests/nature_places.cairo`, on the vectors the client's test reads.
 
 ## Frontier day end
 

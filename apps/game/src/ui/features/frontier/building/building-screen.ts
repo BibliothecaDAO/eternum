@@ -30,7 +30,7 @@ export interface BuildingOrders {
   fix: (need: Need) => Fix | undefined;
   perHour: PerHour;
   onResearch: () => void;
-  housing?: { beast: string; busy: boolean; house: () => void };
+  housing?: { pets: number; busy: boolean; house: () => void };
   removal: {
     asking: boolean;
     busy: boolean;
@@ -139,14 +139,10 @@ const buildingFoot = (next: TreeNode | undefined, orders: BuildingOrders, look: 
   return { note: row([removal, column([note], { grow: 1 })], { gap: GAP, align: "center" }), actions };
 };
 
-const housingFoot = (
-  { beast, busy, house }: NonNullable<BuildingOrders["housing"]>,
-  removal: UiBox,
-  look: HudLook,
-) => ({
+const housingFoot = ({ pets, busy, house }: NonNullable<BuildingOrders["housing"]>, removal: UiBox, look: HudLook) => ({
   note: row([removal]),
   actions: [
-    kitOf(look).button(words.places.house(beast), house, {
+    kitOf(look).button(words.places.fill(pets), house, {
       kind: "primary",
       busy: busy ? words.places.housing : undefined,
     }),

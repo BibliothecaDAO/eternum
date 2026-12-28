@@ -7,13 +7,18 @@ import {
 } from "@bibliothecadao/types";
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { type Answer, placeBuilding } from "./actions-scenario";
+import { freedPets, housePet } from "./meadow-answers";
 import { laterBuildingCounts, packedCounts } from "./realm-scenario";
 import { spireScenario } from "./spire-scenario";
 import { demolish } from "./upkeep-scenario";
 
 const REALM = { game_id: 1, entity_id: 7 };
 
-const ANSWERS: Partial<Record<string, Answer>> = { CreateBuilding: placeBuilding, DestroyBuilding: demolish };
+const ANSWERS: Partial<Record<string, Answer>> = {
+  CreateBuilding: placeBuilding,
+  DestroyBuilding: demolish,
+  HousePet: housePet,
+};
 
 const LABOR_HELD = 200_000n * RESOURCE_PRECISION_BIGINT;
 
@@ -65,6 +70,8 @@ export const naturePlacesScenario = (): LabScenario => {
       value: { ...REALM, resource_type: ResourcesIds.Labor, balance: String(LABOR_HELD) },
     },
   ];
+  const meadow = placed.find(({ category }) => category === BuildingType.Pasture)!;
+  facts.push(...freedPets(game.store, String(REALM.entity_id), meadow));
   game.store.applyFacts(facts as never);
   return {
     ...game,

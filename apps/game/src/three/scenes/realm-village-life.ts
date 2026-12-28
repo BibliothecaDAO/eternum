@@ -11,12 +11,34 @@ import {
   storeHolds,
   type TileManager,
 } from "@bibliothecadao/eternum";
-import { readRealmCart, safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  type NativeFactChange,
+  readRealmCart,
+  safeInteger,
+  type NativeFactStore,
+  type NativeRows,
+} from "@bibliothecadao/eternum/game-client";
 import { BUILDINGS_CENTER, type HexPosition, type ResourcesIds } from "@bibliothecadao/types";
 
 import type { VillageLife } from "../terrain/village-lanes";
 
 type RealmBuildings = ReturnType<TileManager["existingBuildings"]>;
+
+export const changesVillageLife = (change: NativeFactChange, gameId: number, realmId: bigint): boolean => {
+  switch (change.model) {
+    case "Pet":
+      return [change.previous, change.current].some((pet) => pet?.game_id === gameId && pet.home_id === realmId);
+    case "Building":
+    case "BuildingFacing":
+    case "PondFish":
+    case "RealmCart": {
+      const row = change.current ?? change.previous;
+      return row?.game_id === gameId && row.structure_id === realmId;
+    }
+    default:
+      return false;
+  }
+};
 
 export const readVillageLife = (
   store: NativeFactStore,

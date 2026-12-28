@@ -40,7 +40,7 @@ import {
 } from "./hexception-terrain";
 import type { VillageLife, WalkableVillage } from "@/three/terrain/village-lanes";
 import { VillageWalkers } from "@/three/terrain/village-walkers";
-import { readVillageLife } from "@/three/scenes/realm-village-life";
+import { changesVillageLife, readVillageLife } from "@/three/scenes/realm-village-life";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { getCurrentPlayRouteBootToken, usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
@@ -1418,8 +1418,7 @@ export default class HexceptionScene extends HexagonScene {
     this.peopleVillage();
   }
 
-  private peopleVillage(): void {
-    const life = this.readShownVillageLife();
+  private peopleVillage(life = this.readShownVillageLife()): void {
     if (!life || !this.village) return;
     this.villageLifeRead = lifeSignature(life);
     this.walkers.update(this.village, life, this.village.boardRadius);
@@ -1446,7 +1445,7 @@ export default class HexceptionScene extends HexagonScene {
     if (this.sinceVillageRead < VILLAGE_READ_SECONDS) return;
     this.sinceVillageRead = 0;
     const life = this.readShownVillageLife();
-    if (life && lifeSignature(life) !== this.villageLifeRead) this.peopleVillage();
+    if (life && lifeSignature(life) !== this.villageLifeRead) this.peopleVillage(life);
   }
 
   /** The prepared page, the buildings standing on its surface, the buildable hexes, then the realm is ready. */
@@ -1971,6 +1970,10 @@ export default class HexceptionScene extends HexagonScene {
    * redraws now while the view is open, and on the next entry otherwise.
    */
   private answerFactChanges(changes: readonly NativeFactChange[]): void {
+    const gameId = configManager.getActiveGameId();
+    const realmId = BigInt(this.shownRealmId);
+    if (changes.some((change) => changesVillageLife(change, gameId, realmId)))
+      this.sinceVillageRead = VILLAGE_READ_SECONDS;
     const level = changes.map((change) => this.changedCastleLevel(change)).find((value) => value !== undefined);
     const castleChanged = level !== undefined || changes.some((change) => this.changesShownRealmSkin(change));
     if (level !== undefined) {
