@@ -87,7 +87,10 @@ pub struct Handed {
     pub clock: i64,
     pub rings: Vec<HandedRing>,
     pub streams: Vec<HandedStream>,
-    pub replay: Vec<HandedMessage>,
+    #[serde(default)]
+    pub texts: Vec<HandedText>,
+    #[serde(skip_deserializing)]
+    pub replay: [(); 0],
 }
 
 #[derive(Serialize, Deserialize)]
@@ -107,12 +110,14 @@ pub struct HandedStream {
 }
 
 #[derive(Serialize, Deserialize)]
-pub struct HandedMessage {
-    pub stream: usize,
-    pub seq: u64,
+pub struct HandedText {
     pub age_ms: u64,
-    pub text: Arc<str>,
+    pub rest: Arc<str>,
+    pub told: Vec<HandedPlace>,
 }
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct HandedPlace(pub usize, pub usize, pub u64);
 
 struct Line(BufReader<UnixStream>);
 
@@ -195,5 +200,22 @@ async fn meet_each(listener: UnixListener, shared: &Shared, successors: mpsc::Se
         if line.hear().await.is_ok_and(|asked| asked == TAKE_OVER) && successors.send(Successor(line)).await.is_err() {
             return Ok(());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
+    #[test]
+    fn a_herald_from_before_the_shared_texts_can_be_followed_and_can_follow() {
+        let before = json!({
+            "confirmed_block": 9, "confirmed_timestamp": 60, "clock": 61, "rings": [], "streams": [],
+            "replay": [{ "stream": 0, "seq": 4, "age_ms": 12, "text": "{}" }],
+        });
+        let handed: Handed = serde_json::from_value(before).unwrap();
+        assert_eq!((handed.confirmed_block, handed.clock, handed.texts.len()), (9, 61, 0));
+        assert_eq!(serde_json::to_value(&handed).unwrap()["replay"], Value::Array(Vec::new()));
     }
 }

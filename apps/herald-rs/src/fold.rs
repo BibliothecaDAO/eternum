@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use imbl::{OrdMap, OrdSet};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Bound;
 use std::sync::Arc;
 
@@ -170,8 +170,33 @@ pub struct Change {
 #[derive(Clone, Default)]
 struct ScopeIndex {
     spacing: Option<i64>,
-    entries: imbl::HashMap<(usize, String), OrdSet<Arc<str>>>,
+    entries: imbl::HashMap<String, Vec<(usize, OrdSet<Arc<str>>)>>,
 }
+
+impl ScopeIndex {
+    fn insert(&mut self, model: usize, key: String, entity: Arc<str>) {
+        let tables = self.entries.entry(key).or_default();
+        match tables.iter_mut().find(|(table, _)| *table == model) {
+            Some((_, entities)) => {
+                entities.insert(entity);
+            }
+            None => tables.push((model, OrdSet::unit(entity))),
+        }
+    }
+
+    fn remove(&mut self, model: usize, key: &str, entity: &str) {
+        let Some(tables) = self.entries.get_mut(key) else { return };
+        if let Some((_, entities)) = tables.iter_mut().find(|(table, _)| *table == model) {
+            entities.remove(entity);
+        }
+    }
+
+    fn entities(&self, model: usize, key: &str) -> Option<&OrdSet<Arc<str>>> {
+        self.entries.get(key)?.iter().find(|(table, _)| *table == model).map(|(_, entities)| entities)
+    }
+}
+
+pub type KeyedEntities<'f> = HashMap<usize, BTreeSet<&'f Arc<str>>>;
 
 #[derive(Clone)]
 struct GameTables {
@@ -409,7 +434,7 @@ impl Fold {
                 }
                 for row in table.values() {
                     for index_key in scope::index_keys(&self.names[model], &row.value(), spacing)? {
-                        index.entries.entry((model, index_key)).or_default().insert(row.key.clone());
+                        index.insert(model, index_key, row.key.clone());
                     }
                 }
             }
@@ -434,9 +459,9 @@ impl Fold {
         let index = &mut self.game_mut(row.game).index;
         for index_key in scope::index_keys(&names[model], &row.value(), index.spacing)? {
             if add {
-                index.entries.entry((model, index_key)).or_default().insert(row.key.clone());
-            } else if let Some(entities) = index.entries.get_mut(&(model, index_key)) {
-                entities.remove(&row.key);
+                index.insert(model, index_key, row.key.clone());
+            } else {
+                index.remove(model, &index_key, &row.key);
             }
         }
         Ok(())
@@ -485,7 +510,7 @@ impl Fold {
             return entities;
         };
         for key in keys {
-            if let Some(found) = tables.index.entries.get(&(model, key.clone())) {
+            if let Some(found) = tables.index.entities(model, key) {
                 entities.extend(found.iter());
             }
         }
@@ -493,13 +518,25 @@ impl Fold {
     }
 
     pub fn scope_rows(&self, model: usize, game: u32, keys: &[String]) -> Vec<&Arc<Row>> {
+        self.rows_of(model, game, &self.scope_entities(model, game, keys))
+    }
+
+    pub fn keyed_entities<'k>(&self, game: u32, keys: impl IntoIterator<Item = &'k String>) -> KeyedEntities<'_> {
+        let mut keyed = KeyedEntities::new();
+        let Some(tables) = self.games.get(&game) else {
+            return keyed;
+        };
+        for (model, entities) in keys.into_iter().filter_map(|key| tables.index.entries.get(key)).flatten() {
+            keyed.entry(*model).or_default().extend(entities.iter());
+        }
+        keyed
+    }
+
+    pub fn rows_of(&self, model: usize, game: u32, entities: &BTreeSet<&Arc<str>>) -> Vec<&Arc<Row>> {
         let Some(tables) = self.games.get(&game) else {
             return Vec::new();
         };
-        self.scope_entities(model, game, keys)
-            .into_iter()
-            .filter_map(|entity| tables.tables[model].get(entity))
-            .collect()
+        entities.iter().filter_map(|entity| tables.tables[model].get(*entity)).collect()
     }
 
     pub fn rows_under(&self, model: usize, game: u32, key: &str) -> Vec<&Arc<Row>> {
@@ -527,7 +564,7 @@ impl Fold {
     pub fn indexed_keys<'f>(&'f self, model: usize, game: u32, index: &str, start: Bound<&str>) -> impl Iterator<Item = &'f Arc<str>> {
         self.games
             .get(&game)
-            .and_then(|tables| tables.index.entries.get(&(model, index.to_string())))
+            .and_then(|tables| tables.index.entities(model, index))
             .into_iter()
             .flat_map(move |keys| keys.range::<_, str>((start, Bound::Unbounded)))
     }

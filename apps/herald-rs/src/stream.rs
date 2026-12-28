@@ -1,3 +1,4 @@
+use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -6,9 +7,9 @@ use serde_json::{Value, json};
 use tokio::sync::mpsc;
 
 use crate::fold::Row;
-use crate::handover::{HandedMessage, HandedStream};
-use crate::scope::{self, RowKeys, scope_input_keys};
-use crate::subscription::{Selection, Snapshot, Subscription, View};
+use crate::handover::{HandedPlace, HandedStream, HandedText};
+use crate::scope::{self, Reach, RowKeys, ScopeReader, scope_input_keys};
+use crate::subscription::{OwnInterest, Selection, Snapshot, Subscription, View};
 use crate::tables::TABLES;
 use crate::world::is_finalized;
 use crate::values::Fact;
@@ -19,8 +20,24 @@ const HANDED_REPLAY_AGE: Duration = Duration::from_secs(30);
 pub const SOCKET_FRAMES: usize = 4096;
 const ACTING_SAMPLES: usize = 4096;
 
+#[derive(Clone)]
+pub struct Told {
+    place: Arc<str>,
+    rest: Arc<str>,
+}
+
+impl Told {
+    fn at(epoch: &str, seq: u64, rest: Arc<str>) -> Told {
+        Told { place: Arc::from(format!("{{\"epoch\":{},\"seq\":{seq},", quoted(epoch))), rest }
+    }
+
+    pub fn text(&self) -> String {
+        [&*self.place, &*self.rest].concat()
+    }
+}
+
 pub enum Outgoing {
-    Text(Arc<str>),
+    Text(Told),
     Close(u16, String),
 }
 
@@ -70,15 +87,20 @@ pub struct SetRow {
     pub model: Arc<str>,
     pub row: Arc<Row>,
     fact: Arc<OnceLock<Fact>>,
+    keys: Arc<OnceLock<Result<RowKeys, String>>>,
 }
 
 impl SetRow {
     pub fn new(model: Arc<str>, row: Arc<Row>) -> SetRow {
-        SetRow { model, row, fact: Arc::default() }
+        SetRow { model, row, fact: Arc::default(), keys: Arc::default() }
     }
 
     pub fn fact(&self) -> &Fact {
         self.fact.get_or_init(|| self.row.value())
+    }
+
+    pub fn keys(&self, spacing: Option<i64>, read: &dyn ScopeReader) -> Result<&RowKeys, String> {
+        self.keys.get_or_init(|| scope::row_keys_with_allies(&self.model, self.fact(), spacing, read)).as_ref().map_err(String::clone)
     }
 
     pub fn identity(&self) -> DelRow {
@@ -97,6 +119,7 @@ pub struct Diff {
     pub block: Option<u64>,
     pub preconfirmed: bool,
     pub transaction_hash: Option<String>,
+    pub moves_views: bool,
     pub set: Vec<SetRow>,
     pub del: Vec<DelRow>,
 }
@@ -131,12 +154,11 @@ fn write_rows(out: &mut String, rows: &[SetRow], with_model: bool) {
     out.push(']');
 }
 
-fn wire(body: &Body, epoch: &str, seq: u64) -> String {
-    let tail = format!(",\"epoch\":{},\"seq\":{seq}}}", quoted(epoch));
+fn rest_of(body: &Body) -> Arc<str> {
     match body {
         Body::Diff(diff) => {
             let mut out = String::with_capacity(256 + diff.set.iter().map(|row| row.row.json.len() + 64).sum::<usize>());
-            out.push_str("{\"type\":\"diff\",\"block\":");
+            out.push_str("\"type\":\"diff\",\"block\":");
             out.push_str(&diff.block.map_or("null".to_string(), |block| block.to_string()));
             out.push_str(",\"preconfirmed\":");
             out.push_str(if diff.preconfirmed { "true" } else { "false" });
@@ -153,30 +175,79 @@ fn wire(body: &Body, epoch: &str, seq: u64) -> String {
                 }
                 out.push_str(&format!("{{\"key\":{},\"model\":{}}}", quoted(&row.key), quoted(&row.model)));
             }
-            out.push(']');
-            out.push_str(&tail);
-            out
+            out.push_str("]}");
+            Arc::from(out)
         }
         Body::Head { block, timestamp, preconfirmed } => {
-            format!("{{\"type\":\"head\",\"block\":{block},\"preconfirmed\":{preconfirmed},\"timestamp\":{timestamp}{tail}")
+            Arc::from(format!("\"type\":\"head\",\"block\":{block},\"preconfirmed\":{preconfirmed},\"timestamp\":{timestamp}}}"))
         }
         Body::Tx(fields) => {
             let mut message = fields.clone();
             message["type"] = json!("tx");
-            message["epoch"] = json!(epoch);
-            message["seq"] = json!(seq);
-            message.to_string()
+            Arc::from(&message.to_string()[1..])
         }
     }
 }
 
-pub fn row_stream_keys(row: &SetRow, spacing: Option<i64>) -> Result<Option<Vec<String>>, String> {
+#[derive(PartialEq, Eq, Hash)]
+enum Rows {
+    Changed { set: Vec<*const Row>, del: Vec<DelRow> },
+    Unchanged,
+}
+
+impl Rows {
+    fn of(body: &Body) -> Rows {
+        match body {
+            Body::Diff(diff) => Rows::Changed { set: diff.set.iter().map(|row| Arc::as_ptr(&row.row)).collect(), del: diff.del.clone() },
+            Body::Head { .. } | Body::Tx(_) => Rows::Unchanged,
+        }
+    }
+}
+
+fn shared_texts<'t>(told: impl Iterator<Item = (usize, u64, u64, &'t Told)>) -> Vec<HandedText> {
+    let mut texts: Vec<HandedText> = Vec::new();
+    let mut places: HashMap<*const u8, usize> = HashMap::new();
+    for (order, (stream, seq, age_ms, Told { rest, .. })) in told.enumerate() {
+        let place = *places.entry(rest.as_ptr()).or_insert_with(|| {
+            texts.push(HandedText { age_ms, rest: rest.clone(), told: Vec::new() });
+            texts.len() - 1
+        });
+        texts[place].told.push(HandedPlace(order, stream, seq));
+    }
+    texts
+}
+
+fn told_in_order(texts: &[HandedText]) -> Vec<(HandedPlace, usize)> {
+    let mut told: Vec<(HandedPlace, usize)> = texts.iter().enumerate().flat_map(|(index, text)| text.told.iter().map(move |place| (*place, index))).collect();
+    told.sort_unstable();
+    told
+}
+
+struct Written {
+    rest: Arc<str>,
+    _rows: Body,
+}
+
+#[derive(Default)]
+struct Texts(HashMap<Rows, Written>);
+
+impl Texts {
+    fn write(&mut self, body: Body) -> (Arc<str>, bool) {
+        match self.0.entry(Rows::of(&body)) {
+            Entry::Occupied(written) => (written.get().rest.clone(), false),
+            Entry::Vacant(place) => (place.insert(Written { rest: rest_of(&body), _rows: body }).rest.clone(), true),
+        }
+    }
+}
+
+pub fn row_stream_keys(row: &SetRow, spacing: Option<i64>, read: &dyn ScopeReader) -> Result<Option<Vec<String>>, String> {
     if TABLES.scope_rule_models.iter().any(|model| **model == *row.model) {
         return Ok(None);
     }
-    match scope::row_keys(&row.model, row.fact(), spacing)? {
+    match row.keys(spacing, read)? {
         RowKeys::Shared => Ok(None),
-        RowKeys::Keys(mut keys) => {
+        RowKeys::Keys(keys) => {
+            let mut keys = keys.clone();
             keys.extend(scope_input_keys(&row.model, row.fact(), spacing)?);
             Ok(Some(keys))
         }
@@ -208,20 +279,20 @@ struct Projected {
 }
 
 struct Interest {
-    keys: Arc<HashSet<String>>,
+    now: OwnInterest,
     lost: Vec<String>,
     gained: Vec<String>,
 }
 
 impl Interest {
-    fn between(previous: Option<Arc<HashSet<String>>>, keys: Arc<HashSet<String>>) -> Interest {
-        let previous = previous.unwrap_or_default();
-        if Arc::ptr_eq(&previous, &keys) {
-            return Interest { keys, lost: Vec::new(), gained: Vec::new() };
+    fn between(previous: Option<OwnInterest>, now: OwnInterest) -> Interest {
+        let previous = previous.map(|interest| interest.keys).unwrap_or_default();
+        if Arc::ptr_eq(&previous, &now.keys) {
+            return Interest { now, lost: Vec::new(), gained: Vec::new() };
         }
-        let lost = previous.difference(&keys).cloned().collect();
-        let gained = keys.difference(&previous).cloned().collect();
-        Interest { keys, lost, gained }
+        let lost = previous.difference(&now.keys).cloned().collect();
+        let gained = now.keys.difference(&previous).cloned().collect();
+        Interest { now, lost, gained }
     }
 }
 
@@ -230,7 +301,7 @@ impl Projected {
         let previous = subscription.indexed_interest();
         let projections = subscription.project(body, view);
         let interest = match &projections {
-            Ok(_) => subscription.interest(view).map(|keys| Interest::between(previous, keys)),
+            Ok(_) => subscription.interest(view).map(|now| Interest::between(previous, now)),
             Err(error) => Err(error.clone()),
         };
         Projected { id, projections, interest }
@@ -280,17 +351,25 @@ struct State {
     game: u32,
     actor: Option<String>,
     subscription: Subscription,
-    ring: BTreeMap<u64, (Arc<str>, usize)>,
+    ring: BTreeMap<u64, (Told, usize)>,
     seq: u64,
     subscribers: HashSet<u64>,
     idle_since: Option<Instant>,
-    indexed: Option<Arc<HashSet<String>>>,
+    indexed: Option<OwnInterest>,
+}
+
+#[derive(Default)]
+struct ReachViews {
+    reach: Arc<Reach>,
+    views: HashSet<u64>,
 }
 
 #[derive(Default)]
 struct GameStreams {
     states: BTreeMap<String, u64>,
     by_key: HashMap<String, HashSet<u64>>,
+    reaches: HashMap<String, ReachViews>,
+    reaches_by_key: HashMap<String, HashSet<String>>,
     published: u64,
     capturing: BTreeMap<u64, CaptureStart>,
     missed: VecDeque<(u64, Body)>,
@@ -302,7 +381,47 @@ struct CaptureStart {
     state: Option<(u64, u64)>,
 }
 
+fn unlist<T: Eq + std::hash::Hash>(listed: &mut HashMap<String, HashSet<T>>, key: &str, entry: &T) {
+    if let Some(entries) = listed.get_mut(key) {
+        entries.remove(entry);
+        if entries.is_empty() {
+            listed.remove(key);
+        }
+    }
+}
+
 impl GameStreams {
+    fn views_of<'s>(&'s self, key: &str) -> impl Iterator<Item = u64> + 's {
+        let through = self.reaches_by_key.get(key).into_iter().flatten().flat_map(|region| &self.reaches[region].views);
+        self.by_key.get(key).into_iter().flatten().chain(through).copied()
+    }
+
+    fn enter_reach(&mut self, view: u64, region: &str, reach: &Arc<Reach>) {
+        let held = self.reaches.entry(region.to_string()).or_default();
+        held.views.insert(view);
+        if Arc::ptr_eq(&held.reach, reach) {
+            return;
+        }
+        let was = std::mem::replace(&mut held.reach, reach.clone());
+        for key in was.interest.difference(&reach.interest) {
+            unlist(&mut self.reaches_by_key, key, &region.to_string());
+        }
+        for key in reach.interest.difference(&was.interest) {
+            self.reaches_by_key.entry(key.clone()).or_default().insert(region.to_string());
+        }
+    }
+
+    fn leave_reach(&mut self, view: u64, region: &str) {
+        let Some(held) = self.reaches.get_mut(region) else { return };
+        held.views.remove(&view);
+        if !held.views.is_empty() {
+            return;
+        }
+        for key in &self.reaches.remove(region).expect("held reach").reach.interest {
+            unlist(&mut self.reaches_by_key, key, &region.to_string());
+        }
+    }
+
     fn is_unused(&self) -> bool {
         self.states.is_empty() && self.capturing.is_empty()
     }
@@ -465,9 +584,9 @@ impl Hub {
 
     fn replay_after(&mut self, session: u64, seq: u64) {
         let Some(current) = self.sessions.get(&session) else { return };
-        let held: Vec<Arc<str>> = self.states[&current.state].ring.range(seq + 1..).map(|(_, (text, _))| text.clone()).collect();
-        for text in held {
-            self.transmit(session, text);
+        let held: Vec<Told> = self.states[&current.state].ring.range(seq + 1..).map(|(_, (told, _))| told.clone()).collect();
+        for told in held {
+            self.transmit(session, told);
         }
     }
 
@@ -489,7 +608,8 @@ impl Hub {
                 set.extend(rows.iter().cloned());
             }
         }
-        let mut out = format!("{{\"type\":\"scope\",\"epoch\":{},\"seq\":{seq}", quoted(&self.states[&state].epoch));
+        let epoch = self.states[&state].epoch.clone();
+        let mut out = String::from("\"type\":\"scope\"");
         if let Some(actor) = &actor {
             out.push_str(&format!(",\"actor\":{}", quoted(actor)));
         }
@@ -499,10 +619,9 @@ impl Hub {
         out.push_str(&format!(",\"expedition\":{expedition},\"set\":"));
         write_rows(&mut out, &set, true);
         out.push('}');
-        self.transmit(session, Arc::from(out));
-        let epoch = self.states[&state].epoch.clone();
+        self.transmit(session, Told::at(&epoch, seq, Arc::from(out)));
         for diff in overlay {
-            self.transmit(session, Arc::from(wire(&Body::Diff(diff), &epoch, seq)));
+            self.transmit(session, Told::at(&epoch, seq, rest_of(&Body::Diff(diff))));
         }
         Ok(())
     }
@@ -525,11 +644,12 @@ impl Hub {
         json!({ "built": self.snapshots, "caught_up": self.caught_up })
     }
 
-    pub fn publish_diff(&mut self, game: u32, diff: Diff, previous: &[SetRow], spacing: Option<i64>, view: &View, acting: Option<&Acting>) -> Result<(), String> {
+    pub fn publish_diff(&mut self, game: u32, diff: Diff, previous: &[SetRow], view: &View, acting: Option<&Acting>) -> Result<(), String> {
         let Some(streams) = self.games.get(&game) else { return Ok(()) };
+        let spacing = view.spacing(game)?;
         let mut named: Option<Vec<u64>> = Some(Vec::new());
         for row in diff.set.iter().chain(previous) {
-            match row_stream_keys(row, spacing)? {
+            match row_stream_keys(row, spacing, &view.reader(game))? {
                 None => {
                     named = None;
                     break;
@@ -538,7 +658,7 @@ impl Hub {
                     let named = named.as_mut().expect("named states");
                     for key in keys {
                         let routed = key.split_once('@').map_or(key.as_str(), |(routed, _)| routed);
-                        named.extend(streams.by_key.get(routed).into_iter().flatten().copied());
+                        named.extend(streams.views_of(routed));
                     }
                 }
             }
@@ -584,16 +704,17 @@ impl Hub {
         let (states, acting_states) = self.acting_first(states, acting);
         let (first, rest) = states.split_at(acting_states);
         let mut reached_actor = false;
+        let mut texts = Texts::default();
         for &id in first {
             let Some(state) = self.states.get_mut(&id) else { continue };
             let projected = Projected::of(id, &mut state.subscription, &body, view);
-            if self.deliver(projected) && !reached_actor {
+            if self.deliver(projected, &mut texts) && !reached_actor {
                 reached_actor = true;
                 self.acting.record(acting.expect("acting states imply an actor").received.elapsed());
             }
         }
         for projected in self.project_many(rest, &body, view) {
-            self.deliver(projected);
+            self.deliver(projected, &mut texts);
         }
         if let Some(streams) = self.games.get_mut(&game) {
             streams.keep(body);
@@ -611,7 +732,7 @@ impl Hub {
         in_parallel(&mut work, |(_, id, subscription)| Projected::of(*id, subscription, body, view))
     }
 
-    fn deliver(&mut self, projected: Projected) -> bool {
+    fn deliver(&mut self, projected: Projected, texts: &mut Texts) -> bool {
         let Projected { id, projections, interest } = projected;
         let projections = match projections {
             Ok(projections) => projections,
@@ -622,10 +743,11 @@ impl Hub {
         };
         let mut reached = false;
         for projected in projections {
-            let text = self.sequence(id, &projected);
+            let (rest, is_new) = texts.write(projected);
+            let told = self.sequence(id, rest, is_new);
             let subscribers: Vec<u64> = self.states[&id].subscribers.iter().copied().collect();
             for session in subscribers {
-                self.transmit(session, text.clone());
+                self.transmit(session, told.clone());
                 reached = true;
             }
         }
@@ -636,19 +758,19 @@ impl Hub {
         reached
     }
 
-    fn sequence(&mut self, id: u64, body: &Body) -> Arc<str> {
+    fn sequence(&mut self, id: u64, rest: Arc<str>, is_new: bool) -> Told {
         let state = self.states.get_mut(&id).expect("state");
         state.seq += 1;
         let seq = state.seq;
-        let text: Arc<str> = Arc::from(wire(body, &state.epoch, seq));
-        self.retain(id, seq, text.clone(), Instant::now());
-        text
+        let told = Told::at(&state.epoch, seq, rest);
+        self.retain(id, seq, told.clone(), is_new, Instant::now());
+        told
     }
 
     fn sequence_all(&mut self, id: u64, bodies: &[Body]) -> u64 {
         let boundary = self.states[&id].seq;
         for body in bodies {
-            self.sequence(id, body);
+            self.sequence(id, rest_of(body), true);
         }
         boundary
     }
@@ -760,12 +882,12 @@ impl Hub {
         self.replay_bytes -= state.ring.values().map(|(_, bytes)| bytes).sum::<usize>();
         if let Some(streams) = self.games.get_mut(&state.game) {
             streams.states.remove(&state.key);
-            for key in state.indexed.iter().flat_map(|keys| keys.iter()) {
-                if let Some(states) = streams.by_key.get_mut(key) {
-                    states.remove(&id);
-                    if states.is_empty() {
-                        streams.by_key.remove(key);
-                    }
+            if let Some(indexed) = &state.indexed {
+                for key in indexed.keys.iter() {
+                    unlist(&mut streams.by_key, key, &id);
+                }
+                for (region, _) in indexed.scope.reaches() {
+                    streams.leave_reach(id, region);
                 }
             }
             if streams.is_unused() {
@@ -776,24 +898,30 @@ impl Hub {
 
     fn index(&mut self, id: u64, view: &View) -> Result<(), String> {
         let state = self.states.get_mut(&id).expect("state");
-        let keys = state.subscription.interest(view)?;
-        let interest = Interest::between(state.indexed.clone(), keys);
+        let now = state.subscription.interest(view)?;
+        let interest = Interest::between(state.indexed.clone(), now);
         self.index_interest(id, interest);
         Ok(())
     }
 
     fn index_interest(&mut self, id: u64, interest: Interest) {
-        let Interest { keys, lost, gained } = interest;
+        let Interest { now, lost, gained } = interest;
         let state = self.states.get_mut(&id).expect("state");
-        state.indexed = Some(keys);
+        let was = state.indexed.replace(now.clone()).map(|was| was.scope);
+        if was.as_ref().is_some_and(|was| Arc::ptr_eq(was, &now.scope)) {
+            return;
+        }
         let streams = self.games.get_mut(&state.game).expect("game streams");
-        for key in &lost {
-            if let Some(states) = streams.by_key.get_mut(key) {
-                states.remove(&id);
-                if states.is_empty() {
-                    streams.by_key.remove(key);
-                }
+        for (region, _) in was.iter().flat_map(|was| was.reaches()) {
+            if now.scope.expedition.as_ref().is_none_or(|expedition| !expedition.reaches.contains_key(region)) {
+                streams.leave_reach(id, region);
             }
+        }
+        for (region, reach) in now.scope.reaches() {
+            streams.enter_reach(id, region, reach);
+        }
+        for key in &lost {
+            unlist(&mut streams.by_key, key, &id);
         }
         for key in gained {
             streams.by_key.entry(key).or_default().insert(id);
@@ -809,27 +937,27 @@ impl Hub {
     fn send_snapshot(&mut self, session: u64, boundary: u64, snapshot: &Rendered, after: &[Body]) {
         let epoch = self.states[&self.sessions[&session].state].epoch.clone();
         for (model, rows) in snapshot {
-            let out = format!("{{\"type\":\"snapshot\",\"epoch\":{},\"model\":{},\"rows\":{rows},\"seq\":{boundary}}}", quoted(&epoch), quoted(model));
-            self.transmit(session, Arc::from(out));
+            let rest = format!("\"type\":\"snapshot\",\"model\":{},\"rows\":{rows}}}", quoted(model));
+            self.transmit(session, Told::at(&epoch, boundary, Arc::from(rest)));
         }
-        self.transmit(session, Arc::from(format!("{{\"type\":\"snapshot_end\",\"epoch\":{},\"seq\":{boundary}}}", quoted(&epoch))));
+        self.transmit(session, Told::at(&epoch, boundary, Arc::from("\"type\":\"snapshot_end\"}")));
         for body in after {
-            self.transmit(session, Arc::from(wire(body, &epoch, boundary)));
+            self.transmit(session, Told::at(&epoch, boundary, rest_of(body)));
         }
     }
 
-    pub fn hand_over(&self, view: &View) -> (Vec<HandedStream>, Vec<HandedMessage>) {
+    pub fn hand_over(&self, view: &View) -> (Vec<HandedStream>, Vec<HandedText>) {
         let mut states: Vec<(u64, &State)> = self.states.iter().map(|(id, state)| (*id, state)).collect();
         let streams = in_parallel(&mut states, |(_, state)| {
             HandedStream { selection: state.subscription.selection(), epoch: state.epoch.clone(), seq: state.seq, shown: state.subscription.shown(view) }
         });
         let positions: HashMap<u64, usize> = states.iter().enumerate().map(|(position, (id, _))| (*id, position)).collect();
         let recent = self.replay.iter().filter(|retained| retained.at.elapsed() <= HANDED_REPLAY_AGE);
-        let replay = recent.filter_map(|retained| {
-            let (text, _) = self.states.get(&retained.state)?.ring.get(&retained.seq)?;
-            Some(HandedMessage { stream: positions[&retained.state], seq: retained.seq, age_ms: retained.at.elapsed().as_millis() as u64, text: text.clone() })
-        });
-        (streams, replay.collect())
+        let texts = shared_texts(recent.filter_map(|retained| {
+            let (told, _) = self.states.get(&retained.state)?.ring.get(&retained.seq)?;
+            Some((positions[&retained.state], retained.seq, retained.at.elapsed().as_millis() as u64, told))
+        }));
+        (streams, texts)
     }
 
     pub fn selections(&self) -> Vec<Selection> {
@@ -845,17 +973,19 @@ impl Hub {
         }
     }
 
-    pub fn adopt(&mut self, mut streams: Vec<HandedStream>, replay: Vec<HandedMessage>, view: &View) -> Adopted {
+    pub fn adopt(&mut self, mut streams: Vec<HandedStream>, texts: Vec<HandedText>, view: &View) -> Adopted {
         self.forget_replay();
         let found = in_parallel(&mut streams, |stream| self.find(stream, view));
         let rebuilt = found.iter().filter(|found| !matches!(found, Ok(Found::Prepared(_)))).count();
         let adopted: Vec<Option<u64>> = streams.into_iter().zip(found).map(|(stream, found)| self.adopt_stream(stream, found, view)).collect();
         self.forget_all_but(&adopted.iter().flatten().copied().collect());
-        for HandedMessage { stream, seq, age_ms, text } in replay {
-            if let Some(state) = adopted[stream] {
-                let at = Instant::now().checked_sub(Duration::from_millis(age_ms)).unwrap_or_else(Instant::now);
-                self.retain(state, seq, text, at);
-            }
+        let mut counted = HashSet::new();
+        for (HandedPlace(_, stream, seq), index) in told_in_order(&texts) {
+            let Some(state) = adopted[stream] else { continue };
+            let HandedText { age_ms, rest, .. } = &texts[index];
+            let at = Instant::now().checked_sub(Duration::from_millis(*age_ms)).unwrap_or_else(Instant::now);
+            let told = Told::at(&self.states[&state].epoch, seq, rest.clone());
+            self.retain(state, seq, told, counted.insert(index), at);
         }
         Adopted { streams: adopted.iter().flatten().count(), rebuilt }
     }
@@ -917,9 +1047,10 @@ impl Hub {
         }
     }
 
-    fn retain(&mut self, state: u64, seq: u64, text: Arc<str>, at: Instant) {
-        let bytes = text.len() * 2 + 256;
-        self.states.get_mut(&state).expect("state").ring.insert(seq, (text, bytes));
+    fn retain(&mut self, state: u64, seq: u64, told: Told, is_new: bool, at: Instant) {
+        let written = if is_new { told.rest.len() } else { 0 };
+        let bytes = (told.place.len() + written) * 2 + 256;
+        self.states.get_mut(&state).expect("state").ring.insert(seq, (told, bytes));
         self.replay.push_back(Retained { state, seq, at });
         self.replay_bytes += bytes;
         self.prune();
@@ -937,11 +1068,122 @@ impl Hub {
         }
     }
 
-    fn transmit(&mut self, session: u64, text: Arc<str>) {
+    fn transmit(&mut self, session: u64, told: Told) {
         let Some(current) = self.sessions.get(&session) else { return };
-        if current.sender.try_send(Outgoing::Text(text)).is_err() {
+        if current.sender.try_send(Outgoing::Text(told)).is_err() {
             self.leave(session);
             self.sessions.remove(&session);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(key: &str, count: u32) -> SetRow {
+        let parts = Row::from_json_parts(Arc::from(key), 7, &format!("{{\"id\":\"{key}\"}}"), &format!("{{\"count\":{count}}}"));
+        SetRow::new(Arc::from("Structure"), Arc::new(parts))
+    }
+
+    fn play(set: &[&SetRow], del: Vec<DelRow>) -> Body {
+        let set = set.iter().map(|row| (*row).clone()).collect();
+        Body::Diff(Diff { block: Some(9), preconfirmed: true, transaction_hash: Some("0xa".into()), moves_views: false, set, del })
+    }
+
+    fn heard(texts: &mut Texts, body: Body, epoch: &str, seq: u64) -> (Told, bool) {
+        let (rest, is_new) = texts.write(body);
+        (Told::at(epoch, seq, rest), is_new)
+    }
+
+    #[test]
+    fn a_key_reached_through_a_region_names_the_views_that_hold_it_until_the_last_leaves() {
+        let reach = |keys: &[&str]| Arc::new(Reach { interest: keys.iter().map(|key| key.to_string()).collect(), ..Reach::default() });
+        let named = |streams: &GameStreams, key: &str| {
+            let mut views: Vec<u64> = streams.views_of(key).collect();
+            views.sort_unstable();
+            views
+        };
+        let mut streams = GameStreams::default();
+        let (empty, entered) = (reach(&["region"]), reach(&["region", "army"]));
+        streams.enter_reach(1, "1:1", &empty);
+        streams.enter_reach(2, "1:1", &empty);
+        streams.enter_reach(2, "2:2", &entered);
+        assert_eq!((named(&streams, "region"), named(&streams, "army")), (vec![1, 2, 2], vec![2]));
+
+        streams.enter_reach(1, "1:1", &entered);
+        streams.leave_reach(2, "2:2");
+        assert_eq!(named(&streams, "army"), [1, 2]);
+        streams.enter_reach(1, "1:1", &empty);
+        assert!(named(&streams, "army").is_empty());
+
+        streams.leave_reach(1, "1:1");
+        assert_eq!(named(&streams, "region"), [2]);
+        streams.leave_reach(2, "1:1");
+        assert!(streams.reaches.is_empty() && streams.reaches_by_key.is_empty());
+    }
+
+    #[test]
+    fn players_told_the_same_rows_share_one_text_and_keep_their_own_place() {
+        let (shared, private) = (row("a", 1), row("b", 2));
+        let mut texts = Texts::default();
+        let (first, is_first_new) = heard(&mut texts, play(&[&shared], vec![]), "one", 4);
+        let (ally, is_ally_new) = heard(&mut texts, play(&[&shared], vec![]), "two", 11);
+        assert!(is_first_new && !is_ally_new && Arc::ptr_eq(&first.rest, &ally.rest));
+
+        let read = |told: &Told| serde_json::from_str::<Value>(&told.text()).unwrap();
+        let rows = |row: &SetRow| json!([{ "key": &*row.row.key, "model": "Structure", "value": serde_json::from_str::<Value>(&row.row.json).unwrap() }]);
+        let message = |epoch: &str, seq: u64, set: Value, del: Value| {
+            json!({ "epoch": epoch, "seq": seq, "type": "diff", "block": 9, "preconfirmed": true, "transaction_hash": "0xa", "set": set, "del": del })
+        };
+        assert_eq!(read(&first), message("one", 4, rows(&shared), json!([])));
+        assert_eq!(read(&ally), message("two", 11, rows(&shared), json!([])));
+
+        let (other, is_other_new) = heard(&mut texts, play(&[&private], vec![]), "three", 1);
+        assert!(is_other_new);
+        assert_eq!(read(&other), message("three", 1, rows(&private), json!([])));
+        let (loses, is_loss_new) = heard(&mut texts, play(&[&shared], vec![private.identity()]), "four", 2);
+        assert!(is_loss_new);
+        assert_eq!(read(&loses), message("four", 2, rows(&shared), json!([{ "key": "b", "model": "Structure" }])));
+    }
+
+    #[test]
+    fn a_text_is_handed_over_once_with_everyone_who_was_told_it() {
+        let mut texts = Texts::default();
+        let (shared, private) = (row("a", 1), row("b", 2));
+        let (first, _) = heard(&mut texts, play(&[&shared], vec![]), "one", 4);
+        let (other, _) = heard(&mut texts, play(&[&private], vec![]), "two", 7);
+        let (ally, _) = heard(&mut texts, play(&[&shared], vec![]), "three", 9);
+        let handed = shared_texts([(0, 4, 50, &first), (1, 7, 50, &other), (2, 9, 49, &ally)].into_iter());
+        let received: Vec<HandedText> = serde_json::from_str(&serde_json::to_string(&handed).unwrap()).unwrap();
+        assert_eq!(received.iter().map(|text| text.told.clone()).collect::<Vec<_>>(), [vec![HandedPlace(0, 0, 4), HandedPlace(2, 2, 9)], vec![HandedPlace(1, 1, 7)]]);
+        assert_eq!(Told::at("three", 9, received[0].rest.clone()).text(), ally.text());
+        assert_eq!(Told::at("two", 7, received[1].rest.clone()).text(), other.text());
+    }
+
+    #[test]
+    fn what_was_told_keeps_its_order_when_an_own_diff_comes_before_a_shared_head() {
+        let mut texts = Texts::default();
+        let (one, two) = (row("a", 1), row("b", 2));
+        let head = || Body::Head { block: 5, timestamp: 60, preconfirmed: false };
+        let told = [(0, 5, play(&[&one], vec![])), (0, 6, head()), (1, 5, play(&[&two], vec![])), (1, 6, head())]
+            .map(|(stream, seq, body)| (stream, seq, 10, heard(&mut texts, body, "any", seq).0));
+        let handed = shared_texts(told.iter().map(|(stream, seq, age_ms, told)| (*stream, *seq, *age_ms, told)));
+        assert_eq!(handed.len(), 3);
+        let kept: Vec<(usize, u64, String)> = told_in_order(&handed)
+            .into_iter()
+            .map(|(HandedPlace(_, stream, seq), index)| (stream, seq, Told::at("any", seq, handed[index].rest.clone()).text()))
+            .collect();
+        assert_eq!(kept, told.map(|(stream, seq, _, told)| (stream, seq, told.text())));
+    }
+
+    #[test]
+    fn a_head_is_written_once_for_everybody() {
+        let mut texts = Texts::default();
+        let head = || Body::Head { block: 5, timestamp: 60, preconfirmed: false };
+        let (first, _) = heard(&mut texts, head(), "one", 1);
+        let (second, is_new) = heard(&mut texts, head(), "two", 8);
+        assert!(!is_new && Arc::ptr_eq(&first.rest, &second.rest));
+        assert_eq!(second.text(), r#"{"epoch":"two","seq":8,"type":"head","block":5,"preconfirmed":false,"timestamp":60}"#);
     }
 }

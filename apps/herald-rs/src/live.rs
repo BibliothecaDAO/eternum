@@ -2,7 +2,7 @@ use futures_util::{FutureExt, SinkExt, StreamExt, stream};
 use arc_swap::ArcSwap;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
 use std::convert::Infallible;
 use std::sync::{Arc, OnceLock};
@@ -21,12 +21,13 @@ use crate::directory::{DirectoryCache, DirectoryInput, RowCache};
 use crate::felt::Felt;
 use crate::fold::Fold;
 use crate::outcome::{Outcome, read_outcomes};
-use crate::overlay::{Confirmed, Publication, Routes, Told, ToldPlay, Untold};
+use crate::overlay::{Publication, Routes, Told, ToldPlay, Untold};
 use crate::handover::{Handed, Meeting, Successor};
 use crate::home_ring::{HomeRing, RingDay, RingRequests, ring_call, ring_rows};
 use crate::ingest::{BlockChanges, Ingestion, ReplayError, Window};
 use crate::stream::{Acting, Captured, DelRow, Diff, Hub, Outgoing, SetRow};
-use crate::subscription::{Selection, View};
+use crate::scope::Reaches;
+use crate::subscription::{Selection, View, moves_views};
 use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
 use crate::rules::ReleaseDefinitions;
@@ -82,7 +83,7 @@ pub struct Head {
 }
 
 impl Head {
-    fn new(world: World) -> Head {
+    pub fn new(world: World) -> Head {
         Head { preconfirmed: world.preconfirmed(), world, directory: Default::default(), directory_rows: Default::default(), rosters: Default::default() }
     }
 
@@ -148,7 +149,7 @@ impl Shared {
     }
 
     fn view<'a>(&'a self, head: &'a Head) -> View<'a> {
-        View { head, registry: &self.registry, ring: &self.ring }
+        View { head, registry: &self.registry, ring: &self.ring, reaches: Reaches::default() }
     }
 
     pub async fn streaming_hub(&self) -> Result<parking_lot::MutexGuard<'_, Hub>, String> {
@@ -195,9 +196,9 @@ impl Shared {
             self.broadcast(&mut hub, told, Some(block), false, None, None);
         }
         self.publish_heads(&mut hub, world.confirmed_block, world.clock, false);
-        let (streams, messages) = (handed.streams.len(), handed.replay.len());
+        let (streams, messages) = (handed.streams.len(), handed.texts.iter().map(|text| text.told.len()).sum::<usize>());
         let head = self.head();
-        let adopted = hub.adopt(handed.streams, handed.replay, &self.view(&head));
+        let adopted = hub.adopt(handed.streams, handed.texts, &self.view(&head));
         println!("{}", json!({ "event": "herald_streams_adopted", "streams": streams, "adopted": adopted.streams, "rebuilt": adopted.rebuilt, "messages": messages }));
         Ok(())
     }
@@ -216,13 +217,8 @@ impl Shared {
         let Ok(mut hub) = self.streaming_hub().await else { return };
         self.ring.accept(day, felts, rows.clone());
         let head = self.head();
-        let diff = Diff { block: Some(head.world.confirmed_block), preconfirmed: false, transaction_hash: None, set: rows, del: Vec::new() };
-        let published = head
-            .world
-            .fold
-            .expedition_rules(day.game)
-            .and_then(|rules| hub.publish_diff(day.game, diff, &[], rules.map(|rules| rules.spacing), &self.view(&head), None));
-        if let Err(error) = published {
+        let diff = Diff { block: Some(head.world.confirmed_block), preconfirmed: false, transaction_hash: None, moves_views: true, set: rows, del: Vec::new() };
+        if let Err(error) = hub.publish_diff(day.game, diff, &[], &self.view(&head), None) {
             eprintln!("{}", json!({ "event": "herald_home_ring_failed", "gameId": day.game.to_string(), "regionId": day.region, "error": error }));
         }
     }
@@ -302,9 +298,15 @@ impl Shared {
         }
         let head = self.head();
         let view = self.view(&head);
-        for (game, (set, del, previous)) in group_by_game(changes, &streamed) {
-            let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), set, del };
-            let published = head.world.fold.expedition_rules(game).and_then(|rules| hub.publish_diff(game, diff, &previous, rules.map(|rules| rules.spacing), &view, acting));
+        for (game, (mut set, del, previous)) in group_by_game(changes, &streamed) {
+            let published = view.spacing(game).and_then(|spacing| {
+                let moves_views = moves_views(&set, &del, &previous, spacing)?;
+                let told: HashSet<DelRow> = set.iter().map(SetRow::identity).collect();
+                let rows = view.rows_with_other_keys(game, set.iter().chain(&previous))?;
+                set.extend(rows.into_iter().filter(|row| !told.contains(&row.identity())));
+                let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), moves_views, set, del };
+                hub.publish_diff(game, diff, &previous, &view, acting)
+            });
             if let Err(error) = published {
                 hub.end_game(game, &error);
             }
@@ -516,12 +518,6 @@ impl Checkpoints {
     }
 }
 
-#[derive(Default)]
-pub struct Pending {
-    pub routes: Routes,
-    pub confirmed: Confirmed,
-}
-
 type Applied = (Fold, Vec<BlockChanges>);
 
 enum HeadWork {
@@ -564,7 +560,7 @@ impl From<&str> for Ended {
 
 pub struct Follower {
     pub world: parking_lot::Mutex<World>,
-    pub pending: parking_lot::Mutex<Pending>,
+    pub routes: parking_lot::Mutex<Routes>,
     pub shared: Arc<Shared>,
     pub rpc: Rpc,
     pub checkpoints: Arc<Mutex<Checkpoints>>,
@@ -670,13 +666,12 @@ impl Follower {
         world.confirmed_block = window.through_block;
         world.confirmed_timestamp = Some(window.timestamp.unwrap_or(head_timestamp) as i64);
         *self.window_timestamp.lock() = world.confirmed_timestamp;
-        let mut pending = self.pending.lock();
+        let mut routes = self.routes.lock();
         let mut hub = self.shared.hub.lock();
         for hash in window.outlines.iter().flat_map(|outline| outline.hashes()) {
-            pending.routes.forget(hash);
-            pending.confirmed.insert(hash);
+            routes.forget(hash);
         }
-        let shown = self.carry_overlay(&mut world, &pending);
+        let shown = self.carry_overlay(&mut world);
         self.shared.publish(&world);
         for (game, stop) in world.fold.stops() {
             hub.end_game(*game, &stop.error);
@@ -766,8 +761,8 @@ impl Follower {
         self.shared.publish_waiting(&mut hub, world.overlay.block, untold.plays, untold.taken_back);
         self.shared.duty.send_replace(Duty::HandingOver);
         let head = self.shared.head();
-        let (streams, replay) = hub.hand_over(&self.shared.view(&head));
-        Ok(Handed { confirmed_block: world.confirmed_block, confirmed_timestamp: world.confirmed_timestamp, clock: world.clock, rings: self.shared.ring.hand_over(), streams, replay })
+        let (streams, texts) = hub.hand_over(&self.shared.view(&head));
+        Ok(Handed { confirmed_block: world.confirmed_block, confirmed_timestamp: world.confirmed_timestamp, clock: world.clock, rings: self.shared.ring.hand_over(), streams, texts, replay: [] })
     }
 
     async fn read_node(&self, ws_url: &str, heads: mpsc::UnboundedSender<HeadWork>) -> Result<Infallible, Ended> {
@@ -873,14 +868,18 @@ impl Follower {
             Ok(header) => header,
             Err(error) => return eprintln!("{}", json!({ "event": "herald_chain_clock_failed", "error": error })),
         };
+        self.tell_clock(header.block_number, header.timestamp as i64);
+    }
+
+    fn tell_clock(&self, open_block: u64, timestamp: i64) {
         let mut world = self.world.lock();
-        if header.timestamp as i64 <= world.clock {
+        if timestamp <= world.clock {
             return;
         }
-        world.clock = header.timestamp as i64;
+        world.clock = timestamp;
         let mut hub = self.shared.hub.lock();
         self.shared.publish(&world);
-        self.shared.publish_heads(&mut hub, header.block_number, header.timestamp as i64, true);
+        self.shared.publish_heads(&mut hub, open_block, timestamp, true);
     }
 
     async fn accept_head(&self, head: ChainHead) -> Result<(), String> {
@@ -890,6 +889,10 @@ impl Follower {
         self.reconcile(head).await
     }
 }
+
+#[cfg(test)]
+#[path = "orders.rs"]
+mod orders;
 
 #[cfg(test)]
 mod tests {

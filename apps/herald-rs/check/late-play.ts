@@ -26,6 +26,7 @@ export function openPlays(block: RecordedBlock): OpenPlay[] {
     transaction: block.transactions?.[index] ?? { transaction_hash, type: "INVOKE" },
     receipt: {
       transaction_hash,
+      block_number: block.header.block_number,
       execution_status: "SUCCEEDED",
       events: block.events
         .filter((event) => event.transaction_index === index)

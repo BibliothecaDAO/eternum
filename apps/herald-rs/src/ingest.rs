@@ -32,7 +32,7 @@ pub struct Window {
     pub timestamp: Option<u64>,
     pub decoded_events: usize,
     pub outlines: Vec<BlockOutline>,
-    receipts: Vec<(u64, u64, BlockReceipts)>,
+    pub receipts: Vec<(u64, u64, BlockReceipts)>,
 }
 
 pub struct Ingestion<'a> {
@@ -48,39 +48,27 @@ impl Window {
 
 impl<'a> Ingestion<'a> {
     pub async fn read_window(&self, rpc: &Rpc, from: u64, to: u64) -> Result<Window, ReplayError> {
-        let mut receipts = Vec::new();
-        let mut outlines = Vec::new();
-        let mut events = 0usize;
-        let mut through = to;
-        let mut timestamp = None;
+        let mut window = Window { from, through_block: to, timestamp: None, decoded_events: 0, outlines: Vec::new(), receipts: Vec::new() };
         for number in from.max(self.registry.deployment_block)..=to {
             let block = rpc
                 .read_block(number, self.registry.world)
                 .await
                 .map_err(ReplayError::Read)?;
-            events += block.transactions.iter().map(Vec::len).sum::<usize>();
-            receipts.push((
-                number,
-                block.timestamp,
-                self.decode_block(&block).map_err(ReplayError::Rejected)?,
-            ));
-            outlines.push(outline(&block).map_err(|(transaction_hash, reason)| {
-                ReplayError::Rejected(Rejected { block: number, transaction_hash, reason })
-            })?);
-            through = number;
-            timestamp = Some(block.timestamp);
-            if events >= REPLAY_EVENT_BUDGET {
+            self.add_block(&mut window, &block).map_err(ReplayError::Rejected)?;
+            if window.decoded_events >= REPLAY_EVENT_BUDGET {
                 break;
             }
         }
-        Ok(Window {
-            from,
-            through_block: through,
-            timestamp,
-            decoded_events: events,
-            outlines,
-            receipts,
-        })
+        Ok(window)
+    }
+
+    pub fn add_block(&self, window: &mut Window, block: &Block) -> Result<(), Rejected> {
+        window.decoded_events += block.transactions.iter().map(Vec::len).sum::<usize>();
+        window.receipts.push((block.number, block.timestamp, self.decode_block(block)?));
+        window.outlines.push(outline(block).map_err(|(transaction_hash, reason)| Rejected { block: block.number, transaction_hash, reason })?);
+        window.through_block = block.number;
+        window.timestamp = Some(block.timestamp);
+        Ok(())
     }
 
     pub fn apply_window(&self, fold: &mut Fold, window: &Window, closing: &mut DayClosing) -> Result<Vec<BlockChanges>, Rejected> {
