@@ -33,11 +33,6 @@ it("says its label, and shows its count under it", () => {
   expect(said.textContent).toBe("3");
 });
 
-it("says a dot by its label", () => {
-  show({ label: "Something new" });
-  expect(surface.querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Something new");
-});
-
 it("stays silent without a label", () => {
   show({ word: "3" });
   expect(surface.textContent).toBe("");

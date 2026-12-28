@@ -52,20 +52,20 @@ const drawMenuWith = (waiting: Waiting) => {
   const row = (label: string) => surface.querySelector(`section button[aria-label="${label}"]`)!;
   const place = surface.querySelector('[role="navigation"]')!;
   const has = (within: Element, label: string) => within.querySelector(`[aria-label="${label}"]`) !== null;
-  return { place, row, has };
+  const figure = (within: Element, label: string) => within.querySelector(`[aria-label="${label}"]`)?.textContent;
+  return { place, row, has, figure };
 };
 
-it("counts on Menu the unread Feed and the new steps its rows show, before the reminder's dot", () => {
+it("counts on Menu the unread Feed and the new steps and the reminder its rows show", () => {
   const { place, row, has } = drawMenuWith({ feedUnread: 2, newSteps: 3, remind: true });
-  expect(has(place, words.unreadUpdates(5))).toBe(true);
-  expect(has(place, words.alertSettings.reminder)).toBe(false);
+  expect(has(place, words.unreadUpdates(6))).toBe(true);
   expect(has(row(words.events.feed), words.unreadFeedEvents(2))).toBe(true);
   expect(has(row(words.achievements.title), words.achievements.newSteps(3))).toBe(true);
   expect(has(row(words.settingsWord), words.alertSettings.reminder)).toBe(true);
 });
 
-it.each([true, false])("marks Menu and Settings with the reminder's dot when nothing is counted: %s", (remind) => {
-  const { place, row, has } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind });
-  expect(has(place, words.alertSettings.reminder)).toBe(remind);
-  expect(has(row(words.settingsWord), words.alertSettings.reminder)).toBe(remind);
+it.each([true, false])("counts one on Menu and on Settings for the reminder alone: %s", (remind) => {
+  const { place, row, figure } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind });
+  expect(figure(place, words.unreadUpdates(1))).toBe(remind ? "1" : undefined);
+  expect(figure(row(words.settingsWord), words.alertSettings.reminder)).toBe(remind ? "1" : undefined);
 });

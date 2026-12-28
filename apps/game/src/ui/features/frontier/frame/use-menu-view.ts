@@ -62,7 +62,7 @@ export const useMenuView = ({
     {
       icon: "settings",
       label: words.settingsWord,
-      dot: remind ? words.alertSettings.reminder : undefined,
+      badge: remind ? { count: formatAmount(1), label: words.alertSettings.reminder } : undefined,
       open: opens("settings"),
     },
     ...(desktop ? [] : [{ icon: guide.icon, label: guide.title, open: { href: guide.href } }]),

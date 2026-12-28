@@ -9,7 +9,6 @@ export interface MenuTile {
   icon: IconMeaning;
   label: string;
   badge?: { count: string; label: string };
-  dot?: string;
   open: { press: () => void } | { href: string };
 }
 
@@ -68,9 +67,7 @@ export const menuList = (tiles: readonly MenuTile[], close: () => void, look: Hu
 
 const menuRow = (tile: MenuTile, look: HudLook): UiNode => {
   const { badge, panel } = kitOf(look);
-  const news = tile.badge
-    ? badge({ word: tile.badge.count, label: tile.badge.label, face: "news" })
-    : tile.dot && badge({ label: tile.dot });
+  const news = tile.badge && badge({ word: tile.badge.count, label: tile.badge.label, face: "news" });
   return panel({
     face: "bare",
     key: tile.label,
@@ -115,7 +112,6 @@ const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number):
       stack(
         [
           stack([face], { width, height, align: "center", justify: "center" }),
-          tile.dot && { ...badge({ label: tile.dot }), offset: [width - 20, 12] as const },
           tile.badge &&
             row([badge({ word: tile.badge.count, label: tile.badge.label, face: "news" })], {
               width,

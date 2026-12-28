@@ -1,16 +1,16 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, image, row, text, type UiBox, type UiNode, type UiPaint } from "../ui-node";
+import { image, row, text, type UiBox, type UiNode, type UiPaint } from "../ui-node";
 import { textWidth } from "../ui-type";
 
-export interface BadgeOptions {
-  word?: string;
-  iconUrl?: string;
+type BadgeInside = { word: string; iconUrl?: string } | { word?: undefined; iconUrl: string };
+
+export type BadgeOptions = BadgeInside & {
   label?: string;
   tint?: UiTint;
   face?: "filled" | "outlined" | "news";
   size?: "regular" | "large";
   isNews?: boolean;
-}
+};
 
 const SIZES = {
   regular: { height: 16, sidePad: 4, iconSize: 12 },
@@ -20,7 +20,6 @@ const TILE = {
   regular: { height: 20, sidePad: 6, letters: 13 },
   large: { height: 28, sidePad: 9, letters: 17 },
 } as const;
-const DOT = 10;
 const GAP = 3;
 const RIM_WIDTH = 1.5;
 const PAST_THE_SIDE = { alone: 3, joined: -3 } as const;
@@ -55,14 +54,6 @@ export const badgeOf =
       const { height, iconSize } = SIZES[size];
       return tileWith(image(url, iconSize), height, height, look.surface.light.rest);
     };
-
-    if (word === undefined && iconUrl === undefined)
-      return column([], {
-        width: DOT,
-        height: DOT,
-        paint: { ...ground, radius: DOT / 2 },
-        ...said,
-      });
 
     if (face === "news" && word !== undefined) {
       const style = { ...type.strong, size: 15, line: 18 };

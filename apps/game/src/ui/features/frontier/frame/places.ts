@@ -18,7 +18,6 @@ export interface PlaceView {
   icon: IconMeaning;
   count?: { value: string; label?: string };
   reading?: FootPlace["reading"];
-  dot?: string;
   current: boolean;
   expanded?: boolean;
   press: () => void;
@@ -58,13 +57,11 @@ const layerAttributes = ({ single, open }: PlaceSwitchView["layer"]): Record<str
   ...(!single && { "aria-haspopup": "true", "aria-expanded": String(open) }),
 });
 
-const newsOf = ({ count, dot }: Pick<PlaceView, "count" | "dot">): FootPlace["count"] => {
-  if (count) return { word: count.value, label: count.label, face: "news" };
-  return dot === undefined ? undefined : { label: dot };
-};
+const newsOf = ({ count }: Pick<PlaceView, "count">): FootPlace["count"] =>
+  count && { word: count.value, label: count.label, face: "news" };
 
 const placeOf = (
-  place: Pick<PlaceView, "key" | "icon" | "label" | "spoken" | "current" | "count" | "dot" | "reading"> & {
+  place: Pick<PlaceView, "key" | "icon" | "label" | "spoken" | "current" | "count" | "reading"> & {
     press?: () => void;
   },
   attributes: Readonly<Record<string, string>>,
