@@ -116,20 +116,27 @@ const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
   element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "", ...STANDS_OUT } },
 });
 
+const DRAIN_LAYOUTS = [
+  { drop: true, sidePad: DRAIN.side },
+  { drop: true, sidePad: DRAIN.tightSide },
+  { drop: false, sidePad: DRAIN.tightSide },
+] as const;
+
 const drainToldIn = (look: HudLook, { fullestFirst }: DrainView, room: number) => {
-  const taken = DRAIN.drop + DRAIN.gap + 2 * DRAIN.side + DRAIN.apart;
-  const said = fullestFirst.find((each) => textWidth(each, look.type.labelStrong) + taken <= room);
-  return { said: said ?? fullestFirst.at(-1)!, drop: said !== undefined };
+  const layouts = fullestFirst.flatMap((said) => DRAIN_LAYOUTS.map((layout) => ({ said, ...layout })));
+  const widthOf = ({ said, drop, sidePad }: (typeof layouts)[number]) =>
+    textWidth(said, look.type.labelStrong) + (drop ? DRAIN.drop + DRAIN.gap : 0) + 2 * sidePad + DRAIN.apart;
+  return layouts.find((layout) => widthOf(layout) <= room) ?? layouts.at(-1)!;
 };
 
 const drainMark = (look: HudLook, drain: DrainView, bar: number, top: number): UiBox => {
-  const { said, drop } = drainToldIn(look, drain, bar);
+  const { said, drop, sidePad } = drainToldIn(look, drain, bar);
   const told = [drop && art("poison", DRAIN.drop), text(said, look.type.labelStrong, look.tone.bad, { lines: 1 })];
   const plate = kitOf(look).mapLabel.tag([row(told, { gap: DRAIN.gap, align: "center" })], {
     tint: look.tone.bad,
     height: DRAIN.height,
     plate: "dark",
-    sidePad: drop ? DRAIN.side : DRAIN.tightSide,
+    sidePad,
   });
   return row([{ ...plate, ...toldDrain(drain) }], {
     width: bar,
