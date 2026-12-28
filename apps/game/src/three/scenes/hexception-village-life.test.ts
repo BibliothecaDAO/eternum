@@ -1,3 +1,4 @@
+import { PerspectiveCamera, Vector3 } from "three";
 import { BuildingType } from "@bibliothecadao/types";
 import { TileManager } from "@bibliothecadao/eternum";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -56,6 +57,8 @@ const realmWithAPasture = () => {
   const drawn: VillageLife[] = [];
   let reads = 0;
   const scene = Object.assign(Object.create(HexceptionScene.prototype), {
+    camera: new PerspectiveCamera(),
+    controls: { target: new Vector3(0, 0, 14) },
     game: { store },
     shownRealmId: REALM,
     shownRealmBuildingsScoped: true,

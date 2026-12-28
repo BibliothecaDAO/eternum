@@ -165,13 +165,17 @@ function cargo(wheat: boolean) {
   return combineParts(bundle);
 }
 
-function walkingMesh(places: Matrix4[], strides: number[], figures: BufferGeometry[]) {
+function walkingGeometry(figures: BufferGeometry[]) {
   figures.forEach((figure, index) => {
     const vertices = figure.getAttribute("position").count;
     figure.setAttribute("walker", new Float32BufferAttribute(new Float32Array(vertices).fill(index), 1));
   });
   const geometry = mergeGeometries(figures);
   figures.forEach((part) => part.dispose());
+  return geometry;
+}
+
+function walkingMesh(places: Matrix4[], strides: number[], geometry: BufferGeometry) {
   const material = new MeshStandardNodeMaterial({ vertexColors: true });
   const walker = attribute<"float">("walker", "float").toInt();
   const place = uniformArray(places, "mat4").element(walker) as unknown as Node<"mat4">;
@@ -222,6 +226,8 @@ export class VillageWalkers {
   private readonly traffic = new VillageTraffic();
   private goods?: ReturnType<typeof waitingGoods>;
   private mesh?: ReturnType<typeof walkingMesh>;
+  private otherDetail?: BufferGeometry;
+  private drawCast?: () => BufferGeometry;
   private resting = 0;
   private cast?: string;
   private square?: StreetCorner;
@@ -271,25 +277,27 @@ export class VillageWalkers {
     if (petsChanged || this.places.length !== count || this.resting !== resting || this.cast !== cast) {
       this.cast = cast;
       this.resting = resting;
-      release(this.mesh);
+      this.releaseCast();
       this.places = Array.from({ length: count }, () => new Matrix4());
       const places = [...this.places, ...this.pets.poses];
 
-      const figures = this.places.map((_, index) => figure(index, index < resting && index % 2 === 0, life));
-      figures.push(...this.pets.geometries());
-      this.carts = this.traffic.deliveries.map(({ wheat }, i) => {
+      const deliveries = this.traffic.deliveries.map(({ wheat }) => wheat);
+      this.carts = deliveries.map(() => {
         const wagon = new Matrix4(),
           goods = new Matrix4();
         places.push(wagon, goods);
-        figures.push(handcart(count + i, life), cargo(wheat));
         return { wagon, goods };
       });
-      if (free) {
-        places.push(this.builder);
-        figures.push(timberWorker(count + this.carts.length, life));
-      }
+      if (free) places.push(this.builder);
       this.strides = places.map(() => 0);
-      this.mesh = walkingMesh(places, this.strides, figures);
+      this.drawCast = () => {
+        const figures = this.places.map((_, index) => figure(index, index < resting && index % 2 === 0, life));
+        figures.push(...this.pets.geometries());
+        deliveries.forEach((wheat, i) => figures.push(handcart(count + i, life), cargo(wheat)));
+        if (free) figures.push(timberWorker(count + deliveries.length, life));
+        return walkingGeometry(figures);
+      };
+      this.mesh = walkingMesh(places, this.strides, this.drawCast());
       this.scene.add(this.mesh);
     }
     this.traffic.gatherings.forEach((plot, i) => {
@@ -310,8 +318,15 @@ export class VillageWalkers {
     this.pose();
   }
 
-  step(seconds: number) {
-    if (!this.mesh || this.reducedMotion) return;
+  step(seconds: number, pixelsPerUnit = 0) {
+    if (!this.mesh) return;
+    if (this.pets.detail(pixelsPerUnit) && this.drawCast) {
+      const current = this.mesh.geometry;
+      this.mesh.geometry = this.otherDetail ?? this.drawCast();
+      this.otherDetail = current;
+      if (this.reducedMotion) this.pets.step(0, true);
+    }
+    if (this.reducedMotion) return;
     this.pets.step(seconds, false);
     this.time += seconds;
     this.traffic.step(seconds);
@@ -364,13 +379,20 @@ export class VillageWalkers {
     });
   }
 
+  private releaseCast() {
+    release(this.mesh);
+    this.otherDetail?.dispose();
+    this.otherDetail = undefined;
+    this.drawCast = undefined;
+    this.mesh = undefined;
+  }
+
   dispose() {
     this.square = undefined;
     this.pets.dispose();
-    release(this.mesh);
+    this.releaseCast();
     release(this.goods);
     this.goods = undefined;
-    this.mesh = undefined;
     this.ground.clear();
     this.carts = [];
     this.traffic.deliveries = [];

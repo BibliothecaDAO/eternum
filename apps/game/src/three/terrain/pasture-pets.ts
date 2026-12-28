@@ -68,8 +68,26 @@ export class PasturePets {
 
   constructor(private readonly surface: TerrainSurface) {}
 
+  private close = false;
+
+  detail(pixelsPerUnit: number) {
+    const close = pixelsPerUnit * 0.4 >= 40;
+    if (this.close === close) return false;
+    this.close = close;
+    return this.animals.length > 0;
+  }
+
   geometries() {
-    return this.animals.map(({ pet }) => petGeometry(pet, true));
+    return this.animals.map(({ pet }) => {
+      const shape = petGeometry(pet, !this.close);
+      if (this.close) {
+        shape.translate(0, -0.5, 0).rotateX(-0.55).translate(0, 0.5, 0);
+        const colors = shape.getAttribute("color");
+        for (let i = 0; i < colors.count; i++)
+          colors.setXYZ(i, colors.getX(i) * 1.3, colors.getY(i) * 1.3, colors.getZ(i) * 1.3);
+      }
+      return shape;
+    });
   }
 
   underPointer(ray: Ray) {
@@ -161,6 +179,7 @@ export class PasturePets {
           : waiting
             ? look
             : Math.sin(angle) * -0.65 + look;
+      if (this.close && !greeting && !wander) yaw = look * 0.35;
       let hop = greeting || wander ? Math.abs(Math.sin(this.time * pace * 16)) * (greeting ? 0.08 : 0.035) : 0;
       const alert = waiting && this.near && !reduced;
       if (alert) hop += Math.sin((Math.PI * this.hello) / 0.55) * 0.15;

@@ -1501,7 +1501,9 @@ export default class HexceptionScene extends HexagonScene {
 
   private stepVillage(deltaTime: number): void {
     this.pokes.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);
-    this.walkers.step(deltaTime);
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    const pixelsPerUnit = (window.innerHeight * this.camera.projectionMatrix.elements[5]) / (2 * distance);
+    this.walkers.step(deltaTime, pixelsPerUnit);
     this.sinceVillageRead += deltaTime;
     if (this.sinceVillageRead < VILLAGE_READ_SECONDS) return;
     this.sinceVillageRead = 0;
