@@ -169,3 +169,30 @@ it("seats company at a liked place and leaves an unpopular place empty within th
   expect((scene.children[0] as Mesh).geometry.index?.count).toBe(18 * 50 * 3);
   people.dispose();
 });
+
+it("keeps all occupied Pastures in one batch and removes it when empty", () => {
+  const { village, plots } = town(2);
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  const occupied = plots.slice(0, 4).map((plot, i) => ({
+    ...plot,
+    fill: 1,
+    pets: Array.from({ length: 4 }, (_, j) => {
+      const kind = 4 * i + j + 1;
+      return { id: BigInt(kind), kind, looks: 0x80808080n };
+    }),
+  }));
+  const life = { plots: occupied, cart: false };
+  people.update(village, life, 2);
+  const pets = scene.getObjectByName("Pasture pets") as Mesh;
+  expect(scene.children).toHaveLength(2);
+  expect(new Set(pets.geometry.getAttribute("pet").array)).toEqual(new Set(Array.from({ length: 16 }, (_, i) => i)));
+  expect(pets.geometry.groups).toEqual([]);
+  people.step(0.3);
+  people.update(village, life, 2);
+  expect(scene.getObjectByName("Pasture pets")).toBe(pets);
+  people.update(village, { plots, cart: false }, 2);
+  expect(scene.getObjectByName("Pasture pets")).toBeUndefined();
+  people.dispose();
+  expect(scene.children).toEqual([]);
+});

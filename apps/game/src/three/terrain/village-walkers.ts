@@ -37,6 +37,7 @@ import {
   type VillageLife,
   type WalkableVillage,
 } from "./village-lanes";
+import { PasturePets } from "./pasture-pets";
 import { VillageTraffic } from "./village-traffic";
 
 const townsfolk = [
@@ -133,6 +134,7 @@ function release(mesh?: Mesh<BufferGeometry, MeshStandardNodeMaterial>) {
 }
 
 export class VillageWalkers {
+  private readonly pets: PasturePets;
   private readonly traffic = new VillageTraffic();
   private goods?: ReturnType<typeof waitingGoods>;
   private mesh?: ReturnType<typeof walkingMesh>;
@@ -145,9 +147,12 @@ export class VillageWalkers {
   constructor(
     private readonly scene: Scene,
     private readonly surface: TerrainSurface,
-  ) {}
+  ) {
+    this.pets = new PasturePets(scene, surface);
+  }
 
   update(village: WalkableVillage, life: VillageLife, boardRadius: number) {
+    this.pets.update(life, this.reducedMotion);
     this.traffic.update(village, life, boardRadius);
     release(this.goods);
     this.goods = waitingGoods(village, life, this.surface);
@@ -183,11 +188,13 @@ export class VillageWalkers {
 
   setReducedMotion(reduced: boolean) {
     this.reducedMotion = reduced;
+    if (reduced) this.pets.step(0, true);
     this.pose();
   }
 
   step(seconds: number) {
     if (!this.mesh || this.reducedMotion) return;
+    this.pets.step(seconds, false);
     this.traffic.step(seconds);
     this.pose();
   }
@@ -211,6 +218,7 @@ export class VillageWalkers {
   }
 
   dispose() {
+    this.pets.dispose();
     release(this.mesh);
     release(this.goods);
     this.goods = undefined;
