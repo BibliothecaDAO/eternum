@@ -3,7 +3,8 @@ import type { PluralForms } from "../words/count";
 import { sharedWords } from "../words/table";
 
 type QuestWords = { readonly name: string; readonly verb: string; readonly unit: PluralForms };
-const QUEST: Readonly<Record<number, QuestWords>> = sharedWords.quests;
+type QuestKind = (typeof quest)["DEPLOY" | "MAP" | "HUNT" | "UPGRADE"];
+const QUEST: Readonly<Record<QuestKind, QuestWords>> = sharedWords.quests;
 
 export const dailyQuests = [
   { id: quest.DEPLOY, ...QUEST[quest.DEPLOY] },

@@ -92,6 +92,11 @@ fn angled(d: super::Deployment, home: ResourceKey) -> u128 {
     snforge_std::interact_with_state(d.games, || crate::logic::achievements::count(key))
 }
 
+fn cast_on_root(d: super::Deployment, home: ResourceKey, coord: Coord, index: u8) {
+    let action = super::play_fixture::TestAction { game_id: home.game_id, actor: d.actor, command: cast(home, coord) };
+    assert!(super::play_fixture::play(d.games, action, 1000 + index.into(), time_of_cast(index)));
+}
+
 #[test]
 fn angler_counts_each_kind_of_fish_once_even_one_let_go() {
     let (d, home) = research_world();
@@ -100,7 +105,7 @@ fn angler_counts_each_kind_of_fish_once_even_one_let_go() {
     let mut seen = 0_u16;
     let mut kinds = 0_u128;
     for index in 0_u8..12 {
-        super::resource_commands::assert_executes(d, home.game_id, cast(home, coord), time_of_cast(index));
+        cast_on_root(d, home, coord, index);
         let caught = line(d, home);
         let after = with_species(seen, species_of(caught.fish));
         if after != seen {
