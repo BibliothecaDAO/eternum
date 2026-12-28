@@ -50,7 +50,7 @@ export class PetFreeing {
     if (this.elapsed >= 1.2) return false;
     const t = this.reduced ? 0.48 : this.elapsed;
     const change = Math.min(1, t / 0.32);
-    const hop = Math.sin(Math.PI * change);
+    const hop = change === 1 ? 0 : Math.sin(Math.PI * change);
     if (this.beast) {
       this.beast.root.scale.setScalar(this.startScale * (1 - change));
       this.beast.root.position.y = this.root.position.y + hop * 0.4;
