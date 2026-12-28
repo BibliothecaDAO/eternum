@@ -1,6 +1,6 @@
 import { GAME_FAMILIES } from "../../../config/source/common/native-preset-modes";
 import { FRONTIER_SEASON } from "../../../config/source/frontier/season";
-import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
+import { NATIVE_RELEASES } from "../../../deploy/release/native-release";
 import { officialChain, readRegisteredShard, rpcAt, type ShardDirectory } from "@realms-world/value-ledger";
 import { isRunning, type CalendarStore, type SeasonPhase } from "./calendar";
 import { seasonGameName } from "../../../packages/types/src/constants/seasons";
@@ -18,7 +18,7 @@ export const seasonWaitOn =
   (directory: ShardDirectory): ReadSeasonWait =>
   async ({ season }) => {
     if (season !== FRONTIER_SEASON) return "season_rules_not_deployed";
-    return (await opensOnTheseRules(directory)) ? null : "season_release_not_open";
+    return (await opensOnThisRelease(directory)) ? null : "season_release_not_open";
   };
 
 export const readDueSeason = async (
@@ -32,14 +32,18 @@ export const readDueSeason = async (
   return { phase, wait: await readWait(phase) };
 };
 
-const opensOnTheseRules = async (directory: ShardDirectory) => {
+const opensOnThisRelease = async (directory: ShardDirectory) => {
   const listed = await officialChain(directory);
   if (!listed) return false;
   const shard = await readRegisteredShard(directory, listed.chainId);
-  const [open] = await rpcAt(shard.rpcUrl).callContract({
-    contractAddress: shard.contracts.games!,
-    entrypoint: "open_release_of",
-    calldata: [String(GAME_FAMILIES.frontier)],
-  });
-  return shard.releases[String(BigInt(open ?? 0))]?.schema === bindings.schemaIdentity;
+  const releaseAt = async (entrypoint: "open_release_of" | "latest_release_of") => {
+    const [release] = await rpcAt(shard.rpcUrl).callContract({
+      contractAddress: shard.contracts.games!,
+      entrypoint,
+      calldata: [String(GAME_FAMILIES.frontier)],
+    });
+    return Number(release ?? 0);
+  };
+  const [open, latest] = await Promise.all([releaseAt("open_release_of"), releaseAt("latest_release_of")]);
+  return open === latest && open === NATIVE_RELEASES.frontier.release;
 };
