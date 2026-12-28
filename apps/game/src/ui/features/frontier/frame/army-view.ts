@@ -12,8 +12,7 @@ export interface NamedMark {
 
 export interface DrainView {
   line: string;
-  figure: string;
-  short: string;
+  fullestFirst: readonly [string, ...string[]];
 }
 
 export interface ArmyView {

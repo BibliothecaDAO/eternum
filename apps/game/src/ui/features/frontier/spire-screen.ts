@@ -37,7 +37,7 @@ const LINE_PICTURE = 28;
 export const spireScreen = (own: OwnSpireView | null, close: () => void, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
   return kitOf(look).frame({
-    title: { spoken: words.spire.title },
+    title: { spoken: spireName(own?.leadsTo) },
     cue: [spireHead(own?.leadsTo, space)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
@@ -48,8 +48,11 @@ export const spireScreen = (own: OwnSpireView | null, close: () => void, space: 
   });
 };
 
+export const spireName = (leadsTo: OwnSpireView["leadsTo"]): string =>
+  leadsTo === undefined ? words.spire.title : words.spire.leadsTo(layerName(leadsTo));
+
 const spireHead = (leadsTo: OwnSpireView["leadsTo"], { look, width }: FrameSpace): UiBox => {
-  const name = leadsTo === undefined ? words.spire.title : words.spire.leadsTo(layerName(leadsTo));
+  const name = spireName(leadsTo);
   return row(
     [
       leadsTo !== undefined && image(iconUrl(reachMark(leadsTo)), PICTURE),

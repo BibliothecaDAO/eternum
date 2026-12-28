@@ -70,8 +70,11 @@ const drainView = (drain: DeepArmyLife): DrainView => {
   const time = formatDuration(drain.secondsLeft);
   return {
     line: words.deep.poisonPanel(loss, cadence, time),
-    figure: words.deep.poisonToken(loss, cadence),
-    short: words.deep.poisonTokenShort(loss, cadence),
+    fullestFirst: [
+      words.deep.poisonToken(loss, cadence),
+      words.deep.poisonTokenShort(loss, cadence),
+      words.deep.poisonTokenBare(loss),
+    ],
   };
 };
 

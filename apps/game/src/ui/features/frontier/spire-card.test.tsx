@@ -365,7 +365,14 @@ it("offers the way down in the army's panel only while it is open", () => {
 });
 
 it("shows an army away from its Spire where it stands, and keeps the army picked", async () => {
-  const { store, spire } = spireDay({ standing: "away" });
+  const { store, spire } = discoveredSpireDay(0);
+  const occupancy = store.entityOccupancy(1, ARMY)!;
+  store.applyFacts([
+    { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", occupancy)!, value: null },
+    { model: "TileOccupancy", key: "0x5f3a", value: wire({ ...occupancy, col: spire.col + 3, row: spire.row }) },
+  ] as never);
+  setBlockTimestampSource(() => NOW);
+  useBlockTimestampStore.setState({ currentBlockTimestamp: NOW, currentDefaultTick: NOW });
   const hud = renderHud(store);
   const shown = vi.fn();
   const heard = (event: Event) => shown((event as CustomEvent).detail);
@@ -374,7 +381,7 @@ it("shows an army away from its Spire where it stands, and keeps the army picked
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
     expect(hud.wayDown()).toBeNull();
     await hud.press(words.spire.show);
-    expect(shown).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ col: spire.col, row: spire.row })]);
+    expect(shown.mock.calls).toEqual([[[{ col: spire.col, row: spire.row }]]]);
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
     expect(hud.enter).not.toHaveBeenCalled();
   } finally {

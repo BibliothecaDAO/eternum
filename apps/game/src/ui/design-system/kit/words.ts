@@ -924,6 +924,7 @@ const DEEP_WORDS = {
     `−${formatExact(troops)} / ${cadence} · ${time} left`,
   poisonToken: (troops: number, cadence: string) => `−${formatExact(troops)} troops/${cadence}`,
   poisonTokenShort: (troops: number, cadence: string) => `−${formatAmount(troops)}/${cadence}`,
+  poisonTokenBare: (troops: number) => `−${formatAmount(troops)}`,
   poisonTitle: `${DEEP} poison`,
   poisonBreakdownLabel: `${DEEP} poison breakdown`,
   poisonBase: `${DEEP} base drain`,

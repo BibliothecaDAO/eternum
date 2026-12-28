@@ -32,7 +32,7 @@ import { useFrameForm } from "./frame/use-frame";
 import { useOrderAt } from "./hud/army-order";
 import { type DockArmy, useDockArmies } from "./hud/dock-armies";
 import { useApproachTile } from "./sites/approach";
-import { type OwnSpireView, spireScreen, type SpireWay } from "./spire-screen";
+import { type OwnSpireView, spireName, spireScreen, type SpireWay } from "./spire-screen";
 import { useFrameSheet } from "./use-frame-sheet";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -156,7 +156,7 @@ export const RealmSpireSheet = ({ spire, onClose }: { spire: Spire; onClose: () 
 };
 
 const SpireSheet = ({ own, onClose }: { own: OwnSpireView | null; onClose: () => void }) => {
-  useFrameSheet({ label: words.spire.title, close: onClose, build: (space) => spireScreen(own, onClose, space) });
+  useFrameSheet({ label: spireName(own?.leadsTo), close: onClose, build: (space) => spireScreen(own, onClose, space) });
   return null;
 };
 

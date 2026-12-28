@@ -1705,7 +1705,7 @@ const SPIRE_STATE = `JSON.stringify({
   sent: (window.__labChain?.sent ?? []).map(({ hash, command }) => ({ hash, ...command })),
 })`;
 
-export const spireToThe = (layer) => wordTemplateAt("spire.leadsTo", [layer]);
+export const spireToThe = (layer) => wordTemplateAt("spire.leadsTo", [wordAt("spire.title"), layer]);
 
 export async function readTheArmysWayDown({ browser }) {
   const state = await readUntil(

@@ -117,10 +117,10 @@ const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
   element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "", ...STANDS_OUT } },
 });
 
-const drainToldIn = (look: HudLook, { figure, short }: DrainView, room: number) => {
+const drainToldIn = (look: HudLook, { fullestFirst }: DrainView, room: number) => {
   const taken = DRAIN.drop + DRAIN.gap + 2 * DRAIN.side + DRAIN.apart;
-  const said = [figure, short].find((each) => textWidth(each, look.type.labelStrong) + taken <= room);
-  return { said: said ?? short, drop: said !== undefined };
+  const said = fullestFirst.find((each) => textWidth(each, look.type.labelStrong) + taken <= room);
+  return { said: said ?? fullestFirst.at(-1)!, drop: said !== undefined };
 };
 
 const drainMark = (look: HudLook, drain: DrainView, bar: number, top: number): UiBox => {
