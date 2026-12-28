@@ -47,7 +47,7 @@ export const receiptDue = (state: RealtimeChatState, threadId: string): DirectMe
 export const directUnread = (state: RealtimeChatState): number =>
   Object.keys(state.dmThreads).reduce((total, threadId) => total + threadUnread(state, threadId), 0);
 
-export const countsForPlayer = (zoneId: string): boolean => zoneId !== GLOBAL_CHAT_CHANNEL_ID;
+const countsForPlayer = (zoneId: string): boolean => zoneId !== GLOBAL_CHAT_CHANNEL_ID;
 
 const roomsUnread = ({ worldZones }: RealtimeChatState): number =>
   Object.entries(worldZones).reduce(

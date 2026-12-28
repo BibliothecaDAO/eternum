@@ -15,7 +15,7 @@ import {
 } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { MESSAGES_TAB } from "@/ui/features/social/realtime-chat/hooks/use-shown-place";
 import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
-import { countsForPlayer, directUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
+import { directUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
 import { placeMeasures } from "../place-frame";
 import { usePlaceNotice } from "../use-place-view";
@@ -194,10 +194,7 @@ export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): (
   const tab = (key: string, label: string, count: number) => ({
     key,
     label,
-    badge:
-      count > 0
-        ? { word: countsForPlayer(key) ? String(count) : undefined, label: `${count} ${words.chat.unread}` }
-        : undefined,
+    badge: count > 0 ? { word: String(count), label: `${count} ${words.chat.unread}` } : undefined,
   });
   return (phone) =>
     tabs({
