@@ -14,7 +14,7 @@ export interface StandingPlot extends HexPosition {
   category: BuildingType;
 }
 
-export interface HousedPet extends HexPosition {
+export interface RealmPet extends HexPosition {
   id: bigint;
   kind: number;
   looks: bigint;
@@ -24,7 +24,7 @@ export interface HousedPet extends HexPosition {
 export interface RealmBoard {
   radius: number;
   plots: readonly StandingPlot[];
-  pets: readonly HousedPet[];
+  pets: readonly RealmPet[];
 }
 
 export interface PetMove {
@@ -78,7 +78,7 @@ export const readRealmBoard = (
     .map(({ inner_col, inner_row, category }) => ({ col: inner_col, row: inner_row, category }))
     .filter((plot) => !isSamePlot(plot, CASTLE_PLOT)),
   pets: [...store.inGame("Pet", realm.game_id)]
-    .filter(({ home_id, inner_col }) => home_id === realm.entity_id && inner_col !== 0)
+    .filter(({ home_id }) => home_id === realm.entity_id)
     .map(({ pet_id, kind, looks, strength_bps, inner_col, inner_row }) => ({
       id: pet_id,
       kind,
@@ -158,7 +158,7 @@ const joinedTo = ({ growing }: PlaceRules, { plots }: RealmBoard, place: Standin
   return joined;
 };
 
-const petsIn = ({ pets }: RealmBoard, tiles: readonly StandingPlot[]): HousedPet[] =>
+const petsIn = ({ pets }: RealmBoard, tiles: readonly StandingPlot[]): RealmPet[] =>
   pets.filter((pet) => tiles.some((tile) => isSamePlot(tile, pet)));
 
 export const placeGrowth = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): number => {
@@ -173,19 +173,19 @@ export const placeFill = (rules: PlaceRules, board: RealmBoard, place: StandingP
   return { taken: petsIn(board, tiles).length, rooms: tiles.length * rules.rooms };
 };
 
-export const petToHouse = (
-  store: Pick<NativeFactStore, "inGame">,
-  { game_id, entity_id }: Pick<NativeRows["Structure"], "game_id" | "entity_id">,
-  rules: PlaceRules,
-  board: RealmBoard,
-  place: StandingPlot,
-): PetMove | undefined => {
+const isWaiting = ({ col }: RealmPet): boolean => col === 0;
+
+export const waitingPet = ({ pets }: RealmBoard): RealmPet | undefined =>
+  pets
+    .filter(isWaiting)
+    .toSorted((one, other) => other.strengthBps - one.strengthBps || Number(one.id - other.id))
+    .at(0);
+
+export const petToHouse = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): PetMove | undefined => {
   if (place.category !== nativeResearchConstants.PASTURE) return undefined;
   const free = joinedTo(rules, board, place).find((tile) => petsIn(board, [tile]).length < rules.rooms);
-  const [best] = [...store.inGame("Pet", game_id)]
-    .filter(({ home_id, inner_col }) => home_id === entity_id && inner_col === 0)
-    .toSorted((one, other) => other.strength_bps - one.strength_bps || Number(one.pet_id - other.pet_id));
-  return free && best && { id: best.pet_id, kind: best.kind, pasture: { col: free.col, row: free.row } };
+  const best = waitingPet(board);
+  return free && best && { id: best.id, kind: best.kind, pasture: { col: free.col, row: free.row } };
 };
 
 export const strengthNow = (

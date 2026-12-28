@@ -54,7 +54,7 @@ export const BuildingCard = ({
   const removal = { ...useRemoval(realm, building), refund: removalRefund(setup.store, realm, building, tick) };
   const plot = { col: building.innerCol, row: building.innerRow, category: building.category };
   const rules = readPlaceRules(setup.store, realm.game_id);
-  const move = petToHouse(setup.store, realm, rules, readRealmBoard(setup.store, realm), plot);
+  const move = petToHouse(rules, readRealmBoard(setup.store, realm), plot);
   const row = outputResearchOf(building.category);
   const node = tree?.nodes.find((each) => each.row === row);
   const orders: BuildingOrders = {
