@@ -1,7 +1,7 @@
 import { BiomeType } from "@bibliothecadao/types/terrain";
 import { Color } from "three/src/math/Color.js";
 
-import { BIOME_GROUND_TONES } from "../managers/biome-colors";
+import { BIOME_GROUND_TONES } from "./biome-ground-tones";
 
 export interface TerrainBiomeDescriptor {
   foliage: number;
