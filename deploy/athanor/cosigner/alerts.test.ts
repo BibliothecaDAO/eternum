@@ -445,12 +445,26 @@ test("a payout set aside for good is named once, stays in held, and hides neithe
   await relay.minutes(40);
   expect(posts).toEqual([
     `${header}Payouts have waited since ${sinceStart}: 0xb (${down}), 0xc (${down}). The relay's health lists every one.\n` +
-      "- Not paid until a person decides: 0xa (ledger_report_voided).",
-    `${header}Not paid until a person decides: 0xb (cosigner_wallet_differs).`,
+      "- Not paid until a person decides: 0xa (ledger_report_voided). The relay's health lists every one.",
+    `${header}Not paid until a person decides: 0xb (cosigner_wallet_differs). The relay's health lists every one.`,
     `${header}No payout waits any more.`,
   ]);
   expect((await relay.store.held()).map(({ reason }) => reason)).toEqual(["ledger_report_voided"]);
   expect(relay.deferred()).toEqual([{ key: "0xb", reason: "cosigner_wallet_differs" }]);
+});
+
+test("five payouts refused at once are one message that names three and says where all five are listed", async () => {
+  const names = ["0xa", "0xb", "0xc", "0xd", "0xe"];
+  const relay = alarmOn(names);
+  names.forEach((name) => relay.refusals.set(name, "cosigner_wallet_differs"));
+  await relay.minutes(40);
+  const named = names.slice(0, 3).map((name) => `${name} (cosigner_wallet_differs)`);
+  expect(posts).toEqual([
+    `${header}Not paid until a person decides: ${named.join(", ")} and 2 more. The relay's health lists every one.`,
+  ]);
+  expect((await relay.store.waiting()).filter(({ needsPerson }) => needsPerson).map(({ payout }) => payout)).toEqual(
+    names,
+  );
 });
 
 test("a stopped co-signer with 250 payouts queued is one message and one all-clear", async () => {

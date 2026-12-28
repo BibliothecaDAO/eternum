@@ -164,8 +164,9 @@ co-signer's port in `/etc/payout-cosigner/config.json`), `journalctl -u payout-c
   names them all, each with its reason and since when. `cosigner_unavailable` is a refused signature: read the
   co-signer's journal and ask its ledger RPC first. "No payout waits any more" closes it. A player without a linked
   wallet, a wallet change on its 24 h hold and a pool not unlocked yet are waits by the rules and never listed.
-- **Not paid until a person decides:** each such payout is named once, with its reason. A race prize must be paid within
-  seven days of the race's post: after that the race closes and the prize goes to the treasury.
+- **Not paid until a person decides:** each such payout is announced once. A message names three at most, with their
+  reasons; `waiting` in the same health lists every one, `needsPerson` marking these. Settle them all: a race prize must
+  be paid within seven days of the race's post, after that the race closes and the prize goes to the treasury.
 - **No message at all for a day of payouts** is not proof of health: `systemctl list-timers payout-alerts.timer` shows
   the last run, and a failed run (an unreachable Discord) is in `journalctl -u payout-alerts`.
 

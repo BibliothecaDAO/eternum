@@ -303,10 +303,10 @@ function payoutWaits({ payoutsWait, needPerson }: AlertState, waiting: WaitingPa
   const lines: string[] = [];
   if (!payoutsWait && stuckRetried.length > 0)
     lines.push(
-      `Payouts have waited since ${utc(Math.min(...stuckRetried.map(({ since }) => since)))}: ${payoutNames(stuckRetried)}. The relay's health lists every one.`,
+      `Payouts have waited since ${utc(Math.min(...stuckRetried.map(({ since }) => since)))}: ${payoutNames(stuckRetried)}`,
     );
   if (payoutsWait && retried.length === 0) lines.push("No payout waits any more.");
-  if (fresh.length > 0) lines.push(`Not paid until a person decides: ${payoutNames(fresh)}.`);
+  if (fresh.length > 0) lines.push(`Not paid until a person decides: ${payoutNames(fresh)}`);
   return {
     payoutsWait: retried.length > 0 && (payoutsWait || stuckRetried.length > 0),
     needPerson: [...left, ...fresh.map(({ payout }) => payout)],
@@ -318,7 +318,7 @@ function payoutNames(payouts: WaitingPayout[]) {
     .slice(0, PAYOUTS_SHOWN)
     .map(({ payout, reason }) => `${payout} (${reason.slice(0, REASON_LIMIT)})`);
   const more = payouts.length - names.length;
-  return `${names.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+  return `${names.join(", ")}${more > 0 ? ` and ${more} more` : ""}. The relay's health lists every one.`;
 }
 
 /** The outbox in order, cut into runs of whole alerts that each fit one Discord message. */
