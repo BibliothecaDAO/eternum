@@ -774,6 +774,14 @@ Every rendered utility image must decode and match the committed Ivory delivery 
 manifest. The incoming app sheet uses the same `Icon` / `IconMeaning` contract; its page migration needs no icon
 migration.
 
+## Life in the Realm
+
+Open a Realm or visit a friend’s. Watch for travellers on the roads, pairs at liked places and a pet running up in an
+occupied Pasture. Tap a Pond, Garden, Pasture, Farm or smoking chimney to see its reaction while the card opens. Pick an
+empty plot and a building with a door, then use Turn or R to watch the preview rotate and its path move. On the map, win
+a site battle that frees a pet to see the Mist lift and the pet head home. Reduced motion keeps the figures still, turns
+the preview immediately and shows the freed pet in place.
+
 ## Workshop — Craft Yard
 
 Open `/lab/game?scenario=painted-buildings&scene=hex`: the built Kingdom's realm board, the game's own scene, with every
