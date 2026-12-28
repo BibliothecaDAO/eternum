@@ -379,7 +379,6 @@ export default class HexceptionScene extends HexagonScene {
         this.controls.target,
         this.previousTarget,
         buildableRadius(this.structureStage),
-        this.controls.maxDistance,
       );
     }
     // A wheel zooms through the controls alone: the fog and far plane follow it here, as a pinch's do.

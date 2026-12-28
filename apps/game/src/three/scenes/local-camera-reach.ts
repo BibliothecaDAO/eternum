@@ -21,7 +21,7 @@ export const localCameraMaxDistance = ({
   const front = plotRadius * HEX_VERTICAL_SPACING + 1.25;
   const fitAcross = halfWidth / (aspect * slope);
   const fitFront = front * (Math.cos(pitch) + Math.sin(pitch) / slope);
-  return Math.max(LOCAL_CAMERA_ZOOM.minDistance, fitAcross, fitFront);
+  return Math.max(LOCAL_CAMERA_ZOOM.minDistance, 1.25 * Math.max(fitAcross, fitFront));
 };
 
 const castle = latticeToWorld(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]);
@@ -32,14 +32,11 @@ function ringsFromCastle(point: Vector3) {
   return Math.max(z, x + z / 2);
 }
 
-export function holdRealmPan(position: Vector3, target: Vector3, previous: Vector3, rings: number, far: number) {
-  const near = LOCAL_CAMERA_ZOOM.minDistance;
-  const distance = position.distanceTo(target);
-  const fraction = far <= near ? 0 : Math.min(1, Math.max(0, (far - distance) / (far - near)));
-  const radius = rings * fraction;
+export function holdRealmPan(position: Vector3, target: Vector3, previous: Vector3, rings: number) {
+  const radius = rings + 2;
   const wanted = ringsFromCastle(target);
   const last = ringsFromCastle(previous);
-  const easeFrom = Math.max(0, radius - 0.4);
+  const easeFrom = radius - 0.4;
   if (wanted > radius || (wanted > easeFrom && wanted > last)) {
     const from = Math.min(radius, Math.max(easeFrom, last));
     const remaining = radius - from;
