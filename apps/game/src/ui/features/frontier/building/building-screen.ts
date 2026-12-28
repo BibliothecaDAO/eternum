@@ -10,8 +10,8 @@ import type { PlaceFill } from "@bibliothecadao/eternum";
 import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
 
 import { compareTable } from "../compare-table";
-import { formatBps, type PlaceTastes } from "../build/place-gain";
-import { tastesRow } from "../build/place-lines";
+import { formatBps } from "../build/place-gain";
+import { type PlaceTastes, tastesRow } from "../build/place-lines";
 import { deleteAsk } from "../delete-ask";
 import { troopTraits } from "../deploy/troop-figures";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";

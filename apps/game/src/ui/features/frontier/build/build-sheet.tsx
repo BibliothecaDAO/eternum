@@ -17,12 +17,10 @@ import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/constructi
 import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/construction/send-building";
 import { DEEP_PAYOUT_MODELS, getRealmInfo, readPlaceRules } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, formatAmount, formatRate, type HexPosition } from "@bibliothecadao/types";
+import { BuildingType, formatAmount, formatRate, getNeighborHexes, type HexPosition } from "@bibliothecadao/types";
 import { useEffect, useMemo, useState } from "react";
 
 import { realmWait } from "@/ui/design-system/kit/reasons";
-import { isNaturePlace } from "@/three/structures/nature-joins";
-import { HEX_EDGES } from "@/three/structures/nature-kit";
 import { realmStock } from "../hud/army-order";
 
 import { FRONTIER_STORES, madeStore } from "../stores";
@@ -31,7 +29,8 @@ import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
 import type { BuildTile } from "./build-screen";
-import { placeTastes } from "./place-gain";
+import { facesASide } from "./place-gain";
+import { placeTastes } from "./place-lines";
 import { readPlotEffect } from "./plot-effect";
 import { BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
@@ -83,9 +82,10 @@ export const BuildSheet = ({
   const [turned, setTurned] = useState(0);
   const [folded, setFolded] = useState(false);
   const rules = readPlaceRules(facts.store, realm.game_id);
-  const turns = option !== undefined && !isNaturePlace(option.category);
+  const turns = option !== undefined && facesASide(rules, option.category);
   const facing = turns ? (sent?.facing ?? turned) : 0;
-  const turn = turns && !sending ? () => setTurned((facing + 1) % HEX_EDGES) : undefined;
+  const turn =
+    turns && !sending ? () => setTurned((facing + 1) % getNeighborHexes(plot.col, plot.row).length) : undefined;
   useTurnKey(turn);
   const mode = useGameModeConfig();
   const names = usePlayerNames();

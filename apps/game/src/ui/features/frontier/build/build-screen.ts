@@ -14,8 +14,7 @@ import { type BaneCut, cutFigure } from "../frame/bane-cut";
 import { pricesOf } from "../sites/site-card-screen";
 import { verbFoot } from "../verb-foot";
 import type { BuildGroup } from "./build-options";
-import { tastesRow } from "./place-lines";
-import type { PlaceTastes } from "./place-gain";
+import { type PlaceTastes, tastesRow } from "./place-lines";
 
 export interface BuildTile {
   key: string;

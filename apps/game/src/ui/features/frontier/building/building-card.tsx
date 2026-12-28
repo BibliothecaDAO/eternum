@@ -20,7 +20,7 @@ import type { Account } from "starknet";
 
 import { buildingIcon, buildingName } from "../build/building-names";
 import { readStanding } from "../build/plot-effect";
-import { placeTastes } from "../build/place-gain";
+import { placeTastes } from "../build/place-lines";
 import { buildingsMake, standingBuildings } from "../production/store-makers";
 import { FRONTIER_STORES, madeStore } from "../stores";
 import { useBaneCut } from "../day/bane-mark";
