@@ -2289,6 +2289,11 @@
       "art": "angler",
       "label": "Angler",
       "family": "Places"
+    },
+    "tavern": {
+      "art": "tavern",
+      "label": "Tavern",
+      "family": "Structures"
     }
   },
   "resources": {

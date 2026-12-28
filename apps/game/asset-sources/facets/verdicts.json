@@ -1438,5 +1438,9 @@
   "faceted/angler": {
     "verdict": "equal",
     "reason": "The gold fish arcs above blue water beside a red float."
+  },
+  "faceted/tavern": {
+    "verdict": "equal",
+    "reason": "The striped awning and hanging tankard distinguish the Tavern at small sizes."
   }
 }

@@ -37,7 +37,8 @@ type RealmSupportKitId =
   | "camp"
   | "labor-store"
   | "wheat-store"
-  | "troop-store";
+  | "troop-store"
+  | "tavern";
 
 const REALM_SUPPORT_KIT_PREFIX = "procedural:realm-support:";
 
@@ -49,6 +50,7 @@ export const REALM_SUPPORT_PATHS = {
   "archer-range": `${REALM_SUPPORT_KIT_PREFIX}archer-range`,
   "supply-yard": `${REALM_SUPPORT_KIT_PREFIX}supply-yard`,
   "scouts-lodge": `${REALM_SUPPORT_KIT_PREFIX}scouts-lodge`,
+  tavern: `${REALM_SUPPORT_KIT_PREFIX}tavern`,
   camp: `${REALM_SUPPORT_KIT_PREFIX}camp`,
   "labor-store": `${REALM_SUPPORT_KIT_PREFIX}labor-store`,
   "wheat-store": `${REALM_SUPPORT_KIT_PREFIX}wheat-store`,
@@ -98,6 +100,7 @@ const PALETTE = {
 } as const;
 
 const BUILDERS = {
+  tavern: buildTavern,
   storeroom: buildStoreroom,
   "storehouse-2": buildStorehouseTier2,
   "storehouse-3": buildStorehouseTier3,
@@ -128,6 +131,7 @@ const FRONT_FACING_IDS = new Set<RealmSupportKitId>([
   "labor-store",
   "wheat-store",
   "troop-store",
+  "tavern",
 ]);
 
 function createRealmSupportKit(id: RealmSupportKitId): GLTF {
@@ -974,4 +978,70 @@ function addLanternSconce(parts: AnimatedKitParts, x: number, y: number, z: numb
 function addWindowGlow(parts: AnimatedKitParts, x: number, y: number, z: number, width: number, height: number): void {
   parts.masonry.push(piece(new BoxGeometry(width + 0.03, height + 0.03, 0.024), PALETTE.timberDark, x, y, z));
   parts.glow.push(piece(new BoxGeometry(width, height, 0.028), PALETTE.amberGlow, x, y, z + 0.004));
+}
+
+function innFront(parts: AnimatedKitParts, z: number, chimneyX: number, chimneyTop: number) {
+  const wood = parts.masonry;
+  addArchedDoor(wood, 0, 0, z, 0.2, 0.2, PALETTE.timberDark, PALETTE.stoneLight);
+  wood.push(piece(new BoxGeometry(0.26, 0.04, 0.12), PALETTE.stone, 0, 0.02, z + 0.07));
+  for (const x of [-0.05, 0.05]) {
+    wood.push(piece(new BoxGeometry(0.09, 0.17, 0.02), PALETTE.timberLight, x, 0.12, z + 0.035));
+    wood.push(piece(new OctahedronGeometry(0.015), PALETTE.goldBright, x * 0.4, 0.13, z + 0.05));
+  }
+  addLanternSconce(parts, 0.16, 0.25, z + 0.04);
+  addWindowGlow(parts, 0.28, 0.21, z, 0.1, 0.13);
+  addWindowGlow(parts, -0.26, 0.21, z, 0.1, 0.13);
+  for (const side of [-1, 1]) {
+    addLanternSconce(parts, side * 0.32, 0.3, z + 0.1);
+    parts.glow.push(piece(new BoxGeometry(0.055, 0.12, 0.023), PALETTE.amberGlow, side * 0.055, 0.16, z + 0.049));
+  }
+  const chimneyZ = -0.16;
+  wood.push(piece(new BoxGeometry(0.15, chimneyTop, 0.17), PALETTE.stoneShade, chimneyX, chimneyTop / 2, chimneyZ));
+  wood.push(piece(new BoxGeometry(0.19, 0.06, 0.21), PALETTE.stoneLight, chimneyX, chimneyTop, chimneyZ));
+  wood.push(piece(new BoxGeometry(0.13, 0.02, 0.15), PALETTE.hearthDark, chimneyX, chimneyTop + 0.035, chimneyZ));
+  addChimneySmoke(wood, chimneyX, chimneyTop + 0.06, chimneyZ, 0.055);
+  addWoodBarrel(wood, 0.42, z + 0.12, 0.12, 0.27);
+
+  const postX = -0.56;
+  wood.push(piece(new BoxGeometry(0.05, 0.55, 0.05), PALETTE.timberDark, postX, 0.275, z + 0.16));
+  wood.push(piece(new BoxGeometry(0.25, 0.05, 0.045), PALETTE.timber, postX + 0.045, 0.49, z + 0.16));
+  wood.push(piece(new BoxGeometry(0.02, 0.08, 0.02), PALETTE.iron, postX + 0.09, 0.44, z + 0.16));
+  const mug = postX + 0.08;
+  wood.push(piece(new CylinderGeometry(0.068, 0.08, 0.14, 8), PALETTE.gold, mug, 0.35, z + 0.16));
+  wood.push(piece(new TorusGeometry(0.045, 0.012, 4, 10), PALETTE.goldBright, mug + 0.07, 0.35, z + 0.16));
+  for (const x of [-0.04, 0, 0.04])
+    wood.push(piece(new IcosahedronGeometry(0.045), PALETTE.canvas, mug + x, 0.42, z + 0.16));
+}
+
+function buildTavern(parts: AnimatedKitParts) {
+  const wood = parts.masonry;
+  addStoneHall(wood, {
+    x: 0,
+    y: 0,
+    z: -0.05,
+    width: 0.8,
+    height: 0.52,
+    depth: 0.68,
+    wallColor: PALETTE.plaster,
+    quoinColor: PALETTE.timberDark,
+    roofColor: "#ae2439",
+    roofShade: "#65182d",
+    roofHeight: 0.42,
+    ridgeColor: PALETTE.crimsonDark,
+  });
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const board = new BoxGeometry(0.17, 0.035, 0.81).rotateZ(-side * 0.75);
+      wood.push(piece(board, i % 2 ? "#ae2439" : "#85182f", side * (0.065 + i * 0.115), 0.9 - i * 0.105, -0.05));
+    }
+    wood.push(piece(new BoxGeometry(0.05, 0.4, 0.045), PALETTE.timber, side * 0.14, 0.51, 0.3));
+    wood.push(
+      piece(new BoxGeometry(0.047, 0.23, 0.05).rotateZ(side * 0.82), PALETTE.timberDark, side * 0.27, 0.4, 0.3),
+    );
+  }
+  wood.push(piece(new BoxGeometry(0.86, 0.045, 0.055), PALETTE.timberDark, 0, 0.33, 0.3));
+  addWindowGlow(parts, 0, 0.59, 0.31, 0.15, 0.19);
+  wood.push(piece(new BoxGeometry(0.025, 0.2, 0.025), PALETTE.timber, 0, 0.59, 0.34));
+  addStripedAwning(wood, 0, 0.36, 0.42, 0.78, 0.26);
+  innFront(parts, 0.3, -0.3, 0.94);
 }
