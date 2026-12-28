@@ -98,16 +98,20 @@ export const LAB_SESSION: Session = {
   },
 } as unknown as Session;
 
+const LAB_REALM_ID = 3098;
+const { realm: LAB_REALM, aspect: LAB_ASPECT } = realmHomeOf(LAB_REALM_ID);
+
 const REALM = {
   entity_id: 1,
   name: realmName(1),
   category: StructureType.Realm,
   level: 1,
-  realm_id: 3098,
+  realm_id: LAB_REALM_ID,
   coord_x: null,
   coord_y: null,
   resources_packed: "0",
-  aspect: null,
+  aspect: LAB_ASPECT,
+  order: LAB_REALM.order,
   has_wonder: false,
   realm_skin: 0,
 };
@@ -366,7 +370,7 @@ const accountHolding = (
     {
       ...frontier(true),
       realm_skin_enabled: true,
-      player_state: { ...owned, structures: [{ ...REALM, aspect: 2 }], ...state, skins },
+      player_state: { ...owned, ...state, skins },
     },
     liveBlitz(false),
     eternum,
@@ -802,7 +806,7 @@ const LAB_MOMENTS: MomentRows = {
   gameId: 1,
   player: LAB_PLAYER,
   home: REALM.entity_id,
-  aspect: 3,
+  aspect: LAB_ASPECT!,
   castle: RealmLevels.City,
   startsAt: NOW - 12 * DAY + LEFT_TODAY,
   endsAt: NOW + 20 * DAY,
@@ -1023,7 +1027,7 @@ const labRoomChat = (zoneId: string, key: string, said: readonly LabSaid[]) =>
     };
   });
 
-export const LAB_TEAM_ROOM = aspectChatRoom(LAB_CHAIN, 1, realmHomeOf(REALM.realm_id).aspect!);
+export const LAB_TEAM_ROOM = aspectChatRoom(LAB_CHAIN, 1, LAB_ASPECT!);
 
 export const LAB_ROOM_CHAT: Readonly<Record<string, ReturnType<typeof labRoomChat>>> = {
   [GLOBAL_CHAT_CHANNEL_ID]: labRoomChat(GLOBAL_CHAT_CHANNEL_ID, "global", [
