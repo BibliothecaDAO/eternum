@@ -173,7 +173,6 @@ fn game_row(model: &'static str, keys: &[u64]) -> Name {
 struct Author<'a> {
     land: &'a mut Land,
     dice: &'a mut Dice,
-    registry: &'a Registry,
     writes: Vec<Write>,
     paths: &'a mut Paths,
 }
@@ -906,7 +905,7 @@ impl Order<'_> {
 
     fn play(&mut self) {
         self.land.now = self.node.open.timestamp;
-        let mut author = Author { land: &mut self.land, dice: &mut self.dice, registry: &self.table.shared.registry, writes: Vec::new(), paths: &mut self.paths };
+        let mut author = Author { land: &mut self.land, dice: &mut self.dice, writes: Vec::new(), paths: &mut self.paths };
         for _ in 0..=author.dice.below(3) {
             author.act();
         }
@@ -1313,7 +1312,7 @@ fn opening(registry: &Registry, definitions: &ReleaseDefinitions) -> (World, Lan
         fold.apply(registry, &Decoded::Set { model: registry.model(name).unwrap(), entity, key: vec![("game_id".into(), GAME.to_string())], value }).unwrap();
     }
     let mut land = Land::default();
-    let mut author = Author { land: &mut land, dice: &mut Dice(0), registry, writes: Vec::new(), paths: &mut Paths::default() };
+    let mut author = Author { land: &mut land, dice: &mut Dice(0), writes: Vec::new(), paths: &mut Paths::default() };
     for home in &HOMES[..STANDING_HOMES] {
         author.settle(*home);
     }
