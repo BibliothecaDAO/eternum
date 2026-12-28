@@ -8,11 +8,19 @@ interface HexCell {
   readonly row: number;
 }
 
+export interface VillagePet {
+  readonly id: bigint;
+  readonly kind: number;
+  readonly looks: bigint;
+}
+
 export interface VillagePlot extends HexCell {
   readonly category: BuildingType;
   readonly facing: number;
   readonly boost: number;
   readonly affinity: number;
+  readonly fill: number;
+  readonly pets: readonly VillagePet[];
   readonly paused: boolean;
   readonly full: boolean;
 }

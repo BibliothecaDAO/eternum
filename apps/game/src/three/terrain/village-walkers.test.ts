@@ -23,6 +23,8 @@ function town(radius: number) {
       facing: 0,
       boost: 0,
       affinity: 0,
+      fill: 0,
+      pets: [],
     }));
   const village = createHexceptionVillage({
     castle,
