@@ -875,14 +875,18 @@ impl Follower {
             Ok(header) => header,
             Err(error) => return eprintln!("{}", json!({ "event": "herald_chain_clock_failed", "error": error })),
         };
+        self.tell_clock(header.block_number, header.timestamp as i64);
+    }
+
+    fn tell_clock(&self, open_block: u64, timestamp: i64) {
         let mut world = self.world.lock();
-        if header.timestamp as i64 <= world.clock {
+        if timestamp <= world.clock {
             return;
         }
-        world.clock = header.timestamp as i64;
+        world.clock = timestamp;
         let mut hub = self.shared.hub.lock();
         self.shared.publish(&world);
-        self.shared.publish_heads(&mut hub, header.block_number, header.timestamp as i64, true);
+        self.shared.publish_heads(&mut hub, open_block, timestamp, true);
     }
 
     async fn accept_head(&self, head: ChainHead) -> Result<(), String> {

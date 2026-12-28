@@ -107,7 +107,7 @@ impl Follower {
         open.number > self.world.lock().confirmed_block + 1
     }
 
-    fn fold_overlay(&self, block: Block, transactions: Vec<Transaction>) {
+    pub fn fold_overlay(&self, block: Block, transactions: Vec<Transaction>) {
         let mut world = self.world.lock();
         if world.halted.is_some() {
             return;
