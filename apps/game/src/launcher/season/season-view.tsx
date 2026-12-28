@@ -12,7 +12,7 @@ import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePressedThings } from "../use-pressed-things";
 import { usePurse } from "../use-purse";
-import { closeDock, useIsChatOpenBeside } from "../windows/launcher-chat";
+import { closeChat, useIsChatOpenBeside } from "../windows/launcher-chat";
 import { useReportedFailure } from "../windows/service-failure";
 import { arePastSeasonsLeftOpen, boardLeftOpen, leavePastSeasonsOpen } from "./board-left-open";
 import { seasonScreen } from "./season-screen";
@@ -39,7 +39,7 @@ export const SeasonView = () => {
   const isChatOpen = useIsChatOpenBeside();
   const opened = openedAt.season === id && !isChatOpen ? openedAt.window : null;
   const setOpened = (window: SeasonFold | null) => {
-    if (window !== null) closeDock();
+    if (window !== null) closeChat();
     setOpenedAt({ season: id, window });
   };
   const { season, view, chooseBoard, towers, finishHeight, ownAspect, currentTitle } = useSeasonView(id);

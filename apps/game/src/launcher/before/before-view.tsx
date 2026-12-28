@@ -10,7 +10,7 @@ import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePressedThings } from "../use-pressed-things";
 import { usePurse } from "../use-purse";
-import { closeDock, useIsChatOpenBeside } from "../windows/launcher-chat";
+import { closeChat, useIsChatOpenBeside } from "../windows/launcher-chat";
 import { type BeforeFacts, beforeScreen } from "./before-screen";
 import { useBeforeFacts } from "./use-before-facts";
 import { useGoneUnits } from "./use-gone-units";
@@ -48,7 +48,7 @@ export const BeforeView = () => {
     },
   );
   const togglePrizes = () => {
-    if (!arePrizesOpen) closeDock();
+    if (!arePrizesOpen) closeChat();
     setWantsPrizes(!arePrizesOpen);
   };
   usePlaceView((screen) =>

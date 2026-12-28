@@ -48,6 +48,16 @@ export const underHead = (phone: boolean): { side: number; top: number } => {
   return { side, top: top + headHeight + STACK_GAP };
 };
 
+const namesOnBar = (phone: boolean) => ({
+  before: PLACE_BAR.before,
+  after: PLACE_BAR.after[phone ? "phone" : "desktop"],
+});
+
+const hasOpenDoor = (doors: PlaceDoors["doors"], phone: boolean): boolean => {
+  const { before, after } = namesOnBar(phone);
+  return [...before, ...after].some((name) => doors[name].isOpen);
+};
+
 const litLeadsHome = (door: PlaceDoor, chosen: string | null): PlaceDoor =>
   door.href === chosen ? { ...door, href: HOME_PATH, isOpen: true } : door;
 
@@ -61,17 +71,19 @@ export const placeDoorsBar = (
   { doors, follow }: Pick<PlaceDoors, "doors" | "follow">,
   { middle, chosen = null }: { middle: BarMiddle; chosen?: string | null },
   screen: PlaceScreen,
-): UiBox =>
-  placeBar(
+): UiBox => {
+  const names = namesOnBar(screen.phone);
+  return placeBar(
     {
       label: words.app.play,
       middle,
-      before: doorPair(doors, PLACE_BAR.before, chosen),
-      after: doorPair(doors, PLACE_BAR.after[screen.phone ? "phone" : "desktop"], chosen),
+      before: doorPair(doors, names.before, chosen),
+      after: doorPair(doors, names.after, chosen),
       open: follow,
     },
     screen,
   );
+};
 
 const heldFragments = ({ fragments }: Purse, open: Open, phone: boolean): PriceHolding | null =>
   fragments === null
@@ -229,14 +241,17 @@ const homeOf = (follow: Open): BarMiddle => ({
   leadsBack: true,
 });
 
-export const placeOnBar = ({ body, chosen, ways, ...head }: PlaceOnBar, screen: PlaceScreen): UiBox => {
-  const { width, height } = screen;
-  const bar = placeDoorsBar(ways, { middle: homeOf(ways.follow), chosen }, screen);
+export const placeOnBar = ({ body, chosen, inHall, ways, ...rest }: PlaceOnBar, screen: PlaceScreen): UiBox => {
+  const { width, height, phone } = screen;
+  const isPlaceLit = !hasOpenDoor(ways.doors, phone);
+  const head = { ...rest, ways, inHall: inHall && isPlaceLit };
+  const bar = placeDoorsBar(ways, { middle: homeOf(ways.follow), chosen: isPlaceLit ? chosen : null }, screen);
   const room = roomOnBar(screen);
+  const givesWayToChat = phone && ways.doors.chat.isOpen;
   return stack(
     [
-      ...body(room, middleOfHead({ ...head, ways }, screen)),
-      placeHead({ ...head, ways }, screen),
+      ...(givesWayToChat ? [] : body(room, middleOfHead(head, screen))),
+      placeHead(head, screen),
       { ...bar, offset: [(width - sizeWithin(bar, width).width) / 2, room.foot + STACK_GAP] },
     ],
     { width, height },

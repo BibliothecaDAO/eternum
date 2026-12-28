@@ -213,7 +213,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
 
-import { closeDock, LauncherChat } from "../windows/launcher-chat";
+import { closeChat, LauncherChat } from "../windows/launcher-chat";
 import { InGameShopCheckoutHost } from "./pay/in-game-checkout";
 import { nonEmpty } from "@/testing/non-empty";
 import dev from "../../../../../contracts/common/addresses/dev.json";
@@ -355,7 +355,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  closeDock();
+  closeChat();
   useInGameShopCheckoutStore.getState().close();
   await leaveLauncherPages();
   sounds.play.mockClear();

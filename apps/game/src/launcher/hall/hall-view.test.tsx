@@ -14,6 +14,7 @@ import {
 } from "@bibliothecadao/types";
 import { achievementLine, SEASON_ONE_PLAYERS_PATH, SEASON_ZERO_PLAYER_PATH } from "@realms-world/identity";
 import { act } from "react";
+import { useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 interface RosterRead {
@@ -103,10 +104,10 @@ import { nonEmpty } from "@/testing/non-empty";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
-import { CHAT_PATH } from "@bibliothecadao/notifications";
 import * as blitzStandings from "../victory/blitz-standings";
 import * as hallScreens from "./hall-screen";
 import { HALL_TAB_PATH, trophyPath } from "./hall-tabs";
+import { closeChat, LauncherChat } from "../windows/launcher-chat";
 import { HallView } from "./hall-view";
 
 const REALMS_ID = "0x7";
@@ -156,6 +157,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await leaveLauncherPages();
+  act(closeChat);
   stopWalletReads();
   appQueryClient.clear();
   useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
@@ -175,6 +177,17 @@ const openHall = (at: string = HALL_TAB_PATH.you, width = 1440): Promise<Launche
     { [PROFILE_PATH]: <HallView />, [REFERRALS_PATH]: <HallView />, "/p/:player": <HallView /> },
     { at, width },
   );
+
+const HallWithChat = () => (
+  <>
+    <HallView />
+    <LauncherChat />
+    <output data-where>{useLocation().pathname}</output>
+  </>
+);
+const openHallWithChat = (at: string, width: number): Promise<LauncherPage> =>
+  openLauncherPage({ [REFERRALS_PATH]: <HallWithChat />, "/p/:player": <HallWithChat /> }, { at, width });
+const isChatShown = (page: Element) => page.querySelector("[data-chat-pane]") !== null;
 
 const shownTab = (page: Element) => page.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
 const whereIs = (page: Element) => page.querySelector("[data-where]")?.textContent;
@@ -542,9 +555,9 @@ const FRIENDS: InvitedFriends["friends"] = [
   { id: 1, realmsId: "0x11", name: "Aldric", joinedAt: 1, glory: 40, state: "joined" },
 ];
 
-it("lists each friend with how far they went, and opens Chat from one", async () => {
+it.each([390, 1440])("lists each friend with how far they went, and opens Chat from one, at %d wide", async (width) => {
   vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({ friends: FRIENDS, leader: null });
-  const { page } = await openHall(REFERRALS_PATH);
+  const { page } = await openHallWithChat(REFERRALS_PATH, width);
   const rows = () => [...page.querySelectorAll("[data-friend-state]")];
   await settled(() => expect(rows()).toHaveLength(3));
   expect(rows().map((row) => row.textContent)).toEqual([
@@ -555,8 +568,9 @@ it("lists each friend with how far they went, and opens Chat from one", async ()
   const chats = [...page.querySelectorAll<HTMLButtonElement>("button")].filter(
     (button) => button.textContent === words.chat.chat,
   );
-  await act(async () => chats[1]!.click());
-  expect(whereIs(page)).toBe(CHAT_PATH);
+  expect(isChatShown(page)).toBe(false);
+  act(() => chats[1]!.click());
+  expect([isChatShown(page), whereIs(page)]).toEqual([true, REFERRALS_PATH]);
 });
 
 it("rings a friend's picture by their rank this season, and leaves a friend with no Realm in it unringed", async () => {
@@ -673,14 +687,17 @@ it("says whose invite a player joined once they can join no other", async () => 
   await settled(() => expect(closed.textContent).toContain(words.sealCode.joinedInvite(friend.name)));
 });
 
-it("shows another player's hall with their face and name, and no tab of theirs", async () => {
-  const { page } = await openHall("/p/qc7af5");
-  expect(isHallShown(page)).toBe(false);
-  await settled(() => expect(page.querySelector('[data-hall="guest"]')?.textContent).toContain("Rowan"));
-  expect(page.textContent).toContain(words.profile.noGames);
-  await press(page, words.chat.message);
-  expect(whereIs(page)).toBe(CHAT_PATH);
-});
+it.each([390, 1440])(
+  "shows another player's hall with their face, name and Message, and no tab, at %d wide",
+  async (width) => {
+    const { page } = await openHallWithChat("/p/qc7af5", width);
+    expect(isHallShown(page)).toBe(false);
+    await settled(() => expect(page.querySelector('[data-hall="guest"]')?.textContent).toContain("Rowan"));
+    expect(page.textContent).toContain(words.profile.noGames);
+    await press(page, words.chat.message);
+    expect([isChatShown(page), whereIs(page)]).toEqual([true, "/p/qc7af5"]);
+  },
+);
 
 it.each([
   { urgent: false, secondsLeft: 3 * 86_400, until: words.seasonReward.closesAt(formatDate(9)) },

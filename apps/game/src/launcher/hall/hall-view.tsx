@@ -1,4 +1,3 @@
-import { CHAT_PATH } from "@bibliothecadao/notifications";
 import type { Partner } from "@realms-world/identity";
 import { useCallback, useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -17,7 +16,6 @@ import type { HallThing } from "@/three/launcher/hall-stands";
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { UiBox } from "@/three/ui/ui-node";
 import { useSeenOnceLeft } from "@/ui/features/frontier/achievements/new-steps";
-import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { useMute } from "@/ui/features/social/realtime-chat/hooks/use-mute";
 
 import { CodeWindow } from "../codes/code-window";
@@ -27,6 +25,7 @@ import { usePlaceView } from "../use-place-view";
 import { usePressedThings } from "../use-pressed-things";
 import { GAMES_PATH } from "../places-route";
 import { usePurse } from "../use-purse";
+import { useChatWith } from "../windows/launcher-chat";
 import { LostCard } from "../windows/lost-card";
 import { useReportedFailure } from "../windows/service-failure";
 import {
@@ -191,7 +190,7 @@ const OtherHall = ({ account, realmsId, opened }: OtherHallProps) => {
   const player = useHallPlayer(account, false, useSeasonStanding(account, false, opened));
   useStandingHall(recordRead(useOtherHallRecord(account)), player.aspect, "panel");
   const wins = useHallWins(account, null);
-  const { openConversation } = useRealtimeChatActions();
+  const chatWith = useChatWith();
   const { muted, toggle } = useMute(realmsId);
   const nothing = () => {};
   const links: HallLinks = {
@@ -204,10 +203,7 @@ const OtherHall = ({ account, realmsId, opened }: OtherHallProps) => {
     sendLords: null,
     changeBackup: nothing,
   };
-  const message = () => {
-    openConversation(realmsId);
-    navigate(CHAT_PATH);
-  };
+  const message = () => chatWith(realmsId);
   const canWrite = identity.status === "signed-in" && identity.session.user.realmsId !== realmsId;
   const guest = canWrite ? { message, mute: toggle, muted } : null;
   useHallView((frame, screen) => guestHall(player, wins, links, guest, frame, screen));
