@@ -28,10 +28,15 @@ const farmRate = (store: NativeFactStore) =>
 it("shows a Pond what it gives a Farm beside it and lights that Farm", () => {
   const { store, realm } = realmBoard(2);
   stand(store, 12, 10, BuildingType.ResourceWheat);
-  const { ghost, makes } = readPlotEffect(store, realm, { col: 11, row: 10, category: BuildingType.Pond }, NOW)!;
+  const { ghost, makes, figures } = readPlotEffect(
+    store,
+    realm,
+    { col: 11, row: 10, category: BuildingType.Pond },
+    NOW,
+  )!;
   expect(makes).toBeUndefined();
   expect(ghost.helped).toEqual([{ col: 12, row: 10 }]);
-  expect(ghost.figures).toEqual([
+  expect(figures).toEqual([
     { resource: ResourcesIds.Wheat, perSecond: expect.closeTo(farmRate(store) * 0.05, 5), said: "+5%" },
   ]);
 });
@@ -58,14 +63,14 @@ it("shows a Workshop the wheat it costs when the Pond beside it dislikes it", ()
   stand(store, 12, 10, BuildingType.Pond);
   stand(store, 13, 10, BuildingType.ResourceWheat);
   stand(store, 12, 11, BuildingType.Garden);
-  const { ghost, makes } = readPlotEffect(
+  const { ghost, makes, figures } = readPlotEffect(
     store,
     realm,
     { col: 11, row: 10, category: BuildingType.ResourceLabor },
     NOW,
   )!;
   expect(makes?.resource).toBe(ResourcesIds.Labor);
-  expect(ghost.figures.find(({ resource }) => resource === ResourcesIds.Wheat)!.perSecond).toBeLessThan(0);
+  expect(figures.find(({ resource }) => resource === ResourcesIds.Wheat)!.perSecond).toBeLessThan(0);
   expect(ghost.helped).toEqual([]);
 });
 

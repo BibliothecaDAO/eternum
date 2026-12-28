@@ -609,8 +609,8 @@ const lonePondRedrawn =
 const FARM = sharedWords.frontierBuildingNames[BuildingType.ResourceWheat].one;
 const TAVERN = sharedWords.frontierBuildingNames[BuildingType.Tavern].one;
 const WORKSHOP = sharedWords.frontierBuildingNames[BuildingType.ResourceLabor].one;
-const GHOST_FIGURES = `JSON.stringify(document.querySelector('[data-label-type="ghost"]')?.textContent ?? null)`;
-const GHOST_GAIN = /[+−-][\d,.]+(?:\/min|%)/;
+const PLACING_FIGURES = `JSON.stringify(Array.from(document.querySelectorAll('[data-build-placing] [data-build-does], [data-label-type="ghost"]'), (node) => node.textContent))`;
+const PLACING_GAIN = /[+−-][\d,.]+(?:\/min|%)/;
 const FARM_RATE = /\+([\d,.]+)\/min/;
 const TURNS = 2;
 const BUILDING_CARD = `JSON.stringify(document.querySelector("[data-building-card]")?.textContent ?? null)`;
@@ -647,8 +647,12 @@ async function holdAGhost({ browser }, building) {
   const choice = await wheelIntoView(browser, `[data-build-card="${building}"]`);
   if (!choice) throw new Error(`No ${building} in the Build sheet`);
   browser.tap(choice.offset);
-  const ghost = await readUntil(() => browser.read(GHOST_FIGURES), Boolean, SHEET_WAIT_MS);
-  return { plot, ghost };
+  const figures = await readUntil(
+    () => browser.read(PLACING_FIGURES),
+    (rows) => rows.length > 0,
+    SHEET_WAIT_MS,
+  );
+  return { plot, figures };
 }
 
 const ghostOf = (building) => ({
@@ -656,7 +660,9 @@ const ghostOf = (building) => ({
   play: (context) => holdAGhost(context, building),
   watchMs: 1_500,
   verify: ({ played }) =>
-    GHOST_GAIN.test(played.ghost ?? "") ? completed(played) : failed(`the ${building}'s ghost gives no figure`, played),
+    played.figures?.length === 1 && PLACING_GAIN.test(played.figures[0])
+      ? completed(played)
+      : failed(`expected one gain on the ${building} strip`, played),
 });
 
 async function turnAndBuild(context) {

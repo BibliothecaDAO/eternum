@@ -22,7 +22,6 @@ import { layerName } from "@bibliothecadao/types";
 
 import { staminaBar } from "../army/army-parts";
 import { reachMark } from "../depth-art";
-import { showSpireButton } from "../army/army-way-down";
 import { cannotExplore } from "../shop/held-item-press";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
 import { art, HUD_PART, part } from "./frame-marks";
@@ -49,8 +48,7 @@ const OUTLINE = [
   [0, -1],
   [-1, 0],
 ] as const;
-const STRIP = { width: 298, height: 46, icon: 23, gap: 6 } as const;
-const BACK = { width: 78, height: 36, overAHead: 20 } as const;
+const BACK = { width: 78, height: 44 } as const;
 const SHIELD = { height: 104, foot: 17, bar: 48, barHeight: 5, bustTop: 139 } as const;
 const KEPT_OATH = { size: 18, height: 20 } as const;
 
@@ -270,78 +268,15 @@ const armyRow = (look: HudLook, slots: readonly SlotView[], room: number): UiBox
   return row([row(places, { height, element: ARMIES })], { width: room, justify: "center" });
 };
 
-interface ArmyStripView {
-  open: boolean;
-  holdsRefill: boolean;
-  press: () => void;
-}
-
-const STRIP_WORDS = [
-  ["shrine", words.unitDetails.oaths],
-  ["item-sword", words.unitDetails.relics],
-] as const;
-const REFILL_WORD = ["stamina", words.shop.items.StaminaRefill.short] as const;
-
-const armyStrip = (look: HudLook, { open, holdsRefill, press }: ArmyStripView): UiBox =>
-  kitOf(look).panel({
-    face: "strip",
-    width: STRIP.width,
-    height: STRIP.height,
+export const armiesAtTheFoot = (look: HudLook, slots: readonly SlotView[], width: number): UiBox =>
+  column([armyRow(look, slots, width - 2 * ROW.side)], {
+    width,
     align: "center",
-    justify: "center",
-    label: words.hud.armyDetails,
-    press,
-    attributes: { ...HUD_PART, "aria-expanded": String(open) },
-    body: [
-      row(
-        [
-          ...[...STRIP_WORDS, ...(holdsRefill ? [REFILL_WORD] : [])].flatMap(([icon, word]) => [
-            art(icon, STRIP.icon),
-            text(word, look.type.strong, look.tone.ink, { lines: 1 }),
-          ]),
-          art("chevron-down", 14),
-        ],
-        { gap: STRIP.gap, align: "center" },
-      ),
-    ],
+    pad: [0, 0, ROW.under, 0],
   });
 
-interface ArmiesAtTheFootView {
-  slots: readonly SlotView[];
-  strip: ArmyStripView | null;
-  showSpire: (() => void) | null;
-}
-
-export const armiesAtTheFoot = (
-  look: HudLook,
-  { slots, strip, showSpire }: ArmiesAtTheFootView,
-  width: number,
-): UiBox =>
-  column(
-    [
-      showSpire && { ...showSpireButton(look, showSpire), key: "show-spire" },
-      strip && armyStrip(look, strip),
-      armyRow(look, slots, width - 2 * ROW.side),
-    ],
-    {
-      width,
-      gap: 6,
-      align: "center",
-      pad: [0, 0, ROW.under, 0],
-    },
-  );
-
-interface BackView {
-  press: () => void;
-  overAFigure: boolean;
-}
-
-export const backFromArmies = (
-  look: HudLook,
-  place: Record<string, string>,
-  { press, overAFigure }: BackView,
-): UiBox => {
-  const back = kitOf(look).panel({
+export const backFromArmies = (look: HudLook, place: Record<string, string>, press: () => void): UiBox =>
+  kitOf(look).panel({
     face: "strip",
     width: BACK.width,
     height: BACK.height,
@@ -357,8 +292,6 @@ export const backFromArmies = (
       }),
     ],
   });
-  return column([back], { pad: [0, 0, overAFigure ? BACK.overAHead : 0, 0] });
-};
 
 const keptOaths = (look: HudLook, oaths: readonly NamedMark[]): UiBox =>
   row(

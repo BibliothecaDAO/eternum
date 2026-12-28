@@ -35,7 +35,6 @@ const TROOP_KINDS = ["troops", "archers", "scouts"];
 const HOURS_TO_FILL = 200;
 
 const REALM_CARD = `section[data-hud-part][aria-label="${wordAt("realm")}"]`;
-const STOCKS = '[data-frame-realm]:has([data-store="labor"])';
 const CARD_CLOSE = `${REALM_CARD} button[aria-label="${HUD_WORDS.close}"]`;
 const CARD_CLOSE_SHOWN = `Boolean(document.querySelector(${JSON.stringify(CARD_CLOSE)}))`;
 const cardText = (kind) =>
@@ -55,7 +54,7 @@ async function closeEverything(browser) {
 
 async function openTheStore(browser, kind, says = "") {
   const cell = `${REALM_CARD} button[data-store="${kind}"]`;
-  if (!browser.read(`Boolean(document.querySelector(${JSON.stringify(REALM_CARD)}))`)) browser.run(["click", STOCKS]);
+  browser.openRealmCard();
   await readUntil(
     () => browser.read(`Boolean(document.querySelector(${JSON.stringify(cell)}))`),
     Boolean,

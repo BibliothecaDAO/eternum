@@ -14,7 +14,6 @@ import { configManager } from "@bibliothecadao/eternum";
 import { sharedWords } from "@bibliothecadao/types";
 import { useBaneCut } from "../day/bane-mark";
 import { deleteAsk } from "../delete-ask";
-import { useFrameForm } from "../frame/use-frame";
 import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import type { DockArmy } from "../hud/dock-armies";
 import { useArmyFillPress } from "../relics/use-army-fill-press";
@@ -71,8 +70,7 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
   const refill = useArmyRefill(army);
   const fill = useHeldItemOnArmy("FillRelics", explorerId, useArmyFillPress(explorerId, ethereal));
   const deletion = useArmyDelete(explorerId, close);
-  const isBesideTheMap = useFrameForm() === "desktop";
-  const showSpire = useShowSpire(isBesideTheMap ? explorerId : null);
+  const showSpire = useShowSpire(explorerId);
   return {
     side: "own",
     label: army.label,

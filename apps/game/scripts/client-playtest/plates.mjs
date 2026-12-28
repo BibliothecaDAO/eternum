@@ -85,7 +85,7 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
     return null;
   };
   const things = [...document.querySelectorAll("[data-label-face]")]
-    .filter((face) => face.getClientRects().length > 0)
+    .filter((face) => face.dataset.labelFace !== "model" && face.getClientRects().length > 0)
     .map((face) => {
       const at = face.closest("[data-map-label]");
       const open = face.dataset.labelFace === "open";

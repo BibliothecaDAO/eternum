@@ -8,7 +8,6 @@ import { onArmyPickedOnMap } from "@/three/scenes/worldmap-army-pick";
 import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 
-import { useFrameForm } from "../frame/use-frame";
 import { useDockArmyIds } from "../hud/dock-armies";
 
 export const useArmyPanelOpens = (
@@ -43,15 +42,14 @@ export const openOncePickIsDrawn = async (
 };
 
 const useArmyPickedOnMapOpens = (isOwnRealm: boolean, open: (explorerId: number) => void) => {
-  const opens = useFrameForm() === "desktop" && isOwnRealm;
   const openNow = useRef(open);
   useEffect(() => {
     openNow.current = open;
   });
   useEffect(() => {
-    if (!opens) return;
+    if (!isOwnRealm) return;
     return onArmyPickedOnMap((explorerId) => void openOncePickIsDrawn(explorerId, (id) => openNow.current(id)));
-  }, [opens]);
+  }, [isOwnRealm]);
 };
 
 /** The army is on the map now, as the store reads at the moment (an outcome's facts land before the HUD renders). */

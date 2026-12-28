@@ -14,7 +14,7 @@ import {
   type UiNode,
 } from "@/three/ui/ui-node";
 import type { PlayerNameReading } from "@/hooks/use-player-profile";
-import { type SeatSide, type Side, STAMINA_SEGMENT } from "@/tokens";
+import { type SeatSide, type Side } from "@/tokens";
 import { isArmyFace } from "@/ui/design-system/army-face";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -60,8 +60,7 @@ export interface ArmyPanelView {
 
 const NARROW_PHONE = 400;
 const PORTRAIT = 52;
-const STAMINA_HEIGHT = 12;
-const STAMINA_SIGN = 24;
+const STAMINA_HEIGHT = 6;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
@@ -127,6 +126,7 @@ const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: F
           staminaLine(view, look),
           view.bane && cutLine(look, view.bane),
           view.army.drain && deepPoison(view.army.drain, look),
+          view.army.drain && view.side === "own" && text(words.opening.actions.deep, look.type.label, look.tone.muted),
         ]),
         view.oaths &&
           (view.side === "own" || view.oaths.held.length > 0) &&
@@ -193,10 +193,10 @@ const armyHead = (view: ArmyPanelView, { look, width }: FrameSpace, pictured: bo
       pictured && armyPicture(view, look),
       column(
         [
-          title(kind === undefined ? view.label : formatExact(troops)),
+          title(kind ?? view.label),
           row(
             [
-              kind !== undefined && text(kind, type.strong, tone.muted, { lines: 1, shrink: true }),
+              kind !== undefined && text(formatExact(troops), type.strong, tone.gold, { lines: 1, shrink: true }),
               ...(pictured ? armySigns(view, look) : []),
             ],
             {
@@ -245,17 +245,8 @@ const staminaLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
   const fills = secondsToFull !== undefined && secondsToFull > 0;
   return row(
     [
-      image(iconUrl("stamina"), STAMINA_SIGN),
       column(
         [
-          kitOf(look).bar({
-            label: words.stamina,
-            value: stamina.current,
-            max: stamina.max,
-            segment: STAMINA_SEGMENT,
-            tint: barTint(view),
-            height: STAMINA_HEIGHT,
-          }),
           row(
             [
               figure(view, look, words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink),
@@ -263,6 +254,13 @@ const staminaLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
             ],
             { gap: 6, align: "center", justify: "between" },
           ),
+          kitOf(look).bar({
+            label: words.stamina,
+            value: stamina.current,
+            max: stamina.max,
+            tint: barTint(view),
+            height: STAMINA_HEIGHT,
+          }),
         ],
         { gap: 2, grow: 1, element: { tag: "span", attributes: { "data-stamina-line": "" } } },
       ),

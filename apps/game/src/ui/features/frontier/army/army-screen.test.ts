@@ -78,8 +78,8 @@ it("wears each troop's combat mark on its portrait, and none for an army of unkn
   expect(marks(undefined)).toEqual([]);
 });
 
-it("names an army on two lines, its count over its kind, and says both as one name", () => {
+it("names an army on two lines, its count under its kind, and says both as one name", () => {
   const head = stats({ kind: "Knights", troops: 1_498 }).querySelector("h2")!;
   expect(head.getAttribute("aria-label")).toBe("Army");
-  expect([...head.querySelectorAll("*")].map((line) => line.textContent).filter(Boolean)).toEqual(["1,498", "Knights"]);
+  expect([...head.querySelectorAll("*")].map((line) => line.textContent).filter(Boolean)).toEqual(["Knights", "1,498"]);
 });

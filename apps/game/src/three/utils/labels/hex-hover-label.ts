@@ -1,9 +1,9 @@
 import type { HudLook } from "@/three/ui/hud-look";
+import { sizeWithin } from "@/three/ui/ui-layout";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import type { WordsFace } from "@/three/world-words";
 import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
-import type { GhostEffect } from "@/three/managers/building-ghost";
 import type { ResourcesIds } from "@bibliothecadao/types";
 
 type HoveredBuilding =
@@ -68,29 +68,6 @@ export const hoveredBuildingFace =
       ],
     });
 
-export const ghostFace =
-  (figures: GhostEffect["figures"]): WordsFace =>
-  (look) =>
-    kitOf(look).panel({
-      face: "strip",
-      pad: [4, 12, 4, 12],
-      attributes: { "data-label-type": "ghost" },
-      body: [
-        row(
-          figures.map(({ resource, perSecond, said }) =>
-            row(
-              [
-                image(iconUrl(resourceMeaning(resource)), ICON),
-                text(said, look.type.strong, perSecond < 0 ? look.tone.bad : look.tone.good),
-              ],
-              { gap: 4, align: "center" },
-            ),
-          ),
-          { gap: 12, align: "center" },
-        ),
-      ],
-    });
-
 export const pausedFace: WordsFace = (look) =>
   kitOf(look).panel({
     face: "quiet",
@@ -98,3 +75,30 @@ export const pausedFace: WordsFace = (look) =>
     attributes: { "data-label-type": "paused" },
     body: [text("Production paused", look.type.label, look.tone.warn)],
   });
+
+export const buildFace =
+  (label: string, press: () => void): WordsFace =>
+  (look, pointer) => {
+    const { element, ...button } = kitOf(look).button(label, press, {
+      kind: "primary",
+      iconUrl: iconUrl("build"),
+      spoken: label,
+    });
+    const size = 20;
+    const arrow = (below: boolean) =>
+      row([image(iconUrl(below ? "chevron-up" : "chevron-down"), size)], {
+        view: () =>
+          pointer.below === below
+            ? {
+                x: Math.round(Math.max(-buttonWidth, Math.min(buttonWidth, pointer.x))),
+                y: below ? -size - (button.height ?? 0) : 0,
+                scale: 1,
+              }
+            : null,
+      });
+    const buttonWidth = sizeWithin(button, Infinity).width / 2 - size / 2;
+    return column([button, stack([arrow(false), arrow(true)], { width: size, height: size })], {
+      align: "center",
+      element,
+    });
+  };

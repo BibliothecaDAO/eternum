@@ -172,7 +172,7 @@ import { localCameraMaxDistance } from "./local-camera-reach";
 import { SelectedHexManager } from "../managers/selected-hex-manager";
 import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
-import { ghostFace, hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
+import { buildFace, hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
 import type { PreviewBuilding } from "@/three/managers/building-ghost";
 import { type WordsFace, WorldWords } from "../world-words";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
@@ -272,7 +272,8 @@ const releaseGridMatrices = (terrainMatricesByBiome: Record<BiomeType | "Empty" 
 };
 
 const HOVERED_BUILDING = "hovered-building";
-const GHOST = "ghost";
+const BUILD_SIGN = "build-sign";
+const BUILD_LIFT = 72;
 const pausedKey = ({ col, row }: HexPosition): string => `paused:${col},${row}`;
 
 const isSamePlot = (one: HexPosition, other: HexPosition): boolean => one.col === other.col && one.row === other.row;
@@ -447,7 +448,10 @@ export default class HexceptionScene extends HexagonScene {
     this.storeUnsubscribes.push(
       useUIStore.subscribe(
         (state) => state.selectedBuildingHex,
-        (plot) => this.markOpenPlot(plot),
+        (plot) => {
+          this.markOpenPlot(plot);
+          this.showBuildSign();
+        },
       ),
     );
 
@@ -1055,8 +1059,6 @@ export default class HexceptionScene extends HexagonScene {
   private showGhostEffect(ghost: PreviewBuilding | null): void {
     const [plot] = ghost?.plots ?? [];
     this.highlightHexManager.showNeighbours(plot, ghost?.effect);
-    if (plot === undefined || !ghost?.effect?.figures.length) return this.words.drop(GHOST);
-    this.sayOverPlot(GHOST, this.interactiveHexManager.surfacePosition(plot), ghostFace(ghost.effect.figures));
   }
 
   private sayOverPlot(key: string, plot: Vector3, face: WordsFace): void {
@@ -1286,11 +1288,31 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private lightPlots(plots: readonly HexPosition[], mark: PlotMark): void {
+    this.showBuildSign();
     const lesson = this.lessonPlot();
     const others = plots.filter((plot) => lesson === null || !isSamePlot(plot, lesson));
     this.highlightHexManager.markPlots(others, mark);
     this.highlightHexManager.setTeachHex(lesson);
     this.interactiveHexManager.leaveToLight(lesson ? [...others, lesson] : others);
+  }
+
+  private showBuildSign(): void {
+    if (!this.isEntered || this.mode.id !== "frontier") return;
+    const { selectedBuildingHex, previewBuilding } = useUIStore.getState();
+    const available =
+      !selectedBuildingHex &&
+      !previewBuilding &&
+      this.playerStructures.some(({ entityId }) => entityId === this.shownRealmId) &&
+      canIssueOrders();
+    const plot = available && firstBuildPlot(this.highlights);
+    if (!plot) return this.words.drop(BUILD_SIGN);
+    const press = () => this.onHexagonClick(plot);
+    this.words.say(
+      BUILD_SIGN,
+      this.interactiveHexManager.surfacePosition(plot),
+      buildFace(words.build, press),
+      BUILD_LIFT,
+    );
   }
 
   private lessonPlot(): HexPosition | null {
@@ -2098,6 +2120,7 @@ export default class HexceptionScene extends HexagonScene {
 
   public updatePlayerStructures(structures: Structure[]) {
     this.playerStructures = structures;
+    this.showBuildSign();
     if (this.structureIndex >= structures.length) {
       this.structureIndex = 0;
     }

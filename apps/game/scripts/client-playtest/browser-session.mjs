@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 
 import { SESSION_ARGS, spawnAgentBrowser } from "../lib/agent-browser.mjs";
 import { holdPageTouch } from "../lib/page-touch.mjs";
+import { wordAt } from "../words-table.mjs";
 import { GAME_PLAYABLE } from "../proof-wait.mjs";
 import { DESKTOP_MIN_WIDTH, HUD_LAYOUT_EXPRESSION, MAP_SHARE_EXPRESSION } from "./hud-layout.mjs";
 import { backOffSync, watchFor } from "./wait.mjs";
@@ -99,6 +100,12 @@ export function createBrowserSession(
     clickTab: (name) => run(["find", "role", "tab", "click", "--name", name, "--exact"]),
     press: (key) => run(["press", key]),
     tap: (offset) => (finger ? finger.tap(screenPoint(offset)) : run(["batch", ...tapCommands(offset)])),
+    openRealmCard: () => {
+      if (read(`Boolean(document.querySelector('section[data-hud-part][aria-label="${wordAt("realm")}"]'))`)) return;
+      pressWhereDrawn(ARMIES_BACK);
+      if (!read('Boolean(document.querySelector("[data-frame-realm]"))')) run(["click", '[data-place-key="menu"]']);
+      run(["click", '[data-frame-realm]:has([data-store="labor"])']);
+    },
     openArmies: () => pressWhereDrawn(ARMIES_DOOR),
     showPlaces: () => pressWhereDrawn(ARMIES_BACK),
     tapPlace: (word) => {
@@ -181,8 +188,8 @@ function rightClickCommands(offset) {
   return [`mouse move ${x} ${y}`, "mouse down right", "mouse up right"];
 }
 
-const ARMIES_DOOR = '[data-place-key="armies"]';
-const ARMIES_BACK = "[data-armies-back]";
+const ARMIES_DOOR = '[data-place-key="armies"][aria-expanded="false"]';
+const ARMIES_BACK = '[data-armies-back], [data-place-key="armies"][aria-expanded="true"]';
 
 export const LIT_BUTTONS =
   'button[aria-pressed="true"], [aria-label="Places"] [role="tab"][aria-selected="true"], [aria-label="Places"] [aria-current="page"]';

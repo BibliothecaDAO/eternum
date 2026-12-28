@@ -383,7 +383,7 @@ export const tokensShowTheChainsCounts = (browser, kind) => {
   const answer = (window.__labChain?.sent ?? []).slice(${after}).filter(({ command }) => command.kind === "${kind}").at(-1);
   const rows = (answer?.answered ?? []).filter(({ model, value }) => model === "ExplorerTroops" && value !== null);
   return rows.length > 0 && rows.every(({ value }) =>
-    document.querySelector('${labelCount("army:' + value.explorer_id + '")}')?.textContent ===
+    document.querySelector('${labelCount("army:' + value.explorer_id + '")}')?.dataset.strength ===
       (BigInt(value.troops.count) / 1000000000n).toLocaleString("en-US"));
 })()`;
 };
@@ -1954,7 +1954,7 @@ const tilesUnderTokens = (
   kind,
   belowPx,
 ) => `JSON.stringify(Object.fromEntries([...document.querySelectorAll('${labelFaces(kind)}')]
-  .filter((face) => face.dataset.labelFace === "token" && face.getClientRects().length > 0)
+  .filter((face) => face.dataset.labelFace !== "open" && face.getClientRects().length > 0)
   .map((face) => [${KEY_OF_FACE}(face).split(":")[1], ${tileOfFace("face", belowPx)}])))`;
 
 export const ARMY_TILES = tilesUnderTokens("army", TILE_BELOW_TOKEN_PX);

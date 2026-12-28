@@ -6,6 +6,7 @@ export const OPENING_RULES: OpeningRules = {
   knightsPerSecond: 100 / 3_600,
   troopsAtHome: 2_000,
   spireDepthFactor: 2,
+  veil: { boss: { attacks: 3 } },
   questRenownPercent: 1,
   staminaPerSecond: 1 / 60,
   staminaRefillFragments: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,

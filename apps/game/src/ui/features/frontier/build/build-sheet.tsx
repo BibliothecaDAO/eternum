@@ -151,7 +151,7 @@ export const BuildSheet = ({
       }}
       refusal={option && standing(option)}
       sending={sending}
-      here={effect && option && { figures: effect.ghost.figures, tastes: placeTastes(rules, option.category) }}
+      here={effect && option && { figures: effect.figures, tastes: placeTastes(rules, option.category) }}
       folded={folded}
       onUnfold={() => setFolded(false)}
       onTurn={turn}

@@ -1,6 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { footButton, kitOf } from "@/three/ui/ui-kit";
-import { sizeWithin } from "@/three/ui/ui-layout";
+import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiColor, type UiImage, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -125,106 +124,6 @@ const standingLine = (look: HudLook, view: RealmCardView): UiBox =>
   row([crestMark(look, view, 32), text(standingOf(view), look.type.strong, look.tone.ink, { lines: 1 })], {
     gap: 10,
     align: "center",
-  });
-
-const PLATE = { height: 68, crest: 46, side: 12, gap: 8, leastName: 168, between: 4 } as const;
-const ROOMY = { apart: 12, within: 4 } as const;
-const TIGHT = { apart: 6, within: 2 } as const;
-
-const stockLines = (
-  look: HudLook,
-  lines: readonly (readonly CardCell[])[],
-  { apart, within }: typeof ROOMY | typeof TIGHT,
-) => {
-  const stock = column(
-    lines.map((cells) =>
-      row(
-        cells.map((cell) => stockFigure(look, cell, within)),
-        { gap: apart, align: "center" },
-      ),
-    ),
-    { gap: PLATE.between },
-  );
-  return { stock, apart, width: Math.ceil(sizeWithin(stock, Infinity).width) + 2 * apart };
-};
-
-export const realmPlate = (
-  look: HudLook,
-  view: RealmCardView,
-  { open, press }: { open: boolean; press: () => void },
-  room: number,
-): UiBox => {
-  const troops = view.troops.filter(({ value }) => value !== "0");
-  const all = [...view.stores, ...troops];
-  const beside = PLATE.crest + PLATE.gap;
-  const inner = room - 2 * PLATE.side - beside;
-  const written = (width?: number) =>
-    column(
-      [
-        row(
-          [
-            text(view.name, look.type.place, look.tone.ink, { lines: 1, shrink: true }),
-            view.sealed && art("final-seal", 20),
-          ],
-          {
-            gap: 4,
-            align: "center",
-          },
-        ),
-        text(standingOf(view), look.type.label, look.tone.muted, { lines: 1, shrink: true }),
-      ],
-      { gap: 1, width },
-    );
-  const wanted = Math.max(PLATE.leastName - beside, Math.ceil(sizeWithin(written(), Infinity).width));
-  const onTwoLines = stockLines(look, troops.length > 0 ? [view.stores, troops] : [view.stores], TIGHT);
-  const {
-    stock,
-    apart,
-    width: taken,
-  } = [stockLines(look, [all], ROOMY), stockLines(look, [all], TIGHT)].find(({ width }) => wanted + width <= inner) ??
-  onTwoLines;
-  const nameWidth = Math.min(wanted, inner - taken);
-  const width = 2 * PLATE.side + beside + nameWidth + taken;
-  return kitOf(look).stoneBar(
-    [
-      {
-        key: "realm",
-        width,
-        chosen: open,
-        inside: row(
-          [
-            row([crestMark(look, view, PLATE.crest), written(nameWidth)], { gap: PLATE.gap, align: "center" }),
-            kitOf(look).rule({ height: 32, tint: "lineStrong" }),
-            stock,
-          ],
-          { gap: apart, align: "center" },
-        ),
-        element: footButton({
-          spoken: view.name,
-          press,
-          attributes: { ...HUD_PART, "aria-expanded": String(open), "data-frame-realm": "" },
-        }),
-      },
-    ],
-    { height: PLATE.height },
-  );
-};
-
-const stockFigure = (
-  look: HudLook,
-  { key, icon, value, valueColor, label, flyTarget, attributes }: CardCell,
-  within: number,
-) =>
-  row([art(icon, 22), text(value ?? "", look.type.strong, valueColor ?? look.tone.ink, { lines: 1 })], {
-    key,
-    gap: within,
-    align: "center",
-    element: {
-      tag: "span",
-      label,
-      tip: label,
-      attributes: { role: "img", ...attributes, ...(flyTarget !== undefined && { "data-fly-target": flyTarget }) },
-    },
   });
 
 const cellRow = (

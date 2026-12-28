@@ -7,9 +7,9 @@ import { kitOf } from "./ui/ui-kit";
 import { sizeWithin } from "./ui/ui-layout";
 import { stack, type UiBox, type UiMove } from "./ui/ui-node";
 import type { Rect } from "./map-plates/map-plate-layout";
-import { centreBesideHud, hudRectsLabelsClear } from "./utils/labels/hud-clearance";
+import { centreBesideHud, hudRectsLabelsClear, openMapArea } from "./utils/labels/hud-clearance";
 
-export type WordsFace = (look: HudLook) => UiBox;
+export type WordsFace = (look: HudLook, pointer: { x: number; below: boolean }) => UiBox;
 
 interface ScreenPoint {
   x: number;
@@ -115,23 +115,50 @@ export class WorldWords {
     this.shown.view.show((width, height) => {
       const look = lookNow();
       return stack(
-        [...this.words].map(([key, word]) => this.placed(key, word, word.face(look), { width, height })),
-        { width, height, untouched: true },
+        [...this.words].map(([key, word]) => this.placed(key, word, look, { width, height })),
+        { width, height },
       );
     });
   }
 
-  private placed(key: string, word: WorldWord, face: UiBox, page: { width: number; height: number }): UiBox {
+  private placed(key: string, word: WorldWord, look: HudLook, page: { width: number; height: number }): UiBox {
+    const pointer = { x: 0, below: false };
+    const face = word.face(look, pointer);
     const size = sizeWithin(face, Infinity);
+    const pressable = Boolean(face.element?.press);
     return stack([{ ...face, width: size.width }], {
+      untouched: !pressable,
       key,
       ...page,
       view: (): UiMove | null => {
         if (!word.anchor) return null;
         const { scale } = gameLayers;
-        const centre = centreBesideHud(word.anchor, size.width, gameLayers.pageSize.width, this.columns);
-        const left = centre - size.width / 2;
+        const { width, height } = gameLayers.pageSize;
         const top = word.anchor.y - word.lift - size.height / 2;
+        if (pressable) {
+          const { x, y } = word.anchor;
+          if (x < 0 || x > width || y < 0 || y > height) return null;
+          const area = openMapArea({ width, height });
+          const gap = 8;
+          const left = Math.max(gap, Math.min(x - size.width / 2, width - size.width - gap));
+          const bottom = area.bottom - gap - size.height;
+          const ceiling = Math.max(
+            gap,
+            area.top + gap,
+            ...this.columns
+              .filter((c) => c.right > left && c.left < left + size.width && c.top < height / 2)
+              .map((c) => c.bottom + gap),
+          );
+          pointer.x = x - left - size.width / 2;
+          pointer.below = top < ceiling;
+          const signTop = pointer.below ? y + word.lift - size.height / 2 : top;
+          return {
+            x: Math.round(left) / scale,
+            y: Math.round(Math.min(bottom, Math.max(ceiling, signTop))) / scale,
+            scale: 1 / scale,
+          };
+        }
+        const left = centreBesideHud(word.anchor, size.width, width, this.columns) - size.width / 2;
         word.aside ??= stepAside(
           { x: left, y: top - size.height, width: size.width, height: size.height * 2 },
           this.platesOnScreen(),

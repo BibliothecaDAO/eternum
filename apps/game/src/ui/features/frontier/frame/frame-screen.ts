@@ -175,9 +175,9 @@ export const frameScreen = (
   seats: HudSeats = HUD_SEATS,
 ): UiBox => {
   const standing = standingOn(look, view, seats);
-  if (view.form === "desktop") return desktopFrame(look, view, standing, seats, width, height);
-  if (view.form === "sideways") return sidewaysFrame(look, view, standing, seats, width, height);
-  return uprightFrame(look, view, standing, seats, width, height);
+  if (view.form === "desktop") return desktopFrame(view, standing, seats, width, height);
+  if (view.form === "sideways") return sidewaysFrame(view, standing, seats, width, height);
+  return uprightFrame(view, standing, seats, width, height);
 };
 
 const isMenuAtTheTop = (view: FrameView, seats: HudSeats): boolean => {
@@ -201,7 +201,7 @@ const spaceFor = (view: FrameView, { group }: Standing, width: number, height: n
   upright: view.form !== "sideways",
 });
 
-const barOf = (look: HudLook, view: FrameView, line: readonly Standing[], width: number, height: number): UiBox => {
+const barOf = (view: FrameView, line: readonly Standing[], width: number, height: number): UiBox => {
   const besideStores = new Map(
     line
       .filter(({ group }) => group !== "stock")
@@ -212,7 +212,7 @@ const barOf = (look: HudLook, view: FrameView, line: readonly Standing[], width:
     line
       .filter(({ seat }) => sideOf(seat) === side)
       .flatMap((each) => besideStores.get(each) ?? nodesOf(each, spaceFor(view, each, left, height)));
-  return barAcross(look, { left: on("left"), middle: on("middle"), right: on("right") }, width);
+  return barAcross({ left: on("left"), middle: on("middle"), right: on("right") }, width);
 };
 
 const acrossThePage = (view: FrameView, line: readonly Standing[], width: number, height: number): UiNode => {
@@ -304,7 +304,6 @@ const openedWithin =
       : each;
 
 const uprightFrame = (
-  look: HudLook,
   view: FrameView,
   standing: readonly Standing[],
   seats: HudSeats,
@@ -318,7 +317,7 @@ const uprightFrame = (
   const feet = standing.filter(({ seat }) => !isAtTheTop(seat) && !(typing && seat.line === 0));
   const onTheEdge = ({ seat }: Standing) => seat.line === 0;
   const inside = (each: Standing) => !onTheEdge(each);
-  const bar = tops.some(onTheEdge) ? barOf(look, view, tops.filter(onTheEdge), inner, height) : null;
+  const bar = tops.some(onTheEdge) ? barOf(view, tops.filter(onTheEdge), inner, height) : null;
   const barFoot = safe.top + (bar ? heightWithin(bar, inner) : 0) + UNDER_BAR_GAP;
   const underNotice = view.noticeFoot > 0 ? Math.max(0, view.noticeFoot + UNDER_BAR_GAP - barFoot) : 0;
   const menuAtTheTop = isMenuAtTheTop(view, seats);
@@ -378,7 +377,6 @@ const atBothEnds = (top: UiBox, foot: UiBox, width: number, height: number): UiB
   );
 
 const sidewaysFrame = (
-  look: HudLook,
   view: FrameView,
   standing: readonly Standing[],
   seats: HudSeats,
@@ -413,7 +411,7 @@ const sidewaysFrame = (
           atBothEnds(
             column(
               [
-                onTheBar.length > 0 && barOf(look, view, onTheBar, SIDE_COLUMN, room),
+                onTheBar.length > 0 && barOf(view, onTheBar, SIDE_COLUMN, room),
                 ...bandOf(view, under, SIDE_COLUMN, room),
               ],
               { gap: GAP },
@@ -440,7 +438,6 @@ const lessonOverMap = (lesson: readonly UiNode[], open: number, room: number): U
   });
 
 const desktopFrame = (
-  look: HudLook,
   view: FrameView,
   standing: readonly Standing[],
   seats: HudSeats,

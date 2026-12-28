@@ -205,7 +205,7 @@ const FIGHT_TOLD = `(() => {
     return model === "Guard" ? [["structure:" + value.structure_id, value.troops.count]] : [];
   });
   return standing.length > 0 && standing.every(([key, count]) =>
-    document.querySelector('${labelCount("' + key + '")}')?.textContent ===
+    document.querySelector('${labelCount("' + key + '")}')?.dataset.strength ===
       (BigInt(count) / ${RESOURCE_PRECISION}n).toLocaleString("en-US"));
 })()`;
 

@@ -148,19 +148,11 @@ it("closes the Veil's lesson with its done line once the boss is beaten", () => 
   expect(line()).toMatchObject({ moment: "spire", status: "completed" });
 });
 
-it("tells what the way down costs while an army stands beside the player's Surface Spire, before it goes", () => {
-  const line = playLessons(etherealDepthsScenario(), [...EARLIER_LESSONS, "explore", "attack"])()!;
-  expect(line).toMatchObject({ moment: "spire", status: "showing" });
-  expect(words.opening.sights.spire(line.rules)).toBe(words.opening.spireWayDown);
-  expect(OPENING.spire.actsWhen(line.rules)).toBe(false);
-});
-
-it("still teaches the boss in the Veil to a player who closed the Spire's warning, and says the warning once", () => {
+it("leaves the Surface crossing warning at the army and still teaches the boss in the Veil", () => {
   const warned = playLessons(etherealDepthsScenario(), [...EARLIER_LESSONS, "explore", "attack"]);
-  expect(warned()).toMatchObject({ moment: "spire", status: "showing" });
-  act(() => closeLesson());
-  expect(warned()?.moment).not.toBe("spire");
+  expect(warned()).toBeNull();
   const closed = [...useOpeningStore.getState().seen];
+  expect(closed).not.toContain("spire");
   act(() => root!.unmount());
   const inTheVeil = playLessons(
     bossFight({ army: 2_000, boss: 10_000, level: RealmLevels.Settlement }).scenario,

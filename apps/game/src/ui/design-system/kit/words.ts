@@ -1166,7 +1166,6 @@ const LESSON_DOORS = {
   armies: () => ARMIES,
   deploy: () => DEPLOY,
   back: () => HUD_WORDS.back,
-  relics: () => UNIT_DETAILS_WORDS.relics,
 } as const satisfies Record<string, LessonDoor>;
 
 export interface LessonPath {
@@ -1185,6 +1184,10 @@ export interface LessonLines {
 
 const throughDoors = (path: readonly LessonDoor[], says: LessonPath["says"]): LessonPath => ({ path, says });
 
+const OPEN_DEPLOY = throughDoors(
+  [LESSON_DOORS.armies, LESSON_DOORS.deploy],
+  (armies, deploy) => `In ${armies}, press ${deploy}.`,
+);
 const PRESS_DEPLOY = throughDoors([LESSON_DOORS.deploy], (deploy) => `Press ${deploy} to send an army.`);
 const SELECT_AN_ARMY_FOR_RELICS = "Select an army to inspect its relics.";
 
@@ -1272,11 +1275,11 @@ const OPENING_WORDS = {
     },
     relic: {
       phone: throughDoors(
-        [LESSON_DOORS.armies, LESSON_DOORS.relics],
-        (armies, relics) => `Tap ${armies}, pick an army, then tap ${relics}.`,
+        [LESSON_DOORS.armies],
+        (armies) => `In ${armies}, pick an army, then tap it again to see its relics.`,
       ),
-      armiesOpen: SELECT_AN_ARMY_FOR_RELICS,
-      armyPicked: throughDoors([LESSON_DOORS.relics], (relics) => `Tap ${relics} above your army.`),
+      armiesOpen: "Pick an army, then tap it again to see its relics.",
+      armyPicked: "Tap the selected army to see its relics.",
       desktop: SELECT_AN_ARMY_FOR_RELICS,
     },
     "well-lore": "Find a well, move beside it, press Use.",
@@ -1284,12 +1287,9 @@ const OPENING_WORDS = {
     city: "Train scouts for cheaper mist reveals.",
     barracks: "Pick the lit plot to build.",
     deploy: {
-      phone: throughDoors(
-        [LESSON_DOORS.armies, LESSON_DOORS.deploy],
-        (armies, deploy) => `In ${armies}, press ${deploy}.`,
-      ),
+      phone: OPEN_DEPLOY,
       armiesOpen: PRESS_DEPLOY,
-      desktop: PRESS_DEPLOY,
+      desktop: OPEN_DEPLOY,
     },
     explore: { phone: "Pick an army, tap a lit tile.", desktop: "Pick an army, right-click a lit tile." },
     attack: {

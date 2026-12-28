@@ -15,9 +15,8 @@ export interface PlaceView {
   key: string;
   label: string;
   spoken: string;
-  icon: IconMeaning;
+  icon?: IconMeaning;
   count?: { value: string; label?: string };
-  reading?: FootPlace["reading"];
   current: boolean;
   expanded?: boolean;
   press: () => void;
@@ -61,17 +60,16 @@ const newsOf = ({ count }: Pick<PlaceView, "count">): FootPlace["count"] =>
   count && { word: count.value, label: count.label };
 
 const placeOf = (
-  place: Pick<PlaceView, "key" | "icon" | "label" | "spoken" | "current" | "count" | "reading"> & {
+  place: Pick<PlaceView, "key" | "icon" | "label" | "spoken" | "current" | "count"> & {
     press?: () => void;
   },
   attributes: Readonly<Record<string, string>>,
 ): FootPlace => {
-  const { key, icon, label, spoken, current, reading, press } = place;
+  const { key, icon, label, spoken, current, press } = place;
   return {
     key,
     word: label,
-    iconUrl: iconUrl(icon),
-    reading,
+    iconUrl: icon && iconUrl(icon),
     count: newsOf(place),
     chosen: current,
     spoken,
@@ -121,7 +119,25 @@ export const footBar = (
   return row([bar], { width, pad: [0, side, upright ? FOOT.under : 0, side] });
 };
 
-export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
+const rosterButton = (look: HudLook, view: PlaceView): UiBox =>
+  kitOf(look).stoneBar(
+    [
+      {
+        key: view.key,
+        width: view.icon ? 128 : 96,
+        chosen: view.current,
+        badge: newsOf(view),
+        element: footButton(seatedPlace(view)),
+        inside: row([view.icon && art(view.icon, 48), text(view.label, look.type.strong, look.tone.ink)], {
+          align: "center",
+          gap: 6,
+        }),
+      },
+    ],
+    { height: PLATE_HEIGHT },
+  );
+
+export const placePlate = (look: HudLook, switcher: PlaceSwitchView, armies?: PlaceView): UiBox =>
   row(
     [
       kitOf(look).stoneBar(
@@ -135,12 +151,13 @@ export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
         })),
         { height: PLATE_HEIGHT, element: switchElement(switcher) },
       ),
+      armies && rosterButton(look, armies),
     ],
-    { element: NAVIGATION },
+    { element: NAVIGATION, gap: 8 },
   );
 
-const doorPicture = ({ key, icon }: PlaceView): string =>
-  key === "season" || key === "shop" ? placePicture(key) : iconUrl(icon);
+const doorPicture = ({ key, icon }: PlaceView): string | undefined =>
+  key === "season" || key === "shop" ? placePicture(key) : icon && iconUrl(icon);
 
 export const placeDoors = (look: HudLook, places: readonly PlaceView[]): UiBox =>
   kitOf(look).stoneBar(

@@ -27,9 +27,9 @@ interface HudSeatRow {
 const seat = (at: HudCorner, line: number, when: HudSeat["when"] = "always"): HudSeat => ({ at, line, when });
 
 export const HUD_SEATS = {
-  stock: { phone: seat("topLeft", 0), computer: seat("topLeft", 0) },
-  clock: { phone: seat("topRight", 0), computer: seat("top", 0) },
-  switch: { phone: null, computer: seat("topLeft", 1) },
+  stock: { phone: seat("topLeft", 0), computer: seat("topLeft", 1) },
+  clock: { phone: seat("topLeft", 0), computer: seat("top", 0) },
+  switch: { phone: null, computer: seat("topLeft", 0) },
   visitors: { phone: seat("topLeft", 2), computer: seat("topLeft", 2) },
   places: { phone: seat("bottom", 0), computer: seat("topRight", 0) },
   boss: { phone: seat("top", 3, "nothingPicked"), tablet: seat("topLeft", 1), computer: seat("top", 1) },

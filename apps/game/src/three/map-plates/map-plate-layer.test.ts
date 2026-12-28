@@ -91,7 +91,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     document.body.append(page);
     leave = gameLayers.standIn(page);
     gameLayers.resize({ width: 800, height: 600 });
-    layer = new MapPlateLayer(mapLabelDrawing("frontier"));
+    layer = new MapPlateLayer(mapLabelDrawing("blitz"));
   });
 
   afterEach(() => {
@@ -100,6 +100,27 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     page.remove();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("shows strength on hover alone in Frontier and leaves the models accessible", () => {
+    layer.dispose();
+    layer = new MapPlateLayer(mapLabelDrawing("frontier"));
+    const armies = layer.createScope("army");
+    armies.setLabel({ entityId: 2, position: new Vector3(1, 1, 0), plate: army });
+    layer.createScope("structure").setLabel({ entityId: 1, position: new Vector3(-2, 1, 0), plate: realm });
+    frame();
+    expect(layer.platesOnScreen()).toEqual([]);
+    expect(layer.unitsOnScreen()).toHaveLength(2);
+    expect(faceIn(label("army:2")).getAttribute("aria-label")).toContain("1,321");
+    expect(label("army:2").textContent).toBe("");
+    expect(label("structure:1").textContent).toBe("");
+    armies.setHover(2);
+    frame();
+    expect(label("army:2").textContent).toContain("1,321");
+    armies.clearHover();
+    frame();
+    expect(layer.platesOnScreen()).toEqual([]);
+    expect(label("army:2").textContent).toBe("");
   });
 
   it("tells where a plate stands in the page's own pixels, as it is drawn, whatever the interface's scale", () => {

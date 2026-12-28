@@ -203,9 +203,6 @@ import { LAUNCHER_SWITCH_STEPS } from "./steps/launcher.mjs";
 import { lowBudgetSteps, lowFloorSteps } from "./steps/low-budget.mjs";
 import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs";
 
-const pressTheStock = (browser) =>
-  browser.read(`(() => { document.querySelector("[data-frame-realm]")?.click(); return true; })()`);
-
 export const STEP_SETS = {
   ...FIRST_WIN_SETS,
   ...FIRST_TEN_SETS,
@@ -432,7 +429,8 @@ export const STEP_SETS = {
               !h.places.includes(HUD_WORDS.chat) &&
               !h.places.includes("Relics") &&
               h.questChip &&
-              h.stocks.includes("labor") &&
+              h.stocks.length === 0 &&
+              h.places.some((name) => name.startsWith(wordAt("armies"))) &&
               h.depthSwitch &&
               h.realmWorld.includes(realm) &&
               hasAllLayers &&
@@ -473,7 +471,7 @@ export const STEP_SETS = {
           await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
           const idleUnobstructed = browser.read(`!document.querySelector('section[aria-label="Realm"]')`);
           const shot = extraScreenshot("realm");
-          pressTheStock(browser);
+          browser.openRealmCard();
           await readUntil(
             () => browser.read(`Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]'))`),
             Boolean,
@@ -487,7 +485,7 @@ export const STEP_SETS = {
             hasDeploy: [...document.querySelectorAll('[aria-label="Armies"] button')].some((button) => (button.getAttribute("aria-label") ?? button.textContent.trim()) === ${JSON.stringify(DEPLOY)}),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
-          pressTheStock(browser);
+          browser.press("Escape");
           await readUntil(
             () => browser.read(`!document.querySelector('section[aria-label="Realm"]')`),
             Boolean,

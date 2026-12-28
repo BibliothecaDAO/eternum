@@ -11,9 +11,9 @@ import { FRAME_BAR_MARK } from "./frame-room";
 import type { StoreFigure } from "./store-figures";
 
 const BAR = { height: 52, plate: 49, gap: 4, icon: 22 } as const;
-const DAY_WIDTH = 84;
-const WIDEST_STOCK = 460;
-const BAR_SHADE = { height: 64, power: 0.86, beyond: 24 } as const;
+const DAY_WIDTH = 166;
+const WIDEST_STOCK = 272;
+
 export interface DayView {
   clock: DayClock;
   giftWaits: boolean;
@@ -21,11 +21,10 @@ export interface DayView {
   press: () => void;
 }
 
-interface PhoneStockView {
-  realmName: string | null;
+interface StockView {
+  realmName: string;
   sealed: boolean;
-  realmOpen: boolean;
-  openRealm?: () => void;
+  openRealm: () => void;
   stores: readonly StoreFigure[];
 }
 
@@ -35,47 +34,33 @@ interface BarSides {
   right: readonly UiNode[];
 }
 
-export const barAcross = (look: HudLook, { left, middle, right }: BarSides, width: number): UiBox => {
+export const barAcross = ({ left, middle, right }: BarSides, width: number): UiBox => {
   const { gap } = BAR;
   const group = { gap, align: "center" } as const;
-  return stack(
-    [
-      {
-        ...kitOf(look).shade(width + BAR_SHADE.beyond * 2, BAR_SHADE.height, "top", BAR_SHADE.power),
-        offset: [-BAR_SHADE.beyond, 0],
-      },
-      row(
-        [
-          row(left, group),
-          middle.length > 0 && row(middle, { ...group, grow: 1, justify: "center" }),
-          row(right, group),
-        ],
-        {
-          width,
-          justify: "between",
-          height: BAR.height,
-          align: "center",
-          gap,
-        },
-      ),
-    ],
-    { width, height: BAR.height, element: { tag: "div", attributes: FRAME_BAR_MARK } },
+  return row(
+    [row(left, group), middle.length > 0 && row(middle, { ...group, grow: 1, justify: "center" }), row(right, group)],
+    {
+      width,
+      justify: "between",
+      height: BAR.height,
+      align: "center",
+      gap,
+      element: { tag: "div", attributes: FRAME_BAR_MARK },
+    },
   );
 };
 
-export const phoneStock = (look: HudLook, view: PhoneStockView, room: number): UiBox => {
-  const { realmName, sealed, realmOpen, openRealm, stores } = view;
-  const press = realmName === null ? undefined : openRealm;
+export const stockStrip = (look: HudLook, view: StockView, room: number): UiBox => {
+  const { realmName, sealed, openRealm, stores } = view;
   return kitOf(look).panel({
     face: "strip",
-    chosen: realmOpen,
     height: BAR.plate,
     width: Math.min(WIDEST_STOCK, room - BAR.gap),
     align: "center",
     justify: "center",
-    press,
-    label: press ? (realmName ?? undefined) : words.realmCard.stores,
-    attributes: press ? { "aria-expanded": String(realmOpen), "data-frame-realm": "" } : { role: "group" },
+    press: openRealm,
+    label: realmName,
+    attributes: { "data-frame-realm": "" },
     body: [
       row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store))], {
         align: "center",
@@ -145,12 +130,13 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
         width: DAY_WIDTH,
         chosen: open,
         badge: newsOfTheDay(giftWaits, quest),
-        inside: column(
+        inside: row(
           [
+            art("sun", 26),
             text(day, { ...style, size: 15, line: 19 }, look.tone.ink, { lines: 1 }),
             left && text(left, { ...style, size: 13, line: 16 }, toneColor(look, clock.tone), { lines: 1 }),
           ],
-          { align: "center" },
+          { align: "center", gap: 8 },
         ),
         element: footButton({
           spoken: words.todayWord,

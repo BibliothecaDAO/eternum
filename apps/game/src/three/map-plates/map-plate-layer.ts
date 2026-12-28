@@ -53,9 +53,10 @@ export interface MapPlateScope {
   dispose(): void;
 }
 
-export type LabelView = "token" | "number" | "dot" | "open";
+export type LabelView = "model" | "token" | "number" | "dot" | "open";
 
 export interface MapLabelDrawing {
+  rest: "model" | "token";
   style: UiViewStyle;
   faceOf(plate: MapPlate, view: LabelView, selected: boolean): UiBox;
   isHidden(): boolean;
@@ -89,7 +90,7 @@ const KIND_PRIORITY = { army: 8, structure: 5 } as const;
 const RELAYOUT_MS = 500;
 const UNIT_REACH = 0.42;
 const UNIT_HALF_WIDTH = { army: 0.42, structure: 0.84 } as const;
-type CountView = Exclude<LabelView, "open">;
+type CountView = Exclude<LabelView, "open" | "model">;
 const COUNT_VIEWS: readonly { view: CountView; fromTileWidth: number }[] = [
   { view: "token", fromTileWidth: 104 },
   { view: "number", fromTileWidth: 50 },
@@ -289,7 +290,8 @@ export class MapPlateLayer {
 
   private drawnSpotOf(entry: PlateEntry): { x: number; y: number } | null {
     const spot = this.spots.get(entry.key);
-    if (!spot || spot.shape === "none" || (spot.shape === "token" && spot.yields)) return null;
+    if (this.viewOf(entry) === "model" || !spot || spot.shape === "none" || (spot.shape === "token" && spot.yields))
+      return null;
     return this.stepsAsideForFight(entry, spot) ? null : { x: spot.x, y: spot.y };
   }
 
@@ -301,6 +303,7 @@ export class MapPlateLayer {
 
   private unitsOn(pageWidth: number, pageHeight: number): { entry: PlateEntry; rect: Rect }[] {
     return this.onScreen(pageWidth, pageHeight).map(({ entry, x, y }) => {
+      if (this.drawing.rest === "model") return { entry, rect: rectOf(this.standingOn(entry, pageWidth, pageHeight)) };
       const { width, height } = this.faceOf(entry, this.restViewOf(entry)).size;
       if (!standsAtFeet(entry.plate)) return { entry, rect: { x: x - width / 2, y: y - height, width, height } };
       const { foot, halfWidth, above } = this.standingOn(entry, pageWidth, pageHeight);
@@ -312,7 +315,7 @@ export class MapPlateLayer {
 
   public armyTokenHeight(entityId: ID): number | null {
     const entry = this.entries.get(`army:${entityId}`);
-    return entry ? this.faceOf(entry, this.restViewOf(entry)).size.height : null;
+    return entry && this.drawing.rest !== "model" ? this.faceOf(entry, this.restViewOf(entry)).size.height : null;
   }
 
   /**
@@ -433,7 +436,7 @@ export class MapPlateLayer {
   }
 
   private restViewOf(entry: PlateEntry): LabelView {
-    return this.countViews.get(entry.key) ?? "token";
+    return this.countViews.get(entry.key) ?? this.drawing.rest;
   }
 
   private stepCountsBack(width: number, height: number): void {
@@ -513,14 +516,25 @@ export class MapPlateLayer {
   private slot(entry: PlateEntry, width: number, height: number): UiBox {
     const { plate, key } = entry;
     const { watched } = plate;
-    return stack([this.faceOf(entry, this.viewOf(entry)).face], {
+    const view = this.viewOf(entry);
+    return stack([this.faceOf(entry, view).face], {
       key,
       width,
       height,
       view: (): UiMove | null => {
+        const { scale, pageSize } = gameLayers;
+        if (view === "model") {
+          const unit = this.standingOn(entry, pageSize.width, pageSize.height);
+          if (!isOnPage(unit, pageSize.width, pageSize.height)) return null;
+          const extent = Math.min(2 * unit.halfWidth, unit.above);
+          return {
+            x: (unit.foot.x - extent / 2) / scale,
+            y: (unit.foot.y - extent) / scale,
+            scale: extent / scale,
+          };
+        }
         const spot = this.drawnSpotOf(entry);
         if (!spot) return null;
-        const { scale } = gameLayers;
         return { x: Math.round(spot.x) / scale, y: Math.round(spot.y) / scale, scale: 1 / scale };
       },
       element: {
@@ -568,7 +582,7 @@ export class MapPlateLayer {
     const own = this.standingOn(ownEntry, width, height);
     const foe = this.standingOn(foeEntry, width, height);
     if (!isOnPage(foe, width, height)) return this.clearFight();
-    const countBottom = this.countFootOf(ownEntry, width, height).y;
+    const countBottom = this.drawing.rest === "model" ? own.foot.y : this.countFootOf(ownEntry, width, height).y;
     const sizeOf = (face: UiBox): Size => {
       const size = sizeWithin(face, Infinity);
       return { width: size.width * scale, height: size.height * scale };
@@ -735,14 +749,21 @@ export class MapPlateLayer {
     };
   }
 
-  private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number; top: number }[] {
+  private onScreen(
+    width: number,
+    height: number,
+    entries: Iterable<PlateEntry> = this.entries.values(),
+  ): { entry: PlateEntry; x: number; y: number; top: number }[] {
     const placed: { entry: PlateEntry; x: number; y: number; top: number }[] = [];
-    for (const entry of this.entries.values()) {
+    for (const entry of entries) {
       this.point.copy(entry.position).project(this.drawn);
       const x = ((this.point.x + 1) / 2) * width;
       const inFront = this.point.z < 1;
       const top = ((1 - this.point.y) / 2) * height;
-      const at = standsAtFeet(entry.plate) ? this.countFootOf(entry, width, height) : { x, y: top };
+      const at =
+        this.drawing.rest !== "model" && standsAtFeet(entry.plate)
+          ? this.countFootOf(entry, width, height)
+          : { x, y: top };
       if (inFront && at.x > -60 && at.x < width + 60 && at.y > -60 && at.y < height + 60)
         placed.push({ entry, ...at, top });
     }
@@ -750,7 +771,7 @@ export class MapPlateLayer {
   }
 
   private layout(width: number, height: number): void {
-    this.stepCountsBack(width, height);
+    if (this.drawing.rest !== "model") this.stepCountsBack(width, height);
     if (this.contentDirty) {
       this.contentDirty = false;
       this.show();
@@ -762,8 +783,15 @@ export class MapPlateLayer {
     if (this.arrange(width, height)) this.show();
   }
 
+  private withLabels(): Iterable<PlateEntry> {
+    if (this.drawing.rest !== "model") return this.entries.values();
+    const entry = this.hovered === null ? undefined : this.entries.get(this.hovered);
+    return entry && this.askedViewOf(entry) === "open" ? [entry] : [];
+  }
+
   private arrange(width: number, height: number): boolean {
-    const things: PlateThing[] = this.onScreen(width, height).map(({ entry, x, y, top }) => {
+    const visible = this.onScreen(width, height, this.withLabels());
+    const things: PlateThing[] = visible.map(({ entry, x, y, top }) => {
       const asked = this.askedViewOf(entry);
       return {
         id: entry.key,

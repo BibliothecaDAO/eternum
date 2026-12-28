@@ -161,7 +161,10 @@ export function useOpening(
     !realm || races !== true || !progress.ownsParts ? "all" : openedParts(progress.reached, progress.seen, onState),
     sameValue,
   );
-  const line = useKept(activeLine, sameValue);
+  const onSite =
+    activeLine?.moment === "deep" ||
+    (activeLine?.moment === "spire" && !activeLine.rules.veil && activeLine.status !== "completed");
+  const line = useKept(onSite ? null : activeLine, sameValue);
   const lineCloses = line?.closesAs ?? null;
   const lineStatus = line?.status ?? null;
   const dismiss = useCallback(() => {
@@ -177,7 +180,7 @@ export function useOpening(
     skipAll,
     offerDue:
       Boolean(realm) && races === true && siteAlertOfferDue(opened, progress.seen, progress.known, SITE_ALERT_OFFER),
-    lessonOwed: !isRead || (activeLine !== null && !isPromptOpen),
+    lessonOwed: !isRead || (line !== null && !isPromptOpen),
   };
 }
 

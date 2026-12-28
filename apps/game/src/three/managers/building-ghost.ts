@@ -1,13 +1,6 @@
-import type { BuildingType, HexPosition, ResourcesIds } from "@bibliothecadao/types";
-
-export interface GhostFigure {
-  resource: ResourcesIds;
-  perSecond: number;
-  said: string;
-}
+import type { BuildingType, HexPosition } from "@bibliothecadao/types";
 
 export interface GhostEffect {
-  figures: GhostFigure[];
   helped: HexPosition[];
   edges: { beside: HexPosition; liked: boolean }[];
 }

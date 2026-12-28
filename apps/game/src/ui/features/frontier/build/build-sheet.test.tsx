@@ -58,6 +58,11 @@ const atKingdom = (realm: ReturnType<typeof realmBoard>["realm"]) => ({
   base: { ...realm.base, level: RealmLevels.Kingdom },
 });
 
+const buildButton = (host: HTMLElement) =>
+  [...host.querySelectorAll("button")].find((button) => [words.build, words.building].includes(seenText(button)));
+
+const showList = (host: HTMLElement) => act(() => buttonSeen(host, words.places.allBuildings)!.click());
+
 const cardIn = (host: HTMLElement, name: string) =>
   host.querySelector<HTMLButtonElement>(`[data-build-card="${name}"]`)!;
 const namesIn = (within: Element, only = "") =>
@@ -100,7 +105,7 @@ describe("the build sheet", () => {
       ),
     );
     const card = (name: string) => cardIn(host, name);
-    const build = () => buttonSeen(host, words.build);
+    const build = () => buildButton(host);
     expect(namesIn(host, '[aria-pressed="true"]')).toEqual([]);
     expect(useUIStore.getState().previewBuilding).toBeNull();
     expect(build()).toBeUndefined();
@@ -111,6 +116,7 @@ describe("the build sheet", () => {
       plots: [plot],
       facing: 0,
     });
+    showList(host);
     act(() => card("Farm").click());
     expect(build()).toBeDefined();
 
@@ -154,7 +160,7 @@ describe("the build sheet", () => {
     const pick = (name: string) => act(() => cardIn(host, name).click());
     draw(true);
     pick("Farm");
-    const build = () => buttonSeen(host, words.build);
+    const build = () => buildButton(host);
     const unmount = () => {
       act(() => root.unmount());
       host.remove();
@@ -258,7 +264,7 @@ describe("the build sheet", () => {
       act(() => root.render(<Hud />));
       const build = async () => {
         act(() => cardIn(host, "Farm").click());
-        await act(async () => buttonSeen(host, words.build)!.click());
+        await act(async () => buildButton(host)!.click());
       };
       const selected = () => useUIStore.getState().selectedBuildingHex?.innerCol ?? null;
       const end = () => {
@@ -334,10 +340,12 @@ describe("the build sheet", () => {
     expect(ghost()?.facing).toBe(2);
     for (let press = 0; press < 5; press++) pressR();
     expect(ghost()?.facing).toBe(1);
+    showList(host);
     pick("Pond");
     expect(turn()).toBeUndefined();
     pressR();
     expect(ghost()).toMatchObject({ type: BuildingType.Pond, plots: [plot], facing: 0 });
+    showList(host);
     pick("Farm");
     await act(async () => build()!.click());
     expect(placeBuildings).toHaveBeenCalledWith(expect.objectContaining({ hexes: [plot], facing: 1 }));
@@ -376,7 +384,7 @@ describe("the build sheet", () => {
       ),
     );
     const card = (name: string) => cardIn(host, name);
-    const build = () => buttonSeen(host, words.build);
+    const build = () => buildButton(host);
     const close = () => {
       act(() => root.unmount());
       host.remove();
@@ -392,6 +400,7 @@ describe("the build sheet", () => {
     const first = open(store, realm);
     expect(pressedOn(first)).toEqual(["Barracks"]);
     act(() => first.card("Farm").click());
+    showList(first.host);
     expect(pressedOn(first)).toEqual(["Farm"]);
     first.close();
     useUIStore.setState({ wantedBuild: null });
@@ -399,6 +408,7 @@ describe("the build sheet", () => {
     expect(pressedOn(later)).toEqual([]);
     expect(later.build()).toBeUndefined();
     act(() => later.card("Workshop").click());
+    showList(later.host);
     expect(pressedOn(later)).toEqual(["Workshop"]);
     expect(later.build()?.disabled).toBe(false);
     later.close();
@@ -427,6 +437,7 @@ describe("the build sheet", () => {
     const bare = open(store, realm);
     pickIn(bare, pond.building);
     expect(boost(bare)).toBeUndefined();
+    showList(bare.host);
     pickIn(bare, BuildingType.Pond);
     expect(boost(bare)).toBe(words.places.givesNone);
     bare.close();
@@ -478,7 +489,9 @@ describe("the build sheet", () => {
     expect(sheet.host.querySelector("[data-build-does]")?.textContent).toMatch(/^\+[\d,.]+\/(?:s|min)$/);
     expect(sheet.build()?.disabled).toBe(false);
 
+    showList(sheet.host);
     act(() => sheet.card("Range").click());
+    showList(sheet.host);
     expect(sheet.card("Range").getAttribute("aria-pressed")).toBe("true");
     expect(refusalIn(sheet.host)).toBe("Unlocks at City");
     expect(sheet.build()?.disabled).toBe(true);
@@ -511,6 +524,7 @@ describe("the build sheet", () => {
       }
       act(() => lockedButton.click());
       expect(refusalIn(sheet.host)).toBe(`Unlocks at ${rankName(buildingOpensAtLevel(category))}`);
+      showList(sheet.host);
       expect(pickedPrice(sheet.host)).toBe(costLine(expected));
       expect(footPrice(sheet.host)).not.toContain(costLine(expected));
     }
@@ -527,12 +541,14 @@ describe("the build sheet", () => {
     const sheet = open(store, realm);
     expect(sheet.card("Farm").querySelector("[data-build-price]")?.textContent).toBe(words.free);
     act(() => sheet.card("Farm").click());
+    showList(sheet.host);
     expect(pickedPrice(sheet.host)).toBe(words.free);
 
     const rangeButton = sheet.card(buildingName(BuildingType.ResourceArcherT1, true));
     expect(rangeButton.querySelector("[data-build-price]")?.textContent).toBe(words.free);
     act(() => rangeButton.click());
     expect(refusalIn(sheet.host)).toBe("Unlocks at City");
+    showList(sheet.host);
     expect(pickedPrice(sheet.host)).toBe(words.free);
     sheet.close();
   });
@@ -555,6 +571,7 @@ describe("the build sheet", () => {
     act(() => sheet.card("Workshop").click());
     expect(refusalIn(sheet.host)).toBeUndefined();
     expect(sheet.build()?.disabled).toBe(false);
+    showList(sheet.host);
     expect(pickedPrice(sheet.host)).toBe("2,000 Labor");
     expect(footPrice(sheet.host)).toContain("2,000 Labor");
     sheet.close();
@@ -583,6 +600,7 @@ describe("the build sheet", () => {
     ] as never);
     const risen = open(store, realm);
     act(() => risen.card("Farm").click());
+    showList(risen.host);
     const arrow = document.querySelector("[data-build-price] [data-price-raised]")!;
     expect(arrow.getAttribute("aria-label")).toBe(words.priceRaised("2"));
     expect(tipOf(arrow)).toBe(words.priceRaised("2"));
@@ -630,6 +648,7 @@ describe("the build sheet", () => {
     const shortLine = refusalIn(short.host);
     expect(shortLine).toMatch(/^Needs [\d,]+ Labor, have 0 · /);
     expect(shortLine?.endsWith(words.noProduction)).toBe(true);
+    showList(short.host);
     expect(short.card("Farm").textContent).not.toContain(words.noProduction);
     expect(short.build()?.disabled).toBe(true);
     expect(short.host.textContent).not.toContain("Explore");

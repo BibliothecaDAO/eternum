@@ -16,6 +16,10 @@ const aimAt = ({ view = "token", atFeet = false, shown = true }) => {
 };
 
 describe("where a play aims for the thing a label names", () => {
+  it("aims at the model when there is no label", () => {
+    expect(aimAt({ view: "model" })).toEqual([-65, 88]);
+  });
+
   it("aims below a count that floats over its thing", () => {
     expect(aimAt({})).toEqual([-65, 148]);
   });

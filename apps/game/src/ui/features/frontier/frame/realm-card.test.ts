@@ -13,7 +13,7 @@ import { type StoreReading, storeLine } from "../hud/status-strip";
 import { FRONTIER_STORES, isTroopStore, STORE_KINDS } from "../stores";
 import { readRealmBag } from "../value/shop-items";
 import type { BaneCut } from "./bane-cut";
-import { realmCard, realmPlate } from "./realm-card";
+import { realmCard } from "./realm-card";
 import { type RealmCardFacts, realmCardView } from "./realm-card-view";
 
 const look = hudLook("frontier", false);
@@ -177,40 +177,4 @@ it("leaves the labor the castle alone makes uncut on a bane day", () => {
   expect(cell.textContent).toContain("+10/min");
   expect(cell.dataset.baneSign).toBeUndefined();
   expect(cell.getAttribute("aria-label")).toBe(storeLine(labor));
-});
-
-it("shows a computer's Realm and its stock as one press onto the Realm card, a troop kind only once some are held", () => {
-  const press = vi.fn();
-  const view = realmCardView(
-    { ...FACTS, stores: [...FACTS.stores, store("troops", 0), store("archers", 40)] },
-    look,
-    new FigureRoll(() => true),
-    undefined,
-  );
-  const drawn = drawPart(look, realmPlate(look, view, { open: false, press }, 900));
-  clear = drawn.clear;
-  const shown = [...drawn.surface.querySelectorAll("[data-store]")].map((figure) => figure.getAttribute("data-store"));
-  expect(shown).toEqual(["essence", "labor", "fragments", "lords", "archers"]);
-  const block = drawn.surface.querySelector<HTMLElement>("[data-frame-realm]")!;
-  expect(block.textContent).toContain(FACTS.name);
-  expect(block.getAttribute("aria-expanded")).toBe("false");
-  block.click();
-  expect(press).toHaveBeenCalledTimes(1);
-});
-
-it("keeps a computer's Realm, every store, every troop held and its press where the bar is short", () => {
-  const press = vi.fn();
-  const troops = [store("troops", 40), store("archers", 40)];
-  const view = realmCardView(
-    { ...FACTS, stores: [...FACTS.stores, ...troops] },
-    look,
-    new FigureRoll(() => true),
-    undefined,
-  );
-  const drawn = drawPart(look, realmPlate(look, view, { open: false, press }, 160 + 72 * view.stores.length));
-  clear = drawn.clear;
-  const shown = [...drawn.surface.querySelectorAll("[data-store]")].map((figure) => figure.getAttribute("data-store"));
-  expect(shown).toEqual([...view.stores, ...view.troops].map(({ key }) => key));
-  drawn.surface.querySelector<HTMLElement>("[data-frame-realm]")!.click();
-  expect(press).toHaveBeenCalledTimes(1);
 });

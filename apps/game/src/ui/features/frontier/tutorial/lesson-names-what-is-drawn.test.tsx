@@ -77,7 +77,6 @@ const openOn = async (screen: LessonScreen, view: "map" | "hex" = "map"): Promis
 
 const pressThrough = async (path: readonly LessonDoor[], day: number): Promise<void> => {
   for (const door of path) {
-    if (door === doors.relics && footShown() === "armiesOpen") await pickTheFirstArmy();
     const name = door(day);
     await press(buttonDrawnWith(name), name);
   }
@@ -105,7 +104,7 @@ const pressesAHudControl = (line: string): boolean =>
   });
 
 it("presses a control of the HUD only by the name it draws, wherever the line says so", () => {
-  expect(pressesAHudControl(`Pick an army, then tap ${doors.relics()}.`)).toBe(true);
+  expect(pressesAHudControl(`Pick an army, then tap ${doors.deploy()}.`)).toBe(true);
   expect(pressesAHudControl(`Wait for stamina, or open ${doors.shop()}.`)).toBe(true);
   const plain = onEveryScreen.flatMap(({ told }) => (typeof told === "string" ? [told] : []));
   expect(nonEmpty(plain).filter(pressesAHudControl)).toEqual([]);

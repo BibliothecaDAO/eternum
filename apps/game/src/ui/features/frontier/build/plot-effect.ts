@@ -13,11 +13,18 @@ import {
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 
 import { formatPercent, formatRate, type ResourcesIds } from "@bibliothecadao/types";
-import type { GhostEffect, GhostFigure } from "@/three/managers/building-ghost";
+import type { GhostEffect } from "@/three/managers/building-ghost";
 import { plotRate } from "../production/store-makers";
 import { type MadeResource, storeMadeBy, FRONTIER_STORES } from "../stores";
 
+export interface PlotFigure {
+  resource: ResourcesIds;
+  perSecond: number;
+  said: string;
+}
+
 interface PlotEffect {
+  figures: PlotFigure[];
   makes?: { resource: MadeResource; perSecond: number; fromPlaces: number };
   ghost: GhostEffect;
 }
@@ -49,8 +56,8 @@ export const readPlotEffect = (
   if (makes === null || changes === undefined) return undefined;
   return {
     makes,
+    figures: byResource(makes ? [{ ...makes, before: 0 }, ...changes] : changes),
     ghost: {
-      figures: byResource(makes ? [{ ...makes, before: 0 }, ...changes] : changes),
       helped: changes.filter(({ perSecond }) => perSecond > 0).map(({ plot: { col, row } }) => ({ col, row })),
       edges: plotEdges(rules, board, raised).map(({ col, row, stepBps }) => ({
         beside: { col, row },
@@ -126,7 +133,7 @@ const figureSaid = (perSecond: number, before: number): string =>
 
 const byResource = (
   changes: readonly { resource: ResourcesIds; perSecond: number; before: number }[],
-): GhostFigure[] => {
+): PlotFigure[] => {
   const sums = new Map<ResourcesIds, { perSecond: number; before: number }>();
   for (const { resource, perSecond, before } of changes) {
     const sum = sums.get(resource) ?? { perSecond: 0, before: 0 };

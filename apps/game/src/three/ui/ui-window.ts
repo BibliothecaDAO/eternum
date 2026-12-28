@@ -141,7 +141,19 @@ export const windowsOf = (look: UiLook) => {
           : column([heading, text(under, look.type.label, tone.muted, { lines: 1 })], { shrink: true }),
         ...(cue ?? []),
       ],
-      { gap: HEAD_GAP, align: "center", pad: [TALL_TITLE_ROOM, 0, TALL_TITLE_ROOM, 0] },
+      {
+        gap: HEAD_GAP,
+        align: "center",
+        pad: [TALL_TITLE_ROOM, 0, TALL_TITLE_ROOM, 0],
+        paint:
+          typeof title === "string"
+            ? undefined
+            : {
+                fill: withAlpha(tone.gold, 0.2),
+                fillTo: withAlpha(tone.gold, 0),
+                fillAcross: true,
+              },
+      },
     );
     const head = row([{ ...named, grow: 1 }, shut], {
       key: HEAD_KEY,

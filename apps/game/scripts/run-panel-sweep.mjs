@@ -207,7 +207,7 @@ async function openArmySheet(browser, viewportKey) {
 
 async function openRealmSurface(browser) {
   await closeOpenSurfaces(browser);
-  clickElementByExpression(browser, `() => document.querySelector('[data-frame-realm]')`);
+  browser.openRealmCard();
   return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
 }
 

@@ -93,7 +93,7 @@ const layerOnAPage = (width: number, height: number): MapPlateLayer => {
   screen(false);
   vi.stubGlobal("innerWidth", width);
   vi.stubGlobal("innerHeight", height);
-  return new MapPlateLayer(mapLabelDrawing("frontier"));
+  return new MapPlateLayer(mapLabelDrawing("blitz"));
 };
 
 const stand = (things: readonly Thing[], scope: ReturnType<MapPlateLayer["createScope"]>): void =>

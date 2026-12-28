@@ -1,5 +1,5 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
-import type { GhostFigure } from "@/three/managers/building-ghost";
+import type { PlotFigure } from "./plot-effect";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode, type UiTextStyle } from "@/three/ui/ui-node";
@@ -36,7 +36,7 @@ export interface BuildTile {
 }
 
 export interface PlotLines {
-  figures: readonly GhostFigure[];
+  figures: readonly PlotFigure[];
   tastes?: PlaceTastes;
 }
 
@@ -72,9 +72,7 @@ const PHONE_HEAD = 32;
 
 export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
   const chosen = view.tiles.find(({ key }) => key === view.chosen);
-  return chosen && view.folded && space.look.phone
-    ? placingStrip(chosen, view, space)
-    : buildingList(chosen, view, space);
+  return chosen && view.folded ? placingStrip(chosen, view, space) : buildingList(chosen, view, space);
 };
 
 const placingStrip = (chosen: BuildTile, view: BuildScreen, { look, width, height }: FrameSpace): UiBox => {
@@ -261,7 +259,7 @@ const gainOf = (tile: BuildTile, { bane, here }: Pick<BuildScreen, "bane" | "her
   return whatItDoes(tile, bane, look);
 };
 
-const figuresRow = (figures: readonly GhostFigure[], bane: BaneCut | null, look: HudLook): UiBox =>
+const figuresRow = (figures: readonly PlotFigure[], bane: BaneCut | null, look: HudLook): UiBox =>
   row(
     figures.map(({ resource, perSecond, said }, index) =>
       row(

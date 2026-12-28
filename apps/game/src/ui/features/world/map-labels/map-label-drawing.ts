@@ -55,6 +55,7 @@ interface MapDrawing extends MapLabelDrawing {
 export const mapLabelDrawing = (gameMode: GameModeId): MapDrawing => {
   const look = () => matchLook(hudModeOf(gameMode), hudLayoutNow() !== "desktop");
   return {
+    rest: gameMode === "frontier" ? "model" : "token",
     style: kitOf(look()).viewStyle,
     faceOf: (plate, view, selected) => labelFace(look(), plate, view, selected),
     orderLine: (tip) => orderLineFace(look(), tip),
@@ -66,13 +67,15 @@ export const mapLabelDrawing = (gameMode: GameModeId): MapDrawing => {
 const labelFace = (look: HudLook, plate: MapPlate, view: LabelView, selected: boolean): UiBox => {
   const face = FACES[view](look, plate, selected);
   const isOpen = view === "open";
+  const reading = tokenReading(plate);
   return {
     ...face,
     element: {
       tag: "div",
-      label: isOpen ? undefined : tokenWords(tokenReading(plate)),
+      label: isOpen ? undefined : tokenWords(reading),
       attributes: {
-        "data-label-face": isOpen ? "open" : "token",
+        "data-label-face": isOpen || view === "model" ? view : "token",
+        ...(reading.strength && { "data-strength": formatExact(reading.strength.count) }),
         "data-tint": cssOf(plateTint(plate)),
         ...(!isOpen && { role: "img" }),
       },
@@ -290,6 +293,7 @@ const troopsNode = (look: HudLook, troops: PlateTroops, tint: UiColor): UiBox =>
 };
 
 const FACES: Record<LabelView, (look: HudLook, plate: MapPlate, selected: boolean) => UiBox> = {
+  model: () => stack([], { width: 1, height: 1 }),
   token: tokenFace,
   number: numberFace,
   dot: dotFace,

@@ -5,7 +5,6 @@ import type { FootPlace } from "@/three/ui/ui-kit";
 import type { PartSamples } from "./gallery";
 
 const press = () => {};
-const RACE_STANDING = "3 ready";
 const SKINS = { word: "Dress", iconUrl: placePicture("skins"), href: "/looks" };
 const RACE = { word: "Racing", iconUrl: placePicture("season"), href: "/race" };
 const STORE = { word: "Goods", iconUrl: placePicture("shop"), href: "/store", news: "Fresh" };
@@ -66,12 +65,7 @@ const homeBars: PartSamples = (stand) =>
     : [...barOn(1024, false, null, "Begin")(stand), ...barOn(1440, false, TALK.href, "Begin now")(stand)];
 
 const matchFeet: PartSamples = (stand) =>
-  stand.phone
-    ? [
-        ...footOn(360, [{ ...footPlace(RACE), reading: { word: RACE_STANDING, tint: stand.look.tone.good } }])(stand),
-        ...footOn(72, [], true)(stand),
-      ]
-    : [];
+  stand.phone ? [...footOn(360, [footPlace(RACE)])(stand), ...footOn(72, [], true)(stand)] : [];
 
 export const placeBarSamples: PartSamples = (stand) => ("mode" in stand.look ? matchFeet(stand) : homeBars(stand));
 

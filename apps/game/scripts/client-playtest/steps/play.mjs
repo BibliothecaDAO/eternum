@@ -211,9 +211,7 @@ const WHEAT_STORE = 'section[aria-label="Realm"] [data-store="wheat"]';
 async function openAndCloseWheatStore({ browser }) {
   const card = () => browser.read(`Boolean(document.querySelector('[data-store-card="wheat"]'))`);
   const store = () => browser.read(`Boolean(document.querySelector(${JSON.stringify(WHEAT_STORE)}))`);
-  browser.read(
-    `(() => { if (!document.querySelector('section[aria-label="Realm"]')) document.querySelector('[data-frame-realm]')?.click(); return true; })()`,
-  );
+  browser.openRealmCard();
   await readUntil(store, Boolean, SHEET_WAIT_MS);
   browser.run(["click", WHEAT_STORE]);
   const opened = await readUntil(card, Boolean, SHEET_WAIT_MS);
@@ -355,7 +353,7 @@ function equipShown({ played }) {
 export function armyManagementSteps() {
   let armyId;
   const count = (browser) =>
-    browser.read(`JSON.stringify(document.querySelector('${labelCount(`army:${armyId}`)}')?.textContent ?? null)`);
+    browser.read(`JSON.stringify(document.querySelector('${labelCount(`army:${armyId}`)}')?.dataset.strength ?? null)`);
   const press = async (browser, verb, asked = false) => {
     const within = asked ? '[data-kit-sheet] [role="alertdialog"]' : "[data-kit-sheet]";
     const button = await readUntil(() => browser.read(sheetButton(`^${verb}$`, within)), Boolean, SHEET_WAIT_MS);

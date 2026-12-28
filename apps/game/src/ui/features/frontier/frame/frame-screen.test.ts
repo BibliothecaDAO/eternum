@@ -14,7 +14,7 @@ import { dayClock } from "../hud/day-clock";
 import { armiesAtTheFoot, armyShields, shieldsRise } from "./army-slots";
 import type { ArmyView, OpenSlotView, SlotView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
-import { dayPlate, phoneStock } from "./top-bar";
+import { dayPlate, stockStrip } from "./top-bar";
 import { HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
 const look = hudLook("frontier", false);
@@ -88,8 +88,8 @@ beforeAll(giveTestPageAnInterfaceSurface);
 let clear: (() => void) | undefined;
 afterEach(() => clear?.());
 
-const armyRow = (look: typeof phoneLook, slots: Parameters<typeof armiesAtTheFoot>[1]["slots"], width: number) =>
-  armiesAtTheFoot(look, { slots, strip: null, showSpire: null }, width);
+const armyRow = (look: typeof phoneLook, slots: Parameters<typeof armiesAtTheFoot>[1], width: number) =>
+  armiesAtTheFoot(look, slots, width);
 
 const HEAD_HALF = 0.17;
 
@@ -197,14 +197,14 @@ it("keeps the stores and the day whole at the top of a phone held sideways", () 
     tone: "calm" as const,
     flyTarget: kind,
   }));
-  const bar = { sealed: false, realmOpen: false, realmName: "Temtinos", openRealm: () => {}, stores };
+  const bar = { sealed: false, realmName: "Temtinos", openRealm: () => {}, stores };
   const view: FrameView = {
     ...desktop,
     form: "sideways",
     partIn: () => null,
     groups: {
       ...EMPTY,
-      stock: (space) => phoneStock(phoneLook, bar, space.width),
+      stock: (space) => stockStrip(phoneLook, bar, space.width),
       clock: () => dayPlate(phoneLook, { clock, giftWaits: false, open: false, press: () => {} }, null),
     },
   };

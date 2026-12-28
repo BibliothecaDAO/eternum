@@ -8,7 +8,8 @@ import { gameLayers } from "./game-ui/game-layers";
 import { FXManager } from "./managers/fx-manager";
 import { hudLook } from "./ui/hud-look";
 import type { UiText } from "./ui/ui-node";
-import { hoveredBuildingFace, pausedFace } from "./utils/labels/hex-hover-label";
+import { words as labels } from "@/ui/design-system/kit/words";
+import { buildFace, hoveredBuildingFace, pausedFace } from "./utils/labels/hex-hover-label";
 import { WorldWords } from "./world-words";
 
 let page: ReturnType<typeof openMatchPage>;
@@ -60,6 +61,34 @@ it("says words over a place, moves them with the camera, and takes them off as t
   words.dispose();
 });
 
+it("keeps Build over its plot and leaves the screen with it", () => {
+  const signs = new WorldWords();
+  const press = vi.fn();
+  const frame = () => (signs.follow(camera), drawInterfaceFrame());
+  const button = `button[aria-label="${labels.build}"]`;
+  signs.say("plot", new Vector3(), buildFace(labels.build, press), 70);
+  frame();
+  const first = placeOf(button);
+  expect(said(button)!.style.pointerEvents).not.toBe("none");
+  said(button)!.click();
+  expect(press).toHaveBeenCalledOnce();
+  camera.position.x = 2;
+  frame();
+  expect(placeOf(button).x).toBeLessThan(first.x);
+  camera.position.x = 10.4;
+  frame();
+  expect(placeOf(button).x).toBe(8 / gameLayers.scale);
+  expect(said(button)!.parentElement!.style.display).not.toBe("none");
+  camera.position.x = 30;
+  frame();
+  expect(said(button)!.parentElement!.style.display).toBe("none");
+  camera.position.x = 0;
+  frame();
+  expect(placeOf(button)).toEqual(first);
+  expect(said(button)!.parentElement!.style.display).not.toBe("none");
+  signs.dispose();
+});
+
 it("names the building under the pointer, as the playtest reads it", () => {
   const words = new WorldWords();
   words.say("hover", new Vector3(0, 0, 0), hoveredBuildingFace({ kind: "building", buildingName: "Old mill" }));
@@ -81,7 +110,7 @@ it("writes a loss as strongly on either side, and the player's own gain in green
   effects.playTroopDiffFx(2, -102, { mine: false, at: new Vector3() });
   effects.playTroopDiffFx(3, 102, { mine: true, at: new Vector3() });
   effects.update(0.5, camera);
-  const tints = say.mock.calls.map(([, , face]) => (face(look).children[0] as UiText).color);
+  const tints = say.mock.calls.map(([, , face]) => (face(look, { x: 0, below: false }).children[0] as UiText).color);
   effects.destroy();
   expect(tints).toEqual([look.tone.ink, look.tone.ink, look.tone.good]);
 });

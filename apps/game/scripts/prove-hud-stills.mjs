@@ -40,28 +40,17 @@ const pressSkipTutorial = `(() => {
 })()`;
 
 const TOP_BAR = `(() => {
-  const box = (node) => node?.getBoundingClientRect();
-  const day = box(document.querySelector(${JSON.stringify(DAY_CLOCK)}));
-  return [...document.querySelectorAll("[data-frame-realm] [data-store]")].map((chip) => ({
-    store: chip.dataset.store,
-    text: chip.getAttribute("aria-label"),
-    right: Math.round(box(chip).right),
-    dayLeft: day ? Math.round(day.left) : null,
-    clipped: chip.querySelector("[data-cut-words]") !== null,
-  }));
+  const day = document.querySelector(${JSON.stringify(DAY_CLOCK)});
+  return { day: day?.textContent, clipped: !!day?.querySelector("[data-cut-words]"), stores: document.querySelectorAll("[data-frame-realm]").length };
 })()`;
 
 const BROKEN_IMAGES = `[...document.images].filter((image) => image.currentSrc && image.complete && image.naturalWidth === 0).map((image) => image.currentSrc)`;
 
 const imagesCheck = (broken) => ({ check: "every image on the page loads", ok: broken.length === 0, broken });
 
-const topBarChecks = (chips) => [
-  { check: "the top bar draws its stores", ok: chips.length > 0, chips },
-  {
-    check: "every store stands whole before the day clock",
-    ok: chips.every((chip) => chip.dayLeft !== null && chip.right <= chip.dayLeft && !chip.clipped),
-    chips,
-  },
+const topBarChecks = ({ day, clipped, stores }) => [
+  { check: "the day stands whole at rest", ok: Boolean(day) && !clipped, day },
+  { check: "the stores leave the map clear at rest", ok: stores === 0, stores },
 ];
 
 const SETTINGS = wordAt("settingsWord");

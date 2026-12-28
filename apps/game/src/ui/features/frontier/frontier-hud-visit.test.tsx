@@ -87,9 +87,10 @@ const renderVisit = async (facts: unknown[] = []) => {
 it("shows the visited realm on the desktop top bar without duplicating the player's own identity", async () => {
   viewport.set(1440);
   const names = await renderVisit();
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-place-key="menu"]')!.click());
   const card = host.querySelector(`button[data-frame-realm][aria-label="${names.visited}"]`)!;
   expect(names.visited).not.toBe(names.own);
-  expect(card.textContent).toContain(names.visited);
+  expect(card.getAttribute("aria-label")).toBe(names.visited);
   expect(host.textContent).not.toContain(names.own);
   expect(card.querySelectorAll("[data-store]").length).toBeGreaterThan(0);
   expect(host.querySelector("[data-realm-castle]")).toBeNull();

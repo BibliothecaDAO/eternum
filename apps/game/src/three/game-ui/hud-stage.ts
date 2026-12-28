@@ -22,7 +22,6 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
-  SphereGeometry,
   TorusGeometry,
   Vector3,
 } from "three";
@@ -333,15 +332,21 @@ class Dial {
     const face = new Mesh(new CylinderGeometry(radius - 2, radius - 2, 8, 64), stoneSkin("#17131f"));
     face.rotation.x = Math.PI / 2;
     face.position.z = -10;
-    const rim = new Mesh(new TorusGeometry(radius, 3.6, 12, 72), goldSkin());
-    const groove = new Mesh(new TorusGeometry(radius - 7, 2.4, 8, 64), stoneSkin("#57506a"));
+    const rim = new Mesh(new TorusGeometry(radius, 1, 6, 64), goldSkin());
+    const groove = new Mesh(new TorusGeometry(radius - 5, 0.7, 6, 64), stoneSkin("#57506a"));
     this.spent.colorNode = this.tone;
     const disc = onScreen(new MeshBasicNodeMaterial());
     disc.colorNode = this.ember;
-    this.orb = new Mesh(new SphereGeometry(6.2, 24, 18), disc);
-    const ray = new Mesh(new TorusGeometry(8.4, 1.3, 8, 28), goldSkin());
-    this.orb.add(ray);
-    this.path = new Mesh(new TorusGeometry(radius - 7, 2.8, 8, 128), this.spent);
+    const sun = new Shape();
+    sun.moveTo(14, 0);
+    for (let i = 1; i <= 16; i++) {
+      const angle = (i * Math.PI) / 8;
+      const reach = i % 2 ? 6 : 14;
+      sun.lineTo(reach * Math.cos(angle), reach * Math.sin(angle));
+    }
+    this.orb = new Mesh(new ShapeGeometry(sun), disc);
+    this.orb.add(new Mesh(new TorusGeometry(7, 1, 6, 28), goldSkin()));
+    this.path = new Mesh(new TorusGeometry(radius - 5, 1, 6, 96), this.spent);
     this.path.rotation.z = Math.PI / 2;
     this.path.position.z = 2;
     this.spent.maskNode = uv().x.lessThan(this.left);
@@ -350,7 +355,7 @@ class Dial {
 
   turn(share: number, evening: number): void {
     const angle = Math.PI / 2 - share * Math.PI * 2;
-    const reach = this.radius - 7;
+    const reach = this.radius - 5;
     this.orb.position.set(Math.cos(angle) * reach, Math.sin(angle) * reach, 6);
     this.halo.mesh.position.set(this.orb.position.x, this.orb.position.y, -4);
     this.ember.value.set("#ffe39a").lerp(new Color("#ff7a3c"), evening);

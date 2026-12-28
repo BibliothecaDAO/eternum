@@ -610,7 +610,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
 });
 
 it.each([1920, 390])(
-  "opens the real Deep race scenario on the Deep lesson at %d px with Research still waiting on Essence, tells each line once, and stays clear after reload",
+  "keeps the Deep race map clear at %d px and on reload while Research waits on Essence",
   async (width) => {
     const { useOpeningStore } = await import("./opening/opening-store");
     viewport.set(width);
@@ -659,36 +659,15 @@ it.each([1920, 390])(
       window.dispatchEvent(new Event("urlChanged"));
       resetMemory();
       await mountRace();
-      await shownIn('[data-tutorial-dock="deep"][data-tutorial-status="showing"]');
-
-      const deepDock = document.querySelector<HTMLElement>(
-        '[data-tutorial-dock="deep"][data-tutorial-status="showing"]',
-      );
-      expect(deepDock).not.toBeNull();
-      await openWhy("deep");
-      expect(document.querySelector('[data-tutorial-dock="deep"]')?.textContent).toContain("Hold sites to earn");
+      await openingLoaded();
+      expect(useOpeningStore.getState().reached.has("deep")).toBe(true);
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
       const menuPlace = () => host.querySelector<HTMLButtonElement>('[data-place-key="menu"]')!;
       const offered = (word: string) =>
         host.querySelector(`[aria-label="Places"] button[aria-label="${word}"], section button[aria-label="${word}"]`);
       if (!offered(wordTable.seasonWord)) await act(async () => menuPlace().click());
       expect([wordTable.seasonWord, wordTable.research].map((word) => offered(word) !== null)).toEqual([true, false]);
       if (host.querySelector(`section[aria-label="${wordTable.menu}"]`)) await act(async () => menuPlace().click());
-
-      const told: string[] = [];
-      for (let attempt = 0; attempt < 16; attempt += 1) {
-        const dock = document.querySelector<HTMLElement>("[data-tutorial-dock]");
-        if (!dock) break;
-        told.push(dock.dataset.tutorialDock ?? "");
-        await act(async () => closeIn(dock)!.click());
-        await vi.waitFor(() =>
-          expect(document.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(
-            told.at(-1),
-          ),
-        );
-      }
-      expect(told[0]).toBe("deep");
-      expect(told.length).toBeGreaterThanOrEqual(2);
-      expect(new Set(told).size).toBe(told.length);
 
       resetMemory();
       await mountRace();
