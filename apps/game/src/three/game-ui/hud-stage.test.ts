@@ -9,6 +9,8 @@ import { gltfLoader } from "../utils/gltf-loader";
 import { isTripoTroopNodeMaterial } from "../materials/tripo-model-material";
 import { SHIELD_LOGO_NODE } from "../characters/clip-troops/shield-logo";
 import { TROOP_CLIPS } from "../characters/clip-troops/clip-troop-models";
+import { ClipTroopActor } from "../characters/clip-troops/clip-troop-actor";
+import { armyFaceRecipe } from "@/ui/features/debug/kit-lab/army-face-recipe";
 import { HudStage } from "./hud-stage";
 import { HUD_SEATS, type HudStageView } from "./hud-stage-view";
 
@@ -82,6 +84,17 @@ it("stands an army in the skin it wears on the map, and frees its paint once it 
   expect(stage.scene.getObjectByName(SHIELD_LOGO_NODE)).toBeUndefined();
   await stage.prepare(map, 1440, 900);
   expect([...paints.values()].map(({ freed }) => freed)).toEqual([true, true, true]);
+  await stage.dispose();
+});
+
+it("dyes an army of a realm with no Faction in its own side's colour, as its portrait is", async () => {
+  const stage = new HudStage();
+  serveKnight();
+  const dye = vi.spyOn(ClipTroopActor.prototype, "dye");
+  await stage.prepare({ ...map, slots: [army] }, 1440, 900);
+  expect(dye).toHaveBeenLastCalledWith(
+    armyFaceRecipe({ troop: army.category, order: null, aspect: null, skin: undefined }).dye,
+  );
   await stage.dispose();
 });
 

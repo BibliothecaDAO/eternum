@@ -44,6 +44,7 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
+import { SIDE_HEX } from "@/tokens";
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type NodeMaterial } from "three/webgpu";
 
 import { SHIELD_LOGO_NODE } from "../characters/clip-troops/shield-logo";
@@ -446,7 +447,7 @@ export class HudStage {
   }
 
   private arrangeArmies({ slots, aspect, order }: HudStageView) {
-    const heraldry = resolveTroopHeraldry({ realmOrder: order, realmAspect: aspect, fallbackColor: "#d9b15a" });
+    const heraldry = resolveTroopHeraldry({ realmOrder: order, realmAspect: aspect, fallbackColor: SIDE_HEX.own });
     while (this.shields.length < slots.length) {
       const shield = new Shield();
       this.shields.push(shield);
