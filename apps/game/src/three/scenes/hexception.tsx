@@ -327,6 +327,7 @@ export default class HexceptionScene extends HexagonScene {
    */
   private shownRealmId: ID = UNDEFINED_STRUCTURE_ENTITY_ID;
   private readonly walkers: VillageWalkers;
+  private readonly pokes = new BuildingPokes();
   private village?: WalkableVillage & { boardRadius: number };
   private villageLifeRead?: string;
   private sinceVillageRead = 0;
@@ -1435,8 +1436,6 @@ export default class HexceptionScene extends HexagonScene {
       getBlockTimestamp().currentDefaultTick,
     );
   }
-
-  private readonly pokes = new BuildingPokes();
 
   private stepVillage(deltaTime: number): void {
     this.pokes.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);
