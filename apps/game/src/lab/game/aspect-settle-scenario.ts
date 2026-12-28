@@ -51,11 +51,6 @@ export const aspectSettleScenario = (): LabScenario => {
       });
       return [
         ...founded,
-        {
-          model: "AspectActivity",
-          key: `0xa7${aspect}`,
-          value: wire({ game_id: 1, aspect, day: 0, active: 1 }),
-        },
         { model: "HomeAspect", key: "0xa51", value: wire({ game_id: 1, home: 7, aspect }) },
         { model: "AspectMembers", key: `0xa6${aspect}`, value: wire({ game_id: 1, aspect, members: 1 }) },
       ];

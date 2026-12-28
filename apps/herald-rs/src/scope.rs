@@ -21,6 +21,7 @@ const MEMBERSHIP: &str = "HomeAspect";
 pub enum Rule {
     Shared,
     Actor,
+    Asked,
     Internal,
     Keyed {
         sets: Vec<(&'static str, Vec<String>)>,
@@ -42,6 +43,7 @@ fn parse_rule(value: &Value) -> Rule {
     match value {
         Value::String(name) if name == "shared" => Rule::Shared,
         Value::String(name) if name == "actor" => Rule::Actor,
+        Value::String(name) if name == "asked" => Rule::Asked,
         Value::String(name) if name == "internal" => Rule::Internal,
         Value::Object(rule) => Rule::Keyed {
             sets: SYNC_SETS
@@ -110,7 +112,7 @@ pub fn rule(model: &str) -> &'static Rule {
 }
 
 pub fn is_queryable(model: &str) -> bool {
-    matches!(rule(model), Rule::Shared | Rule::Keyed { .. })
+    matches!(rule(model), Rule::Shared | Rule::Asked | Rule::Keyed { .. })
 }
 
 pub fn index_fields(model: &str) -> Vec<(String, &'static str)> {
@@ -122,13 +124,13 @@ pub fn index_fields(model: &str) -> Vec<(String, &'static str)> {
 
 pub fn is_streamed(model: &str, has_actor: bool) -> bool {
     match SCOPE.rules.get(model) {
-        None | Some(Rule::Internal) => false,
+        None | Some(Rule::Asked | Rule::Internal) => false,
         Some(Rule::Actor) => has_actor,
         Some(Rule::Shared | Rule::Keyed { .. }) => true,
     }
 }
 
-pub fn is_client_model(model: &str) -> bool {
+pub fn is_answered(model: &str) -> bool {
     !matches!(rule(model), Rule::Internal)
 }
 
@@ -184,9 +186,13 @@ impl RowKeys {
     }
 }
 
+pub fn review_keys(model: &str, row: &Fact, spacing: Option<i64>) -> Result<RowKeys, String> {
+    if matches!(rule(model), Rule::Asked) { Ok(RowKeys::Shared) } else { row_keys(model, row, spacing) }
+}
+
 pub fn row_keys(model: &str, row: &Fact, spacing: Option<i64>) -> Result<RowKeys, String> {
     match rule(model) {
-        Rule::Internal => Ok(RowKeys::Keys(Vec::new())),
+        Rule::Asked | Rule::Internal => Ok(RowKeys::Keys(Vec::new())),
         Rule::Shared => Ok(RowKeys::Shared),
         _ if model == "StoryEvent" && is_shared_chest_story(row) => Ok(RowKeys::Shared),
         Rule::Actor => Ok(RowKeys::Keys(vec![format!(
@@ -356,7 +362,7 @@ impl Scope {
 
 pub fn holds_without_keys(model: &str, scope: &Scope) -> Option<bool> {
     match rule(model) {
-        Rule::Internal => Some(false),
+        Rule::Asked | Rule::Internal => Some(false),
         Rule::Actor => None,
         _ if scope.expedition.is_none() => Some(true),
         _ => None,
@@ -1106,6 +1112,16 @@ mod tests {
         let (spending, was) = told(&entered, &spent, &registry, spacing);
         hub.publish_diff(GAME, spending, &was, &at_last, None).unwrap();
         assert_eq!((hears_of_army(&mut stays_hears), hears_of_army(&mut comes_hears)), (true, true));
+    }
+
+    #[test]
+    fn how_many_armies_an_aspect_raised_is_answered_when_asked_and_streamed_to_nobody() {
+        let raised = fact(json!({ "game_id": 1, "aspect": 2, "day": 3, "active": 4 }));
+        assert!(is_answered("AspectActivity") && is_queryable("AspectActivity"));
+        assert!(!is_streamed("AspectActivity", true) && !is_streamed("AspectActivity", false));
+        assert_eq!(holds_without_keys("AspectActivity", &Scope::default()), Some(false));
+        assert!(!row_keys("AspectActivity", &raised, None).unwrap().held_by(|_| true));
+        assert!(matches!(review_keys("AspectActivity", &raised, None).unwrap(), RowKeys::Shared));
     }
 
     #[test]

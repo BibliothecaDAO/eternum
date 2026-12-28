@@ -100,6 +100,12 @@ AREAS = {
         "contracts/utils/**"
     ],
     "herald": [
+        "apps/game-docs/docs/utils/dashboard-data.ts",
+        "apps/game/src/brand/palette.json",
+        "apps/game/src/config/app-address.ts",
+        "apps/game/src/shell/frame/environment.ts",
+        "apps/game/src/tokens.ts",
+        "apps/game/src/ui/design-system/kit/words.ts",
         *DEEP_ALERT_READERS,
         ".github/workflows/test-herald.yml",
         MEDIA_FREE_CHECKOUT,

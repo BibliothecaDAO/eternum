@@ -2526,7 +2526,7 @@ export const syncScopes = {
   ArmyDiscovery: { entities: ["explorer_id"] },
   ArmyDay: { entities: ["explorer_id"] },
   PowerEffects: { entities: ["entity_id"] },
-  AspectActivity: shared,
+  AspectActivity: "asked",
   DeepTick: shared,
   DeepSite: shared,
   DeepDay: shared,

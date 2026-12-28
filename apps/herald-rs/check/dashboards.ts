@@ -8,7 +8,7 @@ import { seqGap, SEQUENCED, StreamClient, streamUrl, until, type Message, type S
 type Row = { model: string };
 
 export const DASHBOARDS: Record<string, string[]> = {
-  "the aspects' race": ["AspectHyperstructure", "AspectMembers", "AspectActivity", "RaceMember"],
+  "the aspects' race": ["AspectHyperstructure", "AspectMembers", "RaceMember"],
   "the Deep": ["DeepSite", "DeepArmy", "GarrisonSlot", "ExplorerTroops"],
   "one small model": ["AspectHyperstructure"],
 };
