@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use parking_lot::Mutex;
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
 
@@ -191,14 +192,14 @@ fn rest_of(body: &Body) -> Arc<str> {
 
 #[derive(PartialEq, Eq, Hash)]
 enum Rows {
-    Changed { set: Vec<*const Row>, del: Vec<DelRow> },
+    Changed { set: Vec<usize>, del: Vec<DelRow> },
     Unchanged,
 }
 
 impl Rows {
     fn of(body: &Body) -> Rows {
         match body {
-            Body::Diff(diff) => Rows::Changed { set: diff.set.iter().map(|row| Arc::as_ptr(&row.row)).collect(), del: diff.del.clone() },
+            Body::Diff(diff) => Rows::Changed { set: diff.set.iter().map(|row| Arc::as_ptr(&row.row) as usize).collect(), del: diff.del.clone() },
             Body::Head { .. } | Body::Tx(_) => Rows::Unchanged,
         }
     }
@@ -229,11 +230,11 @@ struct Written {
 }
 
 #[derive(Default)]
-struct Texts(HashMap<Rows, Written>);
+struct Texts(Mutex<HashMap<Rows, Written>>);
 
 impl Texts {
-    fn write(&mut self, body: Body) -> (Arc<str>, bool) {
-        match self.0.entry(Rows::of(&body)) {
+    fn write(&self, body: Body) -> (Arc<str>, bool) {
+        match self.0.lock().entry(Rows::of(&body)) {
             Entry::Occupied(written) => (written.get().rest.clone(), false),
             Entry::Vacant(place) => (place.insert(Written { rest: rest_of(&body), _rows: body }).rest.clone(), true),
         }
@@ -273,7 +274,6 @@ fn in_parallel<T: Send, R: Send>(work: &mut [T], each: impl Fn(&mut T) -> R + Sy
 }
 
 struct Projected {
-    id: u64,
     projections: Result<Vec<Body>, String>,
     interest: Result<Interest, String>,
 }
@@ -297,15 +297,30 @@ impl Interest {
 }
 
 impl Projected {
-    fn of(id: u64, subscription: &mut Subscription, body: &Body, view: &View) -> Projected {
+    fn of(subscription: &mut Subscription, body: &Body, view: &View) -> Projected {
         let previous = subscription.indexed_interest();
         let projections = subscription.project(body, view);
         let interest = match &projections {
             Ok(_) => subscription.interest(view).map(|now| Interest::between(previous, now)),
             Err(error) => Err(error.clone()),
         };
-        Projected { id, projections, interest }
+        Projected { projections, interest }
     }
+}
+
+struct Kept {
+    seq: u64,
+    at: Instant,
+    bytes: usize,
+}
+
+#[derive(Default)]
+struct Heard {
+    reached: bool,
+    kept: Vec<Kept>,
+    unreachable: Vec<u64>,
+    moved: Option<Interest>,
+    failed: Option<String>,
 }
 
 pub struct Captured {
@@ -345,6 +360,12 @@ struct Session {
     sender: mpsc::Sender<Outgoing>,
 }
 
+impl Session {
+    fn takes(&self, told: Told) -> bool {
+        self.sender.try_send(Outgoing::Text(told)).is_ok()
+    }
+}
+
 struct State {
     epoch: String,
     key: String,
@@ -356,6 +377,52 @@ struct State {
     subscribers: HashSet<u64>,
     idle_since: Option<Instant>,
     indexed: Option<OwnInterest>,
+}
+
+impl State {
+    fn hear(&mut self, body: &Body, view: &View, texts: &Texts, sessions: &HashMap<u64, Session>) -> Heard {
+        let mut heard = Heard::default();
+        let Projected { projections, interest } = Projected::of(&mut self.subscription, body, view);
+        match projections {
+            Ok(bodies) => bodies.into_iter().for_each(|body| self.tell(texts.write(body), sessions, &mut heard)),
+            Err(error) => return Heard { failed: Some(error), ..heard },
+        }
+        match interest {
+            Ok(interest) if self.is_indexed(&interest) => self.indexed = Some(interest.now),
+            Ok(interest) => heard.moved = Some(interest),
+            Err(error) => heard.failed = Some(error),
+        }
+        heard
+    }
+
+    fn tell(&mut self, (rest, is_new): (Arc<str>, bool), sessions: &HashMap<u64, Session>, heard: &mut Heard) {
+        let (told, kept) = self.sequence(rest, is_new);
+        heard.kept.push(kept);
+        for id in &self.subscribers {
+            heard.reached = true;
+            if !heard.unreachable.contains(id) && sessions.get(id).is_some_and(|session| !session.takes(told.clone())) {
+                heard.unreachable.push(*id);
+            }
+        }
+    }
+
+    fn is_indexed(&self, interest: &Interest) -> bool {
+        self.indexed.as_ref().is_some_and(|indexed| Arc::ptr_eq(&indexed.scope, &interest.now.scope))
+    }
+
+    fn sequence(&mut self, rest: Arc<str>, is_new: bool) -> (Told, Kept) {
+        self.seq += 1;
+        let told = Told::at(&self.epoch, self.seq, rest);
+        let kept = self.keep(self.seq, told.clone(), is_new, Instant::now());
+        (told, kept)
+    }
+
+    fn keep(&mut self, seq: u64, told: Told, is_new: bool, at: Instant) -> Kept {
+        let written = if is_new { told.rest.len() } else { 0 };
+        let bytes = (told.place.len() + written) * 2 + 256;
+        self.ring.insert(seq, (told, bytes));
+        Kept { seq, at, bytes }
+    }
 }
 
 #[derive(Default)]
@@ -704,73 +771,49 @@ impl Hub {
         let (states, acting_states) = self.acting_first(states, acting);
         let (first, rest) = states.split_at(acting_states);
         let mut reached_actor = false;
-        let mut texts = Texts::default();
+        let texts = Texts::default();
         for &id in first {
             let Some(state) = self.states.get_mut(&id) else { continue };
-            let projected = Projected::of(id, &mut state.subscription, &body, view);
-            if self.deliver(projected, &mut texts) && !reached_actor {
+            let heard = state.hear(&body, view, &texts, &self.sessions);
+            if self.settle(id, heard) && !reached_actor {
                 reached_actor = true;
                 self.acting.record(acting.expect("acting states imply an actor").received.elapsed());
             }
         }
-        for projected in self.project_many(rest, &body, view) {
-            self.deliver(projected, &mut texts);
+        for (id, heard) in self.tell_many(rest, &body, view, &texts) {
+            self.settle(id, heard);
         }
         if let Some(streams) = self.games.get_mut(&game) {
             streams.keep(body);
         }
     }
 
-    fn project_many(&mut self, ids: &[u64], body: &Body, view: &View) -> Vec<Projected> {
+    fn tell_many(&mut self, ids: &[u64], body: &Body, view: &View, texts: &Texts) -> Vec<(u64, Heard)> {
+        let sessions = &self.sessions;
         let order: HashMap<u64, usize> = ids.iter().enumerate().map(|(position, id)| (*id, position)).collect();
-        let mut work: Vec<(usize, u64, &mut Subscription)> = self
-            .states
-            .iter_mut()
-            .filter_map(|(id, state)| order.get(id).map(|position| (*position, *id, &mut state.subscription)))
-            .collect();
+        let mut work: Vec<(usize, u64, &mut State)> =
+            self.states.iter_mut().filter_map(|(id, state)| order.get(id).map(|position| (*position, *id, state))).collect();
         work.sort_unstable_by_key(|(position, ..)| *position);
-        in_parallel(&mut work, |(_, id, subscription)| Projected::of(*id, subscription, body, view))
+        in_parallel(&mut work, |(_, id, state)| (*id, state.hear(body, view, texts, sessions)))
     }
 
-    fn deliver(&mut self, projected: Projected, texts: &mut Texts) -> bool {
-        let Projected { id, projections, interest } = projected;
-        let projections = match projections {
-            Ok(projections) => projections,
-            Err(error) => {
-                self.end(id, &error);
-                return false;
-            }
-        };
-        let mut reached = false;
-        for projected in projections {
-            let (rest, is_new) = texts.write(projected);
-            let told = self.sequence(id, rest, is_new);
-            let subscribers: Vec<u64> = self.states[&id].subscribers.iter().copied().collect();
-            for session in subscribers {
-                self.transmit(session, told.clone());
-                reached = true;
-            }
+    fn settle(&mut self, id: u64, heard: Heard) -> bool {
+        heard.kept.into_iter().for_each(|kept| self.remember(id, kept));
+        heard.unreachable.into_iter().for_each(|session| self.drop_session(session));
+        if let Some(interest) = heard.moved {
+            self.index_interest(id, interest);
         }
-        match interest {
-            Ok(interest) => self.index_interest(id, interest),
-            Err(error) => self.end(id, &error),
+        if let Some(error) = heard.failed {
+            self.end(id, &error);
         }
-        reached
-    }
-
-    fn sequence(&mut self, id: u64, rest: Arc<str>, is_new: bool) -> Told {
-        let state = self.states.get_mut(&id).expect("state");
-        state.seq += 1;
-        let seq = state.seq;
-        let told = Told::at(&state.epoch, seq, rest);
-        self.retain(id, seq, told.clone(), is_new, Instant::now());
-        told
+        heard.reached
     }
 
     fn sequence_all(&mut self, id: u64, bodies: &[Body]) -> u64 {
         let boundary = self.states[&id].seq;
         for body in bodies {
-            self.sequence(id, rest_of(body), true);
+            let (_, kept) = self.states.get_mut(&id).expect("state").sequence(rest_of(body), true);
+            self.remember(id, kept);
         }
         boundary
     }
@@ -838,8 +881,7 @@ impl Hub {
         if let Some(current) = self.sessions.get(&session) {
             let _ = current.sender.try_send(Outgoing::Close(code, reason.to_string()));
         }
-        self.leave(session);
-        self.sessions.remove(&session);
+        self.drop_session(session);
     }
 
     fn end(&mut self, state: u64, error: &str) {
@@ -985,7 +1027,8 @@ impl Hub {
             let HandedText { age_ms, rest, .. } = &texts[index];
             let at = Instant::now().checked_sub(Duration::from_millis(*age_ms)).unwrap_or_else(Instant::now);
             let told = Told::at(&self.states[&state].epoch, seq, rest.clone());
-            self.retain(state, seq, told, counted.insert(index), at);
+            let kept = self.states.get_mut(&state).expect("state").keep(seq, told, counted.insert(index), at);
+            self.remember(state, kept);
         }
         Adopted { streams: adopted.iter().flatten().count(), rebuilt }
     }
@@ -1047,10 +1090,7 @@ impl Hub {
         }
     }
 
-    fn retain(&mut self, state: u64, seq: u64, told: Told, is_new: bool, at: Instant) {
-        let written = if is_new { told.rest.len() } else { 0 };
-        let bytes = (told.place.len() + written) * 2 + 256;
-        self.states.get_mut(&state).expect("state").ring.insert(seq, (told, bytes));
+    fn remember(&mut self, state: u64, Kept { seq, at, bytes }: Kept) {
         self.replay.push_back(Retained { state, seq, at });
         self.replay_bytes += bytes;
         self.prune();
@@ -1070,10 +1110,14 @@ impl Hub {
 
     fn transmit(&mut self, session: u64, told: Told) {
         let Some(current) = self.sessions.get(&session) else { return };
-        if current.sender.try_send(Outgoing::Text(told)).is_err() {
-            self.leave(session);
-            self.sessions.remove(&session);
+        if !current.takes(told) {
+            self.drop_session(session);
         }
+    }
+
+    fn drop_session(&mut self, session: u64) {
+        self.leave(session);
+        self.sessions.remove(&session);
     }
 }
 
@@ -1091,7 +1135,7 @@ mod tests {
         Body::Diff(Diff { block: Some(9), preconfirmed: true, transaction_hash: Some("0xa".into()), moves_views: false, set, del })
     }
 
-    fn heard(texts: &mut Texts, body: Body, epoch: &str, seq: u64) -> (Told, bool) {
+    fn heard(texts: &Texts, body: Body, epoch: &str, seq: u64) -> (Told, bool) {
         let (rest, is_new) = texts.write(body);
         (Told::at(epoch, seq, rest), is_new)
     }
@@ -1126,9 +1170,9 @@ mod tests {
     #[test]
     fn players_told_the_same_rows_share_one_text_and_keep_their_own_place() {
         let (shared, private) = (row("a", 1), row("b", 2));
-        let mut texts = Texts::default();
-        let (first, is_first_new) = heard(&mut texts, play(&[&shared], vec![]), "one", 4);
-        let (ally, is_ally_new) = heard(&mut texts, play(&[&shared], vec![]), "two", 11);
+        let texts = Texts::default();
+        let (first, is_first_new) = heard(&texts, play(&[&shared], vec![]), "one", 4);
+        let (ally, is_ally_new) = heard(&texts, play(&[&shared], vec![]), "two", 11);
         assert!(is_first_new && !is_ally_new && Arc::ptr_eq(&first.rest, &ally.rest));
 
         let read = |told: &Told| serde_json::from_str::<Value>(&told.text()).unwrap();
@@ -1139,21 +1183,21 @@ mod tests {
         assert_eq!(read(&first), message("one", 4, rows(&shared), json!([])));
         assert_eq!(read(&ally), message("two", 11, rows(&shared), json!([])));
 
-        let (other, is_other_new) = heard(&mut texts, play(&[&private], vec![]), "three", 1);
+        let (other, is_other_new) = heard(&texts, play(&[&private], vec![]), "three", 1);
         assert!(is_other_new);
         assert_eq!(read(&other), message("three", 1, rows(&private), json!([])));
-        let (loses, is_loss_new) = heard(&mut texts, play(&[&shared], vec![private.identity()]), "four", 2);
+        let (loses, is_loss_new) = heard(&texts, play(&[&shared], vec![private.identity()]), "four", 2);
         assert!(is_loss_new);
         assert_eq!(read(&loses), message("four", 2, rows(&shared), json!([{ "key": "b", "model": "Structure" }])));
     }
 
     #[test]
     fn a_text_is_handed_over_once_with_everyone_who_was_told_it() {
-        let mut texts = Texts::default();
+        let texts = Texts::default();
         let (shared, private) = (row("a", 1), row("b", 2));
-        let (first, _) = heard(&mut texts, play(&[&shared], vec![]), "one", 4);
-        let (other, _) = heard(&mut texts, play(&[&private], vec![]), "two", 7);
-        let (ally, _) = heard(&mut texts, play(&[&shared], vec![]), "three", 9);
+        let (first, _) = heard(&texts, play(&[&shared], vec![]), "one", 4);
+        let (other, _) = heard(&texts, play(&[&private], vec![]), "two", 7);
+        let (ally, _) = heard(&texts, play(&[&shared], vec![]), "three", 9);
         let handed = shared_texts([(0, 4, 50, &first), (1, 7, 50, &other), (2, 9, 49, &ally)].into_iter());
         let received: Vec<HandedText> = serde_json::from_str(&serde_json::to_string(&handed).unwrap()).unwrap();
         assert_eq!(received.iter().map(|text| text.told.clone()).collect::<Vec<_>>(), [vec![HandedPlace(0, 0, 4), HandedPlace(2, 2, 9)], vec![HandedPlace(1, 1, 7)]]);
@@ -1163,11 +1207,11 @@ mod tests {
 
     #[test]
     fn what_was_told_keeps_its_order_when_an_own_diff_comes_before_a_shared_head() {
-        let mut texts = Texts::default();
+        let texts = Texts::default();
         let (one, two) = (row("a", 1), row("b", 2));
         let head = || Body::Head { block: 5, timestamp: 60, preconfirmed: false };
         let told = [(0, 5, play(&[&one], vec![])), (0, 6, head()), (1, 5, play(&[&two], vec![])), (1, 6, head())]
-            .map(|(stream, seq, body)| (stream, seq, 10, heard(&mut texts, body, "any", seq).0));
+            .map(|(stream, seq, body)| (stream, seq, 10, heard(&texts, body, "any", seq).0));
         let handed = shared_texts(told.iter().map(|(stream, seq, age_ms, told)| (*stream, *seq, *age_ms, told)));
         assert_eq!(handed.len(), 3);
         let kept: Vec<(usize, u64, String)> = told_in_order(&handed)
@@ -1179,10 +1223,10 @@ mod tests {
 
     #[test]
     fn a_head_is_written_once_for_everybody() {
-        let mut texts = Texts::default();
+        let texts = Texts::default();
         let head = || Body::Head { block: 5, timestamp: 60, preconfirmed: false };
-        let (first, _) = heard(&mut texts, head(), "one", 1);
-        let (second, is_new) = heard(&mut texts, head(), "two", 8);
+        let (first, _) = heard(&texts, head(), "one", 1);
+        let (second, is_new) = heard(&texts, head(), "two", 8);
         assert!(!is_new && Arc::ptr_eq(&first.rest, &second.rest));
         assert_eq!(second.text(), r#"{"epoch":"two","seq":8,"type":"head","block":5,"preconfirmed":false,"timestamp":60}"#);
     }
