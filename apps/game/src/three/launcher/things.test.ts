@@ -1,4 +1,15 @@
-import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene, Vector3 } from "three";
+import {
+  Box3,
+  BoxGeometry,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Scene,
+  Vector3,
+} from "three";
+import type { NodeFrame } from "three/webgpu";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { standThings } from "./things";
@@ -109,5 +120,42 @@ it("tells where a thing's top stands on the screen, and nowhere for one that is 
   expect(x).toBeCloseTo(500);
   expect(y).toBeCloseTo(500 - 500 / (21 * Math.tan((25 * Math.PI) / 180)));
   expect(things.topOf("season", POSE, SCREEN)).toBeNull();
+  things.dispose();
+});
+
+interface LineNode {
+  isWarming?: boolean;
+  traverse(visit: (node: LineNode) => void): void;
+  updateBefore(frame: NodeFrame): void;
+}
+
+const drawnInTheLine = (scene: Scene) => {
+  const outline = scene.getObjectByName("thing outline") as Mesh;
+  const drawn: { parts: readonly unknown[]; side: unknown }[] = [];
+  const draw = ({ children, overrideMaterial }: Scene) =>
+    void drawn.push({ parts: [...children], side: overrideMaterial?.side });
+  const renderer = new Proxy({}, { get: (_, asked) => (asked === "render" ? draw : () => null) });
+  const nodes = new Set<LineNode>();
+  (outline.material as unknown as { colorNode: LineNode }).colorNode.traverse((node) => {
+    if (node.isWarming !== undefined) nodes.add(node);
+  });
+  for (const node of nodes) node.updateBefore({ renderer, camera: new PerspectiveCamera() } as unknown as NodeFrame);
+  return drawn;
+};
+
+it("draws the line round both sides of what is shown now, and never round a hidden part", () => {
+  const [cup, shield] = [boxAt(0, 0), boxAt(2, 0)];
+  const shelf = new Group().add(shield);
+  const room = new Group().add(new Group().add(cup, shelf));
+  const scene = new Scene();
+  const things = standThings(scene, new Map([["seasons", [room.children[0]!]]]), soundPoint);
+  things.light("seasons");
+  expect(drawnInTheLine(scene)).toEqual([{ parts: [cup, shield], side: DoubleSide }]);
+  shelf.visible = false;
+  expect(drawnInTheLine(scene)).toEqual([{ parts: [cup], side: DoubleSide }]);
+  shelf.visible = true;
+  expect(drawnInTheLine(scene)).toEqual([{ parts: [cup, shield], side: DoubleSide }]);
+  room.visible = false;
+  expect(drawnInTheLine(scene)).toEqual([{ parts: [], side: DoubleSide }]);
   things.dispose();
 });

@@ -3,6 +3,7 @@ import {
   Box3,
   type Camera,
   Color,
+  DoubleSide,
   LinearFilter,
   Mesh,
   NoBlending,
@@ -17,7 +18,17 @@ import {
   Vector3,
 } from "three";
 import type Node from "three/src/nodes/core/Node.js";
-import { float, positionGeometry, screenUV, texture, uniform, vec2, vec4 } from "three/tsl";
+import {
+  cameraProjectionMatrix,
+  float,
+  positionGeometry,
+  screenUV,
+  smoothstep,
+  texture,
+  uniform,
+  vec2,
+  vec4,
+} from "three/tsl";
 import { MeshBasicNodeMaterial, type NodeFrame, NodeUpdateType, RendererUtils, TempNode } from "three/webgpu";
 
 import type { AspectId } from "@bibliothecadao/types";
@@ -45,6 +56,8 @@ export interface Things {
 const LINE = { color: "#ffd873", reach: 2.2, power: 1.3 } as const;
 const HALO = { color: "#ff9a2e", reach: 7, power: 0.7 } as const;
 const TAPS = 12;
+const IN_A_SLIT = { from: 0.76, whole: 0.84 } as const;
+const AHEAD_OF_THE_THING = 0.5;
 const LIGHTS_IN_SECONDS = 0.12;
 const TREMBLES_MS = 400;
 const WARMING_SIZE = 16;
@@ -59,6 +72,8 @@ const isSamePose = (one: Pose | null, other: Pose): boolean =>
 
 const isSolid = (part: Object3D): part is Mesh =>
   part instanceof Mesh && [part.material].flat().every(({ transparent }) => !transparent);
+
+const isInSight = ({ visible, parent }: Object3D): boolean => visible && (parent === null || isInSight(parent));
 
 const solidPartsOf = (objects: readonly Object3D[]): Mesh[] => {
   const parts: Mesh[] = [];
@@ -78,19 +93,18 @@ const boxAround = (parts: readonly Mesh[]): Box3 => {
 interface StandingThing {
   name: ThingName;
   objects: readonly Object3D[];
-  parts: readonly Mesh[];
   boxes: readonly Box3[];
 }
 
-const thingOf = (name: ThingName, objects: readonly Object3D[], boxes?: readonly Box3[]): StandingThing => {
-  const parts = solidPartsOf(objects);
-  return { name, objects, parts, boxes: boxes ?? [boxAround(parts)] };
-};
+const thingOf = (name: ThingName, objects: readonly Object3D[], boxes?: readonly Box3[]): StandingThing => ({
+  name,
+  objects,
+  boxes: boxes ?? [boxAround(solidPartsOf(objects))],
+});
 
 const thingsIn = (objects: ReadonlyMap<ThingName, readonly Object3D[]>): StandingThing[] =>
   [...objects].map(([name, own]) => thingOf(name, own));
 
-const isInSight = ({ visible, parent }: Object3D): boolean => visible && (parent === null || isInSight(parent));
 const isShown = ({ objects }: StandingThing): boolean => objects.some(isInSight);
 
 class ShapeNode extends TempNode<"vec4"> {
@@ -100,11 +114,12 @@ class ShapeNode extends TempNode<"vec4"> {
     magFilter: LinearFilter,
     depthBuffer: false,
   });
-  parts: readonly Mesh[] = [];
+  objects: readonly Object3D[] = [];
   isWarming = true;
   private readonly shapeScene = new Scene();
   private readonly white = new MeshBasicNodeMaterial({
     color: "#fff",
+    side: DoubleSide,
     depthTest: false,
     depthWrite: false,
     blending: NoBlending,
@@ -127,7 +142,7 @@ class ShapeNode extends TempNode<"vec4"> {
     if (!renderer || !camera) return;
     renderer.getSize(this.size);
     if (!this.isWarming) this.shape.setSize(this.size.x, this.size.y);
-    this.shapeScene.children = [...this.parts];
+    this.shapeScene.children = solidPartsOf(this.objects.filter(isInSight));
     this.state = RendererUtils.resetRendererState(renderer, this.state as never);
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(this.shape);
@@ -142,7 +157,7 @@ class ShapeNode extends TempNode<"vec4"> {
   }
 }
 
-const outlineOf = (node: ShapeNode, pixel: Node<"vec2">, power: Node<"float">): Mesh => {
+const outlineOf = (node: ShapeNode, pixel: Node<"vec2">, power: Node<"float">, away: Node<"float">): Mesh => {
   const shape = node as unknown as Node<"vec4">;
   const shapeAt = (at: Node<"vec2">) => texture(node.shape.texture, at).r;
   const around = (reach: number, turn: number) =>
@@ -153,18 +168,21 @@ const outlineOf = (node: ShapeNode, pixel: Node<"vec2">, power: Node<"float">): 
   const share = (taps: ReturnType<typeof around>) =>
     taps.reduce<Node<"float">>((sum, tap) => sum.add(tap), float(0)).div(TAPS);
   const line = share(around(LINE.reach, 0)).mul(2.4).clamp(0, 1).mul(LINE.power);
-  const halo = share([...around(HALO.reach, 0), ...around(HALO.reach / 2, 0.5)]).mul(HALO.power);
+  const wide = around(HALO.reach, 0.5);
+  const near = around(HALO.reach / 2, 0);
+  const halo = share([...wide, ...near]).mul(HALO.power);
+  const outOfSlits = smoothstep(IN_A_SLIT.from, IN_A_SLIT.whole, share(wide).max(share(near))).oneMinus();
   const lineTint = vec4(new Color(LINE.color), 1).rgb.mul(line);
   const haloTint = vec4(new Color(HALO.color), 1).rgb.mul(halo);
   const material = new MeshBasicNodeMaterial({
     transparent: true,
-    depthTest: false,
     depthWrite: false,
     blending: AdditiveBlending,
     fog: false,
   });
-  material.vertexNode = vec4(positionGeometry.xy, 0, 1);
-  material.colorNode = lineTint.add(haloTint).mul(shape.r.oneMinus()).mul(power);
+  const before = cameraProjectionMatrix.mul(vec4(0, 0, away.negate(), 1));
+  material.vertexNode = vec4(positionGeometry.xy, before.z.div(before.w), 1);
+  material.colorNode = lineTint.add(haloTint).mul(shape.r.oneMinus()).mul(outOfSlits).mul(power);
   const outline = new Mesh(new PlaneGeometry(2, 2), material);
   outline.name = "thing outline";
   outline.frustumCulled = false;
@@ -178,12 +196,13 @@ export function standThings(
   soundPoint: () => void,
 ): Things {
   let things = thingsIn(objects);
-  const partsOf = (standing: readonly StandingThing[]) => standing.flatMap(({ parts }) => parts);
+  const objectsOf = (standing: readonly StandingThing[]) => standing.flatMap((thing) => thing.objects);
   const node = new ShapeNode();
-  node.parts = partsOf(things);
+  node.objects = objectsOf(things);
   const power = uniform(0);
   const pixel = uniform(new Vector2(1, 1));
-  const outline = outlineOf(node, pixel, power);
+  const away = uniform(1);
+  const outline = outlineOf(node, pixel, power, away);
   scene.add(outline);
   const eye = new PerspectiveCamera();
   const ray = new Raycaster();
@@ -198,7 +217,7 @@ export function standThings(
   const light = (name: ThingName | null): void => {
     if (told && lit === told.name && name !== lit) told.leftAt = performance.now();
     lit = name;
-    if (name) node.parts = partsOf(things.filter((thing) => thing.name === name && isShown(thing)));
+    if (name) node.objects = objectsOf(things.filter((thing) => thing.name === name));
   };
   const soundThePointed = (cameraRests: boolean): void => {
     if (lit && isNewlyPointed && cameraRests && !isTrembling(lit)) {
@@ -215,9 +234,23 @@ export function standThings(
     eye.updateMatrixWorld();
   };
 
+  const nearestOf = (name: ThingName, pose: Pose): number => {
+    setCameraToPose(eye, pose);
+    eye.updateMatrixWorld();
+    const ahead = eye.getWorldDirection(new Vector3());
+    const nearest = things
+      .filter((thing) => thing.name === name)
+      .flatMap(({ boxes }) => boxes)
+      .map(({ min, max }) => {
+        spot.set(ahead.x > 0 ? min.x : max.x, ahead.y > 0 ? min.y : max.y, ahead.z > 0 ? min.z : max.z);
+        return spot.sub(eye.position).dot(ahead);
+      });
+    return Math.max(eye.near * 2, Math.min(...nearest, eye.far) - AHEAD_OF_THE_THING);
+  };
+
   const put: Things["put"] = (name, objects, boxes) => {
     things = [...things.filter((thing) => thing.name !== name), thingOf(name, objects, boxes)];
-    if (node.isWarming) node.parts = partsOf(things);
+    if (node.isWarming) node.objects = objectsOf(things);
     else if (lit === name) light(name);
   };
 
@@ -254,12 +287,12 @@ export function standThings(
       things = [...things, ...thingsIn(more)];
     },
     warm(draw) {
-      const { isWarming, parts } = node;
+      const { isWarming, objects } = node;
       const { visible } = outline;
-      Object.assign(node, { isWarming: true, parts: partsOf(things.filter(isShown)) });
+      Object.assign(node, { isWarming: true, objects: objectsOf(things) });
       outline.visible = true;
       draw();
-      Object.assign(node, { isWarming, parts });
+      Object.assign(node, { isWarming, objects });
       outline.visible = visible;
     },
     advance(seconds, pose) {
@@ -267,6 +300,7 @@ export function standThings(
       lastPose = pose;
       const step = seconds / LIGHTS_IN_SECONDS;
       power.value = Math.min(1, Math.max(0, power.value + (lit ? step : -step)));
+      if (lit) away.value = nearestOf(lit, pose);
       outline.visible = node.isWarming || power.value > 0;
       pixel.value.set(1 / window.innerWidth, 1 / window.innerHeight);
     },
