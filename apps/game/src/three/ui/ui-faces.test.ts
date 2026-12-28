@@ -6,7 +6,7 @@ import { hudLook } from "./hud-look";
 import { KIT_FACES } from "./ui-faces";
 import { APP_LOOK } from "./ui-look";
 
-const NEVER_CHOSEN = new Set(["sheet", "play", "danger", "own", "ally", "foe", "mark", "news", "pane", "send"]);
+const NEVER_CHOSEN = new Set(["sheet", "play", "danger", "own", "ally", "foe", "news", "pane", "send"]);
 const FACES = [...Object.entries(KIT_FACES.surface), ...Object.entries(KIT_FACES.disc)] as const;
 
 it.each([true, false])("uses the same painted faces in a match and the launcher (phone %s)", (phone) => {

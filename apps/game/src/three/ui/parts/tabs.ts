@@ -13,7 +13,6 @@ import {
 } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { type BadgeOptions, wordBadgeOf } from "./badge";
-import { darkStrip } from "./dark-strip";
 import { litPartOf } from "./lit-part";
 
 export interface TabChoice<Key> {
@@ -53,7 +52,11 @@ const UNDER = {
   phoneGap: 2,
   phoneAir: 18,
 } as const;
-const WORDS_ONLY = { height: 36, letters: { phone: 14, desktop: 15 }, side: { phone: 10, desktop: 16 } } as const;
+const WORDS_ONLY = {
+  height: FINGER_PRESS,
+  letters: { phone: 14, desktop: 15 },
+  side: { phone: 10, desktop: 16 },
+} as const;
 const CROWDED = { from: 4, phone: 12 } as const;
 const GAP = 4;
 const FAINT = 0.45;
@@ -149,7 +152,7 @@ export const tabsOf = (look: UiLook) => {
       gap: phone && pictured ? UNDER.phoneGap : GAP,
       element,
       grow: 1,
-      paint: overScene ? darkStrip(look) : undefined,
+      paint: overScene ? look.surface.sheet.rest : undefined,
     });
   };
 };

@@ -26,7 +26,7 @@ it("gives each door its own hit area and keeps the selected one lit", () => {
     paint: { fill: APP_LOOK.surface.light.chosen.fill },
   });
   expect(right).not.toHaveProperty("hover", APP_LOOK.bare.hover);
-  expect(line).toMatchObject({ untouched: true, offset: [91.25, 8] });
+  expect(line).toMatchObject({ untouched: true, width: 1, offset: [91.5, 8] });
   right?.element?.press?.();
   expect(press).toHaveBeenCalledOnce();
 });

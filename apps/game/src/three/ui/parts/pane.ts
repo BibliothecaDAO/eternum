@@ -32,7 +32,7 @@ interface PaneLineOptions extends PaneLineWords {
 interface PicturedLineOptions extends PaneLineWords {
   pictured: { url: string; width: number; phone: boolean };
   detail: string;
-  foot: UiChildren;
+  end: UiChildren;
   fold: PaneFold;
   attributes?: UiElement["attributes"];
 }
@@ -48,10 +48,10 @@ const GAP = 10;
 const SIDE = 6;
 const FAINT = 0.5;
 const PICTURED = {
-  phone: { height: 112, picture: 76, gap: 10, side: 0, title: { size: 16, line: 20 }, detail: { size: 13, line: 16 } },
+  phone: { height: 102, picture: 56, gap: 8, side: 0, title: { size: 16, line: 20 }, detail: { size: 13, line: 16 } },
   desktop: {
-    height: 122,
-    picture: 108,
+    height: 94,
+    picture: 66,
     gap: 14,
     side: SIDE,
     title: { size: 18, line: 23 },
@@ -59,7 +59,6 @@ const PICTURED = {
   },
 } as const;
 const PICTURED_EDGE = 6;
-const PICTURED_FOOT = 8;
 const PICTURED_FAINT = 0.6;
 
 export const paneOf = (look: UiLook) => {
@@ -76,7 +75,7 @@ export const paneOf = (look: UiLook) => {
     });
 
   const picturedLine = (options: PicturedLineOptions): UiBox => {
-    const { title, key = title, detail, faint, mark, foot, fold, attributes, pictured } = options;
+    const { title, key = title, detail, faint, mark, end, fold, attributes, pictured } = options;
     const { url, width, phone } = pictured;
     const { height, picture, gap, side, ...sizes } = PICTURED[phone ? "phone" : "desktop"];
     const named = row(
@@ -88,14 +87,12 @@ export const paneOf = (look: UiLook) => {
       ],
       { gap: 8, align: "center" },
     );
-    const told = text(detail, { ...letters.detail, ...sizes.detail }, tone.muted, { lines: 2 });
+    const told = text(detail, { ...letters.detail, ...sizes.detail }, tone.muted, { lines: phone ? 3 : 2 });
+    const price = column(end, { gap: 4, align: "center" });
     const line = row(
-      [
-        image(url, picture, { opacity: faint ? PICTURED_FAINT : 1 }),
-        column([named, told, row([], { grow: 1 })], { grow: 1, gap: 2, height: height - 2 * PICTURED_EDGE }),
-      ],
+      [image(url, picture, { opacity: faint ? PICTURED_FAINT : 1 }), column([named, told], { grow: 1, gap: 4 })],
       {
-        width,
+        grow: 1,
         height,
         gap,
         align: "center",
@@ -110,13 +107,7 @@ export const paneOf = (look: UiLook) => {
         },
       },
     );
-    const standing = row(foot, { gap: GAP, align: "center" });
-    const down = height - PICTURED_FOOT - sizeWithin(standing, Infinity).height;
-    return overItsFold(
-      key,
-      stack([line, { ...standing, offset: [side + picture + gap, down] }], { width, height }),
-      fold,
-    );
+    return overItsFold(key, row([line, price], { width, height, gap, align: "center" }), fold);
   };
 
   const paneLine = (options: PaneLineOptions | PicturedLineOptions): UiBox =>

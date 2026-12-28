@@ -6,7 +6,7 @@ import { useIsHeldAtTheGate } from "../gate/crossing";
 import { isPlaceAddress } from "../places-route";
 import { AboutOverPlaces } from "./about-window";
 import { AddressedWindow } from "./addressed-window";
-import { useInboxClosedOffPlaces } from "./inbox-open";
+import { useInboxClosedOffPlaces } from "./place-dock";
 import { InboxOverPlaces } from "./inbox-window";
 import { LauncherChat } from "./launcher-chat";
 import { usePageBeneath } from "./page-beneath";

@@ -1,32 +1,30 @@
 import { closeButton } from "./close-button";
 import { insideFrame } from "../ui-faces";
 import type { UiLook } from "../ui-look";
-import { column, row, type UiBox, type UiChildren, type UiElement } from "../ui-node";
+import { column, row, text, type UiBox, type UiChildren, type UiElement } from "../ui-node";
 
-interface ClearFrameOptions {
+interface ChatFrameOptions {
   label: string;
   head: UiChildren;
   closing?: { label: string; close: () => void };
   body: (inside: { width: number; height: number }) => UiChildren;
   width: number;
   height: number;
-  solid?: boolean;
   attributes?: UiElement["attributes"];
 }
 
-const HEAD = { height: 40, gap: 8 } as const;
+const HEAD = { height: 44, gap: 8 } as const;
 const GAP = 10;
 
-export const clearFrameOf = (look: UiLook) => {
-  const clearFrame = ({ label, head, closing, body, width, height, solid, attributes }: ClearFrameOptions): UiBox => {
-    const surface = look.surface.clear && !solid ? "clear" : "pane";
-    const pad = insideFrame(look.frame[surface]!, [12, 12, 12, 12]);
+export const chatFrameOf = (look: UiLook) => {
+  const chatFrame = ({ label, head, closing, body, width, height, attributes }: ChatFrameOptions): UiBox => {
+    const pad = insideFrame(look.frame.pane, [12, 12, 12, 12]);
     const [top, right, foot, left] = pad;
     return column(
       [
         row(
           [
-            row(head, { gap: HEAD.gap, align: "center", grow: 1 }),
+            text(label, look.type.title, look.tone.ink, { lines: 1, shrink: true, grow: 1 }),
             closing && closeButton(look, closing.label, closing.close),
           ],
           {
@@ -36,7 +34,8 @@ export const clearFrameOf = (look: UiLook) => {
             element: { tag: "div", dragDown: closing?.close },
           },
         ),
-        ...body({ width: width - left - right, height: height - top - foot - HEAD.height - GAP }),
+        row(head, { height: HEAD.height, gap: HEAD.gap, align: "center" }),
+        ...body({ width: width - left - right, height: height - top - foot - 2 * (HEAD.height + GAP) }),
       ],
       {
         width,
@@ -44,7 +43,7 @@ export const clearFrameOf = (look: UiLook) => {
         gap: GAP,
         pad,
         comesWhole: label,
-        paint: look.surface[surface]!.rest,
+        paint: look.surface.pane.rest,
         element: {
           tag: "section",
           label,
@@ -54,5 +53,5 @@ export const clearFrameOf = (look: UiLook) => {
     );
   };
 
-  return { clearFrame };
+  return { chatFrame };
 };

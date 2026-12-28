@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { button, clearFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { button, chatFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, placePicture } from "@/ui/design-system/icon-meaning";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
@@ -141,31 +141,26 @@ const standingChat = (content: ChatContent, place: ChatStanding["place"]): Small
   close: content.close,
   onPhoneBar: place === "launcher",
   dialog: ({ width, height, phone }) =>
-    chatPanel(
-      content,
-      {
-        width: width - AT_THE_FOOT.width,
-        height: Math.min(place === "launcher" ? AT_THE_FOOT.most : Infinity, height - AT_THE_FOOT.height),
-        phone,
-      },
-      { solid: place === "match" },
-    ),
+    chatPanel(content, {
+      width: width - AT_THE_FOOT.width,
+      height: Math.min(place === "launcher" ? AT_THE_FOOT.most : Infinity, height - AT_THE_FOOT.height),
+      phone,
+    }),
 });
 
 const chatPanel = (
   content: ChatContent,
   { width, height, phone }: UiPageSize,
-  { inPlaceOfClose, solid }: { inPlaceOfClose?: UiNode | false; solid?: boolean } = {},
+  { inPlaceOfClose }: { inPlaceOfClose?: UiNode | false } = {},
 ): UiBox => {
   const { title, close, tabs } = content;
   const closing = inPlaceOfClose === undefined ? { label: words.close, close } : undefined;
-  return clearFrame({
+  return chatFrame({
     label: title,
     head: [row([tabs?.(phone)], { grow: 1 }), inPlaceOfClose],
     closing,
     width,
     height,
-    solid,
     attributes: { "data-chat-pane": "" },
     body: (inside) => [chatBody(content, { ...inside, phone })],
   });

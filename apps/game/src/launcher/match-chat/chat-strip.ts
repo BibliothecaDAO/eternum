@@ -58,6 +58,7 @@ const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripV
       row(
         [
           icon(sign, ICON),
+          text(words.chatWord, TYPE.strong, TONE.ink, { lines: 1, silent: true }),
           from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),
           text(said, TYPE.body, from ? TONE.ink : TONE.muted, {
             lines: 1,

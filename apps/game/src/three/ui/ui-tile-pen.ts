@@ -1,4 +1,3 @@
-import { HUD_MODES } from "../../tokens";
 import type { SkinState } from "./ui-skin";
 
 export type TileFace =
@@ -33,10 +32,9 @@ export type Stops = readonly (readonly [at: number, color: string])[];
 
 const CORNER = { share: 0.13, least: 5, most: 16 } as const;
 const RIM = { share: 0.042, least: 2.4, most: 6, inner: 0.55 } as const;
-const THIN_RIM = 1.8;
-const THIN: readonly TileFace[] = ["pane", "clear", "slate", "gold"];
+const THIN_RIM = 1.3;
+const DEEP: readonly TileFace[] = ["violet", "red", "green", "blue", "gold"];
 const FACE_IN = 1.4;
-const LINE_IN = 4.6;
 const OUTLINE = { out: 1.8, color: "#140a05" } as const;
 const CUT_BY_INSET = 0.586;
 export const TILE_SHADOW = { down: 5, blur: 10, color: "rgba(4, 2, 12, 0.75)" } as const;
@@ -67,23 +65,23 @@ const SHEEN_ON_COLOUR: Stops = [
   [1, "rgba(5,3,15,.2)"],
 ];
 const LIGHT = { color: "#ffeec2", width: 3, blur: 12, out: 2.5 } as const;
-export const VIOLET: Stops = [
+const VIOLET: Stops = [
   [0, "#cb94ff"],
   [1 / 3, "#9856ff"],
   [2 / 3, "#702fd2"],
   [1, "#4c1aa1"],
 ];
-const SLATE: Stops = [
-  [0, "#665064"],
-  [1 / 3, "#413654"],
-  [2 / 3, "#211b39"],
-  [1, HUD_MODES.frontier["surface-to"]],
+export const EDGE: Stops = [
+  [0, "#ffe199"],
+  [0.35, "#ba804d"],
+  [0.7, "#765039"],
+  [1, "#3d2937"],
 ];
-const STONE: Stops = [
-  [0, "#633917"],
-  [1 / 3, "#29223e"],
-  [2 / 3, "#19142c"],
-  [1, "#100e20"],
+export const STONE: Stops = [
+  [0, "#59404a"],
+  [0.2, "#382b41"],
+  [0.55, "#231c35"],
+  [1, "#1c152b"],
 ];
 const PAPER: Stops = [
   [0, "#e4c28e"],
@@ -98,11 +96,10 @@ const GOLD: Stops = [
   [1, "#cc8d31"],
 ];
 const LIT: Stops = [
-  [0, "rgba(150,92,24,.12)"],
-  [0.35, "rgba(160,94,22,.34)"],
-  [0.7, "rgba(176,102,24,.72)"],
-  [0.9, "rgba(214,136,40,.92)"],
-  [1, "rgba(255,214,130,1)"],
+  [0, "#ffd26500"],
+  [0.94, "#ffb04035"],
+  [0.97, "#ffc252"],
+  [1, "#ffb04035"],
 ];
 const UNDER_OFF = "rgba(13,10,28,.55)";
 const OVER: Partial<Record<SkinState, string>> = {
@@ -116,15 +113,14 @@ const RIM_OVER: Partial<Record<SkinState, string>> = {
 };
 const PRESSED_DOWN = 2;
 const GLOWS: Partial<Record<SkinState, number>> = { rest: 1.4, hover: 1.7, pressed: 0.5 };
-export const VIOLET_LINE = "rgba(230, 207, 255, 0.55)";
 const MASK = { metal: "#ff0000", face: "#00ff00" } as const;
 
 const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
 const shorter = ({ width, height }: Size): number => Math.min(width, height);
 
 const tileCorner = (size: Size): number => within(Math.round(shorter(size) * CORNER.share), CORNER.least, CORNER.most);
-export const tileRim = (size: Size, face?: TileFace): number =>
-  face && THIN.includes(face) ? THIN_RIM : within(shorter(size) * RIM.share, RIM.least, RIM.most);
+export const tileRim = (size: Size, face: TileFace): number =>
+  !DEEP.includes(face) ? THIN_RIM : within(shorter(size) * RIM.share, RIM.least, RIM.most);
 const isSliced = ({ face }: UiTile): boolean =>
   face === "paper" || face === "window" || face === "pane" || face === "clear" || face === "well";
 
@@ -137,10 +133,7 @@ export const tileDrawnSize = (tile: UiTile, { width, height }: Size): Size =>
 export const tileSlice = (tile: UiTile, side: number): number => tileMargin(tile) + Math.min(side, SLICED_MOST) * SLICE;
 
 export const tileCut = (size: Size, inset: number): number => Math.max(1, tileCorner(size) - inset * CUT_BY_INSET);
-export const tileInsets = (size: Size, face?: TileFace) => ({
-  face: tileRim(size, face) + FACE_IN,
-  line: tileRim(size, face) + LINE_IN,
-});
+const faceInset = (size: Size, face: TileFace) => tileRim(size, face) + (DEEP.includes(face) ? FACE_IN : 0);
 
 export const tileOutline = (size: Size, inset: number): readonly (readonly [x: number, y: number])[] => {
   const cut = tileCut(size, inset);
@@ -157,15 +150,15 @@ export const tileOutline = (size: Size, inset: number): readonly (readonly [x: n
   ];
 };
 
-export const tileRimLayers = (
-  size: Size,
-  face?: TileFace,
-): readonly (readonly [inset: number, fill: string | Stops])[] => [
-  [-OUTLINE.out, OUTLINE.color],
-  [0, RIM_OUTSIDE],
-  [tileRim(size, face) * RIM.inner, RIM_INSIDE],
-  [tileRim(size, face), RIM_FOOT],
-];
+const tileRimLayers = (size: Size, face: TileFace): readonly (readonly [inset: number, fill: string | Stops])[] =>
+  !DEEP.includes(face)
+    ? [[0, EDGE]]
+    : [
+        [-OUTLINE.out, OUTLINE.color],
+        [0, RIM_OUTSIDE],
+        [tileRim(size, face) * RIM.inner, RIM_INSIDE],
+        [tileRim(size, face), RIM_FOOT],
+      ];
 
 function tilePath(pen: Pen, size: Size, inset = 0): void {
   pen.beginPath();
@@ -180,7 +173,7 @@ const downward = (pen: Pen, height: number, stops: Stops): CanvasGradient => {
 };
 
 const litPath = (pen: Pen, size: Size, cut: UiTile["cut"]): void => {
-  const inset = tileInsets(size).face;
+  const inset = faceInset(size, "lit");
   if (cut === "alone") return tilePath(pen, size, inset);
   const corner = tileCut(size, inset);
   const ends = { left: cut === "left" ? inset : 0, right: size.width - (cut === "right" ? inset : 0) };
@@ -237,11 +230,7 @@ const shadowed = (pen: Pen, scale: number, shadow: { down: number; blur: number;
 
 const drawRim = (pen: Pen, size: Size, scale: number, { face, state }: TileDrawn): void => {
   const metal = tileRimLayers(size, face);
-  const layers = [
-    ...metal.slice(0, -1),
-    [0, state === "mask" ? undefined : RIM_OVER[state]],
-    ...metal.slice(-1),
-  ] as const;
+  const layers = [...metal, [0, state === "mask" ? undefined : RIM_OVER[state]]] as const;
   pen.save();
   if (state !== "pressed" && face !== "slate") shadowed(pen, scale, TILE_SHADOW);
   for (const [inset, fill] of layers) {
@@ -328,14 +317,14 @@ function paintStone(pen: Pen, size: Size, { face, state }: TileDrawn) {
   if (face === "clear") {
     pen.fillStyle = "rgba(20,15,30,.62)";
     pen.fill();
-  } else if (face !== "lit") fillDiagonal(pen, size, violet ? VIOLET : face === "slate" ? SLATE : STONE);
-  drawFacets(pen, size);
-  if (face !== "lit") {
+  } else if (face !== "lit") fillDiagonal(pen, size, violet ? VIOLET : STONE);
+  if (violet) {
+    drawFacets(pen, size);
     pen.fillStyle = downward(pen, size.height, [
       [0, "#ffad54aa"],
       [0.13, "#2e184338"],
-      [0.5, violet ? "#29086833" : "#0a05202b"],
-      [1, `${HUD_MODES.frontier["surface-to"]}00`],
+      [0.5, "#29086833"],
+      [1, "#140e2200"],
     ]);
     pen.fill();
   }
@@ -348,6 +337,7 @@ function paintStone(pen: Pen, size: Size, { face, state }: TileDrawn) {
     light.addColorStop(0, "#ffc56b");
     light.addColorStop(0.24, "#e1924199");
     light.addColorStop(1, "#7144f000");
+    pen.globalAlpha = violet ? 1 : 0.4;
     pen.fillStyle = light;
     pen.fillRect(-1, -1, 2, 1);
     pen.restore();
@@ -395,12 +385,12 @@ function paintColour(pen: Pen, size: Size, face: keyof typeof COLOURS | "gold", 
 
 export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, stone: CanvasImageSource | null): void {
   const { face, state, crossed, cut } = tile;
-  const insets = tileInsets(size, face);
+  const inset = faceInset(size, face);
   const margin = tileMargin(tile);
   const isLit = face === "violet" && state !== "off";
   pen.scale(scale, scale);
   pen.translate(margin, margin);
-  if (state === "mask") return drawMask(pen, size, insets.face);
+  if (state === "mask") return drawMask(pen, size, inset);
   if (face === "light") return drawLight(pen, size, scale);
   if (face === "lit") {
     drawLit(pen, size, cut);
@@ -414,8 +404,8 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
     return paintPaper(pen, size, stone);
   }
   drawRim(pen, size, scale, tile);
-  if (face === "clear") clearInside(pen, size, insets.face);
-  tilePath(pen, size, insets.face);
+  if (face === "clear") clearInside(pen, size, inset);
+  tilePath(pen, size, inset);
   if (face === "gold" || face === "red" || face === "blue" || face === "green") paintColour(pen, size, face, state);
   else paintStone(pen, size, tile);
   if (crossed) drawCross(pen, size);

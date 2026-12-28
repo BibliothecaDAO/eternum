@@ -5,7 +5,7 @@ import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { lazyComponent } from "@/utils/lazy-component";
 
-import { readNewestNote } from "./inbox-open";
+import { readNewestNote } from "./place-dock";
 import { OpensChat } from "./launcher-chat";
 import { useLeaveWindow } from "./leave-window";
 import { PrizeWalletWindow } from "./prize-wallet-window";

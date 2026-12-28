@@ -213,7 +213,8 @@ import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
 
-import { closeChat, LauncherChat } from "../windows/launcher-chat";
+import { LauncherChat } from "../windows/launcher-chat";
+import { closeChat } from "../windows/place-dock";
 import { InGameShopCheckoutHost } from "./pay/in-game-checkout";
 import { nonEmpty } from "@/testing/non-empty";
 import dev from "../../../../../contracts/common/addresses/dev.json";
@@ -439,7 +440,7 @@ it("comes back from the chat scrolled where the player left it, and opens a tab 
   expect(scrolled()).toBe(atTheTop);
 });
 
-it("folds the chat for the Fragments shelf asked for by the plus", async () => {
+it("folds the chat for the Fragments shelf opened from the balance", async () => {
   directoryGames.games = [gameBeforeItsStart(false, 120)];
   const { page, panel, chat, pressChat } = await openBesideChat();
   await pressChat();
@@ -477,7 +478,7 @@ it("keeps the panel while an item's Fragments are being paid", async () => {
   expect(panel()).toBeNull();
 });
 
-it("turns to the Fragments shelf by the plus beside the player's Fragments", async () => {
+it("turns to the Fragments shelf by pressing the balance", async () => {
   directoryGames.games = [
     { ...LIVE_GAME, player_state: { ancient_seal: false, welcome_pack: false, structures: [], fragments: 120 } },
   ];

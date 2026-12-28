@@ -107,7 +107,8 @@ import { words } from "@/ui/design-system/kit/words";
 import * as blitzStandings from "../victory/blitz-standings";
 import * as hallScreens from "./hall-screen";
 import { HALL_TAB_PATH, trophyPath } from "./hall-tabs";
-import { closeChat, LauncherChat } from "../windows/launcher-chat";
+import { LauncherChat } from "../windows/launcher-chat";
+import { closeChat } from "../windows/place-dock";
 import { HallView } from "./hall-view";
 
 const REALMS_ID = "0x7";

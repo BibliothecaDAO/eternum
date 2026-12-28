@@ -4,20 +4,19 @@ import { useNavigate } from "react-router-dom";
 import { frontierNotes, markNewestNoteRead, useNewestNoteRead } from "@/shell/news/newest-note";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { COMPUTER_BAR, COMPUTER_CORNER, frame, tabs } from "@/three/ui/ui-kit";
-import { row } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { placeMeasures } from "../place-frame";
 import { giftLines } from "./gift-lines";
 import { markGiftsRead, unreadGifts, useInboxCount, useInboxGifts, useReadGifts } from "./inbox-gifts";
-import { closeInbox, type InboxOpening, useInboxOpening } from "./inbox-open";
+import { closeInbox, type InboxOpening, useInboxOpening } from "./place-dock";
 import { newsLines } from "./news-lines";
 import type { SmallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
-const COMPUTER = { width: 430, most: 620, tabs: 230 } as const;
-const PHONE = { most: 560, tabs: 240 } as const;
+const COMPUTER = { width: 424, most: 620 } as const;
+const PHONE_HEIGHT = 560;
 const AIR = 8;
 
 export const InboxOverPlaces = () => {
@@ -85,7 +84,7 @@ export const InboxWindow = ({ tab: opensAt, isReading = false, onClose }: InboxO
 
 const hangsAt = (phone: boolean) => {
   const { side, top, headHeight } = placeMeasures(phone);
-  return { side, top: top + (phone ? headHeight : COMPUTER_CORNER.side) + AIR };
+  return { side, top: top + (phone ? headHeight : COMPUTER_CORNER.height) + AIR };
 };
 
 const hungWindow = (
@@ -97,12 +96,12 @@ const hungWindow = (
   dialog: ({ width, height, phone }) => {
     const { side, top } = hangsAt(phone);
     const { foot } = placeMeasures(phone);
-    const { most, tabs: across } = phone ? PHONE : COMPUTER;
+    const most = phone ? PHONE_HEIGHT : COMPUTER.most;
     return frame({
       reading: true,
-      title: { spoken: words.inbox.title },
-      cue: [row([head(phone)], { width: across })],
-      closing: phone ? { label: words.close, iconUrl: iconUrl("close"), close } : undefined,
+      title: words.inbox.title,
+      over: [head(phone)],
+      closing: { label: words.close, iconUrl: iconUrl("close"), close },
       body: body(),
       width: phone ? width - side * 2 : COMPUTER.width,
       maxHeight: Math.min(most, height - top - foot - COMPUTER_BAR.height - AIR),

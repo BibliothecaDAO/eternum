@@ -309,10 +309,10 @@ chevron.
   day. A visitor on an invite link gets **Play** straight to sign-in and the season. Above it stands one piece of news
   at most: a guard under attack or a prize won. The bar holds Skins and Shop before Play, Season and About after it (a
   phone: Chat for About); the player's plate at the top left opens the Great Hall, and Settings stands at the top right.
-  The plus beside the player's Fragments opens the Shop on its Fragments shelf (`/shop#fragments`). The bar stands in
-  every place: its lit button pressed again, or Esc, leads Home. A computer's chat is one line at the lower right that
-  opens in its place (`launcher/windows/launcher-chat.tsx`). The Shop's button carries a gold sign while a pack the
-  player has not seen is open (`launcher/shop/new-offers.ts`).
+  Chat and Inbox share a corner. Opening either closes the other. Pressing the Fragments balance opens the Shop on its
+  Fragments shelf (`/shop#fragments`). The bar stands in every place: its lit button pressed again, or Esc, leads Home.
+  A computer's chat is one line at the lower right that opens in its place (`launcher/windows/launcher-chat.tsx`). The
+  Shop's button carries a gold sign while a pack the player has not seen is open (`launcher/shop/new-offers.ts`).
 - **Play** flies into the Spire's orb and out at Games; leaving Games flies out of the orb again.
 - Games (`/play`) is three gates standing in the sea: Frontier's in the middle under its star, Blitz's and Eternum's
   beside it, closed in fog with a sign that says so until they open. With a Realm in the running season a computer shows

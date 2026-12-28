@@ -18,9 +18,9 @@ export interface NamePlateOptions {
 }
 
 const SIZES = {
-  phone: { width: 174, height: 58, face: 27, room: 54, unranked: 40, letters: 19, line: 13, gap: 4, side: 9 },
+  phone: { width: 166, height: 58, face: 24, room: 48, unranked: 40, letters: 17, line: 14, gap: 4, side: 9 },
   narrow: { width: 150, height: 58, face: 24, room: 46, unranked: 36, letters: 18, line: 12, gap: 3, side: 7 },
-  desktop: { width: 268, height: 76, face: 38, room: 76, unranked: 56, letters: 26, line: 15.5, gap: 8, side: 16 },
+  desktop: { width: 230, height: 60, face: 29, room: 58, unranked: 44, letters: 21, line: 15, gap: 6, side: 12 },
 } as const;
 const NARROW_UNDER = SIZES.phone.width;
 const BLADES_LIFT = 3;
@@ -52,7 +52,7 @@ export const namePlateOf =
               tint: tone.ink,
               titled: true,
             }),
-            text(line, under, tone.muted, { lines: 1 }),
+            text(line, under, tone.gold, { lines: 1 }),
           ]),
         ],
         {

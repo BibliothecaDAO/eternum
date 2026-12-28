@@ -27,7 +27,7 @@ import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
 import { chevronOf, turnSign } from "./parts/chevron";
 import { type PanelSteps, stepsOf } from "./parts/steps";
-import { clearFrameOf } from "./parts/clear-frame";
+import { chatFrameOf } from "./parts/chat-frame";
 import { speechOf } from "./parts/speech";
 import { paneOf } from "./parts/pane";
 import { paragraphOf } from "./parts/paragraph";
@@ -139,8 +139,8 @@ export const kitOf = (look: UiLook) => {
     Record<UiButtonSize, { height: number; sidePad: number; iconSize: number; letters?: Partial<UiTextStyle> }>
   > = {
     price: {
-      height: look.control - 8,
-      sidePad: 16,
+      height: FINGER_PRESS,
+      sidePad: 8,
       iconSize: 16,
       letters: { ...TYPE.label, ...PRICE_LETTERS },
     },
@@ -465,7 +465,7 @@ export const kitOf = (look: UiLook) => {
     floating: floatingOf(look),
     paragraph: paragraphOf(look),
     ...paneOf(look),
-    ...clearFrameOf(look),
+    ...chatFrameOf(look),
     ...speechOf(look),
     tree: treeOf(look),
     menu: menuOf(look),
@@ -520,7 +520,7 @@ export const {
   codeBoxes,
   sizeRow,
   menu,
-  clearFrame,
+  chatFrame,
   quote,
   speech,
   paneGroup,

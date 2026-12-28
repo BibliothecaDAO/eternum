@@ -44,13 +44,14 @@ export const badgeOf =
     const tileWith = (inside: UiNode, width: number, height: number, paint: UiPaint): UiBox =>
       row([inside], { width, height, align: "center", justify: "center", paint, ...said });
 
-    const countTile = (figure: string, paint: UiPaint): UiBox => {
+    const countTile = (figure: string): UiBox => {
       const tile = TILE[size];
       const letters = letterSizeOf({ ...type.badge, size: tile.letters });
       const height = Math.round((tile.height * letters) / tile.letters);
       const style = { ...type.badge, size: letters, line: letters + 3 };
       const width = Math.max(height, Math.ceil(textWidth(figure, style)) + 2 * tile.sidePad);
-      return tileWith(text(figure, style, tone.ink, { lines: 1 }), width, height, paint);
+      const paint = isNews ? look.surface.news.rest : { ...ground, radius: height / 2 };
+      return tileWith(text(figure, style, isNews ? tone.dark : count.ink, { lines: 1 }), width, height, paint);
     };
 
     const pictureTile = (url: string): UiBox => {
@@ -58,9 +59,8 @@ export const badgeOf =
       return tileWith(image(url, iconSize), height, height, look.surface.light.rest);
     };
 
-    const tile = look.surface[isNews ? "news" : "mark"];
-    if (counts && tile && word !== undefined) return countTile(word, tile.rest);
-    if (tile && !filled && word === undefined && iconUrl !== undefined) return pictureTile(iconUrl);
+    if (counts && word !== undefined) return countTile(word);
+    if (!filled && word === undefined && iconUrl !== undefined) return pictureTile(iconUrl);
 
     const { height, sidePad, iconSize } = SIZES[size];
     const style = size === "large" ? type.labelStrong : type.badge;

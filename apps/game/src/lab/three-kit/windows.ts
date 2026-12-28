@@ -59,9 +59,9 @@ export const messageCardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, widt
   ];
 };
 
-export const clearFrameSamples: PartSamples = ({ kit, width }) => [
-  kit.clearFrame({
-    label: "A see-through panel",
+export const chatFrameSamples: PartSamples = ({ kit, width }) => [
+  kit.chatFrame({
+    label: "A chat panel",
     head: [kit.read("Its head")],
     closing: { label: "Shut it", close: press },
     body: () => [kit.read(LINES[0]!)],

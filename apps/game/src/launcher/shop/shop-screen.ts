@@ -1,11 +1,12 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, frame, iconButton, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { HOME_PATH } from "../places-route";
 import { inTheMiddle, type PlaceDoors, placeOnBar, type PlaceRoom, STACK_GAP } from "../place-frame";
 import type { Purse } from "../use-purse";
 import { serviceFailure } from "../windows/service-failure";
@@ -75,7 +76,7 @@ const newsOf = ({ unread, waiting, notice: line }: ShopView): UiBox[] => [
 
 const codeButton = (ask: () => void): UiBox => button(words.sealCode.haveCode, ask);
 
-const COUNTER_PAD = { phone: [24, 24, 24, 24], desktop: [28, 32, 28, 32] } as const;
+const COUNTER_PAD = { phone: [10, 14, 14, 14], desktop: [12, 20, 20, 20] } as const;
 const SCROLL_ROOM = 12;
 
 const codeLine = (askCode: () => void): UiBox =>
@@ -106,12 +107,17 @@ const counter = (
   view: ShopView,
   { askCode, stall }: { askCode: () => void; stall: StallState },
   screen: PlaceScreen,
+  leave: () => void,
 ): UiBox => {
   const { phone } = screen;
   const pad = COUNTER_PAD[phone ? "phone" : "desktop"];
   const { left, top, width, height } = counterBox(screen);
   const inside = width - pad[1] - pad[3];
-  const overShelf = [counterHead(view, askCode, phone), ...newsOf(view)];
+  const title = row(
+    [text(words.app.shop, TYPE.title, TONE.ink), iconButton(words.close, iconUrl("close"), leave, { kind: "close" })],
+    { align: "center", justify: "between" },
+  );
+  const overShelf = [title, counterHead(view, askCode, phone), ...newsOf(view)];
   const taken = overShelf.reduce((sum, node) => sum + sizeWithin(node, inside).height + SHELF_GAP, 0);
   const shelfTall = height - taken - pad[0] - pad[2];
   const rowsIn = (shelf: number) => (view.state === "ready" ? stallShelf(view, stall, { width: shelf, phone }) : []);
@@ -149,12 +155,12 @@ export const shopScreen = (
   screen: PlaceScreen,
 ): UiBox => {
   if (view.state === "loading" && view.closedLine === null) return loadingShop(facts, screen);
-  const stepsAside = held.stepsAside && !screen.phone;
+
   const standing = () =>
     view.closedLine === null
-      ? counter(view, held, screen)
+      ? counter(view, held, screen, () => facts.ways.follow(HOME_PATH))
       : sayingPanel(closedShop(view.closedLine, held.askCode), screen);
-  return shopPlace(facts, () => [!stepsAside && standing()], screen);
+  return shopPlace(facts, () => [!held.stepsAside && standing()], screen);
 };
 
 export const loadingShop = (facts: ShopFrame, screen: PlaceScreen): UiBox =>

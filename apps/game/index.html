@@ -69,34 +69,26 @@
         --shade: #000000;
         --mist-sky: linear-gradient(#2c1754, #45277a 38%, #2f1a5a 66%, #170b30);
         --clear-of-mark: 150px;
-        --least-side: 16px;
+        --least-side: 10px;
         --phone-mark: 168px;
-        --phone-bar: 342px;
-        --phone-foot: 46px;
+        --phone-bar: 370px;
+        --phone-foot: 24px;
         --computer-mark: 240px;
-        --computer-bar: 560px;
-        --computer-foot: 40px;
-        --bar-height: 52px;
+        --computer-bar: 620px;
+        --computer-foot: 30px;
+        --bar-height: 82px;
         --bar-shade: drop-shadow(0 5px 5px rgba(4, 2, 12, 0.75));
-        --bar-ring-0: -1.8px;
-        --bar-ring-0-cut: 8.05px;
-        --bar-ring-0-paint: #140a05;
-        --bar-ring-1: 0px;
-        --bar-ring-1-cut: 7px;
-        --bar-ring-1-paint: linear-gradient(#fffbd6, #ffe790 25%, #ffad42 50%, #9e6031 75%, #563a5b);
-        --bar-ring-2: 1.32px;
-        --bar-ring-2-cut: 6.23px;
-        --bar-ring-2-paint: linear-gradient(#ffb332, #ac5119 25%, #7f4219 50%, #f6b548 75%, #987186);
-        --bar-ring-3: 2.4px;
-        --bar-ring-3-cut: 5.59px;
-        --bar-ring-3-paint: #120a0a;
-        --bar-face: 3.8px;
-        --bar-face-cut: 4.77px;
-        --bar-line-in: 3.2px;
-        --bar-line-cut: 2.9px;
-        --bar-well: linear-gradient(#221e2c, #0d0a15);
-        --bar-fill: linear-gradient(#cb94ff, #9856ff 33.33%, #702fd2 66.67%, #4c1aa1);
-        --bar-line: rgba(230, 207, 255, 0.55);
+        --bar-cut: 11px;
+        --bar-edge: linear-gradient(#ffe199, #ba804d 35%, #765039 70%, #3d2937);
+        --bar-face: 1.3px;
+        --bar-face-cut: 10.24px;
+        --bar-stone: linear-gradient(#59404a, #382b41 20%, #231c35 55%, #1c152b);
+        --bar-letters: 17px;
+        --bar-inset: 18.7px;
+        --bar-foot: 20.7px;
+        --bar-track: 9px;
+        --bar-well: #171225;
+        --bar-fill: linear-gradient(#7542cb, #ffd178);
         --face-display: "Realms Letterpress SC", serif;
         --face-body: "Exo 2", system-ui, sans-serif;
       }
@@ -229,7 +221,8 @@
         position: relative;
         width: 100%;
         height: var(--bar-height);
-        font: 700 20px / var(--bar-height) var(--face-body);
+        color: var(--gold2);
+        font: 700 var(--bar-letters) / calc(var(--bar-height) - var(--bar-track) - var(--bar-foot)) var(--face-body);
         transition: --boot-shown 250ms ease-out;
       }
 
@@ -255,73 +248,31 @@
         );
       }
 
-      #boot-shell s:nth-child(1) {
-        --in: var(--bar-ring-0);
-        --cut: var(--bar-ring-0-cut);
-        --paint: var(--bar-ring-0-paint);
-      }
-
-      #boot-shell s:nth-child(2) {
-        --in: var(--bar-ring-1);
-        --cut: var(--bar-ring-1-cut);
-        --paint: var(--bar-ring-1-paint);
-      }
-
-      #boot-shell s:nth-child(3) {
-        --in: var(--bar-ring-2);
-        --cut: var(--bar-ring-2-cut);
-        --paint: var(--bar-ring-2-paint);
-      }
-
-      #boot-shell s:nth-child(4) {
-        --in: var(--bar-ring-3);
-        --cut: var(--bar-ring-3-cut);
-        --paint: var(--bar-ring-3-paint);
+      #boot-shell s {
+        --in: 0;
+        --cut: var(--bar-cut);
+        --paint: var(--bar-edge);
       }
 
       #boot-shell b {
         --in: var(--bar-face);
         --cut: var(--bar-face-cut);
-        --paint: var(--bar-well);
+        --paint: var(--bar-stone);
       }
 
-      #boot-shell b::before {
+      #boot-shell b::before,
+      #boot-shell b::after {
         content: "";
         position: absolute;
-        inset: 0;
-        background: var(--bar-fill);
-        transform: scaleX(var(--boot-shown));
-        transform-origin: left;
+        inset: auto var(--bar-inset) var(--bar-foot);
+        height: var(--bar-track);
+        background: var(--bar-well);
       }
 
       #boot-shell b::after {
-        --in: var(--bar-line-in);
-        --turn: calc(var(--in) + var(--bar-line-cut));
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: var(--bar-line);
-        clip-path: polygon(
-          evenodd,
-          var(--turn) var(--in),
-          calc(100% - var(--turn)) var(--in),
-          calc(100% - var(--in)) var(--turn),
-          calc(100% - var(--in)) calc(100% - var(--turn)),
-          calc(100% - var(--turn)) calc(100% - var(--in)),
-          var(--turn) calc(100% - var(--in)),
-          var(--in) calc(100% - var(--turn)),
-          var(--in) var(--turn),
-          var(--turn) var(--in),
-          calc(var(--turn) + 0.4px) calc(var(--in) + 1px),
-          calc(var(--in) + 1px) calc(var(--turn) + 0.4px),
-          calc(var(--in) + 1px) calc(100% - var(--turn) - 0.4px),
-          calc(var(--turn) + 0.4px) calc(100% - var(--in) - 1px),
-          calc(100% - var(--turn) - 0.4px) calc(100% - var(--in) - 1px),
-          calc(100% - var(--in) - 1px) calc(100% - var(--turn) - 0.4px),
-          calc(100% - var(--in) - 1px) calc(var(--turn) + 0.4px),
-          calc(100% - var(--turn) - 0.4px) calc(var(--in) + 1px),
-          calc(var(--turn) + 0.4px) calc(var(--in) + 1px)
-        );
+        background: var(--bar-fill);
+        transform: scaleX(var(--boot-shown));
+        transform-origin: left;
       }
 
       #boot-shell i::after {
@@ -398,7 +349,7 @@
       </div>
       <footer>
         <i data-opening
-          ><u><s></s><s></s><s></s><s></s></u><b></b
+          ><u><s></s></u><b></b
         ></i>
         <p role="alert" data-when="blocked">
           Your browser blocks 3D. Turn off Lockdown Mode or turn on hardware acceleration.
