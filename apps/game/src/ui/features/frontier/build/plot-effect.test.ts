@@ -76,3 +76,30 @@ it("tells a standing place its strength now", () => {
   const { strengthBps } = readStanding(store, realm, { col: 11, row: 10, category: BuildingType.Tavern }, NOW);
   expect(strengthBps).toBe(700);
 });
+
+it("counts the fish kept in a Pond in its strength, each size by the chain's own rule", () => {
+  const { store, realm } = realmBoard(2);
+  const pond = { col: 11, row: 10, category: BuildingType.Pond };
+  stand(store, pond.col, pond.row, pond.category);
+  const strength = () => readStanding(store, realm, pond, NOW).strengthBps;
+  const keep = (species: readonly number[]) =>
+    store.applyFacts([
+      {
+        model: "PondFish",
+        key: "0xf15",
+        value: {
+          game_id: 1,
+          structure_id: "7",
+          inner_col: pond.col,
+          inner_row: pond.row,
+          fish: String(species.reduce((held, kind, room) => held | (BigInt(kind) << BigInt(room * 16)), 0n)),
+        },
+      },
+    ] as never);
+  const [small, deep, rare] = store.require("FishRules", { game_id: 1 }).strengths_bps;
+  const empty = strength();
+  keep([1, 4, 1, 1]);
+  expect(strength() - empty).toBe(4 * small!);
+  keep([4, 0, 5, 12]);
+  expect(strength() - empty).toBe(small! + deep! + rare!);
+});

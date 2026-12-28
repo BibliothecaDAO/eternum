@@ -22,6 +22,7 @@ const rules: PlaceRules = {
   ...structures.place_rules.Some,
   gains: structures.nature_rules.Some.gains,
   pets: structures.pet_rules.Some,
+  fishStrengths: structures.fish_rules.Some.strengths_bps,
 };
 
 const realm = { game_id: 1, base: { category: 1 } } as Pick<NativeRows["Structure"], "game_id" | "base">;
@@ -84,7 +85,7 @@ it("gives each place its spot and each building its output on whole boards, as t
         row,
       })),
     );
-    const board = { radius, plots, pets };
+    const board = { radius, plots, pets, fish: [] };
     const collectionBps = collectionGain(rules, (1n << BigInt(kinds)) - 1n);
     for (const { spot, grown, rate, category, col, row } of nonEmpty(plots)) {
       const plot = { category, col, row };

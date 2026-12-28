@@ -47,7 +47,7 @@ export const BuildingCard = ({
 }) => {
   const { setup } = useGame();
   const tick = useCurrentDefaultTick();
-  useNativeRevision(["Building", "PlaceRules", "RealmResearch", "Pet", "PetsFreed"]);
+  useNativeRevision(["Building", "PlaceRules", "RealmResearch", "Pet", "PetsFreed", "PondFish"]);
   const ordersAllowed = useUIStore(canIssueOrders);
   const tree = useResearchTree(realm);
   const actions = useResearchActions(realm, onResearchPage);

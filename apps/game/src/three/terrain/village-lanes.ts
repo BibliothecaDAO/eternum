@@ -19,7 +19,6 @@ export interface VillagePlot extends HexCell {
   readonly facing: number;
   readonly boost: number;
   readonly affinity: number;
-  readonly fill: number;
   readonly pets: readonly VillagePet[];
   readonly paused: boolean;
   readonly full: boolean;

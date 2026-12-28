@@ -24,7 +24,6 @@ function town(radius: number) {
       facing: 0,
       boost: 0,
       affinity: 0,
-      fill: 0,
       pets: [],
     }));
   const village = createHexceptionVillage({
@@ -176,7 +175,6 @@ it("keeps all occupied Pastures in one batch and removes it when empty", () => {
   const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
   const occupied = plots.slice(0, 4).map((plot, i) => ({
     ...plot,
-    fill: 1,
     pets: Array.from({ length: 4 }, (_, j) => {
       const kind = 4 * i + j + 1;
       return { id: BigInt(kind), kind, looks: 0x80808080n };
