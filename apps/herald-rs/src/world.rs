@@ -130,13 +130,11 @@ fn snapshot_models(
     registry: &Registry,
     requested: &[String],
 ) -> Result<Vec<usize>, Refusal> {
-    let client: Vec<usize> = (0..registry.models.len())
-        .filter(|index| scope::is_client_model(&registry.models[*index].name))
-        .collect();
     let chosen: Vec<usize> = if requested.is_empty() {
-        client
+        models_that(registry, |model| scope::is_streamed(model, true))
     } else {
-        let available: HashSet<&str> = client
+        let answered = models_that(registry, scope::is_answered);
+        let available: HashSet<&str> = answered
             .iter()
             .map(|index| registry.models[*index].name.as_str())
             .collect();
@@ -152,25 +150,31 @@ fn snapshot_models(
                 missing.join(", ")
             )));
         }
-        client
+        answered
             .into_iter()
             .filter(|index| requested.contains(&registry.models[*index].name))
             .collect()
     };
+    Ok(by_streaming_priority(registry, chosen))
+}
+
+fn models_that(registry: &Registry, fit: fn(&str) -> bool) -> Vec<usize> {
+    (0..registry.models.len()).filter(|index| fit(&registry.models[*index].name)).collect()
+}
+
+fn by_streaming_priority(registry: &Registry, mut models: Vec<usize>) -> Vec<usize> {
     let rank = |index: &usize| {
         STREAMING_PRIORITY
             .iter()
             .position(|name| *name == registry.models[*index].name)
             .unwrap_or(STREAMING_PRIORITY.len())
     };
-    let mut ordered = chosen;
-    ordered.sort_by_key(rank);
-    Ok(ordered)
+    models.sort_by_key(rank);
+    models
 }
 
 pub fn review_rows<'a>(fold: &'a Fold, registry: &'a Registry, game: u32) -> Vec<(&'a str, Vec<&'a Arc<Row>>)> {
-    let models = snapshot_models(registry, &[]).unwrap_or_else(|_| unreachable!("every client model is available"));
-    models
+    by_streaming_priority(registry, models_that(registry, scope::is_answered))
         .into_iter()
         .map(|model| (&*registry.models[model].name, fold.game_rows(model, owner_of(registry, model, game)).collect()))
         .collect()

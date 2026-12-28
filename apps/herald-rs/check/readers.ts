@@ -18,6 +18,12 @@ import { releaseLine } from "../../../packages/core/src/test-support/releases";
 import { aspects } from "../../../packages/types/src/constants/aspects";
 import { RACE_POOL_LORDS } from "../../../packages/types/src/constants/race-rewards";
 import { seasonGameName } from "../../../packages/types/src/constants/seasons";
+import {
+  DASHBOARD_CONFIG,
+  loadDashboardData,
+  loadDirectory,
+  summarizeSnapshot,
+} from "../../game-docs/docs/utils/dashboard-data";
 import { PUBLIC_ROUTES } from "../../game-docs/docs/utils/public-data";
 import { readDeepAlerts } from "../../realms/server/deep-site-watch";
 import {
@@ -43,6 +49,11 @@ const GLORY = 10n ** 9n;
 const racer = { home: 7, owner: 0x77n, glory: 500n * GLORY, spent: 499n * GLORY };
 const world = { structures: 127_065, aspectHomes: 3_108, racers: 303 };
 const SEASON_ONE_RELEASE = 50;
+const raisedOnTheFirstDay = [
+  { aspect: 1, active: 3 },
+  { aspect: 2, active: 4 },
+];
+const RAISED = 7;
 
 function seasonLaunch(settled: boolean, release: number) {
   const { rules } = RELEASE_DEFINITIONS.get(release)! as { rules: { biome_climate_config: unknown } };
@@ -98,13 +109,16 @@ function finishedRace() {
   ];
 }
 
+const raisedArmies = () =>
+  raisedOnTheFirstDay.map(({ aspect, active }) => rowEvent("AspectActivity", ["1", String(aspect), "0"], { active }));
+
 const FIRST = 11;
 const REVIEW_WAIT_MS = 60_000;
 
 function seasonBlocks(release: number, race: () => ReturnType<typeof rowEvent>[]) {
   const timeline: [number, ReturnType<typeof rowEvent>[]][] = [
     ...Array.from({ length: FIRST }, (_, number): [number, []] => [season.start - 100 + number, []]),
-    [season.start, seasonLaunch(false, release)],
+    [season.start, [...seasonLaunch(false, release), ...raisedArmies()]],
     [season.start + 3_600, []],
     [season.end, []],
     [season.end + 1, [...seasonLaunch(true, release), ...race()]],
@@ -204,6 +218,7 @@ async function valueRelayReads(postgres: Postgres) {
   });
   deepStrictEqual(await jobs.run(), []);
   console.log("readers: a live Season 1 game gives neither shard job a failure nor work");
+  await assertDashboardOfRunningGame(herald.base);
 
   fake.setHead(FIRST + 2);
   await herald.untilConfirmed(FIRST + 2);
@@ -225,6 +240,7 @@ async function valueRelayReads(postgres: Postgres) {
     Structure: world.aspectHomes,
   });
   await assertSeasonOneResult(herald.base);
+  await assertDashboardCountInReview(herald.base);
   deepStrictEqual(await jobs.run(), []);
   strictEqual(jobs.settled.length, 1);
   assertPaidRacers(jobs.settled[0]!);
@@ -233,6 +249,26 @@ async function valueRelayReads(postgres: Postgres) {
   );
   await assertDocumentedRoutes(herald.base);
   await herald.stop("SIGTERM");
+}
+
+async function assertDashboardOfRunningGame(base: string) {
+  const fromHerald = async (url: string, init?: RequestInit) =>
+    url.startsWith(DASHBOARD_CONFIG.heraldUrl)
+      ? fetch(url.replace(DASHBOARD_CONFIG.heraldUrl, base), init)
+      : new Response(null, { status: 404 });
+  const { games, confirmed_block } = await loadDirectory(fromHerald);
+  const { activeToday } = await loadDashboardData(games[0]!, confirmed_block, fromHerald);
+  strictEqual(activeToday, RAISED);
+  console.log(`readers: the dashboard counts the ${RAISED} armies raised today in a running game`);
+}
+
+async function assertDashboardCountInReview(base: string) {
+  strictEqual(await servedStatus(`${base}/games/1/snapshot?models=AspectActivity`), 409);
+  const review = (await (await fetch(`${base}/games/1/review/snapshot`)).json()) as {
+    models: Parameters<typeof summarizeSnapshot>[0];
+  };
+  strictEqual(summarizeSnapshot(review.models, 0).activeToday, RAISED);
+  console.log(`readers: a finished game's review still holds the ${RAISED} armies raised on its first day`);
 }
 
 async function assertSeasonOneResult(base: string) {
