@@ -4,10 +4,13 @@ import { uniform } from "three/tsl";
 import gsap from "gsap";
 import { terrainHexToWorld, TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
 import type { TerrainVillage } from "./terrain-types";
+import { groundNoiseAt } from "./ground-noise";
 import { VILLAGE_GATE_ROAD } from "./village-lanes";
 
 const SIZE = 256;
 const FADE = 0.25;
+const WATER = 3;
+export const POND_DEPTH = 0.65;
 type Point = TerrainVillage["yards"][number];
 
 export class TerrainVillageMap {
@@ -38,6 +41,7 @@ export class TerrainVillageMap {
     this.texels.fill(0);
     this.plots(village.yards, 0);
     this.plots(village.fields, 2);
+    if (village.ponds) this.plots(village.ponds, WATER);
     for (const { from, to, width } of village.roads) this.stroke(from, to, width, 1);
     this.texture.needsUpdate = true;
     this.paving.value = village.paving >= RealmLevels.Kingdom ? 1 : 0;
@@ -63,7 +67,8 @@ export class TerrainVillageMap {
     const dx = (to.x - from.x) * scale;
     const dz = (to.z - from.z) * scale;
     const lengthSq = dx * dx + dz * dz;
-    const reach = (width + FADE) * scale;
+    const fade = channel === WATER ? POND_DEPTH : FADE;
+    const reach = (width + fade) * scale;
     const left = Math.max(0, Math.floor(x + Math.min(0, dx) - reach));
     const top = Math.max(0, Math.floor(z + Math.min(0, dz) - reach));
     const right = Math.min(SIZE - 1, x + Math.max(0, dx) + reach);
@@ -73,7 +78,13 @@ export class TerrainVillageMap {
         const t = lengthSq ? Math.max(0, Math.min(1, ((col - x) * dx + (row - z) * dz) / lengthSq)) : 0;
         const distance = Math.hypot(col - x - dx * t, row - z - dz * t);
         const at = (row * SIZE + col) * 4 + channel;
-        const strength = Math.min(255, Math.round(((reach - distance) * 255) / (2 * FADE * scale)));
+        let depth = reach - distance;
+        if (channel === WATER && Math.abs(depth - fade * scale) < 0.25 * scale) {
+          const u = col / scale,
+            v = row / scale;
+          depth += scale * (0.1 * groundNoiseAt(u * 3, v * 3) + 0.04 * groundNoiseAt(u * 6, v * 6));
+        }
+        const strength = Math.min(255, Math.round((depth * 255) / (2 * fade * scale)));
         this.texels[at] = Math.max(this.texels[at]!, strength);
       }
     }

@@ -52,7 +52,7 @@ import {
 } from "./terrain-water-node";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, TERRAIN_HEX_VERTICAL_SPACING } from "./terrain-coordinates";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
-import type { TerrainVillageMap } from "./terrain-village-map";
+import { POND_DEPTH, type TerrainVillageMap } from "./terrain-village-map";
 import { terrainBiomeTones, type TerrainGround } from "./terrain-palette";
 
 const GroundSurface = struct({
@@ -65,6 +65,7 @@ const GroundSurface = struct({
 });
 
 export interface GroundSurfaceInput {
+  ponds: boolean;
   biomeMap: Texture;
   villageMap: TerrainVillageMap | null;
   at: Node<"vec2">;
@@ -260,6 +261,7 @@ export function groundSurface(input: GroundSurfaceInput) {
     albedo.assign(mix(vec3(dot(albedo, LUMA)), albedo, mix(1.1, 0.95, highland)));
 
     const paved = float(0).toVar();
+    const pond = input.ponds ? float(0).toVar() : null;
     if (villageMap) {
       If(villageMap.paving.greaterThanEqual(0), () => {
         paved.assign(1);
@@ -273,18 +275,20 @@ export function groundSurface(input: GroundSurfaceInput) {
         const courtyard = smoothstep(0.6, 3.8, local.length()).oneMinus();
         glow.addAssign(vec3(0.1, 0.054, 0.012).mul(courtyard));
         const ground = texture(villageMap.texture, uv).level(float(0)).toVar();
+        if (pond) pond.assign(ground.a);
         If(max(ground.r, max(ground.g, ground.b)).greaterThan(0), () => {
           albedo.assign(villageGround(villageMap, at, ground, albedo));
         });
       });
     }
     const roughness = mix(input.roughness, 0.35, gloss).toVar();
-    if (input.sea && shore) washOver({ ...input.sea, at, pixel, shore, inland, albedo, slope, glow, roughness });
+    if (input.sea && shore) washOver({ ...input.sea, pond, at, pixel, shore, inland, albedo, slope, glow, roughness });
     return GroundSurface(albedo, slope.mul(input.top), roughness, glow.mul(input.top), paved, fromMiddle);
   })();
 }
 
 interface WashedGround {
+  pond: Node<"float"> | null;
   time: Node<"float">;
   air: WaterAir | null;
   at: Node<"vec2">;
@@ -298,6 +302,7 @@ interface WashedGround {
 }
 
 function washOver({
+  pond,
   time,
   air,
   at,
@@ -309,14 +314,24 @@ function washOver({
   glow,
   roughness,
 }: WashedGround): void {
+  const fresh = pond ? step(0.35, pond).toVar() : null;
+  if (pond && fresh) {
+    inland = mix(inland, pond.mul(-2 * POND_DEPTH).add(POND_DEPTH), fresh).toVar();
+    time = time.mul(mix(1, 0.65, fresh)).toVar();
+  }
   const depth = inland.negate().toVar();
   const foam = float(0).toVar();
   If(inland.greaterThan(-BORE_SEEN_FROM).and(inland.lessThan(WAVES_REACH_AT_MOST)), () => {
     const { answer } = strokes;
-    const shore: Shore = { inland, reach: answer.x, foam: answer.y, driesIn: answer.w };
+    const shore: Shore = {
+      inland,
+      reach: fresh ? mix(answer.x, 0.008, fresh) : answer.x,
+      foam: fresh ? mix(answer.y, 0.85, fresh) : answer.y,
+      driesIn: answer.w,
+    };
     const run = wash(at, shore, time, strokes.lateness);
     depth.assign(run.depth);
-    foam.assign(foamOf({ at, time, shore, run, pixel }));
+    foam.assign(foamOf({ at, time, shore, run: fresh ? { ...run, boreAt: mix(run.boreAt, -1, fresh) } : run, pixel }));
     const damp = smoothstep(shore.reach.mul(0.6), 0, inland).mul(0.6);
     const soaked = run.wet.mul(run.wet.oneMinus().mul(0.5).add(1)).max(damp).clamp(0, 1).toVar();
     const shines = smoothstep(0.35, 1, run.wet).mul(answer.z).toVar();
@@ -327,15 +342,16 @@ function washOver({
   });
   If(depth.greaterThan(0), () => {
     const water = waterOver({
+      pond: fresh,
       at,
       time,
       under: albedo,
       depth,
-      bed: unevenBed(strokes.bumps, depth),
+      bed: unevenBed(strokes.bumps, fresh ? depth.mul(mix(1, 1.35, fresh)) : depth),
       foam,
       air,
       pixel,
-      swell: strokes.swell,
+      swell: fresh ? strokes.swell.mul(mix(1, 0.3, fresh)) : strokes.swell,
     });
     const cover = water.cover.toVar();
     albedo.assign(mix(albedo, water.albedo, cover));

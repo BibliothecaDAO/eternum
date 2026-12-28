@@ -195,6 +195,7 @@ function createTerrainGroundMaterial(
     biomeMap,
     villageMap: mesh === "wildLand" ? null : villageMap,
     at,
+    ponds: mesh === "realmLand",
     meshTint: inputs.tint,
     top: inputs.top,
     landform: inputs.landform,

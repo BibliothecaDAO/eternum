@@ -3,6 +3,8 @@ import { Color } from "three/src/math/Color.js";
 
 import { BIOME_GROUND_TONES } from "./biome-ground-tones";
 
+export const FRESH_WATER = { shore: "#a5f2c9", shelf: "#36c5ac", deep: "#086c72" };
+
 export interface TerrainBiomeDescriptor {
   foliage: number;
   label: string;

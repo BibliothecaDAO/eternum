@@ -10,6 +10,7 @@ const REALM_SUPPORT_SOURCE_FILES = [
 
 const NATURE_SOURCE_FILES = [
   "src/three/structures/nature-kit.ts",
+  "src/three/terrain/terrain-palette.ts",
   "src/three/structures/realm-kit-primitives.ts",
   "src/three/structures/building-motion-material.ts",
   "src/three/structures/procgen-masonry-material.ts",
@@ -30,6 +31,13 @@ const RIFT_SOURCE_FILES = [
 
 export function proceduralModelSourceFiles(model) {
   if (model.startsWith("procedural:realm-support:")) return REALM_SUPPORT_SOURCE_FILES;
+  if (model === "procedural:nature:pond")
+    return [
+      ...NATURE_SOURCE_FILES,
+      "src/three/terrain/terrain-village-map.ts",
+      "src/three/terrain/terrain-ground-node.ts",
+      "src/three/terrain/terrain-water-node.ts",
+    ];
   if (model.startsWith("procedural:nature:")) return NATURE_SOURCE_FILES;
   if (model.startsWith("procedural:reward-tile:rift")) return RIFT_SOURCE_FILES;
   if (model.startsWith("procedural:reward-tile:")) return REWARD_TILE_SOURCE_FILES;

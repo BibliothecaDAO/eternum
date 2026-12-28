@@ -1,4 +1,5 @@
-import { TROOP_SKINS } from "@bibliothecadao/types";
+import { NATURE_PATHS } from "@/three/structures/nature-kit";
+import { BiomeType, TROOP_SKINS } from "@bibliothecadao/types";
 import * as T from "three";
 import { SIDE_HEX } from "@/tokens";
 import { carryTroopColors, loadClipTroopTemplate } from "@/three/characters/clip-troops/clip-troop-actor";
@@ -82,6 +83,7 @@ export async function renderModel(model: string, pixels = 384) {
       if (materials.every((material) => material.name === "Earth") || isGroundLight(part)) terrain.push(part);
     });
     for (const part of terrain) part.removeFromParent();
+    if (model === NATURE_PATHS.pond) object.add(await pondGround());
     const bounds = new T.Box3().setFromObject(object);
     const size = bounds.getSize(new T.Vector3());
     const center = bounds.getCenter(new T.Vector3());
@@ -161,4 +163,39 @@ function poseAtIdle(scene: T.Object3D, clips: T.AnimationClip[]) {
   mixer.clipAction(idle).play();
   mixer.update(0);
   scene.updateMatrixWorld(true);
+}
+
+async function pondGround() {
+  const { TerrainBiomeMap } = await import("@/three/terrain/terrain-biome-map");
+  const { TerrainVillageMap } = await import("@/three/terrain/terrain-village-map");
+  const { GroundLights } = await import("@/three/terrain/ground-lights");
+  const { createTerrainMaterials, REALM_TERRAIN_LOOK } = await import("@/three/terrain/terrain-material");
+  const biomes = new TerrainBiomeMap();
+  const village = new TerrainVillageMap();
+  const lights = new GroundLights();
+  const centre = { col: 0, row: 0 };
+  const pond = { x: 0, z: 0 };
+  biomes.write([{ ...centre, biome: BiomeType.Grassland }], centre);
+  village.write({ centre, gate: pond, paving: 0, roads: [], yards: [], fields: [], ponds: [pond] });
+  const { land, layer, layerRift, openSea } = createTerrainMaterials(
+    biomes.texture,
+    village,
+    lights,
+    REALM_TERRAIN_LOOK,
+  );
+  land.addEventListener("dispose", () => {
+    for (const resource of [layer, layerRift, openSea, biomes, village, lights]) resource.dispose();
+  });
+  const ground = new T.CircleGeometry(0.73, 48).rotateX(-Math.PI / 2);
+  for (const [name, size] of [
+    ["terrainTint", 3],
+    ["terrainClimate", 3],
+    ["terrainRoughness", 1],
+  ] as const) {
+    ground.setAttribute(
+      name,
+      new T.BufferAttribute(new Float32Array(ground.getAttribute("position").count * size).fill(1), size),
+    );
+  }
+  return new T.Mesh(ground, land);
 }

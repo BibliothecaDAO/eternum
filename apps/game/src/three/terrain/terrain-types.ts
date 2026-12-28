@@ -47,6 +47,7 @@ export interface TerrainVillage {
   roads: readonly { from: TerrainWorldCoordinate; to: TerrainWorldCoordinate; width: number }[];
   yards: readonly TerrainWorldCoordinate[];
   fields: readonly TerrainWorldCoordinate[];
+  ponds?: readonly TerrainWorldCoordinate[];
 }
 
 export interface TerrainPageRequest {

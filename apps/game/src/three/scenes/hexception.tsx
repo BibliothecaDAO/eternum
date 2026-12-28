@@ -440,6 +440,8 @@ export default class HexceptionScene extends HexagonScene {
       useUIStore.subscribe(
         (state) => state.previewBuilding,
         (building, previous) => {
+          if (building?.type === BuildingType.Pond || previous?.type === BuildingType.Pond)
+            this.paintVillage(building, false);
           if (!!building !== !!previous) {
             this.applyPlotLook();
             this.interactiveHexManager.renderAllHexes();
@@ -1462,11 +1464,18 @@ export default class HexceptionScene extends HexagonScene {
   private applyRealmGround(): void {
     const ground = realmGroundOf(this.buildings, this.structureStage);
     this.village = { ...createHexceptionVillage(ground), boardRadius: ground.boardRadius };
-    this.proceduralTerrain.writeVillage(
-      this.village,
+    this.paintVillage(
+      useUIStore.getState().previewBuilding,
       this.newRingRadius !== null && !useWorldAppearanceStore.getState().reducedMotion,
     );
     this.peopleVillage();
+  }
+
+  private paintVillage(preview: PreviewBuilding | null, animate: boolean) {
+    if (!this.village) return;
+    const ponds = this.buildings.filter((b) => b.category === BuildingType.Pond).map(plotOf);
+    if (preview?.type === BuildingType.Pond) ponds.push(...preview.plots);
+    this.proceduralTerrain.writeVillage({ ...this.village, ponds: ponds.map(localHexPosition) }, animate);
   }
 
   private peopleVillage(life = this.readShownVillageLife()): void {
