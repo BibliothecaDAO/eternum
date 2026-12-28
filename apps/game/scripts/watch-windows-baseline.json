@@ -4,6 +4,7 @@
   "apps/game/scripts/client-playtest/frames.mjs": 1,
   "apps/game/scripts/client-playtest/player-screens.mjs": 1,
   "apps/game/scripts/client-playtest/probe.js": 2,
+  "apps/game/scripts/client-playtest/steps/actions.mjs": 1,
   "apps/game/scripts/client-playtest/steps/day-turn.mjs": 1,
   "apps/game/scripts/client-playtest/steps/lab-deep.mjs": 1,
   "apps/game/scripts/client-playtest/steps/lab.mjs": 1,

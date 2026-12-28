@@ -1148,7 +1148,6 @@ async function fishAtJetty({ browser, base, devTools }, full = false) {
     return true;
   };
   if (!(await phase("ready"))) return { seen };
-  await watchFor(850);
   const x = Math.round(VIEWPORT.width / 2),
     y = Math.round(VIEWPORT.height / 2);
   const press = (down) =>
@@ -1165,11 +1164,11 @@ async function fishAtJetty({ browser, base, devTools }, full = false) {
           touchPoints: down ? [{ x, y }] : [],
         });
   await press(true);
+  await watchFor(850);
   if (!(await phase("aiming"))) {
     await press(false);
     return { seen };
   }
-  await watchFor(850);
   await press(false);
   if (!(await phase("waiting")) || !(await phase("nibble", 5000)) || !(await phase("bite", 6000))) return { seen };
   browser.tap([0, 0]);
