@@ -30,6 +30,7 @@ const realmView = ({ store }: Fixture) => {
   const scene = Object.assign(Object.create(HexceptionScene.prototype), {
     game: { store },
     state: { structureEntityId: REALM, setSelectedBuildingHex: () => {} },
+    playerStructures: [],
     shownRealmId: REALM,
     shownRealmBuildingsScoped: true,
     activeRealmGeneration: 0,
@@ -42,6 +43,8 @@ const realmView = ({ store }: Fixture) => {
     lastRealmKey: `${REALM_TILE.col},${REALM_TILE.row}`,
     hexceptionRadius: 4,
     shownMapHexes: new Set(),
+    mode: { id: "frontier", ui: { showBuildMenus: true } },
+    highlights: [],
     words: { drop: () => {}, hide: () => {} },
     buildingInstances: new Map(),
     wonderAuras: new Map(),

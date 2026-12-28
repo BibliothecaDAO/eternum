@@ -857,6 +857,7 @@ export default class HexceptionScene extends HexagonScene {
     await settledWithinVisibleTime(this.localPresentation, "The realm view's grid");
     if (!this.isEntered || this.destroyed) return;
     this.reconcileAllBuildingInstances(this.tileManager.structureType());
+    this.showBuildSign();
     usePlayRouteReadinessStore.getState().markHexReady(getCurrentPlayRouteBootToken());
   }
 
@@ -991,11 +992,7 @@ export default class HexceptionScene extends HexagonScene {
       return;
     }
 
-    const normalizedCoords = { col: hexCoords.col, row: hexCoords.row };
-
-    const account = useAccountStore.getState().account;
-    const holdsShownRealm = this.playerStructures.some((structure) => structure.entityId === this.shownRealmId);
-    const canConstruct = !!account && holdsShownRealm && canIssueOrders() && actNowRefusal() === null;
+    const canConstruct = this.canConstruct();
     if (canConstruct && useUIStore.getState().previewBuilding === null) {
       const pet = this.walkers.pets.underPointer(this.raycaster.ray);
       if (pet !== undefined) {
@@ -1004,6 +1001,18 @@ export default class HexceptionScene extends HexagonScene {
         return;
       }
     }
+    this.selectPlot(hexCoords, canConstruct);
+  }
+
+  private canConstruct(): boolean {
+    const account = useAccountStore.getState().account;
+    const holdsShownRealm = this.playerStructures.some((structure) => structure.entityId === this.shownRealmId);
+    return !!account && holdsShownRealm && canIssueOrders() && actNowRefusal() === null;
+  }
+
+  private selectPlot(hexCoords: HexPosition, canConstruct: boolean): void {
+    const normalizedCoords = { col: hexCoords.col, row: hexCoords.row };
+
     if (BUILDINGS_CENTER[0] === hexCoords.col && BUILDINGS_CENTER[1] === hexCoords.row) {
       const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
 
@@ -1362,7 +1371,7 @@ export default class HexceptionScene extends HexagonScene {
       canIssueOrders();
     const plot = available && nearestPlot(this.highlights);
     if (!plot) return this.words.drop(BUILD_SIGN);
-    const press = () => this.onHexagonClick(plot);
+    const press = () => this.selectPlot(plot, this.canConstruct());
     const at = this.interactiveHexManager.surfacePosition(plot).clone();
     at.x += builderOffset.x;
     at.z += builderOffset.z;

@@ -4,7 +4,10 @@ import gsap from "gsap";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const { configManager, TileManager } = await import("@bibliothecadao/eternum");
+const { useUIStore } = await import("@/hooks/store/use-ui-store");
+const { useAccountStore } = await import("@/hooks/store/use-account-store");
+const faces = await import("../utils/labels/hex-hover-label");
+const { configManager, TileManager, setBlockTimestampSource } = await import("@bibliothecadao/eternum");
 
 const { createCameraTransitionState } = await import("./hexagon-scene-camera-transition");
 const { createRendererRouteRuntime } = await import("../renderer-route-runtime");
@@ -41,6 +44,8 @@ const realmView = () => {
     shownRealmId: REALM.entityId,
     playerStructures: [REALM],
     structureIndex: 0,
+    mode: { id: "frontier", ui: { showBuildMenus: true } },
+    highlights: [],
     words: { drop: () => {}, hide: () => {} },
     isInitialized: true,
     lastRealmKey: "5,5",
@@ -115,6 +120,45 @@ afterEach(() => {
   gsap.globalTimeline.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it("restores Build on returning to the same Realm and opens its plot even with a pet under the last tap", async () => {
+  view = realmView();
+  await view.setUp();
+  const scene = view.scene;
+  const plot = { col: BUILDINGS_CENTER[0] - 1, row: BUILDINGS_CENTER[1] };
+  const face = vi.spyOn(faces, "buildFace");
+  const tap = vi.fn(() => 81n);
+  vi.spyOn(configManager, "isGameOver").mockReturnValue(false);
+  vi.spyOn(configManager, "getDevModeConfig").mockReturnValue({ dev_mode_on: true } as never);
+  const oldAccount = useAccountStore.getState().account;
+  const previous = useUIStore.getState();
+  setBlockTimestampSource(() => 0);
+  try {
+    useAccountStore.setState({ account: { address: "0x1" } as never });
+    Object.assign(scene, {
+      state: previous,
+      highlights: [plot],
+      interactiveHexManager: { surfacePosition: () => new Vector3() },
+      walkers: { pets: { underPointer: tap } },
+    });
+    scene.words.say = vi.fn();
+    previous.setSelectedBuildingHex({ structureId: REALM.entityId, innerCol: plot.col, innerRow: plot.row });
+    scene.onSwitchOff();
+    await scene.setup();
+    const press = face.mock.calls.at(-1)![1];
+    press();
+    expect(tap).not.toHaveBeenCalled();
+    expect(useUIStore.getState().selectedBuildingHex).toEqual({
+      structureId: REALM.entityId,
+      innerCol: plot.col,
+      innerRow: plot.row,
+    });
+  } finally {
+    useUIStore.setState(previous);
+    useAccountStore.setState({ account: oldAccount });
+    setBlockTimestampSource(null);
+  }
 });
 
 it("changes the Castle hearth on visiting a Village and clears it at an unlit structure", async () => {
