@@ -40,6 +40,7 @@ import {
 } from "./hexception-terrain";
 import type { VillageLife, WalkableVillage } from "@/three/terrain/village-lanes";
 import { VillageWalkers } from "@/three/terrain/village-walkers";
+import { pressWaitingPet } from "@/sync/waiting-pet";
 import { changesVillageLife, readVillageLife } from "@/three/scenes/realm-village-life";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
@@ -107,6 +108,7 @@ import {
   buildableRadius,
   BuildingSystemUpdate,
   NEUTRAL_BIOME_CLIMATE,
+  nearestPlot,
   StructureProgress,
   getBlockTimestamp,
   isExpeditionRealm,
@@ -152,7 +154,6 @@ import {
   resourceName,
 } from "@bibliothecadao/types";
 import gsap from "gsap";
-import { firstBuildPlot } from "./hexception-first-build-plot";
 import {
   AnimationClip,
   AnimationMixer,
@@ -168,7 +169,7 @@ import {
 } from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { SceneName } from "../types";
-import { localCameraMaxDistance } from "./local-camera-reach";
+import { holdRealmPan, localCameraMaxDistance } from "./local-camera-reach";
 import { SelectedHexManager } from "../managers/selected-hex-manager";
 import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
@@ -362,8 +363,25 @@ export default class HexceptionScene extends HexagonScene {
   private shownRealmBuildingsScoped = true;
   private readonly localZoomPersistDebounceMs = 500;
   private localZoomPersistTimeout: ReturnType<typeof setTimeout> | null = null;
+  private readonly previousTarget = new Vector3();
+  private readonly releaseMouseDrag = () => this.releasePlotDrag();
+  private releasePlotDrag() {
+    if (this.dragFrom === null) return;
+    this.dragFrom = null;
+    this.controls.enablePan = true;
+  }
+
   private readonly handleLocalZoomControlsChange = () => {
     if (this.sceneManager.getCurrentScene() !== SceneName.Hexception) return;
+    if (this.isEntered && !this.cameraOwnedByFlight && !this.isCameraTransitionInProgress()) {
+      holdRealmPan(
+        this.camera.position,
+        this.controls.target,
+        this.previousTarget,
+        buildableRadius(this.structureStage),
+        this.camera,
+      );
+    }
     // A wheel zooms through the controls alone: the fog and far plane follow it here, as a pinch's do.
     this.syncDistanceVisuals();
     // Programmatic camera transitions (scene entry, camera-view resets) must
@@ -396,6 +414,7 @@ export default class HexceptionScene extends HexagonScene {
     this.storeUnsubscribes.push(useWorldAppearanceStore.subscribe(() => this.applyAmbienceAppearance()));
     this.storeUnsubscribes.push(this.game.store.subscribe((changes) => this.answerFactChanges(changes)));
 
+    this.inputManager.placement = () => useUIStore.getState().previewBuilding;
     this.inputManager.addListener("contextmenu", () => {
       this.clearBuildingMode();
     });
@@ -421,7 +440,14 @@ export default class HexceptionScene extends HexagonScene {
     this.storeUnsubscribes.push(
       useUIStore.subscribe(
         (state) => state.previewBuilding,
-        (building) => {
+        (building, previous) => {
+          if (building?.type === BuildingType.Pond || previous?.type === BuildingType.Pond)
+            this.paintVillage(building, false);
+          if (!!building !== !!previous) {
+            this.applyPlotLook();
+            this.interactiveHexManager.renderAllHexes();
+            this.walkers.showBuilder(building ? undefined : nearestPlot(this.highlights));
+          }
           if (building) {
             this.interactiveHexManager.setAuraVisibility(false);
             this.pinnedPlots = building.plots;
@@ -477,6 +503,7 @@ export default class HexceptionScene extends HexagonScene {
 
     // Persist the player's interactive zoom once it settles (debounced).
     this.controls.addEventListener("change", this.handleLocalZoomControlsChange);
+    this.controls.addEventListener("end", this.releaseMouseDrag);
 
     // Apply zoom-preference changes coming from the settings UI while this scene is active.
     this.storeUnsubscribes.push(
@@ -796,7 +823,13 @@ export default class HexceptionScene extends HexagonScene {
 
     // The castle's level sets how far the camera may pull back: every plot it reaches fits on the screen.
     this.updateCastleLevel();
-    this.controls.enablePan = false;
+    this.controls.enablePan = true;
+    this.controls.enableRotate = false;
+    if (this.controls.enableDamping) {
+      this.controls.enableDamping = false;
+      this.controls.update();
+      this.controls.enableDamping = true;
+    }
     this.controls.enableZoom = true;
     this.controls.zoomToCursor = false;
 
@@ -819,6 +852,7 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   onSwitchOff(_nextSceneName?: SceneName) {
+    this.releasePlotDrag();
     this.isEntered = false;
     this.state.setSelectedBuildingHex(null);
     // Capture a zoom still waiting on its debounce so quick scene switches keep it.
@@ -840,6 +874,7 @@ export default class HexceptionScene extends HexagonScene {
     this.words.dispose();
 
     this.controls.removeEventListener("change", this.handleLocalZoomControlsChange);
+    this.controls.removeEventListener("end", this.releaseMouseDrag);
     this.cancelPendingLocalZoomPersist();
 
     // Clean up building update subscription
@@ -900,9 +935,14 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   protected onHexagonPress(hexCoords: HexPosition | null): void {
-    const choosing = useUIStore.getState().previewBuilding !== null;
-    this.dragFrom = choosing && hexCoords && this.isFreePlot(hexCoords) ? hexCoords : null;
+    const placing = hexCoords && this.pinnedPlots.some((plot) => isSamePlot(plot, hexCoords));
+    this.dragFrom = placing && this.isFreePlot(hexCoords) ? hexCoords : null;
+    this.controls.enablePan = this.dragFrom === null;
     this.dragging = false;
+  }
+
+  protected override endTouchNavigation(): void {
+    this.releasePlotDrag();
   }
 
   protected onHexagonDrag(hexCoords: HexPosition): void {
@@ -947,6 +987,14 @@ export default class HexceptionScene extends HexagonScene {
     const account = useAccountStore.getState().account;
     const holdsShownRealm = this.playerStructures.some((structure) => structure.entityId === this.shownRealmId);
     const canConstruct = !!account && holdsShownRealm && canIssueOrders() && actNowRefusal() === null;
+    if (canConstruct && useUIStore.getState().previewBuilding === null) {
+      const pet = this.walkers.pets.underPointer(this.raycaster.ray);
+      if (pet !== undefined) {
+        const result = pressWaitingPet(pet);
+        if (!result.sent) this.walkers.pets.refused(result.plot);
+        return;
+      }
+    }
     if (BUILDINGS_CENTER[0] === hexCoords.col && BUILDINGS_CENTER[1] === hexCoords.row) {
       const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
 
@@ -999,7 +1047,10 @@ export default class HexceptionScene extends HexagonScene {
     // Always clear the tooltip first to prevent it from persisting when other elements overlap
     useTooltipStore.getState().setTooltip(null);
 
-    if (hex === null || useUIStore.getState().detailsOpen) {
+    const near =
+      !!hex && !useUIStore.getState().detailsOpen && this.walkers.pets.underPointer(this.raycaster.ray) !== undefined;
+    this.walkers.pets.approach(near);
+    if (near || hex === null || useUIStore.getState().detailsOpen) {
       this.clearHoverLabel();
       return;
     }
@@ -1180,12 +1231,12 @@ export default class HexceptionScene extends HexagonScene {
     if (!this.ownsRealmGeneration(realmGeneration)) return;
 
     this.buildings = reconciliation.buildings;
-    this.applyRealmGround();
 
     const key = buildingKey(reconciliation.position);
     runWithFrameWorkOwner("scene:hexception:building", () => {
       const latestBuilding = this.buildings.find((building) => buildingKey(building) === key);
       this.updateBuildingHighlight(reconciliation.position, Boolean(latestBuilding));
+      this.applyRealmGround();
       const action = this.reconcileBuildingInstance(
         reconciliation.position,
         latestBuilding,
@@ -1294,7 +1345,7 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private lessonPlot(): HexPosition | null {
-    const plot = useUIStore.getState().wantedBuild === null ? null : firstBuildPlot(this.highlights);
+    const plot = (useUIStore.getState().wantedBuild !== null && nearestPlot(this.highlights)) || null;
     return plot && this.pinnedPlots.some((pinned) => isSamePlot(pinned, plot)) ? null : plot;
   }
 
@@ -1374,7 +1425,7 @@ export default class HexceptionScene extends HexagonScene {
 
   private applyPlotLook(): void {
     const look = plotLookOn(this.localBiome(this.centerColRow[0], this.centerColRow[1]));
-    this.interactiveHexManager.applyPlotLook(look);
+    this.interactiveHexManager.applyPlotLook(look, useUIStore.getState().previewBuilding !== null);
   }
 
   /** The terrain page request for the laid-out cells: only a cell with a building gets the packed structure pad. */
@@ -1414,14 +1465,25 @@ export default class HexceptionScene extends HexagonScene {
   private applyRealmGround(): void {
     const ground = realmGroundOf(this.buildings, this.structureStage);
     this.village = { ...createHexceptionVillage(ground), boardRadius: ground.boardRadius };
-    this.proceduralTerrain.writeVillage(this.village);
+    this.paintVillage(
+      useUIStore.getState().previewBuilding,
+      this.newRingRadius !== null && !useWorldAppearanceStore.getState().reducedMotion,
+    );
     this.peopleVillage();
+  }
+
+  private paintVillage(preview: PreviewBuilding | null, animate: boolean) {
+    if (!this.village) return;
+    const ponds = this.buildings.filter((b) => b.category === BuildingType.Pond).map(plotOf);
+    if (preview?.type === BuildingType.Pond) ponds.push(...preview.plots);
+    this.proceduralTerrain.writeVillage({ ...this.village, ponds: ponds.map(localHexPosition) }, animate);
   }
 
   private peopleVillage(life = this.readShownVillageLife()): void {
     if (!life || !this.village) return;
     this.villageLifeRead = lifeSignature(life);
-    this.walkers.update(this.village, life, this.village.boardRadius);
+    this.walkers.update(this.village, life, this.village.boardRadius, nearestPlot(this.highlights));
+    if (useUIStore.getState().previewBuilding !== null) this.walkers.showBuilder(undefined);
   }
 
   private readShownVillageLife(): VillageLife | undefined {
@@ -1440,7 +1502,9 @@ export default class HexceptionScene extends HexagonScene {
 
   private stepVillage(deltaTime: number): void {
     this.pokes.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);
-    this.walkers.step(deltaTime);
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    const pixelsPerUnit = (window.innerHeight * this.camera.projectionMatrix.elements[5]) / (2 * distance);
+    this.walkers.step(deltaTime, pixelsPerUnit);
     this.sinceVillageRead += deltaTime;
     if (this.sinceVillageRead < VILLAGE_READ_SECONDS) return;
     this.sinceVillageRead = 0;
@@ -2192,7 +2256,9 @@ function realmGroundOf(
     castle,
     boardRadius: buildableRadius(stage),
     paving: Math.min(3, Math.max(0, Number(stage))),
-    built: raised.map(plotOf).filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
+    built: raised
+      .map((building) => ({ ...plotOf(building), facing: building.facing }))
+      .filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
     paved: raised.filter((building) => !isFarm(building)).map(plotOf),
     wild: buildings.filter(({ category }) => isNaturePlace(category)).map(plotOf),
   };

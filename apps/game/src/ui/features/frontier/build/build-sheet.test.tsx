@@ -332,10 +332,13 @@ describe("the build sheet", () => {
     expect(ghost()).toMatchObject({ type: BuildingType.ResourceWheat, plots: [plot], facing: 1 });
     pressR();
     expect(ghost()?.facing).toBe(2);
-    for (let press = 0; press < 5; press++) pressR();
+    act(() => ghost()?.turn?.(-3));
+    expect(ghost()?.facing).toBe(5);
+    act(() => ghost()?.turn?.(2));
     expect(ghost()?.facing).toBe(1);
     pick("Pond");
     expect(turn()).toBeUndefined();
+    expect(ghost()?.turn).toBeUndefined();
     pressR();
     expect(ghost()).toMatchObject({ type: BuildingType.Pond, plots: [plot], facing: 0 });
     pick("Farm");
@@ -454,6 +457,18 @@ describe("the build sheet", () => {
     expect(namesIn(sheet.host)).toEqual([]);
     expect(sheet.build()?.disabled).toBe(false);
     act(() => buttonSeen(sheet.host, words.places.allBuildings)!.click());
+    expect(namesIn(sheet.host, '[aria-pressed="true"]')).toEqual(["Farm"]);
+    sheet.close();
+  });
+
+  it("opens on the building the plot was chosen for", () => {
+    const { store, realm } = realmBoard(RealmLevels.Empire);
+    useUIStore
+      .getState()
+      .setSelectedBuildingHex({ structureId: 7, innerCol: 11, innerRow: 10, build: BuildingType.Pasture });
+    const sheet = open(store, realm);
+    expect(namesIn(sheet.host, '[aria-pressed="true"]')).toEqual(["Pasture"]);
+    act(() => sheet.card("Farm").click());
     expect(namesIn(sheet.host, '[aria-pressed="true"]')).toEqual(["Farm"]);
     sheet.close();
   });

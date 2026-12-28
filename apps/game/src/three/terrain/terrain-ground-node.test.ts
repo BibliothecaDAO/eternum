@@ -108,9 +108,12 @@ describe("WebGL fallback terrain fragment shaders", () => {
     const readings = (shader: string) => shader.match(/= \w+\( [^;]*, 1\.0, 1 \);/g) ?? [];
     const biomeReads = (shader: string) => shader.match(/texelFetch\(/g) ?? [];
 
-    expect(readings(map!)).toHaveLength(6);
+    expect(readings(map!)).toHaveLength(4);
     expect(readings(wild!)).toHaveLength(3);
-    expect(biomeReads(map!).length - biomeReads(wild!).length).toBe(1);
+    const filteredReads = (shader: string) => shader.match(/textureLod\(/g)?.length ?? 0;
+    expect(filteredReads(map!) - filteredReads(wild!)).toBe(1);
+    expect(filteredReads(realm!)).toBe(filteredReads(map!));
+    expect(biomeReads(map!)).toHaveLength(biomeReads(wild!).length);
     expect(biomeReads(realm!)).toHaveLength(biomeReads(map!).length);
     expect(realm!.length).toBeLessThan(map!.length * 0.9);
   });

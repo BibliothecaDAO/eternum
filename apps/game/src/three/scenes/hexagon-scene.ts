@@ -154,7 +154,7 @@ export abstract class HexagonScene {
     protected controls: MapControls,
     protected game: SetupResult,
     private mouse: Vector2,
-    private raycaster: Raycaster,
+    protected readonly raycaster: Raycaster,
     protected sceneManager: SceneManager,
   ) {
     this.initializeScene();

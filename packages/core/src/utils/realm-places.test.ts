@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
-import { petsToHouse, type PlaceRules, type RealmBoard, waitingPet } from "./realm-places";
+import { afterMoves, freeRoom, petsToHouse, type PlaceRules, type RealmBoard, waitingPet } from "./realm-places";
 
 const pet = (id: bigint, strengthBps: number, col = 0) => ({ id, kind: 1, looks: 0n, strengthBps, col, row: col });
 const board = (pets: RealmBoard["pets"]): RealmBoard => ({ radius: 3, plots: [], pets, fish: [] });
@@ -43,4 +43,16 @@ it("leaves the housed pets where they are however strong the ones that wait, and
   const full = [...housedIn(FIRST, [1n, 2n, 3n, 4n]), ...housedIn(SECOND, [5n, 6n, 7n, 8n])];
   expect(roomsFrom(FIRST, [...full, pet(9n, 900)])).toEqual([]);
   expect(roomsFrom(FIELD, [pet(9n, 900)])).toEqual([]);
+});
+
+it("finds the first room free in any Pasture, counting a pet on its way as already there", () => {
+  const plots = [FIELD, FIRST, SECOND];
+  const three = { ...board([...housedIn(FIRST, [1n, 2n, 3n]), pet(9n, 900)]), plots };
+  const first = { col: FIRST.col, row: FIRST.row };
+  const second = { col: SECOND.col, row: SECOND.row };
+  expect(freeRoom(rules, three)).toEqual(first);
+  const coming = afterMoves(three, [{ id: 9n, pasture: first }]);
+  expect(freeRoom(rules, coming)).toEqual(second);
+  expect(freeRoom(rules, { ...coming, plots: [FIELD, FIRST] })).toBeUndefined();
+  expect(freeRoom(rules, { ...three, plots: [FIELD] })).toBeUndefined();
 });

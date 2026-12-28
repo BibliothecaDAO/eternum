@@ -5,6 +5,7 @@ import {
   placesGain,
   readPlaceRules,
   readRealmBoard,
+  realmAspect,
   waitingPet,
   type RealmPet,
   ResourceManager,
@@ -18,7 +19,7 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import { BUILDINGS_CENTER, type HexPosition, type ResourcesIds } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, getProducedResource, type HexPosition, type ResourcesIds } from "@bibliothecadao/types";
 
 import type { VillageLife } from "../terrain/village-lanes";
 
@@ -51,8 +52,11 @@ export const readVillageLife = (
   const board = readRealmBoard(store, realm);
   const waiting = waitingPet(board);
   return {
+    realmId: safeInteger(realm.entity_id),
+    aspect: realmAspect(store, realm),
     waiting: waiting && appearance(waiting),
     plots: buildings.filter(isOnPlot).map(({ col, row, category, facing, paused }) => {
+      const made = getProducedResource(category);
       const plot = { col, row, category };
       return {
         col,
@@ -60,6 +64,7 @@ export const readVillageLife = (
         category,
         facing,
         paused,
+        producing: !paused && made !== undefined && stores.isProducingAt(made, now),
         boost: placesAround(rules, board, plot).reduce((sum, around) => sum + placesGain(rules, around), 0),
         affinity: placeLiking(rules, board, plot),
         pets: board.pets.filter((pet) => isSamePlot(pet, plot)).map(appearance),

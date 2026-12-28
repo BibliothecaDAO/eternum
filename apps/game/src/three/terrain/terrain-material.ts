@@ -15,6 +15,7 @@ import {
   mix,
   normalLocal,
   output,
+  positionGeometry,
   positionLocal,
   positionWorld,
   smoothstep,
@@ -195,6 +196,8 @@ function createTerrainGroundMaterial(
     biomeMap,
     villageMap: mesh === "wildLand" ? null : villageMap,
     at,
+    realm: mesh === "realmLand",
+    biomeAt: mesh === "realmLand" ? positionGeometry.xz : at,
     meshTint: inputs.tint,
     top: inputs.top,
     landform: inputs.landform,
@@ -219,7 +222,14 @@ function createTerrainGroundMaterial(
       : ground;
   material.roughnessNode = surface.get("roughness") as Node<"float">;
   material.emissiveNode = mesh === "land" ? withSpireStone(glow, inputs.stone, (stone) => stone.glow) : glow;
-  layOnTheGround(material, groundLights, albedo, slope);
+  let haze: Node<"float"> | undefined;
+  if (mesh === "realmLand") {
+    const radial = at.sub(villageMap.centre);
+    const stretch = smoothstep(18, 24, radial.length()).mul(5);
+    material.positionNode = positionLocal.add(vec3(radial.x, 0, radial.y).mul(stretch));
+    haze = smoothstep(16, 60, radial.length()).mul(0.65);
+  }
+  layOnTheGround(material, groundLights, albedo, slope, haze);
   return material;
 }
 
@@ -260,8 +270,10 @@ function layOnTheGround(
   groundLights: GroundLights,
   albedo: Node<"vec3">,
   slope: Node<"vec2">,
+  haze?: Node<"float">,
 ): void {
-  material.outputNode = output.add(vec4(groundLightPool(albedo, atCorners(groundLights.at(positionWorld))), 0));
+  const lit = output.add(vec4(groundLightPool(albedo, atCorners(groundLights.at(positionWorld))), 0));
+  material.outputNode = haze ? mix(lit, vec4(0.72, 0.78, 0.71, 1), haze) : lit;
   material.normalNode = transformNormalToView(normalLocal.add(vec3(slope.x.negate(), 0, slope.y.negate())).normalize());
 }
 

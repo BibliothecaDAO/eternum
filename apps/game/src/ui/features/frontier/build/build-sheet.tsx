@@ -18,7 +18,7 @@ import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/
 import { DEEP_PAYOUT_MODELS, getRealmInfo, readPlaceRules } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, formatAmount, formatRate, getNeighborHexes, type HexPosition } from "@bibliothecadao/types";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { realmStock } from "../hud/army-order";
@@ -74,9 +74,10 @@ export const BuildSheet = ({
     [realm, facts, tick, listOpen],
   );
   const [picked, setPicked] = useState<BuildingType | null>(null);
+  const askedBuild = useUIStore((state) => state.selectedBuildingHex?.build);
   const wantedBuild = useUIStore((state) => state.wantedBuild);
   const sent = useInFlight("plot", plotKey(realmId, plot));
-  const wanted = picked ?? sent?.type ?? wantedBuild;
+  const wanted = picked ?? sent?.type ?? askedBuild ?? wantedBuild;
   const option = options?.find((candidate) => candidate.category === wanted);
   const sending = sent !== undefined;
   const [turned, setTurned] = useState(0);
@@ -84,8 +85,12 @@ export const BuildSheet = ({
   const rules = readPlaceRules(facts.store, realm.game_id);
   const turns = option !== undefined && facesASide(rules, option.category);
   const facing = turns ? (sent?.facing ?? turned) : 0;
-  const turn =
-    turns && !sending ? () => setTurned((facing + 1) % getNeighborHexes(plot.col, plot.row).length) : undefined;
+  const sides = getNeighborHexes(plot.col, plot.row).length;
+  const turnBy = useCallback(
+    (steps: number) => setTurned((current) => (current + (steps % sides) + sides) % sides),
+    [sides],
+  );
+  const turn = turns && !sending ? () => turnBy(1) : undefined;
   useTurnKey(turn);
   const mode = useGameModeConfig();
   const names = usePlayerNames();
@@ -101,7 +106,9 @@ export const BuildSheet = ({
         : readPlotEffect(facts.store, realm, { col: plot.col, row: plot.row, category }, tick),
     [facts, realm, plot.col, plot.row, category, tick],
   );
-  useBuildingGhost(option && { type: option.category, plots: [plot], facing, effect: effect?.ghost });
+  useBuildingGhost(
+    option && { type: option.category, plots: [plot], facing, turn: turn ? turnBy : undefined, effect: effect?.ghost },
+  );
 
   // Until the realm's research is known, no building's tier or price is.
   if (!options) return null;

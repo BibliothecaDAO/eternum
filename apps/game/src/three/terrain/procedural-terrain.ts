@@ -1,5 +1,5 @@
 import type { EtherealLayer } from "@bibliothecadao/eternum";
-import type { HexPosition, LayerPlace } from "@bibliothecadao/types";
+import type { LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
 import type { BlitzEdgeUniforms } from "./blitz-edge";
 import { layerOfSurface } from "./layer-biomes";
@@ -158,7 +158,6 @@ export class ProceduralTerrain {
   private surfacePresentation: "world" | "ethereal" = "world";
   private readonly biomeMap = new TerrainBiomeMap();
   private readonly villageMap = new TerrainVillageMap();
-  private villageOrigin: HexPosition | null = null;
   readonly groundLights = new GroundLights();
   private propLod: TerrainPropLod = "near";
   private propView: TerrainPropView | null = null;
@@ -673,12 +672,11 @@ export class ProceduralTerrain {
     const allCells = [...cells, ...halo];
     this.biomeMap.write(allCells, preparedPage.origin);
     this.biomeMap.writeLayers(allCells, preparedPage.origin, mapCenter, climate);
-    this.villageMap.write(undefined, preparedPage.origin);
-    this.villageOrigin = preparedPage.origin;
+    this.villageMap.write(undefined);
   }
 
-  public writeVillage(village: TerrainVillage): void {
-    if (this.villageOrigin) this.villageMap.write(village, this.villageOrigin);
+  public writeVillage(village: TerrainVillage, animate: boolean): void {
+    this.villageMap.write(village, animate);
   }
 
   private installPageGeometry(preparedPage: PreparedTerrainPage, presented: PresentedTerrainPage): void {

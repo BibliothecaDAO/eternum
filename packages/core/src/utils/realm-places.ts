@@ -216,6 +216,18 @@ export const petsToHouse = (rules: PlaceRules, board: RealmBoard, place: Standin
     .map(({ id }, index) => ({ id, pasture: freeRooms[index]! }));
 };
 
+export const afterMoves = (board: RealmBoard, moves: readonly PetMove[]): RealmBoard => ({
+  ...board,
+  pets: board.pets.map((pet) => ({ ...pet, ...moves.find(({ id }) => id === pet.id)?.pasture })),
+});
+
+export const freeRoom = (rules: PlaceRules, board: RealmBoard): HexPosition | undefined => {
+  const pasture = board.plots.find(
+    (plot) => plot.category === nativeResearchConstants.PASTURE && petsIn(board, [plot]).length < rules.rooms,
+  );
+  return pasture && { col: pasture.col, row: pasture.row };
+};
+
 export const strengthNow = (
   rules: PlaceRules,
   board: RealmBoard,
