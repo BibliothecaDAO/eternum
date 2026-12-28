@@ -50,7 +50,7 @@ const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripV
     justify: "center",
     pad: [0, 12, 0, 12],
     press,
-    badge: unread > 0 ? { isNews: true, word: String(unread), label: words.unreadChatMessages(unread) } : undefined,
+    badge: unread > 0 ? { word: String(unread), label: words.unreadChatMessages(unread) } : undefined,
     disabled: press === undefined,
     folds: isOpen ? "down" : "up",
     attributes: { "data-chat-strip": "", "data-tip": "", "aria-expanded": String(isOpen) },

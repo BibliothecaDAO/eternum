@@ -136,7 +136,7 @@ export const placeBarOf = (look: UiLook) => {
         const said = count ? String(count) : news && NEWS_SIGN;
         const right = start + (index + 1) * doorWidth;
         const stands = right === width ? "alone" : "joined";
-        return said && { ...cornerBadge({ word: said, isNews: true }, { right, top, stands }), key: `mark-${word}` };
+        return said && { ...cornerBadge({ word: said, isNews: !count }, { right, top, stands }), key: `mark-${word}` };
       });
     return stack(
       [
