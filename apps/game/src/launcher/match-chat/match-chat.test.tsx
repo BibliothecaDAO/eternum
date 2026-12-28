@@ -216,6 +216,21 @@ describe("the strip on a computer", () => {
     expect([unread(1), unread(2)]).toEqual([undefined, undefined]);
   });
 
+  it("counts on a tab what the Chat button counts: the Faction's room and Messages, never Global", async () => {
+    server.teamRooms = [TEAM_ROOM];
+    await enterMatch(1440);
+    await openStrip();
+    await act(async () => useRealtimeChatStore.getState().actions.showMessages());
+    await server.says(said("m2", CORWINS, "still there", 2), toTeam("m3", "hold the river", 3));
+    const zones = useRealtimeChatStore.getState().worldZones;
+    expect([zones[GLOBAL_CHAT_CHANNEL_ID]!.unreadCount, zones[TEAM_ROOM]!.unreadCount]).toEqual([1, 1]);
+    const marks = [...pane()!.querySelectorAll('[role="tab"]')].map(
+      (tab) => tab.querySelector(`[aria-label="1 ${words.chat.unread}"]`)?.textContent,
+    );
+    expect(marks.filter(Boolean)).toEqual(["1"]);
+    expect(marks[0]).toBeUndefined();
+  });
+
   it("skips a muted player's words, never the room's last from another", async () => {
     server.blocks([CORWIN]);
     await enterMatch(1440);

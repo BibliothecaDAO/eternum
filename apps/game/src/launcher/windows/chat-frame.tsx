@@ -15,7 +15,7 @@ import {
 } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { MESSAGES_TAB } from "@/ui/features/social/realtime-chat/hooks/use-shown-place";
 import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
-import { directUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
+import { directUnread, roomUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
 import { placeMeasures } from "../place-frame";
 import { usePlaceNotice } from "../use-place-view";
@@ -189,7 +189,7 @@ const chatBody = (
 
 export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): ((phone: boolean) => UiBox) => {
   const actions = useRealtimeChatActions();
-  const zones = useRealtimeChatSelector((state) => state.worldZones);
+  const worldZones = useRealtimeChatSelector((state) => state.worldZones);
   const unread = useRealtimeChatSelector(directUnread);
   const tab = (key: string, label: string, count: number) => ({
     key,
@@ -201,7 +201,7 @@ export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): (
       label: words.chat.chat,
       phone,
       choices: [
-        ...rooms.map((room) => tab(room.zoneId, room.label, zones[room.zoneId]?.unreadCount ?? 0)),
+        ...rooms.map((room) => tab(room.zoneId, room.label, roomUnread({ worldZones }, room.zoneId))),
         tab(MESSAGES_TAB, words.chat.messages, unread),
       ],
       chosen: shown,
