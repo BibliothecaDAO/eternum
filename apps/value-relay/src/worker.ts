@@ -99,6 +99,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
   private readonly store = new DurableRelayStore(this.ctx.storage);
   private readonly chests = new DurableChestStore(this.ctx.storage);
   private deviceOperator: { url: string; operator: ShardOperator } | undefined;
+  private readonly joins = new Map<string, Promise<OperatorAnswer>>();
 
   private ledgerPermit<A, E>(operation: Effect.Effect<A, E>, chains: readonly string[] = []) {
     return this.ledgerSigning.withPermit(
@@ -467,8 +468,14 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       ),
     );
   }
-  joinDevice(join: DeviceJoin) {
-    return this.changeDevice(join.chainId, "device_join_failed", (operator) => joinDevice(operator, join));
+  joinDevice(join: DeviceJoin): Promise<OperatorAnswer> {
+    const key = `${BigInt(join.realmsId)}:${BigInt(join.deviceKey)}`;
+    const asked = this.joins.get(key);
+    if (asked) return asked;
+    const joining = this.changeDevice(join.chainId, "device_join_failed", (operator) => joinDevice(operator, join));
+    this.joins.set(key, joining);
+    void joining.finally(() => this.joins.delete(key));
+    return joining;
   }
   removeDevice(removal: DeviceRemoval) {
     return this.changeDevice(removal.chainId, "device_removal_failed", (operator) => removeDevice(operator, removal));
