@@ -234,26 +234,25 @@ function clonePreviewModel(template: THREE.Group): THREE.Group {
   const model = template.clone(true);
   model.position.set(0, -100, 0);
   holdPartHeadings(model);
-  model.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) {
-      return;
-    }
-
-    child.material = Array.isArray(child.material)
-      ? child.material.map((material) => clonePreviewMaterial(material))
-      : clonePreviewMaterial(child.material);
-  });
+  cloneBuildingMaterials(model, "preview");
   return model;
 }
 
-function clonePreviewMaterial(material: THREE.Material): THREE.Material {
-  const clone = material.clone();
-  if (clone instanceof THREE.MeshStandardMaterial || clone instanceof THREE.MeshBasicMaterial) {
-    clone.color.set(PREVIEW_BUILD_COLOR_VALID);
-    clone.opacity = 0.75;
-    clone.transparent = true;
-  }
-  return clone;
+function cloneBuildingMaterials(model: THREE.Group, stage: "preview" | "pending") {
+  const clone = (material: THREE.Material) => {
+    const copy = material.clone();
+    if ("color" in copy && copy.color instanceof THREE.Color) {
+      if (stage === "preview") copy.color.lerp(new THREE.Color(PREVIEW_BUILD_COLOR_VALID), 0.3);
+      else copy.color.multiplyScalar(0.7);
+    }
+    copy.opacity = stage === "preview" ? 0.6 : 0.55;
+    copy.transparent = true;
+    return copy;
+  };
+  model.traverse((child) => {
+    if (child instanceof THREE.Mesh)
+      child.material = Array.isArray(child.material) ? child.material.map(clone) : clone(child.material);
+  });
 }
 
 /**
@@ -263,29 +262,11 @@ function clonePreviewMaterial(material: THREE.Material): THREE.Material {
  * disposeClonedBuildingMaterials when the instance leaves the scene.
  */
 export function applyPendingBuildingMaterials(model: THREE.Group): void {
-  model.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) {
-      return;
-    }
-
-    child.material = Array.isArray(child.material)
-      ? child.material.map((material) => clonePendingMaterial(material))
-      : clonePendingMaterial(child.material);
-  });
+  cloneBuildingMaterials(model, "pending");
 }
 
 export function disposeClonedBuildingMaterials(model: THREE.Group): void {
   disposePreviewModel(model);
-}
-
-function clonePendingMaterial(material: THREE.Material): THREE.Material {
-  const clone = material.clone();
-  if (clone instanceof THREE.MeshStandardMaterial || clone instanceof THREE.MeshBasicMaterial) {
-    clone.color.multiplyScalar(0.7);
-    clone.opacity = 0.55;
-    clone.transparent = true;
-  }
-  return clone;
 }
 
 function disposePreviewModel(model: THREE.Group): void {
