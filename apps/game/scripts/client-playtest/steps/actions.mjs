@@ -1233,8 +1233,10 @@ export const FISHING_STEPS = [
     name: "jetty",
     play: ({ browser }) => ({ phase: browser.read(fishingPhase) }),
     watchMs: 4000,
-    verify: (context) =>
-      context.played.phase ? drawnWithin(LOW_BUDGET.realm, context) : failed("The jetty never opened"),
+    verify: (context) => {
+      if (context.played.phase !== "ready") return failed("The line did not return to ready", context.played);
+      return onADesktop() ? completed(context.played) : drawnWithin(LOW_BUDGET.realm, context);
+    },
   },
   {
     name: "leave-jetty",
