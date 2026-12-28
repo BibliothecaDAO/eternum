@@ -304,12 +304,12 @@ it("delivers from working doors to the Castle with a worker, two carts and their
   const life = { ...identity, plots: shops, cart: false };
   const traffic = new VillageTraffic();
   traffic.update(village, life, 2);
-  const starts = traffic.deliveries.map((path) => path[0]);
+  const starts = traffic.deliveries.map(({ path }) => path[0]);
   for (const [index, plot] of nonEmpty([...[shops[0]!, shops[3]!].entries()])) {
     const at = latticeToWorld(plot.col, plot.row);
     expect(starts[index]?.x).toBeCloseTo(at.x);
     expect(starts[index]?.z).toBeCloseTo(at.z + 1);
-    expect(traffic.deliveries[index]?.at(-1)).toBe(village.castleDoor);
+    expect(traffic.deliveries[index]?.path.at(-1)).toBe(village.castleDoor);
   }
   const scene = new Scene();
   const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);

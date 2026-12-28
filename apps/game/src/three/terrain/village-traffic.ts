@@ -14,7 +14,7 @@ interface Stop {
   corner: StreetCorner;
   weight: number;
   linger?: boolean;
-  producing?: boolean;
+  producer?: BuildingType;
 }
 
 function stops({ streets, castleDoor, gateDoor }: WalkableVillage, { plots }: VillageLife): Stop[] {
@@ -32,7 +32,13 @@ function stops({ streets, castleDoor, gateDoor }: WalkableVillage, { plots }: Vi
       plot.category === BuildingType.Pond ||
       plot.category === BuildingType.Garden ||
       plot.category === BuildingType.ResourceWheat;
-    if (corner) destinations.push({ corner, producing: plot.producing, weight: 1 + plot.boost / 10_000, linger });
+    if (corner)
+      destinations.push({
+        corner,
+        producer: plot.producing ? plot.category : undefined,
+        weight: 1 + plot.boost / 10_000,
+        linger,
+      });
   }
   return destinations;
 }
@@ -63,7 +69,7 @@ interface Walker {
 }
 
 export class VillageTraffic {
-  deliveries: StreetCorner[][] = [];
+  deliveries: { path: StreetCorner[]; wheat: boolean }[] = [];
   walkers: Walker[] = [];
   gatherings: VillagePlot[] = [];
   private readonly random = seededRandom(42);
@@ -72,9 +78,12 @@ export class VillageTraffic {
   update(village: WalkableVillage, life: VillageLife, radius: number) {
     this.destinations = stops(village, life);
     this.deliveries = this.destinations
-      .filter(({ corner, producing }) => producing && corner !== village.castleDoor)
+      .filter(({ corner, producer }) => producer !== undefined && corner !== village.castleDoor)
       .slice(0, 2)
-      .map(({ corner }) => streetRoute(corner, village.castleDoor));
+      .map(({ corner, producer }) => ({
+        path: streetRoute(corner, village.castleDoor),
+        wheat: producer === BuildingType.ResourceWheat,
+      }));
     const capacity = radius * 6;
     this.gatherings = life.plots
       .filter((plot) => plot.affinity > 0 && !plot.paused && !plot.full)

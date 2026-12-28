@@ -263,7 +263,15 @@ export function groundSurface(input: GroundSurfaceInput) {
     if (villageMap) {
       If(villageMap.paving.greaterThanEqual(0), () => {
         paved.assign(1);
-        const uv = at.sub(villageMap.centre).div(villageMap.span).add(0.5);
+        const local = at.sub(villageMap.centre).toVar();
+        const uv = local.div(villageMap.span).add(0.5);
+        const sunlight = smoothstep(0, 9, local.add(vec2(3, 3)).length())
+          .oneMinus()
+          .toVar();
+        const green = kind.equal(G("grass")).or(kind.equal(G("forest")));
+        albedo.mulAssign(green.select(mix(vec3(0.67, 0.96, 1.3), vec3(1, 1.24, 1.65), sunlight), vec3(1)));
+        const courtyard = smoothstep(0.6, 3.8, local.length()).oneMinus();
+        glow.addAssign(vec3(0.1, 0.054, 0.012).mul(courtyard));
         const ground = texture(villageMap.texture, uv).level(float(0)).toVar();
         If(max(ground.r, max(ground.g, ground.b)).greaterThan(0), () => {
           albedo.assign(villageGround(villageMap, at, ground, albedo));

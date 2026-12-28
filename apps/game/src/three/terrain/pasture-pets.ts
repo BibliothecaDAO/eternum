@@ -149,7 +149,7 @@ export class PasturePets {
       const turn = Math.sin(phase);
       const across = 0.41 * turn;
       const along = 0.31 + 0.22 * Math.cos(phase);
-      const px = waiting ? x + 0.27 * (1 - approach) : x + (wander ? across : 0.53 * Math.sin(angle));
+      const px = waiting ? x + 0.62 - 0.14 * approach : x + (wander ? across : 0.53 * Math.sin(angle));
       const pz = waiting ? z - 0.24 * (1 - approach) : z + (wander ? along : 0.53 * Math.cos(angle)) + 0.22 * approach;
       const look = reduced ? 0 : Math.sin(this.time * pace * 1.6 + angle) * 0.4;
       let yaw = greeting

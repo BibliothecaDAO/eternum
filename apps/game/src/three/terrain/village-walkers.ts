@@ -141,21 +141,28 @@ function handcart(index: number, life: VillageLife) {
     0,
     0.33,
   );
-  return joinParts(puller, combineParts(parts));
+  return joinParts(puller, combineParts(parts).scale(0.84, 0.9, 0.88));
 }
 
-function cargo() {
-  return combineParts(
-    [-1, 0, 1].map((offset) =>
-      piece(
-        new CylinderGeometry(0.065, 0.058, 0.22, 5).rotateZ(Math.PI / 2),
-        offset === 0 ? "#f19d25" : "#ffd064",
-        0,
-        0.24,
-        offset * 0.092,
-      ),
-    ),
-  );
+function cargo(wheat: boolean) {
+  const bundle: KitPart[] = [];
+  for (const side of [-1, 0, 1]) {
+    const x = side * 0.072;
+    const y = side === 0 ? 0.31 : 0.235;
+    if (wheat) {
+      bundle.push(
+        piece(new CylinderGeometry(0.045, 0.03, 0.27, 5).rotateX(0.98), "#ed9821", x, y),
+        piece(new OctahedronGeometry(0.06).scale(0.78, 1.7, 0.75).rotateX(0.98), "#ffda51", x, y + 0.065, 0.095),
+      );
+    } else {
+      bundle.push(
+        piece(new CylinderGeometry(0.055, 0.055, 0.38, 6).rotateX(Math.PI / 2), "#915329", x, y),
+        piece(new CircleGeometry(0.048, 6), "#ffd491", x, y, 0.191),
+      );
+    }
+  }
+  bundle.push(piece(new BoxGeometry(0.25, 0.025, 0.035), "#654020", 0, 0.35, -0.05));
+  return combineParts(bundle);
 }
 
 function walkingMesh(places: Matrix4[], strides: number[], figures: BufferGeometry[]) {
@@ -260,7 +267,7 @@ export class VillageWalkers {
     const resting = this.traffic.gatherings.length * 2;
     const count = resting + this.traffic.walkers.length;
     this.showBuilder(free);
-    const cast = [life.realmId, life.aspect, this.traffic.deliveries.length, !!free].join(":");
+    const cast = [life.realmId, life.aspect, ...this.traffic.deliveries.map(({ wheat }) => wheat), !!free].join(":");
     if (petsChanged || this.places.length !== count || this.resting !== resting || this.cast !== cast) {
       this.cast = cast;
       this.resting = resting;
@@ -270,11 +277,11 @@ export class VillageWalkers {
 
       const figures = this.places.map((_, index) => figure(index, index < resting && index % 2 === 0, life));
       figures.push(...this.pets.geometries());
-      this.carts = this.traffic.deliveries.map((_, i) => {
+      this.carts = this.traffic.deliveries.map(({ wheat }, i) => {
         const wagon = new Matrix4(),
           goods = new Matrix4();
         places.push(wagon, goods);
-        figures.push(handcart(count + i, life), cargo());
+        figures.push(handcart(count + i, life), cargo(wheat));
         return { wagon, goods };
       });
       if (free) {
@@ -313,9 +320,9 @@ export class VillageWalkers {
 
   private poseDeliveries() {
     this.carts.forEach(({ wagon, goods }, i) => {
-      const path = this.traffic.deliveries[i]!;
+      const { path } = this.traffic.deliveries[i]!;
       const end = path.length - 1;
-      const travel = (this.time * 0.5 + end * 0.25 + i * (end + 1)) % (2 * end + 2);
+      const travel = (this.time * 0.36 + end * (i === 0 ? 0.1 : 0.35)) % (2 * end + 2);
       const loaded = travel < end + 1;
       const distance = loaded ? Math.min(travel, end) : Math.max(0, 2 * end + 1 - travel);
       const edge = Math.min(Math.floor(distance), end - 1);
@@ -326,7 +333,7 @@ export class VillageWalkers {
       const z = from.z + (to.z - from.z) * t;
       const yaw = Math.atan2(to.x - from.x, to.z - from.z) + (loaded ? 0 : Math.PI);
       wagon.makeRotationY(yaw).setPosition(x, this.surface.sampleHeight(x, z), z);
-      if (loaded && travel < end + 0.5) goods.copy(wagon);
+      if (loaded && travel < end + 0.9) goods.copy(wagon);
       else goods.makeTranslation(0, -100, 0);
     });
   }
