@@ -731,7 +731,7 @@ const pondGivesAFish = {
       : failed("one press on the Pond's card did not bring a fish and show it", played),
 };
 
-const theFullLake = () => (onADesktop() ? [-260, 390] : [-180, 312]);
+const theFullLake = () => (onADesktop() ? [-410, 340] : [-180, 312]);
 
 const fullLakeSwapsAFish = {
   name: "full-lake-swaps-a-fish",
