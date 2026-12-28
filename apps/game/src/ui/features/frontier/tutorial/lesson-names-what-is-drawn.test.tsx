@@ -1,7 +1,9 @@
 import { act } from "react";
+import { readExpeditionRules } from "@bibliothecadao/eternum";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import { questScenario } from "@/lab/game/quest-scenario";
 import { host, playFrontierHud, renderHudOn, viewport } from "@/testing/frontier/frontier-hud-page";
 import { nonEmpty } from "@/testing/non-empty";
@@ -65,11 +67,12 @@ const footShown = (): PhoneFoot => {
 const openOn = async (screen: LessonScreen, view: "map" | "hex" = "map"): Promise<number> => {
   const scenario = questScenario();
   viewport.set(screen === "desktop" ? 1440 : 390);
+  useUIStore.getState().selectOnMap(null);
   await renderHudOn(scenario, view);
   if (screen === "armiesOpen" || screen === "armyPicked") await press(buttonDrawnWith(words.armies), words.armies);
   if (screen === "armyPicked") await pickTheFirstArmy();
   if (screen !== "desktop") expect(footShown()).toBe(screen);
-  return shownDayClock(scenario.store.require("SliceRules", { game_id: 1 }), scenario.startsAt).day!;
+  return shownDayClock(readExpeditionRules(scenario.store, 1)!, scenario.startsAt).day!;
 };
 
 const pressThrough = async (path: readonly LessonDoor[], day: number): Promise<void> => {
