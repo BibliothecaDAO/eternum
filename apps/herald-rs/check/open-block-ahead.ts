@@ -12,6 +12,7 @@ import { homeRingAnswer, routeSnapshot, StreamClient, streamUrl, unlikeSnapshot,
 
 const BEHIND = 3;
 const PLAYS_A_BLOCK = 10_000;
+const ARMY = `0x${Buffer.from("ExplorerTroops").toString("hex")}`;
 
 interface Told {
   key: string;
@@ -21,26 +22,46 @@ interface Told {
 
 const gamePlays = (block: RecordedBlock) => openPlays(block).filter(({ receipt }) => writesTheGame(receipt));
 
-function busiestBlocks(blocks: Map<number, RecordedBlock>, after: number) {
+function armiesAfter(plays: OpenPlay[]): Map<string, string> {
+  const rows = plays
+    .flatMap(({ receipt }) => receipt.events)
+    .filter(({ keys }) => keys.length === 4 && felt(keys[3]!) === ARMY);
+  return new Map(
+    rows.map(({ data }) => {
+      const valueAt = 1 + Number(data[0]);
+      return [data.slice(1, valueAt).map(felt).join(":"), data.slice(valueAt).map(felt).join(":")];
+    }),
+  );
+}
+
+function changesAnArmyInTwoBlocks(plays: OpenPlay[][]): boolean {
+  const values = new Map<string, Set<string>>();
+  for (const [army, value] of plays.flatMap((ofBlock) => [...armiesAfter(ofBlock)]))
+    values.set(army, (values.get(army) ?? new Set()).add(value));
+  return [...values.values()].some((told) => told.size > 1);
+}
+
+function lastPlayOfItsPlayer(waiting: OpenPlay[], open: OpenPlay[]): OpenPlay | undefined {
+  const player = ({ transaction }: OpenPlay) => felt(String(transaction.sender_address));
+  const plays = [...waiting, ...open];
+  return waiting.find((play, index) => !plays.slice(index + 1).some((later) => player(later) === player(play)));
+}
+
+function busiestBlocksThatChangeAnArmy(blocks: Map<number, RecordedBlock>, after: number) {
   const runs = [...blocks.keys()].flatMap((first) => {
     const later = Array.from({ length: BEHIND }, (_, index) => blocks.get(first + 1 + index));
     if (first <= after + 1 || !blocks.has(first - 1) || later.some((block) => !block)) return [];
     const plays = later.map((block) => gamePlays(block!));
-    if (plays.some((ofBlock) => ofBlock.length === 0)) return [];
-    return [{ first, plays: plays.flat() }];
+    if (plays.some((ofBlock) => ofBlock.length === 0) || !changesAnArmyInTwoBlocks(plays)) return [];
+    const unheard = lastPlayOfItsPlayer(plays.slice(0, -1).flat(), plays.at(-1)!);
+    return unheard ? [{ first, plays: plays.flat(), unheard }] : [];
   });
   const [best] = runs.sort((left, right) => right.plays.length - left.plays.length || left.first - right.first);
-  if (!best) throw new Error(`the overlay recording has no ${BEHIND} played blocks in a row`);
+  if (!best)
+    throw new Error(
+      `the overlay recording has no ${BEHIND} played blocks in a row that change an army twice and hold a player's last play before the open one`,
+    );
   return best;
-}
-
-function lastPlayOfItsPlayer(plays: OpenPlay[], isWaiting: (play: OpenPlay) => boolean): OpenPlay {
-  const player = ({ transaction }: OpenPlay) => felt(String(transaction.sender_address));
-  const last = plays.find(
-    (play, index) => isWaiting(play) && !plays.slice(index + 1).some((later) => player(later) === player(play)),
-  );
-  if (!last) throw new Error("every player of the waiting blocks plays again in the open one");
-  return last;
 }
 
 function placesOnTheChain(blocks: Map<number, RecordedBlock>): Map<string, number> {
@@ -101,12 +122,8 @@ export async function openBlockAheadDifferences(
   const facts = readFacts(readCheckpoint(payload));
   const blocks = readRecording(set.blocks.map((file) => join(data, file)));
   const places = placesOnTheChain(blocks);
-  const { first, plays } = busiestBlocks(blocks, set.block);
+  const { first, plays, unheard } = busiestBlocksThatChangeAnArmy(blocks, set.block);
   const open = first + BEHIND;
-  const unheard = lastPlayOfItsPlayer(
-    plays,
-    (play) => placeOf(places, play.receipt.transaction_hash) < open * PLAYS_A_BLOCK,
-  );
   const actors = [...new Set(plays.map(({ transaction }) => felt(String(transaction.sender_address))))];
   const node = startFakeMadara({
     blocks,
