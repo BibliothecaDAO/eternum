@@ -2,6 +2,8 @@ import { act, type ComponentProps, createRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as soundCues from "@/audio/sound-cues";
+import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 
 import {
@@ -38,6 +40,33 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+});
+
+it("sounds a window and its button as loud as pointing at a place in the launcher, and at their own volumes in a match", () => {
+  const heard = vi.spyOn(soundCues, "playSound").mockImplementation(() => {});
+  const clock = vi.spyOn(performance, "now").mockReturnValue(1_000);
+  const soundsOver = (layers: typeof gameLayers) => {
+    act(() => root.render(null));
+    heard.mockClear();
+    forwardLayers.bring(layers);
+    act(() => root.render(<HudButton kind="quiet">Pay</HudButton>));
+    act(() => host.querySelector("button")!.click());
+    act(() =>
+      root.render(
+        <HudSheet label="Card" onClose={() => {}}>
+          Card
+        </HudSheet>,
+      ),
+    );
+    return heard.mock.calls.map(([sound, options]) => [sound, options?.asLoudAs]);
+  };
+  expect(soundsOver(launcherLayers)).toEqual([["ui.click", "ui.point"]]);
+  expect(soundsOver(gameLayers)).toEqual([
+    ["ui.click", undefined],
+    ["ui.modal_open", undefined],
+  ]);
+  heard.mockRestore();
+  clock.mockRestore();
 });
 
 const OPTIONS = [

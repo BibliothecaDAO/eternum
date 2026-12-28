@@ -1,8 +1,9 @@
 import { CHAT_PATH } from "@bibliothecadao/notifications";
 import { act } from "react";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
-import { afterEach, expect, it, onTestFinished } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 
+import * as soundCues from "@/audio/sound-cues";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { openLauncherPage, leaveLauncherPages, settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
@@ -53,6 +54,20 @@ it("opens the chat over the strip, which stays and closes it", async () => {
   expect(strips(page)).toHaveLength(1);
   strips(page)[0]!.click();
   await settled(() => expect(page.querySelector("[data-chat-pane]")).toBeNull());
+});
+
+it("sounds once, as loud as pointing at a place, when a press opens the docked chat and when one closes it", async () => {
+  player = signInTestPlayer();
+  const page = await stand(1440);
+  const heard = vi.spyOn(soundCues, "playSound").mockImplementation(() => {});
+  const clock = vi.spyOn(performance, "now").mockReturnValue(1_000);
+  onTestFinished(() => [heard, clock].forEach((spy) => spy.mockRestore()));
+  for (const isOpen of [true, false]) {
+    heard.mockClear();
+    strips(page)[0]!.click();
+    await settled(() => expect(page.querySelector("[data-chat-pane]") !== null).toBe(isOpen));
+    expect(heard.mock.calls.map(([, options]) => options)).toEqual([{ asLoudAs: "ui.point" }]);
+  }
 });
 
 it.each(["anonymous", "loading"] as const)("folds a chat left open by a player who is now %s", async (status) => {

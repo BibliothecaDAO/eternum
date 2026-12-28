@@ -7,7 +7,7 @@ import { placePicture } from "@/ui/design-system/icon-meaning";
 import type { UiBox } from "@/three/ui/ui-node";
 import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
-import { useSheetSounds } from "@/ui/features/frontier/use-frame-sheet";
+import { useSheetSounds } from "@/ui/design-system/kit/front-sounds";
 
 import { useChatStrip } from "../match-chat/chat-strip";
 import { useChatKey } from "../match-chat/use-chat-key";

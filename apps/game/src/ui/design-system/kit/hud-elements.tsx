@@ -45,7 +45,7 @@ import { revealOwnPlace } from "./own-place";
 import { useDragDownCloses, useSheetCloses } from "./sheet-closes";
 import { words as wordTable, type RankedWords, rankedText, type Rank, tierNumeral } from "./words";
 import type { SoundId } from "@/audio/config/registry";
-import { playSound } from "@/audio/sound-cues";
+import { soundPress, useSheetSounds } from "./front-sounds";
 
 /**
  * The HUD's elements: everything the game draws over the map, each built only from the HUD scope of the token file
@@ -181,7 +181,7 @@ export const HudButton = forwardRef<
       data-size={size}
       data-tone={tone}
       onClick={(event) => {
-        playSound("ui.click");
+        soundPress("click");
         sending.press(() => onClick?.(event));
       }}
     >
@@ -827,7 +827,7 @@ export const HudTabs = <K extends string | number>({
           data-state={states[tab.key]}
           data-shape={tab.icon && !tab.label ? "mark" : undefined}
           onClick={() => {
-            playSound("ui.tab");
+            soundPress("tab");
             onChange(tab.key);
           }}
         >
@@ -1691,13 +1691,6 @@ type FrameParts = {
  * cost in view while the body scrolls. Escape and system back close it. It keeps nothing for the screen's safe area:
  * what it stands on (the place bar, or a sheet's place above the screen's foot) keeps that.
  */
-const useSheetSounds = (openSound: SoundId) => {
-  useEffect(() => {
-    playSound(openSound);
-    return () => playSound("ui.modal_close");
-  }, [openSound]);
-};
-
 const SurfaceFrame = forwardRef<
   HTMLElement,
   FrameParts & { bodyClassName?: string } & Omit<HTMLAttributes<HTMLElement>, "children" | "title">
@@ -2140,7 +2133,7 @@ export const HudSwitch = ({
     data-state={state}
     className="ui-switch"
     onClick={() => {
-      playSound(on ? "ui.toggle_off" : "ui.toggle_on");
+      soundPress(on ? "off" : "on");
       onChange(!on);
     }}
   />

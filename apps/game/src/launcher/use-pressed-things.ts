@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-import { playSound } from "@/audio/sound-cues";
+import { playLauncherSound } from "@/audio/launcher-sounds";
 import { type Place, placeScreen } from "@/three/launcher/place";
 import type { ThingName } from "@/three/launcher/things";
 
@@ -50,7 +50,7 @@ export const usePressedThings = (place: Place | null, ways: ThingWays | null): v
         if (event.pointerType !== "mouse") show(null);
         if (!from || thingUnder(event) !== from.thing) return;
         if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > FINGER_SLIPS) return;
-        playSound("ui.click");
+        playLauncherSound("ui.click");
         leads.current?.[from.thing]?.();
       },
       pointercancel: () => {
