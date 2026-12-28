@@ -8,7 +8,7 @@ use crate::fold::{Fold, KeyedEntities, Row};
 use crate::holdings::Holdings;
 use crate::overlay::Overlay;
 use crate::schema::{Registry, Scope as ModelScope};
-use crate::scope::{self, Scope, ScopeReader, ScopeRow, derive_scope, lookup, row_in_scope, stored_keys};
+use crate::scope::{self, ReachRead, Reaches, Scope, ScopeReader, ScopeRow, derive_scope, lookup, read_reach, row_in_scope, stored_keys};
 use crate::tables::TABLES;
 use crate::values::{felt, field};
 
@@ -42,9 +42,14 @@ pub struct GameReader<'a> {
     fold: &'a Fold,
     registry: &'a Registry,
     game: u32,
+    reaches: Option<&'a Reaches>,
 }
 
-impl GameReader<'_> {
+impl<'a> GameReader<'a> {
+    pub fn sharing(self, reaches: &'a Reaches) -> GameReader<'a> {
+        GameReader { reaches: Some(reaches), ..self }
+    }
+
     fn model(&self, model: &str) -> Result<usize, String> {
         self.registry.model(model).ok_or_else(|| format!("Unknown native model {model}"))
     }
@@ -66,6 +71,13 @@ impl ScopeReader for GameReader<'_> {
                 }
             })
             .collect()
+    }
+
+    fn reach(&self, region: &str, day: i64, spacing: i64) -> ReachRead {
+        match self.reaches {
+            Some(reaches) => reaches.once(self.game, region, day, || read_reach(self, region, day, spacing)),
+            None => read_reach(self, region, day, spacing),
+        }
     }
 
     fn read(&self, model: &str, keys: &[String]) -> Result<Vec<ScopeRow>, String> {
@@ -222,23 +234,17 @@ impl World {
         actor: Option<&str>,
     ) -> Result<Scope, String> {
         match actor {
-            Some(actor) => self.stream_scope(registry, game, Some(actor), None),
+            Some(actor) => self.stream_scope(&self.reader(registry, game), Some(actor), None),
             None => Ok(Scope::default()),
         }
     }
 
-    pub fn stream_scope(
-        &self,
-        registry: &Registry,
-        game: u32,
-        actor: Option<&str>,
-        visit: Option<&str>,
-    ) -> Result<Scope, String> {
-        derive_scope(actor, self.clock, self.fold.expedition_rules(game)?, &self.reader(registry, game), visit)
+    pub fn stream_scope(&self, reader: &GameReader, actor: Option<&str>, visit: Option<&str>) -> Result<Scope, String> {
+        derive_scope(actor, self.clock, self.fold.expedition_rules(reader.game)?, reader, visit)
     }
 
     pub fn reader<'a>(&'a self, registry: &'a Registry, game: u32) -> GameReader<'a> {
-        GameReader { fold: &self.fold, registry, game }
+        GameReader { fold: &self.fold, registry, game, reaches: None }
     }
 
     pub fn has_game(&self, registry: &Registry, game: u32) -> bool {
@@ -272,7 +278,7 @@ impl World {
     pub fn shown_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<(usize, &Arc<Row>)>, String> {
         let shown = &self.overlay.shown;
         let now = |model: usize, shown: &Arc<Row>| self.overlay.fold.current(model, owner_of(registry, model, game), &shown.key);
-        let keys = stored_keys(keys, &GameReader { fold: shown, registry, game })?;
+        let keys = stored_keys(keys, &GameReader { fold: shown, registry, game, reaches: None })?;
         Ok(key_rows(shown, registry, game, &keys, models).into_iter().map(|(model, shown)| (model, now(model, shown).unwrap_or(shown))).collect())
     }
 

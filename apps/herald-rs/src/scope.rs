@@ -1,6 +1,7 @@
 use serde_json::Value;
-use std::collections::{BTreeSet, HashMap, HashSet};
-use std::sync::{Arc, LazyLock};
+use parking_lot::Mutex;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 use crate::days::{Calendar, SeasonDay, day_of};
 use crate::felt::Felt;
@@ -175,10 +176,10 @@ pub enum RowKeys {
 }
 
 impl RowKeys {
-    pub fn held_by(&self, scope_keys: &HashSet<String>) -> bool {
+    pub fn held_by(&self, holds: impl Fn(&str) -> bool) -> bool {
         match self {
             RowKeys::Shared => true,
-            RowKeys::Keys(keys) => keys.iter().any(|key| scope_keys.contains(key)),
+            RowKeys::Keys(keys) => keys.iter().any(|key| holds(key)),
         }
     }
 }
@@ -263,6 +264,26 @@ pub fn stored_keys(scope_keys: &HashSet<String>, read: &dyn ScopeReader) -> Resu
     Ok(stored)
 }
 
+#[derive(Default, PartialEq, Eq)]
+pub struct Reach {
+    pub keys: HashSet<String>,
+    pub inputs: HashSet<String>,
+    pub interest: HashSet<String>,
+}
+
+type ReachName = (u32, String, i64);
+pub type ReachRead = Result<Arc<Reach>, String>;
+
+#[derive(Default)]
+pub struct Reaches(Mutex<HashMap<ReachName, Arc<OnceLock<ReachRead>>>>);
+
+impl Reaches {
+    pub fn once(&self, game: u32, region: &str, day: i64, read: impl FnOnce() -> ReachRead) -> ReachRead {
+        let reach = self.0.lock().entry((game, region.to_string(), day)).or_default().clone();
+        reach.get_or_init(read).clone()
+    }
+}
+
 #[derive(Default, Clone, PartialEq)]
 pub struct Expedition {
     pub day: i64,
@@ -273,7 +294,7 @@ pub struct Expedition {
     pub entities: BTreeSet<String>,
     pub realm_traits: BTreeSet<String>,
     pub aspects: BTreeSet<String>,
-    pub regions: BTreeSet<String>,
+    pub reaches: BTreeMap<String, Arc<Reach>>,
 }
 
 #[derive(Default, Clone, PartialEq)]
@@ -283,8 +304,29 @@ pub struct Scope {
     pub expedition: Option<Expedition>,
 }
 
+pub fn stands_without_day(key: &str) -> bool {
+    !key.contains('@')
+}
+
+fn insert_with_day(keys: &mut HashSet<String>, set: &str, value: &str, day: i64) {
+    keys.insert(format!("{set}:{value}"));
+    keys.insert(format!("{set}:{value}@{day}"));
+}
+
 impl Scope {
     pub fn keys(&self) -> Result<HashSet<String>, String> {
+        let mut keys = self.own_keys()?;
+        for reach in self.reaches().map(|(_, reach)| reach) {
+            keys.extend(reach.keys.iter().cloned());
+        }
+        Ok(keys)
+    }
+
+    pub fn reaches(&self) -> impl Iterator<Item = (&String, &Arc<Reach>)> {
+        self.expedition.iter().flat_map(|expedition| &expedition.reaches)
+    }
+
+    pub fn own_keys(&self) -> Result<HashSet<String>, String> {
         let mut keys = HashSet::new();
         if let Some(actor) = &self.actor {
             keys.insert(format!("actor:{}", scalar(&Value::String(actor.clone()))?));
@@ -301,11 +343,9 @@ impl Scope {
                     (ALLIES, &expedition.aspects),
                     ("realms", &expedition.realms),
                     ("realmTraits", &expedition.realm_traits),
-                    ("regions", &expedition.regions),
                 ] {
                     for value in values {
-                        keys.insert(format!("{set}:{value}"));
-                        keys.insert(format!("{set}:{value}@{}", expedition.day));
+                        insert_with_day(&mut keys, set, value, expedition.day);
                     }
                 }
             }
@@ -331,7 +371,7 @@ pub fn row_in_scope(
 ) -> Result<bool, String> {
     match holds_without_keys(model, scope) {
         Some(held) => Ok(held),
-        None => Ok(row_keys(model, row, scope.expedition.as_ref().map(|e| e.spacing))?.held_by(scope_keys)),
+        None => Ok(row_keys(model, row, scope.expedition.as_ref().map(|e| e.spacing))?.held_by(|key| scope_keys.contains(key))),
     }
 }
 
@@ -520,6 +560,56 @@ pub trait ScopeReader {
     fn homes_of(&self, aspect: &str) -> Result<Vec<Value>, String> {
         view_rows(self, "HomeAspect", &[lookup::aspect_homes(&Value::String(aspect.to_string()))?], None)?.iter().map(|row| row.get("home")).collect()
     }
+
+    fn reach(&self, region: &str, day: i64, spacing: i64) -> ReachRead {
+        read_reach(self, region, day, spacing)
+    }
+}
+
+pub fn read_reach(read: &(impl ScopeReader + ?Sized), region: &str, day: i64, spacing: i64) -> ReachRead {
+    let mut entities = BTreeSet::new();
+    for row in view_rows(read, "TileOccupancy", &[lookup::occupancy_in(region)], Some(spacing))? {
+        if row.get("stands")? == Value::Bool(true) {
+            entities.insert(scalar(&row.get("entity_id")?)?);
+        }
+    }
+    reach_homes(read, &mut entities)?;
+    for row in view_rows(read, "ExpeditionSite", &[lookup::sites_in(region)], Some(spacing))? {
+        entities.insert(scalar(&row.get("entity_id")?)?);
+    }
+    let mut keys = HashSet::new();
+    let mut inputs = HashSet::from([lookup::occupancy_in(region), lookup::sites_in(region)]);
+    insert_with_day(&mut keys, "regions", region, day);
+    for entity in &entities {
+        insert_with_day(&mut keys, ENTITIES, entity, day);
+        inputs.extend(entity_inputs(entity)?);
+    }
+    let interest = keys.iter().filter(|key| stands_without_day(key)).chain(&inputs).cloned().collect();
+    Ok(Arc::new(Reach { keys, inputs, interest }))
+}
+
+fn reach_homes(read: &(impl ScopeReader + ?Sized), entities: &mut BTreeSet<String>) -> Result<(), String> {
+    let keys_of = |entities: &BTreeSet<String>, key: fn(&Value) -> Result<String, String>| -> Result<Vec<String>, String> {
+        entities.iter().map(|entity| key(&Value::String(entity.clone()))).collect()
+    };
+    for garrison in view_rows(read, "GarrisonSlot", &keys_of(entities, lookup::garrisons_at)?, None)? {
+        entities.insert(scalar(&garrison.get("home")?)?);
+    }
+    for army in view_rows(read, "ExplorerTroops", &keys_of(entities, lookup::army)?, None)? {
+        entities.insert(scalar(&army.get("owner")?)?);
+    }
+    Ok(())
+}
+
+pub fn entity_inputs(entity: &str) -> Result<[String; 5], String> {
+    let entity = Value::String(entity.to_string());
+    Ok([
+        lookup::structure(&entity)?,
+        lookup::army(&entity)?,
+        lookup::occupancy_of(&entity)?,
+        lookup::garrisons_at(&entity)?,
+        lookup::army_day(&entity)?,
+    ])
 }
 
 #[derive(Clone)]
@@ -710,36 +800,11 @@ pub fn derive_scope(
         .iter()
         .map(|row| scalar(&row.get("aspect")?))
         .collect::<Result<_, _>>()?;
-    let region_keys: Vec<String> = regions
-        .iter()
-        .map(|region| lookup::occupancy_in(region))
-        .collect();
-    for row in rows("TileOccupancy", &region_keys)? {
-        if row.get("stands")? == Value::Bool(true) {
-            entities.insert(scalar(&row.get("entity_id")?)?);
-        }
-    }
-    let garrison_keys: Vec<String> = entities
-        .iter()
-        .map(|entity| format!("GarrisonSlot.site:{entity}"))
-        .collect();
-    for row in rows("GarrisonSlot", &garrison_keys)? {
-        entities.insert(scalar(&row.get("home")?)?);
-    }
-    let army_entity_keys: Vec<String> = entities
-        .iter()
-        .map(|entity| format!("ExplorerTroops.entity:{entity}"))
-        .collect();
-    for row in rows("ExplorerTroops", &army_entity_keys)? {
-        entities.insert(scalar(&row.get("owner")?)?);
-    }
-    let site_keys: Vec<String> = regions
-        .iter()
-        .map(|region| lookup::sites_in(region))
-        .collect();
-    for row in rows("ExpeditionSite", &site_keys)? {
-        entities.insert(scalar(&row.get("entity_id")?)?);
-    }
+    reach_homes(read, &mut entities)?;
+    let reaches = regions
+        .into_iter()
+        .map(|region| Ok((region.clone(), read.reach(&region, today, spacing)?)))
+        .collect::<Result<_, String>>()?;
     scope.expedition = Some(Expedition {
         day: today,
         day_start: map_day.map_or(0, |day| day.start),
@@ -749,7 +814,7 @@ pub fn derive_scope(
         entities,
         realm_traits,
         aspects,
-        regions,
+        reaches,
     });
     Ok(scope)
 }
@@ -759,10 +824,15 @@ mod tests {
     use super::*;
     use crate::decode::{Decoded, row_key};
     use crate::fold::Fold;
+    use crate::home_ring::HomeRing;
+    use crate::live::Head;
     use crate::overlay::Overlay;
     use crate::schema::{Registry, registry_without};
+    use crate::stream::{Body, Captured, Diff, Hub, Outgoing, SetRow};
+    use crate::subscription::{Selection, Subscription, View, moves_views};
     use crate::world::World;
     use serde_json::json;
+    use tokio::sync::mpsc;
 
     const VECTORS: &str = include_str!("../../../packages/core/src/data/realm-layer-vectors.json");
 
@@ -802,7 +872,7 @@ mod tests {
     }
 
     fn regions(rules: ExpeditionRules, timestamp: i64, rows: Vec<(&'static str, Fact)>) -> BTreeSet<String> {
-        scope_at(rules, timestamp, &rows).expedition.unwrap().regions
+        scope_at(rules, timestamp, &rows).expedition.unwrap().reaches.into_keys().collect()
     }
 
     fn season_rules(vectors: &Value) -> ExpeditionRules {
@@ -851,7 +921,7 @@ mod tests {
             let (registry, world) = held(&rows);
             let reader = world.reader(&registry, GAME);
             let is_ally = settled_under == aspect;
-            let shown = |model: &str| row_keys_with_allies(model, &home, None, &reader).unwrap().held_by(&keys);
+            let shown = |model: &str| row_keys_with_allies(model, &home, None, &reader).unwrap().held_by(|key| keys.contains(key));
             assert!(shown("Structure"));
             assert_eq!(shown("RealmSkin"), is_ally);
             let stored = stored_keys(&keys, &reader).unwrap();
@@ -859,7 +929,7 @@ mod tests {
             let today = scope.expedition.as_ref().unwrap().day;
             for (day, is_today) in [(today, true), (today + 1, false)] {
                 let slot = fact(json!({ "structure_id": newcomer, "epoch": day }));
-                assert_eq!(row_keys_with_allies("ArmySlot", &slot, None, &reader).unwrap().held_by(&keys), is_ally && is_today);
+                assert_eq!(row_keys_with_allies("ArmySlot", &slot, None, &reader).unwrap().held_by(|key| keys.contains(key)), is_ally && is_today);
                 assert_eq!(row_in_scope("ArmySlot", &slot, &scope, &stored).unwrap(), is_ally && is_today);
             }
         }
@@ -893,6 +963,149 @@ mod tests {
         assert!(found(&world, "allies:1").is_empty());
         let homes = |model: usize| [&home, &other].map(|home| (model, entity(&[home])));
         assert_eq!(found(&world, "allies:2"), [homes(models[0]), homes(models[1])].concat());
+    }
+
+    fn told(before: &World, after: &World, registry: &Registry, spacing: i64) -> (Diff, Vec<SetRow>) {
+        let rows = |world: &World| -> BTreeMap<(Arc<str>, Arc<str>), Arc<Row>> {
+            let models = 0..registry.models.len();
+            models.flat_map(|model| world.fold.game_rows(model, GAME).map(move |row| ((world.fold.model_name(model), row.key.clone()), row.clone())).collect::<Vec<_>>()).collect()
+        };
+        let (was, now) = (rows(before), rows(after));
+        let changed = |from: &BTreeMap<(Arc<str>, Arc<str>), Arc<Row>>, to: &BTreeMap<(Arc<str>, Arc<str>), Arc<Row>>| -> Vec<SetRow> {
+            let unlike = from.iter().filter(|(key, row)| to.get(key).is_none_or(|other| other.json != row.json));
+            unlike.map(|((model, _), row)| SetRow::new(model.clone(), row.clone())).collect()
+        };
+        let (set, previous) = (changed(&now, &was), changed(&was, &now));
+        let del: Vec<_> = previous.iter().map(SetRow::identity).filter(|row| !now.contains_key(&(row.model.clone(), row.key.clone()))).collect();
+        let moves_views = moves_views(&set, &del, &previous, Some(spacing)).unwrap();
+        (Diff { block: Some(1), preconfirmed: true, transaction_hash: None, moves_views, set, del }, previous)
+    }
+
+    type Rows = Vec<(&'static str, Fact)>;
+
+    fn tile(spacing: i64, region: i64, step: i64) -> (i64, i64) {
+        (region * spacing + 5 + step, region * spacing + 5)
+    }
+
+    fn stands(entity: i64, (col, row): (i64, i64)) -> (&'static str, Fact) {
+        ("TileOccupancy", fact(json!({ "alt": 0, "col": col, "row": row, "entity_id": entity, "category": "15" })))
+    }
+
+    fn army_at(tile: (i64, i64)) -> Rows {
+        vec![("ExplorerTroops", fact(json!({ "explorer_id": 801, "owner": 800, "troops": { "count": "5" } }))), stands(801, tile)]
+    }
+
+    fn settled(home: &Value, owner: &str, aspect: i64) -> Rows {
+        let skin = ("RealmSkin", fact(json!({ "entity_id": home, "family": 3 })));
+        vec![("Structure", realm(home, owner)), ("HomeAspect", fact(json!({ "home": home, "aspect": aspect }))), skin]
+    }
+
+    fn deep_and_three_realms(vectors: &Value, spacing: i64) -> Rows {
+        let place = &vectors["places"][0];
+        let aspect = place["aspect"].as_i64().unwrap();
+        let other = *TABLES.aspects.iter().find(|id| **id != aspect).unwrap();
+        let rules = vec![
+            ("SliceRules", fact(json!({ "day_unit_seconds": vectors["season"]["day_unit_seconds"] }))),
+            ("GameRegistry", fact(vectors["season"].clone())),
+            ("SettlementRules", fact(json!({ "spacing": spacing }))),
+        ];
+        let site = vec![("DeepSite", fact(json!({ "entity_id": 700 }))), stands(700, tile(spacing, 10, 0))];
+        [rules, site, settled(&place["region"], "10", aspect), settled(&json!(800), "20", other), settled(&json!(810), "21", other)].concat()
+    }
+
+    fn held_at(timestamp: i64, rows: &[(&'static str, Fact)]) -> (Registry, World) {
+        let (registry, world) = held(rows);
+        (registry, World { clock: timestamp, ..world })
+    }
+
+    fn view_of<'v>(head: &'v Head, registry: &'v Registry, ring: &'v HomeRing) -> View<'v> {
+        View { head, registry, ring, reaches: Reaches::default() }
+    }
+
+    fn player(actor: &str) -> Selection {
+        Selection { game: GAME, actor: Some(actor.into()), visit: None }
+    }
+
+    #[test]
+    fn a_view_that_follows_who_comes_and_goes_in_a_region_shows_what_a_new_one_shows() {
+        let vectors: Value = serde_json::from_str(VECTORS).unwrap();
+        let (spacing, place) = (season_rules(&vectors).spacing, &vectors["places"][0]);
+        let at = |region: i64, step: i64| tile(spacing, region, step);
+        let always = deep_and_three_realms(&vectors, spacing);
+        let garrison = ("GarrisonSlot", fact(json!({ "structure_id": 700, "slot": 0, "home": 810 })));
+        let (col, row) = at(10, 9);
+        let site = ("ExpeditionSite", fact(json!({ "entity_id": 820, "alt": 0, "col": col, "row": row })));
+        let cache = ("RuinCache", fact(json!({ "entity_id": 820 })));
+        let with = |more: Rows| [always.clone(), more].concat();
+        let garrisoned = [army_at(at(10, 2)), vec![garrison, cache.clone()]].concat();
+        let plays = [
+            (with([army_at(at(20, 1)), vec![cache.clone()]].concat()), vec![]),
+            (with([army_at(at(10, 1)), vec![cache.clone()]].concat()), vec!["800"]),
+            (with([army_at(at(10, 2)), vec![cache.clone()]].concat()), vec!["800"]),
+            (with(garrisoned.clone()), vec!["800", "810"]),
+            (with([garrisoned, vec![site.clone()]].concat()), vec!["800", "810", "820"]),
+            (with([army_at(at(10, 2)), vec![site, cache.clone()]].concat()), vec!["800", "820"]),
+            (with(vec![cache]), vec![]),
+        ];
+
+        let (ring, _requests) = HomeRing::new();
+        let mut follows = Subscription::new(player("0xa"));
+        let mut before: Option<World> = None;
+        for (rows, seen) in plays {
+            let (registry, world) = held_at(place["timestamp"].as_i64().unwrap(), &rows);
+            let head = Head::new(world.clone());
+            let view = view_of(&head, &registry, &ring);
+            match before.replace(world.clone()) {
+                None => drop(follows.snapshot(&view).unwrap()),
+                Some(before) => drop(follows.project(&Body::Diff(told(&before, &world, &registry, spacing).0), &view).unwrap()),
+            }
+            let mut fresh = Subscription::new(player("0xa"));
+            let shown = fresh.snapshot(&view).unwrap();
+            let entities = shown.iter().filter(|(model, _)| matches!(&**model, "RealmSkin" | "RuinCache")).flat_map(|(_, rows)| rows);
+            let mut entities: Vec<String> = entities.map(|row| scalar(field(row.fact(), "entity_id")).unwrap()).filter(|entity| *entity != place["region"].to_string()).collect();
+            entities.sort();
+            assert_eq!(entities, seen);
+            assert!(follows.shown(&view) == fresh.shown(&view), "after {seen:?} are in the region");
+        }
+    }
+
+    #[test]
+    fn a_player_who_connects_while_an_army_enters_changes_nothing_in_what_the_others_are_told_of_it() {
+        let vectors: Value = serde_json::from_str(VECTORS).unwrap();
+        let (spacing, timestamp) = (season_rules(&vectors).spacing, vectors["places"][0]["timestamp"].as_i64().unwrap());
+        let always = deep_and_three_realms(&vectors, spacing);
+        let world = |region: i64, amount: i64| {
+            let stamina = ("ArmyStamina", fact(json!({ "explorer_id": 801, "amount": amount })));
+            held_at(timestamp, &[always.clone(), army_at(tile(spacing, region, 1)), vec![stamina]].concat())
+        };
+        let (registry, outside) = world(20, 1);
+        let (entered, spent) = (world(10, 1).1, world(10, 2).1);
+        let (ring, _requests) = HomeRing::new();
+        let heads = [&outside, &entered, &spent].map(|world| Head::new(world.clone()));
+        let [at_first, at_entry, at_last] = heads.each_ref().map(|head| view_of(head, &registry, &ring));
+
+        let mut hub = Hub::default();
+        let ((stays, mut stays_hears), (comes, mut comes_hears)) = (mpsc::channel(256), mpsc::channel(256));
+        let (standing, newcomer) = (player("0xa"), player("0xb"));
+        let ticket = hub.begin_capture(&standing);
+        hub.attach(ticket, &standing, Captured::new(&standing, &at_first).unwrap(), stays, &at_first).unwrap();
+
+        let ticket = hub.begin_capture(&newcomer);
+        let opened_before = Captured::new(&newcomer, &at_first).unwrap();
+        let (entry, was) = told(&outside, &entered, &registry, spacing);
+        hub.publish_diff(GAME, entry, &was, Some(spacing), &at_entry, None).unwrap();
+        hub.attach(ticket, &newcomer, opened_before, comes, &at_entry).unwrap();
+
+        let hears_of_army = |heard: &mut mpsc::Receiver<Outgoing>| {
+            let mut texts = std::iter::from_fn(|| heard.try_recv().ok());
+            texts.any(|told| matches!(told, Outgoing::Text(told) if told.text().contains("\"ArmyStamina\"")))
+        };
+        assert_eq!((hears_of_army(&mut stays_hears), hears_of_army(&mut comes_hears)), (true, true));
+        while stays_hears.try_recv().is_ok() || comes_hears.try_recv().is_ok() {}
+
+        let (spending, was) = told(&entered, &spent, &registry, spacing);
+        hub.publish_diff(GAME, spending, &was, Some(spacing), &at_last, None).unwrap();
+        assert_eq!((hears_of_army(&mut stays_hears), hears_of_army(&mut comes_hears)), (true, true));
     }
 
     #[test]

@@ -26,6 +26,7 @@ use crate::handover::{Handed, Meeting, Successor};
 use crate::home_ring::{HomeRing, RingDay, RingRequests, ring_call, ring_rows};
 use crate::ingest::{BlockChanges, Ingestion, ReplayError, Window};
 use crate::stream::{Acting, Captured, DelRow, Diff, Hub, Outgoing, SetRow};
+use crate::scope::Reaches;
 use crate::subscription::{Selection, View, moves_views};
 use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
@@ -82,7 +83,7 @@ pub struct Head {
 }
 
 impl Head {
-    fn new(world: World) -> Head {
+    pub fn new(world: World) -> Head {
         Head { preconfirmed: world.preconfirmed(), world, directory: Default::default(), directory_rows: Default::default(), rosters: Default::default() }
     }
 
@@ -148,7 +149,7 @@ impl Shared {
     }
 
     fn view<'a>(&'a self, head: &'a Head) -> View<'a> {
-        View { head, registry: &self.registry, ring: &self.ring }
+        View { head, registry: &self.registry, ring: &self.ring, reaches: Reaches::default() }
     }
 
     pub async fn streaming_hub(&self) -> Result<parking_lot::MutexGuard<'_, Hub>, String> {

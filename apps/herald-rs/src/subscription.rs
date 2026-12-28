@@ -10,7 +10,7 @@ use crate::home_ring::{HomeRing, RING_MODEL};
 use crate::live::Head;
 use crate::schema::Registry;
 use crate::world::{GameReader, World};
-use crate::scope::{self, Rule, Scope, facts_of, lookup, scope_input_keys, view_facts};
+use crate::scope::{self, Reach, Reaches, Rule, Scope, entity_inputs, facts_of, lookup, scope_input_keys, stands_without_day, view_facts};
 use crate::stream::{Body, DelRow, Diff, SetRow};
 use crate::tables::TABLES;
 
@@ -19,6 +19,7 @@ pub struct View<'a> {
     pub head: &'a Head,
     pub registry: &'a Registry,
     pub ring: &'a HomeRing,
+    pub reaches: Reaches,
 }
 
 pub type Snapshot = Vec<(Arc<str>, Vec<SetRow>)>;
@@ -33,17 +34,17 @@ impl View<'_> {
     }
 
     pub fn scope(&self, game: u32, actor: Option<&str>, visit: Option<&str>) -> Result<Scope, String> {
-        self.head.preconfirmed.stream_scope(self.registry, game, actor, visit)
+        self.head.preconfirmed.stream_scope(&self.reader(game), actor, visit)
     }
 
     pub fn reader(&self, game: u32) -> GameReader<'_> {
-        self.head.preconfirmed.reader(self.registry, game)
+        self.head.preconfirmed.reader(self.registry, game).sharing(&self.reaches)
     }
 
     fn shows(&self, game: u32, row: &SetRow, held: &HeldScope) -> Result<bool, String> {
         match scope::holds_without_keys(&row.model, &held.scope) {
             Some(shown) => Ok(shown),
-            None => Ok(row.keys(held.scope.expedition.as_ref().map(|expedition| expedition.spacing), &self.reader(game))?.held_by(&held.keys)),
+            None => Ok(row.keys(held.scope.expedition.as_ref().map(|expedition| expedition.spacing), &self.reader(game))?.held_by(|key| held.holds(key))),
         }
     }
 
@@ -152,26 +153,18 @@ pub fn input_interest(scope: &Scope) -> Result<HashSet<String>, String> {
         keys.insert(lookup::armies_of(&text(realm))?);
         keys.insert(lookup::home_aspect(&text(realm))?);
     }
-    for region in &expedition.regions {
-        keys.insert(lookup::occupancy_in(region));
-        keys.insert(lookup::sites_in(region));
-    }
     for entity in &expedition.entities {
-        let entity = text(entity);
-        keys.insert(lookup::structure(&entity)?);
-        keys.insert(lookup::army(&entity)?);
-        keys.insert(lookup::occupancy_of(&entity)?);
-        keys.insert(lookup::garrisons_at(&entity)?);
-        keys.insert(lookup::army_day(&entity)?);
+        keys.extend(entity_inputs(entity)?);
     }
     Ok(keys)
 }
 
-fn moves_scope(inputs: &HashSet<String>, row: &SetRow, spacing: Option<i64>) -> Result<bool, String> {
+fn moves_scope(known: &Known, row: &SetRow, spacing: Option<i64>) -> Result<bool, String> {
     if TABLES.scope_rule_models.iter().any(|model| **model == *row.model) {
         return Ok(true);
     }
-    Ok(!inputs.is_empty() && scope_input_keys(&row.model, row.fact(), spacing)?.iter().any(|key| inputs.contains(key)))
+    let reads = |key: &String| known.inputs.contains(key) || known.held.scope.reaches().any(|(_, reach)| reach.inputs.contains(key));
+    Ok(!known.inputs.is_empty() && scope_input_keys(&row.model, row.fact(), spacing)?.iter().any(reads))
 }
 
 pub fn moves_views(set: &[SetRow], del: &[DelRow], previous: &[SetRow], spacing: Option<i64>) -> Result<bool, String> {
@@ -198,7 +191,23 @@ fn changes_by_keys(from: &Scope, to: &Scope) -> bool {
 
 struct HeldScope {
     scope: Arc<Scope>,
-    keys: Arc<HashSet<String>>,
+    own_keys: HashSet<String>,
+}
+
+impl HeldScope {
+    fn holds(&self, key: &str) -> bool {
+        self.own_keys.contains(key) || self.scope.reaches().any(|(_, reach)| reach.keys.contains(key))
+    }
+
+    fn reach(&self, region: &str) -> Option<&Arc<Reach>> {
+        self.scope.expedition.as_ref()?.reaches.get(region)
+    }
+
+    fn keys_beyond(&self, other: &HeldScope) -> HashSet<String> {
+        let changed = self.scope.reaches().filter(|(region, reach)| other.reach(region) != Some(*reach));
+        let placed = changed.flat_map(|(_, reach)| &reach.keys);
+        self.own_keys.iter().chain(placed).filter(|key| !other.holds(key)).cloned().collect()
+    }
 }
 
 struct Known {
@@ -240,6 +249,12 @@ impl OrderedDel {
     }
 }
 
+#[derive(Clone)]
+pub struct OwnInterest {
+    pub keys: Arc<HashSet<String>>,
+    pub scope: Arc<Scope>,
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Selection {
     pub game: u32,
@@ -269,7 +284,7 @@ pub struct Subscription {
     visible: HashSet<DelRow>,
     published: Option<Arc<HeldScope>>,
     known: Option<Known>,
-    interest: Option<(Arc<HeldScope>, Arc<HashSet<String>>)>,
+    interest: Option<(Arc<HeldScope>, OwnInterest)>,
 }
 
 impl Subscription {
@@ -320,25 +335,26 @@ impl Subscription {
         Ok(self.held_scope(view)?.scope.expedition.is_some())
     }
 
-    pub fn indexed_interest(&self) -> Option<Arc<HashSet<String>>> {
-        self.interest.as_ref().map(|(_, keys)| keys.clone())
+    pub fn indexed_interest(&self) -> Option<OwnInterest> {
+        self.interest.as_ref().map(|(_, interest)| interest.clone())
     }
 
-    pub fn interest(&mut self, view: &View) -> Result<Arc<HashSet<String>>, String> {
+    pub fn interest(&mut self, view: &View) -> Result<OwnInterest, String> {
         let held = self.held_scope(view)?;
-        if let Some((scope, keys)) = &self.interest {
+        if let Some((scope, interest)) = &self.interest {
             if Arc::ptr_eq(scope, &held) {
-                return Ok(keys.clone());
+                return Ok(interest.clone());
             }
         }
-        let mut keys: HashSet<String> = held.keys.iter().filter(|key| !key.contains('@')).cloned().collect();
+        let mut keys: HashSet<String> = held.own_keys.iter().filter(|key| stands_without_day(key)).cloned().collect();
         keys.extend(input_interest(&held.scope)?);
         let keys = match &self.interest {
-            Some((_, previous)) if **previous == keys => previous.clone(),
+            Some((_, previous)) if *previous.keys == keys => previous.keys.clone(),
             _ => Arc::new(keys),
         };
-        self.interest = Some((held, keys.clone()));
-        Ok(keys)
+        let interest = OwnInterest { keys, scope: held.scope.clone() };
+        self.interest = Some((held, interest.clone()));
+        Ok(interest)
     }
 
     pub fn project(&mut self, body: &Body, view: &View) -> Result<Vec<Body>, String> {
@@ -384,8 +400,8 @@ impl Subscription {
             Some(known) if *known.held.scope == scope => known.valid_until = valid_until,
             _ => {
                 let inputs = input_interest(&scope)?;
-                let keys = Arc::new(scope.keys()?);
-                self.known = Some(Known { held: Arc::new(HeldScope { scope: Arc::new(scope), keys }), inputs, valid_until });
+                let own_keys = scope.own_keys()?;
+                self.known = Some(Known { held: Arc::new(HeldScope { scope: Arc::new(scope), own_keys }), inputs, valid_until });
             }
         }
         Ok(self.known.as_ref().expect("known scope").held.clone())
@@ -401,7 +417,7 @@ impl Subscription {
         let spacing = known.held.scope.expedition.as_ref().map(|expedition| expedition.spacing);
         let mut moved = false;
         for row in &diff.set {
-            if moves_scope(&known.inputs, row, spacing)? {
+            if moves_scope(known, row, spacing)? {
                 moved = true;
                 break;
             }
@@ -436,8 +452,7 @@ impl Subscription {
 
     fn scope_change(&self, from: &HeldScope, to: &HeldScope, body: &Body, view: &View) -> Result<(Vec<SetRow>, Vec<DelRow>), String> {
         let models = view.narrowed_models();
-        let gained: HashSet<String> = to.keys.difference(&from.keys).cloned().collect();
-        let lost: HashSet<String> = from.keys.difference(&to.keys).cloned().collect();
+        let (gained, lost) = (to.keys_beyond(from), from.keys_beyond(to));
         let mut set = Ordered::default();
         let mut del = OrderedDel::default();
         let mut gained_rows = view.scope_key_rows(self.game, &gained, &models)?;

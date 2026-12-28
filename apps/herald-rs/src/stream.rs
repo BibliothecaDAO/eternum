@@ -8,8 +8,8 @@ use tokio::sync::mpsc;
 
 use crate::fold::Row;
 use crate::handover::{HandedPlace, HandedStream, HandedText};
-use crate::scope::{self, RowKeys, ScopeReader, scope_input_keys};
-use crate::subscription::{Selection, Snapshot, Subscription, View};
+use crate::scope::{self, Reach, RowKeys, ScopeReader, scope_input_keys};
+use crate::subscription::{OwnInterest, Selection, Snapshot, Subscription, View};
 use crate::tables::TABLES;
 use crate::world::is_finalized;
 use crate::values::Fact;
@@ -279,20 +279,20 @@ struct Projected {
 }
 
 struct Interest {
-    keys: Arc<HashSet<String>>,
+    now: OwnInterest,
     lost: Vec<String>,
     gained: Vec<String>,
 }
 
 impl Interest {
-    fn between(previous: Option<Arc<HashSet<String>>>, keys: Arc<HashSet<String>>) -> Interest {
-        let previous = previous.unwrap_or_default();
-        if Arc::ptr_eq(&previous, &keys) {
-            return Interest { keys, lost: Vec::new(), gained: Vec::new() };
+    fn between(previous: Option<OwnInterest>, now: OwnInterest) -> Interest {
+        let previous = previous.map(|interest| interest.keys).unwrap_or_default();
+        if Arc::ptr_eq(&previous, &now.keys) {
+            return Interest { now, lost: Vec::new(), gained: Vec::new() };
         }
-        let lost = previous.difference(&keys).cloned().collect();
-        let gained = keys.difference(&previous).cloned().collect();
-        Interest { keys, lost, gained }
+        let lost = previous.difference(&now.keys).cloned().collect();
+        let gained = now.keys.difference(&previous).cloned().collect();
+        Interest { now, lost, gained }
     }
 }
 
@@ -301,7 +301,7 @@ impl Projected {
         let previous = subscription.indexed_interest();
         let projections = subscription.project(body, view);
         let interest = match &projections {
-            Ok(_) => subscription.interest(view).map(|keys| Interest::between(previous, keys)),
+            Ok(_) => subscription.interest(view).map(|now| Interest::between(previous, now)),
             Err(error) => Err(error.clone()),
         };
         Projected { id, projections, interest }
@@ -355,13 +355,21 @@ struct State {
     seq: u64,
     subscribers: HashSet<u64>,
     idle_since: Option<Instant>,
-    indexed: Option<Arc<HashSet<String>>>,
+    indexed: Option<OwnInterest>,
+}
+
+#[derive(Default)]
+struct ReachViews {
+    reach: Arc<Reach>,
+    views: HashSet<u64>,
 }
 
 #[derive(Default)]
 struct GameStreams {
     states: BTreeMap<String, u64>,
     by_key: HashMap<String, HashSet<u64>>,
+    reaches: HashMap<String, ReachViews>,
+    reaches_by_key: HashMap<String, HashSet<String>>,
     published: u64,
     capturing: BTreeMap<u64, CaptureStart>,
     missed: VecDeque<(u64, Body)>,
@@ -373,7 +381,47 @@ struct CaptureStart {
     state: Option<(u64, u64)>,
 }
 
+fn unlist<T: Eq + std::hash::Hash>(listed: &mut HashMap<String, HashSet<T>>, key: &str, entry: &T) {
+    if let Some(entries) = listed.get_mut(key) {
+        entries.remove(entry);
+        if entries.is_empty() {
+            listed.remove(key);
+        }
+    }
+}
+
 impl GameStreams {
+    fn views_of<'s>(&'s self, key: &str) -> impl Iterator<Item = u64> + 's {
+        let through = self.reaches_by_key.get(key).into_iter().flatten().flat_map(|region| &self.reaches[region].views);
+        self.by_key.get(key).into_iter().flatten().chain(through).copied()
+    }
+
+    fn enter_reach(&mut self, view: u64, region: &str, reach: &Arc<Reach>) {
+        let held = self.reaches.entry(region.to_string()).or_default();
+        held.views.insert(view);
+        if Arc::ptr_eq(&held.reach, reach) {
+            return;
+        }
+        let was = std::mem::replace(&mut held.reach, reach.clone());
+        for key in was.interest.difference(&reach.interest) {
+            unlist(&mut self.reaches_by_key, key, &region.to_string());
+        }
+        for key in reach.interest.difference(&was.interest) {
+            self.reaches_by_key.entry(key.clone()).or_default().insert(region.to_string());
+        }
+    }
+
+    fn leave_reach(&mut self, view: u64, region: &str) {
+        let Some(held) = self.reaches.get_mut(region) else { return };
+        held.views.remove(&view);
+        if !held.views.is_empty() {
+            return;
+        }
+        for key in &self.reaches.remove(region).expect("held reach").reach.interest {
+            unlist(&mut self.reaches_by_key, key, &region.to_string());
+        }
+    }
+
     fn is_unused(&self) -> bool {
         self.states.is_empty() && self.capturing.is_empty()
     }
@@ -609,7 +657,7 @@ impl Hub {
                     let named = named.as_mut().expect("named states");
                     for key in keys {
                         let routed = key.split_once('@').map_or(key.as_str(), |(routed, _)| routed);
-                        named.extend(streams.by_key.get(routed).into_iter().flatten().copied());
+                        named.extend(streams.views_of(routed));
                     }
                 }
             }
@@ -833,12 +881,12 @@ impl Hub {
         self.replay_bytes -= state.ring.values().map(|(_, bytes)| bytes).sum::<usize>();
         if let Some(streams) = self.games.get_mut(&state.game) {
             streams.states.remove(&state.key);
-            for key in state.indexed.iter().flat_map(|keys| keys.iter()) {
-                if let Some(states) = streams.by_key.get_mut(key) {
-                    states.remove(&id);
-                    if states.is_empty() {
-                        streams.by_key.remove(key);
-                    }
+            if let Some(indexed) = &state.indexed {
+                for key in indexed.keys.iter() {
+                    unlist(&mut streams.by_key, key, &id);
+                }
+                for (region, _) in indexed.scope.reaches() {
+                    streams.leave_reach(id, region);
                 }
             }
             if streams.is_unused() {
@@ -849,24 +897,30 @@ impl Hub {
 
     fn index(&mut self, id: u64, view: &View) -> Result<(), String> {
         let state = self.states.get_mut(&id).expect("state");
-        let keys = state.subscription.interest(view)?;
-        let interest = Interest::between(state.indexed.clone(), keys);
+        let now = state.subscription.interest(view)?;
+        let interest = Interest::between(state.indexed.clone(), now);
         self.index_interest(id, interest);
         Ok(())
     }
 
     fn index_interest(&mut self, id: u64, interest: Interest) {
-        let Interest { keys, lost, gained } = interest;
+        let Interest { now, lost, gained } = interest;
         let state = self.states.get_mut(&id).expect("state");
-        state.indexed = Some(keys);
+        let was = state.indexed.replace(now.clone()).map(|was| was.scope);
+        if was.as_ref().is_some_and(|was| Arc::ptr_eq(was, &now.scope)) {
+            return;
+        }
         let streams = self.games.get_mut(&state.game).expect("game streams");
-        for key in &lost {
-            if let Some(states) = streams.by_key.get_mut(key) {
-                states.remove(&id);
-                if states.is_empty() {
-                    streams.by_key.remove(key);
-                }
+        for (region, _) in was.iter().flat_map(|was| was.reaches()) {
+            if now.scope.expedition.as_ref().is_none_or(|expedition| !expedition.reaches.contains_key(region)) {
+                streams.leave_reach(id, region);
             }
+        }
+        for (region, reach) in now.scope.reaches() {
+            streams.enter_reach(id, region, reach);
+        }
+        for key in &lost {
+            unlist(&mut streams.by_key, key, &id);
         }
         for key in gained {
             streams.by_key.entry(key).or_default().insert(id);
@@ -1039,6 +1093,33 @@ mod tests {
     fn heard(texts: &mut Texts, body: Body, epoch: &str, seq: u64) -> (Told, bool) {
         let (rest, is_new) = texts.write(body);
         (Told::at(epoch, seq, rest), is_new)
+    }
+
+    #[test]
+    fn a_key_reached_through_a_region_names_the_views_that_hold_it_until_the_last_leaves() {
+        let reach = |keys: &[&str]| Arc::new(Reach { interest: keys.iter().map(|key| key.to_string()).collect(), ..Reach::default() });
+        let named = |streams: &GameStreams, key: &str| {
+            let mut views: Vec<u64> = streams.views_of(key).collect();
+            views.sort_unstable();
+            views
+        };
+        let mut streams = GameStreams::default();
+        let (empty, entered) = (reach(&["region"]), reach(&["region", "army"]));
+        streams.enter_reach(1, "1:1", &empty);
+        streams.enter_reach(2, "1:1", &empty);
+        streams.enter_reach(2, "2:2", &entered);
+        assert_eq!((named(&streams, "region"), named(&streams, "army")), (vec![1, 2, 2], vec![2]));
+
+        streams.enter_reach(1, "1:1", &entered);
+        streams.leave_reach(2, "2:2");
+        assert_eq!(named(&streams, "army"), [1, 2]);
+        streams.enter_reach(1, "1:1", &empty);
+        assert!(named(&streams, "army").is_empty());
+
+        streams.leave_reach(1, "1:1");
+        assert_eq!(named(&streams, "region"), [2]);
+        streams.leave_reach(2, "1:1");
+        assert!(streams.reaches.is_empty() && streams.reaches_by_key.is_empty());
     }
 
     #[test]
