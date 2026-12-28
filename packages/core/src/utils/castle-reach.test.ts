@@ -21,9 +21,13 @@ describe("the plot nearest the castle", () => {
     expect(nearestPlot([])).toBeUndefined();
   });
 
-  it("is the lower row, then the lower column, of two as near", () => {
+  it("keeps ties beside the Castle, then in front of it, leftmost first", () => {
     const above = { col, row: row - 1 };
     expect(nearestPlot([right, left])).toEqual(left);
-    expect(nearestPlot([left, right, above])).toEqual(above);
+    const below = { col, row: row + 1 };
+    expect(nearestPlot([above, below, right, left])).toEqual(left);
+    expect(nearestPlot([above, below, right])).toEqual(right);
+    expect(nearestPlot([above, below])).toEqual(below);
+    expect(nearestPlot([far, above])).toEqual(above);
   });
 });
