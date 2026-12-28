@@ -218,12 +218,7 @@ impl Shared {
         self.ring.accept(day, felts, rows.clone());
         let head = self.head();
         let diff = Diff { block: Some(head.world.confirmed_block), preconfirmed: false, transaction_hash: None, moves_views: true, set: rows, del: Vec::new() };
-        let published = head
-            .world
-            .fold
-            .expedition_rules(day.game)
-            .and_then(|rules| hub.publish_diff(day.game, diff, &[], rules.map(|rules| rules.spacing), &self.view(&head), None));
-        if let Err(error) = published {
+        if let Err(error) = hub.publish_diff(day.game, diff, &[], &self.view(&head), None) {
             eprintln!("{}", json!({ "event": "herald_home_ring_failed", "gameId": day.game.to_string(), "regionId": day.region, "error": error }));
         }
     }
@@ -304,14 +299,13 @@ impl Shared {
         let head = self.head();
         let view = self.view(&head);
         for (game, (mut set, del, previous)) in group_by_game(changes, &streamed) {
-            let published = head.world.fold.expedition_rules(game).and_then(|rules| {
-                let spacing = rules.map(|rules| rules.spacing);
+            let published = view.spacing(game).and_then(|spacing| {
                 let moves_views = moves_views(&set, &del, &previous, spacing)?;
                 let told: HashSet<DelRow> = set.iter().map(SetRow::identity).collect();
                 let rows = view.rows_with_other_keys(game, set.iter().chain(&previous))?;
                 set.extend(rows.into_iter().filter(|row| !told.contains(&row.identity())));
                 let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), moves_views, set, del };
-                hub.publish_diff(game, diff, &previous, spacing, &view, acting)
+                hub.publish_diff(game, diff, &previous, &view, acting)
             });
             if let Err(error) = published {
                 hub.end_game(game, &error);

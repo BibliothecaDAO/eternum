@@ -1093,7 +1093,7 @@ mod tests {
         let ticket = hub.begin_capture(&newcomer);
         let opened_before = Captured::new(&newcomer, &at_first).unwrap();
         let (entry, was) = told(&outside, &entered, &registry, spacing);
-        hub.publish_diff(GAME, entry, &was, Some(spacing), &at_entry, None).unwrap();
+        hub.publish_diff(GAME, entry, &was, &at_entry, None).unwrap();
         hub.attach(ticket, &newcomer, opened_before, comes, &at_entry).unwrap();
 
         let hears_of_army = |heard: &mut mpsc::Receiver<Outgoing>| {
@@ -1104,7 +1104,7 @@ mod tests {
         while stays_hears.try_recv().is_ok() || comes_hears.try_recv().is_ok() {}
 
         let (spending, was) = told(&entered, &spent, &registry, spacing);
-        hub.publish_diff(GAME, spending, &was, Some(spacing), &at_last, None).unwrap();
+        hub.publish_diff(GAME, spending, &was, &at_last, None).unwrap();
         assert_eq!((hears_of_army(&mut stays_hears), hears_of_army(&mut comes_hears)), (true, true));
     }
 

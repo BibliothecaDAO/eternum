@@ -644,8 +644,9 @@ impl Hub {
         json!({ "built": self.snapshots, "caught_up": self.caught_up })
     }
 
-    pub fn publish_diff(&mut self, game: u32, diff: Diff, previous: &[SetRow], spacing: Option<i64>, view: &View, acting: Option<&Acting>) -> Result<(), String> {
+    pub fn publish_diff(&mut self, game: u32, diff: Diff, previous: &[SetRow], view: &View, acting: Option<&Acting>) -> Result<(), String> {
         let Some(streams) = self.games.get(&game) else { return Ok(()) };
+        let spacing = view.spacing(game)?;
         let mut named: Option<Vec<u64>> = Some(Vec::new());
         for row in diff.set.iter().chain(previous) {
             match row_stream_keys(row, spacing, &view.reader(game))? {

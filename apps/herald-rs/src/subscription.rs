@@ -10,7 +10,7 @@ use crate::home_ring::{HomeRing, RING_MODEL};
 use crate::live::Head;
 use crate::schema::Registry;
 use crate::world::{GameReader, World};
-use crate::scope::{self, Reach, Reaches, Rule, Scope, entity_inputs, facts_of, lookup, scope_input_keys, stands_without_day, view_facts};
+use crate::scope::{self, ExpeditionRules, Reach, Reaches, Rule, Scope, entity_inputs, facts_of, lookup, scope_input_keys, stands_without_day, view_facts};
 use crate::stream::{Body, DelRow, Diff, SetRow};
 use crate::tables::TABLES;
 
@@ -48,8 +48,16 @@ impl View<'_> {
         }
     }
 
+    fn rules(&self, game: u32) -> Result<Option<ExpeditionRules>, String> {
+        self.head.preconfirmed.fold.expedition_rules(game)
+    }
+
+    pub fn spacing(&self, game: u32) -> Result<Option<i64>, String> {
+        Ok(self.rules(game)?.map(|rules| rules.spacing))
+    }
+
     fn scope_valid_until(&self, game: u32, timestamp: i64) -> Result<i64, String> {
-        let Some(rules) = self.head.preconfirmed.fold.expedition_rules(game)? else {
+        let Some(rules) = self.rules(game)? else {
             return Ok(i64::MAX);
         };
         let start = rules.calendar.start_main_at;
@@ -85,7 +93,7 @@ impl View<'_> {
     }
 
     pub fn rows_with_other_keys<'r>(&self, game: u32, told: impl Iterator<Item = &'r SetRow>) -> Result<Vec<SetRow>, String> {
-        let rules = self.head.preconfirmed.fold.expedition_rules(game)?;
+        let rules = self.rules(game)?;
         let day = rules.map(|rules| rules.map_day(self.timestamp())).transpose()?.flatten().map(|day| day.index);
         let mut keys = HashSet::new();
         for row in told {
