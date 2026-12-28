@@ -15,6 +15,7 @@ export interface GamesPlace extends Place {
   gate: PlaceGate;
   signAt(game: GameModeName, screen: PlaceScreen): readonly [x: number, y: number];
   tell(open: Readonly<Record<GameModeName, boolean>>): void;
+  turnTo(behind: string | null): void;
 }
 
 const MOTES = { phone: 70, desktop: 140 } as const satisfies Record<GatesSize, number>;
@@ -95,8 +96,12 @@ const gamesAt = (size: GatesSize): PlaceFiles<GamesPlace> => {
           get isThrough() {
             return gates.isThrough;
           },
+          get isTurning() {
+            return gates.isTurning;
+          },
         },
         tell: (open) => gates.tell(open),
+        turnTo: (behind) => gates.turnTo(behind),
         signAt: (game, screen) => {
           const [x, y] = gateSignAt(size, game, wholeScreenOf(screen));
           return [x, y - (screen.headInset ?? 0)];

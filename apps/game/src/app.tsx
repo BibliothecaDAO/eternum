@@ -9,6 +9,7 @@ import "./index.css";
 import "./ui/design-system/kit/hud-sheet.css";
 import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
 import { useIsHeldAtTheGate } from "./launcher/gate/crossing";
+import { OverOneGatesPage } from "./launcher/gate/gates-page";
 import { MatchGate } from "./launcher/gate/match-gate";
 import { LinkPlace } from "./launcher/invite/link-place";
 import { PlacePage } from "./launcher/place-page";
@@ -69,10 +70,10 @@ const MatchRoute = ({ children }: { children: ReactNode }) => {
 const LazyRoute = ({ children }: { children: ReactNode }) => <Suspense fallback={<AppFallback />}>{children}</Suspense>;
 
 export const appRoutes = (
-  <>
+  <Route element={<OverOneGatesPage />}>
     <Route element={<AppShell />}>
       <Route index element={<PlacePage name="home" />} />
-      <Route path={SHELL_ROUTE_PATHS.games.slice(1)} element={<PlacePage name="games" />} />
+      <Route path={SHELL_ROUTE_PATHS.games.slice(1)} element={null} />
       <Route path={SHELL_ROUTE_PATHS["next-season"].slice(1)} element={<PlacePage name="before" />} />
       {RETIRED_REDIRECTS.map(([path, to]) => (
         <Route key={path} path={path.slice(1)} element={<RetiredRedirect to={to} />} />
@@ -116,7 +117,7 @@ export const appRoutes = (
         }
       />
     )}
-  </>
+  </Route>
 );
 
 /**

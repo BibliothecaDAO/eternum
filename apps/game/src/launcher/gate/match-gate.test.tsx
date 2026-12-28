@@ -6,7 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { HOME_PATH } from "../places-route";
 import * as standing from "../standing";
-import { holdAtTheGate, leaveTheGate, letGoOfTheGate, openMatchGate, useCrossing } from "./crossing";
+import { holdAtTheGate, letGoOfTheGate, openMatchGate, useCrossing } from "./crossing";
 import { MatchGate, useGateAsks } from "./match-gate";
 
 const GATE = "/g/0xa/5/map";
@@ -14,7 +14,11 @@ const GATE = "/g/0xa/5/map";
 const standGateWhile = async (gateStands: boolean, inFront: ReactNode = null, ownHistory = false) => {
   vi.spyOn(standing, "prepareNeighbours").mockReturnValue();
   vi.spyOn(standing, "enterPlace").mockImplementation(async (name) => {
-    const place = { signAt: () => [180, 300], tell: () => {} } as unknown as standing.StandingPlace["place"];
+    const place = {
+      signAt: () => [180, 300],
+      tell: () => {},
+      turnTo: () => {},
+    } as unknown as standing.StandingPlace["place"];
     standing.useStandingPlace.setState({
       wanted: name,
       standing: gateStands ? { name, place } : null,
@@ -31,7 +35,7 @@ const standGateWhile = async (gateStands: boolean, inFront: ReactNode = null, ow
         </>
       ),
     },
-    { at: GATE, width: 390, ownHistory },
+    { at: GATE, width: 390, ownHistory, gates: true },
   );
   return page;
 };
@@ -115,7 +119,6 @@ it("waits for Enter again when Back returns to a gate that was left", async () =
   const page = await standGateWhile(true, null, true);
   await pressEscape();
   await settled(() => expect(page.querySelector("[data-where]")?.textContent).toBe(HOME_PATH));
-  leaveTheGate();
   await act(async () => window.history.back());
   await settled(() => expect(isPlaceShown()).toBe(true));
   await act(async () => openMatchGate());

@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 
+import { useGameAtTheGate, useIsHeldAtTheGate } from "../gate/crossing";
 import {
   buildMeadowBehindTheGate,
   showNothingBehindTheGate,
@@ -19,26 +20,31 @@ const openGates = (games: GamesByMode | null) =>
     GAMES_IN_ORDER.map((mode) => [mode, games?.[mode].some(({ isOpen }) => isOpen) ?? false]),
   ) as Record<(typeof GAMES_IN_ORDER)[number], boolean>;
 
-const useLandBehindTheGate = (isShown: boolean, isAtTheGate: boolean, hasLanded: boolean): void =>
+const useLandBehindTheGate = (isShown: boolean, isEntering: boolean, hasLanded: boolean): void =>
   useEffect(() => {
-    if (isAtTheGate || !hasLanded) return;
+    if (isEntering || !hasLanded) return;
     let isWanted = true;
     void (isShown ? buildMeadowBehindTheGate : showNothingBehindTheGate)(() => isWanted);
     return () => {
       isWanted = false;
     };
-  }, [isShown, isAtTheGate, hasLanded]);
+  }, [isShown, isEntering, hasLanded]);
 
 export const GamesView = () => {
-  const { screen: facts, foundsBehind, queue, leaveQueue } = useGamesFacts();
+  const { screen: facts, behind, foundsBehind, queue, leaveQueue } = useGamesFacts();
   const isAtTheGate = useStandingPlace(({ standing }) => standing?.name === "gate");
-  const { signAt, tell } = useBuiltPlace(isAtTheGate ? "gate" : "games")!;
+  const { signAt, tell, turnTo } = useBuiltPlace(isAtTheGate ? "gate" : "games")!;
   const { games } = facts;
   const hasLanded = useHasLanded();
   useEffect(() => {
     tell(openGates(games));
   }, [tell, games]);
-  useLandBehindTheGate(foundsBehind, isAtTheGate, hasLanded);
+  const isHeld = useIsHeldAtTheGate();
+  const isEntering = useGameAtTheGate() !== null && !isHeld;
+  useEffect(() => {
+    if (!isEntering) turnTo(behind);
+  }, [turnTo, behind, isEntering]);
+  useLandBehindTheGate(foundsBehind, isEntering, hasLanded);
   usePlaceView(
     useCallback(
       (screen: PlaceScreen) => gamesScreen({ ...facts, hasLanded }, screen, signAt),

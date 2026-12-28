@@ -47,7 +47,7 @@ it("keeps the first screen of a phone's link until the match stands, draws and b
   const loadsGate = vi.spyOn(gamesPlace, "load").mockImplementation(neverLoaded);
   const loadsHome = vi.spyOn(homePlace, "load").mockImplementation(neverLoaded);
   const places = { [GATE]: <Match />, "/": <PlacePage name="home" /> };
-  const { page } = await openLauncherPage(places, { at: GATE, width: 390 });
+  const { page } = await openLauncherPage(places, { at: GATE, width: 390, gates: true });
   await vi.waitFor(() => expect(opensScreen).toHaveBeenCalled());
   await act(nextFrameOrTimeout);
   expect(document.documentElement.dataset.bootCover).toBe("opening");

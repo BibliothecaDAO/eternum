@@ -5,7 +5,6 @@ import { useBootDocumentState } from "@/ui/modules/boot-loader";
 import { leavePageOnEscape } from "@/utils/page-layers";
 
 import { BeforeView } from "./before/before-view";
-import { leaveTheGate } from "./gate/crossing";
 import { FoundingView } from "./founding/founding-view";
 import { HallView } from "./hall/hall-view";
 import { HomeView } from "./home/home-view";
@@ -78,7 +77,6 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
     endTravelTo(name);
   }, [key, name]);
   useEffect(() => {
-    if (name !== "gate") leaveTheGate();
     void enterPlace(name);
     return leavePlaces;
   }, [name]);

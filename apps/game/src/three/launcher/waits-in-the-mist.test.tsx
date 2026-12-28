@@ -46,7 +46,7 @@ it.each([true, false])(
     settleOn("phone", compilesShadersSynchronously);
     const loadsGate = vi.spyOn(gamesPlace, "load").mockImplementation(neverLoaded);
     useStandingPlace.setState({ opened: true });
-    const { page } = await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390 });
+    const { page } = await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390, gates: true });
     await vi.waitFor(() =>
       expect(useStandingPlace.getState()).toMatchObject({ wanted: "gate", standing: null, drawn: true }),
     );
@@ -66,7 +66,7 @@ it.each([
   const loadsGate = vi.spyOn(gamesPlace, "load").mockRejectedValue(new Error("its files did not come"));
   useStandingPlace.setState({ opened: true });
   if (isHeld) holdAtTheGate("0xa:5");
-  await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390 });
+  await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390, gates: true });
   await vi.waitFor(() => expect(loadsGate).toHaveBeenCalledTimes(1));
 });
 
@@ -86,7 +86,7 @@ it("lifts the first screen of a phone's link onto the mist for a window the play
         </>
       ),
     },
-    { at: GATE, width: 390 },
+    { at: GATE, width: 390, gates: true },
   );
   await vi.waitFor(() => expect(useStandingPlace.getState()).toMatchObject({ opened: true, drawn: true }));
   expect(document.documentElement.dataset.bootCover).toBeUndefined();

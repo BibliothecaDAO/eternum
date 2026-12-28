@@ -842,6 +842,7 @@ const throughAGate = (opening: { picturedAfter: number; throughAfter: number }) 
         gate: {
           show: () => {},
           enter: () => void (gate.entered = gate.frames),
+          isTurning: false,
           get isPictured() {
             return gate.frames >= opening.picturedAfter;
           },
