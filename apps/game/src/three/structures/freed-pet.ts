@@ -1,5 +1,14 @@
 import { beastOfPetKind } from "@bibliothecadao/types";
-import { Color, Quaternion, CylinderGeometry, IcosahedronGeometry, OctahedronGeometry, Vector3 } from "three";
+import {
+  Color,
+  QuadraticBezierCurve3,
+  TubeGeometry,
+  Quaternion,
+  CylinderGeometry,
+  IcosahedronGeometry,
+  OctahedronGeometry,
+  Vector3,
+} from "three";
 import { combineParts, piece, type KitPart } from "./realm-kit-primitives";
 import type { VillagePet } from "../terrain/village-lanes";
 
@@ -38,7 +47,9 @@ export function petGeometry(pet: VillagePet, distant: boolean) {
   const spirit = kind === "banshee" || kind === "wraith";
   const crest = gene(3) > 0.75 ? "#ffec73" : mane;
   function oval(at: Point, radii: Point, tint: string, roll = 0, detail = 0) {
-    const geometry = (distant ? new OctahedronGeometry(1) : new IcosahedronGeometry(1, detail))
+    const geometry = (
+      distant && detail < 2 ? new OctahedronGeometry(1) : new IcosahedronGeometry(1, distant ? 0 : detail)
+    )
       .scale(...radii)
       .rotateZ(roll);
     parts.push(piece(geometry, tint, ...at));
@@ -75,18 +86,28 @@ export function petGeometry(pet: VillagePet, distant: boolean) {
   }
   if (gene(3) > 0.75) oval([0, 0.28, 0.31], [0.055, 0.075, 0.03], crest);
   for (const s of [-1, 1]) {
-    if (!spirit) oval([s * 0.2, 0.1, 0.1], [0.14, 0.12, 0.2], coat);
-    oval([s * 0.25, 0.25, 0.13], [0.1, 0.15, 0.12], coat, s * 0.45);
+    if (!spirit) oval([s * 0.2, 0.1, 0.1], [0.14, 0.12, 0.2], coat, 0, 1);
+    oval([s * 0.25, 0.25, 0.13], [0.1, 0.15, 0.12], coat, s * 0.45, 1);
     if (fox) {
       taper([s * 0.23, 0.84, 0.02], [s * 0.43, 1.22, 0], 0.19, 0.018, dark);
       taper([s * 0.25, 0.9, 0.16], [s * 0.4, 1.15, 0.06], 0.105, 0.003, "#f99eaf");
       oval([s * 0.28, 0.51, 0.18], [0.21, 0.1, 0.13], belly, s * 0.35);
     } else if (dragon || kind === "cyclops" || kind === "minotaur") {
-      const root: Point = [s * 0.32, 0.78, 0.02];
-      const joint: Point = [s * 0.5, 0.89, -0.04];
-      const horn = kind !== "cyclops" ? ivory : "#673723";
-      taper(root, joint, 0.12, 0.09, horn);
-      taper(joint, [s * (dragon ? 0.57 : 0.43), 1.1, -0.16], 0.09, 0.008, kind !== "cyclops" ? ivory : "#945535");
+      const curve = new QuadraticBezierCurve3(
+        new Vector3(s * 0.28, 0.77, 0.02),
+        new Vector3(s * (dragon ? 0.57 : 0.65), 0.88, -0.04),
+        new Vector3(s * (dragon ? 0.59 : 0.41), 1.14, -0.12),
+      );
+      const horn = new TubeGeometry(curve, distant ? 3 : 8, 0.13, distant ? 4 : 8);
+      const points = horn.getAttribute("position");
+      const point = new Vector3();
+      for (let j = 0; j < points.count; j++) {
+        const t = horn.getAttribute("uv").getX(j);
+        point.fromBufferAttribute(points, j).lerp(curve.getPointAt(t), t * t);
+        points.setXYZ(j, point.x, point.y, point.z);
+      }
+      horn.computeVertexNormals();
+      parts.push(piece(horn, kind === "cyclops" ? "#794127" : ivory));
     }
     if (dragon) {
       oval([s * 0.42, 0.38, -0.13], [0.26, 0.14, 0.06], mane, s * 0.92);
@@ -119,7 +140,9 @@ export function petGeometry(pet: VillagePet, distant: boolean) {
       const x = Math.sin(a),
         y = Math.cos(a);
       oval([x * 0.54, 0.26 + y * 0.47, -0.4], [0.18, 0.39, 0.21], mane, -a, 1);
-      taper([x * 0.75, 0.26 + y * 0.68, -0.4], [x * 0.93, 0.26 + y * 0.86, -0.4], 0.16, 0, belly);
+      oval([x * 0.81, 0.26 + y * 0.78, -0.4], [0.155, 0.19, 0.16], "#ffa159", -a, 1);
+      taper([x * 0.83, 0.26 + y * 0.8, -0.4], [x * 1.1 + 0.07, 0.26 + y * 1.05, -0.35], 0.15, 0, "#ff703d");
+      oval([x * 0.84, 0.26 + y * 0.8, -0.27], [0.075, 0.14, 0.06], "#fff4aa", -a);
     }
     oval([0, 0.54, 0.33], [0.18, 0.1, 0.14], belly, 0, 1);
     oval([0, 0.58, 0.46], [0.055, 0.035, 0.04], dark);
