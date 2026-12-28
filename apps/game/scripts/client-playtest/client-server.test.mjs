@@ -43,7 +43,11 @@ const filesUnder = (directory) =>
   readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? filesUnder(join(directory, entry.name)) : [join(directory, entry.name)],
   );
-const FIXED_PORT = [/--port\b(?![\s"',]+0\b)/, /\.listen\(\s*[1-9]/, /\bport:\s+[1-9]/];
+const FIXED_PORT = [
+  /--port\b(?![\s"',]+(?:0\b|await freePort\(\)(?=\s*[\],])))/,
+  /\.listen\(\s*[1-9]/,
+  /\bport:\s+[1-9]/,
+];
 const isCommentLine = (line) => /^\s*(\*|\/\/|\/\*|#)/.test(line);
 const fixedPortsIn = (path) =>
   readFileSync(path, "utf8")
