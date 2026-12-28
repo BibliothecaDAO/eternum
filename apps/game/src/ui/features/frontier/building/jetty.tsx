@@ -2,12 +2,15 @@ import { Cast } from "@/three/terrain/pond-fishing";
 import { enterJetty } from "@/three/scenes/fishing-scene";
 import { useLayoutEffect, useReducer, useState } from "react";
 import { useFramePart } from "@/hooks/use-frame-part";
+import { fishName, fishTraits, fishRoomLabel } from "./building-screen";
+import { fishOnCard } from "./use-fishing";
 import { FishingLine } from "./fishing-line";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import {
+  type CaughtFish,
   caughtSpecies,
   fishShare,
   type StandingPlot,
@@ -17,7 +20,7 @@ import {
   type Angler,
   type PlaceFill,
 } from "@bibliothecadao/eternum";
-import { FISH, fishOfKind } from "@bibliothecadao/types";
+import { FISH } from "@bibliothecadao/types";
 import { formatBps } from "../build/place-gain";
 
 const say = words.fishing;
@@ -99,24 +102,16 @@ function jettyView(
     ],
     { gap: 6 },
   );
+  const seen = (fish: CaughtFish) => fishOnCard(rules, realmBoard, line.pond, fish);
+  const caught = "fish" in phase && seen(phase.fish);
   const catchLabel =
-    "fish" in phase &&
+    caught &&
     panel({
       face: "strip",
       pad: [10, 16, 10, 16],
       body: [
-        text(
-          [line.fresh && say.landed, fishOfKind(phase.fish.species).name, gain(phase.fish.species)]
-            .filter(Boolean)
-            .join("  "),
-          type.heading,
-          tone.gold,
-        ),
-        text(
-          [say.size(phase.fish.size), phase.fish.shimmer && say.shimmer].filter(Boolean).join(" · "),
-          type.labelStrong,
-          tone.ink,
-        ),
+        text([line.fresh && say.landed, fishName(caught)].filter(Boolean).join("  "), type.heading, tone.gold),
+        text(fishTraits(caught), type.labelStrong, tone.ink),
       ],
       align: "center",
       gap: 4,
@@ -128,11 +123,7 @@ function jettyView(
       [
         text(say.choose, type.strong, tone.ink),
         ...fishRoomsOf(rules, realmBoard, line.pond).map((fish, room) =>
-          button(
-            fish ? `${fishOfKind(fish.species).name}  ${gain(fish.species)}  ·  ${say.size(fish.size)}` : say.empty,
-            () => void line.swap(room),
-            { disabled: line.busy },
-          ),
+          button(fishRoomLabel(fish && seen(fish)), () => void line.swap(room), { disabled: line.busy }),
         ),
         button(say.release, () => line.finish(false), { disabled: line.busy }),
       ],

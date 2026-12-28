@@ -391,14 +391,20 @@ it("fishes with one press, shows the fish that came with its share, and counts d
 });
 
 it("asks which fish a new one replaces when the Pond is full, and keeps it in the room pressed", async () => {
-  const held = ROOMS.map((room) => packedFish(room + 1, room));
+  const held = ROOMS.map((room) => packedFish(room + 1, room) | (room === 2 ? 1 << 10 : 0));
   const { keep_fish, apply, pondFish, line, press, strengths } = fishFromThePond(held);
   apply(line(packedFish(9, 63), true));
   expect(catchSeen()).toContain(words.fishing.caught(FISH[8]!.name, formatBps(strengths[2]!)));
   expect(catchSeen()).toContain(words.fishing.replace);
   expect(catchSeen()).toContain("Size 1");
   expect(catchSeen()).not.toContain("Size 0");
-  await press(words.fishing.caught(FISH[2]!.name, formatBps(strengths[0]!)));
+  const shimmering = [
+    words.fishing.caught(FISH[2]!.name, formatBps(strengths[0]!)),
+    words.fishing.size(2),
+    words.fishing.shimmer,
+  ].join(" · ");
+  expect(catchSeen()).toContain(shimmering);
+  await press(shimmering);
   expect(keep_fish).toHaveBeenCalledWith(expect.objectContaining({ pond: { col: 11, row: 10 }, room: 2 }));
   apply(pondFish(held.map((fish, room) => (room === 2 ? packedFish(9, 63) : fish))), line(packedFish(9, 63), false));
   expect(catchSeen()).not.toContain(words.fishing.replace);

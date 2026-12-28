@@ -171,23 +171,22 @@ const catchCard = (caught: CardFish, { choice, busy }: CardFishing, look: HudLoo
           shrink: true,
         }),
       ...(choice?.rooms ?? []).map((held, room) =>
-        kitOf(look).button(
-          held ? `${fishName(held)} · ${fishTraits(held)}` : words.fishing.empty,
-          () => choice?.keep(room),
-          {
-            size: "small",
-            disabled: busy,
-          },
-        ),
+        kitOf(look).button(fishRoomLabel(held), () => choice?.keep(room), {
+          size: "small",
+          disabled: busy,
+        }),
       ),
     ],
   });
 };
 
-const fishName = ({ name, shareBps }: CardFish): string => words.fishing.caught(name, formatBps(shareBps));
+export const fishName = ({ name, shareBps }: CardFish): string => words.fishing.caught(name, formatBps(shareBps));
 
-const fishTraits = ({ size, shimmer }: CardFish): string =>
+export const fishTraits = ({ size, shimmer }: CardFish): string =>
   [words.fishing.size(size), shimmer && words.fishing.shimmer].filter(Boolean).join(" · ");
+
+export const fishRoomLabel = (held: CardFish | undefined) =>
+  held ? `${fishName(held)} · ${fishTraits(held)}` : words.fishing.empty;
 
 const fishingFoot = ({ busy, wait, fish }: CardFishing, removal: UiBox, look: HudLook): Foot => {
   const { button } = kitOf(look);

@@ -31,12 +31,7 @@ export const useFishing = (
   if (!isPond) return undefined;
   const waiting = waitingCatch({ store, realm });
   const caught = waiting ?? (landed?.at === at ? landed.fish : undefined);
-  const seen = (fish: CaughtFish): CardFish => ({
-    name: fishOfKind(fish.species).name,
-    size: fish.size,
-    shimmer: fish.shimmer,
-    shareBps: fishShare(rules, board, place, fish),
-  });
+  const seen = (fish: CaughtFish) => fishOnCard(rules, board, place, fish);
   const cast = async () => {
     setLanded(null);
     const fish = await fishInPondOf(realm, place);
@@ -53,3 +48,10 @@ export const useFishing = (
     },
   };
 };
+
+export const fishOnCard = (rules: PlaceRules, board: RealmBoard, place: StandingPlot, fish: CaughtFish): CardFish => ({
+  name: fishOfKind(fish.species).name,
+  size: fish.size,
+  shimmer: fish.shimmer,
+  shareBps: fishShare(rules, board, place, fish),
+});
