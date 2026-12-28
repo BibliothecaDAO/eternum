@@ -291,12 +291,11 @@ const copyCostsTable = [...copyCostGroups.entries()]
   )
   .join("\n");
 
-const { farBps, copyBps, likings } = frontierPreset.placeRules!;
+const { farBps, copyBps } = frontierPreset.placeRules!;
 const placeRules = {
   gains: frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
   far_bps: farBps,
   copy_bps: copyBps,
-  likings: likings.map(({ stepBps, ...row }) => ({ ...row, step_bps: stepBps })),
 };
 
 const buildingMakes = (id: BuildingType): string => {

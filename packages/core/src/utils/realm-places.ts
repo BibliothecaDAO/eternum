@@ -214,7 +214,10 @@ const share = (value: number, bps: number): number => Math.floor((value * bps) /
 
 const bestFirst = (strengths: readonly number[]): number[] => strengths.toSorted((one, other) => other - one);
 
-export const placesGain = ({ far_bps, copy_bps }: PlaceRules, { near, far }: PlacesAround): number => {
+export const placesGain = (
+  { far_bps, copy_bps }: Pick<PlaceRules, "far_bps" | "copy_bps">,
+  { near, far }: PlacesAround,
+): number => {
   const reaches = [
     ...bestFirst(near).map((strength) => ({ strength, reach: WHOLE_BPS })),
     ...bestFirst(far).map((strength) => ({ strength, reach: far_bps })),
