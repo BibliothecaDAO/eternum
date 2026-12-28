@@ -164,6 +164,11 @@ pub fn review_rows<'a>(fold: &'a Fold, registry: &'a Registry, game: u32) -> Vec
         .collect()
 }
 
+fn key_rows<'f>(fold: &'f Fold, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Vec<(usize, &'f Arc<Row>)> {
+    let lookups: Vec<String> = keys.iter().cloned().collect();
+    models.iter().flat_map(|&model| fold.scope_rows(model, owner_of(registry, model, game), &lookups).into_iter().map(move |row| (model, row))).collect()
+}
+
 fn owner_of(registry: &Registry, model: usize, game: u32) -> u32 {
     if registry.models[model].scope == ModelScope::Deployment {
         0
@@ -244,13 +249,12 @@ impl World {
 
     pub fn scope_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<(usize, &Arc<Row>)>, String> {
         self.refuse_evicted(registry, game, models)?;
-        let lookups: Vec<String> = keys.iter().cloned().collect();
-        Ok(models
-            .iter()
-            .flat_map(|&model| {
-                self.fold.scope_rows(model, owner_of(registry, model, game), &lookups).into_iter().map(move |row| (model, row))
-            })
-            .collect())
+        Ok(key_rows(&self.fold, registry, game, keys, models))
+    }
+
+    pub fn shown_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Vec<(usize, &Arc<Row>)> {
+        let now = |model: usize, shown: &Arc<Row>| self.overlay.fold.current(model, owner_of(registry, model, game), &shown.key);
+        key_rows(&self.overlay.shown, registry, game, keys, models).into_iter().map(|(model, shown)| (model, now(model, shown).unwrap_or(shown))).collect()
     }
 
     pub fn snapshot(

@@ -72,6 +72,10 @@ impl View<'_> {
             .collect())
     }
 
+    fn shown_key_rows(&self, game: u32, keys: &HashSet<String>, models: &[usize]) -> Vec<SetRow> {
+        self.head.world.shown_key_rows(self.registry, game, keys, models).into_iter().map(|(model, row)| self.set_row(model, row)).collect()
+    }
+
     pub fn overlay_diffs(&self, game: u32) -> Vec<Diff> {
         let mut diffs = Vec::new();
         for transaction in &self.head.world.overlay.transactions {
@@ -413,6 +417,7 @@ impl Subscription {
             }
         }
         let mut lost_rows = view.scope_key_rows(self.game, &lost, &models)?;
+        lost_rows.extend(view.shown_key_rows(self.game, &lost, &models));
         lost_rows.extend(self.unwritten_ring(from, view)?);
         for row in lost_rows {
             if self.visible.contains(&row.identity()) && !row_in_scope(&row.model, row.fact(), &to.scope, &to.keys)? {
