@@ -25,11 +25,27 @@ export interface CardMakes {
   rate: string;
 }
 
+export interface CardFish {
+  name: string;
+  size: number;
+  shimmer: boolean;
+  shareBps: number;
+}
+
+export interface CardFishing {
+  busy: boolean;
+  wait: number;
+  caught?: CardFish;
+  fish: () => void;
+  choice?: { rooms: readonly (CardFish | undefined)[]; keep: (room: number) => void };
+}
+
 export interface BuildingOrders {
   sending: boolean;
   fix: (need: Need) => Fix | undefined;
   perHour: PerHour;
   onResearch: () => void;
+  fishing?: CardFishing;
   housing?: { pets: number; busy: boolean; house: () => void };
   removal: {
     asking: boolean;
@@ -82,7 +98,8 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
           makes && bane && cutLine(look, bane),
           nearby !== undefined && text(words.places.nearby(nearby), look.type.label, look.tone.good, { shrink: true }),
           ...kitOf(look).ruled([
-            place && placeCard(place, look),
+            place && !orders?.fishing?.choice && placeCard(place, look),
+            orders?.fishing?.caught && catchCard(orders.fishing.caught, orders.fishing, look),
             troop && troopTraitsCard(troop.category, troop.figures, look),
             node && outputTable(node, next, orders !== undefined, look),
           ]),
@@ -131,12 +148,59 @@ const buildingFoot = (next: TreeNode | undefined, orders: BuildingOrders, look: 
   if (asking) return removalQuestion(orders.removal, look);
   const upgrade = next && researchFoot(next, orders, look);
   const removal = deleteAsk(look, words.buildingPanel.delete, ask, busy);
+  if (orders.fishing) return fishingFoot(orders.fishing, removal, look);
   if (!upgrade) return orders.housing ? housingFoot(orders.housing, removal, look) : { note: row([removal]) };
   const { note, actions } = upgrade;
   const doors = row([removal, column([], { grow: 1 }), ...actions], { gap: GAP, align: "center" });
   const beside = width - 2 * look.skin.window.inside - sizeWithin(doors, Infinity).width;
   if (!fitsInTwoLines(note, beside)) return { actions: [column([note, doors], { gap: GAP })] };
   return { note: row([removal, column([note], { grow: 1 })], { gap: GAP, align: "center" }), actions };
+};
+
+const catchCard = (caught: CardFish, { choice, busy }: CardFishing, look: HudLook): UiBox => {
+  const { type, tone } = look;
+  return kitOf(look).panel({
+    face: "bare",
+    gap: 4,
+    attributes: { "data-catch": "" },
+    body: [
+      text(fishName(caught), type.strong, tone.good, { shrink: true }),
+      text(fishTraits(caught), type.label, tone.muted, { lines: 1 }),
+      choice &&
+        text(choice.rooms.includes(undefined) ? words.fishing.room : words.fishing.replace, type.label, tone.ink, {
+          shrink: true,
+        }),
+      ...(choice?.rooms ?? []).map((held, room) =>
+        kitOf(look).button(
+          held ? `${fishName(held)} · ${fishTraits(held)}` : words.fishing.empty,
+          () => choice?.keep(room),
+          {
+            size: "small",
+            disabled: busy,
+          },
+        ),
+      ),
+    ],
+  });
+};
+
+const fishName = ({ name, shareBps }: CardFish): string => words.fishing.caught(name, formatBps(shareBps));
+
+const fishTraits = ({ size, shimmer }: CardFish): string =>
+  [words.fishing.size(size), shimmer && words.fishing.shimmer].filter(Boolean).join(" · ");
+
+const fishingFoot = ({ busy, wait, fish }: CardFishing, removal: UiBox, look: HudLook): Foot => {
+  const { button } = kitOf(look);
+  return {
+    note: row([removal]),
+    actions: [
+      button(wait > 0 ? words.fishing.fishIn(wait) : words.fishing.fish, fish, {
+        kind: "primary",
+        disabled: wait > 0,
+        busy: busy ? words.fishing.busy : undefined,
+      }),
+    ],
+  };
 };
 
 const housingFoot = ({ pets, busy, house }: NonNullable<BuildingOrders["housing"]>, removal: UiBox, look: HudLook) => ({
@@ -199,7 +263,7 @@ const placeCard = ({ strengthBps, fill, wantsPets, tastes }: PlaceNow, look: Hud
         { gap: 6, align: "center" },
       ),
       fill &&
-        text(words.places.pets(fill), type.label, tone.ink, {
+        text(words.places[fill.of](fill), type.label, tone.ink, {
           lines: 1,
           element: { tag: "span", attributes: { "data-place-fill": "" } },
         }),

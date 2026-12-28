@@ -35,6 +35,7 @@ interface InFlight {
   tier: true;
   shipment: true;
   pet: PetMove;
+  fish: true;
   seal: SealCall;
   relics: true;
   shopItem: ShopItemKind;

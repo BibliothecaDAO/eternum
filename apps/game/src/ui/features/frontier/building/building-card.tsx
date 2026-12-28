@@ -32,6 +32,7 @@ import { useResearchTree } from "../research/research-facts";
 import type { TappedBuilding } from "../research/selected-building";
 import { troopForBuilding } from "../troops/troop-buildings";
 import { useFrameSheet } from "../use-frame-sheet";
+import { useFishing } from "./use-fishing";
 import { type BuildingOrders, type BuildingScreen, buildingScreen, type CardMakes } from "./building-screen";
 import { playSound } from "@/audio/sound-cues";
 
@@ -48,27 +49,30 @@ export const BuildingCard = ({
 }) => {
   const { setup } = useGame();
   const tick = useCurrentDefaultTick();
-  useNativeRevision(["Building", "PlaceRules", "RealmResearch", "Pet", "PetsFreed", "PondFish"]);
+  useNativeRevision(["Building", "PlaceRules", "RealmResearch", "Pet", "PetsFreed", "PondFish", "FishLine"]);
   const ordersAllowed = useUIStore(canIssueOrders);
   const tree = useResearchTree(realm);
   const actions = useResearchActions(realm, onResearchPage);
   const removal = { ...useRemoval(realm, building), refund: removalRefund(setup.store, realm, building, tick) };
   const plot = { col: building.innerCol, row: building.innerRow, category: building.category };
   const rules = readPlaceRules(setup.store, realm.game_id);
-  const moves = petsToHouse(rules, readRealmBoard(setup.store, realm), plot);
+  const board = readRealmBoard(setup.store, realm);
+  const moves = petsToHouse(rules, board, plot);
+  const fishing = useFishing(setup.store, realm, plot, { rules, board });
   const row = outputResearchOf(building.category);
   const node = tree?.nodes.find((each) => each.row === row);
+  const { placesShare, strengthBps, fill } = readStanding(setup.store, realm, plot, tick);
   const orders: BuildingOrders = {
     sending: node !== undefined && actions.sending(node),
     fix: (need) => (node && tree ? actions.fixFor(need, node, tree.nodes) : undefined),
     perHour: actions.perHour,
     onResearch: () => node && actions.research(node, null),
     housing: useHousing(realm, moves),
+    fishing,
     removal,
   };
-  const { placesShare, strengthBps, fill } = readStanding(setup.store, realm, plot, tick);
   const tastes = placeTastes(rules, building.category);
-  const wantsPets = fill !== undefined && fill.taken < fill.rooms && moves.length === 0;
+  const wantsPets = fill?.of === "pets" && fill.taken < fill.rooms && moves.length === 0;
   const troopCategory = troopForBuilding(building.category);
   const troop = troopCategory
     ? { category: troopCategory, figures: troopFigures(setup.store, realm.game_id) }
