@@ -64,7 +64,8 @@ it("walks paved lanes between the gate, Castle and working doors, stops, then de
       cart: false,
       plots: plots.map((plot, i) => ({ ...plot, paused: i % 2 === 1, full: i > 0 && i % 2 === 0 })),
     };
-    const townLife = new VillageTraffic(village, life, 3);
+    const townLife = new VillageTraffic();
+    townLife.update(village, life, 3);
     const centre = latticeToWorld(castle.col, castle.row);
     const door = latticeToWorld(open.col, open.row);
     const stops = new Set<string>();
@@ -93,4 +94,40 @@ it("walks paved lanes between the gate, Castle and working doors, stops, then de
   } finally {
     setWorldOrigin(before);
   }
+});
+
+it("keeps each walker on the same step when the board refreshes", () => {
+  const { village, plots } = town(3);
+  const traffic = new VillageTraffic();
+  traffic.update(village, { plots, cart: false }, 3);
+  traffic.step(0.5);
+  const progress = () =>
+    traffic.walkers.map(({ distance, path }) => ({ distance, path: path.map(({ x, z }) => [x, z]) }));
+  const before = progress();
+  traffic.update(town(3).village, { plots, cart: true }, 3);
+  expect(progress()).toEqual(before);
+});
+
+it("draws more visits to a boosted plot without changing a walker's speed", () => {
+  const { village, plots } = town(3);
+  const plot = plots[0]!;
+  const door = latticeToWorld(plot.col, plot.row);
+  function visits(boost: number) {
+    const traffic = new VillageTraffic();
+    traffic.update(village, { plots: [{ ...plot, boost }], cart: false }, 3);
+    let count = 0;
+    for (let second = 0; second < 1000; second++) {
+      const moving = traffic.walkers.filter((walker) => walker.wait <= 0);
+      traffic.step(1);
+      for (const { path, wait } of moving) {
+        const { x, z } = path.at(-1)!;
+        if (wait > 0 && Math.hypot(x - door.x, z - door.z - 1) < 0.001) count++;
+      }
+    }
+    return { count, speeds: traffic.walkers.map((walker) => walker.speed) };
+  }
+  const ordinary = visits(0);
+  const boosted = visits(7500);
+  expect(boosted.speeds).toEqual(ordinary.speeds);
+  expect(boosted.count).toBeGreaterThan(ordinary.count);
 });

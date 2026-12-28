@@ -46,7 +46,9 @@ export interface StreetCorner extends Corner {
 }
 
 export interface WalkableVillage extends TerrainVillage {
-  readonly streets: readonly StreetCorner[];
+  readonly castleDoor: StreetCorner;
+  readonly gateDoor: StreetCorner;
+  readonly streets: ReadonlyMap<string, StreetCorner>;
 }
 
 export function villageLanes({ board, castle, built, paved, wild, gate }: VillageLaneInput) {
@@ -57,17 +59,11 @@ export function villageLanes({ board, castle, built, paved, wild, gate }: Villag
   const castleCentre = terrainHexToWorld(castle.col, castle.row);
   const byDistance = [...built].sort((left, right) => distanceTo(castleCentre, left) - distanceTo(castleCentre, right));
   for (const plot of byDistance) {
-    joinLane(graph, onLane, laneEdges, new Set(cornersOf(plot).map(keyOf)));
+    joinLane(graph, onLane, laneEdges, new Set(cornersOf(plot).map(cornerKey)));
     frame(plot, onLane, laneEdges);
   }
-  joinLane(
-    graph,
-    onLane,
-    laneEdges,
-    new Set([
-      keyOf(nearestCorner([...graph.corners.values()], { x: castleCentre.x + gate.x, z: castleCentre.z + gate.z })),
-    ]),
-  );
+  const gateKey = cornerKey(nearestCorner(graph, { x: castleCentre.x + gate.x, z: castleCentre.z + gate.z }));
+  joinLane(graph, onLane, laneEdges, new Set([gateKey]));
   const pavedKeys = new Set(paved.map(keyOfCell));
   const insidePaving = edgesWithin(board.filter((cell) => pavedKeys.has(keyOfCell(cell))));
   const streets = new Map<string, StreetCorner>();
@@ -78,20 +74,25 @@ export function villageLanes({ board, castle, built, paved, wild, gate }: Villag
     }
   }
   const cells = board.map((cell) => {
-    const ring = cornersOf(cell).map(keyOf);
+    const ring = cornersOf(cell).map(cornerKey);
     const lanes = ring.reduce((mask, corner, edge) => {
       const key = edgeKey(corner, ring[(edge + 1) % ring.length]!);
       return laneEdges.has(key) && !insidePaving.has(key) ? mask | (1 << edge) : mask;
     }, 0);
     return { col: cell.col, row: cell.row, lanes, paved: pavedKeys.has(keyOfCell(cell)) };
   });
-  return { cells, streets: [...streets.values()] };
+  return {
+    cells,
+    streets,
+    castleDoor: streets.get(cornerKey(cornersOf(castle)[1]!))!,
+    gateDoor: streets.get(gateKey)!,
+  };
 }
 
 function edgesOf(cells: readonly HexCell[]): Set<string> {
   return new Set(
     cells.flatMap((cell) => {
-      const ring = cornersOf(cell).map(keyOf);
+      const ring = cornersOf(cell).map(cornerKey);
       return ring.map((corner, edge) => edgeKey(corner, ring[(edge + 1) % ring.length]!));
     }),
   );
@@ -101,7 +102,7 @@ function edgesWithin(cells: readonly HexCell[]): Set<string> {
   const seen = new Set<string>();
   const shared = new Set<string>();
   for (const cell of cells) {
-    const ring = cornersOf(cell).map(keyOf);
+    const ring = cornersOf(cell).map(cornerKey);
     ring.forEach((corner, edge) => {
       const key = edgeKey(corner, ring[(edge + 1) % ring.length]!);
       if (seen.has(key)) shared.add(key);
@@ -116,7 +117,7 @@ function keyOfCell(cell: HexCell): string {
 }
 
 function frame(cell: HexCell, onLane: Set<string>, laneEdges: Set<string>): void {
-  const ring = cornersOf(cell).map(keyOf);
+  const ring = cornersOf(cell).map(cornerKey);
   ring.forEach((corner, index) => {
     onLane.add(corner);
     laneEdges.add(edgeKey(corner, ring[(index + 1) % ring.length]!));
@@ -131,15 +132,15 @@ function cornerGraph(board: readonly HexCell[], wild: readonly HexCell[]) {
     const ring = cornersOf(cell);
     ring.forEach((corner, index) => {
       const next = ring[(index + 1) % ring.length]!;
-      corners.set(keyOf(corner), corner);
-      if (closed.has(edgeKey(keyOf(corner), keyOf(next)))) return;
+      corners.set(cornerKey(corner), corner);
+      if (closed.has(edgeKey(cornerKey(corner), cornerKey(next)))) return;
       for (const [from, to] of [
         [corner, next],
         [next, corner],
       ] as const) {
-        const links = neighbours.get(keyOf(from)) ?? new Set<string>();
-        links.add(keyOf(to));
-        neighbours.set(keyOf(from), links);
+        const links = neighbours.get(cornerKey(from)) ?? new Set<string>();
+        links.add(cornerKey(to));
+        neighbours.set(cornerKey(from), links);
       }
     });
   }
@@ -182,8 +183,8 @@ function stepCost(graph: ReturnType<typeof cornerGraph>, laneEdges: ReadonlySet<
   return graph.besideWild.has(edge) ? WILD_EDGE_COST : 1;
 }
 
-export function nearestCorner<T extends Corner>(corners: readonly T[], at: Corner): T {
-  return corners.reduce((best, corner) =>
+function nearestCorner(graph: ReturnType<typeof cornerGraph>, at: Corner): Corner {
+  return [...graph.corners.values()].reduce((best, corner) =>
     Math.hypot(corner.x - at.x, corner.z - at.z) < Math.hypot(best.x - at.x, best.z - at.z) ? corner : best,
   );
 }
@@ -198,7 +199,7 @@ function distanceTo(centre: Corner, cell: HexCell): number {
   return Math.hypot(at.x - centre.x, at.z - centre.z);
 }
 
-function keyOf(corner: Corner): string {
+export function cornerKey(corner: Corner): string {
   return `${corner.x.toFixed(3)},${corner.z.toFixed(3)}`;
 }
 

@@ -1,27 +1,26 @@
 import { latticeToWorld } from "../utils/hex-lattice";
 import { seededRandom } from "../utils/seeded-random";
-import { TERRAIN_HEX_CORNER_OFFSETS, terrainHexToWorld } from "./terrain-coordinates";
-import { nearestCorner, type StreetCorner, type VillageLife, type WalkableVillage } from "./village-lanes";
+import { TERRAIN_HEX_CORNER_OFFSETS } from "./terrain-coordinates";
+import { cornerKey, type StreetCorner, type VillageLife, type WalkableVillage } from "./village-lanes";
 
 interface Stop {
   corner: StreetCorner;
   weight: number;
 }
 
-function stops({ streets, centre, gate }: WalkableVillage, { plots }: VillageLife): Stop[] {
-  const castle = terrainHexToWorld(centre.col, centre.row);
+function stops({ streets, castleDoor, gateDoor }: WalkableVillage, { plots }: VillageLife): Stop[] {
   const destinations = [
-    { corner: nearestCorner(streets, { x: castle.x, z: castle.z + 1 }), weight: 1 },
-    { corner: nearestCorner(streets, { x: castle.x + gate.x, z: castle.z + gate.z }), weight: 1 },
+    { corner: castleDoor, weight: 1 },
+    { corner: gateDoor, weight: 1 },
   ];
   for (const plot of plots) {
     if (plot.paused || plot.full) continue;
-    const at = latticeToWorld(plot.col, plot.row);
-    const front = TERRAIN_HEX_CORNER_OFFSETS[(1 + plot.facing) % TERRAIN_HEX_CORNER_OFFSETS.length]!;
-    const corner = nearestCorner(streets, { x: at.x + front.x, z: at.z + front.z });
-    if (Math.hypot(corner.x - at.x, corner.z - at.z) < 1.01) {
-      destinations.push({ corner, weight: 1 + plot.boost / 10_000 });
-    }
+    const centre = latticeToWorld(plot.col, plot.row);
+    const ring = TERRAIN_HEX_CORNER_OFFSETS.map((offset) =>
+      streets.get(cornerKey({ x: centre.x + offset.x, z: centre.z + offset.z })),
+    );
+    const corner = ring[(1 + plot.facing) % ring.length] ?? ring.find(Boolean);
+    if (corner) destinations.push({ corner, weight: 1 + plot.boost / 10_000 });
   }
   return destinations;
 }
@@ -44,15 +43,25 @@ function route(from: StreetCorner, to: StreetCorner) {
   throw new Error("Village stop disconnected from the Castle");
 }
 
-export class VillageTraffic {
-  readonly walkers;
-  private readonly random = seededRandom(42);
-  private readonly destinations;
+interface Walker {
+  path: StreetCorner[];
+  distance: number;
+  speed: number;
+  wait: number;
+}
 
-  constructor(village: WalkableVillage, life: VillageLife, radius: number) {
+export class VillageTraffic {
+  walkers: Walker[] = [];
+  private readonly random = seededRandom(42);
+  private destinations: Stop[] = [];
+
+  update(village: WalkableVillage, life: VillageLife, radius: number) {
     this.destinations = stops(village, life);
     const count = Math.min(radius * 6, this.destinations.length * 2);
     this.walkers = Array.from({ length: count }, (_, index) => {
+      const current = this.walkers[index];
+      const ongoing = current && this.continueWalk(current, village);
+      if (ongoing) return ongoing;
       const from = this.destinations[index % this.destinations.length]!.corner;
       const path = this.depart(from);
       return {
@@ -62,6 +71,14 @@ export class VillageTraffic {
         wait: 0,
       };
     });
+  }
+
+  private continueWalk(walker: Walker, village: WalkableVillage) {
+    const path = walker.path.map((point) => village.streets.get(cornerKey(point)));
+    if (!path.every((point) => point !== undefined)) return;
+    if (!this.destinations.some((stop) => stop.corner === path.at(-1))) return;
+    if (path.some((point, i) => i > 0 && !path[i - 1]!.links.includes(point))) return;
+    return { ...walker, path };
   }
 
   private depart(from: StreetCorner) {
