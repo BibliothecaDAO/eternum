@@ -741,6 +741,11 @@ showing their name, at a base-36 key: no 0x, and too short to hold an address.
 A step of the entry that stops moving for a minute (its boot phase, or the map's share of models loaded) says so under
 the doorway with Try again, which loads the page again (`src/ui/features/game-entry/doorway/entry-stall.ts`).
 
+A new player's first lessons: `/lab/game?scenario=first-ten`. A lesson leaves the screen while a foe is picked, a fight
+runs or Victory plays (`usePicked`), and stands again the moment that ends, whatever is still picked. `lab-first-ten`
+plays them in order on a laptop and a phone, at every landing: Barracks, Deploy, the first enemy, the first win, the
+quest, the Spire and the Veil's boss, going on with the same army after its win as a player does.
+
 The Veil's boss: `/lab/game?scenario=veil-boss` stands the day's boss, worn down by earlier fights, beside the realm's
 army in the Veil. `lab-veil-boss` opens it, checks its name and troops, attacks it from its card, checks the army's
 troops against the forecast and opens the Outpost it leaves. Native lifecycle tests prove its points, its payout and

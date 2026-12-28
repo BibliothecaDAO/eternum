@@ -1,6 +1,4 @@
 import { openOncePickIsDrawn } from "../army/army-opens";
-import { useIsOwnFightShown } from "@/hooks/use-as-before-the-blow";
-import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { useQuery } from "@/hooks/helpers/use-query";
@@ -38,7 +36,6 @@ import type { HudNavForm } from "../hud/hud-places";
 import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
-import { useVictoryBurstPlaying } from "../sites/victory-burst";
 import { armiesAtTheFoot, armyShields, backFromArmies, shieldsRise } from "./army-slots";
 import { armiesDoor } from "./armies-door";
 import { bossBar, powerBadge } from "./boss-marks";
@@ -62,7 +59,7 @@ import { storeFigure, useRolledStores } from "./use-store-figures";
 import { placeLines, useSwitchView } from "./use-switch-view";
 import { useTrayView } from "./use-tray-view";
 import { useViewerView, useVisitView } from "./use-watching";
-import { useLessonRests } from "./use-lesson-rests";
+import { usePicked } from "./use-picked";
 import { viewerChip, viewerPanel, type ViewerView, visitFoot } from "./watching";
 
 const BAR_STORES = ["essence", "labor", "wheat"] as const satisfies readonly StoreKind[];
@@ -169,15 +166,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const tray = useTrayView(!desktop && isMapView, armies);
 
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
-  const placePicked = useUIStore(
-    (state) => state.entityActions.selectedEntityId !== null || state.selectedHex !== null,
-  );
-  const armyPicked = desktop && armies.some(({ explorerId }) => explorerId === selectedId);
-  const foePicked = useFoeBlockStore(({ block }) => block !== null);
-  const victoryPlays = useVictoryBurstPlaying();
-  const fightRuns = useIsOwnFightShown();
-  const lessonRests = useLessonRests(foePicked || fightRuns || victoryPlays, !armyPicked && !placePicked);
-  const picked = lessonRests ? "foe" : armyPicked ? "army" : placePicked ? "place" : "nothing";
+  const picked = usePicked(desktop ? armies : []);
 
   const visit = useVisitView(props.home, shown);
   const switchViews = useSwitchView({
