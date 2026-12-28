@@ -21,7 +21,7 @@ export interface FoundingFacts {
   failure: PlaceFailure | null;
   refusal: string | null;
   realmNumber: { value: string; type: (value: string) => void; line: string } | null;
-  create: { note: string; press: (() => void) | null; disabled: boolean };
+  create: { note: string; press: (() => void) | null; disabled: boolean } | null;
 }
 
 const FOOT = 10;
@@ -47,65 +47,71 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
   const { mode, home, aspects, line, linkWallet, failure, refusal, realmNumber, create } = facts;
   const inside = Math.min(WIDTH, width - MARGIN);
   const sheetRoom = insidePanel(inside, SHEET_ROOM);
-  const sheet = panel({
-    face: "panel",
-    label: words.homeStep.title,
-    width: inside,
-    gap: 6,
-    pad: SHEET_ROOM,
-    align: "center",
-    body: [
-      mode &&
-        tabs({
-          label: words.homeStep.title,
-          phone,
-          choices: [
-            { key: "realm" as const, label: words.launcherFounding.myRealm },
-            { key: "free" as const, label: words.launcherFounding.freeRealm },
-          ],
-          chosen: mode.chosen,
-          choose: mode.choose,
-        }),
-      ...(home ? homeRows(home) : []),
-      aspects && aspectRow(aspects, phone, sheetRoom),
-      realmNumber &&
-        column(
-          [
-            typingField({ label: words.realmNumber, value: realmNumber.value, onType: realmNumber.type }),
-            text(realmNumber.line, TYPE.label, TONE.muted),
-          ],
-          { gap: 4 },
-        ),
-      line !== null &&
-        column(
-          [
-            text(line, TYPE.label, TONE.ink, {
-              align: "center",
-              element: { tag: "p", attributes: { role: "status" } },
-            }),
-          ],
-          { pad: LINE_SIDES },
-        ),
-      linkWallet && {
-        ...button(words.homeStep.linkWallet, linkWallet, { kind: "quiet", size: "small" }),
-        width: sheetRoom - 2 * CLEAR_OF_BOLTS,
-      },
-    ],
-  });
+  const plate = failure && failurePlate(failure);
+  const rows = [
+    mode &&
+      tabs({
+        label: words.homeStep.title,
+        phone,
+        choices: [
+          { key: "realm" as const, label: words.launcherFounding.myRealm },
+          { key: "free" as const, label: words.launcherFounding.freeRealm },
+        ],
+        chosen: mode.chosen,
+        choose: mode.choose,
+      }),
+    create === null && plate,
+    ...(home ? homeRows(home) : []),
+    aspects && aspectRow(aspects, phone, sheetRoom),
+    realmNumber &&
+      column(
+        [
+          typingField({ label: words.realmNumber, value: realmNumber.value, onType: realmNumber.type }),
+          text(realmNumber.line, TYPE.label, TONE.muted),
+        ],
+        { gap: 4 },
+      ),
+    line !== null &&
+      column(
+        [
+          text(line, TYPE.label, TONE.ink, {
+            align: "center",
+            element: { tag: "p", attributes: { role: "status" } },
+          }),
+        ],
+        { pad: LINE_SIDES },
+      ),
+    linkWallet && {
+      ...button(words.homeStep.linkWallet, linkWallet, { kind: "quiet", size: "small" }),
+      width: sheetRoom - 2 * CLEAR_OF_BOLTS,
+    },
+  ];
+  const sheet =
+    rows.some(Boolean) &&
+    panel({
+      face: "panel",
+      label: words.homeStep.title,
+      width: inside,
+      gap: 6,
+      pad: SHEET_ROOM,
+      align: "center",
+      body: rows,
+    });
   const foot = column(
     [
-      failure && failurePlate(failure),
+      create !== null && plate,
       refusal !== null && notice({ tint: "bad", line: refusal, urgent: true }),
       sheet,
-      bigButton(
-        {
-          word: words.launcherFounding.create,
-          note: create.note,
-          press: create.press,
-          disabled: create.disabled,
-        },
-        screen,
-      ),
+      create &&
+        bigButton(
+          {
+            word: words.launcherFounding.create,
+            note: create.note,
+            press: create.press,
+            disabled: create.disabled,
+          },
+          screen,
+        ),
     ],
     { gap: 6, align: "center", width: inside },
   );

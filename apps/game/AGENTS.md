@@ -742,7 +742,9 @@ row; no page address carries an account or 0x-hex. `--steps lab-player-page` ope
 showing their name, at a base-36 key: no 0x, and too short to hold an address.
 
 A step of the entry that stops moving for a minute (its boot phase, or the map's share of models loaded) says so under
-the doorway with Try again, which loads the page again (`src/ui/features/game-entry/doorway/entry-stall.ts`).
+the doorway with Try again, which loads the page again (`src/ui/features/game-entry/doorway/entry-stall.ts`). A founding
+the game took never says so while the browser is online: it waits its turn, however long, and a second founding refused
+because the home already stands takes the player in.
 
 A new player's first lessons: `/lab/game?scenario=first-ten`. A lesson leaves the screen while a foe is picked, a fight
 runs or Victory plays (`usePicked`), and stands again the moment that ends, whatever is still picked. `lab-first-ten`

@@ -349,14 +349,15 @@ chevron.
   choices (six, two on a phone); past that **All N** opens every choice in a grid with **Search N Realms** (name or
   number), maps loading as they scroll in. It starts on your first Realm (wonders first, then the most resources, then
   by number). No Realm number is typed: with no Realm it offers **A free home** (and **Link the wallet that holds your
-  Realms** without a linked wallet); when the index cannot be read it says so with **Try again**. The chosen tile wears
-  a gold ring and a check. **Create your realm** waits until the step knows what you hold (the step says **Reading what
-  you hold…**), and spins with **Creating your realm…** while the home is founded. On the free Faction path, tapping an
-  Order selects it and **Play as <Order>** founds at once; an Order chosen before founds with **Create** (without
-  calling `/api/value/realm-entry` when no held Realm is picked). A Realm already registered for the game shows alone,
-  **Registered for this game**. Once created, the player enters directly on the world map (the realm view one press of
-  **Realm** away). The relay checks the holder live on Starknet, so a Realm just bought counts and one just sold does
-  not; when Starknet does not answer it says **Realm check unavailable. Try again.**
+  Realms** without a linked wallet); when the index cannot be read, after one more try by itself, **My Realm** says so
+  with **Try again** and nothing to create, and **Free Realm** beside it founds as always, saying that it is final. The
+  chosen tile wears a gold ring and a check. **Create your realm** waits until the step knows what you hold (the step
+  says **Reading what you hold…**), and spins with **Creating your realm…** while the home is founded. On the free
+  Faction path, tapping an Order selects it and **Play as <Order>** founds at once; an Order chosen before founds with
+  **Create** (without calling `/api/value/realm-entry` when no held Realm is picked). A Realm already registered for the
+  game shows alone, **Registered for this game**. Once created, the player enters directly on the world map (the realm
+  view one press of **Realm** away). The relay checks the holder live on Starknet, so a Realm just bought counts and one
+  just sold does not; when Starknet does not answer it says **Realm check unavailable. Try again.**
 - Entering a game (the doorway, `ui/features/game-entry/doorway/`, one screen from the entry to play, the lazy game
   code's wait included): the realm under its Order's emblem, one bar with what runs (**Signing in**, **Preparing your
   realm**, **Loading the map**, **Entering the world**) and its percent (the steps' spans, the map's following the

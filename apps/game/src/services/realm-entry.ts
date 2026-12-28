@@ -1,4 +1,5 @@
-import { fetchApi } from "@/runtime/app-api";
+import { contractReasonOf } from "@bibliothecadao/provider";
+import { fetchApi, readApi } from "@/runtime/app-api";
 import { words } from "@/ui/design-system/kit/words";
 import type { GameRef } from "@bibliothecadao/eternum/game-client";
 import type { HeldRealm, HeldRealmsAnswer } from "@realms-world/identity";
@@ -25,12 +26,14 @@ export async function registerHomeSource(game: GameRef, realmId: number): Promis
   throw new Error(messages[reply?.error ?? ""] ?? "Realm registration failed. Try again.");
 }
 
+export const isHomeAlreadyFounded = (error: unknown): boolean => contractReasonOf(error) === "owner already settled";
+
 /**
  * The Realms the player's linked wallet holds, each with the index's map of it, from the Realm holdings index; empty
  * without a linked wallet.
  */
 export async function readHeldRealms(): Promise<HeldRealm[]> {
-  const response = await fetchApi("/api/value/held-realms", {
+  const response = await readApi("/api/value/held-realms", {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },

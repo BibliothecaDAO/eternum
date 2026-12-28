@@ -1903,6 +1903,11 @@ const HOME_STEP_WORDS = {
   loading: "Loading…",
   playFreeNote: (percent: number) =>
     `Pick any ${FACTION.one} & Order. No ${REALM} bonus, now or later; a ${sharedWords.ancientSeal.one} gives +${formatExact(percent)}% daily quest rewards.`,
+  freeIsFinal: {
+    realm: "Final for this game: you lose your Realm's quest bonus, name, and resources.",
+    wonder: "Final for this game: you lose your Realm's bonus, name, resources, and Wonder.",
+    unread: "Final for this game: if you hold a Realm, you cannot switch to it later.",
+  },
   questBonus: (percent: number) => `+${formatExact(percent)}% daily quest rewards`,
   taken: "Taken",
   linkWallet: "Link the wallet that holds your Realms",
