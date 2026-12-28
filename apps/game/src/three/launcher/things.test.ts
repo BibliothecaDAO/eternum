@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene } from "three";
+import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { standThings } from "./things";
@@ -90,5 +90,24 @@ it("answers for a thing that came later only while its room is seen", () => {
   expect(pressed()).toBeNull();
   room.visible = true;
   expect(pressed()).toBe("season");
+  things.dispose();
+});
+
+it("answers a press on any soldier with the army, between two of them with the castle behind", () => {
+  const things = standThings(new Scene(), new Map([["castle", [boxAt(0, 0)]]]), soundPoint);
+  const soldierAt = (x: number) => new Box3().setFromCenterAndSize(new Vector3(x, 0, 2), new Vector3(0.4, 2, 0.4));
+  things.put("army", [boxAt(0, 2)], [soldierAt(-0.8), soldierAt(0.8)]);
+  const FRONT = { ...POSE, distance: 60, fov: 10 };
+  const across = (x: number) => 500 + (x * 500) / (58 * Math.tan((5 * Math.PI) / 180));
+  expect([-0.8, 0, 0.8].map((x) => things.at(across(x), 500, FRONT, SCREEN))).toEqual(["army", "castle", "army"]);
+  things.dispose();
+});
+
+it("tells where a thing's top stands on the screen, and nowhere for one that is not there", () => {
+  const things = standTwo();
+  const [x, y] = things.topOf("castle", POSE, SCREEN)!;
+  expect(x).toBeCloseTo(500);
+  expect(y).toBeCloseTo(500 - 500 / (21 * Math.tan((25 * Math.PI) / 180)));
+  expect(things.topOf("season", POSE, SCREEN)).toBeNull();
   things.dispose();
 });

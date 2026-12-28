@@ -2,17 +2,23 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { laidOutLines } from "@/testing/laid-out-lines";
+import { nonEmpty } from "@/testing/non-empty";
 import { WAYS } from "@/testing/place-ways";
 import { setCameraToPose } from "./camera-pose";
 import type { PlaceScreen } from "./place";
-import { poseFraming, SKINS_FRAMES } from "./skins-stand";
+import { poseFraming } from "./skins-stand";
+import { wardrobeStand } from "./wardrobe-stand";
 import { words } from "@/ui/design-system/kit/words";
 
 import { placeMeasures } from "@/launcher/place-frame";
 import { skinsScreen } from "@/launcher/skins/skins-screen";
 import type { SkinAction, SkinsView } from "@/launcher/skins/use-skins-view";
 
-const CASTLE = { width: 3.6, height: 6, z: -2.1 };
+const { castleStand, soldierStands, soldierSize, frame } = wardrobeStand("phone");
+const CASTLE = { width: 3.6, height: 6, z: castleStand.at[1] };
+const AS_NEAR_AS_IT_COMES = { castleHeight: 0, castleZ: CASTLE.z, keptClear: 300 };
+const HALF_A_SOLDIER = 0.26 * soldierSize;
 const SCREENS: PlaceScreen[] = [
   { width: 360, height: 590, phone: true },
   { width: 360, height: 646, phone: true },
@@ -64,7 +70,7 @@ const castleOver = (action: SkinAction, screen: PlaceScreen) => {
   const links = { linkWallet: pick, open: pick, keepClear };
   skinsScreen({ view: viewWith(action), purse: null, ways: WAYS, hasLanded: true }, links, screen);
   const pose = poseFraming(
-    SKINS_FRAMES.phone,
+    frame,
     "castle",
     { castleHeight: CASTLE.height, castleZ: CASTLE.z, keptClear: panel },
     screen,
@@ -85,4 +91,28 @@ it.each(SCREENS)("keeps the castle whole between the head and the panel at $widt
     expect(foot).toBeLessThan(panelTop);
   }
   expect(castleOver(SIGN_IN, screen).height).toBeGreaterThan(80);
+});
+
+it.each(SCREENS)("keeps all three soldiers on a page $width by $height when Skins opens on the army", (screen) => {
+  const pose = poseFraming(frame, "army", AS_NEAR_AS_IT_COMES, screen);
+  const camera = new PerspectiveCamera(pose.fov, screen.width / screen.height, 0.1, 500);
+  setCameraToPose(camera, pose);
+  camera.updateMatrixWorld();
+  const across = (x: number, z: number) => new Vector3(x, 0, z).project(camera).x;
+  for (const { at } of nonEmpty(soldierStands)) {
+    const [x, z] = at;
+    expect(across(x - HALF_A_SOLDIER, z)).toBeGreaterThan(-1);
+    expect(across(x + HALF_A_SOLDIER, z)).toBeLessThan(1);
+  }
+});
+
+it.each(SCREENS)("writes how to get each army skin whole inside its own card at $width by $height", (screen) => {
+  giveTestPageAnInterfaceSurface();
+  const { seal } = words.cosmetics.states;
+  const army = ["g", "h", "i", "j", "k"].map((id) => ({ ...card(id), held: false, inSeal: true }));
+  const view = { ...viewWith(SIGN_IN), section: "army", armySkins: army } as SkinsView;
+  const links = { linkWallet: pick, open: pick, keepClear: pick };
+  const drawn = skinsScreen({ view, purse: null, ways: WAYS, hasLanded: true }, links, screen);
+  const written = laidOutLines(drawn, screen.width).filter(({ value }) => value === seal);
+  expect(written.map(({ lines }) => lines)).toEqual(army.map(() => seal.split(" ")));
 });

@@ -166,10 +166,8 @@ export async function standWardrobe(
       turnWanted = 0;
     },
     under(x, y, page) {
-      const pose = land.stand(page);
-      const { width, height } = page;
-      if (troops.isUnder(x / width, y / height, pose, width / height)) return "army";
-      return land.things?.at(x, y, pose, page) === "castle" ? "castle" : null;
+      const thing = land.things?.at(x, y, land.stand(page), page);
+      return thing === "castle" || thing === "army" ? thing : null;
     },
     light: (next) => land.things?.light(next),
     point: (next) => land.things?.point(next),
@@ -183,7 +181,8 @@ export async function standWardrobe(
         turned += (turnWanted - turned) * share;
         placeCastle();
       }
-      if (colours !== undefined && troops.advance(seconds, colours)) land.things?.put("army", troops.standing());
+      if (colours !== undefined && troops.advance(seconds, colours))
+        land.things?.put("army", troops.standing(), troops.boxes);
       standing?.updateAnimations(seconds);
     },
     dispose() {
@@ -214,11 +213,7 @@ async function standSoldiers(
     },
     troops: {
       standing: () => drawn,
-      isUnder: (x: number, y: number, pose: Pose, aspect: number): boolean =>
-        feet.some((foot) => {
-          const [across, down, tall] = seenAt(foot, size, pose, aspect);
-          return Math.abs(x - across) < (tall * 0.45) / aspect && y < down && y > down - tall;
-        }),
+      boxes: feet.map((foot) => boxOver(foot, size)),
       advance: (seconds: number, colours: RealmColours | null): boolean => {
         const { clothColor, shieldEmblem } = resolveTroopHeraldry({
           realmOrder: colours?.order,
@@ -249,13 +244,9 @@ async function standSoldiers(
   };
 }
 
-const SOLDIER_HEIGHT = 0.95;
+const SOLDIER = new Vector3(0.8, 0.95, 0.5);
 
-const seenAt = (foot: Vector3, size: number, { target, distance, tilt, fov }: Pose, aspect: number) => {
-  const lean = (tilt * Math.PI) / 180;
-  const seen = 2 * Math.tan((fov * Math.PI) / 360) * distance;
-  const [right, up, near] = [foot.x - target[0], foot.y - target[1], foot.z - target[2]];
-  const down = near * Math.cos(lean) - up * Math.sin(lean);
-  const tall = (SOLDIER_HEIGHT * size * Math.sin(lean)) / seen;
-  return [0.5 + right / (seen * aspect), 0.5 + down / seen, tall] as const;
+const boxOver = (foot: Vector3, size: number): Box3 => {
+  const reach = SOLDIER.clone().multiplyScalar(size);
+  return new Box3().setFromCenterAndSize(foot.clone().setY(foot.y + reach.y / 2), reach);
 };

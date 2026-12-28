@@ -1,3 +1,5 @@
+import type { Spot } from "./grounds";
+
 type Isle = readonly [x: number, z: number, size: number];
 export type HomeIsles = Readonly<Record<"castle" | "spire" | "shop" | "season", Isle>>;
 
@@ -5,6 +7,13 @@ export const HOME_ISLES = {
   desktop: { castle: [0.3, 0.6, 5.5], spire: [-7.4, -5.6, 3], shop: [-8.6, 4.6, 1.8], season: [8.2, -6.4, 2.7] },
   phone: { castle: [0, 1.4, 4.5], spire: [-3.5, -7.9, 2.9], shop: [-2.4, 9.2, 1.9], season: [4.1, -7.6, 2.5] },
 } as const satisfies Record<"desktop" | "phone", HomeIsles>;
+
+export const spotOf = ([x, z]: readonly [number, number, number]): Spot => [x, z];
+
+export const beside = ([x, z]: readonly [number, number, ...number[]], [right, near]: Spot): Spot => [
+  x + right,
+  z + near,
+];
 
 type LongIsle = readonly [x: number, z: number, size: number, along: number];
 

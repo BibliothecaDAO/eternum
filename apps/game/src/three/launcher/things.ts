@@ -27,14 +27,14 @@ import type { HallThing } from "./hall-stands";
 import type { HomeIsles } from "./home-isles";
 import type { PlaceScreen } from "./place";
 
-export type ThingName = keyof HomeIsles | HallThing | `tower-${AspectId}`;
-export type LitName = ThingName | "army";
+export type ThingName = keyof HomeIsles | "army" | HallThing | `tower-${AspectId}`;
 
 export interface Things {
-  put(name: LitName, objects: readonly Object3D[]): void;
+  put(name: ThingName, objects: readonly Object3D[], boxes?: readonly Box3[]): void;
   at(x: number, y: number, pose: Pose, screen: PlaceScreen): ThingName | null;
-  light(name: LitName | null): void;
-  point(name: LitName | null): void;
+  topOf(name: ThingName, pose: Pose, screen: PlaceScreen): readonly [x: number, y: number] | null;
+  light(name: ThingName | null): void;
+  point(name: ThingName | null): void;
   stood(): void;
   take(objects: ReadonlyMap<ThingName, readonly Object3D[]>): void;
   warm(draw: () => void): void;
@@ -76,21 +76,19 @@ const boxAround = (parts: readonly Mesh[]): Box3 => {
 };
 
 interface StandingThing {
-  name: LitName;
+  name: ThingName;
   objects: readonly Object3D[];
   parts: readonly Mesh[];
-  box: Box3;
+  boxes: readonly Box3[];
 }
 
-const thingOf = (name: LitName, objects: readonly Object3D[]): StandingThing => {
+const thingOf = (name: ThingName, objects: readonly Object3D[], boxes?: readonly Box3[]): StandingThing => {
   const parts = solidPartsOf(objects);
-  return { name, objects, parts, box: boxAround(parts) };
+  return { name, objects, parts, boxes: boxes ?? [boxAround(parts)] };
 };
 
 const thingsIn = (objects: ReadonlyMap<ThingName, readonly Object3D[]>): StandingThing[] =>
   [...objects].map(([name, own]) => thingOf(name, own));
-
-const isNamedThing = (thing: StandingThing): thing is StandingThing & { name: ThingName } => thing.name !== "army";
 
 const isInSight = ({ visible, parent }: Object3D): boolean => visible && (parent === null || isInSight(parent));
 const isShown = ({ objects }: StandingThing): boolean => objects.some(isInSight);
@@ -190,13 +188,14 @@ export function standThings(
   const eye = new PerspectiveCamera();
   const ray = new Raycaster();
   const spot = new Vector3();
-  let lit: LitName | null = null;
-  let told: { name: LitName; leftAt: number } | null = null;
+  let lit: ThingName | null = null;
+  let told: { name: ThingName; leftAt: number } | null = null;
   let isNewlyPointed = false;
   let lastPose: Pose | null = null;
 
-  const isTrembling = (name: LitName): boolean => told?.name === name && performance.now() - told.leftAt < TREMBLES_MS;
-  const light = (name: LitName | null): void => {
+  const isTrembling = (name: ThingName): boolean =>
+    told?.name === name && performance.now() - told.leftAt < TREMBLES_MS;
+  const light = (name: ThingName | null): void => {
     if (told && lit === told.name && name !== lit) told.leftAt = performance.now();
     lit = name;
     if (name) node.parts = partsOf(things.filter((thing) => thing.name === name && isShown(thing)));
@@ -209,27 +208,39 @@ export function standThings(
     isNewlyPointed = false;
   };
 
-  const put = (name: LitName, objects: readonly Object3D[]): void => {
-    things = [...things.filter((thing) => thing.name !== name), thingOf(name, objects)];
+  const lookFrom = (pose: Pose, { width, height }: PlaceScreen): void => {
+    eye.aspect = width / height;
+    setCameraToPose(eye, pose);
+    eye.updateProjectionMatrix();
+    eye.updateMatrixWorld();
+  };
+
+  const put: Things["put"] = (name, objects, boxes) => {
+    things = [...things.filter((thing) => thing.name !== name), thingOf(name, objects, boxes)];
     if (node.isWarming) node.parts = partsOf(things);
     else if (lit === name) light(name);
   };
 
   return {
     put,
-    at(x, y, pose, { width, height }) {
-      eye.aspect = width / height;
-      setCameraToPose(eye, pose);
-      eye.updateProjectionMatrix();
-      eye.updateMatrixWorld();
-      ray.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), eye);
+    at(x, y, pose, screen) {
+      lookFrom(pose, screen);
+      ray.setFromCamera(new Vector2((x / screen.width) * 2 - 1, 1 - (y / screen.height) * 2), eye);
       const reached = things
-        .filter(isNamedThing)
         .filter(isShown)
+        .flatMap(({ name, boxes }) => boxes.map((box) => ({ name, box })))
         .flatMap(({ name, box }) =>
           ray.ray.intersectBox(box, spot) ? [{ name, away: spot.distanceTo(eye.position) }] : [],
         );
       return reached.toSorted((one, other) => one.away - other.away)[0]?.name ?? null;
+    },
+    topOf(name, pose, screen) {
+      const thing = things.find((each) => each.name === name && isShown(each));
+      if (!thing) return null;
+      lookFrom(pose, screen);
+      const { min, max } = thing.boxes.reduce((sum, box) => sum.union(box), new Box3());
+      const { x, y } = spot.set((min.x + max.x) / 2, max.y, min.z).project(eye);
+      return [((x + 1) / 2) * screen.width, ((1 - y) / 2) * screen.height];
     },
     light,
     point(name) {

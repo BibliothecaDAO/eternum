@@ -1,4 +1,3 @@
-import { TroopType } from "@bibliothecadao/types";
 import { CylinderGeometry, Group, type Object3D, Vector3 } from "three";
 
 import { finishedMesh } from "@/three/structures/procgen-finish";
@@ -13,21 +12,19 @@ import { floatMotes, standBrazier } from "./dressing";
 import { castGlow } from "./glow";
 import type { Spot } from "./grounds";
 import { type GreatHall, greatHall, type HallGate } from "./hall";
-import { HOME_ISLES, SPIRE_STOP, TOWER_DESIGN } from "./home-isles";
+import { beside, HOME_ISLES, SPIRE_STOP, spotOf, TOWER_DESIGN } from "./home-isles";
 import { landPlace } from "./land";
 import type { LandSet, Stage } from "./land-set";
 import { fragmentSack, marketBarrel, marketCrate, marketStall } from "./market-stall";
 import { openChest } from "./open-chest";
 import type { PlaceFiles, PlaceScreen } from "./place";
 import { beforeTheStall } from "./shop";
-import { type HomePlace, standWardrobe, type WardrobeStand } from "./skins";
-import { SKINS_FRAMES } from "./skins-stand";
-import { SHOWN_CASTLE_ORDER } from "./castle-model";
+import { type HomePlace, standWardrobe } from "./skins";
 import { type SeasonPlace, seasonStop } from "./season";
 import type { ThingName } from "./things";
+import { wardrobeStand } from "./wardrobe-stand";
 import { wornCourt } from "./worn-court";
 
-const { Knight, Archer, Paladin } = TroopType;
 const MIDDLE = [0, 0] as const;
 const BRAZIERS_CLEAR_OF_THE_FLAG = 0.9;
 const FACES_THE_CAMERA = 0;
@@ -39,34 +36,25 @@ const SIZES = {
   desktop: {
     pose: { target: [0, 0.9, -0.7], distance: 60, tilt: 56, turn: FACES_THE_CAMERA, fov: 16.6 },
     seenWhole: 1.6,
-    castle: 2.3,
     spire: 1.85,
     tower: 1.2,
-    troops: 2,
     court: 3.2,
-    stands: { knight: [-1.25, 3.5], paladin: [-2.75, 1.9], archer: [1.75, 2.9] },
   },
   phone: {
     pose: { target: [0.1, 0.4, -0.5], distance: 70, tilt: 53, turn: FACES_THE_CAMERA, fov: 24 },
     seenWhole: 0.44,
-    castle: 1.85,
     spire: 1.95,
     tower: 1.15,
-    troops: 2.1,
     court: 2.75,
-    stands: { knight: [-0.4, 2.5], paladin: [-2.2, 1.7], archer: [2, 2.5] },
   },
 } as const satisfies Record<
   "desktop" | "phone",
   {
     pose: Pose;
     seenWhole: number;
-    castle: number;
     spire: number;
     tower: number;
-    troops: number;
     court: number;
-    stands: Record<"knight" | "paladin" | "archer", Spot>;
   }
 >;
 type SizeName = keyof typeof SIZES;
@@ -98,8 +86,6 @@ const INTO_THE_SPIRE: Record<SizeName, StopView> = {
     rest: { target: [-3.5, 1.35, -7.9], distance: 0.8, tilt: 80, turn: 11, fov: 54 },
   },
 };
-
-const beside = ([x, z]: readonly [number, number, ...number[]], [right, near]: Spot): Spot => [x + right, z + near];
 
 const placedOn =
   (stage: Stage) =>
@@ -148,15 +134,15 @@ const towerIsle = (stage: Stage, tower: Spot): void => {
   put(finishedMesh(foot, createProcgenMasonryMaterial(), "tower foot"), tower, { lift: -0.05, thing: "season" });
 };
 
-const castleIsle = (stage: Stage, castle: Spot, { castle: size, court: reach }: (typeof SIZES)[SizeName]): void => {
+const castleIsle = (stage: Stage, castle: Spot, name: SizeName): void => {
+  const { size } = wardrobeStand(name).castleStand;
+  const { court: reach } = SIZES[name];
   const put = placedOn(stage);
   stage.add(
     wornCourt({ at: beside(castle, [0, 2.7]), reach, heightAt: stage.heightAt, distanceToSea: stage.distanceToSea }),
   );
   for (const side of [-1, 1]) put(standBrazier(0.75), beside(castle, [side * size * BRAZIERS_CLEAR_OF_THE_FLAG, -0.2]));
 };
-
-const spotOf = ([x, z]: readonly [number, number, number]): Spot => [x, z];
 
 interface HomeStands {
   castle: Group;
@@ -222,7 +208,7 @@ const homeLand = (
       stands().heightAt = stage.heightAt;
       stage.add(stands().castle, "castle");
       stage.add(stands().soldiers);
-      castleIsle(stage, castle, SIZES[name]);
+      castleIsle(stage, castle, name);
       await stage.breathe();
       shopIsle(stage, shop);
       spireIsle(stage, spire);
@@ -235,21 +221,6 @@ const homeStand =
   (name: SizeName) =>
   (screen: PlaceScreen): Pose =>
     wideEnough(SIZES[name].pose, SIZES[name].seenWhole, screen);
-
-const wardrobeStand = (name: SizeName) => {
-  const { castle, troops, stands } = SIZES[name];
-  const isle = spotOf(HOME_ISLES[name].castle);
-  return {
-    castleStand: { at: beside(isle, [0, -2.1]), size: castle, orderWithoutRealm: SHOWN_CASTLE_ORDER },
-    soldierStands: [
-      { troop: Knight, at: beside(isle, stands.knight), yaw: 0.12 },
-      { troop: Paladin, at: beside(isle, stands.paladin), yaw: 0.3 },
-      { troop: Archer, at: beside(isle, stands.archer), yaw: -0.3 },
-    ],
-    soldierSize: troops,
-    frame: SKINS_FRAMES[name],
-  } satisfies Omit<WardrobeStand, keyof HomeStands>;
-};
 
 export interface HomeWithHall extends HomePlace {
   hall: GreatHall;

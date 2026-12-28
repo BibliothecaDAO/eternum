@@ -6,7 +6,7 @@ import { column, row, stack, text, type UiBox, type UiChildren } from "@/three/u
 import { inviteCard, unknownLinkNotice } from "../invite/invite-card";
 import type { InviteFacts } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
-import { barFoot, type PlaceDoors, placeDoorsBar, placeHead, placeMeasures } from "../place-frame";
+import { barFoot, type PlaceDoors, placeDoorsBar, placeHead, placeMeasures, underHead } from "../place-frame";
 import type { Purse } from "../use-purse";
 import type { HomeNews } from "./home-news";
 
@@ -20,7 +20,13 @@ export interface HomeFacts extends Omit<PlaceDoors, "doors"> {
   doors: PlaceDoors["doors"] | null;
 }
 
+export interface ThingSign {
+  word: string;
+  at: readonly [x: number, y: number];
+}
+
 const NOTE_ABOVE = 6;
+const SIGN_ABOVE = 4;
 const NEWS = { least: 250, most: 340, press: { phone: 96, desktop: 80 } } as const;
 const INVITE_WIDTH = 380;
 const FOOT_ALONE = 24;
@@ -90,9 +96,20 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   });
 };
 
-export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox =>
+const signOverThing = ({ word, at: [x, y] }: ThingSign, { width, phone }: PlaceScreen): UiBox => {
+  const sign = stack([text(word, outlined(TYPE.strongLarge), TONE.ink, { lines: 1 })], {
+    untouched: true,
+    silent: true,
+  });
+  const size = sizeWithin(sign, width);
+  const left = Math.max(0, Math.min(x - size.width / 2, width - size.width));
+  return { ...sign, offset: [left, Math.max(underHead(phone).top, y - size.height - SIGN_ABOVE)] };
+};
+
+export const homeScreen = (facts: HomeFacts, screen: PlaceScreen, sign: ThingSign | null = null): UiBox =>
   stack(
     [
+      sign && signOverThing(sign, screen),
       placeHead({ ways: facts, purse: facts.purse, under: underTheHead(facts, screen) }, screen),
       atTheFoot(facts, screen),
     ],

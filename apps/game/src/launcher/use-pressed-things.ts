@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { playLauncherSound } from "@/audio/launcher-sounds";
 import { type Place, placeScreen } from "@/three/launcher/place";
@@ -13,7 +13,8 @@ const FINGER_SLIPS = 10;
 const isOnLand = ({ target }: Event): boolean =>
   target instanceof Element && target.closest("a, button, input, textarea, select, [role]") === null;
 
-export const usePressedThings = (place: Place | null, ways: ThingWays | null): void => {
+export const usePressedThings = (place: Place | null, ways: ThingWays | null): ThingName | null => {
+  const [pointed, tellPointed] = useState<ThingName | null>(null);
   const isCovered = useIsWindowOpen();
   const leads = useRef(ways);
   useLayoutEffect(() => {
@@ -33,6 +34,7 @@ export const usePressedThings = (place: Place | null, ways: ThingWays | null): v
     const show = (thing: ThingName | null, isPointed = false) => {
       if (isPointed) things.point(thing);
       else things.light(thing);
+      tellPointed(isPointed ? thing : null);
       document.documentElement.style.cursor = thing ? "pointer" : "";
     };
     const heard = {
@@ -66,4 +68,5 @@ export const usePressedThings = (place: Place | null, ways: ThingWays | null): v
       show(null);
     };
   }, [place, canPress]);
+  return pointed;
 };

@@ -14,7 +14,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { NEXT_SEASON_PATH } from "../places-route";
 import { type HomeHappenings, homeNewsOf } from "./home-news";
 import { preregistrationPlay } from "./home-play";
-import { type HomeFacts, homeScreen } from "./home-screen";
+import { type HomeFacts, homeScreen, type ThingSign } from "./home-screen";
 
 const SIZES = [
   { width: 360, height: 740, phone: true },
@@ -149,6 +149,20 @@ it.each(SIZES)("opens every place from its own tile at $width wide, and the Grea
   if (screen.phone)
     expect(surface.querySelector(`a[href="/chat"]`)!.getAttribute("aria-label")).toBe(`${words.chat.chat}, 3`);
   expect(surface.querySelector(`a[href="/profile"]`)!.getAttribute("aria-label")).toBe(`Maelis, ${words.hall.title}`);
+});
+
+it.each(SIZES)("writes the word of the thing pointed at over it, whole inside a page $width wide", (screen) => {
+  const word = "Over the thing";
+  const timesWritten = (sign: ThingSign | null) => {
+    view.show(() => homeScreen(FACTS, screen, sign));
+    const written = laidOutLines(homeScreen(FACTS, screen, sign), screen.width).filter(
+      ({ lines }) => lines[0] === word,
+    );
+    return written.length;
+  };
+  const over = (x: number): ThingSign => ({ word, at: [x, 400] });
+  const signs = [null, over(0), over(screen.width / 2), over(screen.width)];
+  expect(signs.map(timesWritten)).toEqual([0, 1, 1, 1]);
 });
 
 it("gives a visitor Sign in, with no purse, no place in the race and no news", () => {

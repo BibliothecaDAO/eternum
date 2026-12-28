@@ -22,13 +22,13 @@ export const SkinsView = () => {
   useShownCastle(place, view.state === "ready" ? view.shown : undefined, true);
   useOwnColours(place);
   const soldiers = view.state === "ready" ? view.shown.soldiers : NO_SKINS;
-  const section = view.state === "ready" ? view.section : "castle";
+  const { section } = view;
   useEffect(() => {
     place?.dress(soldiers);
   }, [place, soldiers]);
   useEffect(() => {
-    place?.look(section, wantsLessMotion());
-  }, [place, section]);
+    place?.look(section, wantsLessMotion() || !hasLanded);
+  }, [place, section, hasLanded]);
   useTurnedCastle(place, view.state === "ready" ? view.open : null);
   usePlaceView((screen) =>
     skinsScreen(
