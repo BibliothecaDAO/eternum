@@ -387,12 +387,12 @@ export const nativeStructureConstants = {
     1,
     2,
     3,
+    1,
     2,
-    2,
     4,
     4,
     4,
-    3,
+    0,
     1
   ],
   "GROWING_PLACES": [
@@ -857,4 +857,4 @@ export const nativeOffers = {
     "archerSkin": false
   }
 } as const;
-export const nativeBalanceIdentity = "aea1909b7e5216f18939dc856db233ac955ea8e00e767cf3b1e2a9b74f21f40f";
+export const nativeBalanceIdentity = "fb19e3a9bd028e3c400ff53780dd3182f22aa52bbf71362bcabc9fc7ec59ccdb";
