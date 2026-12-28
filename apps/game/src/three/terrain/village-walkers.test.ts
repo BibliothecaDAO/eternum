@@ -326,3 +326,38 @@ it("delivers from working doors to the Castle with a worker, two carts and their
   expect(count()).toBe(traffic.walkers.length + 4);
   people.dispose();
 });
+
+it.each([4, 18])("swaps %i pet portraits in the same batch, including in reduced motion", (count) => {
+  const { village, plots } = town(3);
+  const scene = new Scene();
+  const villagers = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  const animals = Array.from({ length: count }, (_, i) => ({
+    id: BigInt(i + 1),
+    kind: (i % 16) + 1,
+    looks: 0x80808080n,
+  }));
+  const occupied = plots.map((plot, i) => ({
+    ...plot,
+    category: BuildingType.Pasture,
+    pets: animals.slice(4 * i, 4 * i + 4),
+  }));
+  expect(occupied.flatMap((plot) => plot.pets)).toEqual(animals);
+  villagers.update(village, { plots: occupied, ...identity, cart: false }, 3);
+  const batch = scene.getObjectByName("Townsfolk") as Mesh;
+  const material = batch.material;
+  const distant = batch.geometry;
+  villagers.setReducedMotion(true);
+  villagers.step(0, 99);
+  expect(batch.geometry).toBe(distant);
+  villagers.step(0, 100);
+  const near = batch.geometry;
+  expect(near.index!.count).toBeGreaterThan(distant.index!.count);
+  expect(batch.material).toBe(material);
+  expect(scene.children).toEqual([batch]);
+  villagers.step(0, 75);
+  expect(batch.geometry).toBe(distant);
+  villagers.step(0, 200);
+  expect(batch.geometry).toBe(near);
+  villagers.dispose();
+  expect(scene.children).toEqual([]);
+});
