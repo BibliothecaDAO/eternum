@@ -40,6 +40,7 @@ fn create(home: ResourceKey, category: u8, direction: u8) -> Command {
     Command::CreateBuilding(
         CreateBuilding {
             structure_id: home.entity_id, directions: array![direction].span(), category, use_simple: true,
+            facing: 0,
         },
     )
 }

@@ -136,8 +136,8 @@ pub fn board() -> crate::buildings::BoardRules {
 pub mod BuildingState {
     use starknet::storage::StorageMapWriteAccess;
     use crate::buildings::{
-        Building, BuildingKey, BuildingRule, BuildingRuleKey, StructureBuildings, StructureBuildingsMore,
-        change_building_count,
+        Building, BuildingFacing, BuildingKey, BuildingRule, BuildingRuleKey, StructureBuildings,
+        StructureBuildingsMore, change_building_count,
     };
     use crate::events::{RowDeleted, RowSet};
     use crate::resources::ResourceKey;
@@ -187,6 +187,28 @@ pub mod BuildingState {
             let mut keys = array![];
             key.serialize(ref keys);
             self.emit(RowDeleted { version: 1, model: 'Building', keys: keys.span() });
+            self.clear_facing(key);
+        }
+        fn turn(ref self: ComponentState<TContractState>, key: BuildingKey, facing: u8) {
+            if facing == 0 {
+                return;
+            }
+            self.data.buildings.facings.write((key.game_id, key.structure_id, key.inner_col, key.inner_row), facing);
+            let mut keys = array![];
+            key.serialize(ref keys);
+            let mut values = array![];
+            BuildingFacing { facing }.serialize(ref values);
+            self.emit(RowSet { version: 1, model: 'BuildingFacing', keys: keys.span(), values: values.span() });
+        }
+        fn clear_facing(ref self: ComponentState<TContractState>, key: BuildingKey) {
+            let place = (key.game_id, key.structure_id, key.inner_col, key.inner_row);
+            if self.data.buildings.facings.read(place) == 0 {
+                return;
+            }
+            self.data.buildings.facings.write(place, 0);
+            let mut keys = array![];
+            key.serialize(ref keys);
+            self.emit(RowDeleted { version: 1, model: 'BuildingFacing', keys: keys.span() });
         }
         fn write_building(ref self: ComponentState<TContractState>, key: BuildingKey, building: Building) {
             self

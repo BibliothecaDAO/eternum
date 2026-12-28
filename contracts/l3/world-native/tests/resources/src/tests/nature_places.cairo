@@ -35,7 +35,7 @@ pub fn build(d: super::Deployment, home: ResourceKey, category: u8, directions: 
         d,
         home.game_id,
         Command::CreateBuilding(
-            CreateBuilding { structure_id: home.entity_id, directions, category, use_simple: true },
+            CreateBuilding { structure_id: home.entity_id, directions, category, use_simple: true, facing: 0 },
         ),
         at,
     );

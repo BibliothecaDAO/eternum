@@ -4,6 +4,7 @@ use starknet::storage::Map;
 pub struct BuildingStateStorage<TBuilding, TStructureBuildings> {
     pub knowledge: Map<(u32, u64), Option<u64>>,
     pub buildings: Map<(u32, u64, u32, u32), TBuilding>,
+    pub facings: Map<(u32, u64, u32, u32), u8>,
     pub structure_buildings: Map<(u32, u64), TStructureBuildings>,
     pub structure_buildings_more: Map<(u32, u64), u128>,
     pub research: Map<(u32, u64, u8), u16>,

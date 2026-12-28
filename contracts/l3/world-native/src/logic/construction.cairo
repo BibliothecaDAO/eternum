@@ -105,6 +105,7 @@ pub mod ConstructionLogic {
             let rule = self.buildings.rule(crate::buildings::BuildingRuleKey { game_id, category: command.category });
             let board = crate::logic::buildings::board();
             self.assert_board_category(key, command.category);
+            assert_facing(command.category, command.facing);
             self.settle_before_store_change(key, command.category, context);
             self.erect_building(key, actor, location, coord, command.category, context.timestamp);
             self.change_board_building(key, base, coord, command.category, board, true, context);
@@ -122,6 +123,7 @@ pub mod ConstructionLogic {
             );
             let building = self.buildings.building(location).unwrap();
             self.buildings.write_building(location, Building { labor_paid, ..building });
+            self.buildings.turn(location, command.facing);
             if crate::logic::stores::is_store_building(command.category) {
                 self.unload_cart(key, context);
             }
@@ -244,6 +246,10 @@ pub mod ConstructionLogic {
             crate::logic::upgrades::emit_level_up(key, actor, next_level, context.timestamp);
             ()
         }
+    }
+    fn assert_facing(category: u8, facing: u8) {
+        assert!(facing < crate::buildings::FACINGS, "building faces one of six sides");
+        assert!(facing == 0 || !is_nature_place(category), "a place of nature is never turned");
     }
     fn record_board(key: ResourceKey, level: u8, built: Coord) {
         crate::logic::achievements::record_best(key, crate::achievements::BUILDER, standing_buildings(key));

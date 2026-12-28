@@ -12,6 +12,7 @@ pub struct FactWire {
     pub arrival: crate::arrivals::Arrival,
     pub arrival_key: crate::arrivals::ArrivalKey,
     pub building: crate::buildings::Building,
+    pub building_facing: crate::buildings::BuildingFacing,
     pub building_key: crate::buildings::BuildingKey,
     pub building_rule_key: crate::buildings::BuildingRuleKey,
     pub population: crate::buildings::Population,

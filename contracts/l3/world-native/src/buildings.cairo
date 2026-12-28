@@ -12,6 +12,10 @@ pub struct Building {
     pub labor_paid: u128,
 }
 #[derive(Copy, Drop, Serde, Default, Debug, PartialEq)]
+pub struct BuildingFacing {
+    pub facing: u8,
+}
+#[derive(Copy, Drop, Serde, Default, Debug, PartialEq)]
 pub struct Population {
     pub current: u32,
     pub max: u32,
@@ -33,6 +37,7 @@ pub struct BuildingCounts {
     pub more: StructureBuildingsMore,
 }
 
+pub const FACINGS: u8 = 6;
 const BYTE_SCALE: u128 = 256;
 const COUNTS_IN_FIELD: u8 = 16;
 pub const BUILDING_CATEGORY_COUNT: u8 = 44;
@@ -207,6 +212,7 @@ pub struct CreateBuilding {
     pub directions: Span<u8>,
     pub category: u8,
     pub use_simple: bool,
+    pub facing: u8,
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct ChangeBuilding {

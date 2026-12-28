@@ -13,8 +13,13 @@ pub fn building_world() -> (super::Deployment, ResourceKey) {
     (deployment, home)
 }
 pub fn create(home: ResourceKey, category: u8) -> Command {
+    create_facing(home, category, 0)
+}
+pub fn create_facing(home: ResourceKey, category: u8, facing: u8) -> Command {
     Command::CreateBuilding(
-        CreateBuilding { structure_id: home.entity_id, directions: array![0_u8].span(), category, use_simple: true },
+        CreateBuilding {
+            structure_id: home.entity_id, directions: array![0_u8].span(), category, use_simple: true, facing,
+        },
     )
 }
 pub fn east(home: ResourceKey) -> BuildingKey {
@@ -59,6 +64,7 @@ pub fn build_toward(home: ResourceKey, category: u8, direction: u8) -> Command {
     Command::CreateBuilding(
         CreateBuilding {
             structure_id: home.entity_id, directions: array![direction].span(), category, use_simple: true,
+            facing: 0,
         },
     )
 }
@@ -104,6 +110,7 @@ pub fn build_labor_stores(d: super::Deployment, home: ResourceKey, timestamp: u6
                         directions: directions.span(),
                         category: crate::research::LABOR_STORE,
                         use_simple: true,
+                        facing: 0,
                     },
                 ),
                 timestamp,

@@ -1,3 +1,4 @@
+use snforge_std::{EventSpyTrait, EventsFilterTrait};
 pub use world_test_support::tests::building_commands::*;
 use super::play_fixture::FIXTURE_START;
 fn stepped(rate: u64, steps: u64) -> u64 {
@@ -71,6 +72,7 @@ fn building_placement_rejects_invalid_paths_categories_and_occupied_tiles() {
             Command::CreateBuilding(
                 CreateBuilding {
                     structure_id: home.entity_id, directions, category: crate::research::FARM, use_simple: true,
+                    facing: 0,
                 },
             ),
             FIXTURE_START + 40,
@@ -88,6 +90,54 @@ fn building_placement_rejects_invalid_paths_categories_and_occupied_tiles() {
     assert_terminal_rejection(deployment, create(home, crate::research::FARM), FIXTURE_START + 40);
     assert_eq!(resource_facts(deployment, home), before);
     assert_eq!(structures.structure_buildings(home), counts);
+}
+
+fn facing_rows(ref events: snforge_std::EventSpy, d: super::Deployment) -> Array<(BuildingKey, Option<u8>)> {
+    let mut rows = array![];
+    for (_, event) in events.get_events().emitted_by(d.games).events {
+        let keys = event.keys.span();
+        if keys.len() > 2 && *keys.at(0) == selector!("BuildingEvent") {
+            let mut fields = keys.slice(2, keys.len() - 2);
+            let mut data = event.data.span();
+            if *keys.at(1) == selector!("RowSet") {
+                let mut row: crate::events::RowSet = starknet::Event::deserialize(ref fields, ref data).unwrap();
+                if row.model == 'BuildingFacing' {
+                    let key = Serde::deserialize(ref row.keys).unwrap();
+                    rows.append((key, Some(Serde::deserialize(ref row.values).unwrap())));
+                }
+            } else {
+                let mut row: crate::events::RowDeleted = starknet::Event::deserialize(ref fields, ref data).unwrap();
+                if row.model == 'BuildingFacing' {
+                    rows.append((Serde::deserialize(ref row.keys).unwrap(), None));
+                }
+            }
+        }
+    }
+    rows
+}
+
+#[test]
+fn a_building_keeps_the_side_its_owner_turned_it_to_until_it_is_destroyed() {
+    let (deployment, home) = research_world();
+    let mut events = snforge_std::spy_events();
+    assert!(execute(deployment, create_facing(home, crate::research::FARM, 5), FIXTURE_START + 40));
+    assert!(execute(deployment, Command::DestroyBuilding(change(home)), FIXTURE_START + 50));
+    assert!(execute(deployment, create(home, crate::research::FARM), FIXTURE_START + 60));
+    assert!(execute(deployment, Command::DestroyBuilding(change(home)), FIXTURE_START + 70));
+    assert_eq!(facing_rows(ref events, deployment), array![(east(home), Some(5)), (east(home), None)]);
+}
+
+#[test]
+fn a_seventh_side_and_a_turned_place_of_nature_are_refused() {
+    let (deployment, home) = research_world();
+    let structures = IStructureOperationsDispatcher { contract_address: deployment.games };
+    let before = resource_facts(deployment, home);
+    assert_terminal_rejection(deployment, create_facing(home, crate::research::FARM, 6), FIXTURE_START + 40);
+    for place in crate::research::POND..=crate::research::PASTURE {
+        assert_terminal_rejection(deployment, create_facing(home, place, 1), FIXTURE_START + 40);
+    }
+    assert_eq!(resource_facts(deployment, home), before);
+    assert!(structures.building(east(home)).is_none());
 }
 
 #[test]
@@ -165,6 +215,7 @@ fn a_settlement_fills_its_six_plots_and_no_seventh() {
                 directions: array![0_u8, 0].span(),
                 category: crate::research::FARM,
                 use_simple: true,
+                facing: 0,
             },
         ),
         FIXTURE_START + 40,
@@ -186,6 +237,7 @@ fn castle_ring_limit_accepts_four_and_rejects_five() {
                     directions: array![0_u8, 0, 0, 0].span(),
                     category: crate::research::FARM,
                     use_simple: true,
+                    facing: 0,
                 },
             ),
             FIXTURE_START + 40,
@@ -200,6 +252,7 @@ fn castle_ring_limit_accepts_four_and_rejects_five() {
                 directions: array![0_u8, 0, 0, 0, 0].span(),
                 category: crate::research::FARM,
                 use_simple: true,
+                facing: 0,
             },
         ),
         FIXTURE_START + 40,

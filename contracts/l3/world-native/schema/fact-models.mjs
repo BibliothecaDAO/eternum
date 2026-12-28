@@ -858,6 +858,16 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::buildings::BuildingFacing",
+    members: [
+      {
+        name: "facing",
+        type: "core::integer::u8",
+      },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::buildings::BuildingKey",
     members: [
       {
@@ -1380,6 +1390,8 @@ export function defineFactModels({ struct, model: declare }) {
       row.absence = { parent: "GameRegistry", value: "zero", meaning: "This player has not scored in this game yet." };
     if (row.name === "StructureBuildings" || row.name === "StructureBuildingsMore")
       row.absence = { parent: "Structure", value: "zero", meaning: "Nothing has been built on this structure yet." };
+    if (row.name === "BuildingFacing")
+      row.absence = { parent: "Building", value: "zero", meaning: "This building faces south, as it was authored." };
     if (row.name === "HyperstructurePaid")
       row.absence = {
         parent: "Structure",
@@ -2056,6 +2068,7 @@ export function defineFactModels({ struct, model: declare }) {
     model("NatureRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::NatureRules")),
     model("BuildingRule", "game", struct("buildings::BuildingRuleKey"), struct("buildings::BuildingRule")),
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
+    model("BuildingFacing", "game", struct("buildings::BuildingKey"), struct("buildings::BuildingFacing")),
     model("StructureBuildings", "game", struct("resources::ResourceKey"), struct("buildings::StructureBuildings")),
     model(
       "StructureBuildingsMore",
@@ -2223,6 +2236,7 @@ const behaviouralFacts = {
     domain: "production",
     fields: { category: "category", structure: "structure_id", paused: "paused" },
   },
+  BuildingFacing: { domain: "production", fields: { facing: "facing" } },
   StructureBuildings: {
     domain: "production",
     fields: {
@@ -2372,6 +2386,7 @@ export const syncScopes = {
   TileOpt: { regions: [{ alt: "alt", x: "col", y: "row" }] },
   TileOccupancy: { regions: [{ alt: "alt", x: "col", y: "row" }], entities: ["entity_id"] },
   Building: { realms: ["structure_id"] },
+  BuildingFacing: { realms: ["structure_id"] },
   RealmKnowledge: { realms: ["structure_id"] },
   RealmResearch: { realms: ["structure_id"] },
   RealmCart: { realms: ["structure_id"] },
