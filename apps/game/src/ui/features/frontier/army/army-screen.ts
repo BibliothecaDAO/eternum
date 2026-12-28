@@ -126,7 +126,7 @@ const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: F
           staminaLine(view, look),
           view.bane && cutLine(look, view.bane),
           view.army.drain && deepPoison(view.army.drain, look),
-          view.army.drain && view.side === "own" && text(words.opening.actions.deep, look.type.label, look.tone.muted),
+          view.army.drain && view.side === "own" && text(words.deep.siteAdvice, look.type.label, look.tone.muted),
         ]),
         view.oaths &&
           (view.side === "own" || view.oaths.held.length > 0) &&

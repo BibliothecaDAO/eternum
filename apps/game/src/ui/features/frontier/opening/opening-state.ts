@@ -1,5 +1,12 @@
 import type { OpeningRules } from "@/ui/design-system/kit/words";
-import { OPENING, OPENING_MOMENTS, type Opened, type OpeningContext, type OpeningMoment } from "./opening";
+import {
+  OPENING,
+  OPENING_MOMENTS,
+  type Milestone,
+  type Opened,
+  type OpeningContext,
+  type OpeningMoment,
+} from "./opening";
 
 export const TUTORIAL_SKIPPED = "tutorial-skipped";
 
@@ -12,16 +19,22 @@ export interface TutorialDisplay {
   readonly closesAs: string;
 }
 
-export const reachedOnContext = (ctx: OpeningContext | null): OpeningMoment[] =>
-  ctx === null ? [] : OPENING_MOMENTS.filter((moment) => OPENING[moment].reachedWhen(ctx));
+export const reachedOnContext = (ctx: OpeningContext | null): Milestone[] => {
+  if (!ctx) return [];
+  const reached: Milestone[] = OPENING_MOMENTS.filter((moment) => OPENING[moment].reachedWhen(ctx));
+  if (ctx.inDeep) reached.push("deep");
+  return reached;
+};
 
-export const openedMoments = (kept: ReadonlySet<string>, onState: readonly OpeningMoment[]): Set<OpeningMoment> =>
-  new Set([...OPENING_MOMENTS.filter((moment) => kept.has(moment)), ...onState]);
+const MILESTONES: Milestone[] = [...OPENING_MOMENTS, "deep"];
+
+export const openedMoments = (kept: ReadonlySet<string>, onState: readonly Milestone[]): Set<Milestone> =>
+  new Set([...MILESTONES.filter((moment) => kept.has(moment)), ...onState]);
 
 export const openedParts = (
   kept: ReadonlySet<string>,
   seen: ReadonlySet<string>,
-  onState: readonly OpeningMoment[],
+  onState: readonly Milestone[],
 ): Opened => (seen.has(TUTORIAL_SKIPPED) ? "all" : openedMoments(kept, onState));
 
 const isCompletedOnContext = (moment: OpeningMoment, ctx: OpeningContext, isShowing: boolean): boolean => {
@@ -129,7 +142,7 @@ export function accountProgress(
 }
 
 export const siteAlertOfferDue = (
-  opened: ReadonlySet<OpeningMoment>,
+  opened: ReadonlySet<Milestone>,
   seen: ReadonlySet<string>,
   known: boolean,
   offer: string,

@@ -365,16 +365,6 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       openedToday: true,
     },
   },
-  deep: {
-    due: {
-      ...EMPTY_OPENING_CONTEXT,
-      hasRealm: true,
-      hasBarracks: true,
-      deployedArmies: 1,
-      hasFoundEnemy: true,
-      inDeep: true,
-    },
-  },
   quest: {
     due: {
       ...EMPTY_OPENING_CONTEXT,
@@ -497,11 +487,6 @@ it("runs every lesson through due -> showing -> completed or dismissed -> never 
       rules: OPENING_RULES,
       seen: new Set(),
     });
-    if (moment === "deep") {
-      expect(shown.nextShowing).toBeNull();
-      expect(reachedOnContext(scenario.due)).toContain(moment);
-      continue;
-    }
     expect(shown.nextShowing, `${moment} should become showing`).toBe(moment);
     expect(shown.confirmedMoment).toBeNull();
 

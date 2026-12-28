@@ -100,7 +100,7 @@ const siteFacts = (view: DeepSiteView, inner: number, look: HudLook): UiChildren
     guard.kind === "taken" && holderLine(guard, look),
     rates && ratesOf(rates).length > 0 && rateStrip(rates, look),
     !attacks && kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
-    !attacks && text(words.opening.actions.deep, look.type.label, look.tone.muted),
+    !attacks && text(words.deep.siteAdvice, look.type.label, look.tone.muted),
     !attacks && kitOf(look).rule(),
     fightPreview(view, look),
     losesArmy(view) && slotRestartLine(look),

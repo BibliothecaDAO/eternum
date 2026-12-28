@@ -103,7 +103,7 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.textContent).not.toContain(words.opening.lines.barracks(OPENING_RULES));
     press(words.opening.showLesson);
     expect(dock()!.textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
-    teach({ moment: "deep", phone });
+    teach({ moment: "day-end", phone });
     expect(dock()!.dataset.tutorialForm).toBe("reminder");
   });
 
@@ -279,13 +279,13 @@ describe("the tutorial's lesson", () => {
   });
 
   it.each(aspects)("has $name teach its own player", ({ id }) => {
-    teach({ moment: "deep", rules: { ...OPENING_RULES, ownAspect: id } });
+    teach({ moment: "day-end", rules: { ...OPENING_RULES, ownAspect: id } });
     expect(dock()!.dataset.tutorialAspect).toBe(String(id));
     expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[id], 64));
   });
 
   it("draws nothing for a player's own Aspect while it is unknown", () => {
-    teach({ moment: "deep", rules: { ...OPENING_RULES, ownAspect: undefined } });
+    teach({ moment: "day-end", rules: { ...OPENING_RULES, ownAspect: undefined } });
     expect(dock()).toBeNull();
   });
 

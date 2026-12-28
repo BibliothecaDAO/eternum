@@ -54,7 +54,7 @@ import { readRealmResearchTree, RESEARCH_MODELS } from "../research/research-fac
 import { canResearchNow } from "../research/research-tree";
 import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, relicFillPress } from "../relics/army-relics";
 import { ACCOUNT_ITEM_MODELS, readAccountItems } from "../value/shop-items";
-import { type Opened, type OpeningContext, type OpeningMoment } from "./opening";
+import { type Opened, type OpeningContext, type Milestone } from "./opening";
 import {
   accountProgress,
   closesAs,
@@ -247,7 +247,7 @@ type OpeningProgress = Pick<Parameters<typeof stepTutorialMachine>[0], "showing"
 };
 
 type OpeningReading = {
-  onState: OpeningMoment[];
+  onState: Milestone[];
   transition: TutorialTransition;
   activeLine: TutorialDisplay | null;
   isRead: boolean;

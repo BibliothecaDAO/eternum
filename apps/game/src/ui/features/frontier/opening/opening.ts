@@ -169,13 +169,6 @@ export const OPENING = {
     completesWhileShowing: (ctx) => ctx.openedToday,
     readyWhen: (rules) => rules.ownAspect !== undefined,
   },
-  deep: {
-    icon: "depth-3",
-    teacher: "own",
-    parts: [],
-    reachedWhen: (ctx) => ctx.inDeep,
-    showsWhen: () => false,
-  },
   quest: {
     icon: "crown",
     teacher: 1,
@@ -249,7 +242,8 @@ export const teacherAspectOf = (moment: OpeningMoment, ownAspect: AspectId | und
   return teacher === "own" ? (ownAspect ?? null) : teacher;
 };
 
-export type Opened = "all" | ReadonlySet<OpeningMoment>;
+export type Milestone = OpeningMoment | "deep";
+export type Opened = "all" | ReadonlySet<Milestone>;
 
 export const partShown = (opened: Opened, part: OpeningPart): boolean =>
   opened === "all" ||

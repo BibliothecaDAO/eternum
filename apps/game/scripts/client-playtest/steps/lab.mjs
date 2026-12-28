@@ -25,7 +25,7 @@ import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
 import { untilClicked } from "../wallet-sheet.mjs";
 import { inThePlace, ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
-import { boxOfFace, labelFace, labelFaces, LABELS_LAYER, tileOfFace } from "../map-labels.mjs";
+import { boxOfFace, labelCount, labelFace, labelFaces, LABELS_LAYER, tileOfFace } from "../map-labels.mjs";
 import { FIGHT_PLACES, OFFERED_FIGHT } from "../offered-fight.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
 import { judgeHudLayout, MAP_LEAST_SHARE } from "../hud-layout.mjs";
@@ -1597,7 +1597,7 @@ const REINFORCE_STATE = `JSON.stringify({
   text: document.querySelector("[data-kit-sheet]")?.textContent ?? null,
   buttons: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
-  armyToken: document.querySelector('${labelFace(`army:${PICKED_ARMY}`)}')?.textContent ?? null,
+  armyToken: document.querySelector('${labelCount(`army:${PICKED_ARMY}`)}')?.dataset.strength ?? null,
   structure: window.__eternumMapSelection?.structure?.id ?? null,
   reinforced: (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "ManageTroops").at(-1) ?? null,
 })`;
@@ -2269,7 +2269,7 @@ const FIGHT_STATE = `JSON.stringify({
   buttons: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
   fight: ${OFFERED_FIGHT},
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
-  armyToken: document.querySelector('${labelFace(`army:${PICKED_ARMY}`)}')?.textContent ?? null,
+  armyToken: document.querySelector('${labelCount(`army:${PICKED_ARMY}`)}')?.dataset.strength ?? null,
   campToken: ${tileOfFace(`document.querySelector('${labelFace(`structure:${LAB_CAMP}`)}')`, TILE_BELOW_TOKEN_PX)},
 })`;
 

@@ -115,7 +115,6 @@ describe("the interface that opens as you play", () => {
       "relic",
       "city",
       "spire",
-      "deep",
       "day-end",
       "daily-quest",
       "essence",

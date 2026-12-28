@@ -916,6 +916,7 @@ const ATTACK_REFUSAL_WORDS = {
 
 const BOON_BAR = "Boon bar";
 const DEEP_WORDS = {
+  siteAdvice: `Hold a ${DEEP} site or withdraw in time.`,
   title: DEEP,
   gate: "Gate",
   fromGate: (hexes: number) => `${formatExact(hexes)} hexes from your gate`,
@@ -1190,7 +1191,6 @@ const OPENING_WORDS = {
     oath: () => "Swear an Oath",
     "day-end": (rules: OpeningRules) =>
       rules.dayLeftSeconds !== undefined ? `Day ends in ${dayLength(rules.dayLeftSeconds)}` : "Day Ending",
-    deep: () => `The ${DEEP}`,
     spire: () => `Enter the ${layerName(1)}`,
     quest: () => "Today's Quest",
     "daily-quest": () => "Quest Ready",
@@ -1211,7 +1211,6 @@ const OPENING_WORDS = {
       `Welcome back. Four ${FACTION.other} race in the ${DEEP}. The ${sharedWords.aspectOf(ownAspectLabel(rules.ownAspect))} leads you.`,
     oath: () => `Swear an Oath found at shrines or ${sharedWords.beastNames.wraith}. It lasts until the day ends.`,
     "day-end": () => "Today's map, armies, and cart go when the day ends.",
-    deep: () => `${DEEP} poison keeps killing troops, faster near the Heart. Hold sites to earn.`,
     spire: spireLine,
     quest: (rules: OpeningRules) =>
       `Each day brings one quest. Finish it for Labor, Essence, and +${formatExact(rules.questRenownPercent)}% Renown.`,
@@ -1242,7 +1241,6 @@ const OPENING_WORDS = {
     },
     oath: `Pick one Oath or ${OATH_PICK.discard.toLowerCase()}.`,
     "day-end": "Your Realm, research, and Glory stay.",
-    deep: `Hold a ${DEEP} site or withdraw in time.`,
     spire: "Beat the boss for its power.",
     quest: {
       phone: throughDoors([LESSON_DOORS.day], (day) => `Tap ${day} at the top to see today's quest.`),

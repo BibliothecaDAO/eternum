@@ -150,7 +150,8 @@ it("closes the Veil's lesson with its done line once the boss is beaten", () => 
 
 it("leaves the Surface crossing warning at the army and still teaches the boss in the Veil", () => {
   const warned = playLessons(etherealDepthsScenario(), [...EARLIER_LESSONS, "explore", "attack"]);
-  expect(warned()).toBeNull();
+  expect(warned()?.moment).toBe("well-lore");
+  act(() => closeLesson());
   const closed = [...useOpeningStore.getState().seen];
   expect(closed).not.toContain("spire");
   act(() => root!.unmount());

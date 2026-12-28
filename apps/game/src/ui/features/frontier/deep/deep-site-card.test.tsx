@@ -184,7 +184,7 @@ describe("the Deep site's live native binding", () => {
       const sheet = () => hud.seen("[data-kit-sheet]");
       expect(sheet()).toContain(words.deep.guardShort);
       expect(seenText(hud.host)).toContain(words.deep.tag.ring(site.ring));
-      expect(seenText(hud.host)).toContain(words.opening.actions.deep);
+      expect(seenText(hud.host)).toContain(words.deep.siteAdvice);
       const amount = hud.typeTransfer(words.deep.guardShort, 25);
       expect(seenText(hud.host)).not.toContain(words.deep.tag.ring(site.ring));
       expect(amount.value).toBe("25");
@@ -355,7 +355,7 @@ describe("the Deep site's live native binding", () => {
       const site = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((candidate) => candidate.kind === HELD)!;
       const aspect = aspectName(catalogAspectId(site.aspect));
       expect(seenText(hud.host)).toContain(words.deep.tag.ring(site.ring));
-      expect(seenText(hud.host)).toContain(words.opening.actions.deep);
+      expect(seenText(hud.host)).toContain(words.deep.siteAdvice);
       expect(hud.host.querySelector("[data-deep-holder]")?.getAttribute("data-side")).toBe("own");
       expect(hud.host.querySelector("[data-deep-holder]")?.textContent).toContain(aspect);
       expect(hud.button(words.deep.attack)).toBeUndefined();
