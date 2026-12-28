@@ -1,9 +1,23 @@
+import type { BuildingType } from "@bibliothecadao/types";
 import { TERRAIN_HEX_CORNER_OFFSETS, terrainHexToWorld } from "./terrain-coordinates";
 import type { TerrainVillageCell } from "./terrain-types";
 
 interface HexCell {
   readonly col: number;
   readonly row: number;
+}
+
+export interface VillagePlot extends HexCell {
+  readonly category: BuildingType;
+  readonly facing: number;
+  readonly boost: number;
+  readonly paused: boolean;
+  readonly full: boolean;
+}
+
+export interface VillageLife {
+  readonly plots: readonly VillagePlot[];
+  readonly cart: boolean;
 }
 
 interface VillageLaneInput {
