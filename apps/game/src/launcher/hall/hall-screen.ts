@@ -201,7 +201,6 @@ const hallPlates = (chosen: HallTab, tabs: HallTabs, phone: boolean) => ({
   label: words.hall.tabsLabel,
   phone,
   chosen,
-  frameless: true,
   choose: (key: string) => {
     const tab = tabs.shown.find((each) => each === key);
     if (tab) tabs.choose(tab);

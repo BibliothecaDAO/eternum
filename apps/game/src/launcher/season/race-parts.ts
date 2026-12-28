@@ -199,7 +199,6 @@ export const racePartsOf = (look: UiLook) => {
         })),
       ],
       chosen: race.board,
-      frameless: light,
       choose: actions.chooseBoard,
     });
 

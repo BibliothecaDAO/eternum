@@ -61,7 +61,6 @@ const footerTabs = (page: LegalPage, turn: (page: LegalPage) => void, phone: boo
   tabs<LegalPage>({
     phone,
     label: words.footer.legal,
-    frameless: true,
     choices: FOOTER_PAGES.map((key) => ({ key, label: words.footer.short[key] })),
     chosen: page,
     choose: turn,

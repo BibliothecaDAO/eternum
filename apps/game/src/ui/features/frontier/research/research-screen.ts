@@ -54,6 +54,8 @@ const FEW_LEVELS = 5;
 const SMALL_ICON = 16;
 const GAP = 10;
 const LEAST_TREE = 120;
+const TROOP_ICON = 22;
+const TROOP_GAP = 4;
 
 export const researchScreen = (view: ResearchView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
@@ -230,17 +232,38 @@ const pickFirst = ({ type, tone }: HudLook): UiNode =>
   });
 
 const troopPick = ({ troop, pickTroop }: ResearchView, look: HudLook): UiBox =>
-  kitOf(look).tabs<TroopType>({
-    phone: look.phone,
-    label: words.researchTree.doctrine.kind,
-    chosen: troop,
-    choose: pickTroop,
-    choices: TROOP_TYPES.map((kind) => ({
-      key: kind,
-      label: frontierTroopName(kind)!,
-      iconUrl: iconUrl(troopMeaning({ category: kind, tier: TroopTier.T1 })),
-    })),
+  row(
+    TROOP_TYPES.map((kind) => troopChoice(kind, kind === troop, pickTroop, look)),
+    {
+      gap: TROOP_GAP,
+      grow: 1,
+      element: { tag: "div", label: words.researchTree.doctrine.kind, attributes: { role: "group" } },
+    },
+  );
+
+const troopChoice = (kind: TroopType, chosen: boolean, pick: (troop: TroopType) => void, look: HudLook): UiBox => {
+  const name = frontierTroopName(kind)!;
+  return kitOf(look).panel({
+    face: "quiet",
+    chosen,
+    key: kind,
+    grow: 1,
+    pad: [6, 4, 8, 4],
+    label: name,
+    press: () => pick(kind),
+    voice: "tab",
+    attributes: { "aria-pressed": String(chosen) },
+    body: [
+      column(
+        [
+          image(iconUrl(troopMeaning({ category: kind, tier: TroopTier.T1 })), TROOP_ICON),
+          text(name, look.type.labelStrong, look.tone.ink, { lines: 1 }),
+        ],
+        { gap: 2, align: "center" },
+      ),
+    ],
   });
+};
 
 const reasonsOf = (node: TreeNode, { perHour }: ResearchView, look: HudLook): UiNode[] => {
   const missing = node.needs.filter((need) => !need.met && (node.state === "short" || !isPrice(need)));

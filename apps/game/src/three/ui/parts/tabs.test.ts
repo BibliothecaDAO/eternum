@@ -6,7 +6,7 @@ import { nonEmpty } from "@/testing/non-empty";
 import { kitOf, appViewStyle } from "../ui-kit";
 import { UiLayout } from "../ui-layout";
 import { APP_LOOK, FINGER_PRESS } from "../ui-look";
-import { column, row } from "../ui-node";
+import { column, row, type UiNode } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { UiView } from "../ui-view";
 import type { TabsOptions } from "./tabs";
@@ -183,6 +183,25 @@ it("keeps a row of words with their counts inside its room, the margins giving w
   });
 });
 
+it("stands a tab's count at its word, however wide the tab", () => {
+  for (const width of [120, 460]) {
+    const line = tabs({
+      label: "Rooms",
+      phone: false,
+      chosen: null,
+      choose: () => {},
+      choices: [{ key: "a", label: "Messages", badge: { word: "1", label: "1 unread" } }],
+    });
+    const placed = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => column([]),
+    ).place(row([line], { width }), 0, 0, width, 44);
+    const [face, badge] = placed.children[0]!.children[0]!.children;
+    const [word] = face!.children;
+    expect(Math.abs(badge!.x - (word!.x + word!.width))).toBeLessThanOrEqual(3);
+  }
+});
+
 it.each([
   { count: 3, phone: true, size: 14 },
   { count: 4, phone: true, size: 12 },
@@ -209,4 +228,21 @@ it("says a tab's count beside its word on a plate with no picture", () => {
     part.getAttribute("aria-label"),
   );
   expect(named).toEqual(["3 online"]);
+});
+
+it("lights the chosen tab alone, and draws no frame round any, with pictures or without", () => {
+  const rimmed = (node: UiNode): string[] =>
+    node.kind === "box"
+      ? [node.paint?.rendered?.tile.face ?? "bare", ...node.children.flatMap(rimmed)].filter((face) => face !== "bare")
+      : [];
+  for (const iconUrl of [undefined, "/i.png"]) {
+    const line = tabs({
+      label: "Shelves",
+      phone: false,
+      chosen: "b",
+      choose: () => {},
+      choices: ["a", "b", "c"].map((key) => ({ key, label: key, iconUrl })),
+    });
+    expect(nonEmpty(line.children).map(rimmed)).toEqual([[], ["lit"], []]);
+  }
 });
