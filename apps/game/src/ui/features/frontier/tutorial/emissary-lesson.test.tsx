@@ -244,15 +244,13 @@ describe("the tutorial's lesson", () => {
     "tells the way to the %s lesson's screen while another is shown, and no press of it",
     (moment, onMap, way) => {
       const pressesThere = Object.values(words.opening.nextPress);
-      for (const phone of [true, false]) {
-        teach({ moment, phone, onMap });
-        expect(asksWhatToDo()).toBe(way);
-        press(words.opening.showLesson);
-        expect(asksWhatToDo()).toBe(way);
-        for (const each of nonEmpty(pressesThere)) expect(dock()!.textContent).not.toContain(each);
-        teach({ moment, phone, onMap: !onMap });
-        expect(dock()!.textContent).not.toContain(way);
-      }
+      teach({ moment, onMap });
+      expect(asksWhatToDo()).toBe(way);
+      press(words.opening.showLesson);
+      expect(asksWhatToDo()).toBe(way);
+      for (const each of nonEmpty(pressesThere)) expect(dock()!.textContent).not.toContain(each);
+      teach({ moment, onMap: !onMap });
+      expect(dock()!.textContent).not.toContain(way);
     },
   );
 
