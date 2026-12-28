@@ -3,6 +3,7 @@ import { SceneManager } from "@/three/scene-manager";
 import {
   TOUCH_POINTER_EVENT_TYPES,
   TouchGestureRecognizer,
+  isTouchPointer,
   toTouchPointerSample,
   type TouchGesture,
 } from "@/three/utils/touch-gesture-recognizer";
@@ -396,7 +397,7 @@ export class InputManager {
 
     // Seen first, in the window's capture phase: a move inside the slop never reaches the map controls.
     this.currentDragListener = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
+      if (isTouchPointer(e)) return;
       if (Math.hypot(mouseX - e.clientX, mouseY - e.clientY) <= CLICK_SLOP_PX) {
         e.stopImmediatePropagation();
         return;

@@ -38,9 +38,12 @@ const SAMPLE_KIND_BY_EVENT_TYPE: Record<TouchPointerEventType, TouchPointerSampl
   lostpointercapture: "cancel",
 };
 
-/** Null for non-touch pointers, so callers can leave mouse and pen input on their existing paths. */
+export function isTouchPointer({ pointerType }: PointerEvent) {
+  return pointerType !== "mouse" && pointerType !== "pen";
+}
+
 export function toTouchPointerSample(event: PointerEvent): TouchPointerSample | null {
-  if (event.pointerType !== "touch") {
+  if (!isTouchPointer(event)) {
     return null;
   }
   const kind = SAMPLE_KIND_BY_EVENT_TYPE[event.type as TouchPointerEventType];

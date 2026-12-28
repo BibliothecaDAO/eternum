@@ -301,8 +301,14 @@ describe("InputManager lifecycle", () => {
   });
 });
 
-function createTouchPointerEvent(type: string, pointerId: number, clientX: number, clientY: number) {
-  return new PointerEvent(type, { pointerId, pointerType: "touch", clientX, clientY, bubbles: true, cancelable: true });
+function createTouchPointerEvent(
+  type: string,
+  pointerId: number,
+  clientX: number,
+  clientY: number,
+  pointerType = "touch",
+) {
+  return new PointerEvent(type, { pointerId, pointerType, clientX, clientY, bubbles: true, cancelable: true });
 }
 
 function createMousePointerEvent(type: string, clientX: number, clientY: number) {
@@ -333,7 +339,7 @@ describe("InputManager touch", () => {
     expect(left).toHaveBeenCalledTimes(1);
   });
 
-  it("dispatches a touch tap as one click from the recognizer and ignores the native click", () => {
+  it.each(["touch", ""])("dispatches a tap with pointer type %j once and ignores the native click", (pointerType) => {
     const frameHarness = installAnimationFrameHarness();
     const clickCallback = vi.fn();
     const moveCallback = vi.fn();
@@ -344,10 +350,10 @@ describe("InputManager touch", () => {
     fixture.manager.addListener("click", clickCallback);
     fixture.manager.addListener("mousemove", moveCallback);
 
-    const down = createTouchPointerEvent("pointerdown", 1, 150, 260);
+    const down = createTouchPointerEvent("pointerdown", 1, 150, 260, pointerType);
     fixture.surface.dispatchEvent(down);
-    fixture.surface.dispatchEvent(createTouchPointerEvent("pointermove", 1, 152, 261));
-    fixture.surface.dispatchEvent(createTouchPointerEvent("pointerup", 1, 152, 261));
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointermove", 1, 152, 261, pointerType));
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointerup", 1, 152, 261, pointerType));
     fixture.surface.dispatchEvent(new MouseEvent("click", { clientX: 152, clientY: 261 }));
 
     expect(down.defaultPrevented).toBe(true);

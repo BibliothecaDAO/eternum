@@ -1,3 +1,4 @@
+import { isTouchPointer } from "./utils/touch-gesture-recognizer";
 import { CAMERA_CONFIG, CAMERA_FAR_PLANE, CONTROL_CONFIG } from "@/three/constants";
 import { PerspectiveCamera, Raycaster, Vector2 } from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
@@ -24,7 +25,7 @@ class GameRendererInteractionRuntime implements RendererInteractionRuntime {
   private surface?: HTMLElement;
   // Active scene input handles touches in capture phase. Unowned touches must never enter MapControls.
   private readonly blockNativeTouchNavigation = (event: PointerEvent) => {
-    if (event.pointerType !== "touch") return;
+    if (!isTouchPointer(event)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   };
