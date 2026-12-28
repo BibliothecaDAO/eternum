@@ -2488,12 +2488,11 @@ async function hoverEveryArmyAtEveryZoom({ browser, extraScreenshot }) {
       const hovers = [];
       for (const share of rest.over ? MODEL_SHARES : []) {
         browser.hover(offsetOf(onTheModel(rest.over, share)));
-        const seen = await readUntil(
-          () => armyLabels(browser.read(PLATES_EXPRESSION)).find((thing) => thing.key === rest.key),
-          (label) => label?.open === true,
-          HOVER_WAIT_MS * 2,
-          { everyMs: HOVER_POLL_MS },
-        );
+        const readArmy = () => armyLabels(browser.read(PLATES_EXPRESSION)).find((thing) => thing.key === rest.key);
+        const first = await readUntil(readArmy, (label) => label?.open === true, HOVER_WAIT_MS * 2, {
+          everyMs: HOVER_POLL_MS,
+        });
+        const seen = first?.open ? await readUntilStill(readArmy, HOVER_WAIT_MS, { everyMs: HOVER_POLL_MS }) : first;
         const anchor = seen?.open && againstTheirThings({ things: [seen] });
         hovers.push({
           share,

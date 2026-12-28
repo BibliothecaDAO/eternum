@@ -1553,27 +1553,36 @@ describe("a place pressed in the testnet game (s1-testnet)", () => {
 
 describe("the realm world's deploy sheet (lab-realm-world)", () => {
   const step = STEP_SETS["lab-realm-world"].steps.find(({ name }) => name === "deploy-sheet");
-  const page = (
-    dock = `<nav aria-label="Armies"><button aria-label="Deploy" data-kind="primary">Deploy</button></nav>`,
-  ) => {
-    const { document } = new JSDOM(dock).window;
+  const surface = layerName(0);
+  const deploy = wordAt("deployWord");
+  const page = (hasSlot = true) => {
+    const { document } = new JSDOM(`<button role="tab" aria-label="${surface}"></button>`).window;
     const clicked = [];
     const browser = {
       press: () => {},
+      observe: () =>
+        clicked.includes(surface) ? onTheMap : { ...onTheMap, scene: "hex", rendered: "hex", place: wordAt("realm") },
+      clickTab: (name) => {
+        clicked.push(name);
+        if (hasSlot && name === surface)
+          document.body.insertAdjacentHTML(
+            "beforeend",
+            `<div role="navigation"><button aria-label="${deploy}"></button></div>`,
+          );
+      },
       read: (expression) => {
         const value = runInNewContext(expression, { document, innerWidth: 1920 });
         return typeof value === "string" ? JSON.parse(value) : value;
       },
       click: (name) => {
         clicked.push(name);
-        if (name !== "Deploy" || !document.querySelector('nav[aria-label="Armies"] button[aria-label="Deploy"]'))
-          return;
+        if (name !== deploy || !document.querySelector(`[role="navigation"] button[aria-label="${deploy}"]`)) return;
         document.body.insertAdjacentHTML(
           "beforeend",
-          `<section data-kit-sheet aria-label="Deploy">
+          `<section data-kit-sheet aria-label="${deploy}">
             <div aria-label="Troop type"><button aria-label="Knights"></button><button aria-label="Archers"></button><button aria-label="Scouts"></button></div>
             <div data-size-row=""><input type="range" /></div>
-            <button aria-label="Deploy"></button>
+            <button aria-label="${deploy}"></button>
           </section>`,
         );
         document.querySelector("[data-kit-sheet]").getBoundingClientRect = () => ({ left: 1500 });
@@ -1582,10 +1591,10 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
     return { browser, clicked };
   };
 
-  it("opens Deploy from the army dock's Deploy, which the realm card no longer carries", async () => {
+  it("returns to the Surface before opening Deploy from a free slot", async () => {
     const { browser, clicked } = page();
     const played = await step.play({ browser, extraScreenshot: () => "deploy.jpg" });
-    expect(clicked).toEqual(["Deploy"]);
+    expect(clicked).toEqual([surface, deploy]);
     expect(played.deployHud).toEqual({
       troopCards: ["Knights", "Archers", "Scouts"],
       hasSize: true,
@@ -1596,11 +1605,18 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
   });
 
   it("names the Deploy it waited for when the dock never draws it", async () => {
-    const { browser, clicked } = page("<main></main>");
-    await expect(step.play({ browser, extraScreenshot: () => "deploy.jpg" })).rejects.toThrow(
-      `No ${wordAt("deployWord")} drawn to press`,
-    );
-    expect(clicked).toEqual([]);
+    const { browser, clicked } = page(false);
+    vi.useFakeTimers();
+    try {
+      const refused = expect(step.play({ browser, extraScreenshot: () => "deploy.jpg" })).rejects.toThrow(
+        `No ${wordAt("deployWord")} drawn to press`,
+      );
+      await vi.runAllTimersAsync();
+      await refused;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(clicked).toEqual([surface]);
   });
 });
 
