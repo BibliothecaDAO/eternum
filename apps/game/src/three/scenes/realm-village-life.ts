@@ -7,6 +7,8 @@ import {
   placesGain,
   readPlaceRules,
   readRealmBoard,
+  waitingPet,
+  type RealmPet,
   ResourceManager,
   storeHolds,
   type TileManager,
@@ -27,7 +29,9 @@ export const readVillageLife = (
   const stores = new ResourceManager(store, safeInteger(realm.entity_id), realm.game_id);
   const rules = readPlaceRules(store, realm.game_id);
   const board = readRealmBoard(store, realm);
+  const waiting = waitingPet(board);
   return {
+    waiting: waiting && appearance(waiting),
     plots: buildings.filter(isOnPlot).map(({ col, row, category, facing, paused }) => {
       const plot = { col, row, category };
       return {
@@ -39,7 +43,7 @@ export const readVillageLife = (
         boost: placesAround(rules, board, plot).reduce((sum, around) => sum + placesGain(rules, around), 0),
         affinity: placeLiking(rules, board, plot),
         fill: fillShare(placeFill(rules, board, plot)),
-        pets: board.pets.filter((pet) => isSamePlot(pet, plot)).map(({ id, kind, looks }) => ({ id, kind, looks })),
+        pets: board.pets.filter((pet) => isSamePlot(pet, plot)).map(appearance),
         full: (storeHolds(category) ?? []).some((resource) => isStoreFull(stores, resource, now)),
       };
     }),
@@ -54,3 +58,7 @@ const isOnPlot = ({ col, row }: HexPosition): boolean => col !== BUILDINGS_CENTE
 const isStoreFull = (stores: ResourceManager, resource: ResourcesIds, now: number): boolean =>
   stores.storeLimit(resource) !== undefined &&
   stores.balanceWithProduction(now, resource)?.hasReachedMaxCapacity === true;
+
+function appearance({ id, kind, looks }: RealmPet) {
+  return { id, kind, looks };
+}

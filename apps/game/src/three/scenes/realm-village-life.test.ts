@@ -87,3 +87,29 @@ it("says a store is full on the building that holds it, never on the farm that f
     [BuildingType.ResourceKnightT1]: false,
   });
 });
+
+it("shows the pet the Castle can house next and moves it to the Pasture on the same reading", () => {
+  const pet = (inner_col: number, inner_row: number) => ({
+    model: "Pet",
+    key: "0x741",
+    value: {
+      game_id: 1,
+      pet_id: "41",
+      home_id: "7",
+      kind: 1,
+      looks: "57",
+      born_at: "42",
+      first_parent: "0",
+      second_parent: "0",
+      strength_bps: 500,
+      inner_col,
+      inner_row,
+    },
+  });
+  const look = { id: 41n, kind: 1, looks: 57n };
+  const waiting = lifeWith([pet(0, 0)]).life;
+  expect(waiting.waiting).toEqual(look);
+  const housed = lifeWith([building(11, BuildingType.Pasture), pet(11, 10)]).life;
+  expect(housed.waiting).toBeUndefined();
+  expect(housed.plots[0]!.pets).toEqual([look]);
+});

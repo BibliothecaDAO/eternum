@@ -153,7 +153,7 @@ export class VillageWalkers {
   }
 
   update(village: WalkableVillage, life: VillageLife, boardRadius: number) {
-    this.pets.update(life, this.reducedMotion);
+    this.pets.update(life, village.castleDoor, this.reducedMotion);
     this.square = village.castleDoor;
     this.traffic.update(village, life, boardRadius);
     release(this.goods);
