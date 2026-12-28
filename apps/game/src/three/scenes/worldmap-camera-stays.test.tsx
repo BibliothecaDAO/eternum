@@ -339,6 +339,8 @@ describe("the keyboard opening for a deploy order", () => {
 describe("a Spire's card opened on a phone", () => {
   const cardOpensOver = (place: Hex, camera: PerspectiveCamera) => {
     screen(false);
+    document.getElementById("main-canvas")!.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 390, height: 844 }) as DOMRect;
     const moves = watchCamera();
     const scene = Object.assign(Object.create(WorldmapScene.prototype), {
       sceneManager: { getCurrentScene: () => SceneName.WorldMap },
