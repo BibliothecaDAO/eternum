@@ -7,6 +7,7 @@ export * from "./biome";
 export * from "./buildings";
 export * from "./building-line";
 export * from "./realm-places";
+export * from "./pond-fishing";
 export * from "./building-copy-cost";
 export * from "./canonical-realm";
 export * from "./castle-reach";

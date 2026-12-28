@@ -203,6 +203,27 @@ export const petKindOf = ({ model }: BeastLook): number => {
   return index + 1;
 };
 
+const fishNames = sharedWords.fishNames;
+export const FISH = [
+  { name: fishNames.silverMinnow },
+  { name: fishNames.speckledPerch },
+  { name: fishNames.redCarp },
+  { name: fishNames.pondLoach },
+  { name: fishNames.blueTrout },
+  { name: fishNames.sunPike },
+  { name: fishNames.lanternKoi },
+  { name: fishNames.glassEel },
+  { name: fishNames.mistSturgeon },
+  { name: fishNames.crownKoi },
+  { name: fishNames.moonCatfish },
+  { name: fishNames.sunkenPearlback },
+] as const;
+export const fishOfKind = (kind: number) => {
+  const fish = FISH[kind - 1];
+  if (!fish) throw new Error(`No fish of kind ${kind}`);
+  return fish;
+};
+
 export const DEEP_SHADOW = {
   name: sharedWords.structureNames[StructureType.DeepShadow].one,
   model: "lich",

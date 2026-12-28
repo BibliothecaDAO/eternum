@@ -821,8 +821,9 @@ Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Gardens, P
 `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond beside the lone one and demolishes it, and fails
 unless the lone Pond is drawn again each time. It checks the Farm's production on its card. Last, it builds a Pasture:
 its card opens by itself because pets wait at the Castle, and one press of Fill moves the strongest in
-(`src/sync/waiting-pet.ts`). The contract's outputs are proven by `tests/resources/src/tests/nature_places.cairo`, on
-the vectors the client's test reads.
+(`src/sync/waiting-pet.ts`). A Pond's card has one button, Fish: it casts, shows the fish that came and its share, and
+with a full Pond asks which fish it replaces (`src/sync/pond-fishing.ts`); the run does both. The contract's outputs are
+proven by `tests/resources/src/tests/nature_places.cairo`, on the vectors the client's test reads.
 
 ## Frontier day end
 

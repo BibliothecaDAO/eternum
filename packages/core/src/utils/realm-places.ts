@@ -21,8 +21,14 @@ export interface RealmPet extends HexPosition {
   strengthBps: number;
 }
 
-interface FishInPond extends HexPosition {
+export interface CaughtFish {
   species: number;
+  size: number;
+  shimmer: boolean;
+}
+
+export interface FishInPond extends CaughtFish, HexPosition {
+  room: number;
 }
 
 export interface RealmBoard {
@@ -38,6 +44,7 @@ export interface PetMove {
 }
 
 export interface PlaceFill {
+  of: "pets" | "fish";
   taken: number;
   rooms: number;
 }
@@ -61,8 +68,7 @@ const WHOLE_BPS = 10_000;
 const PET_LAYERS = 3;
 const BASILISK = 16;
 const SPECIES_A_SIZE = 4;
-const FISH_BITS = 16n;
-const POND_ROOMS = [0n, 1n, 2n, 3n];
+const FISH_BITS = 16;
 const BESIDE_ONLY = { far_bps: 0, copy_bps: 0, joined_bps: 0, rooms: 0, growing: [], likings: [] };
 const NO_PETS = { kind_bps: 0, family_bps: 0 };
 const CASTLE_PLOT: HexPosition = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
@@ -99,12 +105,20 @@ export const readRealmBoard = (
   fish: [...store.inGame("PondFish", realm.game_id)]
     .filter(({ structure_id }) => structure_id === realm.entity_id)
     .flatMap(({ inner_col, inner_row, fish }) =>
-      speciesIn(fish).map((species) => ({ species, col: inner_col, row: inner_row })),
+      fishRooms(fish).map((held) => ({ ...held, col: inner_col, row: inner_row })),
     ),
 });
 
-const speciesIn = (pond: bigint): number[] =>
-  POND_ROOMS.map((room) => Number((pond >> (room * FISH_BITS)) & 0xfn)).filter((species) => species !== 0);
+export const unpackFish = (packed: number): CaughtFish => ({
+  species: packed & 0xf,
+  size: (packed >> 4) & 0x3f,
+  shimmer: ((packed >> 10) & 1) === 1,
+});
+
+const fishRooms = (pond: bigint): (CaughtFish & { room: number })[] =>
+  [0, 1, 2, 3]
+    .map((room) => ({ ...unpackFish(Number(BigInt.asUintN(FISH_BITS, pond >> BigInt(room * FISH_BITS)))), room }))
+    .filter(({ species }) => species !== 0);
 
 const wasFreed = (freed: bigint, kind: number): boolean => ((freed >> BigInt(kind - 1)) & 1n) === 1n;
 
@@ -178,25 +192,55 @@ const joinedTo = ({ growing }: PlaceRules, { plots }: RealmBoard, place: Standin
 const petsIn = ({ pets }: RealmBoard, tiles: readonly StandingPlot[]): RealmPet[] =>
   pets.filter((pet) => tiles.some((tile) => isSamePlot(tile, pet)));
 
-const fishStrength = ({ fishStrengths }: PlaceRules, { species }: FishInPond): number => {
-  const strength = fishStrengths[Math.floor((species - 1) / SPECIES_A_SIZE)];
+const fishInPond = ({ fish }: RealmBoard, pond: HexPosition): FishInPond[] =>
+  fish.filter((held) => isSamePlot(held, pond)).toSorted((one, other) => one.room - other.room);
+
+export const fishRoomsOf = (
+  rules: PlaceRules,
+  board: RealmBoard,
+  pond: HexPosition,
+): readonly (FishInPond | undefined)[] => {
+  const held = fishInPond(board, pond);
+  return Array.from({ length: rules.rooms }, (_, room) => held.find((fish) => fish.room === room));
+};
+
+export const pondWithRoom = (rules: PlaceRules, board: RealmBoard, pond: HexPosition): HexPosition | undefined =>
+  joinedTo(rules, board, { col: pond.col, row: pond.row, category: nativeResearchConstants.POND }).find(
+    (tile) => fishInPond(board, tile).length < rules.rooms,
+  );
+
+const fishTier = ({ species }: Pick<CaughtFish, "species">): number => Math.floor((species - 1) / SPECIES_A_SIZE);
+
+const fishStrength = ({ fishStrengths }: PlaceRules, { species }: Pick<CaughtFish, "species">): number => {
+  const strength = fishStrengths[fishTier({ species })];
   if (strength === undefined) throw new Error(`No strength for a fish of species ${species}`);
   return strength;
 };
 
+export const fishShare = (
+  rules: PlaceRules,
+  board: RealmBoard,
+  pond: StandingPlot,
+  fish: Pick<CaughtFish, "species">,
+): number => Math.floor(fishStrength(rules, fish) / joinedTo(rules, board, pond).length);
+
 export const placeGrowth = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): number => {
   const tiles = joinedTo(rules, board, place);
   const housed = petsIn(board, tiles).reduce((sum, pet) => sum + pet.strengthBps, 0);
-  const kept = board.fish
-    .filter((fish) => tiles.some((tile) => isSamePlot(tile, fish)))
+  const kept = tiles
+    .flatMap((tile) => fishInPond(board, tile))
     .reduce((sum, fish) => sum + fishStrength(rules, fish), 0);
   return Math.floor((housed + kept) / tiles.length) + (tiles.length - 1) * rules.joined_bps;
 };
 
 export const placeFill = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): PlaceFill | undefined => {
-  if (place.category !== nativeResearchConstants.PASTURE) return undefined;
   const tiles = joinedTo(rules, board, place);
-  return { taken: petsIn(board, tiles).length, rooms: tiles.length * rules.rooms };
+  const rooms = tiles.length * rules.rooms;
+  if (place.category === nativeResearchConstants.PASTURE)
+    return { of: "pets", taken: petsIn(board, tiles).length, rooms };
+  if (place.category === nativeResearchConstants.POND)
+    return { of: "fish", taken: tiles.flatMap((tile) => fishInPond(board, tile)).length, rooms };
+  return undefined;
 };
 
 const isWaiting = ({ col }: RealmPet): boolean => col === 0;

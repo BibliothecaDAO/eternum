@@ -692,6 +692,67 @@ const pondReadsItsStrength = {
       : failed("the Pond's card does not say its strength", played),
 };
 
+const FISH_WAIT_MS = 40_000;
+const CATCH = `JSON.stringify(document.querySelector("[data-catch]")?.textContent ?? null)`;
+const FISH_OFFERED = `JSON.stringify([...document.querySelectorAll("[data-building-card] button")].some(
+  (button) => button.textContent.trim() === ${JSON.stringify(wordAt("fishing.fish"))} && !button.disabled))`;
+const FISH_IN_REACH = `JSON.stringify([...document.querySelectorAll("[data-catch] button")].filter((button) => {
+  const { left, top, width, height } = button.getBoundingClientRect();
+  return button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+}).length)`;
+const FIRST_FISH_HELD = `JSON.stringify(document.querySelector("[data-catch] button")?.textContent.trim() ?? null)`;
+
+async function castFromTheCard(browser) {
+  await readUntil(() => browser.read(FISH_OFFERED), Boolean, FISH_WAIT_MS);
+  browser.click(wordAt("fishing.fish"));
+  return readUntil(() => browser.read(CATCH), Boolean, PETS_WAIT_MS);
+}
+
+const pondGivesAFish = {
+  name: "pond-gives-a-fish",
+  play: async ({ browser }) => {
+    browser.tap(besideThePond()[0]);
+    const before = await readUntil(() => browser.read(PLACE_CARD), Boolean, SHEET_WAIT_MS);
+    const caught = await castFromTheCard(browser);
+    return { before, caught, place: browser.read(PLACE_CARD) };
+  },
+  watchMs: 1_000,
+  verify: ({ played }) =>
+    played.caught && played.place?.includes(wordTemplateAt("places.fish", ["1", "8"]))
+      ? completed(played)
+      : failed("one press on the Pond's card did not bring a fish and show it", played),
+};
+
+const theFullLake = () => (onADesktop() ? [-260, 390] : [-180, 312]);
+
+const fullLakeSwapsAFish = {
+  name: "full-lake-swaps-a-fish",
+  play: async ({ browser, extraScreenshot }) => {
+    browser.tap(theFullLake());
+    const before = await readUntil(() => browser.read(PLACE_CARD), Boolean, SHEET_WAIT_MS);
+    const asked = await castFromTheCard(browser);
+    const choice = extraScreenshot("asked");
+    const inReach = browser.read(FISH_IN_REACH);
+    const replaced = browser.read(FIRST_FISH_HELD);
+    if (!replaced) return { before, asked, choice, inReach };
+    browser.click(replaced);
+    const kept = await readUntil(
+      () => browser.read(CATCH),
+      (shown) => shown && !shown.includes(wordAt("fishing.replace")),
+      PETS_WAIT_MS,
+    );
+    return { before, asked, choice, inReach, replaced, kept };
+  },
+  watchMs: 1_000,
+  verify: ({ played }) =>
+    played.inReach === 4 &&
+    played.asked?.includes(wordAt("fishing.replace")) &&
+    played.kept &&
+    !played.kept.includes(wordAt("fishing.replace"))
+      ? completed(played)
+      : failed("the full Ponds did not offer all four fish at once to replace and keep the new one", played),
+};
+
 const PASTURE = sharedWords.buildingNames[BuildingType.Pasture];
 const EMPTY_PASTURE = new RegExp(wordTemplateAt("places.pets", ["0", "(\\d+)"]));
 
@@ -748,6 +809,7 @@ export const NATURE_PLACES_STEPS = [
       lonePondRedrawn(builtBesideThePond),
     ),
     pondReadsItsStrength,
+    pondGivesAFish,
     farmReads("farm-beside-two-ponds", (rate) => rate > farmMakes["farm-before"]),
     clickToResultStep(
       "pond-parts",
@@ -757,6 +819,7 @@ export const NATURE_PLACES_STEPS = [
     ),
     farmReads("farm-as-before", (rate) => rate === farmMakes["farm-before"]),
     newPastureFills,
+    fullLakeSwapsAFish,
   ].map(fromTheCastle),
 ];
 
