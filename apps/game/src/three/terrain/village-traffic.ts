@@ -1,3 +1,4 @@
+import { BuildingType } from "@bibliothecadao/types";
 import { seededRandom } from "../utils/seeded-random";
 import { TERRAIN_HEX_CORNER_OFFSETS } from "./terrain-coordinates";
 import {
@@ -12,11 +13,12 @@ import {
 interface Stop {
   corner: StreetCorner;
   weight: number;
+  linger?: boolean;
 }
 
 function stops({ streets, castleDoor, gateDoor }: WalkableVillage, { plots }: VillageLife): Stop[] {
-  const destinations = [
-    { corner: castleDoor, weight: 1 },
+  const destinations: Stop[] = [
+    { corner: castleDoor, weight: 3 },
     { corner: gateDoor, weight: 1 },
   ];
   for (const plot of plots) {
@@ -25,7 +27,11 @@ function stops({ streets, castleDoor, gateDoor }: WalkableVillage, { plots }: Vi
     const streetAt = (offset: typeof direction) =>
       streets.get(cornerKey({ x: centre.x + offset.x, z: centre.z + offset.z }));
     const corner = streetAt(direction) ?? TERRAIN_HEX_CORNER_OFFSETS.map(streetAt).find(Boolean);
-    if (corner) destinations.push({ corner, weight: 1 + plot.boost / 10_000 });
+    const linger =
+      plot.category === BuildingType.Pond ||
+      plot.category === BuildingType.Garden ||
+      plot.category === BuildingType.ResourceWheat;
+    if (corner) destinations.push({ corner, weight: 1 + plot.boost / 10_000, linger });
   }
   return destinations;
 }
@@ -69,17 +75,21 @@ export class VillageTraffic {
       .sort((a, b) => b.affinity - a.affinity)
       .slice(0, capacity / 2 - 1);
     const count = Math.min(capacity - this.gatherings.length * 2, this.destinations.length * 2);
+    const visits = this.destinations.filter((stop) => stop.linger).slice(0, Math.floor(count / 4));
     this.walkers = Array.from({ length: count }, (_, index) => {
       const current = this.walkers[index];
       const ongoing = current && this.continueWalk(current, village);
       if (ongoing) return ongoing;
+      const visit = visits[index];
       const from = this.destinations[index % this.destinations.length]!.corner;
-      const path = this.depart(from);
+      const path = visit
+        ? route(visit.corner === village.castleDoor ? village.gateDoor : village.castleDoor, visit.corner)
+        : this.depart(from);
       return {
         path,
-        distance: this.random() * (path.length - 1),
+        distance: visit ? path.length - 1 : this.random() * (path.length - 1),
         speed: 0.4 + this.random() * 0.2,
-        wait: 0,
+        wait: visit ? 3 + this.random() * 4 : 0,
       };
     });
   }
@@ -112,7 +122,10 @@ export class VillageTraffic {
       }
       const end = walker.path.length - 1;
       walker.distance = Math.min(end, walker.distance + seconds * walker.speed);
-      if (walker.distance === end) walker.wait = 1 + this.random() * 2;
+      if (walker.distance === end) {
+        const visit = this.destinations.some((stop) => stop.corner === walker.path[end] && stop.linger);
+        walker.wait = (visit ? 4 : 1) + this.random() * 2;
+      }
     }
   }
 }

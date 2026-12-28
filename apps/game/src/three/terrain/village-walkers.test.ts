@@ -196,3 +196,28 @@ it("keeps all occupied Pastures in one batch and removes it when empty", () => {
   people.dispose();
   expect(scene.children).toEqual([]);
 });
+
+it("starts a visit at each open landmark and lets people leave after looking around", () => {
+  const { village, plots } = town(3);
+  const stops = [BuildingType.Pond, BuildingType.Garden, BuildingType.ResourceWheat];
+  const traffic = new VillageTraffic();
+  traffic.update(
+    village,
+    { plots: plots.map((plot, i) => ({ ...plot, category: stops[i] ?? plot.category })), cart: false },
+    3,
+  );
+  const visiting = traffic.walkers.filter(({ wait }) => wait > 0);
+  expect(visiting).toHaveLength(stops.length);
+  for (const [index, walker] of visiting.entries()) {
+    const door = latticeToWorld(plots[index]!.col, plots[index]!.row);
+    expect(walker.path.at(-1)?.x).toBeCloseTo(door.x);
+    expect(walker.path.at(-1)?.z).toBeCloseTo(door.z + 1);
+  }
+  traffic.step(2);
+  expect(visiting.every((walker) => walker.wait > 0)).toBe(true);
+  for (const walker of visiting) {
+    const door = walker.path.at(-1);
+    while (walker.wait > 0) traffic.step(0.1);
+    expect(walker.path[0]).toBe(door);
+  }
+});

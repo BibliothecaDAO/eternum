@@ -49,8 +49,7 @@ const townsfolk = [
   {
     coat: "#a53b1e",
     hat: () => piece(new CylinderGeometry(0.04, 0.07, 0.05, 3), "#713721", 0, 0.24),
-    load: () =>
-      piece(new CylinderGeometry(0.04, 0.04, 0.22, 4, 1, true).rotateZ(Math.PI / 2), "#dfac66", 0, 0.17, -0.06),
+    load: () => piece(new OctahedronGeometry(0.09).scale(0.85, 0.85, 1.4).rotateX(0.3), "#ffe49a", 0.09, 0.21, -0.025),
   },
   {
     coat: "#275798",
@@ -139,6 +138,8 @@ export class VillageWalkers {
   private goods?: ReturnType<typeof waitingGoods>;
   private mesh?: ReturnType<typeof walkingMesh>;
   private resting = 0;
+  private square?: StreetCorner;
+  private time = 0;
   private places: Matrix4[] = [];
   private strides: number[] = [];
   private reducedMotion = false;
@@ -153,6 +154,7 @@ export class VillageWalkers {
 
   update(village: WalkableVillage, life: VillageLife, boardRadius: number) {
     this.pets.update(life, this.reducedMotion);
+    this.square = village.castleDoor;
     this.traffic.update(village, life, boardRadius);
     release(this.goods);
     this.goods = waitingGoods(village, life, this.surface);
@@ -195,11 +197,16 @@ export class VillageWalkers {
   step(seconds: number) {
     if (!this.mesh || this.reducedMotion) return;
     this.pets.step(seconds, false);
+    this.time += seconds;
     this.traffic.step(seconds);
     this.pose();
   }
 
   private pose() {
+    for (let i = 0; i < this.resting; i++) {
+      const speaking = !this.reducedMotion && Math.sin(this.time * 2 + (i % 2) * Math.PI) > 0.3;
+      this.strides[i] = speaking ? 0.35 * Math.sin(this.time * 9) : 0;
+    }
     this.traffic.walkers.forEach(({ path, distance, wait }, walker) => {
       const index = this.resting + walker;
       const edge = Math.min(Math.floor(distance), path.length - 2);
@@ -209,15 +216,19 @@ export class VillageWalkers {
       const dz = to.z - from.z;
       const progress = distance - edge;
       const side = VILLAGE_PATH.halfWidth * 0.4 * Math.min(1, progress * 5, (1 - progress) * 5);
-      const x = from.x + dx * progress + side * dz;
-      const z = from.z + dz * progress - side * dx;
+      const across = from === this.square ? 1 - progress : to === this.square ? progress : 0;
+      const spread = across * ((walker % 5) - 2) * 0.1;
+      const x = from.x + dx * progress + side * dz + spread;
+      const z = from.z + dz * progress - side * dx - across * 0.25;
       const y = this.ground.get(from)! * (1 - progress) + this.ground.get(to)! * progress;
-      this.places[index]!.makeRotationY(Math.atan2(dx, dz)).setPosition(x, y, z);
+      const glance = wait > 0 && !this.reducedMotion ? Math.sin(this.time * 2 + index) * 0.6 : 0;
+      this.places[index]!.makeRotationY(Math.atan2(dx, dz) + glance).setPosition(x, y, z);
       this.strides[index] = wait > 0 || this.reducedMotion ? 0 : Math.sin(distance * 10 * Math.PI);
     });
   }
 
   dispose() {
+    this.square = undefined;
     this.pets.dispose();
     release(this.mesh);
     release(this.goods);
