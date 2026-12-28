@@ -17,6 +17,7 @@ import { nonEmpty } from "@/testing/non-empty";
 import { buildingOutput } from "./building-output";
 
 const { structures, resources } = release.definition;
+const PET_BPS = structures.pet_rules.Some.pet_bps;
 const rules: PlaceRules = {
   ...structures.place_rules.Some,
   gains: structures.nature_rules.Some.gains,
@@ -74,11 +75,11 @@ it("gives each place its spot and each building its output on whole boards, as t
   }));
   for (const { radius, kinds, plots } of nonEmpty(boards)) {
     const pets = plots.flatMap(({ col, row, fill }) =>
-      Array.from({ length: fill / rules.pets.pet_bps }, () => ({
+      Array.from({ length: fill / PET_BPS }, () => ({
         id: 1n,
         kind: 1,
         looks: 0n,
-        strengthBps: rules.pets.pet_bps,
+        strengthBps: PET_BPS,
         col,
         row,
       })),

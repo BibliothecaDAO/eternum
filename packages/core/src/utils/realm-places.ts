@@ -40,7 +40,7 @@ export interface PlaceFill {
 
 export interface PlaceRules extends Omit<NativeRows["PlaceRules"], "game_id"> {
   gains: NativeRows["NatureRules"]["gains"];
-  pets: Omit<NativeRows["PetRules"], "game_id">;
+  pets: Pick<NativeRows["PetRules"], "kind_bps" | "family_bps">;
 }
 
 export interface PlacesAround {
@@ -56,7 +56,7 @@ const WHOLE_BPS = 10_000;
 const PET_LAYERS = 3;
 const BASILISK = 16;
 const BESIDE_ONLY = { far_bps: 0, copy_bps: 0, joined_bps: 0, rooms: 0, growing: [], likings: [] };
-const NO_PETS = { chance_bps: 0, kind_bps: 0, family_bps: 0, pet_bps: 0, better_bps: 0 };
+const NO_PETS = { kind_bps: 0, family_bps: 0 };
 const CASTLE_PLOT: HexPosition = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
 
 export const isSamePlot = (one: HexPosition, other: HexPosition): boolean =>
