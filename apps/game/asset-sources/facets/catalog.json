@@ -3923,7 +3923,7 @@
       "family": "Places",
       "source": {
         "kind": "painting",
-        "sha256": "1d72ecd183c2cf4eeec06f1ae74b220a2e0597fd6266dd8a1494bf872408bd8a"
+        "sha256": "ce2b6c99eec3117c2ac3886f09c35323e9a4e51aa19fe16c2f7b7ab3061e95b8"
       }
     },
     {
@@ -3932,7 +3932,7 @@
       "family": "Places",
       "source": {
         "kind": "painting",
-        "sha256": "8e8d0959c66f2bcfc1169f68571dc984da8b1a694b75d8bfeac5a877b35ed9c1"
+        "sha256": "48ad28cb890c36d7b75bd904138f81458e5ecb42789ec91d3ecdaf8e43dbb640"
       }
     },
     {
@@ -3941,7 +3941,7 @@
       "family": "Places",
       "source": {
         "kind": "painting",
-        "sha256": "db6866822fd13deecc84d09b617e112bc36276794e96db676df3adf52888d390"
+        "sha256": "b258b37acff8e99e4a712b3436c2fd9d2c81294072945c7da2f84815c7084b64"
       }
     }
   ]
