@@ -168,6 +168,8 @@ import {
   Vector3,
 } from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
+import { structureGroundLight } from "../structures/structure-ground-lights";
+import { groundLightStrength } from "@/utils/cycle-progress";
 import { SceneName } from "../types";
 import { holdRealmPan, localCameraMaxDistance } from "./local-camera-reach";
 import { SelectedHexManager } from "../managers/selected-hex-manager";
@@ -823,6 +825,9 @@ export default class HexceptionScene extends HexagonScene {
     }
 
     const settlementCenter = LOCAL_HEX_SPACE.positionForHex({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] });
+    const hearth = structureGroundLight({ structureType: structure.base.category });
+    if (hearth) this.getGroundLights().set("castle", settlementCenter.x, settlementCenter.z, hearth);
+    else this.getGroundLights().remove("castle");
     this.ambienceSystem?.setup(settlementCenter, this.hexceptionRadius);
 
     // The castle's level sets how far the camera may pull back: every plot it reaches fits on the screen.
@@ -2232,9 +2237,14 @@ export default class HexceptionScene extends HexagonScene {
     }
   }
 
+  override getGroundLights() {
+    return this.proceduralTerrain.groundLights;
+  }
+
   update(deltaTime: number) {
     this.drawPlantsSeen();
     super.update(deltaTime);
+    this.getGroundLights().setStrength(groundLightStrength(true, this.worldAtmosphereController.shownProgress));
     this.words.follow(this.camera);
     if (this.animationsPaused) return;
     this.buildingPreview?.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);

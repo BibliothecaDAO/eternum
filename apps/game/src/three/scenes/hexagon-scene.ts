@@ -336,6 +336,7 @@ export abstract class HexagonScene {
       this.hemisphereLight,
       this.ambientPurpleLight,
       this.fog,
+      this.sceneName === SceneName.Hexception ? "realmDay" : "day",
     );
   }
 

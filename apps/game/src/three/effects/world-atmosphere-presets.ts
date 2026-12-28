@@ -104,6 +104,18 @@ export const WORLD_ATMOSPHERE_PRESETS: Record<string, TimeOfDayColors> = {
     fogNear: 32,
     fogFar: 82,
   },
+  realmDay: {
+    skyColor: 0xaf99b8,
+    groundColor: 0x9e7667,
+    sunColor: 0xffcb9d,
+    ambientColor: 0xb79da7,
+    fogColor: 0xd5bac0,
+    hemisphereIntensity: 1.55,
+    sunIntensity: 3.1,
+    ambientIntensity: 0.55,
+    fogNear: 32,
+    fogFar: 82,
+  },
   afternoon: {
     skyColor: 0x90a8c6,
     groundColor: 0x7c6e5e,

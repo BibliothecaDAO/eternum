@@ -138,6 +138,7 @@ export class WorldAtmosphereController {
     hemisphereLight: HemisphereLight,
     ambientLight: AmbientLight,
     fog: Fog,
+    private readonly noon: "day" | "realmDay" = "day",
   ) {
     this.scene = scene;
     this.directionalLight = directionalLight;
@@ -296,7 +297,7 @@ export class WorldAtmosphereController {
       { progress: 0, preset: "deepNight" },
       { progress: DAY_PHASE_PROGRESS.dawn, preset: "dawn" },
       { progress: DAY_PHASE_PROGRESS.morning, preset: "morning" },
-      { progress: DAY_PHASE_PROGRESS.afternoon, preset: "day" },
+      { progress: DAY_PHASE_PROGRESS.afternoon, preset: this.noon },
       { progress: DAY_PHASE_PROGRESS.lateAfternoon, preset: "afternoon" },
       { progress: DAY_PHASE_PROGRESS.dusk, preset: "dusk" },
       { progress: DAY_PHASE_PROGRESS.evening, preset: "evening" },

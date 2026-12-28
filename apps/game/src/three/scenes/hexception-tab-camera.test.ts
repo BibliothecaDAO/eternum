@@ -16,6 +16,8 @@ const { HexagonScene } = await import("./hexagon-scene");
 const { SceneName } = await import("../types");
 const { default: HexceptionScene } = await import("./hexception");
 
+const { GroundLights } = await import("../terrain/ground-lights");
+const { LOCAL_HEX_SPACE } = await import("../utils/utils");
 const { frontierDay } = await import("@/ui/features/frontier/deploy/deploy-fixture");
 
 const REALM = { entityId: 7, category: StructureType.Realm, position: { x: 5, y: 5 } };
@@ -27,6 +29,7 @@ const MAP_PITCH = (42 * Math.PI) / 180;
  * again (the route runtime's switch to the realm view). Its presentation and drawing are already prepared.
  */
 const realmView = () => {
+  const structure = { entity_id: REALM.entityId, base: { category: REALM.category } };
   const camera = new PerspectiveCamera();
   const target = new Vector3(3, 0, 4);
   camera.position.set(target.x, Math.sin(MAP_PITCH) * 10, target.z + Math.cos(MAP_PITCH) * 10);
@@ -51,7 +54,11 @@ const realmView = () => {
     localPresentation: Promise.resolve(),
     presentation: Promise.resolve(),
     startLocalAssets: () => {},
-    selectRouteStructure: () => ({ structure: { entity_id: REALM.entityId }, position: { col: 5, row: 5 } }),
+    proceduralTerrain: { groundLights: new GroundLights() },
+    selectRouteStructure: () => ({
+      structure,
+      position: { col: 5, row: 5 },
+    }),
     bootstrapSceneOwnership: () => {},
     getThunderBoltManager: () => ({ setConfig: () => {} }),
     tileManager: TileManager.forStructure(frontierDay(RealmLevels.Empire).store, {} as never, REALM.entityId),
@@ -71,7 +78,7 @@ const realmView = () => {
   });
   route.syncFromLocation();
   route.start();
-  return { scene, route, setUp: () => settingUp };
+  return { scene, route, structure, setUp: () => settingUp };
 };
 
 /** Time enough for every camera move under way to finish. */
@@ -104,9 +111,30 @@ beforeEach(() => {
 });
 afterEach(() => {
   view?.route.dispose();
+  view?.scene.getGroundLights().dispose();
   gsap.globalTimeline.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it("changes the Castle hearth on visiting a Village and clears it at an unlit structure", async () => {
+  view = realmView();
+  await view.setUp();
+  const lights = view.scene.getGroundLights();
+  const { x, z } = LOCAL_HEX_SPACE.positionForHex({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] });
+  const brightness = () => {
+    lights.follow(x, z);
+    return lights.read(x, z).r;
+  };
+  const realm = brightness();
+  view.structure.base.category = StructureType.Village;
+  await view.scene.setup();
+  const village = brightness();
+  expect(village).toBeGreaterThan(0);
+  expect(village).toBeLessThan(realm);
+  view.structure.base.category = StructureType.Mine;
+  await view.scene.setup();
+  expect(brightness()).toBe(0);
 });
 
 it("leaves the realm view's camera where it stands when the player presses Tab", async () => {

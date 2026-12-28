@@ -57,6 +57,7 @@ const realmView = ({ store }: Fixture) => {
       start: () => builds.push({ level: scene.structureStage, ringToLight: scene.newRingRadius }),
     },
     // Entering the realm view again: the route names the realm, and the scene's presentation is already prepared.
+    proceduralTerrain: { groundLights: { set: vi.fn() } },
     startLocalAssets: () => {},
     selectRouteStructure: () => ({
       structure: store.require("Structure", { game_id: 1, entity_id: REALM }),
