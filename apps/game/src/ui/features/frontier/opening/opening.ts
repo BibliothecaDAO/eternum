@@ -174,8 +174,7 @@ export const OPENING = {
     teacher: "own",
     parts: [],
     reachedWhen: (ctx) => ctx.inDeep,
-    showsWhen: (ctx) => ctx.inDeep,
-    readyWhen: (rules) => rules.ownAspect !== undefined,
+    showsWhen: () => false,
   },
   quest: {
     icon: "crown",
@@ -190,11 +189,9 @@ export const OPENING = {
     teacher: 4,
     parts: [],
     reachedWhen: (ctx) => ctx.besideSurfaceSpire || ctx.inVeil,
-    showsWhen: (ctx) => ctx.besideSurfaceSpire || ctx.inVeil,
+    showsWhen: (ctx) => ctx.inVeil,
     completesWhen: (ctx) => ctx.hasBeatenBoss,
     actsWhen: (rules) => canWin(rules.veil?.boss),
-    comesFirstWhen: (ctx) => ctx.besideSurfaceSpire && !ctx.inVeil,
-    closesAs: (ctx) => (ctx.inVeil ? "spire" : "spire-way-down"),
   },
   shop: {
     icon: "fragment",

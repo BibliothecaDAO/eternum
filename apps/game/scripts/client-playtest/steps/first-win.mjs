@@ -375,14 +375,13 @@ async function exploreToTheSpire(context) {
     reveals.push({ tile, sent: length - before });
     if (browser.read(SPIRE_FOUND)) break;
   }
-  const { lesson } = await readTheLesson(context, "spire");
-  return { reveals, lesson, said: browser.read(LESSON_SENTENCE) };
+  return { reveals, found: browser.read(SPIRE_FOUND), lesson: browser.read(LESSON) };
 }
 
-const saysWhatTheSpireCosts = ({ played }) =>
-  played.lesson?.moment === "spire" && played.said === wordAt("opening.spireWayDown")
+const spireOnTheMap = ({ played }) =>
+  played.found && played.lesson?.moment !== "spire"
     ? completed(played)
-    : failed("the Spire's lesson must show its sentence", played);
+    : failed("the Spire must be discovered without a second instruction above the map", played);
 
 async function readTheBossLesson({ browser, extraScreenshot }) {
   const said = await readUntil(() => browser.read(LESSON_SENTENCE), Boolean, LESSON_WAIT_MS);
@@ -400,7 +399,7 @@ const FIRST_TEN_STEPS = [
     step === BUILD_BARRACKS_STEP ? { ...step, play: buildAndWatchTheSheet, verify: barracksClosedItsSheet } : step,
   ),
   { name: "claim-the-quest", play: claimTheQuestOfItsLesson, watchMs: 0, verify: questClaimed },
-  { name: "find-the-spire", play: exploreToTheSpire, watchMs: 0, verify: saysWhatTheSpireCosts },
+  { name: "find-the-spire", play: exploreToTheSpire, watchMs: 0, verify: spireOnTheMap },
   { name: "way-down", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(VEIL) },
   { name: "enter-the-veil", play: enterLayer(VEIL), watchMs: 0, verify: armyEntered(1) },
   { name: "boss-lesson", play: readTheBossLesson, watchMs: 0, verify: sendsNobodyToTheBoss },

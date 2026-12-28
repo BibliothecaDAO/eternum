@@ -2471,7 +2471,8 @@ const onTheModel = ({ tile, top }, share) => {
 
 const ZOOM_STEPS_MAX = 14;
 
-const armyLabels = (seen) => seen?.things?.filter((thing) => thing.key?.startsWith("army:")) ?? [];
+const armyLabels = (seen) =>
+  [...(seen?.things ?? []), ...(seen?.models ?? [])].filter((thing) => thing.key?.startsWith("army:"));
 
 async function hoverEveryArmyAtEveryZoom({ browser, extraScreenshot }) {
   for (let press = 0; press < ESCAPES_TO_DESELECT; press += 1) browser.press("Escape");
@@ -2493,11 +2494,15 @@ async function hoverEveryArmyAtEveryZoom({ browser, extraScreenshot }) {
           HOVER_WAIT_MS * 2,
           { everyMs: HOVER_POLL_MS },
         );
-        hovers.push({ share, opened: seen?.open === true });
+        const anchor = seen?.open && againstTheirThings({ things: [seen] });
+        hovers.push({
+          share,
+          opened: seen?.open === true,
+          onModel: Boolean(anchor && anchor.standing.length && !anchor.off.length),
+        });
       }
       await parkThePointer(browser);
-      const against = againstTheirThings({ things: [rest] });
-      armies.push({ key: rest.key, rest: against.standing[0] ?? null, offModel: against.off.length > 0, hovers });
+      armies.push({ key: rest.key, hovers });
     }
     extraScreenshot(`zoom-${notch}`);
     zooms.push({ distance, armies });
@@ -2515,14 +2520,14 @@ function armiesAnswerAtEveryZoom({ played }) {
   const picked = `army:${PICKED_ARMY}`;
   const undrawn = zooms.filter((zoom) => !zoom.armies.some((army) => army.key === picked && army.hovers.length > 0));
   if (undrawn.length > 0)
-    return failed(`army ${PICKED_ARMY}'s token or model is not read at ${undrawn.length} zooms`, {
+    return failed(`army ${PICKED_ARMY}'s model is not read at ${undrawn.length} zooms`, {
       ...played,
       undrawn,
     });
   const readAt = (test) =>
     zooms.flatMap((zoom) => zoom.armies.filter(test).map((army) => ({ distance: zoom.distance, ...army })));
-  const off = readAt((army) => !army.rest || army.offModel);
-  if (off.length > 0) return failed(`${off.length} army tokens stand off their models`, { ...played, off });
+  const off = readAt((army) => army.hovers.some((hover) => hover.opened && !hover.onModel));
+  if (off.length > 0) return failed(`${off.length} army plates stand off their models`, { ...played, off });
   const closed = readAt((army) => army.hovers.some((hover) => !hover.opened));
   return closed.length === 0
     ? completed(played)

@@ -1035,12 +1035,12 @@ same home badge.
 ## Ethereal depths
 
 Frontier: select an army beside a Spire → **Enter** the layer below, one press beside the army on the map; an army away
-from its Spire has **Show Spire** instead, in its panel (a computer) or above the armies (a phone). A tap on the Spire
-opens its card, with the same **Enter** and, for the Deep, where the Faction lands: the Surface's Spire leads to the
-realm's own Veil, the Veil's to the Hollow its Faction shares, and the Hollow's centre to the Deep. The army and camera
-move into that layer, and the tabs show the realm's own map of each. `src/three/terrain/ethereal-depths.ts` owns Violet
-descent’s material and mineral values; the renderer selects them from each tile’s contract depth. Eternum’s alternate
-layer retains its original basalt.
+from its Spire has **Show Spire** instead, in its panel on either screen. A tap on the Spire opens its card, with the
+same **Enter** and, for the Deep, where the Faction lands: the Surface's Spire leads to the realm's own Veil, the Veil's
+to the Hollow its Faction shares, and the Hollow's centre to the Deep. The army and camera move into that layer, and the
+tabs show the realm's own map of each. `src/three/terrain/ethereal-depths.ts` owns Violet descent’s material and mineral
+values; the renderer selects them from each tile’s contract depth. Eternum’s alternate layer retains its original
+basalt.
 
 Art → Terrain → Ethereal depths (`/lab/ethereal-depths`) previews the approved depths and the original material through
 the same terrain renderer. `/lab/game?scenario=ethereal-depths` opens the real Frontier client with fixture facts: Spire

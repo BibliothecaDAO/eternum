@@ -1523,7 +1523,10 @@ const readThePlates =
   async ({ browser, extraScreenshot }) => {
     const before = hover ? browser.read(PLATES_EXPRESSION) : null;
     const readings = [];
-    for (const offset of hover ? NEIGHBOUR_RING : [null]) {
+    const targets = before?.models?.length
+      ? before.models.slice(0, LABEL_CLICKS).map(({ dx, dy }) => [dx, dy])
+      : NEIGHBOUR_RING;
+    for (const offset of hover ? targets : [null]) {
       if (offset) browser.hover(offset);
       readings.push({ offset, seen: await readUntilStill(() => browser.read(PLATES_EXPRESSION), PLATES_WAIT_MS) });
       if (offset) extraScreenshot(`hover-${offset.join("_")}`);
@@ -1553,7 +1556,7 @@ async function clickThroughTheLabels({ browser, extraScreenshot }) {
     ]);
   const offsetOf = ({ x, y }) => [Math.round(x - page.width / 2), Math.round(y - page.height / 2)];
   const clicks = [];
-  for (const [index, label] of (seen?.things ?? [])
+  for (const [index, label] of [...(seen?.things ?? []), ...(seen?.models ?? [])]
     .filter((thing) => thing.kind !== "order line")
     .slice(0, LABEL_CLICKS)
     .entries()) {
@@ -1604,6 +1607,8 @@ function clicksLandedBeneath({ played }) {
 }
 
 function platesClear({ played }) {
+  if (played.before?.models?.length && !played.readings.some(({ seen }) => seen?.opened > 0))
+    return failed("Hovering the models opened no plate", played);
   const verdicts = played.readings.map(({ offset, seen }) => ({ offset, ...judgePlates(seen, played.before) }));
   return verdicts.find((verdict) => verdict.status !== "completed") ?? completed({ readings: verdicts });
 }

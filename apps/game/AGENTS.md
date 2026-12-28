@@ -477,9 +477,9 @@ opens to the world being interactive), Paths are taken from where the command is
 that draws its result, in a live Frontier game with `--player`, or in the lab's game, `/lab/game?scenario=actions`,
 whose chain answers each command 300 ms after it is sent: on the map, explore and move, each on a tile beside the army
 aimed from where the army stands on screen (its token, as the map places it, lowered to its tile; a phone taps the tile
-twice, and picks the army again from its dock, a phone's under Armies, when a tap selects something else); in the realm,
-level up (the keep's Castle sheet, Upgrade) and build (the outermost open plot above the castle, Build), then the
-browser's own Back onto the map in the same page, and in the lab, whose game opens by its link, once more to Home;
+twice, and picks the army again from its dock, on a phone above the place bar, when a tap selects something else); in
+the realm, level up (the keep's Castle sheet, Upgrade) and build (the outermost open plot above the castle, Build), then
+the browser's own Back onto the map in the same page, and in the lab, whose game opens by its link, once more to Home;
 `--steps lab-actions-merge`, two armies merged from the transfer card (pressed, then confirmed),
 `--steps lab-actions-transfer`, 500 troops sent from the same card to the other army, `--steps lab-actions-spire`, Enter
 the Veil pressed beside the army on the map; `--steps lab-actions-fight`, the camp beside the army attacked from its
@@ -719,10 +719,9 @@ only the next layer is offered and checks the command, new occupancy and camera 
 
 An army's other orders stand off the map: its panel, which a computer opens when the army is picked on the map or its
 shield, holds Show Spire while it is away from its Spire, its Refill at any stamina (`/lab/game?scenario=refills`), its
-Oaths a line each, and its four relics, each opened by a press. On a phone Show Spire stands above the armies, and the
-panel covers the map. Beside an open Spire, Enter stands on the map by the picked army, on both screens
-(`src/three/map-plates/army-key.ts`), and nowhere else but the Spire's own card. `lab-army-keys` presses Enter the Veil
-there, then Refill in the panel.
+Oaths a line each, and its four relics, each opened by a press. On a phone the same panel opens above the army slots.
+Beside an open Spire, Enter stands on the map by the picked army, on both screens (`src/three/map-plates/army-key.ts`),
+and nowhere else but the Spire's own card. `lab-army-keys` presses Enter the Veil there, then Refill in the panel.
 
 The stamina effects paths are `/lab/game?scenario=stamina-mist` and `stamina-wind`: select the realm's first army, open
 its panel, read its bar and Full in timer. `pnpm --dir apps/game playtest:landing lab-stamina-mist lab-stamina-wind`

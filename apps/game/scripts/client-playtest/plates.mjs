@@ -84,6 +84,15 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
     }
     return null;
   };
+  const models = [...document.querySelectorAll('[data-label-face="model"]')].flatMap(face => {
+    const key = face.closest("[data-map-label]").dataset.mapLabel;
+    const over = thingOf(key);
+    if (!over || !face.getClientRects().length) return [];
+    const x = (over.tile.x + over.top.x)/2;
+    const y = (over.tile.y + over.top.y)/2;
+    if (x<0 || y<0 || x>=innerWidth || y>=innerHeight) return [];
+    return [{kind:"model", key, over, x,y,w:0,h:0,dx:Math.round(x-innerWidth/2),dy:Math.round(y-innerHeight/2)}];
+  });
   const things = [...document.querySelectorAll("[data-label-face]")]
     .filter((face) => face.dataset.labelFace !== "model" && face.getClientRects().length > 0)
     .map((face) => {
@@ -138,6 +147,7 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
     return hit && hit.closest(thing.kind === "order line" ? '[data-order-line]' : '${LABELS_LAYER}') ? [thing.text || thing.kind] : [];
   });
   return {
+    models,
     takers,
     caught,
     world: Boolean((world?.camera && canvas) || lab),
@@ -262,11 +272,12 @@ const offSide = (seen, sides) => {
  * its token was. A view with no label drawn (zoomed out, or off the world) has nothing to judge: blocked, not passed.
  */
 export const judgePlates = (seen, before = null) => {
-  if (!seen || seen.labels === 0) return blocked("no map label is drawn in view", { seen });
+  if (!seen || (seen.labels === 0 && !seen.models?.length)) return blocked("no map label is drawn in view", { seen });
   if (seen.takers > 0 || seen.caught?.length > 0)
     return failed(`labels take pointer input: ${seen.takers} elements, a click caught on ${seen.caught?.length ?? 0}`, {
       seen,
     });
+  if (seen.labels === 0) return completed({ models: seen.models.map((model) => model.key) });
   const sided = offSide(seen, seen.sides ?? {});
   if (sided.alike) return failed("the page's three side colours are not three", { seen, sides: seen.sides });
   if (sided.mixed) return failed("some labels are told by seat and others by side", { seen });

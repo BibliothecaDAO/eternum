@@ -165,3 +165,10 @@ describe("the seat colours (side-colours-4: a watching viewer sees each player's
     expect(judgePlates(mixed).reason).toBe("some labels are told by seat and others by side");
   });
 });
+
+it("checks model-only rest views for blocked presses without expecting a token", () => {
+  const models = [{ key: "army:1", over: army }];
+  expect(judgePlates(reading([], { models }))).toMatchObject({ status: "completed", models: ["army:1"] });
+  expect(judgePlates(reading([], { models, takers: 1 })).status).toBe("failed");
+  expect(judgePlates(reading([], { models: [] })).status).toBe("blocked");
+});

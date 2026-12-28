@@ -559,26 +559,15 @@ export function raceBoardSteps() {
           PLAYABLE_WAIT_MS,
         );
         extraScreenshot("opening-line");
-        browser.click(wordAt("opening.showLesson"));
-        const opened = await readUntil(
-          () => browser.read(OPENING_STATE),
-          ({ lines }) => lines[0]?.includes("Hold sites to earn"),
-          SHEET_WAIT_MS,
-        );
-        extraScreenshot("opening-why");
-        return { state, opened };
+        return state;
       },
       verify: ({ played }) =>
-        played.state.moment === "deep" &&
-        played.state.lines.length > 0 &&
-        !played.state.lines[0].includes("Hold sites to earn") &&
-        played.opened?.lines[0]?.includes("Hold sites to earn") &&
-        !played.state.places.includes(HUD_WORDS.research)
+        played.moment &&
+        played.moment !== "deep" &&
+        played.lines.length === 1 &&
+        !played.places.includes(HUD_WORDS.research)
           ? completed(played)
-          : failed(
-              "The Deep race session must open on the Deep contextual lesson, with Research still waiting on Essence",
-              played,
-            ),
+          : failed("The Deep must leave the next lesson visible while Research waits on Essence", played),
     },
     {
       name: "each-line-once-then-none-after-reload",
@@ -607,7 +596,7 @@ export function raceBoardSteps() {
       },
       verify: ({ played }) =>
         played.back &&
-        played.told.length >= 2 &&
+        played.told.length > 0 &&
         new Set(played.told).size === played.told.length &&
         played.after.lines.length === 0
           ? completed(played)

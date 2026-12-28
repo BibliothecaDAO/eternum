@@ -110,7 +110,7 @@ it("shows each contextual lesson only while its context holds and hides it autom
   expect(activeOpeningMoment(afterExplore, OPENING_RULES, new Set())).toBeNull();
 });
 
-it("opens a Deep race session on the Deep lesson even without a Barracks", () => {
+it("reaches the Deep without blocking the next lesson", () => {
   const deepRace: OpeningContext = {
     ...EMPTY_OPENING_CONTEXT,
     hasRealm: true,
@@ -122,17 +122,18 @@ it("opens a Deep race session on the Deep lesson even without a Barracks", () =>
     hasWellLore: true,
     hasShrineLore: true,
   };
-  expect(activeOpeningMoment(deepRace, OPENING_RULES, new Set())).toBe("deep");
+  expect(activeOpeningMoment(deepRace, OPENING_RULES, new Set())).toBe("well-lore");
   expect(reachedOnContext(deepRace)).not.toContain("essence");
 });
 
-it("puts the Spire's lesson before any other while an army stands beside it, and gives the place back once it leaves", () => {
+it("keeps the Surface crossing on the map while other lessons continue", () => {
   const exploring = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, deployedArmies: 1 };
   const step = (ctx: OpeningContext, showing: OpeningMoment | null, seen: readonly string[] = []) =>
     stepTutorialMachine({ showing, confirmed: null, ctx, rules: OPENING_RULES, seen: new Set(seen) }).nextShowing;
   const beside = { ...exploring, besideSurfaceSpire: true };
   expect(step(exploring, null)).toBe("explore");
-  expect(step(beside, "explore")).toBe("spire");
+  expect(step(beside, "explore")).toBe("explore");
+  expect(step({ ...beside, hasFoundEnemy: true, enemyStands: true }, null)).toBe("attack");
   expect(step(exploring, "spire")).toBe("explore");
   expect(step(beside, "explore", ["spire"])).toBe("explore");
   expect(step({ ...beside, inVeil: true, dailyQuestClaimable: true }, "daily-quest")).toBe("daily-quest");
@@ -496,6 +497,11 @@ it("runs every lesson through due -> showing -> completed or dismissed -> never 
       rules: OPENING_RULES,
       seen: new Set(),
     });
+    if (moment === "deep") {
+      expect(shown.nextShowing).toBeNull();
+      expect(reachedOnContext(scenario.due)).toContain(moment);
+      continue;
+    }
     expect(shown.nextShowing, `${moment} should become showing`).toBe(moment);
     expect(shown.confirmedMoment).toBeNull();
 

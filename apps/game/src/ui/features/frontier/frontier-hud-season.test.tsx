@@ -609,7 +609,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
 });
 
 it.each([1920, 390])(
-  "keeps the Deep race map clear at %d px and on reload while Research waits on Essence",
+  "leaves the Deep instructions on the map and tells the remaining lessons once at %d px",
   async (width) => {
     const { useOpeningStore } = await import("./opening/opening-store");
     viewport.set(width);
@@ -660,13 +660,30 @@ it.each([1920, 390])(
       await mountRace();
       await openingLoaded();
       expect(useOpeningStore.getState().reached.has("deep")).toBe(true);
-      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
+      await shownIn("[data-tutorial-dock]");
+      expect(document.querySelector('[data-tutorial-dock="deep"]')).toBeNull();
       const menuPlace = () => host.querySelector<HTMLButtonElement>('[data-place-key="menu"]')!;
       const offered = (word: string) =>
         host.querySelector(`[aria-label="Places"] button[aria-label="${word}"], section button[aria-label="${word}"]`);
       if (!offered(wordTable.seasonWord)) await act(async () => menuPlace().click());
       expect([wordTable.seasonWord, wordTable.research].map((word) => offered(word) !== null)).toEqual([true, false]);
       if (host.querySelector(`section[aria-label="${wordTable.menu}"]`)) await act(async () => menuPlace().click());
+
+      const told: string[] = [];
+      for (let attempt = 0; attempt < 16; attempt += 1) {
+        const dock = document.querySelector<HTMLElement>("[data-tutorial-dock]");
+        if (!dock) break;
+        told.push(dock.dataset.tutorialDock ?? "");
+        await act(async () => closeIn(dock)!.click());
+        await vi.waitFor(() =>
+          expect(document.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(
+            told.at(-1),
+          ),
+        );
+      }
+      expect(told).not.toContain("deep");
+      expect(told.length).toBeGreaterThan(0);
+      expect(new Set(told).size).toBe(told.length);
 
       resetMemory();
       await mountRace();
