@@ -704,11 +704,32 @@ const FISH_WAIT_MS = 40_000;
 const CATCH = `JSON.stringify(document.querySelector("[data-catch]")?.textContent ?? null)`;
 const FISH_OFFERED = `JSON.stringify([...document.querySelectorAll("[data-building-card] button")].some(
   (button) => button.textContent.trim() === ${JSON.stringify(wordAt("fishing.fish"))} && !button.disabled))`;
-const FISH_IN_REACH = `JSON.stringify([...document.querySelectorAll("[data-catch] button")].filter((button) => {
-  const { left, top, width, height } = button.getBoundingClientRect();
-  return button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
-}).length)`;
-const OTHER_POND_FISH = `JSON.stringify(document.querySelectorAll("[data-catch] button")[4]?.textContent.trim() ?? null)`;
+const otherPondFish = (browser) =>
+  browser.read(`JSON.stringify((()=>{
+  const rooms = [...document.querySelectorAll("[data-fish-rooms] button")];
+  const reachable = rooms.every((button)=>{
+    const { left, top, width, height } = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(left+width/2, top+height/2));
+  });
+  return rooms.length===8 && reachable ? rooms[4].getAttribute("aria-label") : null;
+})())`);
+
+const fishingOrders = (browser) =>
+  browser.read(
+    `JSON.stringify(window.__labChain.sent.filter(({command})=>["CatchFish","KeepFish"].includes(command.kind)))`,
+  );
+
+const keptAcrossLake = ([hook, swap] = []) => {
+  const caught = hook?.answered.find((row) => row.model === "FishLine")?.value;
+  const pond = swap?.answered.find((row) => row.model === "PondFish")?.value;
+  return (
+    caught?.waiting &&
+    swap?.command.kind === "KeepFish" &&
+    hook.command.span[3] !== swap.command.span[3] &&
+    pond &&
+    Number(BigInt(pond.fish) & 65535n) === Number(caught.fish)
+  );
+};
 
 async function castFromTheCard(browser) {
   await readUntil(() => browser.read(FISH_OFFERED), Boolean, FISH_WAIT_MS);
@@ -740,20 +761,19 @@ const fullLakeSwapsAFish = {
     const before = await readUntil(() => browser.read(PLACE_CARD), Boolean, SHEET_WAIT_MS);
     const asked = await castFromTheCard(browser);
     const choice = extraScreenshot("asked");
-    const inReach = browser.read(FISH_IN_REACH);
-    const replaced = browser.read(OTHER_POND_FISH);
-    if (!replaced) return { before, asked, choice, inReach };
+    const replaced = otherPondFish(browser);
+    if (!replaced) return { before, asked, choice };
     browser.click(replaced);
     const kept = await readUntil(
       () => browser.read(CATCH),
       (shown) => shown && !shown.includes(wordAt("fishing.replace")),
       PETS_WAIT_MS,
     );
-    return { before, asked, choice, inReach, replaced, kept };
+    return { before, asked, choice, answer: fishingOrders(browser).slice(-2), replaced, kept };
   },
   watchMs: 1_000,
   verify: ({ played }) =>
-    played.inReach === 8 &&
+    keptAcrossLake(played.answer) &&
     played.asked?.includes(wordAt("fishing.replace")) &&
     played.kept &&
     !played.kept.includes(wordAt("fishing.replace"))
@@ -1195,19 +1215,12 @@ async function fishAtJetty({ browser, base, devTools }, full = false) {
   }
   if (!(await phase("landed", 5000))) return { seen };
   if (full) {
-    const first = browser.read(`JSON.stringify((()=>{
-      const buttons=[...document.querySelectorAll("[data-jetty-list] button")];
-      buttons.pop();
-      const rect=buttons.length===8 ? buttons[4].getBoundingClientRect() : null;
-      return rect?[Math.round(rect.x+rect.width/2-innerWidth/2),Math.round(rect.y+rect.height/2-innerHeight/2)]:null;
-    })())`);
-    if (!first) return { seen };
-    browser.tap(first);
+    const replaced = otherPondFish(browser);
+    if (!replaced) return { seen };
+    browser.click(replaced);
   }
   if (!(await phase("kept"))) return { seen };
-  const answer = browser.read(
-    `JSON.stringify(window.__labChain.sent.filter(({command})=>["CatchFish","KeepFish"].includes(command.kind)))`,
-  );
+  const answer = fishingOrders(browser);
   return { seen, answer };
 }
 
@@ -1263,15 +1276,7 @@ export const SWAP_STEPS = [
     play: (context) => fishAtJetty(context, true),
     watchMs: 1000,
     verify: ({ played }) => {
-      const [hook, swap] = played.answer ?? [];
-      const caught = hook?.answered.find((row) => row.model === "FishLine")?.value;
-      const pond = swap?.answered.find((row) => row.model === "PondFish")?.value;
-      return played.answer?.length === 2 &&
-        caught?.waiting &&
-        swap?.command.kind === "KeepFish" &&
-        hook.command.span[3] !== swap.command.span[3] &&
-        pond &&
-        Number(BigInt(pond.fish) & 65535n) === Number(caught.fish)
+      return played.answer?.length === 2 && keptAcrossLake(played.answer)
         ? completed(played)
         : failed("The chosen room missed its fish", played);
     },

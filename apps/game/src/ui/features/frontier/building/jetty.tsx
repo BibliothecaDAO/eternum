@@ -119,7 +119,7 @@ function jettyView(
     column(
       [
         text(say.choose, type.strong, tone.ink),
-        ...fishButtons(
+        fishButtons(
           lakeChoices(rules, realmBoard, line.pond, (pond, room) => void line.swap(pond, room)),
           line.busy,
           look,

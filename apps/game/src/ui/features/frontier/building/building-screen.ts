@@ -170,7 +170,7 @@ const catchCard = (caught: CardFish, { choice, busy }: CardFishing, look: HudLoo
         text(choice.some(({ fish }) => !fish) ? words.fishing.room : words.fishing.replace, type.label, tone.ink, {
           shrink: true,
         }),
-      ...fishButtons(choice, busy, look),
+      choice && fishButtons(choice, busy, look),
     ],
   });
 };
@@ -180,10 +180,11 @@ export const fishName = ({ name, shareBps }: CardFish): string => words.fishing.
 export const fishTraits = ({ size, shimmer }: CardFish): string =>
   [words.fishing.size(size), shimmer && words.fishing.shimmer].filter(Boolean).join(" · ");
 
-export const fishButtons = (choice: CardFishing["choice"], busy: boolean, look: HudLook) => {
+export const fishButtons = (choice: NonNullable<CardFishing["choice"]>, busy: boolean, look: HudLook) => {
   const { button } = kitOf(look);
-  const buttons = (choice ?? []).map(({ fish, keep }) => {
-    const control = button(fish ? fishName(fish) : words.fishing.empty, keep, { grow: 1, disabled: busy });
+  const buttons = choice.map(({ fish, keep }) => {
+    const label = fish ? [fishName(fish), fishTraits(fish)].join(" · ") : words.fishing.empty;
+    const control = button(label, keep, { size: "small", spoken: label, grow: 1, disabled: busy });
     if (!fish) return control;
     return {
       ...control,
@@ -199,8 +200,9 @@ export const fishButtons = (choice: CardFishing["choice"], busy: boolean, look: 
       ],
     };
   });
-  return Array.from({ length: Math.ceil(buttons.length / 2) }, (_, i) =>
-    row(buttons.slice(i * 2, i * 2 + 2), { gap: 4 }),
+  return column(
+    Array.from({ length: Math.ceil(buttons.length / 2) }, (_, i) => row(buttons.slice(i * 2, i * 2 + 2), { gap: 4 })),
+    { gap: 4, element: { tag: "div", attributes: { "data-fish-rooms": "" } } },
   );
 };
 
