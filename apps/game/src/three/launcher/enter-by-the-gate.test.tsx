@@ -59,6 +59,7 @@ const standsWith = (files: PlaceFiles) => {
     stand: () => ({ target: [0, 0, 0], distance: 10, tilt: 60, turn: 0, fov: 40 }) as const,
     signAt: () => [180, 300],
     tell: () => {},
+    turnTo: () => {},
     shown: () => {},
     advance: () => {},
     dispose: () => {},
@@ -79,7 +80,7 @@ it.each([
     const mist = vi.spyOn(Launcher.prototype, "waitInTheMist");
     useStandingPlace.setState({ opened: true });
     holdAtTheGate("0xa:5");
-    await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390 });
+    await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390, gates: true });
     await vi.waitFor(() => expect(useStandingPlace.getState().standing?.name).toBe("gate"));
     if (shown === "its Realm") await act(async () => openMatchGate());
     await act(async () => enterTheMatch());
@@ -147,7 +148,7 @@ it.each([
     await enterPlace("games");
     if (behind !== "nothing yet") await buildMeadowBehindTheGate(() => true);
     dropStandingPlace();
-    await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390 });
+    await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390, gates: true });
     await vi.waitFor(() =>
       expect([mist.mock.calls.length, useStandingPlace.getState().standing?.name ?? null]).toEqual(
         waitsInTheMist ? [1, null] : [0, "gate"],

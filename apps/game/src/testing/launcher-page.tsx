@@ -3,11 +3,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cloneElement, type ReactElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 
 import { drawLayersAtTheirSize, giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
+import { OverOneGatesPage } from "@/launcher/gate/gates-page";
 import * as launcherStanding from "@/launcher/standing";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
@@ -49,6 +50,7 @@ export const standWithNoLand = () => {
     const place = {
       signAt: () => [180, 300],
       tell: () => {},
+      turnTo: () => {},
       wear: async () => {},
       dress: () => {},
       fly: () => {},
@@ -69,6 +71,7 @@ interface LauncherPageOptions {
   height?: number;
   land?: boolean;
   ownHistory?: boolean;
+  gates?: boolean;
 }
 
 export interface LauncherPage {
@@ -78,8 +81,15 @@ export interface LauncherPage {
 }
 
 export const openLauncherPage = async (
-  places: Readonly<Record<string, ReactElement>>,
-  { at, width = 1440, height = window.innerHeight, land = true, ownHistory = false }: LauncherPageOptions,
+  places: Readonly<Record<string, ReactElement | null>>,
+  {
+    at,
+    width = 1440,
+    height = window.innerHeight,
+    land = true,
+    ownHistory = false,
+    gates = false,
+  }: LauncherPageOptions,
 ): Promise<LauncherPage> => {
   setViewportWidth(width);
   if (!land) standWithNoLand();
@@ -92,10 +102,12 @@ export const openLauncherPage = async (
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const routes = () => (
     <Routes>
-      {Object.entries(places).map(([path, place]) => (
-        <Route key={path} path={path} element={cloneElement(place)} />
-      ))}
-      <Route path="*" element={<Where />} />
+      <Route element={gates ? <OverOneGatesPage /> : <Outlet />}>
+        {Object.entries(places).map(([path, place]) => (
+          <Route key={path} path={path} element={place && cloneElement(place)} />
+        ))}
+        <Route path="*" element={<Where />} />
+      </Route>
     </Routes>
   );
   const draw = () =>

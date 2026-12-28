@@ -87,6 +87,7 @@ export class Launcher {
   private turn = 0;
   private hasOpened = false;
   private overBudget = false;
+  private matchWaits = false;
   private readonly travel: AppScreen["travel"];
 
   constructor(
@@ -409,7 +410,15 @@ export class Launcher {
   }
 
   pictureMatch(isPictured: boolean): void {
-    this.screen.pictureMatch(isPictured);
+    this.matchWaits = isPictured;
+    if (isPictured) this.pictureWaitingMatch();
+    else this.screen.pictureMatch(false);
+  }
+
+  private pictureWaitingMatch(): void {
+    if (!this.matchWaits || this.standing?.place.gate?.isTurning) return;
+    this.matchWaits = false;
+    this.screen.pictureMatch(true);
   }
 
   async showBehind(files: PlaceFiles | null, isWanted: () => boolean): Promise<void> {
@@ -695,7 +704,8 @@ export class Launcher {
   private drawPlace({ place, camera }: Standing, pose: Pose, seconds: number): void {
     const { screen } = this;
     setCameraToPose(camera, pose);
-    place.gate?.show(this.pictureBehind(seconds));
+    this.pictureWaitingMatch();
+    if (place.gate && !place.gate.isTurning) place.gate.show(this.pictureBehind(seconds));
     place.advance(seconds, pose);
     screen.setLens(place.lens?.(pose) ?? null);
     screen.interface.renderFrame({ mainScene: place.scene, mainCamera: camera, sceneName: SCENE_NAME });

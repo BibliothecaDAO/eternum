@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { type NavigateFunction, useLocation, useNavigate } from "react-router-dom";
 
 import { useMonotonicLoadingProgress } from "@/game-entry/loading-progress";
 import { primeGameEntry } from "@/game-entry-preload";
@@ -8,7 +8,7 @@ import { isGameLive } from "@/runtime/world/directory";
 import { useRemovedDevice } from "@/shell/account-state";
 import { entryHref } from "@/shell/game-links";
 import { type DirectoryGame, gameRefOf } from "@/shell/herald";
-import type { PlayItem } from "@/shell/play/play-board";
+import { gameKey, type PlayItem } from "@/shell/play/play-board";
 import { type PlayFacts, usePlayFacts } from "@/shell/play/play-facts";
 import { directoryDay, endedOn, seasonDayLabel, seasonDaysOf, seasonTitle } from "@/shell/season";
 import { isRehearsal } from "@/shell/season-pick";
@@ -27,6 +27,7 @@ import { enterTheMatch } from "../standing";
 import { useBlitzGames } from "./use-blitz-games";
 
 const NEXT_SEASON = "next-season";
+const MEADOW = "meadow";
 
 const dayOf = (game: DirectoryGame, now: number) => seasonDayLabel(directoryDay(game, now).day, seasonDaysOf(game));
 
@@ -115,6 +116,14 @@ const useFrontierGames = (facts: PlayFacts): readonly OpenGame[] => {
   ];
 };
 
+const realmOf = (facts: PlayFacts, key: string): DirectoryGame | undefined =>
+  itemsOf(facts).find((item) => item.key === key && item.verb === "resume")?.game;
+
+const goToRealm = (navigate: NavigateFunction, game: DirectoryGame): void => {
+  navigate(realmHref(game), { replace: true });
+  holdAtTheGate(gameKey(game));
+};
+
 const isStillRead = ({ board, gaps }: PlayFacts): boolean =>
   board === undefined || gaps.some(({ service, kind }) => service === "season" && kind === "pending");
 
@@ -141,7 +150,7 @@ export const useGamesFacts = () => {
   const pickedKey = atTheGate ?? pickedBefore;
   const games = isStillRead(facts) ? null : { frontier, blitz: blitz.games, eternum: [] };
   const picked = games && pickedFrom(games, pickedKey);
-  const resumed = itemsOf(facts).find(({ key, verb }) => key === picked?.key && verb === "resume")?.game;
+  const resumed = picked ? realmOf(facts, picked.key) : undefined;
   const waitsBehind = pathname === GAMES_PATH && !isBeneath && resumed !== undefined;
   const isEnteredNext = resumed !== undefined;
   useEffect(() => {
@@ -149,12 +158,16 @@ export const useGamesFacts = () => {
   }, [isEnteredNext]);
   useLayoutEffect(() => {
     if (!waitsBehind) return;
-    navigate(realmHref(resumed), { replace: true });
-    holdAtTheGate(picked!.key);
-  }, [waitsBehind, picked, resumed, navigate]);
-  const pick = (key: string) => navigate(GAMES_PATH, { replace: true, state: { picked: key } });
+    goToRealm(navigate, resumed);
+  }, [waitsBehind, resumed, navigate]);
+  const pick = (key: string) => {
+    const realm = realmOf(facts, key);
+    if (realm) goToRealm(navigate, realm);
+    else navigate(GAMES_PATH, { replace: true, state: { picked: key } });
+  };
   const foundsBehind =
     atTheGate === null && !isEnteredNext && picked?.isOpen === true && games!.frontier.includes(picked);
+  const behind = resumed && picked ? picked.key : foundsBehind ? MEADOW : null;
   const screen: GamesFacts = {
     games,
     picked,
@@ -164,5 +177,5 @@ export const useGamesFacts = () => {
     purse,
     ways,
   };
-  return { screen, foundsBehind, queue: blitz.queue, leaveQueue: blitz.leave };
+  return { screen, behind, foundsBehind, queue: blitz.queue, leaveQueue: blitz.leave };
 };

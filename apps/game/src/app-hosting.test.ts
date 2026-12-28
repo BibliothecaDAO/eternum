@@ -12,9 +12,10 @@ import {
 } from "../build/asset-links";
 import { parseShellRoutes } from "../scripts/shell-routes.mjs";
 import { appRoutes, RETIRED_REDIRECTS, RetiredRedirect } from "./app";
+import { OverOneGatesPage } from "./launcher/gate/gates-page";
 import { LinkPlace } from "./launcher/invite/link-place";
 import { PlacePage } from "./launcher/place-page";
-import { isPlaceAddress } from "./launcher/places-route";
+import { GAMES_PATH, isPlaceAddress } from "./launcher/places-route";
 import { ResultsPage } from "./launcher/results-page";
 import { windowAt } from "./launcher/windows/window-address";
 import iosApp from "../../ios/capacitor.config";
@@ -101,9 +102,15 @@ const isPage = (path: string) => {
   return leaf !== undefined && leaf.path !== "*";
 };
 
+const elementsOf = (url: string) =>
+  matchRoutes(routes, url)?.flatMap(({ route: { element } }) => (isValidElement(element) ? [element.type] : [])) ?? [];
+
+const isDrawnUnderTheGatesPage = (url: string) => elementsOf(url).includes(OverOneGatesPage);
+
 const PLACE_ELEMENTS: readonly unknown[] = [PlacePage, LinkPlace, ResultsPage];
 
 const isDrawnAsPlace = (url: string) => {
+  if (url === GAMES_PATH) return isDrawnUnderTheGatesPage(url);
   const element = matchRoutes(routes, url)?.at(-1)?.route.element;
   return isValidElement(element) && PLACE_ELEMENTS.includes(element.type);
 };

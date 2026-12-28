@@ -37,6 +37,7 @@ export interface LandStops extends Stops {
 export interface PlaceGate {
   readonly isPictured: boolean;
   readonly isThrough: boolean;
+  readonly isTurning: boolean;
   show(behind: Texture | null): void;
   enter(): void;
 }

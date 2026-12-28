@@ -13,14 +13,16 @@ import { LAB_GUARDIAN, LAB_SCREENS } from "@/shell/lab/app-lab-fixtures";
 import { useConnectStore } from "@/shell/sign-in/connect";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { BACKEND_LOOKS } from "@/three/backend-looks";
+import type { GamesPlace } from "@/three/launcher/games";
 import { settleGraphics } from "@/three/render-profile";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
+import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
 import { holdAtTheGate, useCrossing } from "../gate/crossing";
+import { MatchGate } from "../gate/match-gate";
 import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 import * as standing from "../standing";
-import { PlacePage } from "../place-page";
 
 const CLOSED = words.launcherGames.closed;
 const { blitz, frontier } = sharedWords.gameModeNames;
@@ -67,17 +69,14 @@ afterEach(async () => {
   useIdentitySessionStore.setState({ status: "loading", session: null });
 });
 
-const GATE = { "/g/:chain/:game/*": <PlacePage name="gate" /> };
+const GATE = { "/g/:chain/:game/*": <MatchGate /> };
 
 const stand = async (
   width?: number,
   beyond: Record<string, ReactElement> = {},
   at: Parameters<typeof openLauncherPage>[1]["at"] = GAMES_PATH,
 ) => {
-  const { page } = await openLauncherPage(
-    { [GAMES_PATH]: <PlacePage name="games" />, ...beyond },
-    { at, width, land: false },
-  );
+  const { page } = await openLauncherPage({ [GAMES_PATH]: null, ...beyond }, { at, width, land: false, gates: true });
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
   return { page, says, address: () => page.querySelector("[data-where]")?.textContent };
 };
@@ -162,6 +161,14 @@ it("leads Frontier to the sealed gate while its season has not begun", async () 
   expect(address()).toBe(NEXT_SEASON_PATH);
 });
 
+const standOnTheBrowsersHistory = (width: number) => {
+  window.history.replaceState(null, "", GAMES_PATH);
+  return openLauncherPage(
+    { [GAMES_PATH]: null, ...GATE },
+    { at: GAMES_PATH, width, land: false, ownHistory: true, gates: true },
+  );
+};
+
 const signOf = (page: Element, game: string) => page.querySelector(`[aria-label^="${game}, "]`);
 const pickedOn = (page: Element) => page.querySelector("[data-stepped-to]")?.textContent;
 const pressArrow = (page: Element) =>
@@ -193,7 +200,52 @@ it("opens on the first game one can enter, and its arrow turns the one Enter to 
   await settled(() => expect(entriesOn(page)).toEqual([expect.stringMatching(linkTo(1))]));
 });
 
+it.each([
+  { on: "a computer", isPhone: false, width: 1440 },
+  { on: "a phone", isPhone: true, width: 390 },
+])(
+  "keeps one gate page standing through fast presses, and only the last game counts, on $on",
+  async ({ isPhone, width }) => {
+    settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: isPhone, isPhone });
+    served.queue = CLOSED_QUEUE;
+    served.games = LAB_SCREENS["five-games"].games;
+    const { page } = await standOnTheBrowsersHistory(width);
+    await settled(() => expect(window.location.pathname).toMatch(linkTo(1)));
+    const steps = window.history.length;
+    const taken = vi.fn<(standing: standing.StandingPlace | null) => void>();
+    onTestFinished(standing.useStandingPlace.subscribe((state) => taken(state.standing)));
+    const names = new Set<string>([pickedOn(page)!]);
+    for (let pressed = 0; pressed < served.games.length; pressed += 1) {
+      await pressArrow(page);
+      names.add(pickedOn(page)!);
+    }
+    expect(names.size).toBe(served.games.length);
+    expect(nonEmpty(taken.mock.calls).map(([stood]) => stood)).not.toContain(null);
+    await settled(() => expect(window.location.pathname).toMatch(linkTo(1)));
+    expect(useCrossing.getState()).toMatchObject({ crossing: "waiting", heldFor: expect.stringMatching(/:1$/) });
+    expect(window.history.length).toBe(steps);
+  },
+);
+
 const RUNNING = LAB_SCREENS["season-running"].games.slice(0, 1);
+
+it.each([
+  { on: "a computer", isPhone: false, width: 1440 },
+  { on: "a phone", isPhone: true, width: 390 },
+])("keeps the meadow in the gate for a player who goes to found their Realm, on $on", async ({ isPhone, width }) => {
+  settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: isPhone, isPhone });
+  served.queue = CLOSED_QUEUE;
+  served.games = RUNNING.map((game) => ({ ...game, player_state: null }));
+  const { page } = await standOnTheBrowsersHistory(width);
+  await settled(() => expect(standing.buildMeadowBehindTheGate).toHaveBeenCalled());
+  const turnTo = vi.spyOn(standing.useStandingPlace.getState().standing!.place as GamesPlace, "turnTo");
+  vi.mocked(standing.showNothingBehindTheGate).mockClear();
+  vi.mocked(standing.enterPlace).mockResolvedValue();
+  await press(page, words.homeStep.found);
+  await settled(() => expect(standing.enterPlace).toHaveBeenLastCalledWith("gate"));
+  expect(standing.showNothingBehindTheGate).not.toHaveBeenCalled();
+  expect(turnTo).not.toHaveBeenCalledWith(null);
+});
 
 it("keeps an Enter pressed on Games in the moment its game came to the gate", async () => {
   served.queue = CLOSED_QUEUE;

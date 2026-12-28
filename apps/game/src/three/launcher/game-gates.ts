@@ -158,6 +158,10 @@ export class GameGates {
     return this.star.isThrough;
   }
 
+  get isTurning(): boolean {
+    return this.star.isTurning;
+  }
+
   get wayIn(): number {
     const passed = this.star.secondsEntered;
     if (passed === null) return 0;
@@ -170,6 +174,10 @@ export class GameGates {
 
   tell(open: OpenGames): void {
     for (const { game, gate } of this.closed) gate.open(open[game]);
+  }
+
+  turnTo(behind: string | null): void {
+    this.star.turnTo(behind);
   }
 
   show(behind: Texture | null): void {

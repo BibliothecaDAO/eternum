@@ -58,6 +58,8 @@ export class StarGate {
   private round = 0;
   private enteredFor: number | null = null;
   private shows = false;
+  private behind: string | null = null;
+  private closing = false;
 
   constructor(size: number) {
     const lit = uniform(0);
@@ -111,9 +113,27 @@ export class StarGate {
     return this.enteredFor;
   }
 
+  get isTurning(): boolean {
+    return this.closing;
+  }
+
+  turnTo(behind: string | null): void {
+    if (behind === this.behind) return;
+    this.behind = behind;
+    this.close();
+  }
+
   show(behind: Texture | null): void {
-    this.shows = behind !== null;
+    if (this.closing) return;
+    if (behind === null) return this.close();
+    this.shows = true;
     this.window.show(behind);
+  }
+
+  private close(): void {
+    this.shows = false;
+    this.closing = this.opening.returned.value < 1;
+    if (!this.closing) this.window.show(null);
   }
 
   enter(): void {
@@ -126,14 +146,15 @@ export class StarGate {
     this.fog.cleared.value = 0;
     this.fog.returned.value = 1;
     this.window.rest();
+    if (this.closing) this.opening.returned.value = 1;
   }
 
   advance(seconds: number, camera: PerspectiveCamera): void {
     this.window.look(camera);
     this.clearTheOpening(seconds);
     if (this.enteredFor !== null) this.goOnEntering(seconds);
-    else if (this.shows) this.goRound(seconds);
-    else this.turn(seconds, STAR.idles);
+    else if (this.shows || this.round > ROUND.clears[0]) this.goRound(seconds);
+    else this.rest(seconds);
   }
 
   private clearTheOpening(seconds: number): void {
@@ -141,6 +162,7 @@ export class StarGate {
     const step = seconds / OPENING.clearsIn;
     returned.value = Math.min(1, Math.max(0, returned.value + (this.shows ? -step : step)));
     mesh.visible = returned.value > 0;
+    if (this.closing && returned.value === 1) this.close();
   }
 
   private goOnEntering(seconds: number): void {
@@ -148,6 +170,11 @@ export class StarGate {
     this.turn(seconds, smooth(shareOf(ENTERING.spinsUp, this.enteredFor!)));
     const { cleared } = this.fog;
     cleared.value = Math.max(cleared.value, clearedBy(shareOf(ENTERING.clears, this.enteredFor!)));
+  }
+
+  private rest(seconds: number): void {
+    this.round = 0;
+    this.turn(seconds, STAR.idles);
   }
 
   private goRound(seconds: number): void {
