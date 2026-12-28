@@ -333,8 +333,9 @@ chevron.
   (`/pre-registration`) and **Have a code?**. Press a tower or its name to pick a Faction, then **Pre-register**, which
   asks a signed-out visitor to sign in; the game gives one of the Faction's Orders (`/api/order-intent`). Once kept, the
   panel says **You are pre-registered** and its violet button is **Invite friends**; pressing another tower turns it
-  into **Change Faction** until the season opens. A listed rehearsal has its own button. In Games the next season comes
-  first for everyone; a Season 1 player's unopened results are one arrow away, with **Results**
+  into **Change Faction** until the season opens. The page then opens the player's game account on this browser, unseen,
+  so the opening has nothing left to set up. A listed rehearsal has its own button. In Games the next season comes first
+  for everyone; a Season 1 player's unopened results are one arrow away, with **Results**
   (`/lab/app/preseason-returning/play`). **Have a code?** opens the code window here, in the Shop and in the Great
   Hall's Friends; a Seal or pack it gives shows its gift card until **Collect**. Operator codes: `apps/realms` README,
   Free Season Pass codes. Lab: `/lab/app/preseason/next-season` (signed out), `/lab/app/preseason-member` (signed in, no

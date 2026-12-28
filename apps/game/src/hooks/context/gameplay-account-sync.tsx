@@ -81,21 +81,18 @@ export function GameplayAccountSync({ children }: { children: ReactNode }) {
     if (!shard) return;
     let active = true;
     let nextAsk: ReturnType<typeof setTimeout> | undefined;
-    const join = (askAgainMs: number) =>
+    const join = (failures: number) =>
       joinGameplayAccount(shard, realmsId).then(
         (account) => active && setGameplayAccount(account, realmsId),
         (error: unknown) => {
-          if (!accountStateOf(error)) {
-            const message = error instanceof Error ? error.message : "Gameplay account provisioning failed";
-            console.error("gameplay_account_sync_failed", { error: message });
-          }
+          reportJoinFailure(error);
           if (!active) return;
-          if (isRefused(error)) markGameplayAccountUnavailable(error);
-          else nextAsk = setTimeout(() => void join(JOIN_AGAIN_MS), askAgainMs);
+          if (isJoinRefused(error)) markGameplayAccountUnavailable(error);
+          else nextAsk = setTimeout(() => void join(failures + 1), joinAgainMs(failures));
         },
       );
     setGameplayAccount(null, null);
-    void join(FIRST_JOIN_AGAIN_MS);
+    void join(0);
     return () => {
       active = false;
       clearTimeout(nextAsk);
@@ -108,11 +105,19 @@ export function GameplayAccountSync({ children }: { children: ReactNode }) {
 const FIRST_JOIN_AGAIN_MS = 2_000;
 const JOIN_AGAIN_MS = 5_000;
 
+export const joinAgainMs = (failures: number): number => (failures === 0 ? FIRST_JOIN_AGAIN_MS : JOIN_AGAIN_MS);
+
 const RETRIED_REFUSALS = new Set([408, 409, 429]);
 
-const isRefused = (error: unknown): boolean =>
+export const isJoinRefused = (error: unknown): boolean =>
   accountStateOf(error) !== null ||
   (error instanceof IdentityRequestError && error.status < 500 && !RETRIED_REFUSALS.has(error.status));
+
+export const reportJoinFailure = (error: unknown) => {
+  if (accountStateOf(error)) return;
+  const message = error instanceof Error ? error.message : "Gameplay account provisioning failed";
+  console.error("gameplay_account_sync_failed", { error: message });
+};
 
 /** The account state a player resolves themselves; it is not a failure and is not logged as an error. */
 const DEVICE_REMOVED = words.profile.deviceRemovedLine;

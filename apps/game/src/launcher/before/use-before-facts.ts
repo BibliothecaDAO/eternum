@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { primeGameEntry } from "@/game-entry-preload";
 import { isGameLive } from "@/runtime/world/directory";
+import { useAccountAhead } from "@/shell/play/account-ahead";
 import { entryHref } from "@/shell/game-links";
 import type { PlayItem } from "@/shell/play/play-board";
 import { usePlayFacts } from "@/shell/play/play-facts";
@@ -31,6 +32,7 @@ export const useBeforeFacts = (arePrizesOpen: boolean) => {
   const signIn = sessionStatus === "anonymous" ? () => requestSignIn() : null;
   const faction = useKeptOrder(shared && offerOf(shared), ahead);
   const { chosen, own, offered, registered, retry, inviteRetry } = faction;
+  useAccountAhead(ahead !== null && own !== null ? faction.owner : null);
   const answer = useFactionAnswer(({ held }) => held);
   const held = answer?.owner === faction.owner ? answer : null;
   const isRefused = own !== null && held !== null && held.isRefused;
