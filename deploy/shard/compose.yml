@@ -35,7 +35,6 @@ x-init: &init
     L2_GAS_BOUND: ${L2_GAS_BOUND:?Set the fixed play gas bound}
     LAUNCHER_PUBLIC_KEY: ${LAUNCHER_PUBLIC_KEY:?Set the launch service public key}
     RELAY_PUBLIC_KEY: ${RELAY_PUBLIC_KEY:?Set the relay public key}
-    PLAYER_CAPACITY: ${PLAYER_CAPACITY:?Set the player capacity}
     TRUSTED_PROXY: ${TRUSTED_PROXY:-}
     BIND_ADDRESS: ${BIND_ADDRESS:-127.0.0.1}
     HOST_UID: ${HOST_UID:?Set HOST_UID to the host user that owns data/ (id -u)}
@@ -139,7 +138,6 @@ services:
       NATIVE_WORLD_MANIFEST: /config/native-world.json
       PORT: "8080"
       VRF_KEY_FILE: /keys/vrf-key.json
-      PLAYER_CAPACITY: ${PLAYER_CAPACITY:?Set the player capacity}
     user: "${HOST_UID:?}:${HOST_GID:?}"
     volumes:
       - public-config:/config:ro

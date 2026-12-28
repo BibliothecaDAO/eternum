@@ -25,8 +25,6 @@ from service_requests import identity_service_base, service_json
 
 # Containers read the fixed protected file mount; no environment crosses sudo.
 DOCKER = ["sudo", "-n", "docker"]
-# Campaign G's target, not yet a measured ceiling: a larger shard waits for a G measurement that supports it.
-MAX_PLAYER_CAPACITY = 2000
 PRIVATE_NODE_RPC_URL = "http://madara:9944/rpc/v0_10_2"
 SERVICE_KEYS = ("launcher_public_key", "relay_public_key")
 
@@ -54,9 +52,6 @@ def validate_shard_identity(config):
         if url.scheme not in ("http", "https") or not url.netloc or url.username or url.password:
             raise ValueError(f"{key} must be an explicit HTTP endpoint without credentials")
     identity_service_base(config["guardian_url"])
-    if not isinstance(config["player_capacity"], int) or not 1 <= config["player_capacity"] <= MAX_PLAYER_CAPACITY:
-        raise ValueError(f"player_capacity must be 1 to {MAX_PLAYER_CAPACITY}, campaign G's target; raising it takes "
-                         "a G measurement")
     for key in SERVICE_KEYS:
         if not re.fullmatch(r"0x[0-9a-fA-F]{1,64}", config[key]) or int(config[key], 16) == 0:
             raise ValueError(f"{key} must be the service's nonzero hex public key")

@@ -16,7 +16,6 @@ async function fixture(
     stampFails?: boolean;
     admissionFails?: boolean;
     forwardWait?: Promise<void>;
-    accountClass?: string;
     admissionWait?: Promise<void>;
     stampStarted?: () => void;
   } = {},
@@ -33,7 +32,7 @@ async function fixture(
         await options.admissionWait;
         if (options.admissionFails) return Response.json({ error: { code: 99, data: "internal diagnostic" } });
         return Response.json({
-          result: call.method === "starknet_getNonce" ? "0x0" : (options.accountClass ?? identity.accountClassHash),
+          result: call.method === "starknet_getNonce" ? "0x0" : identity.accountClassHash,
         });
       }
       writes.push(call);
@@ -81,7 +80,6 @@ test("a failed stamp or private preflight refuses before any write reaches the n
   for (const [options, reason] of [
     [{ stampFails: true }, "stamp"],
     [{ admissionFails: true }, "unavailable"],
-    [{ accountClass: "0x999" }, "validation"],
   ] as const) {
     const f = await fixture(options);
     try {
@@ -99,7 +97,7 @@ test("a failed stamp or private preflight refuses before any write reaches the n
 
 test("every refusal is logged once with its reason, and an accepted play logs nothing", async () => {
   const log = await listenToRefusals();
-  const refused = await fixture({ accountClass: "0x999" });
+  const refused = await fixture({ stampFails: true });
   const accepted = await fixture();
   try {
     await accepted.call("starknet_addInvokeTransaction", [invoke()]);
@@ -113,7 +111,7 @@ test("every refusal is logged once with its reason, and an accepted play logs no
         message: "Transaction refused",
         method: "starknet_addInvokeTransaction",
         sender: invoke().sender_address,
-        reason: "validation",
+        reason: "stamp",
       },
       { event: "rpc_refused", code: -32700, message: "Invalid JSON", status: 400 },
     ]);
@@ -124,7 +122,7 @@ test("every refusal is logged once with its reason, and an accepted play logs no
   }
 });
 
-test("a body that does not arrive within the preparation window is refused as never sent, and logged as such", async () => {
+test("a body that does not arrive within its two seconds is refused as never sent, and logged as such", async () => {
   const log = await listenToRefusals();
   const f = await fixture();
   try {
@@ -511,13 +509,13 @@ test("forwarded account management is unknown, and a failed estimate is only a r
 });
 
 for (const phase of ["admission", "preflight"] as const) {
-  test(`the preparation deadline bounds ${phase} and discards a late completion`, async () => {
+  test(`a node that does not answer in time bounds ${phase} and discards a late completion`, async () => {
     let release!: () => void;
     const waiting = new Promise<void>((resolve) => {
       release = resolve;
     });
     const timeout = AbortSignal.timeout.bind(AbortSignal);
-    const timed = spyOn(AbortSignal, "timeout").mockImplementation((ms) => timeout(ms === 2000 ? 30 : ms));
+    const timed = spyOn(AbortSignal, "timeout").mockImplementation((ms) => timeout(ms === 5000 ? 30 : ms));
     const f = await fixture({ admissionWait: waiting });
     try {
       const transaction =
@@ -538,7 +536,7 @@ for (const phase of ["admission", "preflight"] as const) {
       expect((await f.call("starknet_addInvokeTransaction", [transaction])).error).toEqual({
         code: -32010,
         message: "Transaction refused",
-        data: { reason: "deadline" },
+        data: { reason: "unavailable" },
       });
       expect(f.writes).toHaveLength(0);
       release();

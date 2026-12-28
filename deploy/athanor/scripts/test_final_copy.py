@@ -26,7 +26,7 @@ class FinalCopyTest(unittest.TestCase):
         self.original = self.root / "production"
         self.original.mkdir()
         (self.original / "compose.yml").write_text("services: {}\n")
-        (self.original / ".env").write_text("SHARD_NAME=realms-production\nCHAIN_ID=SEASON_1\nPLAYER_CAPACITY=2000\n")
+        (self.original / ".env").write_text("SHARD_NAME=realms-production\nCHAIN_ID=SEASON_1\n")
         self.copy = self.root / "production-beside"
         self.commands, self.node_runs, self.answers = [], False, {}
         self.enterContext(patch.object(final_copy.deploy, "environment_target", side_effect=lambda environment: {"runDirectory": str(self.root / environment)}))
@@ -65,7 +65,7 @@ class FinalCopyTest(unittest.TestCase):
             f"restore realms-production-beside SEASON_1 {self.copy}/data {COPY}",
             "run --rm --no-deps prepare", "up -d", "quiesce realms-production-beside"])
         self.assertEqual((self.copy / ".env").read_text(),
-                         "SHARD_NAME=realms-production-beside\nCHAIN_ID=SEASON_1\nPLAYER_CAPACITY=2000\n"
+                         "SHARD_NAME=realms-production-beside\nCHAIN_ID=SEASON_1\n"
                          "HERALD_PORT=18081\nRPC_PORT=18080\n")
 
     def test_production_s_closed_shard_is_captured_proven_and_sent_off_the_box(self):

@@ -27,7 +27,7 @@ NODE_COPIES = Path("/backup")
 OFFSITE_BUCKET = Path("/etc/shard-backup/bucket.json")
 OWNER_KEY = Path("/etc/shard-backup/owner.pub")
 INPUTS = ("shard_name", "public_rpc_url", "public_herald_url",
-          "player_capacity", "l2_gas_bound", *shard.SERVICE_KEYS)
+          "l2_gas_bound", *shard.SERVICE_KEYS)
 
 
 def ignore_stage(_stage):
@@ -214,7 +214,6 @@ def render_environment(inputs, images):
         "BLOCK_TIME": inputs["block_time"],
         "L2_GAS_BOUND": inputs["l2_gas_bound"],
         "LAUNCHER_PUBLIC_KEY": inputs["launcher_public_key"], "RELAY_PUBLIC_KEY": inputs["relay_public_key"],
-        "PLAYER_CAPACITY": inputs["player_capacity"],
         # Each environment sizes its shard: a small staging playtest, a large perf or production shard.
         "HOST_UID": os.getuid(), "HOST_GID": os.getgid(),
     }

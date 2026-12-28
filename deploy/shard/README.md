@@ -19,7 +19,6 @@ CHAIN_ID=UNIQUE_ASCII_CHAIN_ID
 GUARDIAN_URL=https://identity.example.org/api/guardian
 PUBLIC_RPC_URL=https://rpc.example.org/rpc/v0_10_2
 PUBLIC_HERALD_URL=https://herald.example.org
-PLAYER_CAPACITY=2000
 L2_GAS_BOUND=0x47868c00
 LAUNCHER_PUBLIC_KEY=0x... # the launch service's key; Games' owner joins its account at the first start
 RELAY_PUBLIC_KEY=0x...    # the relay's, joined the same way

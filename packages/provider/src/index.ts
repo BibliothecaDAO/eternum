@@ -16,6 +16,7 @@ import {
 } from "starknet";
 import { classifyTransactionError, extractErrorMessage, TransactionFailure } from "./classify-transaction-error";
 import { encodeNativeCommand, type NativeCommand } from "./native-command";
+import { SHARD_RPC_DEADLINE_MS } from "./play-refusal";
 import { ACTION_CHECKING_AFTER_MS, TransactionNotSentError } from "./transaction-not-sent";
 import { revertLine } from "./revert-line";
 import {
@@ -38,8 +39,6 @@ type SubmittedTransaction = {
   transaction_hash: string;
   inBlock?: Promise<void>;
 };
-
-const SHARD_RPC_DEADLINE_MS = 15_000;
 
 const fetchWithinDeadline: typeof fetch = (input, init) =>
   fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(SHARD_RPC_DEADLINE_MS) });

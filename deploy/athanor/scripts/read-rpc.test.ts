@@ -349,7 +349,6 @@ test("a permanent chain takes joins and removals from its relay alone, an accoun
     for (const [sender, calldata, changes] of refused) expect(await send(sender, calldata, changes)).toBe(-32601);
     expect(forwarded).toHaveLength(0);
     for (const [sender, calldata] of admitted) expect(await send(sender, calldata)).toBe("0x777");
-    expect(await send("0x99", invoke().calldata)).toBe("validation");
     expect(forwarded).toHaveLength(admitted.length);
     expect(classReads).toBe(0);
   } finally {
@@ -468,7 +467,6 @@ test("configured proxy names an absent private node without printing credentials
         NODE_RPC_URL: "http://127.0.0.1:9",
         NATIVE_WORLD_MANIFEST: manifest,
         VRF_KEY_FILE: join(directory, "vrf-key.json"),
-        PLAYER_CAPACITY: "2000",
         PORT: "8080",
       },
       stdout: "pipe",
