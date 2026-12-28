@@ -1,3 +1,4 @@
+import { ratePeriod } from "../deep/rate-period";
 import { useSelectArmyOnMap } from "@/hooks/helpers/use-navigate";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
@@ -66,12 +67,15 @@ export const useRolledStamina = (armies: readonly DockArmy[], roll: FigureRoll):
 
 const drainView = (drain: DeepArmyLife): DrainView => {
   const loss = Number(drain.lossPerTick) / RESOURCE_PRECISION;
-  const cadence = formatShortDuration(drain.tickSeconds);
+  const period = ratePeriod(drain.tickSeconds);
   const time = formatDuration(drain.secondsLeft);
   return {
-    line: words.deep.poisonPanel(loss, cadence, time),
-    figure: words.deep.poisonToken(loss),
-    short: words.deep.poisonTokenShort(loss),
+    line: words.deep.poisonPanel(loss, formatShortDuration(drain.tickSeconds), time),
+    fullestFirst: [
+      words.deep.poisonToken(loss, period),
+      words.deep.poisonTokenShort(loss, period),
+      words.deep.poisonTokenBare(loss),
+    ],
   };
 };
 

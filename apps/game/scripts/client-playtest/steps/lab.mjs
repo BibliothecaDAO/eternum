@@ -36,6 +36,7 @@ import {
   ARMY_SHEET_NAME,
   ARMY_TILES,
   ASPECT_CHOICES,
+  armyOffers,
   askedForAnAspect,
   CLOSEST_CAMERA_DISTANCE,
   CLOSEST_DISTANCE_TOLERANCE,
@@ -109,14 +110,14 @@ import {
   pickTheSpireArmy,
   playFromHome,
   pressOnceDrawn,
-  pressSpire,
+  readTheArmysWayDown,
   readTheSpireCard,
   regionOf,
-  reloadOn,
   sameHex,
   skipTheTutorial,
   spireArmyPicked,
   spireCardOffers,
+  spireToThe,
   visitFromTheBoard,
   waitFor,
   zoomCloser,
@@ -481,22 +482,7 @@ function readArmyStamina(browser) {
 export const DISCOVERED_SPIRE_STEPS = [
   enterOnMap(VEIL),
   LAB_SPIRE_STEPS[1],
-  LAB_SPIRE_STEPS[2],
-  {
-    name: "spire-card",
-    play: pressSpire,
-    watchMs: 0,
-    verify: ({ played }) => {
-      const state = played.state;
-      return state.asks &&
-        state.army &&
-        state.depths.length === 1 &&
-        state.depths[0].depth === HOLLOW &&
-        state.depths[0].enabled
-        ? completed(state)
-        : failed(`Discovered Spire must offer only ${HOLLOW}`, state);
-    },
-  },
+  { name: "way-down", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(HOLLOW) },
   {
     name: "enter-next-layer",
     play: enterLayer(HOLLOW),
@@ -869,11 +855,11 @@ async function walkToTheHollowsCentre({ browser }) {
   browser.tap([0, 0]);
   const card = await readUntil(
     () => browser.read(SHEET_NAME),
-    (sheet) => sheet === "Spire",
+    (sheet) => sheet === spireToThe(layerName(3)),
     SHEET_WAIT_MS,
   );
   const from = browser.observe().selection?.army ?? null;
-  if (card !== "Spire" || !from) return { card, from, to: null };
+  if (card !== spireToThe(layerName(3)) || !from) return { card, from, to: null };
   browser.click(wordAt("move"));
   const to = await readUntil(
     () => browser.observe().selection?.army ?? null,
@@ -885,7 +871,7 @@ async function walkToTheHollowsCentre({ browser }) {
 
 export const LAB_WAY_DOWN_STEPS = [
   ...LAB_SPIRE_STEPS,
-  { name: "veil-spire", play: pressSpire, watchMs: 0, verify: spireCardOffers(HOLLOW) },
+  { name: "veil-way-down", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(HOLLOW) },
   { name: "enter-hollow", play: enterLayer(HOLLOW), watchMs: 1_500, verify: armyEntered(2) },
   tabTo(0),
   tabTo(1),

@@ -1,14 +1,8 @@
+import { DEEP_DEPTH } from "@bibliothecadao/eternum";
 import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
 import { readCameraView } from "@/three/scenes/worldmap-camera-view";
 import type { HudLook } from "@/three/ui/hud-look";
-import {
-  DEEP_GROUND,
-  GROUND_LINE,
-  UNEXPLORED_GROUND,
-  UNEXPLORED_LINE,
-  groundTint,
-  ownerTint,
-} from "@/three/ui/map-tints";
+import { GROUND_LINE, UNEXPLORED_GROUND, UNEXPLORED_LINE, groundTint, ownerTint } from "@/three/ui/map-tints";
 import { kitOf } from "@/three/ui/ui-kit";
 import { stack, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -42,8 +36,8 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
         hexagon({
           at: [CENTER + at.x, CENTER + at.y],
           radius: HEX_SIZE * zoom,
-          fill: !tile ? UNEXPLORED_GROUND : layout.deep ? DEEP_GROUND : groundTint(tile.biome, 0.95),
-          line: tile ? (layout.deep ? UNEXPLORED_GROUND : GROUND_LINE) : UNEXPLORED_LINE,
+          fill: tile ? groundTint(layout.layer, tile, 0.95) : UNEXPLORED_GROUND,
+          line: tile ? (layout.layer === DEEP_DEPTH ? UNEXPLORED_GROUND : GROUND_LINE) : UNEXPLORED_LINE,
           lineWidth: 0.65,
         }),
       ],

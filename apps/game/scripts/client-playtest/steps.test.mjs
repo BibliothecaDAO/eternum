@@ -15,7 +15,7 @@ import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import { words } from "../../src/ui/design-system/kit/words";
 import { OPEN_PLACE } from "./player-entry.mjs";
 import { STEP_SETS } from "./steps.mjs";
-import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, spireCardOffers, wheelIntoView } from "./steps/shared.mjs";
+import { armyOffers, CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, wheelIntoView } from "./steps/shared.mjs";
 import {
   faultAsTheScreenLifted,
   faultInWhatAPhoneHolds,
@@ -36,16 +36,16 @@ const onTheMap = {
 };
 const verifyOf = (name) => SPECTATOR_STEPS.find((step) => step.name === name).verify;
 
-describe("the Spire card's step", () => {
-  const offers = (commitment) => {
-    const depths = [{ depth: layerName(2), line: null, enabled: true }];
-    const state = { asks: true, army: "1,498 Knights", depths, commitment };
-    return spireCardOffers(layerName(2))({ played: { state }, seen: { pressed: [] } }).status;
+describe("the army's way down", () => {
+  const offers = (warning, layer = 2) => {
+    const state = { army: "1,498 Knights", wayDown: layerName(layer), warning };
+    return armyOffers(layerName(2))({ played: { state } }).status;
   };
 
-  it("passes a card that says the army cannot come back up, and no card that does not", () => {
-    expect(offers(words.spire.commits)).toBe("completed");
-    for (const commitment of [words.spire.cannotComeBack, "", null]) expect(offers(commitment)).not.toBe("completed");
+  it("passes the next layer with the word that the army cannot come back up, and nothing else", () => {
+    expect(offers(words.spire.cannotComeBack)).toBe("completed");
+    expect(offers(words.spire.cannotComeBack, 1)).not.toBe("completed");
+    for (const warning of ["", null]) expect(offers(warning)).not.toBe("completed");
   });
 });
 

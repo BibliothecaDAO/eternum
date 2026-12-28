@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@/testing/screen";
+import type { PlaceViewRequest } from "./worldmap-place-request";
 
 vi.mock("@/utils/can-issue-orders", async (original) => ({
   ...(await original<typeof import("@/utils/can-issue-orders")>()),
@@ -332,5 +333,30 @@ describe("the keyboard opening for a deploy order", () => {
 
     expect(framed).toEqual([]);
     expect(moves).toEqual([]);
+  });
+});
+
+describe("a Spire's card opened on a phone", () => {
+  const cardOpensOver = (place: Hex, camera: PerspectiveCamera) => {
+    screen(false);
+    document.getElementById("main-canvas")!.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 390, height: 844 }) as DOMRect;
+    const moves = watchCamera();
+    const scene = Object.assign(Object.create(WorldmapScene.prototype), {
+      sceneManager: { getCurrentScene: () => SceneName.WorldMap },
+      camera,
+      reachWorldOrigin: () => {},
+    }) as { showPlaces: (request: PlaceViewRequest) => void };
+    scene.showPlaces({ places: [contract(place)], staysWhenInSight: true });
+    flushFrames();
+    return moves;
+  };
+
+  it("leaves the camera where the player put it while the Spire is in sight", () => {
+    expect(cardOpensOver({ col: 60, row: 60 }, cameraLookingAway())).toEqual([]);
+  });
+
+  it("brings a Spire out of sight back into the open map", () => {
+    expect(cardOpensOver(ARMY_HEX, cameraLookingAway())).toEqual(["centerOnOpenMap"]);
   });
 });

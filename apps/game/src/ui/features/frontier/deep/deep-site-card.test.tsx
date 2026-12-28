@@ -1,3 +1,4 @@
+import { ratePeriod } from "./rate-period";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { hash } from "starknet";
@@ -32,7 +33,6 @@ import {
   catalogAspectId,
   deepSites,
   formatDuration,
-  formatShortDuration,
   RESOURCE_PRECISION,
   ResourcesIds,
   RESOURCE_PRECISION_BIGINT,
@@ -275,7 +275,7 @@ describe("the Deep site's live native binding", () => {
       for (const site of sites) {
         hud.render(<DeepSiteCard site={site} onClose={() => {}} />);
         expect(hud.host.querySelector("[data-deep-pay]")?.textContent).toContain(
-          words.deep.perTick(formatShortDuration(Number(tick))),
+          words.deep.perTick(ratePeriod(Number(tick))),
         );
         const building = site.ring === 0 ? rules.building_pay.center : rules.building_pay.ring;
         const { pay } = deepRingRates(1, site.ring);
@@ -599,7 +599,7 @@ it("forecasts garrison troops and poison from the slot's Oaths rather than the s
     const held = () => deepSitesInLab(hud.store, now, 1).find((site) => site.kind === HELD)!;
     const drain = () => hud.seen("[data-guard-slot] [data-slot-drain]");
     const base = Number(held().rates.poison / RESOURCE_PRECISION_BIGINT);
-    const expected = words.deep.slotDrain(base, formatShortDuration(interval));
+    const expected = words.deep.slotDrain(base, ratePeriod(interval));
     hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
     expect(drain()).toBe(expected);
     const key = { game_id: 1, explorer_id: 201 };
@@ -630,7 +630,7 @@ it("forecasts garrison troops and poison from the slot's Oaths rather than the s
     hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
     const saved = Math.min(base, oaths.VITRIOL_TROOPS_PER_TICK);
     expect(held().garrisons[0]?.troops.count).toBe(before.troops.count + BigInt(saved) * RESOURCE_PRECISION_BIGINT);
-    expect(drain()).toBe(words.deep.slotDrain(base - saved, formatShortDuration(interval)));
+    expect(drain()).toBe(words.deep.slotDrain(base - saved, ratePeriod(interval)));
   } finally {
     hud.unmount();
   }

@@ -1,3 +1,4 @@
+import { onArmyPickedOnMap } from "./worldmap-army-pick";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/utils/can-issue-orders", async (original) => ({
@@ -72,8 +73,11 @@ const clickOn = (target: Tile) => {
     onStructureSelection: (entityId: number) => selections.push({ kind: "structure", entityId }),
     clearEntitySelection: () => cleared.push(1),
   }) as { onHexagonClick: (hex: { col: number; row: number }) => void };
+  const told: number[] = [];
+  const stopListening = onArmyPickedOnMap((entityId) => told.push(entityId));
   scene.onHexagonClick(TARGET);
-  return { selections, armies, attacks, cleared };
+  stopListening();
+  return { selections, armies, attacks, cleared, told };
 };
 
 const armyKeptForTarget = () => ({ kind: "army", entityId: ARMY, tile: contract(TARGET) });
@@ -119,6 +123,11 @@ describe.each([
   ] as const)("%s", (_, tile, selected) => {
     const { selections, armies, cleared } = clickOn(tile);
     expect([selections, armies, cleared]).toEqual(selected);
+  });
+
+  it("their own army tells the HUD of the pick, and a rival's tells nothing", () => {
+    expect(clickOn({ army: { id: 9, owner: VIEWER } }).told).toEqual([9]);
+    expect(clickOn({ army: { id: 8, owner: RIVAL } }).told).toEqual([]);
   });
 });
 

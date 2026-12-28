@@ -148,7 +148,9 @@ export class DeepArenaManager {
     const own = viewerAspects(this.store, gameId, accountAddress() ?? null);
     this.ownAspects = own;
     for (const gate of gates) {
-      this.gates[gate.aspect].position.copy(placePositionOnTerrain(this.worldAt(gate), this.terrain));
+      const behindTheArmy = this.worldAt(gate);
+      behindTheArmy.z -= GATE_SET_BACK;
+      this.gates[gate.aspect].position.copy(placePositionOnTerrain(behindTheArmy, this.terrain));
       paintDeepGateSide(this.gates[gate.aspect], own.has(gate.aspect) ? SIDE_HEX.own : null);
     }
   }
@@ -159,6 +161,7 @@ export class DeepArenaManager {
 }
 
 const EDGE_FADE = 8;
+const GATE_SET_BACK = 0.6;
 
 function gateSlot(aspect: AspectId): Group {
   const slot = new Group();

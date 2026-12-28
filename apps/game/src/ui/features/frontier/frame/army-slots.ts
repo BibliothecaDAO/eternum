@@ -22,6 +22,7 @@ import { layerName } from "@bibliothecadao/types";
 
 import { staminaBar } from "../army/army-parts";
 import { reachMark } from "../depth-art";
+import { type WayDownView, wayDownButton, wayDownLine } from "../army/army-way-down";
 import { cannotExplore } from "../shop/held-item-press";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
 import { art, HUD_PART, part } from "./frame-marks";
@@ -50,7 +51,7 @@ const OUTLINE = [
 ] as const;
 const STRIP = { width: 298, height: 46, icon: 23, gap: 6 } as const;
 const BACK = { width: 78, height: 36, overAHead: 20 } as const;
-const SHIELD = { height: 104, foot: 17, bar: 48, barHeight: 5, bustTop: 139, drainWidth: 80 } as const;
+const SHIELD = { height: 104, foot: 17, bar: 48, barHeight: 5, bustTop: 139 } as const;
 const KEPT_OATH = { size: 18, height: 20 } as const;
 
 export const shieldsRise = (slots: readonly SlotView[]): number =>
@@ -115,20 +116,27 @@ const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
   element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "", ...STANDS_OUT } },
 });
 
-const drainToldIn = (look: HudLook, { figure, short }: DrainView, room: number) => {
-  const taken = DRAIN.drop + DRAIN.gap + 2 * DRAIN.side + DRAIN.apart;
-  const said = [figure, short].find((each) => textWidth(each, look.type.labelStrong) + taken <= room);
-  return { said: said ?? short, drop: said !== undefined };
+const DRAIN_LAYOUTS = [
+  { drop: true, sidePad: DRAIN.side },
+  { drop: true, sidePad: DRAIN.tightSide },
+  { drop: false, sidePad: DRAIN.tightSide },
+] as const;
+
+const drainToldIn = (look: HudLook, { fullestFirst }: DrainView, room: number) => {
+  const layouts = fullestFirst.flatMap((said) => DRAIN_LAYOUTS.map((layout) => ({ said, ...layout })));
+  const widthOf = ({ said, drop, sidePad }: (typeof layouts)[number]) =>
+    textWidth(said, look.type.labelStrong) + (drop ? DRAIN.drop + DRAIN.gap : 0) + 2 * sidePad + DRAIN.apart;
+  return layouts.find((layout) => widthOf(layout) <= room) ?? layouts.at(-1)!;
 };
 
 const drainMark = (look: HudLook, drain: DrainView, bar: number, top: number): UiBox => {
-  const { said, drop } = drainToldIn(look, drain, bar);
+  const { said, drop, sidePad } = drainToldIn(look, drain, bar);
   const told = [drop && art("poison", DRAIN.drop), text(said, look.type.labelStrong, look.tone.bad, { lines: 1 })];
   const plate = kitOf(look).mapLabel.tag([row(told, { gap: DRAIN.gap, align: "center" })], {
     tint: look.tone.bad,
     height: DRAIN.height,
     plate: "dark",
-    sidePad: drop ? DRAIN.side : DRAIN.tightSide,
+    sidePad,
   });
   return row([{ ...plate, ...toldDrain(drain) }], {
     width: bar,
@@ -298,17 +306,39 @@ const armyStrip = (look: HudLook, { open, holdsRefill, press }: ArmyStripView): 
     ],
   });
 
-export const armiesAtTheFoot = (
-  look: HudLook,
-  { slots, strip }: { slots: readonly SlotView[]; strip: ArmyStripView | null },
-  width: number,
-): UiBox =>
-  column([strip && armyStrip(look, strip), armyRow(look, slots, width - 2 * ROW.side)], {
-    width,
-    gap: 6,
-    align: "center",
-    pad: [0, 0, ROW.under, 0],
-  });
+const wayDownStrip = (look: HudLook, view: WayDownView): UiBox =>
+  view.entry
+    ? kitOf(look).panel({
+        face: "strip",
+        width: STRIP.width,
+        pad: [10, 16, 16, 16],
+        attributes: HUD_PART,
+        body: [
+          column([row([wayDownLine(look, view.entry)], { justify: "center" }), wayDownButton(look, view)], { gap: 8 }),
+        ],
+      })
+    : { ...wayDownButton(look, view), key: "way-down" };
+
+interface ArmiesAtTheFootView {
+  slots: readonly SlotView[];
+  strip: ArmyStripView | null;
+  wayDown: WayDownView | null;
+}
+
+export const armiesAtTheFoot = (look: HudLook, { slots, strip, wayDown }: ArmiesAtTheFootView, width: number): UiBox =>
+  column(
+    [
+      wayDown && wayDownStrip(look, wayDown),
+      strip && armyStrip(look, strip),
+      armyRow(look, slots, width - 2 * ROW.side),
+    ],
+    {
+      width,
+      gap: 6,
+      align: "center",
+      pad: [0, 0, ROW.under, 0],
+    },
+  );
 
 interface BackView {
   press: () => void;
@@ -360,10 +390,7 @@ const armyOnTheShield = (look: HudLook, slot: ArmyView): UiNode[] => {
     ),
     slot.ethereal !== undefined && { ...layerMark(look, slot.ethereal), offset: [6, 26] as const },
     slot.oathWaiting && { ...oathWaitingMark(look), offset: [pitch - 30, 24] as const },
-    slot.drain && {
-      ...drainMark(look, slot.drain, SHIELD.drainWidth, SHIELD.height - SHIELD.bustTop - DRAIN.height),
-      offset: [(pitch - SHIELD.drainWidth) / 2, SHIELD.height - SHIELD.bustTop - DRAIN.height] as const,
-    },
+    slot.drain && drainMark(look, slot.drain, pitch, SHIELD.height - SHIELD.bustTop - DRAIN.height),
   ].filter((node): node is UiBox => Boolean(node));
 };
 

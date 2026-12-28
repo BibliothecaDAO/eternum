@@ -4,6 +4,7 @@ import { DEEP_DEPTH, expeditionCenter, expeditionDepth, type ExpeditionRules } f
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { hexKey } from "@/three/utils/hex-lattice";
+import type { MapLayer as GroundLayer } from "@bibliothecadao/types";
 import type { MapLayer } from "../hud/map-layers";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useFactView } from "@/hooks/use-fact-view";
@@ -48,13 +49,13 @@ const useWindowScale = (): number => {
   return scale;
 };
 
-const useLayout = (tiles: readonly MinimapTile[], deep: boolean): MinimapLayout => {
+const useLayout = (tiles: readonly MinimapTile[], layer: GroundLayer): MinimapLayout => {
   const markers = useFactView(minimapMarkersView);
   const mode = useGameModeConfig().id;
   const scale = useWindowScale();
   const read = useCallback(
-    () => minimapLayout({ tiles, markerOf: (tile) => resolveTileMarker(tile, markers, mode), deep, scale }),
-    [tiles, markers, mode, deep, scale],
+    () => minimapLayout({ tiles, markerOf: (tile) => resolveTileMarker(tile, markers, mode), layer, scale }),
+    [tiles, markers, mode, layer, scale],
   );
   const [layout, setLayout] = useState(read);
   const current = useRef(layout);
@@ -111,7 +112,7 @@ export const FrameMinimap = ({ layer, rules }: Board) => {
       ),
     [all, board, depth, rules],
   );
-  const layout = useLayout(tiles, layer === "deep");
+  const layout = useLayout(tiles, depth);
   const build = useCallback<FramePart["build"]>(
     ({ look }) => ({
       ...minimapCard(look, {

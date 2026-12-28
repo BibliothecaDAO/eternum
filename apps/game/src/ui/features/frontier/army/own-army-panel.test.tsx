@@ -139,20 +139,20 @@ describe("the player's own army panel", () => {
   });
 
   it.each([
-    ["stands beside the map on a computer, whose keys stay", true],
-    ["covers the map's keys on a phone", false],
+    ["stands beside the map on a computer, whose words stay", true],
+    ["covers the map's words on a phone", false],
   ])("%s", (_, desktop) => {
     screen(desktop);
     open(transferArmies());
     expect(find("[data-kit-sheet]")).not.toBeNull();
     const map = createRoot(document.createElement("div"));
-    let keepsItsKeys: boolean | undefined;
-    const MapKeys = () => {
-      keepsItsKeys = !useIsSheetOpen();
+    let keepsItsWords: boolean | undefined;
+    const MapWords = () => {
+      keepsItsWords = !useIsSheetOpen();
       return null;
     };
-    act(() => map.render(<MapKeys />));
-    expect(keepsItsKeys).toBe(desktop);
+    act(() => map.render(<MapWords />));
+    expect(keepsItsWords).toBe(desktop);
     act(() => map.unmount());
   });
 

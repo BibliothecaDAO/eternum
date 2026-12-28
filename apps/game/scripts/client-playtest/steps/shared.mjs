@@ -1662,8 +1662,7 @@ export const LAB_SPIRE = { mode: "frontier", lab: "spire", chainId: "0x1ab9", ga
 export const LAB_SPIRE_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "pick-army", play: pickTheSpireArmy, watchMs: 1_500, verify: spireArmyPicked },
-  { name: "army-panel", play: readTheArmyPanel, watchMs: 0, verify: armyPanelOffersSpire },
-  { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffers(VEIL) },
+  { name: "army-panel", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(VEIL) },
   { name: "enter-depth", play: enterLayer(VEIL), watchMs: 0, verify: armyEntered(1) },
 ];
 
@@ -1690,10 +1689,10 @@ export const hudPartsAtRest = (browser) => readUntilStill(() => hudParts(browser
 export const hudWithANewPart = (browser, before) =>
   readUntil(() => browser.hudLayout(), opensAPartBeyond(before), SHEET_WAIT_MS);
 
-const SPIRE_KEY = '[data-map-key="spire"]';
-
 const SPIRE_STATE = `JSON.stringify({
-  asks: Boolean(document.querySelector('${SPIRE_KEY}[data-answers="true"]')),
+  wayDown: document.querySelector("[data-way-down]")?.dataset.wayDown ?? null,
+  warning: document.querySelector("[data-way-down]")?.textContent ?? null,
+  wayDownAnswers: document.querySelector("[data-way-down]")?.dataset.answers === "true",
   answers: document.querySelector('[data-kit-sheet]')?.dataset.answers !== "false",
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   depths: [...document.querySelectorAll("[data-spire-depth]")].map((row) => ({
@@ -1707,48 +1706,47 @@ const SPIRE_STATE = `JSON.stringify({
   sent: (window.__labChain?.sent ?? []).map(({ hash, command }) => ({ hash, ...command })),
 })`;
 
-const SPIRE_LEADS_TO = `JSON.stringify(document.querySelector('${SPIRE_KEY}')?.dataset.spireDepth ?? null)`;
+export const spireToThe = (layer) => wordTemplateAt("spire.leadsTo", [wordAt("spire.title"), layer]);
 
-export async function readTheArmyPanel({ browser }) {
-  return readUntil(
-    () => ({ state: browser.read(SPIRE_STATE), leadsTo: browser.read(SPIRE_LEADS_TO) }),
-    (shown) => shown.leadsTo || shown.state.sheet === "Spire",
-    SHEET_WAIT_MS,
+export async function readTheArmysWayDown({ browser }) {
+  const state = await readUntil(
+    () => browser.read(SPIRE_STATE),
+    (shown) => shown.wayDownAnswers,
+    SPIRE_WAIT_MS,
   );
+  return { state };
 }
 
-function armyPanelOffersSpire({ played }) {
-  if (played.state.sheet === "Spire") return failed("selecting the army opened the spire's card", played);
-  return played.leadsTo ? completed(played) : failed("no key stands at the army's Spire", played);
-}
-
-export async function pressSpire({ browser }) {
-  const layer = await readUntil(() => browser.read(SPIRE_LEADS_TO), Boolean, SPIRE_WAIT_MS);
-  browser.click(wordTemplateAt("spire.enterLayer", [layer]));
-  return readTheSpireCard({ browser });
+export function armyOffers(layer) {
+  return ({ played }) => {
+    const { wayDown, warning, army } = played.state;
+    if (!army) return failed("the Spire's army is not picked", played.state);
+    if (wayDown !== layer) return failed(`the army offers ${wayDown ?? "no way down"}, not ${layer}`, played.state);
+    if (warning !== wordAt("spire.cannotComeBack"))
+      return failed("the army's way down does not say that it cannot come back up", played.state);
+    return completed(played.state);
+  };
 }
 
 export async function readTheSpireCard({ browser }) {
   const state = await readUntil(
     () => browser.read(SPIRE_STATE),
-    (shown) => (shown.sheet === "Spire" && shown.answers) || shown.asks,
+    (shown) => shown.depths.length > 0 && shown.answers,
     SPIRE_WAIT_MS,
   );
-  return { spire: "Spire", state };
+  return { state };
 }
 
 export function spireCardOffers(layer) {
   return ({ played, seen }) => {
     const shown = { ...played.state, pressed: seen.pressed };
-    const isAsked = layer === layerName(3) ? shown.sheet === "Spire" : shown.asks;
-    if (!isAsked) return failed(`the Spire asks nothing before ${layer}: ${shown.sheet ?? "no card"} stands`, shown);
+    if (shown.sheet !== spireToThe(layer)) return failed(`${shown.sheet ?? "no card"} stands, not ${layer}'s`, shown);
     if (!shown.army) return failed("Spire dropped the army", shown);
     const offered = shown.depths.map(({ depth, line, enabled }) => `${depth}|${line}|${enabled}`);
-    const line = layer === layerName(3) ? wordAt("deep.wayDownOpen") : null;
-    const expected = [`${layer}|${line}|true`];
+    const expected = [`${layer}|${layer === layerName(3) ? wordAt("deep.wayDownOpen") : null}|true`];
     if (JSON.stringify(offered) !== JSON.stringify(expected))
       return failed(`the card offers ${offered.join(", ")}`, shown);
-    if (shown.commitment !== wordAt("spire.commits"))
+    if (shown.commitment !== wordAt("spire.cannotComeBack"))
       return failed("the card does not say that the army cannot come back up", shown);
     return completed(shown);
   };

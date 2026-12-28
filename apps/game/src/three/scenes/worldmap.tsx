@@ -96,7 +96,9 @@ import {
   type SpireDive,
   type SpireDiveStage,
 } from "@/three/scenes/worldmap-spire-dive";
+import { tellArmyPickedOnMap } from "@/three/scenes/worldmap-army-pick";
 import { LAYER_VIEW_REQUEST_EVENT, type LayerViewRequest } from "@/three/scenes/worldmap-layer-request";
+import { PLACE_VIEW_REQUEST_EVENT, type PlaceViewRequest } from "@/three/scenes/worldmap-place-request";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { LeftView } from "@/types";
 import { ambushingFoesAt, darkGrowthPercent, isNearHome } from "@bibliothecadao/eternum/expeditions";
@@ -836,6 +838,26 @@ export default class WorldmapScene extends WarpTravel {
     );
   }
 
+  private placeViewRequestHandler = (event: Event) => {
+    if (this.sceneManager.getCurrentScene() !== SceneName.WorldMap) return;
+    this.showPlaces((event as CustomEvent<PlaceViewRequest>).detail);
+  };
+
+  private showPlaces({ places, staysWhenInSight }: PlaceViewRequest): void {
+    requestFrameOrTimeout(() => {
+      if (staysWhenInSight && !places.some((place) => this.isCoveredOrOffScreen(place))) return;
+      void this.frameOnOpenMap(
+        places.map(({ col, row }) => Position.fromContract({ x: col, y: row })),
+        "show",
+      );
+    });
+  }
+
+  private isCoveredOrOffScreen(place: HexPosition): boolean {
+    const area = openMapArea({ width: window.innerWidth, height: window.innerHeight });
+    return needsReframing([projectHexToScreen(sceneHexOf(place), this.camera)], area);
+  }
+
   private selectAwaitedArmy(): void {
     const request = takeArmySelectRequest();
     if (request) void this.selectRequestedArmy(request);
@@ -1195,6 +1217,18 @@ export default class WorldmapScene extends WarpTravel {
       ({ row }) => {
         const rules = readExpeditionRules(this.game.store, configManager.getActiveGameId());
         return rules ? expeditionDepth(rules, { y: row }) : 0;
+      },
+      (hex) => {
+        const viewer = accountAddress();
+        const { currentBlockTimestamp } = getBlockTimestamp();
+        const spire = expeditionSpireAt(
+          this.game.store,
+          configManager.getActiveGameId(),
+          hex,
+          currentBlockTimestamp,
+          viewer,
+        );
+        return spire !== undefined && isViewerOwner(spire.realm.owner, viewer);
       },
     );
     this.mapSiteManager = new MapSiteManager(
@@ -1723,6 +1757,7 @@ export default class WorldmapScene extends WarpTravel {
     window.addEventListener("minimapZoom", this.minimapZoomHandler as EventListener);
     window.addEventListener(ARMY_SELECT_REQUEST_EVENT, this.armySelectRequestHandler);
     window.addEventListener(LAYER_VIEW_REQUEST_EVENT, this.layerViewRequestHandler);
+    window.addEventListener(PLACE_VIEW_REQUEST_EVENT, this.placeViewRequestHandler);
     window.addEventListener(ORDER_REQUEST_EVENT, this.orderRequestHandler);
     window.addEventListener(DEPLOY_ON_MAP_EVENT, this.deployOnMapHandler);
     this.keyboardOpenedOff = onKeyboardOpened(() => this.frameDeployOverKeyboard());
@@ -2360,6 +2395,8 @@ export default class WorldmapScene extends WarpTravel {
   private refusalToldAt(hexCoords: HexPosition): OrderRefusal | undefined {
     const { army } = this.getHexagonEntity(hexCoords);
     if (army && isAddressEqualToAccount(army.owner)) return undefined;
+    const armyId = this.selectedArmyId();
+    if (armyId !== null && this.isArmysSpire(armyId, hexCoords)) return undefined;
     return this.orderRefusals.get(ActionPaths.posKey(hexCoords, true));
   }
 
@@ -2656,6 +2693,7 @@ export default class WorldmapScene extends WarpTravel {
     if (clickPlan.selection.type === "army") {
       // The plan selects an army only for the viewer who owns it, so a viewer is present here.
       this.onArmySelection(clickPlan.selection.entityId, viewer!);
+      tellArmyPickedOnMap(clickPlan.selection.entityId);
       this.logInteractionDebug("army_selected_via_left_click", {
         entityId: clickPlan.selection.entityId,
         hexCoords,
@@ -7658,6 +7696,7 @@ export default class WorldmapScene extends WarpTravel {
     window.removeEventListener("minimapZoom", this.minimapZoomHandler as EventListener);
     window.removeEventListener(ARMY_SELECT_REQUEST_EVENT, this.armySelectRequestHandler);
     window.removeEventListener(LAYER_VIEW_REQUEST_EVENT, this.layerViewRequestHandler);
+    window.removeEventListener(PLACE_VIEW_REQUEST_EVENT, this.placeViewRequestHandler);
     window.removeEventListener(ORDER_REQUEST_EVENT, this.orderRequestHandler);
     window.removeEventListener(DEPLOY_ON_MAP_EVENT, this.deployOnMapHandler);
     this.keyboardOpenedOff?.();

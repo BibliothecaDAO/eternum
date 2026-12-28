@@ -8,7 +8,7 @@ import { row, text, type UiBox, type UiNode } from "../ui-node";
 import { mapLabelOf } from "./map-label";
 
 const look = hudLook("frontier", false);
-const { disc, opened, refusal, warning } = mapLabelOf(look);
+const { disc, opened, refusal } = mapLabelOf(look);
 const own = look.tone.own;
 
 const boxesIn = (node: UiNode): UiBox[] => (node.kind === "box" ? [node, ...node.children.flatMap(boxesIn)] : []);
@@ -33,12 +33,9 @@ it.each([1, 3, 5])("keeps the words of an opened plate of %i rows off its rim", 
   clear();
 });
 
-it.each([
-  ["warning", warning],
-  ["refusal", refusal],
-])("keeps a long %s inside its pill", (_, pillSaying) => {
-  const said = words.spire.commits;
-  const { surface, clear } = drawPart(look, row([pillSaying(said)]));
+it("keeps a long refusal inside its pill", () => {
+  const said = words.deep.wayDownClosed;
+  const { surface, clear } = drawPart(look, row([refusal(said)]));
   expect(surface.textContent).toContain(said);
   expect(surface.querySelector<HTMLElement>("[data-over-frame]")?.dataset.overFrame).toBeUndefined();
   clear();

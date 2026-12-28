@@ -11,11 +11,12 @@ import {
 import { latticeToWorld } from "../utils/hex-lattice";
 import { inPlaceOf, placePlates, type PlateSpot, type PlateThing, type Rect } from "./map-plate-layout";
 
-const SCREEN: { width: number; height: number; columns: Rect[]; top: number } = {
+const SCREEN: { width: number; height: number; columns: Rect[]; top: number; band: number } = {
   width: 1920,
   height: 1080,
   columns: [],
   top: 56,
+  band: 0,
 };
 const TOKEN = { width: 64, height: 46 };
 const OPEN = { width: 180, height: 78 };
@@ -107,6 +108,23 @@ const expectInPlaceAndClear = (
 };
 
 describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons everywhere, full plate on hover')", () => {
+  it.each([false, true])(
+    "hangs a label from the phone's top band while its thing shows under it (kept: %s)",
+    (keep) => {
+      const screen = { ...SCREEN, width: 390, height: 844, band: 66 };
+      const at = (y: number) => placePlates([thing("spire", 200, y, 1, { keep })], screen).spots.get("spire");
+      expect(at(80)).toMatchObject({ shape: "token", y: 66 });
+      expect(at(300)).toMatchObject({ shape: "token", y: 254 });
+    },
+  );
+
+  it.each([false, true])("stands a label beside the day's dial, never on it nor against it (kept: %s)", (keep) => {
+    const dial = { x: 602, y: 8, width: 76, height: 76 };
+    const screen = { ...SCREEN, width: 1280, height: 720, columns: [dial] };
+    const spot = placePlates([thing("spire", 700, 100, 1, { keep })], screen).spots.get("spire");
+    expect(spot).toMatchObject({ shape: "token", x: 684, y: 54 });
+  });
+
   it("slides a crowded token aside only while its label point stays under it, else draws none", () => {
     // b's place is 50px from a's: slid 24px right it is clear of a, its point still 8px inside its left edge. c shares
     // a's point: no slide keeps it over its own thing and clear of a's token.

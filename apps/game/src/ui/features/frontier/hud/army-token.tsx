@@ -1,3 +1,4 @@
+import { ratePeriod } from "../deep/rate-period";
 import "./army-token.css";
 
 import {
@@ -186,14 +187,14 @@ export const DeepDrain = ({
 }) => {
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const loss = Number(drain.lossPerTick) / RESOURCE_PRECISION;
-  const cadence = formatShortDuration(drain.tickSeconds);
+  const period = ratePeriod(drain.tickSeconds);
   const time = formatDuration(drain.secondsLeft);
-  const line = wordTable.deep.poisonPanel(loss, cadence, time);
+  const line = wordTable.deep.poisonPanel(loss, formatShortDuration(drain.tickSeconds), time);
   const shown = compact
-    ? wordTable.deep.poisonCompact(loss, cadence, time)
+    ? wordTable.deep.poisonCompact(loss, period, time)
     : words
       ? line
-      : wordTable.deep.poisonToken(loss);
+      : wordTable.deep.poisonToken(loss, period);
   const breakdown = words && !compact ? drain.breakdown : undefined;
   return (
     <span
@@ -225,14 +226,14 @@ export const DeepDrain = ({
                 <span className="deep-poison__row">
                   <span>{wordTable.deep.poisonBase}</span>
                   <span>
-                    {wordTable.deep.poisonRate(Number(breakdown.baseLossPerTick) / RESOURCE_PRECISION, cadence)}
+                    {wordTable.deep.poisonRate(Number(breakdown.baseLossPerTick) / RESOURCE_PRECISION, period)}
                   </span>
                 </span>
                 {breakdown.vitriolActive && (
                   <span className="deep-poison__row">
                     <span>{wordTable.deep.poisonVitriol(nativeOathConstants.VITRIOL_TROOPS_PER_TICK)}</span>
                     <span>
-                      {wordTable.deep.poisonRate(Number(breakdown.afterVitriolPerTick) / RESOURCE_PRECISION, cadence)}
+                      {wordTable.deep.poisonRate(Number(breakdown.afterVitriolPerTick) / RESOURCE_PRECISION, period)}
                     </span>
                   </span>
                 )}
@@ -244,14 +245,12 @@ export const DeepDrain = ({
                         breakdown.antidoteReductionTroops,
                       )}
                     </span>
-                    <span>
-                      {wordTable.deep.poisonRate(Number(breakdown.lossPerTick) / RESOURCE_PRECISION, cadence)}
-                    </span>
+                    <span>{wordTable.deep.poisonRate(Number(breakdown.lossPerTick) / RESOURCE_PRECISION, period)}</span>
                   </span>
                 )}
                 <span className="deep-poison__row" data-total="true">
                   <span>{wordTable.deep.poisonTotal}</span>
-                  <span>{wordTable.deep.poisonTotalRate(loss, cadence)}</span>
+                  <span>{wordTable.deep.poisonTotalRate(loss, period)}</span>
                 </span>
               </span>
             )}

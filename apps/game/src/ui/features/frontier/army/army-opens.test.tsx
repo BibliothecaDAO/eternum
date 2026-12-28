@@ -20,6 +20,7 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
 
 const { ActionPaths, ActionType } = await import("@bibliothecadao/eternum");
 const { ORDER_REQUEST_EVENT, readOrderRequest } = await import("@/three/scenes/worldmap-order-request");
+const { tellArmyPickedOnMap } = await import("@/three/scenes/worldmap-army-pick");
 const { takeArmySelectRequest } = await import("@/three/scenes/worldmap-army-select-request");
 const { NativeFactStore } = await import("@bibliothecadao/eternum/game-client");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
@@ -96,6 +97,11 @@ const select = (entityId: number | null) =>
   act(async () =>
     useUIStore.getState().selectOnMap(entityId === null ? null : { kind: "army", entityId, tile: "own" }),
   );
+const pickOnMap = async (entityId: number) => {
+  await select(entityId);
+  await act(async () => tellArmyPickedOnMap(entityId));
+  await act(afterFrameIsDrawn);
+};
 const closePanel = () =>
   act(async () => host.querySelector<HTMLButtonElement>("[data-kit-sheet] button[aria-label='Close']")!.click());
 /** The signed-in owner entered this game to spectate it (`?spectate=true`), as spectator-session latches it. */
@@ -149,7 +155,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
 
   it("stays closed when the map selects the army, which the action row shows with its details a tap away", async () => {
     await renderHud();
-    await select(ARMY);
+    await pickOnMap(ARMY);
     expect(panel()).toBeNull();
     expect(details()).not.toBeNull();
 
@@ -318,11 +324,23 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
 describe("the army's panel on a desktop", () => {
   beforeEach(() => layout(true));
 
-  it("stays closed for a pick on the map, and opens for one press on the army in the dock", async () => {
+  it("opens for the army picked on the map, the camera still, and its close keeps the army picked", async () => {
     await renderHud();
-    await select(ARMY);
+    takeArmySelectRequest();
+    await pickOnMap(ARMY);
+    expect(panel()!.textContent).toContain("Full in");
+    expect(takeArmySelectRequest()).toBeNull();
+
+    await closePanel();
     expect(panel()).toBeNull();
-    await select(null);
+    expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
+
+    await pickOnMap(ARMY);
+    expect(panel()).not.toBeNull();
+  });
+
+  it("opens for one press on the army in the dock", async () => {
+    await renderHud();
     takeArmySelectRequest();
 
     const opens = vi.spyOn(useUIStore.getState(), "closeSelectedTile");
@@ -372,7 +390,7 @@ describe("the army's panel on a desktop", () => {
   it("never opens for a signed-in owner who entered the game to spectate it", async () => {
     await renderHud();
     await spectate();
-    await select(ARMY);
+    await pickOnMap(ARMY);
     expect(panel()).toBeNull();
   });
 

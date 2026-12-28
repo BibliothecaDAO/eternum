@@ -1,5 +1,6 @@
 import {
   configManager,
+  expeditionSpires,
   mapDay,
   getExplorerOwner,
   readDefaultTick,
@@ -36,7 +37,7 @@ export interface MinimapMarker {
   value?: string;
   undefended?: boolean;
 }
-export const gateMarkerKey = (col: number, row: number) => `gate:${col}:${row}`;
+export const placeMarkerKey = (col: number, row: number) => `place:${col}:${row}`;
 const lastDeepMarkers = new WeakMap<NativeFactStore, Map<string, MinimapMarker>>();
 export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
   models: [
@@ -46,6 +47,8 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
     "PlayerEntry",
     "GameRegistry",
     "ExpeditionSite",
+    "ExpeditionSpire",
+    "RealmResearch",
     "SliceRules",
     "SettlementRules",
     "HomeAspect",
@@ -91,6 +94,11 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
         value: category === StructureType.Realm ? String(row.base.level) : undefined,
       });
     }
+    const now = readDefaultTick();
+    for (const { col, row, realm } of now === undefined ? [] : expeditionSpires(store, game, now)) {
+      if (ownership(realm.owner, false) === "own")
+        markers.set(placeMarkerKey(col, row), { name: "spire", owner: "own" });
+    }
     const map = readDeepMap(store, readDefaultTick(), game);
     if (map.status !== "syncing") {
       const visible = new Map<string, MinimapMarker>();
@@ -102,7 +110,7 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
         const rules = store.require("DeepRules", { game_id: game });
         const { spacing } = store.require("SettlementRules", { game_id: game });
         for (const gate of deepGateTiles(rules, map.day, spacing))
-          visible.set(gateMarkerKey(gate.col, gate.row), {
+          visible.set(placeMarkerKey(gate.col, gate.row), {
             name: "portal",
             owner: aspects.has(gate.aspect) ? "own" : "nobody",
           });

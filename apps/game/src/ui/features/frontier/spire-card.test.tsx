@@ -44,15 +44,13 @@ import { nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
 import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useArmyPanelOpens } from "./army/army-opens";
-import { ArmyMapKeys } from "./army/army-map-keys";
-import { sellingFragments } from "@/testing/frontier/fragments-fixture";
-import { DrawnMapKeys } from "@/testing/frontier/drawn-map-keys";
+import { FrontierArmy } from "./army/frontier-army";
+import { screen } from "@/testing/screen";
+import { PLACE_VIEW_REQUEST_EVENT } from "@/three/scenes/worldmap-place-request";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./hud/one-panel";
 import { words } from "@/ui/design-system/kit/words";
 import { deepSpireScenario } from "@/lab/game/deep-scenario";
-import { accountItemHeld } from "@/lab/game/shop-scenario";
-import { armySpent } from "@/lab/game/spire-scenario";
 import { wire } from "@/testing/frontier/facts";
 import { researchedFact, spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 import { SPIRE_ARMY, SPIRE_DAY_NOW, discoveredSpireDay, spireDay as spireFixture } from "./spire-fixture";
@@ -68,13 +66,15 @@ const spireDay = (options?: Parameters<typeof spireFixture>[0]) => {
   return day;
 };
 
-/** The HUD's selection card, as both layouts mount it, with Research's door recorded. */
 const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111") => {
   useAccountStore.setState({ account: { address: viewer } as never });
   const enter = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
   const research = vi.fn();
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
-  const Hud = () => useSelectionCard({ realm, onResearch: research })?.sheet ?? null;
+  const Hud = () =>
+    useSelectionCard({ realm, onResearch: research })?.sheet ?? (
+      <FrontierArmy realm={realm} onClose={() => undefined} />
+    );
   const host = document.createElement("div");
   const root = createRoot(host);
   act(() =>
@@ -84,13 +84,11 @@ const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111"
         account={{ address: viewer } as never}
       >
         <DrawnSheet />
-        <DrawnMapKeys />
-        <ArmyMapKeys realm={realm} />
         <Hud />
       </GameProvider>,
     ),
   );
-  const key = () => host.querySelector<HTMLElement>('[data-map-key="spire"]');
+  const wayDown = () => host.querySelector<HTMLElement>("[data-way-down]");
   const sheet = () => host.querySelector("[data-kit-sheet]");
   /** Each depth the card lists: its name, its line (the cost, or why not) and whether Enter takes it. */
   const depths = () =>
@@ -107,17 +105,21 @@ const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111"
     await act(async () => button!.click());
   };
   const answered = () => act(async () => vi.advanceTimersByTime(500));
-  return { answered, host, key, sheet, depths, press, enter, research, unmount: () => act(() => root.unmount()) };
+  return { answered, host, wayDown, sheet, depths, press, enter, research, unmount: () => act(() => root.unmount()) };
 };
 
 /** A tap on the spire with the army selected: the map keeps the army and selects the spire's tile for it. */
 const tapSpireWithArmy = (spire: { col: number; row: number }) =>
   act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: spire }));
 
-beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
+beforeEach(() => {
+  screen(true);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+});
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   spatialTiles.current = [];
   waitForAction.mockReset();
   waitForAction.mockResolvedValue({ hash: "0x1", block: 9, status: "SUCCEEDED" });
@@ -149,8 +151,6 @@ describe("a realm's spire, from the player's path", () => {
           {surface && <section data-kit-sheet aria-label={surface} />}
           {armyPanel && <section data-kit-sheet aria-label="army" />}
           {showsCard && card?.sheet}
-          <DrawnMapKeys />
-          <ArmyMapKeys realm={realm} />
         </>
       );
     };
@@ -181,34 +181,6 @@ describe("a realm's spire, from the player's path", () => {
       },
     };
   };
-
-  it.each(["desktop", "phone"] as const)(
-    "shows no reveal odds on a %s, and its key once the army stands at its found spire",
-    (layout) => {
-      const { store } = discoveredSpireDay(0);
-      setBlockTimestampSource(() => NOW);
-      useBlockTimestampStore.setState({ currentBlockTimestamp: NOW, currentDefaultTick: NOW });
-      const key = { game_id: 1, structure_id: 7, epoch: 0, depth: 0 };
-      const found = store.require("ExpeditionSpire", key);
-      const wireKey = store.wireKeyOf("ExpeditionSpire", key)!;
-      store.applyFacts([{ model: "ExpeditionSpire", key: wireKey, value: { ...found, reveals: 3, location: null } }]);
-      const hud = renderLayoutHud(store, layout);
-      try {
-        act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: "own" }));
-        expect(hud.host.querySelector("[data-map-key]")).toBeNull();
-        act(() => store.applyFacts([{ model: "ExpeditionSpire", key: wireKey, value: found }]));
-        const button = hud.host.querySelector("button")!;
-        expect(button.textContent).toBe(words.spire.enterLayer(layerName(1)));
-        const mapKey = hud.host.querySelector("[data-map-key]")!;
-        const takesAFinger = [mapKey, ...mapKey.querySelectorAll<HTMLElement>("*")].filter(
-          (each) => (each as HTMLElement).style.pointerEvents === "auto",
-        );
-        expect(takesAFinger).toEqual([button]);
-      } finally {
-        hud.unmount();
-      }
-    },
-  );
 
   /** The camp the army cleared, on the tile it stands on: the site's row with its receipt, as clear_site leaves it. */
   const clearedCampUnder = (store: ReturnType<typeof spireDay>["store"], tile: { col: number; row: number }) =>
@@ -256,18 +228,6 @@ describe("a realm's spire, from the player's path", () => {
             hud.unmount();
           }
         });
-
-      it("stands no key for an army away from its spire", () => {
-        const { store } = spireDay({ standing: "away" });
-        const hud = renderLayoutHud(store, layout);
-        try {
-          act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: "own" }));
-          expect(hud.sheets()).toEqual(["army"]);
-          expect(hud.host.querySelector("[data-map-key]")).toBeNull();
-        } finally {
-          hud.unmount();
-        }
-      });
     },
   );
 });
@@ -284,23 +244,16 @@ describe("discovered expedition Spires", () => {
       const title = depth === 0 ? "Veil" : "Hollow";
       tapSpireWithArmy(spire);
       expect(hud.depths()).toEqual([expect.objectContaining({ depth: title, enabled: true })]);
-      expect(hud.key()).toBeNull();
+      expect(hud.wayDown()).toBeNull();
       await hud.press(words.close);
       expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
-      expect(hud.sheet()).toBeNull();
-      expect(hud.key()?.dataset.spireDepth).toBe(title);
-      expect(hud.key()?.textContent).toContain(words.spire.cannotComeBack);
+      expect(hud.wayDown()?.dataset.wayDown).toBe(title);
+      expect(hud.wayDown()?.textContent).toBe(words.spire.cannotComeBack);
       expect(armyRealmSpire(store, 1, ARMY, NOW)).toMatchObject({ ...spire, targetDepth: depth + 1 });
-      const enterLayer = words.spire.enterLayer(title);
-      await hud.press(enterLayer);
-      expect(hud.host.querySelector("[data-spire-commitment]")?.textContent).toBe(words.spire.commits);
-      await hud.press(enterLayer);
+      await hud.press(words.spire.enterLayer(title));
       expect(hud.enter).not.toHaveBeenCalled();
-      act(() => document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
-      expect(hud.host.querySelector("[data-spire-commitment]")).toBeNull();
-      await hud.press(enterLayer);
       await hud.answered();
-      await hud.press(enterLayer);
+      await hud.press(words.spire.enterLayer(title));
       expect(hud.enter).toHaveBeenCalledTimes(1);
       expect(hud.enter).toHaveBeenCalledWith(expect.objectContaining({ explorerId: ARMY, depth: depth + 1 }));
     } finally {
@@ -357,7 +310,7 @@ it.each(["grown", "unopened", "settling"] as const)("sends Enter to the Deep whe
       },
     ]);
     const aspect = store.require("HomeAspect", { game_id: 1, home: 7 }).aspect;
-    const gateLine = words.deep.todayGate(aspectName(aspect));
+    const gateLine = words.deep.landing(aspectName(aspect));
     if (variant === "unopened") expect(hud.host.textContent).not.toContain(gateLine);
     else expect(hud.host.textContent).toContain(gateLine);
     await hud.press(words.spire.enterLayer(depth));
@@ -394,28 +347,74 @@ it("keeps the way down closed until the Aspect's Deep Shadow of the day is beate
   }
 });
 
-it("stands one key at a tired army beside its Spire: Enter while the way is open, its Refill while it is closed", () => {
+it("offers the way down in the army's panel only while it is open", () => {
   const { store, startsAt } = deepSpireScenario("grown");
   const { tick_config } = store.require("SliceRules", { game_id: 1 });
   const now = startsAt + Number(tick_config.armies_tick_in_seconds);
   setBlockTimestampSource(() => now);
   useBlockTimestampStore.setState({ currentBlockTimestamp: now, currentDefaultTick: now });
-  const { amount } = store.require("RealmSlot", { game_id: 1, structure_id: 7, slot: 0 }).stamina;
   const beaten = store.require("DeepShadow", { game_id: 1, aspect: 1, day: 1n });
   const key = store.wireKeyOf("DeepShadow", beaten)!;
-  store.applyFacts([
-    ...sellingFragments(store),
-    accountItemHeld("0x111", "StaminaRefill", 5),
-    armySpent(store, BigInt(ARMY), amount, now),
-  ] as never);
   const hud = renderHud(store);
-  const keys = () => [...hud.host.querySelectorAll("button")].map((button) => button.textContent);
   try {
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
-    expect(keys()).toEqual([words.spire.enterLayer(layerName(3))]);
+    expect(hud.wayDown()?.dataset.wayDown).toBe(layerName(3));
     act(() => store.applyFacts([{ model: "DeepShadow", key, value: wire({ ...beaten, beaten: false }) }]));
-    expect(keys()).toEqual([words.shop.itemShort("StaminaRefill", 5)]);
+    expect(hud.wayDown()).toBeNull();
+    expect(hud.host.querySelector(`button[aria-label="${words.spire.show}"]`)).toBeNull();
   } finally {
+    hud.unmount();
+  }
+});
+
+it("never enters on a press meant for Show Spire, the army just come beside it", async () => {
+  const { store, spire } = discoveredSpireDay(0);
+  setBlockTimestampSource(() => NOW);
+  useBlockTimestampStore.setState({ currentBlockTimestamp: NOW, currentDefaultTick: NOW });
+  const beside = store.entityOccupancy(1, ARMY)!;
+  const standAt = (hex: { col: number; row: number }, key: string) =>
+    store.applyFacts([
+      { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", store.entityOccupancy(1, ARMY)!)!, value: null },
+      { model: "TileOccupancy", key, value: wire({ ...beside, ...hex }) },
+    ] as never);
+  standAt({ col: spire.col + 3, row: spire.row }, "0x5f3a");
+  const hud = renderHud(store);
+  try {
+    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
+    await hud.answered();
+    act(() => standAt({ col: beside.col, row: beside.row }, "0x5f3b"));
+    await hud.press(words.spire.enterLayer(layerName(1)));
+    expect(hud.enter).not.toHaveBeenCalled();
+    await hud.answered();
+    await hud.press(words.spire.enterLayer(layerName(1)));
+    expect(hud.enter).toHaveBeenCalledOnce();
+  } finally {
+    hud.unmount();
+  }
+});
+
+it("shows an army away from its Spire where it stands, and keeps the army picked", async () => {
+  const { store, spire } = discoveredSpireDay(0);
+  const occupancy = store.entityOccupancy(1, ARMY)!;
+  store.applyFacts([
+    { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", occupancy)!, value: null },
+    { model: "TileOccupancy", key: "0x5f3a", value: wire({ ...occupancy, col: spire.col + 3, row: spire.row }) },
+  ] as never);
+  setBlockTimestampSource(() => NOW);
+  useBlockTimestampStore.setState({ currentBlockTimestamp: NOW, currentDefaultTick: NOW });
+  const hud = renderHud(store);
+  const shown = vi.fn();
+  const heard = (event: Event) => shown((event as CustomEvent).detail);
+  window.addEventListener(PLACE_VIEW_REQUEST_EVENT, heard);
+  try {
+    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
+    expect(hud.wayDown()).toBeNull();
+    await hud.press(words.spire.show);
+    expect(shown.mock.calls).toEqual([[{ places: [{ col: spire.col, row: spire.row }], staysWhenInSight: false }]]);
+    expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
+    expect(hud.enter).not.toHaveBeenCalled();
+  } finally {
+    window.removeEventListener(PLACE_VIEW_REQUEST_EVENT, heard);
     hud.unmount();
   }
 });
@@ -486,7 +485,7 @@ it("surfaces the settling refusal inside the Spire card and keeps it open for re
     await act(async () => vi.advanceTimersByTime(500));
     await act(async () => enterButton()!.click());
     expect([...host.querySelectorAll("[data-kit-sheet]")].map((sheet) => sheet.getAttribute("aria-label"))).toEqual([
-      words.spire.title,
+      words.spire.leadsTo(layerName(3)),
     ]);
     expect(host.querySelector('[role="alert"]')?.textContent).toBe(sharedWords.revert.deepSettling);
     expect(enterButton()?.disabled).toBe(false);

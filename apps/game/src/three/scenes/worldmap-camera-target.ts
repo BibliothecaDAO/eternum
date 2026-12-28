@@ -25,7 +25,6 @@ export type CameraNavigation =
   | "minimap"
   /** Tab and the structure cycle keys. */
   | "shortcut"
-  /** A HUD control that shows an army, in sight or not: the Armies list, the dock, Next up, idle armies, a coach step. */
   | "show"
   /** The renderer's dev tools. */
   | "dev-tools"
