@@ -24,6 +24,7 @@ import {
   buildingOpensAtLevel,
   BuildingType,
   formatCharge,
+  formatRate,
   FRONTIER_BUILDING_TYPES,
   rankName,
   RealmLevels,
@@ -410,7 +411,7 @@ describe("the build sheet", () => {
     const gainOf = (place: BuildingType) =>
       store.require("NatureRules", { game_id: 1 }).gains.find((gain) => gain.place === place)!;
     const pond = gainOf(BuildingType.Pond);
-    const boost = (sheet: ReturnType<typeof open>) => sheet.host.querySelector("[data-build-boost]")?.textContent;
+    const boost = (sheet: ReturnType<typeof open>) => sheet.host.querySelector("[data-build-here]")?.textContent;
     const pickIn = (sheet: ReturnType<typeof open>, category: BuildingType) =>
       act(() => sheet.card(buildingName(category, true)).click());
 
@@ -418,19 +419,20 @@ describe("the build sheet", () => {
     pickIn(bare, pond.building);
     expect(boost(bare)).toBeUndefined();
     pickIn(bare, BuildingType.Pond);
-    expect(boost(bare)).toBe(words.plotGives(`${pond.gain_bps / 100}%`, 0));
+    expect(boost(bare)).toBe(words.places.givesNone);
     bare.close();
 
     store.applyFacts([stand(12, 10, pond.building)] as never);
     const beside = open(store, realm);
     pickIn(beside, BuildingType.Pond);
-    expect(boost(beside)).toBe(words.plotGives(`${pond.gain_bps / 100}%`, 1));
+    expect(boost(beside)).toBe(words.places.gives(1));
     beside.close();
 
     store.applyFacts([stand(12, 10, BuildingType.Pond)] as never);
     const watered = open(store, realm);
     pickIn(watered, pond.building);
-    expect(boost(watered)).toBe(words.plotGets(`${pond.gain_bps / 100}%`));
+    const farm = store.require("ResourceRule", { game_id: 1, resource_type: ResourcesIds.Wheat }).realm_rate;
+    expect(boost(watered)).toBe(words.places.nearby(formatRate((Number(farm) / 1e9) * (pond.gain_bps / 10_000))));
     watered.close();
   });
 
@@ -540,8 +542,10 @@ describe("the build sheet", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, atKingdom(realm));
     expect(tipOf(sheet.card("Farm"))).toMatch(/^Farm: Wheat \+[\d,.]+\/(?:s|min)$/);
-    expect(tipOf(sheet.card("Pond"))).toBe(`Pond: ${words.raisesBeside("15%", [words.productionBuilding])}`);
-    expect(tipOf(sheet.card("Orchard"))).toBe(`Orchard: ${words.raisesBeside("30%", ["Farm"])}`);
+    expect(tipOf(sheet.card("Pond"))).toBe(`Pond: ${words.raisesBeside("+5%", ["Farm"], "+2.5%")}`);
+    expect(tipOf(sheet.card("Garden"))).toBe(
+      `Garden: ${words.raisesBeside("+10%", [words.productionBuilding], "+5%")}`,
+    );
     // No Farm stands on the board yet (the fixture's wheat comes with the realm): its price is its base.
     expect(document.querySelector("[data-price-raised]")).toBeNull();
     const base = sheet.card("Farm").querySelector("[data-build-price]")!.textContent;

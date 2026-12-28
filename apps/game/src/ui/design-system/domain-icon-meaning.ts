@@ -186,6 +186,7 @@ const BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {
   [BuildingType.Orchard]: "orchard",
   [BuildingType.Grove]: "grove",
   [BuildingType.Pasture]: "pasture",
+  [BuildingType.Tavern]: "camp",
 };
 
 const FRONTIER_BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {

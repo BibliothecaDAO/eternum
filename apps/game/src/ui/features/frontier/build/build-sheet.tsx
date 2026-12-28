@@ -15,12 +15,13 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { buildRefusal, type StockOf } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/construction/send-building";
-import { DEEP_PAYOUT_MODELS, getRealmInfo, readPlotBoost } from "@bibliothecadao/eternum";
+import { DEEP_PAYOUT_MODELS, getRealmInfo, readPlaceRules } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, formatAmount, formatRate, type HexPosition } from "@bibliothecadao/types";
 import { useEffect, useMemo, useState } from "react";
 
 import { realmWait } from "@/ui/design-system/kit/reasons";
+import { isNaturePlace } from "@/three/structures/nature-joins";
 import { HEX_EDGES } from "@/three/structures/nature-kit";
 import { realmStock } from "../hud/army-order";
 
@@ -29,7 +30,9 @@ import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
-import type { BuildTile } from "./build-screen";
+import type { BuildTile, PlotLines } from "./build-screen";
+import { placeTastes } from "./place-gain";
+import { type PlotEffect, readPlotEffect } from "./plot-effect";
 import { BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
 import { useTurnKey } from "./turn-key";
@@ -49,7 +52,6 @@ const BUILD_MODELS = [
   "BoardRules",
   "NatureRules",
   "PlaceRules",
-  "PlaceDay",
 ] as const;
 
 export const BuildSheet = ({
@@ -79,7 +81,8 @@ export const BuildSheet = ({
   const option = options?.find((candidate) => candidate.category === wanted);
   const sending = sent !== undefined;
   const [turned, setTurned] = useState(0);
-  const turns = option !== undefined && !isPlaceBuilding(option.category);
+  const rules = readPlaceRules(facts.store, realm.game_id);
+  const turns = option !== undefined && !isNaturePlace(option.category);
   const facing = turns ? (sent?.facing ?? turned) : 0;
   const turn = turns && !sending ? () => setTurned((facing + 1) % HEX_EDGES) : undefined;
   useTurnKey(turn);
@@ -89,7 +92,12 @@ export const BuildSheet = ({
     () => getRealmInfo(safeInteger(realm.entity_id), facts.store, names.text),
     [realm.entity_id, facts, names],
   );
-  useBuildingGhost(option?.category, [plot], facing);
+  const effect = useMemo(
+    () =>
+      option && readPlotEffect(facts.store, realm, { col: plot.col, row: plot.row, category: option.category }, tick),
+    [facts, realm, plot.col, plot.row, option?.category, tick],
+  );
+  useBuildingGhost(option && { type: option.category, plots: [plot], facing, effect: effect?.ghost });
 
   // Until the realm's research is known, no building's tier or price is.
   if (!options) return null;
@@ -136,13 +144,21 @@ export const BuildSheet = ({
       onChoose={(key) => setPicked(Number(key) as BuildingType)}
       refusal={option && standing(option)}
       sending={sending}
-      boost={option && readPlotBoost(facts.store, realm, plot, option.category, tick)}
+      here={effect && option && plotLines(effect, placeTastes(rules, option.category))}
       onTurn={turn}
       onBuild={() => option && void build(option)}
       onClose={onClose}
     />
   );
 };
+
+const plotLines = ({ makes, spotBps, ghost }: PlotEffect, tastes: PlotLines["tastes"]): PlotLines => ({
+  makes: makes && formatRate(makes.perSecond),
+  nearby: makes && makes.fromPlaces > 0 ? formatRate(makes.fromPlaces) : undefined,
+  helps: tastes && ghost.helped.length,
+  spotBps,
+  tastes,
+});
 
 const optionPrices = (option: BuildOption): Price[] =>
   option.cost.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount }));

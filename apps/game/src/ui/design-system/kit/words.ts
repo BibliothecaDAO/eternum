@@ -742,15 +742,23 @@ const priceRaised = (standing: string) => `Price rises per copy built: ${standin
 const makes = (noun: string, rate: string) => `${noun} ${rate}`;
 const MAKES_NOTHING_YET = "Makes nothing yet";
 const PRODUCTION_BUILDING = "production building";
-const raisesBeside = (percent: string, targets: readonly string[]) =>
-  `+${percent} base output to every ${new Intl.ListFormat("en").format(targets)} beside it`;
+const listed = (names: readonly string[]) => new Intl.ListFormat("en").format(names);
+const raisesBeside = (percent: string, targets: readonly string[], far: string | undefined) =>
+  `${percent} to every ${listed(targets)} beside it${far === undefined ? "" : `, ${far} two tiles away`}`;
 const TURN = "Turn";
 const TURN_BUILDING = "Turn the building";
-const plotGets = (percent: string) => `+${percent} base output here`;
-const plotGives = (percent: string, buildings: number) =>
-  buildings === 0
-    ? "No building beside it to boost"
-    : `+${percent} base output to ${formatCount(buildings, { one: "building", other: "buildings" })}`;
+const places = {
+  nearby: (rate: string) => `${rate} from places near it`,
+  gives: (buildings: number) => `Helps ${formatCount(buildings, { one: "building", other: "buildings" })}`,
+  givesNone: "No building near it to help",
+  strength: "Strength now",
+  goodSpot: (percent: string) => `Good spot: ${percent}`,
+  badSpot: "Bad spot: nothing extra",
+  likes: (names: readonly string[]) => `Likes: ${names.join(", ")}`,
+  dislikes: (names: readonly string[]) => `Dislikes: ${names.join(", ")}`,
+  castle: "Castle",
+  outerWall: "Outer wall",
+};
 
 /** A map plate's words: a thing with no guard, the troops on their way to one. */
 const UNDEFENDED = "Undefended";
@@ -3544,8 +3552,7 @@ const en = {
   raisesBeside: raisesBeside,
   turn: TURN,
   turnBuilding: TURN_BUILDING,
-  plotGets,
-  plotGives,
+  places,
   undefended: UNDEFENDED,
   slotAdd: SLOT_ADD,
   slotEmpty: SLOT_EMPTY,

@@ -27,15 +27,16 @@ describe("Frontier's build options", () => {
     expect((options.get(BuildingType.ResourceLabor)?.effect as { perHour: number }).perHour).toBeCloseTo(50, 0);
     expect(options.get(BuildingType.Pond)?.effect).toEqual({
       kind: "raises",
-      line: words.raisesBeside("15%", [words.productionBuilding]),
+      line: words.raisesBeside("+5%", ["Farm"], "+2.5%"),
     });
     expect(options.get(BuildingType.Pasture)?.effect).toEqual({
       kind: "raises",
       line: words.raisesBeside(
-        "30%",
+        "+5%",
         [BuildingType.ResourceKnightT1, BuildingType.ResourceArcherT1, BuildingType.ScoutsLodge].map((category) =>
           buildingName(category),
         ),
+        "+2.5%",
       ),
     });
     const half = Number(store.require("BoardRules", { game_id: 1 }).settlement_resource_cap) / 2;

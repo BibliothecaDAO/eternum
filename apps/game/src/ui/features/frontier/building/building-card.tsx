@@ -6,11 +6,13 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { requireActiveGameClient } from "@/sync/active-game-client";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
-import { outputResearchOf, ResourceManager } from "@bibliothecadao/eternum";
+import { outputResearchOf, readPlaceRules, ResourceManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 
 import { buildingIcon, buildingName } from "../build/building-names";
+import { readStanding } from "../build/plot-effect";
+import { placeTastes } from "../build/place-gain";
 import { buildingsMake, standingBuildings } from "../production/store-makers";
 import { FRONTIER_STORES, madeStore } from "../stores";
 import { useBaneCut } from "../day/bane-mark";
@@ -37,7 +39,7 @@ export const BuildingCard = ({
 }) => {
   const { setup } = useGame();
   const tick = useCurrentDefaultTick();
-  useNativeRevision(["Building", "RealmResearch"]);
+  useNativeRevision(["Building", "PlaceRules", "RealmResearch"]);
   const ordersAllowed = useUIStore(canIssueOrders);
   const tree = useResearchTree(realm);
   const actions = useResearchActions(realm, onResearchPage);
@@ -51,6 +53,9 @@ export const BuildingCard = ({
     onResearch: () => node && actions.research(node, null),
     removal,
   };
+  const plot = { col: building.innerCol, row: building.innerRow, category: building.category };
+  const { fromPlaces, strengthBps, helps } = readStanding(setup.store, realm, plot, tick);
+  const tastes = placeTastes(readPlaceRules(setup.store, realm.game_id), building.category);
   const troopCategory = troopForBuilding(building.category);
   const troop = troopCategory
     ? { category: troopCategory, figures: troopFigures(setup.store, realm.game_id) }
@@ -61,6 +66,8 @@ export const BuildingCard = ({
       icon={buildingIcon(building.category)}
       standing={standingBuildings(setup.store, safeInteger(realm.entity_id), building.category)}
       makes={cardMakes(buildingsMake(setup.store, realm, building.category, tick))}
+      nearby={fromPlaces ? formatRate(fromPlaces) : undefined}
+      place={tastes && { strengthBps, helps, tastes }}
       troop={troop}
       node={node}
       orders={ordersAllowed ? orders : undefined}

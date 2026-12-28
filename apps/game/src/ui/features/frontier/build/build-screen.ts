@@ -13,7 +13,8 @@ import { type BaneCut, cutFigure } from "../frame/bane-cut";
 import { pricesOf } from "../sites/site-card-screen";
 import { verbFoot } from "../verb-foot";
 import type { BuildGroup } from "./build-options";
-import type { PlotBoost } from "@bibliothecadao/eternum";
+import { tastesLines } from "./place-lines";
+import { formatBps, type PlaceTastes } from "./place-gain";
 
 export interface BuildTile {
   key: string;
@@ -34,6 +35,14 @@ export interface BuildTile {
     | { kind: "level"; level: number; prices: readonly Price[] };
 }
 
+export interface PlotLines {
+  makes?: string;
+  nearby?: string;
+  helps?: number;
+  spotBps?: number;
+  tastes?: PlaceTastes;
+}
+
 export interface BuildScreen {
   tiles: readonly BuildTile[];
   chosen: string | undefined;
@@ -42,7 +51,7 @@ export interface BuildScreen {
   refusal: Refusal | undefined;
   sending: boolean;
   onChoose: (key: string) => void;
-  boost?: PlotBoost;
+  here?: PlotLines;
   onTurn?: () => void;
   onBuild: () => void;
   onClose: () => void;
@@ -205,15 +214,19 @@ const madeRate = (
 const chosenNote = (
   tile: BuildTile,
   costOrRefusal: UiBox,
-  { bane, boost }: Pick<BuildScreen, "bane" | "boost">,
+  { bane, here }: Pick<BuildScreen, "bane" | "here">,
   look: HudLook,
 ): UiBox => {
   const { type, tone } = look;
   return column(
     [
       text(tile.name, type.strong, tone.ink),
-      whatItDoes(tile, bane, look),
-      boost && plotBoost(boost, look),
+      whatItDoes(
+        here?.makes && tile.makes ? { ...tile, makes: { ...tile.makes, rate: here.makes } } : tile,
+        bane,
+        look,
+      ),
+      ...(here ? plotLines(here, look) : []),
       tile.standing.kind === "price" &&
         tile.standing.raised !== undefined &&
         text(tile.standing.raised, type.label, tone.warn, { shrink: true }),
@@ -223,17 +236,24 @@ const chosenNote = (
   );
 };
 
-const plotBoost = (boost: PlotBoost, { type, tone }: HudLook): UiNode => {
-  const wasted = boost.kind === "gives" && boost.buildings === 0;
-  return text(boostLine(boost), type.label, wasted ? tone.warn : tone.good, {
-    shrink: true,
-    element: { tag: "span", attributes: { "data-build-boost": boost.kind } },
-  });
-};
-
-const boostLine = (boost: PlotBoost): string => {
-  const percent = `${boost.bps / 100}%`;
-  return boost.kind === "gets" ? words.plotGets(percent) : words.plotGives(percent, boost.buildings);
+const plotLines = ({ nearby, helps, spotBps, tastes }: PlotLines, look: HudLook): (UiNode | undefined)[] => {
+  const { type, tone } = look;
+  const line = (said: string, tint: typeof tone.good, key: string) =>
+    text(said, type.label, tint, { shrink: true, element: { tag: "span", attributes: { "data-build-here": key } } });
+  return [
+    nearby === undefined ? undefined : line(words.places.nearby(nearby), tone.good, "nearby"),
+    helps === undefined
+      ? undefined
+      : helps === 0
+        ? line(words.places.givesNone, tone.warn, "helps")
+        : line(words.places.gives(helps), tone.good, "helps"),
+    spotBps === undefined || spotBps === 0
+      ? undefined
+      : spotBps > 0
+        ? line(words.places.goodSpot(formatBps(spotBps)), tone.good, "spot")
+        : line(words.places.badSpot, tone.bad, "spot"),
+    ...(tastes ? tastesLines(tastes, look) : []),
+  ];
 };
 
 const raisedMark = (raised: string, { type, tone }: HudLook): UiNode =>

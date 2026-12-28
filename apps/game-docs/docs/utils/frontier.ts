@@ -291,15 +291,17 @@ const copyCostsTable = [...copyCostGroups.entries()]
   )
   .join("\n");
 
+const { farBps, copyBps, likings } = frontierPreset.placeRules!;
+const placeRules = {
+  gains: frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
+  far_bps: farBps,
+  copy_bps: copyBps,
+  likings: likings.map(({ stepBps, ...row }) => ({ ...row, step_bps: stepBps })),
+};
+
 const buildingMakes = (id: BuildingType): string => {
   const produced = getProducedResource(id);
-  if (produced === undefined)
-    return (
-      placeGainLine(
-        frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
-        id,
-      ) ?? words.makesNothingYet
-    );
+  if (produced === undefined) return placeGainLine(placeRules, id) ?? words.makesNothingYet;
   const troop = troopOfResource(produced);
   return troop ? sharedWords.frontierTroopNames[troop.troopType].other : resourceName(produced, true);
 };

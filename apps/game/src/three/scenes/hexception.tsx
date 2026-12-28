@@ -164,7 +164,8 @@ import { localCameraMaxDistance } from "./local-camera-reach";
 import { SelectedHexManager } from "../managers/selected-hex-manager";
 import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
-import { hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
+import { ghostFace, hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
+import type { PreviewBuilding } from "@/hooks/store/use-build-mode-store";
 import { type WordsFace, WorldWords } from "../world-words";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { words } from "@/ui/design-system/kit/words";
@@ -261,6 +262,7 @@ const releaseGridMatrices = (terrainMatricesByBiome: Record<BiomeType | "Empty" 
 };
 
 const HOVERED_BUILDING = "hovered-building";
+const GHOST = "ghost";
 const pausedKey = ({ col, row }: HexPosition): string => `paused:${col},${row}`;
 
 const isSamePlot = (one: HexPosition, other: HexPosition): boolean => one.col === other.col && one.row === other.row;
@@ -415,6 +417,7 @@ export default class HexceptionScene extends HexagonScene {
                 turnY: buildingTurnY(building.facing),
               })),
             );
+            this.showGhostEffect(building);
             this.renderPlotLights();
           } else {
             this.interactiveHexManager.setAuraVisibility(true);
@@ -608,6 +611,7 @@ export default class HexceptionScene extends HexagonScene {
   private clearBuildingMode() {
     this.pinnedPlots = [];
     this.buildingPreview?.clearPreviewBuilding();
+    this.showGhostEffect(null);
     this.renderPlotLights();
     this.state.setPreviewBuilding(null);
   }
@@ -1010,6 +1014,13 @@ export default class HexceptionScene extends HexagonScene {
 
   private clearHoverLabel(): void {
     this.words.drop(HOVERED_BUILDING);
+  }
+
+  private showGhostEffect(ghost: PreviewBuilding | null): void {
+    const [plot] = ghost?.plots ?? [];
+    this.highlightHexManager.showNeighbours(plot, ghost?.effect);
+    if (plot === undefined || !ghost?.effect?.figures.length) return this.words.drop(GHOST);
+    this.sayOverPlot(GHOST, this.interactiveHexManager.surfacePosition(plot), ghostFace(ghost.effect.figures));
   }
 
   private sayOverPlot(key: string, plot: Vector3, face: WordsFace): void {

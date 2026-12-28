@@ -4,14 +4,16 @@ import {
   buildingOutputLevel,
   doctrineBps,
   getBuildingQuantity,
-  readBoard,
-  type PlacesAround,
   placesAround,
+  placesGain,
   readBoonPercentAt,
+  readPlaceRules,
+  readRealmBoard,
+  type RealmBoard,
+  type StandingPlot,
 } from "@bibliothecadao/eternum";
-import { playsToday, safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
-  BUILDINGS_CENTER,
   BuildingType,
   castleLaborScale,
   formatCount,
@@ -53,9 +55,6 @@ export const buildingsMake = (
   return { resource, perSecond };
 };
 
-const plotKey = ({ col, row }: { col: number; row: number }) => `${col},${row}`;
-const CASTLE_PLOT = plotKey({ col: BUILDINGS_CENTER[0]!, row: BUILDINGS_CENTER[1]! });
-
 const standingRate = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],
@@ -63,17 +62,27 @@ const standingRate = (
   now: number,
 ): number | undefined => {
   const category = storeBuilding(madeStore(resource));
-  const board = readBoard(store, realm);
-  const standing = [...board.values()].filter((plot) => plot.category === category && plotKey(plot) !== CASTLE_PLOT);
+  const board = readRealmBoard(store, realm);
+  const standing = board.plots.filter((plot) => plot.category === category);
   if (standing.length !== standingBuildings(store, safeInteger(realm.entity_id), category)) return undefined;
-  const { gains } = store.require("NatureRules", { game_id: realm.game_id });
-  const rates = standing.map((plot) =>
-    buildingRate(store, realm, resource, now, placesAround(gains, board.values(), plot)),
-  );
+  const rates = standing.map((plot) => plotRate(store, realm, board, plot, resource, now));
   return rates.reduce<number | undefined>(
     (sum, rate) => (sum === undefined || rate === undefined ? undefined : sum + rate),
     0,
   );
+};
+
+export const plotRate = (
+  store: NativeFactStore,
+  realm: NativeRows["Structure"],
+  board: RealmBoard,
+  plot: StandingPlot,
+  resource: MadeResource,
+  now: number,
+): number | undefined => {
+  const rules = readPlaceRules(store, realm.game_id);
+  const gains = placesAround(rules, board, plot).map((around) => placesGain(rules, around));
+  return buildingRate(store, realm, resource, now, gains);
 };
 
 export const buildingRate = (
@@ -81,17 +90,15 @@ export const buildingRate = (
   realm: NativeRows["Structure"],
   resource: MadeResource,
   now: number,
-  around: readonly PlacesAround[] = [],
+  placeGains: readonly number[] = [],
 ): number | undefined => {
   const category = storeBuilding(madeStore(resource));
   const level = buildingOutputLevel(store, realm.game_id, realm.entity_id, category);
   const percent = readBoonPercentAt(store, realm.game_id, realm.entity_id, now, "Worker");
   const doctrine = doctrineBps(store, realm.game_id, realm.entity_id, category);
   if (level === undefined || percent === undefined || doctrine === undefined) return undefined;
-  const { total, perPlay } = buildingOutput(store, realm, category, { level, around });
-  const plays = playsToday(store, realm, now);
-  const played = perPlay.reduce((sum, { place, rate }) => sum + rate * plays(place), 0);
-  return ((total + played) * (doctrine + percent * 100)) / 10_000;
+  const { total } = buildingOutput(store, realm, category, { level, placeGains });
+  return (total * (doctrine + percent * 100)) / 10_000;
 };
 
 /**

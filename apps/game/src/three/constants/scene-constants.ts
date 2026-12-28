@@ -150,6 +150,7 @@ export const buildingModelPaths = () => {
       [BuildingType.Orchard]: frontierPaintedBuildingPath(BuildingType.Orchard)!,
       [BuildingType.Grove]: frontierPaintedBuildingPath(BuildingType.Grove)!,
       [BuildingType.Pasture]: frontierPaintedBuildingPath(BuildingType.Pasture)!,
+      [BuildingType.Tavern]: frontierPaintedBuildingPath(BuildingType.Tavern)!,
     },
     [BUILDINGS_GROUPS.RESOURCES_MINING]: {
       [ResourceMiningTypes.Forge]: BUILDINGS_MODELS_PATH + BuildingFilenames.Forge,

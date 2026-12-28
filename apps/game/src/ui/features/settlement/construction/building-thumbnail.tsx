@@ -57,6 +57,7 @@ const BUILDING_IMAGES_PATH = {
   [BuildingType.Orchard]: `${BUILD_IMAGES_PREFIX}orchard.png`,
   [BuildingType.Grove]: `${BUILD_IMAGES_PREFIX}grove.png`,
   [BuildingType.Pasture]: `${BUILD_IMAGES_PREFIX}pasture.png`,
+  [BuildingType.Tavern]: `${BUILD_IMAGES_PREFIX}barracks.png`,
 } satisfies Record<BuildingType, string>;
 
 /** Construction cards show the model a player places; action and resource symbols use the semantic icon renderer. */

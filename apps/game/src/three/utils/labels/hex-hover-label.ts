@@ -3,7 +3,8 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import type { WordsFace } from "@/three/world-words";
 import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
-import type { ResourcesIds } from "@bibliothecadao/types";
+import type { GhostEffect } from "@/hooks/store/use-build-mode-store";
+import { formatRate, type ResourcesIds } from "@bibliothecadao/types";
 
 type HoveredBuilding =
   | {
@@ -63,6 +64,29 @@ export const hoveredBuildingFace =
             ),
           ],
           { gap: 8, align: "center" },
+        ),
+      ],
+    });
+
+export const ghostFace =
+  (figures: GhostEffect["figures"]): WordsFace =>
+  (look) =>
+    kitOf(look).panel({
+      face: "strip",
+      pad: [4, 12, 4, 12],
+      attributes: { "data-label-type": "ghost" },
+      body: [
+        row(
+          figures.map(({ resource, perSecond }) =>
+            row(
+              [
+                image(iconUrl(resourceMeaning(resource)), ICON),
+                text(formatRate(perSecond), look.type.strong, perSecond < 0 ? look.tone.bad : look.tone.good),
+              ],
+              { gap: 4, align: "center" },
+            ),
+          ),
+          { gap: 12, align: "center" },
         ),
       ],
     });

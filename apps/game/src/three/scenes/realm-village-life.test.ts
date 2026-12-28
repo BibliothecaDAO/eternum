@@ -36,8 +36,17 @@ it("lists each building off the castle with its side, its pause and what the pla
     ({ place, building: raised }) => place === BuildingType.Pond && raised === BuildingType.ResourceWheat,
   )!.gain_bps;
   expect(life.plots.toSorted((one, other) => one.col - other.col)).toEqual([
-    { col: 11, row: 10, category: BuildingType.ResourceWheat, facing: 4, paused: true, boost, full: false },
-    { col: 12, row: 10, category: BuildingType.Pond, facing: 0, paused: false, boost: 0, full: false },
+    {
+      col: 11,
+      row: 10,
+      category: BuildingType.ResourceWheat,
+      facing: 4,
+      paused: true,
+      boost,
+      affinity: 0,
+      full: false,
+    },
+    { col: 12, row: 10, category: BuildingType.Pond, facing: 0, paused: false, boost: 0, affinity: 0, full: false },
   ]);
   expect(life.cart).toBe(false);
 });

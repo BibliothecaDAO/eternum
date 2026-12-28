@@ -3,6 +3,7 @@ import {
   getBuildingCosts,
   buildingTypeTier,
   isStoreBuilding,
+  readPlaceRules,
   ResourceManager,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -101,7 +102,7 @@ const readBuildingEffect = (
 ): BuildEffect => {
   if (isStoreBuilding(category)) return { kind: "stores", adds: storageAdded(store, realm, category) };
   if (storeMadeBy(category) === undefined) {
-    const line = placeGainLine(store.require("NatureRules", { game_id: realm.game_id }).gains, category);
+    const line = placeGainLine(readPlaceRules(store, realm.game_id), category);
     return line === undefined ? { kind: "none" } : { kind: "raises", line };
   }
   const resource = getProducedResource(category);

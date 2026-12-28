@@ -1,4 +1,13 @@
-import { readPlotBoost, ResourceManager, storeHolds, type TileManager } from "@bibliothecadao/eternum";
+import {
+  placeLiking,
+  placesAround,
+  placesGain,
+  readPlaceRules,
+  readRealmBoard,
+  ResourceManager,
+  storeHolds,
+  type TileManager,
+} from "@bibliothecadao/eternum";
 import { readRealmCart, safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BUILDINGS_CENTER, type HexPosition, type ResourcesIds } from "@bibliothecadao/types";
 
@@ -13,16 +22,19 @@ export const readVillageLife = (
   now: number,
 ): VillageLife => {
   const stores = new ResourceManager(store, safeInteger(realm.entity_id), realm.game_id);
+  const rules = readPlaceRules(store, realm.game_id);
+  const board = readRealmBoard(store, realm);
   return {
     plots: buildings.filter(isOnPlot).map(({ col, row, category, facing, paused }) => {
-      const boost = readPlotBoost(store, realm, { col, row }, category, now);
+      const plot = { col, row, category };
       return {
         col,
         row,
         category,
         facing,
         paused,
-        boost: boost?.kind === "gets" ? boost.bps : 0,
+        boost: placesAround(rules, board, plot).reduce((sum, around) => sum + placesGain(rules, around), 0),
+        affinity: placeLiking(rules, board, plot),
         full: (storeHolds(category) ?? []).some((resource) => isStoreFull(stores, resource, now)),
       };
     }),

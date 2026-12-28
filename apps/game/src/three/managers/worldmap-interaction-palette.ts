@@ -2,6 +2,7 @@ import type { ActionType } from "@bibliothecadao/eternum";
 import type { BiomeType } from "@bibliothecadao/types";
 import { Color, SRGBColorSpace } from "three";
 import kitLook from "@/three/constants/kit/look.json";
+import { LAND_EDGE_HEX } from "@/tokens";
 import { requireBiomeColor } from "./biome-colors";
 
 export type WorldmapHoverVisualMode = "fill" | "outline";
@@ -33,6 +34,9 @@ const FREE_PLOT: HighlightLayerPalette = {
   routeColor: 0xfff5d6,
   endpointColor: 0xfffdf5,
 };
+
+const HELPED = new Color(LAND_EDGE_HEX.strong).getHex();
+const HELPED_PLOT: HighlightLayerPalette = { routeColor: HELPED, endpointColor: HELPED };
 
 const PRESS_THIS = new Color(kitLook.surface.primary.fill).getHex();
 
@@ -85,6 +89,7 @@ export const HIGHLIGHT_LAYER_PALETTES: Record<string, HighlightLayerPalette> = {
   },
   use_site: TAKE_BESIDE,
   free_plot: FREE_PLOT,
+  helped_plot: HELPED_PLOT,
   picked_plot: TAKE_BESIDE,
   create_army: {
     routeColor: 0x66d6ff,

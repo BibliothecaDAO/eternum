@@ -9,6 +9,8 @@ import { type TroopFigures, words } from "@/ui/design-system/kit/words";
 import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
 
 import { compareTable } from "../compare-table";
+import { formatBps, type PlaceTastes } from "../build/place-gain";
+import { tastesLines } from "../build/place-lines";
 import { deleteAsk } from "../delete-ask";
 import { troopTraits } from "../deploy/troop-figures";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
@@ -37,7 +39,15 @@ export interface BuildingOrders {
   };
 }
 
+export interface PlaceNow {
+  strengthBps: number;
+  helps: number;
+  tastes: PlaceTastes;
+}
+
 export interface BuildingScreen {
+  place?: PlaceNow;
+  nearby?: string;
   name: string;
   icon: IconMeaning;
   standing: number;
@@ -54,7 +64,7 @@ const MADE_ICON = 20;
 const GAP = 12;
 
 export const buildingScreen = (view: BuildingScreen, { look, width, height }: FrameSpace): UiBox => {
-  const { name, makes, troop, node, bane, orders } = view;
+  const { name, makes, place, nearby, troop, node, bane, orders } = view;
   const next = orders && node && node.state !== "done" ? node : undefined;
   return kitOf(look).frame({
     title: { spoken: name },
@@ -67,7 +77,9 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
       column(
         [
           makes && bane && cutLine(look, bane),
+          nearby !== undefined && text(words.places.nearby(nearby), look.type.label, look.tone.good, { shrink: true }),
           ...kitOf(look).ruled([
+            place && placeCard(place, look),
             troop && troopTraitsCard(troop.category, troop.figures, look),
             node && outputTable(node, next, orders !== undefined, look),
           ]),
@@ -155,6 +167,31 @@ const refundLine = (
     ],
     { element: { tag: "p", attributes: { role: "status", "data-removal-refund": "" } } },
   );
+
+const placeCard = ({ strengthBps, helps, tastes }: PlaceNow, look: HudLook): UiBox => {
+  const { type, tone } = look;
+  return kitOf(look).panel({
+    face: "bare",
+    gap: 4,
+    attributes: { "data-place-now": "" },
+    body: [
+      row(
+        [
+          text(words.places.strength, type.label, tone.muted, { lines: 1 }),
+          text(formatBps(strengthBps), type.strong, tone.good, {
+            lines: 1,
+            element: { tag: "span", attributes: { "data-place-strength": "" } },
+          }),
+        ],
+        { gap: 6, align: "center" },
+      ),
+      helps === 0
+        ? text(words.places.givesNone, type.label, tone.warn, { shrink: true })
+        : text(words.places.gives(helps), type.label, tone.good, { shrink: true }),
+      ...tastesLines(tastes, look),
+    ],
+  });
+};
 
 const troopTraitsCard = (category: TroopType, figures: TroopFigures, look: HudLook): UiBox => {
   const { type, tone } = look;

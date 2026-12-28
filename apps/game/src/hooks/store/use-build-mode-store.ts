@@ -1,6 +1,17 @@
 import { BUILDINGS_CENTER, BuildingType, type HexPosition, ResourcesIds } from "@bibliothecadao/types";
 
-type PreviewBuilding = { type: BuildingType; plots: HexPosition[]; facing: number };
+export interface GhostEffect {
+  figures: { resource: ResourcesIds; perSecond: number }[];
+  helped: HexPosition[];
+  edges: { beside: HexPosition; liked: boolean }[];
+}
+
+export type PreviewBuilding = {
+  type: BuildingType;
+  plots: HexPosition[];
+  facing: number;
+  effect?: GhostEffect;
+};
 
 export interface BuildModeStore {
   previewBuilding: PreviewBuilding | null;

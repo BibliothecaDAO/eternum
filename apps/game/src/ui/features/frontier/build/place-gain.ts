@@ -1,13 +1,25 @@
-import type { NativeRows } from "@bibliothecadao/eternum/game-client";
-import { type BuildingType, buildingName, FRONTIER_BUILDING_TYPES, getProducedResource } from "@bibliothecadao/types";
+import { isPlace, placesGain, type PlaceRules } from "@bibliothecadao/eternum";
+import { nativeResearchConstants as neighbours } from "@bibliothecadao/eternum/game-client";
+import {
+  type BuildingType,
+  buildingName,
+  formatPercent,
+  FRONTIER_BUILDING_TYPES,
+  getProducedResource,
+} from "@bibliothecadao/types";
 import { words } from "../../../design-system/kit/words";
 
-type NatureGains = NativeRows["NatureRules"]["gains"];
+export interface PlaceTastes {
+  likes: string[];
+  dislikes: string[];
+}
 
 const producerCount = FRONTIER_BUILDING_TYPES.filter((category) => getProducedResource(category) !== undefined).length;
 
-export const placeGainLine = (gains: NatureGains, place: BuildingType): string | undefined => {
-  const raised = gains.filter((gain) => gain.place === place);
+export const formatBps = (bps: number): string => formatPercent(bps / 10_000, { signed: true });
+
+export const placeGainLine = (rules: PlaceRules, place: BuildingType): string | undefined => {
+  const raised = rules.gains.filter((gain) => gain.place === place);
   const [first] = raised;
   if (first === undefined) return undefined;
   if (raised.some(({ gain_bps }) => gain_bps !== first.gain_bps))
@@ -16,5 +28,21 @@ export const placeGainLine = (gains: NatureGains, place: BuildingType): string |
     raised.length === producerCount
       ? [words.productionBuilding]
       : raised.map(({ building }) => buildingName(building, true));
-  return words.raisesBeside(`${first.gain_bps / 100}%`, targets);
+  const far = placesGain(rules, { near: [], far: [first.gain_bps] });
+  return words.raisesBeside(formatBps(first.gain_bps), targets, far > 0 ? formatBps(far) : undefined);
+};
+
+export const placeTastes = (rules: PlaceRules, place: BuildingType): PlaceTastes | undefined => {
+  if (!isPlace(rules, place)) return undefined;
+  const named = (liked: boolean) =>
+    rules.likings
+      .filter((row) => row.place === place && row.liked === liked)
+      .map((row) => neighbourName(row.neighbour));
+  return { likes: named(true), dislikes: named(false) };
+};
+
+const neighbourName = (neighbour: number): string => {
+  if (neighbour === neighbours.CASTLE_NEIGHBOUR) return words.places.castle;
+  if (neighbour === neighbours.EDGE_NEIGHBOUR) return words.places.outerWall;
+  return buildingName(neighbour, true);
 };

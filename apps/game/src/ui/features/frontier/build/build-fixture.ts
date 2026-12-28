@@ -1,4 +1,4 @@
-import { natureRulesFact } from "@/ui/features/frontier/build/nature-rules-fixture";
+import { placeRulesFacts } from "@/ui/features/frontier/build/nature-rules-fixture";
 import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
@@ -41,7 +41,7 @@ export const realmBoard = () => {
     ...release.definition.structures.buildings.map(({ category, rule }) =>
       set(`0x6${category}`, "BuildingRule", { ...rule, category, game_id: 1 }),
     ),
-    natureRulesFact(),
+    ...placeRulesFacts(),
     set("0x70", "BoardRules", {
       game_id: 1,
       demolition_refund_bps: 0,
