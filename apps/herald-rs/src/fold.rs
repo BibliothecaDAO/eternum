@@ -165,7 +165,6 @@ pub struct Change {
     pub model: Arc<str>,
     pub entity: Arc<str>,
     pub row: Option<Arc<Row>>,
-    pub previous: Option<Arc<Row>>,
 }
 
 #[derive(Clone, Default)]
@@ -571,7 +570,7 @@ impl Fold {
         if let Decoded::Event { name, game, entity, fields, .. } = decoded {
             let entity: Arc<str> = Arc::from(entity.as_str());
             let row = Row::new(entity.clone(), game.unwrap_or(0), &Vec::new(), fields);
-            return Ok(Some(Change { game: *game, model: Arc::from(name.as_str()), entity, row: Some(Arc::new(row)), previous: None }));
+            return Ok(Some(Change { game: *game, model: Arc::from(name.as_str()), entity, row: Some(Arc::new(row)) }));
         }
         let model = decoded.model().expect("a store event names its model");
         let (entity, key) = match decoded {
@@ -615,7 +614,6 @@ impl Fold {
             model: self.names[model].clone(),
             entity: Arc::from(entity.as_str()),
             row,
-            previous,
         }))
     }
 
