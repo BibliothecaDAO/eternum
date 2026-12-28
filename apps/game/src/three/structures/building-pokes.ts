@@ -10,7 +10,7 @@ import {
 } from "three";
 import { BUILDING_TEMPLATE_YAW } from "../scenes/hexception-models";
 import { buildingPoke } from "./building-motion-material";
-import { GARDEN_SKEPS, POND_WATER_Y } from "./nature-kit";
+import { GARDEN_SKEPS, POND_JETTY, POND_WATER_Y } from "./nature-kit";
 
 function ripple() {
   const ring = new InstancedMesh(
@@ -18,7 +18,9 @@ function ripple() {
     new MeshBasicMaterial({ color: 0xb3edff, transparent: true, depthWrite: false }),
     2,
   );
-  ring.position.y = POND_WATER_Y + 0.006;
+  ring.position
+    .set(POND_JETTY.x * 0.4, POND_WATER_Y + 0.006, POND_JETTY.z * 0.4)
+    .applyAxisAngle(new Vector3(0, 1, 0), BUILDING_TEMPLATE_YAW);
   return ring;
 }
 function swarm() {
@@ -64,7 +66,7 @@ export class BuildingPokes {
     if (water) this.effect.material.opacity = 1 - t;
     for (let i = 0; i < this.effect.count; i++) {
       if (water) {
-        const radius = Math.max(0, 0.06 + t * 0.4 - i * 0.12);
+        const radius = Math.max(0, 0.06 + t * 0.26 - i * 0.12);
         this.pose.makeScale(radius, 1, radius);
       } else {
         const hive = GARDEN_SKEPS[i % GARDEN_SKEPS.length]!;
