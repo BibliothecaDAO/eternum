@@ -6,7 +6,7 @@ import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
 export const ACHIEVEMENT_MODELS = ["Achievement", "Renown", "RaceMember"] as const;
 
 export const ACHIEVEMENT_PLACES = {
-  realm: ["CROWN", "BUILDER", "SCHOLAR", "GARDENER"],
+  realm: ["CROWN", "BUILDER", "SCHOLAR", "GARDENER", "KEEPER", "SHEPHERD", "ANGLER"],
   surface: ["FIGHTER", "OATHKEEPER", "WELL_FINDER", "TACTICIAN"],
   dark: ["EXPLORER", "CHAMPION"],
   veil: ["SLAYER", "CONQUEROR"],

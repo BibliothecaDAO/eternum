@@ -7,8 +7,9 @@ pub const FISH_SIZES: u8 = 64;
 const RANGE_4: u16 = 0x10;
 const RANGE_10: u16 = 0x400;
 const RANGE_16: u64 = 0x10000;
-const RANGE_40: u64 = 0x10000000000;
-const WAITING: u64 = 0x100000000000000;
+const LINE_FISH: u128 = 0x10000000000;
+const LINE_WAITING: u128 = 0x100000000000000;
+const LINE_KINDS: u128 = 0x200000000000000;
 
 #[derive(Copy, Drop, Serde, Default, Debug, PartialEq)]
 pub struct Fish {
@@ -27,6 +28,7 @@ pub struct FishLine {
     pub caught_at: u64,
     pub fish: u16,
     pub waiting: bool,
+    pub kinds: u16,
 }
 
 #[derive(Copy, Drop, Serde)]
@@ -79,6 +81,14 @@ pub fn species_of(fish: u16) -> u8 {
     (fish % RANGE_4).try_into().unwrap()
 }
 
+pub fn with_species(kinds: u16, species: u8) -> u16 {
+    if crate::pets::has_kind(kinds.into(), species) {
+        kinds
+    } else {
+        kinds + crate::pets::kind_bit(species).try_into().unwrap()
+    }
+}
+
 pub fn size_group(species: u8) -> u8 {
     (species - 1) / SPECIES_A_SIZE
 }
@@ -92,20 +102,22 @@ pub fn with_fish(pond: u64, room: u8, fish: u16) -> u64 {
     pond - fish_at(pond, room).into() * base + fish.into() * base
 }
 
-pub fn pack_line(line: FishLine) -> u64 {
+pub fn pack_line(line: FishLine) -> u128 {
     let waiting = if line.waiting {
-        WAITING
+        LINE_WAITING
     } else {
         0
     };
-    line.caught_at + line.fish.into() * RANGE_40 + waiting
+    line.caught_at.into() + line.fish.into() * LINE_FISH + waiting + line.kinds.into() * LINE_KINDS
 }
 
-pub fn unpack_line(packed: u64) -> FishLine {
+pub fn unpack_line(packed: u128) -> FishLine {
+    let before_kinds = packed % LINE_KINDS;
     FishLine {
-        caught_at: packed % RANGE_40,
-        fish: (packed / RANGE_40 % RANGE_16).try_into().unwrap(),
-        waiting: packed >= WAITING,
+        caught_at: (packed % LINE_FISH).try_into().unwrap(),
+        fish: (before_kinds % LINE_WAITING / LINE_FISH).try_into().unwrap(),
+        waiting: before_kinds >= LINE_WAITING,
+        kinds: (packed / LINE_KINDS).try_into().unwrap(),
     }
 }
 

@@ -70,7 +70,9 @@ pub fn free_beast(
         timestamp,
     );
     if is_new {
-        write_freed(home, with_kind(known, beast.kind));
+        let collected = with_kind(known, beast.kind);
+        write_freed(home, collected);
+        record_collection(home, collected.kinds);
     }
     is_new
 }
@@ -162,6 +164,11 @@ fn follows_home(known: PetsFreed, beast: Beast, seed: u256) -> bool {
         PETS.new_chance_bps
     };
     crate::random::range(seed, 'pet chance', WHOLE_BPS) < chance.into()
+}
+
+fn record_collection(home: ResourceKey, kinds: u64) {
+    crate::logic::achievements::record_best(home, crate::achievements::KEEPER, count_kinds(kinds).into());
+    crate::logic::achievements::record_best(home, crate::achievements::SHEPHERD, count_families(kinds).into());
 }
 
 fn write_freed(home: ResourceKey, freed: PetsFreed) {

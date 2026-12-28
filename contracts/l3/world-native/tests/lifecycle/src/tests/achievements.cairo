@@ -8,8 +8,8 @@ use world_test_support::tests::registrar::{
 };
 use world_test_support::tests::resource_commands::{grant, set_explorer_fixture};
 use crate::achievements::{
-    ALTAR_GUARD, ARCHIVIST, AchievementKey, BREAKER, BUILDER, CHAMPION, CONQUEROR, CROWN, EXPLORER, FIGHTER, GARDENER,
-    MINER, OATHKEEPER, RELIC_MASTER, Renown, SCHOLAR, SEEKER, SLAYER, WARLORD, WELL_FINDER,
+    ALTAR_GUARD, ANGLER, ARCHIVIST, AchievementKey, BREAKER, BUILDER, CHAMPION, CONQUEROR, CROWN, EXPLORER, FIGHTER,
+    GARDENER, KEEPER, MINER, OATHKEEPER, RELIC_MASTER, Renown, SCHOLAR, SEEKER, SLAYER, WELL_FINDER,
 };
 use crate::balance::glory::{ACHIEVEMENT_STEPS, GLORY_BY_STEPS, QUEST_RENOWN_PERCENT, RENOWN_QUEST_LIMIT};
 use crate::commands::Command;
@@ -69,7 +69,7 @@ fn counts(d: Deployment, home: ResourceKey) -> Span<u128> {
         d.games,
         || {
             let mut counts = array![];
-            for achievement in CROWN..=WARLORD {
+            for achievement in CROWN..=ANGLER {
                 counts
                     .append(
                         recorder::count(
@@ -83,12 +83,12 @@ fn counts(d: Deployment, home: ResourceKey) -> Span<u128> {
 }
 
 fn assert_only(d: Deployment, home: ResourceKey, expected: Span<(u8, u128)>) {
-    assert_gained(d, home, [0_u128; 22].span(), expected);
+    assert_gained(d, home, [0_u128; 25].span(), expected);
 }
 
 fn assert_gained(d: Deployment, home: ResourceKey, before: Span<u128>, expected: Span<(u8, u128)>) {
     let counts = counts(d, home);
-    for achievement in CROWN..=WARLORD {
+    for achievement in CROWN..=ANGLER {
         let mut count = 0;
         for (filled, value) in expected {
             if *filled == achievement {
@@ -322,7 +322,7 @@ fn a_guard_beaten_on_the_surface_fills_fighter_and_champion_with_its_first_size(
     let troops = guard_size(d, site);
     strong_frontier_army(d, home.game_id, key);
     applied(d, home.game_id, fight(key, site), FIXTURE_START);
-    assert_only(d, home, array![(FIGHTER, 1), (CHAMPION, troops)].span());
+    assert_only(d, home, array![(FIGHTER, 1), (CHAMPION, troops), (KEEPER, 1)].span());
 }
 
 #[test]
@@ -336,7 +336,7 @@ fn a_guard_beaten_in_the_veil_fills_champion_and_not_fighter() {
     let troops = guard_size(d, site);
     strong_frontier_army(d, home.game_id, key);
     applied(d, home.game_id, fight(key, site), FIXTURE_START);
-    assert_only(d, home, array![(CHAMPION, troops)].span());
+    assert_only(d, home, array![(CHAMPION, troops), (KEEPER, 1)].span());
 }
 
 fn below(now: u64) -> (Deployment, ResourceKey, ExplorerKey, ResourceKey) {
@@ -399,7 +399,7 @@ fn a_tile_opened_in_the_dark_fills_explorer_and_its_guard_fills_fighter() {
     let troops = guard_size(d, site);
     strong_frontier_army(d, home.game_id, key);
     applied(d, home.game_id, fight(key, site), now + 180);
-    assert_only(d, home, array![(EXPLORER, 2), (FIGHTER, 1), (CHAMPION, troops)].span());
+    assert_only(d, home, array![(EXPLORER, 2), (FIGHTER, 1), (CHAMPION, troops), (KEEPER, 1)].span());
 }
 
 #[test]
@@ -467,10 +467,10 @@ fn beat_veil_boss(points: u8) -> (Deployment, ResourceKey) {
 fn a_veil_boss_fills_slayer_and_only_at_its_full_points_conqueror() {
     let full = crate::balance::expeditions::VEIL_BOSS_POINTS_LIMIT;
     let (d, home) = beat_veil_boss(full - 1);
-    assert_only(d, home, array![(SLAYER, 1)].span());
+    assert_only(d, home, array![(SLAYER, 1), (KEEPER, 1)].span());
     let (d, home) = beat_veil_boss(full);
-    assert_only(d, home, array![(SLAYER, 1), (CONQUEROR, 1)].span());
-    assert_eq!(glory(d, home), 2 * step_glory(1));
+    assert_only(d, home, array![(SLAYER, 1), (CONQUEROR, 1), (KEEPER, 1)].span());
+    assert_eq!(glory(d, home), 3 * step_glory(1));
 }
 
 fn after_ticks(ticks: u64) -> u64 {

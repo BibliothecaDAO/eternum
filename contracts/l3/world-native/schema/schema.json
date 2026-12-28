@@ -64,7 +64,10 @@
       "ALLY": 19,
       "RAIDER": 20,
       "DUELIST": 21,
-      "WARLORD": 22
+      "WARLORD": 22,
+      "KEEPER": 23,
+      "SHEPHERD": 24,
+      "ANGLER": 25
     },
     "arrival": {
       "SLOTS_PER_DAY": 48
@@ -7361,10 +7364,16 @@
           "type": "core::bool",
           "id": "0x77616974696e67",
           "feltLength": 1
+        },
+        {
+          "name": "kinds",
+          "type": "core::integer::u16",
+          "id": "0x6b696e6473",
+          "feltLength": 1
         }
       ],
       "keyLength": 2,
-      "valueLength": 3,
+      "valueLength": 4,
       "absence": {
         "parent": "Structure",
         "value": "zero",
@@ -7379,7 +7388,8 @@
         "fields": {
           "at": "caught_at",
           "fish": "fish",
-          "waiting": "waiting"
+          "waiting": "waiting",
+          "kinds": "kinds"
         }
       }
     },
@@ -10753,6 +10763,10 @@
         {
           "name": "waiting",
           "type": "core::bool"
+        },
+        {
+          "name": "kinds",
+          "type": "core::integer::u16"
         }
       ]
     },
@@ -14101,5 +14115,5 @@
       ]
     }
   },
-  "identity": "cc65cc3641e30083277819f3ff517fa0a9e24707ae174a310f42f56bce9f0c37"
+  "identity": "05a30ce0d00bb190e03b4074cde5cfc5c0d45b3b8f9cae31c94655b1d43ecf97"
 }

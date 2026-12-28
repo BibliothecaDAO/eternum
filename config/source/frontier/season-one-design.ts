@@ -378,6 +378,9 @@ export const seasonOneDesign = {
       raider: { times: [1, 2, 3, 5, 10] },
       duelist: { times: [1, 2, 3, 5, 15] },
       warlord: { amounts: [1_000, 5_000, 15_000, 30_000, 75_000] },
+      keeper: { times: [1, 4, 8, 12, 16] },
+      shepherd: { times: [1, 2, 3, 4, 5] },
+      angler: { times: [1, 3, 6, 9, 12] },
     },
   },
 };

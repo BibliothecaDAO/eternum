@@ -2,7 +2,7 @@ use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::balance::structures::{FISH, FISH_CHANCES, FISH_STRENGTHS, PLACE_NUMBERS};
 use crate::fishing::{
     FISH_SIZES, Fish, FishLine, LAKE_SIZES, PondFish, SPECIES_A_SIZE, fish_at, pack_fish, pack_line, size_group,
-    species_of, unpack_line, with_fish,
+    species_of, unpack_line, with_fish, with_species,
 };
 use crate::resources::ResourceKey;
 use crate::troops::Coord;
@@ -30,15 +30,22 @@ pub fn fill_bps(home: ResourceKey, coord: Coord) -> u16 {
 }
 
 pub fn catch_fish(home: ResourceKey, coord: Coord, lake_tiles: u32, seed: u256, timestamp: u64) -> bool {
-    let last = line(home).caught_at;
-    assert!(last == 0 || timestamp >= last + FISH.wait_seconds.into(), "the water is still settling");
+    let last = line(home);
+    assert!(
+        last.caught_at == 0 || timestamp >= last.caught_at + FISH.wait_seconds.into(), "the water is still settling",
+    );
     let fish = pack_fish(draw(lake_tiles, seed));
     let held = pond(home, coord);
     let room = free_room(held);
     if let Some(room) = room {
         write_pond(home, coord, with_fish(held, room, fish));
     }
-    write_line(home, FishLine { caught_at: timestamp, fish, waiting: room.is_none() });
+    let kinds = with_species(last.kinds, species_of(fish));
+    write_line(home, FishLine { caught_at: timestamp, fish, waiting: room.is_none(), kinds });
+    if kinds != last.kinds {
+        let caught = crate::pets::count_kinds(kinds.into());
+        crate::logic::achievements::record_best(home, crate::achievements::ANGLER, caught.into());
+    }
     room.is_some()
 }
 

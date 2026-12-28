@@ -2,6 +2,7 @@ use world_test_support::tests::building_commands::*;
 use crate::balance::structures::{FISH, FISH_CHANCES, FISH_STRENGTHS, PLACE_NUMBERS};
 use crate::fishing::{
     CatchFish, Fish, FishLine, KeepFish, fish_at, pack_fish, pack_line, size_group, species_of, unpack_line, with_fish,
+    with_species,
 };
 use crate::logic::construction::fishing as fished;
 use crate::research::{FARM, POND};
@@ -48,7 +49,7 @@ fn a_fish_and_the_line_read_back_whole_from_their_words() {
     held = with_fish(held, 1, 5);
     assert_eq!((fish_at(held, 0), fish_at(held, 1), fish_at(held, 2), fish_at(held, 3)), (fish, 5, fish, fish));
     for waiting in array![true, false] {
-        let line = FishLine { caught_at: 0xffffffffff, fish: 0xffff, waiting };
+        let line = FishLine { caught_at: 0xffffffffff, fish: 0xffff, waiting, kinds: 0xffff };
         assert_eq!(unpack_line(pack_line(line)), line);
     }
 }
@@ -82,6 +83,34 @@ fn a_fish_caught_at_a_full_pond_waits_and_takes_the_room_the_player_picks_once()
     super::resource_commands::assert_executes(d, home.game_id, keep(home, coord, 2), time_of_cast(4));
     assert_eq!(pond(d, home, coord), with_fish(full, 2, caught.fish));
     assert_terminal_rejection(d, keep(home, coord, 1), time_of_cast(4));
+}
+
+fn angled(d: super::Deployment, home: ResourceKey) -> u128 {
+    let key = crate::achievements::AchievementKey {
+        game_id: home.game_id, entity_id: home.entity_id, achievement: crate::achievements::ANGLER,
+    };
+    snforge_std::interact_with_state(d.games, || crate::logic::achievements::count(key))
+}
+
+#[test]
+fn angler_counts_each_kind_of_fish_once_even_one_let_go() {
+    let (d, home) = research_world();
+    build(d, home, POND, array![0_u8, 0].span(), NOW);
+    let coord = coord_of(array![0_u8, 0].span());
+    let mut seen = 0_u16;
+    let mut kinds = 0_u128;
+    for index in 0_u8..12 {
+        super::resource_commands::assert_executes(d, home.game_id, cast(home, coord), time_of_cast(index));
+        let caught = line(d, home);
+        let after = with_species(seen, species_of(caught.fish));
+        if after != seen {
+            kinds += 1;
+        }
+        seen = after;
+        assert_eq!(caught.kinds, seen);
+        assert_eq!(angled(d, home), kinds);
+    }
+    assert!(kinds > 1 && kinds <= 4);
 }
 
 #[test]

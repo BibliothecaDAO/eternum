@@ -94,6 +94,9 @@ export const nativeAchievementConstants = {
   "RAIDER": 20,
   "DUELIST": 21,
   "WARLORD": 22,
+  "KEEPER": 23,
+  "SHEPHERD": 24,
+  "ANGLER": 25,
   "QUEST_RENOWN_PERCENT": 1,
   "RENOWN_QUEST_LIMIT": 50,
   "GARDEN_PLACE_KINDS": 2,
@@ -218,7 +221,22 @@ export const nativeAchievementConstants = {
     5000000000000,
     15000000000000,
     30000000000000,
-    75000000000000
+    75000000000000,
+    1,
+    4,
+    8,
+    12,
+    16,
+    1,
+    2,
+    3,
+    4,
+    5,
+    1,
+    3,
+    6,
+    9,
+    12
   ]
 } as const;
 export const nativeArrivalConstants = {
@@ -839,4 +857,4 @@ export const nativeOffers = {
     "archerSkin": false
   }
 } as const;
-export const nativeBalanceIdentity = "41958a441f2a3c739c0f7994362e5293e4b21c4a3cd4407031a8e4da332608c6";
+export const nativeBalanceIdentity = "aea1909b7e5216f18939dc856db233ac955ea8e00e767cf3b1e2a9b74f21f40f";

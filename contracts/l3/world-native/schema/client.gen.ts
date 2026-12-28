@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "cc65cc3641e30083277819f3ff517fa0a9e24707ae174a310f42f56bce9f0c37";
+export const nativeFactSchemaIdentity = "05a30ce0d00bb190e03b4074cde5cfc5c0d45b3b8f9cae31c94655b1d43ecf97";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -70,7 +70,10 @@ export const nativeIdentifiers = {
     "ALLY": 19,
     "RAIDER": 20,
     "DUELIST": 21,
-    "WARLORD": 22
+    "WARLORD": 22,
+    "KEEPER": 23,
+    "SHEPHERD": 24,
+    "ANGLER": 25
   },
   "arrival": {
     "SLOTS_PER_DAY": 48
@@ -409,7 +412,7 @@ export interface NativeRows {
   PetsFreed: { readonly game_id: number; readonly entity_id: bigint; readonly kinds: bigint; readonly misses: bigint };
   FishRules: { readonly game_id: number; readonly wait_seconds: number; readonly shimmer_bps: number; readonly strengths_bps: readonly (number)[]; readonly chances_bps: readonly (number)[] };
   PondFish: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly fish: bigint };
-  FishLine: { readonly game_id: number; readonly entity_id: bigint; readonly caught_at: bigint; readonly fish: number; readonly waiting: boolean };
+  FishLine: { readonly game_id: number; readonly entity_id: bigint; readonly caught_at: bigint; readonly fish: number; readonly waiting: boolean; readonly kinds: number };
   BuildingRule: { readonly game_id: number; readonly category: number; readonly population_cost: number; readonly capacity_grant: number; readonly simple_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[]; readonly complex_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly category: number; readonly paused: boolean; readonly labor_paid: bigint };
   BuildingFacing: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly facing: number };
@@ -2889,7 +2892,8 @@ export const nativeFactModels = {
       "entity_id": "u64",
       "caught_at": "u64",
       "fish": "u16",
-      "waiting": "boolean"
+      "waiting": "boolean",
+      "kinds": "u16"
     },
     "absence": {
       "parent": "Structure",

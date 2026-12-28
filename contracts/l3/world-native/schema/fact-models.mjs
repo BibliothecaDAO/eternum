@@ -336,6 +336,7 @@ export const factWireTypes = [
       { name: "caught_at", type: "core::integer::u64" },
       { name: "fish", type: "core::integer::u16" },
       { name: "waiting", type: "core::bool" },
+      { name: "kinds", type: "core::integer::u16" },
     ],
   },
   {
@@ -2348,7 +2349,7 @@ const behaviouralFacts = {
   },
   PetsFreed: { domain: "production", fields: { kinds: "kinds", misses: "misses" } },
   PondFish: { domain: "production", fields: { fish: "fish" } },
-  FishLine: { domain: "production", fields: { at: "caught_at", fish: "fish", waiting: "waiting" } },
+  FishLine: { domain: "production", fields: { at: "caught_at", fish: "fish", waiting: "waiting", kinds: "kinds" } },
   StructureBuildings: {
     domain: "production",
     fields: {

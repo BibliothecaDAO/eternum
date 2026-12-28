@@ -203,6 +203,29 @@ fn the_first_beast_and_every_boss_are_freed_for_certain() {
     }
 }
 
+fn collected(d: super::Deployment, home: ResourceKey) -> (u128, u128) {
+    let count = |achievement| {
+        let key = crate::achievements::AchievementKey { game_id: home.game_id, entity_id: home.entity_id, achievement };
+        snforge_std::interact_with_state(d.games, || crate::logic::achievements::count(key))
+    };
+    (count(crate::achievements::KEEPER), count(crate::achievements::SHEPHERD))
+}
+
+#[test]
+fn each_new_kind_fills_keeper_and_each_whole_family_shepherd_and_a_known_kind_fills_neither() {
+    let (d, home) = research_world();
+    let wins = array![
+        (HERD_PET, (1_u128, 0_u128)), (HERD_PET, (1, 0)), (HERD_PET + 1, (2, 0)), (HERD_PET + 2, (3, 1)),
+        (BASILISK, (4, 1)), (HERD_PET + 1, (4, 1)),
+    ];
+    let mut sample = 0;
+    for (kind, expected) in wins {
+        win(d, home, kind, true, sample);
+        assert_eq!(collected(d, home), expected);
+        sample += 1;
+    }
+}
+
 #[test]
 fn each_straggler_hides_one_of_the_three_strongest_kinds() {
     let strongest = kept::kind_strength(HERD_PET + 2);
