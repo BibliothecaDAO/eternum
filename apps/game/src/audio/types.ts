@@ -1,3 +1,5 @@
+import type { SoundId } from "./config/registry";
+
 export interface Vector3 {
   x: number;
   y: number;
@@ -28,6 +30,7 @@ export enum AudioCategory {
 
 export interface AudioPlayOptions {
   volume?: number;
+  asLoudAs?: SoundId;
   position?: Vector3;
   fadeInMs?: number;
   fadeOutMs?: number;

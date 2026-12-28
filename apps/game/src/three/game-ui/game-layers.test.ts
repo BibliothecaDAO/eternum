@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import * as soundCues from "@/audio/sound-cues";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
 import { column, row, stack } from "@/three/ui/ui-node";
 import type { UiPainter } from "@/three/ui/ui-view";
 
-import { gameLayers, openGameView, openGameWindow } from "./game-layers";
+import { gameLayers, launcherLayers, openGameView, openGameWindow } from "./game-layers";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 
@@ -283,4 +284,29 @@ it("gives a window's place to the one that replaces it, with no second ground be
   expect(drawn()).toEqual([390, 300]);
   next.close();
   for (let frame = 0; frame < 8; frame += 1) gameLayers.advance(1 / 60);
+});
+
+it("sounds a press once when it opens or closes a launcher window, and a window closed by a key once too", () => {
+  const heard = vi.spyOn(soundCues, "playSound").mockImplementation(() => {});
+  const clock = vi.spyOn(performance, "now");
+  const soundsOf = (at: number, act: () => void) => {
+    heard.mockClear();
+    clock.mockReturnValue(at);
+    act();
+    return heard.mock.calls.length;
+  };
+  let opened: ReturnType<typeof openGameWindow> | null = null;
+  const page = openGameView("panel", VIEW_STYLE, launcherLayers);
+  const pressed = (act: () => void) => () => {
+    page.view.show(() => column([], { width: 40, height: 40, element: { tag: "button", press: act } }));
+    page.surface.querySelector("button")!.click();
+  };
+  const open = () => void (opened = openGameWindow(VIEW_STYLE, launcherLayers));
+  const close = () => opened?.close();
+  expect(soundsOf(1_000, pressed(open))).toBe(1);
+  expect(soundsOf(2_000, pressed(close))).toBe(1);
+  expect(soundsOf(3_000, pressed(open))).toBe(1);
+  expect(soundsOf(4_000, close)).toBe(1);
+  page.close();
+  clock.mockRestore();
 });

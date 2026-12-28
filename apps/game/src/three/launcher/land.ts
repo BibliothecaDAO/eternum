@@ -19,7 +19,7 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
-import { playSound } from "@/audio/sound-cues";
+import { playLauncherSound } from "@/audio/launcher-sounds";
 import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { settledRenderProfile } from "@/three/render-profile";
@@ -490,7 +490,7 @@ async function buildLand(
       await breathe();
     }
     whatStands = scene.children.filter((object) => !(object instanceof Light) && object !== terrain.object3d);
-    if (named.size > 0 || set.stops) things = standThings(scene, named, () => playSound("scene.point"));
+    if (named.size > 0 || set.stops) things = standThings(scene, named, () => playLauncherSound("ui.point"));
   } catch (error) {
     dispose();
     throw error;

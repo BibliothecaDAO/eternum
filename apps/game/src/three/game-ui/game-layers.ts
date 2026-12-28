@@ -1,5 +1,5 @@
 import type { HudStageView } from "./hud-stage-view";
-import type { SoundId } from "@/audio/config/registry";
+import { type LauncherSound, playLauncherSound } from "@/audio/launcher-sounds";
 import { playSound } from "@/audio/sound-cues";
 import { HUD_QUERIES } from "@/tokens";
 import type { UiVoice } from "@/three/ui/ui-node";
@@ -11,7 +11,7 @@ import { hudScaleFor } from "./hud-scale";
 import type { HudStage } from "./hud-stage";
 import { scaledPainter } from "./scaled-painter";
 
-const VOICES: Record<UiVoice, SoundId> = {
+const VOICES: Record<UiVoice, LauncherSound> = {
   click: "ui.click",
   tab: "ui.tab",
   on: "ui.toggle_on",
@@ -19,28 +19,34 @@ const VOICES: Record<UiVoice, SoundId> = {
   play: "ui.play_press",
 };
 
-const TICKS_APART_MS = 140;
+const SOUNDS_APART_MS = 140;
 
 type LayerSounds = Pick<UiViewStyle, "onVoice" | "onPoint"> & { onWindow?: (opens: boolean) => void };
-
-const soundOf = (voice: UiVoice | undefined): void => {
-  if (voice) playSound(VOICES[voice]);
-};
 
 const tickApart = (): (() => void) => {
   let lastAt = -Infinity;
   return () => {
     const now = performance.now();
-    if (now - lastAt >= TICKS_APART_MS) playSound("ui.point");
+    if (now - lastAt >= SOUNDS_APART_MS) playLauncherSound("ui.point");
     lastAt = now;
   };
 };
 
-const MATCH_SOUNDS: LayerSounds = { onVoice: soundOf };
-const LAUNCHER_SOUNDS: LayerSounds = {
-  onVoice: (voice = "click") => soundOf(voice),
-  onPoint: tickApart(),
-  onWindow: (opens) => playSound(opens ? "ui.modal_open" : "ui.modal_close"),
+const MATCH_SOUNDS: LayerSounds = { onVoice: (voice) => voice && playSound(VOICES[voice]) };
+
+const oneSoundAPress = (): LayerSounds => {
+  let heardAt = -Infinity;
+  const hear = (sound: LauncherSound) => {
+    heardAt = performance.now();
+    playLauncherSound(sound);
+  };
+  return {
+    onVoice: (voice = "click") => hear(VOICES[voice]),
+    onPoint: tickApart(),
+    onWindow: (opens) => {
+      if (performance.now() - heardAt >= SOUNDS_APART_MS) hear(opens ? "ui.modal_open" : "ui.modal_close");
+    },
+  };
 };
 
 const GAME_LAYERS = ["labels", "losses", "frame", "panel", "popup", "notice", "tip"] as const;
@@ -171,7 +177,7 @@ function createHost(style: string): HTMLElement {
 }
 
 export const gameLayers = new GameLayers("position:absolute;z-index:2;pointer-events:none;", MATCH_SOUNDS);
-export const launcherLayers = new GameLayers("position:fixed;z-index:40;touch-action:none;", LAUNCHER_SOUNDS);
+export const launcherLayers = new GameLayers("position:fixed;z-index:40;touch-action:none;", oneSoundAPress());
 
 let forward: GameLayers = gameLayers;
 const forwardFollowers = new Set<() => void>();

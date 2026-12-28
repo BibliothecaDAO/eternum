@@ -4,7 +4,7 @@ import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { UiBox } from "@/three/ui/ui-node";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
-import { useSheetSounds } from "@/ui/features/frontier/use-frame-sheet";
+import { useSheetSounds } from "@/ui/design-system/kit/front-sounds";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useGameChatRoom } from "@/ui/features/social/realtime-chat/game-chat";
 import { GameChatMap } from "@/ui/features/social/realtime-chat/hooks/game-chat-map";

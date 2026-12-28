@@ -89,8 +89,16 @@ class FakeAudioContext {
 
   async close() {}
 
-  async decodeAudioData() {
-    return { duration: 2 } as AudioBuffer;
+  async decodeAudioData(file: ArrayBuffer) {
+    const height = new Uint8Array(file)[0] / 100;
+    const samples = Float32Array.from({ length: 24_000 }, (_, index) => height * Math.sin(index / 8));
+    return {
+      duration: 2,
+      length: samples.length,
+      sampleRate: 48_000,
+      numberOfChannels: 1,
+      getChannelData: () => samples,
+    } as unknown as AudioBuffer;
   }
 }
 
@@ -154,6 +162,24 @@ describe("AudioManager mixing", () => {
     expect(plain?.detune.value).toBe(0);
   });
 
+  it("opens a returning player's sound as loud as they had set it, and keeps it so", () => {
+    localStorage.setItem(
+      "ETERNUM_AUDIO_SETTINGS",
+      JSON.stringify({ masterVolume: 0.8, muted: true, categoryVolumes: { [AudioCategory.UI]: 0.04 } }),
+    );
+    (AudioManager as any).instance = undefined;
+    const { masterVolume, muted, categoryVolumes } = AudioManager.getInstance().getState();
+    expect([masterVolume, muted]).toEqual([0.8, true]);
+    expect(categoryVolumes[AudioCategory.UI]).toBeCloseTo(0.25, 9);
+    expect(categoryVolumes[AudioCategory.MUSIC]).toBeCloseTo(0.5, 9);
+
+    AudioManager.getInstance().setCategoryVolume(AudioCategory.MUSIC, 0.9);
+    (AudioManager as any).instance = undefined;
+    const again = AudioManager.getInstance().getState().categoryVolumes;
+    expect(again[AudioCategory.MUSIC]).toBe(0.9);
+    expect(again[AudioCategory.UI]).toBeCloseTo(0.25, 9);
+  });
+
   it("keeps the source gain at the asset volume when the category slider changes", async () => {
     const manager = AudioManager.getInstance();
     await manager.initialize();
@@ -163,13 +189,13 @@ describe("AudioManager mixing", () => {
 
     expect(source).not.toBeNull();
 
-    manager.setCategoryVolume(AudioCategory.UI, 0.25);
+    manager.setCategoryVolume(AudioCategory.UI, 0.5);
 
     const sourceGainNode = (manager as any).sourceGainNodes.get(source);
     const categoryGainNode = (manager as any).categoryGainNodes.get(AudioCategory.UI);
 
     expect(sourceGainNode.gain.value).toBe(TEST_ASSET.volume);
-    expect(categoryGainNode.gain.value).toBe(0.25);
+    expect(categoryGainNode.gain.value).toBeCloseTo(0.2, 9);
   });
 });
 
@@ -310,6 +336,29 @@ describe("AudioManager music streams", () => {
     expect(onEnded).toHaveBeenCalledTimes(1);
   });
 
+  it("plays every file of a sound as loud as the sound it is matched to", async () => {
+    const heights: Record<string, number> = { "/quiet.mp3": 10, "/loud.mp3": 40, "/sound/cb/hex-own.mp3": 20 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => ({ arrayBuffer: async () => new Uint8Array([heights[url]]).buffer })),
+    );
+    const manager = AudioManager.getInstance();
+    await manager.initialize();
+    manager.registerAsset({ ...TEST_ASSET, variations: ["/quiet.mp3", "/loud.mp3"] });
+    const clock = vi.spyOn(performance, "now");
+    const heardOf = async (at: number, id: string) => {
+      clock.mockReturnValue(at);
+      const source = (await manager.play(id, { asLoudAs: "ui.point" }))!;
+      const gain = (manager as any).sourceGainNodes.get(source).gain.value as number;
+      return gain * Math.max(...source.buffer!.getChannelData(0));
+    };
+
+    const pointing = await heardOf(10_000, "ui.point");
+    expect(pointing).toBeCloseTo(0.35 * 0.2, 4);
+    expect(await heardOf(11_000, TEST_ASSET.id)).toBeCloseTo(pointing, 4);
+    expect(await heardOf(12_000, TEST_ASSET.id)).toBeCloseTo(pointing, 4);
+  });
+
   it("dips the music by half for a stinger's length, then brings it back", async () => {
     vi.stubGlobal(
       "fetch",
@@ -318,12 +367,12 @@ describe("AudioManager music streams", () => {
     const manager = AudioManager.getInstance();
     manager.registerAsset({ ...TEST_ASSET, id: "ui.levelup" });
     await manager.playStinger("ui.levelup");
-    const music = manager.getState().categoryVolumes[AudioCategory.MUSIC];
+    const music = 0.08;
     const musicGain = (manager as any).categoryGainNodes.get(AudioCategory.MUSIC);
     expect(musicGain.gain.schedule.slice(1)).toEqual([
-      ["ramp", music / 2, 0.15],
-      ["set", music / 2, 2],
-      ["ramp", music, 3],
+      ["ramp", expect.closeTo(music / 2, 9), 0.15],
+      ["set", expect.closeTo(music / 2, 9), 2],
+      ["ramp", expect.closeTo(music, 9), 3],
     ]);
   });
 

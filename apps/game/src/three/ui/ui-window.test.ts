@@ -432,3 +432,27 @@ it("stands a foot's line beside its button, and above two that would leave it no
   expect(line(two).lines).toEqual([LINE]);
   expect(line(two).y + line(two).height).toBeLessThanOrEqual(word(two, "The way on, in words").y);
 });
+
+it.each([
+  { length: "short", height: 80 },
+  { length: "longer than the page", height: 900 },
+])("lays the parchment inside its panel, clear of the rim on every side, under a $length text", ({ height }) => {
+  const panel = frame({
+    title: "Ledger",
+    reading: true,
+    width: 340,
+    maxHeight: 400,
+    body: [column([], { height })],
+  });
+  const tall = sizeWithin(panel, 340).height;
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(panel, 0, 0, 340, tall);
+  const paper = placed.children.find(({ node }) => node.kind === "box" && node.paint?.rendered?.tile.face === "paper")!;
+  const { rim } = APP_LOOK.skin.window;
+  expect(paper.x).toBeGreaterThan(rim);
+  expect(340 - paper.x - paper.width).toBe(paper.x);
+  expect(tall - paper.y - paper.height).toBe(paper.x);
+  expect(tall).toBeLessThanOrEqual(400);
+});

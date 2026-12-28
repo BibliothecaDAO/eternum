@@ -215,9 +215,10 @@ it("holds Training focus until a troop kind is picked, each of the three offered
   held.click();
   expect(order).not.toHaveBeenCalled();
   const kinds = [
-    ...one(`[role="tablist"][aria-label="${tree.doctrine.kind}"]`)!.querySelectorAll<HTMLElement>("[role=tab]"),
+    ...one(`[role="group"][aria-label="${tree.doctrine.kind}"]`)!.querySelectorAll<HTMLElement>("[aria-pressed]"),
   ];
   expect(said(kinds)).toEqual(TROOP_TYPES.map((troop) => frontierTroopName(troop)));
+  expect(kinds.map((kind) => kind.getAttribute("aria-pressed"))).toEqual(["false", "false", "false"]);
   kinds[1]!.click();
   expect(pickTroop).toHaveBeenCalledWith(TROOP_TYPES[1]);
 });

@@ -167,7 +167,6 @@ const sections = (view: Wardrobe, phone: boolean): UiBox =>
   tabs({
     label: words.launcherHome.skins,
     phone,
-    frameless: true,
     choices: [
       { key: "castle", label: words.cosmetics.castle },
       { key: "army", label: words.armySkins.army },
@@ -180,7 +179,6 @@ const ranks = (view: Wardrobe, phone: boolean): UiBox =>
   tabs({
     label: words.rank,
     phone,
-    frameless: true,
     choices: view.ranks.map(({ key, name }) => ({ key, label: name })),
     chosen: view.ranks.find(({ picked }) => picked)?.key ?? null,
     choose: (chosen) => view.ranks.find(({ key }) => key === chosen)?.pick(),

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-import { playSound } from "@/audio/sound-cues";
+import { playLauncherSound } from "@/audio/launcher-sounds";
 import { placeScreen } from "@/three/launcher/place";
 import type { HomePlace } from "@/three/launcher/skins";
 import type { SkinsSight } from "@/three/launcher/skins-stand";
@@ -46,7 +46,7 @@ export const useTurnedCastle = (place: HomePlace | null, open: ((section: SkinsS
         held = null;
         show(event.pointerType === "mouse" ? under(event) : null);
         if (!pressed?.sight || pressed.hasTurned) return;
-        playSound("ui.click");
+        playLauncherSound("ui.click");
         opens.current?.(pressed.sight);
       },
       pointercancel: () => {

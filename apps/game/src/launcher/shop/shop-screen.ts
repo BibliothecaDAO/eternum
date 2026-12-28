@@ -54,7 +54,6 @@ const shopTabs = ({ sellsInDollars, tab, chooseTab }: ShopView, phone: boolean):
   tabs({
     label: words.app.shop,
     phone,
-    frameless: true,
     chosen: tab,
     choose: chooseTab,
     choices: (Object.keys(SHOP_TABS) as ShopTab[]).map((key) => ({ key, label: SHOP_TABS[key] })),
@@ -91,7 +90,6 @@ const counterHead = ({ sellsInDollars, tab, chooseTab }: ShopView, askCode: () =
             tabs({
               label: words.app.shop,
               phone,
-              frameless: true,
               chosen: tab === "packs" ? "packs" : "fragments",
               choose: chooseTab,
               choices: (["packs", "fragments"] as const).map((key) => ({ key, label: SHOP_TABS[key] })),

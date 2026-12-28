@@ -10,8 +10,10 @@ import {
 } from "../types";
 import { AudioPlaybackPolicy, PlaybackRejectionReason } from "./AudioPlaybackPolicy";
 import { AudioPoolManager } from "./AudioPoolManager";
+import { loudnessOf } from "./loudness";
 import { whenPageActsAgain } from "./page-activity";
 import { getAllAssets, type SoundId } from "../config/registry";
+import { DEFAULT_VOLUMES, gainOf, volumesOfGains } from "../config/volumes";
 
 const STINGER_DUCK_GAIN = 0.5;
 const STINGER_DUCK_DOWN_SECONDS = 0.15;
@@ -34,7 +36,8 @@ export class AudioManager {
   private poolManager: AudioPoolManager | null = null;
   private playbackPolicy = new AudioPlaybackPolicy();
   private state: AudioState;
-  private static readonly STORAGE_KEY = "ETERNUM_AUDIO_SETTINGS";
+  private static readonly STORAGE_KEY = "REALMS_SOUND";
+  private static readonly GAINS_STORAGE_KEY = "ETERNUM_AUDIO_SETTINGS";
 
   // Variation tracking to avoid immediate repeats
   private lastPlayedVariation: Map<string, number> = new Map();
@@ -56,15 +59,7 @@ export class AudioManager {
   private getDefaultState(): AudioState {
     return {
       masterVolume: 1.0,
-      categoryVolumes: {
-        [AudioCategory.MUSIC]: 0.08,
-        [AudioCategory.UI]: 0.2,
-        [AudioCategory.RESOURCE]: 0.25,
-        [AudioCategory.BUILDING]: 0.2,
-        [AudioCategory.COMBAT]: 0.1,
-        [AudioCategory.AMBIENT]: 0.15,
-        [AudioCategory.ENVIRONMENT]: 0.2,
-      },
+      categoryVolumes: { ...DEFAULT_VOLUMES },
       muted: false,
       spatialEnabled: true,
       qualityTier: "high",
@@ -74,9 +69,11 @@ export class AudioManager {
   private loadPersistedState(): AudioState {
     try {
       const stored = localStorage.getItem(AudioManager.STORAGE_KEY);
-      if (stored) {
-        const parsedState = JSON.parse(stored);
-        return { ...this.getDefaultState(), ...parsedState };
+      if (stored) return { ...this.getDefaultState(), ...JSON.parse(stored) };
+      const storedAsGains = localStorage.getItem(AudioManager.GAINS_STORAGE_KEY);
+      if (storedAsGains) {
+        const { categoryVolumes = {}, ...kept } = JSON.parse(storedAsGains);
+        return { ...this.getDefaultState(), ...kept, categoryVolumes: volumesOfGains(categoryVolumes) };
       }
     } catch (error) {
       console.warn("Failed to load persisted audio settings:", error);
@@ -118,9 +115,13 @@ export class AudioManager {
     Object.values(AudioCategory).forEach((category) => {
       const gainNode = this.audioContext!.createGain();
       gainNode.connect(this.masterGainNode!);
-      gainNode.gain.value = this.state.categoryVolumes[category];
+      gainNode.gain.value = this.gainOf(category);
       this.categoryGainNodes.set(category, gainNode);
     });
+  }
+
+  private gainOf(category: AudioCategory): number {
+    return gainOf(category, this.state.categoryVolumes[category]);
   }
 
   private isQuiet(): boolean {
@@ -274,6 +275,11 @@ export class AudioManager {
     return variations[selectedIndex];
   }
 
+  private async volumeAsLoudAs(assetId: SoundId, buffer: AudioBuffer): Promise<number> {
+    const reference = await this.loadAsset(assetId);
+    return (this.audioAssets.get(assetId)!.volume * loudnessOf(reference)) / loudnessOf(buffer);
+  }
+
   async play(assetId: string, options: AudioPlayOptions = {}): Promise<AudioBufferSourceNode | null> {
     // Silent no-op when muted or uninitialized - don't throw, just return null
     // This allows fire-and-forget calls without try/catch everywhere
@@ -309,6 +315,9 @@ export class AudioManager {
 
     // Load the audio buffer
     const buffer = hasVariations ? await this.loadAudioByUrl(selectedUrl) : await this.loadAsset(assetId);
+    const finalVolume = options.asLoudAs
+      ? await this.volumeAsLoudAs(options.asLoudAs, buffer)
+      : (options.volume ?? asset.volume);
 
     // Try to get a pooled node first, fallback to creating new one
     // Note: Pooling is only used for assets without variations (pooled by assetId)
@@ -341,7 +350,6 @@ export class AudioManager {
     }
 
     const gainNode = this.audioContext.createGain();
-    const finalVolume = options.volume ?? asset.volume;
     const now = this.audioContext.currentTime;
 
     if (options.fadeInMs && options.fadeInMs > 0) {
@@ -445,7 +453,7 @@ export class AudioManager {
     const musicGain = this.categoryGainNodes.get(AudioCategory.MUSIC);
     if (!source?.buffer || !musicGain || !this.audioContext) return;
     const now = this.audioContext.currentTime;
-    const volume = this.state.categoryVolumes[AudioCategory.MUSIC];
+    const volume = this.gainOf(AudioCategory.MUSIC);
     const ducked = volume * STINGER_DUCK_GAIN;
     musicGain.gain.cancelScheduledValues(now);
     musicGain.gain.setValueAtTime(musicGain.gain.value, now);
@@ -544,7 +552,7 @@ export class AudioManager {
     this.state.categoryVolumes[category] = Math.max(0, Math.min(1, volume));
     const gainNode = this.categoryGainNodes.get(category);
     if (gainNode) {
-      this.rampGain(gainNode, this.state.categoryVolumes[category]);
+      this.rampGain(gainNode, this.gainOf(category));
     }
     this.saveState();
   }

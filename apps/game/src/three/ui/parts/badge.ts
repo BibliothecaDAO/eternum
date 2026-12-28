@@ -22,6 +22,7 @@ const TILE = {
 } as const;
 const GAP = 3;
 const RIM_WIDTH = 1.5;
+const OVER_THE_WORD = 2;
 const PAST_THE_SIDE = { alone: 3, joined: -3 } as const;
 
 export const badgeOf =
@@ -93,5 +94,14 @@ export const cornerBadgeOf = (look: UiLook) => {
     const { width = 0, height = 0 } = mark;
     const left = right === "end" ? 0 : right - width;
     return { ...mark, untouched: true, offset: [left + PAST_THE_SIDE[stands], top - height / 2] };
+  };
+};
+
+export const wordBadgeOf = (look: UiLook) => {
+  const badge = badgeOf(look);
+  return (options: BadgeOptions, wordWidth: number): UiBox => {
+    const mark = badge(options);
+    const { width = 0, height = 0 } = mark;
+    return { ...mark, untouched: true, offset: [(wordWidth + width) / 2 - OVER_THE_WORD, -height / 2] };
   };
 };

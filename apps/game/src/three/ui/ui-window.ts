@@ -40,6 +40,7 @@ const FOOT_ROOM = 20;
 const TITLE_ICON = 28;
 export const HEAD_KEY = "head";
 const HEAD_GAP = 8;
+const PAPER = { air: 14, pad: [8, 12, 8, 12] } as const;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
 
@@ -118,6 +119,8 @@ export const windowsOf = (look: UiLook) => {
     reading?: boolean;
     attributes?: UiElement["attributes"];
   }): UiBox => {
+    const air = reading ? PAPER.air : 0;
+    const beside = INSIDE - air;
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
     const shut = closing && closeButton(look, closing.label, closing.close);
@@ -143,18 +146,18 @@ export const windowsOf = (look: UiLook) => {
     const head = row([{ ...named, grow: 1 }, shut], {
       key: HEAD_KEY,
       gap: HEAD_GAP,
-      pad: [RIM + (shut ? 4 : 14), INSIDE, 4, CORNER],
+      pad: [RIM + (shut ? 4 : 14), beside, reading ? PAPER.pad[0] : 4, CORNER - air],
       align: "center",
       element: { tag: "div", dragDown: closing?.close },
     });
     return column(
       [
         head,
-        isGiven(over) && column(over, { gap: 8, pad: [top, INSIDE, 0, INSIDE] }),
+        isGiven(over) && column(over, { gap: 8, pad: [top, beside, reading ? PAPER.pad[0] : 0, beside] }),
         isGiven(body) &&
           column(body, {
             paint: reading ? look.surface.paper.rest : undefined,
-            pad: [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : reading ? RIM : 0, INSIDE],
+            pad: reading ? PAPER.pad : [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : 0, INSIDE],
             scroll: {},
           }),
         hasFoot && line(),
@@ -164,7 +167,7 @@ export const windowsOf = (look: UiLook) => {
         width,
         maxHeight,
         comesWhole: label,
-        pad: hasFoot ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
+        pad: reading ? [0, air, air, air] : hasFoot ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
         paint: look.surface.pane.rest,
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },

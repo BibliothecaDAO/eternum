@@ -13,19 +13,11 @@ Priority 5: Environment (weather, effects)
 Priority 6: Ambient (subtle atmosphere)
 ```
 
-### 2. Recommended Category Volumes
+### 2. Category Volumes
 
-```typescript
-categoryVolumes: {
-  [AudioCategory.UI]: 0.2,          // Kept present, but well below overwhelming
-  [AudioCategory.COMBAT]: 0.1,      // Reserved for clearer, more isolated impact cues
-  [AudioCategory.BUILDING]: 0.2,    // Construction remains audible without crowding the mix
-  [AudioCategory.RESOURCE]: 0.25,   // Slightly above UI because gathering is a core gameplay loop
-  [AudioCategory.MUSIC]: 0.08,      // Very low bed under active gameplay
-  [AudioCategory.ENVIRONMENT]: 0.2, // Present enough for weather texture
-  [AudioCategory.AMBIENT]: 0.15,    // Subtle atmosphere
-}
-```
+Every slider stands at 50 by default. How loud each category is there is `GAIN_AT_HALF` in `config/volumes.ts`, the one
+place that holds it; a slider still reaches silence at 0 and full at 100. In the launcher every hover and click is as
+loud as the hover over the Spire (`launcher-sounds.ts`).
 
 ### 3. Individual Sound Volume Guidelines
 
@@ -141,11 +133,8 @@ Current implementation is good! Key principles:
 
 ### 9. Music System
 
-Current preferred music volume is very low, with category volume set around `0.08`.
-
 **Recommendations:**
 
-- Keep category near 0.08 unless a calmer scene specifically needs a fuller music bed
 - Implement dynamic music intensity based on gameplay state
 - Duck music during important events
 - Crossfade between tracks (500ms-1000ms)

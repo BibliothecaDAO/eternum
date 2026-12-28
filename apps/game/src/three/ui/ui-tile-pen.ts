@@ -34,7 +34,7 @@ export type Stops = readonly (readonly [at: number, color: string])[];
 const CORNER = { share: 0.13, least: 5, most: 16 } as const;
 const RIM = { share: 0.042, least: 2.4, most: 6, inner: 0.55 } as const;
 const THIN_RIM = 1.8;
-const THIN: readonly TileFace[] = ["paper", "pane", "clear", "slate", "gold"];
+const THIN: readonly TileFace[] = ["pane", "clear", "slate", "gold"];
 const FACE_IN = 1.4;
 const LINE_IN = 4.6;
 const OUTLINE = { out: 1.8, color: "#140a05" } as const;
@@ -409,10 +409,13 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   }
   if (isLit && shorter(size) > GLOW.over) drawGlow(pen, size, scale, GLOWS[state] ?? 1);
   if (state === "pressed") pen.translate(0, PRESSED_DOWN);
+  if (face === "paper") {
+    tilePath(pen, size);
+    return paintPaper(pen, size, stone);
+  }
   drawRim(pen, size, scale, tile);
   if (face === "clear") clearInside(pen, size, insets.face);
   tilePath(pen, size, insets.face);
-  if (face === "paper") return paintPaper(pen, size, stone);
   if (face === "gold" || face === "red" || face === "blue" || face === "green") paintColour(pen, size, face, state);
   else paintStone(pen, size, tile);
   if (crossed) drawCross(pen, size);

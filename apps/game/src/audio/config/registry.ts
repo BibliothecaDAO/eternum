@@ -31,16 +31,6 @@ const AUDIO_REGISTRY = {
     poolSize: 3,
     spatial: false,
     loop: false,
-    volume: 0.1,
-  },
-  "scene.point": {
-    id: "scene.point",
-    url: "/sound/cb/hex-own.mp3",
-    category: AudioCategory.UI,
-    priority: 3,
-    poolSize: 3,
-    spatial: false,
-    loop: false,
     volume: 0.35,
   },
   "ui.levelup": {

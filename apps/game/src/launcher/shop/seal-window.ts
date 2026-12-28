@@ -59,7 +59,6 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
           tabs({
             label: words.shop.pass,
             phone,
-            frameless: true,
             chosen: sealFor,
             choose,
             choices: [

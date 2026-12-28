@@ -209,7 +209,6 @@ const sealPayment = (view: ShopView, state: StallState): UiChildren => {
       tabs({
         label: words.shop.pass,
         phone: false,
-        frameless: true,
         chosen: state.sealFor,
         choose: state.chooseSealFor,
         choices: [

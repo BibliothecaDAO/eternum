@@ -12,10 +12,9 @@ import {
   type UiInsets,
 } from "../ui-node";
 import { textWidth } from "../ui-type";
-import { type BadgeOptions, cornerBadgeOf } from "./badge";
+import { type BadgeOptions, wordBadgeOf } from "./badge";
 import { darkStrip } from "./dark-strip";
 import { litPartOf } from "./lit-part";
-import { plateOf } from "./plate";
 
 export interface TabChoice<Key> {
   key: Key;
@@ -33,7 +32,6 @@ export interface TabsOptions<Key> {
   label: string;
   choices: readonly TabChoice<Key>[];
   chosen: Key | null;
-  frameless?: boolean;
   overScene?: boolean;
   choose: (key: Key) => void;
 }
@@ -74,24 +72,25 @@ const steppedTo = <Key>(choices: readonly TabChoice<Key>[], index: number, press
 
 export const tabsOf = (look: UiLook) => {
   const { type, tone } = look;
-  const cornerBadge = cornerBadgeOf(look);
+  const wordBadge = wordBadgeOf(look);
 
   return <Key extends string | number>(options: TabsOptions<Key>): UiBox => {
-    const { phone, label, choices, chosen, choose, frameless = false, overScene = false } = options;
+    const { phone, label, choices, chosen, choose, overScene = false } = options;
     const entry =
       choices.find(({ key, disabled }) => key === chosen && !disabled) ?? choices.find((each) => !each.disabled);
 
     const pictured = choices.some(({ iconUrl }) => iconUrl !== undefined);
 
+    const at = phone ? "phone" : "desktop";
+    const { height, letters } = pictured ? UNDER : WORDS_ONLY;
+    const crowded = phone && !pictured && choices.length >= CROWDED.from;
+    const size = crowded ? CROWDED.phone : letters[at];
+    const written = { ...type.labelStrong, size, line: size + 3 };
+
     const pictureOverWord = (choice: TabChoice<Key>, ink: UiColor): UiBox => {
       const strength = choice.disabled ? FAINT : 1;
-      const at = phone ? "phone" : "desktop";
-      const { height, letters } = pictured ? UNDER : WORDS_ONLY;
       const beside = WORDS_ONLY.side[at];
       const pad: UiInsets = pictured ? UNDER.pad : [0, beside, 0, beside];
-      const crowded = phone && !pictured && choices.length >= CROWDED.from;
-      const size = crowded ? CROWDED.phone : letters[at];
-      const written = { ...type.labelStrong, size, line: size + 3 };
       const word = text(choice.label, written, fainter(ink, strength), { lines: 1 });
       const share = phone && pictured ? textWidth(choice.label, written) + UNDER.phoneAir : 1;
       return column(
@@ -108,11 +107,14 @@ export const tabsOf = (look: UiLook) => {
       );
     };
 
-    const withItsBadge = (face: UiBox, badge: BadgeOptions | undefined): UiBox => {
+    const withItsBadge = (face: UiBox, { label: said, badge }: TabChoice<Key>): UiBox => {
       if (!badge) return face;
-      const { height, pad, leastSidePad, align, justify, children, ...outside } = face;
+      const { pad, leastSidePad, align, justify, children, ...outside } = face;
       const word = column(children, { grow: 1, height, pad, leastSidePad, align, justify });
-      return { ...outside, ...stack([word, cornerBadge(badge, { right: "end" })], { height, justify: "end" }) };
+      return {
+        ...outside,
+        ...stack([word, wordBadge(badge, textWidth(said, written))], { height, justify: "center" }),
+      };
     };
 
     const tab = (choice: TabChoice<Key>, index: number): UiBox => {
@@ -137,9 +139,9 @@ export const tabsOf = (look: UiLook) => {
           return `tab-${next}`;
         },
       };
-      const face = { ...withItsBadge(pictureOverWord(choice, ink), choice.badge), key: `tab-${key}`, element };
-      if (frameless) return lit ? litPartOf(look)(face) : { ...face, hover: look.bare.hover };
-      return plateOf(look)(face, { face: pictured ? "block" : "light", chosen: lit, off: disabled });
+      const face = { ...withItsBadge(pictureOverWord(choice, ink), choice), key: `tab-${key}`, element };
+      if (lit) return litPartOf(look)(face);
+      return disabled ? face : { ...face, hover: look.bare.hover };
     };
 
     const element: UiElement = { tag: "div", label, attributes: { role: "tablist" } };
