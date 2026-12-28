@@ -2078,6 +2078,7 @@ export default class HexceptionScene extends HexagonScene {
     super.update(deltaTime);
     this.words.follow(this.camera);
     if (this.animationsPaused) return;
+    this.buildingPreview?.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);
     this.openPlotMark.update(deltaTime);
     this.updateSettlementPresentations(deltaTime);
     this.buildingMixers.forEach((mixer) => {

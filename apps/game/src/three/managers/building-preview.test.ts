@@ -100,3 +100,30 @@ describe("BuildingPreview", () => {
     preview.dispose();
   });
 });
+
+it("takes the short turn through south, turns its lane with it, and snaps with reduced motion", async () => {
+  const scene = new THREE.Scene();
+  const { model } = createTemplate();
+  const preview = new BuildingPreview(scene, () => ({ cacheKey: "farm", load: async () => model }), compileNow);
+  const position = new THREE.Vector3();
+  const turn = (facing: number) => preview.setBuildingPlaces([{ position, turnY: (-facing * Math.PI) / 3 }]);
+  preview.setPreviewBuilding({ type: BuildingType.ResourceWheat });
+  turn(5);
+  await vi.waitFor(() => expect(scene.children).toHaveLength(1));
+  const ghost = scene.children[0]!;
+  const front = () => new THREE.Vector3(0, 0, -1).applyQuaternion(ghost.quaternion);
+  turn(0);
+  preview.step(0.1, false);
+  expect(front().x).toBeCloseTo(0.5);
+  expect(front().z).toBeCloseTo(Math.sqrt(3) / 2);
+  preview.step(0.1, false);
+  expect(front().z).toBeCloseTo(1);
+  turn(1);
+  preview.step(0, true);
+  expect(front().x).toBeCloseTo(-Math.sqrt(3) / 2);
+  const stones = ghost.children[1] as THREE.Mesh;
+  const lane = new THREE.Box3().setFromObject(stones);
+  expect(lane.getCenter(new THREE.Vector3()).x).toBeCloseTo((-0.75 * Math.sqrt(3)) / 2);
+  preview.dispose();
+  expect(scene.children).toEqual([]);
+});
