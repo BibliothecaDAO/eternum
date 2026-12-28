@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+export const MODEL_RENDERER = "src/ui/features/debug/kit-lab/render-model.ts";
+
 const REALM_SUPPORT_SOURCE_FILES = [
   "src/three/structures/realm-support-kit.ts",
   "src/three/structures/realm-kit-primitives.ts",
@@ -34,6 +36,8 @@ export function proceduralModelSourceFiles(model) {
   if (model === "procedural:nature:pond")
     return [
       ...NATURE_SOURCE_FILES,
+      MODEL_RENDERER,
+      "src/three/terrain/terrain-material.ts",
       "src/three/terrain/terrain-village-map.ts",
       "src/three/terrain/terrain-ground-node.ts",
       "src/three/terrain/terrain-water-node.ts",
