@@ -6,7 +6,6 @@ import {
   nativeOathConstants as oaths,
   nativeQuestConstants as questRules,
   nativeResearchConstants as research,
-  nativeRingConstants,
   nativeRuleConstants as rule,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
@@ -650,9 +649,8 @@ const guardMark = (bow: boolean) => ({
 });
 
 const surfaceBeasts = (family: "herd" | "band" | "camp" | "rift") =>
-  Array.from(
-    { length: nativeRingConstants.DARK },
-    (_, index) => siteBeastOf(family, 0, { gameHasDeep: true, ring: index + 1 }).name,
+  surfaceRings!.findPercents.map((percents, index) =>
+    percents[family] === 0 ? "None" : siteBeastOf(family, 0, { gameHasDeep: true, ring: index + 1 }).name,
   );
 
 const beastFamilies = [
