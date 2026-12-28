@@ -22,7 +22,7 @@ type ArmyOrderInFlight = { to?: { col: number; row: number }; keepCardOnFailure?
  */
 interface InFlight {
   army: ArmyOrderInFlight;
-  plot: { type: BuildingType; plots: { col: number; row: number }[] };
+  plot: { type: BuildingType; plots: { col: number; row: number }[]; facing: number };
   troops: true;
   deploy: number;
   research: true;

@@ -70,6 +70,7 @@ const storyMeanings = {
   BuildingPaymentStory: "build",
   ExplorationReward: "explore",
   SpireDiscovered: "spire",
+  PetFreed: "pasture",
   SitePayout: "flag",
   BlitzFinalized: "victory",
   ExplorerCreateStory: "deploy",
@@ -186,6 +187,7 @@ const BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {
   [BuildingType.Orchard]: "orchard",
   [BuildingType.Grove]: "grove",
   [BuildingType.Pasture]: "pasture",
+  [BuildingType.Tavern]: "tavern",
 };
 
 const FRONTIER_BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {

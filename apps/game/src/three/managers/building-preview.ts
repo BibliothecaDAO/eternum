@@ -3,6 +3,9 @@ import { HoverSound } from "@/three/sound/hover-sound";
 import { ResourceIdToMiningType } from "@bibliothecadao/eternum";
 import { BuildingType, getProducedResource, ResourceMiningTypes } from "@bibliothecadao/types";
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { isNaturePlace } from "../structures/nature-joins";
+import { VILLAGE_PATH } from "../terrain/village-lanes";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { BUILDING_TEMPLATE_YAW } from "../scenes/hexception-models";
 import { holdPartHeadings } from "../structures/held-heading";
@@ -27,6 +30,8 @@ export class BuildingPreview {
   private readonly modelPromises = new Map<string, Promise<THREE.Group | null>>();
   private readonly models = new Map<string, THREE.Group>();
   private places: GhostPlace[] = [];
+  private readonly turns = new Map<THREE.Group, { start: number; arc: number; elapsed: number }>();
+  private readonly lane = previewLane();
   private readonly copies: THREE.Group[] = [];
   private readonly hoverSound = new HoverSound();
   private isDisposed = false;
@@ -99,6 +104,7 @@ export class BuildingPreview {
     const model = this.getBuildingModel(buildingGroup, buildingType);
     model?.parent?.remove(model);
     this.copies.splice(0).forEach((copy) => copy.removeFromParent());
+    this.turns.clear();
     this.previewBuilding = null;
   }
 
@@ -116,12 +122,37 @@ export class BuildingPreview {
 
   private standOnPlaces(model: THREE.Group): void {
     while (this.copies.length < this.places.length - 1) this.copies.push(model.clone(true));
-    this.copies.splice(Math.max(0, this.places.length - 1)).forEach((copy) => copy.removeFromParent());
+    this.copies.splice(Math.max(0, this.places.length - 1)).forEach((copy) => {
+      this.turns.delete(copy);
+      copy.removeFromParent();
+    });
     [model, ...this.copies].forEach((ghost, index) => {
       const place = this.places[index];
-      if (place) standOnPlace(ghost, place);
+      if (place) this.standOnPlace(ghost, place);
       if (!ghost.parent) this.scene.add(ghost);
     });
+  }
+
+  private standOnPlace(ghost: THREE.Group, { position, turnY }: GhostPlace) {
+    const target = BUILDING_TEMPLATE_YAW + turnY;
+    const start = ghost.rotation.y;
+    const arc = Math.atan2(Math.sin(target - start), Math.cos(target - start));
+    if (ghost.parent && ghost.position.equals(position) && Math.abs(arc) > 0.001) {
+      this.turns.set(ghost, { start, arc, elapsed: 0 });
+      return;
+    }
+    this.turns.delete(ghost);
+    ghost.position.copy(position);
+    face(ghost, target);
+  }
+
+  step(seconds: number, reducedMotion: boolean) {
+    for (const [ghost, turn] of this.turns) {
+      turn.elapsed += seconds;
+      const progress = reducedMotion ? 1 : THREE.MathUtils.smoothstep(turn.elapsed, 0, 0.2);
+      face(ghost, turn.start + turn.arc * progress);
+      if (progress === 1) this.turns.delete(ghost);
+    }
   }
 
   public dispose(): void {
@@ -131,6 +162,7 @@ export class BuildingPreview {
     this.isDisposed = true;
     this.clearPreviewBuilding();
     this.models.forEach(disposePreviewModel);
+    this.lane.dispose();
     this.models.clear();
     this.modelPromises.clear();
     this.places = [];
@@ -155,6 +187,7 @@ export class BuildingPreview {
       return pending;
     }
 
+    const showLane = this.previewBuilding && !isNaturePlace(this.previewBuilding.type);
     const loadPromise = source
       .load()
       .then(async (template) => {
@@ -163,6 +196,7 @@ export class BuildingPreview {
         }
 
         const model = clonePreviewModel(template);
+        if (showLane) model.add(new THREE.Mesh(this.lane, new THREE.MeshBasicMaterial({ color: 0xffdd85 })));
         await this.compilePipelines(model, this.scene);
         if (this.isDisposed) {
           disposePreviewModel(model);
@@ -181,9 +215,17 @@ export class BuildingPreview {
   }
 }
 
-function standOnPlace(model: THREE.Group, { position, turnY }: GhostPlace): void {
-  model.position.copy(position);
-  model.rotation.set(0, BUILDING_TEMPLATE_YAW + turnY, 0);
+function previewLane() {
+  const stones = Array.from({ length: 5 }, (_, i) =>
+    new THREE.BoxGeometry(VILLAGE_PATH.halfWidth * 2, 0.025, 0.08).translate(0, 0.02, -0.55 - i * 0.1),
+  );
+  const lane = mergeGeometries(stones);
+  stones.forEach((stone) => stone.dispose());
+  return lane;
+}
+
+function face(model: THREE.Group, yaw: number): void {
+  model.rotation.set(0, yaw, 0);
   holdPartHeadings(model);
   model.updateMatrixWorld();
 }
@@ -192,26 +234,25 @@ function clonePreviewModel(template: THREE.Group): THREE.Group {
   const model = template.clone(true);
   model.position.set(0, -100, 0);
   holdPartHeadings(model);
-  model.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) {
-      return;
-    }
-
-    child.material = Array.isArray(child.material)
-      ? child.material.map((material) => clonePreviewMaterial(material))
-      : clonePreviewMaterial(child.material);
-  });
+  cloneBuildingMaterials(model, "preview");
   return model;
 }
 
-function clonePreviewMaterial(material: THREE.Material): THREE.Material {
-  const clone = material.clone();
-  if (clone instanceof THREE.MeshStandardMaterial || clone instanceof THREE.MeshBasicMaterial) {
-    clone.color.set(PREVIEW_BUILD_COLOR_VALID);
-    clone.opacity = 0.75;
-    clone.transparent = true;
-  }
-  return clone;
+function cloneBuildingMaterials(model: THREE.Group, stage: "preview" | "pending") {
+  const clone = (material: THREE.Material) => {
+    const copy = material.clone();
+    if ("color" in copy && copy.color instanceof THREE.Color) {
+      if (stage === "preview") copy.color.lerp(new THREE.Color(PREVIEW_BUILD_COLOR_VALID), 0.3);
+      else copy.color.multiplyScalar(0.7);
+    }
+    copy.opacity = stage === "preview" ? 0.6 : 0.55;
+    copy.transparent = true;
+    return copy;
+  };
+  model.traverse((child) => {
+    if (child instanceof THREE.Mesh)
+      child.material = Array.isArray(child.material) ? child.material.map(clone) : clone(child.material);
+  });
 }
 
 /**
@@ -221,29 +262,11 @@ function clonePreviewMaterial(material: THREE.Material): THREE.Material {
  * disposeClonedBuildingMaterials when the instance leaves the scene.
  */
 export function applyPendingBuildingMaterials(model: THREE.Group): void {
-  model.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) {
-      return;
-    }
-
-    child.material = Array.isArray(child.material)
-      ? child.material.map((material) => clonePendingMaterial(material))
-      : clonePendingMaterial(child.material);
-  });
+  cloneBuildingMaterials(model, "pending");
 }
 
 export function disposeClonedBuildingMaterials(model: THREE.Group): void {
   disposePreviewModel(model);
-}
-
-function clonePendingMaterial(material: THREE.Material): THREE.Material {
-  const clone = material.clone();
-  if (clone instanceof THREE.MeshStandardMaterial || clone instanceof THREE.MeshBasicMaterial) {
-    clone.color.multiplyScalar(0.7);
-    clone.opacity = 0.55;
-    clone.transparent = true;
-  }
-  return clone;
 }
 
 function disposePreviewModel(model: THREE.Group): void {

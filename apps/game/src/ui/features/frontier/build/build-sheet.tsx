@@ -15,9 +15,9 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { buildRefusal, type StockOf } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/construction/send-building";
-import { DEEP_PAYOUT_MODELS, getRealmInfo } from "@bibliothecadao/eternum";
+import { DEEP_PAYOUT_MODELS, getRealmInfo, readPlaceRules } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, formatAmount, formatRate, type HexPosition } from "@bibliothecadao/types";
+import { BuildingType, formatAmount, formatRate, getNeighborHexes, type HexPosition } from "@bibliothecadao/types";
 import { useEffect, useMemo, useState } from "react";
 
 import { realmWait } from "@/ui/design-system/kit/reasons";
@@ -29,8 +29,12 @@ import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
 import type { BuildTile } from "./build-screen";
+import { facesASide } from "./place-gain";
+import { placeTastes } from "./place-lines";
+import { readPlotEffect } from "./plot-effect";
 import { BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
+import { useTurnKey } from "./turn-key";
 
 const BUILD_MODELS = [
   ...DEEP_PAYOUT_MODELS,
@@ -46,6 +50,7 @@ const BUILD_MODELS = [
   "ResearchRules",
   "BoardRules",
   "NatureRules",
+  "PlaceRules",
 ] as const;
 
 export const BuildSheet = ({
@@ -74,13 +79,29 @@ export const BuildSheet = ({
   const wanted = picked ?? sent?.type ?? wantedBuild;
   const option = options?.find((candidate) => candidate.category === wanted);
   const sending = sent !== undefined;
+  const [turned, setTurned] = useState(0);
+  const [folded, setFolded] = useState(false);
+  const rules = readPlaceRules(facts.store, realm.game_id);
+  const turns = option !== undefined && facesASide(rules, option.category);
+  const facing = turns ? (sent?.facing ?? turned) : 0;
+  const turn =
+    turns && !sending ? () => setTurned((facing + 1) % getNeighborHexes(plot.col, plot.row).length) : undefined;
+  useTurnKey(turn);
   const mode = useGameModeConfig();
   const names = usePlayerNames();
   const realmInfo = useMemo(
     () => getRealmInfo(safeInteger(realm.entity_id), facts.store, names.text),
     [realm.entity_id, facts, names],
   );
-  useBuildingGhost(option?.category, [plot]);
+  const category = option?.category;
+  const effect = useMemo(
+    () =>
+      category === undefined
+        ? undefined
+        : readPlotEffect(facts.store, realm, { col: plot.col, row: plot.row, category }, tick),
+    [facts, realm, plot.col, plot.row, category, tick],
+  );
+  useBuildingGhost(option && { type: option.category, plots: [plot], facing, effect: effect?.ghost });
 
   // Until the realm's research is known, no building's tier or price is.
   if (!options) return null;
@@ -96,6 +117,7 @@ export const BuildSheet = ({
         realmId,
         type: option.category,
         plots: [plot],
+        facing,
         from: { isOpen: () => isPlotSelected(realmId, plot), close: onClose },
       });
     } catch (error) {
@@ -123,9 +145,16 @@ export const BuildSheet = ({
       tiles={options.map((candidate) => buildTile(candidate, stockOf))}
       chosen={option && String(option.category)}
       plots={plotsHeld(facts.store, realm)}
-      onChoose={(key) => setPicked(Number(key) as BuildingType)}
+      onChoose={(key) => {
+        setPicked(Number(key) as BuildingType);
+        setFolded(true);
+      }}
       refusal={option && standing(option)}
       sending={sending}
+      here={effect && option && { figures: effect.ghost.figures, tastes: placeTastes(rules, option.category) }}
+      folded={folded}
+      onUnfold={() => setFolded(false)}
+      onTurn={turn}
       onBuild={() => option && void build(option)}
       onClose={onClose}
     />

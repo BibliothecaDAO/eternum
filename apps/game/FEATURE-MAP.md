@@ -774,6 +774,14 @@ Every rendered utility image must decode and match the committed Ivory delivery 
 manifest. The incoming app sheet uses the same `Icon` / `IconMeaning` contract; its page migration needs no icon
 migration.
 
+## Life in the Realm
+
+Open a Realm or visit a friend’s. Watch for travellers on the roads, pairs at liked places and a pet running up in an
+occupied Pasture. Tap a Pond, Garden, Pasture, Farm or smoking chimney to see its reaction while the card opens. Pick an
+empty plot and a building with a door, then use Turn or R to watch the preview rotate and its path move. On the map, win
+a site battle that frees a pet to see the Mist lift and the pet head home. Reduced motion keeps the figures still, turns
+the preview immediately and shows the freed pet in place.
+
 ## Workshop — Craft Yard
 
 Open `/lab/game?scenario=painted-buildings&scene=hex`: the built Kingdom's realm board, the game's own scene, with every
@@ -935,19 +943,21 @@ Standing sites share one species identity between model, plate, selected card an
 site's beast is read from one table by family and layer (`BEASTS` in `packages/types/src/words/nouns.ts`): on the
 Surface, roaming Beasts show Grain Raiders for a herd and Oathsworn for a band (its guard's troops tell them apart:
 Archers are a band), Forge Brutes stand alone on their tile, a rift has Essence Weavers hovering above it and a ruin a
-Wyvern flying over its masonry; in the Surface's Dark a herd, the Brutes and a rift each show a stronger one
-(`SURFACE_DARK_BEASTS`). A beast's size tells its strength: 70% at 1,000 troops, 160% at 30,000 and more, about 18%
-larger at every doubling, from the troops it started with (`beastScale`), and never over 100% inside a ruin; a boss that
-gains troops grows on screen. Each layer below has its own beast of the same family and mark; a beast without its own
-model stands as its fallback's model. A game without a Deep (the base, Devcon and playground presets) has a fourth
-personal layer, whose beasts are the ones Season 0 showed there (`DEEPLESS_FOURTH_LAYER_BEASTS`); Season 1's fourth
-layer is the Deep. Explore on each army tracks its own empty-reveal streak across the personal layers. Detection changes
-the limit for the army that holds it. Spire rolls still belong to the Realm and layer. Every beast has its own subtle
-GPU idle, one line of its row (`idle`): planted breathing, a lifting shroud (the Oathsworn) or the fey's hover and
-wings; a beast standing on another's model keeps its own motion (the rift's deeper beasts breathe on the fey's).
-Instance phases differ; clearing a site removes its guard and standing effects. All standing beasts and their landmarks
-share the settlements' south-facing orientation, toward the fixed map camera at every hex and zoom. The idle motion
-remains in model-local coordinates.
+Wyvern flying over its masonry; farther out, stronger ones take their place: at the camps in ring 2 and again in ring 3,
+for the band in ring 3, and for a herd, a band, a camp and a rift in the Dark (`SURFACE_RING_BEASTS`). Every beast of
+the Veil is of that day's Veil Boss's kind. Each kind is also a pet, numbered by its place in the same table
+(`petKindOf`). A beast's size tells its strength: 70% at 1,000 troops, 160% at 30,000 and more, about 18% larger at
+every doubling, from the troops it started with (`beastScale`), and never over 100% inside a ruin; a boss that gains
+troops grows on screen. Each layer below has its own beast of the same family and mark; a beast without its own model
+stands as its fallback's model. A game without a Deep (the base, Devcon and playground presets) has a fourth personal
+layer, whose beasts are the ones Season 0 showed there (`DEEPLESS_FOURTH_LAYER_BEASTS`); Season 1's fourth layer is the
+Deep. Explore on each army tracks its own empty-reveal streak across the personal layers. Detection changes the limit
+for the army that holds it. Spire rolls still belong to the Realm and layer. Every beast has its own subtle GPU idle,
+one line of its row (`idle`): planted breathing, a lifting shroud (the Oathsworn) or the fey's hover and wings; a beast
+standing on another's model keeps its own motion (the rift's deeper beasts breathe on the fey's). Instance phases
+differ; clearing a site removes its guard and standing effects. All standing beasts and their landmarks share the
+settlements' south-facing orientation, toward the fixed map camera at every hex and zoom. The idle motion remains in
+model-local coordinates.
 
 `/lab/game?scenario=beasts` puts a herd and a band of the same size beside the first army, each standing and cleared,
 with their fights in the Feed; `pnpm --dir apps/game playtest:landing lab-beasts` opens each card and reads the Feed on

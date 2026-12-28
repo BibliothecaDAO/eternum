@@ -2,7 +2,8 @@ import { BUILDINGS_GROUPS } from "@/three/constants";
 import { BuildingType, ResourceMiningTypes } from "@bibliothecadao/types";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { BuildingPreview } from "./building-preview";
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
+import { applyPendingBuildingMaterials, BuildingPreview, disposeClonedBuildingMaterials } from "./building-preview";
 
 vi.mock("@/three/sound/hover-sound", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/three/sound/hover-sound")>()),
@@ -99,4 +100,49 @@ describe("BuildingPreview", () => {
     expect(scene.children).toHaveLength(0);
     preview.dispose();
   });
+});
+
+it("takes the short turn through south, turns its lane with it, and snaps with reduced motion", async () => {
+  const scene = new THREE.Scene();
+  const { model } = createTemplate();
+  const preview = new BuildingPreview(scene, () => ({ cacheKey: "farm", load: async () => model }), compileNow);
+  const position = new THREE.Vector3();
+  const turn = (facing: number) => preview.setBuildingPlaces([{ position, turnY: (-facing * Math.PI) / 3 }]);
+  preview.setPreviewBuilding({ type: BuildingType.ResourceWheat });
+  turn(5);
+  await vi.waitFor(() => expect(scene.children).toHaveLength(1));
+  const ghost = scene.children[0]!;
+  const front = () => new THREE.Vector3(0, 0, -1).applyQuaternion(ghost.quaternion);
+  turn(0);
+  preview.step(0.1, false);
+  expect(front().x).toBeCloseTo(0.5);
+  expect(front().z).toBeCloseTo(Math.sqrt(3) / 2);
+  preview.step(0.1, false);
+  expect(front().z).toBeCloseTo(1);
+  turn(1);
+  preview.step(0, true);
+  expect(front().x).toBeCloseTo(-Math.sqrt(3) / 2);
+  const stones = ghost.children[1] as THREE.Mesh;
+  const lane = new THREE.Box3().setFromObject(stones);
+  expect(lane.getCenter(new THREE.Vector3()).x).toBeCloseTo((-0.75 * Math.sqrt(3)) / 2);
+  preview.dispose();
+  expect(scene.children).toEqual([]);
+});
+
+it("shows the ground through painted buildings during preview and submission, keeping the original opaque", async () => {
+  const scene = new THREE.Scene();
+  const model = new THREE.Group();
+  const masonry = new MeshStandardNodeMaterial();
+  model.add(new THREE.Mesh(new THREE.BoxGeometry(), masonry));
+  const preview = new BuildingPreview(scene, () => ({ cacheKey: "workshop", load: async () => model }), compileNow);
+  preview.setPreviewBuilding({ type: BuildingType.ResourceLabor });
+  await vi.waitFor(() => expect(scene.children).toHaveLength(1));
+  const ghost = scene.children[0]!.children[0] as THREE.Mesh;
+  expect(ghost.material).toMatchObject({ transparent: true, opacity: 0.6 });
+  const pending = model.clone();
+  applyPendingBuildingMaterials(pending);
+  expect((pending.children[0] as THREE.Mesh).material).toMatchObject({ transparent: true, opacity: 0.55 });
+  expect(masonry).toMatchObject({ transparent: false, opacity: 1 });
+  disposeClonedBuildingMaterials(pending);
+  preview.dispose();
 });

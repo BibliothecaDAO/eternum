@@ -16,11 +16,11 @@ import type { NativeRows } from "../../../../contracts/l3/world-native/schema/cl
 import { nativeRingConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import {
   expeditionDepth,
+  expeditionRing,
   hasSharedDeep,
   HOLLOW_DEPTH,
   mapDayIndexOf,
   isGuardedSite,
-  isInTheDark,
   VEIL_DEPTH,
   readExpeditionRules,
   siteKindOf,
@@ -129,10 +129,12 @@ export function siteFrontierBeast(
   if (holdsStragglers(siteKindOf(site.category), depth)) return guard && identityOf(STRAGGLERS[guard]);
   const family = familyOf(site.category, guard, depth);
   if (!family) return undefined;
+  const gameHasDeep = hasSharedDeep(store, site.game_id);
+  if (gameHasDeep && depth === VEIL_DEPTH) return identityOf(VEIL_BOSSES[veilBossAt(rules, site)]);
   return identityOf(
     siteBeastOf(family, depth, {
-      gameHasDeep: hasSharedDeep(store, site.game_id),
-      inTheDark: isInTheDark(rules, site),
+      gameHasDeep,
+      ring: expeditionRing(rules, site),
     }),
   );
 }

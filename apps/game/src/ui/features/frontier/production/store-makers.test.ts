@@ -4,7 +4,8 @@ import type { LabBoonDay } from "@/lab/game/boon-scenario";
 
 const { dayAtIndex, readExpeditionRules, ResourceManager } = await import("@bibliothecadao/eternum");
 const { nativeResearchConstants: research } = await import("@bibliothecadao/eternum/game-client");
-const { BUILDINGS_CENTER, BuildingType, getNeighborHexes, ResourcesIds } = await import("@bibliothecadao/types");
+const { BUILDINGS_CENTER, BuildingType, getHexDistance, getNeighborHexes, ResourcesIds } =
+  await import("@bibliothecadao/types");
 const { researchedFact, researchRulesFact } = await import("@/ui/features/frontier/research/research-fixture");
 const { boonDayFacts } = await import("@/lab/game/boon-scenario");
 const { dayEndScenario } = await import("@/lab/game/day-end-scenario");
@@ -143,41 +144,31 @@ it("adds the Worker's percent to Training focus's, and leaves the castle's labor
   );
 });
 
-it("counts each kind of nature place beside a Farm once in what the Farms make", () => {
+it("adds a Pond's twentieth to each Farm it touches and half of that a tile further", () => {
   const { store, row, now } = realm();
   const [col, line] = BUILDINGS_CENTER as [number, number];
-  const farm = getNeighborHexes(col, line)[4]!;
-  const beyond = getNeighborHexes(col, line, 2)[4]!;
-  const free = getNeighborHexes(farm.col, farm.row).filter(
-    (plot) => ![...store.inGame("Building", 1)].some((b) => b.inner_col === plot.col && b.inner_row === plot.row),
-  );
-  const orchard = (plot: { col: number; row: number }, key: string) => ({
-    model: "Building",
-    key,
-    value: {
-      game_id: 1,
-      structure_id: "7",
-      inner_col: plot.col,
-      inner_row: plot.row,
-      category: BuildingType.Orchard,
-      paused: false,
-      labor_paid: "0",
-    },
-  });
+  const farms = [3, 4, 5].map((index) => getNeighborHexes(col, line)[index]!);
+  const pond = getNeighborHexes(col, line, 2)[4]!;
   const farmsPerMinute = () => buildingsMake(store, row, BuildingType.ResourceWheat, now)!.perSecond * 60;
   const alone = farmsPerMinute();
-  store.applyFacts([orchard(beyond, "0x1ac30")] as never);
-  expect(farmsPerMinute()).toBeCloseTo(alone + 5.04 * 0.3, 6);
+  store.applyFacts([
+    {
+      model: "Building",
+      key: "0x1ac30",
+      value: {
+        game_id: 1,
+        structure_id: "7",
+        inner_col: pond.col,
+        inner_row: pond.row,
+        category: BuildingType.Pond,
+        paused: false,
+        labor_paid: "0",
+      },
+    },
+  ] as never);
+  const gains = farms.map((farm) => (getHexDistance(farm, pond) === 1 ? 0.05 : 0.025));
+  expect(farmsPerMinute()).toBeCloseTo(alone + 5.04 * gains.reduce((sum, gain) => sum + gain, 0), 6);
   expect(storeMakerLines(store, row, ResourcesIds.Wheat, now)).toEqual([
     { line: `3 Farms · ${formatRate(farmsPerMinute() / 60)}` },
   ]);
-  const other = free.find((plot) => plot.col !== beyond.col || plot.row !== beyond.row)!;
-  const touchedByOther = getNeighborHexes(other.col, other.row).filter((plot) =>
-    [3, 4, 5].some((index) => {
-      const each = getNeighborHexes(col, line)[index]!;
-      return each.col === plot.col && each.row === plot.row;
-    }),
-  ).length;
-  store.applyFacts([orchard(other, "0x1ac31")] as never);
-  expect(farmsPerMinute()).toBeCloseTo(alone + touchedByOther * 5.04 * 0.3, 6);
 });

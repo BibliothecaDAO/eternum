@@ -172,7 +172,7 @@ const atTheFoe = (host: HTMLElement) =>
 const toldLine = (host: HTMLElement) => atTheFoe(host)[2];
 const TOLD_AT_THE_FOE = ["1,498→1,131", "1,100→601", words.opening.winsIn(3)];
 /** The fixture army's attack on the camp from beside it: what the card shows near or far. */
-const FORECAST = ["Army 1,498 → 1,131, −367 · 24% lost", `${BEASTS.troll.name} 1,100 → 601, −499 · 45% lost`];
+const FORECAST = ["Army 1,498 → 1,131, −367 · 24% lost", `${BEASTS.golem.name} 1,100 → 601, −499 · 45% lost`];
 
 describe("the tile card", () => {
   it("titles the site by its map name over its kind, names the guard, offers no Attack until an army is chosen, then attacks with the same tap", async () => {
@@ -180,8 +180,8 @@ describe("the tile card", () => {
     try {
       const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
       expect(card).not.toBeNull();
-      expect(seenText(card!.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.troll.name}+825`);
-      expect(host.querySelector(`[data-site-head] [aria-label="${BEASTS.troll.name} 1,100"]`)).not.toBeNull();
+      expect(seenText(card!.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.golem.name}+825`);
+      expect(host.querySelector(`[data-site-head] [aria-label="${BEASTS.golem.name} 1,100"]`)).not.toBeNull();
       expect(button("Attack")).toBeUndefined();
 
       act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
@@ -251,8 +251,8 @@ describe("the tile card", () => {
       const card = host.querySelector('section[aria-label="North Watch"]')!;
       expect(card).not.toBeNull();
       expect(seenText(card).match(/North Watch/g)).toHaveLength(1);
-      expect(seenText(card.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.troll.name}+825`);
-      expect(seenText(card).match(new RegExp(BEASTS.troll.name, "g"))).toHaveLength(1);
+      expect(seenText(card.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.golem.name}+825`);
+      expect(seenText(card).match(new RegExp(BEASTS.golem.name, "g"))).toHaveLength(1);
       expect(seenText(card)).not.toMatch(/\bcamp\b/i);
     } finally {
       unmount();
@@ -277,7 +277,7 @@ describe("the tile card", () => {
     });
     expect(button("Move")?.disabled).toBe(false);
     expect(button("Attack")).toBeUndefined();
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom(BEASTS.troll.name));
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom(BEASTS.golem.name));
     expect(fightSides(host)).toEqual(FORECAST);
     unmount();
   });
@@ -297,7 +297,7 @@ describe("the tile card", () => {
     expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+825");
     expect(button("Attack")?.disabled).toBe(true);
     expect(button("Move")).toBeUndefined();
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom(BEASTS.troll.name));
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom(BEASTS.golem.name));
     unmount();
   });
 });

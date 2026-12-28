@@ -54,6 +54,23 @@ describe("player command callers", () => {
     expect(decoded().replace.isNone()).toBe(true);
   });
 
+  it("sends a pet to a Pasture and calls it home through the signed command caller", async () => {
+    const { calls, signer, decoded } = setup();
+    await calls.house_pet({ signer, entity_id: 7, pet_id: 31, pasture: { col: 12, row: 9 } });
+    expect(decoded().pet_id).toBe(31n);
+    expect(decoded().pasture.unwrap()).toEqual({ alt: false, x: 12n, y: 9n });
+    await calls.house_pet({ signer, entity_id: 7, pet_id: 31, pasture: null });
+    expect(decoded().pasture.isNone()).toBe(true);
+  });
+
+  it("fishes in a Pond and keeps the fish on the line through the signed command caller", async () => {
+    const { calls, signer, decoded } = setup();
+    await calls.catch_fish({ signer, entity_id: 7, pond: { col: 12, row: 9 } });
+    expect(decoded()).toEqual({ structure_id: 7n, pond: { alt: false, x: 12n, y: 9n } });
+    await calls.keep_fish({ signer, entity_id: 7, pond: { col: 12, row: 9 }, room: 2 });
+    expect(decoded()).toEqual({ structure_id: 7n, pond: { alt: false, x: 12n, y: 9n }, room: 2n });
+  });
+
   it("encodes an Oath card reroll through the signed command caller", async () => {
     const { calls, signer, decoded } = setup();
     await calls.reroll_oath({ signer, explorerId: 90, expectedPick: 4667, index: 2 });

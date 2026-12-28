@@ -124,14 +124,14 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
           cost,
           stockOf: (resource) => realmStock(store, realmId, resource, tick),
         }));
-  useBuildingGhost(sending || refusal ? undefined : (chosen ?? undefined), chosenPlots);
+  useBuildingGhost(sending || refusal || chosen === null ? undefined : { type: chosen, plots: chosenPlots, facing: 0 });
 
   const build = async (building: BlitzBuilding) => {
     if (chosenPlots.length === 0) return;
     AudioManager.getInstance().play("ui.build_place");
     setDragged([]);
     try {
-      await sendBuilding({ realmId, type: building, plots: chosenPlots });
+      await sendBuilding({ realmId, type: building, plots: chosenPlots, facing: 0 });
     } catch (error) {
       toast.failed(error, words.construction.buildFailed);
     }

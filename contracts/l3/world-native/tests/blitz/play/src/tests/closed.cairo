@@ -18,7 +18,7 @@ fn a_blitz_game_refuses_what_its_roster_and_map_leave_no_use_for() {
         entity_id: 1, kind: crate::army_relics::RelicKind::Blade, expected_rank: 1,
     };
     let building = crate::buildings::CreateBuilding {
-        structure_id: 1, directions: array![0].span(), category: 37, use_simple: true,
+        structure_id: 1, directions: array![0].span(), category: 37, use_simple: true, facing: 0,
     };
     let place = crate::buildings::ChangeBuilding {
         structure_id: 1, coord: crate::troops::Coord { alt: false, x: 11, y: 10 },

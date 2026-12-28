@@ -194,6 +194,21 @@ export const commandRoutes = [
     logic: "structures",
     entrypoint: "set_realm_skin",
   },
+  {
+    name: "HousePet",
+    logic: "construction",
+    entrypoint: "house_pet",
+  },
+  {
+    name: "CatchFish",
+    logic: "construction",
+    entrypoint: "catch_fish",
+  },
+  {
+    name: "KeepFish",
+    logic: "construction",
+    entrypoint: "keep_fish",
+  },
 ];
 
 export const blitzCommandRoutes = [

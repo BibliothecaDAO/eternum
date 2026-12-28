@@ -555,6 +555,7 @@ describe("every story the chain can tell", () => {
     TroopsTransferred: { source: { Explorer: 7 }, target: { Explorer: 8 }, amount },
     LordsWithdrawn: { account: "0x111", amount },
     GiftSealBought: { id: 1 },
+    PetFreed: { structure_id: 3, explorer_id: 7, site_id: 9, pet_id: 31, kind: 8, looks: 0 },
     SiteUsed: { explorer_id: 7, coord, benefit: { Shrine: 200 } },
     RelicCollected: {
       explorer_id: 7,

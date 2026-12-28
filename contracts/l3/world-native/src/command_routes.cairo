@@ -8,11 +8,11 @@ pub struct CommandRoute {
     pub batch: bool,
 }
 
-pub const COMMAND_IDS: [u32; 43] = [
+pub const COMMAND_IDS: [u32; 46] = [
     74, 83, 80, 82, 73, 76, 72, 0, 1, 2, 3, 4, 6, 8, 10, 11, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24, 29, 43, 53, 54,
-    55, 56, 57, 58, 59, 60, 64, 65, 66, 67, 69, 79,
+    55, 56, 57, 58, 59, 60, 64, 65, 66, 67, 69, 79, 90, 91, 92,
 ];
-pub const COMMAND_ROUTES: [Option<CommandRoute>; 84] = [
+pub const COMMAND_ROUTES: [Option<CommandRoute>; 93] = [
     Some(CommandRoute { logic: 6, selector: selector!("create_explorer"), items_offset: None, batch: false }),
     Some(CommandRoute { logic: 15, selector: selector!("explore"), items_offset: None, batch: false }),
     Some(CommandRoute { logic: 12, selector: selector!("battle"), items_offset: Some(2), batch: false }),
@@ -81,7 +81,11 @@ pub const COMMAND_ROUTES: [Option<CommandRoute>; 84] = [
     Some(CommandRoute { logic: 5, selector: selector!("set_realm_skin"), items_offset: None, batch: false }),
     Some(CommandRoute { logic: 13, selector: selector!("buy_item"), items_offset: None, batch: false }), None,
     Some(CommandRoute { logic: 14, selector: selector!("use_item"), items_offset: None, batch: false }),
-    Some(CommandRoute { logic: 13, selector: selector!("buy_gift_seal"), items_offset: None, batch: false }),
+    Some(CommandRoute { logic: 13, selector: selector!("buy_gift_seal"), items_offset: None, batch: false }), None,
+    None, None, None, None, None,
+    Some(CommandRoute { logic: 3, selector: selector!("house_pet"), items_offset: None, batch: false }),
+    Some(CommandRoute { logic: 3, selector: selector!("catch_fish"), items_offset: None, batch: false }),
+    Some(CommandRoute { logic: 3, selector: selector!("keep_fish"), items_offset: None, batch: false }),
 ];
 
 #[derive(Copy, Drop, Debug, PartialEq)]
@@ -129,6 +133,9 @@ pub enum Command {
     Research: crate::research::Research,
     InteractSite: crate::relics::InteractSite,
     SetRealmSkin: crate::names::SetRealmSkin,
+    HousePet: crate::pets::HousePet,
+    CatchFish: crate::fishing::CatchFish,
+    KeepFish: crate::fishing::KeepFish,
 }
 
 pub impl CommandSerde of Serde<Command> {
@@ -294,6 +301,18 @@ pub impl CommandSerde of Serde<Command> {
                 output.append(79);
                 Serde::serialize(value, ref output);
             },
+            Command::HousePet(value) => {
+                output.append(90);
+                Serde::serialize(value, ref output);
+            },
+            Command::CatchFish(value) => {
+                output.append(91);
+                Serde::serialize(value, ref output);
+            },
+            Command::KeepFish(value) => {
+                output.append(92);
+                Serde::serialize(value, ref output);
+            },
         }
     }
 
@@ -384,6 +403,15 @@ pub impl CommandSerde of Serde<Command> {
             81 => None,
             82 => Some(Command::UseItem(Serde::deserialize(ref serialized)?)),
             83 => Some(Command::BuyGiftSeal(())),
+            84 => None,
+            85 => None,
+            86 => None,
+            87 => None,
+            88 => None,
+            89 => None,
+            90 => Some(Command::HousePet(Serde::deserialize(ref serialized)?)),
+            91 => Some(Command::CatchFish(Serde::deserialize(ref serialized)?)),
+            92 => Some(Command::KeepFish(Serde::deserialize(ref serialized)?)),
             _ => None,
         }
     }

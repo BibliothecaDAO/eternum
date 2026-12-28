@@ -82,6 +82,7 @@ const FRONTIER_BUILDING_NAMES = {
   [BuildingType.Orchard]: { one: "Orchard", other: "Orchards" },
   [BuildingType.Grove]: { one: "Grove", other: "Groves" },
   [BuildingType.Pasture]: { one: "Pasture", other: "Pastures" },
+  [BuildingType.Tavern]: { one: "Tavern", other: "Taverns" },
 } as const satisfies Partial<Record<BuildingType, PluralForms>>;
 
 const LAYER_NAMES = ["Surface", "Veil", "Hollow", "Deep"] as const;
@@ -276,6 +277,10 @@ const REVERT_WORDS = {
   noBlitzSeason: "No Blitz season is open.",
   campNotYours: "Only the camp's holder can settle it.",
   notOneAccount: "Ask for one account's rating.",
+  pastureFull: "This Pasture is full. Pick another, or move a pet out first.",
+  noPasture: "No Pasture stands there. Pick a Pasture.",
+  noPond: "No Pond stands there. Pick a Pond.",
+  waterSettling: "The water is still settling. Cast again in a moment.",
 } as const;
 
 const MINE_NAMES = {
@@ -352,6 +357,7 @@ const BUILDING_NAMES = {
   [BuildingType.Orchard]: FRONTIER_BUILDING_NAMES[BuildingType.Orchard].one,
   [BuildingType.Grove]: FRONTIER_BUILDING_NAMES[BuildingType.Grove].one,
   [BuildingType.Pasture]: FRONTIER_BUILDING_NAMES[BuildingType.Pasture].one,
+  [BuildingType.Tavern]: FRONTIER_BUILDING_NAMES[BuildingType.Tavern].one,
 } as const satisfies Record<BuildingType, string>;
 
 const REALM_LEVEL_NAMES = {
@@ -398,6 +404,7 @@ const en = {
   aspectOf: (faction: string) => `Aspect of ${faction}`,
   tier: TIER_WORDS,
   shrineUsedLine: SHRINE_USED_LINE,
+  petFreedLine: (beast: string) => `${beast} freed from the Mist`,
   shrineUsed: SHRINE_USED,
   wellUsedLine,
   points: POINTS,

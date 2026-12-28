@@ -16,7 +16,7 @@ const logic = readdirSync(join(sources, "logic"), { recursive: true })
   .replace(/^\s*use [^;]*;/gm, "");
 
 test("play records every achievement of the table", () => {
-  assert.equal(names.length, 22);
+  assert.equal(names.length, 25);
   assert.deepEqual(
     names.filter((name) => !new RegExp(`\\b${name}\\b`).test(logic)),
     [],

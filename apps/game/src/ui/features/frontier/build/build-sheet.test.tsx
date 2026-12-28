@@ -16,6 +16,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { toast } from "@/ui/features/event-feed/notify";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { costLine, PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
+import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import { configManager, type GameClient, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
@@ -24,6 +25,8 @@ import {
   buildingOpensAtLevel,
   BuildingType,
   formatCharge,
+  formatPercent,
+  formatRate,
   FRONTIER_BUILDING_TYPES,
   rankName,
   RealmLevels,
@@ -36,6 +39,8 @@ import { buildGroupOf } from "./build-options";
 import { BuildingsInFlight, BuildSheet } from "./build-sheet";
 
 beforeEach(() => setViewportWidth(1440));
+
+const LIST_LOOK = hudLook("frontier", false);
 
 const selectPlot = ({ col, row }: { col: number; row: number }) =>
   useUIStore.getState().setSelectedBuildingHex({ structureId: 7, innerCol: col, innerRow: row });
@@ -89,7 +94,7 @@ describe("the build sheet", () => {
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-          <DrawnSheet />
+          <DrawnSheet look={LIST_LOOK} />
           <BuildSheet realm={realm} plot={plot} onClose={onClose} />
         </GameProvider>,
       ),
@@ -101,7 +106,11 @@ describe("the build sheet", () => {
     expect(build()).toBeUndefined();
 
     act(() => card("Barracks").click());
-    expect(useUIStore.getState().previewBuilding).toEqual({ type: BuildingType.ResourceKnightT1, plots: [plot] });
+    expect(useUIStore.getState().previewBuilding).toMatchObject({
+      type: BuildingType.ResourceKnightT1,
+      plots: [plot],
+      facing: 0,
+    });
     act(() => card("Farm").click());
     expect(build()).toBeDefined();
 
@@ -136,7 +145,7 @@ describe("the build sheet", () => {
       act(() =>
         root.render(
           <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-            <DrawnSheet />
+            <DrawnSheet look={LIST_LOOK} />
             {sheetOpen && <BuildSheet realm={realm} plot={plot} onClose={() => draw(false)} />}
             <BuildingsInFlight />
           </GameProvider>,
@@ -172,8 +181,8 @@ describe("the build sheet", () => {
     expect(placeBuildings).toHaveBeenCalledTimes(1);
     // The sheet is gone, as it always was once the building left; the plot still shows what is being built.
     expect(host.querySelector("section")).toBeNull();
-    expect(ghost()).toEqual({ type: BuildingType.ResourceWheat, plots: [plot] });
-    expect(inFlight("plot", "7:11,10")).toEqual({ type: BuildingType.ResourceWheat, plots: [plot] });
+    expect(ghost()).toEqual({ type: BuildingType.ResourceWheat, plots: [plot], facing: 0 });
+    expect(inFlight("plot", "7:11,10")).toEqual({ type: BuildingType.ResourceWheat, plots: [plot], facing: 0 });
     await settle({ hash: "0x1", block: 9, status: "SUCCEEDED" });
     expect(ghost()).toBeNull();
     expect(inFlight("plot", "7:11,10")).toBeUndefined();
@@ -239,7 +248,7 @@ describe("the build sheet", () => {
         const at = useUIStore((state) => state.selectedBuildingHex);
         return (
           <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-            <DrawnSheet />
+            <DrawnSheet look={LIST_LOOK} />
             {at && !stands(at.innerCol) && (
               <BuildSheet realm={realm} plot={{ col: at.innerCol, row: at.innerRow }} onClose={close} />
             )}
@@ -315,6 +324,30 @@ describe("the build sheet", () => {
     });
   });
 
+  it("turns the ghost by the button and by R, builds on that side, and never turns a place of nature", async () => {
+    const { placeBuildings, build, pick, draw, plot, host, unmount, settle } = buildInFlight();
+    const turn = () => buttonSeen(host, words.turn);
+    const pressR = () => act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "r" })));
+    act(() => turn()!.click());
+    expect(ghost()).toMatchObject({ type: BuildingType.ResourceWheat, plots: [plot], facing: 1 });
+    pressR();
+    expect(ghost()?.facing).toBe(2);
+    for (let press = 0; press < 5; press++) pressR();
+    expect(ghost()?.facing).toBe(1);
+    pick("Pond");
+    expect(turn()).toBeUndefined();
+    pressR();
+    expect(ghost()).toMatchObject({ type: BuildingType.Pond, plots: [plot], facing: 0 });
+    pick("Farm");
+    await act(async () => build()!.click());
+    expect(placeBuildings).toHaveBeenCalledWith(expect.objectContaining({ hexes: [plot], facing: 1 }));
+    draw(true);
+    expect(ghost()?.facing).toBe(1);
+    expect(turn()).toBeUndefined();
+    await settle({ hash: "0x1", block: 9, status: "SUCCEEDED" });
+    unmount();
+  });
+
   const fact = (key: string, model: string, value: Record<string, unknown>) => ({ model, key, value });
   const labor = (store: ReturnType<typeof realmBoard>["store"], amount: bigint) =>
     store.applyFacts([
@@ -326,14 +359,18 @@ describe("the build sheet", () => {
       }),
     ] as never);
 
-  const open = (store: ReturnType<typeof realmBoard>["store"], realm: ReturnType<typeof realmBoard>["realm"]) => {
+  const open = (
+    store: ReturnType<typeof realmBoard>["store"],
+    realm: ReturnType<typeof realmBoard>["realm"],
+    look = LIST_LOOK,
+  ) => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-          <DrawnSheet />
+          <DrawnSheet look={look} />
           <BuildSheet realm={realm} plot={{ col: 11, row: 10 }} onClose={() => undefined} />
         </GameProvider>,
       ),
@@ -365,6 +402,60 @@ describe("the build sheet", () => {
     expect(pressedOn(later)).toEqual(["Workshop"]);
     expect(later.build()?.disabled).toBe(false);
     later.close();
+  });
+
+  it("says before Build what the plot gives a farm and what a pond there would give its neighbours", () => {
+    const { store, realm } = realmBoard();
+    const stand = (col: number, row: number, category: BuildingType) =>
+      fact(`0xb${col}${row}`, "Building", {
+        game_id: 1,
+        structure_id: "7",
+        inner_col: col,
+        inner_row: row,
+        category,
+        paused: false,
+        labor_paid: "0",
+      });
+    const gainOf = (place: BuildingType) =>
+      store.require("NatureRules", { game_id: 1 }).gains.find((gain) => gain.place === place)!;
+    const pond = gainOf(BuildingType.Pond);
+    const gain = (sheet: ReturnType<typeof open>) => sheet.host.querySelector("[data-build-does]")?.textContent;
+    const boost = (sheet: ReturnType<typeof open>) => sheet.host.querySelector("[data-build-here]")?.textContent;
+    const pickIn = (sheet: ReturnType<typeof open>, category: BuildingType) =>
+      act(() => sheet.card(buildingName(category, true)).click());
+
+    const bare = open(store, realm);
+    pickIn(bare, pond.building);
+    expect(boost(bare)).toBeUndefined();
+    pickIn(bare, BuildingType.Pond);
+    expect(boost(bare)).toBe(words.places.givesNone);
+    bare.close();
+
+    store.applyFacts([stand(12, 10, pond.building)] as never);
+    const beside = open(store, realm);
+    pickIn(beside, BuildingType.Pond);
+    expect(gain(beside)).toBe(formatPercent(pond.gain_bps / 10_000, { signed: true }));
+    expect(boost(beside)).toBeUndefined();
+    beside.close();
+
+    store.applyFacts([stand(12, 10, BuildingType.Pond)] as never);
+    const watered = open(store, realm);
+    pickIn(watered, pond.building);
+    const farm = store.require("ResourceRule", { game_id: 1, resource_type: ResourcesIds.Wheat }).realm_rate;
+    expect(gain(watered)).toBe(formatRate((Number(farm) / 1e9) * (1 + pond.gain_bps / 10_000)));
+    watered.close();
+  });
+
+  it("folds the list away once a building is picked on a phone, and brings it back on one press", () => {
+    const { store, realm } = realmBoard();
+    const sheet = open(store, realm, hudLook("frontier", true));
+    expect(namesIn(sheet.host)).toContain("Farm");
+    act(() => sheet.card("Farm").click());
+    expect(namesIn(sheet.host)).toEqual([]);
+    expect(sheet.build()?.disabled).toBe(false);
+    act(() => buttonSeen(sheet.host, words.places.allBuildings)!.click());
+    expect(namesIn(sheet.host, '[aria-pressed="true"]')).toEqual(["Farm"]);
+    sheet.close();
   });
 
   it("groups every building by what it makes, each locked one saying the rank it needs", () => {
@@ -473,8 +564,10 @@ describe("the build sheet", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, atKingdom(realm));
     expect(tipOf(sheet.card("Farm"))).toMatch(/^Farm: Wheat \+[\d,.]+\/(?:s|min)$/);
-    expect(tipOf(sheet.card("Pond"))).toBe(`Pond: ${words.raisesBeside("15%", [words.productionBuilding])}`);
-    expect(tipOf(sheet.card("Orchard"))).toBe(`Orchard: ${words.raisesBeside("30%", ["Farm"])}`);
+    expect(tipOf(sheet.card("Pond"))).toBe(`Pond: ${words.raisesBeside("+5%", ["Farm"], "+2.5%")}`);
+    expect(tipOf(sheet.card("Garden"))).toBe(
+      `Garden: ${words.raisesBeside("+10%", [words.productionBuilding], "+5%")}`,
+    );
     // No Farm stands on the board yet (the fixture's wheat comes with the realm): its price is its base.
     expect(document.querySelector("[data-price-raised]")).toBeNull();
     const base = sheet.card("Farm").querySelector("[data-build-price]")!.textContent;
@@ -575,7 +668,7 @@ it("reds only the price lines the realm holds less of, so a building short of Es
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-          <DrawnSheet />
+          <DrawnSheet look={LIST_LOOK} />
           <BuildSheet realm={kingdom} plot={{ col: 11, row: 10 }} onClose={() => undefined} />
         </GameProvider>,
       ),

@@ -229,10 +229,43 @@ fn a_herd_in_the_surface_dark_pays_more_than_its_guard_had() {
 }
 
 #[test]
+fn a_herd_of_the_hollow_frees_a_pet_from_the_third_ring_on() {
+    beast_clear_payout(false, false, crate::expeditions::HOLLOW, 3);
+}
+
+#[test]
 fn a_herd_in_the_veil_or_the_hollow_pays_nothing() {
     for layer in 1_u8..3 {
         beast_clear_payout(false, false, layer, 1);
     }
+}
+
+fn kinds_freed(d: crate::tests::Deployment, home: ResourceKey) -> u64 {
+    snforge_std::interact_with_state(d.games, || crate::logic::construction::pets::freed(home).kinds)
+}
+
+fn freed_by(d: crate::tests::Deployment, site: ResourceKey, coord: crate::troops::Coord, band: bool, layer: u8) -> u64 {
+    let ring = snforge_std::interact_with_state(d.games, || crate::logic::expeditions::ring_at(coord));
+    if layer == crate::expeditions::HOLLOW {
+        return if ring == 3 {
+            crate::pets::kind_bit(crate::pets::BANSHEE)
+        } else {
+            0
+        };
+    }
+    let kind = snforge_std::interact_with_state(
+        d.games,
+        || if layer == crate::expeditions::VEIL {
+            crate::pets::boss_pet(crate::logic::veil_boss::kind_at(site.game_id, coord))
+        } else {
+            crate::pets::surface_pet(if band {
+                crate::pets::BAND_PET
+            } else {
+                crate::pets::HERD_PET
+            }, ring)
+        },
+    );
+    crate::pets::kind_bit(kind)
 }
 
 fn beast_clear_payout(full: bool, band: bool, layer: u8, ring: u8) {
@@ -285,6 +318,7 @@ fn beast_clear_payout(full: bool, band: bool, layer: u8, ring: u8) {
     );
     let progress = snforge_std::interact_with_state(d.games, || crate::logic::progression::require(key));
     assert_eq!(progress.oath_pick != 0, band);
+    assert_eq!(kinds_freed(d, home), freed_by(d, site_key, coord, band, layer));
     let pay_percent = ring_rules_at(d, coord).pay_percent;
     let amount = if band {
         0

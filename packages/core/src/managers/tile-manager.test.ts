@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { configManager, OccupiedSpaceError, TileManager } from "../index";
-import type { NativeFactStore } from "../client/native-fact-store";
+import { NativeFactStore } from "../client/native-fact-store";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { BUILDINGS_CENTER, BuildingType, type GameplayAccount, type SystemCalls } from "@bibliothecadao/types";
 
@@ -18,9 +18,13 @@ const setup = ({ occupied = false, commands = ["CreateBuilding"] as NativeComman
   } as unknown as NativeFactStore;
   const manager = TileManager.forStructure(store, { create_building, place_buildings } as unknown as SystemCalls, 1);
   const place = () =>
-    manager.placeBuildings({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ResourceWheat, [
-      { col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] },
-    ]);
+    manager.placeBuildings(
+      { address: "0xabc" } as GameplayAccount,
+      1,
+      BuildingType.ResourceWheat,
+      [{ col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] }],
+      0,
+    );
   return { create_building, place_buildings, place, manager };
 };
 
@@ -42,7 +46,7 @@ it("orders several places in one list where the game takes a list of places", as
     { col: 11, row: 10 },
     { col: 9, row: 10 },
   ];
-  await manager.placeBuildings({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ResourceWheat, hexes);
+  await manager.placeBuildings({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ResourceWheat, hexes, 0);
   expect(place_buildings).toHaveBeenCalledWith(
     expect.objectContaining({
       places: [
@@ -97,15 +101,34 @@ it("draws Farms, Workshops and Barracks at their research's level", () => {
   }
 });
 
-it("builds a Scout producer without buying Scouting research", async () => {
+it("lists a realm's buildings before the game is fully loaded, each as authored until its turned side arrives", () => {
+  vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
+  const plot = { game_id: 1, structure_id: "1", inner_col: 11, inner_row: 10 };
+  const store = new NativeFactStore();
+  const row = { ...plot, category: BuildingType.ResourceWheat, paused: false, labor_paid: "0" };
+  store.applyFacts([{ model: "Building", key: "0xb1", value: row }] as never);
+  vi.spyOn(store, "require").mockReturnValue({ entity_id: 1n } as never);
+  const manager = TileManager.forStructure(store, {} as SystemCalls, 1);
+  const facings = () => manager.existingBuildings().map(({ col, facing }) => ({ col, facing }));
+  expect(facings()).toEqual([{ col: 11, facing: 0 }]);
+  store.applyFacts([{ model: "BuildingFacing", key: "0xf1", value: { ...plot, facing: 4 } }] as never);
+  expect(facings()).toEqual([{ col: 11, facing: 4 }]);
+});
+
+it("builds a Scout producer on the side asked, without buying Scouting research", async () => {
   const { manager, create_building } = setup();
-  await manager.placeBuildings({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ScoutsLodge, [
-    { col: 11, row: 10 },
-  ]);
+  await manager.placeBuildings(
+    { address: "0xabc" } as GameplayAccount,
+    1,
+    BuildingType.ScoutsLodge,
+    [{ col: 11, row: 10 }],
+    5,
+  );
   expect(create_building).toHaveBeenCalledWith({
     signer: { address: "0xabc" },
     entity_id: 1,
     directions: expect.any(Array),
     building_category: BuildingType.ScoutsLodge,
+    facing: 5,
   });
 });

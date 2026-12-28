@@ -1,5 +1,6 @@
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
+import type { PreviewBuilding } from "@/three/managers/building-ghost";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { buildableRadius } from "@bibliothecadao/eternum";
@@ -74,18 +75,14 @@ export const useOpenPlot = (realm: Realm | null): HexPosition | null => {
   return open && tapped ? { col: tapped.innerCol, row: tapped.innerRow } : null;
 };
 
-export const useBuildingGhost = (category: BuildingType | undefined, plots: HexPosition[]) => {
+export const useBuildingGhost = (ghost: PreviewBuilding | undefined) => {
   const setPreviewBuilding = useUIStore((state) => state.setPreviewBuilding);
-  const key = plots.map(({ col, row }) => `${col},${row}`).join(";");
+  const key = ghost && ghost.plots.length > 0 ? JSON.stringify(ghost) : undefined;
+  const stands = key !== undefined;
   useEffect(() => {
-    if (category === undefined || key === "") return;
-    setPreviewBuilding({ type: category, plots: plotsOfKey(key) });
-    return () => setPreviewBuilding(null);
-  }, [category, key, setPreviewBuilding]);
+    if (key !== undefined) setPreviewBuilding(JSON.parse(key) as PreviewBuilding);
+  }, [key, setPreviewBuilding]);
+  useEffect(() => {
+    if (stands) return () => setPreviewBuilding(null);
+  }, [stands, setPreviewBuilding]);
 };
-
-const plotsOfKey = (key: string): HexPosition[] =>
-  key.split(";").map((plot) => {
-    const [col, row] = plot.split(",").map(Number);
-    return { col: col!, row: row! };
-  });

@@ -82,6 +82,7 @@ const FRONTIER_BUILDING_MODELS = {
   [BuildingType.Orchard]: { kind: "model", path: NATURE_PATHS.orchard },
   [BuildingType.Grove]: { kind: "model", path: NATURE_PATHS.grove },
   [BuildingType.Pasture]: { kind: "model", path: NATURE_PATHS.pasture },
+  [BuildingType.Tavern]: { kind: "model", path: REALM_SUPPORT_PATHS.tavern },
 } as const satisfies Record<BuildingType, FrontierBuildingModelSpec | null>;
 
 export function frontierPaintedBuildingPath(type: BuildingType, tier = 1): string | undefined {

@@ -365,7 +365,7 @@ function* buildingOrders({ client, home }: Seat): Generator<Order> {
     yield {
       kind: "CreateBuilding",
       target: `${spot.col},${spot.row}`,
-      send: () => client.actions.placeBuildings({ structureId: home, buildingType, hexes: [spot] }),
+      send: () => client.actions.placeBuildings({ structureId: home, buildingType, hexes: [spot], facing: 0 }),
     };
 }
 

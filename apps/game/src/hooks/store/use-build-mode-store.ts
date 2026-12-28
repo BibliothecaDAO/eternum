@@ -1,6 +1,5 @@
 import { BUILDINGS_CENTER, BuildingType, type HexPosition, ResourcesIds } from "@bibliothecadao/types";
-
-type PreviewBuilding = { type: BuildingType; plots: HexPosition[] };
+import type { PreviewBuilding } from "@/three/managers/building-ghost";
 
 export interface BuildModeStore {
   previewBuilding: PreviewBuilding | null;

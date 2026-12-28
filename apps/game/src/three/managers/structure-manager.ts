@@ -2010,6 +2010,10 @@ export class StructureManager {
     }
   }
 
+  public freePet(...args: Parameters<RiggedBeastLayer["freePet"]>) {
+    this.riggedBeasts.freePet(...args);
+  }
+
   public combatFighter(
     entityId: ID,
     foe: Readonly<Vector3>,

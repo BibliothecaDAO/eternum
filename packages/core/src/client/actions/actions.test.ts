@@ -59,6 +59,7 @@ describe("game actions", () => {
       structureId: STRUCTURE_ID,
       buildingType: BuildingType.ResourceWheat,
       hexes: [hex],
+      facing: 3,
     });
 
     expect(systemCalls.create_building).toHaveBeenCalledWith({
@@ -66,6 +67,7 @@ describe("game actions", () => {
       entity_id: STRUCTURE_ID,
       directions: [expect.any(Number)],
       building_category: BuildingType.ResourceWheat,
+      facing: 3,
     });
     expect(client.views.buildingTiles(STRUCTURE_ID).getHexCoords()).toEqual({ col: 40, row: 50 });
   });

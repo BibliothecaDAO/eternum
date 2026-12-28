@@ -290,15 +290,16 @@ const copyCostsTable = [...copyCostGroups.entries()]
   )
   .join("\n");
 
+const { farBps, copyBps } = frontierPreset.placeRules!;
+const placeRules = {
+  gains: frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
+  far_bps: farBps,
+  copy_bps: copyBps,
+};
+
 const buildingMakes = (id: BuildingType): string => {
   const produced = getProducedResource(id);
-  if (produced === undefined)
-    return (
-      placeGainLine(
-        frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
-        id,
-      ) ?? words.makesNothingYet
-    );
+  if (produced === undefined) return placeGainLine(placeRules, id) ?? words.makesNothingYet;
   const troop = troopOfResource(produced);
   return troop ? sharedWords.frontierTroopNames[troop.troopType].other : resourceName(produced, true);
 };
@@ -647,6 +648,11 @@ const guardMark = (bow: boolean) => ({
     : sharedWords.frontierTroopNames[TroopType.Archer].other,
 });
 
+const surfaceBeasts = (family: "herd" | "band" | "camp" | "rift") =>
+  surfaceRings!.findPercents.map((percents, index) =>
+    percents[family] === 0 ? "None" : siteBeastOf(family, 0, { gameHasDeep: true, ring: index + 1 }).name,
+  );
+
 const beastFamilies = [
   {
     name: "Herd",
@@ -654,42 +660,30 @@ const beastFamilies = [
     weapon: `${guardMark(false).weapon} (matches boss in ${sharedWords.layerNames[1]})`,
     bring: `${guardMark(false).bring} (or ${sharedWords.frontierTroopNames[TroopType.Knight].other} if ${sharedWords.layerNames[1]} boss is ranged)`,
     pays: `Wheat (${surfaceGuardPay})`,
-    surface: beastOf("herd", 0).name,
-    veil: beastOf("herd", 1).name,
+    surface: surfaceBeasts("herd"),
   },
   {
     name: beastOf("band", 0).name,
     icon: beastMeaning(beastOf("band", 0).model),
     ...guardMark(true),
     pays: `Oath pick (${n(CONTRACT.oathDrawCount)} Oaths)`,
-    surface: beastOf("band", 0).name,
-    veil: beastOf("band", 1).name,
+    surface: surfaceBeasts("band"),
   },
   {
     name: beastOf("camp", 0).name,
     icon: beastMeaning(beastOf("camp", 0).model),
     ...guardMark(false),
     pays: `Labor (${surfaceGuardPay})`,
-    surface: beastOf("camp", 0).name,
-    veil: beastOf("camp", 1).name,
+    surface: surfaceBeasts("camp"),
   },
   {
     name: "Rift",
     icon: beastMeaning(beastOf("rift", 0).model),
     ...guardMark(true),
     pays: `Essence (${surfaceGuardPay})`,
-    surface: beastOf("rift", 0).name,
-    veil: beastOf("rift", 1).name,
+    surface: surfaceBeasts("rift"),
   },
 ] as const;
-
-const surfaceDarkBeast = (family: "herd" | "camp" | "rift") =>
-  siteBeastOf(family, 0, { gameHasDeep: true, inTheDark: true }).name;
-const surfaceDark = {
-  herd: surfaceDarkBeast("herd"),
-  camp: surfaceDarkBeast("camp"),
-  rift: surfaceDarkBeast("rift"),
-};
 
 const spreads = new Set(frontierRings.layers.map(({ spreadPercent }) => spreadPercent));
 if (spreads.size !== 1) throw new Error("Guard spread differs by layer; update docs to list each layer separately");
@@ -798,7 +792,6 @@ export const FRONTIER = {
   },
   beastFamiliesCount: n(beastFamilies.length),
   beastFamilies,
-  surfaceDark,
   layers: {
     personalAnd: personalLayersAnd,
     personalOr: personalLayersOr,
@@ -838,7 +831,10 @@ export const FRONTIER = {
   },
   buildingsCount: n(FRONTIER_BUILDING_TYPES.length),
   buildGroupsList,
-  buildings: frontierBuildings,
+  buildingsTableIcons: frontierBuildings.map(({ icon }) => icon),
+  buildingsTable: frontierBuildings
+    .map(({ name, makes, opens, price }) => [name, makes, opens, price].join(" | "))
+    .join("\n"),
   buildingIcons: {
     farm: buildingMeaning(research.FARM, true),
     workshop: buildingMeaning(research.WORKSHOP, true),

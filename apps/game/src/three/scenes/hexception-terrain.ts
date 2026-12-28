@@ -1,10 +1,10 @@
 import { LOCAL_VIEW_REACH } from "@bibliothecadao/eternum/expeditions";
 import { StructureType, getNeighborHexes } from "@bibliothecadao/types";
-import type { TerrainCellInput, TerrainPageRequest, TerrainVillage } from "@/three/terrain/terrain-types";
+import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
 import { resolveSettlementLandCell } from "@/three/terrain/terrain-settlement-ground";
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER } from "@/three/terrain/terrain-props";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
-import { VILLAGE_GATE_ROAD, villageCells } from "@/three/terrain/village-lanes";
+import { VILLAGE_GATE_ROAD, villageLanes, type WalkableVillage } from "@/three/terrain/village-lanes";
 import { realmGateOffset } from "@/three/structures/realm-view-kit";
 import { worldOrigin } from "@/three/world-origin";
 
@@ -153,7 +153,7 @@ function distanceToSegment(point: Planar, from: Planar, to: Planar): number {
   return Math.hypot(point.x - from.x - dx * share, point.z - from.z - dz * share);
 }
 
-export function createHexceptionVillage(village: RealmVillageInput): TerrainVillage {
+export function createHexceptionVillage(village: RealmVillageInput): WalkableVillage {
   const origin = worldOrigin();
   const onMap = (hex: HexCell) => ({ col: hex.col + origin.col, row: hex.row + origin.row });
   const gate = realmGateOffset(village.boardRadius);
@@ -161,7 +161,7 @@ export function createHexceptionVillage(village: RealmVillageInput): TerrainVill
     centre: onMap(village.castle),
     gate,
     paving: village.paving,
-    cells: villageCells({
+    ...villageLanes({
       board: getLocalHexDisk(village.castle, village.boardRadius).map(onMap),
       castle: onMap(village.castle),
       built: village.built.map(onMap),

@@ -73,13 +73,27 @@ export class WorldUpdateListener {
           const transaction = transactionOf(value);
           const unpaired = waiting?.transaction !== transaction ? waiting : undefined;
           if (unpaired) waiting = undefined;
-          const payload = event.model === "StoryEvent" ? fields(fields(value.story)?.SitePayout) : undefined;
+          const story = event.model === "StoryEvent" ? fields(value.story) : undefined;
+          const payload = fields(story?.SitePayout);
+          const pet = fields(story?.PetFreed);
           if (payload) {
             const unanswered = waiting;
             waiting = undefined;
             waiting = { transaction, clear: paidSite(payload, value), shared: isSharedChestStory(value) };
             if (unanswered)
               throw new Error(`Site payout ${unanswered.clear.siteId} arrived without its winning battle`);
+          } else if (
+            pet &&
+            waiting &&
+            waiting.clear.siteId === integer(pet.site_id) &&
+            waiting.clear.explorerId === integer(pet.explorer_id)
+          ) {
+            waiting.clear.freedPet = {
+              home: integer(pet.structure_id),
+              id: BigInt(String(pet.pet_id)),
+              kind: integer(pet.kind),
+              looks: BigInt(String(pet.looks)),
+            };
           } else if (event.model === "BattleEvent" && waiting) {
             const payout = waiting;
             waiting = undefined;

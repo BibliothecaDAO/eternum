@@ -12,6 +12,21 @@ export interface SetRealmSkinProps extends SystemSigner {
   family: number;
 }
 
+export interface HousePetProps extends SystemSigner {
+  entity_id: BigNumberish;
+  pet_id: BigNumberish;
+  pasture: { col: number; row: number } | null;
+}
+
+export interface CatchFishProps extends SystemSigner {
+  entity_id: BigNumberish;
+  pond: { col: number; row: number };
+}
+
+export interface KeepFishProps extends CatchFishProps {
+  room: number;
+}
+
 export interface SendResourcesMultipleProps extends SystemSigner {
   calls: {
     sender_entity_id: BigNumberish;
@@ -35,6 +50,7 @@ export interface CreateBuildingProps extends SystemSigner {
   entity_id: BigNumberish;
   directions: BigNumberish[];
   building_category: BuildingType;
+  facing: number;
 }
 
 export interface PlaceBuildingsProps extends SystemSigner {

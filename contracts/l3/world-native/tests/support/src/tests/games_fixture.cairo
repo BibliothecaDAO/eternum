@@ -774,21 +774,23 @@ pub mod GamesFixture {
                 game_context,
             )
         }
-        fn stop_production(
+        fn set_production(
             ref self: TContractState,
             key: crate::resources::ResourceKey,
             resource_type: u8,
             rate: u64,
+            buildings: u8,
             timestamp: u64,
             game_context: crate::commands::ResourceContext,
         ) {
-            crate::resources::IResourceOperationsDispatcherTrait::stop_production(
+            crate::resources::IResourceOperationsDispatcherTrait::set_production(
                 crate::resources::IResourceOperationsLibraryDispatcher {
                     class_hash: fixture_class(key.game_id, crate::slots::RESOURCES),
                 },
                 key,
                 resource_type,
                 rate,
+                buildings,
                 timestamp,
                 game_context,
             )

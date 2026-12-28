@@ -1,9 +1,33 @@
+import type { BuildingType } from "@bibliothecadao/types";
+import { latticeToWorld } from "../utils/hex-lattice";
 import { TERRAIN_HEX_CORNER_OFFSETS, terrainHexToWorld } from "./terrain-coordinates";
-import type { TerrainVillageCell } from "./terrain-types";
+import type { TerrainVillage } from "./terrain-types";
 
 interface HexCell {
   readonly col: number;
   readonly row: number;
+}
+
+export interface VillagePet {
+  readonly id: bigint;
+  readonly kind: number;
+  readonly looks: bigint;
+}
+
+export interface VillagePlot extends HexCell {
+  readonly category: BuildingType;
+  readonly facing: number;
+  readonly boost: number;
+  readonly affinity: number;
+  readonly pets: readonly VillagePet[];
+  readonly paused: boolean;
+  readonly full: boolean;
+}
+
+export interface VillageLife {
+  readonly waiting?: VillagePet;
+  readonly plots: readonly VillagePlot[];
+  readonly cart: boolean;
 }
 
 interface VillageLaneInput {
@@ -27,7 +51,23 @@ export const VILLAGE_GATE_ROAD = { halfWidth: 0.17, length: 4 } as const;
 const SHARED_EDGE_COST = 0.35;
 const WILD_EDGE_COST = 8;
 
-export function villageCells({ board, castle, built, paved, wild, gate }: VillageLaneInput): TerrainVillageCell[] {
+export interface StreetCorner extends Corner {
+  readonly links: StreetCorner[];
+}
+
+export interface WalkableVillage extends TerrainVillage {
+  readonly castleDoor: StreetCorner;
+  readonly gateDoor: StreetCorner;
+  readonly streets: ReadonlyMap<string, StreetCorner>;
+}
+
+export function plotFront(plot: VillagePlot) {
+  const centre = latticeToWorld(plot.col, plot.row);
+  const direction = TERRAIN_HEX_CORNER_OFFSETS[(1 + plot.facing) % TERRAIN_HEX_CORNER_OFFSETS.length]!;
+  return { centre, direction };
+}
+
+export function villageLanes({ board, castle, built, paved, wild, gate }: VillageLaneInput) {
   const graph = cornerGraph(board, wild);
   const onLane = new Set<string>();
   const laneEdges = new Set<string>();
@@ -35,31 +75,40 @@ export function villageCells({ board, castle, built, paved, wild, gate }: Villag
   const castleCentre = terrainHexToWorld(castle.col, castle.row);
   const byDistance = [...built].sort((left, right) => distanceTo(castleCentre, left) - distanceTo(castleCentre, right));
   for (const plot of byDistance) {
-    joinLane(graph, onLane, laneEdges, new Set(cornersOf(plot).map(keyOf)));
+    joinLane(graph, onLane, laneEdges, new Set(cornersOf(plot).map(cornerKey)));
     frame(plot, onLane, laneEdges);
   }
-  joinLane(
-    graph,
-    onLane,
-    laneEdges,
-    new Set([keyOf(nearestCorner(graph, { x: castleCentre.x + gate.x, z: castleCentre.z + gate.z }))]),
-  );
+  const gateKey = cornerKey(nearestCorner(graph, { x: castleCentre.x + gate.x, z: castleCentre.z + gate.z }));
+  joinLane(graph, onLane, laneEdges, new Set([gateKey]));
   const pavedKeys = new Set(paved.map(keyOfCell));
   const insidePaving = edgesWithin(board.filter((cell) => pavedKeys.has(keyOfCell(cell))));
-  return board.map((cell) => {
-    const ring = cornersOf(cell).map(keyOf);
+  const streets = new Map<string, StreetCorner>();
+  for (const key of onLane) streets.set(key, { ...graph.corners.get(key)!, links: [] });
+  for (const [key, corner] of streets) {
+    for (const next of graph.neighbours.get(key) ?? []) {
+      if (laneEdges.has(edgeKey(key, next))) corner.links.push(streets.get(next)!);
+    }
+  }
+  const cells = board.map((cell) => {
+    const ring = cornersOf(cell).map(cornerKey);
     const lanes = ring.reduce((mask, corner, edge) => {
       const key = edgeKey(corner, ring[(edge + 1) % ring.length]!);
       return laneEdges.has(key) && !insidePaving.has(key) ? mask | (1 << edge) : mask;
     }, 0);
     return { col: cell.col, row: cell.row, lanes, paved: pavedKeys.has(keyOfCell(cell)) };
   });
+  return {
+    cells,
+    streets,
+    castleDoor: streets.get(cornerKey(cornersOf(castle)[1]!))!,
+    gateDoor: streets.get(gateKey)!,
+  };
 }
 
 function edgesOf(cells: readonly HexCell[]): Set<string> {
   return new Set(
     cells.flatMap((cell) => {
-      const ring = cornersOf(cell).map(keyOf);
+      const ring = cornersOf(cell).map(cornerKey);
       return ring.map((corner, edge) => edgeKey(corner, ring[(edge + 1) % ring.length]!));
     }),
   );
@@ -69,7 +118,7 @@ function edgesWithin(cells: readonly HexCell[]): Set<string> {
   const seen = new Set<string>();
   const shared = new Set<string>();
   for (const cell of cells) {
-    const ring = cornersOf(cell).map(keyOf);
+    const ring = cornersOf(cell).map(cornerKey);
     ring.forEach((corner, edge) => {
       const key = edgeKey(corner, ring[(edge + 1) % ring.length]!);
       if (seen.has(key)) shared.add(key);
@@ -84,7 +133,7 @@ function keyOfCell(cell: HexCell): string {
 }
 
 function frame(cell: HexCell, onLane: Set<string>, laneEdges: Set<string>): void {
-  const ring = cornersOf(cell).map(keyOf);
+  const ring = cornersOf(cell).map(cornerKey);
   ring.forEach((corner, index) => {
     onLane.add(corner);
     laneEdges.add(edgeKey(corner, ring[(index + 1) % ring.length]!));
@@ -99,15 +148,15 @@ function cornerGraph(board: readonly HexCell[], wild: readonly HexCell[]) {
     const ring = cornersOf(cell);
     ring.forEach((corner, index) => {
       const next = ring[(index + 1) % ring.length]!;
-      corners.set(keyOf(corner), corner);
-      if (closed.has(edgeKey(keyOf(corner), keyOf(next)))) return;
+      corners.set(cornerKey(corner), corner);
+      if (closed.has(edgeKey(cornerKey(corner), cornerKey(next)))) return;
       for (const [from, to] of [
         [corner, next],
         [next, corner],
       ] as const) {
-        const links = neighbours.get(keyOf(from)) ?? new Set<string>();
-        links.add(keyOf(to));
-        neighbours.set(keyOf(from), links);
+        const links = neighbours.get(cornerKey(from)) ?? new Set<string>();
+        links.add(cornerKey(to));
+        neighbours.set(cornerKey(from), links);
       }
     });
   }
@@ -166,7 +215,7 @@ function distanceTo(centre: Corner, cell: HexCell): number {
   return Math.hypot(at.x - centre.x, at.z - centre.z);
 }
 
-function keyOf(corner: Corner): string {
+export function cornerKey(corner: Corner): string {
   return `${corner.x.toFixed(3)},${corner.z.toFixed(3)}`;
 }
 

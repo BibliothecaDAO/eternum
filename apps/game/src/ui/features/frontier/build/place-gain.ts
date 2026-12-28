@@ -1,13 +1,22 @@
-import type { NativeRows } from "@bibliothecadao/eternum/game-client";
-import { type BuildingType, buildingName, FRONTIER_BUILDING_TYPES, getProducedResource } from "@bibliothecadao/types";
+import { isPlace, placesGain, type PlaceRules } from "@bibliothecadao/eternum";
+import {
+  BuildingType,
+  buildingName,
+  formatPercent,
+  FRONTIER_BUILDING_TYPES,
+  getProducedResource,
+} from "@bibliothecadao/types";
 import { words } from "../../../design-system/kit/words";
-
-type NatureGains = NativeRows["NatureRules"]["gains"];
 
 const producerCount = FRONTIER_BUILDING_TYPES.filter((category) => getProducedResource(category) !== undefined).length;
 
-export const placeGainLine = (gains: NatureGains, place: BuildingType): string | undefined => {
-  const raised = gains.filter((gain) => gain.place === place);
+export const formatBps = (bps: number): string => formatPercent(bps / 10_000, { signed: true });
+
+export const placeGainLine = (
+  rules: Pick<PlaceRules, "gains" | "far_bps" | "copy_bps">,
+  place: BuildingType,
+): string | undefined => {
+  const raised = rules.gains.filter((gain) => gain.place === place);
   const [first] = raised;
   if (first === undefined) return undefined;
   if (raised.some(({ gain_bps }) => gain_bps !== first.gain_bps))
@@ -16,5 +25,9 @@ export const placeGainLine = (gains: NatureGains, place: BuildingType): string |
     raised.length === producerCount
       ? [words.productionBuilding]
       : raised.map(({ building }) => buildingName(building, true));
-  return words.raisesBeside(`${first.gain_bps / 100}%`, targets);
+  const far = placesGain(rules, { near: [], far: [first.gain_bps] });
+  return words.raisesBeside(formatBps(first.gain_bps), targets, far > 0 ? formatBps(far) : undefined);
 };
+
+export const facesASide = (rules: PlaceRules, category: BuildingType): boolean =>
+  category === BuildingType.Tavern || !isPlace(rules, category);

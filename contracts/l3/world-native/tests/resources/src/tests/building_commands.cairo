@@ -1,3 +1,5 @@
+use snforge_std::{EventSpyTrait, EventsFilterTrait};
+use starknet::storage::StorageMapWriteAccess;
 pub use world_test_support::tests::building_commands::*;
 use super::play_fixture::FIXTURE_START;
 fn stepped(rate: u64, steps: u64) -> u64 {
@@ -70,7 +72,11 @@ fn building_placement_rejects_invalid_paths_categories_and_occupied_tiles() {
             deployment,
             Command::CreateBuilding(
                 CreateBuilding {
-                    structure_id: home.entity_id, directions, category: crate::research::FARM, use_simple: true,
+                    structure_id: home.entity_id,
+                    directions,
+                    category: crate::research::FARM,
+                    use_simple: true,
+                    facing: 0,
                 },
             ),
             FIXTURE_START + 40,
@@ -88,6 +94,54 @@ fn building_placement_rejects_invalid_paths_categories_and_occupied_tiles() {
     assert_terminal_rejection(deployment, create(home, crate::research::FARM), FIXTURE_START + 40);
     assert_eq!(resource_facts(deployment, home), before);
     assert_eq!(structures.structure_buildings(home), counts);
+}
+
+fn facing_rows(ref events: snforge_std::EventSpy, d: super::Deployment) -> Array<(BuildingKey, Option<u8>)> {
+    let mut rows = array![];
+    for (_, event) in events.get_events().emitted_by(d.games).events {
+        let keys = event.keys.span();
+        if keys.len() > 2 && *keys.at(0) == selector!("BuildingEvent") {
+            let mut fields = keys.slice(2, keys.len() - 2);
+            let mut data = event.data.span();
+            if *keys.at(1) == selector!("RowSet") {
+                let mut row: crate::events::RowSet = starknet::Event::deserialize(ref fields, ref data).unwrap();
+                if row.model == 'BuildingFacing' {
+                    let key = Serde::deserialize(ref row.keys).unwrap();
+                    rows.append((key, Some(Serde::deserialize(ref row.values).unwrap())));
+                }
+            } else {
+                let mut row: crate::events::RowDeleted = starknet::Event::deserialize(ref fields, ref data).unwrap();
+                if row.model == 'BuildingFacing' {
+                    rows.append((Serde::deserialize(ref row.keys).unwrap(), None));
+                }
+            }
+        }
+    }
+    rows
+}
+
+#[test]
+fn a_building_keeps_the_side_its_owner_turned_it_to_until_it_is_destroyed() {
+    let (deployment, home) = research_world();
+    let mut events = snforge_std::spy_events();
+    assert!(execute(deployment, create_facing(home, crate::research::FARM, 5), FIXTURE_START + 40));
+    assert!(execute(deployment, Command::DestroyBuilding(change(home)), FIXTURE_START + 50));
+    assert!(execute(deployment, create(home, crate::research::FARM), FIXTURE_START + 60));
+    assert!(execute(deployment, Command::DestroyBuilding(change(home)), FIXTURE_START + 70));
+    assert_eq!(facing_rows(ref events, deployment), array![(east(home), Some(5)), (east(home), None)]);
+}
+
+#[test]
+fn a_seventh_side_and_a_turned_place_of_nature_are_refused() {
+    let (deployment, home) = research_world();
+    let structures = IStructureOperationsDispatcher { contract_address: deployment.games };
+    let before = resource_facts(deployment, home);
+    assert_terminal_rejection(deployment, create_facing(home, crate::research::FARM, 6), FIXTURE_START + 40);
+    for place in crate::research::POND..=crate::research::PASTURE {
+        assert_terminal_rejection(deployment, create_facing(home, place, 1), FIXTURE_START + 40);
+    }
+    assert_eq!(resource_facts(deployment, home), before);
+    assert!(structures.building(east(home)).is_none());
 }
 
 #[test]
@@ -165,6 +219,7 @@ fn a_settlement_fills_its_six_plots_and_no_seventh() {
                 directions: array![0_u8, 0].span(),
                 category: crate::research::FARM,
                 use_simple: true,
+                facing: 0,
             },
         ),
         FIXTURE_START + 40,
@@ -186,6 +241,7 @@ fn castle_ring_limit_accepts_four_and_rejects_five() {
                     directions: array![0_u8, 0, 0, 0].span(),
                     category: crate::research::FARM,
                     use_simple: true,
+                    facing: 0,
                 },
             ),
             FIXTURE_START + 40,
@@ -200,6 +256,7 @@ fn castle_ring_limit_accepts_four_and_rejects_five() {
                 directions: array![0_u8, 0, 0, 0, 0].span(),
                 category: crate::research::FARM,
                 use_simple: true,
+                facing: 0,
             },
         ),
         FIXTURE_START + 40,
@@ -417,9 +474,43 @@ fn each_castle_opens_its_own_buildings_and_none_of_a_later_castle() {
     build_paid(d, home, crate::research::LABOR_STORE, 3);
     level_up(d, home, FIXTURE_START + 40);
     build_paid(d, home, crate::research::POND, 4);
-    assert_refused_below_its_castle(d, home, crate::research::GROVE);
+    assert_refused_below_its_castle(d, home, crate::research::PASTURE);
     level_up(d, home, FIXTURE_START + 40);
-    build_paid(d, home, crate::research::GROVE, 5);
+    build_paid(d, home, crate::research::PASTURE, 5);
+}
+
+#[test]
+fn the_meadow_the_orchard_and_the_grove_are_no_longer_offered() {
+    let (d, home) = research_world();
+    for category in array![crate::research::MEADOW, crate::research::ORCHARD, crate::research::GROVE] {
+        assert_refused_below_its_castle(d, home, category);
+    }
+}
+
+#[test]
+fn an_orchard_that_stands_keeps_its_plot_helps_nothing_and_can_be_destroyed() {
+    let (d, home) = research_world();
+    let standing = output_rates(d, home);
+    let orchard = crate::buildings::Building { category: crate::research::ORCHARD, paused: false, labor_paid: 100 };
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let state = crate::state::write();
+            state.buildings.buildings.write((home.game_id, home.entity_id, 11, 10), orchard);
+            let mut counts = crate::logic::buildings::counts(home);
+            crate::buildings::change_building_count(ref counts, crate::research::ORCHARD, true);
+            state.buildings.structure_buildings_more.write((home.game_id, home.entity_id), counts.more.packed_counts_4);
+        },
+    );
+    build_paid(d, home, crate::research::FARM, 1);
+    assert_eq!(
+        rate(d, home, crate::resources::WHEAT), crate::logic::resources::rule(crate::resources::WHEAT).realm_rate,
+    );
+    assert_terminal_rejection(d, build_toward(home, crate::research::POND, 0), FIXTURE_START + 40);
+    let labor = balance(d, home, crate::resources::LABOR);
+    assert!(execute(d, Command::DestroyBuilding(change(home)), FIXTURE_START + 40));
+    assert_eq!(balance(d, home, crate::resources::LABOR), labor + 50);
+    assert_eq!(rate(d, home, crate::resources::LABOR), *standing.at(1));
 }
 
 #[test]
@@ -446,11 +537,9 @@ fn a_first_copy_costs_the_labor_price_of_the_castle_that_opens_it() {
     let (d, home) = research_world();
     for castle in array![
         array![crate::research::FARM, crate::research::WORKSHOP, crate::research::BARRACKS].span(),
-        array![crate::research::RANGE, crate::research::SCOUTS_LODGE].span(),
-        array![crate::research::WHEAT_STORE, crate::research::POND, crate::research::GARDEN, crate::research::MEADOW]
-            .span(),
-        array![crate::research::TROOP_STORE, crate::research::ORCHARD, crate::research::GROVE, crate::research::PASTURE]
-            .span(),
+        array![crate::research::RANGE, crate::research::SCOUTS_LODGE, crate::research::TAVERN].span(),
+        array![crate::research::WHEAT_STORE, crate::research::POND, crate::research::GARDEN].span(),
+        array![crate::research::TROOP_STORE, crate::research::PASTURE].span(),
     ] {
         let price = building_cost(*castle.at(0), crate::resources::LABOR);
         assert!(price > 0);
@@ -482,8 +571,7 @@ fn a_store_or_a_place_that_touches_only_the_castle_changes_no_output() {
     let standing = output_rates(d, home);
     for category in array![
         crate::research::LABOR_STORE, crate::research::WHEAT_STORE, crate::research::TROOP_STORE, crate::research::POND,
-        crate::research::GARDEN, crate::research::MEADOW, crate::research::ORCHARD, crate::research::GROVE,
-        crate::research::PASTURE,
+        crate::research::GARDEN, crate::research::PASTURE, crate::research::TAVERN,
     ] {
         build_paid(d, home, category, 0);
         assert_eq!(output_rates(d, home), standing);

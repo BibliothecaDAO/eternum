@@ -226,7 +226,7 @@ describe("one name for each thing, read by every list, picker, event and panel",
       store,
     );
     expect(fight.title.split(" vs ")[1].split(" · ")[0]).toBe(siteName(SITE));
-    expect(fight.description).toContain(`Defender forces: ${BEASTS.troll.name} [ 1,300 ]`);
+    expect(fight.description).toContain(`Defender forces: ${BEASTS.golem.name} [ 1,300 ]`);
     expect(fight.description).toContain("Attacker forces: Knights [ 755 ]");
   });
 });

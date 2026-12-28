@@ -1,5 +1,5 @@
 {
-  "release": 56,
+  "release": 58,
   "definition": {
     "rules": {
       "battle_config": {
@@ -102,7 +102,7 @@
       },
       "map_center_offset": 2147483646,
       "spire_travel_essence_cost": "0",
-      "command_mask": "16429962408830811429143631",
+      "command_mask": "8682010237406492735723013199",
       "day_unit_seconds": 14400,
       "mode_rules": 262305,
       "entry_rule": 1,
@@ -1119,104 +1119,202 @@
           "gains": [
             {
               "place": 48,
-              "building": 25,
-              "gain_bps": 1500
-            },
-            {
-              "place": 48,
-              "building": 28,
-              "gain_bps": 1500
-            },
-            {
-              "place": 48,
-              "building": 31,
-              "gain_bps": 1500
-            },
-            {
-              "place": 48,
               "building": 37,
-              "gain_bps": 1500
-            },
-            {
-              "place": 48,
-              "building": 43,
-              "gain_bps": 1500
+              "gain_bps": 500
             },
             {
               "place": 49,
               "building": 25,
-              "gain_bps": 1500
+              "gain_bps": 1000
             },
             {
               "place": 49,
               "building": 28,
-              "gain_bps": 1500
+              "gain_bps": 1000
             },
             {
               "place": 49,
               "building": 31,
-              "gain_bps": 1500
+              "gain_bps": 1000
             },
             {
               "place": 49,
               "building": 37,
-              "gain_bps": 1500
+              "gain_bps": 1000
             },
             {
               "place": 49,
               "building": 43,
-              "gain_bps": 1500
-            },
-            {
-              "place": 50,
-              "building": 25,
-              "gain_bps": 1500
-            },
-            {
-              "place": 50,
-              "building": 28,
-              "gain_bps": 1500
-            },
-            {
-              "place": 50,
-              "building": 31,
-              "gain_bps": 1500
-            },
-            {
-              "place": 50,
-              "building": 37,
-              "gain_bps": 1500
-            },
-            {
-              "place": 50,
-              "building": 43,
-              "gain_bps": 1500
-            },
-            {
-              "place": 51,
-              "building": 37,
-              "gain_bps": 3000
-            },
-            {
-              "place": 52,
-              "building": 25,
-              "gain_bps": 3000
+              "gain_bps": 1000
             },
             {
               "place": 53,
               "building": 28,
-              "gain_bps": 3000
+              "gain_bps": 500
             },
             {
               "place": 53,
               "building": 31,
-              "gain_bps": 3000
+              "gain_bps": 500
             },
             {
               "place": 53,
               "building": 43,
-              "gain_bps": 3000
+              "gain_bps": 500
+            },
+            {
+              "place": 54,
+              "building": 25,
+              "gain_bps": 500
             }
+          ]
+        }
+      },
+      "place_rules": {
+        "Some": {
+          "far_bps": 5000,
+          "copy_bps": 5000,
+          "joined_bps": 200,
+          "rooms": 4,
+          "growing": [
+            48,
+            53,
+            54
+          ],
+          "likings": [
+            {
+              "place": 48,
+              "neighbour": 49,
+              "liked": true,
+              "step_bps": 200
+            },
+            {
+              "place": 48,
+              "neighbour": 48,
+              "liked": true,
+              "step_bps": 200
+            },
+            {
+              "place": 48,
+              "neighbour": 25,
+              "liked": false,
+              "step_bps": 200
+            },
+            {
+              "place": 49,
+              "neighbour": 100,
+              "liked": true,
+              "step_bps": 200
+            },
+            {
+              "place": 49,
+              "neighbour": 48,
+              "liked": true,
+              "step_bps": 200
+            },
+            {
+              "place": 49,
+              "neighbour": 45,
+              "liked": false,
+              "step_bps": 200
+            },
+            {
+              "place": 49,
+              "neighbour": 46,
+              "liked": false,
+              "step_bps": 200
+            },
+            {
+              "place": 49,
+              "neighbour": 47,
+              "liked": false,
+              "step_bps": 200
+            },
+            {
+              "place": 53,
+              "neighbour": 101,
+              "liked": true,
+              "step_bps": 200
+            },
+            {
+              "place": 53,
+              "neighbour": 48,
+              "liked": true,
+              "step_bps": 200
+            },
+            {
+              "place": 53,
+              "neighbour": 25,
+              "liked": false,
+              "step_bps": 200
+            },
+            {
+              "place": 54,
+              "neighbour": 100,
+              "liked": true,
+              "step_bps": 200
+            },
+            {
+              "place": 54,
+              "neighbour": 37,
+              "liked": true,
+              "step_bps": 200
+            },
+            {
+              "place": 54,
+              "neighbour": 54,
+              "liked": false,
+              "step_bps": 200
+            }
+          ]
+        }
+      },
+      "pet_rules": {
+        "Some": {
+          "chance_bps": 1000,
+          "new_chance_bps": 2500,
+          "new_by_win": 4,
+          "kind_bps": 100,
+          "family_bps": 200,
+          "kind_strengths_bps": [
+            500,
+            700,
+            900,
+            500,
+            900,
+            500,
+            500,
+            500,
+            900,
+            500,
+            700,
+            700,
+            700,
+            700,
+            500,
+            700
+          ]
+        }
+      },
+      "fish_rules": {
+        "Some": {
+          "wait_seconds": 15,
+          "shimmer_bps": 500,
+          "strengths_bps": [
+            500,
+            700,
+            900
+          ],
+          "chances_bps": [
+            10000,
+            0,
+            0,
+            7000,
+            3000,
+            0,
+            5000,
+            3500,
+            1500
           ]
         }
       },
@@ -1717,12 +1815,7 @@
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,
-            "simple_cost": [
-              {
-                "resource_type": 23,
-                "amount": "4000000000000"
-              }
-            ],
+            "simple_cost": [],
             "complex_cost": []
           }
         },
@@ -1731,12 +1824,7 @@
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,
-            "simple_cost": [
-              {
-                "resource_type": 23,
-                "amount": "8000000000000"
-              }
-            ],
+            "simple_cost": [],
             "complex_cost": []
           }
         },
@@ -1745,12 +1833,7 @@
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,
-            "simple_cost": [
-              {
-                "resource_type": 23,
-                "amount": "8000000000000"
-              }
-            ],
+            "simple_cost": [],
             "complex_cost": []
           }
         },
@@ -1763,6 +1846,20 @@
               {
                 "resource_type": 23,
                 "amount": "8000000000000"
+              }
+            ],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 54,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [
+              {
+                "resource_type": 23,
+                "amount": "2000000000000"
               }
             ],
             "complex_cost": []
@@ -2582,7 +2679,7 @@
           ],
           "quest_renown_percent": 1,
           "renown_quest_limit": 50,
-          "garden_place_kinds": 3,
+          "garden_place_kinds": 2,
           "tactician_foe_percent": 50,
           "tactician_loss_percent": 15,
           "raider_held_ticks": 60,
@@ -2697,7 +2794,22 @@
             "5000000000000",
             "15000000000000",
             "30000000000000",
-            "75000000000000"
+            "75000000000000",
+            "1",
+            "4",
+            "8",
+            "12",
+            "16",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "1",
+            "3",
+            "6",
+            "9",
+            "12"
           ]
         }
       },

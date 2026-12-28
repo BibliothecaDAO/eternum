@@ -193,12 +193,32 @@ type ResearchRules = {
   rows: CairoRow[];
 };
 
+type PlaceRules = {
+  far_bps: number;
+  copy_bps: number;
+  joined_bps: number;
+  rooms: number;
+  growing: number[];
+  likings: { place: number; neighbour: number; liked: boolean; step_bps: number }[];
+};
+
+type PetRules = Record<"chance_bps" | "new_chance_bps" | "new_by_win" | "kind_bps" | "family_bps", number> & {
+  kind_strengths_bps: number[];
+};
+
+type FishRules = { wait_seconds: number; shimmer_bps: number; strengths_bps: number[]; chances_bps: number[] };
+
 function structuresModule(structures: PresetDefinition["structures"]): string {
   const board = present<CairoRow>(structures.board, "a realm board");
   const research = present<ResearchRules>(structures.research_rules, "research");
-  const nature = present<{ gains: CairoRow[] }>(structures.nature_rules, "nature places");
+  const { gains } = present<{ gains: CairoRow[] }>(structures.nature_rules, "places");
+  const { likings, growing, ...places } = present<PlaceRules>(structures.place_rules, "place rules");
+  const { kind_strengths_bps, ...pets } = present<PetRules>(structures.pet_rules, "pet rules");
+  const { strengths_bps, chances_bps, ...fish } = present<FishRules>(structures.fish_rules, "fish rules");
   return [
-    "use crate::buildings::{BoardRules, BuildingRow, NatureGain};",
+    "use crate::buildings::{BoardRules, BuildingRow, NatureGain, PlaceLiking, PlaceNumbers};",
+    "use crate::fishing::FishNumbers;",
+    "use crate::pets::PetNumbers;",
     "use crate::research::ResearchRow;",
     "use crate::resources::ResourceAmount;",
     "use crate::upgrades::UpgradeRow;",
@@ -209,7 +229,15 @@ function structuresModule(structures: PresetDefinition["structures"]): string {
     number("DOCTRINE_STEP_BPS", "u16", research.doctrine_step_bps),
     number("HOMECOMING_STEP_BPS", "u16", research.homecoming_step_bps),
     table("RESEARCH_ROWS", "ResearchRow", research.rows),
-    table("NATURE_GAINS", "NatureGain", nature.gains),
+    table("NATURE_GAINS", "NatureGain", gains),
+    record("PLACE_NUMBERS", "PlaceNumbers", places),
+    numbers("GROWING_PLACES", "u8", growing),
+    table("PLACE_LIKINGS", "PlaceLiking", likings),
+    record("PETS", "PetNumbers", pets),
+    numbers("PET_STRENGTHS", "u16", kind_strengths_bps),
+    record("FISH", "FishNumbers", fish),
+    numbers("FISH_STRENGTHS", "u16", strengths_bps),
+    numbers("FISH_CHANCES", "u16", chances_bps),
     ...growthTables(structures),
   ].join("\n\n");
 }

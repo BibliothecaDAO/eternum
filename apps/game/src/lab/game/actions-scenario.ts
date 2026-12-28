@@ -154,7 +154,7 @@ const revealPaid = (chain: NativeFactStore, explorerId: bigint, home: bigint, to
 export const placeBuilding: Answer = (command, chain) => {
   const [structureId, length, ...rest] = spanOf(command);
   const directions = rest.slice(0, Number(length)).map(Number);
-  const category = Number(rest[Number(length)]);
+  const [category, , facing] = rest.slice(Number(length)).map(Number);
   const plot = walk({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }, directions);
   const standing = [...chain.inGame("Building", 1)].filter((building) => building.structure_id === structureId);
   return [
@@ -169,6 +169,17 @@ export const placeBuilding: Answer = (command, chain) => {
         category,
         paused: false,
         labor_paid: "0",
+      },
+    },
+    {
+      model: "BuildingFacing",
+      key: `0x1aff${plot.col}${plot.row}`,
+      value: {
+        game_id: 1,
+        structure_id: structureId.toString(),
+        inner_col: plot.col,
+        inner_row: plot.row,
+        facing,
       },
     },
     ...buildingsCounted(chain, structureId, [

@@ -2,6 +2,7 @@ import { sharedWords, aspectName, DEEP_BEASTS, deepSites, type RankedWords, rank
 import { accountAspect } from "../utils/army-opponents";
 import { armyRelicKindName } from "../utils/army-relics";
 import {
+  beastOfPetKind,
   buildingName,
   fightVerdict,
   formatCharge,
@@ -298,6 +299,14 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
       return rankedStory([`${kindLabel} `, found, " lost"], [`${army} · kept `, result], "scroll");
     }
     return rankedStory([`${kindLabel} `, result, " collected"], [army], "prize");
+  },
+  PetFreed: (event, payload, components, resolvePlayerName) => {
+    const { name } = beastOfPetKind(Number(payload.kind));
+    return {
+      title: sharedWords.petFreedLine(name),
+      description: describeExplorer(payload.explorer_id, components, playerOf(event, components, resolvePlayerName)),
+      icon: "prize",
+    };
   },
   GiftSealBought: (event, payload, components, resolvePlayerName) => {
     const id = toNumber(payload.id);

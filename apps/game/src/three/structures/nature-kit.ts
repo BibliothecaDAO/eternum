@@ -12,6 +12,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { seededRandom } from "../utils/seeded-random";
 import {
   type AnimatedKitParts,
+  addMotionPiece,
   assembleAnimatedSupportBuildingGltf,
   SHARED_PROP_PALETTE,
   wheatMotion,
@@ -74,8 +75,6 @@ const PALETTE = {
   strawShade: "#c9a352",
   wool: "#f1ece0",
   muzzle: "#2e2722",
-  horse: "#7a4b2c",
-  horseDark: "#4a2d1a",
   stone: "#a59d8d",
   stoneLight: "#c9c1ae",
 } as const;
@@ -183,12 +182,12 @@ function addFlower(parts: AnimatedKitParts, x: number, z: number, y: number, col
 }
 
 function addRock(parts: AnimatedKitParts, x: number, z: number, size: number, yaw: number, color: string): void {
-  parts.masonry.push(piece(new IcosahedronGeometry(size, 0).scale(1.2, 0.6, 0.9), color, x, size * 0.3, z, yaw));
+  parts.masonry.push(piece(new IcosahedronGeometry(size, 0).scale(1.2, 0.6, 0.9), color, x, size * 0.6, z, yaw));
 }
 
 function addBush(parts: AnimatedKitParts, x: number, z: number, size: number, color: string): void {
   parts.masonry.push({
-    ...piece(new IcosahedronGeometry(size, 1).scale(1.2, 0.75, 1), color, x, size * 0.5, z),
+    ...piece(new IcosahedronGeometry(size, 1).scale(1.2, 0.75, 1), color, x, size * 0.75, z),
     matte: true,
   });
 }
@@ -225,10 +224,13 @@ function addLily(parts: AnimatedKitParts, x: number, z: number, radius: number, 
   if (flower) addFlower(parts, x + radius * 0.2, z, 0.05, PALETTE.lilyFlower, 0.018);
 }
 
+export const POND_WATER_Y = 0.038;
+export const POND_JETTY = { x: -0.3, z: 0.36 } as const;
+
 function addWater(parts: AnimatedKitParts, geometry: () => BufferGeometry): void {
   parts.masonry.push(piece(slab(geometry().scale(1.1, 1, 1.1), 0.026), PALETTE.bank, 0, 0, 0));
   parts.masonry.push(piece(slab(geometry(), 0.036), PALETTE.water, 0, 0, 0));
-  parts.masonry.push(piece(slab(geometry().scale(0.6, 1, 0.6), 0.038), PALETTE.waterDeep, 0, 0, 0));
+  parts.masonry.push(piece(slab(geometry().scale(0.6, 1, 0.6), POND_WATER_Y), PALETTE.waterDeep, 0, 0, 0));
 }
 
 function buildPond(parts: AnimatedKitParts): void {
@@ -250,24 +252,22 @@ function buildPond(parts: AnimatedKitParts): void {
 }
 
 function addJetty(parts: AnimatedKitParts): void {
+  const { x, z } = POND_JETTY;
   for (let plank = 0; plank < 6; plank++) {
     parts.masonry.push(
       piece(
         new BoxGeometry(0.17, 0.016, 0.045),
         plank % 2 ? PALETTE.timberLight : PALETTE.timber,
-        -0.3,
+        x,
         0.055,
-        0.36 + plank * 0.05,
+        z + plank * 0.05,
       ),
     );
   }
-  for (const [px, pz] of [
-    [-0.38, 0.36],
-    [-0.22, 0.36],
-    [-0.38, 0.6],
-    [-0.22, 0.6],
-  ] as const) {
-    parts.masonry.push(piece(new CylinderGeometry(0.014, 0.014, 0.1, 5), PALETTE.timberDark, px, 0.05, pz));
+  for (const px of [x - 0.08, x + 0.08]) {
+    for (const pz of [z, z + 0.24]) {
+      parts.masonry.push(piece(new CylinderGeometry(0.014, 0.014, 0.1, 5), PALETTE.timberDark, px, 0.05, pz));
+    }
   }
 }
 
@@ -371,13 +371,19 @@ const insideBy = ({ from, to }: BedBorder, point: GroundPoint): number =>
   ((to.x - from.x) * (point.z - from.z) - (to.z - from.z) * (point.x - from.x)) /
   Math.hypot(to.x - from.x, to.z - from.z);
 
+const bedCentre = (corner: number) => onEdge(corner + 0.5, 0.52, 0);
+const hiveCorners = [0, 2];
+export const GARDEN_SKEPS = hiveCorners.map(bedCentre);
+
 function addCornerBed(parts: AnimatedKitParts, corner: number, joins: number): void {
   const borders = cornerBedBorders(corner, joins);
   parts.masonry.push({ ...piece(bedMound(borders, 0.05), PALETTE.leafDark), matte: true });
   for (const border of borders) if (!border.open) addBoxEdging(parts, border);
   addBlooms(parts, borders, corner);
-  const angle = edgeAngle(corner + 0.5);
-  addTopiary(parts, Math.cos(angle) * 0.52, Math.sin(angle) * 0.52);
+  const { x, z } = bedCentre(corner);
+  if (corner === 3 || corner === 5) addFruitTree(parts, x, z, 0.5, corner);
+  else if (hiveCorners.includes(corner)) addSkep(parts, x, z);
+  else addTopiary(parts, x, z);
 }
 
 function bedMound(borders: readonly BedBorder[], height: number): BufferGeometry {
@@ -404,7 +410,7 @@ function addBoxEdging(parts: AnimatedKitParts, { from, to }: BedBorder): void {
 function addBlooms(parts: AnimatedKitParts, borders: readonly BedBorder[], corner: number): void {
   const random = seededRandom(300 + corner);
   const [bloom, bloomLight] = GARDEN_BEDS[corner % GARDEN_BEDS.length]!;
-  const spacing = 0.066;
+  const spacing = 0.09;
   const rowStep = (spacing * Math.sqrt(3)) / 2;
   for (let row = -15; row <= 15; row++) {
     for (let column = -15; column <= 15; column++) {
@@ -413,10 +419,10 @@ function addBlooms(parts: AnimatedKitParts, borders: readonly BedBorder[], corne
         z: row * rowStep + (random() - 0.5) * 0.014,
       };
       if (borders.some((border) => insideBy(border, point) < (border.open ? 0 : 0.05))) continue;
-      const size = 0.034 + random() * 0.008;
+      const size = 0.05 + random() * 0.008;
       parts.masonry.push({
         ...piece(
-          new SphereGeometry(size, 5, 2, 0, Math.PI * 2, 0, Math.PI / 2),
+          new ConeGeometry(size, size, 5, 1, true),
           random() > 0.35 ? bloom : bloomLight,
           point.x,
           0.056 + random() * 0.016,
@@ -444,15 +450,15 @@ function scatterMeadow(
 ): void {
   const random = seededRandom(seed);
   const grass = [PALETTE.grass, PALETTE.grassLight, PALETTE.grassDry] as const;
-  for (let x = -1; x <= 1; x += 0.06) {
-    for (let z = -0.8; z <= 0.8; z += 0.06) {
+  for (let x = -1; x <= 1; x += 0.09) {
+    for (let z = -0.8; z <= 0.8; z += 0.09) {
       const tx = x + (random() - 0.5) * 0.04;
       const tz = z + (random() - 0.5) * 0.04;
       if (!inside(tx, tz)) continue;
-      addTuft(parts, tx, tz, 0.07 + random() * 0.06, grass[Math.floor(random() * grass.length)]!, 0.034);
+      addTuft(parts, tx, tz, 0.07 + random() * 0.06, grass[Math.floor(random() * grass.length)]!, 0.055);
       if (random() < flowers) {
         const colour = FLOWERS[Math.floor(random() * FLOWERS.length)]!;
-        addFlower(parts, tx + 0.012, tz + 0.01, 0.09 + random() * 0.05, colour, 0.02);
+        addFlower(parts, tx + 0.012, tz + 0.01, 0.09 + random() * 0.05, colour, 0.03);
       }
     }
   }
@@ -472,7 +478,7 @@ function addSkep(parts: AnimatedKitParts, x: number, z: number): void {
     const radius = 0.065 - ring * 0.013;
     parts.masonry.push(
       piece(
-        new CylinderGeometry(radius - 0.008, radius, 0.034, 10),
+        new CylinderGeometry(radius - 0.008, radius, 0.034, 6),
         ring % 2 ? PALETTE.strawShade : PALETTE.straw,
         x,
         0.047 + ring * 0.031,
@@ -493,12 +499,12 @@ function addFruitTree(parts: AnimatedKitParts, x: number, z: number, height: num
   parts.masonry.push(piece(new CylinderGeometry(0.024, 0.034, height * 0.55, 6), PALETTE.bark, x, height * 0.27, z));
   const crown = height * 0.34;
   parts.masonry.push({
-    ...piece(new IcosahedronGeometry(crown, 1).scale(1, 0.82, 1), PALETTE.leaf, x, height * 0.7, z),
+    ...piece(new IcosahedronGeometry(crown, 0).scale(1, 0.82, 1), PALETTE.leaf, x, height * 0.7, z),
     matte: true,
   });
   parts.masonry.push({
     ...piece(
-      new IcosahedronGeometry(crown * 0.7, 1),
+      new IcosahedronGeometry(crown * 0.7, 0),
       PALETTE.leafLight,
       x - crown * 0.3,
       height * 0.82,
@@ -506,7 +512,7 @@ function addFruitTree(parts: AnimatedKitParts, x: number, z: number, height: num
     ),
     matte: true,
   });
-  for (let fruit = 0; fruit < 11; fruit++) {
+  for (let fruit = 0; fruit < 6; fruit++) {
     const angle = random() * Math.PI * 2;
     const lift = (random() - 0.3) * crown * 0.9;
     addFlower(
@@ -515,7 +521,7 @@ function addFruitTree(parts: AnimatedKitParts, x: number, z: number, height: num
       z + Math.sin(angle) * crown * 0.92,
       height * 0.7 + lift,
       random() > 0.25 ? PALETTE.apple : PALETTE.appleGold,
-      0.022,
+      0.03,
     );
   }
 }
@@ -651,51 +657,33 @@ function joinGrove(parts: AnimatedKitParts): void {
 }
 
 function addSheep(parts: AnimatedKitParts, x: number, z: number, yaw: number): void {
+  const hop = [0, 0, 0, 5] as const;
   const body = new SphereGeometry(0.065, 8, 6).scale(1.35, 0.95, 1);
-  parts.masonry.push(piece(body, PALETTE.wool, x, 0.085, z, yaw));
+  addMotionPiece(parts.masonry, body, PALETTE.wool, hop, x, 0.085, z, yaw);
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
-  parts.masonry.push(
-    piece(new SphereGeometry(0.032, 6, 5).scale(1.3, 1, 1), PALETTE.muzzle, x + cos * 0.095, 0.1, z - sin * 0.095, yaw),
+  addMotionPiece(
+    parts.masonry,
+    new SphereGeometry(0.032, 6, 5).scale(1.3, 1, 1),
+    PALETTE.muzzle,
+    hop,
+    x + cos * 0.095,
+    0.1,
+    z - sin * 0.095,
+    yaw,
   );
-  for (const [lx, lz] of [
-    [0.045, 0.032],
-    [0.045, -0.032],
-    [-0.045, 0.032],
-    [-0.045, -0.032],
-  ] as const) {
-    parts.masonry.push(
-      piece(
+  for (const lx of [-0.045, 0.045]) {
+    for (const lz of [-0.032, 0.032]) {
+      addMotionPiece(
+        parts.masonry,
         new BoxGeometry(0.016, 0.05, 0.016),
         PALETTE.muzzle,
+        hop,
         x + lx * cos + lz * sin,
         0.025,
         z - lx * sin + lz * cos,
-      ),
-    );
-  }
-}
-
-function addHorse(parts: AnimatedKitParts, x: number, z: number, yaw: number, coat: string): void {
-  const cos = Math.cos(yaw);
-  const sin = Math.sin(yaw);
-  const at = (along: number, across: number) =>
-    [x + along * cos + across * sin, z - along * sin + across * cos] as const;
-  parts.masonry.push(piece(new BoxGeometry(0.2, 0.085, 0.08), coat, x, 0.15, z, yaw));
-  const [nx, nz] = at(0.11, 0);
-  parts.masonry.push(piece(new BoxGeometry(0.055, 0.12, 0.055).rotateZ(-0.6), coat, nx, 0.21, nz, yaw));
-  const [hx, hz] = at(0.155, 0);
-  parts.masonry.push(piece(new BoxGeometry(0.085, 0.042, 0.05), PALETTE.horseDark, hx, 0.255, hz, yaw));
-  const [tx, tz] = at(-0.11, 0);
-  parts.masonry.push(piece(new BoxGeometry(0.016, 0.09, 0.022).rotateZ(0.4), PALETTE.horseDark, tx, 0.13, tz, yaw));
-  for (const [along, across] of [
-    [0.08, 0.028],
-    [0.08, -0.028],
-    [-0.08, 0.028],
-    [-0.08, -0.028],
-  ] as const) {
-    const [lx, lz] = at(along, across);
-    parts.masonry.push(piece(new BoxGeometry(0.022, 0.11, 0.022), PALETTE.horseDark, lx, 0.055, lz));
+      );
+    }
   }
 }
 
@@ -711,14 +699,8 @@ function addHayBale(parts: AnimatedKitParts, x: number, z: number): void {
 }
 
 function buildPasture(parts: AnimatedKitParts): void {
-  scatterMeadow(parts, (x, z) => insidePlot(x, z, 0.04) && random01(x, z) < 0.55, 121, 0.12);
-  addSheep(parts, -0.3, -0.26, 0.4);
-  addSheep(parts, -0.08, -0.4, 2.2);
-  addSheep(parts, -0.42, 0.06, 3.6);
-  addSheep(parts, 0.02, 0.4, 1.1);
-  addSheep(parts, -0.22, 0.3, 5.2);
-  addHorse(parts, 0.32, -0.2, 0.3, PALETTE.horse);
-  addHorse(parts, 0.22, 0.22, 2.6, PALETTE.horseDark);
+  scatterMeadow(parts, (x, z) => insidePlot(x, z, 0.04) && Math.hypot(x, z) > 0.42, 121, 0.12);
+  addSheep(parts, -0.28, -0.47, 0.4);
   addTrough(parts, 0.5, 0.12, Math.PI / 2);
   addHayBale(parts, -0.46, 0.4);
 }
@@ -729,7 +711,5 @@ function random01(x: number, z: number): number {
 }
 
 function joinPasture(parts: AnimatedKitParts): void {
-  addSheep(parts, -0.06, -0.14, 0.8);
-  addSheep(parts, 0.1, 0.18, 2.8);
   scatterMeadow(parts, (x, z) => Math.abs(x) < 0.3 && Math.abs(z) < 0.4 && random01(x, z) < 0.22, 123, 0.15);
 }

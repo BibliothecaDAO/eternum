@@ -94,9 +94,12 @@ export const nativeAchievementConstants = {
   "RAIDER": 20,
   "DUELIST": 21,
   "WARLORD": 22,
+  "KEEPER": 23,
+  "SHEPHERD": 24,
+  "ANGLER": 25,
   "QUEST_RENOWN_PERCENT": 1,
   "RENOWN_QUEST_LIMIT": 50,
-  "GARDEN_PLACE_KINDS": 3,
+  "GARDEN_PLACE_KINDS": 2,
   "TACTICIAN_FOE_PERCENT": 50,
   "TACTICIAN_LOSS_PERCENT": 15,
   "RAIDER_HELD_TICKS_MIN": 60,
@@ -218,7 +221,22 @@ export const nativeAchievementConstants = {
     5000000000000,
     15000000000000,
     30000000000000,
-    75000000000000
+    75000000000000,
+    1,
+    4,
+    8,
+    12,
+    16,
+    1,
+    2,
+    3,
+    4,
+    5,
+    1,
+    3,
+    6,
+    9,
+    12
   ]
 } as const;
 export const nativeArrivalConstants = {
@@ -298,7 +316,10 @@ export const nativeResearchConstants = {
   "MEADOW": 50,
   "ORCHARD": 51,
   "GROVE": 52,
-  "PASTURE": 53
+  "PASTURE": 53,
+  "TAVERN": 54,
+  "CASTLE_NEIGHBOUR": 100,
+  "EDGE_NEIGHBOUR": 101
 } as const;
 export const nativeFragmentConstants = {
   "SEAL_FRAGMENTS": 1000,
@@ -368,10 +389,50 @@ export const nativeStructureConstants = {
     3,
     2,
     2,
-    2,
+    4,
+    4,
+    4,
     3,
-    3,
-    3
+    1
+  ],
+  "GROWING_PLACES": [
+    48,
+    53,
+    54
+  ],
+  "PET_STRENGTHS": [
+    500,
+    700,
+    900,
+    500,
+    900,
+    500,
+    500,
+    500,
+    900,
+    500,
+    700,
+    700,
+    700,
+    700,
+    500,
+    700
+  ],
+  "FISH_STRENGTHS": [
+    500,
+    700,
+    900
+  ],
+  "FISH_CHANCES": [
+    10000,
+    0,
+    0,
+    7000,
+    3000,
+    0,
+    5000,
+    3500,
+    1500
   ]
 } as const;
 export const nativeRealmSkinConstants = {
@@ -452,6 +513,7 @@ export const nativeBlitzBuildingConstants = {
     0,
     0,
     0,
+    0,
     0
   ],
   "CASTLE_FOR": [
@@ -491,6 +553,7 @@ export const nativeBlitzBuildingConstants = {
     0,
     1,
     2,
+    0,
     0,
     0,
     0,
@@ -794,4 +857,4 @@ export const nativeOffers = {
     "archerSkin": false
   }
 } as const;
-export const nativeBalanceIdentity = "e00bdb43b279f4e4fda63a71e8879020ba19c7436e59bc00a779b770091fe061";
+export const nativeBalanceIdentity = "aea1909b7e5216f18939dc856db233ac955ea8e00e767cf3b1e2a9b74f21f40f";

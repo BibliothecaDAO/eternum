@@ -39,8 +39,8 @@ it("names a known camp by its beast on the plate, cards, receipt and Events, and
   const { store, site, structure } = campBeside();
   const mode = getGameModeConfig(GAME_FAMILIES.frontier);
   const beast = readStandingFrontierBeast(store, 1, SITE)!;
-  expect(beast.name).toBe(BEASTS.troll.name);
-  const identity = { ...beast, art: "beast-troll" as const, combatClass: "Knight" as const };
+  expect(beast.name).toBe(BEASTS.golem.name);
+  const identity = { ...beast, art: "beast-golem" as const, combatClass: "Knight" as const };
   const plate = buildStructurePlate({
     frontier: true,
     entityId: SITE,

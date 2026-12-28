@@ -10,8 +10,11 @@ import {
   STRAGGLERS,
   StructureType,
   TroopType,
+  VEIL_BOSSES,
   beastModel,
+  beastOfPetKind,
   beastsOfFamily,
+  petKindOf,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
@@ -145,7 +148,7 @@ describe("Frontier guard identity", () => {
     );
     expect(readStandingFrontierBeast(withDeep(facts(StructureType.Ruin, 2)), 1, 9)?.name).toBe("Minotaur");
   });
-  it("stands three stronger beasts in the Surface's Dark, and each layer's own everywhere else", () => {
+  it("stands stronger beasts on the Surface the farther out, and each layer's own everywhere else", () => {
     const standing = (depth: number, stepsOut: number) =>
       (
         [
@@ -159,12 +162,30 @@ describe("Frontier guard identity", () => {
         ([category, guard]) =>
           readStandingFrontierBeast(facts(category, depth, guard, { spacing: 100, stepsOut }), 1, 9)?.name,
       );
-    const own = [BEASTS.cyclops.name, BEASTS.troll.name, BEASTS.fairy.name, BEASTS.wraith.name, BEASTS.wyvern.name];
-    const inTheDark = [BEASTS.tarrasque.name, BEASTS.ettin.name, BEASTS.banshee.name, ...own.slice(3)];
-    expect(standing(0, 15)).toEqual(own);
-    expect(standing(0, 16)).toEqual(inTheDark);
+    const { cyclops, troll, fairy, wraith, wyvern, golem, minotaur, lich, tarrasque, ettin, banshee } = BEASTS;
+    const named = (...beasts: { name: string }[]) => beasts.map(({ name }) => name);
+    expect(standing(0, 5)).toEqual(named(cyclops, troll, fairy, wraith, wyvern));
+    expect(standing(0, 6)).toEqual(named(cyclops, golem, fairy, wraith, wyvern));
+    expect(standing(0, 11)).toEqual(named(cyclops, minotaur, fairy, lich, wyvern));
+    expect(standing(0, 15)).toEqual(standing(0, 11));
+    expect(standing(0, 16)).toEqual(named(tarrasque, ettin, banshee, lich, wyvern));
     expect(standing(1, 16)).toEqual(standing(1, 0));
     expect(standing(2, 16)).toEqual(standing(2, 0));
+  });
+  it("gives every beast of the Veil the kind of that day's Veil Boss", () => {
+    const inTheVeil = (category: StructureType) => {
+      const store = facts(category, VEIL_DEPTH, TroopType.Knight) as { get: (model: string) => unknown };
+      const withDeep = { get: (model: string) => (model === "DeepRules" ? { game_id: 1 } : store.get(model)) };
+      return readStandingFrontierBeast(withDeep as never, 1, 9);
+    };
+    expect(inTheVeil(StructureType.VeilBoss)).toBeDefined();
+    expect(inTheVeil(StructureType.Beasts)).toEqual(inTheVeil(StructureType.VeilBoss));
+  });
+  it("frees one pet for each of the sixteen beasts, and reads the beast back from the pet's kind", () => {
+    const freeable = [...Object.values(BEASTS), VEIL_BOSSES.Basilisk];
+    expect(freeable.map(petKindOf)).toEqual(freeable.map((_, index) => index + 1));
+    for (const beast of freeable) expect(beastOfPetKind(petKindOf(beast)).name).toBe(beast.name);
+    expect(() => beastOfPetKind(freeable.length + 1)).toThrow("No pet of kind 17");
   });
   it("names each family's beast by layer, a stronger Loot Survivor tier deeper", () => {
     const named = (family: Parameters<typeof beastsOfFamily>[0]) => beastsOfFamily(family).map(({ name }) => name);

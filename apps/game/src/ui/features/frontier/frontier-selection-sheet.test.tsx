@@ -261,7 +261,7 @@ describe("Frontier's selection sheet", () => {
         expect(sheet.getAttribute("aria-label")).toBe(foreign ? "1,498 Knights" : words.supplyPost.title);
         if (!foreign) expect(seenText(sheet).startsWith(`${words.supplyPost.title}${expectedName}`)).toBe(true);
         expect(sheet.textContent!.split(expectedName).length - 1).toBe(1);
-        expect(host.textContent!.includes(words.siteCleared.cleared(BEASTS.troll.name))).toBe(foreign);
+        expect(host.textContent!.includes(words.siteCleared.cleared(BEASTS.golem.name))).toBe(foreign);
         expect(host.textContent!.includes(words.supplyPost.drawsFrom)).toBe(!foreign);
         const close = host.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
         expect(close).not.toBeNull();

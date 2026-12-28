@@ -24,6 +24,7 @@ const MOMENTS: Record<ReadableStory, DayMoment> = {
   StructureCapturedStory: "fight",
   BattleEvent: "fight",
   SpireDiscovered: "found",
+  PetFreed: "found",
   ExplorationReward: "found",
   BuildingPaymentStory: "building",
   BuildingPlacementStory: "building",

@@ -23,6 +23,7 @@ import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNe
 import type { AttackRefusal, CombatMark, Land, QuestRewardOverflow } from "@bibliothecadao/eternum";
 import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
 import {
+  nativeAchievementConstants,
   nativeFragmentConstants,
   nativeRingConstants,
   type AchievementName,
@@ -544,6 +545,9 @@ const ACHIEVEMENTS = {
     BUILDER: "Builder",
     SCHOLAR: "Scholar",
     GARDENER: "Gardener",
+    KEEPER: "Keeper",
+    SHEPHERD: "Shepherd",
+    ANGLER: "Angler",
     FIGHTER: "Fighter",
     OATHKEEPER: "Oathkeeper",
     WELL_FINDER: "Well Finder",
@@ -567,7 +571,10 @@ const ACHIEVEMENTS = {
     CROWN: "Reach City, Kingdom, and Empire",
     BUILDER: "Buildings standing at one time",
     SCHOLAR: "Learn research levels",
-    GARDENER: "3 nature kinds beside one building",
+    GARDENER: `${nativeAchievementConstants.GARDEN_PLACE_KINDS} kinds of place helping a building`,
+    KEEPER: "Free different pet kinds from the Mist",
+    SHEPHERD: "Complete pet families of three",
+    ANGLER: "Catch different kinds of fish",
     FIGHTER: `Beat guards on the ${layerName(0)}`,
     OATHKEEPER: `Swear Oaths at shrines or ${sharedWords.beastNames.wraith}`,
     WELL_FINDER: "Use wells on the map",
@@ -742,8 +749,26 @@ const priceRaised = (standing: string) => `Price rises per copy built: ${standin
 const makes = (noun: string, rate: string) => `${noun} ${rate}`;
 const MAKES_NOTHING_YET = "Makes nothing yet";
 const PRODUCTION_BUILDING = "production building";
-const raisesBeside = (percent: string, targets: readonly string[]) =>
-  `+${percent} base output to every ${new Intl.ListFormat("en").format(targets)} beside it`;
+const listed = (names: readonly string[]) => new Intl.ListFormat("en").format(names);
+const raisesBeside = (percent: string, targets: readonly string[], far: string | undefined) =>
+  `${percent} to every ${listed(targets)} beside it${far === undefined ? "" : `, ${far} two tiles away`}`;
+const TURN = "Turn";
+const TURN_BUILDING = "Turn the building";
+const places = {
+  nearby: (percent: string) => `${percent} from places near it`,
+  givesNone: "No building near it to help",
+  strength: "Strength now",
+  house: (beast: string) => `Put the ${beast} here`,
+  housing: "Moving…",
+  notHoused: "The pet could not move in",
+  freePets: "Beat beasts on the map to free pets",
+  pets: ({ taken, rooms }: { taken: number; rooms: number }) => `Pets: ${taken} of ${rooms}`,
+  allBuildings: "Buildings",
+  likes: (names: readonly string[]) => `Likes: ${names.join(", ")}`,
+  dislikes: (names: readonly string[]) => `Dislikes: ${names.join(", ")}`,
+  castle: "Castle",
+  outerWall: "Outer wall",
+};
 
 /** A map plate's words: a thing with no guard, the troops on their way to one. */
 const UNDEFENDED = "Undefended";
@@ -3535,6 +3560,9 @@ const en = {
   storeAdds,
   productionBuilding: PRODUCTION_BUILDING,
   raisesBeside: raisesBeside,
+  turn: TURN,
+  turnBuilding: TURN_BUILDING,
+  places,
   undefended: UNDEFENDED,
   slotAdd: SLOT_ADD,
   slotEmpty: SLOT_EMPTY,

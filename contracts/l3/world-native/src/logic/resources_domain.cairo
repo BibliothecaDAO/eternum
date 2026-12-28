@@ -206,20 +206,22 @@ pub mod ResourcesLogic {
                 self.resources.restart_clock(store, *input.resource_type, at);
             }
         }
-        fn stop_production(
+        fn set_production(
             ref self: ContractState,
             key: ResourceKey,
             resource_type: u8,
             rate: u64,
+            buildings: u8,
             timestamp: u64,
             game_context: crate::commands::ResourceContext,
         ) {
             self
                 .resources
-                .stop_production(
+                .set_production(
                     key,
                     resource_type,
                     rate,
+                    buildings,
                     crate::logic::resources::rule(resource_type).unit_weight,
                     timestamp.try_into().unwrap(),
                 );

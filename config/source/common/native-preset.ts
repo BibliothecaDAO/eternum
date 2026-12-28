@@ -62,6 +62,28 @@ export interface NativePreset {
     rows: readonly { row: number; opensAt: number; lastLevel: number; ladder: boolean }[];
   };
   natureGains: null | readonly { place: number; building: number; gainBps: number }[];
+  placeRules: null | {
+    farBps: number;
+    copyBps: number;
+    joinedBps: number;
+    rooms: number;
+    growing: readonly number[];
+    likings: readonly { place: number; neighbour: number; liked: boolean; stepBps: number }[];
+  };
+  petRules: null | {
+    chanceBps: number;
+    newChanceBps: number;
+    newByWin: number;
+    kindBps: number;
+    familyBps: number;
+    kindStrengthsBps: readonly number[];
+  };
+  fishRules: null | {
+    waitSeconds: number;
+    shimmerBps: number;
+    strengthsBps: readonly number[];
+    chancesBps: readonly number[];
+  };
   pointsToWin: null | number;
   race: null | {
     seasonDays: number;

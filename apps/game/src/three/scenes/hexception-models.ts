@@ -1,6 +1,4 @@
 import { Box3, Group, type AnimationClip } from "three";
-import { isNaturePlace, type StandingBuilding } from "../structures/nature-joins";
-import { hashCoordinates } from "../utils";
 import { disposeSceneTemplates } from "../utils/scene-templates";
 
 interface BuildingModel {
@@ -22,11 +20,10 @@ export function prepareBuildingModel(source: Group): Group {
 }
 
 export const BUILDING_TEMPLATE_YAW = Math.PI;
-const BUILDING_TURN_LIMIT = Math.PI / 6;
+const FACING_STEP = Math.PI / 3;
 
-export function buildingTurnY(building: StandingBuilding): number {
-  if (isNaturePlace(building.category)) return 0;
-  return (hashCoordinates(building.col, building.row) * 2 - 1) * BUILDING_TURN_LIMIT;
+export function buildingTurnY(facing: number): number {
+  return facing === 0 ? 0 : -facing * FACING_STEP;
 }
 
 /**

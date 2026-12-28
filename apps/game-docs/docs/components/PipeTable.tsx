@@ -1,4 +1,15 @@
-export function PipeTable({ headers, children }: { headers: readonly string[]; children: string }) {
+import { GameIcon } from "./GameIcon";
+import type { ComponentProps } from "react";
+
+export function PipeTable({
+  headers,
+  icons,
+  children,
+}: {
+  headers: readonly string[];
+  icons?: readonly ComponentProps<typeof GameIcon>["name"][];
+  children: string;
+}) {
   const rows = children
     .trim()
     .split("\n")
@@ -19,6 +30,11 @@ export function PipeTable({ headers, children }: { headers: readonly string[]; c
             <tr key={cells[0] ?? rowIndex}>
               {cells.map((cell, cellIndex) => (
                 <td key={cellIndex} data-label={headers[cellIndex]}>
+                  {cellIndex === 0 && icons?.[rowIndex] && (
+                    <>
+                      <GameIcon name={icons[rowIndex]} />{" "}
+                    </>
+                  )}
                   {cellIndex === 1 ? <strong>{cell}</strong> : cell}
                 </td>
               ))}

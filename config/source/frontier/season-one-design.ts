@@ -1,4 +1,5 @@
 import { BuildingType, RealmLevels } from "../../../packages/types/src/constants";
+import type { PetModel } from "../../../packages/types/src/words/nouns";
 
 const { Settlement, City, Kingdom, Empire } = RealmLevels;
 const opensAt = {
@@ -51,10 +52,11 @@ const opensAt = {
   [BuildingType.TroopStore]: Empire,
   [BuildingType.Pond]: Kingdom,
   [BuildingType.Garden]: Kingdom,
-  [BuildingType.Meadow]: Kingdom,
-  [BuildingType.Orchard]: Empire,
-  [BuildingType.Grove]: Empire,
+  [BuildingType.Meadow]: null,
+  [BuildingType.Orchard]: null,
+  [BuildingType.Grove]: null,
   [BuildingType.Pasture]: Empire,
+  [BuildingType.Tavern]: City,
 } as const satisfies Record<Exclude<BuildingType, BuildingType.None>, RealmLevels | null>;
 
 type ProducingBuilding =
@@ -63,13 +65,7 @@ type ProducingBuilding =
   | BuildingType.ResourceKnightT1
   | BuildingType.ResourceArcherT1
   | BuildingType.ScoutsLodge;
-type NaturePlace =
-  | BuildingType.Pond
-  | BuildingType.Garden
-  | BuildingType.Meadow
-  | BuildingType.Orchard
-  | BuildingType.Grove
-  | BuildingType.Pasture;
+type Place = BuildingType.Pond | BuildingType.Garden | BuildingType.Pasture | BuildingType.Tavern;
 
 const troopBuildings = (percent: number) => ({
   [BuildingType.ResourceKnightT1]: percent,
@@ -82,13 +78,63 @@ const everyBuilding = (percent: number) => ({
   ...troopBuildings(percent),
 });
 const natureGainPercent = {
-  [BuildingType.Pond]: everyBuilding(15),
-  [BuildingType.Garden]: everyBuilding(15),
-  [BuildingType.Meadow]: everyBuilding(15),
-  [BuildingType.Orchard]: { [BuildingType.ResourceWheat]: 30 },
-  [BuildingType.Grove]: { [BuildingType.ResourceLabor]: 30 },
-  [BuildingType.Pasture]: troopBuildings(30),
-} satisfies Record<NaturePlace, Partial<Record<ProducingBuilding, number>>>;
+  [BuildingType.Pond]: { [BuildingType.ResourceWheat]: 5 },
+  [BuildingType.Garden]: everyBuilding(10),
+  [BuildingType.Pasture]: troopBuildings(5),
+  [BuildingType.Tavern]: { [BuildingType.ResourceLabor]: 5 },
+} satisfies Record<Place, Partial<Record<ProducingBuilding, number>>>;
+
+const STORES = [BuildingType.LaborStore, BuildingType.WheatStore, BuildingType.TroopStore] as const;
+
+type Neighbour = BuildingType | "castle" | "edge";
+type Liking = { likes: readonly Neighbour[]; dislikes: readonly Neighbour[]; stepPercent: number };
+
+const likings: Record<Place, Liking> = {
+  [BuildingType.Pond]: {
+    likes: [BuildingType.Garden, BuildingType.Pond],
+    dislikes: [BuildingType.ResourceLabor],
+    stepPercent: 2,
+  },
+  [BuildingType.Garden]: { likes: ["castle", BuildingType.Pond], dislikes: STORES, stepPercent: 2 },
+  [BuildingType.Pasture]: {
+    likes: ["edge", BuildingType.Pond],
+    dislikes: [BuildingType.ResourceLabor],
+    stepPercent: 2,
+  },
+  [BuildingType.Tavern]: {
+    likes: ["castle", BuildingType.ResourceWheat],
+    dislikes: [BuildingType.Tavern],
+    stepPercent: 2,
+  },
+};
+
+const placeRules = {
+  likings,
+  farPercent: 50,
+  copyPercent: 50,
+  joinedPercent: 2,
+  roomsPerTile: 4,
+  growing: [BuildingType.Pond, BuildingType.Pasture, BuildingType.Tavern],
+};
+
+const petStrengthPercent: Record<PetModel, number> = {
+  cyclops: 5,
+  troll: 5,
+  wraith: 5,
+  golem: 5,
+  "dark-fey": 5,
+  lich: 5,
+  minotaur: 5,
+  hydra: 7,
+  wyvern: 7,
+  ammit: 7,
+  kappa: 7,
+  kitsune: 7,
+  basilisk: 7,
+  tarrasque: 9,
+  ettin: 9,
+  banshee: 9,
+};
 
 export const seasonOneDesign = {
   clock: {
@@ -113,6 +159,25 @@ export const seasonOneDesign = {
     copySurchargePercent: 100,
     demolitionRefundPercent: 50,
     natureGainPercent,
+    placeRules,
+  },
+  pets: {
+    chancePercent: 10,
+    newKindChancePercent: 25,
+    newKindByWin: 4,
+    percentPerKindFreed: 1,
+    percentPerFamilyFreed: 2,
+    strengthPercent: petStrengthPercent,
+  },
+  fishing: {
+    secondsBetweenCatches: 15,
+    strengthPercentBySize: { small: 5, deep: 7, rare: 9 },
+    chancePercentByLake: [
+      { small: 100, deep: 0, rare: 0 },
+      { small: 70, deep: 30, rare: 0 },
+      { small: 50, deep: 35, rare: 15 },
+    ],
+    shimmerPercent: 5,
   },
   ratesPerHour: {
     farmWheat: 240,
@@ -285,7 +350,7 @@ export const seasonOneDesign = {
     byStep: [100, 200, 300, 400, 500],
     questRenownPercent: 1,
     renownQuestLimit: 50,
-    gardenPlaceKinds: 3,
+    gardenPlaceKinds: 2,
     tacticianFoePercent: 50,
     tacticianLossPercent: 15,
     raiderHeldTicks: 60,
@@ -313,6 +378,9 @@ export const seasonOneDesign = {
       raider: { times: [1, 2, 3, 5, 10] },
       duelist: { times: [1, 2, 3, 5, 15] },
       warlord: { amounts: [1_000, 5_000, 15_000, 30_000, 75_000] },
+      keeper: { times: [1, 4, 8, 12, 16] },
+      shepherd: { times: [1, 2, 3, 4, 5] },
+      angler: { times: [1, 3, 6, 9, 12] },
     },
   },
 };

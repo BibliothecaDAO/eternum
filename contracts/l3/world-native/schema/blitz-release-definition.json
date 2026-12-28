@@ -1,5 +1,5 @@
 {
-  "release": 57,
+  "release": 59,
   "definition": {
     "rules": {
       "battle_config": {
@@ -1095,6 +1095,15 @@
       "nature_rules": {
         "None": true
       },
+      "place_rules": {
+        "None": true
+      },
+      "pet_rules": {
+        "None": true
+      },
+      "fish_rules": {
+        "None": true
+      },
       "buildings": [
         {
           "category": 1,
@@ -1725,6 +1734,15 @@
         },
         {
           "category": 53,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 54,
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,

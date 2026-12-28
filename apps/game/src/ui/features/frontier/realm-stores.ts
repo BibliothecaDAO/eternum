@@ -117,6 +117,7 @@ export const REALM_STORE_MODELS = [
   "ResourceWeight",
   "BoardRules",
   "NatureRules",
+  "PlaceRules",
   "RealmResearch",
   "ResearchRules",
   "Building",

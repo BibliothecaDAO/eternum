@@ -20,6 +20,9 @@
     "ProductionRecipe": "shared",
     "BoardRules": "shared",
     "NatureRules": "shared",
+    "PlaceRules": "shared",
+    "PetRules": "shared",
+    "FishRules": "shared",
     "ResearchPrice": "shared",
     "ResearchRules": "shared",
     "BuildingRule": "shared",
@@ -235,6 +238,31 @@
     "Building": {
       "realms": [
         "structure_id"
+      ]
+    },
+    "BuildingFacing": {
+      "realms": [
+        "structure_id"
+      ]
+    },
+    "Pet": {
+      "realms": [
+        "home_id"
+      ]
+    },
+    "PetsFreed": {
+      "realms": [
+        "entity_id"
+      ]
+    },
+    "PondFish": {
+      "realms": [
+        "structure_id"
+      ]
+    },
+    "FishLine": {
+      "realms": [
+        "entity_id"
       ]
     },
     "RealmKnowledge": {

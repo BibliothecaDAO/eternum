@@ -189,6 +189,42 @@ function buildNatureRules(gains: NonNullable<ReturnType<typeof nativePresetForId
   return { gains: gains.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })) };
 }
 
+function buildPlaceRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["placeRules"]>) {
+  return {
+    far_bps: rules.farBps,
+    copy_bps: rules.copyBps,
+    joined_bps: rules.joinedBps,
+    rooms: rules.rooms,
+    growing: [...rules.growing],
+    likings: rules.likings.map(({ place, neighbour, liked, stepBps }) => ({
+      place,
+      neighbour,
+      liked,
+      step_bps: stepBps,
+    })),
+  };
+}
+
+function buildPetRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["petRules"]>) {
+  return {
+    chance_bps: rules.chanceBps,
+    new_chance_bps: rules.newChanceBps,
+    new_by_win: rules.newByWin,
+    kind_bps: rules.kindBps,
+    family_bps: rules.familyBps,
+    kind_strengths_bps: [...rules.kindStrengthsBps],
+  };
+}
+
+function buildFishRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["fishRules"]>) {
+  return {
+    wait_seconds: rules.waitSeconds,
+    shimmer_bps: rules.shimmerBps,
+    strengths_bps: [...rules.strengthsBps],
+    chances_bps: [...rules.chancesBps],
+  };
+}
+
 function buildStructures(config: Config, preset: ReturnType<typeof nativePresetForId>) {
   const precision = config.resources.resourcePrecision;
   const board = preset.board;
@@ -215,6 +251,18 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
     nature_rules: new CairoOption<ReturnType<typeof buildNatureRules>>(
       preset.natureGains === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
       preset.natureGains === null ? undefined : buildNatureRules(preset.natureGains),
+    ),
+    place_rules: new CairoOption<ReturnType<typeof buildPlaceRules>>(
+      preset.placeRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.placeRules === null ? undefined : buildPlaceRules(preset.placeRules),
+    ),
+    pet_rules: new CairoOption<ReturnType<typeof buildPetRules>>(
+      preset.petRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.petRules === null ? undefined : buildPetRules(preset.petRules),
+    ),
+    fish_rules: new CairoOption<ReturnType<typeof buildFishRules>>(
+      preset.fishRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.fishRules === null ? undefined : buildFishRules(preset.fishRules),
     ),
     buildings: buildingIds.map((category: number) => {
       // Essence is mine-only, and only a realm board has training buildings; legacy presets have no storehouse recipe.

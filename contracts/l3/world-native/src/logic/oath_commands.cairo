@@ -59,6 +59,9 @@ pub fn requires_answer(game_id: u32, command: Command) -> bool {
         Command::SetRealmSkin(_) => false,
         Command::EnterDepth(value) => waiting(game_id, value.explorer_id),
         Command::Research(_) => false,
+        Command::HousePet(_) => false,
+        Command::CatchFish(_) => false,
+        Command::KeepFish(_) => false,
         Command::InteractSite(value) => waiting(game_id, value.explorer_id),
     }
 }

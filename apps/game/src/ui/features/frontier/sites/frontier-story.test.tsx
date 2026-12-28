@@ -6,7 +6,7 @@ import { campBeside, SITE, SITE_TILE } from "./site-fixture";
 vi.stubGlobal("localStorage", { getItem: () => null });
 afterEach(() => vi.restoreAllMocks());
 const KINDS = ["Camp", "Rift", "Ruin", "Beasts"] as const;
-const SPECIES = { Camp: BEASTS.troll.name, Rift: BEASTS.fairy.name, Ruin: "Wyvern", Beasts: BEASTS.cyclops.name };
+const SPECIES = { Camp: BEASTS.golem.name, Rift: BEASTS.fairy.name, Ruin: "Wyvern", Beasts: BEASTS.cyclops.name };
 
 function encounter(kind: SiteKind) {
   const { store } = campBeside(kind);

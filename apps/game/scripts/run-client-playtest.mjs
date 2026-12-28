@@ -680,7 +680,11 @@ function writeRunEvidence({ browser, context, record }) {
   const consoleOutput = browser.run(["console"], { allowFailure: true });
   writeFileSync(join(context.runDir, `${record.label}-console.log`), `${consoleOutput}\n`);
   const provokedErrors = record.steps.flatMap(({ summary }) => summary.played?.provokedErrors ?? []);
-  const errors = collectBrowserErrors(browser.run(["errors"], { allowFailure: true }), consoleOutput, provokedErrors);
+  const errors = collectBrowserErrors(
+    browser.run(["errors", "--json"], { allowFailure: true }),
+    consoleOutput,
+    provokedErrors,
+  );
   const boot = record.boot ?? {};
   const rpcSends = record.rpcSends?.() ?? [];
   const bootOk =

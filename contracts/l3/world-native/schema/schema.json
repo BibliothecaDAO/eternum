@@ -64,7 +64,10 @@
       "ALLY": 19,
       "RAIDER": 20,
       "DUELIST": 21,
-      "WARLORD": 22
+      "WARLORD": 22,
+      "KEEPER": 23,
+      "SHEPHERD": 24,
+      "ANGLER": 25
     },
     "arrival": {
       "SLOTS_PER_DAY": 48
@@ -123,7 +126,10 @@
       "MEADOW": 50,
       "ORCHARD": 51,
       "GROVE": 52,
-      "PASTURE": 53
+      "PASTURE": 53,
+      "TAVERN": 54,
+      "CASTLE_NEIGHBOUR": 100,
+      "EDGE_NEIGHBOUR": 101
     },
     "fragment": {
       "SEASON_ITEM_MASK": 24
@@ -131,6 +137,47 @@
     "family": {
       "FRONTIER": 1,
       "BLITZ": 2
+    },
+    "structure": {
+      "GROWING_PLACES": [
+        48,
+        53,
+        54
+      ],
+      "PET_STRENGTHS": [
+        500,
+        700,
+        900,
+        500,
+        900,
+        500,
+        500,
+        500,
+        900,
+        500,
+        700,
+        700,
+        700,
+        700,
+        500,
+        700
+      ],
+      "FISH_STRENGTHS": [
+        500,
+        700,
+        900
+      ],
+      "FISH_CHANCES": [
+        10000,
+        0,
+        0,
+        7000,
+        3000,
+        0,
+        5000,
+        3500,
+        1500
+      ]
     },
     "realmSkin": {
       "DEFAULT_REALM_SKIN": 0,
@@ -6949,6 +6996,404 @@
       "derivedFrom": "preset"
     },
     {
+      "name": "PlaceRules",
+      "identity": "0x506c61636552756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "far_bps",
+          "type": "core::integer::u16",
+          "id": "0x6661725f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "copy_bps",
+          "type": "core::integer::u16",
+          "id": "0x636f70795f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "joined_bps",
+          "type": "core::integer::u16",
+          "id": "0x6a6f696e65645f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "rooms",
+          "type": "core::integer::u8",
+          "id": "0x726f6f6d73",
+          "feltLength": 1
+        },
+        {
+          "name": "growing",
+          "type": "core::array::Span::<core::integer::u8>",
+          "id": "0x67726f77696e67",
+          "feltLength": null
+        },
+        {
+          "name": "likings",
+          "type": "core::array::Span::<world_native::buildings::PlaceLiking>",
+          "id": "0x6c696b696e6773",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "PetRules",
+      "identity": "0x50657452756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "chance_bps",
+          "type": "core::integer::u16",
+          "id": "0x6368616e63655f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "new_chance_bps",
+          "type": "core::integer::u16",
+          "id": "0x6e65775f6368616e63655f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "new_by_win",
+          "type": "core::integer::u8",
+          "id": "0x6e65775f62795f77696e",
+          "feltLength": 1
+        },
+        {
+          "name": "kind_bps",
+          "type": "core::integer::u16",
+          "id": "0x6b696e645f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "family_bps",
+          "type": "core::integer::u16",
+          "id": "0x66616d696c795f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "kind_strengths_bps",
+          "type": "core::array::Span::<core::integer::u16>",
+          "id": "0x6b696e645f737472656e677468735f627073",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "Pet",
+      "identity": "0x506574",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "pet_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "home_id",
+          "type": "core::integer::u64",
+          "id": "0x686f6d655f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "kind",
+          "type": "core::integer::u8",
+          "id": "0x6b696e64",
+          "feltLength": 1
+        },
+        {
+          "name": "looks",
+          "type": "core::integer::u64",
+          "id": "0x6c6f6f6b73",
+          "feltLength": 1
+        },
+        {
+          "name": "born_at",
+          "type": "core::integer::u64",
+          "id": "0x626f726e5f6174",
+          "feltLength": 1
+        },
+        {
+          "name": "first_parent",
+          "type": "core::integer::u64",
+          "id": "0x66697273745f706172656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "second_parent",
+          "type": "core::integer::u64",
+          "id": "0x7365636f6e645f706172656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_col",
+          "type": "core::integer::u32",
+          "id": "0x696e6e65725f636f6c",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_row",
+          "type": "core::integer::u32",
+          "id": "0x696e6e65725f726f77",
+          "feltLength": 1
+        },
+        {
+          "name": "strength_bps",
+          "type": "core::integer::u16",
+          "id": "0x737472656e6774685f627073",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 9,
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "kind": "kind",
+          "home": "home_id",
+          "col": "inner_col",
+          "row": "inner_row",
+          "strength": "strength_bps"
+        }
+      }
+    },
+    {
+      "name": "PetsFreed",
+      "identity": "0x506574734672656564",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "kinds",
+          "type": "core::integer::u64",
+          "id": "0x6b696e6473",
+          "feltLength": 1
+        },
+        {
+          "name": "misses",
+          "type": "core::integer::u64",
+          "id": "0x6d6973736573",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 2,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This realm has freed no beast yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "kinds": "kinds",
+          "misses": "misses"
+        }
+      }
+    },
+    {
+      "name": "FishRules",
+      "identity": "0x4669736852756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "wait_seconds",
+          "type": "core::integer::u8",
+          "id": "0x776169745f7365636f6e6473",
+          "feltLength": 1
+        },
+        {
+          "name": "shimmer_bps",
+          "type": "core::integer::u16",
+          "id": "0x7368696d6d65725f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "strengths_bps",
+          "type": "core::array::Span::<core::integer::u16>",
+          "id": "0x737472656e677468735f627073",
+          "feltLength": null
+        },
+        {
+          "name": "chances_bps",
+          "type": "core::array::Span::<core::integer::u16>",
+          "id": "0x6368616e6365735f627073",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "PondFish",
+      "identity": "0x506f6e6446697368",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_col",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_row",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "fish",
+          "type": "core::integer::u64",
+          "id": "0x66697368",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Building",
+        "value": "zero",
+        "meaning": "No fish lives in this pond yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "structure_id": "structure_id",
+          "inner_col": "inner_col",
+          "inner_row": "inner_row"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "fish": "fish"
+        }
+      }
+    },
+    {
+      "name": "FishLine",
+      "identity": "0x466973684c696e65",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "caught_at",
+          "type": "core::integer::u64",
+          "id": "0x6361756768745f6174",
+          "feltLength": 1
+        },
+        {
+          "name": "fish",
+          "type": "core::integer::u16",
+          "id": "0x66697368",
+          "feltLength": 1
+        },
+        {
+          "name": "waiting",
+          "type": "core::bool",
+          "id": "0x77616974696e67",
+          "feltLength": 1
+        },
+        {
+          "name": "kinds",
+          "type": "core::integer::u16",
+          "id": "0x6b696e6473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 4,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "Nobody has fished at this realm yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "at": "caught_at",
+          "fish": "fish",
+          "waiting": "waiting",
+          "kinds": "kinds"
+        }
+      }
+    },
+    {
       "name": "BuildingRule",
       "identity": "0x4275696c64696e6752756c65",
       "scope": "game",
@@ -7048,6 +7493,60 @@
           "category": "category",
           "structure": "structure_id",
           "paused": "paused"
+        }
+      }
+    },
+    {
+      "name": "BuildingFacing",
+      "identity": "0x4275696c64696e67466163696e67",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_col",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_row",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "facing",
+          "type": "core::integer::u8",
+          "id": "0x666163696e67",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Building",
+        "value": "zero",
+        "meaning": "This building faces south, as it was authored.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "structure_id": "structure_id",
+          "inner_col": "inner_col",
+          "inner_row": "inner_row"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "facing": "facing"
         }
       }
     },
@@ -8929,6 +9428,16 @@
         }
       ]
     },
+    "world_native::buildings::BuildingFacing": {
+      "type": "struct",
+      "name": "world_native::buildings::BuildingFacing",
+      "members": [
+        {
+          "name": "facing",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
     "world_native::buildings::BuildingKey": {
       "type": "struct",
       "name": "world_native::buildings::BuildingKey",
@@ -9020,6 +9529,10 @@
         {
           "name": "use_simple",
           "type": "core::bool"
+        },
+        {
+          "name": "facing",
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -9048,6 +9561,58 @@
         {
           "name": "gains",
           "type": "core::array::Span::<world_native::buildings::NatureGain>"
+        }
+      ]
+    },
+    "world_native::buildings::PlaceLiking": {
+      "type": "struct",
+      "name": "world_native::buildings::PlaceLiking",
+      "members": [
+        {
+          "name": "place",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "neighbour",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "liked",
+          "type": "core::bool"
+        },
+        {
+          "name": "step_bps",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::buildings::PlaceRules": {
+      "type": "struct",
+      "name": "world_native::buildings::PlaceRules",
+      "members": [
+        {
+          "name": "far_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "copy_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "joined_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "rooms",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "growing",
+          "type": "core::array::Span::<core::integer::u8>"
+        },
+        {
+          "name": "likings",
+          "type": "core::array::Span::<world_native::buildings::PlaceLiking>"
         }
       ]
     },
@@ -9401,6 +9966,21 @@
           "name": "SetRealmSkin",
           "type": "world_native::names::SetRealmSkin",
           "wireId": 79
+        },
+        {
+          "name": "HousePet",
+          "type": "world_native::pets::HousePet",
+          "wireId": 90
+        },
+        {
+          "name": "CatchFish",
+          "type": "world_native::fishing::CatchFish",
+          "wireId": 91
+        },
+        {
+          "name": "KeepFish",
+          "type": "world_native::fishing::KeepFish",
+          "wireId": 92
         },
         {
           "name": "SeatBlitzRoster",
@@ -10151,6 +10731,92 @@
         {
           "name": "amount",
           "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::fishing::CatchFish": {
+      "type": "struct",
+      "name": "world_native::fishing::CatchFish",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pond",
+          "type": "world_native::troops::Coord"
+        }
+      ]
+    },
+    "world_native::fishing::FishLine": {
+      "type": "struct",
+      "name": "world_native::fishing::FishLine",
+      "members": [
+        {
+          "name": "caught_at",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "fish",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "waiting",
+          "type": "core::bool"
+        },
+        {
+          "name": "kinds",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::fishing::FishRules": {
+      "type": "struct",
+      "name": "world_native::fishing::FishRules",
+      "members": [
+        {
+          "name": "wait_seconds",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "shimmer_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "strengths_bps",
+          "type": "core::array::Span::<core::integer::u16>"
+        },
+        {
+          "name": "chances_bps",
+          "type": "core::array::Span::<core::integer::u16>"
+        }
+      ]
+    },
+    "world_native::fishing::KeepFish": {
+      "type": "struct",
+      "name": "world_native::fishing::KeepFish",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pond",
+          "type": "world_native::troops::Coord"
+        },
+        {
+          "name": "room",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::fishing::PondFish": {
+      "type": "struct",
+      "name": "world_native::fishing::PondFish",
+      "members": [
+        {
+          "name": "fish",
+          "type": "core::integer::u64"
         }
       ]
     },
@@ -11068,6 +11734,11 @@
           "name": "GiftSealBought",
           "type": "world_native::fragments::GiftSealBought",
           "wireId": 38
+        },
+        {
+          "name": "PetFreed",
+          "type": "world_native::pets::PetFreed",
+          "wireId": 39
         }
       ]
     },
@@ -11114,6 +11785,154 @@
         {
           "name": "InstantArrivals",
           "type": "()"
+        }
+      ]
+    },
+    "world_native::pets::HousePet": {
+      "type": "struct",
+      "name": "world_native::pets::HousePet",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pet_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pasture",
+          "type": "core::option::Option::<world_native::troops::Coord>"
+        }
+      ]
+    },
+    "world_native::pets::Pet": {
+      "type": "struct",
+      "name": "world_native::pets::Pet",
+      "members": [
+        {
+          "name": "home_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "kind",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "looks",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "born_at",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "first_parent",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "second_parent",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "inner_col",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "inner_row",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "strength_bps",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::pets::PetFreed": {
+      "type": "struct",
+      "name": "world_native::pets::PetFreed",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "site_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pet_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "kind",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "looks",
+          "type": "core::integer::u64"
+        }
+      ]
+    },
+    "world_native::pets::PetKey": {
+      "type": "struct",
+      "name": "world_native::pets::PetKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "pet_id",
+          "type": "core::integer::u64"
+        }
+      ]
+    },
+    "world_native::pets::PetRules": {
+      "type": "struct",
+      "name": "world_native::pets::PetRules",
+      "members": [
+        {
+          "name": "chance_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "new_chance_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "new_by_win",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "kind_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "family_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "kind_strengths_bps",
+          "type": "core::array::Span::<core::integer::u16>"
+        }
+      ]
+    },
+    "world_native::pets::PetsFreed": {
+      "type": "struct",
+      "name": "world_native::pets::PetsFreed",
+      "members": [
+        {
+          "name": "kinds",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "misses",
+          "type": "core::integer::u64"
         }
       ]
     },
@@ -13296,5 +14115,5 @@
       ]
     }
   },
-  "identity": "e2570a7dfe3fac253dd026db514eb897f9a488c12dfa275455dc2050a41dec45"
+  "identity": "05a30ce0d00bb190e03b4074cde5cfc5c0d45b3b8f9cae31c94655b1d43ecf97"
 }

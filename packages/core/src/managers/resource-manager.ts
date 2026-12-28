@@ -74,7 +74,10 @@ const storeRowOf = (resourceId: ResourcesIds) => STORE_ROWS.find(({ holds }) => 
 
 export const hasCastleLimit = (resourceId: ResourcesIds): boolean => storeRowOf(resourceId) !== undefined;
 
-export const isStoreBuilding = (category: number): boolean => STORE_ROWS.some(({ building }) => building === category);
+export const storeHolds = (category: number): readonly ResourcesIds[] | undefined =>
+  STORE_ROWS.find(({ building }) => building === category)?.holds;
+
+export const isStoreBuilding = (category: number): boolean => storeHolds(category) !== undefined;
 
 export const sharingStore = (resourceId: ResourcesIds): readonly ResourcesIds[] =>
   storeRowOf(resourceId)?.holds ?? [resourceId];
