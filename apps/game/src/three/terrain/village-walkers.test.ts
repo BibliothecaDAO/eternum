@@ -208,13 +208,13 @@ it("starts a visit at each open landmark and lets people leave after looking aro
   );
   const visiting = traffic.walkers.filter(({ wait }) => wait > 0);
   expect(visiting).toHaveLength(stops.length);
-  for (const [index, walker] of visiting.entries()) {
+  for (const [index, walker] of nonEmpty([...visiting.entries()])) {
     const door = latticeToWorld(plots[index]!.col, plots[index]!.row);
     expect(walker.path.at(-1)?.x).toBeCloseTo(door.x);
     expect(walker.path.at(-1)?.z).toBeCloseTo(door.z + 1);
   }
   traffic.step(2);
-  expect(visiting.every((walker) => walker.wait > 0)).toBe(true);
+  expect(nonEmpty(visiting).every((walker) => walker.wait > 0)).toBe(true);
   const doors = visiting.map(({ path }) => path.at(-1));
   traffic.step(5);
   expect(visiting.map(({ path }) => path[0])).toEqual(doors);
