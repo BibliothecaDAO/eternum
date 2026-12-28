@@ -68,35 +68,17 @@
     "light": {
       "ink": "#fbf3e2",
       "muted": "#d8cdb4",
-      "edges": [
-        {
-          "color": "rgba(11,9,18,.95)",
-          "radius": 1.5,
-          "y": 1
-        }
-      ]
+      "edges": []
     },
     "chosen": {
       "ink": "#ffe08a",
       "muted": "#f3e2b8",
-      "edges": [
-        {
-          "color": "rgba(11,9,18,.95)",
-          "radius": 1.5,
-          "y": 1
-        }
-      ]
+      "edges": []
     },
     "off": {
       "ink": "#a29cab",
       "muted": "#8f8a98",
-      "edges": [
-        {
-          "color": "rgba(11,9,18,.95)",
-          "radius": 1.5,
-          "y": 1
-        }
-      ]
+      "edges": []
     },
     "paper": {
       "ink": "#291509",
