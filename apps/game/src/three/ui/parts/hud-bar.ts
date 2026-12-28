@@ -28,7 +28,6 @@ interface BarOptions {
 }
 
 const EDGE_INSET = 8;
-const BADGE_INSET = 14;
 const UNDER_PICTURE = { icon: 32, letters: 14, line: 17, pad: 12, least: 0 };
 const WORD_ALONE = { arrow: 11, letters: 16, line: 20, pad: 14, gap: 6, least: 108 };
 
@@ -74,7 +73,7 @@ export const hudBarOf = (look: UiLook) => {
         if (index) lines.push(barDivider(look.tone.gold, start, height / 2, height / 2 - EDGE_INSET));
         if (news)
           marks.push({
-            ...badge(news, { right: width - BADGE_INSET, stands: "joined" }),
+            ...badge(news, { right: width, stands: last ? "alone" : "joined" }),
             key: "badge-" + key,
           });
         const box = stack([inside], {

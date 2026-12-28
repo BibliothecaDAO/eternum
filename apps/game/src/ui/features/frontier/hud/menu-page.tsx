@@ -50,7 +50,7 @@ export const MenuPage = ({
           onClick={onSettings}
         />
         <GuideTile guide={guide} className="menu-tile" />
-        <MenuTile icon="exit" label={words.exit} onClick={onExit} />
+        <MenuTile icon="exit" label={words.settings.leaveGame} onClick={onExit} />
       </nav>
     </HudPage>
   );

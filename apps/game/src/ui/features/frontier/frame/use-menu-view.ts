@@ -52,7 +52,6 @@ export const useMenuView = ({
     badge: newSteps > 0 ? { count: formatAmount(newSteps), label: words.achievements.newSteps(newSteps) } : undefined,
     open: opens("achievements"),
   };
-  const leave = desktop ? words.settings.leaveGame : words.exit;
   const tiles: readonly MenuTile[] = [
     ...placeNamed("feed"),
     ...(desktop ? [] : [...placeNamed("research"), ...placeNamed("season")]),
@@ -66,7 +65,7 @@ export const useMenuView = ({
       open: opens("settings"),
     },
     ...(desktop ? [] : [{ icon: guide.icon, label: guide.title, open: { href: guide.href } }]),
-    { icon: "exit", label: leave, open: { press: () => navigate("/") } },
+    { icon: "exit", label: words.settings.leaveGame, open: { press: () => navigate("/") } },
   ];
   return (look, width, height) =>
     desktop

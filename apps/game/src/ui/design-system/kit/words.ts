@@ -693,7 +693,6 @@ const SETTINGS_WORDS = {
   aboutLine: "Guide, community, terms",
   version: "Version",
 } as const;
-const EXIT = "Exit";
 const SIGN_IN = "Sign in";
 
 /** An army's two ways across the map, and backing out of an order. */
@@ -3412,7 +3411,6 @@ const en = {
   castleUpgrade: CASTLE_UPGRADE_WORDS,
   events: EVENTS_WORDS,
   settings: SETTINGS_WORDS,
-  exit: EXIT,
   signInWord: SIGN_IN,
   explore: EXPLORE,
   guardsLarger: (percent: number) => `guards ${formatPercent(percent / 100, { signed: true })}`,

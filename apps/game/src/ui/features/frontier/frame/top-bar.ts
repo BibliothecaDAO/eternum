@@ -128,12 +128,11 @@ export const dayTip = (clock: DayClock): string =>
 export const GIFT_ON_THE_SUN: BadgeOptions = {
   word: "1",
   label: words.gifts.one,
-  face: "news",
 };
 
 const newsOfTheDay = (giftWaits: boolean, quest: QuestView | null): BadgeOptions | undefined => {
   if (giftWaits) return GIFT_ON_THE_SUN;
-  return quest?.waits ? { word: "1", label: quest.label, face: "news" } : undefined;
+  return quest?.waits ? { word: "1", label: quest.label } : undefined;
 };
 
 export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayView, quest: QuestView | null): UiBox => {

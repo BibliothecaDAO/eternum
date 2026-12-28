@@ -67,7 +67,7 @@ export const menuList = (tiles: readonly MenuTile[], close: () => void, look: Hu
 
 const menuRow = (tile: MenuTile, look: HudLook): UiNode => {
   const { badge, panel } = kitOf(look);
-  const news = tile.badge && badge({ word: tile.badge.count, label: tile.badge.label, face: "news" });
+  const news = tile.badge && badge({ word: tile.badge.count, label: tile.badge.label });
   return panel({
     face: "bare",
     key: tile.label,
@@ -113,7 +113,7 @@ const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number):
         [
           stack([face], { width, height, align: "center", justify: "center" }),
           tile.badge &&
-            row([badge({ word: tile.badge.count, label: tile.badge.label, face: "news" })], {
+            row([badge({ word: tile.badge.count, label: tile.badge.label })], {
               width,
               pad: [8, 8, 0, 0],
               justify: "end",

@@ -58,7 +58,7 @@ const layerAttributes = ({ single, open }: PlaceSwitchView["layer"]): Record<str
 });
 
 const newsOf = ({ count }: Pick<PlaceView, "count">): FootPlace["count"] =>
-  count && { word: count.value, label: count.label, face: "news" };
+  count && { word: count.value, label: count.label };
 
 const placeOf = (
   place: Pick<PlaceView, "key" | "icon" | "label" | "spoken" | "current" | "count" | "reading"> & {

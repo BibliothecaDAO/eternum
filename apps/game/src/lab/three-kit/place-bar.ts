@@ -79,7 +79,7 @@ export const stoneBarSamples: PartSamples = ({ kit }) => [
   kit.stoneBar(
     [
       { key: "race", word: RACE.word, iconUrl: RACE.iconUrl, element: { tag: "button", press } },
-      { key: "store", word: STORE.word, iconUrl: STORE.iconUrl, chosen: true, badge: { face: "news", word: "3" } },
+      { key: "store", word: STORE.word, iconUrl: STORE.iconUrl, chosen: true, badge: { word: "3" } },
     ],
     { height: 68 },
   ),

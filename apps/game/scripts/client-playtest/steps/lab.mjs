@@ -1192,7 +1192,7 @@ function labelsDrawn({ seen, played }) {
 }
 
 async function leaveByTheHud({ browser, owner }) {
-  const [panel, way] = [HUD_WORDS.menu, wordAt(onADesktop() ? "settings.leaveGame" : "exit")];
+  const [panel, way] = [HUD_WORDS.menu, wordAt("settings.leaveGame")];
   browser.tapPlace(panel);
   const offered = await readUntil(() => browser.read(buttonNamed(way)), Boolean, SHEET_WAIT_MS);
   if (!offered) return { missing: `${panel} showed no ${way}` };
