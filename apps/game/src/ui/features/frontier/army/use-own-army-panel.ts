@@ -14,6 +14,7 @@ import { configManager } from "@bibliothecadao/eternum";
 import { sharedWords } from "@bibliothecadao/types";
 import { useBaneCut } from "../day/bane-mark";
 import { deleteAsk } from "../delete-ask";
+import { useFrameForm } from "../frame/use-frame";
 import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import type { DockArmy } from "../hud/dock-armies";
 import { useArmyFillPress } from "../relics/use-army-fill-press";
@@ -24,6 +25,7 @@ import type { UnitDetailsSubject } from "../troops/unit-details";
 import { useArmyRefill } from "./army-refill";
 import type { ArmyPanelView } from "./army-screen";
 import { useOathsView } from "./use-oaths-view";
+import { useWayDownView, wayDownButton, wayDownLine } from "./army-way-down";
 
 const useOwnUnit = ({ explorerId, art, troops, troopsFact }: DockArmy): UnitDetailsSubject => {
   const { setup } = useGame();
@@ -69,6 +71,8 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
   const refill = useArmyRefill(army);
   const fill = useHeldItemOnArmy("FillRelics", explorerId, useArmyFillPress(explorerId, ethereal));
   const deletion = useArmyDelete(explorerId, close);
+  const isBesideTheMap = useFrameForm() === "desktop";
+  const wayDown = useWayDownView(isBesideTheMap ? explorerId : null);
   return {
     side: "own",
     label: army.label,
@@ -81,11 +85,12 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
       control: (look) => heldItemButton(refill, look, nextRefill ? words.shop.refillGives(nextRefill) : undefined),
     },
     asking: deletion.asking,
+    note: (look) => wayDown?.entry && wayDownLine(look, wayDown.entry),
     foot: (look) => {
       const remove = deletion.askButton(look);
       const relics = fill && heldItemButton(fill, look);
-      if (!remove && !relics) return [];
-      return [row([remove, column([], { grow: 1 }), relics], { gap: 8, align: "center" })];
+      const kept = (remove || relics) && row([remove, column([], { grow: 1 }), relics], { gap: 8, align: "center" });
+      return [column([wayDown && row([wayDownButton(look, wayDown, 1)]), kept], { gap: 12, grow: 1 })];
     },
     close,
   };

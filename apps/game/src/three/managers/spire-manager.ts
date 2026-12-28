@@ -136,6 +136,7 @@ export class SpireManager {
     private readonly terrain: TerrainSurface = FLAT_TERRAIN_SURFACE,
     private readonly compilePipelines: PipelineCompiler = async () => {},
     private readonly depthForHex: (hex: { col: number; row: number }) => number = () => 0,
+    private readonly isOwnWay: (hex: { col: number; row: number }) => boolean = () => false,
   ) {
     this.subscriptions = [
       projection.subscribeTiles((changes) => {
@@ -335,7 +336,7 @@ export class SpireManager {
       const entityId = spirePlateId(hex);
       const platePosition = position.clone();
       platePosition.y += labelHeight;
-      this.plates.setLabel({ entityId, position: platePosition, plate: spirePlate() });
+      this.plates.setLabel({ entityId, position: platePosition, plate: spirePlate(this.isOwnWay(hex)) });
       placed.push(entityId);
     }
     this.plates.retainOnly(placed);
@@ -492,9 +493,9 @@ const spirePlateId = (hex: SpireHex): number => {
   return ((hex.col - offset + 0x8000) << 16) | (hex.row - offset + 0x8000);
 };
 
-const spirePlate = (): MapPlate => ({
+const spirePlate = (isOwnWay: boolean): MapPlate => ({
   kind: "structure",
-  relation: "neutral",
+  relation: isOwnWay ? "own" : "neutral",
   name: words.spire.title,
   named: false,
   owner: "",

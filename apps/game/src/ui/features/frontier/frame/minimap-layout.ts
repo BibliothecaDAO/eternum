@@ -2,6 +2,8 @@ import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
 import { readCameraView } from "@/three/scenes/worldmap-camera-view";
 import { hexKey, latticeHexBoundsForWorldRect, latticeToWorld } from "@/three/utils/hex-lattice";
 import { FELT_CENTER } from "@/ui/config";
+import { DEEP_DEPTH } from "@bibliothecadao/eternum";
+import type { MapLayer } from "@bibliothecadao/types";
 import type { MinimapMarker } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
 import {
   groundToPixel,
@@ -18,7 +20,7 @@ interface Point {
 interface LayoutInput {
   tiles: readonly MinimapTile[];
   markerOf: (tile: MinimapTile) => MinimapMarker | null;
-  deep: boolean;
+  layer: MapLayer;
   scale: number;
 }
 interface Sign {
@@ -45,7 +47,7 @@ const local = ({ x, y }: Point, center: Point, zoom: number) => ({
   y: (y - center.y) * zoom,
 });
 
-function framing(points: readonly Point[], deep: boolean) {
+function framing(points: readonly Point[], layer: MapLayer) {
   let left = Infinity,
     right = -Infinity,
     top = Infinity,
@@ -60,7 +62,7 @@ function framing(points: readonly Point[], deep: boolean) {
   let extent = 1;
   for (const point of points) extent = Math.max(extent, reach(local(point, center, 1)));
   const camera = readCameraView();
-  const followsCamera = !deep && extent > MAX_REACH;
+  const followsCamera = layer !== DEEP_DEPTH && extent > MAX_REACH;
   if (followsCamera && camera)
     return { center: groundToPixel(camera.target), zoom: MIN_TILE / HEX_SIZE, followsCamera };
   const ring = HEX_SIZE * (1 + ROOT) + 1;
@@ -125,14 +127,14 @@ function terrainCells(tiles: readonly MinimapTile[], center: Point, zoom: number
   return cells;
 }
 
-export function minimapLayout({ tiles, markerOf, deep, scale }: LayoutInput) {
+export function minimapLayout({ tiles, markerOf, layer, scale }: LayoutInput) {
   const origin = viewOrigin(readCameraView());
   const offset = FELT_CENTER();
   const points: Point[] = [];
   const marks: Omit<Sign, "at">[] = [];
   for (const tile of tiles) {
     const marker = markerOf(tile);
-    if (deep && (!marker || marker.name === "portal")) continue;
+    if (layer === DEEP_DEPTH && (!marker || marker.name === "portal")) continue;
     const target = offsetToPixel(tile.col - offset, tile.row - offset, origin);
     points.push(target);
     if (marker) marks.push({ tile, target, marker });
@@ -140,14 +142,14 @@ export function minimapLayout({ tiles, markerOf, deep, scale }: LayoutInput) {
   if (!points.length) {
     for (const tile of tiles) points.push(offsetToPixel(tile.col - offset, tile.row - offset, origin));
   }
-  const { center, zoom, followsCamera } = framing(points, deep);
-  const radius = (deep ? 10 : 12) / scale;
+  const { center, zoom, followsCamera } = framing(points, layer);
+  const radius = (layer === DEEP_DEPTH ? 10 : 12) / scale;
   const signs = pack(
     marks.map((mark) => ({ ...mark, at: local(mark.target, center, zoom) })),
     radius,
   );
   const terrain = terrainCells(tiles, center, zoom, { x: origin.col + offset, y: origin.row + offset });
-  return { signs, radius, terrain, deep, zoom, followsCamera, center };
+  return { signs, radius, terrain, layer, zoom, followsCamera, center };
 }
 
 export type MinimapLayout = ReturnType<typeof minimapLayout>;

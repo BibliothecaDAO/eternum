@@ -43,20 +43,20 @@ it from here.
    the camera only when the asset's front is on +Z: check it on a capture of the model.
 3. **The player owns the camera and the input.** The camera moves only for a reason `CameraNavigation` names
    (`src/three/scenes/worldmap-camera-target.ts:20`): the map's first view, an address or a link, the minimap, a
-   shortcut key, a HUD control that shows an army, a spire's view switch, and the on-screen keyboard opening for an
-   order: Deploy's amount typed on a phone frames the order's tile in the map left above the sheet. A tap or a selection
-   on the map and every order (explore, move, attack, build, deploy, claim) leave the camera where the player put it;
-   `src/three/scenes/worldmap-camera-stays.test.tsx` holds it for Frontier's and Blitz's orders and allows the
-   keyboard's framing alone. One panel stands at a time: among Frontier's HUD surfaces, the map's selection card and the
-   deploy order, opening one puts the others away (`useOnePanel`, `src/ui/features/frontier/hud/one-panel.ts:37`). A
-   computer's chat is no panel: it stands under whichever is open until its own bar folds it, and on a phone it is a
-   page like the others. The playtest's `hud-layout` step fails a HUD part drawn over another. A notice over the map
-   stands long enough to read, then goes by itself. An army's loss has none: the map shows it fall and its count reach
-   0, its place in the row turns to Deploy, and the Feed keeps it. Pages outside a match, such as Results, are left by
-   their own buttons (`placeUnderHead`, `src/launcher/place-frame.ts`). Not yet: Frontier's day turn. A summary that is
-   shown covers the map and takes every press until Continue, which Back presses too
-   (`src/ui/features/frontier/rollover/day-end-screen.ts:46`, `src/hooks/store/use-day-end-store.ts:115`), and the day's
-   turn then brings the camera onto the realm's new site, with or without a summary
+   shortcut key, a HUD control that shows an army or its Spire, a spire's view switch, and the on-screen keyboard
+   opening for an order: Deploy's amount typed on a phone frames the order's tile in the map left above the sheet. A tap
+   or a selection on the map and every order (explore, move, attack, build, deploy, claim) leave the camera where the
+   player put it; `src/three/scenes/worldmap-camera-stays.test.tsx` holds it for Frontier's and Blitz's orders and
+   allows the keyboard's framing alone. One panel stands at a time: among Frontier's HUD surfaces, the map's selection
+   card and the deploy order, opening one puts the others away (`useOnePanel`,
+   `src/ui/features/frontier/hud/one-panel.ts:37`). A computer's chat is no panel: it stands under whichever is open
+   until its own bar folds it, and on a phone it is a page like the others. The playtest's `hud-layout` step fails a HUD
+   part drawn over another. A notice over the map stands long enough to read, then goes by itself. An army's loss has
+   none: the map shows it fall and its count reach 0, its place in the row turns to Deploy, and the Feed keeps it. Pages
+   outside a match, such as Results, are left by their own buttons (`placeUnderHead`, `src/launcher/place-frame.ts`).
+   Not yet: Frontier's day turn. A summary that is shown covers the map and takes every press until Continue, which Back
+   presses too (`src/ui/features/frontier/rollover/day-end-screen.ts:46`, `src/hooks/store/use-day-end-store.ts:115`),
+   and the day's turn then brings the camera onto the realm's new site, with or without a summary
    (`src/ui/features/world/components/expeditions/expedition-rollover.tsx:75`). The playtest's `lab-day-*` and
    `lab-season-opens` steps below require both, so a change to it changes the summary's input, its dismissal, the
    camera's move and those steps together.
@@ -369,58 +369,57 @@ same in a Blitz game; `--steps lab-still-map` the same on the lab's built Kingdo
 dev overlays on, as the plate lists do), `--steps lab-spire` (no live game: the lab's spire game,
 `/lab/game?scenario=spire`, the game's own route, scenes, HUD and client on a fixture held in the tab, whose player's
 signed commands are recorded in `window.__labChain` and answered as the contract applies them; the spire's army picked
-from the dock, which must stand the key to the Veil on the map at the spire's hex (a spire leads one layer down);
-pressed, it says that the army cannot come back up, and answers a second press from half a second on (a press elsewhere
-puts it back): the EnterDepth command signed for that army, and the army on its realm's Veil, shown there; play it at
-`--viewport 390x844` too), `--steps lab-layers` (`/lab/game?scenario=ethereal-depths`: the depth tab's menu lists each
-unlocked Ethereal depth while Surface is the tab beside it; the Hollow and Surface each at the realm's own map, then the
-realm from the Hollow and back), `--steps lab-way-down` (the same game: Surface Spire, Veil, Hollow, its centre, the
-Deep, and the tabs between), `--steps lab-layer-looks` (the same game with land explored at every depth: each layer's
-ground and mist at the play camera and four notches closer, entered through the list of views; the evidence for a
-layer's look), `--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends and
-its mist goes on, and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and
-`--steps lab-after-battle` (the same game with two of the realm's armies merged through **Send troops**, under with and
-without a lost Stamina level (the target always survives; a lost Stamina level must be confirmed once more), or with the
-owner's army after its fight standing on the camp it cleared: each army's tile, found under its token, hovered with
-nothing selected must open that army's plate, and an emptied tile none), `--steps lab-reinforce`
-(`/lab/game?scenario=reinforce`, the army beside home: the realm selected from its tile, the army right-clicked for
-**Reinforce** (at a phone's width a finger taps the realm and holds the army, through DevTools' touch input), Max and
-Reinforce sent; the chain's answer must move at least 404 troops, pay one knight and 2 wheat for each, and leave at
-least 192 wheat at home: Max keeps the wheat its 5 reveals burn, and the realm's production only adds to what Max may
-move), `--steps lab-visit` (`/lab/game?scenario=visit`, the painted Kingdom's game with a neighbour's Kingdom on the
-Season board, built in another order: Visit from the board, Leave, and Visit and Leave again, each arrival failing on
-another realm drawn, a building laid out without its model attached, shown and loaded, or a HUD panel past the screen's
-edge; each board swept point by point, each hovered then tapped, a visit failing on a building's card that names another
-building than its hover or offers more than its close, an open plot's card, or any command signed, and home failing on
-such a card or on no open plot opening Build), `--steps lab-reenter` (`/lab/game?scenario=from-home`, the spire's game
-opened on the home page: entered by Play then Enter, the view changed seven times and left from the Realm by two Backs,
-the Map then Home, then by the HUD's way out (Menu, then Leave game), and entered again each time: each leave failing
-short of Home, on a page loaded again or with the game's label layer still mounted, each return on the map's labels or
-plates read on entry missing, and every entry, here and in `lab-cosmetics`, on a first screen that lifted over a Home
-whose land is not in the picture, or before Games stood, or before a picture its bar asked for was there, and on a
-launcher place the player had to wait for, all but the gate, where the match loads behind Frontier's fog until Enter,
-and, after a match, what a phone gave back for it, which is never Home, and Games only when the match held more than its
-limit as the mist lifted; the lab's account is known 0.6 s after the page, as on a real server; at a phone's width the
-page is a small phone, Chrome on Android with 2 GB that links shaders one at a time, which holds no more graphics than
-`phone-graphics-budget.json` allows as its first screen lifts and in the match, Games given back over the limit for the
-lifted mist (the file gives a computer's card a little more, because it unpacks the figures' colour pictures to BC7 at
-twice a phone's ETC2); play it at `--viewport 390x844` too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`,
-a Wonder realm entered from home: leave the map, equip the base skin from home's Skins, enter again and see the base
-realm model and mark, then press Auto to clear the pin back to automatic selection and enter again to see the Wonder
-model and mark again; on the way the Shop, signed in, must fill the page down to the bar with its first row's prices in
-sight, on a phone at 360, 384 and 390 wide, and on a phone page of 360×590 each place is read on landing and fails on a
-control that is covered, or on Home, Games, Season or Skins showing under 80 px of its land;
-`build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-round-trips` (from Home into the lab's match
-and back, five times: at each return the heap after a garbage collection, the page's nodes and listeners, and the GPU's
-memory as three.js counts it, failing when the last return holds over 10 MB more heap or 5 MB more GPU memory than the
-first; the nodes also count the buttons the test tool pressed, which it keeps, so they are recorded and not judged),
-`--steps lab-low-budget` (Home as a small phone draws it at Low, then Games, Season, Skins and the Shop, each entered
-from Home, then the match's map and its Realm: each fails when its middle frame at rest draws more triangles or more
-draws than `LOW_BUDGET` allows, `scripts/client-playtest/steps/low-budget.mjs`; every landing plays it),
-`--steps lab-hud-devices` (`/lab/game?scenario=map-sites`, the map's share of the page on a device: at rest, the army
-picked, its panel, a site's card, the Menu and Chat, a computer's beside the map and once folded, a phone's, which
-covers the page, once closed, each read by hit-testing a grid 8 px apart for where the map's canvas is the first thing a
-press reaches and which HUD part takes each other point, with the share above a phone's keyboard; run it at each
+from the dock, whose panel on a desktop, or strip on a phone, must offer Enter the Veil (a spire leads one layer down)
+and say that the army cannot come back up; one press: the EnterDepth command signed for that army, and the army on its
+realm's Veil, shown there; play it at `--viewport 390x844` too), `--steps lab-layers`
+(`/lab/game?scenario=ethereal-depths`: the depth tab's menu lists each unlocked Ethereal depth while Surface is the tab
+beside it; the Hollow and Surface each at the realm's own map, then the realm from the Hollow and back),
+`--steps lab-way-down` (the same game: Surface Spire, Veil, Hollow, its centre, the Deep, and the tabs between),
+`--steps lab-layer-looks` (the same game with land explored at every depth: each layer's ground and mist at the play
+camera and four notches closer, entered through the list of views; the evidence for a layer's look),
+`--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends and its mist goes on,
+and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and `--steps lab-after-battle` (the
+same game with two of the realm's armies merged through **Send troops**, under with and without a lost Stamina level
+(the target always survives; a lost Stamina level must be confirmed once more), or with the owner's army after its fight
+standing on the camp it cleared: each army's tile, found under its token, hovered with nothing selected must open that
+army's plate, and an emptied tile none), `--steps lab-reinforce` (`/lab/game?scenario=reinforce`, the army beside home:
+the realm selected from its tile, the army right-clicked for **Reinforce** (at a phone's width a finger taps the realm
+and holds the army, through DevTools' touch input), Max and Reinforce sent; the chain's answer must move at least 404
+troops, pay one knight and 2 wheat for each, and leave at least 192 wheat at home: Max keeps the wheat its 5 reveals
+burn, and the realm's production only adds to what Max may move), `--steps lab-visit` (`/lab/game?scenario=visit`, the
+painted Kingdom's game with a neighbour's Kingdom on the Season board, built in another order: Visit from the board,
+Leave, and Visit and Leave again, each arrival failing on another realm drawn, a building laid out without its model
+attached, shown and loaded, or a HUD panel past the screen's edge; each board swept point by point, each hovered then
+tapped, a visit failing on a building's card that names another building than its hover or offers more than its close,
+an open plot's card, or any command signed, and home failing on such a card or on no open plot opening Build),
+`--steps lab-reenter` (`/lab/game?scenario=from-home`, the spire's game opened on the home page: entered by Play then
+Enter, the view changed seven times and left from the Realm by two Backs, the Map then Home, then by the HUD's way out
+(Menu, then Leave game), and entered again each time: each leave failing short of Home, on a page loaded again or with
+the game's label layer still mounted, each return on the map's labels or plates read on entry missing, and every entry,
+here and in `lab-cosmetics`, on a first screen that lifted over a Home whose land is not in the picture, or before Games
+stood, or before a picture its bar asked for was there, and on a launcher place the player had to wait for, all but the
+gate, where the match loads behind Frontier's fog until Enter, and, after a match, what a phone gave back for it, which
+is never Home, and Games only when the match held more than its limit as the mist lifted; the lab's account is known 0.6
+s after the page, as on a real server; at a phone's width the page is a small phone, Chrome on Android with 2 GB that
+links shaders one at a time, which holds no more graphics than `phone-graphics-budget.json` allows as its first screen
+lifts and in the match, Games given back over the limit for the lifted mist (the file gives a computer's card a little
+more, because it unpacks the figures' colour pictures to BC7 at twice a phone's ETC2); play it at `--viewport 390x844`
+too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a Wonder realm entered from home: leave the map, equip
+the base skin from home's Skins, enter again and see the base realm model and mark, then press Auto to clear the pin
+back to automatic selection and enter again to see the Wonder model and mark again; on the way the Shop, signed in, must
+fill the page down to the bar with its first row's prices in sight, on a phone at 360, 384 and 390 wide, and on a phone
+page of 360×590 each place is read on landing and fails on a control that is covered, or on Home, Games, Season or Skins
+showing under 80 px of its land; `build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-round-trips`
+(from Home into the lab's match and back, five times: at each return the heap after a garbage collection, the page's
+nodes and listeners, and the GPU's memory as three.js counts it, failing when the last return holds over 10 MB more heap
+or 5 MB more GPU memory than the first; the nodes also count the buttons the test tool pressed, which it keeps, so they
+are recorded and not judged), `--steps lab-low-budget` (Home as a small phone draws it at Low, then Games, Season, Skins
+and the Shop, each entered from Home, then the match's map and its Realm: each fails when its middle frame at rest draws
+more triangles or more draws than `LOW_BUDGET` allows, `scripts/client-playtest/steps/low-budget.mjs`; every landing
+plays it), `--steps lab-hud-devices` (`/lab/game?scenario=map-sites`, the map's share of the page on a device: at rest,
+the army picked, its panel, a site's card, the Menu and Chat, a computer's beside the map and once folded, a phone's,
+which covers the page, once closed, each read by hit-testing a grid 8 px apart for where the map's canvas is the first
+thing a press reaches and which HUD part takes each other point, with the share above a phone's keyboard; run it at each
 device's size with `--viewport`), `--steps lab-camp-fight` (`/lab/game?scenario=camp-fight`, the owner's army beside the
 camp before its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the camp first
 panned under where its card opens, the camp's card opened from the map (a right-click, a tap) and **Attack** pressed
@@ -478,36 +477,36 @@ twice, and picks the army again from its dock, a phone's under Armies, when a ta
 level up (the keep's Castle sheet, Upgrade) and build (the outermost open plot above the castle, Build), then the
 browser's own Back onto the map in the same page, and in the lab, whose game opens by its link, once more to Home;
 `--steps lab-actions-merge`, two armies merged from the transfer card (pressed, then confirmed),
-`--steps lab-actions-transfer`, 500 troops sent from the same card to the other army, `--steps lab-actions-spire`, the
-key to the Veil pressed twice at the spire's hex; `--steps lab-actions-fight`, the camp beside the army attacked from
-its card; `--steps lab-actions-fight-lost`, the same attack costing the army its life (`scenario=fight-lost`): nothing
-may open, and no army may stay selected; `--steps lab-actions-deploy`, a new army from the dock's Deploy (Max, then
-Deploy); `--steps lab-actions-research`, Well lore researched from Research (`scenario=research`); on `scenario=upkeep`
-(LORDS held, the army short of stamina), `--steps lab-actions-demolish`, a first-ring building's Delete then Confirm
-delete, `--steps lab-stores` (`scenario=stores`), a City's three troop kinds filling one store, the Kingdom refused, a
-Labor store built, the Kingdom paid and the Labor store deleted, each store's card read (tap a store on the Realm card);
-and `--steps lab-actions-settle`, a season entered by a player not yet settled (`scenario=settle`, which opens on the
-home page: the run's first step is home's Play then the games' Enter, timed through the doorway's SettleSeason to the
-game on the founded realm, and the boot is waited for after it). Each step declares the game command it sends (`sends`)
-and fails in the lab when its press sent another. Each names its exact result: the renderer's mark once the frame
-drawing it was rendered (`presented:<result>`, `src/three/presented-results.ts`: the explored tile's ground, once half
-its fog has swept away, the army's walk, the deployed army drawn, the merged army leaving the map, that building on that
-plot or leaving it, that Shrine or Well leaving its tile; or, for a scene drawn under a cover, once the paint without
-the cover: the game uncovered as its doorway leaves), or a page condition: the Castle sheet naming exactly the next
-level, each army a fight or transfer changed showing exactly the count the chain answered, the Well lore node
-researched, the army's panel reading the stamina refilled to or naming the tier bought, the purse reading the LORDS
-left; another target's result is not the action's. Each is cut where the client records its way: handled (the press to
-the command), sent (signed and answered by the RPC), confirmed (the chain and Herald, to the pre-confirmed diff),
-applied (the diff's facts in the store) and drawn (to the result). A step completes only with every mark reached and
-every frame from the press to the result observed. `--capture-results` also records the page's frames and fails a step
-unless, in its result's region of the screen, the pixels that show it appear at its mark (not a frame before, not absent
-three frames after, counting the page's own frames, so a slow frame is one frame; the screen at a moment is the last
-frame sent by then); an explore names its tile's ground as its target instead, which must read explored (its mean grey
-past half the way from its fog to its last look) within that window, whatever changed round it; a season's entry names
-the screen's lower third, below the doorway's steps, which turns from the doorway's painting to the map; a demolished
-building's proof is open (the Build sheet's ghost fills its plot next, and the proof reads the plot's last look), so a
-capture run fails it. A result's place past the screen's edge fails the step. The frames around it are kept. Each run
-writes `click-to-result.md`, each action's segments and total as median (min–max) over its quiet runs), `--headed`.
+`--steps lab-actions-transfer`, 500 troops sent from the same card to the other army, `--steps lab-actions-spire`, Enter
+the Veil pressed on the army's panel or strip; `--steps lab-actions-fight`, the camp beside the army attacked from its
+card; `--steps lab-actions-fight-lost`, the same attack costing the army its life (`scenario=fight-lost`): nothing may
+open, and no army may stay selected; `--steps lab-actions-deploy`, a new army from the dock's Deploy (Max, then Deploy);
+`--steps lab-actions-research`, Well lore researched from Research (`scenario=research`); on `scenario=upkeep` (LORDS
+held, the army short of stamina), `--steps lab-actions-demolish`, a first-ring building's Delete then Confirm delete,
+`--steps lab-stores` (`scenario=stores`), a City's three troop kinds filling one store, the Kingdom refused, a Labor
+store built, the Kingdom paid and the Labor store deleted, each store's card read (tap a store on the Realm card); and
+`--steps lab-actions-settle`, a season entered by a player not yet settled (`scenario=settle`, which opens on the home
+page: the run's first step is home's Play then the games' Enter, timed through the doorway's SettleSeason to the game on
+the founded realm, and the boot is waited for after it). Each step declares the game command it sends (`sends`) and
+fails in the lab when its press sent another. Each names its exact result: the renderer's mark once the frame drawing it
+was rendered (`presented:<result>`, `src/three/presented-results.ts`: the explored tile's ground, once half its fog has
+swept away, the army's walk, the deployed army drawn, the merged army leaving the map, that building on that plot or
+leaving it, that Shrine or Well leaving its tile; or, for a scene drawn under a cover, once the paint without the cover:
+the game uncovered as its doorway leaves), or a page condition: the Castle sheet naming exactly the next level, each
+army a fight or transfer changed showing exactly the count the chain answered, the Well lore node researched, the army's
+panel reading the stamina refilled to or naming the tier bought, the purse reading the LORDS left; another target's
+result is not the action's. Each is cut where the client records its way: handled (the press to the command), sent
+(signed and answered by the RPC), confirmed (the chain and Herald, to the pre-confirmed diff), applied (the diff's facts
+in the store) and drawn (to the result). A step completes only with every mark reached and every frame from the press to
+the result observed. `--capture-results` also records the page's frames and fails a step unless, in its result's region
+of the screen, the pixels that show it appear at its mark (not a frame before, not absent three frames after, counting
+the page's own frames, so a slow frame is one frame; the screen at a moment is the last frame sent by then); an explore
+names its tile's ground as its target instead, which must read explored (its mean grey past half the way from its fog to
+its last look) within that window, whatever changed round it; a season's entry names the screen's lower third, below the
+doorway's steps, which turns from the doorway's painting to the map; a demolished building's proof is open (the Build
+sheet's ghost fills its plot next, and the proof reads the plot's last look), so a capture run fails it. A result's
+place past the screen's edge fails the step. The frames around it are kept. Each run writes `click-to-result.md`, each
+action's segments and total as median (min–max) over its quiet runs), `--headed`.
 
 Each invocation writes to a new directory, `<root>/<time>-<role>`, and never into an existing one:
 
@@ -709,15 +708,15 @@ before/after and actual fees from included receipts (a validation refusal has no
 or account address in those measurements and never fabricates an RPC reply or applies a release. Use a fresh evidence
 directory for each run; the handshake expires after three minutes.
 
-The discovered-Spire path is `/lab/game?scenario=discovered-spire`: select the realm's first army, then press the key to
-the Hollow at the Spire's hex twice; the Deep's key opens the Spire's sheet instead, which tells the day's gate.
-`pnpm --dir apps/game playtest:landing lab-discovered-spire` drives that path at desktop and phone sizes, asserts that
-only the next layer is offered and checks the command, new occupancy and camera arrival.
+The discovered-Spire path is `/lab/game?scenario=discovered-spire`: select the realm's first army, then press Enter the
+Hollow on its panel, or on a phone on its strip; a tap on the Spire opens its card, which tells where the Faction lands
+in the Deep. `pnpm --dir apps/game playtest:landing lab-discovered-spire` drives that path at desktop and phone sizes,
+asserts that only the next layer is offered and checks the command, new occupancy and camera arrival.
 
-An army that cannot explore has its Refill under it on the map while the player owns one (`/lab/game?scenario=refills`);
-its panel holds the same Refill at any stamina, its Oaths a line each, and its four relics, each opened by a press. On a
-computer the map keeps the picked army's keys beside its open panel; on a phone the panel covers them. `lab-army-keys`
-presses Enter the Veil that way, then Refill in the panel and on the map.
+An army's orders stand off the map: its panel holds its way down, its Refill at any stamina
+(`/lab/game?scenario=refills`), its Oaths a line each, and its four relics, each opened by a press. On a phone its way
+down stands on a strip above the armies, and the panel covers the map. `lab-army-keys` presses Enter the Veil there,
+then Refill in the panel.
 
 The stamina effects paths are `/lab/game?scenario=stamina-mist` and `stamina-wind`: select the realm's first army, open
 its panel, read its bar and Full in timer. `pnpm --dir apps/game playtest:landing lab-stamina-mist lab-stamina-wind`

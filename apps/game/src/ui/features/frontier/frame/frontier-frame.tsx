@@ -10,12 +10,13 @@ import { FigureRoll } from "@/three/ui/figure-roll";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
 import { homeIcon } from "@/ui/design-system/home-icons";
-import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
+import { useIsSheetOpen, useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 
 import { useArmyRefill } from "../army/army-refill";
+import { useWayDownView } from "../army/army-way-down";
 import { closeDeployOrder } from "../hud/one-panel";
 import { useSeasonRank } from "../board/season-board";
 import { useResearchReady } from "../research/research-facts";
@@ -219,6 +220,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const [armiesAsked, setArmiesAsked] = useState(false);
   const pickedArmy = armies.find(({ explorerId }) => explorerId === selectedId) ?? null;
   const holdsRefill = useArmyRefill(own && pickedArmy) !== undefined;
+  const isCardOpen = useIsSheetOpen() && surface !== "army";
+  const wayDown = useWayDownView(own && !desktop && !isCardOpen && pickedArmy ? pickedArmy.explorerId : null);
   const isOwnArmyPicked = own !== null && isMapView && pickedArmy !== null;
   const armiesStand = !desktop && slots !== null && (armiesAsked || isOwnArmyPicked);
   const backToTheBar = () => {
@@ -303,7 +306,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
             : desktop
               ? () => armyShields(look, armySlots)
               : armiesStand
-                ? ({ width }) => armiesAtTheFoot(look, { slots: armySlots, strip }, width)
+                ? ({ width }) =>
+                    armiesAtTheFoot(look, { slots: armySlots, strip, wayDown: tray ? null : wayDown }, width)
                 : null,
           back: armiesStand
             ? () =>

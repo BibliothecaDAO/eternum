@@ -193,7 +193,7 @@ export const DeepDrain = ({
     ? wordTable.deep.poisonCompact(loss, cadence, time)
     : words
       ? line
-      : wordTable.deep.poisonToken(loss);
+      : wordTable.deep.poisonToken(loss, cadence);
   const breakdown = words && !compact ? drain.breakdown : undefined;
   return (
     <span

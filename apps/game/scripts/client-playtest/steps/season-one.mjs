@@ -43,8 +43,7 @@ import {
   openPlace,
   openTheWaitingOath,
   pickArmy,
-  pressSpire,
-  readTheArmyPanel,
+  readTheArmysWayDown,
   readTheQuestObjective,
   receiptOfTheNextAction,
   rehearsalStep,
@@ -508,17 +507,9 @@ function secondDeepArrival(size, gate, spacing) {
 async function enterTheDeep(context, shared, slot) {
   const { browser, extraScreenshot } = context;
   await focusTheArmyFromItsDock(browser);
-  const panel = await readTheArmyPanel({ browser });
-  if (!panel.leadsTo) return { blocked: "no army stands beside its realm's Spire", panel: panel.state };
-  const { state } = await pressSpire({ browser });
-  const deep = state.depths.find(({ depth }) => depth === DEEP_LAYER);
-  if (!deep)
-    return { blocked: `the Spire offers no ${DEEP_LAYER} row: its depth is not researched`, depths: state.depths };
-  if (!deep.enabled)
-    return {
-      blocked: `the Spire offers no key "${REHEARSAL_WORDS.enterDeep}": ${deep.line}`,
-      depths: state.depths,
-    };
+  const { state } = await readTheArmysWayDown({ browser });
+  if (state.wayDown !== DEEP_LAYER)
+    return { blocked: `the army offers ${state.wayDown ?? "no way down"}, not ${DEEP_LAYER}`, state };
   shared[slot] = state.army?.id ?? null;
   const aspect = aspects.find(({ name }) => name === shared.aspect)?.id;
   const board = browser.read(READ_GATES);
@@ -531,7 +522,7 @@ async function enterTheDeep(context, shared, slot) {
   browser.click(REHEARSAL_WORDS.enterDeep);
   const arrived = await waitFor(browser, (seen) => isIn(seen, DEEP_LAYER, "map"), PLAYABLE_WAIT_MS);
   extraScreenshot("arrived-at-the-gate");
-  if (!arrived) return { depths: state.depths, failed: `Enter did not bring the army's camera into the ${DEEP_LAYER}` };
+  if (!arrived) return { failed: `Enter did not bring the army's camera into the ${DEEP_LAYER}` };
   const receipt = await receiptOfTheNextAction(context, before);
   if (!receipt?.applied) return { failed: "The chain did not apply entry to the Deep", receipt };
   const expected = occupant ? secondDeepArrival(board.day.size, gate, board.spacing) : gate;
@@ -547,7 +538,7 @@ async function enterTheDeep(context, shared, slot) {
       selection,
       receipt,
     };
-  return { depths: state.depths, army: state.army, expected, selection, receipt };
+  return { army: state.army, expected, selection, receipt };
 }
 
 const BEAST_SITE = {

@@ -25,11 +25,11 @@ import { campBeside, SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { setActiveGame } from "@/runtime/world";
 import { setOpenGameSeats } from "@/utils/entity-ownership";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
-import { minimapMarkersView, type MinimapMarker } from "./minimap-markers";
+import { minimapMarkersView, placeMarkerKey, type MinimapMarker } from "./minimap-markers";
 import { deepScenario, HELD_SITE, siteId } from "@/lab/game/deep-scenario";
 import { wire } from "@/testing/frontier/facts";
 import { DEEP_SITE_MEANINGS } from "@/ui/design-system/domain-icon-meaning";
-import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+import { discoveredSpireDay, SPIRE_ARMY, SPIRE_DAY_NOW } from "@/ui/features/frontier/spire-fixture";
 import { deepRingRates } from "../../../../../../../../packages/core/src/test-support/deep-rules";
 import { GAME_FAMILIES } from "../../../../../../../../config/source/common/native-preset-modes";
 
@@ -95,6 +95,15 @@ describe("minimap icon meanings from game facts", () => {
     expect(markers.get(String(SITE))?.name).toBe("map-village");
     expect(markers.get("201")).toEqual({ name: "map-army", owner: "enemy", value: "•••" });
   });
+});
+
+it("marks a player's own Spire as theirs, and nobody else's", () => {
+  const { store, spire } = discoveredSpireDay(0);
+  setBlockTimestampSource(() => SPIRE_DAY_NOW);
+  const spireTo = (viewer: string) =>
+    minimapMarkersView.read(store, ContractAddress(viewer)).get(placeMarkerKey(spire.col, spire.row));
+  expect(spireTo("0x111")).toEqual({ name: "spire", owner: "own" });
+  expect(spireTo("0x222")).toBeUndefined();
 });
 
 describe("the minimap to a watching viewer (side-colours-4)", () => {
@@ -201,7 +210,7 @@ describe("the Deep's sites on the minimap", () => {
   it("keeps the last Deep markers during reconnect and hides old gates when the next day is unopened", () => {
     const { store, startsAt } = deepMinimap();
     const read = () => minimapMarkersView.read(store, ContractAddress(VIEWER));
-    const gateKeys = () => [...read().keys()].filter((key) => key.startsWith("gate:"));
+    const gateKeys = () => [...read()].filter(([, { name }]) => name === "portal").map(([key]) => key);
     expect(gateKeys()).toHaveLength(4);
     const original = read().get("800");
     store.setSnapshot({ gameId: 1, complete: false, actor: VIEWER, timestamp: startsAt });

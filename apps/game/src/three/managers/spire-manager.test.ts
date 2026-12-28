@@ -147,8 +147,14 @@ describe("spires on the map", () => {
     };
     const scene = new Scene();
     const plates = createPlateScope();
-    const manager = new SpireManager(scene, projection as never, plates, undefined, undefined, ({ row }) =>
-      Math.floor(row / 10),
+    const manager = new SpireManager(
+      scene,
+      projection as never,
+      plates,
+      undefined,
+      undefined,
+      ({ row }) => Math.floor(row / 10),
+      ({ col }) => col === 2,
     );
     await manager.prepare();
     const requestedLayers = createSpireKit.mock.calls.map(([layer]) => layer);
@@ -171,6 +177,7 @@ describe("spires on the map", () => {
       placedByLayer.some((entry) => Math.abs(entry.x - deepWorld.x) < 1e-4 && Math.abs(entry.z - deepWorld.z) < 1e-4),
     ).toBe(false);
     expect([...plates.entries.keys()].sort()).toEqual([901, 902, 903]);
+    expect([901, 902].map((id) => plates.entries.get(id)!.plate.relation)).toEqual(["neutral", "own"]);
     manager.destroy();
   });
 });

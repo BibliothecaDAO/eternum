@@ -59,8 +59,8 @@ const EMPTY: FrameGroups = {
 
 const drainOf = (loss: number) => ({
   line: words.deep.poisonPanel(loss, "1m", "4m"),
-  figure: words.deep.poisonToken(loss),
-  short: words.deep.poisonTokenShort(loss),
+  figure: words.deep.poisonToken(loss, "1m"),
+  short: words.deep.poisonTokenShort(loss, "1m"),
 });
 
 const desktop: FrameView = {
@@ -86,7 +86,7 @@ let clear: (() => void) | undefined;
 afterEach(() => clear?.());
 
 const armyRow = (look: typeof phoneLook, slots: Parameters<typeof armiesAtTheFoot>[1]["slots"], width: number) =>
-  armiesAtTheFoot(look, { slots, strip: null }, width);
+  armiesAtTheFoot(look, { slots, strip: null, wayDown: null }, width);
 
 const HEAD_HALF = 0.17;
 
@@ -313,7 +313,7 @@ describe("the phone's armies", () => {
     expect(drawn.surface.querySelector(`[aria-label="${words.mapView}"]`)).not.toBeNull();
     expect(armies?.querySelectorAll("button")).toHaveLength(1);
     expect([...(armies?.querySelectorAll("[data-poison] *") ?? [])].map((part) => part.textContent)).toContain(
-      words.deep.poisonToken(300),
+      words.deep.poisonToken(300, "1m"),
     );
   });
 });

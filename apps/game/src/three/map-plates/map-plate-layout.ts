@@ -113,7 +113,10 @@ const besideColumns = (box: Rect, anchorX: number, columns: readonly Rect[]): Re
     if (box.y >= column.y + column.height || box.y + box.height <= column.y) continue;
     if (anchorX >= column.x && anchorX <= column.x + column.width) return box;
     if (box.x < column.x + column.width && box.x + box.width > column.x)
-      return { ...box, x: anchorX > column.x + column.width ? column.x + column.width : column.x - box.width };
+      return {
+        ...box,
+        x: anchorX > column.x + column.width ? column.x + column.width + GAP : column.x - box.width - GAP,
+      };
   }
   return box;
 };

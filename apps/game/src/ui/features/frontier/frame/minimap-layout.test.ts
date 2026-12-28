@@ -21,7 +21,7 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
   const tiles = Array.from({ length: 16 }, (_, i) => tile(i % 4, Math.floor(i / 4)));
   const layout = minimapLayout({
     tiles,
-    deep: true,
+    layer: 3,
     scale,
     markerOf: (target) => {
       const index = tiles.indexOf(target);
@@ -46,7 +46,7 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
 
 it("keeps every marker at rest across a camera move and sends a shifted press to its own tile", () => {
   const tiles = [tile(0, 0), tile(1, 0), tile(2, 0), tile(1, 1), tile(1, -1), tile(2, -1), tile(3, 0), tile(4, 0)];
-  const frame = () => minimapLayout({ tiles, deep: false, scale: 0.8, markerOf });
+  const frame = () => minimapLayout({ tiles, layer: 0, scale: 0.8, markerOf });
   publishCameraView({ x: 0, z: 0 }, 17);
   const layout = frame();
   expect(layout.signs).toHaveLength(tiles.length);
@@ -64,7 +64,7 @@ it("keeps every marker at rest across a camera move and sends a shifted press to
 
 it("moves to distant land only when the whole field would be illegible", () => {
   const tiles = [tile(0, 0), tile(90, 0)];
-  const frame = () => minimapLayout({ tiles, deep: false, scale: 1, markerOf });
+  const frame = () => minimapLayout({ tiles, layer: 0, scale: 1, markerOf });
   publishCameraView({ x: 0, z: 0 }, 17);
   expect(frame().followsCamera).toBe(true);
   expect(frame().signs.map((sign) => sign.tile)).toEqual([tiles[0]]);
@@ -74,9 +74,9 @@ it("moves to distant land only when the whole field would be illegible", () => {
 
 it("surrounds the first discovery with one ring and eases outward as the army explores", () => {
   const home = tile(0, 0);
-  const first = minimapLayout({ tiles: [home], deep: false, scale: 1, markerOf });
+  const first = minimapLayout({ tiles: [home], layer: 0, scale: 1, markerOf });
   expect(first.terrain).toHaveLength(7);
-  const next = minimapLayout({ tiles: [home, tile(1, 0), tile(2, 0)], deep: false, scale: 1, markerOf });
+  const next = minimapLayout({ tiles: [home, tile(1, 0), tile(2, 0)], layer: 0, scale: 1, markerOf });
   const widen = widenMap(first, next)!;
   const half = widen(0.5);
   expect(half.zoom).toBeCloseTo((first.zoom + next.zoom) / 2);
@@ -88,7 +88,7 @@ it("surrounds the first discovery with one ring and eases outward as the army ex
 
 it("draws lighter explored ground among dark hexes in the Deep even without a site", () => {
   const ground = tile(45, 80);
-  const layout = minimapLayout({ tiles: [ground], deep: true, scale: 1, markerOf: () => null });
+  const layout = minimapLayout({ tiles: [ground], layer: 3, scale: 1, markerOf: () => null });
   expect(layout.terrain).toHaveLength(7);
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
   const fills = card.children.map((node) => {

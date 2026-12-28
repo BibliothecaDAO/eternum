@@ -1,4 +1,3 @@
-import { configManager } from "@bibliothecadao/eternum";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,7 +15,6 @@ import { getHexForWorldPosition, getWorldPositionForHex } from "../utils";
 import { HUD_COLUMN_MARK } from "../utils/labels/hud-clearance";
 import { column } from "@/three/ui/ui-node";
 import { useFoeBlockStore } from "./foe-block";
-import { useMapKeyStore } from "./map-keys";
 import { MapPlateLayer } from "./map-plate-layer";
 import type { ArmyPlate, StructurePlate } from "./map-plate-model";
 
@@ -97,7 +95,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   });
 
   afterEach(() => {
-    useMapKeyStore.getState().stand(null);
     layer.dispose();
     leave();
     page.remove();
@@ -128,25 +125,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       const drawn = boxOf(id);
       expect(told.some(({ x, y }) => Math.abs(x - drawn.x) <= 1 && Math.abs(y - drawn.y) <= 1)).toBe(true);
     }
-  });
-
-  it("stands a key under the army it is for, until the key goes or a fight stands on the map", () => {
-    const armies = layer.createScope("army");
-    armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
-    const key = () => page.querySelector<HTMLElement>("[data-key-asked]");
-    const piece = column([], { width: 116, height: 36, element: { tag: "div", attributes: { "data-key-asked": "" } } });
-    useMapKeyStore.getState().stand({ armyId: 2, piece });
-    frame();
-    expect(key()).not.toBeNull();
-    holdFightFigures([2, 7]);
-    frame();
-    expect(key()).toBeNull();
-    letGoOfAllFights();
-    frame();
-    expect(key()).not.toBeNull();
-    useMapKeyStore.getState().stand(null);
-    frame();
-    expect(key()).toBeNull();
   });
 
   it("shows a beast's species and strength without a tier while armies retain theirs", () => {
@@ -581,76 +559,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(labels()).toHaveLength(2);
   });
 
-  const askedKey = () => page.querySelector<HTMLElement>("[data-key-asked]");
-  const keyPiece = () =>
-    column([], { width: 116, height: 36, element: { tag: "div", attributes: { "data-key-asked": "" } } });
-
-  const keyAt = (side: "left" | "top") => {
-    let at = 0;
-    expect(askedKey()).not.toBeNull();
-    for (let each = askedKey(); each && each !== page; each = each.parentElement)
-      at += parseFloat(each.style[side] || "0");
-    return at;
-  };
-  const keyLeft = () => keyAt("left");
-
-  it("takes a finger on its key, and lets one beside the key through to the map", () => {
-    layer
-      .createScope("army")
-      .setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
-    const button = column([], {
-      width: 116,
-      height: 44,
-      element: { tag: "button", press: () => {}, attributes: { "data-key-asked": "" } },
-    });
-    useMapKeyStore.getState().stand({ armyId: 2, piece: button });
-    frame();
-    expect(askedKey()!.style.pointerEvents).toBe("auto");
-    const surfaces = [...page.querySelectorAll<HTMLElement>("*")].filter(
-      (each) => each.contains(askedKey()) && each !== askedKey(),
-    );
-    expect(nonEmpty(surfaces).filter(({ style }) => style.pointerEvents === "auto")).toEqual([]);
-    useMapKeyStore.getState().stand(null);
-  });
-
-  it("stands a key clear of what the interface's side columns draw, and in the room they leave open", () => {
-    layer
-      .createScope("army")
-      .setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
-    useMapKeyStore.getState().stand({ armyId: 2, piece: keyPiece() });
-    frame();
-    const under = { x: keyAt("left"), y: keyAt("top") };
-    const rail = document.createElement("aside");
-    Object.entries(HUD_COLUMN_MARK).forEach(([name, value]) => rail.setAttribute(name, value));
-    rail.getBoundingClientRect = () =>
-      ({ x: 0, y: 0, width: under.x + 30, height: 600, left: 0, right: under.x + 30, top: 0, bottom: 600 }) as DOMRect;
-    document.body.append(rail);
-    layer.placeOrderLine(null);
-    expect({ x: keyAt("left"), y: keyAt("top") }).toEqual(under);
-    const panel = document.createElement("section");
-    panel.getBoundingClientRect = rail.getBoundingClientRect;
-    rail.append(panel);
-    layer.placeOrderLine(null);
-    rail.remove();
-    expect(keyAt("left")).toBeGreaterThanOrEqual(under.x + 30);
-    expect(keyAt("top")).toBeLessThan(under.y);
-    useMapKeyStore.getState().stand(null);
-  });
-
-  it("takes its keys down with the map, before another frame is drawn, and stands them again on the way back", () => {
-    const armies = layer.createScope("army");
-    armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
-    useMapKeyStore.getState().stand({ armyId: 2, piece: keyPiece() });
-    frame();
-    expect(askedKey()).not.toBeNull();
-    layer.setVisible(false);
-    expect(askedKey()).toBeNull();
-    layer.setVisible(true);
-    frame();
-    expect(askedKey()).not.toBeNull();
-    useMapKeyStore.getState().stand(null);
-  });
-
   it("takes a fight's block down with the map, and once the foe leaves the screen", () => {
     const armies = layer.createScope("army");
     armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...army, relation: "own" } });
@@ -687,7 +595,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     const attack = () => page.querySelector('[data-foe-block="key"]');
 
     beforeEach(() => {
-      vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
       walking.clear();
       layer.followMoves((id) => walking.has(Number(id)));
       const armies = layer.createScope("army");
@@ -697,35 +604,19 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
 
     afterEach(() => useFoeBlockStore.getState().stand(null));
 
-    it.each([
-      { name: "Refill", stand: () => useMapKeyStore.getState().stand({ armyId: 2, piece: keyPiece() }), key: askedKey },
-      {
-        name: "Enter",
-        stand: () => useMapKeyStore.getState().stand({ armyId: 2, beside: { col: 0, row: 0 }, piece: keyPiece() }),
-        key: askedKey,
-      },
-      {
-        name: "Attack",
-        stand: () => {
-          const part = () => column([], { width: 60, height: 20 });
-          useFoeBlockStore
-            .getState()
-            .stand({ ownId: 2, foeId: 3, line: part(), key: part(), tag: part(), ownTag: part() });
-        },
-        key: attack,
-      },
-    ])("stands no $name, keeps the army's count, and stands the key again by itself", ({ stand, key }) => {
-      stand();
+    it("stands no Attack, keeps the army's count, and stands the key again by itself", () => {
+      const part = () => column([], { width: 60, height: 20 });
+      useFoeBlockStore.getState().stand({ ownId: 2, foeId: 3, line: part(), key: part(), tag: part(), ownTag: part() });
       frame();
-      expect(key()).not.toBeNull();
+      expect(attack()).not.toBeNull();
       start(walking);
       layer.placeOrderLine(null);
       frame();
-      expect(key()).toBeNull();
+      expect(attack()).toBeNull();
       expect(isShown("army:2")).toBe(true);
       stop(walking);
       frame();
-      expect(key()).not.toBeNull();
+      expect(attack()).not.toBeNull();
     });
   });
 
@@ -740,89 +631,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     const taking = [...page.querySelectorAll<HTMLElement>("*")].filter(({ style }) => style.pointerEvents === "auto");
     useFoeBlockStore.getState().stand(null);
     expect(taking.map(({ localName }) => localName)).toEqual(["button"]);
-  });
-
-  it("stands a place's key at its hex while the army it is for is off the screen", () => {
-    vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
-    const beside = { col: 0, row: 0 };
-    const at = getWorldPositionForHex(beside);
-    const { x, z } = at;
-    layer.createScope("structure").setLabel({ entityId: 1, position: new Vector3(x, 0, z), plate: realm });
-    layer.createScope("army").setLabel({
-      entityId: 2,
-      position: new Vector3(60, 0, 0),
-      plate: { ...army, relation: "own" },
-    });
-    useMapKeyStore.getState().stand({ armyId: 2, beside, piece: keyPiece() });
-    frame();
-    expect(layer.unitsOnScreen()).toHaveLength(1);
-    expect(askedKey()).not.toBeNull();
-    useMapKeyStore.getState().stand(null);
-  });
-
-  it("stands a place's key at its hex when nothing is drawn on it, and none once the hex leaves the screen", () => {
-    vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
-    layer.createScope("army").setLabel({
-      entityId: 2,
-      position: new Vector3(2, 0, 0),
-      plate: { ...army, relation: "own" },
-    });
-    useMapKeyStore.getState().stand({ armyId: 2, beside: { col: 0, row: 0 }, piece: keyPiece() });
-    frame();
-    expect(askedKey()).not.toBeNull();
-    useMapKeyStore.getState().stand({ armyId: 2, beside: { col: 40, row: 0 }, piece: keyPiece() });
-    frame();
-    expect(askedKey()).toBeNull();
-    useMapKeyStore.getState().stand(null);
-  });
-
-  it.each([
-    [
-      "a settlement",
-      (position: Vector3) => layer.createScope("structure").setLabel({ entityId: 1, position, plate: realm }),
-    ],
-    ["an outpost", (position: Vector3) => layer.createScope("structure").setPlaceWithoutLabel(1, position)],
-  ])("stands a place's key clear of the whole of %s beside it, not of its label alone", (_, standThere) => {
-    vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
-    const beside = { col: 0, row: 0 };
-    const { x, z } = getWorldPositionForHex(beside);
-    layer.createScope("army").setLabel({
-      entityId: 2,
-      position: new Vector3(60, 0, 0),
-      plate: { ...army, relation: "own" },
-    });
-    useMapKeyStore.getState().stand({ armyId: 2, beside, piece: keyPiece() });
-    frame();
-    const alone = keyLeft();
-    const pixelsAt = (across: number) => ((new Vector3(across, 0, z).project(camera).x + 1) / 2) * 800;
-    expect(alone).toBeGreaterThan(pixelsAt(x));
-    standThere(new Vector3(x + 3, 2, z));
-    frame();
-    const right = keyLeft() + 116;
-    expect(right).toBeLessThanOrEqual(pixelsAt(x + 3 - 0.8));
-    layer.createScope("structure").removeLabel(1);
-    const onTheOtherSide = new Vector3(x - 3, 2, z);
-    layer.createScope("structure").setLabel({ entityId: 3, position: onTheOtherSide, plate: realm });
-    frame();
-    expect(keyLeft()).toBe(alone);
-  });
-
-  it("stands a place's key under the place, never over its own label, when both its sides are taken", () => {
-    vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
-    const beside = { col: 0, row: 0 };
-    const { x, z } = getWorldPositionForHex(beside);
-    const structures = layer.createScope("structure");
-    for (const [index, across] of [0, -3, 3].entries())
-      structures.setLabel({ entityId: index + 1, position: new Vector3(x + across, 2, z), plate: realm });
-    layer.createScope("army").setLabel({
-      entityId: 9,
-      position: new Vector3(60, 0, 0),
-      plate: { ...army, relation: "own" },
-    });
-    useMapKeyStore.getState().stand({ armyId: 9, beside, piece: keyPiece() });
-    frame();
-    const foot = ((1 - new Vector3(x, 0, z).project(camera).y) / 2) * 600;
-    expect(keyAt("top")).toBeGreaterThan(foot);
   });
 
   it("hides its labels while another scene is on screen", () => {

@@ -7,7 +7,7 @@ import { kitOf } from "./ui/ui-kit";
 import { sizeWithin } from "./ui/ui-layout";
 import { stack, type UiBox, type UiMove } from "./ui/ui-node";
 import type { Rect } from "./map-plates/map-plate-layout";
-import { centreBesideHud, hudColumnRects } from "./utils/labels/hud-clearance";
+import { centreBesideHud, hudRectsLabelsClear } from "./utils/labels/hud-clearance";
 
 export type WordsFace = (look: HudLook) => UiBox;
 
@@ -83,7 +83,7 @@ export class WorldWords {
     if (this.words.size === 0) return;
     camera.updateMatrixWorld();
     if (!this.moveAnchors(camera)) return;
-    this.columns = hudColumnRects();
+    this.columns = hudRectsLabelsClear();
     this.shown.view.invalidate();
   }
 

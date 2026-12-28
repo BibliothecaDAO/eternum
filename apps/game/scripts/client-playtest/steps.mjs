@@ -174,7 +174,8 @@ import {
   plateSteps,
   pressOnceDrawn,
   pressPlace,
-  pressSpire,
+  armyOffers,
+  readTheArmysWayDown,
   putAwayTheWalletStep,
   realmLoadSteps,
   selectTheReadiestArmy,
@@ -759,16 +760,8 @@ export const STEP_SETS = {
     game: labSpireGame("deep-spire-settling"),
     steps: [
       enterOnMap(sharedWords.layerNames[2], chooseLayerUnlessShown(sharedWords.layerNames[2])),
-      ...LAB_SPIRE_STEPS.slice(1, 3),
-      {
-        name: "spire-deep-row-settling",
-        play: pressSpire,
-        watchMs: 0,
-        verify: ({ played: { state } }) =>
-          state.depths.some((row) => row.depth === DEEP_LAYER && row.enabled && Boolean(row.line))
-            ? completed(state)
-            : failed("A settling Deep must offer Enter from the Spire", state),
-      },
+      LAB_SPIRE_STEPS[1],
+      { name: "way-down-settling", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(DEEP_LAYER) },
     ],
   },
   "lab-deep-crowded": {

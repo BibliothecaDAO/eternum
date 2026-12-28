@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { aspectName, sharedWords } from "@bibliothecadao/types";
 
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
-import { useMapKeyStore } from "@/three/map-plates/map-keys";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words, type OpeningRules } from "@/ui/design-system/kit/words";
 
@@ -28,9 +27,8 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const [skipAskedOn, setSkipAskedOn] = useState<OpeningMoment | null>(null);
   const openFrames = useOpenFrames();
   const framesOpen = openFrames.map((frame) => frame.opening).join();
-  const hasMapKey = useMapKeyStore(({ key }) => key !== null);
   const isOrderOpen = useIsOrderOpen();
-  const mapNeedsRoom = shown?.phone === true && (hasMapKey || isOrderOpen);
+  const mapNeedsRoom = shown?.phone === true && isOrderOpen;
   const [expandedAt, setExpandedAt] = useState<string | null>(null);
   const [enemySeenOn, setEnemySeenOn] = useState<OpeningMoment | null>(null);
   useRetireConfirmed(shown);

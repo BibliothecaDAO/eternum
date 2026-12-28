@@ -22,8 +22,8 @@ import {
   onADesktop,
   onTheOpenMap,
   panWithKeys,
-  pressSpire,
-  spireCardOffers,
+  armyOffers,
+  readTheArmysWayDown,
 } from "./shared.mjs";
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
@@ -407,7 +407,7 @@ const FIRST_TEN_STEPS = [
   ),
   { name: "claim-the-quest", play: claimTheQuestOfItsLesson, watchMs: 0, verify: questClaimed },
   { name: "find-the-spire", play: exploreToTheSpire, watchMs: 0, verify: saysWhatTheSpireCosts },
-  { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffers(VEIL) },
+  { name: "way-down", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(VEIL) },
   { name: "enter-the-veil", play: enterLayer(VEIL), watchMs: 0, verify: armyEntered(1) },
   { name: "boss-lesson", play: readTheBossLesson, watchMs: 0, verify: sendsNobodyToTheBoss },
 ];

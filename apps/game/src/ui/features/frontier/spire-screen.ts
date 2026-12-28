@@ -33,7 +33,6 @@ export interface OwnSpireView {
 
 const PICTURE = 52;
 const LINE_PICTURE = 28;
-const HEADING = { tag: "h2", label: words.spire.title } as const;
 
 export const spireScreen = (own: OwnSpireView | null, close: () => void, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
@@ -50,15 +49,15 @@ export const spireScreen = (own: OwnSpireView | null, close: () => void, space: 
 };
 
 const spireHead = (leadsTo: OwnSpireView["leadsTo"], { look, width }: FrameSpace): UiBox => {
-  const { type, tone } = look;
-  const title = (name: string) => text(name, look.windowTitle(width), tone.ink, { lines: 1, shrink: true });
-  if (leadsTo === undefined) return row([title(words.spire.title)], { grow: 1, align: "center", element: HEADING });
+  const name = leadsTo === undefined ? words.spire.title : words.spire.leadsTo(layerName(leadsTo));
   return row(
     [
-      image(iconUrl(reachMark(leadsTo)), PICTURE),
-      column([title(layerName(leadsTo)), text(words.spire.title, type.strong, tone.muted, { lines: 1 })], {
+      leadsTo !== undefined && image(iconUrl(reachMark(leadsTo)), PICTURE),
+      text(name, look.windowTitle(width), look.tone.ink, {
+        lines: 1,
+        shrink: true,
         grow: 1,
-        element: HEADING,
+        element: { tag: "h2", label: name },
       }),
     ],
     { gap: 8, grow: 1, align: "center" },
@@ -77,7 +76,7 @@ const ownSpire = (view: OwnSpireView, look: HudLook): UiBox =>
       view.awayLine !== undefined && said(view.awayLine, look),
       view.approach && approachRow(view.approach, look),
       view.failure && failureNotice(view.failure, look),
-      view.isBeside && said(words.spire.commits, look, { "data-spire-commitment": "" }),
+      view.isBeside && said(words.spire.cannotComeBack, look, { "data-spire-commitment": "" }),
     ],
     { gap: 8 },
   );

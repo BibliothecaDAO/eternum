@@ -22,6 +22,7 @@ import { layerName } from "@bibliothecadao/types";
 
 import { staminaBar } from "../army/army-parts";
 import { reachMark } from "../depth-art";
+import { type WayDownView, wayDownButton, wayDownLine } from "../army/army-way-down";
 import { cannotExplore } from "../shop/held-item-press";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
 import { art, HUD_PART, part } from "./frame-marks";
@@ -49,6 +50,7 @@ const OUTLINE = [
   [-1, 0],
 ] as const;
 const STRIP = { width: 298, height: 46, icon: 23, gap: 6 } as const;
+const WAY_DOWN_WIDTH = 372;
 const BACK = { width: 78, height: 36, overAHead: 20 } as const;
 const SHIELD = { height: 104, foot: 17, bar: 48, barHeight: 5, bustTop: 139, drainWidth: 80 } as const;
 const KEPT_OATH = { size: 18, height: 20 } as const;
@@ -298,17 +300,42 @@ const armyStrip = (look: HudLook, { open, holdsRefill, press }: ArmyStripView): 
     ],
   });
 
-export const armiesAtTheFoot = (
-  look: HudLook,
-  { slots, strip }: { slots: readonly SlotView[]; strip: ArmyStripView | null },
-  width: number,
-): UiBox =>
-  column([strip && armyStrip(look, strip), armyRow(look, slots, width - 2 * ROW.side)], {
-    width,
-    gap: 6,
-    align: "center",
-    pad: [0, 0, ROW.under, 0],
-  });
+const wayDownStrip = (look: HudLook, view: WayDownView, width: number): UiBox =>
+  view.entry
+    ? kitOf(look).panel({
+        face: "strip",
+        width: Math.min(WAY_DOWN_WIDTH, width),
+        pad: [6, 8, 6, 14],
+        attributes: HUD_PART,
+        body: [
+          row([column([wayDownLine(look, view.entry)], { grow: 1 }), wayDownButton(look, view)], {
+            gap: 10,
+            align: "center",
+          }),
+        ],
+      })
+    : { ...wayDownButton(look, view), key: "way-down" };
+
+interface ArmiesAtTheFootView {
+  slots: readonly SlotView[];
+  strip: ArmyStripView | null;
+  wayDown: WayDownView | null;
+}
+
+export const armiesAtTheFoot = (look: HudLook, { slots, strip, wayDown }: ArmiesAtTheFootView, width: number): UiBox =>
+  column(
+    [
+      wayDown && wayDownStrip(look, wayDown, width - 2 * ROW.side),
+      strip && armyStrip(look, strip),
+      armyRow(look, slots, width - 2 * ROW.side),
+    ],
+    {
+      width,
+      gap: 6,
+      align: "center",
+      pad: [0, 0, ROW.under, 0],
+    },
+  );
 
 interface BackView {
   press: () => void;

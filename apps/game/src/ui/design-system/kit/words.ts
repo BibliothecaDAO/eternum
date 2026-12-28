@@ -417,6 +417,7 @@ const SHOP_ITEM_WORDS = {
   FillRelics: {
     name: "Fill Relics",
     short: "Fill Relics",
+    wanted: "Relics",
     detail: `Tier I in every empty slot · above the ${DEEP}`,
   },
   Sword: {
@@ -429,7 +430,14 @@ const SHOP_ITEM_WORDS = {
     short: "Shield",
     detail: "Halves the rating one Blitz match of this season costs you",
   },
-} as const satisfies Record<ShopItemKind, { readonly name: string; readonly short: string; readonly detail: string }>;
+} as const satisfies Record<
+  ShopItemKind,
+  { readonly name: string; readonly short: string; readonly wanted?: string; readonly detail: string }
+>;
+const wantedItem = (kind: ShopItemKind): string => {
+  const item = SHOP_ITEM_WORDS[kind];
+  return "wanted" in item ? item.wanted : item.short;
+};
 const SHOP_PACK_WORDS = {
   Welcome: "Welcome Pack",
   Expedition: "Expedition Pack",
@@ -852,13 +860,14 @@ const SPIRE_WORDS = {
   /** The order on the spire's tile; its card then picks the Ethereal layer to enter. */
   order: "Enter the Spire",
   enterLayer: (layer: string) => `Enter the ${layer}`,
-  cannotComeBack: "Cannot come back up",
+  leadsTo: (layer: string) => `${SPIRE} to the ${layer}`,
+  show: `Show ${SPIRE}`,
+  cannotComeBack: "Army cannot come back up",
   foreign: "Another Realm's Spire",
   pickArmy: "Select an army beside the Spire",
   away: (army: string) => `${army} must be beside the Spire`,
   inDepth: (army: string, depth: string) => `${army} went to ${depth} today`,
   enterFailed: "The army could not enter the Spire.",
-  commits: "Once below, this army cannot come back up.",
 } as const;
 
 const ATTACK_REFUSAL_WORDS = {
@@ -884,7 +893,7 @@ const DEEP_WORDS = {
   title: DEEP,
   gate: "Gate",
   fromGate: (hexes: number) => `${formatExact(hexes)} hexes from your gate`,
-  todayGate: (aspect: string) => `Gates move each day. Today’s ${aspect} gate is marked on the ${DEEP}’s map.`,
+  landing: (aspect: string) => `${aspect} lands at its own spot in the ${DEEP}, which moves each day.`,
   settling: `The ${DEEP} is settling for today. Orders open when it is ready`,
   wayDownClosed: `Beat the ${structureName(StructureType.DeepShadow)} to open the ${DEEP} for your ${FACTION.one} until day end.`,
   wayDownOpen: `Open for your ${FACTION.one} until day end.`,
@@ -913,8 +922,8 @@ const DEEP_WORDS = {
     `${DEEP} poison · −${formatExact(troops)} every ${cadence} · ${time} left`,
   poisonCompact: (troops: number, cadence: string, time: string) =>
     `−${formatExact(troops)} / ${cadence} · ${time} left`,
-  poisonToken: (troops: number) => `−${formatExact(troops)}`,
-  poisonTokenShort: (troops: number) => `−${formatAmount(troops)}`,
+  poisonToken: (troops: number, cadence: string) => `−${formatExact(troops)} troops/${cadence}`,
+  poisonTokenShort: (troops: number, cadence: string) => `−${formatAmount(troops)}/${cadence}`,
   poisonTitle: `${DEEP} poison`,
   poisonBreakdownLabel: `${DEEP} poison breakdown`,
   poisonBase: `${DEEP} base drain`,
@@ -1734,7 +1743,7 @@ const SHOP_WORDS = {
   copied: "Copied",
   refillGives: (gain: number) => `+${formatExact(gain)}`,
   itemShort: (kind: ShopItemKind, held: number) =>
-    held > 0 ? `${SHOP_ITEM_WORDS[kind].short} ×${formatExact(held)}` : `Get ${SHOP_ITEM_WORDS[kind].short}`,
+    held > 0 ? `${SHOP_ITEM_WORDS[kind].short} ×${formatExact(held)}` : `Get ${wantedItem(kind)}`,
   pass: sharedWords.ancientSeal.one,
   passOptional: "Optional. Frontier is free to play.",
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back the ${sharedWords.ancientSeal.one}`,

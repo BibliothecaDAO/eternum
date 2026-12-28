@@ -236,18 +236,14 @@ export const mapLabelOf = (look: UiLook) => {
       paint: { fill: withAlpha(tone.well, MESSAGE.fill), radius: MESSAGE.height / 2 },
     });
 
-  const plateSaying = (words: string, ink: UiColor): UiBox =>
-    row([text(words, type.strong, ink, { lines: 2, align: "center", shrink: true })], {
+  const refusal = (words: string): UiBox =>
+    row([text(words, type.strong, tone.bad, { lines: 2, align: "center", shrink: true })], {
       width: REFUSAL.width,
       pad: [6, REFUSAL.side, 6, REFUSAL.side],
       align: "center",
       justify: "center",
       paint: { fill: withAlpha(tone.well, REFUSAL.fill), radius: REFUSAL.radius },
     });
-
-  const refusal = (words: string): UiBox => plateSaying(words, tone.bad);
-
-  const warning = (words: string): UiBox => plateSaying(words, tone.ink);
 
   const name = (words: string, tint: UiTint): UiNode =>
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
@@ -314,7 +310,6 @@ export const mapLabelOf = (look: UiLook) => {
     sideDot,
     message,
     refusal,
-    warning,
     pickedGlow,
     crest,
   };

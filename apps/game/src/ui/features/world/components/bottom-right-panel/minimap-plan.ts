@@ -1,5 +1,5 @@
 import { structureMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { gateMarkerKey, type MinimapMarker } from "./minimap-markers";
+import { placeMarkerKey, type MinimapMarker } from "./minimap-markers";
 import { MAP_SITES } from "@/config/map-sites";
 import { mapSite } from "@/ui/features/frontier/sites/map-site-plan";
 import { latticeHexAt, latticeHexBoundsForWorldRect, latticeToWorld } from "@/three/utils/hex-lattice";
@@ -208,7 +208,9 @@ export const resolveTileMarker = (
   mode: GameModeName,
 ): MinimapMarker | null => {
   const type = tile.occupier_type ?? 0;
-  if (!hasTileOccupier(type)) return markers.get(gateMarkerKey(tile.col, tile.row)) ?? null;
+  const placed = markers.get(placeMarkerKey(tile.col, tile.row));
+  if (placed && (!hasTileOccupier(type) || type === TileOccupier.Spire)) return placed;
+  if (!hasTileOccupier(type)) return null;
   const id = tile.occupier_id ?? "";
   const known = id && id !== "0" ? markers.get(id) : undefined;
   if (known) return known;

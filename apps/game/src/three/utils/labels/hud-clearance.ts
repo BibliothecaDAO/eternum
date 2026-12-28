@@ -92,9 +92,10 @@ export const followHudRoom = (changed: () => void): (() => void) => {
 
 export const tellHudRoomChanged = (): void => roomFollowers.forEach((changed) => changed());
 
-/** The HUD's side columns on screen. */
-export const hudColumnRects = (root: ParentNode = document): DOMRect[] =>
-  [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}]`)].map((column) => column.getBoundingClientRect());
+export const hudRectsLabelsClear = (root: ParentNode = document): DOMRect[] =>
+  [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}], [${HUD_HUNG_ATTRIBUTE}]`)].map((part) =>
+    part.getBoundingClientRect(),
+  );
 
 export const hudColumnPartRects = (root: ParentNode = document): DOMRect[] =>
   [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}] > *`)]
