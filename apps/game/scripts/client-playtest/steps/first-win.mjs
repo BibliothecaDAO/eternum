@@ -52,7 +52,10 @@ const LESSON = `JSON.stringify((() => {
   return dock && { moment: dock.dataset.tutorialDock, status: dock.dataset.tutorialStatus, form: dock.dataset.tutorialForm, text: dock.textContent };
 })())`;
 const LESSONS_SEEN = `JSON.stringify(Object.keys(localStorage).filter((key) => key.startsWith("eternum:opening:")).flatMap((key) => JSON.parse(localStorage.getItem(key)).seen))`;
-const LIT_TILES = `JSON.stringify((window.__eternumMapSelection?.litTiles?.() ?? []).map(({ x, y }) => [Math.round(x - innerWidth / 2), Math.round(y - innerHeight / 2)]))`;
+const reachesTheMap = (x, y) => `document.elementFromPoint(${x}, ${y})?.id === "main-canvas"`;
+const LIT_TILES = `JSON.stringify((window.__eternumMapSelection?.litTiles?.() ?? []).filter(({ x, y }) => ${reachesTheMap("x", "y")}).map(({ x, y }) => [Math.round(x - innerWidth / 2), Math.round(y - innerHeight / 2)]))`;
+const isOnTheMap = (browser, [dx, dy]) =>
+  browser.read(reachesTheMap(VIEWPORT.width / 2 + dx, VIEWPORT.height / 2 + dy));
 const FIRST_SITE = `JSON.stringify((() => {
   const rows = (window.__labChain?.sent ?? []).flatMap(({ answered }) => answered).filter(({ model, value }) => model === "ExpeditionSite" && value);
   return rows.at(-1)?.value ?? null;
@@ -61,15 +64,6 @@ const FIRST_SITE = `JSON.stringify((() => {
 const TILES_REVEALED = `JSON.stringify((window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Explore").length)`;
 
 const REFUSAL_SAID = `[document.querySelector("[data-order-line]")?.dataset.orderLine, document.body.innerText].some((text) => text?.includes(${JSON.stringify(wordAt("orderRefusal.too-far"))}))`;
-
-const ABOVE_THE_ARMY_PANEL = { side: 10, top: 80, bottom: 215 };
-
-const isTappable = ([dx, dy]) =>
-  onADesktop()
-    ? onTheOpenMap([dx, dy])
-    : Math.abs(dx) <= VIEWPORT.width / 2 - ABOVE_THE_ARMY_PANEL.side &&
-      dy >= ABOVE_THE_ARMY_PANEL.top - VIEWPORT.height / 2 &&
-      dy <= VIEWPORT.height / 2 - ABOVE_THE_ARMY_PANEL.bottom;
 
 const lessonIs = (browser, moment, status = "showing") =>
   readUntil(
@@ -96,7 +90,7 @@ async function tapADarkTileTooFar({ browser, extraScreenshot }) {
   const taps = [];
   for (const [dx, dy] of TWO_TILES_AWAY) {
     const offset = [at[0] + dx, at[1] + dy];
-    if (!onTheOpenMap(offset)) continue;
+    if (!isOnTheMap(browser, offset)) continue;
     if (onADesktop()) browser.rightClick(offset);
     else browser.tap(offset);
     const line = await readUntil(() => browser.read(REFUSAL_SAID), Boolean, 1_500);
@@ -125,7 +119,7 @@ async function exploreTheLitTiles({ browser, extraScreenshot }) {
     );
     await cameraAtRest(browser);
     const lit = browser.read(LIT_TILES);
-    const target = lit.find(isTappable);
+    const target = lit[0];
     if (tiles === 1 || !target) extraScreenshot(`lit-${tiles}`);
     if (!target) return { lesson, reveals, lit, stuck: true };
     const before = browser.read(LAB_CHAIN_LENGTH);
@@ -366,7 +360,7 @@ async function exploreToTheSpire(context) {
     await cameraAtRest(browser);
     const at = armyOnScreen(browser, selectedArmy(browser).id);
     const tile = [at[0] + target[0], at[1] + target[1]];
-    if (!onTheOpenMap(tile)) continue;
+    if (!isOnTheMap(browser, tile)) continue;
     const before = browser.read(LAB_CHAIN_LENGTH);
     if (onADesktop()) browser.rightClick(tile);
     else {

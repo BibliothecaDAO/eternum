@@ -23,14 +23,14 @@ const NARROW_PHONE = "384x832";
 export const MOST_LANDING_PLAYS = 16;
 
 export const LANDING_PLAYS = [
-  { scenario: "lab-first-win-1", viewport: PHONE },
+  { scenario: "lab-first-ten", viewport: LAPTOP },
+  { scenario: "lab-first-ten", viewport: PHONE },
   { scenario: "lab-actions-oath-pick", viewport: PHONE },
   { scenario: "lab-oath-decline", viewport: PHONE },
   { scenario: "lab-oath-slots", viewport: PHONE },
   { scenario: "lab-oath-battle-target", viewport: DESKTOP },
   { scenario: "lab-supply-post", viewport: DESKTOP },
   { scenario: "lab-veil-boss", viewport: PHONE },
-  { scenario: "lab-army-keys", viewport: LAPTOP },
   { scenario: "lab-army-keys", viewport: PHONE },
   { scenario: "lab-deep-army-battle", viewport: PHONE },
   { scenario: "lab-way-down", viewport: PHONE },
@@ -44,6 +44,7 @@ export const LANDING_PLAYS = [
 const VIEWPORTS = [DESKTOP, PHONE];
 const SCENARIO_VIEWPORTS = {
   ...Object.fromEntries(Object.keys(FIRST_WIN_SETS).map((scenario) => [scenario, [LAPTOP, PHONE]])),
+  "lab-first-ten": [LAPTOP, PHONE],
   "lab-beasts": [LAPTOP, PHONE],
   "lab-actions-oath-pick": [LAPTOP, PHONE],
   "lab-actions-refills": [LAPTOP, PHONE],
