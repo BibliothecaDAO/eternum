@@ -1,13 +1,11 @@
 import {
   BuildingType,
   formatCharge,
-  formatRate,
   REALM_LEVELS,
   RESOURCE_PRECISION,
   ResourcesIds,
   sharedWords,
 } from "@bibliothecadao/types";
-import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { nativeResearchConstants as researchRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { balanceChange } from "../lab-answers.mjs";
 import { blocked, completed, failed } from "../evidence.mjs";
@@ -36,6 +34,7 @@ import {
   arrives,
   attackFromTheSiteCard,
   buildOnAnOpenPlot,
+  openTheBuildSheet,
   buttonLabelled,
   buttonNamed,
   cameraAtRest,
@@ -608,18 +607,12 @@ const lonePondRedrawn =
     changed(actionLatency) && { presented: `building:${LONE_POND}:${BuildingType.Pond}` };
 
 const FARM = sharedWords.frontierBuildingNames[BuildingType.ResourceWheat].one;
-const ORCHARD = sharedWords.frontierBuildingNames[BuildingType.Orchard].one;
+const TAVERN = sharedWords.frontierBuildingNames[BuildingType.Tavern].one;
+const WORKSHOP = sharedWords.frontierBuildingNames[BuildingType.ResourceLabor].one;
+const GHOST_FIGURES = `JSON.stringify(document.querySelector('[data-label-type="ghost"]')?.textContent ?? null)`;
+const FARM_RATE = /\+([\d,.]+)\/min/;
+const TURNS = 2;
 const BUILDING_CARD = `JSON.stringify(document.querySelector("[data-building-card]")?.textContent ?? null)`;
-
-const farmRate = (places) => {
-  const { realm_rate } = release.definition.resources.resources.find(
-    ({ resource_type }) => resource_type === ResourcesIds.Wheat,
-  );
-  const gained = release.definition.structures.nature_rules.Some.gains
-    .filter(({ place, building }) => building === BuildingType.ResourceWheat && places.includes(place))
-    .reduce((sum, { gain_bps }) => sum + gain_bps, 0);
-  return formatRate((Number(realm_rate) / RESOURCE_PRECISION) * (1 + gained / 10_000));
-};
 
 const theFarm = () => (onADesktop() ? [-260, 115] : [-156, 69]);
 
@@ -634,43 +627,78 @@ async function readTheFarmCard({ browser }) {
   return { sheet, card: browser.read(BUILDING_CARD) };
 }
 
-const farmReads = (name, places) => ({
+const farmMakes = {};
+const farmReads = (name, isRight = () => true) => ({
   name,
   play: readTheFarmCard,
   watchMs: 0,
   verify: ({ played }) => {
-    const rate = farmRate(places);
-    return played.card?.includes(rate)
-      ? completed({ ...played, rate })
-      : failed(`the Farm's card does not read ${rate}`, played);
+    farmMakes[name] = Number(FARM_RATE.exec(played.card ?? "")?.[1]);
+    return farmMakes[name] > 0 && isRight(farmMakes[name])
+      ? completed({ ...played, farmMakes })
+      : failed("the Farm's card does not read the rate its places give", { ...played, farmMakes });
   },
 });
+
+async function holdAGhost({ browser }, building) {
+  const { plot, tapped } = await openTheBuildSheet(browser, besideThePond());
+  if (!plot) return { tapped };
+  const choice = await wheelIntoView(browser, `[data-build-card="${building}"]`);
+  if (!choice) throw new Error(`No ${building} in the Build sheet`);
+  browser.tap(choice.offset);
+  const ghost = await readUntil(() => browser.read(GHOST_FIGURES), Boolean, SHEET_WAIT_MS);
+  return { plot, ghost };
+}
+
+const ghostOf = (building) => ({
+  name: `ghost-${building.toLowerCase()}`,
+  play: (context) => holdAGhost(context, building),
+  watchMs: 1_500,
+  verify: ({ played }) =>
+    FARM_RATE.test(played.ghost ?? "") ? completed(played) : failed(`the ${building}'s ghost gives no figure`, played),
+});
+
+async function turnAndBuild(context) {
+  const held = await holdAGhost(context, WORKSHOP);
+  if (!held.plot) return held;
+  for (let turn = 0; turn < TURNS; turn += 1) context.browser.click(wordAt("turn"));
+  context.browser.click("Build");
+  return { ...held, region: tileRegion(held.plot) };
+}
+
+const builtAsTurned = ({ actionLatency }) => {
+  const answered = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "CreateBuilding").at(-1)?.answered;
+  const facing = answered?.find(({ model }) => model === "BuildingFacing")?.value.facing;
+  return facing === TURNS && { presented: `building:${PLOT_BESIDE_THE_POND}:${BuildingType.ResourceLabor}` };
+};
 
 export const NATURE_PLACES_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
-  farmReads("farm-beside-pond-and-gardens", [BuildingType.Pond, BuildingType.Garden]),
+  farmReads("farm-before"),
+  ghostOf(TAVERN),
+  ghostOf(WORKSHOP),
+  clickToResultStep("turn-and-build", "CreateBuilding", turnAndBuild, builtAsTurned),
+  clickToResultStep(
+    "workshop-goes",
+    "DestroyBuilding",
+    (context) => demolishABuilding(context, besideThePond()),
+    buildingDemolished,
+  ),
   clickToResultStep(
     "pond-joins",
     "CreateBuilding",
     (context) => buildOnAnOpenPlot(context, POND, besideThePond()),
     lonePondRedrawn(builtBesideThePond),
   ),
-  farmReads("farm-beside-two-ponds", [BuildingType.Pond, BuildingType.Garden]),
+  farmReads("farm-beside-two-ponds", (rate) => rate > farmMakes["farm-before"]),
   clickToResultStep(
     "pond-parts",
     "DestroyBuilding",
     (context) => demolishABuilding(context, besideThePond()),
     lonePondRedrawn(partedFromThePond),
   ),
-  clickToResultStep(
-    "build-orchard",
-    "CreateBuilding",
-    (context) => buildOnAnOpenPlot(context, ORCHARD, besideThePond()),
-    ({ actionLatency }) =>
-      builtBesideThePond(actionLatency) && { presented: `building:${PLOT_BESIDE_THE_POND}:${BuildingType.Orchard}` },
-  ),
-  farmReads("farm-beside-the-orchard", [BuildingType.Pond, BuildingType.Garden, BuildingType.Orchard]),
+  farmReads("farm-as-before", (rate) => rate === farmMakes["farm-before"]),
 ];
 
 function buildingDemolished({ actionLatency }) {

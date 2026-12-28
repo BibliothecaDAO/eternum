@@ -25,11 +25,9 @@ const BOARD: readonly { readonly row: number; readonly from: number; readonly st
     standing: [BuildingType.ResourceWheat, BuildingType.ResourceLabor, BuildingType.ResourceKnightT1],
   },
   { row: 12, from: 7, standing: [BuildingType.Garden, BuildingType.Garden, BuildingType.Garden] },
-  { row: 12, from: 11, standing: [BuildingType.Grove, BuildingType.Grove] },
   { row: 13, from: 8, standing: [BuildingType.Pond, BuildingType.Pond] },
   { row: 13, from: 11, standing: [BuildingType.Pasture, BuildingType.Pasture] },
-  { row: 14, from: 8, standing: [BuildingType.Meadow, BuildingType.Meadow] },
-  { row: 14, from: 11, standing: [BuildingType.Orchard, BuildingType.Orchard] },
+  { row: 9, from: 11, standing: [BuildingType.Tavern] },
 ];
 
 export const naturePlacesScenario = (): LabScenario => {
