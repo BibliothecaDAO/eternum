@@ -226,7 +226,7 @@ export class Cast {
     body.material.transparent = reduced;
     body.material.opacity = reduced && landing ? Math.min(1, elapsed / 0.16) : 1;
     body.position.copy(target).lerp(along(this.path, 0.2), up);
-    body.position.y += up * 0.36 + Math.sin(t * Math.PI) * 0.25;
+    body.position.y += up * 0.25 + Math.sin(t * Math.PI) * 0.08;
     body.scale.setScalar(0.45 * fishScale(fish.size) * (landing ? 1 : up));
     body.rotation.set(0, Math.atan2(this.start.x - target.x, this.start.z - target.z), Math.sin(t * Math.PI) * 0.4);
   }

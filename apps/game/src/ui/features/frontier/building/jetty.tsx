@@ -99,23 +99,26 @@ function jettyView(
   );
   const catchLabel =
     "fish" in phase &&
-    column(
-      [
+    panel({
+      face: "strip",
+      pad: [10, 16, 10, 16],
+      body: [
         text(
           [line.fresh && say.landed, fishOfKind(phase.fish.species).name, gain(phase.fish.species)]
             .filter(Boolean)
             .join("  "),
-          kitOf(look).outlined(type.heading),
+          type.heading,
           tone.gold,
         ),
         text(
           [say.size(phase.fish.size), phase.fish.shimmer && say.shimmer].filter(Boolean).join(" · "),
-          kitOf(look).outlined(type.labelStrong),
+          type.labelStrong,
           tone.ink,
         ),
       ],
-      { align: "center", gap: 4 },
-    );
+      align: "center",
+      gap: 4,
+    });
   const swap =
     waiting &&
     column(
@@ -134,28 +137,34 @@ function jettyView(
     );
   return column(
     [
-      row([button(words.hud.back, line.leave), panel({ face: "strip", body: [board], pad: [10, 12, 10, 12] })], {
-        align: "start",
-        justify: "between",
-      }),
-      column([], { grow: 1 }),
       column(
         [
-          catchLabel,
-          label &&
-            panel({
-              face: "strip",
-              body: [text(label, type.heading, phase.kind === "bite" ? tone.gold : tone.ink)],
-              align: "center",
-              gap: 6,
-              pad: [12, 20, 12, 20],
-            }),
-          swap && panel({ face: "strip", body: [swap], pad: [10, 12, 10, 12] }),
+          row([button(words.hud.back, line.leave), panel({ face: "strip", body: [board], pad: [10, 12, 10, 12] })], {
+            align: "start",
+            justify: "between",
+          }),
+
+          column(
+            [
+              catchLabel,
+              label &&
+                panel({
+                  face: "strip",
+                  body: [text(label, type.heading, phase.kind === "bite" ? tone.gold : tone.ink)],
+                  align: "center",
+                  gap: 6,
+                  pad: [12, 20, 12, 20],
+                }),
+            ],
+            { align: "center", gap: 8 },
+          ),
         ],
-        { align: "center", gap: 8 },
+        { gap: 8 },
       ),
+      swap && row([panel({ face: "strip", body: [swap], pad: [10, 12, 10, 12] })], { justify: "center" }),
     ],
     {
+      justify: "between",
       width,
       height,
       pad: [12, 12, 28, 12],
