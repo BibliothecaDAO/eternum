@@ -2,6 +2,7 @@ import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 import { formatExact } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
+import type { SkinsSight } from "@/three/launcher/skins-stand";
 import { badge, button, loadingRows, panel, read, shelf, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
@@ -53,8 +54,8 @@ const LAYOUT = {
     width: 374,
     pad: [6, 6, 4, 6],
     gap: 4,
-    card: { height: 76, picture: 48 },
-    state: { letters: PLATE_LETTERS.phone.line, icon: 13, height: 18 },
+    card: { picture: 48, room: 10 },
+    state: { letters: PLATE_LETTERS.phone.line, icon: 13, height: { castle: 18, army: 32 } },
     name: { height: 42, title: { size: 16, line: 20 }, line: PLATE_LETTERS.phone.line },
     tabs: 164,
   },
@@ -62,8 +63,8 @@ const LAYOUT = {
     width: 700,
     pad: [12, 14, 12, 14],
     gap: 6,
-    card: { height: 104, picture: 72 },
-    state: { letters: PLATE_LETTERS.desktop.line, icon: 16, height: 20 },
+    card: { picture: 72, room: 12 },
+    state: { letters: PLATE_LETTERS.desktop.line, icon: 16, height: { castle: 20, army: 20 } },
     name: { height: 44, title: { size: 20, line: 24 }, line: PLATE_LETTERS.desktop.line },
     tabs: 190,
   },
@@ -96,19 +97,18 @@ const armyFace = ({ id, name, pictureUrl, held, worn, picked, inSeal, pick }: Ar
   attributes: { "data-army-skin": id, "data-held": String(held), ...(worn && { "data-worn": "" }) },
 });
 
-const stateLine = ({ worn, state, isHeld }: SkinFace, screen: PlaceScreen): UiNode => {
-  const { height, letters } = layoutOf(screen).state;
-  return row([text(state, letters, worn ? TONE.gold : isHeld ? TONE.ink : TONE.muted, { lines: 1 })], {
-    height,
-    align: "center",
-    justify: "center",
-  });
+const stateLine = ({ worn, state, isHeld }: SkinFace, width: number, height: number, screen: PlaceScreen): UiNode => {
+  const { letters } = layoutOf(screen).state;
+  const lines = Math.floor(height / letters.line);
+  const color = worn ? TONE.gold : isHeld ? TONE.ink : TONE.muted;
+  return row([text(state, letters, color, { width, lines, align: "center" })], { width, height, justify: "center" });
 };
 
-const skinCard = (skin: SkinFace, width: number, screen: PlaceScreen): UiBox => {
+const skinCard = (skin: SkinFace, section: SkinsSight, width: number, screen: PlaceScreen): UiBox => {
   const { key, name, pictureUrl, isHeld, worn, picked, state, pick, attributes } = skin;
   const { card, state: line } = layoutOf(screen);
-  const { picture, height } = card;
+  const { picture, room } = card;
+  const height = picture + room + line.height[section];
   const painted = stack(
     [
       image(pictureUrl, picture, { opacity: isHeld || picked ? 1 : UNHELD }),
@@ -120,7 +120,7 @@ const skinCard = (skin: SkinFace, width: number, screen: PlaceScreen): UiBox => 
     ],
     { width: picture, height: picture },
   );
-  const inside = column([painted, stateLine(skin, screen)], {
+  const inside = column([painted, stateLine(skin, width, line.height[section], screen)], {
     width,
     height,
     align: "center",
@@ -150,7 +150,7 @@ const strip = (view: Wardrobe, width: number, screen: PlaceScreen): UiBox => {
     inSight: IN_SIGHT,
     count: skins.length,
     chosen: skins.findIndex(({ picked }) => picked),
-    cards: (cardWidth) => skins.map((skin) => skinCard(skin, cardWidth, screen)),
+    cards: (cardWidth) => skins.map((skin) => skinCard(skin, view.section, cardWidth, screen)),
   });
 };
 

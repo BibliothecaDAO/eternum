@@ -110,7 +110,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { REALM_RANKS } from "@/three/cosmetics/realm-skins";
 import { words } from "@/ui/design-system/kit/words";
 
-import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
+import { ARMY_SKINS_PATH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { DEVICES_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { type LauncherPage, leaveLauncherPages, openLauncherPage, waitingOn } from "@/testing/launcher-page";
@@ -171,8 +171,8 @@ afterEach(async () => {
   useAccountStore.getState().setGameplayAccount(null, null);
 });
 
-const open = async (width = 1440) => {
-  shown = await openLauncherPage({ [COSMETICS_PATH]: <SkinsView /> }, { at: COSMETICS_PATH, width });
+const open = async (at = COSMETICS_PATH) => {
+  shown = await openLauncherPage({ [COSMETICS_PATH]: <SkinsView /> }, { at });
   return shown.page;
 };
 const leave = async () => {
@@ -240,6 +240,21 @@ describe("the army skins beside the castle's", () => {
     words.armySkins.wornBy(ARCHERS),
     ...aspects.map(({ name }) => words.armySkins.wornWhenPlaying(name)),
   ];
+
+  it("opens on the side its address names, the castle's or the army's, and turns to the other by its tab", async () => {
+    directory.games = [season([realm({ aspect: 3 })], [])];
+    const lit = (container: HTMLElement) =>
+      [words.cosmetics.castle, words.armySkins.army].filter(
+        (name) => tabNamed(container, name)!.getAttribute("aria-selected") === "true",
+      );
+    expect(lit(await open())).toEqual([words.cosmetics.castle]);
+    await leave();
+    const container = await open(ARMY_SKINS_PATH);
+    expect(lit(container)).toEqual([words.armySkins.army]);
+    expect(armySkin(container, ASPECT_KNIGHT_SKINS[1].paint)).not.toBeNull();
+    await act(async () => tabNamed(container, words.cosmetics.castle)!.click());
+    expect(lit(container)).toEqual([words.cosmetics.castle]);
+  });
 
   it("shows every skin, says how to get each one, and none as worn, to a player who holds none", async () => {
     directory.games = [season([realm({ aspect: 3 })], [])];

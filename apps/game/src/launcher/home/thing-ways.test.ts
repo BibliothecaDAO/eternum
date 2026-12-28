@@ -1,25 +1,30 @@
 import { expect, it, vi } from "vitest";
 
-import { PROFILE_PATH } from "@/shell/profile/settings-route";
+import { ARMY_SKINS_PATH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 
 import type { HomeFacts } from "./home-screen";
-import { thingWaysOf } from "./thing-ways";
+import { thingDoorsOf, thingWaysOf } from "./thing-ways";
 
-const door = (href: string) => ({ word: href, iconUrl: "", href });
-const doors = { shop: door("/shop"), season: door("/season") } as HomeFacts["doors"];
+const door = (href: string) => ({ word: `word of ${href}`, iconUrl: "", href });
+const doors = { skins: door(COSMETICS_PATH), shop: door("/shop"), season: door("/season") } as HomeFacts["doors"];
 
-it("leads each of Home's places where its own door leads, and the spire where Play does", () => {
+it("leads the castle and the soldiers to their own side of Skins, each other place to its door, the spire to Play", () => {
   const [follow, press] = [vi.fn(), vi.fn()];
-  const ways = thingWaysOf({ doors, follow, play: { word: "", note: null, press } } as unknown as HomeFacts)!;
-  ways.castle();
-  ways.shop();
-  ways.season();
-  expect(follow.mock.calls).toEqual([[PROFILE_PATH], ["/shop"], ["/season"]]);
+  const play = { word: "word of play", note: null, press };
+  const things = thingDoorsOf({ doors, follow, play } as unknown as HomeFacts)!;
+  const ways = thingWaysOf(things)!;
+  for (const thing of ["castle", "army", "shop", "season"]) ways[thing]!();
+  expect(follow.mock.calls).toEqual([[COSMETICS_PATH], [ARMY_SKINS_PATH], ["/shop"], ["/season"]]);
   expect(press).not.toHaveBeenCalled();
-  ways.spire();
+  ways.spire!();
   expect(press).toHaveBeenCalledOnce();
+  expect([things.castle.word, things.army.word, things.spire.word]).toEqual([
+    doors!.skins.word,
+    doors!.skins.word,
+    play.word,
+  ]);
 });
 
 it("leads nowhere before Home's doors are known", () => {
-  expect(thingWaysOf({ doors: null } as HomeFacts)).toBeNull();
+  expect(thingWaysOf(thingDoorsOf({ doors: null } as HomeFacts))).toBeNull();
 });

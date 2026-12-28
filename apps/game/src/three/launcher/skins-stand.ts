@@ -31,7 +31,7 @@ export const SKINS_FRAMES = {
     farFeet: 5.5,
     sights: {
       castle: { tilt: 62, fov: 24, least: 33, across: 0, keepsCastleWhole: true },
-      army: { tilt: 56, fov: 24, least: 26, across: -0.35, keepsCastleWhole: true },
+      army: { tilt: 56, fov: 24, least: 30, across: -0.1, keepsCastleWhole: true },
     },
   },
 } as const satisfies Record<"desktop" | "phone", SkinsFrame>;

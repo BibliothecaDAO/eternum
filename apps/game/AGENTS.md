@@ -727,14 +727,14 @@ its panel, read its bar and Full in timer. `pnpm --dir apps/game playtest:landin
 drives both recorded-effect fixtures at desktop and phone sizes. Native lifecycle tests prove Explore settlement and
 quorum timing.
 
-The Great Hall is the player's own place, `/profile`: Home's castle, pressed on its gate or its name plate, or the
-player's name in the top bar. Seven trophies stand in it, one for each place achievements are earned, stone at nothing,
-then bronze, silver at half its steps and gold at all of them; each press opens that trophy's achievements
-(`/profile#surface`), its best step of every season with the season that reached it, and a step not seen yet is marked
-New until its trophy is left. The table of seasons (`/profile#seasons`) holds a shield for Season 0 and for Season 1,
-the highest rank, and the highest and all-time Glory. The tabs over the hall open You, Wins, Wallet and Friends. Its
-states in the lab are `/lab/app/hall-nothing/profile`, `hall-half`, `hall-new`, `hall-everything`, and `first-visit`
-signed out.
+The Great Hall is the player's own place, `/profile`, opened by the player's name in the top bar. On Home a press on the
+castle opens Skins on Castle, and on a soldier Skins on Army (`/cosmetics#army`). Seven trophies stand in it, one for
+each place achievements are earned, stone at nothing, then bronze, silver at half its steps and gold at all of them;
+each press opens that trophy's achievements (`/profile#surface`), its best step of every season with the season that
+reached it, and a step not seen yet is marked New until its trophy is left. The table of seasons (`/profile#seasons`)
+holds a shield for Season 0 and for Season 1, the highest rank, and the highest and all-time Glory. The tabs over the
+hall open You, Wins, Wallet and Friends. Its states in the lab are `/lab/app/hall-nothing/profile`, `hall-half`,
+`hall-new`, `hall-everything`, and `first-visit` signed out.
 
 A player's page is `/p/<their Realms id in base 36>` (`src/shell/profile/player-route.ts`), opened from a Season board's
 row; no page address carries an account or 0x-hex. `--steps lab-player-page` opens the lab's running Season
