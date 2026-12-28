@@ -135,6 +135,7 @@ describe("Frontier command mask completeness", () => {
       "ChooseOath",
       "ClaimDailyQuest",
       "EnterDepth",
+      "HousePet",
       "InteractSite",
       "ManageTroops",
       "RerollOath",

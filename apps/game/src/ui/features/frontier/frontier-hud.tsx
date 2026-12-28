@@ -108,6 +108,7 @@ function FrontierHudBodyView({
   const showBlankOverlay = useUIStore((state) => state.showBlankOverlay);
   const { isMapView } = useQuery();
   const spectating = useUIStore(isWatching);
+  const isPlacing = useUIStore((state) => state.previewBuilding !== null);
   const identity = useIdentitySession();
   const realm = useFrontierRealm();
   // The realm on the board: on a visit (a spectator's watch is one too) the visited realm, whose strip, panel and
@@ -182,25 +183,27 @@ function FrontierHudBodyView({
   const showOpening = !(desktop && widePage);
   const questDock = own && questOpen && showOpening && <QuestDock realm={own} />;
   const lesson = !(noticeAtFoot && questDock) && opening.line;
-  const openingNotice = showOpening && !(navForm === "phone" && (surface === "today" || surface === "realm")) && (
-    <OpeningNotice
-      lesson={
-        lesson
-          ? {
-              moment: lesson.moment,
-              rules: lesson.rules,
-              status: lesson.status,
-              phone: !desktop,
-              onMap: isMapView,
-              dismiss: opening.dismiss,
-              skipAll: opening.skipAll,
-              show: showFight(lesson),
-            }
-          : null
-      }
-      offer={opening.offer}
-    />
-  );
+  const openingNotice = showOpening &&
+    !isPlacing &&
+    !(navForm === "phone" && (surface === "today" || surface === "realm")) && (
+      <OpeningNotice
+        lesson={
+          lesson
+            ? {
+                moment: lesson.moment,
+                rules: lesson.rules,
+                status: lesson.status,
+                phone: !desktop,
+                onMap: isMapView,
+                dismiss: opening.dismiss,
+                skipAll: opening.skipAll,
+                show: showFight(lesson),
+              }
+            : null
+        }
+        offer={opening.offer}
+      />
+    );
   const todayCard = surface === "today" && (
     <FrontierToday rules={rules} realm={realm ?? visited} own={Boolean(own)} onClose={close} />
   );

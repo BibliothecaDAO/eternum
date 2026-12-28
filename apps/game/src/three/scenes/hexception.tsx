@@ -64,6 +64,10 @@ import {
   disposeClonedBuildingMaterials,
 } from "@/three/managers/building-preview";
 import { SMALL_DETAILS_NAME } from "@/three/managers/instanced-model";
+import { needsReframing } from "@/three/scenes/lesson-highlights";
+import { openMapArea } from "@/three/utils/labels/hud-clearance";
+import { projectHexToScreen } from "@/three/utils/project-hex-to-screen";
+import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 import type { PlotMark } from "@/three/managers/reach-edge-layer";
 import { plotLookOn } from "@/three/managers/worldmap-interaction-palette";
 import { SceneManager } from "@/three/scene-manager";
@@ -165,7 +169,7 @@ import { SelectedHexManager } from "../managers/selected-hex-manager";
 import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
 import { ghostFace, hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
-import type { PreviewBuilding } from "@/hooks/store/use-build-mode-store";
+import type { PreviewBuilding } from "@/three/managers/building-ghost";
 import { type WordsFace, WorldWords } from "../world-words";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { words } from "@/ui/design-system/kit/words";
@@ -900,6 +904,15 @@ export default class HexceptionScene extends HexagonScene {
     if (plot === null) return this.openPlotMark.resetPosition();
     const { x, z } = this.interactiveHexManager.surfacePosition({ col: plot.innerCol, row: plot.innerRow });
     this.openPlotMark.setPosition(x, z);
+    this.showOnOpenBoard({ col: plot.innerCol, row: plot.innerRow });
+  }
+
+  private showOnOpenBoard(plot: HexPosition): void {
+    requestFrameOrTimeout(() => {
+      const area = openMapArea({ width: window.innerWidth, height: window.innerHeight });
+      if (this.isEntered && needsReframing([projectHexToScreen(plot, this.camera)], area))
+        this.centerOnOpenMap(this.interactiveHexManager.surfacePosition(plot));
+    });
   }
 
   private isFreePlot(hex: HexPosition): boolean {
@@ -1375,7 +1388,40 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private applyRealmGround(): void {
-    this.proceduralTerrain.writeVillage(createHexceptionVillage(realmGroundOf(this.buildings, this.structureStage)));
+    const ground = realmGroundOf(this.buildings, this.structureStage);
+    this.village = { ...createHexceptionVillage(ground), boardRadius: ground.boardRadius };
+    this.proceduralTerrain.writeVillage(this.village);
+    this.peopleVillage();
+  }
+
+  private peopleVillage(): void {
+    const life = this.readShownVillageLife();
+    if (!life || !this.village) return;
+    this.villageLifeRead = lifeSignature(life);
+    this.walkers.update(this.village, life, this.village.boardRadius);
+  }
+
+  private readShownVillageLife(): VillageLife | undefined {
+    const realm = this.game.store.get("Structure", {
+      game_id: configManager.getActiveGameId(),
+      entity_id: BigInt(this.shownRealmId),
+    });
+    if (!realm) return undefined;
+    return readVillageLife(
+      this.game.store,
+      realm,
+      this.tileManager.existingBuildings(),
+      getBlockTimestamp().currentDefaultTick,
+    );
+  }
+
+  private stepVillage(deltaTime: number): void {
+    this.walkers.step(deltaTime);
+    this.sinceVillageRead += deltaTime;
+    if (this.sinceVillageRead < VILLAGE_READ_SECONDS) return;
+    this.sinceVillageRead = 0;
+    const life = this.readShownVillageLife();
+    if (life && lifeSignature(life) !== this.villageLifeRead) this.peopleVillage();
   }
 
   /** The prepared page, the buildings standing on its surface, the buildable hexes, then the realm is ready. */
@@ -2101,6 +2147,9 @@ function resolveHexceptionBiome(biomeKey: string, fallback: BiomeType): BiomeTyp
 
 const plotOf = (building: HexceptionBuilding): HexPosition =>
   LOCAL_HEX_SPACE.hexForPosition(new Vector3().setFromMatrixPosition(building.matrix));
+
+const lifeSignature = (life: VillageLife): string =>
+  JSON.stringify(life, (_key, value) => (typeof value === "bigint" ? value.toString() : value));
 
 const plotKey = ({ col, row }: HexPosition) => `${col}:${row}`;
 

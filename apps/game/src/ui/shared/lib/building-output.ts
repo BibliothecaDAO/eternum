@@ -4,7 +4,7 @@ import { BuildingType, getProducedResource, RESOURCE_PRECISION, StructureType } 
 /** What one building of a producing type adds, in whole units a second: its base, and its total with its research. */
 type BuildingOutput = { base: number; total: number };
 
-type BoardBonuses = { level: number; placeGains: readonly number[] };
+type BoardBonuses = { level: number; collectionBps: number; placeGains: readonly number[] };
 
 const WHOLE_BPS = 10_000n;
 
@@ -29,7 +29,7 @@ export const buildingOutput = (
       : store.require("ResourceRule", { game_id: gameId, resource_type: resource }).realm_rate;
   const share = (bps: number) => (base * BigInt(bps)) / WHOLE_BPS;
   const fromPlaces = bonuses.placeGains.reduce((sum, bps) => sum + share(bps), 0n);
-  const total = base + share(bonuses.level * board.output_step_bps) + fromPlaces;
+  const total = base + share(bonuses.level * board.output_step_bps) + share(bonuses.collectionBps) + fromPlaces;
   return {
     base: Number(base) / RESOURCE_PRECISION,
     total: Number(total) / RESOURCE_PRECISION,

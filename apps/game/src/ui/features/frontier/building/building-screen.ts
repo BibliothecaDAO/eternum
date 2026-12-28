@@ -6,11 +6,12 @@ import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { Fix, Refusal } from "@/ui/design-system/kit/refusal";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
+import type { PlaceFill } from "@bibliothecadao/eternum";
 import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
 
 import { compareTable } from "../compare-table";
 import { formatBps, type PlaceTastes } from "../build/place-gain";
-import { tastesLines } from "../build/place-lines";
+import { tastesRow } from "../build/place-lines";
 import { deleteAsk } from "../delete-ask";
 import { troopTraits } from "../deploy/troop-figures";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
@@ -29,6 +30,7 @@ export interface BuildingOrders {
   fix: (need: Need) => Fix | undefined;
   perHour: PerHour;
   onResearch: () => void;
+  housing?: { beast: string; busy: boolean; house: () => void };
   removal: {
     asking: boolean;
     busy: boolean;
@@ -41,7 +43,8 @@ export interface BuildingOrders {
 
 export interface PlaceNow {
   strengthBps: number;
-  helps: number;
+  fill?: PlaceFill;
+  wantsPets?: boolean;
   tastes: PlaceTastes;
 }
 
@@ -128,13 +131,27 @@ const buildingFoot = (next: TreeNode | undefined, orders: BuildingOrders, look: 
   if (asking) return removalQuestion(orders.removal, look);
   const upgrade = next && researchFoot(next, orders, look);
   const removal = deleteAsk(look, words.buildingPanel.delete, ask, busy);
-  if (!upgrade) return { note: row([removal]) };
+  if (!upgrade) return orders.housing ? housingFoot(orders.housing, removal, look) : { note: row([removal]) };
   const { note, actions } = upgrade;
   const doors = row([removal, column([], { grow: 1 }), ...actions], { gap: GAP, align: "center" });
   const beside = width - 2 * look.skin.window.inside - sizeWithin(doors, Infinity).width;
   if (!fitsInTwoLines(note, beside)) return { actions: [column([note, doors], { gap: GAP })] };
   return { note: row([removal, column([note], { grow: 1 })], { gap: GAP, align: "center" }), actions };
 };
+
+const housingFoot = (
+  { beast, busy, house }: NonNullable<BuildingOrders["housing"]>,
+  removal: UiBox,
+  look: HudLook,
+) => ({
+  note: row([removal]),
+  actions: [
+    kitOf(look).button(words.places.house(beast), house, {
+      kind: "primary",
+      busy: busy ? words.places.housing : undefined,
+    }),
+  ],
+});
 
 const fitsInTwoLines = (note: UiBox, width: number): boolean =>
   heightWithin(note, width) <= 2 * heightWithin(note, Infinity);
@@ -168,7 +185,7 @@ const refundLine = (
     { element: { tag: "p", attributes: { role: "status", "data-removal-refund": "" } } },
   );
 
-const placeCard = ({ strengthBps, helps, tastes }: PlaceNow, look: HudLook): UiBox => {
+const placeCard = ({ strengthBps, fill, wantsPets, tastes }: PlaceNow, look: HudLook): UiBox => {
   const { type, tone } = look;
   return kitOf(look).panel({
     face: "bare",
@@ -185,10 +202,13 @@ const placeCard = ({ strengthBps, helps, tastes }: PlaceNow, look: HudLook): UiB
         ],
         { gap: 6, align: "center" },
       ),
-      helps === 0
-        ? text(words.places.givesNone, type.label, tone.warn, { shrink: true })
-        : text(words.places.gives(helps), type.label, tone.good, { shrink: true }),
-      ...tastesLines(tastes, look),
+      fill &&
+        text(words.places.pets(fill), type.label, tone.ink, {
+          lines: 1,
+          element: { tag: "span", attributes: { "data-place-fill": "" } },
+        }),
+      wantsPets && text(words.places.freePets, type.label, tone.muted, { shrink: true }),
+      tastesRow(tastes, look),
     ],
   });
 };

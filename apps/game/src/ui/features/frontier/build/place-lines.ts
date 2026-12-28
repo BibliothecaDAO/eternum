@@ -1,13 +1,39 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { text, type UiNode } from "@/three/ui/ui-node";
+import { image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import type { PlaceTastes } from "./place-gain";
+import type { PlaceTastes, Taste } from "./place-gain";
 
-export const tastesLines = ({ likes, dislikes }: PlaceTastes, { type, tone }: HudLook): UiNode[] => {
-  const line = (said: string, tint: typeof tone.good, taste: string) =>
-    text(said, type.label, tint, { shrink: true, element: { tag: "span", attributes: { "data-place-taste": taste } } });
-  return [
-    ...(likes.length > 0 ? [line(words.places.likes(likes), tone.good, "likes")] : []),
-    ...(dislikes.length > 0 ? [line(words.places.dislikes(dislikes), tone.bad, "dislikes")] : []),
-  ];
+const MARK = 16;
+const NEIGHBOUR = 22;
+
+export const tastesRow = ({ likes, dislikes }: PlaceTastes, look: HudLook): UiBox =>
+  row(
+    [
+      likes.length > 0 && tasteGroup("likes", "health", likes, look),
+      dislikes.length > 0 && tasteGroup("dislikes", "close", dislikes, look),
+    ],
+    { gap: 12, align: "center" },
+  );
+
+const tasteGroup = (
+  taste: "likes" | "dislikes",
+  mark: IconMeaning,
+  neighbours: readonly Taste[],
+  { type, tone }: HudLook,
+): UiBox => {
+  const said = words.places[taste](neighbours.map(({ name }) => name));
+  return row(
+    [
+      image(iconUrl(mark), MARK),
+      ...neighbours.map(({ name, icon }) =>
+        icon ? image(iconUrl(icon), NEIGHBOUR) : text(name, type.label, tone.ink, { lines: 1 }),
+      ),
+    ],
+    {
+      gap: 4,
+      align: "center",
+      element: { tag: "span", label: said, tip: said, attributes: { role: "img", "data-place-taste": taste } },
+    },
+  );
 };

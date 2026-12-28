@@ -28,7 +28,7 @@ beforeAll(giveTestPageAnInterfaceSurface);
 let view: UiView | undefined;
 afterEach(() => view?.dispose());
 
-const choose = (chosen: string, height: number) => {
+const choose = (chosen: string, height: number, placing: Partial<BuildScreen> = {}) => {
   const screen: BuildScreen = {
     tiles: TILES,
     chosen,
@@ -38,6 +38,7 @@ const choose = (chosen: string, height: number) => {
     onChoose: () => {},
     onBuild: () => {},
     onClose: () => {},
+    ...placing,
   };
   const page = { width: 360, height };
   view!.show(() => column([buildScreen(screen, { look, ...page })], page));
@@ -84,5 +85,19 @@ it("keeps the list still between two buildings side by side on a page too short 
   expect(heightsOf("adds 0")).toEqual(stood);
   choose("tile-8", 290);
   expect(heightsOf("adds 0")).toEqual(stood);
+  close();
+});
+
+it("folds to the picked building alone while it is placed on a phone, and one press brings the list back", () => {
+  const close = open();
+  const onUnfold = vi.fn();
+  choose("tile-0", 700, { folded: true, onUnfold, onTurn: () => {} });
+  const button = (name: string) =>
+    [...document.querySelectorAll("button")].find(({ textContent }) => textContent === name);
+  expect(document.querySelectorAll("[data-build-card]")).toHaveLength(0);
+  expect(button(words.build)).toBeDefined();
+  expect(button(words.turn)).toBeDefined();
+  button(words.places.allBuildings)!.click();
+  expect(onUnfold).toHaveBeenCalledOnce();
   close();
 });

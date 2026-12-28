@@ -610,6 +610,7 @@ const FARM = sharedWords.frontierBuildingNames[BuildingType.ResourceWheat].one;
 const TAVERN = sharedWords.frontierBuildingNames[BuildingType.Tavern].one;
 const WORKSHOP = sharedWords.frontierBuildingNames[BuildingType.ResourceLabor].one;
 const GHOST_FIGURES = `JSON.stringify(document.querySelector('[data-label-type="ghost"]')?.textContent ?? null)`;
+const GHOST_GAIN = /[+−-][\d,.]+(?:\/min|%)/;
 const FARM_RATE = /\+([\d,.]+)\/min/;
 const TURNS = 2;
 const BUILDING_CARD = `JSON.stringify(document.querySelector("[data-building-card]")?.textContent ?? null)`;
@@ -655,7 +656,7 @@ const ghostOf = (building) => ({
   play: (context) => holdAGhost(context, building),
   watchMs: 1_500,
   verify: ({ played }) =>
-    FARM_RATE.test(played.ghost ?? "") ? completed(played) : failed(`the ${building}'s ghost gives no figure`, played),
+    GHOST_GAIN.test(played.ghost ?? "") ? completed(played) : failed(`the ${building}'s ghost gives no figure`, played),
 });
 
 async function turnAndBuild(context) {

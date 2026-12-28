@@ -1,7 +1,7 @@
 import {
-  isPlace,
   isSamePlot,
-  placeLiking,
+  placeFill,
+  type PlaceFill,
   plotEdges,
   raisedOn,
   readPlaceRules,
@@ -12,27 +12,27 @@ import {
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 
-import type { ResourcesIds } from "@bibliothecadao/types";
-import type { GhostEffect } from "@/hooks/store/use-build-mode-store";
+import { formatPercent, formatRate, type ResourcesIds } from "@bibliothecadao/types";
+import type { GhostEffect, GhostFigure } from "@/three/managers/building-ghost";
 import { plotRate } from "../production/store-makers";
 import { type MadeResource, storeMadeBy, FRONTIER_STORES } from "../stores";
 
 export interface PlotEffect {
   makes?: { resource: MadeResource; perSecond: number; fromPlaces: number };
-  spotBps?: number;
   ghost: GhostEffect;
 }
 
 export interface StandingNow {
   fromPlaces: number;
   strengthBps: number;
-  helps: number;
+  fill?: PlaceFill;
 }
 
 interface RateChange {
   plot: StandingPlot;
   resource: MadeResource;
   perSecond: number;
+  before: number;
 }
 
 export const readPlotEffect = (
@@ -49,9 +49,8 @@ export const readPlotEffect = (
   if (makes === null || changes === undefined) return undefined;
   return {
     makes,
-    spotBps: isPlace(rules, raised.category) ? placeLiking(rules, board, raised) : undefined,
     ghost: {
-      figures: byResource(makes ? [makes, ...changes] : changes),
+      figures: byResource(makes ? [{ ...makes, before: 0 }, ...changes] : changes),
       helped: changes.filter(({ perSecond }) => perSecond > 0).map(({ plot: { col, row } }) => ({ col, row })),
       edges: plotEdges(rules, board, raised).map(({ col, row, stepBps }) => ({
         beside: { col, row },
@@ -69,13 +68,11 @@ export const readStanding = (
 ): StandingNow => {
   const rules = readPlaceRules(store, realm.game_id);
   const board = readRealmBoard(store, realm);
-  const without = { ...board, plots: board.plots.filter((standing) => !isSamePlot(standing, plot)) };
-  const helped = rateChanges(store, realm, { standing: without, board }, plot, now) ?? [];
   const building = rules.gains.find(({ place }) => place === plot.category)?.building;
   return {
     fromPlaces: makesHere(store, realm, board, plot, now)?.fromPlaces ?? 0,
     strengthBps: building === undefined ? 0 : strengthNow(rules, board, plot, building),
-    helps: helped.filter(({ perSecond }) => perSecond > 0).length,
+    fill: placeFill(rules, board, plot),
   };
 };
 
@@ -113,13 +110,29 @@ const rateChanges = (
     const before = plotRate(store, realm, standing, plot, resource, now);
     const after = plotRate(store, realm, board, plot, resource, now);
     if (before === undefined || after === undefined) return undefined;
-    if (after !== before) changes.push({ plot, resource, perSecond: after - before });
+    if (after !== before) changes.push({ plot, resource, perSecond: after - before, before });
   }
   return changes;
 };
 
-const byResource = (changes: readonly GhostEffect["figures"][number][]): GhostEffect["figures"] => {
-  const sums = new Map<ResourcesIds, number>();
-  for (const { resource, perSecond } of changes) sums.set(resource, (sums.get(resource) ?? 0) + perSecond);
-  return [...sums].map(([resource, perSecond]) => ({ resource, perSecond }));
+const LEAST_RATE = 1 / 60;
+
+const figureSaid = (perSecond: number, before: number): string =>
+  Math.abs(perSecond) >= LEAST_RATE || before === 0
+    ? formatRate(perSecond)
+    : formatPercent(perSecond / before, { signed: true });
+
+const byResource = (
+  changes: readonly { resource: ResourcesIds; perSecond: number; before: number }[],
+): GhostFigure[] => {
+  const sums = new Map<ResourcesIds, { perSecond: number; before: number }>();
+  for (const { resource, perSecond, before } of changes) {
+    const sum = sums.get(resource) ?? { perSecond: 0, before: 0 };
+    sums.set(resource, { perSecond: sum.perSecond + perSecond, before: sum.before + before });
+  }
+  return [...sums].map(([resource, { perSecond, before }]) => ({
+    resource,
+    perSecond,
+    said: figureSaid(perSecond, before),
+  }));
 };

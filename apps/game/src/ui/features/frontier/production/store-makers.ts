@@ -7,6 +7,7 @@ import {
   placesAround,
   placesGain,
   readBoonPercentAt,
+  readCollectionGain,
   readPlaceRules,
   readRealmBoard,
   type RealmBoard,
@@ -97,7 +98,8 @@ export const buildingRate = (
   const percent = readBoonPercentAt(store, realm.game_id, realm.entity_id, now, "Worker");
   const doctrine = doctrineBps(store, realm.game_id, realm.entity_id, category);
   if (level === undefined || percent === undefined || doctrine === undefined) return undefined;
-  const { total } = buildingOutput(store, realm, category, { level, placeGains });
+  const collectionBps = readCollectionGain(store, realm);
+  const { total } = buildingOutput(store, realm, category, { level, collectionBps, placeGains });
   return (total * (doctrine + percent * 100)) / 10_000;
 };
 

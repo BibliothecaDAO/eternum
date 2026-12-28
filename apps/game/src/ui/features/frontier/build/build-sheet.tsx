@@ -30,9 +30,9 @@ import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
-import type { BuildTile, PlotLines } from "./build-screen";
+import type { BuildTile } from "./build-screen";
 import { placeTastes } from "./place-gain";
-import { type PlotEffect, readPlotEffect } from "./plot-effect";
+import { readPlotEffect } from "./plot-effect";
 import { BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
 import { useTurnKey } from "./turn-key";
@@ -81,6 +81,7 @@ export const BuildSheet = ({
   const option = options?.find((candidate) => candidate.category === wanted);
   const sending = sent !== undefined;
   const [turned, setTurned] = useState(0);
+  const [unfolded, setUnfolded] = useState(false);
   const rules = readPlaceRules(facts.store, realm.game_id);
   const turns = option !== undefined && !isNaturePlace(option.category);
   const facing = turns ? (sent?.facing ?? turned) : 0;
@@ -92,10 +93,13 @@ export const BuildSheet = ({
     () => getRealmInfo(safeInteger(realm.entity_id), facts.store, names.text),
     [realm.entity_id, facts, names],
   );
+  const category = option?.category;
   const effect = useMemo(
     () =>
-      option && readPlotEffect(facts.store, realm, { col: plot.col, row: plot.row, category: option.category }, tick),
-    [facts, realm, plot.col, plot.row, option?.category, tick],
+      category === undefined
+        ? undefined
+        : readPlotEffect(facts.store, realm, { col: plot.col, row: plot.row, category }, tick),
+    [facts, realm, plot.col, plot.row, category, tick],
   );
   useBuildingGhost(option && { type: option.category, plots: [plot], facing, effect: effect?.ghost });
 
@@ -141,24 +145,21 @@ export const BuildSheet = ({
       tiles={options.map((candidate) => buildTile(candidate, stockOf))}
       chosen={option && String(option.category)}
       plots={plotsHeld(facts.store, realm)}
-      onChoose={(key) => setPicked(Number(key) as BuildingType)}
+      onChoose={(key) => {
+        setPicked(Number(key) as BuildingType);
+        setUnfolded(false);
+      }}
       refusal={option && standing(option)}
       sending={sending}
-      here={effect && option && plotLines(effect, placeTastes(rules, option.category))}
+      here={effect && option && { figures: effect.ghost.figures, tastes: placeTastes(rules, option.category) }}
+      folded={!unfolded}
+      onUnfold={() => setUnfolded(true)}
       onTurn={turn}
       onBuild={() => option && void build(option)}
       onClose={onClose}
     />
   );
 };
-
-const plotLines = ({ makes, spotBps, ghost }: PlotEffect, tastes: PlotLines["tastes"]): PlotLines => ({
-  makes: makes && formatRate(makes.perSecond),
-  nearby: makes && makes.fromPlaces > 0 ? formatRate(makes.fromPlaces) : undefined,
-  helps: tastes && ghost.helped.length,
-  spotBps,
-  tastes,
-});
 
 const optionPrices = (option: BuildOption): Price[] =>
   option.cost.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount }));

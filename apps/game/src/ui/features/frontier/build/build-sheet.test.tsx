@@ -24,6 +24,7 @@ import {
   buildingOpensAtLevel,
   BuildingType,
   formatCharge,
+  formatPercent,
   formatRate,
   FRONTIER_BUILDING_TYPES,
   rankName,
@@ -411,6 +412,7 @@ describe("the build sheet", () => {
     const gainOf = (place: BuildingType) =>
       store.require("NatureRules", { game_id: 1 }).gains.find((gain) => gain.place === place)!;
     const pond = gainOf(BuildingType.Pond);
+    const gain = (sheet: ReturnType<typeof open>) => sheet.host.querySelector("[data-build-does]")?.textContent;
     const boost = (sheet: ReturnType<typeof open>) => sheet.host.querySelector("[data-build-here]")?.textContent;
     const pickIn = (sheet: ReturnType<typeof open>, category: BuildingType) =>
       act(() => sheet.card(buildingName(category, true)).click());
@@ -425,14 +427,15 @@ describe("the build sheet", () => {
     store.applyFacts([stand(12, 10, pond.building)] as never);
     const beside = open(store, realm);
     pickIn(beside, BuildingType.Pond);
-    expect(boost(beside)).toBe(words.places.gives(1));
+    expect(gain(beside)).toBe(formatPercent(pond.gain_bps / 10_000, { signed: true }));
+    expect(boost(beside)).toBeUndefined();
     beside.close();
 
     store.applyFacts([stand(12, 10, BuildingType.Pond)] as never);
     const watered = open(store, realm);
     pickIn(watered, pond.building);
     const farm = store.require("ResourceRule", { game_id: 1, resource_type: ResourcesIds.Wheat }).realm_rate;
-    expect(boost(watered)).toBe(words.places.nearby(formatRate((Number(farm) / 1e9) * (pond.gain_bps / 10_000))));
+    expect(gain(watered)).toBe(formatRate((Number(farm) / 1e9) * (1 + pond.gain_bps / 10_000)));
     watered.close();
   });
 

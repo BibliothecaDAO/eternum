@@ -43,6 +43,7 @@ const board = () => {
     isEntered: false,
     buildings: [],
     structureStage: 0,
+    game: { store: { get: () => undefined } },
     proceduralTerrain: { present: () => {}, writeVillage: () => {} },
     interactiveHexManager: {
       renderAllHexes: () => {},

@@ -749,11 +749,14 @@ const TURN = "Turn";
 const TURN_BUILDING = "Turn the building";
 const places = {
   nearby: (rate: string) => `${rate} from places near it`,
-  gives: (buildings: number) => `Helps ${formatCount(buildings, { one: "building", other: "buildings" })}`,
   givesNone: "No building near it to help",
   strength: "Strength now",
-  goodSpot: (percent: string) => `Good spot: ${percent}`,
-  badSpot: "Bad spot: nothing extra",
+  house: (beast: string) => `Put the ${beast} here`,
+  housing: "Moving…",
+  notHoused: "The pet could not move in",
+  freePets: "Beat beasts on the map to free pets",
+  pets: ({ taken, rooms }: { taken: number; rooms: number }) => `Pets: ${taken} of ${rooms}`,
+  allBuildings: "Buildings",
   likes: (names: readonly string[]) => `Likes: ${names.join(", ")}`,
   dislikes: (names: readonly string[]) => `Dislikes: ${names.join(", ")}`,
   castle: "Castle",

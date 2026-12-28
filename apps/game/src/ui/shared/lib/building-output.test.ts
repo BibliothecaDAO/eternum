@@ -1,4 +1,12 @@
-import { isPlace, placeLiking, placesAround, placesGain, type PlaceRules } from "@bibliothecadao/eternum";
+import {
+  collectionGain,
+  isPlace,
+  placeGrowth,
+  placeLiking,
+  placesAround,
+  placesGain,
+  type PlaceRules,
+} from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { getProducedResource, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
@@ -9,7 +17,12 @@ import { nonEmpty } from "@/testing/non-empty";
 import { buildingOutput } from "./building-output";
 
 const { structures, resources } = release.definition;
-const rules: PlaceRules = { ...structures.place_rules.Some, gains: structures.nature_rules.Some.gains };
+const rules: PlaceRules = {
+  ...structures.place_rules.Some,
+  gains: structures.nature_rules.Some.gains,
+  pets: structures.pet_rules.Some,
+};
+
 const realm = { game_id: 1, base: { category: 1 } } as Pick<NativeRows["Structure"], "game_id" | "base">;
 const store = {
   require: (model: string, key: { resource_type?: number }) => {
@@ -33,29 +46,57 @@ const listOf = <Item>(next: () => number, read: () => Item): Item[] => Array.fro
 
 it("gives each building the output the contract gives it, on the vectors both read", () => {
   const cases = readVectors(outputVectors, (next) => {
-    const [building, level] = [next(), next()];
+    const [building, level, collectionBps] = [next(), next(), next()];
     const around = listOf(next, () => ({ near: listOf(next, next), far: listOf(next, next) }));
-    return { building, level, around, rate: next() };
+    return { building, level, collectionBps, around, rate: next() };
   });
-  for (const { building, level, around, rate } of nonEmpty(cases)) {
+  for (const { building, level, collectionBps, around, rate } of nonEmpty(cases)) {
     const placeGains = around.map((places) => placesGain(rules, places));
-    expect(buildingOutput(store, realm, building, { level, placeGains }).total).toBe(rate / RESOURCE_PRECISION);
+    expect(buildingOutput(store, realm, building, { level, collectionBps, placeGains }).total).toBe(
+      rate / RESOURCE_PRECISION,
+    );
   }
 });
 
 it("gives each place its spot and each building its output on whole boards, as the contract does", () => {
   const boards = readVectors(boardVectors, (next) => ({
     radius: next() + 1,
-    plots: listOf(next, () => ({ category: next(), col: next(), row: next(), spot: next(), rate: next() })),
+    kinds: next(),
+    plots: listOf(next, () => ({
+      category: next(),
+      col: next(),
+      row: next(),
+      spot: next(),
+      fill: next(),
+      grown: next(),
+      rate: next(),
+    })),
   }));
-  for (const board of nonEmpty(boards))
-    for (const { spot, rate, ...plot } of nonEmpty(board.plots)) {
-      if (isPlace(rules, plot.category)) expect(Math.max(0, placeLiking(rules, board, plot))).toBe(spot);
+  for (const { radius, kinds, plots } of nonEmpty(boards)) {
+    const pets = plots.flatMap(({ col, row, fill }) =>
+      Array.from({ length: fill / rules.pets.pet_bps }, () => ({
+        id: 1n,
+        kind: 1,
+        looks: 0n,
+        strengthBps: rules.pets.pet_bps,
+        col,
+        row,
+      })),
+    );
+    const board = { radius, plots, pets };
+    const collectionBps = collectionGain(rules, (1n << BigInt(kinds)) - 1n);
+    for (const { spot, grown, rate, category, col, row } of nonEmpty(plots)) {
+      const plot = { category, col, row };
+      if (isPlace(rules, category)) {
+        expect(Math.max(0, placeLiking(rules, board, plot))).toBe(spot);
+        expect(placeGrowth(rules, board, plot)).toBe(grown);
+      }
       if (rate === 0) continue;
       expect(getProducedResource(plot.category)).toBeDefined();
       const placeGains = placesAround(rules, board, plot).map((around) => placesGain(rules, around));
-      expect(buildingOutput(store, realm, plot.category, { level: 0, placeGains }).total).toBe(
+      expect(buildingOutput(store, realm, plot.category, { level: 0, collectionBps, placeGains }).total).toBe(
         rate / RESOURCE_PRECISION,
       );
     }
+  }
 });

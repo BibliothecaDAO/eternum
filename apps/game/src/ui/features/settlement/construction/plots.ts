@@ -1,6 +1,6 @@
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
-import type { PreviewBuilding } from "@/hooks/store/use-build-mode-store";
+import type { PreviewBuilding } from "@/three/managers/building-ghost";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { buildableRadius } from "@bibliothecadao/eternum";

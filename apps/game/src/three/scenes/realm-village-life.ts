@@ -1,5 +1,8 @@
 import {
+  isSamePlot,
+  placeFill,
   placeLiking,
+  type PlaceFill,
   placesAround,
   placesGain,
   readPlaceRules,
@@ -35,14 +38,16 @@ export const readVillageLife = (
         paused,
         boost: placesAround(rules, board, plot).reduce((sum, around) => sum + placesGain(rules, around), 0),
         affinity: placeLiking(rules, board, plot),
-        fill: 0,
-        pets: [],
+        fill: fillShare(placeFill(rules, board, plot)),
+        pets: board.pets.filter((pet) => isSamePlot(pet, plot)).map(({ id, kind, looks }) => ({ id, kind, looks })),
         full: (storeHolds(category) ?? []).some((resource) => isStoreFull(stores, resource, now)),
       };
     }),
     cart: readRealmCart(store, realm, now) !== null,
   };
 };
+
+const fillShare = (fill: PlaceFill | undefined): number => (fill?.rooms ? fill.taken / fill.rooms : 0);
 
 const isOnPlot = ({ col, row }: HexPosition): boolean => col !== BUILDINGS_CENTER[0] || row !== BUILDINGS_CENTER[1];
 

@@ -82,7 +82,8 @@ const readResearchFacts = (
       rationStep: Number(board.ration_step) / RESOURCE_PRECISION,
       wheatPerTroop: Number(wheat.amount) / Number(recipe.simple_output),
       troopsPerMinute:
-        buildingOutput(store, realm, BuildingType.ResourceKnightT1, { level: 0, placeGains: [] }).base * 60,
+        buildingOutput(store, realm, BuildingType.ResourceKnightT1, { level: 0, collectionBps: 0, placeGains: [] })
+          .base * 60,
       staminaBar: store.require("SliceRules", { game_id: realm.game_id }).troop_stamina_config.stamina_knight_max,
       doctrineStepBps: rules.doctrine_step_bps,
       homecomingStepBps: rules.homecoming_step_bps,

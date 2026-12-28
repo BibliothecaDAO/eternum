@@ -3,8 +3,8 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import type { WordsFace } from "@/three/world-words";
 import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
-import type { GhostEffect } from "@/hooks/store/use-build-mode-store";
-import { formatRate, type ResourcesIds } from "@bibliothecadao/types";
+import type { GhostEffect } from "@/three/managers/building-ghost";
+import type { ResourcesIds } from "@bibliothecadao/types";
 
 type HoveredBuilding =
   | {
@@ -77,11 +77,11 @@ export const ghostFace =
       attributes: { "data-label-type": "ghost" },
       body: [
         row(
-          figures.map(({ resource, perSecond }) =>
+          figures.map(({ resource, perSecond, said }) =>
             row(
               [
                 image(iconUrl(resourceMeaning(resource)), ICON),
-                text(formatRate(perSecond), look.type.strong, perSecond < 0 ? look.tone.bad : look.tone.good),
+                text(said, look.type.strong, perSecond < 0 ? look.tone.bad : look.tone.good),
               ],
               { gap: 4, align: "center" },
             ),

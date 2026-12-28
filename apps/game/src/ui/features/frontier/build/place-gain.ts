@@ -7,11 +7,18 @@ import {
   FRONTIER_BUILDING_TYPES,
   getProducedResource,
 } from "@bibliothecadao/types";
+import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "../../../design-system/kit/words";
+import { buildingIcon } from "./building-names";
+
+export interface Taste {
+  name: string;
+  icon?: IconMeaning;
+}
 
 export interface PlaceTastes {
-  likes: string[];
-  dislikes: string[];
+  likes: Taste[];
+  dislikes: Taste[];
 }
 
 const producerCount = FRONTIER_BUILDING_TYPES.filter((category) => getProducedResource(category) !== undefined).length;
@@ -37,12 +44,12 @@ export const placeTastes = (rules: PlaceRules, place: BuildingType): PlaceTastes
   const named = (liked: boolean) =>
     rules.likings
       .filter((row) => row.place === place && row.liked === liked)
-      .map((row) => neighbourName(row.neighbour));
+      .map((row) => neighbourTaste(row.neighbour));
   return { likes: named(true), dislikes: named(false) };
 };
 
-const neighbourName = (neighbour: number): string => {
-  if (neighbour === neighbours.CASTLE_NEIGHBOUR) return words.places.castle;
-  if (neighbour === neighbours.EDGE_NEIGHBOUR) return words.places.outerWall;
-  return buildingName(neighbour, true);
+const neighbourTaste = (neighbour: number): Taste => {
+  if (neighbour === neighbours.CASTLE_NEIGHBOUR) return { name: words.places.castle, icon: "realm" };
+  if (neighbour === neighbours.EDGE_NEIGHBOUR) return { name: words.places.outerWall };
+  return { name: buildingName(neighbour, true), icon: buildingIcon(neighbour) };
 };

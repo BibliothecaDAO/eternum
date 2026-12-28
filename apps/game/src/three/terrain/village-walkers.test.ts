@@ -1,3 +1,4 @@
+import { nonEmpty } from "@/testing/non-empty";
 import { BUILDINGS_CENTER, BuildingType } from "@bibliothecadao/types";
 import { Mesh, Scene } from "three";
 import { expect, it } from "vitest";
@@ -78,10 +79,11 @@ it("walks paved lanes between the gate, Castle and working doors, stops, then de
       const waiting = townLife.walkers.filter((walker) => walker.wait > 0);
       townLife.step(1);
       for (const walker of waiting) if (walker.wait <= 0) departures++;
-      for (const { path, wait, distance } of townLife.walkers) {
+      for (const { path, wait, distance } of nonEmpty(townLife.walkers)) {
         if (wait <= 0) continue;
         expect(distance).toBe(path.length - 1);
-        for (let i = 1; i < path.length; i++) expect(path[i - 1]!.links.includes(path[i]!)).toBe(true);
+        const broken = path.filter((corner, i) => i > 0 && !path[i - 1]!.links.includes(corner));
+        expect(broken).toEqual([]);
         const { x, z } = path.at(-1)!;
         stops.add(key(x, z));
       }

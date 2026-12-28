@@ -14,13 +14,33 @@ export interface StandingPlot extends HexPosition {
   category: BuildingType;
 }
 
+export interface HousedPet extends HexPosition {
+  id: bigint;
+  kind: number;
+  looks: bigint;
+  strengthBps: number;
+}
+
 export interface RealmBoard {
   radius: number;
   plots: readonly StandingPlot[];
+  pets: readonly HousedPet[];
+}
+
+export interface PetMove {
+  id: bigint;
+  kind: number;
+  pasture: HexPosition;
+}
+
+export interface PlaceFill {
+  taken: number;
+  rooms: number;
 }
 
 export interface PlaceRules extends Omit<NativeRows["PlaceRules"], "game_id"> {
   gains: NativeRows["NatureRules"]["gains"];
+  pets: Omit<NativeRows["PetRules"], "game_id">;
 }
 
 export interface PlacesAround {
@@ -33,7 +53,10 @@ export interface PlotEdge extends HexPosition {
 }
 
 const WHOLE_BPS = 10_000;
-const BESIDE_ONLY = { far_bps: 0, copy_bps: 0, likings: [] };
+const PET_LAYERS = 3;
+const BASILISK = 16;
+const BESIDE_ONLY = { far_bps: 0, copy_bps: 0, joined_bps: 0, rooms: 0, growing: [], likings: [] };
+const NO_PETS = { chance_bps: 0, kind_bps: 0, family_bps: 0, pet_bps: 0, better_bps: 0 };
 const CASTLE_PLOT: HexPosition = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
 
 export const isSamePlot = (one: HexPosition, other: HexPosition): boolean =>
@@ -42,6 +65,7 @@ export const isSamePlot = (one: HexPosition, other: HexPosition): boolean =>
 export const readPlaceRules = (store: Pick<NativeFactStore, "get" | "require">, gameId: number): PlaceRules => ({
   ...(store.get("PlaceRules", { game_id: gameId }) ?? BESIDE_ONLY),
   gains: store.require("NatureRules", { game_id: gameId }).gains,
+  pets: store.get("PetRules", { game_id: gameId }) ?? NO_PETS,
 });
 
 export const readRealmBoard = (
@@ -53,7 +77,34 @@ export const readRealmBoard = (
     .filter(({ structure_id }) => structure_id === realm.entity_id)
     .map(({ inner_col, inner_row, category }) => ({ col: inner_col, row: inner_row, category }))
     .filter((plot) => !isSamePlot(plot, CASTLE_PLOT)),
+  pets: [...store.inGame("Pet", realm.game_id)]
+    .filter(({ home_id, inner_col }) => home_id === realm.entity_id && inner_col !== 0)
+    .map(({ pet_id, kind, looks, strength_bps, inner_col, inner_row }) => ({
+      id: pet_id,
+      kind,
+      looks,
+      strengthBps: strength_bps,
+      col: inner_col,
+      row: inner_row,
+    })),
 });
+
+const wasFreed = (freed: bigint, kind: number): boolean => ((freed >> BigInt(kind - 1)) & 1n) === 1n;
+
+export const collectionGain = ({ pets }: Pick<PlaceRules, "pets">, freed: bigint): number => {
+  const kinds = Array.from({ length: BASILISK }, (_, index) => index + 1).filter((kind) => wasFreed(freed, kind));
+  const families = Array.from({ length: (BASILISK - 1) / PET_LAYERS }, (_, family) =>
+    Array.from({ length: PET_LAYERS }, (_, layer) => family * PET_LAYERS + layer + 1),
+  );
+  const whole = families.filter((family) => family.every((kind) => wasFreed(freed, kind)));
+  return kinds.length * pets.kind_bps + whole.length * pets.family_bps;
+};
+
+export const readCollectionGain = (
+  store: Pick<NativeFactStore, "get" | "require">,
+  { game_id, entity_id }: Pick<NativeRows["Structure"], "game_id" | "entity_id">,
+): number =>
+  collectionGain(readPlaceRules(store, game_id), store.get("PetsFreed", { game_id, entity_id })?.kinds ?? 0n);
 
 export const raisedOn = (board: RealmBoard, raised: StandingPlot): RealmBoard => ({
   ...board,
@@ -92,12 +143,60 @@ export const plotEdges = (rules: PlaceRules, board: RealmBoard, plot: StandingPl
 const gainOf = ({ gains }: PlaceRules, place: BuildingType, building: BuildingType): number =>
   gains.find((gain) => gain.place === place && gain.building === building)?.gain_bps ?? 0;
 
+const joinedTo = ({ growing }: PlaceRules, { plots }: RealmBoard, place: StandingPlot): StandingPlot[] => {
+  const joined = [place];
+  if (!growing.includes(place.category)) return joined;
+  for (const from of joined)
+    joined.push(
+      ...plots.filter(
+        (plot) =>
+          plot.category === place.category &&
+          getHexDistance(from, plot) === 1 &&
+          !joined.some((counted) => isSamePlot(counted, plot)),
+      ),
+    );
+  return joined;
+};
+
+const petsIn = ({ pets }: RealmBoard, tiles: readonly StandingPlot[]): HousedPet[] =>
+  pets.filter((pet) => tiles.some((tile) => isSamePlot(tile, pet)));
+
+export const placeGrowth = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): number => {
+  const tiles = joinedTo(rules, board, place);
+  const housed = petsIn(board, tiles).reduce((sum, pet) => sum + pet.strengthBps, 0);
+  return Math.floor(housed / tiles.length) + (tiles.length - 1) * rules.joined_bps;
+};
+
+export const placeFill = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): PlaceFill | undefined => {
+  if (place.category !== nativeResearchConstants.PASTURE) return undefined;
+  const tiles = joinedTo(rules, board, place);
+  return { taken: petsIn(board, tiles).length, rooms: tiles.length * rules.rooms };
+};
+
+export const petToHouse = (
+  store: Pick<NativeFactStore, "inGame">,
+  { game_id, entity_id }: Pick<NativeRows["Structure"], "game_id" | "entity_id">,
+  rules: PlaceRules,
+  board: RealmBoard,
+  place: StandingPlot,
+): PetMove | undefined => {
+  if (place.category !== nativeResearchConstants.PASTURE) return undefined;
+  const free = joinedTo(rules, board, place).find((tile) => petsIn(board, [tile]).length < rules.rooms);
+  const [best] = [...store.inGame("Pet", game_id)]
+    .filter(({ home_id, inner_col }) => home_id === entity_id && inner_col === 0)
+    .toSorted((one, other) => other.strength_bps - one.strength_bps);
+  return free && best && { id: best.pet_id, kind: best.kind, pasture: { col: free.col, row: free.row } };
+};
+
 export const strengthNow = (
   rules: PlaceRules,
   board: RealmBoard,
   place: StandingPlot,
   building: BuildingType,
-): number => gainOf(rules, place.category, building) + Math.max(0, placeLiking(rules, board, place));
+): number =>
+  gainOf(rules, place.category, building) +
+  Math.max(0, placeLiking(rules, board, place)) +
+  placeGrowth(rules, board, place);
 
 export const placesAround = (rules: PlaceRules, board: RealmBoard, building: StandingPlot): PlacesAround[] =>
   rules.gains

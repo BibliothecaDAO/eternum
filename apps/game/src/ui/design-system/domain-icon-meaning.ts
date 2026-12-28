@@ -70,6 +70,7 @@ const storyMeanings = {
   BuildingPaymentStory: "build",
   ExplorationReward: "explore",
   SpireDiscovered: "spire",
+  PetFreed: "prize",
   SitePayout: "flag",
   BlitzFinalized: "victory",
   ExplorerCreateStory: "deploy",

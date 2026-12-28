@@ -2,7 +2,7 @@ import { type TerrainSurface } from "@/three/terrain/terrain-surface";
 import { hexGeometryDebugger } from "@/three/utils/hex-geometry-debug";
 import { HexGeometryPool } from "@/three/utils/hex-geometry-pool";
 import { ActionHighlightDescriptor, ActionType } from "@bibliothecadao/eternum";
-import type { GhostEffect } from "@/hooks/store/use-build-mode-store";
+import type { GhostEffect } from "@/three/managers/building-ghost";
 import type { HexPosition } from "@bibliothecadao/types";
 import gsap from "gsap";
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, Scene, Vector3 } from "three";
