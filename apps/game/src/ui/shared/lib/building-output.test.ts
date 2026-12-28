@@ -17,7 +17,7 @@ import { nonEmpty } from "@/testing/non-empty";
 import { buildingOutput } from "./building-output";
 
 const { structures, resources } = release.definition;
-const PET_BPS = structures.pet_rules.Some.pet_bps;
+const PET_BPS = structures.pet_rules.Some.kind_strengths_bps[0]!;
 const rules: PlaceRules = {
   ...structures.place_rules.Some,
   gains: structures.nature_rules.Some.gains,
