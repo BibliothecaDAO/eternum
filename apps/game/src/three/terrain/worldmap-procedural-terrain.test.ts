@@ -18,6 +18,30 @@ vi.mock("./terrain-prop-asset-cache", () => ({
 describe("WorldmapProceduralTerrain", () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it("reveals Surface hexes only while an army is selected and keeps the Deep grid", () => {
+    const rest = vi.spyOn(ProceduralTerrain.prototype, "setGridAtRest");
+    const focus = vi.spyOn(ProceduralTerrain.prototype, "setGridFocus");
+    const terrain = new WorldmapProceduralTerrain();
+    const cursor = { x: 8, z: 3 };
+    const army = { x: 4, z: 1 };
+    terrain.setGridFocus(cursor, null);
+    terrain.setGridFocus(cursor, army);
+    terrain.setGridFocus(cursor, null);
+    terrain.setSurfacePresentation("ethereal");
+    terrain.setGridFocus(cursor, null);
+    terrain.setSurfacePresentation("world");
+    terrain.setGridFocus(cursor, null);
+    expect(rest.mock.calls).toEqual([[0], [1], [0]]);
+    expect(focus.mock.calls).toEqual([
+      [null, null],
+      [cursor, army],
+      [null, null],
+      [cursor, null],
+      [null, null],
+    ]);
+    terrain.dispose();
+  });
+
   it("partitions signed coordinates relative to the visual origin with exact one-ring halos", () => {
     const requests = buildWorldmapTerrainPageRequests({
       cells: [worldCell(-1, 0, BiomeType.Grassland), worldCell(0, 0, BiomeType.Taiga), worldCell(1, 0, "Outline")],
