@@ -91,7 +91,7 @@ it("sends the pet under the pointer only for the owner and looks toward offered 
   useUIStore.getState().setSelectedBuildingHex(null);
   const own = realmView([SHOWN_REALM], 81n);
   await own.onHexagonClick(OPEN_PLOT);
-  expect(press).toHaveBeenCalledExactlyOnceWith(81n);
-  expect(own.walkers.pets.refused).toHaveBeenCalledExactlyOnceWith(OPEN_PLOT);
+  expect(press.mock.calls).toEqual([[81n]]);
+  expect(own.walkers.pets.refused.mock.calls).toEqual([[OPEN_PLOT]]);
   expect(useUIStore.getState().selectedBuildingHex).toBeNull();
 });

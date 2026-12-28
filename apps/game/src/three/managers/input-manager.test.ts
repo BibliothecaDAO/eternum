@@ -573,7 +573,7 @@ describe("InputManager touch", () => {
  * The world map as a player drives it: its MapControls with the game's damping, its wheel zoom easing the distance,
  * both stepped once per animation frame as the renderer does.
  */
-function createWorldMap() {
+function createWorldMap(scene: SceneName = SceneName.WorldMap) {
   const camera = new THREE.PerspectiveCamera(resolveWorldmapCameraFieldOfViewDegrees(), 1440 / 900, 0.1, 200);
   const surface = document.createElement("div");
   Object.defineProperty(surface, "clientWidth", { value: 1440 });
@@ -599,8 +599,8 @@ function createWorldMap() {
   let zoomCursor: THREE.Vector2 | null = null;
 
   const manager = new InputManager(
-    SceneName.WorldMap,
-    { getCurrentScene: () => SceneName.WorldMap } as unknown as SceneManager,
+    scene,
+    { getCurrentScene: () => scene } as unknown as SceneManager,
     new THREE.Raycaster(),
     new THREE.Vector2(),
     camera,
@@ -747,4 +747,17 @@ describe("InputManager on the world map's damped, easing camera", () => {
     expect(map.clicked).not.toHaveBeenCalled();
     map.destroy();
   });
+});
+
+it("suppresses the release after a Realm pan, then accepts a fresh tap at that point", () => {
+  const realm = createWorldMap(SceneName.Hexception);
+  const before = realm.camera.position.clone();
+  realm.drag(520, 440, 140, 60);
+  realm.frames(30);
+  expect(realm.camera.position.distanceTo(before)).toBeGreaterThan(1);
+  expect(realm.clicked).not.toHaveBeenCalled();
+  realm.press(660, 500);
+  realm.release(660, 500);
+  expect(realm.clicked).toHaveBeenCalledTimes(1);
+  realm.destroy();
 });

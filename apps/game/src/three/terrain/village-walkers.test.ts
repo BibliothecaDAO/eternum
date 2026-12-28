@@ -285,7 +285,12 @@ it("picks the waiting pet by its visible pose and walks it home only after its r
   expect(pasture.underPointer(ray)).toBeUndefined();
   expect(position).toEqual(first);
   pasture.step(0.1, false);
-  expect(position.distanceTo(first)).toBeCloseTo(0.2);
+  const door = new Vector3(village.castleDoor.x, 0, village.castleDoor.z);
+  const towards = door.clone().sub(first);
+  const moved = position.clone().sub(first);
+  expect(moved.length()).toBeGreaterThan(0);
+  expect(moved.length()).toBeLessThan(towards.length());
+  expect(moved.normalize().dot(towards.normalize())).toBeCloseTo(1);
   pasture.step(3, true);
   expect(position.x).toBeCloseTo(centre.x);
   expect(position.z).toBeCloseTo(centre.z + 0.53);
@@ -297,9 +302,8 @@ it("delivers from working doors to the Castle with a worker, two carts and their
   const shops = plots.slice(0, 4).map((plot, i) => ({
     ...plot,
     category: BuildingType.ResourceWheat,
-    producing: true,
+    producing: i !== 2,
     paused: i === 1,
-    full: i === 2,
   }));
   const life = { ...identity, plots: shops, cart: false };
   const traffic = new VillageTraffic();

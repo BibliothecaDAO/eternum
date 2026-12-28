@@ -97,20 +97,20 @@ function figure(index: number, seated: boolean, life: VillageLife, gear?: KitPar
 
 function timberWorker(index: number, life: VillageLife) {
   const worker = figure(index, false, life, [
-    piece(new ConeGeometry(0.085, 0.07, 5), "#cc6331", 0, 0.313),
-    piece(new BoxGeometry(0.12, 0.1, 0.48).rotateX(-0.15), "#95532b", -0.09, 0.235),
-    piece(new BoxGeometry(0.115, 0.09, 0.012).rotateX(-0.15), "#ffce87", -0.09, 0.27, 0.24),
-    piece(new BoxGeometry(0.13, 0.11, 0.035).rotateX(-0.15), "#523129", -0.09, 0.25, 0.12),
+    piece(new ConeGeometry(0.081, 0.055, 5), "#ebc353", 0, 0.32),
+    piece(new BoxGeometry(0.024, 0.21, 0.024), "#734124", 0.095, 0.22, 0.03),
+    piece(new BoxGeometry(0.1, 0.052, 0.055), "#435365", 0.095, 0.315, 0.03),
   ])
-    .rotateY(0.65)
-    .translate(-0.33, 0, 0.06);
-  const stack = combineParts([
-    piece(new CircleGeometry(0.48, 12).rotateX(-Math.PI / 2).scale(1, 1, 0.68), "#8c733f", 0, 0.004),
-    ...[-1, 0, 1].map((offset) =>
-      piece(new BoxGeometry(0.43, 0.12, 0.09), offset === 0 ? "#ae5c28" : "#cc813d", 0.065, 0.07, 0.1 * offset),
-    ),
-    ...[-1, 1].map((side) => piece(new BoxGeometry(0.035, 0.13, 0.3), "#5d3523", 0.065 + side * 0.14, 0.07, 0)),
-  ]);
+    .scale(1.15, 1.15, 1.15)
+    .translate(-0.3, 0, 0.08);
+  const logs: KitPart[] = [];
+  for (const z of [-0.16, 0, 0.16]) {
+    logs.push(
+      piece(new CylinderGeometry(0.06, 0.067, 0.48, 7).rotateZ(Math.PI / 2), "#e4b477", 0.13, 0.07, z),
+      piece(new CircleGeometry(0.055, 7).rotateY(-Math.PI / 2), "#ffe6af", -0.111, 0.07, z),
+    );
+  }
+  const stack = combineParts(logs).rotateY(0.23);
   return joinParts(worker, stack);
 }
 

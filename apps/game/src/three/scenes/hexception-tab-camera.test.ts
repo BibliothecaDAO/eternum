@@ -192,3 +192,31 @@ it("leaves the camera on the castle when the player taps a plot at the board's e
 
   expect(poseOf(view.scene)).toEqual(entered);
 });
+
+it("returns a panned Realm to the Castle on re-entry and leaves turning off", async () => {
+  view = realmView();
+  await enterFromMap(view);
+  const scene = view.scene;
+  expect(scene.controls.enablePan).toBe(true);
+  expect(scene.controls.enableRotate).toBe(false);
+  const start = poseOf(scene);
+  scene.controls.target.x += 1;
+  scene.camera.position.x += 1;
+  await enterFromMap(view);
+  expect(poseOf(scene)).toEqual(start);
+});
+
+it("reserves a drag from the ghost for placing, leaving the rest of the board free to pan", async () => {
+  view = realmView();
+  await enterFromMap(view);
+  const scene = view.scene;
+  const ghost = { col: BUILDINGS_CENTER[0] - 1, row: BUILDINGS_CENTER[1] };
+  scene.pinnedPlots = [ghost];
+  scene.isFreePlot = () => true;
+  scene.onHexagonPress({ ...ghost, col: ghost.col + 2 });
+  expect(scene.controls.enablePan).toBe(true);
+  scene.onHexagonPress(ghost);
+  expect(scene.controls.enablePan).toBe(false);
+  scene.endTouchNavigation();
+  expect(scene.controls.enablePan).toBe(true);
+});

@@ -169,7 +169,7 @@ import {
 } from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { SceneName } from "../types";
-import { localCameraMaxDistance } from "./local-camera-reach";
+import { holdRealmPan, localCameraMaxDistance } from "./local-camera-reach";
 import { SelectedHexManager } from "../managers/selected-hex-manager";
 import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
@@ -363,8 +363,24 @@ export default class HexceptionScene extends HexagonScene {
   private shownRealmBuildingsScoped = true;
   private readonly localZoomPersistDebounceMs = 500;
   private localZoomPersistTimeout: ReturnType<typeof setTimeout> | null = null;
+  private readonly previousTarget = new Vector3();
+  private readonly releaseMouseDrag = () => this.releasePlotDrag();
+  private releasePlotDrag() {
+    if (this.dragFrom === null) return;
+    this.dragFrom = null;
+    this.controls.enablePan = true;
+  }
+
   private readonly handleLocalZoomControlsChange = () => {
     if (this.sceneManager.getCurrentScene() !== SceneName.Hexception) return;
+    if (this.isEntered && !this.cameraOwnedByFlight && !this.isCameraTransitionInProgress()) {
+      holdRealmPan(
+        this.camera.position,
+        this.controls.target,
+        this.previousTarget,
+        buildableRadius(this.structureStage),
+      );
+    }
     // A wheel zooms through the controls alone: the fog and far plane follow it here, as a pinch's do.
     this.syncDistanceVisuals();
     // Programmatic camera transitions (scene entry, camera-view resets) must
@@ -483,6 +499,7 @@ export default class HexceptionScene extends HexagonScene {
 
     // Persist the player's interactive zoom once it settles (debounced).
     this.controls.addEventListener("change", this.handleLocalZoomControlsChange);
+    this.controls.addEventListener("end", this.releaseMouseDrag);
 
     // Apply zoom-preference changes coming from the settings UI while this scene is active.
     this.storeUnsubscribes.push(
@@ -802,7 +819,13 @@ export default class HexceptionScene extends HexagonScene {
 
     // The castle's level sets how far the camera may pull back: every plot it reaches fits on the screen.
     this.updateCastleLevel();
-    this.controls.enablePan = false;
+    this.controls.enablePan = true;
+    this.controls.enableRotate = false;
+    if (this.controls.enableDamping) {
+      this.controls.enableDamping = false;
+      this.controls.update();
+      this.controls.enableDamping = true;
+    }
     this.controls.enableZoom = true;
     this.controls.zoomToCursor = false;
 
@@ -825,6 +848,7 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   onSwitchOff(_nextSceneName?: SceneName) {
+    this.releasePlotDrag();
     this.isEntered = false;
     this.state.setSelectedBuildingHex(null);
     // Capture a zoom still waiting on its debounce so quick scene switches keep it.
@@ -846,6 +870,7 @@ export default class HexceptionScene extends HexagonScene {
     this.words.dispose();
 
     this.controls.removeEventListener("change", this.handleLocalZoomControlsChange);
+    this.controls.removeEventListener("end", this.releaseMouseDrag);
     this.cancelPendingLocalZoomPersist();
 
     // Clean up building update subscription
@@ -906,9 +931,14 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   protected onHexagonPress(hexCoords: HexPosition | null): void {
-    const choosing = useUIStore.getState().previewBuilding !== null;
-    this.dragFrom = choosing && hexCoords && this.isFreePlot(hexCoords) ? hexCoords : null;
+    const placing = hexCoords && this.pinnedPlots.some((plot) => isSamePlot(plot, hexCoords));
+    this.dragFrom = placing && this.isFreePlot(hexCoords) ? hexCoords : null;
+    this.controls.enablePan = this.dragFrom === null;
     this.dragging = false;
+  }
+
+  protected override endTouchNavigation(): void {
+    this.releasePlotDrag();
   }
 
   protected onHexagonDrag(hexCoords: HexPosition): void {
