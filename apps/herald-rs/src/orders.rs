@@ -23,6 +23,8 @@ const ORDERS: u64 = 100;
 const CAUGHT_BY_RULE: [u64; 5] = [905, 1206, 1275, 2651, 3864];
 const CAUGHT_WITH_JUMPS: [u64; 6] = [1038, 2724, 2803, 3005, 3498, 3541];
 const STEPS: usize = 30;
+const BLOCKS_BEHIND: usize = 60;
+const PLAYS_A_BLOCK: usize = 45;
 const WORKERS: usize = 4;
 const GAME: u32 = 1;
 const SPACING: u64 = 100;
@@ -86,6 +88,7 @@ struct Write {
 
 struct Play {
     hash: String,
+    block: u64,
     writes: Vec<Write>,
 }
 
@@ -126,6 +129,10 @@ paths! {
     camps_cleared: "camps cleared with their structure and guard",
     stories: "stories told to a player who may see them",
     before_founding: "plays of a new Realm heard while its founding is not",
+    forgotten: "a forgetful node: waiting plays it never put in a block",
+    heard_while_asking: "a forgetful node: plays heard while its open block was asked for",
+    old_answers: "a forgetful node: a block already worked, given as the open one",
+    answers_ahead: "a forgetful node: an open block beyond the next one",
 }
 
 #[derive(Clone, Copy)]
@@ -141,6 +148,7 @@ struct Land {
     rows: BTreeMap<Name, Map<String, Value>>,
     places: BTreeMap<u64, (u64, u64)>,
     armies: BTreeMap<u64, Army>,
+    players: BTreeMap<u64, u64>,
     armies_made: u64,
     stories: u64,
     newest_home: u64,
@@ -481,6 +489,7 @@ impl Author<'_> {
 
     fn enter(&mut self) {
         let (owner, player) = (self.dice.pick(&ACCOUNTS), self.dice.pick(&ACCOUNTS));
+        let player = *self.land.players.entry(owner).or_insert(player);
         if self.row("PlayerEntry", &[owner]).is_none() {
             self.set("PlayerEntry", &[owner], json!({ "player": player }));
         }
@@ -653,7 +662,7 @@ fn receipt(registry: &Registry, play: &Play) -> Value {
         .iter()
         .map(|event| json!({ "from_address": registry.world.hex(), "keys": hex(&event.keys), "data": hex(&event.data), "event_index": event.index }))
         .collect();
-    json!({ "transaction_hash": play.hash, "finality_status": "PRE_CONFIRMED", "execution_status": "SUCCEEDED", "events": events })
+    json!({ "transaction_hash": play.hash, "block_number": play.block, "finality_status": "PRE_CONFIRMED", "execution_status": "SUCCEEDED", "events": events })
 }
 
 #[derive(Clone)]
@@ -680,24 +689,37 @@ struct Node {
     open: Mined,
     wire: VecDeque<Rc<Play>>,
     history: Vec<Rc<Play>>,
+    taken: u64,
 }
 
 impl Node {
     fn new() -> Node {
         let open = Mined { number: FIRST_BLOCK + 1, timestamp: START + 1, plays: Vec::new() };
-        Node { closed: VecDeque::new(), open, wire: VecDeque::new(), history: Vec::new() }
+        Node { closed: VecDeque::new(), open, wire: VecDeque::new(), history: Vec::new(), taken: 0 }
     }
 
     fn take(&mut self, play: Rc<Play>) {
         self.open.plays.push(play.clone());
         self.wire.push_back(play.clone());
         self.history.push(play);
+        self.taken += 1;
+    }
+
+    fn forget_the_open_block(&mut self) -> Vec<Rc<Play>> {
+        self.history.truncate(self.history.len() - self.open.plays.len());
+        std::mem::take(&mut self.open.plays)
     }
 
     fn close_block(&mut self) {
         let next = Mined { number: self.open.number + 1, timestamp: self.open.timestamp + 1, plays: Vec::new() };
         self.closed.push_back(std::mem::replace(&mut self.open, next));
     }
+}
+
+#[derive(Clone, Copy)]
+struct Walk {
+    jumps: bool,
+    forgets: bool,
 }
 
 type Rows = BTreeMap<(String, String), String>;
@@ -782,7 +804,10 @@ struct Order<'a> {
     table: &'a Table,
     follower: Follower,
     node: Node,
+    forgets: bool,
+    worked: Option<Mined>,
     land: Land,
+    land_before_the_open_block: Land,
     dice: Dice,
     watchers: Vec<Watcher>,
     seen: HashSet<String>,
@@ -790,6 +815,7 @@ struct Order<'a> {
     trace: Vec<String>,
     paths: Paths,
     late: BTreeSet<&'static str>,
+    forgotten: Vec<Rc<Play>>,
 }
 
 fn fresh_rows(shared: &Shared, selection: &Selection) -> Result<Rows, String> {
@@ -843,7 +869,7 @@ fn unlike(has: &Rows, fresh: &Rows) -> Option<String> {
 }
 
 impl Order<'_> {
-    fn new(table: &Table, seed: u64, jumps: bool) -> Order<'_> {
+    fn new(table: &Table, seed: u64, walk: Walk) -> Order<'_> {
         *table.shared.hub.lock() = Hub::default();
         table.shared.publish(&table.opening);
         let follower = Follower {
@@ -854,11 +880,15 @@ impl Order<'_> {
             checkpoints: Arc::new(Mutex::new(Checkpoints::new(table.checkpoints.clone(), 0))),
             window_timestamp: Default::default(),
         };
+        let land = Land { jumps: walk.jumps, ..table.land.clone() };
         Order {
             table,
             follower,
             node: Node::new(),
-            land: Land { jumps, ..table.land.clone() },
+            forgets: walk.forgets,
+            worked: None,
+            land_before_the_open_block: land.clone(),
+            land,
             dice: Dice(seed),
             watchers: watchers(),
             seen: HashSet::new(),
@@ -866,6 +896,7 @@ impl Order<'_> {
             trace: Vec::new(),
             paths: Paths::default(),
             late: BTreeSet::new(),
+            forgotten: Vec::new(),
         }
     }
 
@@ -879,8 +910,8 @@ impl Order<'_> {
         for _ in 0..=author.dice.below(3) {
             author.act();
         }
-        let hash = Felt::from_u64(0x1000 + self.node.history.len() as u64).hex();
-        let play = Rc::new(Play { hash, writes: author.writes });
+        let hash = Felt::from_u64(0x1000 + self.node.taken).hex();
+        let play = Rc::new(Play { hash, block: self.node.open.number, writes: author.writes });
         self.trace.push(format!("play {} writes {:?}", play.hash, play.writes));
         let founds = play.writes.iter().any(|write| write.name.0 == "HomeAspect");
         self.node.take(play);
@@ -893,7 +924,8 @@ impl Order<'_> {
         let Some(play) = self.node.wire.pop_front() else { return false };
         self.trace.push(format!("hear {}", play.hash));
         self.count_heard_too_early(&play);
-        match self.seen.insert(play.hash.clone()) {
+        let closed = play.block <= self.follower.world.lock().confirmed_block;
+        match !closed && self.seen.insert(play.hash.clone()) {
             true => self.due.push((play.clone(), None)),
             false => self.paths.late_receipts += 1,
         }
@@ -925,9 +957,31 @@ impl Order<'_> {
         }
     }
 
+    fn close_block(&mut self) {
+        self.node.close_block();
+        self.land_before_the_open_block = self.land.clone();
+    }
+
+    fn forget_the_open_block(&mut self) {
+        let forgotten = self.node.forget_the_open_block();
+        self.trace.push(format!("the node forgets its open block of {}", forgotten.len()));
+        self.paths.forgotten += forgotten.iter().filter(|play| self.seen.contains(&play.hash)).count() as u64;
+        self.forgotten.extend(forgotten);
+        if self.dice.one_in(2) {
+            self.lose_the_connection();
+        }
+        let players = std::mem::take(&mut self.land.players);
+        self.land = Land { players, ..self.land_before_the_open_block.clone() };
+        self.land.day = self.today();
+    }
+
+    fn today(&self) -> u64 {
+        if self.land.releases > 0 { 0 } else { day_at(&self.table.opening, self.node.open.timestamp) }
+    }
+
     fn turn_the_day(&mut self) {
         self.node.open.timestamp += LONGEST_DAY;
-        self.land.day = if self.land.releases > 0 { 0 } else { day_at(&self.table.opening, self.node.open.timestamp) };
+        self.land.day = self.today();
         self.trace.push(format!("day {} at {}", self.land.day, self.node.open.timestamp));
         self.paths.turns += 1;
     }
@@ -937,8 +991,7 @@ impl Order<'_> {
         self.follower.tell_clock(self.node.open.number, self.node.open.timestamp as i64);
     }
 
-    fn work_blocks(&mut self) -> Option<Mined> {
-        let blocks = self.dice.below(self.node.closed.len() as u64 + 1) as usize;
+    fn work_blocks(&mut self, blocks: usize) -> Option<Mined> {
         let mined: Vec<Mined> = self.node.closed.drain(..blocks).collect();
         let last = mined.last()?.clone();
         self.trace.push(format!("work blocks {} to {}", mined[0].number, last.number));
@@ -953,7 +1006,19 @@ impl Order<'_> {
         let mut closing = DayClosing::new(self.follower.window_timestamp.lock().unwrap_or(START as i64));
         let applied = self.follower.apply_window(&ingestion, &window, &mut closing).expect("the blocks apply");
         self.follower.commit_window(&window, applied, Vec::new(), last.timestamp);
+        self.worked = Some(last.clone());
         Some(last)
+    }
+
+    fn answer_about_the_open_block(&mut self) -> Mined {
+        if self.forgets
+            && self.dice.one_in(4)
+            && let Some(worked) = &self.worked
+        {
+            self.paths.old_answers += 1;
+            return worked.clone();
+        }
+        self.node.open.clone()
     }
 
     fn count_confirmed(&mut self, mined: &[Mined]) {
@@ -970,12 +1035,29 @@ impl Order<'_> {
         self.paths.blocks_together += u64::from(mined.len() > 1);
     }
 
-    fn read_the_open_block(&mut self) {
-        if !self.node.closed.is_empty() {
-            return;
+    fn read_the_open_block(&mut self) -> Result<(), String> {
+        if !self.node.closed.is_empty() && !self.forgets {
+            return Ok(());
         }
-        self.trace.push(format!("read open block of {}", self.node.open.plays.len()));
-        let unseen: Vec<Rc<Play>> = self.node.open.plays.iter().filter(|play| !self.seen.contains(&play.hash)).cloned().collect();
+        let asked = self.answer_about_the_open_block();
+        if self.forgets && self.dice.one_in(2) {
+            self.play();
+            self.paths.heard_while_asking += u64::from(self.hear_one());
+            self.check()?;
+        }
+        self.trace.push(format!("read open block {} of {}", asked.number, asked.plays.len()));
+        let next = self.follower.world.lock().confirmed_block + 1;
+        self.paths.answers_ahead += u64::from(asked.number > next);
+        if asked.number == next {
+            self.see(&asked);
+        }
+        let transactions = asked.plays.iter().map(|play| Transaction { transaction_hash: Some(play.hash.clone()), sender_address: None, contract_address: None, calldata: None }).collect();
+        self.follower.fold_overlay(asked.block(self.registry(), "PRE_CONFIRMED"), transactions);
+        Ok(())
+    }
+
+    fn see(&mut self, asked: &Mined) {
+        let unseen: Vec<Rc<Play>> = asked.plays.iter().filter(|play| !self.seen.contains(&play.hash)).cloned().collect();
         let mut writers: BTreeMap<&Name, HashSet<&str>> = BTreeMap::new();
         for play in &unseen {
             for write in &play.writes {
@@ -985,18 +1067,17 @@ impl Order<'_> {
         self.paths.read_at_once += writers.values().filter(|plays| plays.len() > 1).count() as u64;
         self.due.extend(unseen.iter().map(|play| (play.clone(), None)));
         self.seen.extend(unseen.iter().map(|play| play.hash.clone()));
-        let transactions = self.node.open.plays.iter().map(|play| Transaction { transaction_hash: Some(play.hash.clone()), sender_address: None, contract_address: None, calldata: None }).collect();
-        self.follower.fold_overlay(self.node.open.block(self.registry(), "PRE_CONFIRMED"), transactions);
     }
 
     fn reconcile(&mut self) -> Result<(), String> {
-        let Some(last) = self.work_blocks() else { return Ok(()) };
+        let blocks = self.dice.below(self.node.closed.len() as u64 + 1) as usize;
+        let Some(last) = self.work_blocks(blocks) else { return Ok(()) };
         self.check()?;
         if self.dice.one_in(2) {
             self.hear_one();
             self.check()?;
         }
-        self.read_the_open_block();
+        self.read_the_open_block()?;
         self.check()?;
         self.trace.push(format!("head {}", last.number));
         self.follower.publish_confirmed_head(&ChainHead { block_number: last.number, timestamp: last.timestamp });
@@ -1004,6 +1085,9 @@ impl Order<'_> {
     }
 
     fn step(&mut self) -> Result<(), String> {
+        if self.forgets && self.dice.one_in(8) {
+            self.forget_the_open_block();
+        }
         match self.dice.below(21) {
             0..=7 => {
                 self.play();
@@ -1015,10 +1099,10 @@ impl Order<'_> {
             8 | 9 => {
                 self.hear_one();
             }
-            10..=12 => self.node.close_block(),
+            10..=12 => self.close_block(),
             13..=15 => self.reconcile()?,
             16 => self.lose_the_connection(),
-            17 | 18 => self.read_the_open_block(),
+            17 | 18 => self.read_the_open_block()?,
             19 => self.fail_to_hand_over(),
             _ => match self.dice.one_in(3) {
                 true => self.turn_the_day(),
@@ -1072,6 +1156,8 @@ impl Order<'_> {
         if let Some(halt) = &self.follower.world.lock().halted {
             return Err(format!("Herald halted: {}", halt.error));
         }
+        self.hold_every_waiting_play()?;
+        self.hold_no_play_of_a_closed_block()?;
         let due = std::mem::take(&mut self.due);
         for watcher in &mut self.watchers {
             let Seat::Watching { told, rows, saw, settled } = &mut watcher.seat else { continue };
@@ -1117,11 +1203,36 @@ impl Order<'_> {
         Ok(())
     }
 
+    fn hold_every_waiting_play(&self) -> Result<(), String> {
+        let world = self.follower.world.lock();
+        let mut waiting = self.node.closed.iter().chain([&self.node.open]).flat_map(|block| &block.plays);
+        match waiting.find(|play| !play.writes.is_empty() && self.seen.contains(&play.hash) && !world.overlay.holds(&play.hash)) {
+            Some(play) => Err(format!("dropped a waiting play the node still holds {}", play.hash)),
+            None => Ok(()),
+        }
+    }
+
+    fn hold_no_play_of_a_closed_block(&self) -> Result<(), String> {
+        let world = self.follower.world.lock();
+        let open = self.node.closed.iter().chain([&self.node.open]).flat_map(|block| &block.plays);
+        let forgotten = self.forgotten.iter().filter(|play| play.block > world.confirmed_block);
+        let waiting: HashSet<&str> = open.chain(forgotten).map(|play| play.hash.as_str()).collect();
+        match world.overlay.receipts().find(|receipt| !waiting.contains(receipt.hash.as_str())) {
+            Some(receipt) => Err(format!("held a play of a closed block {}", receipt.hash)),
+            None => Ok(()),
+        }
+    }
+
     fn settle(&mut self) -> Result<(), String> {
-        self.node.close_block();
+        self.forgets = false;
+        self.close_block();
         while !self.node.closed.is_empty() {
             self.reconcile()?;
         }
+        self.hold_the_rows_of_the_nodes_plays()
+    }
+
+    fn hold_the_rows_of_the_nodes_plays(&self) -> Result<(), String> {
         let registry = &self.table.shared.registry;
         let ingestion = Ingestion { registry, definitions: &self.table.shared.definitions };
         let mut plain = self.table.opening.fold.clone();
@@ -1133,7 +1244,13 @@ impl Order<'_> {
             let rows = |model: usize| fold.game_rows(model, GAME).map(move |row| ((registry.models[model].name.clone(), row.key.to_string()), row.json.to_string()));
             (0..registry.models.len()).flat_map(rows).collect()
         };
-        unlike(&held(&self.follower.world.lock().fold), &held(&plain)).map_or(Ok(()), |unlike| Err(format!("the store: {unlike}")))
+        let world = self.follower.world.lock();
+        for (which, fold) in [("the store", &world.fold), ("the waiting rows", &world.overlay.fold)] {
+            if let Some(unlike) = unlike(&held(fold), &held(&plain)) {
+                return Err(format!("{which}: {unlike}"));
+            }
+        }
+        Ok(())
     }
 
     fn walk(&mut self) -> Result<(), String> {
@@ -1200,7 +1317,7 @@ fn opening(registry: &Registry, definitions: &ReleaseDefinitions) -> (World, Lan
     for home in &HOMES[..STANDING_HOMES] {
         author.settle(*home);
     }
-    let founding = Play { hash: "0x1".into(), writes: author.writes };
+    let founding = Play { hash: "0x1".into(), block: FIRST_BLOCK, writes: author.writes };
     let ingestion = Ingestion { registry, definitions };
     let decoded = ingestion.decode_receipt(None, &founding.hash, 0, &raw_events(registry, &founding)).unwrap();
     ingestion.apply_receipt(&mut fold, (FIRST_BLOCK, &founding.hash), &decoded, &mut Vec::new()).unwrap();
@@ -1257,11 +1374,11 @@ struct Walked {
     faults: Vec<(u64, Vec<String>, String)>,
 }
 
-async fn walk_orders(seeds: &[u64], jumps: bool) -> Walked {
+async fn walk_orders(seeds: &[u64], walk: Walk) -> Walked {
     let table = table().await;
     let mut walked = Walked::default();
     for &seed in seeds {
-        let mut order = Order::new(&table, seed, jumps);
+        let mut order = Order::new(&table, seed, walk);
         if let Err(fault) = order.walk() {
             walked.faults.push((seed, order.trace, fault));
         }
@@ -1273,12 +1390,42 @@ async fn walk_orders(seeds: &[u64], jumps: bool) -> Walked {
 
 #[test]
 fn whatever_the_order_of_plays_each_player_has_the_rows_of_a_view_worked_out_from_nothing() {
-    walk_every_order(false, &CAUGHT_BY_RULE);
+    walk_every_order(Walk { jumps: false, forgets: false }, &CAUGHT_BY_RULE);
 }
 
 #[test]
 fn even_when_armies_jump_and_realms_change_hands_each_player_has_those_rows() {
-    walk_every_order(true, &CAUGHT_WITH_JUMPS);
+    walk_every_order(Walk { jumps: true, forgets: false }, &CAUGHT_WITH_JUMPS);
+}
+
+#[test]
+fn a_play_the_node_never_puts_in_a_block_does_not_stay_in_the_rows() {
+    walk_every_order(Walk { jumps: false, forgets: true }, &[]);
+}
+
+#[tokio::test]
+async fn a_minute_of_plays_confirmed_at_once_leaves_none_of_them_waiting() {
+    let table = table().await;
+    let mut order = Order::new(&table, 0, Walk { jumps: false, forgets: false });
+    for _ in 0..STEPS {
+        order.come_and_go();
+    }
+    for _ in 0..BLOCKS_BEHIND {
+        for _ in 0..PLAYS_A_BLOCK {
+            order.play();
+            order.hear_one();
+        }
+        order.check().unwrap();
+        order.close_block();
+    }
+    order.work_blocks(BLOCKS_BEHIND).unwrap();
+    order.check().unwrap();
+    order.hold_the_rows_of_the_nodes_plays().unwrap();
+    order.read_the_open_block().unwrap();
+    order.check().unwrap();
+    order.hold_the_rows_of_the_nodes_plays().unwrap();
+    assert_eq!(order.paths.ended_streams, 0);
+    assert!(order.watchers.iter().all(|watcher| matches!(watcher.seat, Seat::Watching { .. })));
 }
 
 fn rows_that_decide_who_sees_others() -> Vec<String> {
@@ -1287,12 +1434,12 @@ fn rows_that_decide_who_sees_others() -> Vec<String> {
     deciding.map(|model| if model.derived { "GameRelease".into() } else { model.name }).collect()
 }
 
-fn walk_every_order(jumps: bool, caught: &[u64]) {
+fn walk_every_order(rules: Walk, caught: &[u64]) {
     let started = Instant::now();
     let asked = std::env::var("ORDERS").map_or(ORDERS, |asked| asked.parse().unwrap());
     let seeds: Vec<u64> = (0..asked).chain(caught.iter().copied().filter(|seed| *seed >= asked)).collect();
     let parts: Vec<Walked> = std::thread::scope(|scope| {
-        let walk = |part: &[u64]| tokio::runtime::Runtime::new().unwrap().block_on(walk_orders(part, jumps));
+        let walk = |part: &[u64]| tokio::runtime::Runtime::new().unwrap().block_on(walk_orders(part, rules));
         let workers: Vec<_> = seeds.chunks(seeds.len().div_ceil(WORKERS)).map(|part| scope.spawn(move || walk(part))).collect();
         workers.into_iter().map(|worker| worker.join().unwrap()).collect()
     });
@@ -1302,7 +1449,7 @@ fn walk_every_order(jumps: bool, caught: &[u64]) {
     let walked: Vec<String> = paths.walked().iter().map(|(path, times)| format!("  {times} {path}")).collect();
     let mut faults: Vec<_> = parts.into_iter().flat_map(|part| part.faults).collect();
     faults.sort_by_key(|(_, trace, _)| trace.len());
-    writeln!(std::io::stderr(), "jumps {jumps}: {} orders of plays in {:?}, {} with a fault\n{}", seeds.len(), started.elapsed(), faults.len(), walked.join("\n")).unwrap();
+    writeln!(std::io::stderr(), "jumps {}, forgets {}: {} orders of plays in {:?}, {} with a fault\n{}", rules.jumps, rules.forgets, seeds.len(), started.elapsed(), faults.len(), walked.join("\n")).unwrap();
     let mut kinds: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (seed, trace, fault) in &faults {
         kinds.entry(kind_of(fault)).or_default().push(format!("seed {seed}:\n{}\n{fault}", trace.join("\n")));
@@ -1310,7 +1457,7 @@ fn walk_every_order(jumps: bool, caught: &[u64]) {
     let shortest: Vec<String> = kinds.iter().map(|(kind, orders)| format!("{} orders, {kind}; the shortest, {}", orders.len(), orders[0])).collect();
     assert!(faults.is_empty(), "{} of {} orders leave a player with other rows\n{}", faults.len(), seeds.len(), shortest.join("\n\n"));
     for (path, times) in paths.walked() {
-        assert!(times > 0, "no order walked: {path}");
+        assert!(times > 0 || (!rules.forgets && path.starts_with("a forgetful node")), "no order walked: {path}");
     }
     for model in rows_that_decide_who_sees_others() {
         assert!(late.contains(model.as_str()), "{model} decides who sees other rows, and no order heard later plays before one that wrote it");
