@@ -97,6 +97,13 @@ export const hudRectsLabelsClear = (root: ParentNode = document): DOMRect[] =>
     part.getBoundingClientRect(),
   );
 
+const TOP_BAND_GAP = 4;
+
+export const hudBandFoot = (root: ParentNode = document): number => {
+  const feet = [...root.querySelectorAll(`[${HUD_TOP_ATTRIBUTE}]`)].map((band) => band.getBoundingClientRect().bottom);
+  return feet.length > 0 ? Math.max(...feet) + TOP_BAND_GAP : 0;
+};
+
 export const hudColumnPartRects = (root: ParentNode = document): DOMRect[] =>
   [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}] > *`)]
     .map((part) => part.getBoundingClientRect())

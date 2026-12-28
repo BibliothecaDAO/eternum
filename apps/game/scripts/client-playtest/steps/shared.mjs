@@ -1692,6 +1692,7 @@ export const hudWithANewPart = (browser, before) =>
 const SPIRE_STATE = `JSON.stringify({
   wayDown: document.querySelector("[data-way-down]")?.dataset.wayDown ?? null,
   warning: document.querySelector("[data-way-down]")?.textContent ?? null,
+  wayDownAnswers: document.querySelector("[data-way-down]")?.dataset.answers === "true",
   answers: document.querySelector('[data-kit-sheet]')?.dataset.answers !== "false",
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   depths: [...document.querySelectorAll("[data-spire-depth]")].map((row) => ({
@@ -1710,7 +1711,7 @@ export const spireToThe = (layer) => wordTemplateAt("spire.leadsTo", [wordAt("sp
 export async function readTheArmysWayDown({ browser }) {
   const state = await readUntil(
     () => browser.read(SPIRE_STATE),
-    (shown) => shown.wayDown !== null,
+    (shown) => shown.wayDownAnswers,
     SPIRE_WAIT_MS,
   );
   return { state };

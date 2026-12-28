@@ -84,13 +84,13 @@ export const useSelectedSpire = (): Spire | null => {
 
 const ANSWERS_AFTER_MS = 500;
 
-const useAnswersSoon = (): boolean => {
-  const [answers, setAnswers] = useState(false);
+export const useAnswersSoon = (asked: SpireWay["depth"] | null): boolean => {
+  const [answered, setAnswered] = useState<typeof asked>(null);
   useEffect(() => {
-    const soon = setTimeout(() => setAnswers(true), ANSWERS_AFTER_MS);
+    const soon = setTimeout(() => setAnswered(asked), ANSWERS_AFTER_MS);
     return () => clearTimeout(soon);
-  }, []);
-  return answers;
+  }, [asked]);
+  return asked !== null && answered === asked;
 };
 
 const readWayDown = (store: NativeFactStore, spire: Spire, depth: SpireWay["depth"], proven: number): SpireWay => {
@@ -210,7 +210,7 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
   useSpireSeenAboveTheCard(spire, beside ? position : undefined);
   const { enter, entering, failure } = useEnterSpire(actor?.explorerId ?? null, spire);
 
-  const answers = useAnswersSoon();
+  const answers = useAnswersSoon(spire.targetDepth);
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
   const awayLine = (army: DockArmy): string | undefined => {
     if (depthNow !== sourceDepth) return words.spire.inDepth(army.label, layerName(depthNow));

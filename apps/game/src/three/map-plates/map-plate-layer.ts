@@ -11,7 +11,7 @@ import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
 import { FOE_POINTERS } from "../constants/kit-pictures";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { PLATE_CLEARANCE } from "../managers/structure-visible-presentation";
-import { hudColumnPartRects, hudRectsLabelsClear, openMapArea } from "../utils/labels/hud-clearance";
+import { hudColumnPartRects, hudBandFoot, hudRectsLabelsClear, openMapArea } from "../utils/labels/hud-clearance";
 import { useFoeBlockStore, type FoeBlock } from "./foe-block";
 import { placeFoeBlock, type FoeBlockPlace, type StandingUnit } from "./foe-block-place";
 import {
@@ -724,7 +724,7 @@ export class MapPlateLayer {
     });
     const { spots, orderLine, closed } = placePlates(
       things,
-      { width, height, columns: hudRectsLabelsClear(), top: SCREEN_TOP },
+      { width, height, columns: hudRectsLabelsClear(), top: SCREEN_TOP, band: hudBandFoot() },
       this.orderLineAsk,
     );
     this.orderLineAt = orderLine;

@@ -8,18 +8,19 @@ import { words } from "@/ui/design-system/kit/words";
 import { layerName } from "@bibliothecadao/types";
 
 import { reachMark } from "../depth-art";
-import { useArmyWayDown, useEnterSpire } from "../spire-card";
+import { useAnswersSoon, useArmyWayDown, useEnterSpire } from "../spire-card";
 
 export interface WayDownView {
   label: string;
   icon: IconMeaning;
   press: () => void;
-  entry?: { layer: string; refusal?: string; busy?: string };
+  entry?: { layer: string; answers: boolean; refusal?: string; busy?: string };
 }
 
 export const useWayDownView = (explorerId: number | null): WayDownView | null => {
   const way = useArmyWayDown(explorerId);
   const { enter, entering, failure } = useEnterSpire(explorerId, way?.spire ?? null);
+  const answers = useAnswersSoon(way?.spire.targetDepth ?? null);
   if (!way || explorerId === null) return null;
   const { spire, isBeside, isOpen } = way;
   if (!isBeside)
@@ -33,8 +34,10 @@ export const useWayDownView = (explorerId: number | null): WayDownView | null =>
   return {
     label: words.spire.enterLayer(layer),
     icon: reachMark(spire.targetDepth),
-    press: () => void enter(explorerId, spire.targetDepth),
-    entry: { layer, refusal: failure?.reason, busy: entering ? words.onItsWay : undefined },
+    press: () => {
+      if (answers) void enter(explorerId, spire.targetDepth);
+    },
+    entry: { layer, answers, refusal: failure?.reason, busy: entering ? words.onItsWay : undefined },
   };
 };
 
@@ -47,8 +50,15 @@ export const wayDownButton = (look: HudLook, view: WayDownView, grow?: number): 
     grow,
   });
 
-export const wayDownLine = (look: HudLook, { layer, refusal }: NonNullable<WayDownView["entry"]>): UiNode =>
+export const wayDownLine = (look: HudLook, { layer, answers, refusal }: NonNullable<WayDownView["entry"]>): UiNode =>
   text(refusal ?? words.spire.cannotComeBack, look.type.body, refusal === undefined ? look.tone.ink : look.tone.bad, {
     shrink: true,
-    element: { tag: "p", attributes: { "data-way-down": layer, ...(refusal !== undefined && { role: "alert" }) } },
+    element: {
+      tag: "p",
+      attributes: {
+        "data-way-down": layer,
+        "data-answers": String(answers),
+        ...(refusal !== undefined && { role: "alert" }),
+      },
+    },
   });

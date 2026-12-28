@@ -52,6 +52,7 @@ interface PlateScreen {
   height: number;
   columns: readonly Rect[];
   top: number;
+  band: number;
 }
 
 /** The space every token, plate and the order line keep between them, so none crowds another. */
@@ -134,12 +135,15 @@ const tokenPlaces = (thing: PlateThing, screen: PlateScreen): Rect[] => {
   const shifts = [0];
   for (let dx = GAP; dx < reach; dx += GAP) shifts.push(-dx, dx);
   if (reach > 0) shifts.push(-reach, reach);
-  const rows = thing.keep ? KEPT_ROWS : 0;
-  return Array.from({ length: rows + 1 }, (_, row) => at.y - token.height - row * (token.height + GAP))
-    .filter((y, row) => row === 0 || y >= 0)
-    .flatMap((y) =>
-      shifts.map((dx) => besideColumns({ x: at.x - token.width / 2 + dx, y, ...token }, at.x, screen.columns)),
-    );
+  return rowsOver(thing, screen, thing.keep ? KEPT_ROWS : 0).flatMap((y) =>
+    shifts.map((dx) => besideColumns({ x: at.x - token.width / 2 + dx, y, ...token }, at.x, screen.columns)),
+  );
+};
+const rowsOver = ({ at, token }: PlateThing, { band }: PlateScreen, risen: number): number[] => {
+  const ceiling = at.y > band ? band : 0;
+  const standing = at.y - token.height;
+  const rows = Array.from({ length: risen + 1 }, (_, row) => standing - row * (token.height + GAP));
+  return [ceiling > 0 ? Math.max(standing, ceiling) : standing, ...rows.slice(1).filter((y) => y >= ceiling)];
 };
 const tokenOn = (at: { x: number; y: number }, token: Size): Rect => ({
   x: at.x - token.width / 2,
@@ -347,16 +351,14 @@ const roomsOf = (thing: PlateThing, screen: PlateScreen): Room[] => {
   const centred = at.x - token.width / 2;
   const reach = Math.max(0, token.width / 2 - ATTACH_MARGIN);
   const rooms: Room[] = [];
-  for (let row = 0; row <= KEPT_ROWS; row += 1) {
-    const y = at.y - token.height - row * (token.height + GAP);
-    if (row > 0 && y < 0) break;
+  for (const [row, y] of rowsOver(thing, screen, KEPT_ROWS).entries()) {
     let left = centred - reach;
     let right = centred + reach;
     for (const column of screen.columns) {
       if (y >= column.y + column.height || y + token.height <= column.y) continue;
       if (at.x >= column.x && at.x <= column.x + column.width) break;
       const rightOfIt = at.x > column.x + column.width;
-      const edge = rightOfIt ? column.x + column.width : column.x - token.width;
+      const edge = rightOfIt ? column.x + column.width + GAP : column.x - token.width - GAP;
       if (rightOfIt) left = Math.max(left, edge);
       else right = Math.min(right, edge);
       if (left > right) left = right = edge;

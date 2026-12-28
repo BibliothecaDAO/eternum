@@ -251,6 +251,9 @@ describe("discovered expedition Spires", () => {
       expect(hud.wayDown()?.textContent).toBe(words.spire.cannotComeBack);
       expect(armyRealmSpire(store, 1, ARMY, NOW)).toMatchObject({ ...spire, targetDepth: depth + 1 });
       await hud.press(words.spire.enterLayer(title));
+      expect(hud.enter).not.toHaveBeenCalled();
+      await hud.answered();
+      await hud.press(words.spire.enterLayer(title));
       expect(hud.enter).toHaveBeenCalledTimes(1);
       expect(hud.enter).toHaveBeenCalledWith(expect.objectContaining({ explorerId: ARMY, depth: depth + 1 }));
     } finally {

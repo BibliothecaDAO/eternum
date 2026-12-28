@@ -1,11 +1,16 @@
 import { formatGain, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import {
+  BARRACKS,
+  BUILD_BARRACKS_STEP,
+  HUD_WORDS,
+  LAB_CHAIN_LENGTH,
+  NEIGHBOUR_RING,
+  SHEET_NAME,
+  VEIL,
   armyEntered,
   armyOffers,
   armyOnScreen,
   attackFromTheSiteCard,
-  BARRACKS,
-  BUILD_BARRACKS_STEP,
   buildOnAnOpenPlot,
   cameraAtRest,
   claimTheDailyQuest,
@@ -13,17 +18,12 @@ import {
   enterLayer,
   focusTheArmyFromItsDock,
   goTo,
-  HUD_WORDS,
   inScene,
-  LAB_CHAIN_LENGTH,
   labSpireGame,
-  NEIGHBOUR_RING,
   onADesktop,
   onTheOpenMap,
   panWithKeys,
   readTheArmysWayDown,
-  SHEET_NAME,
-  VEIL,
 } from "./shared.mjs";
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
