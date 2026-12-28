@@ -37913,7 +37913,8 @@
   },
   {
     "releases": [
-      52
+      52,
+      54
     ],
     "definition": {
       "rules": {
@@ -40624,7 +40625,8 @@
   },
   {
     "releases": [
-      53
+      53,
+      55
     ],
     "definition": {
       "rules": {

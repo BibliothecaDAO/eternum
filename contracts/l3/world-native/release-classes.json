@@ -1,6 +1,6 @@
 {
   "frontier": {
-    "release": 54,
+    "release": 56,
     "logic": {
       "season": "0x56513d6fee08ac917f5b0fc5d5e162646bc85dc5636a6aa38f2b45cf247f787",
       "map": "0x4ac9b70e495326fd00af13e9bb1465e2b30d598051fb8bc340beb91beba9f5",
@@ -9,7 +9,7 @@
       "production": "0x1e5a18296fb7c5429763327086f16a6813829540da65722f94383a76589f117",
       "structures": "0x4f5a490dfc08df202703571df598147f902657fa7759111203f992ba4799e7f",
       "troops": "0x38d071556d5b5d54030f3116ecca20f703089219659679aab1ee9e5bf2c1a4a",
-      "settlement": "0x5a51d7a62bf27a3c05f2a7fa3e3c0808f0bc8e72f941ad58ba3f68511ba4153",
+      "settlement": "0x31489c17e963096cc1f1f6adcf02ec680f3f7b1671f4cdbf04f53eb4f67aa9a",
       "resources": "0x58f1054510e1cc290b4930a0f863fb2c78dfdeb4f3d8b7daa34d0f1a760f6a",
       "economy": "0x2df9e56c049574e4c3d1678a67272af6dcf8512a5197a7ad89ff56e19bf3313",
       "prizes": "0x3985c20aaffe5e19ddf18740756ca8bd58a35288cbe02361d8b058a883da669",
@@ -21,7 +21,7 @@
     }
   },
   "blitz": {
-    "release": 55,
+    "release": 57,
     "logic": {
       "season": "0x5304cb292c24c04b8c805c4619581079d5af618652d01b6b4db0644e0b7006b",
       "map": "0x2fcc0746ad55924252f463df1d3c723de68119d208027470e4f34bf8c248935",
@@ -30,7 +30,7 @@
       "production": "0x7a41c292d855454343bf2c18347ef4979a17221098a815b38672735d50d645e",
       "structures": "0x6ef845423de7fc7519e066009c8719df65f1d76df06998d686e7a2d1f4675ce",
       "troops": "0x7ca1286ec00a5c7f6d3f91bc324cd162060f05d9a00e1e34c48f3a573a81db9",
-      "settlement": "0x123d0273d2b689d82fae7c1d596cec4e7f3d17c0194e9e7a6c2cc1240f97c63",
+      "settlement": "0x5b4bcfd2d3cbb63daf52da346b309e600ef881c6022597890f9bdc76da96662",
       "resources": "0x55d9942799cd8b5c8f907361bb695c777038c12b86e2cd104973d8184157538",
       "economy": "0x5db202d75870a5255f5aa381e02b8bc89ad27fab21466625889c4b65aad8154",
       "prizes": "0x3fbbd13dbc643c74dcb5f9e76ec4dbbb5de78fc614e710c65dff7fb4b2720c1",

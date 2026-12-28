@@ -1,7 +1,6 @@
-use eternum_cubit::f128::procgen::simplex3;
-use eternum_cubit::f128::types::fixed::{Fixed, FixedTrait};
-use eternum_cubit::f128::types::vec3::Vec3Trait;
+use eternum_cubit::f128::types::fixed::{Fixed, FixedTrait, ONE_u128};
 use crate::fixed_constants as fc;
+use crate::ground_noise::ground_noise;
 use crate::rules::BiomeClimateConfig;
 #[derive(Copy, Drop, Serde, Debug, PartialEq, Default)]
 pub enum Biome {
@@ -135,31 +134,15 @@ mod LEVEL {
 }
 
 
-fn MAP_AMPLITUDE() -> Fixed {
-    FixedTrait::new_unscaled(24, false)
-}
-
-
-fn MOISTURE_OCTAVE() -> Fixed {
-    FixedTrait::new_unscaled(5, false)
-}
-
-fn ELEVATION_OCTAVES() -> Array<Fixed> {
-    array![fc::_1(), fc::_0_2(), fc::_0_083333()]
-}
-
-
-fn ELEVATION_OCTAVES_SUM() -> Fixed {
-    let mut octaves = ELEVATION_OCTAVES();
-    let mut sum = fc::_0();
-    loop {
-        match octaves.pop_front() {
-            Option::Some(octave) => { sum += octave; },
-            Option::None => { break; },
-        }
-    }
-    sum
-}
+const MAP_AMPLITUDE: u128 = 24;
+const MOISTURE_OCTAVE: u128 = 5;
+const SECOND_OCTAVE: u128 = 3689348814741910323;
+const THIRD_OCTAVE: u128 = 1537228672809129301;
+const SECOND_OCTAVE_MULTIPLIER: u128 = 3843071682022823253;
+const SECOND_OCTAVE_REMAINDER: u128 = 47961534591644834200;
+const THIRD_OCTAVE_MULTIPLIER: u128 = 9223372036854775810;
+const THIRD_OCTAVE_REMAINDER: u128 = 16;
+const OCTAVES_SUM: u128 = ONE_u128 + SECOND_OCTAVE + THIRD_OCTAVE;
 
 fn CLIMATE_BPS_DENOMINATOR() -> u16 {
     10000
@@ -214,10 +197,6 @@ fn clamp_climate_value(value: Fixed) -> Fixed {
     }
 }
 
-fn seeded_coord(value: u128, seed: u32) -> Fixed {
-    FixedTrait::new_unscaled(value + seed.into(), false)
-}
-
 pub fn get_biome(alt: bool, col: u128, row: u128) -> Biome {
     get_biome_with_climate(alt, col, row, neutral_biome_climate())
 }
@@ -228,12 +207,12 @@ pub fn get_biome_with_climate(alt: bool, col: u128, row: u128, climate: BiomeCli
         return Biome::Underground;
     }
     let elevation = apply_climate_adjustment(
-        _elevation(seeded_coord(col, climate.elevation_seed), seeded_coord(row, climate.elevation_seed)),
+        elevation(col + climate.elevation_seed.into(), row + climate.elevation_seed.into()),
         climate.elevation_scale_bps,
         climate.elevation_bias_bps,
     );
     let moisture = apply_climate_adjustment(
-        _moisture(seeded_coord(col, climate.moisture_seed), seeded_coord(row, climate.moisture_seed)),
+        moisture(col + climate.moisture_seed.into(), row + climate.moisture_seed.into()),
         climate.moisture_scale_bps,
         climate.moisture_bias_bps,
     );
@@ -241,38 +220,43 @@ pub fn get_biome_with_climate(alt: bool, col: u128, row: u128, climate: BiomeCli
 }
 
 
-fn _elevation(col: Fixed, row: Fixed) -> Fixed {
-    let mut elevation = fc::_0();
-    let mut octaves = ELEVATION_OCTAVES();
-    let MAP_AMPLITUDE = MAP_AMPLITUDE();
-    loop {
-        match octaves.pop_front() {
-            Option::Some(octave) => {
-                let x = (col / octave) / MAP_AMPLITUDE;
-                let z = (row / octave) / MAP_AMPLITUDE;
-                let vec = Vec3Trait::new(x, fc::_0(), z);
-                let noise = ((simplex3::noise(vec) + fc::_1()) * fc::_100()) / fc::_2();
-                elevation += octave * noise.floor();
-            },
-            Option::None => { break; },
-        }
-    }
-
-    elevation = elevation / ELEVATION_OCTAVES_SUM();
-    elevation = elevation / fc::_100();
-    elevation
+pub fn elevation(col: u128, row: u128) -> Fixed {
+    let octaves = whole_percent(ground_noise(first_octave_place(col), first_octave_place(row))) * ONE_u128.into()
+        + whole_percent(ground_noise(second_octave_place(col), second_octave_place(row))) * SECOND_OCTAVE.into()
+        + whole_percent(ground_noise(third_octave_place(col), third_octave_place(row))) * THIRD_OCTAVE.into();
+    signed_fixed(octaves) / FixedTrait::new(OCTAVES_SUM, false) / fc::_100()
 }
 
+pub fn moisture(col: u128, row: u128) -> Fixed {
+    signed_fixed(whole_percent(ground_noise(moisture_place(col), moisture_place(row))) * ONE_u128.into()) / fc::_100()
+}
 
-fn _moisture(col: Fixed, row: Fixed) -> Fixed {
-    let MOISTURE_OCTAVE = MOISTURE_OCTAVE();
-    let MAP_AMPLITUDE = MAP_AMPLITUDE();
-    let moisture_x = (MOISTURE_OCTAVE * col) / MAP_AMPLITUDE;
-    let moisture_z = (MOISTURE_OCTAVE * row) / MAP_AMPLITUDE;
-    let vec = Vec3Trait::new(moisture_x, fc::_0(), moisture_z);
-    let noise = ((simplex3::noise(vec) + fc::_1()) * fc::_100()) / fc::_2();
-    let moisture = noise.floor() / fc::_100();
-    moisture
+fn first_octave_place(coord: u128) -> u128 {
+    coord * ONE_u128 / MAP_AMPLITUDE
+}
+
+fn second_octave_place(coord: u128) -> u128 {
+    coord * SECOND_OCTAVE_MULTIPLIER + coord * SECOND_OCTAVE_REMAINDER / (MAP_AMPLITUDE * SECOND_OCTAVE)
+}
+
+fn third_octave_place(coord: u128) -> u128 {
+    coord * THIRD_OCTAVE_MULTIPLIER + coord * THIRD_OCTAVE_REMAINDER / (MAP_AMPLITUDE * THIRD_OCTAVE)
+}
+
+fn moisture_place(coord: u128) -> u128 {
+    coord * MOISTURE_OCTAVE * ONE_u128 / MAP_AMPLITUDE
+}
+
+fn whole_percent(noise: felt252) -> felt252 {
+    let above_zero: u128 = (50 * noise + (100 * ONE_u128).into()).try_into().unwrap();
+    (above_zero / ONE_u128).into() - 50
+}
+
+fn signed_fixed(value: felt252) -> Fixed {
+    match value.try_into() {
+        Some(magnitude) => FixedTrait::new(magnitude, false),
+        None => FixedTrait::new((-value).try_into().unwrap(), true),
+    }
 }
 
 
