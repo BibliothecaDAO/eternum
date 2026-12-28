@@ -7,6 +7,7 @@ import { PAYOUT_WALLET_CHANGE_SECONDS } from "../../../packages/value-ledger/src
 import { COSIGNER_WALLETS, readWalletRecords, type WalletRecord } from "./wallets";
 
 const ALERT_STATE = "/var/lib/payout-cosigner/alerts.json";
+const BACKUP_TIMER = "/etc/systemd/system/shard-backup.timer";
 export const BACKUP_SUCCEEDED = "/var/lib/shard-backup/succeeded";
 const TWO_BACKUPS_MISSED_SECONDS = 2.5 * 3600;
 /** Discord refuses a message over 2,000 characters. */
@@ -215,7 +216,7 @@ function readBox(
       ledgerPaused,
       waiting,
       wallets,
-      backedUp: succeededWithin(BACKUP_SUCCEEDED, TWO_BACKUPS_MISSED_SECONDS),
+      backedUp: backupOnTime(BACKUP_TIMER, BACKUP_SUCCEEDED),
     };
   };
 }
@@ -381,7 +382,10 @@ function readWalletsOrNull(path: string, realmsIds: string[]) {
   }
 }
 
-export function succeededWithin(path: string, seconds: number) {
+export const backupOnTime = (timer: string, succeeded: string) =>
+  !existsSync(timer) || succeededWithin(succeeded, TWO_BACKUPS_MISSED_SECONDS);
+
+function succeededWithin(path: string, seconds: number) {
   const succeeded = statSync(path, { throwIfNoEntry: false });
   return succeeded !== undefined && Date.now() - succeeded.mtimeMs < seconds * 1000;
 }
