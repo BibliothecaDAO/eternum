@@ -662,14 +662,32 @@ async function turnAndBuild(context) {
   const held = await holdAGhost(context, WORKSHOP);
   if (!held.plot) return held;
   for (let turn = 0; turn < TURNS; turn += 1) context.browser.click(wordAt("turn"));
+  await holdStill();
+  const turned = context.extraScreenshot("turned");
   context.browser.click("Build");
-  return { ...held, region: tileRegion(held.plot) };
+  return { ...held, turned, region: tileRegion(held.plot) };
 }
 
 const builtAsTurned = ({ actionLatency }) => {
   const answered = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "CreateBuilding").at(-1)?.answered;
   const facing = answered?.find(({ model }) => model === "BuildingFacing")?.value.facing;
   return facing === TURNS && { presented: `building:${PLOT_BESIDE_THE_POND}:${BuildingType.ResourceLabor}` };
+};
+
+const PLACE_CARD = `JSON.stringify(document.querySelector("[data-place-now]")?.textContent ?? null)`;
+
+const pondReadsItsStrength = {
+  name: "pond-card",
+  play: async ({ browser }) => {
+    browser.press("Escape");
+    browser.tap(besideThePond()[0]);
+    return { place: await readUntil(() => browser.read(PLACE_CARD), Boolean, SHEET_WAIT_MS) };
+  },
+  watchMs: 1_000,
+  verify: ({ played }) =>
+    played.place?.includes(wordAt("places.strength"))
+      ? completed(played)
+      : failed("the Pond's card does not say its strength", played),
 };
 
 export const NATURE_PLACES_STEPS = [
@@ -691,6 +709,7 @@ export const NATURE_PLACES_STEPS = [
     (context) => buildOnAnOpenPlot(context, POND, besideThePond()),
     lonePondRedrawn(builtBesideThePond),
   ),
+  pondReadsItsStrength,
   farmReads("farm-beside-two-ponds", (rate) => rate > farmMakes["farm-before"]),
   clickToResultStep(
     "pond-parts",
