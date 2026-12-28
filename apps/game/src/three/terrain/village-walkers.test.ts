@@ -131,3 +131,19 @@ it("draws more visits to a boosted plot without changing a walker's speed", () =
   expect(boosted.speeds).toEqual(ordinary.speeds);
   expect(boosted.count).toBeGreaterThan(ordinary.count);
 });
+
+it("combines crates and a waiting cart in one extra draw only while they are present", () => {
+  const { village, plots } = town(4);
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  const full = plots.map((plot, i) => ({ ...plot, full: i < 3 }));
+  people.update(village, { plots: full, cart: true }, 4);
+  expect(scene.children).toHaveLength(2);
+  const goods = scene.getObjectByName("Waiting goods") as Mesh;
+  expect(goods.geometry.index?.count).toBe(396 * 3);
+  expect(goods.geometry.groups).toEqual([]);
+  people.update(village, { plots, cart: false }, 4);
+  expect(scene.children).toHaveLength(1);
+  expect(scene.getObjectByName("Waiting goods")).toBeUndefined();
+  people.dispose();
+});

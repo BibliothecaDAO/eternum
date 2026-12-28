@@ -1,4 +1,5 @@
 import {
+  type BufferGeometry,
   CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
@@ -25,9 +26,17 @@ import {
 } from "three/tsl";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import type { Node } from "three/webgpu";
-import { combineParts, piece } from "../structures/realm-kit-primitives";
+import { addCrateStack, addSupplyCart } from "../structures/realm-support-kit";
+import { combineParts, piece, type KitPart } from "../structures/realm-kit-primitives";
 import type { TerrainSurface } from "./terrain-surface";
-import { VILLAGE_PATH, type StreetCorner, type VillageLife, type WalkableVillage } from "./village-lanes";
+import {
+  plotFront,
+  VILLAGE_GATE_ROAD,
+  VILLAGE_PATH,
+  type StreetCorner,
+  type VillageLife,
+  type WalkableVillage,
+} from "./village-lanes";
 import { VillageTraffic } from "./village-traffic";
 
 const townsfolk = [
@@ -91,8 +100,36 @@ function walkingMesh(places: Matrix4[], strides: number[]) {
   return mesh;
 }
 
+function waitingGoods({ gateDoor }: WalkableVillage, life: VillageLife, surface: TerrainSurface) {
+  const parts: KitPart[] = [];
+  if (life.cart) {
+    const x = gateDoor.x + VILLAGE_GATE_ROAD.halfWidth + 0.15;
+    const z = gateDoor.z + 0.5;
+    addSupplyCart(parts, x, surface.sampleHeight(x, z), z, Math.PI);
+  }
+  for (const plot of life.plots) {
+    if (!plot.full) continue;
+    const { centre, direction } = plotFront(plot);
+    const x = centre.x + direction.x * 0.7 - 0.05;
+    const z = centre.z + direction.z * 0.7;
+    addCrateStack(parts, x, surface.sampleHeight(x, z), z);
+  }
+  if (!parts.length) return;
+  const mesh = new Mesh(combineParts(parts), new MeshStandardNodeMaterial({ vertexColors: true }));
+  mesh.name = "Waiting goods";
+  return mesh;
+}
+
+function release(mesh?: Mesh<BufferGeometry, MeshStandardNodeMaterial>) {
+  if (!mesh) return;
+  mesh.removeFromParent();
+  mesh.geometry.dispose();
+  mesh.material.dispose();
+}
+
 export class VillageWalkers {
   private readonly traffic = new VillageTraffic();
+  private goods?: ReturnType<typeof waitingGoods>;
   private mesh?: ReturnType<typeof walkingMesh>;
   private places: Matrix4[] = [];
   private strides: number[] = [];
@@ -106,12 +143,19 @@ export class VillageWalkers {
 
   update(village: WalkableVillage, life: VillageLife, boardRadius: number) {
     this.traffic.update(village, life, boardRadius);
+    release(this.goods);
+    this.goods = waitingGoods(village, life, this.surface);
+    if (this.goods) this.scene.add(this.goods);
+    this.placeWalkers(village);
+  }
+
+  private placeWalkers(village: WalkableVillage) {
     this.ground.clear();
     for (const corner of village.streets.values())
       this.ground.set(corner, this.surface.sampleHeight(corner.x, corner.z));
     const count = this.traffic.walkers.length;
     if (this.places.length !== count) {
-      this.releaseMesh();
+      release(this.mesh);
       this.places = Array.from({ length: count }, () => new Matrix4());
       this.strides = this.places.map(() => 0);
       this.mesh = walkingMesh(this.places, this.strides);
@@ -148,16 +192,11 @@ export class VillageWalkers {
     });
   }
 
-  private releaseMesh() {
-    if (!this.mesh) return;
-    this.mesh.removeFromParent();
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
-    this.mesh = undefined;
-  }
-
   dispose() {
-    this.releaseMesh();
+    release(this.mesh);
+    release(this.goods);
+    this.goods = undefined;
+    this.mesh = undefined;
     this.ground.clear();
     this.traffic.walkers = [];
     this.places = [];

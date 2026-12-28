@@ -1,4 +1,5 @@
 import type { BuildingType } from "@bibliothecadao/types";
+import { latticeToWorld } from "../utils/hex-lattice";
 import { TERRAIN_HEX_CORNER_OFFSETS, terrainHexToWorld } from "./terrain-coordinates";
 import type { TerrainVillage } from "./terrain-types";
 
@@ -49,6 +50,12 @@ export interface WalkableVillage extends TerrainVillage {
   readonly castleDoor: StreetCorner;
   readonly gateDoor: StreetCorner;
   readonly streets: ReadonlyMap<string, StreetCorner>;
+}
+
+export function plotFront(plot: VillagePlot) {
+  const centre = latticeToWorld(plot.col, plot.row);
+  const direction = TERRAIN_HEX_CORNER_OFFSETS[(1 + plot.facing) % TERRAIN_HEX_CORNER_OFFSETS.length]!;
+  return { centre, direction };
 }
 
 export function villageLanes({ board, castle, built, paved, wild, gate }: VillageLaneInput) {

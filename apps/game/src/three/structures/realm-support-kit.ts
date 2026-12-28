@@ -707,7 +707,7 @@ function addHoistGantry(
   }
 }
 
-function addCrateStack(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
+export function addCrateStack(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
   parts.push(piece(new BoxGeometry(0.14, 0.12, 0.14), PALETTE.crate, x, y + 0.06, z, 0.12));
   parts.push(piece(new BoxGeometry(0.13, 0.11, 0.13), PALETTE.crateDark, x + 0.12, y + 0.055, z + 0.05, -0.2));
   parts.push(piece(new BoxGeometry(0.11, 0.1, 0.11), PALETTE.crate, x + 0.05, y + 0.165, z + 0.02, 0.35));
@@ -798,7 +798,7 @@ function addLowYardPosts(parts: AnimatedKitPart[], radius: number): void {
   }
 }
 
-function addSupplyCart(parts: AnimatedKitPart[], x: number, y: number, z: number, yaw: number): void {
+export function addSupplyCart(parts: AnimatedKitPart[], x: number, y: number, z: number, yaw: number): void {
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
   const place = (geometry: BufferGeometry, color: string, lx: number, ly: number, lz: number) =>

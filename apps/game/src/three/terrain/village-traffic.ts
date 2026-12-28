@@ -1,7 +1,6 @@
-import { latticeToWorld } from "../utils/hex-lattice";
 import { seededRandom } from "../utils/seeded-random";
 import { TERRAIN_HEX_CORNER_OFFSETS } from "./terrain-coordinates";
-import { cornerKey, type StreetCorner, type VillageLife, type WalkableVillage } from "./village-lanes";
+import { cornerKey, plotFront, type StreetCorner, type VillageLife, type WalkableVillage } from "./village-lanes";
 
 interface Stop {
   corner: StreetCorner;
@@ -15,11 +14,10 @@ function stops({ streets, castleDoor, gateDoor }: WalkableVillage, { plots }: Vi
   ];
   for (const plot of plots) {
     if (plot.paused || plot.full) continue;
-    const centre = latticeToWorld(plot.col, plot.row);
-    const ring = TERRAIN_HEX_CORNER_OFFSETS.map((offset) =>
-      streets.get(cornerKey({ x: centre.x + offset.x, z: centre.z + offset.z })),
-    );
-    const corner = ring[(1 + plot.facing) % ring.length] ?? ring.find(Boolean);
+    const { centre, direction } = plotFront(plot);
+    const streetAt = (offset: typeof direction) =>
+      streets.get(cornerKey({ x: centre.x + offset.x, z: centre.z + offset.z }));
+    const corner = streetAt(direction) ?? TERRAIN_HEX_CORNER_OFFSETS.map(streetAt).find(Boolean);
     if (corner) destinations.push({ corner, weight: 1 + plot.boost / 10_000 });
   }
   return destinations;
