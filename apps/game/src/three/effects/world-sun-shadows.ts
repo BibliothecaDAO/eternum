@@ -1,10 +1,26 @@
-import { type DirectionalLight, type LightShadow, type PerspectiveCamera, Vector3 } from "three";
-import { texture } from "three/tsl";
+import { Compatibility, type DirectionalLight, type LightShadow, type PerspectiveCamera, Vector3 } from "three";
+import { floor, Fn, fract, mix, reference, step, texture } from "three/tsl";
+import type { NodeBuilder } from "three/webgpu";
 
 import { settledGraphics } from "@/three/render-profile";
 
-const readOnce: NonNullable<LightShadow["filterNode"]> = ({ depthTexture, shadowCoord }) =>
+type ShadowRead = Parameters<NonNullable<LightShadow["filterNode"]>>[0];
+
+const blendedByTheChip = ({ depthTexture, shadowCoord }: ShadowRead) =>
   texture(depthTexture, shadowCoord.xy).compare(shadowCoord.z);
+
+const blendedInTheShader = ({ depthTexture, shadowCoord, shadow }: ShadowRead) => {
+  const mapSize = reference("mapSize", "vec2", shadow);
+  const texel = shadowCoord.xy.mul(mapSize).sub(0.5);
+  const depths = texture(depthTexture, floor(texel).add(1).div(mapSize)).gather();
+  const lit = step(shadowCoord.z, depths);
+  const between = fract(texel);
+  return mix(mix(lit.w, lit.z, between.x), mix(lit.x, lit.y, between.x), between.y);
+};
+
+const readOnce = Fn((read: ShadowRead, { renderer }: NodeBuilder) =>
+  renderer.hasCompatibility(Compatibility.TEXTURE_COMPARE) ? blendedByTheChip(read) : blendedInTheShader(read),
+);
 
 export function configureWorldSunShadows(light: DirectionalLight, enabled: boolean, mapSize: number): void {
   light.castShadow = enabled;
