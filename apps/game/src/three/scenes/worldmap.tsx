@@ -1657,6 +1657,17 @@ export default class WorldmapScene extends WarpTravel {
           blow: this.combatPresentationRuntime.defeatOn(payout.siteId),
           burst: () => {
             const world = getWorldPositionForHex(hex);
+            if (payout.freedPet) {
+              const home = this.getStructureHexPosition(payout.freedPet.home);
+              this.structureManager.freePet(
+                payout.siteId,
+                payout.freedPet,
+                world,
+                home && getWorldPositionForHex(home),
+                useWorldAppearanceStore.getState().reducedMotion,
+              );
+              return;
+            }
             this.playBurst(new Vector3(world.x, 0.1, world.z), "site.clear", 1);
           },
         });

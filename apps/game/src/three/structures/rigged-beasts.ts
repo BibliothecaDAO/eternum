@@ -1,3 +1,5 @@
+import { PetFreeing } from "./pet-freeing";
+import type { VillagePet } from "../terrain/village-lanes";
 import { beastOfModel, type StructureType, TroopType, type ID } from "@bibliothecadao/types";
 import {
   AnimationMixer,
@@ -764,6 +766,8 @@ export class RiggedBeastLayer {
   private readonly templates = new Map<FrontierSpecies, GLTF>();
   private readonly templatePromises = new Map<FrontierSpecies, Promise<GLTF>>();
   private readonly actors = new Map<ID, RiggedBeastActor>();
+  private readonly freeing = new Set<PetFreeing>();
+  private readonly sites = new WeakMap<RiggedBeastActor, ID>();
   private readonly dying = new Set<RiggedBeastActor>();
   private readonly sinking = new Set<RiggedBeastActor>();
   private readonly compilePipelines?: PipelineCompiler;
@@ -847,8 +851,23 @@ export class RiggedBeastLayer {
     actor.setPlacement(placement.position, placement.rotationY, placement.scale, placement.layer);
     this.group.add(actor.root);
     markShadowCastersChanged();
+    this.sites.set(actor, entityId);
     this.actors.set(entityId, actor);
     return true;
+  }
+
+  public freePet(site: ID, pet: VillagePet, at: Vector3, home: Vector3 | undefined, reduced: boolean) {
+    if (this.disposed || !this.visible) return;
+    const beast =
+      this.actors.get(site) ?? [...this.dying, ...this.sinking].find((actor) => this.sites.get(actor) === site);
+    if (beast) {
+      this.actors.delete(site);
+      this.dying.delete(beast);
+      this.sinking.delete(beast);
+    }
+    const freeing = new PetFreeing(pet, at, home, beast, reduced);
+    this.group.add(freeing.root);
+    this.freeing.add(freeing);
   }
 
   public unmount(entityId: ID): void {
@@ -896,6 +915,11 @@ export class RiggedBeastLayer {
 
   public update(deltaSeconds: number, visibility?: AnimationVisibilityContext, animationsPaused = false): void {
     if (this.disposed || animationsPaused || !this.visible) return;
+    for (const moment of this.freeing) {
+      if (moment.step(deltaSeconds)) continue;
+      moment.dispose();
+      this.freeing.delete(moment);
+    }
     if (this.actors.size === 0 && this.dying.size === 0 && this.sinking.size === 0) return;
 
     const maxDistSq =
@@ -978,6 +1002,8 @@ export class RiggedBeastLayer {
   }
 
   private clearDying(): void {
+    for (const moment of this.freeing) moment.dispose();
+    this.freeing.clear();
     for (const actor of [...this.dying, ...this.sinking]) actor.dispose();
     this.dying.clear();
     this.sinking.clear();
