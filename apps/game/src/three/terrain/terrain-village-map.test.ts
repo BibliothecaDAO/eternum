@@ -41,7 +41,7 @@ it.each([1, 2, 3, 4])("continues the gate road beyond the south edge at radius %
   });
   surface.write(village);
   const { data, width } = surface.texture.image;
-  const edge = Array.from(data.slice(-width * 4)).filter((_, i) => i % 4 === 1);
+  const edge = Array.from(data!.slice(-width * 4)).filter((_, i) => i % 4 === 1);
   expect(edge[width / 2]).toBeGreaterThan(150);
   expect(edge[0]).toBe(0);
   expect(edge[width - 1]).toBe(0);
