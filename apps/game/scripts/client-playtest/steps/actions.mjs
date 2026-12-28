@@ -691,34 +691,47 @@ const pondReadsItsStrength = {
       : failed("the Pond's card does not say its strength", played),
 };
 
+const fromTheCastle = (step) => ({
+  ...step,
+  play: async (context) => {
+    context.browser.press("Escape");
+    await goTo("Map", "map")(context);
+    await goTo("Realm", "hex")(context);
+    await holdStill();
+    return step.play(context);
+  },
+});
+
 export const NATURE_PLACES_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
-  farmReads("farm-before"),
-  ghostOf(TAVERN),
-  ghostOf(WORKSHOP),
-  clickToResultStep("turn-and-build", "CreateBuilding", turnAndBuild, builtAsTurned),
-  clickToResultStep(
-    "workshop-goes",
-    "DestroyBuilding",
-    (context) => demolishABuilding(context, besideThePond()),
-    buildingDemolished,
-  ),
-  clickToResultStep(
-    "pond-joins",
-    "CreateBuilding",
-    (context) => buildOnAnOpenPlot(context, POND, besideThePond()),
-    lonePondRedrawn(builtBesideThePond),
-  ),
-  pondReadsItsStrength,
-  farmReads("farm-beside-two-ponds", (rate) => rate > farmMakes["farm-before"]),
-  clickToResultStep(
-    "pond-parts",
-    "DestroyBuilding",
-    (context) => demolishABuilding(context, besideThePond()),
-    lonePondRedrawn(partedFromThePond),
-  ),
-  farmReads("farm-as-before", (rate) => rate === farmMakes["farm-before"]),
+  ...[
+    farmReads("farm-before"),
+    ghostOf(TAVERN),
+    ghostOf(WORKSHOP),
+    clickToResultStep("turn-and-build", "CreateBuilding", turnAndBuild, builtAsTurned),
+    clickToResultStep(
+      "workshop-goes",
+      "DestroyBuilding",
+      (context) => demolishABuilding(context, besideThePond()),
+      buildingDemolished,
+    ),
+    clickToResultStep(
+      "pond-joins",
+      "CreateBuilding",
+      (context) => buildOnAnOpenPlot(context, POND, besideThePond()),
+      lonePondRedrawn(builtBesideThePond),
+    ),
+    pondReadsItsStrength,
+    farmReads("farm-beside-two-ponds", (rate) => rate > farmMakes["farm-before"]),
+    clickToResultStep(
+      "pond-parts",
+      "DestroyBuilding",
+      (context) => demolishABuilding(context, besideThePond()),
+      lonePondRedrawn(partedFromThePond),
+    ),
+    farmReads("farm-as-before", (rate) => rate === farmMakes["farm-before"]),
+  ].map(fromTheCastle),
 ];
 
 function buildingDemolished({ actionLatency }) {

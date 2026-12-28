@@ -70,7 +70,7 @@ import {
 import { SMALL_DETAILS_NAME } from "@/three/managers/instanced-model";
 import { needsReframing } from "@/three/scenes/lesson-highlights";
 import { openMapArea } from "@/three/utils/labels/hud-clearance";
-import { projectHexToScreen } from "@/three/utils/project-hex-to-screen";
+import { projectPointToScreen } from "@/three/utils/project-hex-to-screen";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 import type { PlotMark } from "@/three/managers/reach-edge-layer";
 import { plotLookOn } from "@/three/managers/worldmap-interaction-palette";
@@ -924,8 +924,9 @@ export default class HexceptionScene extends HexagonScene {
   private showOnOpenBoard(plot: HexPosition): void {
     requestFrameOrTimeout(() => {
       const area = openMapArea({ width: window.innerWidth, height: window.innerHeight });
-      if (this.isEntered && needsReframing([projectHexToScreen(plot, this.camera)], area))
-        this.centerOnOpenMap(this.interactiveHexManager.surfacePosition(plot));
+      const standing = this.interactiveHexManager.surfacePosition(plot);
+      if (this.isEntered && needsReframing([projectPointToScreen(standing, this.camera)], area))
+        this.centerOnOpenMap(standing);
     });
   }
 
