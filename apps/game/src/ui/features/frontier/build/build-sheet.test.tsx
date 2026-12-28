@@ -480,6 +480,7 @@ describe("the build sheet", () => {
     const sheet = open(store, realm);
     expect(namesIn(sheet.host, '[aria-pressed="true"]')).toEqual(["Pasture"]);
     act(() => sheet.card("Farm").click());
+    showList(sheet.host);
     expect(namesIn(sheet.host, '[aria-pressed="true"]')).toEqual(["Farm"]);
     sheet.close();
   });
