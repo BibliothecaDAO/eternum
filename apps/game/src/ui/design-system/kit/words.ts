@@ -748,7 +748,7 @@ const raisesBeside = (percent: string, targets: readonly string[], far: string |
 const TURN = "Turn";
 const TURN_BUILDING = "Turn the building";
 const places = {
-  nearby: (rate: string) => `${rate} from places near it`,
+  nearby: (percent: string) => `${percent} from places near it`,
   givesNone: "No building near it to help",
   strength: "Strength now",
   house: (beast: string) => `Put the ${beast} here`,

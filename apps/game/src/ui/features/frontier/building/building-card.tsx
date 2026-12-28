@@ -24,7 +24,7 @@ import { placeTastes } from "../build/place-gain";
 import { buildingsMake, standingBuildings } from "../production/store-makers";
 import { FRONTIER_STORES, madeStore } from "../stores";
 import { useBaneCut } from "../day/bane-mark";
-import { beastOfPetKind, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { beastOfPetKind, formatPercent, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { troopFigures } from "../deploy/troop-figures";
 import { useResearchActions } from "../research/research-actions";
 import { useResearchTree } from "../research/research-facts";
@@ -65,7 +65,7 @@ export const BuildingCard = ({
     housing: useHousing(realm, move),
     removal,
   };
-  const { fromPlaces, strengthBps, fill } = readStanding(setup.store, realm, plot, tick);
+  const { placesShare, strengthBps, fill } = readStanding(setup.store, realm, plot, tick);
   const tastes = placeTastes(rules, building.category);
   const wantsPets = fill !== undefined && fill.taken < fill.rooms && move === undefined;
   const troopCategory = troopForBuilding(building.category);
@@ -78,7 +78,7 @@ export const BuildingCard = ({
       icon={buildingIcon(building.category)}
       standing={standingBuildings(setup.store, safeInteger(realm.entity_id), building.category)}
       makes={cardMakes(buildingsMake(setup.store, realm, building.category, tick))}
-      nearby={fromPlaces ? formatRate(fromPlaces) : undefined}
+      nearby={placesShare > 0 ? formatPercent(placesShare, { signed: true }) : undefined}
       place={tastes && { strengthBps, fill, wantsPets, tastes }}
       troop={troop}
       node={node}

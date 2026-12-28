@@ -23,7 +23,7 @@ export interface PlotEffect {
 }
 
 export interface StandingNow {
-  fromPlaces: number;
+  placesShare: number;
   strengthBps: number;
   fill?: PlaceFill;
 }
@@ -69,8 +69,10 @@ export const readStanding = (
   const rules = readPlaceRules(store, realm.game_id);
   const board = readRealmBoard(store, realm);
   const building = rules.gains.find(({ place }) => place === plot.category)?.building;
+  const makes = makesHere(store, realm, board, plot, now);
+  const alone = makes ? makes.perSecond - makes.fromPlaces : 0;
   return {
-    fromPlaces: makesHere(store, realm, board, plot, now)?.fromPlaces ?? 0,
+    placesShare: makes && alone > 0 ? makes.fromPlaces / alone : 0,
     strengthBps: building === undefined ? 0 : strengthNow(rules, board, plot, building),
     fill: placeFill(rules, board, plot),
   };
