@@ -1123,18 +1123,14 @@ const VEIL_NEEDS = {
   army: "This army is too small. Send a bigger one.",
 } as const;
 
-const SPIRE_WAY_DOWN = "Once below, an army cannot come back up.";
-
 const spireSight = ({ veil }: OpeningRules): string => {
-  if (!veil) return SPIRE_WAY_DOWN;
-  if (!veil.boss) return "";
+  if (!veil?.boss) return "";
   return "needs" in veil.boss ? VEIL_NEEDS[veil.boss.needs] : firstFightLine(veil.boss.attacks);
 };
 
 const spireLine = (rules: OpeningRules): string => {
-  if (!rules.veil) return spireSight(rules);
   const guards = `Guards are ${formatExact(rules.spireDepthFactor)}x stronger here.`;
-  return typeof rules.veil.boss?.attacks === "number"
+  return typeof rules.veil?.boss?.attacks === "number"
     ? `${guards} Hunt beasts to grow the boss and its power.`
     : guards;
 };
@@ -1295,7 +1291,6 @@ const OPENING_WORDS = {
   buildAFarm: BUILD_A_FARM,
   winsIn: firstFightLine,
   nextPress: FIRST_FIGHT_PRESS,
-  spireWayDown: SPIRE_WAY_DOWN,
   veilNeeds: VEIL_NEEDS,
   completed: {
     "season0-welcome": { title: "Standings opened", line: `Welcome to ${sharedWords.seasonName(FRONTIER_SEASON)}.` },
