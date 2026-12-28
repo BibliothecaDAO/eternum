@@ -39,6 +39,8 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.BURN_RESOURCE_FOR_RESOURCE_PRODUCTION]: "Resources turned into production",
   [TransactionType.SET_REALM_SKIN]: words.cosmetics.equipped,
   [TransactionType.HOUSE_PET]: "Pet moved",
+  [TransactionType.CATCH_FISH]: "Fish caught",
+  [TransactionType.KEEP_FISH]: "Fish kept",
   [TransactionType.SETTLE]: "Realm created",
   [TransactionType.INTERACT_SITE]: "Site visited",
   [TransactionType.CLAIM_DAILY_QUEST]: "Quest reward collected",
