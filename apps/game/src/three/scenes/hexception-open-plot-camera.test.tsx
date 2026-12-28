@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { BUILDINGS_CENTER } from "@bibliothecadao/types";
 import { PerspectiveCamera } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
