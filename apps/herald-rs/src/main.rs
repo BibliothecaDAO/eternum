@@ -368,7 +368,7 @@ async fn run() -> Result<(), String> {
     drop(standing);
     let follower = Follower {
         world: parking_lot::Mutex::new(world),
-        pending: Default::default(),
+        routes: Default::default(),
         shared: shared.clone(),
         rpc: Rpc::new(&config.rpc_url),
         checkpoints: checkpoints.clone(),

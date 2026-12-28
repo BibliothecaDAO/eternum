@@ -874,7 +874,7 @@ impl Order<'_> {
         table.shared.publish(&table.opening);
         let follower = Follower {
             world: parking_lot::Mutex::new(table.opening.clone()),
-            pending: Default::default(),
+            routes: Default::default(),
             shared: table.shared.clone(),
             rpc: Rpc::new(&table.rpc_url),
             checkpoints: Arc::new(Mutex::new(Checkpoints::new(table.checkpoints.clone(), 0))),

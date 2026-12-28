@@ -21,7 +21,7 @@ use crate::directory::{DirectoryCache, DirectoryInput, RowCache};
 use crate::felt::Felt;
 use crate::fold::Fold;
 use crate::outcome::{Outcome, read_outcomes};
-use crate::overlay::{Confirmed, Publication, Routes, Told, ToldPlay, Untold};
+use crate::overlay::{Publication, Routes, Told, ToldPlay, Untold};
 use crate::handover::{Handed, Meeting, Successor};
 use crate::home_ring::{HomeRing, RingDay, RingRequests, ring_call, ring_rows};
 use crate::ingest::{BlockChanges, Ingestion, ReplayError, Window};
@@ -518,12 +518,6 @@ impl Checkpoints {
     }
 }
 
-#[derive(Default)]
-pub struct Pending {
-    pub routes: Routes,
-    pub confirmed: Confirmed,
-}
-
 type Applied = (Fold, Vec<BlockChanges>);
 
 enum HeadWork {
@@ -566,7 +560,7 @@ impl From<&str> for Ended {
 
 pub struct Follower {
     pub world: parking_lot::Mutex<World>,
-    pub pending: parking_lot::Mutex<Pending>,
+    pub routes: parking_lot::Mutex<Routes>,
     pub shared: Arc<Shared>,
     pub rpc: Rpc,
     pub checkpoints: Arc<Mutex<Checkpoints>>,
@@ -672,13 +666,12 @@ impl Follower {
         world.confirmed_block = window.through_block;
         world.confirmed_timestamp = Some(window.timestamp.unwrap_or(head_timestamp) as i64);
         *self.window_timestamp.lock() = world.confirmed_timestamp;
-        let mut pending = self.pending.lock();
+        let mut routes = self.routes.lock();
         let mut hub = self.shared.hub.lock();
         for hash in window.outlines.iter().flat_map(|outline| outline.hashes()) {
-            pending.routes.forget(hash);
-            pending.confirmed.insert(hash);
+            routes.forget(hash);
         }
-        let shown = self.carry_overlay(&mut world, &pending);
+        let shown = self.carry_overlay(&mut world);
         self.shared.publish(&world);
         for (game, stop) in world.fold.stops() {
             hub.end_game(*game, &stop.error);

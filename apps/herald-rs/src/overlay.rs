@@ -21,6 +21,7 @@ pub struct OverlayTransaction {
 pub struct Receipt {
     pub hash: String,
     pub block: Option<u64>,
+    pub waits_for: u64,
     pub decoded: Arc<Vec<Decoded>>,
 }
 
@@ -189,21 +190,6 @@ impl<V> Bounded<V> {
     }
 }
 
-#[derive(Default)]
-pub struct Confirmed {
-    hashes: Bounded<()>,
-}
-
-impl Confirmed {
-    pub fn insert(&mut self, hash: &str) {
-        self.hashes.set(hash.to_string(), ());
-    }
-
-    pub fn contains(&self, hash: &str) -> bool {
-        self.hashes.entries.contains_key(hash)
-    }
-}
-
 pub struct Publication {
     pub hash: String,
     pub scopes: Vec<(u32, String)>,
@@ -312,7 +298,7 @@ mod tests {
             for (hash, writes) in plays {
                 let mut fold = overlay.fold.clone();
                 let changes = self.written(&mut fold, writes);
-                let receipt = Receipt { hash: hash.to_string(), block: None, decoded: Default::default() };
+                let receipt = Receipt { hash: hash.to_string(), block: None, waits_for: 1, decoded: Default::default() };
                 overlay.record(&self.registry, receipt, (fold, changes));
             }
             overlay
