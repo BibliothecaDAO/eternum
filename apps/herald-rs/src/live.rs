@@ -898,6 +898,10 @@ impl Follower {
 }
 
 #[cfg(test)]
+#[path = "orders.rs"]
+mod orders;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

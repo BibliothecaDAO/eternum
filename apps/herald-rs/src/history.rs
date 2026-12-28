@@ -408,6 +408,21 @@ impl History {
         Ok(history)
     }
 
+    #[cfg(test)]
+    pub async fn unwritten(database_url: &str, chain: &str) -> Result<History, String> {
+        Ok(History {
+            chain: chain.to_string(),
+            world: String::new(),
+            database_url: database_url.to_string(),
+            story_models: Vec::new(),
+            writer: Writer::connect(database_url).await?,
+            reader: Database::connect(database_url).await?,
+            activity: Default::default(),
+            frozen: Default::default(),
+            freezing: Default::default(),
+        })
+    }
+
     pub async fn reachable(&self) -> bool {
         self.writer.reachable().await
     }

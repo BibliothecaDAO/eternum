@@ -50,6 +50,11 @@ impl CheckpointStore {
         })
     }
 
+    #[cfg(test)]
+    pub async fn unwritten(database_url: &str) -> Result<CheckpointStore, String> {
+        Ok(CheckpointStore { client: std::sync::Arc::new(Database::connect(database_url).await?) })
+    }
+
     pub async fn load(&self, chain: &str, world: &str) -> Result<Option<StoredCheckpoint>, String> {
         let row = self
             .client
