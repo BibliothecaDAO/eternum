@@ -960,10 +960,11 @@ export default class HexceptionScene extends HexagonScene {
     } else if (this.tileManager.isHexOccupied(normalizedCoords)) {
       const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
 
-      if (building)
+      const standing = this.buildingInstances.get(buildingKey(normalizedCoords));
+      if (building && standing)
         this.pokes.play(
           this.scene,
-          localHexPosition(normalizedCoords),
+          standing.position,
           building.category as BuildingType,
           useWorldAppearanceStore.getState().reducedMotion,
         );
