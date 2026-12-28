@@ -11,7 +11,7 @@ import { nativeResearchConstants as researchRules } from "../../../../../contrac
 import { balanceChange } from "../lab-answers.mjs";
 import { blocked, completed, failed } from "../evidence.mjs";
 import { MAP_CAMERA } from "../../proof-wait.mjs";
-import { readUntil } from "../wait.mjs";
+import { readUntil, watchFor } from "../wait.mjs";
 import { shopButton } from "../../shop-button.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
@@ -39,6 +39,7 @@ import {
   buttonLabelled,
   buttonNamed,
   cameraAtRest,
+  zoomTheMap,
   clickToResultStep,
   deployFromTheDock,
   elementAt,
@@ -1124,12 +1125,15 @@ async function fishAtJetty({ browser, base, devTools }, full = false) {
   browser.eval(
     "(()=>{const url=new URL(location.href);url.searchParams.set('jetty','1');history.replaceState(history.state,'',url);return true})()",
   );
-  browser.tap(full ? theFullLake() : besideThePond()[0]);
+  if (!full && !onADesktop()) {
+    await zoomTheMap(browser, 100, 14);
+    await holdStill();
+  }
+  browser.tap(full ? theFullLake() : onADesktop() ? [-270, 0] : [-125, 0]);
   const fish = await readUntil(() => browser.read(FISH_OFFERED), Boolean, FISH_WAIT_MS);
   if (!fish) return { card: browser.read(BUILDING_CARD) };
   browser.screenshot(`${base}-pond.jpg`);
   browser.click(wordAt("fishing.fish"));
-  await holdStill();
   const seen = [];
   const phase = async (expected, timeout = 3000) => {
     const shown = await readUntil(
@@ -1144,6 +1148,7 @@ async function fishAtJetty({ browser, base, devTools }, full = false) {
     return true;
   };
   if (!(await phase("ready"))) return { seen };
+  await watchFor(850);
   const x = Math.round(VIEWPORT.width / 2),
     y = Math.round(VIEWPORT.height / 2);
   const press = (down) =>
@@ -1164,6 +1169,7 @@ async function fishAtJetty({ browser, base, devTools }, full = false) {
     await press(false);
     return { seen };
   }
+  await watchFor(850);
   await press(false);
   if (!(await phase("waiting")) || !(await phase("nibble", 5000)) || !(await phase("bite", 6000))) return { seen };
   browser.tap([0, 0]);

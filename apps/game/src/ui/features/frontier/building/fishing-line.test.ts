@@ -117,3 +117,16 @@ it("lets a full Pond release the fish without a swap", async () => {
   expect(after(700).kind).toBe("ready");
   expect(orders.keep_fish).not.toHaveBeenCalled();
 });
+
+it("keeps a touch on the line from clicking a catch choice when the finger lifts", () => {
+  jetty();
+  const touch = () => new Event("touchstart", { bubbles: true, cancelable: true });
+  expect(window.dispatchEvent(touch())).toBe(false);
+  const button = document.createElement("button");
+  document.body.append(button);
+  try {
+    expect(button.dispatchEvent(touch())).toBe(true);
+  } finally {
+    button.remove();
+  }
+});
