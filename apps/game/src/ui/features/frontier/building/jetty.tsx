@@ -145,7 +145,7 @@ function jettyView(
         [
           row(
             [
-              button(words.hud.back, line.leave),
+              button(words.leave, line.leave),
               !waiting && panel({ face: "strip", body: [board], pad: [10, 12, 10, 12] }),
             ],
             {
