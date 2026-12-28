@@ -1127,7 +1127,6 @@ const ownAspectLabel = (aspect: AspectId | undefined): string => (aspect !== und
 
 const dayName = (day: number | string | undefined): string => `${DAY} ${day ?? sharedWords.unknown}`;
 
-/** A control the HUD draws and a lesson may name: its name on screen, on the day shown. */
 export type LessonDoor = (day: number | undefined) => string;
 
 const LESSON_DOORS = {
@@ -1145,7 +1144,6 @@ const LESSON_DOORS = {
   relics: () => UNIT_DETAILS_WORDS.relics,
 } as const satisfies Record<string, LessonDoor>;
 
-/** A lesson's line that sends the player to controls the HUD draws: their names, in the order they are pressed. */
 export interface LessonPath {
   readonly path: readonly LessonDoor[];
   readonly says: (...names: string[]) => string;
@@ -1153,7 +1151,6 @@ export interface LessonPath {
 
 export type LessonLine = string | LessonPath;
 
-/** A lesson's lines by screen; a phone's armies' row stands in place of its bar, and may need its own. */
 export interface LessonLines {
   readonly phone: LessonLine;
   readonly armiesOpen?: LessonLine;
