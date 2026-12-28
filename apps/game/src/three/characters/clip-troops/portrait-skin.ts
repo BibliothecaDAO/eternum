@@ -2,8 +2,8 @@ import type { TroopSkin } from "@bibliothecadao/types";
 import { Mesh, type Object3D } from "three";
 
 import type { ClipTroopTemplate } from "./clip-troop-actor";
-import { isTripoTroopNodeMaterial } from "../../materials/tripo-model-material";
 import { dressTroopInSkin } from "./clip-troop-skin";
+import { SHIELD_LOGO_NODE } from "./shield-logo";
 
 export function dressPortraitInSkin(portrait: ClipTroopTemplate, skin: TroopSkin): Promise<ClipTroopTemplate> {
   const shown = Object.entries(skin.meshes).flatMap(([surface, part]) => {
@@ -16,7 +16,7 @@ export function dressPortraitInSkin(portrait: ClipTroopTemplate, skin: TroopSkin
 const paintedPart = (scene: Object3D, part: string): Mesh | undefined => {
   const found: Mesh[] = [];
   scene.getObjectByName(part)?.traverse((object) => {
-    if (object instanceof Mesh && isTripoTroopNodeMaterial(object.material)) found.push(object);
+    if (object instanceof Mesh && object.name !== SHIELD_LOGO_NODE) found.push(object);
   });
   return found[0];
 };
