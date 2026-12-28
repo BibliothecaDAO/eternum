@@ -95,6 +95,8 @@ function figure(index: number, seated: boolean, life: VillageLife, gear?: KitPar
   return combineParts(outfit);
 }
 
+export const builderOffset = { x: -0.3, z: 0.08 } as const;
+
 function timberWorker(index: number, life: VillageLife) {
   const worker = figure(index, false, life, [
     piece(new ConeGeometry(0.081, 0.055, 5), "#ebc353", 0, 0.32),
@@ -102,7 +104,7 @@ function timberWorker(index: number, life: VillageLife) {
     piece(new BoxGeometry(0.1, 0.052, 0.055), "#435365", 0.095, 0.315, 0.03),
   ])
     .scale(1.15, 1.15, 1.15)
-    .translate(-0.3, 0, 0.08);
+    .translate(builderOffset.x, 0, builderOffset.z);
   const logs: KitPart[] = [];
   for (const z of [-0.16, 0, 0.16]) {
     logs.push(

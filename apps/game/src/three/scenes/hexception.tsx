@@ -39,7 +39,7 @@ import {
   type RealmVillageInput,
 } from "./hexception-terrain";
 import type { VillageLife, WalkableVillage } from "@/three/terrain/village-lanes";
-import { VillageWalkers } from "@/three/terrain/village-walkers";
+import { builderOffset, VillageWalkers } from "@/three/terrain/village-walkers";
 import { pressWaitingPet } from "@/sync/waiting-pet";
 import { changesVillageLife, readVillageLife } from "@/three/scenes/realm-village-life";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
@@ -1355,15 +1355,13 @@ export default class HexceptionScene extends HexagonScene {
       !previewBuilding &&
       this.playerStructures.some(({ entityId }) => entityId === this.shownRealmId) &&
       canIssueOrders();
-    const plot = available && firstBuildPlot(this.highlights);
+    const plot = available && nearestPlot(this.highlights);
     if (!plot) return this.words.drop(BUILD_SIGN);
     const press = () => this.onHexagonClick(plot);
-    this.words.say(
-      BUILD_SIGN,
-      this.interactiveHexManager.surfacePosition(plot),
-      buildFace(words.build, press),
-      BUILD_LIFT,
-    );
+    const at = this.interactiveHexManager.surfacePosition(plot).clone();
+    at.x += builderOffset.x;
+    at.z += builderOffset.z;
+    this.words.say(BUILD_SIGN, at, buildFace(words.build, press), BUILD_LIFT);
   }
 
   private lessonPlot(): HexPosition | null {
