@@ -273,6 +273,38 @@ test("loadDashboardData combines Herald, stats, accounts, profiles, and RPC with
   assert.equal(formatShortAddress(owner), "0x57b9…4340");
 });
 
+test("a finished game's figures come from its review, and what the review holds in part is not shown", async () => {
+  const game = { game_id: 1, name: "testnet-1795521600", mode: "frontier", status: "Settled", player_count: 2 };
+  const rows = (count, value) => Array.from({ length: count }, (_, index) => ({ key: String(index), value }));
+  const review = {
+    confirmed_block: 500,
+    models: [
+      { model: "AspectActivity", rows: rows(1, { day: "0x3", active: "0x4" }) },
+      { model: "ExplorerTroops", rows: rows(1, {}) },
+      { model: "DeepArmy", rows: rows(2, {}) },
+      { model: "DeepSite", rows: rows(13, {}) },
+      { model: "Seal", rows: rows(5, {}) },
+      { model: "PackClaimed", rows: [] },
+      { model: "BoonDay", rows: [] },
+      { model: "Structure", rows: rows(1, {}) },
+    ],
+  };
+  const fetcher = async (url) => {
+    if (url.includes("/games/1/snapshot?")) {
+      return { ok: false, status: 409, json: async () => ({ error: "game_finalized" }) };
+    }
+    if (url.endsWith("/games/1/review/snapshot")) return { ok: true, status: 200, json: async () => review };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const { activeToday, deepArmies, deepSites, seals, totalArmies, expeditionArmies, welcomePacksClaimed } =
+    await loadDashboardData(game, 499, fetcher, 123456);
+  assert.deepEqual(
+    { activeToday, deepArmies, deepSites, seals },
+    { activeToday: 4, deepArmies: 2, deepSites: 13, seals: 5 },
+  );
+  assert.deepEqual([totalArmies, expeditionArmies, welcomePacksClaimed], [null, null, null]);
+});
+
 test("failed Herald reads return null instead of silent zeros and are never cached", async () => {
   const game = {
     game_id: 1,

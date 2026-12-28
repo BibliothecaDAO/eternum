@@ -173,12 +173,16 @@ export async function readHerald<Name extends HeraldRouteName>(
 
 const isFinalized = (error: unknown): boolean => error instanceof HeraldHttpError && error.code === "game_finalized";
 
-export async function readGameRows(base: string, read: HeraldRead<"snapshot">): Promise<HeraldGameSnapshot> {
+export async function readGameRows(
+  base: string,
+  read: HeraldRead<"snapshot">,
+  { fromReview = read.models, ...options }: HeraldReadOptions & { fromReview?: readonly string[] } = {},
+): Promise<HeraldGameSnapshot> {
   try {
-    return await readHerald(base, "snapshot", read);
+    return await readHerald(base, "snapshot", read, options);
   } catch (error) {
     if (!isFinalized(error)) throw error;
   }
-  const review = await readHerald(base, "review", { id: read.id, actor: read.actor ?? read.owner ?? null });
-  return { ...review, models: review.models.filter(({ model }) => read.models.includes(model)) };
+  const review = await readHerald(base, "review", { id: read.id, actor: read.actor ?? read.owner ?? null }, options);
+  return { ...review, models: review.models.filter(({ model }) => fromReview.includes(model)) };
 }
