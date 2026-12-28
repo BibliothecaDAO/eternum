@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
+import { saidWith } from "@/ui/features/frontier/tutorial/lesson-line";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { deepViewFor, type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -33,6 +34,7 @@ import {
   shownStore,
   keepStore,
   shownIn,
+  renderHudOn,
   closeIn,
   wireRow,
   standing,
@@ -386,7 +388,7 @@ it.each([
       expect(initialDock).not.toBeNull();
       expect(initialDock?.dataset.tutorialForm).toBe("reminder");
       const asksWhatToDo = () => document.querySelector("[data-tutorial-action]")?.textContent;
-      expect(asksWhatToDo()).toBe(wordTable.opening.goTo.map);
+      expect(asksWhatToDo()).toBe(saidWith(wordTable.opening.goTo.map, 1));
 
       await act(async () => {
         window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=2&row=2");
@@ -702,29 +704,7 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
   const scenario = raceScenario();
 
   viewport.set(1440);
-  scenario.store.setSnapshot({ gameId: 1, actor: scenario.player, timestamp: scenario.startsAt, complete: true });
-  configManager.setActiveGame(1);
-  setActiveGame({ chainId: "0x1ab9", gameId: 1, name: "0x1ab9" });
-  configManager.setStore(scenario.store);
-  setBlockTimestampSource(() => scenario.startsAt);
-  pinChainTicks(scenario.startsAt);
-  useAccountStore.setState({ account: { address: scenario.player } as never });
-
-  window.history.replaceState(null, "", `/g/0x1ab9/1/map?col=${scenario.opensOn.col}&row=${scenario.opensOn.row}`);
-  await act(async () =>
-    root.render(
-      <MemoryRouter>
-        <QueryClientProvider client={new QueryClient()}>
-          <GameProvider
-            value={{ store: scenario.store } as unknown as GameClientSetup}
-            account={{ address: scenario.player } as never}
-          >
-            <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(scenario.store, 1)!} />
-          </GameProvider>
-        </QueryClientProvider>
-      </MemoryRouter>,
-    ),
-  );
+  await renderHudOn(scenario);
 
   const desktopSeason = () =>
     host.querySelector<HTMLButtonElement>(`[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`)!;

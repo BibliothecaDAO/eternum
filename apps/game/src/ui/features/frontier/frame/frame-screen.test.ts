@@ -89,7 +89,7 @@ let clear: (() => void) | undefined;
 afterEach(() => clear?.());
 
 const armyRow = (look: typeof phoneLook, slots: Parameters<typeof armiesAtTheFoot>[1]["slots"], width: number) =>
-  armiesAtTheFoot(look, { slots, strip: null, wayDown: null }, width);
+  armiesAtTheFoot(look, { slots, strip: null, showSpire: null }, width);
 
 const HEAD_HALF = 0.17;
 

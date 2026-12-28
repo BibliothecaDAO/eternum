@@ -4,7 +4,6 @@ import { footButton, kitOf } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { sharedWords } from "@bibliothecadao/types";
 
 import type { DayClock } from "../hud/day-clock";
 import { art, HUD_PART, shownMark, storeColor, toneColor } from "./frame-marks";
@@ -138,7 +137,7 @@ const newsOfTheDay = (giftWaits: boolean, quest: QuestView | null): BadgeOptions
 export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayView, quest: QuestView | null): UiBox => {
   const left = timeLeftShort(clock);
   const style = look.type.labelStrong;
-  const day = `${words.day} ${clock.day ?? sharedWords.unknown}`;
+  const day = words.dayName(clock.day);
   return kitOf(look).stoneBar(
     [
       {

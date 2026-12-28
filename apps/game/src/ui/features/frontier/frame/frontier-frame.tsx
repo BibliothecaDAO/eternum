@@ -14,7 +14,7 @@ import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 
 import { useArmyRefill } from "../army/army-refill";
-import { useWayDownView } from "../army/army-way-down";
+import { useEnterOnTheMap, useShowSpire } from "../army/army-way-down";
 import { closeDeployOrder } from "../hud/one-panel";
 import { useSeasonRank } from "../board/season-board";
 import { useResearchReady } from "../research/research-facts";
@@ -59,6 +59,7 @@ import { storeFigure, useRolledStores } from "./use-store-figures";
 import { placeLines, useSwitchView } from "./use-switch-view";
 import { useTrayView } from "./use-tray-view";
 import { useViewerView, useVisitView } from "./use-watching";
+import { useTellPhoneFoot } from "./phone-foot";
 import { usePicked } from "./use-picked";
 import { viewerChip, viewerPanel, type ViewerView, visitFoot } from "./watching";
 
@@ -205,9 +206,14 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const pickedArmy = armies.find(({ explorerId }) => explorerId === selectedId) ?? null;
   const holdsRefill = useArmyRefill(own && pickedArmy) !== undefined;
   const isCardOpen = useIsSheetOpen() && surface !== "army";
-  const wayDown = useWayDownView(own && !desktop && !isCardOpen && pickedArmy ? pickedArmy.explorerId : null);
+  const ownPickedId = own && !isCardOpen && pickedArmy ? pickedArmy.explorerId : null;
+  const showSpire = useShowSpire(desktop ? null : ownPickedId);
+  const isMapCovered = tray !== null || (!desktop && surface !== null);
+  useEnterOnTheMap(isMapCovered ? null : ownPickedId, look);
   const isOwnArmyPicked = own !== null && isMapView && pickedArmy !== null;
   const armiesStand = !desktop && slots !== null && (armiesAsked || isOwnArmyPicked);
+  const hasStrip = isOwnArmyPicked && openArmy !== undefined && !tray;
+  useTellPhoneFoot(armiesStand ? (hasStrip ? "armyPicked" : "armiesOpen") : "bar");
   const backToTheBar = () => {
     setArmiesAsked(false);
     close();
@@ -291,7 +297,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
               ? () => armyShields(look, armySlots)
               : armiesStand
                 ? ({ width }) =>
-                    armiesAtTheFoot(look, { slots: armySlots, strip, wayDown: tray ? null : wayDown }, width)
+                    armiesAtTheFoot(look, { slots: armySlots, strip, showSpire: tray ? null : showSpire }, width)
                 : null,
           back: armiesStand
             ? () =>

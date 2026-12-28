@@ -862,7 +862,7 @@ const SPIRE_WORDS = {
   enterLayer: (layer: string) => `Enter the ${layer}`,
   leadsTo: (layer: string) => `${SPIRE} to the ${layer}`,
   show: `Show ${SPIRE}`,
-  cannotComeBack: "Army cannot come back up",
+  cannotComeBack: "This army cannot come back up.",
   foreign: "Another Realm's Spire",
   pickArmy: "Select an army beside the Spire",
   away: (army: string) => `${army} must be beside the Spire`,
@@ -1071,6 +1071,7 @@ export interface OpeningRules {
   relicMinutesPerTier: number;
   scoutExploreStamina: number;
   exploreStamina: number;
+  day?: number;
   dayLeftSeconds?: number;
   firstFight?: { tile: { col: number; row: number }; army: number; attacks: number | null; isArmyPicked: boolean };
   wheat?: WheatNeed;
@@ -1124,6 +1125,44 @@ const wheatLine = ({ wheat }: OpeningRules): string => {
 
 const ownAspectLabel = (aspect: AspectId | undefined): string => (aspect !== undefined ? aspectName(aspect) : "");
 
+const dayName = (day: number | string | undefined): string => `${DAY} ${day ?? sharedWords.unknown}`;
+
+export type LessonDoor = (day: number | undefined) => string;
+
+const LESSON_DOORS = {
+  day: dayName,
+  quest: () => DAY_BANNER_WORDS.quest,
+  realm: () => REALM,
+  surface: () => layerName(0),
+  research: () => RESEARCH,
+  season: () => SEASON,
+  shop: () => SHOP_WORDS.title,
+  menu: () => MENU,
+  armies: () => ARMIES,
+  deploy: () => DEPLOY,
+  back: () => HUD_WORDS.back,
+  relics: () => UNIT_DETAILS_WORDS.relics,
+} as const satisfies Record<string, LessonDoor>;
+
+export interface LessonPath {
+  readonly path: readonly LessonDoor[];
+  readonly says: (...names: string[]) => string;
+}
+
+export type LessonLine = string | LessonPath;
+
+export interface LessonLines {
+  readonly phone: LessonLine;
+  readonly armiesOpen?: LessonLine;
+  readonly armyPicked?: LessonLine;
+  readonly desktop: LessonLine;
+}
+
+const throughDoors = (path: readonly LessonDoor[], says: LessonPath["says"]): LessonPath => ({ path, says });
+
+const PRESS_DEPLOY = throughDoors([LESSON_DOORS.deploy], (deploy) => `Press ${deploy} to send an army.`);
+const SELECT_AN_ARMY_FOR_RELICS = "Select an army to inspect its relics.";
+
 const OPENING_WORDS = {
   titles: {
     "season0-welcome": () => "Welcome Back",
@@ -1173,34 +1212,72 @@ const OPENING_WORDS = {
     wheat: wheatLine,
   },
   actions: {
-    "season0-welcome": "Open Season to check the race.",
+    "season0-welcome": {
+      phone: throughDoors(
+        [LESSON_DOORS.menu, LESSON_DOORS.season],
+        (menu, season) => `Tap ${menu}, then ${season}, to check the race.`,
+      ),
+      desktop: throughDoors([LESSON_DOORS.season], (season) => `Open ${season} to check the race.`),
+    },
     oath: `Pick one Oath or ${OATH_PICK.discard.toLowerCase()}.`,
     "day-end": "Your Realm, research, and Glory stay.",
     deep: `Hold a ${DEEP} site or withdraw in time.`,
     spire: "Beat the boss for its power.",
     quest: {
-      phone: "Tap the sun icon at the top to see today's quest.",
-      desktop: "Press today's quest at the top to see what it asks.",
+      phone: throughDoors([LESSON_DOORS.day], (day) => `Tap ${day} at the top to see today's quest.`),
+      desktop: throughDoors([LESSON_DOORS.quest], (quest) => `Press ${quest} at the top to see today's quest.`),
     },
     "daily-quest": {
-      phone: "Tap the sun icon at the top, then claim it.",
-      desktop: "Press today's quest at the top to claim it.",
+      phone: throughDoors([LESSON_DOORS.day], (day) => `Tap ${day} at the top, then claim it.`),
+      desktop: throughDoors([LESSON_DOORS.quest], (quest) => `Press ${quest} at the top to claim it.`),
     },
-    essence: "Open Research and pick what to learn.",
-    shop: "Open Shop or wait for stamina.",
-    relic: "Open your army to inspect relic slots.",
+    essence: {
+      phone: throughDoors(
+        [LESSON_DOORS.menu, LESSON_DOORS.research],
+        (menu, research) => `Tap ${menu}, then ${research}, to pick one.`,
+      ),
+      desktop: throughDoors([LESSON_DOORS.research], (research) => `Open ${research} and pick what to learn.`),
+    },
+    shop: {
+      phone: throughDoors(
+        [LESSON_DOORS.menu, LESSON_DOORS.shop],
+        (menu, shop) => `Tap ${menu}, then ${shop}, or wait for stamina.`,
+      ),
+      desktop: throughDoors([LESSON_DOORS.shop], (shop) => `Open ${shop} or wait for stamina.`),
+    },
+    relic: {
+      phone: throughDoors(
+        [LESSON_DOORS.armies, LESSON_DOORS.relics],
+        (armies, relics) => `Tap ${armies}, pick an army, then tap ${relics}.`,
+      ),
+      armiesOpen: SELECT_AN_ARMY_FOR_RELICS,
+      armyPicked: throughDoors([LESSON_DOORS.relics], (relics) => `Tap ${relics} above your army.`),
+      desktop: SELECT_AN_ARMY_FOR_RELICS,
+    },
     "well-lore": "Find a well, move beside it, press Use.",
     "shrine-lore": "Find a shrine, move beside it, press Use.",
     city: "Train scouts for cheaper mist reveals.",
     barracks: "Pick the lit plot to build.",
-    deploy: { phone: "In Armies, press Deploy.", desktop: "Press Deploy to send an army." },
+    deploy: {
+      phone: throughDoors(
+        [LESSON_DOORS.armies, LESSON_DOORS.deploy],
+        (armies, deploy) => `In ${armies}, press ${deploy}.`,
+      ),
+      armiesOpen: PRESS_DEPLOY,
+      desktop: PRESS_DEPLOY,
+    },
     explore: { phone: "Pick an army, tap a lit tile.", desktop: "Pick an army, right-click a lit tile." },
     attack: {
       phone: "Move beside the enemy, tap it, press Attack.",
       desktop: "Move beside the enemy, right-click it, press Attack.",
     },
   },
-  goTo: { realm: "Press Realm first.", map: `Press ${layerName(0)} first.` },
+  goTo: {
+    realm: throughDoors([LESSON_DOORS.realm], (realm) => `Press ${realm} first.`),
+    map: throughDoors([LESSON_DOORS.surface], (surface) => `Press ${surface} first.`),
+    bar: throughDoors([LESSON_DOORS.back], (back) => `Tap ${back} first.`),
+  },
+  doors: LESSON_DOORS,
   sights: {
     attack: firstFightNextPress,
     spire: spireSight,
@@ -1227,7 +1304,13 @@ const OPENING_WORDS = {
     "daily-quest": { title: "Reward claimed", line: "Labor and Essence added." },
     quest: { title: "Quest started", line: "Finish it, then claim the reward." },
     essence: { title: "Research opened", line: `Pick a bright card, then press ${UPGRADE}.` },
-    "day-end": { title: "Day end noted", line: "Open the sun icon at the top for Today." },
+    "day-end": {
+      title: "Day end noted",
+      line: {
+        phone: throughDoors([LESSON_DOORS.day], (day) => `Tap ${day} at the top for ${TODAY}.`),
+        desktop: throughDoors([LESSON_DOORS.day], (day) => `Press ${day} at the top for ${TODAY}.`),
+      },
+    },
     shop: { title: "Shop opened", line: `Refill stamina or get the ${sharedWords.ancientSeal.one} anytime.` },
     spire: { title: `${VEIL_BOSS} beaten`, line: "Its power is yours until the day ends." },
     relic: { title: "Relics checked", line: "Use relics on your armies here." },
@@ -3338,6 +3421,7 @@ const en = {
   untrained: "Untrained",
   left: LEFT,
   day: DAY,
+  dayName,
   dayOfSeason: dayOfSeason,
   seasonEnds: seasonEnds,
   dayEnds: dayEnds,

@@ -6,7 +6,6 @@ import { sizeWithin } from "@/three/ui/ui-layout";
 import { titled } from "@/three/ui/ui-look";
 import { column, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
-import { sharedWords } from "@bibliothecadao/types";
 
 import type { BoonToday } from "../day/boon-face";
 import { boonMark } from "./boon-marks";
@@ -78,7 +77,7 @@ const questPiece = (look: HudLook, quest: QuestView): UiBox => {
 const dialFace = (look: HudLook, { clock, giftWaits, open, press }: DayView): UiBox => {
   const { radius, at: middle } = STAGE.dial;
   const across = radius * 2;
-  const spoken = `${words.day} ${clock.day ?? sharedWords.unknown}`;
+  const spoken = words.dayName(clock.day);
   const left = timeLeftShort(clock);
   const told = column(
     [
