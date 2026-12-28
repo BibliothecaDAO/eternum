@@ -3,7 +3,7 @@ use world_test_support::tests::frontier_economy::{base_store, drain, rate, settl
 use world_test_support::tests::resource_commands::{assert_terminal_rejection, execute, grant};
 use crate::buildings::{ChangeBuilding, CreateBuilding};
 use crate::commands::Command;
-use crate::research::{BARRACKS, FARM, LABOR_STORE, PASTURE, RANGE, SCOUTS_LODGE, TROOP_STORE, WHEAT_STORE};
+use crate::research::{BARRACKS, FARM, LABOR_STORE, RANGE, SCOUTS_LODGE, TROOP_STORE, WHEAT_STORE};
 use crate::resources::{LABOR, ResourceKey, TROOP_STORE_KINDS, WHEAT};
 use crate::rules::RESOURCE_PRECISION;
 use crate::troops::Coord;
@@ -263,15 +263,15 @@ fn an_empire_with_three_labor_stores_pays_the_fifth_copy_of_an_empire_building()
     assert_eq!(store_limit(d, home, LABOR), base_store(3) * 5 / 2);
     for direction in 0_u8..4 {
         drain(d, home, LABOR, BUILT);
-        grant(d, home, LABOR, price(PASTURE, direction.into()));
-        assert!(execute(d, create(home, PASTURE, direction), BUILT));
+        grant(d, home, LABOR, price(TROOP_STORE, direction.into()));
+        assert!(execute(d, create(home, TROOP_STORE, direction), BUILT));
         assert_eq!(stored(d, home, LABOR), 0);
     }
-    let fifth = price(PASTURE, 4);
+    let fifth = price(TROOP_STORE, 4);
     assert!(fifth > base_store(3));
     grant(d, home, LABOR, base_store(3));
-    assert_terminal_rejection(d, create(home, PASTURE, 4), BUILT);
+    assert_terminal_rejection(d, create(home, TROOP_STORE, 4), BUILT);
     grant(d, home, LABOR, fifth - base_store(3));
-    assert!(execute(d, create(home, PASTURE, 4), BUILT));
+    assert!(execute(d, create(home, TROOP_STORE, 4), BUILT));
     assert_eq!(stored(d, home, LABOR), 0);
 }

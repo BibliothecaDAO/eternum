@@ -473,7 +473,7 @@ describe("the build sheet", () => {
     expect(groups[1]?.[1]).toEqual(expect.arrayContaining(["Barracks", "Range"]));
     expect(groups[2]?.[1]).toEqual(expect.arrayContaining(["Labor store", "Pond"]));
     expect(sheet.card("Range").querySelector("[data-build-needs]")?.textContent).toBe("Unlocks at City");
-    expect(sheet.card("Pond").querySelector("[data-build-needs]")?.textContent).toBe("Unlocks at Kingdom");
+    expect(sheet.card("Garden").querySelector("[data-build-needs]")?.textContent).toBe("Unlocks at Kingdom");
     act(() => sheet.card("Farm").click());
     expect(sheet.host.querySelector("[data-build-does]")?.textContent).toMatch(/^\+[\d,.]+\/(?:s|min)$/);
     expect(sheet.build()?.disabled).toBe(false);

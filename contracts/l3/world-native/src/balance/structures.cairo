@@ -85,15 +85,15 @@ pub const BUILDING_COSTS: [ResourceAmount; 12] = [
     ResourceAmount { resource_type: 23, amount: 2000000000000 },
     ResourceAmount { resource_type: 23, amount: 4000000000000 },
     ResourceAmount { resource_type: 23, amount: 8000000000000 },
+    ResourceAmount { resource_type: 23, amount: 2000000000000 },
     ResourceAmount { resource_type: 23, amount: 4000000000000 },
-    ResourceAmount { resource_type: 23, amount: 4000000000000 },
-    ResourceAmount { resource_type: 23, amount: 8000000000000 },
+    ResourceAmount { resource_type: 23, amount: 1000000000000 },
     ResourceAmount { resource_type: 23, amount: 2000000000000 },
 ];
 
 pub const OPENS_AT_LEVELS: [u8; 54] = [
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 4, 4, 0, 4, 4, 1, 4, 4, 4, 4, 4, 0, 4, 4,
-    4, 4, 4, 1, 4, 1, 2, 3, 2, 2, 4, 4, 4, 3, 1,
+    4, 4, 4, 1, 4, 1, 2, 3, 1, 2, 4, 4, 4, 0, 1,
 ];
 
 pub const RESEARCH_FIRST_ESSENCE: [u128; 4] = [1000000000000, 2000000000000, 4000000000000, 8000000000000];

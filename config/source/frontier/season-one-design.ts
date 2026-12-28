@@ -50,12 +50,12 @@ const opensAt = {
   [BuildingType.LaborStore]: City,
   [BuildingType.WheatStore]: Kingdom,
   [BuildingType.TroopStore]: Empire,
-  [BuildingType.Pond]: Kingdom,
+  [BuildingType.Pond]: City,
   [BuildingType.Garden]: Kingdom,
   [BuildingType.Meadow]: null,
   [BuildingType.Orchard]: null,
   [BuildingType.Grove]: null,
-  [BuildingType.Pasture]: Empire,
+  [BuildingType.Pasture]: Settlement,
   [BuildingType.Tavern]: City,
 } as const satisfies Record<Exclude<BuildingType, BuildingType.None>, RealmLevels | null>;
 
@@ -152,7 +152,7 @@ export const seasonOneDesign = {
     storeBuildingPercent: 50,
     population: false,
   },
-  start: { knights: 2000, wheat: 5000, labor: 3000 },
+  start: { knights: 2000, wheat: 5000, labor: 4000 },
   buildings: {
     opensAt,
     firstLaborByCastle: [1000, 2000, 4000, 8000],

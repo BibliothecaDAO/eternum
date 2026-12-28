@@ -465,18 +465,19 @@ fn conscription_settles_and_adds_its_step_to_every_troop_building_standing_or_fu
 fn each_castle_opens_its_own_buildings_and_none_of_a_later_castle() {
     let (d, home) = building_world();
     for (category, direction) in array![
-        (crate::research::FARM, 0_u8), (crate::research::WORKSHOP, 1), (crate::research::BARRACKS, 2),
+        (crate::research::FARM, 0_u8), (crate::research::WORKSHOP, 1), (crate::research::PASTURE, 2),
     ] {
         build_paid(d, home, category, direction);
     }
-    assert_refused_below_its_castle(d, home, crate::research::RANGE);
+    assert_refused_below_its_castle(d, home, crate::research::POND);
     level_up(d, home, FIXTURE_START + 40);
-    build_paid(d, home, crate::research::LABOR_STORE, 3);
+    build_paid(d, home, crate::research::POND, 3);
+    assert_refused_below_its_castle(d, home, crate::research::GARDEN);
     level_up(d, home, FIXTURE_START + 40);
-    build_paid(d, home, crate::research::POND, 4);
-    assert_refused_below_its_castle(d, home, crate::research::PASTURE);
+    build_paid(d, home, crate::research::GARDEN, 4);
+    assert_refused_below_its_castle(d, home, crate::research::TROOP_STORE);
     level_up(d, home, FIXTURE_START + 40);
-    build_paid(d, home, crate::research::PASTURE, 5);
+    build_paid(d, home, crate::research::TROOP_STORE, 5);
 }
 
 #[test]
@@ -536,10 +537,12 @@ fn a_first_copy_costs_the_labor_price_of_the_castle_that_opens_it() {
     );
     let (d, home) = research_world();
     for castle in array![
-        array![crate::research::FARM, crate::research::WORKSHOP, crate::research::BARRACKS].span(),
-        array![crate::research::RANGE, crate::research::SCOUTS_LODGE, crate::research::TAVERN].span(),
-        array![crate::research::WHEAT_STORE, crate::research::POND, crate::research::GARDEN].span(),
-        array![crate::research::TROOP_STORE, crate::research::PASTURE].span(),
+        array![crate::research::FARM, crate::research::WORKSHOP, crate::research::BARRACKS, crate::research::PASTURE]
+            .span(),
+        array![crate::research::RANGE, crate::research::SCOUTS_LODGE, crate::research::TAVERN, crate::research::POND]
+            .span(),
+        array![crate::research::WHEAT_STORE, crate::research::GARDEN].span(),
+        array![crate::research::TROOP_STORE].span(),
     ] {
         let price = building_cost(*castle.at(0), crate::resources::LABOR);
         assert!(price > 0);

@@ -56,9 +56,9 @@ export const frontierSeasonOnePreset = {
     },
     buildings: { simpleBuildingCost: firstCopyCosts() },
     startingResources: [
-      { resource: ResourcesIds.Knight, amount: 2000 },
-      { resource: ResourcesIds.Wheat, amount: 5000 },
-      { resource: ResourcesIds.Labor, amount: 3000 },
+      { resource: ResourcesIds.Knight, amount: seasonOneDesign.start.knights },
+      { resource: ResourcesIds.Wheat, amount: seasonOneDesign.start.wheat },
+      { resource: ResourcesIds.Labor, amount: seasonOneDesign.start.labor },
     ],
     realmUpgradeCosts: Object.fromEntries(
       seasonOneDesign.realm.upgradeLabor.map((amount, index) => [

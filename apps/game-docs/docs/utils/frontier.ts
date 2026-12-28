@@ -260,14 +260,14 @@ const copyMultiplierLabel = (copyNumber: number) =>
   `${Number(buildingCopyMultiplier(copyNumber - 1, copySurchargeBps).toFixed(2))}x`;
 const strengthDivisor = Math.round(2 ** 64 / Number(config.troop.damage.damageScalingFactor));
 const combatFormula = `round(strength ÷ ${n(strengthDivisor)})`;
-const farmBaseLabor = config.buildings.simpleBuildingCost[research.FARM][0].amount;
-const workshopBaseLabor = config.buildings.simpleBuildingCost[research.WORKSHOP][0].amount;
-const barracksBaseLabor = config.buildings.simpleBuildingCost[research.BARRACKS][0].amount;
+const starterBuildings = FRONTIER_BUILDING_TYPES.filter((id) => buildingOpensAtLevel(id) === 0).map((id) => ({
+  name: buildingName(id, true),
+  labor: config.buildings.simpleBuildingCost[id][0].amount as number,
+}));
+const starterLabor = starterBuildings.reduce((total, { labor }) => total + labor, 0);
 const startingLabor = config.startingResources.find((r: { resource: number }) => r.resource === LABOR).amount;
-if (workshopBaseLabor + barracksBaseLabor + farmBaseLabor > startingLabor) {
-  throw new Error(
-    `Starter buildings (${workshopBaseLabor + barracksBaseLabor + farmBaseLabor}) exceed starting labor (${startingLabor})`,
-  );
+if (starterLabor > startingLabor) {
+  throw new Error(`Starter buildings (${starterLabor}) exceed starting labor (${startingLabor})`);
 }
 const baseStore = frontierPreset.board.resourceStoreCaps;
 const storeCopiesFor = (level: number): number =>
@@ -704,7 +704,7 @@ export const FRONTIER = {
     troops: n(config.startingResources.find((r: { resource: number }) => r.resource === KNIGHT).amount),
     wheat: n(config.startingResources.find((r: { resource: number }) => r.resource === WHEAT).amount),
     labor: n(config.startingResources.find((r: { resource: number }) => r.resource === LABOR).amount),
-    firstMinuteSummary: `${buildingName(research.WORKSHOP, true)} (${n(workshopBaseLabor)}) + ${buildingName(research.BARRACKS, true)} (${n(barracksBaseLabor)}) + ${buildingName(research.FARM, true)} (${n(farmBaseLabor)}) = ${n(workshopBaseLabor + barracksBaseLabor + farmBaseLabor)} labor`,
+    firstMinuteSummary: `${starterBuildings.map(({ name, labor }) => `${name} (${n(labor)})`).join(" + ")} = ${n(starterLabor)} labor`,
     castleLevels: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelLabel(level)),
     castleLevelInline: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelInline(level)),
     ranks: Array.from({ length: config.realmMaxLevel }, (_, level) => rankName(level)).join(" / "),

@@ -1,5 +1,5 @@
 {
-  "release": 58,
+  "release": 60,
   "definition": {
     "rules": {
       "battle_config": {
@@ -1790,7 +1790,7 @@
             "simple_cost": [
               {
                 "resource_type": 23,
-                "amount": "4000000000000"
+                "amount": "2000000000000"
               }
             ],
             "complex_cost": []
@@ -1845,7 +1845,7 @@
             "simple_cost": [
               {
                 "resource_type": 23,
-                "amount": "8000000000000"
+                "amount": "1000000000000"
               }
             ],
             "complex_cost": []
@@ -2251,7 +2251,7 @@
           },
           {
             "resource_type": 23,
-            "amount": "3000000000000"
+            "amount": "4000000000000"
           }
         ],
         "starting_troops": [
