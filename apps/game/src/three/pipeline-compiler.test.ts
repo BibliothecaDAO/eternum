@@ -21,6 +21,8 @@ import {
   type Object3D,
 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as world from "@/game-entry/world-interactive";
+import * as frames from "@/utils/frame-or-timeout";
 import { MapFinish } from "./map-finish";
 import { createPipelineCompiler } from "./pipeline-compiler";
 import type { RendererSurfaceLike } from "./renderer-backend";
@@ -134,6 +136,67 @@ describe("createPipelineCompiler", () => {
     expect(compileAsync.mock.calls[1][0]).toBe(nested);
   });
 
+  it("prepares the opening scene with the same visibility and culling as its first draw", async () => {
+    const scene = new Scene();
+    const land = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
+    const effect = new Mesh(new BoxGeometry(), new MeshBasicMaterial({ map: new Texture() }));
+    const sleeping = new Group().add(effect);
+    sleeping.visible = false;
+    scene.add(land, sleeping);
+    const drawn: Object3D[] = [];
+    const initTexture = vi.fn();
+    const renderer = {
+      initTexture,
+      compileAsync: async (root: Object3D) => {
+        root.traverseVisible((object) => {
+          if (object instanceof Mesh && object.frustumCulled) drawn.push(object);
+        });
+      },
+    };
+    const compile = createPipelineCompiler({ getRenderer: () => renderer, getCamera: () => new PerspectiveCamera() });
+    await compile(scene, scene);
+    expect(drawn).toEqual([land]);
+    expect(initTexture).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    "prepares every hidden draw once without exposing the live pool (blocking %s)",
+    async (blocking) => {
+      const scene = new Scene();
+      const first = new Mesh(new BoxGeometry());
+      const pool = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 4);
+      pool.count = 0;
+      const drops = new Points(new BoxGeometry());
+      const route = new LineSegments(new BoxGeometry());
+      const hidden = new Group().add(pool, drops, new Mesh(new BufferGeometry()));
+      hidden.visible = false;
+      route.visible = false;
+      scene.add(first, hidden, route);
+      const prepared: BufferGeometry[] = [];
+      const renderer = {
+        backend: { parallel: !blocking },
+        compileAsync: async (root: Object3D) => {
+          expect(hidden.visible).toBe(false);
+          expect(route.visible).toBe(false);
+          root.traverseVisible((object) => {
+            if (object instanceof Mesh || object instanceof Points || object instanceof LineSegments)
+              prepared.push(object.geometry);
+          });
+        },
+      };
+      const opened = vi.spyOn(world, "afterWorldInteractive").mockImplementation(() => {});
+      const frame = vi.spyOn(frames, "afterFrameIsDrawn").mockResolvedValue();
+      const compile = createPipelineCompiler({ getRenderer: () => renderer, getCamera: () => new PerspectiveCamera() });
+      await compile(scene, scene);
+      expect(prepared).toEqual(blocking ? [first.geometry, pool.geometry] : [first.geometry]);
+      expect(opened).toHaveBeenCalledOnce();
+      opened.mock.calls[0]![0]();
+      await vi.waitFor(() => expect(prepared).toHaveLength(4));
+      expect(prepared).toEqual([first.geometry, pool.geometry, drops.geometry, route.geometry]);
+      expect(frame).toHaveBeenCalledTimes(blocking ? 2 : 3);
+    },
+  );
+
   it("initializes every unique texture and temporarily disables frustum culling and restores flags", async () => {
     const sharedMap = new Texture();
     const normalMap = new Texture();
@@ -170,71 +233,74 @@ describe("createPipelineCompiler", () => {
     expect(meshB.visible).toBe(false);
   });
 
-  it("keeps empty placeholder geometries hidden during scene precompile while still compiling populated hidden meshes", async () => {
-    const emptyHiddenMesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ vertexColors: true }));
-    emptyHiddenMesh.visible = false;
-    const emptyVisibleMesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial());
-    emptyVisibleMesh.visible = true;
-    const zeroCountGeometry = new BufferGeometry();
-    zeroCountGeometry.setAttribute("position", new BufferAttribute(new Float32Array(0), 3));
-    const zeroCountLine = new LineSegments(zeroCountGeometry, new LineBasicMaterial());
-    zeroCountLine.visible = false;
+  it.each(["scene", "model"])(
+    "skips empty placeholders and reveals hidden geometry only for a standalone model (%s)",
+    async (kind) => {
+      const emptyHiddenMesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ vertexColors: true }));
+      emptyHiddenMesh.visible = false;
+      const emptyVisibleMesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial());
+      emptyVisibleMesh.visible = true;
+      const zeroCountGeometry = new BufferGeometry();
+      zeroCountGeometry.setAttribute("position", new BufferAttribute(new Float32Array(0), 3));
+      const zeroCountLine = new LineSegments(zeroCountGeometry, new LineBasicMaterial());
+      zeroCountLine.visible = false;
 
-    const populatedHiddenMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
-    populatedHiddenMesh.visible = false;
-    const populatedInstanced = new InstancedMesh(new BoxGeometry(), new MeshStandardMaterial(), 2);
-    populatedInstanced.count = 0;
-    populatedInstanced.visible = false;
-    const pointGeometry = new BufferGeometry();
-    pointGeometry.setAttribute("position", new BufferAttribute(new Float32Array(6), 3));
-    pointGeometry.setDrawRange(0, 0);
-    const populatedPoints = new Points(pointGeometry, new PointsMaterial());
-    populatedPoints.visible = false;
+      const populatedHiddenMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
+      populatedHiddenMesh.visible = false;
+      const populatedInstanced = new InstancedMesh(new BoxGeometry(), new MeshStandardMaterial(), 2);
+      populatedInstanced.count = 0;
+      populatedInstanced.visible = false;
+      const pointGeometry = new BufferGeometry();
+      pointGeometry.setAttribute("position", new BufferAttribute(new Float32Array(6), 3));
+      pointGeometry.setDrawRange(0, 0);
+      const populatedPoints = new Points(pointGeometry, new PointsMaterial());
+      populatedPoints.visible = false;
 
-    const scene = new Scene();
-    scene.add(
-      emptyHiddenMesh,
-      emptyVisibleMesh,
-      zeroCountLine,
-      populatedHiddenMesh,
-      populatedInstanced,
-      populatedPoints,
-    );
+      const scene = new Scene();
+      scene.add(
+        emptyHiddenMesh,
+        emptyVisibleMesh,
+        zeroCountLine,
+        populatedHiddenMesh,
+        populatedInstanced,
+        populatedPoints,
+      );
 
-    let duringCompile: Record<string, boolean> = {};
-    const compile = createPipelineCompiler({
-      getRenderer: () => ({
-        compileAsync: async () => {
-          duringCompile = {
-            emptyHiddenMesh: emptyHiddenMesh.visible,
-            emptyVisibleMesh: emptyVisibleMesh.visible,
-            zeroCountLine: zeroCountLine.visible,
-            populatedHiddenMesh: populatedHiddenMesh.visible,
-            populatedInstanced: populatedInstanced.visible,
-            populatedPoints: populatedPoints.visible,
-          };
-        },
-      }),
-      getCamera: () => new PerspectiveCamera(),
-    });
+      let duringCompile: Record<string, boolean> = {};
+      const compile = createPipelineCompiler({
+        getRenderer: () => ({
+          compileAsync: async () => {
+            duringCompile = {
+              emptyHiddenMesh: emptyHiddenMesh.visible,
+              emptyVisibleMesh: emptyVisibleMesh.visible,
+              zeroCountLine: zeroCountLine.visible,
+              populatedHiddenMesh: populatedHiddenMesh.visible,
+              populatedInstanced: populatedInstanced.visible,
+              populatedPoints: populatedPoints.visible,
+            };
+          },
+        }),
+        getCamera: () => new PerspectiveCamera(),
+      });
 
-    await compile(scene, scene);
+      await compile(scene, kind === "scene" ? scene : new Scene());
 
-    expect(duringCompile).toEqual({
-      emptyHiddenMesh: false,
-      emptyVisibleMesh: false,
-      zeroCountLine: false,
-      populatedHiddenMesh: true,
-      populatedInstanced: true,
-      populatedPoints: true,
-    });
-    expect(emptyHiddenMesh.visible).toBe(false);
-    expect(emptyVisibleMesh.visible).toBe(true);
-    expect(zeroCountLine.visible).toBe(false);
-    expect(populatedHiddenMesh.visible).toBe(false);
-    expect(populatedInstanced.visible).toBe(false);
-    expect(populatedPoints.visible).toBe(false);
-  });
+      expect(duringCompile).toEqual({
+        emptyHiddenMesh: false,
+        emptyVisibleMesh: false,
+        zeroCountLine: false,
+        populatedHiddenMesh: kind === "model",
+        populatedInstanced: kind === "model",
+        populatedPoints: kind === "model",
+      });
+      expect(emptyHiddenMesh.visible).toBe(false);
+      expect(emptyVisibleMesh.visible).toBe(true);
+      expect(zeroCountLine.visible).toBe(false);
+      expect(populatedHiddenMesh.visible).toBe(false);
+      expect(populatedInstanced.visible).toBe(false);
+      expect(populatedPoints.visible).toBe(false);
+    },
+  );
 
   it("renders live frames to the screen without overrideMaterial while compileAsync is paused mid-await", async () => {
     vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900 });

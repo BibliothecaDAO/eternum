@@ -1,4 +1,4 @@
-import { setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { FRAGMENT_MINE_KIND, StructureType, TileOccupier } from "@bibliothecadao/types";
 import { hash } from "starknet";
@@ -9,6 +9,7 @@ import {
   Matrix4,
   Mesh,
   MeshStandardMaterial,
+  type Object3D,
   PerspectiveCamera,
   Scene,
   Vector3,
@@ -20,6 +21,7 @@ import { FELT_CENTER } from "@/ui/config";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 
 import type { MapPlateInput, MapPlateScope } from "../map-plates/map-plate-layer";
+import type { PipelineCompiler } from "../pipeline-compiler";
 import { CameraView } from "../scenes/camera-view";
 import { FLAT_TERRAIN_SURFACE } from "../terrain/terrain-surface";
 import { getWorldPositionForHex } from "../utils";
@@ -69,7 +71,7 @@ function placesOfBuildings(scene: Scene) {
   return places.toSorted();
 }
 
-function openMap() {
+function openMap(compilePipelines?: PipelineCompiler) {
   const { store, row: home } = frontierDay();
   const projection = new WorldSpatialProjection({ store });
   projection.start();
@@ -104,6 +106,8 @@ function openMap() {
     { store } as never,
     undefined,
     24,
+    undefined,
+    compilePipelines,
   );
   close = () => {
     manager.destroy();
@@ -133,6 +137,7 @@ function openMap() {
       ]);
       projection.flush();
     },
+    scene,
     labels: () => [...labels],
     buildings: () => placesOfBuildings(scene),
   };
@@ -179,3 +184,26 @@ it.each([
   await looked;
   expect(errors).toHaveBeenCalledTimes(told);
 });
+
+it.each([true, false])(
+  "prepares only Frontier effects and never loads an unseen beast (Frontier %s)",
+  async (frontier) => {
+    vi.spyOn(configManager, "isFrontier").mockReturnValue(frontier);
+    const materials: string[] = [];
+    const compile = Object.assign(
+      async (model: Object3D) => {
+        model.traverse((part) => {
+          if (part instanceof Mesh) materials.push(part.material.name);
+        });
+      },
+      { blocksFrames: () => true },
+    );
+    const map = openMap(compile);
+    await map.look(HOME_VIEW);
+    if (frontier) await vi.waitFor(() => expect(materials).toContain("rigged-lightning"));
+    expect(Boolean(map.scene.getObjectByName("rigged-beast-effects"))).toBe(frontier);
+    expect(materials.includes("rigged-fire-body")).toBe(frontier);
+    expect(materials.includes("rigged-lightning")).toBe(frontier);
+    expect(gltfLoader.loadAsync).not.toHaveBeenCalledWith(expect.stringContaining("beast-"));
+  },
+);

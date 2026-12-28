@@ -1,5 +1,5 @@
 import { sharedWords, GAME_MODES, type GameModeName } from "@bibliothecadao/types";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { Link, matchPath, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { SceneRoute } from "../scene-route";
 import { useBootDocumentState } from "../ui/modules/boot-loader";
@@ -33,8 +33,6 @@ const LoadingTool = () => (
 /** One bootstrap owns the viewport and boot shell; changing pages unmounts the previous renderer before loading another. */
 export function LabApp() {
   useBootDocumentState("app-ready", "lab_ready");
-  // The lab has no opening: its scenes load what they draw at once.
-  useState(markWorldInteractive);
   return (
     <SceneRoute fallback={<LoadingTool />}>
       <LabRooms />
@@ -60,6 +58,9 @@ function LabRooms() {
   const navigate = useNavigate();
   const saved = useRef(new Map<LabPage, string>());
   const shown = VIEWS.find(({ view }) => matchPath({ path: `/lab/${view.route}`, end: true }, pathname));
+  useEffect(() => {
+    if (shown && shown.view.route !== "game") markWorldInteractive();
+  }, [shown]);
   const params = new URLSearchParams(search);
   const capture = params.get("capture") === "1";
   useEffect(() => {

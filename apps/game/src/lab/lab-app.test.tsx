@@ -2,8 +2,10 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
+import { markWorldInteractive } from "@/game-entry/world-interactive";
 import { LabApp } from "./lab-app";
 
+vi.mock("@/game-entry/world-interactive", () => ({ markWorldInteractive: vi.fn() }));
 const lifecycle = vi.hoisted(() => ({ active: new Set<string>(), disposed: [] as string[] }));
 function Tool({ name }: { name: string }) {
   const location = useLocation();
@@ -109,6 +111,16 @@ async function openLab(at: string) {
   );
 }
 
+it.each([
+  ["/lab/game?scenario=from-home", "game", 0],
+  ["/lab/game?scenario=fight", "game", 0],
+  ["/lab/biomes", "biomes", 1],
+] as const)("leaves match readiness to the game handoff for %s", async (path, tool, marks) => {
+  vi.mocked(markWorldInteractive).mockClear();
+  await openLab(path);
+  await findTool(tool);
+  expect(markWorldInteractive).toHaveBeenCalledTimes(marks);
+});
 it.each([
   ["/lab/kit", "kit-style-sheet", "Kit", "HUD sheet"],
   ["/lab/kit/tokens", "kit-tokens", "Kit", "HUD sheet"],

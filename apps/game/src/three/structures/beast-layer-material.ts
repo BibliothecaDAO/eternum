@@ -11,16 +11,18 @@ import {
   positionViewDirection,
   select,
   smoothstep,
-  texture,
-  uniform,
+  materialColor,
+  materialEmissive,
+  materialReference,
   vec3,
 } from "three/tsl";
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { DEEP_PALETTE } from "../terrain/deep-floor-material";
-import { formInKeyLight, rgbOf } from "../materials/figure-light";
+import { formInKeyLight } from "../materials/figure-light";
 import { MIST_LOOKS } from "../terrain/terrain-mist-node";
 
 export type BeastLayer = 0 | 1 | 2 | 3;
+export const beastProgram = (depth: BeastLayer) => (depth === 0 ? "surface" : "deep");
 type DepthLayer = Exclude<BeastLayer, 0>;
 
 interface GlowRamp {
@@ -78,13 +80,9 @@ function createBeastPhoenixGlow(layer: Node<"float">) {
   return ramped.mul(heat).mul(strength);
 }
 
-const authoredPaintOf = ({ map, color: tint }: MeshStandardMaterial) =>
-  map ? texture(map).rgb.mul(rgbOf(tint)) : rgbOf(tint);
-
-function authoredGlowOf(source: MeshStandardMaterial) {
-  const emitted = color(source.emissive).mul(source.emissiveIntensity);
-  return source.emissiveMap ? texture(source.emissiveMap).rgb.mul(emitted) : emitted;
-}
+const paint = formInKeyLight(materialColor.rgb);
+const depth = materialReference("userData.beastLayer", "float") as unknown as Node<"float">;
+const deepGlow = createBeastPhoenixGlow(depth).add(materialEmissive);
 
 export function createRiggedBeastLayerMaterial(source: MeshStandardMaterial, layer: BeastLayer) {
   const material = new MeshStandardNodeMaterial();
@@ -97,8 +95,11 @@ export function createRiggedBeastLayerMaterial(source: MeshStandardMaterial, lay
   material.side = source.side;
   material.transparent = false;
   material.depthWrite = true;
-  material.colorNode = formInKeyLight(authoredPaintOf(source));
-  const glow = authoredGlowOf(source);
-  material.emissiveNode = layer === 0 ? glow : createBeastPhoenixGlow(uniform(layer)).add(glow);
+  material.colorNode = paint;
+  material.emissive.copy(source.emissive);
+  material.emissiveIntensity = source.emissiveIntensity;
+  material.emissiveMap = source.emissiveMap;
+  material.userData.beastLayer = layer;
+  material.emissiveNode = beastProgram(layer) === "surface" ? materialEmissive : deepGlow;
   return material;
 }

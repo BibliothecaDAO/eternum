@@ -37,7 +37,7 @@ import { worldYawBetween } from "@/three/utils/unit-facing";
 import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { clipVariantsOf, pickClipVariant } from "../characters/clip-variants";
 import { FRONTIER_BEASTS, frontierSiteComposition, type FrontierSpecies, type SiteBeast } from "./frontier-beast";
-import { createRiggedBeastLayerMaterial, type BeastLayer } from "./beast-layer-material";
+import { beastProgram, createRiggedBeastLayerMaterial, type BeastLayer } from "./beast-layer-material";
 import { RiggedBeastEffects, type SpellSchool } from "./rigged-beast-effects";
 import { sunkShare } from "./sites-going-down";
 
@@ -763,7 +763,7 @@ const phaseOffsetForEntity = (entityId: ID): number => ((Number(entityId) * 2.39
 
 export class RiggedBeastLayer {
   public readonly group = new Group();
-  private readonly templates = new Map<FrontierSpecies, GLTF>();
+  private readonly templates = new Map<FrontierSpecies, { gltf: GLTF; ready: Set<ReturnType<typeof beastProgram>> }>();
   private readonly templatePromises = new Map<FrontierSpecies, Promise<GLTF>>();
   private readonly actors = new Map<ID, RiggedBeastActor>();
   private readonly freeing = new Set<PetFreeing>();
@@ -771,8 +771,7 @@ export class RiggedBeastLayer {
   private readonly dying = new Set<RiggedBeastActor>();
   private readonly sinking = new Set<RiggedBeastActor>();
   private readonly compilePipelines?: PipelineCompiler;
-  private readonly effects: RiggedBeastEffects;
-  private effectsCompiled = false;
+  private effects?: RiggedBeastEffects;
   private visible = true;
   private shadowsEnabled: boolean;
   private disposed = false;
@@ -785,40 +784,43 @@ export class RiggedBeastLayer {
     this.compilePipelines = options.compilePipelines;
     this.shadowsEnabled = options.shadowsEnabled ?? true;
     scene.add(this.group);
-    this.effects = new RiggedBeastEffects(scene, options.camera);
   }
 
-  public hasSpecies(species: FrontierSpecies): boolean {
-    return this.templates.has(species);
+  public hasSpecies(species: FrontierSpecies, depth: BeastLayer): boolean {
+    return this.templates.get(species)?.ready.has(beastProgram(depth)) ?? false;
   }
 
   public async prewarmEffects(): Promise<void> {
-    if (this.disposed) return;
-    await this.ensureEffectsCompiled();
+    if (this.disposed || this.effects) return;
+    await this.attackEffects().compile(this.compilePipelines);
   }
 
-  public async ensureSpecies(species: FrontierSpecies): Promise<GLTF | undefined> {
+  public async ensureSpecies(species: FrontierSpecies, depth: BeastLayer = 0): Promise<GLTF | undefined> {
     if (this.disposed) return undefined;
     const cached = this.templates.get(species);
-    if (cached) return cached;
+    const program = beastProgram(depth);
+    if (cached?.ready.has(program)) return cached.gltf;
     const existing = this.templatePromises.get(species);
-    if (existing) return existing;
-
+    if (existing) {
+      await existing;
+      return this.ensureSpecies(species, depth);
+    }
     const path = qualityModelPath(RIGGED_BEAST_SPECS[species].path);
-    const loaded = gltfLoader
-      .loadAsync(path)
+    const source = cached ? Promise.resolve(cached.gltf) : gltfLoader.loadAsync(path);
+    const loaded = source
       .then(async (gltf) => {
         if (this.disposed) {
-          disposeRiggedTemplate(gltf.scene);
+          if (!cached) disposeRiggedTemplate(gltf.scene);
           return gltf;
         }
-        prepareRiggedBeastRoot(gltf.scene, this.shadowsEnabled);
-        await this.compileTemplateLayers(gltf);
-        if (this.disposed) {
-          disposeRiggedTemplate(gltf.scene);
-          return gltf;
+        const template = cached ?? { gltf, ready: new Set<ReturnType<typeof beastProgram>>() };
+        if (!cached) {
+          this.attackEffects();
+          prepareRiggedBeastRoot(gltf.scene, this.shadowsEnabled);
+          this.templates.set(species, template);
         }
-        this.templates.set(species, gltf);
+        await this.compileTemplateLayer(gltf, depth);
+        template.ready.add(program);
         return gltf;
       })
       .finally(() => {
@@ -831,8 +833,9 @@ export class RiggedBeastLayer {
 
   public mount(entityId: ID, placement: WorldRiggedBeastPlacement): boolean {
     if (this.disposed) return false;
-    const template = this.templates.get(placement.species);
-    if (!template) return false;
+    const loaded = this.templates.get(placement.species);
+    if (!loaded?.ready.has(beastProgram(placement.layer))) return false;
+    const template = loaded.gltf;
 
     const existing = this.actors.get(entityId);
     if (existing && existing.spec.species === placement.species) {
@@ -903,7 +906,7 @@ export class RiggedBeastLayer {
     this.visible = visible;
     this.group.visible = visible;
     if (!visible) for (const actor of [...this.actors.values(), ...this.dying]) actor.abandonFight();
-    this.effects.setVisible(visible);
+    this.effects?.setVisible(visible);
     if (!visible) this.clearDying();
   }
 
@@ -920,7 +923,7 @@ export class RiggedBeastLayer {
       moment.dispose();
       this.freeing.delete(moment);
     }
-    if (this.actors.size === 0 && this.dying.size === 0 && this.sinking.size === 0) return;
+    if (!this.effects || (this.actors.size === 0 && this.dying.size === 0 && this.sinking.size === 0)) return;
 
     const maxDistSq =
       visibility?.maxDistance !== undefined ? visibility.maxDistance * visibility.maxDistance : Infinity;
@@ -953,47 +956,42 @@ export class RiggedBeastLayer {
     for (const actor of this.actors.values()) actor.dispose();
     this.actors.clear();
     this.clearDying();
-    this.effects.clear();
+    this.effects?.clear();
   }
 
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     this.clear();
-    this.effects.dispose();
-    for (const template of this.templates.values()) disposeRiggedTemplate(template.scene);
+    this.effects?.dispose();
+    for (const { gltf } of this.templates.values()) disposeRiggedTemplate(gltf.scene);
     this.templates.clear();
     this.templatePromises.clear();
     this.group.removeFromParent();
   }
 
-  private async compileTemplateLayers(gltf: GLTF): Promise<void> {
+  private async compileTemplateLayer(gltf: GLTF, depth: BeastLayer): Promise<void> {
     if (!this.compilePipelines) return;
-    const originals = new Map<Mesh, Material | Material[]>();
+    const layer = resolveLayerMaterials(gltf, depth);
+    if (!layer.size) return;
+    const sample = new Group();
     gltf.scene.traverse((node) => {
-      if (node instanceof Mesh) originals.set(node, node.material);
+      if (!(node instanceof Mesh)) return;
+      const mesh = node.clone(false);
+      mesh.material = Array.isArray(node.material)
+        ? node.material.map((material) => layer.get(material) ?? material)
+        : (layer.get(node.material) ?? node.material);
+      sample.add(mesh);
     });
-    if (originals.size === 0) return;
-    const layerMaps = ([0, 1, 2, 3] as const).map((depth) => resolveLayerMaterials(gltf, depth));
-    try {
-      for (const layer of layerMaps) {
-        if (layer.size === 0) continue;
-        for (const [mesh, original] of originals) {
-          mesh.material = Array.isArray(original)
-            ? original.map((material) => layer.get(material) ?? material)
-            : (layer.get(original) ?? original);
-        }
-        await this.compilePipelines(gltf.scene, this.scene);
-      }
-    } finally {
-      for (const [mesh, material] of originals) mesh.material = material;
-    }
+    await this.compilePipelines(sample, this.scene);
   }
 
-  private async ensureEffectsCompiled(): Promise<void> {
-    if (this.effectsCompiled) return;
-    this.effectsCompiled = true;
-    await this.effects.compile(this.compilePipelines);
+  private attackEffects() {
+    if (!this.effects) {
+      this.effects = new RiggedBeastEffects(this.scene, this.options.camera);
+      this.effects.setVisible(this.visible);
+    }
+    return this.effects;
   }
 
   private startSinking(actor: RiggedBeastActor): void {

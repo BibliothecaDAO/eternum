@@ -13,7 +13,7 @@ const FORM = {
   turnsTo: 0.6,
 } as const;
 
-export const rgbOf = ({ r, g, b }: Color) => vec3(r, g, b);
+const rgbOf = ({ r, g, b }: Color) => vec3(r, g, b);
 const TOWARDS_KEY_LIGHT = vec3(...KEY_LIGHT_STANDS_FROM_AIM.clone().normalize().toArray());
 
 export const formInKeyLight = (paint: Rgb) =>

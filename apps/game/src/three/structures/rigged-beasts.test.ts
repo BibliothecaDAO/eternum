@@ -1,3 +1,4 @@
+import { markWorldInteractive } from "@/game-entry/world-interactive";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { ShadowRefreshPolicy } from "@/three/shadow-refresh-policy";
 import { beastOfModel } from "@bibliothecadao/types";
@@ -10,6 +11,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   NumberKeyframeTrack,
+  type Object3D,
   PerspectiveCamera,
   PointLight,
   Scene,
@@ -128,13 +130,38 @@ describe("rigged Frontier beasts runtime", () => {
     expect(givenBack.toSorted()).toEqual(["emissiveMap", "map"]);
   });
 
-  it("prewarms only the attack effects, and compiles a species' depth materials when it first loads", async () => {
+  it("prepares the Surface and Hollow programs once each, even if the same Ettin needs both at once", async () => {
+    const load = vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("ettin"));
+    const prepared: number[] = [];
+    const layer = new RiggedBeastLayer(new Scene(), {
+      camera: new PerspectiveCamera(),
+      compilePipelines: async (model) => {
+        const mesh = model.children[0] as Mesh<BoxGeometry, MeshStandardNodeMaterial>;
+        prepared.push(mesh.material.userData.beastLayer);
+      },
+    });
+    await Promise.all([layer.ensureSpecies("ettin", 0), layer.ensureSpecies("ettin", 2)]);
+    expect(layer.hasSpecies("ettin", 0)).toBe(true);
+    expect(layer.hasSpecies("ettin", 2)).toBe(true);
+    await layer.ensureSpecies("ettin", 1);
+    await layer.ensureSpecies("ettin", 3);
+    expect(prepared).toEqual([0, 2]);
+    expect(load).toHaveBeenCalledOnce();
+    layer.dispose();
+  });
+
+  it("prewarms only the attack effects, and compiles only the first encounter depth", async () => {
     const loadSpy = vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path: string) => {
       const match = Object.values(RIGGED_BEAST_SPECS).find((spec) => spec.path === path);
       if (!match) throw new Error(`Unexpected path ${path}`);
       return makeRiggedGltf(match.species);
     });
-    const compilePipelines = vi.fn(async () => {});
+    const prepared: Mesh[] = [];
+    const compilePipelines = vi.fn(async (model: Object3D) => {
+      model.traverse((part) => {
+        if (part instanceof Mesh) prepared.push(part);
+      });
+    });
     const scene = new Scene();
     const camera = new PerspectiveCamera();
     const layer = new RiggedBeastLayer(scene, {
@@ -142,15 +169,32 @@ describe("rigged Frontier beasts runtime", () => {
       compilePipelines,
     });
 
-    await layer.prewarmEffects();
+    const warmed = layer.prewarmEffects();
+    expect(compilePipelines).toHaveBeenCalledOnce();
+    expect(compilePipelines.mock.calls[0][0].parent).toBeNull();
+    const opening = prepared.flatMap((mesh) => [mesh.material].flat().map((material) => material.name));
+    expect(opening).toContain("rigged-ground-glow");
+    expect(opening).toContain("rigged-fire-body");
+    expect(opening).not.toContain("rigged-lightning");
+    markWorldInteractive();
+    await warmed;
 
     expect(loadSpy).not.toHaveBeenCalled();
-    expect(compilePipelines).toHaveBeenCalledTimes(1);
+    const flames = prepared.filter(
+      (mesh) => !Array.isArray(mesh.material) && mesh.material.name === "rigged-fire-body",
+    );
+    expect(flames).toHaveLength(1);
+    expect(prepared.some((mesh) => !Array.isArray(mesh.material) && mesh.material.name === "rigged-lightning")).toBe(
+      true,
+    );
+    const attackParts = compilePipelines.mock.calls.length;
+    await layer.prewarmEffects();
+    expect(compilePipelines).toHaveBeenCalledTimes(attackParts);
     await layer.ensureSpecies("balrog");
     expect(loadSpy).toHaveBeenCalledTimes(1);
-    expect(layer.hasSpecies("balrog")).toBe(true);
-    expect(layer.hasSpecies("golem")).toBe(false);
-    expect(compilePipelines).toHaveBeenCalledTimes(1 + 4);
+    expect(layer.hasSpecies("balrog", 0)).toBe(true);
+    expect(layer.hasSpecies("golem", 0)).toBe(false);
+    expect(compilePipelines).toHaveBeenCalledTimes(attackParts + 1);
     layer.dispose();
   });
 
@@ -165,7 +209,9 @@ describe("rigged Frontier beasts runtime", () => {
 
     await layer.ensureSpecies("golem");
     const depthMaterials = new Set<unknown>();
+    const programs = new Set<string>();
     for (const depth of [0, 1, 2, 3] as const) {
+      await layer.ensureSpecies("golem", depth);
       layer.mount(10, {
         species: "golem",
         position: new Vector3(0, 0, 0),
@@ -175,9 +221,13 @@ describe("rigged Frontier beasts runtime", () => {
       });
       const mesh = layer.group.children[0].children.find((child) => child instanceof Mesh) as Mesh;
       expect(mesh.material).toBeInstanceOf(MeshStandardNodeMaterial);
-      depthMaterials.add(mesh.material);
+      const material = mesh.material as MeshStandardNodeMaterial;
+      expect(material.userData.beastLayer).toBe(depth);
+      programs.add(material.customProgramCacheKey());
+      depthMaterials.add(material);
     }
     expect(depthMaterials.size).toBe(4);
+    expect(programs.size).toBe(2);
 
     const template = makeRiggedGltf("golem");
     const authored = (template.scene.children[0] as Mesh).material;

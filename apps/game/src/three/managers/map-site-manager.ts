@@ -455,7 +455,7 @@ export class MapSiteManager {
     const standing = new Set<number>();
     for (const kind of deepSites) {
       const species = beastModel(DEEP_BEASTS[kind.family]);
-      if (!this.beasts.hasSpecies(species)) {
+      if (!this.beasts.hasSpecies(species, DEEP_DEPTH)) {
         if (this.guardedHexes(kind.id).length > 0) this.loadBeast(species);
         continue;
       }
@@ -473,7 +473,7 @@ export class MapSiteManager {
     if (this.loadingBeasts.has(species)) return;
     this.loadingBeasts.add(species);
     this.beasts
-      .ensureSpecies(species)
+      .ensureSpecies(species, DEEP_DEPTH)
       .then(() => this.refresh())
       .catch((error) => console.error(`[MapSiteManager] Failed to load the ${species} beast`, error))
       .finally(() => this.loadingBeasts.delete(species));

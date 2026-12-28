@@ -341,6 +341,11 @@ export class StructureManager {
       shadowsEnabled: hexagonScene.getShadowsEnabled(),
       onSinks: (position) => this.coverMistAroundTile(position),
     });
+    if (compilePipelines && configManager.isFrontier()) {
+      void this.riggedBeasts
+        .prewarmEffects()
+        .catch((error: unknown) => console.warn("Could not prepare beast attacks", error));
+    }
     this.store = gameContext?.store as NativeFactStore | undefined;
     this.visibilityManager = visibilityManager;
     this.mode = getGameModeConfig();
@@ -950,7 +955,6 @@ export class StructureManager {
         await this.ensureStructureModel(structureType, index);
       }
     }
-    await this.riggedBeasts?.prewarmEffects();
   }
 
   private async ensureStructureModel(structureType: StructureType, modelIndex: number): Promise<StructureModel> {
@@ -1289,7 +1293,8 @@ export class StructureManager {
 
   private isStructureRenderable(structure: StructureInfo): boolean {
     if (structure.frontierBeast) {
-      if (!this.riggedBeasts?.hasSpecies(structure.frontierBeast.beast)) return false;
+      if (!this.riggedBeasts?.hasSpecies(structure.frontierBeast.beast, this.beastLayerOf(structure.entityId)))
+        return false;
       return frontierSiteComposition(structure.structureType).baseScale === 0
         ? true
         : Boolean(this.getModelForStructure(structure));
@@ -1415,13 +1420,6 @@ export class StructureManager {
     preloadPlan: StructureModelPreloadPlan<StructureType>,
     visibleStructures: readonly StructureInfo[] = [],
   ): Promise<void> {
-    const missingRiggedSpecies = new Set<FrontierSpecies>();
-    for (const structure of visibleStructures) {
-      const species = structure.frontierBeast?.beast;
-      if (species && !this.riggedBeasts?.hasSpecies(species)) {
-        missingRiggedSpecies.add(species);
-      }
-    }
     const preloadPromises: Promise<unknown>[] = [
       ...preloadPlan.missingStructureModels.map(({ structureType, modelIndex }) =>
         this.ensureStructureModel(structureType, modelIndex),
@@ -1429,8 +1427,14 @@ export class StructureManager {
       ...preloadPlan.missingCosmeticModels.map(({ cosmeticId, assetPaths }) =>
         this.ensureCosmeticStructureModels(cosmeticId, assetPaths),
       ),
-      ...Array.from(missingRiggedSpecies, (species) => this.riggedBeasts.ensureSpecies(species)),
     ];
+    for (const structure of visibleStructures) {
+      const species = structure.frontierBeast?.beast;
+      if (!species) continue;
+      const depth = this.beastLayerOf(structure.entityId);
+      if (!this.riggedBeasts.hasSpecies(species, depth))
+        preloadPromises.push(this.riggedBeasts.ensureSpecies(species, depth));
+    }
 
     if (preloadPromises.length === 0) {
       return;
@@ -1645,7 +1649,7 @@ export class StructureManager {
         position: this.dummy.position,
         rotationY: this.dummy.rotation.y,
         scale: place.scale,
-        layer: this.beastLayerOf(structure),
+        layer: this.beastLayerOf(structure.entityId),
       });
     } finally {
       this.dummy.position.copy(originalPosition);
@@ -1653,11 +1657,11 @@ export class StructureManager {
     }
   }
 
-  private beastLayerOf(structure: StructureInfo): BeastLayer {
+  private beastLayerOf(entityId: ID): BeastLayer {
     if (!this.store) return 0;
     const gameId = configManager.getActiveGameId();
     const rules = readExpeditionRules(this.store, gameId);
-    const site = this.store.get("ExpeditionSite", { game_id: gameId, entity_id: structure.entityId });
+    const site = this.store.get("ExpeditionSite", { game_id: gameId, entity_id: entityId });
     const depth = rules && site ? expeditionDepth(rules, { y: site.row }) : 0;
     return (depth <= 0 ? 0 : depth >= 3 ? 3 : depth) as BeastLayer;
   }
@@ -2057,8 +2061,9 @@ export class StructureManager {
     const beast = siteBeastAtSize(this.store, site, troops);
     const renderable = this.worldSpatialProjection.getStructure(entityId);
     if (!beast || !renderable) return undefined;
-    if (!this.riggedBeasts.hasSpecies(beast.beast)) {
-      void this.preloadBeast(beast.beast);
+    const depth = this.beastLayerOf(entityId);
+    if (!this.riggedBeasts.hasSpecies(beast.beast, depth)) {
+      void this.preloadBeast(beast.beast, depth);
       return undefined;
     }
     const fallen = {
@@ -2072,9 +2077,9 @@ export class StructureManager {
     return fighter;
   }
 
-  private async preloadBeast(species: FrontierSpecies): Promise<void> {
+  private async preloadBeast(species: FrontierSpecies, layer: BeastLayer): Promise<void> {
     try {
-      await this.riggedBeasts.ensureSpecies(species);
+      await this.riggedBeasts.ensureSpecies(species, layer);
     } catch (error) {
       console.error(`Failed to preload ${species}`, error);
     }

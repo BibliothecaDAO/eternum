@@ -288,9 +288,8 @@ describe("Frontier camp and Outpost models", () => {
     expect(manager.getStructureModelIndices(cleared)).toEqual([expectedIndex]);
   });
 
-  it("prewarms the explore sites' models and the beasts' attack effects, loading no beast before one is seen", async () => {
+  it("prewarms the explore sites without loading a beast before one is seen", async () => {
     const ensured: Array<[StructureType, number]> = [];
-    const prewarmEffects = vi.fn(async () => {});
     const manager = Object.assign(Object.create(StructureManager.prototype), {
       isDestroyed: false,
       structureModelPaths: MODE_MODEL_PATHS[mode.id].structureModelPaths,
@@ -298,7 +297,6 @@ describe("Frontier camp and Outpost models", () => {
       ensureStructureModel: vi.fn(async (type: StructureType, index: number) => {
         ensured.push([type, index]);
       }),
-      riggedBeasts: { prewarmEffects },
     }) as { prewarmExploreModels(): Promise<void> };
 
     await manager.prewarmExploreModels();
@@ -307,7 +305,6 @@ describe("Frontier camp and Outpost models", () => {
     expect(new Set(ensured.map(([type]) => type))).toEqual(
       new Set([StructureType.Rift, StructureType.Ruin, StructureType.VeilBoss]),
     );
-    expect(prewarmEffects).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a rigged beast mounted across a guard-row refresh so an active attack is not cut off", () => {

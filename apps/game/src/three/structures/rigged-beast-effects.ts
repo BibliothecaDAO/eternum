@@ -1,4 +1,6 @@
-import { Group, Object3D, Vector3, type Camera, type Scene } from "three";
+import { Group, InstancedMesh, Mesh, type Object3D, Vector3, type Camera, type Scene } from "three";
+import { afterWorldInteractive } from "@/game-entry/world-interactive";
+import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
 import { blowCue, type Blow } from "@/three/combat/blow";
 import type { WorldFxPalette } from "@/three/fx/world-fx-materials";
 import { WorldFxParticlePool, type WorldFxParticleSpawn } from "@/three/fx/world-fx-pools";
@@ -139,6 +141,7 @@ export class RiggedBeastEffects {
   private readonly breathChannels: readonly BreathChannel[];
   private readonly spellChannels: Readonly<Record<SpellSchool, readonly SpellChannel[]>>;
   private seed = 1;
+  private readonly laterEffects: Object3D[] = [];
 
   constructor(
     private readonly scene: Scene,
@@ -153,28 +156,42 @@ export class RiggedBeastEffects {
       shade: eachChannel(() => spellChannel("shade", sceneLight)),
     };
     this.root.add(this.fire.mesh, this.smoke.mesh, this.spells.fey.mesh, this.spells.shade.mesh);
+    this.laterEffects.push(...this.root.children);
     for (const channel of this.breathChannels) {
       this.root.add(channel.jet.group, channel.scorch.mesh, channel.light.pool);
     }
     for (const channel of this.allSpellChannels()) {
-      this.root.add(channel.handOrb.group, channel.landingOrb.group, channel.burn.mesh, channel.light.pool);
-      if (channel.beam) this.root.add(channel.beam.group);
-      if (channel.arc) this.root.add(channel.arc.mesh);
+      const parts = [channel.handOrb.group, channel.landingOrb.group, channel.burn.mesh, channel.light.pool];
+      if (channel.beam) parts.push(channel.beam.group);
+      if (channel.arc) parts.push(channel.arc.mesh);
+      this.root.add(...parts);
+      if (channel === this.spellChannels.fey[0] || channel === this.spellChannels.shade[0])
+        this.laterEffects.push(...parts);
     }
     scene.add(this.root);
   }
 
   public async compile(compilePipelines?: PipelineCompiler): Promise<void> {
     if (!compilePipelines) return;
-    const visibility = new Map<Object3D, boolean>();
-    this.root.traverse((node) => {
-      visibility.set(node, node.visible);
-      node.visible = true;
-    });
-    try {
-      await compilePipelines(this.root, this.scene);
-    } finally {
-      for (const [node, wasVisible] of visibility) node.visible = wasVisible;
+    const flame = this.breathChannels[0];
+    const breath = new Group().add(flame.jet.group.clone(), flame.scorch.mesh.clone(), flame.light.pool.clone());
+    await compilePipelines(breath, this.scene);
+    const blocking = compilePipelines.blocksFrames?.();
+    if (!blocking) await new Promise<void>(afterWorldInteractive);
+    const meshes: Mesh[] = [];
+    for (const part of this.laterEffects)
+      part.traverse((child) => {
+        if (child instanceof Mesh) meshes.push(child);
+      });
+    for (const mesh of meshes) {
+      if (!blocking) await afterFrameIsDrawn();
+      if (!this.root.parent) return;
+      const sample = mesh.clone(false);
+      try {
+        await compilePipelines(sample, this.scene);
+      } finally {
+        if (sample instanceof InstancedMesh) sample.dispose();
+      }
     }
   }
 

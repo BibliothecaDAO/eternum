@@ -10,6 +10,8 @@ import {
   type Object3D,
   type Texture,
 } from "three";
+import { afterWorldInteractive } from "@/game-entry/world-interactive";
+import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
 import { beginModelPreparation } from "./model-preparation";
 
 export type PipelineCompiler = ((
@@ -54,12 +56,16 @@ export function createPipelineCompiler(input: {
     try {
       const camera = input.getCamera();
       const targetRenderer = renderer ?? ({} as PipelineCompilingRenderer);
+      const hidden: Drawable[] = [];
       await serializeRendererCompile(targetRenderer, async () => {
-        initializeObjectTextures(renderer, object);
-        await withFrustumCullingDisabled(object, async () => {
-          await compileMainPass(renderer, input.compileObjectAsync, object, camera, targetScene, told);
+        const prepare = () => compileMainPass(renderer, input.compileObjectAsync, object, camera, targetScene, told);
+        if (object !== targetScene) initializeObjectTextures(renderer, object);
+        await withCompilableGeometry(object, targetScene, async () => {
+          if (object === targetScene) collectHiddenDraws(targetScene, hidden);
+          await prepare();
         });
       });
+      if (hidden.length) await prepareHiddenDraws(hidden, targetScene, compile);
     } finally {
       endPreparation();
     }
@@ -69,6 +75,51 @@ export function createPipelineCompiler(input: {
 
 export const compilesShadersSynchronously = (renderer: PipelineCompilingRenderer | undefined): boolean =>
   Boolean(renderer?.backend) && !renderer?.backend?.isWebGPUBackend && !renderer?.backend?.parallel;
+
+type Drawable = Mesh | Line | Points;
+
+function collectHiddenDraws(scene: Scene, hidden: Drawable[]) {
+  const visible = new Set<Object3D>();
+  scene.traverseVisible((object) => visible.add(object));
+  scene.traverse((object) => {
+    if (visible.has(object)) return;
+    if ((object instanceof Mesh || object instanceof Line || object instanceof Points) && hasCompilableGeometry(object))
+      hidden.push(object);
+  });
+}
+
+async function prepareHiddenDraws(hidden: Drawable[], scene: Scene, compile: PipelineCompiler) {
+  const pending: Drawable[] = [];
+  const blocking = compile.blocksFrames?.();
+  for (const object of hidden) {
+    if (blocking && object instanceof InstancedMesh) await compileSample(object, scene, compile);
+    else pending.push(object);
+  }
+  if (pending.length) afterWorldInteractive(() => void prepareAfterEntry(pending, scene, compile));
+}
+
+async function prepareAfterEntry(pending: Drawable[], scene: Scene, compile: PipelineCompiler) {
+  for (const object of pending) {
+    await afterFrameIsDrawn();
+    let root: Object3D = object;
+    while (root.parent && root !== scene) root = root.parent;
+    if (root !== scene) continue;
+    try {
+      await compileSample(object, scene, compile);
+    } catch (error) {
+      console.warn("Could not prepare hidden geometry", object.name, error);
+    }
+  }
+}
+
+async function compileSample(object: Drawable, scene: Scene, compile: PipelineCompiler) {
+  const sample = object.clone(false);
+  try {
+    await compile(sample, scene);
+  } finally {
+    if (sample instanceof InstancedMesh) sample.dispose();
+  }
+}
 
 async function compileMainPass(
   renderer: PipelineCompilingRenderer | undefined,
@@ -91,7 +142,7 @@ const hasCompilableGeometry = (object: Object3D): boolean => {
   return position !== undefined && position.count > 0;
 };
 
-async function withFrustumCullingDisabled(object: Object3D, run: () => Promise<void>): Promise<void> {
+async function withCompilableGeometry(object: Object3D, targetScene: Scene, run: () => Promise<void>): Promise<void> {
   const savedCulling: Array<[Object3D, boolean]> = [];
   const savedVisibility: Array<[Object3D, boolean]> = [];
   object.traverse((child) => {
@@ -102,6 +153,7 @@ async function withFrustumCullingDisabled(object: Object3D, run: () => Promise<v
       }
       return;
     }
+    if (object === targetScene) return;
     if (child.frustumCulled) {
       savedCulling.push([child, child.frustumCulled]);
       child.frustumCulled = false;
