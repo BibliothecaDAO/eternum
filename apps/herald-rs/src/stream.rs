@@ -745,7 +745,7 @@ impl Hub {
             .states
             .values()
             .copied()
-            .filter(|id| self.states[id].actor.as_deref().is_some_and(|actor| actors.contains(&decimal(actor).as_str())))
+            .filter(|id| self.states[id].actor.as_deref().is_some_and(|actor| actors.contains(&actor)))
             .collect();
         self.publish(game, Body::Tx(message), Some(recipients), view, None);
     }
@@ -757,7 +757,7 @@ impl Hub {
     fn acting_first(&self, states: Vec<u64>, acting: Option<&Acting>) -> (Vec<u64>, usize) {
         let Some(actor) = acting.map(|acting| decimal(&acting.actor)) else { return (states, 0) };
         let (mut first, rest): (Vec<u64>, Vec<u64>) =
-            states.into_iter().partition(|id| self.states.get(id).and_then(|state| state.actor.as_deref()).is_some_and(|own| decimal(own) == actor));
+            states.into_iter().partition(|id| self.states.get(id).and_then(|state| state.actor.as_deref()).is_some_and(|own| own == actor));
         let acting_states = first.len();
         first.extend(rest);
         (first, acting_states)
@@ -839,7 +839,7 @@ impl Hub {
                 epoch,
                 key: key.clone(),
                 game,
-                actor,
+                actor: actor.as_deref().map(decimal),
                 subscription,
                 ring: BTreeMap::new(),
                 seq: 0,
@@ -889,7 +889,7 @@ impl Hub {
         let reason = closing(error).1;
         eprintln!(
             "{}",
-            json!({ "event": "herald_stream_ended", "gameId": ended.game.to_string(), "actor": ended.actor, "reason": reason })
+            json!({ "event": "herald_stream_ended", "gameId": ended.game.to_string(), "actor": ended.subscription.selection().actor, "reason": reason })
         );
         let subscribers: Vec<u64> = ended.subscribers.iter().copied().collect();
         self.forget(state);
