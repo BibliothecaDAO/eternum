@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { type FramePlaceName, framePlaces } from "@/three/game-ui/frame-places";
-import { hudLook } from "@/three/ui/hud-look";
+import { type HudLook, hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
@@ -31,24 +31,26 @@ const tellAtOnce = (show: () => void): (() => void) => {
 export const DrawnSheet = ({
   place = "sheet",
   pageWidth = PHONE.width,
+  look = LOOK,
 }: {
   place?: FramePlaceName;
   pageWidth?: number;
+  look?: HudLook;
 }) => {
   const surface = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     giveTestPageAnInterfaceSurface();
     const { left, right } = readSafeArea(surface.current!)(pageWidth, PHONE.height);
     const size = { width: pageWidth - left - right, height: PHONE.height };
-    const view = new UiView(surface.current!, kitOf(LOOK).viewStyle);
-    const show = () => view.show(() => column([framePlaces.partIn(place)?.build({ ...size, look: LOOK })], size));
+    const view = new UiView(surface.current!, kitOf(look).viewStyle);
+    const show = () => view.show(() => column([framePlaces.partIn(place)?.build({ ...size, look })], size));
     show();
     const stop = tellAtOnce(show);
     return () => {
       stop();
       view.dispose();
     };
-  }, [place, pageWidth]);
+  }, [place, pageWidth, look]);
   return <div ref={surface} />;
 };
 

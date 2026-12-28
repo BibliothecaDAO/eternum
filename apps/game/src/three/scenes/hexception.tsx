@@ -37,6 +37,9 @@ import {
   resolveLocalHexOnMap,
   type RealmVillageInput,
 } from "./hexception-terrain";
+import type { VillageLife, WalkableVillage } from "@/three/terrain/village-lanes";
+import { VillageWalkers } from "@/three/terrain/village-walkers";
+import { readVillageLife } from "@/three/scenes/realm-village-life";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { getCurrentPlayRouteBootToken, usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
@@ -179,6 +182,8 @@ const BUILDING_RENDER_SIGNATURE = "eternumBuildingRenderSignature";
 /** How long a castle upgrade's new ring stays lit before the board rests. */
 const NEW_RING_LIT_MS = 2_400;
 
+const VILLAGE_READ_SECONDS = 5;
+
 interface HexceptionBuilding {
   category: BUILDINGS_CATEGORIES_TYPES;
   col: number;
@@ -320,6 +325,10 @@ export default class HexceptionScene extends HexagonScene {
    * session holds since. None until the first setup draws one.
    */
   private shownRealmId: ID = UNDEFINED_STRUCTURE_ENTITY_ID;
+  private readonly walkers: VillageWalkers;
+  private village?: WalkableVillage & { boardRadius: number };
+  private villageLifeRead?: string;
+  private sinceVillageRead = 0;
   private readonly words = new WorldWords();
   private structureStage: RealmLevels | StructureProgress = RealmLevels.Settlement;
   private minesMaterials: Map<number, MeshStandardMaterial> = new Map();
@@ -377,6 +386,7 @@ export default class HexceptionScene extends HexagonScene {
       look: REALM_TERRAIN_LOOK,
     });
     this.scene.add(this.proceduralTerrain.object3d);
+    this.walkers = new VillageWalkers(this.scene, this.getTerrainSurface());
     this.mode = getGameModeConfig();
 
     this.ambienceSystem = new HexceptionAmbienceSystem(this.scene);
@@ -880,6 +890,7 @@ export default class HexceptionScene extends HexagonScene {
     // Dispose ambience system
     this.ambienceSystem?.dispose();
     this.ambienceSystem = null;
+    this.walkers.dispose();
     this.proceduralTerrain.dispose();
 
     super.destroy();
@@ -1083,6 +1094,7 @@ export default class HexceptionScene extends HexagonScene {
     this.ambienceSystem?.setFogEnabled(fogStyle === "mist");
     this.ambienceSystem?.setEdgeMistEnabled(fogStyle === "mist");
     this.ambienceSystem?.setReducedMotion(reducedMotion);
+    this.walkers.setReducedMotion(reducedMotion);
   }
 
   protected override shouldCreateGroundMesh(): boolean {
@@ -2125,6 +2137,7 @@ export default class HexceptionScene extends HexagonScene {
     this.words.follow(this.camera);
     if (this.animationsPaused) return;
     this.buildingPreview?.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);
+    this.stepVillage(deltaTime);
     this.openPlotMark.update(deltaTime);
     this.updateSettlementPresentations(deltaTime);
     this.buildingMixers.forEach((mixer) => {

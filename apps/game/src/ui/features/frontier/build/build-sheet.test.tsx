@@ -16,6 +16,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { toast } from "@/ui/features/event-feed/notify";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { costLine, PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
+import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import { configManager, type GameClient, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
@@ -38,6 +39,8 @@ import { buildGroupOf } from "./build-options";
 import { BuildingsInFlight, BuildSheet } from "./build-sheet";
 
 beforeEach(() => setViewportWidth(1440));
+
+const LIST_LOOK = hudLook("frontier", false);
 
 const selectPlot = ({ col, row }: { col: number; row: number }) =>
   useUIStore.getState().setSelectedBuildingHex({ structureId: 7, innerCol: col, innerRow: row });
@@ -91,7 +94,7 @@ describe("the build sheet", () => {
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-          <DrawnSheet />
+          <DrawnSheet look={LIST_LOOK} />
           <BuildSheet realm={realm} plot={plot} onClose={onClose} />
         </GameProvider>,
       ),
@@ -142,7 +145,7 @@ describe("the build sheet", () => {
       act(() =>
         root.render(
           <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-            <DrawnSheet />
+            <DrawnSheet look={LIST_LOOK} />
             {sheetOpen && <BuildSheet realm={realm} plot={plot} onClose={() => draw(false)} />}
             <BuildingsInFlight />
           </GameProvider>,
@@ -245,7 +248,7 @@ describe("the build sheet", () => {
         const at = useUIStore((state) => state.selectedBuildingHex);
         return (
           <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-            <DrawnSheet />
+            <DrawnSheet look={LIST_LOOK} />
             {at && !stands(at.innerCol) && (
               <BuildSheet realm={realm} plot={{ col: at.innerCol, row: at.innerRow }} onClose={close} />
             )}
@@ -356,14 +359,18 @@ describe("the build sheet", () => {
       }),
     ] as never);
 
-  const open = (store: ReturnType<typeof realmBoard>["store"], realm: ReturnType<typeof realmBoard>["realm"]) => {
+  const open = (
+    store: ReturnType<typeof realmBoard>["store"],
+    realm: ReturnType<typeof realmBoard>["realm"],
+    look = LIST_LOOK,
+  ) => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-          <DrawnSheet />
+          <DrawnSheet look={look} />
           <BuildSheet realm={realm} plot={{ col: 11, row: 10 }} onClose={() => undefined} />
         </GameProvider>,
       ),
@@ -437,6 +444,18 @@ describe("the build sheet", () => {
     const farm = store.require("ResourceRule", { game_id: 1, resource_type: ResourcesIds.Wheat }).realm_rate;
     expect(gain(watered)).toBe(formatRate((Number(farm) / 1e9) * (1 + pond.gain_bps / 10_000)));
     watered.close();
+  });
+
+  it("folds the list away once a building is picked on a phone, and brings it back on one press", () => {
+    const { store, realm } = realmBoard();
+    const sheet = open(store, realm, hudLook("frontier", true));
+    expect(namesIn(sheet.host)).toContain("Farm");
+    act(() => sheet.card("Farm").click());
+    expect(namesIn(sheet.host)).toEqual([]);
+    expect(sheet.build()?.disabled).toBe(false);
+    act(() => buttonSeen(sheet.host, words.places.allBuildings)!.click());
+    expect(namesIn(sheet.host, '[aria-pressed="true"]')).toEqual(["Farm"]);
+    sheet.close();
   });
 
   it("groups every building by what it makes, each locked one saying the rank it needs", () => {
@@ -649,7 +668,7 @@ it("reds only the price lines the realm holds less of, so a building short of Es
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-          <DrawnSheet />
+          <DrawnSheet look={LIST_LOOK} />
           <BuildSheet realm={kingdom} plot={{ col: 11, row: 10 }} onClose={() => undefined} />
         </GameProvider>,
       ),

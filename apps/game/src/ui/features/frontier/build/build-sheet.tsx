@@ -81,7 +81,7 @@ export const BuildSheet = ({
   const option = options?.find((candidate) => candidate.category === wanted);
   const sending = sent !== undefined;
   const [turned, setTurned] = useState(0);
-  const [unfolded, setUnfolded] = useState(false);
+  const [folded, setFolded] = useState(false);
   const rules = readPlaceRules(facts.store, realm.game_id);
   const turns = option !== undefined && !isNaturePlace(option.category);
   const facing = turns ? (sent?.facing ?? turned) : 0;
@@ -147,13 +147,13 @@ export const BuildSheet = ({
       plots={plotsHeld(facts.store, realm)}
       onChoose={(key) => {
         setPicked(Number(key) as BuildingType);
-        setUnfolded(false);
+        setFolded(true);
       }}
       refusal={option && standing(option)}
       sending={sending}
       here={effect && option && { figures: effect.ghost.figures, tastes: placeTastes(rules, option.category) }}
-      folded={!unfolded}
-      onUnfold={() => setUnfolded(true)}
+      folded={folded}
+      onUnfold={() => setFolded(false)}
       onTurn={turn}
       onBuild={() => option && void build(option)}
       onClose={onClose}
