@@ -82,7 +82,8 @@ public key. A fresh ledger and matching relay/identity builds are required.
 
 Create `/etc/payout-cosigner/config.json`, owned by `payout-cosigner`, mode `0600`, containing:
 
-- `l2RpcUrl`, `l2ChainId`, `ledgerAddress`: the reviewed L2 endpoint, chain ID and fresh ledger.
+- `l2RpcUrl`, `l2ChainId`, `ledgerAddress`: `PUBLIC_L2_RPC_URL` of `packages/chain/src/endpoints.ts`, chain ID and fresh
+  ledger.
 - `identityUrl`, `identityToken`: identity's HTTPS origin and existing operator read token. The service queries
   `/api/operator/payout-identity?account=...` directly for the receipt account's current verified wallet.
 - `requestToken`: the same request token supplied as setup's `cosignerToken`.
@@ -101,10 +102,11 @@ the journal remains the source of account/identity-change details. On production
 setup step 13, `deploy/first/README.md`) runs `cosigner/alerts.ts check` every minute as the co-signer's user and posts
 to the owner's Discord channel, off Cloudflare: each held wallet change (the Realms ID, its accounts, the candidate
 wallet and when the hold ends), its acceptance or cancellation, a paused and an unpaused ledger, and a co-signer silent
-for three minutes and back, and two hourly backups in a row that did not succeed. It reads the wallet database read-only
-and keeps `alerts.json` in the state directory. Delivery is at least once: each change enters that file's outbox before
-it is sent, in as many messages as Discord's limit needs, and leaves it only when Discord accepts its message. No alert
-is dropped, even through a Discord outage; a crash or a lost answer can repeat one. What each message means:
+for three minutes and back (a source is back only once it has answered without a miss for as long as its silence took to
+post), and two hourly backups in a row that did not succeed. It reads the wallet database read-only and keeps
+`alerts.json` in the state directory. Delivery is at least once: each change enters that file's outbox before it is
+sent, in as many messages as Discord's limit needs, and leaves it only when Discord accepts its message. No alert is
+dropped, even through a Discord outage; a crash or a lost answer can repeat one. What each message means:
 [ON-CALL.md](../first/ON-CALL.md#payout-alerts--the-owners-discord-channel). Rehearse `/sign` through an actual
 withdrawal, then check the L2 wallet and `get_payment`; also rehearse deadline treasury returns and signer
 outage/recovery. The service signs synchronously on request, with no timer or cron queue; network-dependent subsecond

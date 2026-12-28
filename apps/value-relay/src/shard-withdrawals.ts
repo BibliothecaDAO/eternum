@@ -1,3 +1,4 @@
+import { UNREADABLE_RECEIPT } from "./payout-answers";
 import { Effect, Result } from "effect";
 import { ShardReader, felt, sameFelt, uint, type ValueRow } from "./shard-rpc";
 import {
@@ -103,7 +104,7 @@ const resolveAccount = (bindings: ReceiptBindings, receipt: import("./ports").Wi
   });
 const decodeWithdrawal = (reader: ShardReader, bindings: ReceiptBindings, row: ValueRow, confirmedAt: number) =>
   Effect.gen(function* () {
-    const receipt = yield* relayOperation("decode withdrawal receipt", async () => {
+    const receipt = yield* relayOperation(UNREADABLE_RECEIPT, async () => {
       if (row.keys.length !== 2 || row.values.length !== 4 || !sameFelt(row.keys[1]!, row.transactionHash))
         throw new Error("invalid_withdrawal_receipt");
       const gameId = Number(uint(row.keys[0]!, 32));

@@ -1,39 +1,12 @@
 import { Effect } from "effect";
 import { expect, it, vi } from "vitest";
+import { memoryStorage } from "./fixtures/memory-storage";
 import { runRelay } from "./relay";
 import { DurableRelayStore } from "./state";
 import type { ConfirmedBlock, RelayPorts, Withdrawal } from "./ports";
 const setup = () => {
-  const data = new Map<string, unknown>();
-  const storage = {
-    list: async ({
-      prefix,
-      startAfter,
-      end,
-      reverse,
-      limit = 1000,
-    }: {
-      prefix: string;
-      startAfter?: string;
-      end?: string;
-      reverse?: boolean;
-      limit?: number;
-    }) =>
-      new Map(
-        [...data]
-          .filter(([key]) => key.startsWith(prefix) && (!startAfter || key > startAfter) && (!end || key < end))
-          .sort(([a], [b]) => (reverse ? b.localeCompare(a) : a.localeCompare(b)))
-          .slice(0, limit),
-      ),
-    get: async (key: string) => data.get(key),
-    put: async (key: string, value: unknown) => {
-      if (new TextEncoder().encode(JSON.stringify(value)).length > 128 * 1024) throw new Error("record_size_limit");
-      data.set(key, value);
-    },
-    delete: async (key: string) => data.delete(key),
-    transaction: async (run: (tx: unknown) => Promise<unknown>): Promise<unknown> => run(storage),
-  };
-  return { data, store: new DurableRelayStore(storage as unknown as DurableObjectStorage) };
+  const { data, storage } = memoryStorage();
+  return { data, store: new DurableRelayStore(storage) };
 };
 const withdrawal = (number: number): Withdrawal => ({
   prizeRank: 0,
@@ -87,6 +60,19 @@ it("walks below rewritten ancestors and replays only when no discarded claim was
     expect.arrayContaining(["new-3", "new-4", "new-5"]),
   );
   expect(await f.store.progress()).toMatchObject({ nextBlock: 6 });
+});
+it("keeps every unpaid payout listed through a reset, except those the reset discards", async () => {
+  const f = await seed();
+  await f.store.hold({ kind: "payment", reason: "ledger_season_closed", withdrawal: withdrawal(1) });
+  await f.store.noteAnswers([
+    ...[2, 5].map((number) => ({ payout: withdrawal(number).transactionHash, reason: "cosigner_unavailable" })),
+    { payout: "every withdrawal", reason: "confirmed_block_changed:5" },
+  ]);
+  const listed = async () => (await f.store.waiting()).map(({ payout }) => payout).sort();
+  expect(await listed()).toEqual(["0x11", "0x12", "0x15", "every withdrawal"]);
+  await f.store.halt("confirmed_block_changed:5");
+  await f.store.reset("confirmed_block_changed:5", "Fork reviewed", { number: 4, hash: block(4).hash });
+  expect(await listed()).toEqual(["0x11", "0x12", "every withdrawal"]);
 });
 it("starts before a changed parent instead of keeping its old obligation", async () => {
   const f = await seed();

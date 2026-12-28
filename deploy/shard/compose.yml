@@ -60,6 +60,8 @@ services:
   madara:
     logging: *logging
     cgroup_parent: *node-slice
+    mem_limit: 48g
+    memswap_limit: 48g
     image: *madara-image
     entrypoint: ["tini", "--", "/bin/madara"]
     command:

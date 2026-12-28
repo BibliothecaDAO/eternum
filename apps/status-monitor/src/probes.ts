@@ -209,9 +209,8 @@ function probeWorld(target: Target, network: typeof fetch, now: number) {
   });
 }
 
-/** A node's share of its host's memory: degraded from half, down from three quarters (no node limit is set). */
-const NODE_MEMORY_DEGRADED = 0.5;
-const NODE_MEMORY_DOWN = 0.75;
+const NODE_MEMORY_DEGRADED = 0.25;
+const NODE_MEMORY_DOWN = 0.4;
 /** The shard's collector samples every 10 s; a sample older than this means it stopped. */
 const NODE_SAMPLE_STALE_SECONDS = 60;
 

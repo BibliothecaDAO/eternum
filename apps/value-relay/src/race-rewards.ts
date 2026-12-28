@@ -13,6 +13,7 @@ import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-
 import { rpcBatch } from "../../../packages/value-ledger/src/rpc";
 import { SHARD_RPC_MAX_BATCH_CALLS } from "../../../packages/value-ledger/src/shard-rpc-limits";
 import { CosignerRefusal, CosignerWait, type PermanentCosignerRefusal, type RaceCosigner } from "./cosigner-client";
+import { NO_PAYOUT_WALLET, type PayoutAnswer } from "./payout-answers";
 import { closedRace, type FinalEvidence, type FinalFacts } from "./final-facts";
 import { readFrontierGames } from "./frontier-games";
 import { owedRace, readRaceHoldings, type FinishedRace, type OwedRaceReward, type RaceHoldings } from "./race-facts";
@@ -32,7 +33,7 @@ export interface RaceSettlement {
 type PricedRace = Omit<RaceSettlement, "holdings"> & { race: FinishedRace };
 
 type UnpaidRaceReason =
-  | "no_payout_wallet"
+  | typeof NO_PAYOUT_WALLET
   | "identity_unavailable"
   | typeof CosignerWait.reason
   | PermanentCosignerRefusal;
@@ -57,12 +58,15 @@ interface RacePorts {
   cosigner: RaceCosigner;
   payoutWallets(owners: readonly string[]): Promise<Record<string, string | null>>;
   keepReceipt(receipt: RaceReceipt): Promise<void>;
+  noteAnswers(answers: readonly PayoutAnswer[]): Promise<void>;
 }
 
 type FundedRaceLedger = RaceLedger & { rewardsAddress: string };
 type RaceCall = { entrypoint: string; calldata: string[] };
 
 export const raceReceiptKey = (chainId: string, gameId: number) => `race-unpaid:${BigInt(chainId)}:${gameId}`;
+
+const racePrize = (gameId: number, home: string | bigint) => `race prize, game ${gameId}, home ${home}`;
 
 export async function settleFinishedRaces(
   connection: ShardConnection,
@@ -124,12 +128,16 @@ export async function settleRace(
     race.rewards.filter((reward) => !paid.has(reward.home)),
     head.number * RACE_PAYMENTS_PER_TICK,
   );
+  await ports.noteAnswers([...paid].map((home) => ({ payout: racePrize(settlement.gameId, home), reason: null })));
   const windowOver = head.time >= season.postedAt + RACE_CLAIM_WINDOW_SECONDS;
   const waitsOver = head.time >= season.postedAt + RACE_CLAIM_WINDOW_SECONDS + PAYOUT_WALLET_CHANGE_SECONDS;
   const paying = await payOwedRewards(ledger, provider, priced, owed, ports, waitsOver);
   if (paying.unpaid.some(({ reason }) => reason === "identity_unavailable"))
     throw new Error("race_close_awaits_identity");
   if (paying.more || paying.waiting > 0 || (paying.unpaid.length > 0 && !windowOver)) return null;
+  await ports.noteAnswers(
+    paying.unpaid.map(({ home }) => ({ payout: racePrize(settlement.gameId, home), reason: null })),
+  );
   await ports.keepReceipt({
     chainId: settlement.chainId,
     gameId: settlement.gameId,
@@ -240,7 +248,7 @@ async function payoutWalletsOrReasons(ports: RacePorts, owed: readonly OwedRaceR
 const payoutWalletOrReason = (wallets: Record<string, string | null> | null, owner: string): PayoutWallet => {
   if (wallets === null) return { reason: "identity_unavailable" };
   const address = wallets[owner];
-  return address ? { address } : { reason: "no_payout_wallet" };
+  return address ? { address } : { reason: NO_PAYOUT_WALLET };
 };
 
 async function payOwedRewards(
@@ -253,6 +261,9 @@ async function payOwedRewards(
 ) {
   const calls: RaceCall[] = [];
   const unpaid: UnpaidRaceReward[] = [];
+  const answers: PayoutAnswer[] = [];
+  const note = ({ home }: OwedRaceReward, reason: string | null) =>
+    answers.push({ payout: racePrize(settlement.gameId, home), reason });
   let waiting = 0;
   let failure: unknown;
   let failures = 0;
@@ -263,18 +274,22 @@ async function payOwedRewards(
     const reward = owed[asked]!;
     const wallet = wallets.get(reward.owner)!;
     if ("reason" in wallet) {
+      note(reward, wallet.reason);
       unpaid.push(unpaidReward(reward, wallet.reason));
       continue;
     }
     try {
       calls.push(await payCall(settlement, reward, wallet.address, ports.cosigner));
+      note(reward, null);
     } catch (error) {
       if (error instanceof CosignerWait) {
+        note(reward, error.message);
         if (waitsOver) unpaid.push(unpaidReward(reward, CosignerWait.reason));
         else waiting++;
         continue;
       }
       const reason = await standingRefusal(error, reward, wallet.address, ports);
+      note(reward, reason ?? "cosigner_unavailable");
       if (reason) unpaid.push(unpaidReward(reward, reason));
       else {
         failure ??= error;
@@ -282,7 +297,11 @@ async function payOwedRewards(
       }
     }
   }
-  if (calls.length > 0) await sendRaceCalls(ledger, provider, calls);
+  try {
+    if (calls.length > 0) await sendRaceCalls(ledger, provider, calls);
+  } finally {
+    await ports.noteAnswers(answers);
+  }
   if (failure) throw failure;
   return { unpaid, waiting, more: asked < owed.length };
 }

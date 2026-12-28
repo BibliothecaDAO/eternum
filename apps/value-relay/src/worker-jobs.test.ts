@@ -1,9 +1,11 @@
 const settleEnded = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
 vi.mock("./game-end", () => ({ settleEndedGames: settleEnded }));
 const races = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
+const settledRace = vi.hoisted(() => vi.fn());
 vi.mock("./race-rewards", async (original) => ({
   ...(await original<typeof import("./race-rewards")>()),
   settleFinishedRaces: races,
+  settleRace: settledRace,
 }));
 const revoked = vi.hoisted(() => vi.fn(async (..._sent: unknown[]) => "0xabc"));
 const joined = vi.hoisted(() => vi.fn(async (..._sent: unknown[]) => "0xabc"));
@@ -375,6 +377,50 @@ it.each([
     expect(data.get("reconcile:due")).toBeUndefined();
   },
 );
+
+it("answers its health with every unpaid payout of the chain's relay and of the race settlement, and none once paid", async () => {
+  const chainRelay = shardRelay();
+  const ledgerRelay = shardRelay();
+  const env = {
+    ENVIRONMENT: "staging",
+    BASE_URL: "https://app.test",
+    L2_RPC_URL: "https://ledger.test",
+    OPERATOR_TOKEN: "test",
+    SHARD_LEDGER_OPERATOR_PRIVATE_KEY: "0x1",
+    COSIGNER_URL: "https://cosigner.test",
+    COSIGNER_TOKEN: "test-cosigner-token",
+    LEDGER_OPERATOR_ADDRESS: "0x2",
+    LEDGER_OPERATOR_PRIVATE_KEY: "0x3",
+    RELAY: { idFromName: (id: string) => id, get: (id: string) => (id === "0x1" ? chainRelay : ledgerRelay) },
+    IDENTITY: {},
+  } as never;
+  const waiting = async () => {
+    const reply = await worker.fetch(new Request("https://app.test/api/value/health"), env);
+    const health = (await reply.json()) as { waiting: { payout: string; reason: string; needsPerson: boolean }[] };
+    return health.waiting.map(({ payout, reason, needsPerson }) => [payout, reason, needsPerson]);
+  };
+  const raceAnswers = (reason: string | null) =>
+    settledRace.mockImplementationOnce(async (_ledger, _settlement, ports) =>
+      ports.noteAnswers([{ payout: "a prize", reason }]),
+    );
+  raceAnswers("cosigner_wallet_differs");
+  await ledgerRelay.settleRace({ chainId: "0x1" } as never);
+  runRelayOutcome.next = () => Effect.fail(new RelayFailure({ operation: "shard unavailable" }));
+  settleEnded.mockResolvedValueOnce([{ game: 7, error: new Error("shard_receipt_unavailable") }]);
+  races.mockRejectedValueOnce(new Error("herald unavailable"));
+  await chainRelay.tick("0x1");
+  expect(await waiting()).toEqual([
+    ["a prize", "cosigner_wallet_differs", true],
+    ["every withdrawal", "shard unavailable", false],
+    ["settle ended games", "shard_receipt_unavailable", false],
+    ["pay race rewards", "herald unavailable", false],
+  ]);
+  raceAnswers(null);
+  await ledgerRelay.settleRace({ chainId: "0x1" } as never);
+  runRelayOutcome.next = undefined;
+  await chainRelay.tick("0x1");
+  expect(await waiting()).toEqual([]);
+});
 
 it("settles games and pays races before the Deep, and reports their failures beside the Deep's own", async () => {
   const ran: string[] = [];
@@ -856,7 +902,9 @@ it.each([[[]], [[{ job: "pay race rewards", game: 7, code: "race_unfunded", caus
       ["shardTick", { checked_at: Math.floor(Date.now() / 1000), value: { status: "ready" }, job_failures }],
     ]);
     const relay = new ValueRelay(
-      { storage: { get: async (key: string) => data.get(key) } } as unknown as DurableObjectState,
+      {
+        storage: { get: async (key: string) => data.get(key), list: async () => new Map() },
+      } as unknown as DurableObjectState,
       {} as never,
     );
     expect((await relay.shardHealth()).success).toBe(job_failures?.length === 0);

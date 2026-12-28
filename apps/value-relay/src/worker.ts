@@ -56,6 +56,7 @@ import { ledgerPaymentRead, ledgerPaymentProof, ledgerWithdrawalVoided, ledgerRe
 import { presentsOperatorToken } from "@realms-world/identity";
 import { identityAdapter } from "./adapters";
 import { runRelay } from "./relay";
+import { EVERY_WITHDRAWAL, RELAY_FRESH_SECONDS, heldPayout } from "./payout-answers";
 import { DurableRelayStore } from "./state";
 import { RelayFailure, relayOperation, relayServiceErrors, type RelayPorts } from "./ports";
 
@@ -91,6 +92,8 @@ const ledgerTickFinished = (observation: {
   !observation.chest_error &&
   observation.chests.failed === 0 &&
   observation.chests.pending === 0;
+
+const PAYOUT_JOBS = ["settle ended games", "pay race rewards"] as const satisfies readonly ShardJobName[];
 
 /** A single transaction stream per official chain, isolated from the shard host. */
 export class ValueRelay extends DurableObject<RelayEnv> {
@@ -217,6 +220,13 @@ export class ValueRelay extends DurableObject<RelayEnv> {
                 : { status: "unavailable", reason: value.failure.operation },
             };
             await relay.ctx.storage.put("shardTick", observation);
+            await relay.store.noteAnswers([
+              { payout: EVERY_WITHDRAWAL, reason: "reason" in observation.value ? observation.value.reason : null },
+              ...PAYOUT_JOBS.map((job) => ({
+                payout: job,
+                reason: failures.find((failure) => failure.job === job)?.cause ?? null,
+              })),
+            ]);
             if (reconciling) {
               const done =
                 Result.isSuccess(value) &&
@@ -239,6 +249,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       value: { status: "unavailable", reason: outcome.failure.operation },
     };
     await this.ctx.storage.put("shardTick", observation);
+    await this.store.noteAnswers([{ payout: EVERY_WITHDRAWAL, reason: outcome.failure.operation }]);
     if (reconciling) await retryCause(this.ctx.storage, reconciling, RECONCILE_RETRY_SECONDS);
     return observation;
   }
@@ -270,6 +281,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
           settleRace(raceLedgerOf(this.env), settlement, {
             cosigner: cosignerClient(this.env.COSIGNER_URL, this.env.COSIGNER_TOKEN),
             payoutWallets: (owners) => this.env.IDENTITY.payoutWallets([...owners]),
+            noteAnswers: (answers) => this.store.noteAnswers(answers),
             keepReceipt: (receipt) => this.ctx.storage.put(raceReceiptKey(receipt.chainId, receipt.gameId), receipt),
           }),
         ),
@@ -337,6 +349,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
     return {
       ...progress,
       ...observation,
+      waiting: await this.store.waiting(),
       success:
         observation?.value.status === "ready" &&
         observation.job_failures?.length === 0 &&
@@ -374,6 +387,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       success,
       checked_at: observation?.checked_at ?? null,
       jobs: observation ?? null,
+      waiting: await this.store.waiting(),
     };
   }
   realmEntry(claim: RealmEntryClaim) {
@@ -533,14 +547,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
     return (await this.store.held()).map((row) => ({
       kind: row.kind,
       reason: row.reason,
-      transactionHash:
-        row.kind === "receipt"
-          ? row.receipt.transactionHash
-          : row.kind === "payment"
-            ? row.withdrawal.transactionHash
-            : row.kind === "row"
-              ? row.row.transactionHash
-              : null,
+      transactionHash: heldPayout(row).payout,
     }));
   }
   async status() {
@@ -589,8 +596,7 @@ const ledgerCredentialsOf = (env: RelayEnv) => ({
   privateKey: env.LEDGER_OPERATOR_PRIVATE_KEY,
 });
 
-const FRESH_MS = 300_000;
-const isFresh = (at: number) => Date.now() - at <= FRESH_MS;
+const isFresh = (at: number) => Date.now() - at <= RELAY_FRESH_SECONDS * 1000;
 const DEVICE_SEEN_AT = "deviceSeenAt";
 const DEVICE_CHANGE_FAILED_AT = "deviceChangeFailedAt";
 
@@ -635,7 +641,13 @@ const healthOf = async (env: RelayEnv) => {
   const shard = official
     ? { chainId: official.chainId, ...(await relayOf(env, official.chainId).shardHealth()) }
     : null;
-  return { ...ledger, success: ledger.success && (shard?.success ?? true), shard, held: await heldOf(env) };
+  return {
+    ...ledger,
+    success: ledger.success && (shard?.success ?? true),
+    waiting: [...ledger.waiting, ...(shard?.waiting ?? [])],
+    shard,
+    held: await heldOf(env),
+  };
 };
 /** Diagnostics expose reasons only; the monitor independently verifies contract evidence. */
 export class RelayDiagnostics extends WorkerEntrypoint<RelayEnv> {
