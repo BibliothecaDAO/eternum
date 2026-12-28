@@ -180,13 +180,29 @@ export const fishName = ({ name, shareBps }: CardFish): string => words.fishing.
 export const fishTraits = ({ size, shimmer }: CardFish): string =>
   [words.fishing.size(size), shimmer && words.fishing.shimmer].filter(Boolean).join(" · ");
 
-export const fishButtons = (choice: CardFishing["choice"], busy: boolean, look: HudLook) =>
-  (choice ?? []).map(({ fish, keep }) =>
-    kitOf(look).button(fishRoomLabel(fish), keep, { size: "small", disabled: busy }),
+export const fishButtons = (choice: CardFishing["choice"], busy: boolean, look: HudLook) => {
+  const { button } = kitOf(look);
+  const buttons = (choice ?? []).map(({ fish, keep }) => {
+    const control = button(fish ? fishName(fish) : words.fishing.empty, keep, { grow: 1, disabled: busy });
+    if (!fish) return control;
+    return {
+      ...control,
+      pad: [0, 6, 0, 6] as const,
+      children: [
+        column(
+          [
+            text(fishName(fish), look.type.labelStrong, look.tone.ink, { lines: 1, shrink: true }),
+            text(fishTraits(fish), look.type.label, look.tone.gold, { lines: 1, shrink: true }),
+          ],
+          { align: "center", grow: 1 },
+        ),
+      ],
+    };
+  });
+  return Array.from({ length: Math.ceil(buttons.length / 2) }, (_, i) =>
+    row(buttons.slice(i * 2, i * 2 + 2), { gap: 4 }),
   );
-
-const fishRoomLabel = (held: CardFish | undefined) =>
-  held ? `${fishName(held)} · ${fishTraits(held)}` : words.fishing.empty;
+};
 
 const fishingFoot = ({ busy, wait, fish }: CardFishing, removal: UiBox, look: HudLook): Foot => {
   const { button } = kitOf(look);

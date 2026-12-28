@@ -405,11 +405,11 @@ it("asks which fish a new one replaces when the Pond is full, and keeps it in th
   expect(catchSeen()).toContain(words.fishing.replace);
   expect(catchSeen()).toContain("Size 1");
   expect(catchSeen()).not.toContain("Size 0");
-  const shimmering = [
-    words.fishing.caught(FISH[2]!.name, formatBps(strengths[0]!)),
-    words.fishing.size(2),
-    words.fishing.shimmer,
-  ].join(" · ");
+  const shimmering =
+    words.fishing.caught(FISH[2]!.name, formatBps(strengths[0]!)) +
+    words.fishing.size(2) +
+    " · " +
+    words.fishing.shimmer;
   expect(catchSeen()).toContain(shimmering);
   await press(shimmering);
   expect(keep_fish).toHaveBeenCalledWith(expect.objectContaining({ pond: { col: 11, row: 10 }, room: 2 }));

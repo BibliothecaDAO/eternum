@@ -126,7 +126,12 @@ function jettyView(
         ),
         button(say.release, () => line.finish(false), { disabled: line.busy }),
       ],
-      { gap: 4, element: list, scroll: { maxHeight: sideways ? height - 44 : height * 0.5 } },
+      {
+        width: Math.min(360, sideways ? width / 2 - 36 : width - 48),
+        gap: 4,
+        element: list,
+        scroll: { maxHeight: sideways ? height - 44 : height * 0.5 },
+      },
     );
   const layout = sideways && swap ? row : column;
   return layout(
