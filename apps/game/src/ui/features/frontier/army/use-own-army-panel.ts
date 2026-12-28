@@ -85,12 +85,16 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
       control: (look) => heldItemButton(refill, look, nextRefill ? words.shop.refillGives(nextRefill) : undefined),
     },
     asking: deletion.asking,
-    note: (look) => wayDown?.entry && wayDownLine(look, wayDown.entry),
     foot: (look) => {
       const remove = deletion.askButton(look);
       const relics = fill && heldItemButton(fill, look);
       const kept = (remove || relics) && row([remove, column([], { grow: 1 }), relics], { gap: 8, align: "center" });
-      return [column([wayDown && row([wayDownButton(look, wayDown, 1)]), kept], { gap: 12, grow: 1 })];
+      return [
+        column(
+          [wayDown?.entry && wayDownLine(look, wayDown.entry), wayDown && row([wayDownButton(look, wayDown, 1)]), kept],
+          { gap: 12, grow: 1 },
+        ),
+      ];
     },
     close,
   };
