@@ -172,24 +172,24 @@ const showsWhatIsEntered = (walker: Launcher, gate: PlaceFiles): boolean =>
 const passesInTheMist = (walker: Launcher, gate: PlaceFiles): boolean =>
   drawsOnAPhone() && useCrossing.getState().heldFor === null && !showsWhatIsEntered(walker, gate);
 
-const filesUnderTheMist = async (name: PlaceName, walker: Launcher, isWanted: () => boolean): Promise<PlaceFiles> => {
-  const loading = PLACE_FILES[name]();
-  const areHere = loading.then(
-    () => true,
-    () => false,
-  );
-  const cameAtOnce = await Promise.race([areHere, nextFrameOrTimeout().then(() => false)]);
-  if (!cameAtOnce && isWanted() && useStandingPlace.getState().opened) await waitInTheMist(walker, isWanted);
-  return loading;
+const CODE_COMES_WITHIN_MS = 15_000;
+
+const filesInTime = async (name: PlaceName): Promise<PlaceFiles> => {
+  let giveUp: number | undefined;
+  const isLate = new Promise<never>((_, refuse) => {
+    giveUp = window.setTimeout(() => refuse(new Error(`The code of ${name} did not come`)), CODE_COMES_WITHIN_MS);
+  });
+  return Promise.race([PLACE_FILES[name](), isLate]).finally(() => window.clearTimeout(giveUp));
 };
 
 async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
   const isOpening = opensTheLauncher(name);
-  useStandingPlace.setState({ trouble: null, waits: false, share: isOpening ? OPENING_SHARE.begun : 0 });
+  const { opened } = useStandingPlace.getState();
+  useStandingPlace.setState({ trouble: null, waits: opened, share: isOpening ? OPENING_SHARE.begun : 0 });
   const others = isOpening ? loadOthers(name) : null;
   try {
     const walker = await openLauncher();
-    const files = await filesUnderTheMist(name, walker, isWanted);
+    const files = await (opened ? filesInTime(name) : PLACE_FILES[name]());
     if (!isWanted()) return;
     if (name === "gate" && passesInTheMist(walker, files)) {
       if (useStandingPlace.getState().opened) await waitInTheMist(walker, isWanted);
@@ -210,7 +210,7 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
           useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1, flies, waits: false });
       },
       lands: () => {
-        if (isAskedFor(name)) useStandingPlace.setState({ flies: false });
+        if (isAskedFor(name)) useStandingPlace.setState({ flies: false, waits: false });
       },
     });
     if (!place || !isWanted()) return;
@@ -219,7 +219,7 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
   } catch (error) {
     console.error("launcher_place_failed", error);
     const trouble = error instanceof GraphicsBlockedError ? "blocked" : "failed";
-    if (isWanted()) useStandingPlace.setState({ trouble });
+    if (isWanted()) useStandingPlace.setState({ trouble, standing: null, waits: false });
   }
 }
 

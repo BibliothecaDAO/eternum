@@ -7,7 +7,7 @@ import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import type { Stops } from "./camera-flight";
 import type { Pose } from "./camera-pose";
 import type { Things } from "./things";
-import type { Offset } from "./travel";
+import type { Arrival } from "./travel";
 
 export interface PlaceScreen {
   width: number;
@@ -47,7 +47,6 @@ export interface Place {
   readonly things?: Things;
   readonly stops?: LandStops;
   stand(screen: PlaceScreen): Pose;
-  arrivesFrom?: Offset;
   lens?(pose: Pose): Lens;
   shown(): void;
   whole?(): Promise<void>;
@@ -65,8 +64,14 @@ export interface PlaceBuilding {
   built(share: number): void;
 }
 
+export interface PlaceDoor {
+  stop: string;
+  comesOut: Arrival;
+}
+
 export interface PlaceFiles<Built extends Place = Place> {
   readonly staysOnAPhone?: "always" | "within the budget";
+  readonly door?: PlaceDoor;
   load(): Promise<void>;
   forget(): void;
   build(building: PlaceBuilding): Promise<Built>;

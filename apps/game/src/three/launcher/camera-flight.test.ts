@@ -15,8 +15,8 @@ const landOfStops = () => {
     shop: { rest: poseAt(-20) },
     games: {
       rest: poseAt(500),
+      arriving: [{ pose: poseAt(5), seconds: 1 }],
       door: {
-        arriving: [{ pose: poseAt(5), seconds: 1 }],
         threshold: poseAt(8, 1),
         within: poseAt(500, 3),
         cover: (share) => {
@@ -32,8 +32,8 @@ const landOfStops = () => {
     standAt: (stop: string) => void Object.assign(seen, { stoodAt: stop, worn: { [stop]: 1 } }),
   };
   const travel = new Travel(() => false);
-  const go = (from: string, to: string) =>
-    travel.fly((flight) => flight?.turnedTo(to) ?? CameraFlight.from(from, to, stops));
+  const go = (from: string, to: string, isReady?: () => boolean) =>
+    travel.fly((flight) => flight?.turnedTo(to, isReady) ?? CameraFlight.from(from, to, stops, isReady));
   const play = (seconds: number) => {
     for (let frame = 0; frame < Math.round(seconds / FRAME); frame += 1) travel.advance(FRAME);
   };
@@ -81,6 +81,37 @@ it("goes through a door under its cover, in and out, and wears what is behind it
   untilLanded();
   expect(seen.darkest).toBeGreaterThan(0.95);
   expect(pose()).toEqual(restOf("shop"));
+});
+
+it("draws back from a door as fast as it slides away, so it never skims the ground", () => {
+  const { travel, go, untilLanded, pose, restOf } = landOfStops();
+  go("home", "games");
+  untilLanded();
+  go("games", "shop");
+  const away: { slid: number; back: number }[] = [];
+  while (!travel.rests) {
+    travel.advance(FRAME);
+    const { target, distance } = pose();
+    if (target[0] <= 8) away.push({ slid: (8 - target[0]) / 28, back: (distance - 1) / 9 });
+  }
+  expect(pose()).toEqual(restOf("shop"));
+  expect(away.length).toBeGreaterThan(30);
+  expect(Math.max(...away.map(({ slid, back }) => slid - back))).toBeLessThan(0.01);
+});
+
+it("waits before a door until what is behind it is ready, then goes in with no jump", () => {
+  const { seen, travel, go, play, untilLanded, pose, restOf } = landOfStops();
+  let isReady = false;
+  go("home", "games", () => isReady);
+  play(6);
+  expect([pose().target[0], pose().distance]).toEqual([expect.closeTo(5, 0), expect.closeTo(10, 0)]);
+  expect([travel.rests, seen.cover]).toEqual([false, 0]);
+  travel.cut();
+  expect([travel.rests, pose().target[0]]).toEqual([false, 5]);
+  isReady = true;
+  const xs = untilLanded();
+  expect(Math.abs(xs[0]! - 5)).toBeLessThan(0.1);
+  expect(pose()).toEqual(restOf("games"));
 });
 
 it("turns round from where it is when another place is pressed on the way", () => {

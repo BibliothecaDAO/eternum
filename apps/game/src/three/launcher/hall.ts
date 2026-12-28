@@ -521,6 +521,15 @@ const walkBetweenViews = () => {
 
 export const greatHall = (phone: boolean, { before, threshold }: HallGate): GreatHall => {
   let room: HallRoom | null = null;
+  let asked: HallShown | null = null;
+  const standAsAsked = () => {
+    if (!room || !asked) return;
+    const { metals, news, seasons } = asked;
+    for (const [place, { cast }] of room.trophies) cast(metals[place]);
+    for (const [place, over] of room.news) over.visible = news.includes(place);
+    room.seasons.show(seasons);
+    room.wearColours(asked);
+  };
   const gate = shadeTheGate();
   const walk = walkBetweenViews();
   const clear = CLEAR_OF_THE_EYE[phone ? "phone" : "desktop"];
@@ -545,8 +554,8 @@ export const greatHall = (phone: boolean, { before, threshold }: HallGate): Grea
       hidesTheRest: true,
       view: (screen) => ({
         rest: walk.pose(screen),
+        arriving: [{ pose: before, seconds: REACHES_THE_GATE_IN }],
         door: {
-          arriving: [{ pose: before, seconds: REACHES_THE_GATE_IN }],
           threshold,
           within: hallEntrance(screen),
           cover: gate.cover,
@@ -566,6 +575,7 @@ export const greatHall = (phone: boolean, { before, threshold }: HallGate): Grea
           clearTheWay(raised);
         });
         room = raised;
+        standAsAsked();
       },
     },
     look: walk.to,
@@ -574,11 +584,8 @@ export const greatHall = (phone: boolean, { before, threshold }: HallGate): Grea
       return { sign: signAt(thing, whole, screen), corner: cornerAt(thing, whole, screen) };
     },
     show(shown) {
-      if (!room) return;
-      for (const [place, { cast }] of room.trophies) cast(shown.metals[place]);
-      for (const [place, over] of room.news) over.visible = shown.news.includes(place);
-      room.seasons.show(shown.seasons);
-      room.wearColours(shown);
+      asked = shown;
+      standAsAsked();
     },
   };
 };

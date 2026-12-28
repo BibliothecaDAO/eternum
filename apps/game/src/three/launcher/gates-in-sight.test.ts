@@ -1,6 +1,6 @@
 import { beforeAll, expect, it } from "vitest";
 
-import { type GamesFacts, gamesScreen, type OpenGame } from "@/launcher/games/games-screen";
+import { type GamesAtTheGates, gamesScreen, type OpenGame } from "@/launcher/games/games-screen";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { WAYS } from "@/testing/place-ways";
 import type { UiBox, UiNode } from "@/three/ui/ui-node";
@@ -21,7 +21,8 @@ const season = (number: number): OpenGame => ({
 });
 const [ONE, TWO] = [season(1), season(2)];
 
-const factsOf = (frontier: readonly OpenGame[]): GamesFacts => ({
+const factsOf = (frontier: readonly OpenGame[]): GamesAtTheGates => ({
+  hasLanded: true,
   games: { frontier, blitz: [], eternum: [] },
   picked: ONE,
   pick: () => {},
@@ -37,7 +38,7 @@ const signAndEnterIn = (node: UiNode): UiBox | null => {
   return node.children.reduce<UiBox | null>((found, child) => found ?? signAndEnterIn(child), null);
 };
 
-const rowAt = (facts: GamesFacts, screen: PlaceScreen, lifted: number): number => {
+const rowAt = (facts: GamesAtTheGates, screen: PlaceScreen, lifted: number): number => {
   const page = gamesScreen(facts, screen, (game, whole) => {
     const [x, y] = gateSignAt("phone", game, whole);
     return [x, y - lifted];

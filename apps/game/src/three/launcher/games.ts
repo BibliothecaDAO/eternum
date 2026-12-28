@@ -5,6 +5,7 @@ import { bySize } from "./by-size";
 import { poseBetween, setCameraToPose } from "./camera-pose";
 import { floatMotes } from "./dressing";
 import { GameGates, gateSignAt, type GatesSize, poseAtTheGates, poseThroughTheGate } from "./game-gates";
+import { SPIRE_STOP } from "./home-isles";
 import { landPlace } from "./land";
 import type { LandSet } from "./land-set";
 import type { Lens } from "@/three/map-finish";
@@ -123,4 +124,5 @@ const gamesAt = (size: GatesSize): PlaceFiles<GamesPlace> => {
 export const gamesPlace: PlaceFiles<GamesPlace> = {
   ...bySize(gamesAt("phone"), gamesAt("desktop")),
   staysOnAPhone: "within the budget",
+  door: { stop: SPIRE_STOP, comesOut: { offset: { distance: 0.3, turn: 0, tilt: 0 }, seconds: 0.8 } },
 };
