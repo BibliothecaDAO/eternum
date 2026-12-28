@@ -92,10 +92,10 @@ const placeRules = () => {
       rows.filter((row) => row.liked === liked).map(({ neighbour }) => neighbourOf(neighbour));
     return { likes: named(true), dislikes: named(false), stepPercent: percent(rows[0]!.step_bps) };
   };
+  const likingsByPlace: Record<number, ReturnType<typeof likingOf>> = {};
+  for (const { place } of likings) likingsByPlace[place] ??= likingOf(place);
   return {
-    likings: Object.fromEntries(
-      [...new Set(likings.map(({ place }) => place))].map((place) => [place, likingOf(place)]),
-    ) as Design["buildings"]["placeRules"]["likings"],
+    likings: likingsByPlace as Design["buildings"]["placeRules"]["likings"],
     farPercent: percent(far_bps),
     copyPercent: percent(copy_bps),
     joinedPercent: percent(joined_bps),
