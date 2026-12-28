@@ -1,6 +1,8 @@
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.hoisted(() => vi.stubGlobal("__MODEL_URLS__", {}));
-import { gltfLoader } from "./gltf-loader";
+import type { RendererSurfaceLike } from "../renderer-backend";
+import { configureGltfTextureSupport, gltfLoader, loadKtx2Texture } from "./gltf-loader";
 
 const EMPTY_MODEL = JSON.stringify({ asset: { version: "2.0" }, scenes: [{}], scene: 0 });
 type Asked = { url: string; signal: AbortSignal };
@@ -97,4 +99,39 @@ it("lets a model wait its turn while a slow connection still brings another", as
 
   await Promise.all([downloading, waiting]);
   expect(asked).toEqual(["/models/slow.gltf", "/models/waiting.gltf"]);
+});
+
+const LINUX_COMPUTER = "Mozilla/5.0 (X11; Linux x86_64) Chrome/150.0.0.0";
+const PHONE = "Mozilla/5.0 (Linux; Android 11; SM-A202F) Chrome/150.0.0.0 Mobile";
+const COMPUTER_FORMAT = "texture-compression-bc";
+const PHONE_FORMATS = ["texture-compression-astc", "texture-compression-etc2"];
+
+it.each([
+  [
+    "a Linux computer whose driver says it reads every format",
+    LINUX_COMPUTER,
+    [COMPUTER_FORMAT, ...PHONE_FORMATS],
+    false,
+  ],
+  ["a Linux computer that reads the phone formats alone", LINUX_COMPUTER, PHONE_FORMATS, true],
+  ["a phone", PHONE, PHONE_FORMATS, true],
+])("sends paints in a phone's format only where the card reads it: %s", async (_, userAgent, read, inPhoneFormat) => {
+  vi.stubGlobal("navigator", { userAgent });
+  const sentTo: unknown[] = [];
+  vi.spyOn(KTX2Loader.prototype, "loadAsync").mockImplementation(async function (this: KTX2Loader) {
+    sentTo.push(this.workerConfig);
+    return {} as never;
+  });
+  const renderer = { isWebGPURenderer: true, hasFeature: (name: string) => read.includes(name) };
+
+  configureGltfTextureSupport(renderer as unknown as RendererSurfaceLike);
+  await loadKtx2Texture("/models/paint.ktx2");
+
+  expect(sentTo).toEqual([
+    expect.objectContaining({
+      astcSupported: inPhoneFormat,
+      etc2Supported: inPhoneFormat,
+      bptcSupported: read.includes(COMPUTER_FORMAT),
+    }),
+  ]);
 });

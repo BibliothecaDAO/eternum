@@ -571,6 +571,20 @@ describe("an army in its skin", () => {
     layer.dispose();
   });
 
+  it("is prepared in the scene that draws it, lights and all", async () => {
+    const land = new Scene();
+    const parade = new Scene();
+    land.add(parade);
+    const compilePipelines = vi.fn<PipelineCompiler>(async () => {});
+    const loadTemplate = async () => fakeClipTroopTemplate(["idle"]);
+    const layer = new ClipTroopArmyLayer(parade, compilePipelines, { loadTemplate, dressTemplate: dressed });
+    await layer.prewarmTemplates([TroopType.Knight]);
+    layer.sync([{ ...army(1), skin }]);
+    await vi.waitFor(() => expect(compilePipelines).toHaveBeenCalledTimes(2));
+    expect(compilePipelines.mock.calls.map(([, scene]) => scene === land)).toEqual([true, true]);
+    layer.dispose();
+  });
+
   it("keeps its clothes through a fight and changes them on its next march", async () => {
     const { layer } = layerWith(dressed);
     await layer.prewarmTemplates();

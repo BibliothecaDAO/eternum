@@ -1,7 +1,7 @@
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+import { KTX2Loader, type KTX2LoaderWorkerConfig } from "three/addons/loaders/KTX2Loader.js";
 import { LoadingManager, type Texture } from "three";
 import { beginModelPreparation } from "../model-preparation";
 import type { RendererSurfaceLike } from "../renderer-backend";
@@ -136,7 +136,16 @@ export const gltfLoader = new DeployedGltfLoader();
 
 export function configureGltfTextureSupport(renderer: RendererSurfaceLike): void {
   ktx2Loader.detectSupport(renderer as unknown as KtxRenderer);
+  if (isUnpackedByTheDriver(ktx2Loader.workerConfig))
+    ktx2Loader.workerConfig = { ...ktx2Loader.workerConfig, ...WITHOUT_PHONE_FORMATS };
 }
+
+const WITHOUT_PHONE_FORMATS = { astcSupported: false, etc1Supported: false, etc2Supported: false };
+
+const isLinuxComputer = (): boolean => /Linux|CrOS/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+
+const isUnpackedByTheDriver = ({ bptcSupported, etc2Supported }: KTX2LoaderWorkerConfig): boolean =>
+  isLinuxComputer() && bptcSupported && etc2Supported;
 
 export function loadKtx2Texture(path: string): Promise<Texture> {
   return ktx2Loader.loadAsync(path);

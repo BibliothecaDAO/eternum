@@ -1,5 +1,5 @@
 import { type TroopSkin, type TroopTier, TroopType } from "@bibliothecadao/types";
-import { Vector3, type Euler, type Scene } from "three";
+import { type Euler, type Object3D, Scene, Vector3 } from "three";
 import type { PipelineCompiler } from "../../pipeline-compiler";
 import { armyGroundSpeed } from "../../constants/army-constants";
 import { type Fighter } from "../../combat/fight-choreography";
@@ -331,7 +331,7 @@ export class ClipTroopArmyLayer {
           return;
         }
         castShadows(template.scene, this.shadowsEnabled);
-        await this.compilePipelines?.(template.scene, this.scene);
+        await this.compilePipelines?.(template.scene, sceneDrawnAround(this.scene));
         if (this.disposed) template.dispose();
         else need.template = template;
       })
@@ -343,6 +343,12 @@ export class ClipTroopArmyLayer {
       });
   }
 }
+
+const sceneDrawnAround = (scene: Scene): Scene => {
+  let outermost: Object3D = scene;
+  while (outermost.parent) outermost = outermost.parent;
+  return outermost instanceof Scene ? outermost : scene;
+};
 
 const canChangeClothes = ({ actor, combatYaw, fate, fights }: ArmyActorRecord): boolean =>
   fights === 0 && fate === "standing" && combatYaw === undefined && actor.isLocomoting;
