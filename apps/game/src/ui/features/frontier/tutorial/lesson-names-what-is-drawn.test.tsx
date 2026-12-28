@@ -98,7 +98,15 @@ it.each(sendingToAControl)("$of: every control it names is drawn and pressed in 
   await pressThrough(lesson.told.path, day);
 });
 
-it("sends the player to a control only by the name the HUD draws, never in plain words", () => {
+const pressesAHudControl = (line: string): boolean =>
+  Object.values(doors).some((door) => {
+    const [name] = door(OPENING_RULES.day).split(" ");
+    return new RegExp(`\\b(tap|press|open)\\b[^.]*\\b${name}\\b`, "i").test(line);
+  });
+
+it("presses a control of the HUD only by the name it draws, wherever the line says so", () => {
+  expect(pressesAHudControl(`Pick an army, then tap ${doors.relics(1)}.`)).toBe(true);
+  expect(pressesAHudControl(`Wait for stamina, or open ${doors.shop(1)}.`)).toBe(true);
   const plain = onEveryScreen.flatMap(({ told }) => (typeof told === "string" ? [told] : []));
-  expect(nonEmpty(plain).filter((line) => /^(Tap|Press|Open|In)\b/.test(line))).toEqual([]);
+  expect(nonEmpty(plain).filter(pressesAHudControl)).toEqual([]);
 });
