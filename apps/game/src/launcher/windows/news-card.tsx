@@ -5,7 +5,7 @@ import { useStandingPrompt } from "@/shell/standing-prompts";
 import { words } from "@/ui/design-system/kit/words";
 
 import { MessageCard } from "./message-card";
-import { readNewestNote } from "./inbox-open";
+import { readNewestNote } from "./place-dock";
 
 export const NewsPrompt = () => {
   const isNews = useIsNewestNoteNews();

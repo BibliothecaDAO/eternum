@@ -92,10 +92,8 @@ const heldFragments = ({ fragments }: Purse, open: Open, phone: boolean): PriceH
         iconUrl: iconUrl("fragment"),
         value: phone ? formatPurse(String(fragments)) : formatExact(fragments),
         label: sharedWords.fragments.other,
-        add: {
-          word: words.shop.tabs.fragments,
+        link: {
           href: FRAGMENTS_SHELF_PATH,
-          iconUrl: iconUrl("plus"),
           press: () => open(FRAGMENTS_SHELF_PATH),
         },
       };

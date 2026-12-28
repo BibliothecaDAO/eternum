@@ -14,7 +14,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { isPlaceAddress } from "../places-route";
 import { AddressedWindow } from "./addressed-window";
-import { closeInbox, useInboxClosedOffPlaces } from "./inbox-open";
+import { closeInbox, useInboxClosedOffPlaces } from "./place-dock";
 import { InboxOverPlaces } from "./inbox-window";
 import { usePageBeneath } from "./page-beneath";
 

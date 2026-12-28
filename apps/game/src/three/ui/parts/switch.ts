@@ -1,5 +1,5 @@
 import type { UiLook } from "../ui-look";
-import { image, row, type UiBox, type UiColor } from "../ui-node";
+import { column, fainter, image, row, type UiBox, type UiColor } from "../ui-node";
 import { cssOf, drawnUrl } from "./drawn";
 
 export interface SwitchOptions {
@@ -10,7 +10,7 @@ export interface SwitchOptions {
   face?: "switch" | "check";
 }
 
-const SWITCH = { width: 46, height: 24, thumb: 16 } as const;
+const SWITCH = { width: 58, height: 32, thumb: 18 } as const;
 const FAINT = 0.5;
 const CHECK_SIZE = 24;
 const CHECK_TICK = "M7 12.5l3.5 3.5 6.5-7.5";
@@ -38,15 +38,17 @@ export const switchOf =
     });
   };
 
-const track = ({ skin }: UiLook, on: boolean, disabled: boolean): UiBox => {
-  const { ground, rim, thumb } = skin.switch[on ? "on" : "off"];
-  const { width, height, thumb: side } = SWITCH;
-  const inset = (height - side) / 2;
-  const at = on ? width - inset - side : inset;
-  const drawing = `<rect x='1' y='1' width='${width - 2}' height='${height - 2}' rx='6' fill='${ground}' stroke='${rim}' stroke-width='1.5'/><rect x='${at}' y='${inset}' width='${side}' height='${side}' rx='4' fill='${thumb}'/>`;
-  return row([image(drawnUrl(width, height, drawing), width, { height, opacity: disabled ? FAINT : 1 })], {
+const track = ({ surface, tone }: UiLook, on: boolean, disabled: boolean): UiBox => {
+  const { width, height, thumb } = SWITCH;
+  const inset = (height - thumb) / 2;
+  const fill = fainter(on ? tone.gold : tone.muted, disabled ? FAINT : 1);
+  return row([column([], { width: thumb, height: thumb, paint: { fill, radius: 3 } })], {
     width,
     height,
+    align: "center",
+    justify: on ? "end" : "start",
+    pad: [0, inset, 0, inset],
+    paint: disabled ? surface.light.off : surface.light.rest,
   });
 };
 

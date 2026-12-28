@@ -24,7 +24,7 @@ export const paneLineSamples: PartSamples = ({ kit, iconUrl, width, hold }) => {
             title: "A ware with its picture",
             detail: "What it holds",
             pictured: { url: iconUrl, width, phone },
-            foot: [kit.button("$4.99", press, { kind: "send", size: "price" })],
+            end: [kit.button("$4.99", press, { kind: "send", size: "price" })],
             fold: { open, toggle: () => setOpen(!open), body: () => [kit.read("What is inside")] },
           }),
         ),

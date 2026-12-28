@@ -34,10 +34,10 @@ it("says its label, and shows its count under it", () => {
   expect(said.textContent).toBe("3");
 });
 
-it("wears one tile in a match and in the launcher", () => {
+it("shows one round count in a match and in the launcher", () => {
   const count = { word: "3" };
   expect(kitOf(hudLook("frontier", true)).badge(count).paint).toEqual(badge(count).paint);
-  expect(badge(count).paint).toEqual(APP_LOOK.surface.mark!.rest);
+  expect(badge(count).paint).toMatchObject({ fill: APP_LOOK.count.fill, border: APP_LOOK.count.rim, radius: 10 });
 });
 
 it("grows with a number kept readable on a small screen", () => {

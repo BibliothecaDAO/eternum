@@ -72,7 +72,6 @@ interface Ware {
 }
 
 const CARD_GAP = 2;
-const BETWEEN_COLUMNS = 28;
 const PRICE_WIDTH = { phone: 84, desktop: 92 } as const;
 const BUNDLE = {
   phone: { gap: 6, picture: 96, price: 88, letters: TYPE.strongLarge },
@@ -107,7 +106,7 @@ const wareLine = (ware: Ware, room: Room, { open, toggle }: StallState): UiBox =
     pictured: { url: ware.pictureUrl, ...room },
     faint: !ware.buy && !ware.waits,
     mark: ware.isNew ? badge({ word: words.launcherHome.newOffer, isNews: true }) : undefined,
-    foot: [
+    end: [
       priceButton(ware, PRICE_WIDTH[layoutOf(room)]),
       ware.saving !== undefined && text(ware.saving, TYPE.labelStrong, TONE.gold, { lines: 1 }),
     ],
@@ -118,15 +117,8 @@ const wareLine = (ware: Ware, room: Room, { open, toggle }: StallState): UiBox =
 const ruled = (lines: readonly UiBox[]): UiBox[] =>
   lines.flatMap((line, index) => (index === 0 ? [line] : [rule(), line]));
 
-const wareLines = (wares: readonly Ware[], room: Room, state: StallState): UiBox => {
-  if (room.phone) return column(ruled(wares.map((ware) => wareLine(ware, room, state))));
-  const half = { ...room, width: (room.width - BETWEEN_COLUMNS) / 2 };
-  const side = (odd: number) =>
-    column(ruled(wares.filter((_, index) => index % 2 === odd).map((ware) => wareLine(ware, half, state))), {
-      width: half.width,
-    });
-  return row([side(0), side(1)], { gap: BETWEEN_COLUMNS, align: "start" });
-};
+const wareLines = (wares: readonly Ware[], room: Room, state: StallState): UiBox =>
+  column(ruled(wares.map((ware) => wareLine(ware, room, state))));
 
 export const insideLines = (rewards: readonly OfferItem[]): UiBox[] =>
   rewards.map(({ icon, figure, label }) => paneLine({ key: label, lead: iconUrl(icon), title: `${figure} ${label}` }));

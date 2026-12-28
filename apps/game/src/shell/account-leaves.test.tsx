@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App, { appRoutes } from "@/app";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { AccountWindows } from "@/launcher/windows/account-windows";
-import { INBOX_PATH } from "@/launcher/windows/inbox-open";
+import { INBOX_PATH } from "@/launcher/windows/place-dock";
 import { appQueryClient } from "@/runtime/query-client";
 import { ALDRIC, CORWIN, listed, ME, openChatServer, said, whispered } from "@/testing/chat-server";
 import { chatActions } from "@/testing/chat-window-page";

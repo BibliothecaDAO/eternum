@@ -25,7 +25,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
 
 import { useInboxCount } from "./inbox-gifts";
-import type { InboxTab } from "./inbox-open";
+import type { InboxTab } from "./place-dock";
 import { InboxWindow } from "./inbox-window";
 
 const PRIZE = 1_420n * 10n ** 18n;
@@ -314,15 +314,12 @@ it("tells a long update's changes under the system each belongs to", async () =>
   for (const { group, title } of nonEmpty(frontierChanges(grouped))) expect(page.text()).toContain(group ?? title);
 });
 
-it("closes on Escape and on a press outside it, with an X on a phone alone", async () => {
-  await openInbox("news", null, 1440);
-  expect(page.button(words.close)).toBeUndefined();
+it.each([390, 1440])("closes on Escape, a press outside or the close button at %ipx", async (width) => {
+  await openInbox("news", null, width);
   await pressEscape();
   expect(onClose).toHaveBeenCalledTimes(1);
   await act(async () => page.dialog()!.parentElement!.click());
   expect(onClose).toHaveBeenCalledTimes(2);
-  await page.close();
-  await openInbox("news");
   await page.press(words.close);
   expect(onClose).toHaveBeenCalledTimes(3);
 });

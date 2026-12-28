@@ -21,7 +21,7 @@ import { markSamples, turnSignSamples } from "./mark";
 import { nameSamples } from "./name";
 import { shelfSamples } from "./shelf";
 import { tabsSamples } from "./tabs";
-import { clearFrameSamples, confirmSamples, frameSamples, messageCardSamples } from "./windows";
+import { chatFrameSamples, confirmSamples, frameSamples, messageCardSamples } from "./windows";
 import { barSamples } from "./bar";
 import { hexagonSamples } from "./hexagon";
 import { mapLabelSamples } from "./map-label";
@@ -93,7 +93,7 @@ const GALLERY = {
   tree: treeSamples,
   menu: menuSamples,
   panel: panelSamples,
-  clearFrame: clearFrameSamples,
+  chatFrame: chatFrameSamples,
   quote: quoteSamples,
   speech: speechSamples,
   paneLine: paneLineSamples,

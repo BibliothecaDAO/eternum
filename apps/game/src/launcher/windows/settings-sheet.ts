@@ -1,7 +1,7 @@
 import type { BuildVersion } from "@/config/build-version";
 import type { AlertSettings } from "@/shell/profile/alert-settings";
 import { button, loadingRows, paneGroup, paneLine, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { column, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -17,9 +17,8 @@ import type { DevicesView, DeviceView } from "./use-devices";
 import type { SignInMethod } from "./use-sign-in-methods";
 
 const FACE = 28;
-const COMPUTER = { width: 900, column: 500, between: 44 } as const;
+const COMPUTER_WIDTH = 560;
 const GROUPS_GAP = 10;
-const SCROLL_ROOM = 14;
 const FOLD_SIDES = 30;
 
 export type SettingsFold = "name" | "alerts" | "devices" | "deletion" | "shortcuts" | "about";
@@ -56,31 +55,11 @@ export const settingsSheet = (view: SettingsSheet): SmallWindow =>
   smallWindow({
     title: words.profile.settings,
     close: view.close,
-    computerWidth: COMPUTER.width,
+    computerWidth: COMPUTER_WIDTH,
     actions: view.leaveGame && [button(words.settings.leaveGame, view.leaveGame, { kind: "secondary" })],
-    body: (width, height, phone) => {
-      if (phone) return [column([...playGroups(view, true), ...playerGroups(view, width)], { gap: GROUPS_GAP })];
-      const half = (width - COMPUTER.between) / 2;
-      const tall = Math.min(COMPUTER.column, height);
-      return [
-        row(
-          [
-            column(playGroups(view, false), { width: half, gap: GROUPS_GAP }),
-            column(
-              [
-                column(playerGroups(view, half - SCROLL_ROOM), {
-                  gap: GROUPS_GAP,
-                  pad: [0, SCROLL_ROOM, 0, 0],
-                  scroll: { maxHeight: tall },
-                }),
-              ],
-              { width: half, height: tall },
-            ),
-          ],
-          { gap: COMPUTER.between, align: "start" },
-        ),
-      ];
-    },
+    body: (width, _height, phone) => [
+      column([...playGroups(view, phone), ...playerGroups(view, width)], { gap: GROUPS_GAP }),
+    ],
   });
 
 const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [

@@ -1,3 +1,4 @@
+import { words } from "@/ui/design-system/kit/words";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { bigButton, button, notice, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
@@ -73,19 +74,14 @@ const underTheHead = (facts: HomeFacts, { width, phone }: PlaceScreen): UiChildr
 
 const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const { doors, play } = facts;
-  const note = play.note !== null && text(play.note, outlined(TYPE.strong), TONE.ink, { lines: 1, align: "center" });
+  const chat = screen.phone && doors?.chat.isOpen;
+  const middle = chat
+    ? { word: words.launcherVictory.home, leadsBack: true, press: () => facts.follow(doors.chat.href) }
+    : { ...play, spoken: [play.word, play.note].filter(Boolean).join(", ") };
+  const note =
+    !chat && play.note !== null && text(play.note, outlined(TYPE.strong), TONE.ink, { lines: 1, align: "center" });
   const shown = doors
-    ? column(
-        [
-          note,
-          placeDoorsBar(
-            { ...facts, doors },
-            { middle: { ...play, spoken: [play.word, play.note].filter(Boolean).join(", ") } },
-            screen,
-          ),
-        ],
-        { gap: NOTE_ABOVE, align: "center" },
-      )
+    ? column([note, placeDoorsBar({ ...facts, doors }, { middle }, screen)], { gap: NOTE_ABOVE, align: "center" })
     : bigButton(play, screen);
   return stack([shown], {
     width: screen.width,

@@ -39,25 +39,25 @@ interface PlaceBarScreen {
 }
 
 const DESKTOP = {
-  width: 700,
-  rail: 66,
-  middle: { width: 212, height: 100, letters: 36, sidePad: 26 },
-  hang: 10,
-  door: { icon: 40, letters: 16, gap: 7, inset: 5 },
+  width: 710,
+  rail: 68,
+  middle: { width: 202, height: 82, letters: 29, sidePad: 18 },
+  hang: 6,
+  door: { icon: 36, letters: 16, gap: 7, inset: 5 },
 } as const;
 const PHONE = {
-  width: 378,
-  rail: 64,
-  middle: { width: 112, height: 84, letters: 25, sidePad: 13 },
-  hang: 7,
-  door: { icon: 38, letters: 12.5, gap: 0, inset: 4 },
+  width: 374,
+  rail: 66,
+  middle: { width: 106, height: 80, letters: 23, sidePad: 10 },
+  hang: 6,
+  door: { icon: 31, letters: 14, gap: 0, inset: 4 },
 } as const;
-const NARROW_PHONE = { ...PHONE, width: 348, middle: { ...PHONE.middle, width: 104, letters: 23 } } as const;
+const NARROW_PHONE = { ...PHONE, width: 348, middle: { ...PHONE.middle, width: 102, letters: 22 } } as const;
 const NARROW_UNDER = 376;
 const LEAST_LETTERS = 12;
 const LINE_SHARE = 1.2;
 const MIDDLE_ROOM = 8;
-const HOME = { letters: 0.75, proud: 5 } as const;
+const HOME = { letters: 0.9, proud: 4 } as const;
 
 const NEWS_SIGN = "!";
 const BREAKS = /(?<=[-\s])/;
@@ -136,7 +136,7 @@ export const placeBarOf = (look: UiLook) => {
         const said = count ? String(count) : news && NEWS_SIGN;
         const right = start + (index + 1) * doorWidth;
         const stands = right === width ? "alone" : "joined";
-        return said && { ...cornerBadge({ word: said, isNews: !count }, { right, top, stands }), key: `mark-${word}` };
+        return said && { ...cornerBadge({ word: said, isNews: true }, { right, top, stands }), key: `mark-${word}` };
       });
     return stack(
       [
@@ -170,7 +170,7 @@ export const placeBarOf = (look: UiLook) => {
     const style: UiTextStyle = { ...type.labelStrong, size: letters, line: Math.round(letters + 2) };
     const inside = [
       stack([image(iconUrl, icon, { bright: isOpen ? LIT_ICON : 1 })], { width: icon, height: icon, lifts: true }),
-      text(word, style, tone.ink, { lines: 1 }),
+      text(word, style, isOpen ? tone.gold : tone.ink, { lines: 1 }),
     ];
     const seat = { gap, align: "center", justify: "center", grow: 1 } as const;
     const size = { width: width - (cut ? inset : 0), height: rail - inset * 2 };

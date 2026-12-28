@@ -50,7 +50,7 @@ const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripV
     justify: "center",
     pad: [0, 12, 0, 12],
     press,
-    badge: unread > 0 ? { word: String(unread), label: words.unreadChatMessages(unread) } : undefined,
+    badge: unread > 0 ? { isNews: true, word: String(unread), label: words.unreadChatMessages(unread) } : undefined,
     disabled: press === undefined,
     folds: isOpen ? "down" : "up",
     attributes: { "data-chat-strip": "", "data-tip": "", "aria-expanded": String(isOpen) },
@@ -58,6 +58,7 @@ const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripV
       row(
         [
           icon(sign, ICON),
+          text(words.chatWord, TYPE.strong, TONE.ink, { lines: 1, silent: true }),
           from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),
           text(said, TYPE.body, from ? TONE.ink : TONE.muted, {
             lines: 1,

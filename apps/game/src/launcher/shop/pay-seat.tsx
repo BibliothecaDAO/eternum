@@ -23,19 +23,19 @@ interface CounterBox {
 }
 
 const COUNTER = {
-  phone: { stallInSight: 128, least: 330 },
-  desktop: { width: 850, lift: 20 },
+  phone: { stallInSight: 156, least: 330 },
+  desktop: { width: 572, payment: 850, gap: 8 },
 } as const;
 
-export const counterBox = (page: UiPageSize): CounterBox => {
+export const counterBox = (page: UiPageSize, desktopWidth: number = COUNTER.desktop.width): CounterBox => {
   const { width: across, phone } = page;
   const { side } = placeMeasures(phone);
   const { top: headFoot, foot } = roomOnBar(page);
-  const width = phone ? across - 2 * side : COUNTER.desktop.width;
+  const width = phone ? across - 2 * side : Math.min(across - 2 * side, desktopWidth);
   const { stallInSight, least } = COUNTER.phone;
   const top = phone
     ? Math.max(headFoot, Math.min(headFoot + stallInSight, foot - least))
-    : headFoot - COUNTER.desktop.lift;
+    : headFoot + COUNTER.desktop.gap;
   return { left: across - side - width, top, width, height: foot - top };
 };
 
@@ -130,7 +130,7 @@ const seated =
     ...shown,
     dialog: (page) => {
       const { phone } = page;
-      const at = phone ? downToTheFoot(counterBox(page), page) : counterBox(page);
+      const at = phone ? downToTheFoot(counterBox(page), page) : counterBox(page, COUNTER.desktop.payment);
       const closesItself = stage !== "choosing";
       const drawnIn = (width: number, height: number) =>
         onItsSeat(shown.dialog({ width, height, phone, seated: phone && closesItself ? "closing" : "open" }));

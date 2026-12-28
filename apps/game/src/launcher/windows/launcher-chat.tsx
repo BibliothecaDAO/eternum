@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { create } from "zustand";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAppChatRooms } from "@/shell/chat/app-chat-place";
@@ -15,13 +14,7 @@ import { useStandingPlace, waitsForAPlace } from "../standing";
 import { ChatStand, useAtLowerRight } from "./chat-frame";
 import { AppChatWindow } from "./chat-window";
 import { usePageBeneath } from "./page-beneath";
-
-const useChatOpen = create<{ open: boolean }>(() => ({ open: false }));
-
-const openChat = (): void => useChatOpen.setState({ open: true });
-export const closeChat = (): void => useChatOpen.setState({ open: false });
-export const toggleChat = (): void => useChatOpen.setState(({ open }) => ({ open: !open }));
-export const useIsChatOpen = (): boolean => useChatOpen(({ open }) => open);
+import { closeChat, openChat, toggleChat, useIsChatOpen } from "./place-dock";
 
 export const useChatWith = (): ((player: string) => void) => {
   const { openConversation } = useRealtimeChatActions();

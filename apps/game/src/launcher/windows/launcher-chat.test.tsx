@@ -5,7 +5,7 @@ import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 
 import * as soundCues from "@/audio/sound-cues";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { openLauncherPage, leaveLauncherPages, settled } from "@/testing/launcher-page";
+import { buttonSaying, openLauncherPage, leaveLauncherPages, settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import type { Place } from "@/three/launcher/place";
 import { words } from "@/ui/design-system/kit/words";
@@ -13,7 +13,9 @@ import { words } from "@/ui/design-system/kit/words";
 import { useStandingPlace } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { AddressedWindow } from "./addressed-window";
-import { closeChat, LauncherChat } from "./launcher-chat";
+import { LauncherChat } from "./launcher-chat";
+import { InboxOverPlaces } from "./inbox-window";
+import { closeChat, closeInbox } from "./place-dock";
 import { usePageBeneath } from "./page-beneath";
 
 let player: ReturnType<typeof signInTestPlayer>;
@@ -24,6 +26,7 @@ const strips = (page: Element) => [...page.querySelectorAll<HTMLButtonElement>("
 afterEach(async () => {
   await leaveLauncherPages();
   act(closeChat);
+  act(closeInbox);
   player.leave();
 });
 
@@ -82,7 +85,7 @@ it.each(["anonymous", "loading"] as const)("folds a chat left open by a player w
 });
 
 const Doors = () => {
-  const { doors, follow } = usePlaceDoors();
+  const { doors, follow, inbox } = usePlaceDoors();
   const navigate = useNavigate();
   return (
     <>
@@ -92,6 +95,7 @@ const Doors = () => {
         </button>
       ))}
       <button onClick={() => navigate(CHAT_PATH)}>{CHAT_PATH}</button>
+      <button onClick={() => follow(inbox.href)}>{inbox.word}</button>
     </>
   );
 };
@@ -106,6 +110,35 @@ const PlacesUnderWindows = () => (
     <AddressedWindow />
   </>
 );
+it.each([390, 1440])("gives the corner to the last of Chat and Inbox pressed at %i", async (width) => {
+  player = signInTestPlayer();
+  const { page } = await openLauncherPage(
+    {
+      "/": (
+        <>
+          <Doors />
+          <LauncherChat />
+          <InboxOverPlaces />
+        </>
+      ),
+    },
+    { at: "/", width, land: false },
+  );
+  const chat = () => (width === 390 ? buttonSaying(page, words.placeBar.chat)! : strips(page)[0]!);
+  const inbox = buttonSaying(page, words.inbox.title)!;
+  const check = (showChat: boolean) =>
+    settled(() => {
+      expect(page.querySelector("[data-chat-pane]") !== null).toBe(showChat);
+      expect(page.querySelector(`[aria-label="${words.inbox.title}"][role="tablist"]`) !== null).toBe(!showChat);
+    });
+  act(() => chat().click());
+  await check(true);
+  act(() => inbox.click());
+  await check(false);
+  act(() => chat().click());
+  await check(true);
+});
+
 const standOnPhone = async (at: string) => {
   player = signInTestPlayer();
   window.history.replaceState(null, "", at);

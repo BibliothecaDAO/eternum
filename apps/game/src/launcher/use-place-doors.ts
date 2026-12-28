@@ -24,8 +24,8 @@ import { useRaceRank } from "./race-rank";
 import { useHasNewOffer } from "./shop/new-offers";
 import { ABOUT_PATH, toggleAbout, useIsAboutOpen } from "./windows/about-open";
 import { useInboxCount } from "./windows/inbox-gifts";
-import { INBOX_PATH, toggleInbox, useInboxOpening } from "./windows/inbox-open";
-import { closeChat, toggleChat, useDocksChat, useIsChatOpen } from "./windows/launcher-chat";
+import { closeChat, INBOX_PATH, toggleChat, toggleInbox, useInboxOpening, useIsChatOpen } from "./windows/place-dock";
+import { useDocksChat } from "./windows/launcher-chat";
 
 const DOORS = {
   skins: { iconUrl: placePicture("skins"), word: words.placeBar.skins, href: COSMETICS_PATH },
