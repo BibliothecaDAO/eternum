@@ -215,9 +215,7 @@ it("starts a visit at each open landmark and lets people leave after looking aro
   }
   traffic.step(2);
   expect(visiting.every((walker) => walker.wait > 0)).toBe(true);
-  for (const walker of visiting) {
-    const door = walker.path.at(-1);
-    while (walker.wait > 0) traffic.step(0.1);
-    expect(walker.path[0]).toBe(door);
-  }
+  const doors = visiting.map(({ path }) => path.at(-1));
+  traffic.step(5);
+  expect(visiting.map(({ path }) => path[0])).toEqual(doors);
 });
