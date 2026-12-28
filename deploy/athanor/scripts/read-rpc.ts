@@ -16,13 +16,13 @@ import {
 import {
   PLAY_REFUSED_CODE,
   PLAYS_IN_FLIGHT,
+  SHARD_RPC_DEADLINE_MS,
   type PlayRefusalReason,
 } from "../../../packages/provider/src/play-refusal";
 
-const PREPARATION_TIMEOUT_MS = 2000;
-const FORWARD_TIMEOUT_MS = 5000;
-type Preparation = { signal: AbortSignal; deadline: number };
-type ProxyIdentity = ShardIdentity & PlayIdentity & { playerCapacity: number };
+const BODY_TIMEOUT_MS = 2000;
+const NODE_ANSWER_TIMEOUT_MS = 5000;
+type ProxyIdentity = ShardIdentity & PlayIdentity;
 type PlayerAccountReader = (sender: string, signal: AbortSignal) => Promise<boolean>;
 const DEV_CHAIN = BigInt(shortString.encodeShortString(environments.dev.chainName));
 const REALMS_ID = hash.getSelectorFromName("realms_id");
@@ -39,6 +39,10 @@ const EXECUTION_METHODS = new Set([
   "starknet_traceBlockTransactions",
 ]);
 const holdExecutionSlot = waitingLine(PROXY_EXECUTION_SLOTS);
+const NODE_CONNECTIONS = 100;
+const CONNECTIONS_LEFT_TO_HERALD_AND_INIT = 20;
+export const PROXY_NODE_CONNECTIONS = NODE_CONNECTIONS - CONNECTIONS_LEFT_TO_HERALD_AND_INIT;
+const holdNodeConnection = waitingLine(PROXY_NODE_CONNECTIONS);
 
 function waitingLine(slots: number) {
   let free = slots;
@@ -75,27 +79,20 @@ function waitingLine(slots: number) {
 
 type NodeReply = { response: Response; reply: unknown };
 
-async function throughNode(method: string, signal: AbortSignal, send: () => Promise<NodeReply>): Promise<NodeReply> {
-  if (!EXECUTION_METHODS.has(method)) return send();
+async function throughNode(
+  method: string,
+  caller: AbortSignal,
+  send: (answered: AbortSignal) => Promise<NodeReply>,
+): Promise<NodeReply> {
+  const sendInTurn = () =>
+    holdNodeConnection(caller, () => send(AbortSignal.any([caller, AbortSignal.timeout(NODE_ANSWER_TIMEOUT_MS)])));
+  if (!EXECUTION_METHODS.has(method)) return sendInTurn();
   for (;;) {
-    const sent = await holdExecutionSlot(signal, send);
+    const sent = await holdExecutionSlot(caller, sendInTurn);
     if (!isNodeBusy(sent.reply)) return sent;
-    await untilAborted(Bun.sleep(BUSY_RETRY_MS), signal);
+    await untilAborted(Bun.sleep(BUSY_RETRY_MS), caller);
   }
 }
-
-/** The preparation ran out of time before the play could be forwarded. */
-class PreparationExpired extends Error {}
-
-function assertBeforeForward(preparation: Preparation) {
-  if (preparation.signal.aborted) throw new PreparationExpired();
-  // A busy event loop can delay the abort event; elapsed time still refuses a late forward.
-  if (performance.now() >= preparation.deadline) throw new PreparationExpired();
-}
-
-/** A refusal before forwarding was the preparation's deadline when it ran out of time; otherwise `otherwise`. */
-const refusalOf = (error: unknown, preparation: Preparation, otherwise: PlayRefusalReason): PlayRefusalReason =>
-  error instanceof PreparationExpired || preparation.signal.aborted ? "deadline" : otherwise;
 
 function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -167,12 +164,12 @@ function refuseTransaction(reason: PlayRefusalReason, status: number, logged?: o
 
 type UnreadBody = "client_closed" | "timed_out" | "unreadable";
 
-const unreadBodyOf = (request: Request, preparation: Preparation): UnreadBody =>
-  request.signal.aborted ? "client_closed" : preparation.signal.aborted ? "timed_out" : "unreadable";
+const unreadBodyOf = (request: Request, arriving: AbortSignal): UnreadBody =>
+  request.signal.aborted ? "client_closed" : arriving.aborted ? "timed_out" : "unreadable";
 
-function refuseUnreadBody(request: Request, preparation: Preparation, startedAt: number): Response {
+function refuseUnreadBody(request: Request, arriving: AbortSignal, startedAt: number): Response {
   return refuseTransaction("deadline", 408, {
-    body: unreadBodyOf(request, preparation),
+    body: unreadBodyOf(request, arriving),
     declaredBytes: request.headers.get("content-length"),
     elapsedMs: Math.round(performance.now() - startedAt),
   });
@@ -184,11 +181,6 @@ function privateNode(upstream: string): URL {
     throw new Error("NODE_RPC_URL must be the private node's HTTP origin");
   }
   return node;
-}
-
-function assertPlayerCapacity(capacity: number) {
-  if (!Number.isSafeInteger(capacity) || capacity < 1)
-    throw new Error("PLAYER_CAPACITY must be a positive safe integer");
 }
 
 // The node stays private: Games play/control-plane writes and manifest-bound device/account management share this endpoint.
@@ -210,7 +202,6 @@ export function startReadRpc(
   ) {
     throw new Error("Shard init state must contain its account class, guardian key and Games address");
   }
-  assertPlayerCapacity(shard.playerCapacity);
   const identity = withChainRelay(shard);
   const isPlayerAccount = playerAccountReader(node, identity);
   const allowance = accountRequestLimiter();
@@ -222,6 +213,7 @@ export function startReadRpc(
     hostname,
     port,
     maxRequestBodySize: MAX_REQUEST_BYTES,
+    idleTimeout: SHARD_RPC_DEADLINE_MS / 1000,
     async fetch(request, server) {
       const peer = server.requestIP(request)?.address;
       const client = peer ? rpcClientAddress(peer, trustedProxy, request.headers) : undefined;
@@ -243,20 +235,8 @@ export function startReadRpc(
 }
 
 function playerAccountReader(node: URL, identity: ProxyIdentity): PlayerAccountReader {
-  const known = new Set<string>();
   const readPlayerAccount = isPermanentChain(identity.chainId) ? isPlacedByGames : isOfAccountClass;
-  return async (sender, signal) => {
-    signal.throwIfAborted();
-    const account = BigInt(sender).toString(16);
-    const recognised = known.has(account) || (await readPlayerAccount(node, identity, sender, signal));
-    signal.throwIfAborted();
-    if (recognised) {
-      known.delete(account);
-      if (known.size >= identity.playerCapacity) known.delete(known.values().next().value!);
-      known.add(account);
-    }
-    return recognised;
-  };
+  return (sender, signal) => readPlayerAccount(node, identity, sender, signal);
 }
 
 type PlayerAccountRead = (node: URL, identity: ProxyIdentity, sender: string, signal: AbortSignal) => Promise<boolean>;
@@ -289,10 +269,7 @@ async function handlePublicRequest(
   writesClosed: () => boolean,
 ): Promise<Response> {
   const startedAt = performance.now();
-  const preparation: Preparation = {
-    deadline: startedAt + PREPARATION_TIMEOUT_MS,
-    signal: AbortSignal.any([request.signal, AbortSignal.timeout(PREPARATION_TIMEOUT_MS)]),
-  };
+  const arriving = AbortSignal.any([request.signal, AbortSignal.timeout(BODY_TIMEOUT_MS)]);
   const path = new URL(request.url).pathname;
   if (!/^\/(?:rpc\/v0_\d+_\d+)?$/.test(path)) return refuse(-32601, "RPC path is not public", 404);
   // Public state streams use Herald; exposing an unfiltered node WebSocket would bypass this boundary.
@@ -301,9 +278,9 @@ async function handlePublicRequest(
   if (request.method !== "POST") return refuse(-32600, "POST required", 405);
   let raw: ArrayBuffer;
   try {
-    raw = await untilAborted(request.arrayBuffer(), preparation.signal);
+    raw = await untilAborted(request.arrayBuffer(), arriving);
   } catch {
-    return refuseUnreadBody(request, preparation, startedAt);
+    return refuseUnreadBody(request, arriving, startedAt);
   }
   if (raw.byteLength > MAX_REQUEST_BYTES) return refuseTransaction("validation", 413);
   let payload: unknown;
@@ -327,29 +304,15 @@ async function handlePublicRequest(
   try {
     // Validate the entire batch before producing any proof.
     admitted = await untilAborted(
-      Promise.all(calls.map((call) => admitRequest(call, identity, preparation.signal, isPlayerAccount))),
-      preparation.signal,
+      Promise.all(calls.map((call) => admitRequest(call, identity, request.signal, isPlayerAccount))),
+      request.signal,
     );
-  } catch (error) {
-    return calls.some(isWrite)
-      ? refuseTransaction(refusalOf(error, preparation, "unavailable"), 502)
-      : refuse(-32012, "RPC read unavailable", 502);
+  } catch {
+    return calls.some(isWrite) ? refuseTransaction("unavailable", 502) : refuse(-32012, "RPC read unavailable", 502);
   }
   if (admitted.some((call) => !call)) return refuse(-32601, "RPC method is not public");
   const answers = await Promise.all(
-    admitted.map((call) =>
-      forwardRequest(
-        call!,
-        path,
-        node,
-        identity,
-        stamper,
-        inFlightAccounts,
-        preparation,
-        request.signal,
-        isPlayerAccount,
-      ),
-    ),
+    admitted.map((call) => forwardRequest(call!, path, node, identity, stamper, inFlightAccounts, request.signal)),
   );
   return Response.json(Array.isArray(payload) ? answers : answers[0], { headers: CORS });
 }
@@ -393,14 +356,14 @@ async function nodeCall(
   node: URL,
   method: string,
   params: unknown,
-  signal = AbortSignal.timeout(5000),
+  signal = AbortSignal.timeout(NODE_ANSWER_TIMEOUT_MS),
 ): Promise<unknown> {
-  const { response, reply } = await throughNode(method, signal, async () => {
+  const { response, reply } = await throughNode(method, signal, async (answered) => {
     const response = await fetch(new URL("/rpc/v0_10_2", node), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-      signal,
+      signal: answered,
       redirect: "error",
     }).catch(() => {
       throw new Error("Private node unavailable");
@@ -494,9 +457,7 @@ async function forwardRequest(
   identity: PlayIdentity,
   stamper: StampProvider,
   inFlightAccounts: Set<string>,
-  preparation: Preparation,
-  clientSignal: AbortSignal,
-  isPlayerAccount: PlayerAccountReader,
+  caller: AbortSignal,
 ): Promise<unknown> {
   const { call, game } = admitted;
   const play = game?.entrypoint.stamp ? game.transaction : undefined;
@@ -508,20 +469,12 @@ async function forwardRequest(
   // What a failure before forwarding refuses for, as the preparation moves on: reading the node, then stamping.
   let stage: PlayRefusalReason = "unavailable";
   try {
-    assertBeforeForward(preparation);
     let outgoing = game ? { ...call, params: [game.transaction] } : call;
     if (play) {
-      const [nonce, isPlayer] = await untilAborted(
-        Promise.all([
-          nodeCall(node, "starknet_getNonce", ["pre_confirmed", play.sender_address], preparation.signal),
-          isPlayerAccount(play.sender_address, preparation.signal),
-        ]),
-        preparation.signal,
-      );
+      const nonce = await nodeCall(node, "starknet_getNonce", ["pre_confirmed", play.sender_address], caller);
       // Retrying the same accepted transaction uses the same root.
-      if (!isPlayer) return transactionRefused(call, "validation");
       if (!admitsNonce(felt(play.nonce), felt(nonce))) return transactionRefused(call, "nonce");
-      assertBeforeForward(preparation);
+      caller.throwIfAborted();
       stage = "stamp";
       const stamp = stamper.stamp(play);
       const hash = felt(stamp.transactionHash);
@@ -532,26 +485,22 @@ async function forwardRequest(
     }
     const body = JSON.stringify(outgoing);
     // Once fetch is invoked, a failed reply cannot prove that the node did not accept the write.
-    assertBeforeForward(preparation);
-    const forwardSignal = AbortSignal.any([clientSignal, AbortSignal.timeout(FORWARD_TIMEOUT_MS)]);
-    forwarded = true;
-    const { response, reply: answer } = await throughNode(call.method, forwardSignal, async () => {
+    const { response, reply: answer } = await throughNode(call.method, caller, async (answered) => {
+      forwarded = true;
       const response = await fetch(new URL(path, node), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body,
-        signal: forwardSignal,
+        signal: answered,
         redirect: "error",
       });
-      return { response, reply: (await untilAborted(response.json(), forwardSignal)) as unknown };
+      return { response, reply: (await untilAborted(response.json(), answered)) as unknown };
     });
     if (!response.ok || !validReply(answer, call)) throw new Error("Invalid private node reply");
     return isWrite(call) ? writeAnswer(answer, call, expectedHash) : readAnswer(answer, call);
-  } catch (error) {
+  } catch {
     if (!isWrite(call)) return refusedCall(call, -32012, "RPC read unavailable");
-    return forwarded
-      ? outcomeUnknown(call, expectedHash)
-      : transactionRefused(call, refusalOf(error, preparation, stage));
+    return forwarded ? outcomeUnknown(call, expectedHash) : transactionRefused(call, stage);
   } finally {
     if (account) inFlightAccounts.delete(account);
   }
@@ -607,9 +556,7 @@ async function startConfiguredProxy() {
   const identity: ProxyIdentity = {
     ...manifest.shard,
     games: manifest.world?.address,
-    playerCapacity: Number(process.env.PLAYER_CAPACITY),
   };
-  assertPlayerCapacity(identity.playerCapacity);
   const limit = felt(identity.l2GasBound);
   if (
     !limit ||

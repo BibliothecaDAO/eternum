@@ -57,7 +57,7 @@ class DeployTest(unittest.TestCase):
         ])
 
     def test_the_package_environment_carries_the_deployment_inputs(self):
-        inputs = {"shard_name": "realms-staging-d", "chain_id": "REALMS_STAGING_D", "player_capacity": 96, "block_time": "2s",
+        inputs = {"shard_name": "realms-staging-d", "chain_id": "REALMS_STAGING_D", "block_time": "2s",
                   "guardian_url": "https://staging.test/api/guardian",
                   "public_rpc_url": "https://rpc.staging.test/rpc/v0_10_2",
                   "public_herald_url": "https://herald.staging.test", "l2_gas_bound": "0x47868c00",
@@ -102,7 +102,7 @@ class InputsTest(unittest.TestCase):
                 git("add", "deploy/release/dev.json")
                 git("-c", "user.name=ci", "-c", "user.email=ci@example.test", "commit", "-q", "-m", "staging inputs")
                 self.assertEqual(deploy.load_inputs("dev"), self.INPUTS)
-                inputs.write_text(json.dumps({**self.INPUTS, "player_capacity": 9}))
+                inputs.write_text(json.dumps({**self.INPUTS, "l2_gas_bound": "0x9"}))
                 with self.assertRaisesRegex(ValueError, "is not committed"):
                     deploy.load_inputs("dev")
 

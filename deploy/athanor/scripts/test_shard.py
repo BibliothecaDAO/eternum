@@ -41,7 +41,7 @@ def operator_fixture(data, testcase):
 def configuration():
     return {
         "shard": "smoke", "chain_id": "SHARD_A", "port_base": 28050, "cpuset": "8-11,20-23",
-        "player_capacity": 96, "block_time": "1s",
+        "block_time": "1s",
         "herald_image": "sha256:" + "b" * 64,
         "init_image": "sha256:" + "d" * 64,
         "metrics_image": "sha256:" + "f" * 64,
@@ -76,7 +76,7 @@ class ShardTest(unittest.TestCase):
         shard.validate_shard_identity(config)
         shard.validate_runtime_configuration(config)
         for key, value in (
-            ("chain_id", ""), ("chain_id", "a" * 32), ("chain_id", "a\nb"), ("player_capacity", 0),
+            ("chain_id", ""), ("chain_id", "a" * 32), ("chain_id", "a\nb"),
             ("trusted_proxy", "cloudflared"), ("guardian_url", "https://identity.test/api"),
         ):
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
@@ -226,15 +226,6 @@ class ShardTest(unittest.TestCase):
             self.assertEqual(config["exporters"]["file"]["path"], "/data/metrics.jsonl")
             self.assertEqual((directory / "metrics").stat().st_mode & 0o777, 0o700)
 
-    def test_player_capacity_stops_at_campaign_g_target(self):
-        config = {"chain_id": "REALMS_TEST", "guardian_url": "https://id.test/api/guardian",
-                  "public_rpc_url": "https://rpc.test", "public_herald_url": "https://herald.test",
-                  "launcher_public_key": "0xa1", "relay_public_key": "0xa2"}
-        shard.validate_shard_identity({**config, "player_capacity": 2000})
-        shard.validate_shard_identity({**config, "player_capacity": shard.MAX_PLAYER_CAPACITY})
-        with self.assertRaisesRegex(ValueError, "1 to 2000, campaign G's target"):
-            shard.validate_shard_identity({**config, "player_capacity": shard.MAX_PLAYER_CAPACITY + 1})
-
     def test_a_new_chain_asks_the_identity_service_for_its_own_account_class(self):
         answer = {"publicKey": "0x9", "accountClassHash": "0xc1a55"}
         with patch.object(shard, "service_json", return_value=answer) as read:
@@ -275,7 +266,7 @@ class ShardTest(unittest.TestCase):
         package = load_package_script("init")
         environment = {"CHAIN_ID": "CHECK", "GUARDIAN_URL": "https://id.test/api/guardian",
                        "PUBLIC_RPC_URL": "https://rpc.test", "PUBLIC_HERALD_URL": "https://herald.test",
-                       "PLAYER_CAPACITY": "24", "L2_GAS_BOUND": "0x47868c00",
+                       "L2_GAS_BOUND": "0x47868c00",
                        "LAUNCHER_PUBLIC_KEY": "0xa1", "RELAY_PUBLIC_KEY": "0xa2"}
         with patch.dict(shard.os.environ, {**environment, "L2_GAS_BOUND": "0x0"}), self.assertRaises(ValueError):
             package.configuration()
@@ -499,7 +490,7 @@ class PackageStartTest(unittest.TestCase):
             **operator_fixture(self.data, self),
             "CHAIN_ID": "RESTORED_SHARD", "GUARDIAN_URL": "https://identity.test/api/guardian",
             "PUBLIC_RPC_URL": "https://rpc.test/rpc/v0_10_2", "PUBLIC_HERALD_URL": "https://herald.test", "L2_GAS_BOUND": "0x47868c00",
-            "PLAYER_CAPACITY": "16", "LAUNCHER_PUBLIC_KEY": "0xa1", "RELAY_PUBLIC_KEY": "0xa2",
+            "LAUNCHER_PUBLIC_KEY": "0xa1", "RELAY_PUBLIC_KEY": "0xa2",
             "TRUSTED_PROXY": "172.18.0.1",
         }
         for name, volume in self.volumes.items():
@@ -518,7 +509,7 @@ class PackageStartTest(unittest.TestCase):
             "initialized.json": {"chainId": "0x1", "world": "0x4"},
             # A record written before init kept only identity: operational settings beside it are ignored.
             "init-configuration.json": {"shard": "restored-shard", "chain_id": "RESTORED_SHARD", "port_base": 0,
-                                        "guardian_url": "https://identity.test/api/guardian", "l2_gas_bound": "0x47868c00", "player_capacity": 16,
+                                        "guardian_url": "https://identity.test/api/guardian", "l2_gas_bound": "0x47868c00",
                                         "madara_image": NODE_IMAGE, "public_rpc_url": "https://rpc.test/rpc/v0_10_2"},
         }
         for name, value in files.items():
@@ -575,7 +566,7 @@ class PackageStartTest(unittest.TestCase):
 
     def test_operational_settings_change_on_restart_and_identity_never_does(self):
         self.start()
-        self.start(PLAYER_CAPACITY="200", PUBLIC_RPC_URL="https://rpc.moved.test/rpc/v0_10_2")
+        self.start(PUBLIC_RPC_URL="https://rpc.moved.test/rpc/v0_10_2")
         herald = shard.read_private_environment(self.published("HERALD_CONFIG", "herald.env"))
         self.assertEqual(herald["HERALD_PUBLIC_RPC_URL"], "https://rpc.moved.test/rpc/v0_10_2")
         for settings in ({"CHAIN_ID": "OTHER"}, {"GUARDIAN_URL": "https://other.test/api/guardian"}, {"L2_GAS_BOUND": "0x1"}):
@@ -667,11 +658,3 @@ class OfficialBackupLockTest(unittest.TestCase):
                 with self.assertRaises((FileNotFoundError, RuntimeError)):
                     backup.main(["capture", "fixture", temporary, temporary])
                 capture.assert_not_called()
-
-
-class ResolvedProxyCapacityTest(unittest.TestCase):
-    def test_the_resolved_proxy_and_initialization_use_the_same_shard_capacity(self):
-        for capacity in (24, 2000):
-            compose = deployed_compose({"player_capacity": capacity})
-            values = [compose["services"][name]["environment"]["PLAYER_CAPACITY"] for name in ("prepare", "rpc")]
-            self.assertEqual([int(value) for value in values], [capacity, capacity])

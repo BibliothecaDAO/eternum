@@ -21,8 +21,6 @@ DATA = Path("/data")
 # DATA restores onto fresh volumes on a new host.
 PUBLIC, HERALD_CONFIG = Path("/public"), Path("/herald-config")
 POSTGRES_CONFIG = Path("/postgres-config")
-# The settings that fix the shard's identity. The rest (node image, capacity, public URLs) are operational and are
-# rendered again on every start.
 IDENTITY = ("shard", "chain_id", "guardian_url", "l2_gas_bound")
 RELEASE_FACTS = Path("/release/release-facts.json")
 # Madara's compiled-class cache, mounted read-only from its data volume.
@@ -38,7 +36,6 @@ def configuration():
         "l2_gas_bound": os.environ["L2_GAS_BOUND"],
         "launcher_public_key": os.environ["LAUNCHER_PUBLIC_KEY"],
         "relay_public_key": os.environ["RELAY_PUBLIC_KEY"],
-        "player_capacity": int(os.environ["PLAYER_CAPACITY"]),
         "block_time": os.environ.get("BLOCK_TIME", "2s"),
         "chain_config": os.environ.get("CHAIN_CONFIG", str(ROOT / "deploy/athanor/chain-config.yaml")),
     }
