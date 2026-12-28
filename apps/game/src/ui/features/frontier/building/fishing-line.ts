@@ -10,8 +10,10 @@ import {
   type Angler,
   waitingCatch,
   type CaughtFish,
+  type StandingPlot,
 } from "@bibliothecadao/eternum";
-import type { HexPosition } from "@bibliothecadao/types";
+import { actionFailure } from "@/ui/features/event-feed/notify";
+import { words } from "@/ui/design-system/kit/words";
 import type { FishingPhase, FishingScene } from "@/three/scenes/fishing-scene";
 
 const buzz = (ms: number) => {
@@ -23,7 +25,7 @@ export class FishingLine implements FishingScene {
   elapsed = 0;
   fresh = false;
   busy = false;
-  failed = false;
+  failure?: string;
   early = false;
   private catch?: CaughtFish;
   get waiting() {
@@ -40,7 +42,7 @@ export class FishingLine implements FishingScene {
 
   constructor(
     readonly angler: Angler,
-    readonly pond: HexPosition,
+    readonly pond: StandingPlot,
     private readonly redraw: () => void,
     readonly leave: () => void,
   ) {}
@@ -126,7 +128,7 @@ export class FishingLine implements FishingScene {
     this.heldSince = performance.now();
     const phase = this.phase;
     if (phase.kind === "ready") {
-      this.failed = false;
+      this.failure = undefined;
       this.early = false;
       this.catch = undefined;
       this.change({ kind: "aiming", reach: 0 });
@@ -219,8 +221,8 @@ export class FishingLine implements FishingScene {
       this.fresh = !(known & (1 << (landed.species - 1)));
       this.tugs = fishTier(landed) === 0 ? 0 : 2;
       this.pull(reach);
-    } catch {
-      this.failed = true;
+    } catch (error) {
+      this.failure = actionFailure(error, words.fishing.failed).reason;
       this.change({ kind: "ready" });
     } finally {
       this.busy = false;
@@ -247,8 +249,8 @@ export class FishingLine implements FishingScene {
     try {
       await keepFish(this.angler, this.pond, room);
       if (this.active) this.finish(true);
-    } catch {
-      this.failed = true;
+    } catch (error) {
+      this.failure = actionFailure(error, words.fishing.failed).reason;
     } finally {
       this.busy = false;
       this.redraw();
@@ -256,7 +258,7 @@ export class FishingLine implements FishingScene {
   }
 
   finish(kept: boolean) {
-    this.failed = false;
+    this.failure = undefined;
     playSound("resource.collect.fish");
     if (kept) buzz(20);
     this.change({ kind: kept ? "kept" : "released", fish: this.catch! });

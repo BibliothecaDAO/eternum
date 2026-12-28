@@ -1,3 +1,4 @@
+import { BuildingType } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 import { type Angler, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { realmBoard } from "@/ui/features/frontier/build/build-fixture";
@@ -41,7 +42,7 @@ function jetty(waiting = false, species = 1) {
     keep_fish: vi.fn(async () => {}),
   };
   const angler = { store, realm, orders, signer: {} } as unknown as Angler;
-  const line = new FishingLine(angler, { col: 11, row: 10 }, vi.fn(), vi.fn());
+  const line = new FishingLine(angler, { col: 11, row: 10, category: BuildingType.Pond }, vi.fn(), vi.fn());
   leave = line.mount();
   const after = (ms: number) => line.step((time += ms)).phase;
   return { after, line, orders };

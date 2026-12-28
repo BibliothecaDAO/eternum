@@ -212,7 +212,7 @@ export const pondWithRoom = (rules: PlaceRules, board: RealmBoard, pond: HexPosi
 export const fishTier = ({ species }: Pick<CaughtFish, "species">): number =>
   Math.floor((species - 1) / SPECIES_A_SIZE);
 
-export const fishStrength = ({ fishStrengths }: PlaceRules, { species }: Pick<CaughtFish, "species">): number => {
+const fishStrength = ({ fishStrengths }: PlaceRules, { species }: Pick<CaughtFish, "species">): number => {
   const strength = fishStrengths[fishTier({ species })];
   if (strength === undefined) throw new Error(`No strength for a fish of species ${species}`);
   return strength;

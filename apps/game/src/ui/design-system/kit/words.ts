@@ -3548,6 +3548,7 @@ const en = {
     hooked: "Hooked!",
     landed: "New!",
     release: "Release",
+    choose: "Choose a fish to replace",
     fish: "Fish",
     fishIn: (seconds: number) => `Fish in ${sharedWords.time.seconds(formatExact(seconds))}`,
     busy: "Fishing…",

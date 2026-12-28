@@ -9,21 +9,22 @@ import { column, row, text } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import {
   caughtSpecies,
-  fishStrength,
+  fishShare,
+  type StandingPlot,
   fishRoomsOf,
   readRealmBoard,
   readPlaceRules,
   type Angler,
   type PlaceFill,
 } from "@bibliothecadao/eternum";
-import { FISH, fishOfKind, type HexPosition } from "@bibliothecadao/types";
+import { FISH, fishOfKind } from "@bibliothecadao/types";
 import { formatBps } from "../build/place-gain";
 
 const say = words.fishing;
 
 interface Visit {
   angler: Angler;
-  pond: HexPosition;
+  pond: StandingPlot;
   fill: PlaceFill;
   leave: () => void;
 }
@@ -39,7 +40,7 @@ export function Jetty({ angler, pond, fill, leave }: Visit) {
 }
 
 function cue(line: FishingLine) {
-  if (line.failed) return say.failed;
+  if (line.failure) return line.failure;
   switch (line.phase.kind) {
     case "ready":
       return say.cast;
@@ -70,6 +71,8 @@ function jettyView(
   const { type, tone } = look;
   const { angler, phase } = line;
   const rules = readPlaceRules(angler.store, angler.realm.game_id);
+  const realmBoard = readRealmBoard(angler.store, angler.realm);
+  const gain = (species: number) => formatBps(fishShare(rules, realmBoard, line.pond, { species }));
   const known = caughtSpecies(angler);
   const found = FISH.map((fish, i) => (known & (1 << i) ? fish.name : null));
   const label = cue(line);
@@ -84,7 +87,7 @@ function jettyView(
             row(
               [
                 text(name ?? "?", type.label, name ? tone.ink : tone.muted),
-                text(formatBps(fishStrength(rules, { species: i + 1 })), type.labelStrong, tone.gold),
+                text(gain(i + 1), type.labelStrong, tone.gold),
               ],
               { justify: "between", gap: 12 },
             ),
@@ -99,7 +102,7 @@ function jettyView(
     column(
       [
         text(
-          [line.fresh && say.landed, fishOfKind(phase.fish.species).name, formatBps(fishStrength(rules, phase.fish))]
+          [line.fresh && say.landed, fishOfKind(phase.fish.species).name, gain(phase.fish.species)]
             .filter(Boolean)
             .join("  "),
           kitOf(look).outlined(type.heading),
@@ -117,12 +120,10 @@ function jettyView(
     waiting &&
     column(
       [
-        text(say.replace, type.strong, tone.ink),
-        ...fishRoomsOf(rules, readRealmBoard(angler.store, angler.realm), line.pond).map((fish, room) =>
+        text(say.choose, type.strong, tone.ink),
+        ...fishRoomsOf(rules, realmBoard, line.pond).map((fish, room) =>
           button(
-            fish
-              ? `${fishOfKind(fish.species).name}  ${formatBps(fishStrength(rules, fish))}  ·  ${say.size(fish.size)}`
-              : say.empty,
+            fish ? `${fishOfKind(fish.species).name}  ${gain(fish.species)}  ·  ${say.size(fish.size)}` : say.empty,
             () => void line.swap(room),
             { disabled: line.busy },
           ),

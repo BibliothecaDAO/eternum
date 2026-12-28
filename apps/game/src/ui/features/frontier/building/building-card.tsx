@@ -77,7 +77,7 @@ export const BuildingCard = ({
     perHour: actions.perHour,
     onResearch: () => node && actions.research(node, null),
     housing: useHousing(realm, moves),
-    fishing: fishing && isFishingGameOn() ? { ...fishing, fish: () => openFishing(true) } : fishing,
+    fishing: fishing && isFishingGameOn() ? { ...fishing, wait: 0, fish: () => openFishing(true) } : fishing,
     removal,
   };
   const tastes = placeTastes(rules, building.category);
