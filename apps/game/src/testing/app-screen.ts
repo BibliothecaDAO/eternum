@@ -19,6 +19,7 @@ export const appScreen = (drawn: Scene[]) =>
       drawnWhole: async () => {},
       nextPaint: async () => {},
       showTravel: () => {},
+      keepPicture: () => {},
       renderCovered: () => {},
       renderFrame: ({ mainScene }: { mainScene: Scene }) => drawn.push(mainScene),
     },

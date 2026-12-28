@@ -13,6 +13,8 @@ export const RACE_ISLES = {
   phone: [24, -7.6, 1.9, 3.15],
 } as const satisfies Record<"desktop" | "phone", LongIsle>;
 
+export const SPIRE_STOP = "spire";
+
 export const TOWER_DESIGN = 124;
 
 const BARE_SHORE = 1.5;

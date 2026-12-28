@@ -5,6 +5,7 @@ import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { GRAPHICS_QUALITIES, type GraphicsQuality } from "@/three/graphics-preferences";
 import { settleGraphics } from "@/three/render-profile";
 import { appScreen } from "@/testing/app-screen";
+import { nonEmpty } from "@/testing/non-empty";
 import { screen } from "@/testing/screen";
 import { setWorldOrigin, worldOrigin } from "@/three/world-origin";
 import * as pageNavigations from "@/utils/page-navigation";
@@ -12,7 +13,7 @@ import * as pageNavigations from "@/utils/page-navigation";
 import type { Pose } from "./camera-pose";
 import PHONE_GRAPHICS_BUDGET from "../phone-graphics-budget.json";
 import { Launcher } from "./launcher";
-import type { PlaceFiles } from "./place";
+import type { Place, PlaceFiles } from "./place";
 import { Travel } from "./travel";
 
 const thatStays = <Files extends PlaceFiles>(
@@ -110,7 +111,7 @@ it("goes back to a place already seen at once, never loading or building it agai
 });
 
 it.each(GRAPHICS_QUALITIES)(
-  "holds three places on a phone at %s, giving back a visited one before those that stay",
+  "holds three places on a phone at %s, and never gives back the one that is on the screen",
   async (quality) => {
     settleOn("phone", quality);
     const launcher = new Launcher(appScreen([]), "/emblem.png");
@@ -120,7 +121,7 @@ it.each(GRAPHICS_QUALITIES)(
     await launcher.goTo(home);
     await launcher.goTo(shop);
     await launcher.goTo(hall);
-    expect([home, games, shop, hall].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 0, 1, 0]);
+    expect([home, games, shop, hall].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 1, 0, 0]);
     launcher.leaveLand();
   },
 );
@@ -548,7 +549,7 @@ it("draws the mist before the first screen lifts onto it", async () => {
 
 const landWithStops = () => {
   const land = placeOf(() => {});
-  const rests: Record<string, Pose> = { home: REST, skins: { ...REST, target: [20, 0, 0] } };
+  const rests: Record<string, Pose> = { home: REST, skins: { ...REST, target: [20, 0, 0] }, spire: REST };
   let stoodAt = "home";
   const raised = vi.fn();
   let raising: Promise<void> = Promise.resolve();
@@ -633,6 +634,8 @@ it("skips the flight when its own place is pressed again, and turns round on Esc
   await launcher.goTo(land.files, { stop: "home" });
   expect(screen.travel.flownTo).toBe("home");
   await launcher.goTo(land.files, { stop: "home" });
+  expect(screen.travel.flownTo).toBe("home");
+  launcher.endTravel();
   expect([screen.travel.rests, land.stoodAt()]).toEqual([true, "home"]);
   launcher.leaveLand();
 });
@@ -665,18 +668,19 @@ it("shows Home before it raises any other stop, and raises them by itself once H
   launcher.leaveLand();
 });
 
-it("keeps drawing Home while a stop pressed too early is raised, then flies to it, raising it once", async () => {
+it("flies at once to a stop pressed too early, and lands on it once it is raised, raising it once", async () => {
   const { launcher, screen, land, finish, drawn } = await standOnUnraisedStops();
-  const [waits, stands] = [vi.fn(), vi.fn()];
-  const pressed = launcher.goTo(land.files, { stop: "skins", waits, stands });
+  const [waits, stands, lands] = [vi.fn(), vi.fn(), vi.fn()];
+  const pressed = launcher.goTo(land.files, { stop: "skins", waits, stands, lands });
+  expect([screen.travel.flownTo, screen.travel.look.mist]).toEqual(["skins", 0]);
   drawn.length = 0;
   await vi.waitFor(() => expect(drawn.length).toBeGreaterThan(1));
-  expect([waits, stands].map(({ mock }) => mock.calls.length)).toEqual([1, 0]);
-  expect([screen.travel.rests, screen.travel.look.mist, land.stoodAt()]).toEqual([true, 0, "home"]);
+  await vi.waitFor(() => expect(screen.travel.rests).toBe(true), 3_000);
+  expect([waits, stands, lands].map(({ mock }) => mock.calls.length)).toEqual([1, 1, 0]);
   finish();
   await pressed;
-  expect([stands.mock.calls.length, screen.travel.flownTo]).toEqual([1, "skins"]);
-  expect(land.raised).toHaveBeenCalledTimes(1);
+  await vi.waitFor(() => expect(lands).toHaveBeenCalledTimes(1));
+  expect([land.stoodAt(), land.raised.mock.calls.length]).toEqual(["skins", 1]);
   launcher.leaveLand();
 });
 
@@ -686,6 +690,7 @@ it("stays Home when Home is pressed again before the stop is raised", async () =
   await launcher.goTo(land.files, { stop: "home" });
   finish();
   expect(await pressed).toBeNull();
+  await vi.waitFor(() => expect(screen.travel.rests).toBe(true), 3_000);
   expect([screen.travel.flownTo, land.stoodAt()]).toEqual([null, "home"]);
   launcher.leaveLand();
 });
@@ -717,6 +722,110 @@ it("tells a stop that did not load, and raises it at the next press", async () =
   await vi.waitFor(() => expect(told).toHaveBeenCalledWith("launcher_stop_not_raised", expect.any(Error)));
   await launcher.goTo(next.files, { stop: "skins" });
   expect([next.raised.mock.calls.length, screen.travel.flownTo]).toEqual([2, "skins"]);
+  launcher.leaveLand();
+});
+
+const everyFrameSeenBy = (screen: ReturnType<typeof appScreen>) => {
+  const covered: number[] = [];
+  const changed: number[] = [];
+  screen.interface.showTravel = ({ mist, fade, leftBehind }) => {
+    covered.push(Math.max(mist, fade));
+    changed.push(leftBehind);
+  };
+  return { covered, changed };
+};
+
+const launcherOfPlaces = async (device: "phone" | "computer", motionIsReduced: boolean) => {
+  settleOn(device);
+  const showing = appScreen([]);
+  Object.assign(showing, { travel: new Travel(() => motionIsReduced) });
+  const launcher = new Launcher(showing, "/emblem.png");
+  const land = thatStays(landWithStops().files);
+  const games = Object.assign(
+    placeOf(() => {}),
+    {
+      door: { stop: "spire", comesOut: { offset: { distance: 0.3, turn: 0, tilt: 0 }, seconds: 0.8 } },
+    },
+  );
+  const places = {
+    home: { files: land, stop: "home" },
+    skins: { files: land, stop: "skins" },
+    games: { files: games, stop: "games" },
+    victory: { files: placeOf(() => {}), stop: "victory" },
+  };
+  const go = async (name: keyof typeof places) => {
+    const { files, stop } = places[name];
+    const lands = vi.fn();
+    const reached = await launcher.goTo<Place>(files, { stop, lands });
+    await vi.waitFor(() => expect(lands).toHaveBeenCalled(), 5_000);
+    return reached;
+  };
+  await launcher.goTo(land, { stop: "home" });
+  await vi.waitFor(() => expect(showing.travel.rests).toBe(true));
+  return { launcher, showing, go };
+};
+
+const WAYS_BETWEEN = [
+  "skins",
+  "games",
+  "skins",
+  "victory",
+  "games",
+  "home",
+  "victory",
+  "home",
+  "games",
+  "victory",
+  "skins",
+  "home",
+] as const;
+
+it.each([
+  { device: "computer", motionIsReduced: false },
+  { device: "computer", motionIsReduced: true },
+  { device: "phone", motionIsReduced: false },
+  { device: "phone", motionIsReduced: true },
+] as const)(
+  "never covers the land between two places, on a $device, with less motion: $motionIsReduced",
+  { timeout: 60_000 },
+  async ({ device, motionIsReduced }) => {
+    const { launcher, showing, go } = await launcherOfPlaces(device, motionIsReduced);
+    const { covered } = everyFrameSeenBy(showing);
+    for (const place of nonEmpty(WAYS_BETWEEN)) expect(await go(place)).not.toBeNull();
+    expect(covered.length).toBeGreaterThan(WAYS_BETWEEN.length);
+    expect(Math.max(...covered)).toBe(0);
+    launcher.leaveLand();
+  },
+);
+
+it("changes the picture softly, with a still camera, where less motion is asked for", async () => {
+  const { launcher, showing, go } = await launcherOfPlaces("computer", true);
+  const { changed } = everyFrameSeenBy(showing);
+  const seenFrom = vi.spyOn(showing.travel, "poseFrom");
+  for (const place of ["skins", "games", "home"] as const) {
+    changed.length = 0;
+    await go(place);
+    expect(changed.some((share) => share > 0 && share < 1)).toBe(true);
+  }
+  expect(nonEmpty(seenFrom.mock.results).every(({ value }) => value.distance === REST.distance)).toBe(true);
+  launcher.leaveLand();
+});
+
+it("flies to the Spire while the gates are built, and comes out at them", { timeout: 30_000 }, async () => {
+  const { launcher, showing } = await launcherOfPlaces("phone", false);
+  let arrive = () => {};
+  const games = Object.assign(
+    placeOf(() => {}),
+    {
+      door: { stop: "spire", comesOut: { offset: { distance: 0.3, turn: 0, tilt: 0 }, seconds: 0.8 } },
+    },
+  );
+  games.load.mockImplementationOnce(() => new Promise<void>((done) => (arrive = done)));
+  const pressed = launcher.goTo(games);
+  expect([showing.travel.flownTo, showing.travel.look.mist]).toEqual(["spire", 0]);
+  await vi.waitFor(() => expect(games.load).toHaveBeenCalled());
+  arrive();
+  expect((await pressed)?.scene).toBe(games.scene);
   launcher.leaveLand();
 });
 

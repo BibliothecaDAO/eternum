@@ -14,7 +14,8 @@ import { pageOpenedAfter } from "@/utils/page-navigation";
 
 import { CameraFlight, OUTSIDE } from "./camera-flight";
 import { type Pose, setCameraToPose } from "./camera-pose";
-import { type Place, type PlaceFiles, type PlaceGate, placeScreen } from "./place";
+import { type Place, type PlaceDoor, type PlaceFiles, placeScreen } from "./place";
+import type { Arrival } from "./travel";
 
 interface Standing {
   files: PlaceFiles;
@@ -28,6 +29,7 @@ interface Standing {
 }
 
 type Built = (share: number) => void;
+type IsWanted = () => boolean;
 
 interface Awaited {
   stop: string;
@@ -164,33 +166,139 @@ export class Launcher {
     const isWanted = () => this.turn === turn;
     this.goal = files;
     this.goalBuilt = (share) => isWanted() && told.progressed?.(shareOf({ loaded: 1, built: share }));
-    const { stop = OUTSIDE } = told;
     this.awaited = null;
-    const kept = this.keptPlaceOf(files);
-    if (kept && this.canFlyWithin(kept)) {
-      if (!this.hasRaised(kept, stop)) told.waits?.();
-      await this.raiseNow(kept, stop, this.goalBuilt);
-      return isWanted() ? (this.flyWithin(kept, told) as Wanted) : null;
-    }
-    if (kept && kept === this.standing && kept.stop === stop && this.stopLoop && this.hasOpened && this.travel.isOpen) {
-      told.stands?.(kept.place, false);
-      return this.settleOn(kept, told) as Wanted;
-    }
-    if (kept) {
-      await (kept === this.behind ? this.leavePlace() : this.closeMist());
-      if (isWanted() && !this.hasRaised(kept, stop)) told.covered?.();
-      if (isWanted()) await this.raiseNow(kept, stop, this.goalBuilt);
-      return isWanted() ? ((await this.arriveAt(kept, told)) as Wanted | null) : null;
-    }
-    await Promise.all([
-      this.load(files).then(() => isWanted() && told.progressed?.(LOADED_SHARE)),
-      this.closeMist().then(() => isWanted() && this.stopLoop && told.covered?.()),
-    ]);
+    const reached = await (this.isShown ? this.moveTo(files, told, isWanted) : this.openAt(files, told, isWanted));
+    return reached as Wanted | null;
+  }
+
+  private get isShown(): boolean {
+    return Boolean(this.stopLoop && this.standing && this.hasOpened && this.travel.isOpen);
+  }
+
+  private async openAt(files: PlaceFiles, told: Told, isWanted: IsWanted): Promise<Place | null> {
+    if (!this.stopLoop) this.standUnderTheMist();
+    await this.travel.covered();
     if (!isWanted()) return null;
-    this.standing = null;
-    const next = (await this.builtAhead(files)) ?? (await this.build(files, isWanted, this.goalBuilt));
+    const { stop = OUTSIDE } = told;
+    const kept = this.keptPlaceOf(files);
+    if (this.stopLoop && !(kept && this.hasRaised(kept, stop))) told.covered?.();
+    if (!kept) this.standing = null;
+    const next = await this.prepared(files, stop, isWanted);
+    return next && isWanted() ? this.arriveAt(next, told) : null;
+  }
+
+  private moveTo(files: PlaceFiles, told: Told, isWanted: IsWanted): Promise<Place | null> {
+    const kept = this.keptPlaceOf(files);
+    return kept && kept === this.standing
+      ? this.moveWithin(kept, told, isWanted)
+      : this.moveAcross(files, told, isWanted);
+  }
+
+  private async moveWithin(standing: Standing, told: Told, isWanted: IsWanted): Promise<Place | null> {
+    const { place } = standing;
+    const { stop = OUTSIDE } = told;
+    if (!this.travel.canFly && !(await this.stopIsRaised(standing, stop, told, isWanted))) return null;
+    if (this.travel.dives) this.travel.turnBack();
+    if (place.stops && standing.stop !== stop) {
+      if (this.travel.canFly) this.flyTo(standing, stop, () => this.hasRaised(standing, stop));
+      else this.changePicture(standing, () => this.standAt(standing, stop));
+    }
+    told.stands?.(place, !this.travel.rests);
+    return (await this.stopIsRaised(standing, stop, told, isWanted)) ? this.settleOn(standing, told) : null;
+  }
+
+  private async moveAcross(files: PlaceFiles, told: Told, isWanted: IsWanted): Promise<Place | null> {
+    const left = this.standing!;
+    const kept = this.keptPlaceOf(files);
+    const fliesToTheDoor = Boolean(files.door && left.place.stops && this.travel.canFly);
+    if (!kept) told.covered?.();
+    if (fliesToTheDoor) {
+      this.flyTo(left, files.door!.stop, () => this.holds(files));
+      if (kept) told.stands?.(kept.place, true);
+    }
+    const next = await this.prepared(files, told.stop ?? OUTSIDE, isWanted);
+    if (!next || !isWanted()) return null;
+    if (next === this.behind) await this.goThroughTheGate();
+    else if (fliesToTheDoor) await this.untilItStops(isWanted);
+    else if (this.comesOutOfADoor(left, next)) await this.leaveByTheDoor(left.files.door!, next, told);
+    if (!isWanted()) return null;
+    if (this.travel.isOpen) return this.changeTo(next, told, isWanted);
+    await this.travel.covered();
+    return isWanted() ? this.arriveAt(next, told) : null;
+  }
+
+  private leaveByTheDoor({ stop, comesOut }: PlaceDoor, next: Standing, told: Told): Promise<void> {
+    next.place.stops!.wear({ [stop]: 1 });
+    told.stands?.(next.place, true);
+    return this.travel.dive(comesOut.offset);
+  }
+
+  private changeTo(next: Standing, told: Told, isWanted: IsWanted): Promise<Place | null> | Place {
+    const left = this.standing!;
+    const { stop = OUTSIDE } = told;
+    const door = this.comesOutOfADoor(left, next) ? left.files.door!.stop : null;
+    const comesOut = left.place.stops && next.files.door?.comesOut;
+    const standThere = () => {
+      this.stand(next);
+      this.standAt(next, door ?? stop);
+    };
+    if (this.travel.goesIn) {
+      standThere();
+      this.travel.arrive();
+    } else this.changePicture(left, standThere, comesOut || undefined);
+    this.fitCamera();
+    if (door !== null) return this.moveWithin(next, told, isWanted);
+    told.stands?.(next.place, Boolean(comesOut) && this.travel.canFly);
+    return this.settleOn(next, told);
+  }
+
+  private changePicture(left: Standing, standThere: () => void, comesOut?: Arrival): void {
+    this.drawPlace(left, this.travel.poseFrom(left.place.stand(placeScreen())), 0);
+    this.screen.interface.keepPicture();
+    standThere();
+    this.travel.change(comesOut);
+  }
+
+  private standAt(standing: Standing, stop: string): void {
+    standing.stop = stop;
+    standing.place.stops?.standAt(stop);
+  }
+
+  private flyTo(standing: Standing, to: string, isReady: () => boolean): void {
+    const { stop: from, place } = standing;
+    if (from === to) return;
+    standing.stop = to;
+    this.travel.fly((flight) => flight?.turnedTo(to, isReady) ?? CameraFlight.from(from, to, place.stops!, isReady));
+  }
+
+  private comesOutOfADoor(left: Standing, next: Standing): boolean {
+    return Boolean(left.files.door && next.place.stops && this.travel.canFly);
+  }
+
+  private async untilItStops(isWanted: IsWanted): Promise<void> {
+    while (this.stopLoop && isWanted() && this.travel.isOpen && !this.travel.rests) await nextFrame();
+  }
+
+  private async stopIsRaised(standing: Standing, stop: string, told: Told, isWanted: IsWanted): Promise<boolean> {
+    if (this.hasRaised(standing, stop)) return true;
+    told.waits?.();
+    await this.raiseNow(standing, stop, this.goalBuilt);
+    return isWanted();
+  }
+
+  private async prepared(files: PlaceFiles, stop: string, isWanted: IsWanted): Promise<Standing | null> {
+    const next = (await this.builtAhead(files)) ?? (await this.buildForTheGoal(files));
     if (next && isWanted()) await this.raiseNow(next, stop, this.goalBuilt);
-    return next && isWanted() ? ((await this.arriveAt(next, told)) as Wanted | null) : null;
+    return next;
+  }
+
+  private async buildForTheGoal(files: PlaceFiles): Promise<Standing | null> {
+    const isGoal = () => this.goal === files;
+    const building = this.load(files).then(() => {
+      return isGoal() ? this.build(files, isGoal, this.tellsTheGoal(files)) : null;
+    });
+    await this.tellBuilding(files, building);
+    return building;
   }
 
   private hasRaised({ place, raised }: Standing, stop: string): boolean {
@@ -261,21 +369,6 @@ export class Launcher {
       await (this.stopLoop ? nextFrame() : new Promise<void>((shown) => void this.waitForShow.add(shown)));
   }
 
-  private canFlyWithin(kept: Standing): boolean {
-    return Boolean(kept === this.standing && kept.place.stops && this.stopLoop && this.hasOpened && this.travel.canFly);
-  }
-
-  private flyWithin(standing: Standing, told: Told): Place {
-    const { place, stop: from } = standing;
-    const { stop: to = OUTSIDE } = told;
-    if (this.travel.flownTo === to) this.travel.cut();
-    else if (from !== to)
-      this.travel.fly((flight) => flight?.turnedTo(to) ?? CameraFlight.from(from, to, place.stops!));
-    standing.stop = to;
-    told.stands?.(place, !this.travel.rests);
-    return this.settleOn(standing, told);
-  }
-
   skipFirstScreen(): void {
     this.hasOpened = true;
   }
@@ -285,26 +378,34 @@ export class Launcher {
     this.hasOpened = true;
     this.turn += 1;
     this.goal = null;
-    await this.closeMist();
+    if (this.stopLoop) await this.travel.leave();
+    else this.standUnderTheMist();
     if (liftsTheFirstScreen) await this.screen.interface.nextPaint();
   }
 
-  async leavePlace(): Promise<void> {
-    const { standing } = this;
-    if (!this.stopLoop) return;
-    if (standing?.place.gate && this.travel.canFly) await this.goThrough(standing, standing.place.gate);
-    else await this.travel.leave();
+  private standUnderTheMist(): void {
+    this.travel.cover();
+    if (this.hasOpened) this.show();
   }
 
-  private async goThrough(standing: Standing, gate: PlaceGate): Promise<void> {
+  async leavePlace(): Promise<void> {
+    if (!this.stopLoop || (await this.goThroughTheGate())) return;
+    await this.travel.leave();
+  }
+
+  private async goThroughTheGate(): Promise<boolean> {
+    const { standing } = this;
+    const gate = standing?.place.gate;
+    if (!gate || !this.travel.canFly) return false;
     const isAt = () => Boolean(this.stopLoop) && this.standing === standing && this.travel.isOpen;
     const until = performance.now() + PICTURE_WAITS_AT_MOST_MS;
     while (isAt() && !gate.isPictured && performance.now() < until) await nextFrame();
-    if (!isAt()) return;
-    if (!gate.isPictured) return this.travel.leave();
+    if (!isAt()) return true;
+    if (!gate.isPictured) return false;
     this.travel.goIn();
     gate.enter();
     while (isAt() && !gate.isThrough) await nextFrame();
+    return true;
   }
 
   pictureMatch(isPictured: boolean): void {
@@ -317,14 +418,6 @@ export class Launcher {
     this.behind = (files && this.keptPlaceOf(files)) ?? null;
     this.behind?.place.shown();
     this.fitCamera();
-  }
-
-  private async closeMist(): Promise<void> {
-    if (!this.stopLoop) {
-      this.travel.cover();
-      if (this.hasOpened) this.show();
-    }
-    await this.travel.leave();
   }
 
   endTravel(): void {
@@ -378,7 +471,7 @@ export class Launcher {
     this.turn += 1;
     this.goal = null;
     this.awaited = null;
-    if (this.stopLoop) this.travel.cut();
+    if (this.stopLoop) this.travel.stop();
     this.stopDrawing();
     this.screen.standPlace(false);
   }
@@ -413,6 +506,7 @@ export class Launcher {
     this.loads.set(files, loading);
     try {
       await loading;
+      this.tellsTheGoal(files)(0);
     } catch (error) {
       this.loads.delete(files);
       throw error;
@@ -531,9 +625,8 @@ export class Launcher {
   private async arriveAt(next: Standing, told: Told): Promise<Place | null> {
     this.stand(next);
     const { place } = next;
-    next.stop = told.stop ?? OUTSIDE;
-    place.stops?.standAt(next.stop);
-    if (this.hasOpened) this.travel.arrive(place.arrivesFrom);
+    this.standAt(next, told.stop ?? OUTSIDE);
+    if (this.hasOpened) this.travel.arrive();
     this.show();
     told.stands?.(place, false);
     if (this.hasOpened) return this.settleOn(next);

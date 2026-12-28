@@ -313,6 +313,7 @@ chevron.
   every place: its lit button pressed again, or Esc, leads Home. A computer's chat is one line at the lower right that
   opens in its place (`launcher/windows/launcher-chat.tsx`). The Shop's button carries a gold sign while a pack the
   player has not seen is open (`launcher/shop/new-offers.ts`).
+- **Play** flies into the Spire's orb and out at Games; leaving Games flies out of the orb again.
 - Games (`/play`) is three gates standing in the sea: Frontier's in the middle under its star, Blitz's and Eternum's
   beside it, closed in fog with a sign that says so until they open. With a Realm in the running season a computer shows
   it through Frontier's gate, and the address is already the Realm's; **Enter** clears the fog and flies through into

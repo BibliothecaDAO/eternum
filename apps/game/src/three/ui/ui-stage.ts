@@ -77,7 +77,7 @@ export class UiStage {
     this.backdrop.frustumCulled = false;
     this.backdrop.renderOrder = -1;
     this.kept = keepsDrawing ? new KeptDrawing(this.canvas.mesh) : null;
-    this.scene.add(this.backdrop, this.travel.mist, this.kept?.cover ?? this.canvas.mesh);
+    this.scene.add(this.backdrop, this.travel.leftBehind, this.travel.mist, this.kept?.cover ?? this.canvas.mesh);
     this.resize(size);
   }
 
@@ -105,13 +105,23 @@ export class UiStage {
     this.wordsStay = look.wordsStay;
   }
 
+  keepPicture(): void {
+    const { pictureLeft } = this.travel;
+    this.resizePicture(pictureLeft, this.target.width, this.target.height);
+    this.into(pictureLeft, () => this.backend.renderer.render(this.backdrop, this.camera));
+  }
+
   async readyTravel(): Promise<void> {
-    const { mist, cloud, picture } = this.travel;
+    const { mist, leftBehind, cloud, picture } = this.travel;
     const { renderer } = this.backend;
     const cloudReady = this.into(picture, () => renderer.compileAsync?.(cloud, this.camera));
-    mist.visible = true;
-    await Promise.all([cloudReady, renderer.compileAsync?.(mist, this.camera, this.scene)]);
-    mist.visible = false;
+    const covers = [mist, leftBehind];
+    const coversReady = covers.map((cover) => {
+      cover.visible = true;
+      return renderer.compileAsync?.(cover, this.camera, this.scene);
+    });
+    await Promise.all([cloudReady, ...coversReady]);
+    for (const cover of covers) cover.visible = false;
   }
 
   async drawnWhole(): Promise<void> {
