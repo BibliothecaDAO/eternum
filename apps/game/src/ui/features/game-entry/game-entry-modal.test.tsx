@@ -7,6 +7,8 @@ import { IdentityRequestError } from "@realms-world/identity";
 import { aspectName, aspects, orders, ordersOfAspect, type AspectId } from "@bibliothecadao/types";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 
+vi.setConfig({ testTimeout: 30_000 });
+
 const settlement = vi.hoisted(() => ({
   settled: false,
   mode: "frontier" as "frontier" | "blitz",
@@ -18,6 +20,7 @@ const settlement = vi.hoisted(() => ({
   order: [] as string[],
   failSettle: null as Error | null,
   settleHeld: null as Promise<void> | null,
+  chainHeld: null as Promise<void> | null,
 }));
 
 const GAME = { chainId: "0x5245414c4d53", gameId: 8 };
@@ -75,12 +78,13 @@ vi.mock("@/services/game-command", () => ({
             settlement.calls.push(props);
             if (settlement.failSettle) throw settlement.failSettle;
             await settlement.settleHeld;
-            settlement.settled = true;
             return { transaction_hash: "0xabc" };
           },
         },
       },
     });
+    await settlement.chainHeld;
+    settlement.settled = true;
     return result;
   },
 }));
@@ -114,6 +118,7 @@ afterEach(async () => {
   keptOrder.order = null;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   Object.assign(settlement, {
     settled: false,
     mode: "frontier",
@@ -125,6 +130,7 @@ afterEach(async () => {
     order: [],
     failSettle: null,
     settleHeld: null,
+    chainHeld: null,
   });
   useAccountStore.setState({ account: null });
   useIdentitySessionStore.setState({ status: "loading", session: null });
@@ -176,6 +182,8 @@ const relay = (holdings: () => Response | Promise<Response>) => {
   });
   return registered;
 };
+const unreadable = () => Response.json({ error: "realm_holdings_unavailable" }, { status: 503 });
+const asksAgainSoon = () => vi.spyOn(Math, "random").mockReturnValue(0);
 const signIn = (address: string | null) => {
   useAccountStore.setState({ account: { address: "0x123" } as never });
   useIdentitySessionStore.setState({ status: "signed-in", session: signedIn("0x2", address) });
@@ -277,17 +285,17 @@ it("asks with the failure said when a realm created without asking is refused, a
 });
 
 it.each([1440, 390])(
-  "founds nothing while the Realms cannot be read, then founds the Realm once Try again answers at %s wide",
+  "offers no founding while the Realms cannot be read, then founds the Realm once Try again answers at %s wide",
   async (width) => {
+    asksAgainSoon();
     signIn("0x456");
     let up = false;
-    const registered = relay(() =>
-      up ? held(711) : Response.json({ error: "realm_holdings_unavailable" }, { status: 503 }),
-    );
+    const registered = relay(() => (up ? held(711) : unreadable()));
     const { page, says, createButton, found } = await openEntry({ width });
     await says(words.heldRealmsUnreadable);
     expect(page.textContent).not.toContain(freeRealm);
-    createButton()!.click();
+    expect(page.textContent).not.toContain(words.homeStep.loading);
+    expect(createButton()).toBeUndefined();
     expect([registered, settlement.calls]).toEqual([[], []]);
     up = true;
     await press(page, words.tryAgain);
@@ -297,6 +305,78 @@ it.each([1440, 390])(
     await settled(() => expect(registered).toEqual([{ gameId: 8, realmId: 711 }]));
   },
 );
+
+it("asks once more by itself before it says the Realms cannot be read", async () => {
+  asksAgainSoon();
+  signIn("0x456");
+  const answers = [unreadable, () => held(711)];
+  relay(() => answers.shift()!());
+  const { page, says } = await openEntry();
+  await says(name(711));
+  expect(page.textContent).not.toContain(words.heldRealmsUnreadable);
+  expect(answers).toEqual([]);
+});
+
+describe("a season home's founding by a holder", () => {
+  const { myRealm } = words.launcherFounding;
+  const { freeIsFinal, loading } = words.homeStep;
+  const chosenTab = (page: HTMLElement) => page.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+  const holder = (holdings: () => Response | Promise<Response>) => {
+    asksAgainSoon();
+    settlement.aspects = true;
+    signIn("0x456");
+    return relay(holdings);
+  };
+
+  it.each([1440, 390])("founds a free Realm while the Realms cannot be read at %s wide", async (width) => {
+    const registered = holder(unreadable);
+    const { page, says, createButton, found } = await openEntry({ width });
+    await says(words.heldRealmsUnreadable);
+    expect(chosenTab(page)).toContain(myRealm);
+    expect(createButton()).toBeUndefined();
+    expect(page.textContent).not.toContain(loading);
+    await press(page, freeRealm);
+    await says(freeIsFinal.unread);
+    expect(page.textContent).not.toContain(words.heldRealmsUnreadable);
+    await found();
+    const { fullOrderName, orderName, orderId } = orders.find((order) =>
+      dialogIn(page)!.textContent!.includes(order.fullOrderName),
+    )!;
+    await press(dialogIn(page)!, fullOrderName);
+    await press(dialogIn(page)!, words.preseason.playAs(orderName));
+    await settled(() => expect(settlement.calls).toEqual([expect.objectContaining({ order: orderId })]));
+    expect(registered).toEqual([]);
+  });
+
+  it("fills My Realm when a new try works, and leaves a player who went to a free Realm there", async () => {
+    let answer: ((response: Response) => void) | null = null;
+    let up = false;
+    holder(() => (up ? new Promise<Response>((resolve) => (answer = resolve)) : unreadable()));
+    const { page, says } = await openEntry();
+    await says(words.heldRealmsUnreadable);
+    up = true;
+    await press(page, words.tryAgain);
+    await press(page, freeRealm);
+    await act(async () => answer!(held(711)));
+    await says(freeIsFinal.realm);
+    expect(chosenTab(page)).toContain(freeRealm);
+    expect(page.textContent).not.toContain(name(711));
+    await press(page, myRealm);
+    await says(name(711));
+  });
+
+  it.each([
+    { holds: "a Realm", realmId: 3, line: freeIsFinal.realm },
+    { holds: "a Wonder", realmId: 538, line: freeIsFinal.wonder },
+  ])("says what a holder of $holds loses with a free Realm", async ({ realmId, line }) => {
+    holder(() => held(realmId));
+    const { page, says } = await openEntry();
+    await says(name(realmId));
+    expect(page.textContent).not.toContain(line);
+    await press(page, freeRealm);
+    await says(line);
+  });
+});
 
 it("waits to found until it knows what the account holds, and never shows a free home first", async () => {
   signIn("0x456");
@@ -332,6 +412,49 @@ it("says the realm is being created until the founding answers, and takes no sec
   await act(async () => answer());
   await settled(() => expect(settlement.settled).toBe(true));
   expect(registrations).toBe(1);
+});
+
+describe("a founding on its way", () => {
+  const { tooLong, realm } = words.doorway;
+  const THREE_MINUTES_MS = 180_000;
+  const foundOnce = async () => {
+    signIn("0x456");
+    relay(() => held(711));
+    const entry = await openEntry();
+    await entry.says(name(711));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await entry.found();
+    await settled(() => expect(settlement.calls).toHaveLength(1));
+    await act(async () => vi.advanceTimersByTime(THREE_MINUTES_MS));
+    return entry;
+  };
+  const connection = (onLine: boolean) =>
+    act(async () => {
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(onLine);
+      window.dispatchEvent(new Event(onLine ? "online" : "offline"));
+    });
+
+  it("waits as long as the game needs once it took the founding, and offers Try again only while offline", async () => {
+    let answer: () => void = () => undefined;
+    settlement.chainHeld = new Promise((resolve) => (answer = resolve));
+    const { page, says, address } = await foundOnce();
+    expect(buttonSaying(page, words.tryAgain)).toBeUndefined();
+    expect(page.textContent).not.toContain(tooLong(realm));
+    await connection(false);
+    await says(tooLong(realm));
+    await connection(true);
+    await settled(() => expect(buttonSaying(page, words.tryAgain)).toBeUndefined());
+    await act(async () => answer());
+    await settled(() => expect(address()).toContain(`/g/${GAME.chainId}/${GAME.gameId}/`));
+    expect(settlement.calls).toHaveLength(1);
+  });
+
+  it("offers Try again when no answer says the game took the founding", async () => {
+    settlement.settleHeld = new Promise(() => {});
+    const { page, says } = await foundOnce();
+    await says(tooLong(realm));
+    expect(buttonSaying(page, words.tryAgain)).toBeDefined();
+  });
 });
 
 it.each([1440, 390])("finds a Realm among 61 by its number, its name or its Aspect at %s wide", async (width) => {

@@ -270,12 +270,11 @@ it("offers to link a wallet where the player's Realms would stand, and asks for 
   expect(dialogIn(page)).not.toBeNull();
 });
 
-it("says when the Realms cannot be read, reads them again, and lists every one of them", async () => {
+it("says when the Realms cannot be read twice, reads them again, and lists every one of them", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(0);
   await signedIn(playerNamed("Maelis", LINKED));
-  relayAnswers(
-    () => Response.json({ error: "realm_holdings_unavailable" }, { status: 503 }),
-    () => holding(4786, 1, 2),
-  );
+  const unreadable = () => Response.json({ error: "realm_holdings_unavailable" }, { status: 503 });
+  relayAnswers(unreadable, unreadable, () => holding(4786, 1, 2));
   reads.games = [LIVE_SEASON];
   const { page } = await openHall();
   await settled(() => expect(page.textContent).toContain(words.heldRealmsUnreadable));

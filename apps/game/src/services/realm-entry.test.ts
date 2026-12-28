@@ -1,9 +1,13 @@
 import { words } from "@/ui/design-system/kit/words";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { API_READ_TIMEOUT_MS } from "@/runtime/app-api";
 import { readHeldRealms, registerHomeSource } from "./realm-entry";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 /** The relay's held-Realms answer, as the relay of that generation sends it. */
 const relayAnswers = (body: unknown) => vi.stubGlobal("fetch", async () => Response.json(body));
@@ -33,6 +37,18 @@ it("reads a relay from before the maps (numbers only) as Realms without a map, s
 it("asks again rather than reading an unavailable answer as no Realm", async () => {
   vi.stubGlobal("fetch", async () => Response.json({ error: "realm_holdings_unavailable" }, { status: 503 }));
   await expect(readHeldRealms()).rejects.toThrow("held_realms_unavailable");
+});
+
+it("gives up on a relay that never answers", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  vi.stubGlobal(
+    "fetch",
+    (_url: string, { signal }: RequestInit) =>
+      new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason))),
+  );
+  const read = expect(readHeldRealms()).rejects.toMatchObject({ name: "TimeoutError" });
+  await vi.advanceTimersByTimeAsync(API_READ_TIMEOUT_MS);
+  await read;
 });
 
 it("distinguishes settlement_not_open from settlement_closed when registering a home source", async () => {

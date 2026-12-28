@@ -1,5 +1,5 @@
 import { pageNavigation } from "@/utils/page-navigation";
-import { registerHomeSource } from "@/services/realm-entry";
+import { isHomeAlreadyFounded, registerHomeSource } from "@/services/realm-entry";
 /**
  * The entry into a game, drawn as the doorway (design o5): the account, then the realm founded or prepared, then the
  * hand-off to the game's route, where the doorway carries on while the map boots.
@@ -17,6 +17,7 @@ import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 
 import { useGameEntry } from "@/hooks/use-game-entry";
+import { useOnline } from "@/hooks/use-online";
 
 import { refusalOf } from "@/game-route.utils";
 import { holdTap } from "@/observability/slow-taps";
@@ -58,7 +59,8 @@ type SettlementStatus = {
   canPlay: boolean;
 };
 
-type SettleStage = "idle" | "settling" | "syncing" | "done" | "error";
+type SettleStage = "idle" | "settling" | "taken" | "syncing" | "done" | "error";
+const isFoundingTaken = (stage: SettleStage): boolean => stage === "taken" || stage === "syncing";
 
 const deriveSettlementStatus = ({
   snapshot,
@@ -466,13 +468,18 @@ export const GameEntryModal = ({
           await registerHomeSource(game, realmId);
         }
         setSettleStage("settling");
-        await submitGameCommand(navigationEntryContext, (client) => {
+        await submitGameCommand(navigationEntryContext, async (client) => {
           resumeTap();
-          return client.setup.systemCalls.settle_season({
+          const sent = await client.setup.systemCalls.settle_season({
             signer,
             selectedRealm: devRealm ?? undefined,
             order: order ?? undefined,
           });
+          setSettleStage("taken");
+          return sent;
+        }).catch((error) => {
+          const asksForTheFirstHome = settlementTarget === expectedSettlementCount;
+          if (!asksForTheFirstHome || !isHomeAlreadyFounded(error)) throw error;
         });
 
         setSettleStage("syncing");
@@ -541,6 +548,7 @@ export const GameEntryModal = ({
     }
   }, [isOpen, phase, handleEnterGame, entryIntent, settleStage]);
 
+  const online = useOnline();
   const entryStalled = useEntryStalled(`${phase}:${sessionStatus}:${settleStage}`);
 
   if (!isOpen) return null;
@@ -555,7 +563,8 @@ export const GameEntryModal = ({
     setSettlementError(null);
     setSettleStage((stage) => (stage === "error" ? "idle" : stage));
   };
-  const stalled = entryStalled && !choosingHome;
+  const waitsItsTurn = isFoundingTaken(settleStage) && online;
+  const stalled = entryStalled && !choosingHome && !waitsItsTurn;
   const view = doorwayView({
     source: "entry",
     phase,

@@ -28,13 +28,15 @@ export const useHeldHomes = (takenRealmIds: readonly number[], picked: number | 
     .map((each) => heldHome(each, takenRealmIds.includes(each.realmId)))
     .toSorted(wondersFirst);
   const free = homes.filter(({ taken }) => !taken);
-  const ready = session !== null && (wallet === null || held.data !== undefined);
+  const unread = held.data === undefined;
+  const ready = session !== null && (wallet === null || !unread);
   return {
     homes,
     chosen: free.find(({ realmId }) => realmId === picked) ?? free[0] ?? null,
     linked: wallet !== null,
     ready,
-    reread: held.isError ? () => void held.refetch() : null,
+    failedOnce: unread && held.errorUpdateCount > 0,
+    reread: held.isError && unread ? () => void held.refetch() : null,
     nothingToChoose: ready && homes.length === 0 && !held.isError,
   };
 };

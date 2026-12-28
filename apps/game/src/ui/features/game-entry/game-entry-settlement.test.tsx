@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   /** What each founding asked the chain for: settle_season's props, the signer left out. */
   founded: [] as { order?: number; selectedRealm?: number }[],
   refused: false,
+  foundedBefore: false,
   olderNumbers: false,
   closed: false,
   navigate: vi.fn(),
@@ -24,6 +25,7 @@ const state = vi.hoisted(() => ({
 const chainAnswer = vi.hoisted(() => (hash: string) => {
   if (state.refused) return { hash, block: 3, status: "REJECTED", revertReason: "realm already settled" };
   state.settled = true;
+  if (state.foundedBefore) return { hash, block: 3, status: "REJECTED", revertReason: "owner already settled" };
   return { hash, block: 3, status: "SUCCEEDED" };
 });
 vi.mock("react-router-dom", async (original) => ({
@@ -90,6 +92,7 @@ import { words } from "@/ui/design-system/kit/words";
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   state.refused = false;
+  state.foundedBefore = false;
   state.olderNumbers = false;
   state.closed = false;
   vi.useRealTimers();
@@ -149,6 +152,40 @@ it("founds a home whose game client closed before its answer by the confirmed re
     expect(enteredAt()).toBe("/g/0xa1/8/map");
   } finally {
     await close();
+  }
+});
+
+it("takes a player in whose founding before a reload stood, with no failure said", async () => {
+  state.settled = false;
+  state.foundedBefore = true;
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { host, close } = await openEntry("settle");
+  try {
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(enteredAt()).toBe("/g/0xa1/8/map");
+  } finally {
+    await close();
+    errors.mockRestore();
+  }
+});
+
+it("offers Try again to a player refused a second Realm, whose first one stands, and never waits for it", async () => {
+  state.settled = true;
+  state.foundedBefore = true;
+  const frontier = state.entry;
+  state.entry = { ...frontier, name: "eternum", mode: "eternum", dev_mode_on: true };
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { host, close } = await openEntry("settle");
+  try {
+    await press(host, words.homeStep.settleAnother);
+    await press(host, words.launcherFounding.create);
+    await act(async () => vi.advanceTimersByTimeAsync(1_000));
+    expect(buttonSaying(host, words.tryAgain)?.disabled).toBe(false);
+    expect(state.navigate).not.toHaveBeenCalled();
+  } finally {
+    await close();
+    errors.mockRestore();
+    state.entry = frontier;
   }
 });
 
