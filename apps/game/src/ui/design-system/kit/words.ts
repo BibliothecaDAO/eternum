@@ -23,6 +23,7 @@ import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNe
 import type { AttackRefusal, CombatMark, Land, QuestRewardOverflow } from "@bibliothecadao/eternum";
 import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
 import {
+  nativeAchievementConstants,
   nativeFragmentConstants,
   nativeRingConstants,
   type AchievementName,
@@ -570,7 +571,7 @@ const ACHIEVEMENTS = {
     CROWN: "Reach City, Kingdom, and Empire",
     BUILDER: "Buildings standing at one time",
     SCHOLAR: "Learn research levels",
-    GARDENER: "3 nature kinds beside one building",
+    GARDENER: `${nativeAchievementConstants.GARDEN_PLACE_KINDS} kinds of place helping a building`,
     KEEPER: "Free different pet kinds from the Mist",
     SHEPHERD: "Complete pet families of three",
     ANGLER: "Catch different kinds of fish",

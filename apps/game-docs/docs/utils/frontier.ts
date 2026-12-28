@@ -649,6 +649,12 @@ const guardMark = (bow: boolean) => ({
     : sharedWords.frontierTroopNames[TroopType.Archer].other,
 });
 
+const surfaceBeasts = (family: "herd" | "band" | "camp" | "rift") =>
+  Array.from(
+    { length: nativeRingConstants.DARK },
+    (_, index) => siteBeastOf(family, 0, { gameHasDeep: true, ring: index + 1 }).name,
+  );
+
 const beastFamilies = [
   {
     name: "Herd",
@@ -656,42 +662,30 @@ const beastFamilies = [
     weapon: `${guardMark(false).weapon} (matches boss in ${sharedWords.layerNames[1]})`,
     bring: `${guardMark(false).bring} (or ${sharedWords.frontierTroopNames[TroopType.Knight].other} if ${sharedWords.layerNames[1]} boss is ranged)`,
     pays: `Wheat (${surfaceGuardPay})`,
-    surface: beastOf("herd", 0).name,
+    surface: surfaceBeasts("herd"),
   },
   {
     name: beastOf("band", 0).name,
     icon: beastMeaning(beastOf("band", 0).model),
     ...guardMark(true),
     pays: `Oath pick (${n(CONTRACT.oathDrawCount)} Oaths)`,
-    surface: beastOf("band", 0).name,
+    surface: surfaceBeasts("band"),
   },
   {
     name: beastOf("camp", 0).name,
     icon: beastMeaning(beastOf("camp", 0).model),
     ...guardMark(false),
     pays: `Labor (${surfaceGuardPay})`,
-    surface: beastOf("camp", 0).name,
+    surface: surfaceBeasts("camp"),
   },
   {
     name: "Rift",
     icon: beastMeaning(beastOf("rift", 0).model),
     ...guardMark(true),
     pays: `Essence (${surfaceGuardPay})`,
-    surface: beastOf("rift", 0).name,
+    surface: surfaceBeasts("rift"),
   },
 ] as const;
-
-const surfaceBeast = (family: "herd" | "band" | "camp" | "rift", ring: number) =>
-  siteBeastOf(family, 0, { gameHasDeep: true, ring }).name;
-const surfaceRing = {
-  2: { camp: surfaceBeast("camp", 2) },
-  3: { camp: surfaceBeast("camp", 3), band: surfaceBeast("band", 3) },
-};
-const surfaceDark = {
-  herd: surfaceBeast("herd", nativeRingConstants.DARK),
-  camp: surfaceBeast("camp", nativeRingConstants.DARK),
-  rift: surfaceBeast("rift", nativeRingConstants.DARK),
-};
 
 const spreads = new Set(frontierRings.layers.map(({ spreadPercent }) => spreadPercent));
 if (spreads.size !== 1) throw new Error("Guard spread differs by layer; update docs to list each layer separately");
@@ -800,8 +794,6 @@ export const FRONTIER = {
   },
   beastFamiliesCount: n(beastFamilies.length),
   beastFamilies,
-  surfaceDark,
-  surfaceRing,
   layers: {
     personalAnd: personalLayersAnd,
     personalOr: personalLayersOr,
