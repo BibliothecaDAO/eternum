@@ -1,5 +1,7 @@
-import { readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { configManager, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { GameProvider } from "@/hooks/context/game-context";
+import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { setActiveGame } from "@/runtime/world";
@@ -16,6 +18,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 
 import { openMatchPage, sizeMatchPage } from "../match-page";
+import type { LabScenario } from "./facts";
 import { labGameProfile } from "./fixture-game";
 import { sellingFragments } from "./fragments-fixture";
 import { LabGame } from "./lab-game";
@@ -123,6 +126,29 @@ export const renderHud = () =>
       </MemoryRouter>,
     ),
   );
+
+export const renderHudOn = async (scenario: LabScenario, view: "map" | "hex" = "map") => {
+  const { store, player, startsAt, opensOn } = scenario;
+  store.setSnapshot({ gameId: 1, actor: player, timestamp: startsAt, complete: true });
+  configManager.setActiveGame(1);
+  setActiveGame({ chainId: "0x1ab9", gameId: 1, name: "0x1ab9" });
+  configManager.setStore(store);
+  setBlockTimestampSource(() => startsAt);
+  pinChainTicks(startsAt);
+  useAccountStore.setState({ account: { address: player } as never });
+  window.history.replaceState(null, "", `/g/0x1ab9/1/${view}?col=${opensOn.col}&row=${opensOn.row}`);
+  await act(async () =>
+    root.render(
+      <MemoryRouter>
+        <QueryClientProvider client={new QueryClient()}>
+          <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: player } as never}>
+            <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />
+          </GameProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    ),
+  );
+};
 
 export const hudPartsDrawn = (drawn: ReadonlyMap<string, number>) => ({
   root: drawn.has("FrontierHud"),

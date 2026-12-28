@@ -218,6 +218,7 @@ function readOpeningRules(
     relicMinutesPerTier: slice.relic_seconds_per_rank / 60,
     scoutExploreStamina: nativeRuleConstants.SCOUT_EXPLORE_STAMINA,
     exploreStamina: pickBase.revealStamina,
+    day: clock.day,
     dayLeftSeconds: clock.secondsLeft,
   };
 }

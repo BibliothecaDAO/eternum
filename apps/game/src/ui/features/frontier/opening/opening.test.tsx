@@ -7,7 +7,10 @@ import { OpeningNotice } from "./opening-notice";
 import { OpeningProvider, usePartShown } from "./opening-context";
 import { OPENING, OPENING_MOMENTS, partShown, type OpeningMoment } from "./opening";
 import { OPENING_RULES } from "./opening-fixtures";
+import { type LessonScreen, lineOn, saidWith } from "../tutorial/lesson-line";
 import { words as wordTable } from "@/ui/design-system/kit/words";
+
+const LESSON_SCREENS = ["desktop", "bar", "armiesOpen", "armyPicked"] as const satisfies readonly LessonScreen[];
 
 let host: HTMLDivElement;
 let root: Root;
@@ -85,7 +88,8 @@ describe("the interface that opens as you play", () => {
       ]);
       if (moment in wordTable.opening.completed) {
         const { title, line } = wordTable.opening.completed[moment as keyof typeof wordTable.opening.completed];
-        texts.push(title, typeof line === "function" ? line(OPENING_RULES) : line);
+        const told = typeof line === "function" ? line(OPENING_RULES) : line;
+        texts.push(title, ...LESSON_SCREENS.map((screen) => saidWith(lineOn(told, screen), OPENING_RULES.day)));
       }
       for (const text of texts) {
         const words = text.trim().split(/\s+/).filter(Boolean);

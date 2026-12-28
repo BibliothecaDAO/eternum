@@ -59,6 +59,7 @@ import { storeFigure, useRolledStores } from "./use-store-figures";
 import { placeLines, useSwitchView } from "./use-switch-view";
 import { useTrayView } from "./use-tray-view";
 import { useViewerView, useVisitView } from "./use-watching";
+import { useTellPhoneFoot } from "./phone-foot";
 import { usePicked } from "./use-picked";
 import { viewerChip, viewerPanel, type ViewerView, visitFoot } from "./watching";
 
@@ -208,6 +209,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const wayDown = useWayDownView(own && !desktop && !isCardOpen && pickedArmy ? pickedArmy.explorerId : null);
   const isOwnArmyPicked = own !== null && isMapView && pickedArmy !== null;
   const armiesStand = !desktop && slots !== null && (armiesAsked || isOwnArmyPicked);
+  const hasStrip = isOwnArmyPicked && openArmy !== undefined && !tray;
+  useTellPhoneFoot(armiesStand ? (hasStrip ? "armyPicked" : "armiesOpen") : "bar");
   const backToTheBar = () => {
     setArmiesAsked(false);
     close();

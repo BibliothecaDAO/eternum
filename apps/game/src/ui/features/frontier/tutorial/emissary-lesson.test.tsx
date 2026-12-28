@@ -18,6 +18,7 @@ import { OPENING, OPENING_MOMENTS, screenOf, teacherAspectOf, type OpeningMoment
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { OpeningNotice } from "../opening/opening-notice";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
+import { lineOn, saidWith } from "./lesson-line";
 import type { LessonShown } from "./use-emissary-lesson";
 
 let page: HTMLDivElement;
@@ -75,6 +76,8 @@ const teach = (
   );
   return { dismiss, skipAll };
 };
+const lineSaid = (line: Parameters<typeof lineOn>[0], phone: boolean) =>
+  saidWith(lineOn(line, phone ? "bar" : "desktop"), OPENING_RULES.day);
 const dock = () => drawn!.surface.querySelector<HTMLElement>("[data-tutorial-dock]");
 const button = (name: string) =>
   [...drawn!.surface.querySelectorAll("button")].find(
@@ -217,7 +220,8 @@ describe("the tutorial's lesson", () => {
     ["shrine-lore", false, words.opening.goTo.map],
   ] as const)(
     "tells the way to the %s lesson's screen while another is shown, and no press of it",
-    (moment, onMap, way) => {
+    (moment, onMap, door) => {
+      const way = lineSaid(door, false);
       const pressesThere = Object.values(words.opening.nextPress);
       teach({ moment, onMap });
       expect(asksWhatToDo()).toBe(way);
@@ -385,7 +389,7 @@ describe("the tutorial's lesson", () => {
         expect(dock()!.dataset.tutorialForm, where).not.toBe("reminder");
         expect(dock()!.textContent, where).toContain(done.title);
         expect(dock()!.textContent, where).toContain(
-          typeof done.line === "function" ? done.line(OPENING_RULES) : done.line,
+          lineSaid(typeof done.line === "function" ? done.line(OPENING_RULES) : done.line, phone),
         );
         expect(drawn!.surface.querySelector("[data-quest-check]"), where).not.toBeNull();
         expect(asksWhatToDo(), where).toBeUndefined();
