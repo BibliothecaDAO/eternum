@@ -51,18 +51,19 @@ export class FishingLine implements FishingScene {
     this.active = true;
     const events = new AbortController();
     const options = { capture: true, signal: events.signal };
-    const onButton = (event: Event) => event.target instanceof Element && event.target.closest("button");
+    const onControls = (event: Event) =>
+      event.target instanceof Element && event.target.closest("button, [data-jetty-list]");
     window.addEventListener(
       "touchstart",
       (event) => {
-        if (!onButton(event)) event.preventDefault();
+        if (!onControls(event)) event.preventDefault();
       },
       { ...options, passive: false },
     );
     window.addEventListener(
       "pointerdown",
       (e) => {
-        if (e.button !== 0 || onButton(e)) return;
+        if (e.button !== 0 || onControls(e)) return;
         e.stopPropagation();
         this.press(e.pointerId);
       },

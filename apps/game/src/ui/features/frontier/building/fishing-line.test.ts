@@ -131,3 +131,24 @@ it("keeps a touch on the line from clicking a catch choice when the finger lifts
     button.remove();
   }
 });
+
+it("leaves a drag inside the book to the kit without casting or interrupting a wait", () => {
+  const { line } = jetty();
+  const book = document.createElement("section");
+  book.dataset.jettyList = "";
+  const entry = book.appendChild(document.createElement("span"));
+  document.body.append(book);
+  const drag = vi.fn();
+  entry.addEventListener("pointerdown", drag);
+  const start = () => entry.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+  try {
+    start();
+    expect(line.phase.kind).toBe("ready");
+    tap();
+    start();
+    expect(line.phase.kind).toBe("waiting");
+    expect(drag).toHaveBeenCalledTimes(2);
+  } finally {
+    book.remove();
+  }
+});

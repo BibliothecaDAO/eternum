@@ -21,6 +21,7 @@ import { FISH, fishOfKind } from "@bibliothecadao/types";
 import { formatBps } from "../build/place-gain";
 
 const say = words.fishing;
+const list = { tag: "div", attributes: { "data-jetty-list": "" } } as const;
 
 interface Visit {
   angler: Angler;
@@ -82,6 +83,7 @@ function jettyView(
       row([text(words.places[fill.of](fill), type.strong, tone.ink)], { justify: "center" }),
       button(say.book(found.filter(Boolean).length, FISH.length), toggle, { size: "small" }),
       book &&
+        !("fish" in phase) &&
         column(
           found.map((name, i) =>
             row(
@@ -92,7 +94,7 @@ function jettyView(
               { justify: "between", gap: 12 },
             ),
           ),
-          { gap: 2, scroll: { maxHeight: height * 0.4 } },
+          { gap: 2, element: list, scroll: { maxHeight: height * 0.4 } },
         ),
     ],
     { gap: 6 },
@@ -119,6 +121,7 @@ function jettyView(
       align: "center",
       gap: 4,
     });
+  const sideways = width > height && height < 540;
   const swap =
     waiting &&
     column(
@@ -133,16 +136,23 @@ function jettyView(
         ),
         button(say.release, () => line.finish(false), { disabled: line.busy }),
       ],
-      { gap: 4 },
+      { gap: 4, element: list, scroll: { maxHeight: sideways ? height - 44 : height * 0.5 } },
     );
-  return column(
+  const layout = sideways && swap ? row : column;
+  return layout(
     [
       column(
         [
-          row([button(words.hud.back, line.leave), panel({ face: "strip", body: [board], pad: [10, 12, 10, 12] })], {
-            align: "start",
-            justify: "between",
-          }),
+          row(
+            [
+              button(words.hud.back, line.leave),
+              !waiting && panel({ face: "strip", body: [board], pad: [10, 12, 10, 12] }),
+            ],
+            {
+              align: "start",
+              justify: "between",
+            },
+          ),
 
           column(
             [
@@ -159,15 +169,19 @@ function jettyView(
             { align: "center", gap: 8 },
           ),
         ],
-        { gap: 8 },
+        { gap: 8, grow: sideways && swap ? 1 : undefined },
       ),
-      swap && row([panel({ face: "strip", body: [swap], pad: [10, 12, 10, 12] })], { justify: "center" }),
+      swap &&
+        row([panel({ face: "strip", body: [swap], pad: [10, 12, 10, 12] })], {
+          justify: "center",
+          grow: sideways ? 1 : undefined,
+        }),
     ],
     {
       justify: "between",
       width,
       height,
-      pad: [12, 12, 28, 12],
+      pad: [12, 12, sideways ? 12 : 28, 12],
       element: { tag: "section", attributes: { "data-fishing": phase.kind === "tug" ? phase.ring : phase.kind } },
     },
   );
