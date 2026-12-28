@@ -275,7 +275,53 @@ export const factWireTypes = [
     members: [
       { name: "far_bps", type: "core::integer::u16" },
       { name: "copy_bps", type: "core::integer::u16" },
+      { name: "joined_bps", type: "core::integer::u16" },
+      { name: "rooms", type: "core::integer::u8" },
+      { name: "growing", type: "core::array::Span::<core::integer::u8>" },
       { name: "likings", type: "core::array::Span::<world_native::buildings::PlaceLiking>" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::pets::PetKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "pet_id", type: "core::integer::u64" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::pets::Pet",
+    members: [
+      { name: "home_id", type: "core::integer::u64" },
+      { name: "kind", type: "core::integer::u8" },
+      { name: "looks", type: "core::integer::u64" },
+      { name: "born_at", type: "core::integer::u64" },
+      { name: "first_parent", type: "core::integer::u64" },
+      { name: "second_parent", type: "core::integer::u64" },
+      { name: "inner_col", type: "core::integer::u32" },
+      { name: "inner_row", type: "core::integer::u32" },
+      { name: "strength_bps", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::pets::PetsFreed",
+    members: [
+      { name: "kinds", type: "core::integer::u64" },
+      { name: "misses", type: "core::integer::u64" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::pets::PetRules",
+    members: [
+      { name: "chance_bps", type: "core::integer::u16" },
+      { name: "new_chance_bps", type: "core::integer::u16" },
+      { name: "new_by_win", type: "core::integer::u8" },
+      { name: "kind_bps", type: "core::integer::u16" },
+      { name: "family_bps", type: "core::integer::u16" },
+      { name: "kind_strengths_bps", type: "core::array::Span::<core::integer::u16>" },
     ],
   },
   {
@@ -1381,6 +1427,7 @@ const presetDerivedModels = new Set([
   "BoardRules",
   "NatureRules",
   "PlaceRules",
+  "PetRules",
   "ResearchPrice",
   "ResearchRules",
   "UpgradeLimits",
@@ -1412,6 +1459,8 @@ export function defineFactModels({ struct, model: declare }) {
       row.absence = { parent: "Structure", value: "zero", meaning: "Nothing has been built on this structure yet." };
     if (row.name === "BuildingFacing")
       row.absence = { parent: "Building", value: "zero", meaning: "This building faces south, as it was authored." };
+    if (row.name === "PetsFreed")
+      row.absence = { parent: "Structure", value: "zero", meaning: "This realm has freed no beast yet." };
     if (row.name === "HyperstructurePaid")
       row.absence = {
         parent: "Structure",
@@ -2087,6 +2136,9 @@ export function defineFactModels({ struct, model: declare }) {
     model("BoardRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::BoardRules")),
     model("NatureRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::NatureRules")),
     model("PlaceRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::PlaceRules")),
+    model("PetRules", "game", [struct("resources::ResourceKey")[0]], struct("pets::PetRules")),
+    model("Pet", "game", struct("pets::PetKey"), struct("pets::Pet")),
+    model("PetsFreed", "game", struct("resources::ResourceKey"), struct("pets::PetsFreed")),
     model("BuildingRule", "game", struct("buildings::BuildingRuleKey"), struct("buildings::BuildingRule")),
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
     model("BuildingFacing", "game", struct("buildings::BuildingKey"), struct("buildings::BuildingFacing")),
@@ -2258,6 +2310,11 @@ const behaviouralFacts = {
     fields: { category: "category", structure: "structure_id", paused: "paused" },
   },
   BuildingFacing: { domain: "production", fields: { facing: "facing" } },
+  Pet: {
+    domain: "production",
+    fields: { kind: "kind", home: "home_id", col: "inner_col", row: "inner_row", strength: "strength_bps" },
+  },
+  PetsFreed: { domain: "production", fields: { kinds: "kinds", misses: "misses" } },
   StructureBuildings: {
     domain: "production",
     fields: {
@@ -2332,6 +2389,7 @@ export const syncScopes = {
       "BoardRules",
       "NatureRules",
       "PlaceRules",
+      "PetRules",
       "ResearchPrice",
       "ResearchRules",
       "BuildingRule",
@@ -2409,6 +2467,8 @@ export const syncScopes = {
   TileOccupancy: { regions: [{ alt: "alt", x: "col", y: "row" }], entities: ["entity_id"] },
   Building: { realms: ["structure_id"] },
   BuildingFacing: { realms: ["structure_id"] },
+  Pet: { realms: ["home_id"] },
+  PetsFreed: { realms: ["entity_id"] },
   RealmKnowledge: { realms: ["structure_id"] },
   RealmResearch: { realms: ["structure_id"] },
   RealmCart: { realms: ["structure_id"] },

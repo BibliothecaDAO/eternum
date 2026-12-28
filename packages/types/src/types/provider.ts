@@ -12,6 +12,12 @@ export interface SetRealmSkinProps extends SystemSigner {
   family: number;
 }
 
+export interface HousePetProps extends SystemSigner {
+  entity_id: BigNumberish;
+  pet_id: BigNumberish;
+  pasture: { col: number; row: number } | null;
+}
+
 export interface SendResourcesMultipleProps extends SystemSigner {
   calls: {
     sender_entity_id: BigNumberish;

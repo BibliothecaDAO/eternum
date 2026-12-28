@@ -6,6 +6,7 @@ import {
   nativeOathConstants as oaths,
   nativeQuestConstants as questRules,
   nativeResearchConstants as research,
+  nativeRingConstants,
   nativeRuleConstants as rule,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
@@ -655,7 +656,6 @@ const beastFamilies = [
     bring: `${guardMark(false).bring} (or ${sharedWords.frontierTroopNames[TroopType.Knight].other} if ${sharedWords.layerNames[1]} boss is ranged)`,
     pays: `Wheat (${surfaceGuardPay})`,
     surface: beastOf("herd", 0).name,
-    veil: beastOf("herd", 1).name,
   },
   {
     name: beastOf("band", 0).name,
@@ -663,7 +663,6 @@ const beastFamilies = [
     ...guardMark(true),
     pays: `Oath pick (${n(CONTRACT.oathDrawCount)} Oaths)`,
     surface: beastOf("band", 0).name,
-    veil: beastOf("band", 1).name,
   },
   {
     name: beastOf("camp", 0).name,
@@ -671,7 +670,6 @@ const beastFamilies = [
     ...guardMark(false),
     pays: `Labor (${surfaceGuardPay})`,
     surface: beastOf("camp", 0).name,
-    veil: beastOf("camp", 1).name,
   },
   {
     name: "Rift",
@@ -679,16 +677,19 @@ const beastFamilies = [
     ...guardMark(true),
     pays: `Essence (${surfaceGuardPay})`,
     surface: beastOf("rift", 0).name,
-    veil: beastOf("rift", 1).name,
   },
 ] as const;
 
-const surfaceDarkBeast = (family: "herd" | "camp" | "rift") =>
-  siteBeastOf(family, 0, { gameHasDeep: true, inTheDark: true }).name;
+const surfaceBeast = (family: "herd" | "band" | "camp" | "rift", ring: number) =>
+  siteBeastOf(family, 0, { gameHasDeep: true, ring }).name;
+const surfaceRing = {
+  2: { camp: surfaceBeast("camp", 2) },
+  3: { camp: surfaceBeast("camp", 3), band: surfaceBeast("band", 3) },
+};
 const surfaceDark = {
-  herd: surfaceDarkBeast("herd"),
-  camp: surfaceDarkBeast("camp"),
-  rift: surfaceDarkBeast("rift"),
+  herd: surfaceBeast("herd", nativeRingConstants.DARK),
+  camp: surfaceBeast("camp", nativeRingConstants.DARK),
+  rift: surfaceBeast("rift", nativeRingConstants.DARK),
 };
 
 const spreads = new Set(frontierRings.layers.map(({ spreadPercent }) => spreadPercent));
@@ -799,6 +800,7 @@ export const FRONTIER = {
   beastFamiliesCount: n(beastFamilies.length),
   beastFamilies,
   surfaceDark,
+  surfaceRing,
   layers: {
     personalAnd: personalLayersAnd,
     personalOr: personalLayersOr,

@@ -1,4 +1,5 @@
 import { BuildingType } from "../../../packages/types/src/constants";
+import { PET_KINDS } from "../../../packages/types/src/words/nouns";
 import {
   nativeResearchConstants as research,
   nativeRuleConstants as rule,
@@ -85,6 +86,9 @@ const PLACE_NEIGHBOURS = { castle: research.CASTLE_NEIGHBOUR, edge: research.EDG
 const placeRules = {
   farBps: seasonOneDesign.buildings.placeRules.farPercent * 100,
   copyBps: seasonOneDesign.buildings.placeRules.copyPercent * 100,
+  joinedBps: seasonOneDesign.buildings.placeRules.joinedPercent * 100,
+  rooms: seasonOneDesign.buildings.placeRules.roomsPerTile,
+  growing: seasonOneDesign.buildings.placeRules.growing,
   likings: Object.entries(seasonOneDesign.buildings.placeRules.likings).flatMap(
     ([place, { likes, dislikes, stepPercent }]) => {
       const rowsOf = (neighbours: typeof likes, liked: boolean) =>
@@ -97,6 +101,16 @@ const placeRules = {
       return [...rowsOf(likes, true), ...rowsOf(dislikes, false)];
     },
   ),
+};
+
+const { pets } = seasonOneDesign;
+const petRules = {
+  chanceBps: pets.chancePercent * 100,
+  newChanceBps: pets.newKindChancePercent * 100,
+  newByWin: pets.newKindByWin,
+  kindBps: pets.percentPerKindFreed * 100,
+  familyBps: pets.percentPerFamilyFreed * 100,
+  kindStrengthsBps: PET_KINDS.map(({ model }) => pets.strengthPercent[model] * 100),
 };
 
 export const frontierPreset = {
@@ -128,6 +142,7 @@ export const frontierPreset = {
       "DestroyBuilding",
       "LevelUp",
       "Research",
+      "HousePet",
       "ChooseOath",
       "RerollOath",
       "BuyItem",
@@ -158,6 +173,7 @@ export const frontierPreset = {
   researchRules,
   natureGains,
   placeRules,
+  petRules,
   labor: { amount: 1000, campaignEssence: 0, goldenAmount: 1000, goldenEssence: 0 },
   // Daily chest prices cannot exceed 50 LORDS per share.
   chests: {

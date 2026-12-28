@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "e2570a7dfe3fac253dd026db514eb897f9a488c12dfa275455dc2050a41dec45";
+export const nativeFactSchemaIdentity = "ac2a6d7dec4a57f86550210eba49179d1af8ea102a1c02d51fc2753195469d75";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -129,7 +129,10 @@ export const nativeIdentifiers = {
     "MEADOW": 50,
     "ORCHARD": 51,
     "GROVE": 52,
-    "PASTURE": 53
+    "PASTURE": 53,
+    "TAVERN": 54,
+    "CASTLE_NEIGHBOUR": 100,
+    "EDGE_NEIGHBOUR": 101
   },
   "fragment": {
     "SEASON_ITEM_MASK": 24
@@ -137,6 +140,31 @@ export const nativeIdentifiers = {
   "family": {
     "FRONTIER": 1,
     "BLITZ": 2
+  },
+  "structure": {
+    "GROWING_PLACES": [
+      48,
+      53,
+      54
+    ],
+    "PET_STRENGTHS": [
+      500,
+      700,
+      900,
+      500,
+      900,
+      500,
+      500,
+      500,
+      900,
+      500,
+      700,
+      700,
+      700,
+      700,
+      500,
+      700
+    ]
   },
   "realmSkin": {
     "DEFAULT_REALM_SKIN": 0,
@@ -240,7 +268,8 @@ export const nativeStoryVariants = [
   "SpireDiscovered",
   "SiteUsed",
   "RelicCollected",
-  "GiftSealBought"
+  "GiftSealBought",
+  "PetFreed"
 ] as const;
 export type NativeStoryVariant = (typeof nativeStoryVariants)[number];
 export interface NativeRows {
@@ -358,8 +387,13 @@ export interface NativeRows {
   ResearchRules: { readonly game_id: number; readonly first_essence: readonly (bigint)[]; readonly doctrine_step_bps: number; readonly homecoming_step_bps: number; readonly rows: readonly ({ readonly row: number; readonly opens_at: number; readonly last_level: number; readonly ladder: boolean })[] };
   BoardRules: { readonly game_id: number; readonly demolition_refund_bps: number; readonly workshop_rate: bigint; readonly output_step_bps: number; readonly storage_step_bps: number; readonly ration_step: bigint; readonly troop_store_deploys: number; readonly settlement_resource_cap: number; readonly city_resource_cap: number; readonly kingdom_resource_cap: number; readonly empire_resource_cap: number };
   NatureRules: { readonly game_id: number; readonly gains: readonly ({ readonly place: number; readonly building: number; readonly gain_bps: number })[] };
+  PlaceRules: { readonly game_id: number; readonly far_bps: number; readonly copy_bps: number; readonly joined_bps: number; readonly rooms: number; readonly growing: readonly (number)[]; readonly likings: readonly ({ readonly place: number; readonly neighbour: number; readonly liked: boolean; readonly step_bps: number })[] };
+  PetRules: { readonly game_id: number; readonly chance_bps: number; readonly new_chance_bps: number; readonly new_by_win: number; readonly kind_bps: number; readonly family_bps: number; readonly kind_strengths_bps: readonly (number)[] };
+  Pet: { readonly game_id: number; readonly pet_id: bigint; readonly home_id: bigint; readonly kind: number; readonly looks: bigint; readonly born_at: bigint; readonly first_parent: bigint; readonly second_parent: bigint; readonly inner_col: number; readonly inner_row: number; readonly strength_bps: number };
+  PetsFreed: { readonly game_id: number; readonly entity_id: bigint; readonly kinds: bigint; readonly misses: bigint };
   BuildingRule: { readonly game_id: number; readonly category: number; readonly population_cost: number; readonly capacity_grant: number; readonly simple_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[]; readonly complex_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly category: number; readonly paused: boolean; readonly labor_paid: bigint };
+  BuildingFacing: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly facing: number };
   StructureBuildings: { readonly game_id: number; readonly entity_id: bigint; readonly packed_counts_1: bigint; readonly packed_counts_2: bigint; readonly packed_counts_3: bigint; readonly population: { readonly current: number; readonly max: number } };
   StructureBuildingsMore: { readonly game_id: number; readonly entity_id: bigint; readonly packed_counts_4: bigint };
   EntityName: { readonly game_id: number; readonly entity_id: bigint; readonly name: bigint };
@@ -491,8 +525,13 @@ export interface NativeKeys {
   ResearchRules: { readonly game_id: number };
   BoardRules: { readonly game_id: number };
   NatureRules: { readonly game_id: number };
+  PlaceRules: { readonly game_id: number };
+  PetRules: { readonly game_id: number };
+  Pet: { readonly game_id: number; readonly pet_id: bigint };
+  PetsFreed: { readonly game_id: number; readonly entity_id: bigint };
   BuildingRule: { readonly game_id: number; readonly category: number };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
+  BuildingFacing: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
   StructureBuildings: { readonly game_id: number; readonly entity_id: bigint };
   StructureBuildingsMore: { readonly game_id: number; readonly entity_id: bigint };
   EntityName: { readonly game_id: number; readonly entity_id: bigint };
@@ -2690,6 +2729,89 @@ export const nativeFactModels = {
       ]
     }
   },
+  "PlaceRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "far_bps": "u16",
+      "copy_bps": "u16",
+      "joined_bps": "u16",
+      "rooms": "u8",
+      "growing": [
+        "u8"
+      ],
+      "likings": [
+        {
+          "place": "u8",
+          "neighbour": "u8",
+          "liked": "boolean",
+          "step_bps": "u16"
+        }
+      ]
+    }
+  },
+  "PetRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "chance_bps": "u16",
+      "new_chance_bps": "u16",
+      "new_by_win": "u8",
+      "kind_bps": "u16",
+      "family_bps": "u16",
+      "kind_strengths_bps": [
+        "u16"
+      ]
+    }
+  },
+  "Pet": {
+    "keys": [
+      "game_id",
+      "pet_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "pet_id": "u64",
+      "home_id": "u64",
+      "kind": "u8",
+      "looks": "u64",
+      "born_at": "u64",
+      "first_parent": "u64",
+      "second_parent": "u64",
+      "inner_col": "u32",
+      "inner_row": "u32",
+      "strength_bps": "u16"
+    }
+  },
+  "PetsFreed": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "kinds": "u64",
+      "misses": "u64"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This realm has freed no beast yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
   "BuildingRule": {
     "keys": [
       "game_id",
@@ -2731,6 +2853,33 @@ export const nativeFactModels = {
       "category": "u8",
       "paused": "boolean",
       "labor_paid": "u128"
+    }
+  },
+  "BuildingFacing": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "inner_col",
+      "inner_row"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "inner_col": "u32",
+      "inner_row": "u32",
+      "facing": "u8"
+    },
+    "absence": {
+      "parent": "Building",
+      "value": "zero",
+      "meaning": "This building faces south, as it was authored.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "structure_id": "structure_id",
+        "inner_col": "inner_col",
+        "inner_row": "inner_row"
+      }
     }
   },
   "StructureBuildings": {
@@ -3132,6 +3281,8 @@ export const nativeSyncScopes = {
   "ProductionRecipe": "shared",
   "BoardRules": "shared",
   "NatureRules": "shared",
+  "PlaceRules": "shared",
+  "PetRules": "shared",
   "ResearchPrice": "shared",
   "ResearchRules": "shared",
   "BuildingRule": "shared",
@@ -3347,6 +3498,21 @@ export const nativeSyncScopes = {
   "Building": {
     "realms": [
       "structure_id"
+    ]
+  },
+  "BuildingFacing": {
+    "realms": [
+      "structure_id"
+    ]
+  },
+  "Pet": {
+    "realms": [
+      "home_id"
+    ]
+  },
+  "PetsFreed": {
+    "realms": [
+      "entity_id"
     ]
   },
   "RealmKnowledge": {

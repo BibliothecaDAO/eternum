@@ -581,6 +581,24 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
+  public async house_pet(props: SystemProps.HousePetProps) {
+    return this.submitCommand(
+      props.signer,
+      {
+        kind: "HousePet",
+        value: {
+          structure_id: props.entity_id,
+          pet_id: props.pet_id,
+          pasture:
+            props.pasture === null
+              ? { kind: "None", value: undefined }
+              : { kind: "Some", value: { alt: false, x: props.pasture.col, y: props.pasture.row } },
+        },
+      },
+      TransactionType.HOUSE_PET,
+    );
+  }
+
   public async create_building(props: SystemProps.CreateBuildingProps): Promise<GetTransactionReceiptResponse> {
     return this.submitCommand(
       props.signer,

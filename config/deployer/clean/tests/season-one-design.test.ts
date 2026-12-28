@@ -10,6 +10,7 @@ import {
   nativeStructureConstants as structures,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { BuildingType, RealmLevels, RESOURCE_PRECISION, ResourcesIds } from "../../../../packages/types/src/constants";
+import { beastOfPetKind } from "../../../../packages/types/src/words/nouns";
 import { seasonOneDesign } from "../../../source/frontier/season-one-design";
 import { FRONTIER_S1_PRESET_ID } from "../../../source/common/native-preset-modes";
 import { gameClockScale } from "../../../source/common/season-clock";
@@ -82,7 +83,7 @@ const natureGainPercent = () => {
   return gains as Design["buildings"]["natureGainPercent"];
 };
 const placeRules = () => {
-  const { far_bps, copy_bps, likings } = definition.structures.place_rules.Some;
+  const { far_bps, copy_bps, joined_bps, rooms, growing, likings } = definition.structures.place_rules.Some;
   const neighbourOf = (id: number) =>
     id === research.CASTLE_NEIGHBOUR ? "castle" : id === research.EDGE_NEIGHBOUR ? "edge" : id;
   const likingOf = (place: number) => {
@@ -97,6 +98,22 @@ const placeRules = () => {
     ) as Design["buildings"]["placeRules"]["likings"],
     farPercent: percent(far_bps),
     copyPercent: percent(copy_bps),
+    joinedPercent: percent(joined_bps),
+    roomsPerTile: rooms,
+    growing,
+  };
+};
+const generatedPets = () => {
+  const pets = definition.structures.pet_rules.Some;
+  return {
+    chancePercent: percent(pets.chance_bps),
+    newKindChancePercent: percent(pets.new_chance_bps),
+    newKindByWin: pets.new_by_win,
+    percentPerKindFreed: percent(pets.kind_bps),
+    percentPerFamilyFreed: percent(pets.family_bps),
+    strengthPercent: Object.fromEntries(
+      pets.kind_strengths_bps.map((strength, index) => [beastOfPetKind(index + 1).model, percent(strength)]),
+    ) as Design["pets"]["strengthPercent"],
   };
 };
 const hasPopulation = () =>
@@ -153,6 +170,7 @@ function generatedSeasonOne(): Design {
       natureGainPercent: natureGainPercent(),
       placeRules: placeRules(),
     },
+    pets: generatedPets(),
     ratesPerHour: {
       farmWheat: realmRatePerHour(ResourcesIds.Wheat),
       workshopLabor: perHour(board.workshop_rate),

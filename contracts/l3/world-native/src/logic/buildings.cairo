@@ -134,7 +134,7 @@ pub fn board() -> crate::buildings::BoardRules {
 
 #[starknet::component]
 pub mod BuildingState {
-    use starknet::storage::StorageMapWriteAccess;
+    use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
     use crate::buildings::{
         Building, BuildingFacing, BuildingKey, BuildingRule, BuildingRuleKey, StructureBuildings,
         StructureBuildingsMore, change_building_count,

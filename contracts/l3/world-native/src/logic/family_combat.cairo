@@ -100,12 +100,13 @@ pub fn drain(ref troops: Troops, stamina: u64) {
 #[inline(always)]
 pub fn capture(
     explorer_key: ExplorerKey,
-    _explorer: ExplorerTroops,
+    explorer: ExplorerTroops,
     key: ResourceKey,
     _target: Structure,
     clean: bool,
     context: ExecutionContext,
 ) {
+    let beast = crate::logic::construction::pets::beast_at(key);
     crate::relics::ICaptureRewardsDispatcherTrait::grant_capture_rewards(
         crate::relics::ICaptureRewardsLibraryDispatcher {
             class_hash: crate::logic::release::class_of(key.game_id, crate::slots::RELICS),
@@ -113,6 +114,25 @@ pub fn capture(
         key,
         explorer_key.explorer_id,
         clean,
+        crate::commands::action_context(context),
+    );
+    free_beast(beast, key, explorer_key.explorer_id, explorer.owner, context);
+}
+
+fn free_beast(
+    beast: Option<crate::pets::Beast>, site: ResourceKey, explorer_id: u64, home_id: u64, context: ExecutionContext,
+) {
+    let Some(beast) = beast else {
+        return;
+    };
+    crate::pets::IPetsDispatcherTrait::free_beast(
+        crate::pets::IPetsLibraryDispatcher {
+            class_hash: crate::logic::release::class_of(site.game_id, crate::slots::CONSTRUCTION),
+        },
+        site,
+        explorer_id,
+        home_id,
+        beast,
         crate::commands::action_context(context),
     );
 }
@@ -126,6 +146,7 @@ pub fn clear_with_the_last_army(
     } else {
         0
     };
+    let beast = crate::logic::construction::pets::beast_at(key);
     crate::expeditions::ISiteRewardsDispatcherTrait::pay_expedition_site(
         crate::expeditions::ISiteRewardsLibraryDispatcher {
             class_hash: crate::logic::release::class_of(key.game_id, crate::slots::RESOURCES),
@@ -136,6 +157,9 @@ pub fn clear_with_the_last_army(
         false,
         crate::commands::action_context(context),
     );
+    if home != 0 {
+        free_beast(beast, key, explorer_key.explorer_id, home, context);
+    }
 }
 
 pub fn record_guard_exchange(fight: GuardFight, army_after: u128, guard_after: u128) {

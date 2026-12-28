@@ -190,6 +190,19 @@ const BASILISK = {
   model: "basilisk",
 } as const satisfies DeepBeastRow;
 
+export const PET_KINDS = [...Object.values(BEASTS), BASILISK] as const;
+export type PetModel = (typeof PET_KINDS)[number]["model"];
+export const beastOfPetKind = (kind: number) => {
+  const beast = PET_KINDS[kind - 1];
+  if (!beast) throw new Error(`No pet of kind ${kind}`);
+  return beast;
+};
+export const petKindOf = ({ model }: BeastLook): number => {
+  const index = PET_KINDS.findIndex((beast) => beast.model === model);
+  if (index < 0) throw new Error(`The beast ${model} hides no pet`);
+  return index + 1;
+};
+
 export const DEEP_SHADOW = {
   name: sharedWords.structureNames[StructureType.DeepShadow].one,
   model: "lich",
@@ -211,11 +224,19 @@ export const DEEPLESS_FOURTH_LAYER_BEASTS = {
   ruin: { ...BEASTS.hydra, family: "ruin", layer: 3 },
 } as const satisfies Record<BeastFamily, BeastRow>;
 
-const SURFACE_DARK_BEASTS = {
-  herd: { ...BEASTS.tarrasque, layer: 0 },
-  camp: { ...BEASTS.ettin, layer: 0 },
-  rift: { ...BEASTS.banshee, family: "rift", layer: 0 },
-} as const satisfies Partial<Record<BeastFamily, BeastRow>>;
+const SURFACE_RING_BEASTS: Partial<Record<number, Partial<Record<BeastFamily, BeastRow>>>> = {
+  2: { camp: { ...BEASTS.golem, layer: 0 } },
+  3: {
+    band: { ...BEASTS.lich, layer: 0 },
+    camp: { ...BEASTS.minotaur, family: "camp", layer: 0 },
+  },
+  4: {
+    herd: { ...BEASTS.tarrasque, layer: 0 },
+    band: { ...BEASTS.lich, layer: 0 },
+    camp: { ...BEASTS.ettin, layer: 0 },
+    rift: { ...BEASTS.banshee, family: "rift", layer: 0 },
+  },
+};
 
 export const beastModel = (beast: BeastLook): BeastModel => beast.model;
 
@@ -228,7 +249,7 @@ const NAMED_BEASTS: readonly DeepBeastRow[] = [
 export const BEAST_ROWS: readonly BeastLook[] = [
   ...NAMED_BEASTS,
   ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
-  ...Object.values(SURFACE_DARK_BEASTS),
+  ...Object.values(SURFACE_RING_BEASTS).flatMap((beasts) => Object.values(beasts ?? {})),
   DEEP_SHADOW,
 ];
 
@@ -243,11 +264,10 @@ export const beastOf = (family: BeastFamily, layer: number): BeastRow => {
 export const siteBeastOf = (
   family: BeastFamily,
   depth: number,
-  { gameHasDeep, inTheDark }: { gameHasDeep: boolean; inTheDark: boolean },
+  { gameHasDeep, ring }: { gameHasDeep: boolean; ring: number },
 ): BeastRow => {
   if (!gameHasDeep && depth === DEEPLESS_FOURTH_LAYER) return DEEPLESS_FOURTH_LAYER_BEASTS[family];
-  const darkBeasts: Partial<Record<BeastFamily, BeastRow>> = SURFACE_DARK_BEASTS;
-  return (inTheDark && depth === 0 && darkBeasts[family]) || beastOf(family, depth);
+  return (depth === 0 && SURFACE_RING_BEASTS[ring]?.[family]) || beastOf(family, depth);
 };
 
 export const beastsOfFamily = (family: BeastFamily): BeastRow[] =>

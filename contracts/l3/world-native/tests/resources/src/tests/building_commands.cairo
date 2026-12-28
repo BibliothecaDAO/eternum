@@ -1,4 +1,5 @@
 use snforge_std::{EventSpyTrait, EventsFilterTrait};
+use starknet::storage::StorageMapWriteAccess;
 pub use world_test_support::tests::building_commands::*;
 use super::play_fixture::FIXTURE_START;
 fn stepped(rate: u64, steps: u64) -> u64 {
@@ -71,7 +72,10 @@ fn building_placement_rejects_invalid_paths_categories_and_occupied_tiles() {
             deployment,
             Command::CreateBuilding(
                 CreateBuilding {
-                    structure_id: home.entity_id, directions, category: crate::research::FARM, use_simple: true,
+                    structure_id: home.entity_id,
+                    directions,
+                    category: crate::research::FARM,
+                    use_simple: true,
                     facing: 0,
                 },
             ),
@@ -499,7 +503,9 @@ fn an_orchard_that_stands_keeps_its_plot_helps_nothing_and_can_be_destroyed() {
         },
     );
     build_paid(d, home, crate::research::FARM, 1);
-    assert_eq!(rate(d, home, crate::resources::WHEAT), crate::logic::resources::rule(crate::resources::WHEAT).realm_rate);
+    assert_eq!(
+        rate(d, home, crate::resources::WHEAT), crate::logic::resources::rule(crate::resources::WHEAT).realm_rate,
+    );
     assert_terminal_rejection(d, build_toward(home, crate::research::POND, 0), FIXTURE_START + 40);
     let labor = balance(d, home, crate::resources::LABOR);
     assert!(execute(d, Command::DestroyBuilding(change(home)), FIXTURE_START + 40));

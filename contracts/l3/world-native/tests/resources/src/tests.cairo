@@ -5,6 +5,7 @@ mod building_commands;
 mod doctrine;
 mod mines;
 mod nature_places;
+mod pets;
 mod production;
 mod resource_commands;
 mod resources;

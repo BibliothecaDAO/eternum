@@ -13,6 +13,7 @@ const { structures, resources } = seasonOneReleaseDefinition();
 const board = structures.board.unwrap() as { workshop_rate: bigint; output_step_bps: number };
 const gains = structures.nature_rules.unwrap()!.gains;
 const reach = structures.place_rules.unwrap()!;
+const pets = structures.pet_rules.unwrap()!;
 const producers = [...new Set(gains.map(({ building }) => building))];
 type Around = { near: number[]; far: number[] };
 const spots: [number[], number[]][] = [
@@ -27,6 +28,9 @@ const spots: [number[], number[]][] = [
   ],
 ];
 const levels = [0, 3, 12];
+const collectionOf = (kinds: number): number =>
+  kinds * pets.kind_bps + Math.min(5, Math.floor(kinds / 3)) * pets.family_bps;
+const collections = [0, 16].map(collectionOf);
 
 const baseRate = (building: BuildingType): bigint =>
   building === BuildingType.ResourceLabor
@@ -49,11 +53,11 @@ const gainOfPlaces = ({ near, far }: Around): number => {
   return gain;
 };
 
-const output = (building: BuildingType, level: number, places: Around[]): bigint => {
+const output = (building: BuildingType, level: number, collection: number, places: Around[]): bigint => {
   const base = baseRate(building);
   return places.reduce(
     (rate, around) => rate + share(base, gainOfPlaces(around)),
-    base + share(base, level * board.output_step_bps),
+    base + share(base, level * board.output_step_bps) + share(base, collection),
   );
 };
 
@@ -70,13 +74,16 @@ const cases = producers.flatMap((building) => {
     helping.map((place) => placesOf(place, building, [200], [0, 400])),
   ];
   return levels.flatMap((level) =>
-    surroundings.map((places) => [
-      building,
-      level,
-      places.length,
-      ...places.flatMap(({ near, far }) => [near.length, ...near, far.length, ...far]),
-      output(building, level, places),
-    ]),
+    collections.flatMap((collection) =>
+      surroundings.map((places) => [
+        building,
+        level,
+        collection,
+        places.length,
+        ...places.flatMap(({ near, far }) => [near.length, ...near, far.length, ...far]),
+        output(building, level, collection, places),
+      ]),
+    ),
   );
 });
 writeFileSync(
@@ -84,7 +91,7 @@ writeFileSync(
   [cases.length, ...cases.flat()].join("\n") + "\n",
 );
 
-type BoardPlot = HexPosition & { category: number };
+type BoardPlot = HexPosition & { category: number; fill: number };
 
 const CASTLE: HexPosition = { col: BUILDINGS_CENTER[0]!, row: BUILDINGS_CENTER[1]! };
 const plotsWithin = (radius: number): HexPosition[] => {
@@ -114,51 +121,74 @@ const spotOf = (board: BoardPlot[], level: number, plot: BoardPlot): number => {
     steps.reduce((sum, step) => sum + step, 0),
   );
 };
-const boardRate = (board: BoardPlot[], level: number, plot: BoardPlot): bigint => {
+const joinedTo = (board: BoardPlot[], plot: BoardPlot): BoardPlot[] => {
+  const joined = [plot];
+  for (const from of joined)
+    joined.push(
+      ...board.filter(
+        (other) => other.category === plot.category && getHexDistance(from, other) === 1 && !joined.includes(other),
+      ),
+    );
+  return joined;
+};
+const grownOf = (board: BoardPlot[], plot: BoardPlot): number => {
+  if (!reach.growing.includes(plot.category)) return 0;
+  const joined = joinedTo(board, plot);
+  const fill = joined.reduce((sum, tile) => sum + tile.fill, 0);
+  return Math.floor(fill / joined.length) + (joined.length - 1) * reach.joined_bps;
+};
+const boardRate = (board: BoardPlot[], level: number, kinds: number, plot: BoardPlot): bigint => {
   if (!producers.includes(plot.category)) return 0n;
   const helping = gains.filter((gain) => gain.building === plot.category).map(({ place }) => place);
   return output(
     plot.category,
     0,
+    collectionOf(kinds),
     helping.map((place) => {
       const spotsAt = (steps: number) =>
         board
           .filter((other) => other.category === place && getHexDistance(other, plot) === steps)
-          .map((other) => spotOf(board, level, other));
+          .map((other) => spotOf(board, level, other) + grownOf(board, other));
       return placesOf(place, plot.category, spotsAt(1), spotsAt(2));
     }),
   );
 };
 
-const raised = [
-  ...producers,
-  ...new Set([...gains, ...reach.likings].map(({ place }) => place)),
-  BuildingType.WheatStore,
-];
+const places = [...new Set([...gains, ...reach.likings].map(({ place }) => place))];
+const raised = [...producers, ...places, BuildingType.WheatStore];
 const rollingBoard = (level: number, seed: number): BoardPlot[] => {
   let roll = seed;
   return plotsWithin(level + 1).flatMap((plot) => {
     roll = (roll * 48_271) % 2_147_483_647;
     const category = raised[roll % (raised.length + 2)];
-    return category === undefined ? [] : [{ ...plot, category }];
+    if (category === undefined) return [];
+    const housed = category === BuildingType.Pasture ? roll % (reach.rooms + 1) : 0;
+    return [{ ...plot, category, fill: housed * pets.kind_strengths_bps[0]! }];
   });
 };
 const boards = [0, 1, 2, 3].flatMap((level) =>
-  [11, 23, 47].map((seed) => ({ level, board: rollingBoard(level, seed) })),
+  [11, 23, 47].map((seed, index) => ({
+    level,
+    kinds: [0, 4, 16][index]!,
+    board: rollingBoard(level, seed),
+  })),
 );
 writeFileSync(
   new URL("../tests/fixtures/place-boards.txt", import.meta.url),
   [
     boards.length,
-    ...boards.flatMap(({ level, board }) => [
+    ...boards.flatMap(({ level, kinds, board }) => [
       level,
+      kinds,
       board.length,
       ...board.flatMap((plot) => [
         plot.category,
         plot.col,
         plot.row,
         spotOf(board, level, plot),
-        boardRate(board, level, plot),
+        plot.fill,
+        places.includes(plot.category) ? grownOf(board, plot) : 0,
+        boardRate(board, level, kinds, plot),
       ]),
     ]),
   ].join("\n") + "\n",

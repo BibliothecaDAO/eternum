@@ -1,4 +1,5 @@
 import { BuildingType, RealmLevels } from "../../../packages/types/src/constants";
+import type { PetModel } from "../../../packages/types/src/words/nouns";
 
 const { Settlement, City, Kingdom, Empire } = RealmLevels;
 const opensAt = {
@@ -111,6 +112,28 @@ const placeRules = {
   likings,
   farPercent: 50,
   copyPercent: 50,
+  joinedPercent: 2,
+  roomsPerTile: 4,
+  growing: [BuildingType.Pond, BuildingType.Pasture, BuildingType.Tavern],
+};
+
+const petStrengthPercent: Record<PetModel, number> = {
+  cyclops: 5,
+  troll: 5,
+  wraith: 5,
+  golem: 5,
+  "dark-fey": 5,
+  lich: 5,
+  minotaur: 5,
+  hydra: 7,
+  wyvern: 7,
+  ammit: 7,
+  kappa: 7,
+  kitsune: 7,
+  basilisk: 7,
+  tarrasque: 9,
+  ettin: 9,
+  banshee: 9,
 };
 
 export const seasonOneDesign = {
@@ -137,6 +160,14 @@ export const seasonOneDesign = {
     demolitionRefundPercent: 50,
     natureGainPercent,
     placeRules,
+  },
+  pets: {
+    chancePercent: 10,
+    newKindChancePercent: 25,
+    newKindByWin: 4,
+    percentPerKindFreed: 1,
+    percentPerFamilyFreed: 2,
+    strengthPercent: petStrengthPercent,
   },
   ratesPerHour: {
     farmWheat: 240,

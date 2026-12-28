@@ -231,8 +231,7 @@ fn a_level_up_fills_crown_with_the_castle_reached() {
 fn place(d: Deployment, home: ResourceKey, category: u8, path: Span<u8>) {
     grant(d, home, crate::resources::LABOR, whole(80000));
     let command = crate::buildings::CreateBuilding {
-        structure_id: home.entity_id, directions: path, category, use_simple: true,
-        facing: 0,
+        structure_id: home.entity_id, directions: path, category, use_simple: true, facing: 0,
     };
     applied(d, home.game_id, Command::CreateBuilding(command), FIXTURE_START);
 }

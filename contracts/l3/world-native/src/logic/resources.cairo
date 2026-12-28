@@ -278,11 +278,13 @@ pub mod ResourceState {
             let (previous, mut resource) = self.load_settled(key, resource_type, unit_weight, now);
             resource.production.building_count = buildings;
             resource.production.production_rate = rate;
-            resource.production.output_amount_left = if buildings == 0 {
-                0
-            } else {
-                crate::resources::UNLIMITED_OUTPUT
-            };
+            resource
+                .production
+                .output_amount_left = if buildings == 0 {
+                    0
+                } else {
+                    crate::resources::UNLIMITED_OUTPUT
+                };
             self.commit_resource(key, resource_type, previous, resource);
         }
         fn start_buildings(

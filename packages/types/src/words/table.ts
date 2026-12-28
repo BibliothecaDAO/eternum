@@ -277,6 +277,8 @@ const REVERT_WORDS = {
   noBlitzSeason: "No Blitz season is open.",
   campNotYours: "Only the camp's holder can settle it.",
   notOneAccount: "Ask for one account's rating.",
+  pastureFull: "This Pasture is full. Pick another, or move a pet out first.",
+  noPasture: "No Pasture stands there. Pick a Pasture.",
 } as const;
 
 const MINE_NAMES = {
@@ -400,6 +402,7 @@ const en = {
   aspectOf: (faction: string) => `Aspect of ${faction}`,
   tier: TIER_WORDS,
   shrineUsedLine: SHRINE_USED_LINE,
+  petFreedLine: (beast: string) => `${beast} freed from the Mist`,
   shrineUsed: SHRINE_USED,
   wellUsedLine,
   points: POINTS,

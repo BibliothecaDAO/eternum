@@ -5,7 +5,7 @@ pub const QUEST_RENOWN_PERCENT: u8 = 1;
 
 pub const RENOWN_QUEST_LIMIT: u16 = 50;
 
-pub const GARDEN_PLACE_KINDS: u8 = 3;
+pub const GARDEN_PLACE_KINDS: u8 = 2;
 
 pub const TACTICIAN_FOE_PERCENT: u8 = 50;
 

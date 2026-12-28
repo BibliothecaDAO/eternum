@@ -89,6 +89,10 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     return await provider.set_realm_skin(props);
   };
 
+  const house_pet = async (props: SystemProps.HousePetProps): Promise<GetTransactionReceiptResponse> => {
+    return await provider.house_pet(props);
+  };
+
   const create_building = async (props: SystemProps.CreateBuildingProps): Promise<GetTransactionReceiptResponse> => {
     return await provider.create_building(props);
   };
@@ -201,6 +205,7 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     send_resources_multiple: withAuth(send_resources_multiple),
     arrivals_offload: withAuth(arrivals_offload),
     set_realm_skin: withAuth(set_realm_skin),
+    house_pet: withAuth(house_pet),
     upgrade_realm: withAuth(upgrade_realm),
     provision_realm: withAuth(provision_realm),
     destroy_building: withAuth(destroy_building),

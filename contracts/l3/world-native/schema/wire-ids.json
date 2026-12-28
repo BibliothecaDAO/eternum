@@ -462,6 +462,12 @@
       "name": "SpendGlory",
       "retired": true,
       "family": "frontier"
+    },
+    {
+      "id": 90,
+      "name": "HousePet",
+      "retired": false,
+      "family": "frontier"
     }
   ],
   "stories": [
@@ -658,6 +664,11 @@
     {
       "id": 38,
       "name": "GiftSealBought",
+      "retired": false
+    },
+    {
+      "id": 39,
+      "name": "PetFreed",
       "retired": false
     }
   ]

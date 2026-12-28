@@ -10,6 +10,8 @@ export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
   "The Deep is catching up, try again in a moment": REVERT.deepSettling,
   "the Deep Shadow still stands": REVERT.deepClosed,
   "no refill left today": REVERT.refillsSpent,
+  "this pasture is full": REVERT.pastureFull,
+  "no pasture stands here": REVERT.noPasture,
   "oath already held": REVERT.oathHeld,
   "outside expedition region": REVERT.mapEdge,
   "edge of the map": REVERT.mapEdge,

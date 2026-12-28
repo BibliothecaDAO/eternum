@@ -187,9 +187,11 @@ pub struct PlaceLiking {
     pub step_bps: u16,
 }
 #[derive(Copy, Drop, Serde)]
-pub struct PlaceReach {
+pub struct PlaceNumbers {
     pub far_bps: u16,
     pub copy_bps: u16,
+    pub joined_bps: u16,
+    pub rooms: u8,
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
 pub struct BoardRules {

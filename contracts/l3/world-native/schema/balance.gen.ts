@@ -96,7 +96,7 @@ export const nativeAchievementConstants = {
   "WARLORD": 22,
   "QUEST_RENOWN_PERCENT": 1,
   "RENOWN_QUEST_LIMIT": 50,
-  "GARDEN_PLACE_KINDS": 3,
+  "GARDEN_PLACE_KINDS": 2,
   "TACTICIAN_FOE_PERCENT": 50,
   "TACTICIAN_LOSS_PERCENT": 15,
   "RAIDER_HELD_TICKS_MIN": 60,
@@ -376,6 +376,29 @@ export const nativeStructureConstants = {
     4,
     3,
     1
+  ],
+  "GROWING_PLACES": [
+    48,
+    53,
+    54
+  ],
+  "PET_STRENGTHS": [
+    500,
+    700,
+    900,
+    500,
+    900,
+    500,
+    500,
+    500,
+    900,
+    500,
+    700,
+    700,
+    700,
+    700,
+    500,
+    700
   ]
 } as const;
 export const nativeRealmSkinConstants = {
@@ -456,6 +479,7 @@ export const nativeBlitzBuildingConstants = {
     0,
     0,
     0,
+    0,
     0
   ],
   "CASTLE_FOR": [
@@ -495,6 +519,7 @@ export const nativeBlitzBuildingConstants = {
     0,
     1,
     2,
+    0,
     0,
     0,
     0,
@@ -798,4 +823,4 @@ export const nativeOffers = {
     "archerSkin": false
   }
 } as const;
-export const nativeBalanceIdentity = "e00bdb43b279f4e4fda63a71e8879020ba19c7436e59bc00a779b770091fe061";
+export const nativeBalanceIdentity = "41958a441f2a3c739c0f7994362e5293e4b21c4a3cd4407031a8e4da332608c6";

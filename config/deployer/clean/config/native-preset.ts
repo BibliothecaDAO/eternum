@@ -193,12 +193,26 @@ function buildPlaceRules(rules: NonNullable<ReturnType<typeof nativePresetForId>
   return {
     far_bps: rules.farBps,
     copy_bps: rules.copyBps,
+    joined_bps: rules.joinedBps,
+    rooms: rules.rooms,
+    growing: [...rules.growing],
     likings: rules.likings.map(({ place, neighbour, liked, stepBps }) => ({
       place,
       neighbour,
       liked,
       step_bps: stepBps,
     })),
+  };
+}
+
+function buildPetRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["petRules"]>) {
+  return {
+    chance_bps: rules.chanceBps,
+    new_chance_bps: rules.newChanceBps,
+    new_by_win: rules.newByWin,
+    kind_bps: rules.kindBps,
+    family_bps: rules.familyBps,
+    kind_strengths_bps: [...rules.kindStrengthsBps],
   };
 }
 
@@ -232,6 +246,10 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
     place_rules: new CairoOption<ReturnType<typeof buildPlaceRules>>(
       preset.placeRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
       preset.placeRules === null ? undefined : buildPlaceRules(preset.placeRules),
+    ),
+    pet_rules: new CairoOption<ReturnType<typeof buildPetRules>>(
+      preset.petRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.petRules === null ? undefined : buildPetRules(preset.petRules),
     ),
     buildings: buildingIds.map((category: number) => {
       // Essence is mine-only, and only a realm board has training buildings; legacy presets have no storehouse recipe.

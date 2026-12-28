@@ -19,12 +19,14 @@ pub struct Place {
     pub category: u8,
     pub coord: Coord,
     pub spot_bps: u16,
+    pub grown_bps: u16,
 }
 
 #[derive(Copy, Drop)]
 pub struct Board {
     pub plots: Span<Plot>,
     pub places: Span<Place>,
+    pub collection_bps: u16,
 }
 
 #[derive(Copy, Drop, Serde)]
@@ -33,9 +35,13 @@ pub struct PlacesAround {
     pub far: Span<u16>,
 }
 
-pub fn output(base: StructureBase, category: u8, board: BoardRules, level: u16, around: Span<PlacesAround>) -> u64 {
+pub fn output(
+    base: StructureBase, category: u8, board: BoardRules, level: u16, collection_bps: u16, around: Span<PlacesAround>,
+) -> u64 {
     let base_rate: u128 = base_rate(base, category, crate::buildings::produced_resource(category), board).into();
-    let mut rate = base_rate + share(base_rate, level.into() * board.output_step_bps.into());
+    let mut rate = base_rate
+        + share(base_rate, level.into() * board.output_step_bps.into())
+        + share(base_rate, collection_bps.into());
     for places in around {
         rate += share(base_rate, gain_of(*places));
     }
@@ -43,11 +49,11 @@ pub fn output(base: StructureBase, category: u8, board: BoardRules, level: u16, 
 }
 
 pub fn strength_now(place: Place, building: u8) -> u16 {
-    nature_gain(place.category, building) + place.spot_bps
+    nature_gain(place.category, building) + place.spot_bps + place.grown_bps
 }
 
 fn gain_of(places: PlacesAround) -> u128 {
-    let reach = crate::balance::structures::PLACE_REACH;
+    let reach = crate::balance::structures::PLACE_NUMBERS;
     let mut copy = WHOLE_BPS;
     let mut gain = 0;
     for strength in best_first(places.near) {
@@ -120,18 +126,89 @@ pub fn category_at(key: ResourceKey, coord: Coord) -> u8 {
 pub fn read_board(key: ResourceKey, level: u8) -> Board {
     let radius = Into::<u8, u32>::into(level) + 1;
     let plots = standing_plots(key, radius);
+    Board {
+        plots,
+        places: standing_places(key, plots, radius.into()),
+        collection_bps: crate::logic::construction::pets::collection_bps(key),
+    }
+}
+
+fn standing_places(key: ResourceKey, plots: Span<Plot>, board_radius: u128) -> Span<Place> {
+    let mut left = helping_plots(plots);
     let mut places = array![];
-    for plot in plots {
-        if helps(*plot.category) {
+    while let Some(first) = left.pop_front() {
+        let (joined, others) = join(*first, left);
+        left = others;
+        let grown_bps = growth_of(key, joined);
+        for plot in joined {
             places
                 .append(
                     Place {
-                        category: *plot.category, coord: *plot.coord, spot_bps: spot_of(plots, *plot, radius.into()),
+                        category: *plot.category,
+                        coord: *plot.coord,
+                        spot_bps: spot_of(plots, *plot, board_radius),
+                        grown_bps,
                     },
                 );
         }
     }
-    Board { plots, places: places.span() }
+    places.span()
+}
+
+fn helping_plots(plots: Span<Plot>) -> Span<Plot> {
+    let mut helping = array![];
+    for plot in plots {
+        if helps(*plot.category) {
+            helping.append(*plot);
+        }
+    }
+    helping.span()
+}
+
+fn join(first: Plot, others: Span<Plot>) -> (Span<Plot>, Span<Plot>) {
+    let mut joined = array![first];
+    let mut left = others;
+    if !grows(first.category) {
+        return (joined.span(), left);
+    }
+    let mut index = 0;
+    while index < joined.len() {
+        let from = *joined.at(index);
+        let mut apart = array![];
+        for plot in left {
+            if *plot.category == first.category && distance(from.coord, *plot.coord) == 1 {
+                joined.append(*plot);
+            } else {
+                apart.append(*plot);
+            }
+        }
+        left = apart.span();
+        index += 1;
+    }
+    (joined.span(), left)
+}
+
+fn growth_of(key: ResourceKey, joined: Span<Plot>) -> u16 {
+    if !grows(*joined.at(0).category) {
+        return 0;
+    }
+    let mut fill: u32 = 0;
+    for plot in joined {
+        fill += fill_of(key, *plot).into();
+    }
+    let extra_tiles: u32 = joined.len() - 1;
+    (fill / joined.len() + extra_tiles * crate::balance::structures::PLACE_NUMBERS.joined_bps.into())
+        .try_into()
+        .unwrap()
+}
+
+fn grows(category: u8) -> bool {
+    for place in crate::balance::structures::GROWING_PLACES.span() {
+        if *place == category {
+            return true;
+        }
+    }
+    false
 }
 
 fn standing_plots(key: ResourceKey, board_radius: u32) -> Span<Plot> {
@@ -149,6 +226,14 @@ fn standing_plots(key: ResourceKey, board_radius: u32) -> Span<Plot> {
         }
     }
     plots.span()
+}
+
+fn fill_of(key: ResourceKey, place: Plot) -> u16 {
+    if place.category == crate::research::PASTURE {
+        crate::logic::construction::pets::fill_bps(key, place.coord)
+    } else {
+        0
+    }
 }
 
 fn helps(category: u8) -> bool {
@@ -241,7 +326,7 @@ pub fn board_output(key: ResourceKey, base: StructureBase, board: Board, categor
     let mut buildings = 0;
     for plot in board.plots {
         if *plot.category == category {
-            sum += output(base, category, rules, level, places_around(board.places, *plot));
+            sum += output(base, category, rules, level, board.collection_bps, places_around(board.places, *plot));
             buildings += 1;
         }
     }

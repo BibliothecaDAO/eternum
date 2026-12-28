@@ -1,10 +1,9 @@
 use core::dict::Felt252Dict;
 use snforge_std::fs::{FileTrait, read_txt};
+use starknet::storage::StorageMapWriteAccess;
 use world_test_support::tests::building_commands::*;
-use crate::balance::structures::{BOARD, NATURE_GAINS, PLACE_LIKINGS, PLACE_REACH};
-use crate::logic::construction::building_output::{
-    CASTLE_PLOT, PlacesAround, Plot, output, places_around, read_board,
-};
+use crate::balance::structures::{BOARD, NATURE_GAINS, PLACE_LIKINGS, PLACE_NUMBERS};
+use crate::logic::construction::building_output::{CASTLE_PLOT, PlacesAround, Plot, output, places_around, read_board};
 use crate::research::{BARRACKS, FARM, GARDEN, PASTURE, POND, RANGE, SCOUTS_LODGE, TAVERN, WORKSHOP};
 use crate::resources::{LABOR, WHEAT};
 use super::play_fixture::FIXTURE_START;
@@ -75,6 +74,7 @@ pub fn an_hour(rate: u64) -> u64 {
 struct OutputCase {
     category: u8,
     level: u16,
+    collection_bps: u16,
     around: Span<PlacesAround>,
     rate: u64,
 }
@@ -88,7 +88,7 @@ fn a_buildings_output_matches_the_shared_client_vectors() {
     assert!(!cases.is_empty());
     assert!(encoded.is_empty());
     for case in cases {
-        assert_eq!(output(base, case.category, BOARD, case.level, case.around), case.rate);
+        assert_eq!(output(base, case.category, BOARD, case.level, case.collection_bps, case.around), case.rate);
     }
 }
 
@@ -98,12 +98,15 @@ struct BoardPlot {
     x: u32,
     y: u32,
     spot_bps: u16,
+    fill_bps: u16,
+    grown_bps: u16,
     rate: u64,
 }
 
 #[derive(Drop, Serde)]
 struct BoardCase {
     level: u8,
+    kinds: u8,
     plots: Span<BoardPlot>,
 }
 
@@ -123,6 +126,7 @@ fn a_whole_boards_likes_dislikes_castle_and_edge_match_the_shared_client_vectors
 
 fn check_board(home: ResourceKey, base: crate::structures::StructureBase, case: @BoardCase) {
     raise_plots(home, *case.plots);
+    free_kinds(home, *case.kinds);
     let board = read_board(home, *case.level);
     assert_eq!(board.plots.len(), (*case.plots).len());
     for plot in *case.plots {
@@ -130,13 +134,22 @@ fn check_board(home: ResourceKey, base: crate::structures::StructureBase, case: 
         for place in board.places {
             if *place.coord == coord {
                 assert_eq!(*place.spot_bps, *plot.spot_bps);
+                assert_eq!(*place.grown_bps, *plot.grown_bps);
             }
         }
         if *plot.rate != 0 {
             let around = places_around(board.places, Plot { category: *plot.category, coord });
-            assert_eq!(output(base, *plot.category, BOARD, 0, around), *plot.rate);
+            assert_eq!(output(base, *plot.category, BOARD, 0, board.collection_bps, around), *plot.rate);
         }
     }
+}
+
+fn free_kinds(home: ResourceKey, kinds: u8) {
+    let mut freed: u64 = 0;
+    for kind in 1..=kinds {
+        freed = freed | crate::pets::kind_bit(kind);
+    }
+    crate::state::write().buildings.pets_freed.write((home.game_id, home.entity_id), freed.into());
 }
 
 fn raise_plots(home: ResourceKey, plots: Span<BoardPlot>) {
@@ -148,10 +161,14 @@ fn raise_plots(home: ResourceKey, plots: Span<BoardPlot>) {
                 (home.game_id, home.entity_id, *plot.x, *plot.y),
                 crate::buildings::Building { category: *plot.category, paused: false, labor_paid: 0 },
             );
+        crate::state::write()
+            .buildings
+            .pasture_fill
+            .write((home.game_id, home.entity_id, *plot.x, *plot.y), *plot.fill_bps);
     }
 }
 
-fn part(category: u8, bps: u64) -> u64 {
+pub fn part(category: u8, bps: u64) -> u64 {
     base_of(category) * bps / 10000
 }
 
@@ -173,7 +190,7 @@ fn a_pond_helps_a_farm_whole_beside_it_half_one_tile_further_and_a_second_pond_c
     build(d, home, POND, beside, NOW);
     assert_eq!(rate(d, home, WHEAT), base + part(FARM, 625));
     build(d, home, POND, second, NOW);
-    assert_eq!(rate(d, home, WHEAT), base + part(FARM, 700 + 350 + 62));
+    assert_eq!(rate(d, home, WHEAT), base + part(FARM, 900 + 450 + 62));
     demolish(d, home, coord_of(beside), NOW);
     demolish(d, home, coord_of(second), NOW);
     assert_eq!(rate(d, home, WHEAT), base + part(FARM, 250));
@@ -191,7 +208,7 @@ fn a_place_gains_by_each_neighbour_it_likes_loses_by_one_it_dislikes_and_never_f
     build(d, home, WORKSHOP, array![0_u8, 0, 0].span(), NOW);
     assert_eq!(rate(d, home, WHEAT), base + part(FARM, 500));
     build(d, home, POND, array![0_u8, 0, 0, 2].span(), NOW);
-    assert_eq!(rate(d, home, WHEAT), base + part(FARM, 625));
+    assert_eq!(rate(d, home, WHEAT), base + part(FARM, 700 + 175));
 }
 
 #[test]
@@ -359,6 +376,7 @@ fn plot_key(coord: Coord) -> felt252 {
 }
 
 fn assert_rates_are_the_sum(d: super::Deployment, home: ResourceKey, ref board: Felt252Dict<u8>, castle: u64) {
+    let strengths = strengths_of(ref board);
     for (category, row) in array![
         (FARM, crate::research::FIELDS_RESEARCH), (WORKSHOP, crate::research::TOOLS_RESEARCH),
         (BARRACKS, crate::research::CONSCRIPTION_RESEARCH), (RANGE, crate::research::CONSCRIPTION_RESEARCH),
@@ -374,7 +392,7 @@ fn assert_rates_are_the_sum(d: super::Deployment, home: ResourceKey, ref board: 
             let coord = coord_of(path(plot));
             if board.get(plot_key(coord)) == category {
                 sum += base_of(category) + base_of(category) * level * BOARD.output_step_bps.into() / 10000;
-                sum += gains_around(ref board, coord, category);
+                sum += gains_around(strengths, coord, category);
             }
         }
         sum += sum * doctrine_bps(d, home, category) / 10000;
@@ -400,32 +418,87 @@ fn doctrine_bps(d: super::Deployment, home: ResourceKey, category: u8) -> u64 {
     level * crate::balance::structures::DOCTRINE_STEP_BPS.into()
 }
 
-fn gains_around(ref board: Felt252Dict<u8>, coord: Coord, category: u8) -> u64 {
+type Standing = (u8, Coord, u64);
+
+fn strengths_of(ref board: Felt252Dict<u8>) -> Span<Standing> {
+    let mut standing = array![];
+    for plot in 0..PLOTS {
+        let coord = coord_of(path(plot));
+        let place = board.get(plot_key(coord));
+        if place == POND || place == GARDEN || place == PASTURE || place == TAVERN {
+            let extra_tiles = if place == GARDEN {
+                0
+            } else {
+                tiles_joined(ref board, coord, place) - 1
+            };
+            standing
+                .append(
+                    (place, coord, spot_at(ref board, coord, place) + extra_tiles * PLACE_NUMBERS.joined_bps.into()),
+                );
+        }
+    }
+    standing.span()
+}
+
+fn tiles_joined(ref board: Felt252Dict<u8>, coord: Coord, place: u8) -> u64 {
+    let mut joined = array![coord];
+    let mut known: Felt252Dict<bool> = Default::default();
+    known.insert(plot_key(coord), true);
+    let mut index = 0;
+    while index < joined.len() {
+        for direction in 0_u8..6 {
+            let beside = crate::geometry::neighbor(*joined.at(index), direction);
+            if board.get(plot_key(beside)) == place && !known.get(plot_key(beside)) {
+                known.insert(plot_key(beside), true);
+                joined.append(beside);
+            }
+        }
+        index += 1;
+    }
+    joined.len().into()
+}
+
+fn strongest(
+    strengths: Span<Standing>, place: u8, coord: Coord, tiles: u128, ref taken: Felt252Dict<bool>,
+) -> Option<u64> {
+    let mut best: Option<(u64, felt252)> = None;
+    for (kind, at, strength) in strengths {
+        let slot = plot_key(*at);
+        if *kind != place || taken.get(slot) || crate::geometry::distance(*at, coord) != tiles {
+            continue;
+        }
+        let stronger = match best {
+            Some((held, _)) => *strength > held,
+            None => true,
+        };
+        if stronger {
+            best = Some((*strength, slot));
+        }
+    }
+    let (strength, slot) = best?;
+    taken.insert(slot, true);
+    Some(strength)
+}
+
+fn gains_around(strengths: Span<Standing>, coord: Coord, category: u8) -> u64 {
     let mut gains = 0;
     for place in array![POND, GARDEN, PASTURE, TAVERN] {
         let gain = gain_bps(place, category);
         if gain == 0 {
             continue;
         }
+        let mut taken: Felt252Dict<bool> = Default::default();
         let mut sum = 0;
         let mut copy: u64 = 10000;
         for tiles in 1_u128..3 {
-            for level in 0_u64..7 {
-                let spot = (6 - level) * 200;
-                for plot in 0..PLOTS {
-                    let beside = coord_of(path(plot));
-                    if board.get(plot_key(beside)) == place
-                        && crate::geometry::distance(beside, coord) == tiles
-                        && spot_at(ref board, beside, place) == spot {
-                        let weight = if tiles == 1 {
-                            copy
-                        } else {
-                            copy * PLACE_REACH.far_bps.into() / 10000
-                        };
-                        sum += (gain + spot) * weight / 10000;
-                        copy = copy * PLACE_REACH.copy_bps.into() / 10000;
-                    }
-                }
+            while let Some(strength) = strongest(strengths, place, coord, tiles, ref taken) {
+                let weight = if tiles == 1 {
+                    copy
+                } else {
+                    copy * PLACE_NUMBERS.far_bps.into() / 10000
+                };
+                sum += (gain + strength) * weight / 10000;
+                copy = copy * PLACE_NUMBERS.copy_bps.into() / 10000;
             }
         }
         gains += base_of(category) * sum / 10000;

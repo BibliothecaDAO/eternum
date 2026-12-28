@@ -65,7 +65,18 @@ export interface NativePreset {
   placeRules: null | {
     farBps: number;
     copyBps: number;
+    joinedBps: number;
+    rooms: number;
+    growing: readonly number[];
     likings: readonly { place: number; neighbour: number; liked: boolean; stepBps: number }[];
+  };
+  petRules: null | {
+    chanceBps: number;
+    newChanceBps: number;
+    newByWin: number;
+    kindBps: number;
+    familyBps: number;
+    kindStrengthsBps: readonly number[];
   };
   pointsToWin: null | number;
   race: null | {

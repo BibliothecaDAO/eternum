@@ -1,4 +1,5 @@
 pub mod building_output;
+pub mod pets;
 
 fn opens_at(category: u8) -> u8 {
     assert!(category > 0 && category <= crate::buildings::BOARD_CATEGORY_COUNT, "invalid building category");
@@ -8,7 +9,7 @@ fn opens_at(category: u8) -> u8 {
 #[starknet::contract]
 pub mod ConstructionLogic {
     use starknet::ContractAddress;
-    use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
+    use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
     use crate::buildings::{Building, BuildingKey};
     use crate::events::RowSet;
     use crate::game::assert_playing;
@@ -148,6 +149,9 @@ pub mod ConstructionLogic {
             let building = self.buildings.building(location).expect('missing building');
             assert!(building.category != 25 || coord != CASTLE_PLOT, "cannot destroy labor building");
             self.settle_before_store_change(key, building.category, context);
+            if building.category == crate::research::PASTURE {
+                super::pets::empty_pasture(key, coord);
+            }
             self.buildings.remove(location, building);
             let board = crate::logic::buildings::board();
             self.refresh_board(key, base, context);
@@ -177,6 +181,43 @@ pub mod ConstructionLogic {
             context: crate::commands::ActionContext,
         ) -> () {
             self.refuse_pause(game_id, actor, command, context)
+        }
+    }
+
+    #[abi(embed_v0)]
+    impl Pets of crate::pets::IPets<ContractState> {
+        fn house_pet(
+            ref self: ContractState,
+            game_id: u32,
+            actor: ContractAddress,
+            command: crate::pets::HousePet,
+            context: crate::commands::ActionContext,
+        ) {
+            let context = crate::commands::execution_context(game_id, context);
+            let key = ResourceKey { game_id, entity_id: command.structure_id };
+            let base = crate::logic::buildings::assert_building_command(key, actor, context.timestamp, context);
+            super::pets::house(key, command.pet_id, command.pasture);
+            self.refresh_board(key, base, context);
+        }
+        fn free_beast(
+            ref self: ContractState,
+            site: ResourceKey,
+            explorer_id: u64,
+            home_id: u64,
+            beast: crate::pets::Beast,
+            context: crate::commands::ActionContext,
+        ) {
+            let context = crate::commands::execution_context(site.game_id, context);
+            let home = ResourceKey { game_id: site.game_id, entity_id: home_id };
+            let base = crate::logic::structures::record(home).base;
+            if base.category != crate::taxonomy::REALM_CATEGORY {
+                return;
+            }
+            let mut raw_root = context.raw_root;
+            let seed = crate::random::game_root(ref raw_root, site.game_id);
+            if super::pets::free_beast(site, explorer_id, home, beast, seed, context.timestamp) {
+                self.refresh_board(home, base, context);
+            }
         }
     }
 

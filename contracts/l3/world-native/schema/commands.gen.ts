@@ -43,7 +43,8 @@ export const nativeCommandBits = {
   "EnterDepth": "73786976294838206464",
   "Research": "147573952589676412928",
   "InteractSite": "590295810358705651712",
-  "SetRealmSkin": "604462909807314587353088"
+  "SetRealmSkin": "604462909807314587353088",
+  "HousePet": "1237940039285380274899124224"
 } as const;
 export const nativeBlitzCommandBits = {
   "SeatBlitzRoster": "151115727451828646838272",
@@ -57,7 +58,8 @@ export const nativeFrontierOnlyCommandBits = {
   "SetRealmSkin": "604462909807314587353088",
   "BuyItem": "1208925819614629174706176",
   "UseItem": "4835703278458516698824704",
-  "BuyGiftSeal": "9671406556917033397649408"
+  "BuyGiftSeal": "9671406556917033397649408",
+  "HousePet": "1237940039285380274899124224"
 } as const;
 export const nativeGamesWrites = [
   "authority_call",
@@ -111,7 +113,7 @@ export interface NativeCommandPayloads {
   SendResources: { readonly from_entity_id: BigNumberish; readonly to_entity_id: BigNumberish; readonly resources: readonly ({ readonly resource_type: BigNumberish; readonly amount: BigNumberish })[] };
   TransferExplorerResourcesToStructure: { readonly from_entity_id: BigNumberish; readonly to_entity_id: BigNumberish; readonly resources: readonly ({ readonly resource_type: BigNumberish; readonly amount: BigNumberish })[] };
   BurnResourceForResourceProduction: { readonly structure_id: BigNumberish; readonly resource_types: readonly (BigNumberish)[]; readonly amounts: readonly (BigNumberish)[] };
-  CreateBuilding: { readonly structure_id: BigNumberish; readonly directions: readonly (BigNumberish)[]; readonly category: BigNumberish; readonly use_simple: boolean };
+  CreateBuilding: { readonly structure_id: BigNumberish; readonly directions: readonly (BigNumberish)[]; readonly category: BigNumberish; readonly use_simple: boolean; readonly facing: BigNumberish };
   DestroyBuilding: { readonly structure_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
   PauseBuildingProduction: { readonly structure_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
   ResumeBuildingProduction: { readonly structure_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
@@ -131,6 +133,7 @@ export interface NativeCommandPayloads {
   Research: { readonly structure_id: BigNumberish; readonly row: BigNumberish; readonly troop: BigNumberish };
   InteractSite: { readonly explorer_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
   SetRealmSkin: { readonly entity_id: BigNumberish; readonly family: BigNumberish };
+  HousePet: { readonly structure_id: BigNumberish; readonly pet_id: BigNumberish; readonly pasture: { readonly kind: "Some"; readonly value: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } } | { readonly kind: "None"; readonly value: undefined } };
   SeatBlitzRoster: undefined;
   EnterMatch: undefined;
   PlaceBuildings: { readonly structure_id: BigNumberish; readonly category: BigNumberish; readonly places: readonly ({ readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish })[] };

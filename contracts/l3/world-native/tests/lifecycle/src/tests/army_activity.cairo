@@ -178,7 +178,10 @@ fn a_dying_army_leaves_its_home_producing_and_its_other_armies_in_order() {
     let barracks = world_test_support::tests::building_commands::create(structure, crate::research::BARRACKS);
     assert!(execute_in_game(d, game_id, barracks, FIXTURE_START));
     let farm = crate::buildings::CreateBuilding {
-        structure_id: home, directions: array![1_u8].span(), category: crate::research::FARM, use_simple: true,
+        structure_id: home,
+        directions: array![1_u8].span(),
+        category: crate::research::FARM,
+        use_simple: true,
         facing: 0,
     };
     assert!(execute_in_game(d, game_id, Command::CreateBuilding(farm), FIXTURE_START));

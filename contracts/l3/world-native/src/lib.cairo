@@ -46,6 +46,7 @@ pub mod mines;
 pub mod names;
 pub mod oaths;
 pub mod ownership;
+pub mod pets;
 pub mod production;
 pub mod progression;
 pub mod quests;
