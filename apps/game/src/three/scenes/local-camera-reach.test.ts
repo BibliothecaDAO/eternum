@@ -73,14 +73,15 @@ it.each([PHONE, DESKTOP])("keeps a corner in the centre at any zoom at aspect %i
   const target = corner.clone();
   const previous = castle.clone();
   for (const distance of [LOCAL_CAMERA_ZOOM.minDistance, LOCAL_CAMERA_ZOOM.defaultDistance, far]) {
-    const eye = target.clone().add(new Vector3(0, distance, 0));
-    holdRealmPan(eye, target, previous, 4, { aspect, fov: 45 });
-    expect(target).toEqual(corner);
-    expect(eye.distanceTo(corner)).toBeCloseTo(distance);
     const beyond = castle.clone().add(new Vector3(20, 0, 0));
     const camera = beyond.clone().add(new Vector3(0, distance, 0));
     holdRealmPan(camera, beyond, previous, 4, { aspect, fov: 45 });
     if (distance === far) expect(beyond.x - castle.x).toBeCloseTo(6 * Math.sqrt(3));
     else expect(beyond.x - corner.x).toBeLessThan(halfWidthSeen(distance, aspect));
+    expect(beyond.x).toBeGreaterThan(corner.x);
+    const eye = target.clone().add(new Vector3(0, distance, 0));
+    holdRealmPan(eye, target, previous, 4, { aspect, fov: 45 });
+    expect(target).toEqual(corner);
+    expect(eye.distanceTo(corner)).toBeCloseTo(distance);
   }
 });
