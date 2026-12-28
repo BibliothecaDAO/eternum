@@ -86,6 +86,10 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
     this.stage.showTravel(look);
   }
 
+  keepPicture(): void {
+    this.stage.keepPicture();
+  }
+
   readyTravel(): Promise<void> {
     return this.stage.readyTravel();
   }

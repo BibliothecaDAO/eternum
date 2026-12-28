@@ -21,6 +21,7 @@ export interface TravelLook {
   words: number;
   wordsStay: boolean;
   drift: number;
+  leftBehind: number;
 }
 
 const STARTS_AT = 9;
@@ -51,6 +52,13 @@ const wholeScreen = (color: Node<"vec4">): Mesh<PlaneGeometry, MeshBasicNodeMate
 export class UiTravel {
   readonly mist: Mesh<PlaneGeometry, MeshBasicNodeMaterial>;
   readonly picture = new RenderTarget(1, 1, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter });
+  readonly leftBehind: Mesh<PlaneGeometry, MeshBasicNodeMaterial>;
+  readonly pictureLeft = new RenderTarget(1, 1, {
+    depthBuffer: false,
+    minFilter: LinearFilter,
+    magFilter: LinearFilter,
+  });
+  private readonly shareLeft = uniform(0);
   private readonly share = uniform(0);
   private readonly fade = uniform(0);
   private readonly seconds = uniform(STARTS_AT);
@@ -63,6 +71,9 @@ export class UiTravel {
     this.mist = wholeScreen(this.mistColor());
     this.mist.renderOrder = -0.5;
     this.mist.visible = false;
+    this.leftBehind = wholeScreen(vec4(presented(this.pictureLeft.texture).rgb, this.shareLeft));
+    this.leftBehind.renderOrder = -0.75;
+    this.leftBehind.visible = false;
   }
 
   get cloud(): Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
@@ -76,7 +87,10 @@ export class UiTravel {
     this.drawnAt = null;
   }
 
-  show({ mist, fade, drift }: TravelLook, draw: (cloud: Mesh, picture: RenderTarget) => void): void {
+  show({ mist, fade, drift, leftBehind }: TravelLook, draw: (cloud: Mesh, picture: RenderTarget) => void): void {
+    if (this.leftBehind.visible && leftBehind === 0) this.pictureLeft.dispose();
+    this.leftBehind.visible = leftBehind > 0;
+    this.shareLeft.value = leftBehind;
     this.mist.visible = mist > 0 || fade > 0;
     this.share.value = mist;
     this.fade.value = fade;
@@ -87,11 +101,12 @@ export class UiTravel {
   }
 
   dispose(): void {
-    for (const drawn of [this.mist, this.drawnCloud]) {
+    for (const drawn of [this.mist, this.leftBehind, this.drawnCloud]) {
       drawn?.geometry.dispose();
       drawn?.material.dispose();
     }
     this.picture.dispose();
+    this.pictureLeft.dispose();
   }
 
   private mistColor(): Node<"vec4"> {

@@ -281,11 +281,14 @@ closed in fog until they open. A player with a Realm sees it through Frontier's 
 from the moment Games opens, its address already the Realm's (`/g/<chain>/<game>/hex`), held until **Enter**
 (`src/launcher/gate/crossing.ts`), which flies through the gate into the Realm. Enter pressed before the Realm shows
 goes to the mist with its bar on a phone, then opens onto the map; a computer stays at the gate and flies through. A
-phone that opens a match by its link waits under the first screen and builds no gate. Every wait looks like that first
-screen: its dark purple mist (`src/three/thick-cloud.ts`, colours `MIST_COLORS`), the logo and the bar; for a player who
-asks for less motion the mist stands still and fades. A player with none sees the meadow their Realm is founded on. With
-more than one game open, two arrows on the middle sign pick the game Enter opens. Everything about how the fog clears is
-`src/three/launcher/fog-dispel.ts`.
+phone that opens a match by its link waits under the first screen and builds no gate. The mist of that first screen
+(`src/three/thick-cloud.ts`, colours `MIST_COLORS`) covers the page at loading and into or out of a match, never between
+two places of the launcher: `Launcher.goTo` has no way to it while a place stands (`launcher.test.ts` holds it for each
+way). The camera flies instead, through the Spire to the gates and back, and waits before a door until what is behind it
+is built. With less motion, and between lands no door joins, one picture turns softly into the next. A place whose code
+does not come within 15 seconds leaves the land standing, with Try again over it. A player with none sees the meadow
+their Realm is founded on. With more than one game open, two arrows on the middle sign pick the game Enter opens.
+Everything about how the fog clears is `src/three/launcher/fog-dispel.ts`.
 
 Every landing plays the short list `LANDING_PLAYS` (`scripts/run-landing-playtest.mjs`) through one flow kind,
 `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once, checks that

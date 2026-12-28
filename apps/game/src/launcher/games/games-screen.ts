@@ -40,6 +40,10 @@ export interface GamesFacts {
   ways: PlaceDoors;
 }
 
+export interface GamesAtTheGates extends GamesFacts {
+  hasLanded: boolean;
+}
+
 type SignAt = GamesPlace["signAt"];
 
 export const GAMES_IN_ORDER = ["frontier", "blitz", "eternum"] as const satisfies readonly GameModeName[];
@@ -174,12 +178,12 @@ const atTheGates = (facts: GamesFacts, screen: PlaceScreen, signAt: SignAt, room
   ];
 };
 
-export const gamesScreen = (facts: GamesFacts, screen: PlaceScreen, signAt: SignAt): UiBox =>
+export const gamesScreen = (facts: GamesAtTheGates, screen: PlaceScreen, signAt: SignAt): UiBox =>
   placeOnBar(
     {
       ways: facts.ways,
       purse: facts.purse,
-      body: (room) => atTheGates(facts, screen, signAt, { ...room, width: screen.width }),
+      body: (room) => (facts.hasLanded ? atTheGates(facts, screen, signAt, { ...room, width: screen.width }) : []),
     },
     screen,
   );

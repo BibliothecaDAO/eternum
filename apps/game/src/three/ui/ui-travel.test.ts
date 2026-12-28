@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 
 import { UiTravel } from "./ui-travel";
 
-const REST = { mist: 0, fade: 0, words: 1, wordsStay: false, drift: 0 };
+const REST = { mist: 0, fade: 0, words: 1, wordsStay: false, drift: 0, leftBehind: 0 };
 
 const drawnBy = () => {
   const travel = new UiTravel();
@@ -38,4 +38,12 @@ it("draws a mist that stands still once, and again when the page changes size", 
     [180, 390],
     [390, 180],
   ]);
+});
+
+it("lays the picture that was left over the new one while it goes, with no mist", () => {
+  const { travel, drawn, show } = drawnBy();
+  show({ leftBehind: 0.5 });
+  expect([travel.leftBehind.visible, travel.mist.visible, drawn]).toEqual([true, false, []]);
+  show({ leftBehind: 0 });
+  expect(travel.leftBehind.visible).toBe(false);
 });

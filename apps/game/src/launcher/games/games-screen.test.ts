@@ -13,7 +13,7 @@ import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
 import { HOME_PATH } from "../places-route";
-import { type OpenGame, type GamesFacts, gamesScreen } from "./games-screen";
+import { type OpenGame, type GamesAtTheGates, type GamesFacts, gamesScreen } from "./games-screen";
 
 const SIZES = [
   { width: 360, height: 740, phone: true },
@@ -40,7 +40,8 @@ const ONE = gameNamed(1);
 const NOT_BEGUN = gameNamed(5, null);
 const FIVE = [ONE, gameNamed(2), gameNamed(3), gameNamed(4), NOT_BEGUN];
 
-const FACTS: GamesFacts = {
+const FACTS: GamesAtTheGates = {
+  hasLanded: true,
   games: { frontier: [ONE], blitz: [], eternum: [] },
   picked: ONE,
   pick,

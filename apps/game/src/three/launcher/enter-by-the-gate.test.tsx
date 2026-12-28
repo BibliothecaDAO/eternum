@@ -1,9 +1,10 @@
 import { act } from "react";
 import { Scene } from "three";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 
 import { holdAtTheGate, openMatchGate, useCrossing } from "@/launcher/gate/crossing";
 import { MatchGate } from "@/launcher/gate/match-gate";
+import { PlacePage } from "@/launcher/place-page";
 import {
   buildMeadowBehindTheGate,
   dropStandingPlace,
@@ -18,6 +19,7 @@ import { leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
 import * as appScreens from "@/three/app-screen";
 import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { settleGraphics } from "@/three/render-profile";
+import { words } from "@/ui/design-system/kit/words";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
 
@@ -92,7 +94,7 @@ it.each([
   { device: "computer", code: "is on its way", arrives: neverArrives, trouble: null },
   { device: "computer", code: "does not come", arrives: fails, trouble: "failed" },
 ] as const)(
-  "closes the mist on a $device while the code of the next place $code",
+  "keeps the land on a $device while the code of the next place $code",
   async ({ device, arrives, trouble }) => {
     settleOn(device);
     standsWith(gamesPlace);
@@ -103,11 +105,33 @@ it.each([
     vi.spyOn(lateLoads, "load").mockImplementation(arrives);
     void enterPlace("victory");
     await vi.waitFor(() =>
-      expect([mist.mock.calls.length, useStandingPlace.getState()]).toMatchObject([1, { standing: null, trouble }]),
+      expect(useStandingPlace.getState()).toMatchObject(
+        trouble ? { standing: null, trouble } : { standing: { name: "games" }, waits: true },
+      ),
     );
+    expect(mist).not.toHaveBeenCalled();
     leavePlaces();
   },
 );
+
+it("offers Try again over the land when the code of the next place has not come after 15 seconds", async () => {
+  settleOn("computer");
+  standsWith(gamesPlace);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  useStandingPlace.setState({ opened: true });
+  await enterPlace("games");
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
+  const loading = vi.spyOn(lateLoads, "load").mockImplementation(neverArrives);
+  const { page } = await openLauncherPage({ "/": <PlacePage name="victory" /> }, { at: "/", width: 390 });
+  await vi.waitFor(() => expect(loading).toHaveBeenCalled());
+  await act(async () => vi.advanceTimersByTimeAsync(14_000));
+  expect(page.textContent).not.toContain(words.doorway.placeNotDrawn);
+  await act(async () => vi.advanceTimersByTimeAsync(1_500));
+  expect(page.querySelector(`[role="alert"]`)?.textContent).toBe(
+    words.doorway.placeNotDrawn + words.tryAgain + words.launcherVictory.home,
+  );
+});
 
 it.each([
   { behind: "nothing yet", waitsInTheMist: true },
