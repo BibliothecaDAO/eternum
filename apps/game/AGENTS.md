@@ -44,11 +44,12 @@ it from here.
 3. **The player owns the camera and the input.** The camera moves only for a reason `CameraNavigation` names
    (`src/three/scenes/worldmap-camera-target.ts:20`): the map's first view, an address or a link, the minimap, a
    shortcut key, a HUD control that shows an army or its Spire, a spire's view switch, and the on-screen keyboard
-   opening for an order: Deploy's amount typed on a phone frames the order's tile in the map left above the sheet. A tap
-   or a selection on the map and every order (explore, move, attack, build, deploy, claim) leave the camera where the
-   player put it; `src/three/scenes/worldmap-camera-stays.test.tsx` holds it for Frontier's and Blitz's orders and
-   allows the keyboard's framing alone. One panel stands at a time: among Frontier's HUD surfaces, the map's selection
-   card and the deploy order, opening one puts the others away (`useOnePanel`,
+   opening for an order: Deploy's amount typed on a phone frames the order's tile in the map left above the sheet, and a
+   phone's Spire card brings back the Spire and its army when it covers them. Any other tap or selection on the map and
+   every order (explore, move, attack, build, deploy, claim) leave the camera where the player put it;
+   `src/three/scenes/worldmap-camera-stays.test.tsx` holds it for Frontier's and Blitz's orders and allows the
+   keyboard's framing and the covered Spire's alone. One panel stands at a time: among Frontier's HUD surfaces, the
+   map's selection card and the deploy order, opening one puts the others away (`useOnePanel`,
    `src/ui/features/frontier/hud/one-panel.ts:37`). A computer's chat is no panel: it stands under whichever is open
    until its own bar folds it, and on a phone it is a page like the others. The playtest's `hud-layout` step fails a HUD
    part drawn over another. A notice over the map stands long enough to read, then goes by itself. An army's loss has

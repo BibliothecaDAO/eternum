@@ -97,7 +97,7 @@ import {
   type SpireDiveStage,
 } from "@/three/scenes/worldmap-spire-dive";
 import { LAYER_VIEW_REQUEST_EVENT, type LayerViewRequest } from "@/three/scenes/worldmap-layer-request";
-import { PLACE_VIEW_REQUEST_EVENT } from "@/three/scenes/worldmap-place-request";
+import { PLACE_VIEW_REQUEST_EVENT, type PlaceViewRequest } from "@/three/scenes/worldmap-place-request";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { LeftView } from "@/types";
 import { ambushingFoesAt, darkGrowthPercent, isNearHome } from "@bibliothecadao/eternum/expeditions";
@@ -839,12 +839,23 @@ export default class WorldmapScene extends WarpTravel {
 
   private placeViewRequestHandler = (event: Event) => {
     if (this.sceneManager.getCurrentScene() !== SceneName.WorldMap) return;
-    const places = (event as CustomEvent<readonly HexPosition[]>).detail;
-    void this.frameOnOpenMap(
-      places.map(({ col, row }) => Position.fromContract({ x: col, y: row })),
-      "show",
-    );
+    this.showPlaces((event as CustomEvent<PlaceViewRequest>).detail);
   };
+
+  private showPlaces({ places, staysWhenInSight }: PlaceViewRequest): void {
+    requestFrameOrTimeout(() => {
+      if (staysWhenInSight && !places.some((place) => this.isCoveredOrOffScreen(place))) return;
+      void this.frameOnOpenMap(
+        places.map(({ col, row }) => Position.fromContract({ x: col, y: row })),
+        "show",
+      );
+    });
+  }
+
+  private isCoveredOrOffScreen(place: HexPosition): boolean {
+    const area = openMapArea({ width: window.innerWidth, height: window.innerHeight });
+    return needsReframing([projectHexToScreen(sceneHexOf(place), this.camera)], area);
+  }
 
   private selectAwaitedArmy(): void {
     const request = takeArmySelectRequest();

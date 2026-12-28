@@ -367,6 +367,32 @@ it("offers the way down in the army's panel only while it is open", () => {
   }
 });
 
+it("never enters on a press meant for Show Spire, the army just come beside it", async () => {
+  const { store, spire } = discoveredSpireDay(0);
+  setBlockTimestampSource(() => NOW);
+  useBlockTimestampStore.setState({ currentBlockTimestamp: NOW, currentDefaultTick: NOW });
+  const beside = store.entityOccupancy(1, ARMY)!;
+  const standAt = (hex: { col: number; row: number }, key: string) =>
+    store.applyFacts([
+      { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", store.entityOccupancy(1, ARMY)!)!, value: null },
+      { model: "TileOccupancy", key, value: wire({ ...beside, ...hex }) },
+    ] as never);
+  standAt({ col: spire.col + 3, row: spire.row }, "0x5f3a");
+  const hud = renderHud(store);
+  try {
+    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
+    await hud.answered();
+    act(() => standAt({ col: beside.col, row: beside.row }, "0x5f3b"));
+    await hud.press(words.spire.enterLayer(layerName(1)));
+    expect(hud.enter).not.toHaveBeenCalled();
+    await hud.answered();
+    await hud.press(words.spire.enterLayer(layerName(1)));
+    expect(hud.enter).toHaveBeenCalledOnce();
+  } finally {
+    hud.unmount();
+  }
+});
+
 it("shows an army away from its Spire where it stands, and keeps the army picked", async () => {
   const { store, spire } = discoveredSpireDay(0);
   const occupancy = store.entityOccupancy(1, ARMY)!;
@@ -384,7 +410,7 @@ it("shows an army away from its Spire where it stands, and keeps the army picked
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
     expect(hud.wayDown()).toBeNull();
     await hud.press(words.spire.show);
-    expect(shown.mock.calls).toEqual([[[{ col: spire.col, row: spire.row }]]]);
+    expect(shown.mock.calls).toEqual([[{ places: [{ col: spire.col, row: spire.row }], staysWhenInSight: false }]]);
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
     expect(hud.enter).not.toHaveBeenCalled();
   } finally {

@@ -52,7 +52,7 @@ const OUTLINE = [
 const STRIP = { width: 298, height: 46, icon: 23, gap: 6 } as const;
 const WAY_DOWN_WIDTH = 372;
 const BACK = { width: 78, height: 36, overAHead: 20 } as const;
-const SHIELD = { height: 104, foot: 17, bar: 48, barHeight: 5, bustTop: 139, drainWidth: 80 } as const;
+const SHIELD = { height: 104, foot: 17, bar: 48, barHeight: 5, bustTop: 139 } as const;
 const KEPT_OATH = { size: 18, height: 20 } as const;
 
 export const shieldsRise = (slots: readonly SlotView[]): number =>
@@ -387,10 +387,7 @@ const armyOnTheShield = (look: HudLook, slot: ArmyView): UiNode[] => {
     ),
     slot.ethereal !== undefined && { ...layerMark(look, slot.ethereal), offset: [6, 26] as const },
     slot.oathWaiting && { ...oathWaitingMark(look), offset: [pitch - 30, 24] as const },
-    slot.drain && {
-      ...drainMark(look, slot.drain, SHIELD.drainWidth, SHIELD.height - SHIELD.bustTop - DRAIN.height),
-      offset: [(pitch - SHIELD.drainWidth) / 2, SHIELD.height - SHIELD.bustTop - DRAIN.height] as const,
-    },
+    slot.drain && drainMark(look, slot.drain, pitch, SHIELD.height - SHIELD.bustTop - DRAIN.height),
   ].filter((node): node is UiBox => Boolean(node));
 };
 

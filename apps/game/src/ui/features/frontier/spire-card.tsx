@@ -9,7 +9,7 @@ import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
-import { requestPlaceView } from "@/three/scenes/worldmap-place-request";
+import { requestCoveredPlacesView } from "@/three/scenes/worldmap-place-request";
 import { words } from "@/ui/design-system/kit/words";
 import { type ActionFailure, actionFailure } from "@/ui/features/event-feed/notify";
 import {
@@ -84,8 +84,8 @@ export const useSelectedSpire = (): Spire | null => {
 
 const ANSWERS_AFTER_MS = 500;
 
-export const useAnswersSoon = (asked: SpireWay["depth"] | null): boolean => {
-  const [answered, setAnswered] = useState<typeof asked>(null);
+export const useAnswersSoon = (asked: string | null): boolean => {
+  const [answered, setAnswered] = useState<string | null>(null);
   useEffect(() => {
     const soon = setTimeout(() => setAnswered(asked), ANSWERS_AFTER_MS);
     return () => clearTimeout(soon);
@@ -164,7 +164,7 @@ const useSpireSeenAboveTheCard = ({ col, row }: Spire, army: { x: number; y: num
   const isPhone = useFrameForm() !== "desktop";
   const seen = useRef([{ col, row }, ...(army ? [{ col: army.x, row: army.y }] : [])]);
   useEffect(() => {
-    if (isPhone) requestPlaceView(seen.current);
+    if (isPhone) requestCoveredPlacesView(seen.current);
   }, [isPhone]);
 };
 
@@ -210,7 +210,7 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
   useSpireSeenAboveTheCard(spire, beside ? position : undefined);
   const { enter, entering, failure } = useEnterSpire(actor?.explorerId ?? null, spire);
 
-  const answers = useAnswersSoon(spire.targetDepth);
+  const answers = useAnswersSoon(layerName(spire.targetDepth));
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
   const awayLine = (army: DockArmy): string | undefined => {
     if (depthNow !== sourceDepth) return words.spire.inDepth(army.label, layerName(depthNow));

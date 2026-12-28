@@ -20,14 +20,14 @@ export interface WayDownView {
 export const useWayDownView = (explorerId: number | null): WayDownView | null => {
   const way = useArmyWayDown(explorerId);
   const { enter, entering, failure } = useEnterSpire(explorerId, way?.spire ?? null);
-  const answers = useAnswersSoon(way?.spire.targetDepth ?? null);
+  const answers = useAnswersSoon(way?.isBeside && way.isOpen ? `${explorerId}:${way.spire.targetDepth}` : null);
   if (!way || explorerId === null) return null;
   const { spire, isBeside, isOpen } = way;
   if (!isBeside)
     return {
       label: words.spire.show,
       icon: "spire",
-      press: () => requestPlaceView([{ col: spire.col, row: spire.row }]),
+      press: () => requestPlaceView({ col: spire.col, row: spire.row }),
     };
   if (!isOpen) return null;
   const layer = layerName(spire.targetDepth);
