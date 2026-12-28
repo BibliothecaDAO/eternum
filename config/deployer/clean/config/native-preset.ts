@@ -216,6 +216,15 @@ function buildPetRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["
   };
 }
 
+function buildFishRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["fishRules"]>) {
+  return {
+    wait_seconds: rules.waitSeconds,
+    shimmer_bps: rules.shimmerBps,
+    strengths_bps: [...rules.strengthsBps],
+    chances_bps: [...rules.chancesBps],
+  };
+}
+
 function buildStructures(config: Config, preset: ReturnType<typeof nativePresetForId>) {
   const precision = config.resources.resourcePrecision;
   const board = preset.board;
@@ -250,6 +259,10 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
     pet_rules: new CairoOption<ReturnType<typeof buildPetRules>>(
       preset.petRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
       preset.petRules === null ? undefined : buildPetRules(preset.petRules),
+    ),
+    fish_rules: new CairoOption<ReturnType<typeof buildFishRules>>(
+      preset.fishRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.fishRules === null ? undefined : buildFishRules(preset.fishRules),
     ),
     buildings: buildingIds.map((category: number) => {
       // Essence is mine-only, and only a realm board has training buildings; legacy presets have no storehouse recipe.

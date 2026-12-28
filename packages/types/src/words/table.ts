@@ -252,6 +252,21 @@ const STRUCTURE_NAMES = {
   [StructureType.DeepShadow]: { one: "Deep Shadow", other: "Deep Shadows" },
 } as const satisfies Record<StructureType, PluralForms>;
 
+const FISH_NAMES = {
+  silverMinnow: "Silver Minnow",
+  speckledPerch: "Speckled Perch",
+  redCarp: "Red Carp",
+  pondLoach: "Pond Loach",
+  blueTrout: "Blue Trout",
+  sunPike: "Sun Pike",
+  lanternKoi: "Lantern Koi",
+  glassEel: "Glass Eel",
+  mistSturgeon: "Mist Sturgeon",
+  crownKoi: "Crown Koi",
+  moonCatfish: "Moon Catfish",
+  sunkenPearlback: "Sunken Pearlback",
+} as const;
+
 const REVERT_WORDS = {
   refused: "The game refused this action.",
   staleRelease: "The game was updated. Reload to keep playing.",
@@ -279,6 +294,8 @@ const REVERT_WORDS = {
   notOneAccount: "Ask for one account's rating.",
   pastureFull: "This Pasture is full. Pick another, or move a pet out first.",
   noPasture: "No Pasture stands there. Pick a Pasture.",
+  noPond: "No Pond stands there. Pick a Pond.",
+  waterSettling: "The water is still settling. Cast again in a moment.",
 } as const;
 
 const MINE_NAMES = {
@@ -414,6 +431,7 @@ const en = {
   layerNames: LAYER_NAMES,
   eternumMapNames: ETERNUM_MAP_NAMES,
   beastNames: BEAST_NAMES,
+  fishNames: FISH_NAMES,
   deepBeastNames: DEEP_BEAST_NAMES,
   stragglerNames: STRAGGLER_NAMES,
   deepCaptureLines: DEEP_CAPTURE_LINES,

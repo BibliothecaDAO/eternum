@@ -3,6 +3,7 @@ pub use world_test_support::tests::*;
 mod boon_production;
 mod building_commands;
 mod doctrine;
+mod fishing;
 mod mines;
 mod nature_places;
 mod pets;

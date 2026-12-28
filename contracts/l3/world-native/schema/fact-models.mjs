@@ -326,6 +326,30 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::fishing::PondFish",
+    members: [{ name: "fish", type: "core::integer::u64" }],
+  },
+  {
+    type: "struct",
+    name: "world_native::fishing::FishLine",
+    members: [
+      { name: "caught_at", type: "core::integer::u64" },
+      { name: "fish", type: "core::integer::u16" },
+      { name: "waiting", type: "core::bool" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::fishing::FishRules",
+    members: [
+      { name: "wait_seconds", type: "core::integer::u8" },
+      { name: "shimmer_bps", type: "core::integer::u16" },
+      { name: "strengths_bps", type: "core::array::Span::<core::integer::u16>" },
+      { name: "chances_bps", type: "core::array::Span::<core::integer::u16>" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::resources::ResourceRule",
     members: [
       { name: "resource_type", type: "core::integer::u8" },
@@ -1428,6 +1452,7 @@ const presetDerivedModels = new Set([
   "NatureRules",
   "PlaceRules",
   "PetRules",
+  "FishRules",
   "ResearchPrice",
   "ResearchRules",
   "UpgradeLimits",
@@ -1461,6 +1486,10 @@ export function defineFactModels({ struct, model: declare }) {
       row.absence = { parent: "Building", value: "zero", meaning: "This building faces south, as it was authored." };
     if (row.name === "PetsFreed")
       row.absence = { parent: "Structure", value: "zero", meaning: "This realm has freed no beast yet." };
+    if (row.name === "PondFish")
+      row.absence = { parent: "Building", value: "zero", meaning: "No fish lives in this pond yet." };
+    if (row.name === "FishLine")
+      row.absence = { parent: "Structure", value: "zero", meaning: "Nobody has fished at this realm yet." };
     if (row.name === "HyperstructurePaid")
       row.absence = {
         parent: "Structure",
@@ -2139,6 +2168,9 @@ export function defineFactModels({ struct, model: declare }) {
     model("PetRules", "game", [struct("resources::ResourceKey")[0]], struct("pets::PetRules")),
     model("Pet", "game", struct("pets::PetKey"), struct("pets::Pet")),
     model("PetsFreed", "game", struct("resources::ResourceKey"), struct("pets::PetsFreed")),
+    model("FishRules", "game", [struct("resources::ResourceKey")[0]], struct("fishing::FishRules")),
+    model("PondFish", "game", struct("buildings::BuildingKey"), struct("fishing::PondFish")),
+    model("FishLine", "game", struct("resources::ResourceKey"), struct("fishing::FishLine")),
     model("BuildingRule", "game", struct("buildings::BuildingRuleKey"), struct("buildings::BuildingRule")),
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
     model("BuildingFacing", "game", struct("buildings::BuildingKey"), struct("buildings::BuildingFacing")),
@@ -2315,6 +2347,8 @@ const behaviouralFacts = {
     fields: { kind: "kind", home: "home_id", col: "inner_col", row: "inner_row", strength: "strength_bps" },
   },
   PetsFreed: { domain: "production", fields: { kinds: "kinds", misses: "misses" } },
+  PondFish: { domain: "production", fields: { fish: "fish" } },
+  FishLine: { domain: "production", fields: { at: "caught_at", fish: "fish", waiting: "waiting" } },
   StructureBuildings: {
     domain: "production",
     fields: {
@@ -2390,6 +2424,7 @@ export const syncScopes = {
       "NatureRules",
       "PlaceRules",
       "PetRules",
+      "FishRules",
       "ResearchPrice",
       "ResearchRules",
       "BuildingRule",
@@ -2469,6 +2504,8 @@ export const syncScopes = {
   BuildingFacing: { realms: ["structure_id"] },
   Pet: { realms: ["home_id"] },
   PetsFreed: { realms: ["entity_id"] },
+  PondFish: { realms: ["structure_id"] },
+  FishLine: { realms: ["entity_id"] },
   RealmKnowledge: { realms: ["structure_id"] },
   RealmResearch: { realms: ["structure_id"] },
   RealmCart: { realms: ["structure_id"] },

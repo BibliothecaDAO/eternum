@@ -78,6 +78,12 @@ export interface NativePreset {
     familyBps: number;
     kindStrengthsBps: readonly number[];
   };
+  fishRules: null | {
+    waitSeconds: number;
+    shimmerBps: number;
+    strengthsBps: readonly number[];
+    chancesBps: readonly number[];
+  };
   pointsToWin: null | number;
   race: null | {
     seasonDays: number;

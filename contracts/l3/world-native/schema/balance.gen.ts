@@ -399,6 +399,22 @@ export const nativeStructureConstants = {
     700,
     500,
     700
+  ],
+  "FISH_STRENGTHS": [
+    500,
+    700,
+    900
+  ],
+  "FISH_CHANCES": [
+    10000,
+    0,
+    0,
+    7000,
+    3000,
+    0,
+    5000,
+    3500,
+    1500
   ]
 } as const;
 export const nativeRealmSkinConstants = {

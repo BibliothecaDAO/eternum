@@ -113,6 +113,15 @@ const petRules = {
   kindStrengthsBps: PET_KINDS.map(({ model }) => pets.strengthPercent[model] * 100),
 };
 
+const { fishing } = seasonOneDesign;
+const FISH_GROUPS = ["small", "deep", "rare"] as const;
+const fishRules = {
+  waitSeconds: fishing.secondsBetweenCatches,
+  shimmerBps: fishing.shimmerPercent * 100,
+  strengthsBps: FISH_GROUPS.map((group) => fishing.strengthPercentBySize[group] * 100),
+  chancesBps: fishing.chancePercentByLake.flatMap((lake) => FISH_GROUPS.map((group) => lake[group] * 100)),
+};
+
 export const frontierPreset = {
   orderAspects: [],
   deep: null,
@@ -143,6 +152,8 @@ export const frontierPreset = {
       "LevelUp",
       "Research",
       "HousePet",
+      "CatchFish",
+      "KeepFish",
       "ChooseOath",
       "RerollOath",
       "BuyItem",
@@ -174,6 +185,7 @@ export const frontierPreset = {
   natureGains,
   placeRules,
   petRules,
+  fishRules,
   labor: { amount: 1000, campaignEssence: 0, goldenAmount: 1000, goldenEssence: 0 },
   // Daily chest prices cannot exceed 50 LORDS per share.
   chests: {

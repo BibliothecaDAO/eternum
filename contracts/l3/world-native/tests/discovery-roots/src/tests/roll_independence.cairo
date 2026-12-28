@@ -130,6 +130,14 @@ fn typed_commands() -> Array<Command> {
         ),
         Command::SetRealmSkin(crate::names::SetRealmSkin { entity_id: 999999, family: crate::names::BASE_REALM_SKIN }),
         Command::HousePet(crate::pets::HousePet { structure_id: 999999, pet_id: 571, pasture: None }),
+        Command::CatchFish(
+            crate::fishing::CatchFish { structure_id: 999999, pond: crate::troops::Coord { alt: false, x: 11, y: 10 } },
+        ),
+        Command::KeepFish(
+            crate::fishing::KeepFish {
+                structure_id: 999999, pond: crate::troops::Coord { alt: false, x: 11, y: 10 }, room: 0,
+            },
+        ),
     ]
 }
 
@@ -309,6 +317,14 @@ fn typed_commands() -> Array<Command> {
 #[test_case(name: "route_43_roots_08_15", 43, 8)]
 #[test_case(name: "route_43_roots_16_23", 43, 16)]
 #[test_case(name: "route_43_roots_24_31", 43, 24)]
+#[test_case(name: "route_44_roots_00_07", 44, 0)]
+#[test_case(name: "route_44_roots_08_15", 44, 8)]
+#[test_case(name: "route_44_roots_16_23", 44, 16)]
+#[test_case(name: "route_44_roots_24_31", 44, 24)]
+#[test_case(name: "route_45_roots_00_07", 45, 0)]
+#[test_case(name: "route_45_roots_08_15", 45, 8)]
+#[test_case(name: "route_45_roots_16_23", 45, 16)]
+#[test_case(name: "route_45_roots_24_31", 45, 24)]
 #[feature("safe_dispatcher")]
 fn all_typed_entry_refusals_are_root_independent(index: u32, start: u64) {
     let commands = typed_commands();
@@ -516,6 +532,14 @@ fn all_typed_entry_refusals_are_root_independent(index: u32, start: u64) {
 #[test_case(name: "route_43_roots_08_15", 43, 8)]
 #[test_case(name: "route_43_roots_16_23", 43, 16)]
 #[test_case(name: "route_43_roots_24_31", 43, 24)]
+#[test_case(name: "route_44_roots_00_07", 44, 0)]
+#[test_case(name: "route_44_roots_08_15", 44, 8)]
+#[test_case(name: "route_44_roots_16_23", 44, 16)]
+#[test_case(name: "route_44_roots_24_31", 44, 24)]
+#[test_case(name: "route_45_roots_00_07", 45, 0)]
+#[test_case(name: "route_45_roots_08_15", 45, 8)]
+#[test_case(name: "route_45_roots_16_23", 45, 16)]
+#[test_case(name: "route_45_roots_24_31", 45, 24)]
 fn all_real_domain_verdicts_are_root_independent(index: u32, start: u64) {
     let commands = typed_commands();
     assert_eq!(commands.len(), routes());

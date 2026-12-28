@@ -116,6 +116,20 @@ const generatedPets = () => {
     ) as Design["pets"]["strengthPercent"],
   };
 };
+const generatedFishing = () => {
+  const { wait_seconds, shimmer_bps, strengths_bps, chances_bps } = definition.structures.fish_rules.Some;
+  const bySize = ([small, deepWater, rare]: number[]) => ({
+    small: percent(small!),
+    deep: percent(deepWater!),
+    rare: percent(rare!),
+  });
+  return {
+    secondsBetweenCatches: wait_seconds,
+    strengthPercentBySize: bySize(strengths_bps),
+    chancePercentByLake: [0, 3, 6].map((first) => bySize(chances_bps.slice(first, first + 3))),
+    shimmerPercent: percent(shimmer_bps),
+  };
+};
 const hasPopulation = () =>
   definition.rules.building_config.base_population > 0 ||
   definition.structures.buildings.some(({ rule }) => rule.population_cost > 0 || rule.capacity_grant > 0);
@@ -171,6 +185,7 @@ function generatedSeasonOne(): Design {
       placeRules: placeRules(),
     },
     pets: generatedPets(),
+    fishing: generatedFishing(),
     ratesPerHour: {
       farmWheat: realmRatePerHour(ResourcesIds.Wheat),
       workshopLabor: perHour(board.workshop_rate),

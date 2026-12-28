@@ -133,6 +133,18 @@ pub fn read_board(key: ResourceKey, level: u8) -> Board {
     }
 }
 
+pub fn joined_tiles(key: ResourceKey, level: u8, coord: Coord) -> u32 {
+    let first = Plot { category: category_at(key, coord), coord };
+    let mut others = array![];
+    for plot in standing_plots(key, Into::<u8, u32>::into(level) + 1) {
+        if *plot.coord != coord {
+            others.append(*plot);
+        }
+    }
+    let (joined, _) = join(first, others.span());
+    joined.len()
+}
+
 fn standing_places(key: ResourceKey, plots: Span<Plot>, board_radius: u128) -> Span<Place> {
     let mut left = helping_plots(plots);
     let mut places = array![];
@@ -231,6 +243,8 @@ fn standing_plots(key: ResourceKey, board_radius: u32) -> Span<Plot> {
 fn fill_of(key: ResourceKey, place: Plot) -> u16 {
     if place.category == crate::research::PASTURE {
         crate::logic::construction::pets::fill_bps(key, place.coord)
+    } else if place.category == crate::research::POND {
+        crate::logic::construction::fishing::fill_bps(key, place.coord)
     } else {
         0
     }

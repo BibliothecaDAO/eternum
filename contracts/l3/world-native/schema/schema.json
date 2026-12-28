@@ -158,6 +158,22 @@
         700,
         500,
         700
+      ],
+      "FISH_STRENGTHS": [
+        500,
+        700,
+        900
+      ],
+      "FISH_CHANCES": [
+        10000,
+        0,
+        0,
+        7000,
+        3000,
+        0,
+        5000,
+        3500,
+        1500
       ]
     },
     "realmSkin": {
@@ -7217,6 +7233,157 @@
       }
     },
     {
+      "name": "FishRules",
+      "identity": "0x4669736852756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "wait_seconds",
+          "type": "core::integer::u8",
+          "id": "0x776169745f7365636f6e6473",
+          "feltLength": 1
+        },
+        {
+          "name": "shimmer_bps",
+          "type": "core::integer::u16",
+          "id": "0x7368696d6d65725f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "strengths_bps",
+          "type": "core::array::Span::<core::integer::u16>",
+          "id": "0x737472656e677468735f627073",
+          "feltLength": null
+        },
+        {
+          "name": "chances_bps",
+          "type": "core::array::Span::<core::integer::u16>",
+          "id": "0x6368616e6365735f627073",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "PondFish",
+      "identity": "0x506f6e6446697368",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_col",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_row",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "fish",
+          "type": "core::integer::u64",
+          "id": "0x66697368",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Building",
+        "value": "zero",
+        "meaning": "No fish lives in this pond yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "structure_id": "structure_id",
+          "inner_col": "inner_col",
+          "inner_row": "inner_row"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "fish": "fish"
+        }
+      }
+    },
+    {
+      "name": "FishLine",
+      "identity": "0x466973684c696e65",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "caught_at",
+          "type": "core::integer::u64",
+          "id": "0x6361756768745f6174",
+          "feltLength": 1
+        },
+        {
+          "name": "fish",
+          "type": "core::integer::u16",
+          "id": "0x66697368",
+          "feltLength": 1
+        },
+        {
+          "name": "waiting",
+          "type": "core::bool",
+          "id": "0x77616974696e67",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 3,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "Nobody has fished at this realm yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "at": "caught_at",
+          "fish": "fish",
+          "waiting": "waiting"
+        }
+      }
+    },
+    {
       "name": "BuildingRule",
       "identity": "0x4275696c64696e6752756c65",
       "scope": "game",
@@ -9796,6 +9963,16 @@
           "wireId": 90
         },
         {
+          "name": "CatchFish",
+          "type": "world_native::fishing::CatchFish",
+          "wireId": 91
+        },
+        {
+          "name": "KeepFish",
+          "type": "world_native::fishing::KeepFish",
+          "wireId": 92
+        },
+        {
           "name": "SeatBlitzRoster",
           "type": "()",
           "wireId": 77
@@ -10544,6 +10721,88 @@
         {
           "name": "amount",
           "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::fishing::CatchFish": {
+      "type": "struct",
+      "name": "world_native::fishing::CatchFish",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pond",
+          "type": "world_native::troops::Coord"
+        }
+      ]
+    },
+    "world_native::fishing::FishLine": {
+      "type": "struct",
+      "name": "world_native::fishing::FishLine",
+      "members": [
+        {
+          "name": "caught_at",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "fish",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "waiting",
+          "type": "core::bool"
+        }
+      ]
+    },
+    "world_native::fishing::FishRules": {
+      "type": "struct",
+      "name": "world_native::fishing::FishRules",
+      "members": [
+        {
+          "name": "wait_seconds",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "shimmer_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "strengths_bps",
+          "type": "core::array::Span::<core::integer::u16>"
+        },
+        {
+          "name": "chances_bps",
+          "type": "core::array::Span::<core::integer::u16>"
+        }
+      ]
+    },
+    "world_native::fishing::KeepFish": {
+      "type": "struct",
+      "name": "world_native::fishing::KeepFish",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pond",
+          "type": "world_native::troops::Coord"
+        },
+        {
+          "name": "room",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::fishing::PondFish": {
+      "type": "struct",
+      "name": "world_native::fishing::PondFish",
+      "members": [
+        {
+          "name": "fish",
+          "type": "core::integer::u64"
         }
       ]
     },
@@ -13842,5 +14101,5 @@
       ]
     }
   },
-  "identity": "ac2a6d7dec4a57f86550210eba49179d1af8ea102a1c02d51fc2753195469d75"
+  "identity": "cc65cc3641e30083277819f3ff517fa0a9e24707ae174a310f42f56bce9f0c37"
 }

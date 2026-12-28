@@ -44,7 +44,9 @@ export const nativeCommandBits = {
   "Research": "147573952589676412928",
   "InteractSite": "590295810358705651712",
   "SetRealmSkin": "604462909807314587353088",
-  "HousePet": "1237940039285380274899124224"
+  "HousePet": "1237940039285380274899124224",
+  "CatchFish": "2475880078570760549798248448",
+  "KeepFish": "4951760157141521099596496896"
 } as const;
 export const nativeBlitzCommandBits = {
   "SeatBlitzRoster": "151115727451828646838272",
@@ -59,7 +61,9 @@ export const nativeFrontierOnlyCommandBits = {
   "BuyItem": "1208925819614629174706176",
   "UseItem": "4835703278458516698824704",
   "BuyGiftSeal": "9671406556917033397649408",
-  "HousePet": "1237940039285380274899124224"
+  "HousePet": "1237940039285380274899124224",
+  "CatchFish": "2475880078570760549798248448",
+  "KeepFish": "4951760157141521099596496896"
 } as const;
 export const nativeGamesWrites = [
   "authority_call",
@@ -134,6 +138,8 @@ export interface NativeCommandPayloads {
   InteractSite: { readonly explorer_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
   SetRealmSkin: { readonly entity_id: BigNumberish; readonly family: BigNumberish };
   HousePet: { readonly structure_id: BigNumberish; readonly pet_id: BigNumberish; readonly pasture: { readonly kind: "Some"; readonly value: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } } | { readonly kind: "None"; readonly value: undefined } };
+  CatchFish: { readonly structure_id: BigNumberish; readonly pond: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
+  KeepFish: { readonly structure_id: BigNumberish; readonly pond: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish }; readonly room: BigNumberish };
   SeatBlitzRoster: undefined;
   EnterMatch: undefined;
   PlaceBuildings: { readonly structure_id: BigNumberish; readonly category: BigNumberish; readonly places: readonly ({ readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish })[] };

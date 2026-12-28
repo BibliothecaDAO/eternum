@@ -14,4 +14,6 @@ pub struct BuildingStateStorage<TBuilding, TStructureBuildings> {
     pub pets_freed: Map<(u32, u64), u128>,
     pub pasture_rooms: Map<(u32, u64, u32, u32, u8), u64>,
     pub pasture_fill: Map<(u32, u64, u32, u32), u16>,
+    pub pond_fish: Map<(u32, u64, u32, u32), u64>,
+    pub fish_lines: Map<(u32, u64), u64>,
 }

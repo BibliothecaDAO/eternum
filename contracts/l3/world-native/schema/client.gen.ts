@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "ac2a6d7dec4a57f86550210eba49179d1af8ea102a1c02d51fc2753195469d75";
+export const nativeFactSchemaIdentity = "cc65cc3641e30083277819f3ff517fa0a9e24707ae174a310f42f56bce9f0c37";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -164,6 +164,22 @@ export const nativeIdentifiers = {
       700,
       500,
       700
+    ],
+    "FISH_STRENGTHS": [
+      500,
+      700,
+      900
+    ],
+    "FISH_CHANCES": [
+      10000,
+      0,
+      0,
+      7000,
+      3000,
+      0,
+      5000,
+      3500,
+      1500
     ]
   },
   "realmSkin": {
@@ -391,6 +407,9 @@ export interface NativeRows {
   PetRules: { readonly game_id: number; readonly chance_bps: number; readonly new_chance_bps: number; readonly new_by_win: number; readonly kind_bps: number; readonly family_bps: number; readonly kind_strengths_bps: readonly (number)[] };
   Pet: { readonly game_id: number; readonly pet_id: bigint; readonly home_id: bigint; readonly kind: number; readonly looks: bigint; readonly born_at: bigint; readonly first_parent: bigint; readonly second_parent: bigint; readonly inner_col: number; readonly inner_row: number; readonly strength_bps: number };
   PetsFreed: { readonly game_id: number; readonly entity_id: bigint; readonly kinds: bigint; readonly misses: bigint };
+  FishRules: { readonly game_id: number; readonly wait_seconds: number; readonly shimmer_bps: number; readonly strengths_bps: readonly (number)[]; readonly chances_bps: readonly (number)[] };
+  PondFish: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly fish: bigint };
+  FishLine: { readonly game_id: number; readonly entity_id: bigint; readonly caught_at: bigint; readonly fish: number; readonly waiting: boolean };
   BuildingRule: { readonly game_id: number; readonly category: number; readonly population_cost: number; readonly capacity_grant: number; readonly simple_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[]; readonly complex_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly category: number; readonly paused: boolean; readonly labor_paid: bigint };
   BuildingFacing: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly facing: number };
@@ -529,6 +548,9 @@ export interface NativeKeys {
   PetRules: { readonly game_id: number };
   Pet: { readonly game_id: number; readonly pet_id: bigint };
   PetsFreed: { readonly game_id: number; readonly entity_id: bigint };
+  FishRules: { readonly game_id: number };
+  PondFish: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
+  FishLine: { readonly game_id: number; readonly entity_id: bigint };
   BuildingRule: { readonly game_id: number; readonly category: number };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
   BuildingFacing: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
@@ -2812,6 +2834,73 @@ export const nativeFactModels = {
       }
     }
   },
+  "FishRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "wait_seconds": "u8",
+      "shimmer_bps": "u16",
+      "strengths_bps": [
+        "u16"
+      ],
+      "chances_bps": [
+        "u16"
+      ]
+    }
+  },
+  "PondFish": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "inner_col",
+      "inner_row"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "inner_col": "u32",
+      "inner_row": "u32",
+      "fish": "u64"
+    },
+    "absence": {
+      "parent": "Building",
+      "value": "zero",
+      "meaning": "No fish lives in this pond yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "structure_id": "structure_id",
+        "inner_col": "inner_col",
+        "inner_row": "inner_row"
+      }
+    }
+  },
+  "FishLine": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "caught_at": "u64",
+      "fish": "u16",
+      "waiting": "boolean"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "Nobody has fished at this realm yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
   "BuildingRule": {
     "keys": [
       "game_id",
@@ -3283,6 +3372,7 @@ export const nativeSyncScopes = {
   "NatureRules": "shared",
   "PlaceRules": "shared",
   "PetRules": "shared",
+  "FishRules": "shared",
   "ResearchPrice": "shared",
   "ResearchRules": "shared",
   "BuildingRule": "shared",
@@ -3511,6 +3601,16 @@ export const nativeSyncScopes = {
     ]
   },
   "PetsFreed": {
+    "realms": [
+      "entity_id"
+    ]
+  },
+  "PondFish": {
+    "realms": [
+      "structure_id"
+    ]
+  },
+  "FishLine": {
     "realms": [
       "entity_id"
     ]

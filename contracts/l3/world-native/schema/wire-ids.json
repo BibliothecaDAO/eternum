@@ -468,6 +468,18 @@
       "name": "HousePet",
       "retired": false,
       "family": "frontier"
+    },
+    {
+      "id": 91,
+      "name": "CatchFish",
+      "retired": false,
+      "family": "frontier"
+    },
+    {
+      "id": 92,
+      "name": "KeepFish",
+      "retired": false,
+      "family": "frontier"
     }
   ],
   "stories": [

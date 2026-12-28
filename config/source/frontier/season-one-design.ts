@@ -169,6 +169,16 @@ export const seasonOneDesign = {
     percentPerFamilyFreed: 2,
     strengthPercent: petStrengthPercent,
   },
+  fishing: {
+    secondsBetweenCatches: 15,
+    strengthPercentBySize: { small: 5, deep: 7, rare: 9 },
+    chancePercentByLake: [
+      { small: 100, deep: 0, rare: 0 },
+      { small: 70, deep: 30, rare: 0 },
+      { small: 50, deep: 35, rare: 15 },
+    ],
+    shimmerPercent: 5,
+  },
   ratesPerHour: {
     farmWheat: 240,
     workshopLabor: 120,

@@ -30,5 +30,6 @@ export const blitzPreset: NativePreset = {
   natureGains: null,
   placeRules: null,
   petRules: null,
+  fishRules: null,
   depths: [],
 };

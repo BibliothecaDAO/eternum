@@ -18,6 +18,15 @@ export interface HousePetProps extends SystemSigner {
   pasture: { col: number; row: number } | null;
 }
 
+export interface CatchFishProps extends SystemSigner {
+  entity_id: BigNumberish;
+  pond: { col: number; row: number };
+}
+
+export interface KeepFishProps extends CatchFishProps {
+  room: number;
+}
+
 export interface SendResourcesMultipleProps extends SystemSigner {
   calls: {
     sender_entity_id: BigNumberish;

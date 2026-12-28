@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "ac2a6d7dec4a57f86550210eba49179d1af8ea102a1c02d51fc2753195469d75",
+  "schemaIdentity": "cc65cc3641e30083277819f3ff517fa0a9e24707ae174a310f42f56bce9f0c37",
   "commandAbi": [
     {
       "type": "interface",
@@ -242,6 +242,16 @@
           "name": "HousePet",
           "type": "world_native::pets::HousePet",
           "wireId": 90
+        },
+        {
+          "name": "CatchFish",
+          "type": "world_native::fishing::CatchFish",
+          "wireId": 91
+        },
+        {
+          "name": "KeepFish",
+          "type": "world_native::fishing::KeepFish",
+          "wireId": 92
         },
         {
           "name": "SeatBlitzRoster",
@@ -1121,6 +1131,38 @@
     },
     {
       "type": "struct",
+      "name": "world_native::fishing::CatchFish",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pond",
+          "type": "world_native::troops::Coord"
+        }
+      ]
+    },
+    {
+      "type": "struct",
+      "name": "world_native::fishing::KeepFish",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pond",
+          "type": "world_native::troops::Coord"
+        },
+        {
+          "name": "room",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    {
+      "type": "struct",
       "name": "world_native::logic::blitz::base::PlaceBuildings",
       "members": [
         {
@@ -1647,6 +1689,18 @@
     },
     {
       "name": "PetsFreed",
+      "scope": "game"
+    },
+    {
+      "name": "FishRules",
+      "scope": "game"
+    },
+    {
+      "name": "PondFish",
+      "scope": "game"
+    },
+    {
+      "name": "FishLine",
       "scope": "game"
     },
     {

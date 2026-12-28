@@ -22,6 +22,7 @@
     "NatureRules": "shared",
     "PlaceRules": "shared",
     "PetRules": "shared",
+    "FishRules": "shared",
     "ResearchPrice": "shared",
     "ResearchRules": "shared",
     "BuildingRule": "shared",
@@ -250,6 +251,16 @@
       ]
     },
     "PetsFreed": {
+      "realms": [
+        "entity_id"
+      ]
+    },
+    "PondFish": {
+      "realms": [
+        "structure_id"
+      ]
+    },
+    "FishLine": {
       "realms": [
         "entity_id"
       ]

@@ -1101,6 +1101,9 @@
       "pet_rules": {
         "None": true
       },
+      "fish_rules": {
+        "None": true
+      },
       "buildings": [
         {
           "category": 1,

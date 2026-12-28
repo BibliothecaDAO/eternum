@@ -362,6 +362,14 @@ fn derive_release_facts(
     {
         emit("PetRules", pets, json!({}));
     }
+    if let Some(fish) = structures
+        .get("fish_rules")
+        .map(some)
+        .transpose()?
+        .flatten()
+    {
+        emit("FishRules", fish, json!({}));
+    }
     emit(
         "UpgradeLimits",
         structures["upgrade_limits"].clone(),

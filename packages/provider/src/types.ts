@@ -94,6 +94,8 @@ export enum TransactionType {
   // Structures & Ownership
   SET_REALM_SKIN = "set_realm_skin",
   HOUSE_PET = "house_pet",
+  CATCH_FISH = "catch_fish",
+  KEEP_FISH = "keep_fish",
 
   // Realms & Settlement
   SETTLE = "settle",
