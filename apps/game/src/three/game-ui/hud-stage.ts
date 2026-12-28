@@ -270,7 +270,12 @@ class Shield {
     const model = CLIP_TROOP_MODELS[category];
     const plain = await loadClipTroopTemplate(model, "portrait");
     if (this.version !== version) return plain.dispose();
-    const dressed = skin && (await dressPortraitInSkin(plain, skin));
+    const dressed =
+      skin &&
+      (await dressPortraitInSkin(plain, skin).catch((error: unknown) => {
+        plain.dispose();
+        throw error;
+      }));
     const template = dressed ?? plain;
     const putAway = () => {
       dressed?.dispose();

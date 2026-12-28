@@ -62,7 +62,13 @@ it("stands an army in the skin it wears on the map, and frees its paint once it 
     paints.set(path, paint);
     return paint.texture as CompressedTexture;
   });
-  vi.spyOn(gltfLoader, "loadAsync").mockImplementation((path) => shippedShape("public" + path));
+  vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path) => {
+    const model = await shippedShape("public" + path);
+    model.scene.traverse((part) => {
+      if (part instanceof Mesh) part.material.map = new Texture();
+    });
+    return model;
+  });
   const skin = ASPECT_KNIGHT_SKINS[1];
   await stage.prepare({ ...map, slots: [{ ...army, skin }] }, 1440, 900);
   const worn = new Set<Texture | null>();
@@ -74,7 +80,7 @@ it("stands an army in the skin it wears on the map, and frees its paint once it 
   for (const file of [body, hood, shield]) expect([...paints.keys()].some((path) => path.includes(file))).toBe(true);
   for (const { texture } of nonEmpty([...paints.values()])) expect(worn).toContain(texture);
   expect(stage.scene.getObjectByName(SHIELD_LOGO_NODE)).toBeUndefined();
-  await stage.prepare({ ...map, slots: [army] }, 1440, 900);
+  await stage.prepare(map, 1440, 900);
   expect([...paints.values()].map(({ freed }) => freed)).toEqual([true, true, true]);
   await stage.dispose();
 });
