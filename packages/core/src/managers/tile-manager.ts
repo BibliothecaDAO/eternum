@@ -37,6 +37,8 @@ export class OccupiedSpaceError extends Error {
   }
 }
 
+const FACING_AS_AUTHORED = 0;
+
 export class TileManager {
   private constructor(
     private readonly store: NativeFactStore,
@@ -100,14 +102,13 @@ export class TileManager {
     });
 
   private getFacing({ col, row }: HexPosition): number {
-    const facing = this.store.requireOrAbsent("BuildingFacing", {
+    const turned = this.store.get("BuildingFacing", {
       game_id: this.gameId,
       structure_id: this.structure.entity_id,
       inner_col: col,
       inner_row: row,
     });
-    if (!facing.known) throw new Error(`The side building ${col},${row} faces is not synchronized`);
-    return facing.known.facing;
+    return turned?.facing ?? FACING_AS_AUTHORED;
   }
 
   isHexOccupied = (hexCoords: HexPosition) => {

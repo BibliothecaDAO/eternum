@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { configManager, OccupiedSpaceError, TileManager } from "../index";
-import type { NativeFactStore } from "../client/native-fact-store";
+import { NativeFactStore } from "../client/native-fact-store";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { BUILDINGS_CENTER, BuildingType, type GameplayAccount, type SystemCalls } from "@bibliothecadao/types";
 
@@ -93,16 +93,26 @@ it("draws Farms, Workshops and Barracks at their research's level", () => {
           model === "Building" && key.inner_col === BUILDINGS_CENTER[0] && key.inner_row === BUILDINGS_CENTER[1]
             ? { inner_col: key.inner_col, inner_row: key.inner_row, category, paused: false }
             : undefined,
-        requireOrAbsent: (model: string, key: { row: number }) => ({
-          known: model === "BuildingFacing" ? { facing: 2 } : { level: key.row === row ? tier : 0 },
-        }),
+        requireOrAbsent: (_model: string, key: { row: number }) => ({ known: { level: key.row === row ? tier : 0 } }),
       } as unknown as NativeFactStore;
       const manager = TileManager.forStructure(store, {} as SystemCalls, 1);
-      expect(manager.existingBuildings()).toEqual([
-        expect.objectContaining({ category, facing: 2, tier: Math.max(1, tier) }),
-      ]);
+      expect(manager.existingBuildings()).toEqual([expect.objectContaining({ category, tier: Math.max(1, tier) })]);
     }
   }
+});
+
+it("lists a realm's buildings before the game is fully loaded, each as authored until its turned side arrives", () => {
+  vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
+  const plot = { game_id: 1, structure_id: "1", inner_col: 11, inner_row: 10 };
+  const store = new NativeFactStore();
+  const row = { ...plot, category: BuildingType.ResourceWheat, paused: false, labor_paid: "0" };
+  store.applyFacts([{ model: "Building", key: "0xb1", value: row }] as never);
+  vi.spyOn(store, "require").mockReturnValue({ entity_id: 1n } as never);
+  const manager = TileManager.forStructure(store, {} as SystemCalls, 1);
+  const facings = () => manager.existingBuildings().map(({ col, facing }) => ({ col, facing }));
+  expect(facings()).toEqual([{ col: 11, facing: 0 }]);
+  store.applyFacts([{ model: "BuildingFacing", key: "0xf1", value: { ...plot, facing: 4 } }] as never);
+  expect(facings()).toEqual([{ col: 11, facing: 4 }]);
 });
 
 it("builds a Scout producer on the side asked, without buying Scouting research", async () => {
