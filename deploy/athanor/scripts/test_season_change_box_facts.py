@@ -29,6 +29,8 @@ class BoxFactsTest(unittest.TestCase):
         self.enterContext(patch.object(box_facts, "BACKUP_UNITS", [str(unit) for unit in self.units]))
         self.succeeded = self.root / "succeeded"
         self.enterContext(patch.object(box_facts, "BACKUP_SUCCEEDED", str(self.succeeded)))
+        self.webhook = self.root / "discord-webhook"
+        self.enterContext(patch.object(box_facts, "ALERTS_WEBHOOK", str(self.webhook)))
         self.checked = self.root / "alerts-checked"
         self.enterContext(patch.object(box_facts, "ALERTS_CHECKED", str(self.checked)))
         self.enterContext(patch.object(box_facts, "BACKUPS", self.root))
@@ -82,7 +84,7 @@ class BoxFactsTest(unittest.TestCase):
             "chain": "SEASON_1", "initialized": True, "writesClosed": False, "head": 41, "osCopyHead": None, "copyTaken": False, "copyChain": None,
             "copyRuns": False, "copyEquals": False, "removedAfter": [], "originalKept": False, "cosignerChains": ["0x1"], "checkoutChanges": [],
             "missing": [], "backupUnits": None, "backupTimerActive": False, "backedUpSinceInstalled": False,
-            "alertsTimerActive": False, "alertsChecked": False,
+            "alertsWebhook": False, "alertsTimerActive": False, "alertsChecked": False,
             "operatorTokenHash": hashlib.sha256(b"secret").hexdigest()})
 
     def test_the_backup_s_two_files_are_read_together_and_neither_alone(self):
@@ -120,6 +122,10 @@ class BoxFactsTest(unittest.TestCase):
             os.utime(self.succeeded, (succeeded, succeeded))
             os.utime(self.units[0], (installed, installed))
             self.assertIs(self.facts()["backedUpSinceInstalled"], counts)
+
+    def test_the_alarm_s_channel_is_there_once_its_file_is(self):
+        self.webhook.touch()
+        self.assertIs(self.facts()["alertsWebhook"], True)
 
     def test_the_alarm_s_check_counts_for_two_minutes(self):
         self.checked.touch()

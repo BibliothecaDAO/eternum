@@ -34,6 +34,7 @@ export interface BoxFacts {
   backupUnits: string | null;
   backupTimerActive: boolean;
   backedUpSinceInstalled: boolean;
+  alertsWebhook: boolean;
   alertsTimerActive: boolean;
   alertsChecked: boolean;
   operatorTokenHash: string | null;
@@ -263,6 +264,9 @@ export function changeSteps(change: Change): ChangeStep[] {
           ...(box.operatorTokenHash === operatorTokenHash
             ? []
             : ["the box's operator token is not the one in secrets.json"]),
+          ...(environment === "production" && !box.alertsWebhook
+            ? ["the box lacks the owner's Discord channel for step alarm; pnpm run setup installs it"]
+            : []),
         ];
         return lacking.length ? waiting(lacking.join("; ")) : done("nothing is missing");
       },

@@ -81,6 +81,7 @@ class Season {
       backupUnits: "last season's",
       backupTimerActive: true,
       backedUpSinceInstalled: true,
+      alertsWebhook: true,
       alertsTimerActive: false,
       alertsChecked: false,
       operatorTokenHash: "same",
@@ -324,6 +325,15 @@ test("whatever a later step needs is asked for at once, before anything is close
   await expect(season.run("ready")).rejects.toThrow(
     "service keys: not recorded; the box lacks /opt/athanor/operator-token; the box's operator token is not the one in secrets.json",
   );
+  expect(season.ran).toEqual([]);
+});
+
+test("production is not ready while the box has no channel for the alarm, and dev never asks for one", async () => {
+  const season = new Season();
+  season.facts.box.alertsWebhook = false;
+  await expect(season.run("ready")).rejects.toThrow("the box lacks the owner's Discord channel for step alarm");
+  const [ready] = changeSteps({ ...season.change, environment: "dev", target: environments.dev });
+  expect(await ready!.look(await season.runner.read())).toEqual({ done: true, detail: "nothing is missing" });
   expect(season.ran).toEqual([]);
 });
 

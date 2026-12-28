@@ -16,6 +16,7 @@ COSIGNER_CONFIG = "/etc/payout-cosigner/config.json"
 OPERATOR_TOKEN = "/opt/athanor/operator-token"
 BACKUP_UNITS = [f"/etc/systemd/system/shard-backup.{kind}" for kind in ("service", "timer")]
 BACKUP_SUCCEEDED = "/var/lib/shard-backup/succeeded"
+ALERTS_WEBHOOK = "/etc/payout-cosigner/discord-webhook"
 ALERTS_CHECKED = "/var/lib/payout-cosigner/alerts-checked"
 ALERTS_FRESH_SECONDS = 120
 BACKUPS = Path("/opt/athanor/backups")
@@ -44,6 +45,7 @@ def facts(directory, backup):
         "backupUnits": backup_units_hash(),
         "backupTimerActive": as_root("systemctl", "is-active", "--quiet", "shard-backup.timer").returncode == 0,
         "backedUpSinceInstalled": as_root("test", BACKUP_SUCCEEDED, "-nt", BACKUP_UNITS[0]).returncode == 0,
+        "alertsWebhook": exists(ALERTS_WEBHOOK),
         "alertsTimerActive": as_root("systemctl", "is-active", "--quiet", "payout-alerts.timer").returncode == 0,
         "alertsChecked": touched_within(ALERTS_CHECKED, ALERTS_FRESH_SECONDS),
         "operatorTokenHash": operator_token_hash(),
