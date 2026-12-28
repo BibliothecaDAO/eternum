@@ -11,7 +11,7 @@ use crate::layout::{self, Addition, Removal};
 use crate::frontier::{DayClosing, REWARD_STORIES, closing_ranks};
 use crate::ingest::Window;
 use crate::schema::{Registry, STORY_EVENT};
-use crate::scope::{self, ExpeditionRules, RowKeys, ScopeReader, ScopeRow, derive_scope, row_keys, scope_input_keys, stored_keys};
+use crate::scope::{self, ExpeditionRules, RowKeys, ScopeReader, ScopeRow, derive_scope, review_keys, scope_input_keys, stored_keys};
 use crate::values::{Fact, field, number};
 use crate::felt::Felt;
 use crate::tables::{StoryParticipants, TABLES};
@@ -285,7 +285,7 @@ pub fn review_batch(model_index: usize, model: &str, start: usize, facts: &[Valu
     let mut batch = Vec::with_capacity(facts.len());
     for (offset, fact) in facts.iter().enumerate() {
         let value = fact["value"].as_object().ok_or("Review row has no value")?;
-        let keys = match row_keys(model, value, spacing)? {
+        let keys = match review_keys(model, value, spacing)? {
             RowKeys::Shared => vec![SHARED_REVIEW_KEY.to_string()],
             RowKeys::Keys(keys) => keys,
         };

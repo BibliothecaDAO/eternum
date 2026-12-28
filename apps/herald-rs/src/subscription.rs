@@ -104,7 +104,7 @@ impl View<'_> {
 
     fn narrowed_models(&self) -> Vec<usize> {
         let models = self.registry.models.iter().enumerate();
-        models.filter(|(_, model)| scope::is_client_model(&model.name) && !is_shared(&model.name)).map(|(index, _)| index).collect()
+        models.filter(|(_, model)| scope::is_streamed(&model.name, true) && !is_shared(&model.name)).map(|(index, _)| index).collect()
     }
 
     fn shown_key_rows(&self, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<SetRow>, String> {

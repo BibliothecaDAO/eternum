@@ -3728,7 +3728,7 @@ export const nativeSyncScopes = {
       "entity_id"
     ]
   },
-  "AspectActivity": "shared",
+  "AspectActivity": "asked",
   "DeepTick": "shared",
   "DeepSite": "shared",
   "DeepDay": "shared",

@@ -127,7 +127,7 @@ const HERALD_WORDS: Record<HeraldRouteName, Pick<PublicRouteSpec, "params" | "re
   review: {
     params: "optional ?actor=0x... and &visit=0x...",
     returns:
-      "the finished game's frozen rows within that reader's scope, as its live stream held them: a spectator's without ?actor (404 while the game is live)",
+      "the finished game's frozen rows within that reader's scope, as its live stream held them, with AspectActivity: a spectator's without ?actor (404 while the game is live)",
   },
   schema: "undocumented",
   giftSeals: "undocumented",

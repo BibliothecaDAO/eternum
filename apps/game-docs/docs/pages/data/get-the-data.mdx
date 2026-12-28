@@ -284,7 +284,8 @@ Useful Frontier model names are {PUBLIC_DATA.snapshotModelsList}. Numeric values
 ### 5. Live updates (`WebSocket /games/:id?models=Name1,Name2`)
 
 For a live dashboard, subscribe once instead of reading `/snapshot` again and again. The stream sends the rows of the
-models you name, then only what changes, as it happens. Leave `models` out to get every model.
+models you name, then only what changes, as it happens. Leave `models` out to get every model the stream carries. It
+does not carry `AspectActivity`: read that one with `/snapshot` or `/query`.
 
 1. The stream opens with `hello`. Answer with `{"type":"resume","epoch":"","seq":0}`.
 2. You get one `snapshot` message per model, then `snapshot_end`.

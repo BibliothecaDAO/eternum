@@ -274,6 +274,7 @@ export type Herald = ReturnType<typeof startHerald>;
 export interface SnapshotPath {
   built: number;
   caught_up: number;
+  resumed: number;
 }
 
 async function confirmedBlock(base: string): Promise<number | undefined> {
