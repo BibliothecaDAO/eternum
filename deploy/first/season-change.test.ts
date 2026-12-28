@@ -81,6 +81,9 @@ class Season {
       backupUnits: "last season's",
       backupTimerActive: true,
       backedUpSinceInstalled: true,
+      alertsWebhook: true,
+      alertsTimerActive: false,
+      alertsChecked: false,
       operatorTokenHash: "same",
       freeGigabytes: 100,
       availableMemoryGigabytes: 10,
@@ -152,7 +155,11 @@ class Season {
       /lifecycle add eternum-backups hourly-expire hourly- --expire-days 1 /,
       () => this.bucketRules.push(this.hourlyRule),
     ],
-    [/bash -s$/, () => (this.facts.box.backupUnits = backupUnits())],
+    [/bash -s, restarts shard-backup\.timer$/, () => (this.facts.box.backupUnits = backupUnits())],
+    [
+      /bash -s, restarts payout-alerts\.timer$/,
+      () => Object.assign(this.facts.box, { alertsTimerActive: true, alertsChecked: true }),
+    ],
   ];
 
   private publish() {
@@ -165,8 +172,9 @@ class Season {
   }
 
   readonly runner = {
-    execute: async ({ argv }: Command) => {
-      const line = argv.join(" ");
+    execute: async ({ argv, input }: Command) => {
+      const timer = /systemctl restart (\S+\.timer)/.exec(input ?? "")?.[1];
+      const line = `${argv.join(" ")}${timer ? `, restarts ${timer}` : ""}`;
       this.ran.push(line);
       this.effects.find(([pattern]) => pattern.test(line))?.[1]();
       if (this.cut) throw new PublicError("cut short");
@@ -289,7 +297,8 @@ test("the whole change runs in its order, one step a command, and ends with noth
     "-- chain REALMS",
     "backup.py keep realms-production /opt/athanor/runs/production/data /opt/athanor/backups/os-check-REALMS",
     "lifecycle add eternum-backups",
-    "bash -s",
+    "restarts shard-backup.timer",
+    "restarts payout-alerts.timer",
     "eternal https",
     "send /kept/one",
     "run season production",
@@ -316,6 +325,15 @@ test("whatever a later step needs is asked for at once, before anything is close
   await expect(season.run("ready")).rejects.toThrow(
     "service keys: not recorded; the box lacks /opt/athanor/operator-token; the box's operator token is not the one in secrets.json",
   );
+  expect(season.ran).toEqual([]);
+});
+
+test("production is not ready while the box has no channel for the alarm, and dev never asks for one", async () => {
+  const season = new Season();
+  season.facts.box.alertsWebhook = false;
+  await expect(season.run("ready")).rejects.toThrow("the box lacks the owner's Discord channel for step alarm");
+  const [ready] = changeSteps({ ...season.change, environment: "dev", target: environments.dev });
+  expect(await ready!.look(await season.runner.read())).toEqual({ done: true, detail: "nothing is missing" });
   expect(season.ran).toEqual([]);
 });
 
@@ -448,7 +466,21 @@ test("the hourly backup is set up on production alone, its bucket rule before it
   season.facts.box.backedUpSinceInstalled = false;
   await expect(season.run("carry-eternal")).rejects.toThrow("The next step is backups, not carry-eternal");
   const dev = changeSteps({ ...season.change, environment: "dev", target: environments.dev }).map(({ id }) => id);
-  expect(dev.filter((id) => id === "expiry" || id === "backups")).toEqual([]);
+  expect(dev.filter((id) => ["expiry", "backups", "alarm"].includes(id))).toEqual([]);
+});
+
+test("the alarm is done only while its timer runs and its last good check is fresh", async () => {
+  const season = new Season();
+  await season.runUntil("alarm");
+  await expect(season.run("carry-eternal")).rejects.toThrow("The next step is alarm, not carry-eternal");
+  expect(await season.run("alarm")).toBe(true);
+  for (const broken of [{ alertsTimerActive: false }, { alertsChecked: false }]) {
+    const working = { ...season.facts.box };
+    Object.assign(season.facts.box, broken);
+    await expect(season.run("carry-eternal")).rejects.toThrow("The next step is alarm, not carry-eternal");
+    season.facts.box = working;
+  }
+  await season.runApproved("carry-eternal");
 });
 
 test("something lost after Season 1's shard stopped does not block the steps that bring a chain back", async () => {

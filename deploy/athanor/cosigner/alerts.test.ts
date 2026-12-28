@@ -6,12 +6,12 @@ import { join } from "node:path";
 import { relayPaying } from "../../../apps/value-relay/src/fixtures/relay-paying";
 import {
   BACKUP_SUCCEEDED,
+  backupOnTime,
   channelOf,
   channelWired,
   checkPayoutAlerts,
   postToDiscord,
   readWaitingPayouts,
-  succeededWithin,
 } from "./alerts";
 import { openCosignerWallets, readWalletRecords } from "./wallets";
 
@@ -243,20 +243,33 @@ test("a late hourly backup is announced once, and once when one succeeds", async
   ]);
 });
 
+test("the alarm's unit marks a good check where the season change looks", () => {
+  const unit = readFileSync(new URL("./payout-alerts.service", import.meta.url), "utf8");
+  const facts = readFileSync(new URL("../../first/season-change/box-facts.py", import.meta.url), "utf8");
+  const checked = /^ALERTS_CHECKED = "(.+)"$/m.exec(facts)![1];
+  expect(unit).toContain(`\nExecStartPost=/usr/bin/touch ${checked}\n`);
+});
+
 test("the hourly backup's unit marks its success where the alerts look", () => {
   const unit = readFileSync(new URL("../host/shard-backup.service", import.meta.url), "utf8");
   expect(unit).toContain(`\nExecStartPost=/usr/bin/touch ${BACKUP_SUCCEEDED}\n`);
 });
 
-test("a backup counts from its last success, and one that never ran is late", () => {
+test("a box without the backup's timer is never late", () => {
+  expect(backupOnTime(join(directory, "shard-backup.timer"), join(directory, "succeeded"))).toBe(true);
+});
+
+test("a box with the backup's timer is late until a backup succeeds, and again 2.5 hours after the last one", () => {
+  const timer = join(directory, "shard-backup.timer");
   const succeeded = join(directory, "succeeded");
   const hoursAgo = (hours: number) => Date.now() / 1000 - hours * 3600;
-  expect(succeededWithin(succeeded, 26 * 3600)).toBe(false);
+  writeFileSync(timer, "");
+  expect(backupOnTime(timer, succeeded)).toBe(false);
   writeFileSync(succeeded, "");
-  utimesSync(succeeded, hoursAgo(25), hoursAgo(25));
-  expect(succeededWithin(succeeded, 26 * 3600)).toBe(true);
-  utimesSync(succeeded, hoursAgo(27), hoursAgo(27));
-  expect(succeededWithin(succeeded, 26 * 3600)).toBe(false);
+  utimesSync(succeeded, hoursAgo(2), hoursAgo(2));
+  expect(backupOnTime(timer, succeeded)).toBe(true);
+  utimesSync(succeeded, hoursAgo(3), hoursAgo(3));
+  expect(backupOnTime(timer, succeeded)).toBe(false);
 });
 
 test("a silence recorded before the sources shared one rule is still closed with its own start", async () => {

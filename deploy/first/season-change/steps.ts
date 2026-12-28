@@ -34,6 +34,9 @@ export interface BoxFacts {
   backupUnits: string | null;
   backupTimerActive: boolean;
   backedUpSinceInstalled: boolean;
+  alertsWebhook: boolean;
+  alertsTimerActive: boolean;
+  alertsChecked: boolean;
   operatorTokenHash: string | null;
   freeGigabytes: number;
   availableMemoryGigabytes: number;
@@ -108,6 +111,7 @@ const BACKUP_BUCKET = "eternum-backups";
 const HOURLY_EXPIRY = "hourly-expire";
 const HOURLY_COPIES = "hourly-";
 const BACKUP_UNITS = ["shard-backup.service", "shard-backup.timer"].map((unit) => `deploy/athanor/host/${unit}`);
+const ALARM_UNITS = ["payout-alerts.service", "payout-alerts.timer"].map((unit) => `deploy/athanor/cosigner/${unit}`);
 
 const fromRoot = (path: string) => readFileSync(join(root, path), "utf8");
 
@@ -260,6 +264,9 @@ export function changeSteps(change: Change): ChangeStep[] {
           ...(box.operatorTokenHash === operatorTokenHash
             ? []
             : ["the box's operator token is not the one in secrets.json"]),
+          ...(environment === "production" && !box.alertsWebhook
+            ? ["the box lacks the owner's Discord channel for step alarm; pnpm run setup installs it"]
+            : []),
         ];
         return lacking.length ? waiting(lacking.join("; ")) : done("nothing is missing");
       },
@@ -437,7 +444,7 @@ export function changeSteps(change: Change): ChangeStep[] {
       },
       commands: [cosignerCommand(target, "prepare", revision), cosignerCommand(target, "chain", target.chainName)],
     },
-    ...(environment === "production" ? [osCopy(target), ...hourlyBackups(target)] : []),
+    ...(environment === "production" ? [osCopy(target), ...hourlyBackups(target), payoutAlarm(target)] : []),
     carry("eternal", "Glory and skins are carried", `${NO_WAY_BACK}: an account's first Glory amount is final`),
     {
       id: "calendar",
@@ -579,6 +586,28 @@ sudo -n systemctl start shard-backup.service
     ],
   },
 ];
+
+const payoutAlarm = (target: Target): ChangeStep => ({
+  id: "alarm",
+  does: "The box tells the owner's channel when a payout waits or a backup is late, checked every minute",
+  wayBack: "sudo systemctl disable --now payout-alerts.timer on the box",
+  look: ({ box }) => {
+    if (!box.alertsTimerActive) return needed("the timer is not active");
+    return look(box.alertsChecked, "a check passed in the last two minutes", "no check passed in the last two minutes");
+  },
+  commands: [
+    {
+      argv: boxSsh(target, "bash", "-s"),
+      input: `set -euo pipefail
+sudo -n install -m 0644 ${ALARM_UNITS.map((unit) => `/opt/eternum/${unit}`).join(" ")} /etc/systemd/system/
+sudo -n systemctl daemon-reload
+sudo -n systemctl enable payout-alerts.timer
+sudo -n systemctl restart payout-alerts.timer
+sudo -n systemctl start payout-alerts.service
+`,
+    },
+  ],
+});
 
 const unlistCommand = ({ origin }: Target): Command => ({
   argv: ["bun", "--no-env-file", join(root, "deploy/first/season-change/unlist.ts"), origin],
