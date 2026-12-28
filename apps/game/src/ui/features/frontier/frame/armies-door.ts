@@ -14,7 +14,15 @@ const newsOf = (slots: readonly SlotView[]): PlaceView["count"] => {
 
 export const armiesDoor = (slots: readonly SlotView[] | null, press: () => void): PlaceView => {
   if (!slots)
-    return { key: "armies", label: words.armies, spoken: words.armies, current: false, expanded: false, press };
+    return {
+      key: "armies",
+      label: words.armies,
+      icon: "pack-swords-shields-5",
+      spoken: words.armies,
+      current: false,
+      expanded: false,
+      press,
+    };
   const ready = slots.filter((slot) => slot.kind === "army" && slot.stamina && !cannotExplore(slot)).length;
   const word = words.hud.armiesReady(ready);
   return {

@@ -1,6 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { column, row, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { type FootPlace, footButton, kitOf } from "@/three/ui/ui-kit";
+import { isArmyFace } from "@/ui/design-system/army-face";
 import { iconUrl, type IconMeaning, placePicture } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -15,7 +16,7 @@ export interface PlaceView {
   key: string;
   label: string;
   spoken: string;
-  icon?: IconMeaning;
+  icon: IconMeaning;
   count?: { value: string; label?: string };
   current: boolean;
   expanded?: boolean;
@@ -69,7 +70,8 @@ const placeOf = (
   return {
     key,
     word: label,
-    iconUrl: icon && iconUrl(icon),
+    iconUrl: iconUrl(icon),
+    portrait: isArmyFace(icon),
     count: newsOf(place),
     chosen: current,
     spoken,
@@ -124,14 +126,17 @@ const rosterButton = (look: HudLook, view: PlaceView): UiBox =>
     [
       {
         key: view.key,
-        width: view.icon ? 128 : 96,
+        width: 128,
         chosen: view.current,
         badge: newsOf(view),
         element: footButton(seatedPlace(view)),
-        inside: row([view.icon && art(view.icon, 48), text(view.label, look.type.strong, look.tone.ink)], {
-          align: "center",
-          gap: 6,
-        }),
+        inside: row(
+          [art(view.icon, isArmyFace(view.icon) ? 48 : 30), text(view.label, look.type.strong, look.tone.ink)],
+          {
+            align: "center",
+            gap: 6,
+          },
+        ),
       },
     ],
     { height: PLATE_HEIGHT },
@@ -156,8 +161,8 @@ export const placePlate = (look: HudLook, switcher: PlaceSwitchView, armies?: Pl
     { element: NAVIGATION, gap: 8 },
   );
 
-const doorPicture = ({ key, icon }: PlaceView): string | undefined =>
-  key === "season" || key === "shop" ? placePicture(key) : icon && iconUrl(icon);
+const doorPicture = ({ key, icon }: PlaceView): string =>
+  key === "season" || key === "shop" ? placePicture(key) : iconUrl(icon);
 
 export const placeDoors = (look: HudLook, places: readonly PlaceView[]): UiBox =>
   kitOf(look).stoneBar(

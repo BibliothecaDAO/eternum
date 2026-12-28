@@ -16,7 +16,7 @@ export interface PlacePieceSize {
 
 interface PlacePieceOptions {
   word: string;
-  iconUrl?: string;
+  iconUrl: string;
   count?: BadgeOptions;
   beside?: UiNode;
   faint?: boolean;
@@ -38,7 +38,7 @@ export const placePieceOf = (look: UiLook) => {
   ): UiBox =>
     stack(
       [
-        iconUrl && image(iconUrl, size, { opacity: faint ? FAINT : 1, bright: chosen ? LIT_ICON : 1 }),
+        image(iconUrl, size, { opacity: faint ? FAINT : 1, bright: chosen ? LIT_ICON : 1 }),
         beside && row([beside], { offset: [size + 3, 0], height: size, align: "center" }),
       ],
       { width: size, height: size },
@@ -50,7 +50,6 @@ export const placePieceOf = (look: UiLook) => {
   ): UiBox[] => {
     const centred = (node: UiNode, top: number): UiBox => row([node], { width, justify: "center", offset: [0, top] });
     const word = text(options.word, wordStyle, tone.ink, { lines: 1 });
-    if (!options.iconUrl) return [centred(word, (height - wordStyle.line) / 2)];
     return [centred(picture(options, icon), iconTop), centred(word, height - wordFoot)];
   };
 

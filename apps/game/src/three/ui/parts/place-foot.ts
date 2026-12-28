@@ -13,7 +13,8 @@ const ARROW = 11;
 export interface FootPlace {
   key: string;
   word: string;
-  iconUrl?: string;
+  iconUrl: string;
+  portrait?: boolean;
   count?: BadgeOptions;
   arrowUrl?: string;
   chosen: boolean;
@@ -75,7 +76,7 @@ export const placeFootOf = (look: UiLook) => {
           faint: press === undefined,
           element: footButton(place),
         },
-        place.key === "armies" ? { ...size, icon: 56, iconTop: -13 } : size,
+        place.portrait ? { ...size, icon: 56, iconTop: -13 } : size,
       ),
       width,
       height,
