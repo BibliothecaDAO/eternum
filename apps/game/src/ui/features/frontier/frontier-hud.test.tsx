@@ -1,3 +1,4 @@
+import { STORE_KINDS, isTroopStore } from "./stores";
 import { words } from "@/ui/design-system/kit/words";
 import { seenText } from "@/testing/frontier/drawn-sheet";
 import { drawsWhile } from "@/testing/draws";
@@ -158,10 +159,11 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
 const openRealmCard = async () => {
   await pressPlace(wordTable.menu);
   const stores = host.querySelector<HTMLButtonElement>("[data-frame-realm]")!;
+  const mobile = window.innerWidth < 1024;
   expect([...stores.querySelectorAll<HTMLElement>("[data-store]")].map((node) => node.dataset.store)).toEqual([
-    "essence",
-    "labor",
-    "wheat",
+    ...STORE_KINDS.filter((kind) => !isTroopStore(kind)),
+    "fragments",
+    ...(mobile ? [] : ["lords", ...STORE_KINDS.filter(isTroopStore)]),
   ]);
   await act(async () => stores.click());
 };
@@ -171,6 +173,7 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from M
   // for season and research already", "no special rules for feed please".
   viewport.set(1920);
   const { selectedBuildingHex } = useUIStore.getState();
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   const panel = () => host.querySelector("[data-right-page]");
   const open = (name: string) => Boolean(host.querySelector(`section[aria-label="${name}"]`));
@@ -183,7 +186,7 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from M
     await fromMenu("Feed");
     expect([
       open("Feed"),
-      host.querySelector('[data-place-key="armies"][aria-expanded="false"]') !== null,
+      host.querySelector('[role="navigation"][aria-label="Armies"]') !== null,
       place(words.menu).hasAttribute("aria-current"),
     ]).toEqual([true, true, true]);
     await press("Season");
@@ -192,7 +195,7 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from M
       host.querySelector(SEASON_PAGE) !== null,
       place(words.menu).hasAttribute("aria-current"),
     ]).toEqual([false, true, false]);
-    expect(host.querySelector('[data-place-key="armies"][aria-expanded="false"]')).not.toBeNull();
+    expect(host.querySelector('[role="navigation"][aria-label="Armies"]')).not.toBeNull();
     await press("Season");
     expect(host.querySelector(SEASON_PAGE)).toBeNull();
     await fromMenu("Feed");
@@ -257,7 +260,7 @@ it.each([390, 1440])(
     await act(async () => day!.click());
     const sheet = host.querySelector<HTMLElement>('section[aria-label="Today"]');
     expect(sheet).not.toBeNull();
-    expect(host.querySelector("[data-frame-realm]")).toBeNull();
+    expect(host.querySelector("[data-frame-realm]")).not.toBeNull();
     expect(host.querySelector('[aria-label="Places"]')).not.toBeNull();
     expect(host.querySelector(".ui-sheet__backdrop")).toBeNull();
     await act(async () => sheet!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
@@ -430,20 +433,6 @@ const fromMenu = async (word: string) => {
   await act(async () => menuRow(word).click());
 };
 const openPlaceOf = (width: number, word: string) => (width < 1024 ? fromMenu(word) : pressPlace(word));
-it("swaps a phone's bar for its armies, and Back lets the army go and brings the bar home", async () => {
-  viewport.set(390);
-  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  await renderHud();
-  const standing = () =>
-    [wordTable.hud.places, wordTable.armies].map((name) => host.querySelector(`[aria-label="${name}"][role]`) !== null);
-  expect(standing()).toEqual([true, false]);
-  await pressPlace(wordTable.armies);
-  expect(standing()).toEqual([false, true]);
-  await act(async () => host.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.hud.back}"]`)!.click());
-  expect(standing()).toEqual([true, false]);
-  expect(useUIStore.getState().entityActions.selectedEntityId).toBeNull();
-});
-
 it("opens a phone's Shop from the Menu as a page, which its × closes", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
@@ -494,7 +483,7 @@ it("routes the phone Realm panel through the one-panel state so it replaces Toda
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  expect(host.querySelector("[data-frame-realm]")).toBeNull();
+  expect(host.querySelector("[data-frame-realm]")).not.toBeNull();
   await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Today"]')!.click());
   expect(surfaceNamed("Today")).not.toBeNull();
   await openRealmCard();
@@ -503,7 +492,7 @@ it("routes the phone Realm panel through the one-panel state so it replaces Toda
   expect(surfaceNamed(wordTable.menu)).toBeNull();
   await act(async () => surfaceNamed("Realm")!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
   expect(surfaceNamed("Realm")).toBeNull();
-  expect(host.querySelector("[data-frame-realm]")).toBeNull();
+  expect(host.querySelector("[data-frame-realm]")).not.toBeNull();
 });
 
 const systemBack = async () => {
@@ -635,12 +624,11 @@ it("keeps chat shut for a signed-out player on a desktop: Enter opens nothing an
 });
 
 it.each([1440, 390])(
-  "shows the roster only on the map and a plain Armies door in the Realm at %i px",
+  "shows slots alongside the places on the map and only places in the Realm at %i px",
   async (width) => {
     viewport.set(width);
     window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
     await renderHud();
-    await pressPlace(wordTable.armies);
     const armies = () => host.querySelector('[role="navigation"][aria-label="Armies"]');
     expect(armies()).not.toBeNull();
     await act(async () => {
@@ -648,12 +636,8 @@ it.each([1440, 390])(
       window.dispatchEvent(new Event("urlChanged"));
     });
     expect(armies()).toBeNull();
-    const door = host.querySelector('[data-place-key="armies"]');
-    expect(door?.getAttribute("aria-label")).toBe(wordTable.armies);
-    expect(door?.textContent).toBe(wordTable.armies);
-    await pressPlace(wordTable.armies);
-    expect(window.location.pathname).toBe("/g/0x1ab9/1/map");
-    expect(armies()).not.toBeNull();
+    expect(host.querySelector('[data-place-key="armies"]')).toBeNull();
+    expect(host.querySelector("[data-frame-realm]")).not.toBeNull();
   },
 );
 
@@ -668,7 +652,6 @@ it.each([1440, 390])(
     viewport.set(width);
     window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
     await renderHud();
-    await pressPlace(wordTable.armies);
     const openSlots = () => [
       ...host.querySelectorAll(`[aria-label="Armies"] button[aria-label="${wordTable.deployWord}"]`),
     ];

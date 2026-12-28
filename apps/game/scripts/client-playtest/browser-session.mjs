@@ -88,10 +88,6 @@ export function createBrowserSession(
   // agent-browser prints an evaluated string as JSON; this returns the page's value as the string it was.
   const evaluate = (expression) => evaluatedOf(run(["eval", expression]));
   const read = (expression) => readOf(run(["eval", expression]));
-  const pressWhereDrawn = (selector) => {
-    if (read(`document.querySelector(${JSON.stringify(selector)}) !== null`)) run(["click", selector]);
-  };
-
   return {
     run,
     eval: evaluate,
@@ -102,14 +98,9 @@ export function createBrowserSession(
     tap: (offset) => (finger ? finger.tap(screenPoint(offset)) : run(["batch", ...tapCommands(offset)])),
     openRealmCard: () => {
       if (read(`Boolean(document.querySelector('section[data-hud-part][aria-label="${wordAt("realm")}"]'))`)) return;
-      pressWhereDrawn(ARMIES_BACK);
-      if (!read('Boolean(document.querySelector("[data-frame-realm]"))')) run(["click", '[data-place-key="menu"]']);
       run(["click", '[data-frame-realm]:has([data-store="labor"])']);
     },
-    openArmies: () => pressWhereDrawn(ARMIES_DOOR),
-    showPlaces: () => pressWhereDrawn(ARMIES_BACK),
     tapPlace: (word) => {
-      pressWhereDrawn(ARMIES_BACK);
       const at = read(placeSlotExpression(word));
       if (at) {
         run(["batch", `mouse move ${at.x} ${at.y}`, "mouse down", "mouse up"]);
@@ -135,10 +126,7 @@ export function createBrowserSession(
     screenshot: (path) => run(["screenshot", ...STILL_FORMAT, stillPath(path)]),
     observe: () => read(OBSERVE_EXPRESSION),
     orderBar: () => read(ORDER_BAR_EXPRESSION),
-    armies: () => {
-      pressWhereDrawn(ARMIES_DOOR);
-      return read(ARMIES_EXPRESSION);
-    },
+    armies: () => read(ARMIES_EXPRESSION),
     hudLayout: () => read(HUD_LAYOUT_EXPRESSION),
     mapShare: () => read(MAP_SHARE_EXPRESSION),
     openOwnTab: () => (cdpUrl ? run(["tab", "new"]) : ""),
@@ -187,9 +175,6 @@ function rightClickCommands(offset) {
   const [x, y] = screenPoint(offset);
   return [`mouse move ${x} ${y}`, "mouse down right", "mouse up right"];
 }
-
-const ARMIES_DOOR = '[data-place-key="armies"][aria-expanded="false"]';
-const ARMIES_BACK = '[data-armies-back], [data-place-key="armies"][aria-expanded="true"]';
 
 export const LIT_BUTTONS =
   'button[aria-pressed="true"], [aria-label="Places"] [role="tab"][aria-selected="true"], [aria-label="Places"] [aria-current="page"]';

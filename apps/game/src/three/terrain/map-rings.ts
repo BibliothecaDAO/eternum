@@ -1,3 +1,4 @@
+import { MAP_RING_EDGES } from "./ring-edges";
 import { FELT_CENTER } from "@bibliothecadao/eternum";
 import { expeditionCenter, expeditionDepth, type ExpeditionRules } from "@bibliothecadao/eternum/expeditions";
 import { nativeRingConstants } from "@bibliothecadao/eternum/game-client";
@@ -85,59 +86,29 @@ function paintRingLines(geometry: BufferGeometry, look: RingLook): void {
   painted.needsUpdate = true;
 }
 
-const SIDES = [
-  [1, 0],
-  [0, 1],
-  [-1, 1],
-  [-1, 0],
-  [0, -1],
-  [1, -1],
-] as const;
-type Tile = readonly [q: number, r: number];
-
-const beside = ([q, r]: Tile, side: number): Tile => {
-  const [sideQ, sideR] = SIDES[(side + 6) % 6];
-  return [q + sideQ, r + sideR];
-};
-const stepsFromCentre = ([q, r]: Tile) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
-const middleOfTile = ([q, r]: Tile) => new Vector2((q + r / 2) * SQRT3 * HEX_RADIUS, r * 1.5 * HEX_RADIUS);
-
-function tilesAtSteps(steps: number): Tile[] {
-  const across = Array.from({ length: steps * 2 + 1 }, (_, index) => index - steps);
-  return across.flatMap((q) => across.map((r): Tile => [q, r])).filter((tile) => stepsFromCentre(tile) === steps);
-}
-
 const FADE_STRIPS = 6;
 
 function ringLinesGeometry(): BufferGeometry {
   const positions: number[] = [];
   const light: number[] = [];
   const dark: number[] = [];
-  for (let ring = 1; ring <= RING_COUNT; ring++) {
-    const lastSteps = ring * RING_WIDTH_STEPS;
-    const outside = (tile: Tile) => stepsFromCentre(tile) > lastSteps;
-    const reach = (ring === RING_COUNT ? DARK_LINE : RING_LINE).width / HEX_INRADIUS;
-    for (const tile of tilesAtSteps(lastSteps)) {
-      for (let side = 0; side < 6; side++) {
-        if (!outside(beside(tile, side))) continue;
-        const [from, to] = [side - 1, side + 1].map((next) => lineCorner(tile, side, next, outside));
-        for (const face of [-1, 1]) {
-          for (let strip = 0; strip < FADE_STRIPS; strip++) {
-            const [near, far] = [strip / FADE_STRIPS, (strip + 1) / FADE_STRIPS];
-            for (const [corner, away] of [
-              [from, near],
-              [to, near],
-              [to, far],
-              [from, near],
-              [to, far],
-              [from, far],
-            ] as const) {
-              const { x, y } = corner.at(face * away * reach);
-              positions.push(x, 0, y);
-              light.push(1 - MathUtils.smoothstep(away, 0, 1));
-              dark.push(ring === RING_COUNT ? 1 : 0);
-            }
-          }
+  for (const { from, to, dark: outer } of MAP_RING_EDGES) {
+    const reach = (outer ? DARK_LINE : RING_LINE).width / HEX_INRADIUS;
+    for (const face of [-1, 1]) {
+      for (let strip = 0; strip < FADE_STRIPS; strip++) {
+        const [near, far] = [strip / FADE_STRIPS, (strip + 1) / FADE_STRIPS];
+        for (const [corner, away] of [
+          [from, near],
+          [to, near],
+          [to, far],
+          [from, near],
+          [to, far],
+          [from, far],
+        ] as const) {
+          const { x, y } = corner.at(face * away * reach);
+          positions.push(x, 0, y);
+          light.push(1 - MathUtils.smoothstep(away, 0, 1));
+          dark.push(outer ? 1 : 0);
         }
       }
     }
@@ -147,15 +118,6 @@ function ringLinesGeometry(): BufferGeometry {
     .setAttribute("color", new Float32BufferAttribute(new Float32Array(light.length * 4), 4))
     .setAttribute("ringLight", new Float32BufferAttribute(light, 1))
     .setAttribute("ringDark", new Float32BufferAttribute(dark, 1));
-}
-
-function lineCorner(tile: Tile, side: number, nextSide: number, outside: (tile: Tile) => boolean) {
-  const inner = middleOfTile(tile);
-  const outer = middleOfTile(beside(tile, side));
-  const third = middleOfTile(beside(tile, nextSide));
-  const on = inner.clone().add(outer).add(third).divideScalar(3);
-  const outward = outside(beside(tile, nextSide)) ? on.clone().sub(inner) : outer.clone().sub(on);
-  return { at: (across: number) => on.clone().addScaledVector(outward, across) };
 }
 
 export const mistOfTheDark = (

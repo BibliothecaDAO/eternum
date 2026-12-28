@@ -10,7 +10,7 @@ import { OPENING_RULES } from "./opening-fixtures";
 import { type LessonScreen, lineOn, saidWith } from "../tutorial/lesson-line";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 
-const LESSON_SCREENS = ["desktop", "bar", "armiesOpen", "armyPicked"] as const satisfies readonly LessonScreen[];
+const LESSON_SCREENS = ["desktop", "phone"] as const satisfies readonly LessonScreen[];
 
 let host: HTMLDivElement;
 let root: Root;

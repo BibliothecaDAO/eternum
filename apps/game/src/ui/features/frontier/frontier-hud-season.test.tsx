@@ -398,7 +398,6 @@ it.each([
       expect(useOpeningStore.getState().showing).toBe("explore");
       expect(document.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
 
-      await act(async () => host.querySelector<HTMLButtonElement>('[data-place-key="armies"]')?.click());
       const armyButton = host.querySelector<HTMLButtonElement>('[aria-label="Armies"] button');
       expect(armyButton).not.toBeNull();
       await act(async () => armyButton!.click());

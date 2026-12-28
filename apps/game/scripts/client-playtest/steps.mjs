@@ -394,12 +394,11 @@ export const STEP_SETS = {
           await putAwayTheWalletStep(browser);
           await readUntil(() => browser.armies().length, Boolean, SCENE_WAIT_MS);
           const armies = browser.armies().length;
-          browser.showPlaces();
           const shot = extraScreenshot("world");
           const menuOpened = openThePlaceMenu(browser);
           const worldHud = browser.read(`(() => ({
             places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label') || button.textContent?.trim()),
-            questChip: Boolean(document.querySelector('[data-daily-quest-chip]')),
+            questChip: Boolean(document.querySelector('[data-quest-standing]')),
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
             realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] :is([role="tab"], [aria-pressed])')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
             stocks: [...document.querySelectorAll('[data-frame-realm] [data-store]')].map((tile) => tile.dataset.store),
@@ -413,13 +412,7 @@ export const STEP_SETS = {
           if (base.status !== "completed") return base;
           const h = played.worldHud;
           const realm = wordAt("realm");
-          const PHONE_BAR = [
-            realm,
-            `${wordAt("mapView")}, ${layerName(3)}`,
-            wordAt("armies"),
-            HUD_WORDS.menu,
-            HUD_WORDS.chat,
-          ];
+          const PHONE_BAR = [realm, `${wordAt("mapView")}, ${layerName(3)}`, HUD_WORDS.menu, HUD_WORDS.chat];
           const hasAllLayers = sharedWords.layerNames.every((name) => h.realmWorld.includes(name));
           const ok = onADesktop()
             ? h.places.includes(HUD_WORDS.research) &&
@@ -429,14 +422,16 @@ export const STEP_SETS = {
               !h.places.includes(HUD_WORDS.chat) &&
               !h.places.includes("Relics") &&
               h.questChip &&
-              h.stocks.length === 0 &&
-              h.places.some((name) => name.startsWith(wordAt("armies"))) &&
+              everyStock(h.stocks) &&
+              !h.places.some((name) => name.startsWith(wordAt("armies"))) &&
               h.depthSwitch &&
               h.realmWorld.includes(realm) &&
               hasAllLayers &&
               !h.realmWorld.includes("World") &&
               h.armies > 0
-            : h.placePill &&
+            : h.stocks.includes("fragments") &&
+              !h.stocks.includes("lords") &&
+              h.placePill &&
               h.questChip &&
               h.depthSwitch &&
               hasAllLayers &&
@@ -452,7 +447,6 @@ export const STEP_SETS = {
         name: "world-selected-army",
         watchMs: 1_500,
         play: async ({ browser, extraScreenshot }) => {
-          browser.openArmies();
           const army = browser.read(dockArmyName(1));
           await pickArmy(browser, army);
           const { army: picked, sheet } = await openTheArmyPanel(browser);
@@ -477,12 +471,11 @@ export const STEP_SETS = {
             Boolean,
             PLAYABLE_WAIT_MS,
           );
-          browser.openArmies();
           const realmHud = browser.read(`(() => ({
             stocks: [...document.querySelectorAll('section[aria-label="Realm"] [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
             hasCastleHead: Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]')),
             hasDepthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            hasDeploy: [...document.querySelectorAll('[aria-label="Armies"] button')].some((button) => (button.getAttribute("aria-label") ?? button.textContent.trim()) === ${JSON.stringify(DEPLOY)}),
+            hasArmies: Boolean(document.querySelector('[role="navigation"][aria-label="${wordAt("armies")}"]')),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
           browser.press("Escape");
@@ -502,7 +495,7 @@ export const STEP_SETS = {
           seen.scene === "hex" &&
           played.idleUnobstructed &&
           played.hasRealmPanel &&
-          played.realmHud.hasDeploy &&
+          !played.realmHud.hasArmies &&
           played.realmHud.hasCastleHead &&
           everyStock(played.realmHud.stocks)
             ? completed(played)
@@ -560,6 +553,7 @@ export const STEP_SETS = {
             (name) => name === null,
             SHEET_WAIT_MS,
           );
+          await goTo("Map", "map")({ browser });
           await pressOnceDrawn(browser, "button", DEPLOY, SHEET_WAIT_MS);
           const sheet = await readUntil(
             () => browser.read(SHEET_NAME),

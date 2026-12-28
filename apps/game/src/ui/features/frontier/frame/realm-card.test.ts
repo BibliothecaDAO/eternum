@@ -13,6 +13,7 @@ import { type StoreReading, storeLine } from "../hud/status-strip";
 import { FRONTIER_STORES, isTroopStore, STORE_KINDS } from "../stores";
 import { readRealmBag } from "../value/shop-items";
 import type { BaneCut } from "./bane-cut";
+import { stockStrip } from "./top-bar";
 import { realmCard } from "./realm-card";
 import { type RealmCardFacts, realmCardView } from "./realm-card-view";
 
@@ -61,6 +62,26 @@ it("shows every store in order with its spoken amount, LORDS and Fragments among
     expect(card.cell(kind).getAttribute("aria-label")).toBe(storeLine(store(kind, 100, 6_000, 600)));
   expect(card.cell("labor").textContent).toContain("+10/min");
 });
+
+it.each([true, false])(
+  "shows the card's live rate and only the amount for an idle store on the plate (phone %s)",
+  (phone) => {
+    const card = draw({});
+    const roll = new FigureRoll(() => true);
+    const style = hudLook("frontier", phone);
+    const view = realmCardView(FACTS, style, roll, undefined);
+    const plate = drawPart(style, stockStrip(style, view, phone ? 280 : 520, vi.fn()));
+    try {
+      const cell = (kind: string) => plate.surface.querySelector(`[data-store="${kind}"]`)!;
+      expect(card.cell("labor").textContent).toContain("+10/min");
+      expect(cell("labor").textContent).toContain("+10/min");
+      expect(cell("essence").textContent).toContain(view.stores[0]!.value);
+      expect(cell("essence").textContent).not.toContain("/min");
+    } finally {
+      plate.clear();
+    }
+  },
+);
 
 it("opens the shop from Fragments, known or not", () => {
   const onShop = vi.fn();

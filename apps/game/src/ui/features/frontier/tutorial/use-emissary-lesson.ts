@@ -5,7 +5,6 @@ import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { type LessonLine, type LessonLines, words, type OpeningRules } from "@/ui/design-system/kit/words";
 
-import { usePhoneFoot } from "../frame/phone-foot";
 import { useIsOrderOpen } from "../hud/army-order";
 import { OPENING, type OpeningMoment, screenOf, teacherAspectOf } from "../opening/opening";
 import type { TutorialDisplayStatus } from "../opening/opening-state";
@@ -30,14 +29,13 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const openFrames = useOpenFrames();
   const framesOpen = openFrames.map((frame) => frame.opening).join();
   const isOrderOpen = useIsOrderOpen();
-  const foot = usePhoneFoot();
   const mapNeedsRoom = shown?.phone === true && isOrderOpen;
   const [expandedAt, setExpandedAt] = useState<string | null>(null);
   const [enemySeenOn, setEnemySeenOn] = useState<OpeningMoment | null>(null);
   useRetireConfirmed(shown);
   if (!shown) return null;
   const { moment, rules, status, phone, onMap, dismiss, show, skipAll } = shown;
-  const screen = phone ? foot : "desktop";
+  const screen = phone ? "phone" : "desktop";
   const say = (line: LessonLine | LessonLines) => saidWith(lineOn(line, screen), rules.day);
   const foldedAt = `${moment}:${framesOpen}:${mapNeedsRoom}`;
   const aspect = teacherAspectOf(moment, rules.ownAspect);

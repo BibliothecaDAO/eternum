@@ -29,18 +29,18 @@ import { art, HUD_PART, part } from "./frame-marks";
 const TOKEN_PORTRAIT = 40;
 const DRAIN = { height: 20, side: 6, tightSide: 3, drop: 14, gap: 2, apart: 2 } as const;
 const ROW = {
-  widest: 88,
-  foot: 43,
-  figure: 71,
+  widest: 76,
+  foot: 34,
+  figure: 50,
   figurePast: 8,
   sunk: 18,
-  lift: 20,
-  flag: 34,
+  lift: 8,
+  flag: 24,
   bar: 6,
   barInset: 12,
   glowInset: 5,
   side: 6,
-  under: 10,
+  under: 0,
 } as const;
 const OUTLINE = [
   [0, 1],
@@ -48,7 +48,6 @@ const OUTLINE = [
   [0, -1],
   [-1, 0],
 ] as const;
-const BACK = { width: 78, height: 44 } as const;
 const SHIELD = { height: 104, foot: 17, bar: 48, barHeight: 5, bustTop: 139 } as const;
 const KEPT_OATH = { size: 18, height: 20 } as const;
 
@@ -226,7 +225,6 @@ const armyInTheRow = (look: HudLook, slot: ArmyView, width: number, foot: number
 
 const openInTheRow = (look: HudLook, slot: OpenSlotView, width: number, foot: number): UiNode[] => {
   const isOnItsWay = slot.filling !== undefined;
-  const showsStart = !isOnItsWay && slot.stamina && slot.stamina.current < slot.stamina.max;
   const sign = slot.oaths.length > 0 ? keptOaths(look, slot.oaths) : art("deploy", ROW.flag, 0.78);
   return [
     row([sign], { width, height: ROW.flag, justify: "center", align: "end", offset: [0, foot + 3 - ROW.flag] }),
@@ -236,7 +234,7 @@ const openInTheRow = (look: HudLook, slot: OpenSlotView, width: number, foot: nu
         {
           word: isOnItsWay ? "…" : words.deployWord,
           tint: look.tone.gold,
-          stamina: showsStart ? slot.stamina : undefined,
+          stamina: slot.stamina,
           face: slot.lit && !isOnItsWay ? "primary" : "strip",
         },
         width,
@@ -275,24 +273,6 @@ export const armiesAtTheFoot = (look: HudLook, slots: readonly SlotView[], width
     pad: [0, 0, ROW.under, 0],
   });
 
-export const backFromArmies = (look: HudLook, place: Record<string, string>, press: () => void): UiBox =>
-  kitOf(look).panel({
-    face: "strip",
-    width: BACK.width,
-    height: BACK.height,
-    align: "center",
-    justify: "center",
-    press,
-    label: words.hud.back,
-    attributes: { ...HUD_PART, "data-armies-back": "", ...place },
-    body: [
-      row([art("chevron-down", 14), text(words.hud.back, look.type.labelStrong, look.tone.gold, { lines: 1 })], {
-        gap: 6,
-        align: "center",
-      }),
-    ],
-  });
-
 const keptOaths = (look: HudLook, oaths: readonly NamedMark[]): UiBox =>
   row(
     oaths.map((oath) => oathMark(look, oath, KEPT_OATH.size)),
@@ -320,13 +300,12 @@ const armyOnTheShield = (look: HudLook, slot: ArmyView): UiNode[] => {
 
 const openOnTheShield = (look: HudLook, slot: OpenSlotView): UiNode[] => {
   const isOnItsWay = slot.filling !== undefined;
-  const showsStart = !isOnItsWay && slot.stamina && slot.stamina.current < slot.stamina.max;
   return [
     column(
       [
         slot.oaths.length > 0 && keptOaths(look, slot.oaths),
         text(isOnItsWay ? "…" : words.deployWord, look.type.labelStrong, look.tone.ink, { lines: 1 }),
-        showsStart &&
+        slot.stamina &&
           row([{ ...staminaBar(slot.stamina, look, "good", SHIELD.barHeight), grow: 1 }], { width: SHIELD.bar }),
       ],
       {

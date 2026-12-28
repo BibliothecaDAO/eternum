@@ -50,7 +50,7 @@ const imagesCheck = (broken) => ({ check: "every image on the page loads", ok: b
 
 const topBarChecks = ({ day, clipped, stores }) => [
   { check: "the day stands whole at rest", ok: Boolean(day) && !clipped, day },
-  { check: "the stores leave the map clear at rest", ok: stores === 0, stores },
+  { check: "the Realm plate stands once at rest", ok: stores === 1, stores },
 ];
 
 const SETTINGS = wordAt("settingsWord");
@@ -116,7 +116,6 @@ const PANELS = [
   {
     name: "army",
     act: press('[aria-label="Armies"] button'),
-    or: [press('[data-place-key="armies"]'), press('[aria-label="Armies"] button')],
   },
 ].map((step) => ({ ...step, laidOut: true }));
 

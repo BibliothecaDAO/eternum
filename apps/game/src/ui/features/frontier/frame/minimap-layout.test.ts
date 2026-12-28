@@ -6,7 +6,7 @@ import { hudLook } from "@/three/ui/hud-look";
 import { FELT_CENTER } from "@/ui/config";
 import { offsetToPixel, type MinimapTile } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 import type { MinimapMarker } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
-import { minimapLayout, widenMap } from "./minimap-layout";
+import { minimapLayout } from "./minimap-layout";
 import { minimapCard } from "./minimap";
 
 beforeEach(() => {
@@ -15,11 +15,13 @@ beforeEach(() => {
 afterEach(forgetCameraView);
 
 const tile = (col: number, row: number): MinimapTile => ({ col: col + FELT_CENTER(), row: row + FELT_CENTER() });
+const rules = { spacing: 100 };
 const markerOf = (): MinimapMarker => ({ name: "map-army", owner: "enemy" });
 
 it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gates at scale %s", (scale) => {
   const tiles = Array.from({ length: 16 }, (_, i) => tile(i % 4, Math.floor(i / 4)));
   const layout = minimapLayout({
+    rules,
     tiles,
     layer: 3,
     scale,
@@ -44,14 +46,14 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
   expect(Math.min(...nonEmpty(distances))).toBeGreaterThanOrEqual(21);
 });
 
-it("keeps every marker at rest across a camera move and sends a shifted press to its own tile", () => {
-  const tiles = [tile(0, 0), tile(1, 0), tile(2, 0), tile(1, 1), tile(1, -1), tile(2, -1), tile(3, 0), tile(4, 0)];
-  const frame = () => minimapLayout({ tiles, layer: 0, scale: 0.8, markerOf });
+it("tracks a camera move and sends a shifted press to its own tile", () => {
+  const tiles = [tile(0, 0), tile(1, 0), tile(2, 0), tile(1, 1), tile(1, -1), tile(2, -1), tile(3, 0), tile(0, 1)];
+  const frame = () => minimapLayout({ rules, tiles, layer: 0, scale: 0.8, markerOf });
   publishCameraView({ x: 0, z: 0 }, 17);
   const layout = frame();
   expect(layout.signs).toHaveLength(tiles.length);
   publishCameraView({ x: 7, z: 0 }, 17);
-  expect(frame()).toEqual(layout);
+  expect(frame().center).toEqual({ x: 49, y: 0 });
   const press = vi.fn();
   const card = minimapCard(hudLook("frontier", false), { layout, press, drag: () => vi.fn(), wheel: vi.fn() });
   for (const node of card.children) node.element?.press?.();
@@ -62,34 +64,53 @@ it("keeps every marker at rest across a camera move and sends a shifted press to
   }
 });
 
-it("moves to distant land only when the whole field would be illegible", () => {
+it("follows the camera to distant land", () => {
   const tiles = [tile(0, 0), tile(90, 0)];
-  const frame = () => minimapLayout({ tiles, layer: 0, scale: 1, markerOf });
+  const frame = () => minimapLayout({ rules, tiles, layer: 0, scale: 1, markerOf });
   publishCameraView({ x: 0, z: 0 }, 17);
-  expect(frame().followsCamera).toBe(true);
   expect(frame().signs.map((sign) => sign.tile)).toEqual([tiles[0]]);
   publishCameraView({ x: 90 * Math.sqrt(3), z: 0 }, 17);
   expect(frame().signs.map((sign) => sign.tile)).toEqual([tiles[1]]);
 });
 
-it("surrounds the first discovery with one ring and eases outward as the army explores", () => {
-  const home = tile(0, 0);
-  const first = minimapLayout({ tiles: [home], layer: 0, scale: 1, markerOf });
-  expect(first.terrain).toHaveLength(7);
-  const next = minimapLayout({ tiles: [home, tile(1, 0), tile(2, 0)], layer: 0, scale: 1, markerOf });
-  const widen = widenMap(first, next)!;
-  const half = widen(0.5);
-  expect(half.zoom).toBeCloseTo((first.zoom + next.zoom) / 2);
-  const homeX = (layout: typeof first) => layout.signs.find((sign) => sign.tile === home)!.at.x;
-  expect(homeX(half)).toBeCloseTo((homeX(first) + homeX(next)) / 2);
-  expect(widenMap(next, next)).toBeUndefined();
-  expect(widenMap(next, first)).toBeUndefined();
+it.each([0, 1, 2, 3] as const)("zooms the ground but keeps sign size on layer %i", (layer) => {
+  const frame = () => minimapLayout({ rules, tiles: [tile(0, 0)], layer, scale: 1, markerOf });
+  publishCameraView({ x: 0, z: 0 }, 17);
+  const near = frame();
+  publishCameraView({ x: 0, z: 0 }, 34);
+  const far = frame();
+  expect(far.zoom).toBeCloseTo(near.zoom / 2);
+  expect(far.terrain.length).toBeGreaterThan(near.terrain.length);
+  expect(far.radius).toBe(near.radius);
+  expect(far.signs).toEqual(near.signs);
+});
+
+it.each([0, 1, 2, 3] as const)("projects the same ring borders as the ground on layer %i", (layer) => {
+  const frame = (distance: number, x: number) =>
+    minimapLayout({
+      rules,
+      layer,
+      tiles: [],
+      markerOf,
+      scale: 1,
+      camera: { origin: { col: 50 - FELT_CENTER(), row: 50 - FELT_CENTER() }, target: { x, z: 0 }, distance },
+    });
+  const wide = frame(34, 0);
+  if (layer === 3) {
+    expect(wide.rings).toEqual([]);
+    return;
+  }
+  expect(wide.rings).toHaveLength(66);
+  const border = nonEmpty(wide.rings)[0]!;
+  const shifted = frame(34, 1);
+  expect(shifted.rings[0]!.from.x).toBeCloseTo(border.from.x - 7 * wide.zoom);
+  expect(frame(17, 0).rings).toEqual([]);
 });
 
 it("draws lighter explored ground among dark hexes in the Deep even without a site", () => {
-  const ground = tile(45, 80);
-  const layout = minimapLayout({ tiles: [ground], layer: 3, scale: 1, markerOf: () => null });
-  expect(layout.terrain).toHaveLength(7);
+  const ground = tile(0, 0);
+  const layout = minimapLayout({ rules, tiles: [ground], layer: 3, scale: 1, markerOf: () => null });
+  expect(layout.terrain.some(({ tile }) => tile === ground)).toBe(true);
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
   const fills = card.children.map((node) => {
     const hex = node.kind === "box" && node.children[0];
@@ -98,7 +119,7 @@ it("draws lighter explored ground among dark hexes in the Deep even without a si
   });
   const known = layout.terrain.findIndex((cell) => cell.tile === ground);
   const unexplored = layout.terrain.findIndex((cell) => !cell.tile);
-  expect(fills).toHaveLength(7);
+  expect(fills).toHaveLength(37);
   const [red, green, blue] = fills[known]!;
   expect(blue).toBeGreaterThan(red);
   expect(red).toBeGreaterThan(green);

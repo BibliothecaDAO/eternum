@@ -35,7 +35,7 @@ export const HUD_SEATS = {
   boss: { phone: seat("top", 3, "nothingPicked"), tablet: seat("topLeft", 1), computer: seat("top", 1) },
   watching: { phone: seat("top", 4), computer: seat("top", 2) },
   minimap: { phone: null, computer: seat("bottomLeft", 0) },
-  armies: { phone: seat("bottom", 0), computer: seat("bottom", 0) },
+  armies: { phone: seat("bottom", 1), computer: seat("bottom", 0) },
   tray: { phone: seat("bottom", 2), tablet: seat("bottomRight", 2), computer: null },
   power: { phone: seat("bottom", 2, "noArmyPicked"), computer: seat("topLeft", 3) },
   visit: { phone: seat("bottom", 3), computer: seat("bottom", 1) },
@@ -45,7 +45,6 @@ export const HUD_SEATS = {
     tablet: seat("bottomLeft", 7, "noFoePicked"),
     computer: seat("bottom", 3, "noFoePicked"),
   },
-  back: { phone: seat("bottomLeft", 5), computer: null },
   notice: { phone: seat("bottom", 6), tablet: seat("bottomLeft", 6), computer: seat("bottom", 4) },
   chat: { phone: null, computer: seat("bottomRight", 1) },
   sheet: { phone: seat("bottom", 4), computer: seat("topRight", 9) },
@@ -96,5 +95,7 @@ export const seated = (
   const covers = [...opened.map(({ seat }) => seat), ...(webSheet ? [webSheet] : [])];
   const isCovered = (at: HudSeat) =>
     at.line > 0 && covers.some((cover) => sharesRoom(form, cover, at) && at.line < cover.line);
-  return groups.filter((one) => (OPENED.has(one.group) ? opened.includes(one) : !isCovered(one.seat)));
+  return groups.filter((one) =>
+    OPENED.has(one.group) ? opened.includes(one) : one.group === "armies" || !isCovered(one.seat),
+  );
 };

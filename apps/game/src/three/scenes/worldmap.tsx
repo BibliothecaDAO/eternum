@@ -881,7 +881,7 @@ export default class WorldmapScene extends WarpTravel {
   };
   private tellCameraView(): void {
     if (this.sceneManager.getCurrentScene() !== SceneName.WorldMap || this.cameraOwnedByFlight) return;
-    publishCameraView(this.controls.target, this.getCurrentCameraDistance(), this.camera);
+    publishCameraView(this.controls.target, this.getCurrentCameraDistance());
   }
 
   private handleWorldmapControlsChange = () => {

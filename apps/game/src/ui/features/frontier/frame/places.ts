@@ -1,7 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { column, row, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { type FootPlace, footButton, kitOf } from "@/three/ui/ui-kit";
-import { isArmyFace } from "@/ui/design-system/army-face";
 import { iconUrl, type IconMeaning, placePicture } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -39,7 +38,7 @@ export interface PlaceSwitchView {
   layer: { icon: IconMeaning; label: string; current: boolean; open: boolean; single: boolean; press: () => void };
 }
 
-export const placeShown = ({ realm, layer }: PlaceSwitchView): Record<string, string> => ({
+const placeShown = ({ realm, layer }: PlaceSwitchView): Record<string, string> => ({
   "data-place-switch": "",
   "data-place": realm.current ? words.realm : layer.label,
 });
@@ -71,7 +70,6 @@ const placeOf = (
     key,
     word: label,
     iconUrl: iconUrl(icon),
-    portrait: isArmyFace(icon),
     count: newsOf(place),
     chosen: current,
     spoken,
@@ -121,28 +119,7 @@ export const footBar = (
   return row([bar], { width, pad: [0, side, upright ? FOOT.under : 0, side] });
 };
 
-const rosterButton = (look: HudLook, view: PlaceView): UiBox =>
-  kitOf(look).stoneBar(
-    [
-      {
-        key: view.key,
-        width: 128,
-        chosen: view.current,
-        badge: newsOf(view),
-        element: footButton(seatedPlace(view)),
-        inside: row(
-          [art(view.icon, isArmyFace(view.icon) ? 48 : 30), text(view.label, look.type.strong, look.tone.ink)],
-          {
-            align: "center",
-            gap: 6,
-          },
-        ),
-      },
-    ],
-    { height: PLATE_HEIGHT },
-  );
-
-export const placePlate = (look: HudLook, switcher: PlaceSwitchView, armies?: PlaceView): UiBox =>
+export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
   row(
     [
       kitOf(look).stoneBar(
@@ -156,7 +133,6 @@ export const placePlate = (look: HudLook, switcher: PlaceSwitchView, armies?: Pl
         })),
         { height: PLATE_HEIGHT, element: switchElement(switcher) },
       ),
-      armies && rosterButton(look, armies),
     ],
     { element: NAVIGATION, gap: 8 },
   );

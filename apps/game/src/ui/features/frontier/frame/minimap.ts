@@ -1,8 +1,15 @@
 import { DEEP_DEPTH } from "@bibliothecadao/eternum";
 import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
-import { readCameraView } from "@/three/scenes/worldmap-camera-view";
 import type { HudLook } from "@/three/ui/hud-look";
-import { GROUND_LINE, UNEXPLORED_GROUND, UNEXPLORED_LINE, groundTint, ownerTint } from "@/three/ui/map-tints";
+import {
+  GROUND_LINE,
+  RING_LINE,
+  RING_FILL,
+  UNEXPLORED_GROUND,
+  UNEXPLORED_LINE,
+  groundTint,
+  ownerTint,
+} from "@/three/ui/map-tints";
 import { kitOf } from "@/three/ui/ui-kit";
 import { stack, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -21,16 +28,10 @@ interface MinimapView {
 
 const CENTER = HUD_SEATS.hex.radius;
 const SIZE = CENTER * 2;
-const sunlight = (x: number, y: number) => {
-  const distance = readCameraView()?.screenReach?.(x / HEX_SIZE, y / HEX_SIZE);
-  if (distance === undefined) return 1;
-  return 1 - 0.52 * Math.min(1, Math.max(0, (distance - 0.9) / 0.3));
-};
-
 export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: MinimapView): UiBox => {
   const { hexagon, mapMark } = kitOf(look);
   const { radius, signs, terrain, zoom } = layout;
-  const land = terrain.map(({ tile, target, at, fade }) =>
+  const land = terrain.map(({ tile, at }) =>
     stack(
       [
         hexagon({
@@ -45,10 +46,32 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
         width: SIZE,
         height: SIZE,
         untouched: true,
-        view: () => ({ x: 0, y: 0, scale: 1, strength: fade * sunlight(target.x, target.y) }),
       },
     ),
   );
+  const rings = layout.rings.map(({ at, from, to }) => {
+    const width = 1.6;
+    const x = Math.min(from.x, to.x) - width / 2;
+    const y = Math.min(from.y, to.y) - width / 2;
+    return stack(
+      [
+        hexagon({
+          at: [at.x - x, at.y - y],
+          radius: HEX_SIZE * zoom,
+          fill: RING_FILL,
+          line: RING_LINE,
+          lineWidth: width,
+        }),
+      ],
+      {
+        offset: [CENTER + x, CENTER + y],
+        width: Math.abs(to.x - from.x) + width,
+        height: Math.abs(to.y - from.y) + width,
+        clipped: true,
+        untouched: true,
+      },
+    );
+  });
   const badges = signs.map((sign) => {
     const { marker, at, tile } = sign;
     return mapMark({
@@ -63,7 +86,7 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
       action: { label: iconDefinition(marker.name).label, press: () => press(sign) },
     });
   });
-  return stack([...land, ...badges], {
+  return stack([...land, ...rings, ...badges], {
     width: SIZE,
     height: SIZE,
     element: { tag: "section", label: words.hud.minimap, attributes: HUD_PART, drag, wheel },

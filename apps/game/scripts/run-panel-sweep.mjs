@@ -167,11 +167,6 @@ async function closeOpenSurfaces(browser) {
   await waitForPage(browser, `document.querySelector("[data-kit-sheet]") === null`, SHEET_WAIT_MS);
 }
 
-async function showTheArmies(browser) {
-  await closeOpenSurfaces(browser);
-  browser.openArmies();
-}
-
 function clickElementByExpression(browser, matcherJs) {
   const point = browser.read(`JSON.stringify((() => {
     const el = (${matcherJs})();
@@ -186,7 +181,7 @@ function clickElementByExpression(browser, matcherJs) {
 }
 
 async function openArmySheet(browser, viewportKey) {
-  await showTheArmies(browser);
+  await closeOpenSurfaces(browser);
   const picked = clickElementByExpression(
     browser,
     `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) => {
@@ -301,7 +296,7 @@ async function openShopSheet(browser, viewportKey, selector) {
 }
 
 async function openDeploySheet(browser, selector) {
-  await showTheArmies(browser);
+  await closeOpenSurfaces(browser);
   const clicked = clickElementByExpression(
     browser,
     `() => [...document.querySelectorAll('[aria-label="Armies"] button, button')].find((b) => {
@@ -343,7 +338,7 @@ async function openSpireSheet(browser, viewportKey, selector) {
 }
 
 async function pickFirstArmy(browser, selector) {
-  await showTheArmies(browser);
+  await closeOpenSurfaces(browser);
   const picked = clickElementByExpression(
     browser,
     `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) =>
@@ -399,7 +394,7 @@ async function openDeepSite(browser, selector) {
 }
 
 async function openNeighborSheet(browser, { label, anySheet }) {
-  await showTheArmies(browser);
+  await closeOpenSurfaces(browser);
   const selectArmy = () =>
     clickElementByExpression(
       browser,

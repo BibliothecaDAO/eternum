@@ -77,7 +77,7 @@ const teach = (
   return { dismiss, skipAll };
 };
 const lineSaid = (line: Parameters<typeof lineOn>[0], phone: boolean) =>
-  saidWith(lineOn(line, phone ? "bar" : "desktop"), OPENING_RULES.day);
+  saidWith(lineOn(line, phone ? "phone" : "desktop"), OPENING_RULES.day);
 const dock = () => drawn!.surface.querySelector<HTMLElement>("[data-tutorial-dock]");
 const button = (name: string) =>
   [...drawn!.surface.querySelectorAll("button")].find(

@@ -110,11 +110,7 @@ const spectate = async () => {
   overrideSpectateIntent(true);
   await act(async () => useUIStore.setState({ isSpectating: true }));
 };
-const openRoster = () =>
-  act(async () => host.querySelector<HTMLButtonElement>('[data-place-key="armies"][aria-expanded="false"]')?.click());
-
 const pickInDock = async () => {
-  await openRoster();
   await act(async () =>
     [...host.querySelectorAll<HTMLButtonElement>("button")]
       .find((each) => each.getAttribute("aria-label") === "5,000 Knights")!
@@ -155,11 +151,11 @@ const realmLords = (lords: number) => ({
 describe("the army's panel on a phone (owner, 22 October 2026: mobile direction A, the map first)", () => {
   beforeEach(() => layout(false));
 
-  it("opens once from the map with the place bar below and the roster put away", async () => {
+  it("opens once from the map with the place bar below and the roster in view", async () => {
     await renderHud();
     await pickOnMap(ARMY);
-    expect(details()).toBeNull();
-    expect(host.querySelector('[data-place-key="armies"]')).not.toBeNull();
+    expect(details()).not.toBeNull();
+    expect(host.querySelector('[role="navigation"][aria-label="Armies"]')).not.toBeNull();
     expect(panel()!.textContent).toContain("Full in");
     await closePanel();
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
@@ -384,11 +380,9 @@ describe("the army's panel on a desktop", () => {
 
   it("never reopens from the dock (its row, its token) for that spectating owner, who sees the army with no side", async () => {
     await renderHud();
-    await openRoster();
     const side = () => host.querySelector<HTMLElement>("button[data-side]")?.dataset.side;
     expect(side()).toBe("own");
     await spectate();
-    await openRoster();
     expect(side()).toBe("none");
     await select(ARMY);
     // The army is selected: for a player the dock's pick would reopen its panel.

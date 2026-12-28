@@ -18,6 +18,8 @@ export interface CardCell {
   caption?: { text: string; color: UiColor; sign?: UiImage };
   label: string;
   flyTarget?: string;
+  jolt?: number;
+  rate?: string;
   open?: boolean;
   press?: () => void;
   attributes: Readonly<Record<string, string>>;
@@ -66,6 +68,8 @@ export const storeCell = (
   caption: open ? toldBelow(look) : storeCaption(look, figure, fallback),
   label: figure.rate && figure.cut ? `${figure.line} · ${figure.cut.line}` : figure.line,
   flyTarget: figure.flyTarget,
+  jolt: figure.jolt,
+  rate: figure.rate,
   open,
   press,
   attributes: { "data-store": figure.kind, ...(figure.rate && figure.cut && { "data-bane-sign": figure.cut.mark }) },
@@ -103,7 +107,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number, roo
   });
 };
 
-const crestMark = (
+export const crestMark = (
   look: HudLook,
   { crest, aspect, name }: Pick<RealmCardView, "crest" | "aspect" | "name">,
   size: 32 | 46,
@@ -117,7 +121,7 @@ const crestMark = (
     tip: aspect?.tip,
   });
 
-const standingOf = ({ aspect, rank }: Pick<RealmCardView, "aspect" | "rank">): string =>
+export const standingOf = ({ aspect, rank }: Pick<RealmCardView, "aspect" | "rank">): string =>
   aspect ? `${aspect.name} · ${rank}` : rank;
 
 const standingLine = (look: HudLook, view: RealmCardView): UiBox =>

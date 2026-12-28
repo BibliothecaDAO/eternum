@@ -21,9 +21,8 @@ import {
   sideOf,
 } from "./hud-seats";
 import { MENU_LIST_WIDTH } from "./menu-page";
-import { DAY_STAND_WIDTH } from "./day-stand";
 import { LEAST_MARGIN } from "./safe-area";
-import { barAcross } from "./top-bar";
+import { barAcross, STOCK_WIDTH } from "./top-bar";
 
 const GAP = 6;
 const UNDER_BAR_GAP = 8;
@@ -476,9 +475,9 @@ const desktopFrame = (
     if (group === "chat") return railHeight - openedTaken();
     return OPENED.has(group) ? openedRoom : railHeight;
   };
-  const stockWidth = (width - DAY_STAND_WIDTH) / 2 - EDGE;
+  const beforeSwitch = stands("stock") ? STOCK_WIDTH + COLUMN_GAP : 0;
   const spaceOf = ({ group }: Standing): GroupSpace => ({
-    width: group === "stock" ? stockWidth : (ON_A_COMPUTER[group] ?? railWidth),
+    width: group === "stock" ? STOCK_WIDTH : (ON_A_COMPUTER[group] ?? railWidth),
     room: roomOf(group),
     upright: true,
   });
@@ -495,10 +494,10 @@ const desktopFrame = (
   const middle = row(onTheBar("middle"), { width, justify: "center" });
   const middleFoot = Math.max(top, heightWithin(middle, width) + UNDER_BAR_GAP);
   const bar = row([...onTheBar("left"), column([], { grow: 1 }), ...onTheBar("right")], {
-    width: inner,
+    width: inner - beforeSwitch,
     height: BAR,
     align: "center",
-    offset: [EDGE, EDGE],
+    offset: [EDGE + beforeSwitch, EDGE],
   });
   const sheetAt = seatOf("desktop", "sheet", seats)?.at;
 
@@ -522,13 +521,14 @@ const desktopFrame = (
     if (atTop && side === "middle") {
       return row([held], { width, justify: "center", offset: [0, middleFoot] });
     }
+    const start = at === "topLeft" && stands("stock") ? EDGE : top;
     return stack([held], {
       width,
       height: atTop
-        ? height - top + BADGE_RISE
+        ? height - start + BADGE_RISE
         : height - EDGE - (side === "middle" ? 0 : liftOver(sizeWithin(held, Infinity).width)),
       clipped: atTop,
-      offset: [0, atTop ? top - BADGE_RISE : 0],
+      offset: [0, atTop ? start - BADGE_RISE : 0],
       justify: side === "middle" ? "center" : side === "right" ? "end" : "start",
       align: atTop ? "start" : "end",
       pad: [atTop ? BADGE_RISE : 0, EDGE, 0, EDGE],

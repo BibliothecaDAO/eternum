@@ -1537,7 +1537,6 @@ describe("a place pressed in the testnet game (s1-testnet)", () => {
       },
       click: press("button:not([role])"),
       clickTab: press('[role="tab"]'),
-      showPlaces: () => {},
       observe: () => ({ playable: true, scene: scene(), rendered: scene(), drawnMsAgo: 16, place, timeOrigin: 1 }),
     };
     return { browser, pressed };
@@ -1663,7 +1662,6 @@ describe("a place pressed under a standing popup", () => {
     const browser = {
       read: (expression) => JSON.parse(dom.window.eval(expression)),
       observe: () => seen,
-      showPlaces: () => {},
       press: (key) => {
         presses.push(key);
         popup()?.remove();

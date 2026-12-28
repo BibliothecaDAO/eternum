@@ -1,6 +1,5 @@
 import { act } from "react";
 import { readExpeditionRules } from "@bibliothecadao/eternum";
-import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -9,7 +8,6 @@ import { host, playFrontierHud, renderHudOn, viewport } from "@/testing/frontier
 import { nonEmpty } from "@/testing/non-empty";
 import { type LessonDoor, type LessonLine, type LessonLines, words } from "@/ui/design-system/kit/words";
 
-import { type PhoneFoot, usePhoneFoot } from "../frame/phone-foot";
 import { shownDayClock } from "../hud/day-clock";
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { type LessonScreen, lineOn, saidWith } from "./lesson-line";
@@ -17,7 +15,7 @@ import { type LessonScreen, lineOn, saidWith } from "./lesson-line";
 vi.setConfig({ testTimeout: 30_000 });
 playFrontierHud();
 
-const SCREENS = ["desktop", "bar", "armiesOpen", "armyPicked"] as const satisfies readonly LessonScreen[];
+const SCREENS = ["desktop", "phone"] as const satisfies readonly LessonScreen[];
 const { actions, completed, doors, goTo } = words.opening;
 
 const LINES: readonly { of: string; line: LessonLine | LessonLines; view?: "hex" }[] = [
@@ -31,7 +29,7 @@ const LINES: readonly { of: string; line: LessonLine | LessonLines; view?: "hex"
 ];
 
 const onEveryScreen = LINES.flatMap(({ of, line, view }) =>
-  SCREENS.filter((screen) => !(view === "hex" && screen === "armyPicked")).map((screen) => ({
+  SCREENS.map((screen) => ({
     of,
     screen,
     view,
@@ -49,29 +47,11 @@ const press = async (button: HTMLButtonElement | null | undefined, what: string)
   await act(async () => button!.click());
 };
 
-const pickTheFirstArmy = () =>
-  press(host.querySelector<HTMLButtonElement>(`[aria-label="${words.armies}"] button`), "an army");
-
-const footShown = (): PhoneFoot => {
-  let foot: PhoneFoot = "bar";
-  const Read = () => {
-    foot = usePhoneFoot();
-    return null;
-  };
-  const probe = createRoot(document.createElement("div"));
-  act(() => probe.render(<Read />));
-  act(() => probe.unmount());
-  return foot;
-};
-
 const openOn = async (screen: LessonScreen, view: "map" | "hex" = "map"): Promise<number> => {
   const scenario = questScenario();
   viewport.set(screen === "desktop" ? 1440 : 390);
   useUIStore.getState().selectOnMap(null);
   await renderHudOn(scenario, view);
-  if (screen === "armiesOpen" || screen === "armyPicked") await press(buttonDrawnWith(words.armies), words.armies);
-  if (screen === "armyPicked") await pickTheFirstArmy();
-  if (screen !== "desktop") expect(footShown()).toBe(screen);
   return shownDayClock(readExpeditionRules(scenario.store, 1)!, scenario.startsAt).day!;
 };
 

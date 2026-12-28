@@ -12,7 +12,7 @@ import { boonMark } from "./boon-marks";
 import { art, HUD_PART, shownMark, toneColor } from "./frame-marks";
 import { type DayView, dayTip, GIFT_ON_THE_SUN, questAttributes, type QuestView, timeLeftShort } from "./top-bar";
 
-export const DAY_STAND_WIDTH = 320;
+const DAY_STAND_WIDTH = 320;
 
 const MIDDLE = DAY_STAND_WIDTH / 2;
 const PICTURE = 40;

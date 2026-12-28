@@ -422,7 +422,6 @@ const DEPLOY_TROOPS = `JSON.stringify(document.querySelector(${JSON.stringify(DE
 
 export async function deployFromTheDock({ browser, extraScreenshot }, amount, troopName, atMost = Infinity) {
   const before = Object.keys(browser.read(ARMY_TILES));
-  browser.openArmies();
   await pressOnceDrawn(browser, "button", DEPLOY);
   const sheet = await readUntil(
     () => browser.read(SHEET_NAME),
@@ -476,7 +475,6 @@ export async function chooseAspect(browser, name) {
 }
 
 export async function offeredDeploy(browser) {
-  browser.openArmies();
   await pressOnceDrawn(browser, "button", DEPLOY);
   const sheet = await readUntil(
     () => browser.read(SHEET_NAME),
@@ -733,7 +731,6 @@ const KEPT_PLACE_ON_DEPLOY = `JSON.stringify((() => {
 export const deployOnTheKeptPlaceStep = {
   name: "deploy-on-kept-place",
   play: async ({ browser, extraScreenshot }) => {
-    browser.openArmies();
     const kept = browser.read(
       `Number(document.querySelector('[aria-label="Armies"] [data-kept-oaths]')?.dataset.keptOaths ?? 0)`,
     );
@@ -1053,7 +1050,6 @@ export const isIn = (seen, place, scene) =>
   );
 
 export async function pressPlace(browser, place) {
-  browser.showPlaces();
   const controls = PLACE_WORDS[place].flatMap((name) => ["tab", "button"].map((role) => ({ role, name })));
   const drawn = await readUntil(
     () => {
@@ -1786,7 +1782,6 @@ export function armyEntered(layer) {
 export function chooseLayer(word) {
   return async ({ browser }) => {
     const before = browser.read(MAP_CAMERA);
-    browser.showPlaces();
     openThePlaceMenu(browser);
     const choices = word === sharedWords.layerNames[0] ? null : browser.viewChoices();
     browser.clickTab(word);
@@ -2208,7 +2203,6 @@ async function deployWhenTheDockIsEmpty(context) {
 
 export async function deployAnArmy(context, atMost) {
   const { browser, extraScreenshot } = context;
-  browser.openArmies();
   if (!browser.read(buttonLabelled("^Deploy"))) return { blocked: "the dock has no open slot to deploy into" };
   const docked = browser.armies().length;
   const before = browser.read(SENT_ACTIONS);
@@ -2230,7 +2224,6 @@ const OATH_WAITING = "[data-oath-waiting]";
 const OATH_CONFIRM_VERB = '[data-oath-pick] [role="alertdialog"] button:last-child';
 
 export async function openTheWaitingOath(browser) {
-  if (!browser.read(elementAt(OATH_PICK))) browser.openArmies();
   const token = await readUntil(() => browser.read(elementAt(OATH_WAITING)), Boolean, SHEET_WAIT_MS);
   if (token && !browser.read(elementAt(OATH_PICK))) browser.tap(token.offset);
   return readUntil(() => browser.read(elementAt(OATH_PICK)), Boolean, SHEET_WAIT_MS);
@@ -2280,7 +2273,6 @@ export const readArmyStep = (number, { slots, stamina }) => ({
       );
       await letThePickedArmyGo(browser);
     }
-    browser.openArmies();
     const name = await readUntil(() => browser.read(dockArmyName(number)), Boolean, SHEET_WAIT_MS);
     const army =
       name &&

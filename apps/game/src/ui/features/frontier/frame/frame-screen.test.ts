@@ -43,7 +43,6 @@ const standing = (label: string, height: number) => column([], { height, element
 const EMPTY: FrameGroups = {
   stock: null,
   clock: null,
-  back: null,
   visitors: null,
   switch: null,
   places: null,
@@ -127,6 +126,21 @@ const openSlot = (id: number): OpenSlotView => ({
   deploy: () => {},
 });
 
+it.each(["phone", "desktop"])("shows full and half stamina before deploying on %s", (form) => {
+  const slots = [150, 75].map((current, i) => ({
+    ...openSlot(i + 1),
+    stamina: { current, max: 150, perExplore: 30 },
+  }));
+  const drawn =
+    form === "phone" ? drawPart(phoneLook, armyRow(phoneLook, slots, 360)) : drawPart(look, armyShields(look, slots));
+  clear = drawn.clear;
+  const bars = [...drawn.surface.querySelectorAll("button [aria-valuenow]")];
+  expect(bars.map((bar) => [bar.getAttribute("aria-valuenow"), bar.getAttribute("aria-valuemax")])).toEqual([
+    ["150", "150"],
+    ["75", "150"],
+  ]);
+});
+
 it.each([
   ["armies", 344, army],
   ["armies", 374, army],
@@ -178,7 +192,7 @@ describe("a notice over a phone's map", () => {
   };
 
   it("moves the lesson below it, and gives the lesson its place back once it goes", () => {
-    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([60, 138, 60]);
+    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([76, 138, 76]);
   });
 });
 
@@ -190,21 +204,31 @@ it("keeps the stores and the day whole at the top of a phone held sideways", () 
     3_600,
   );
   const stores = (["essence", "labor", "wheat"] as const).map((kind) => ({
-    kind,
+    key: kind,
+    label: kind,
+    attributes: { "data-store": kind },
     icon: kind,
     value: "143K",
     line: kind,
     tone: "calm" as const,
     flyTarget: kind,
   }));
-  const bar = { sealed: false, realmName: "Temtinos", openRealm: () => {}, stores };
+  const bar = {
+    sealed: false,
+    name: "Temtinos",
+    crest: { icon: "labor" as const, color: look.tone.gold },
+    rank: "Empire",
+    troops: [],
+    bag: [],
+    stores,
+  };
   const view: FrameView = {
     ...desktop,
     form: "sideways",
     partIn: () => null,
     groups: {
       ...EMPTY,
-      stock: (space) => stockStrip(phoneLook, bar, space.width),
+      stock: (space) => stockStrip(phoneLook, bar, space.width, () => {}),
       clock: () => dayPlate(phoneLook, { clock, giftWaits: false, open: false, press: () => {} }, null),
     },
   };

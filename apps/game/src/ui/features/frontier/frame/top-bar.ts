@@ -1,3 +1,4 @@
+import { textWidth } from "@/three/ui/ui-type";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { BadgeOptions } from "@/three/ui/parts/badge";
 import { footButton, kitOf } from "@/three/ui/ui-kit";
@@ -6,26 +7,21 @@ import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { DayClock } from "../hud/day-clock";
-import { art, HUD_PART, shownMark, storeColor, toneColor } from "./frame-marks";
+import { art, HUD_PART, shownMark, toneColor } from "./frame-marks";
 import { FRAME_BAR_MARK } from "./frame-room";
-import type { StoreFigure } from "./store-figures";
+import { crestMark, standingOf, type CardCell, type RealmCardView } from "./realm-card";
+import { HUD_SEATS as STAGE } from "@/three/game-ui/hud-stage-view";
+import { COMPUTER_EDGE } from "./hud-seats";
 
-const BAR = { height: 52, plate: 49, gap: 4, icon: 22 } as const;
-const DAY_WIDTH = 166;
-const WIDEST_STOCK = 272;
+const BAR = { height: 68, plate: 64, gap: 4 } as const;
+const DAY_WIDTH = 80;
+export const STOCK_WIDTH = (STAGE.hex.at[0] - COMPUTER_EDGE) * 2;
 
 export interface DayView {
   clock: DayClock;
   giftWaits: boolean;
   open: boolean;
   press: () => void;
-}
-
-interface StockView {
-  realmName: string;
-  sealed: boolean;
-  openRealm: () => void;
-  stores: readonly StoreFigure[];
 }
 
 interface BarSides {
@@ -50,50 +46,100 @@ export const barAcross = ({ left, middle, right }: BarSides, width: number): UiB
   );
 };
 
-export const stockStrip = (look: HudLook, view: StockView, room: number): UiBox => {
-  const { realmName, sealed, openRealm, stores } = view;
-  return kitOf(look).panel({
+const realmHeading = (look: HudLook, view: RealmCardView, width: number): UiBox => {
+  const { type, tone } = look;
+  return row(
+    [
+      crestMark(look, view, 46),
+      column([
+        row(
+          [view.sealed && art("final-seal", 16), text(view.name, type.heading, tone.ink, { lines: 1, shrink: true })],
+          { width: width - 60, align: "center", gap: 4 },
+        ),
+        row([view.aspect && art(view.aspect.icon, 16), text(standingOf(view), type.label, tone.muted, { lines: 1 })], {
+          gap: 4,
+          align: "center",
+        }),
+      ]),
+    ],
+    { width, align: "center", gap: 8 },
+  );
+};
+
+export const stockStrip = (look: HudLook, view: RealmCardView, room: number, press: () => void): UiBox => {
+  const { phone } = look;
+  const { rule, panel } = kitOf(look);
+  const width = phone ? Math.min(388, room - BAR.gap) : STOCK_WIDTH;
+  const inside = width - 16;
+  const stores = phone ? view.stores.filter((cell) => cell.key !== "lords") : view.stores;
+  const band = (cells: readonly CardCell[], troops: boolean) => {
+    const widths = cells.map((cell) =>
+      phone || troops ? 0 : Math.max(38, textWidth(cell.rate ?? cell.caption?.text ?? "", look.type.labelLight)),
+    );
+    const spare = (inside - cells.length + 1 - widths.reduce((total, width) => total + width, 0)) / cells.length;
+    return row(
+      cells.flatMap((cell, index) => [
+        index > 0 && !phone && rule({ height: troops ? 26 : 66 }),
+        stockChip(look, cell, widths[index]! + spare, troops),
+      ]),
+      { align: "center", justify: "between", width: inside },
+    );
+  };
+  return panel({
     face: "strip",
-    height: BAR.plate,
-    width: Math.min(WIDEST_STOCK, room - BAR.gap),
+    width,
+    height: phone ? BAR.plate : undefined,
     align: "center",
     justify: "center",
-    press: openRealm,
-    label: realmName,
+    gap: phone ? 0 : 6,
+    pad: phone ? undefined : [8, 0, 8, 0],
+    press,
+    label: view.name,
     attributes: { "data-frame-realm": "" },
     body: [
-      row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store))], {
-        align: "center",
-        gap: 8,
-      }),
+      !phone && realmHeading(look, view, inside),
+      !phone && rule({ width: inside, height: 1 }),
+      band(stores, false),
+      !phone && view.troops.length > 0 && rule({ width: inside, height: 1 }),
+      !phone && view.troops.length > 0 && band(view.troops, true),
     ],
   });
 };
 
 const JOLT_REACH = 0.34;
 
-const joltedSign = ({ icon, jolt = 1, flyTarget }: StoreFigure, size: number): UiBox => {
+const joltedSign = ({ icon, jolt = 1, flyTarget }: CardCell, size: number): UiBox => {
   const scale = 1 + JOLT_REACH * Math.sin(Math.PI * Math.min(1, jolt)) * (1 - jolt / 2);
   const shift = (-(scale - 1) * size) / 2;
   return stack([stack([art(icon, size)], { width: size, height: size, view: () => ({ x: shift, y: shift, scale }) })], {
     width: size,
     height: size,
-    element: { tag: "span", attributes: { "data-fly-target": flyTarget } },
+    element: { tag: "span", attributes: flyTarget ? { "data-fly-target": flyTarget } : undefined },
   });
 };
 
-const stockChip = (look: HudLook, store: StoreFigure): UiBox =>
-  row([joltedSign(store, BAR.icon), text(store.value, look.type.labelStrong, storeColor(look, store.tone))], {
-    gap: 4,
-    height: 34,
-    align: "center",
-    element: {
-      tag: "span",
-      label: store.line,
-      tip: store.line,
-      attributes: { role: "img", "data-store": store.kind },
-    },
-  });
+const stockChip = (look: HudLook, cell: CardCell, width: number, troops: boolean): UiBox => {
+  const { type, tone, phone } = look;
+  const amount = text(
+    cell.value ?? "",
+    phone ? type.labelStrong : type.strong,
+    cell.valueColor === tone.warn ? tone.bad : (cell.valueColor ?? tone.ink),
+    { lines: 1 },
+  );
+  const icon = joltedSign(cell, troops || phone ? 24 : 30);
+  const element = {
+    tag: "span",
+    label: cell.label,
+    tip: cell.label,
+    attributes: { role: "img", ...cell.attributes },
+  } as const;
+  if (troops) return row([icon, amount], { width, element, justify: "center", align: "center", gap: 4 });
+  const caption = cell.rate ? { text: cell.rate, color: tone.good } : phone ? undefined : cell.caption;
+  return column(
+    [icon, amount, caption && text(caption.text, phone ? type.label : type.labelLight, caption.color, { lines: 1 })],
+    { width, element, align: "center", justify: "start", height: phone ? 60 : 72 },
+  );
+};
 
 export const timeLeftShort = ({ secondsLeft }: DayClock): string | undefined => {
   const reading = words.dayLeftCompact(secondsLeft);
@@ -130,13 +176,12 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
         width: DAY_WIDTH,
         chosen: open,
         badge: newsOfTheDay(giftWaits, quest),
-        inside: row(
+        inside: column(
           [
-            art("sun", 26),
-            text(day, { ...style, size: 15, line: 19 }, look.tone.ink, { lines: 1 }),
-            left && text(left, { ...style, size: 13, line: 16 }, toneColor(look, clock.tone), { lines: 1 }),
+            row([art("sun", 16), text(day, style, look.tone.ink, { lines: 1 })], { align: "center", gap: 4 }),
+            left && text(left, look.type.label, toneColor(look, clock.tone), { lines: 1 }),
           ],
-          { align: "center", gap: 8 },
+          { align: "center", gap: 2 },
         ),
         element: footButton({
           spoken: words.todayWord,

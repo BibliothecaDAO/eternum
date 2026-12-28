@@ -1164,9 +1164,7 @@ const LESSON_DOORS = {
   season: () => SEASON,
   shop: () => SHOP_WORDS.title,
   menu: () => MENU,
-  armies: () => ARMIES,
   deploy: () => DEPLOY,
-  back: () => HUD_WORDS.back,
 } as const satisfies Record<string, LessonDoor>;
 
 export interface LessonPath {
@@ -1178,17 +1176,11 @@ export type LessonLine = string | LessonPath;
 
 export interface LessonLines {
   readonly phone: LessonLine;
-  readonly armiesOpen?: LessonLine;
-  readonly armyPicked?: LessonLine;
   readonly desktop: LessonLine;
 }
 
 const throughDoors = (path: readonly LessonDoor[], says: LessonPath["says"]): LessonPath => ({ path, says });
 
-const OPEN_DEPLOY = throughDoors(
-  [LESSON_DOORS.armies, LESSON_DOORS.deploy],
-  (armies, deploy) => `In ${armies}, press ${deploy}.`,
-);
 const PRESS_DEPLOY = throughDoors([LESSON_DOORS.deploy], (deploy) => `Press ${deploy} to send an army.`);
 const SELECT_AN_ARMY_FOR_RELICS = "Select an army to inspect its relics.";
 
@@ -1275,23 +1267,14 @@ const OPENING_WORDS = {
       desktop: throughDoors([LESSON_DOORS.shop], (shop) => `Open ${shop} or wait for stamina.`),
     },
     relic: {
-      phone: throughDoors(
-        [LESSON_DOORS.armies],
-        (armies) => `In ${armies}, pick an army, then tap it again to see its relics.`,
-      ),
-      armiesOpen: "Pick an army, then tap it again to see its relics.",
-      armyPicked: "Tap the selected army to see its relics.",
+      phone: "Pick an army, then tap it again to see its relics.",
       desktop: SELECT_AN_ARMY_FOR_RELICS,
     },
     "well-lore": "Find a well, move beside it, press Use.",
     "shrine-lore": "Find a shrine, move beside it, press Use.",
     city: "Train scouts for cheaper mist reveals.",
     barracks: "Pick the lit plot to build.",
-    deploy: {
-      phone: OPEN_DEPLOY,
-      armiesOpen: PRESS_DEPLOY,
-      desktop: OPEN_DEPLOY,
-    },
+    deploy: PRESS_DEPLOY,
     explore: { phone: "Pick an army, tap a lit tile.", desktop: "Pick an army, right-click a lit tile." },
     attack: {
       phone: "Move beside the enemy, tap it, press Attack.",
@@ -1301,7 +1284,6 @@ const OPENING_WORDS = {
   goTo: {
     realm: throughDoors([LESSON_DOORS.realm], (realm) => `Press ${realm} first.`),
     map: throughDoors([LESSON_DOORS.surface], (surface) => `Press ${surface} first.`),
-    bar: throughDoors([LESSON_DOORS.back], (back) => `Tap ${back} first.`),
   },
   doors: LESSON_DOORS,
   sights: {
@@ -3296,9 +3278,7 @@ const HUD_WORDS = {
   backOut: "Back out one step",
   minimap: "Minimap",
   places: "Places",
-  back: "Back",
   armyDetails: "Army details",
-  armiesReady: (count: number) => `${formatExact(count)} ready`,
 } as const;
 
 const STRUCTURE_PANEL_WORDS = {
