@@ -708,7 +708,7 @@ const FISH_IN_REACH = `JSON.stringify([...document.querySelectorAll("[data-catch
   const { left, top, width, height } = button.getBoundingClientRect();
   return button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
 }).length)`;
-const FIRST_FISH_HELD = `JSON.stringify(document.querySelector("[data-catch] button")?.textContent.trim() ?? null)`;
+const OTHER_POND_FISH = `JSON.stringify(document.querySelectorAll("[data-catch] button")[4]?.textContent.trim() ?? null)`;
 
 async function castFromTheCard(browser) {
   await readUntil(() => browser.read(FISH_OFFERED), Boolean, FISH_WAIT_MS);
@@ -741,7 +741,7 @@ const fullLakeSwapsAFish = {
     const asked = await castFromTheCard(browser);
     const choice = extraScreenshot("asked");
     const inReach = browser.read(FISH_IN_REACH);
-    const replaced = browser.read(FIRST_FISH_HELD);
+    const replaced = browser.read(OTHER_POND_FISH);
     if (!replaced) return { before, asked, choice, inReach };
     browser.click(replaced);
     const kept = await readUntil(
@@ -753,12 +753,12 @@ const fullLakeSwapsAFish = {
   },
   watchMs: 1_000,
   verify: ({ played }) =>
-    played.inReach === 4 &&
+    played.inReach === 8 &&
     played.asked?.includes(wordAt("fishing.replace")) &&
     played.kept &&
     !played.kept.includes(wordAt("fishing.replace"))
       ? completed(played)
-      : failed("the full Ponds did not offer all four fish at once to replace and keep the new one", played),
+      : failed("the full Ponds did not offer all eight fish at once to replace and keep the new one", played),
 };
 
 const PASTURE = sharedWords.buildingNames[BuildingType.Pasture];
@@ -1196,8 +1196,9 @@ async function fishAtJetty({ browser, base, devTools }, full = false) {
   if (!(await phase("landed", 5000))) return { seen };
   if (full) {
     const first = browser.read(`JSON.stringify((()=>{
-      const buttons=[...document.querySelectorAll("[data-fishing] button")];
-      const rect=buttons.at(-5)?.getBoundingClientRect();
+      const buttons=[...document.querySelectorAll("[data-jetty-list] button")];
+      buttons.pop();
+      const rect=buttons.length===8 ? buttons[4].getBoundingClientRect() : null;
       return rect?[Math.round(rect.x+rect.width/2-innerWidth/2),Math.round(rect.y+rect.height/2-innerHeight/2)]:null;
     })())`);
     if (!first) return { seen };
@@ -1268,6 +1269,7 @@ export const SWAP_STEPS = [
       return played.answer?.length === 2 &&
         caught?.waiting &&
         swap?.command.kind === "KeepFish" &&
+        hook.command.span[3] !== swap.command.span[3] &&
         pond &&
         Number(BigInt(pond.fish) & 65535n) === Number(caught.fish)
         ? completed(played)

@@ -37,7 +37,7 @@ export interface CardFishing {
   wait: number;
   caught?: CardFish;
   fish: () => void;
-  choice?: { rooms: readonly (CardFish | undefined)[]; keep: (room: number) => void };
+  choice?: readonly { fish?: CardFish; keep: () => void }[];
 }
 
 export interface BuildingOrders {
@@ -167,15 +167,10 @@ const catchCard = (caught: CardFish, { choice, busy }: CardFishing, look: HudLoo
       text(fishName(caught), type.strong, tone.good, { shrink: true }),
       text(fishTraits(caught), type.label, tone.muted, { lines: 1 }),
       choice &&
-        text(choice.rooms.includes(undefined) ? words.fishing.room : words.fishing.replace, type.label, tone.ink, {
+        text(choice.some(({ fish }) => !fish) ? words.fishing.room : words.fishing.replace, type.label, tone.ink, {
           shrink: true,
         }),
-      ...(choice?.rooms ?? []).map((held, room) =>
-        kitOf(look).button(fishRoomLabel(held), () => choice?.keep(room), {
-          size: "small",
-          disabled: busy,
-        }),
-      ),
+      ...fishButtons(choice, busy, look),
     ],
   });
 };
@@ -185,7 +180,12 @@ export const fishName = ({ name, shareBps }: CardFish): string => words.fishing.
 export const fishTraits = ({ size, shimmer }: CardFish): string =>
   [words.fishing.size(size), shimmer && words.fishing.shimmer].filter(Boolean).join(" · ");
 
-export const fishRoomLabel = (held: CardFish | undefined) =>
+export const fishButtons = (choice: CardFishing["choice"], busy: boolean, look: HudLook) =>
+  (choice ?? []).map(({ fish, keep }) =>
+    kitOf(look).button(fishRoomLabel(fish), keep, { size: "small", disabled: busy }),
+  );
+
+const fishRoomLabel = (held: CardFish | undefined) =>
   held ? `${fishName(held)} · ${fishTraits(held)}` : words.fishing.empty;
 
 const fishingFoot = ({ busy, wait, fish }: CardFishing, removal: UiBox, look: HudLook): Foot => {

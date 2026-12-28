@@ -101,8 +101,8 @@ it("draws two tugs and at a full Pond sends only the chosen swap", async () => {
   }
   expect(after(5000).kind).toBe("landed");
   expect(orders.keep_fish).not.toHaveBeenCalled();
-  await line.swap(2);
-  expect(orders.keep_fish).toHaveBeenCalledWith(expect.objectContaining({ pond: { col: 11, row: 10 }, room: 2 }));
+  await line.swap({ col: 12, row: 10 }, 2);
+  expect(orders.keep_fish).toHaveBeenCalledWith(expect.objectContaining({ pond: { col: 12, row: 10 }, room: 2 }));
   expect(after(0).kind).toBe("kept");
 });
 

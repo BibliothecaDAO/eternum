@@ -287,7 +287,7 @@ const WAIT_SECONDS = 15;
 const ROOMS = [0, 1, 2, 3];
 const packedFish = (species: number, size: number) => species + size * 16;
 
-const fishFromThePond = (held: readonly number[]) => {
+const fishFromThePond = (held: readonly number[], joined?: readonly number[]) => {
   const { store, realm } = realmBoard(1);
   const pondFish = (fish: readonly number[]) => ({
     model: "PondFish",
@@ -316,6 +316,13 @@ const fishFromThePond = (held: readonly number[]) => {
     labor_paid: "0",
   };
   apply({ model: "Building", key: "0xb1", value: pondBuilding }, pondFish(held));
+  if (joined) {
+    const neighbour = pondFish(joined);
+    apply(
+      { model: "Building", key: "0xb4", value: { ...pondBuilding, inner_col: 12 } },
+      { ...neighbour, key: "0xb5", value: { ...neighbour.value, inner_col: 12 } },
+    );
+  }
   useChainTimeStore.getState().anchor({ timestamp: CAST_AT * 1_000 });
   useAccountStore.setState({ account: { address: "0x111" } as never });
   const catch_fish = vi.fn(async (_order: unknown) => ({ transaction_hash: "0x1" }));
@@ -408,6 +415,17 @@ it("asks which fish a new one replaces when the Pond is full, and keeps it in th
   expect(keep_fish).toHaveBeenCalledWith(expect.objectContaining({ pond: { col: 11, row: 10 }, room: 2 }));
   apply(pondFish(held.map((fish, room) => (room === 2 ? packedFish(9, 63) : fish))), line(packedFish(9, 63), false));
   expect(catchSeen()).not.toContain(words.fishing.replace);
+});
+
+it("offers every fish in the lake and replaces the chosen neighbour’s fish in its own room", async () => {
+  const { keep_fish, apply, line, press, strengths } = fishFromThePond(
+    ROOMS.map((room) => packedFish(room + 1, room)),
+    ROOMS.map((room) => packedFish(room + 5, room + 10)),
+  );
+  apply(line(packedFish(9, 63), true));
+  expect(host.querySelectorAll("[data-catch] button")).toHaveLength(8);
+  await press(words.fishing.caught(FISH[6]!.name, formatBps(Math.floor(strengths[1]! / 2))));
+  expect(keep_fish).toHaveBeenCalledWith(expect.objectContaining({ pond: { col: 12, row: 10 }, room: 2 }));
 });
 
 it("offers a Pond with room to the fish that waits, without calling it full", async () => {

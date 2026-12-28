@@ -2,19 +2,17 @@ import { Cast } from "@/three/terrain/pond-fishing";
 import { enterJetty } from "@/three/scenes/fishing-scene";
 import { useLayoutEffect, useReducer, useState } from "react";
 import { useFramePart } from "@/hooks/use-frame-part";
-import { fishName, fishTraits, fishRoomLabel } from "./building-screen";
-import { fishOnCard } from "./use-fishing";
+import { fishName, fishTraits, fishButtons } from "./building-screen";
+import { fishOnCard, lakeChoices } from "./use-fishing";
 import { FishingLine } from "./fishing-line";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import {
-  type CaughtFish,
   caughtSpecies,
   fishShare,
   type StandingPlot,
-  fishRoomsOf,
   readRealmBoard,
   readPlaceRules,
   type Angler,
@@ -102,8 +100,7 @@ function jettyView(
     ],
     { gap: 6 },
   );
-  const seen = (fish: CaughtFish) => fishOnCard(rules, realmBoard, line.pond, fish);
-  const caught = "fish" in phase && seen(phase.fish);
+  const caught = "fish" in phase && fishOnCard(rules, realmBoard, line.pond, phase.fish);
   const catchLabel =
     caught &&
     panel({
@@ -122,8 +119,10 @@ function jettyView(
     column(
       [
         text(say.choose, type.strong, tone.ink),
-        ...fishRoomsOf(rules, realmBoard, line.pond).map((fish, room) =>
-          button(fishRoomLabel(fish && seen(fish)), () => void line.swap(room), { disabled: line.busy }),
+        ...fishButtons(
+          lakeChoices(rules, realmBoard, line.pond, (pond, room) => void line.swap(pond, room)),
+          line.busy,
+          look,
         ),
         button(say.release, () => line.finish(false), { disabled: line.busy }),
       ],

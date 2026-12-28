@@ -195,14 +195,15 @@ const petsIn = ({ pets }: RealmBoard, tiles: readonly StandingPlot[]): RealmPet[
 const fishInPond = ({ fish }: RealmBoard, pond: HexPosition): FishInPond[] =>
   fish.filter((held) => isSamePlot(held, pond)).toSorted((one, other) => one.room - other.room);
 
-export const fishRoomsOf = (
-  rules: PlaceRules,
-  board: RealmBoard,
-  pond: HexPosition,
-): readonly (FishInPond | undefined)[] => {
-  const held = fishInPond(board, pond);
-  return Array.from({ length: rules.rooms }, (_, room) => held.find((fish) => fish.room === room));
-};
+export const fishRoomsOf = (rules: PlaceRules, board: RealmBoard, place: StandingPlot) =>
+  joinedTo(rules, board, place).flatMap((pond) => {
+    const held = fishInPond(board, pond);
+    return Array.from({ length: rules.rooms }, (_, room) => ({
+      pond,
+      room,
+      fish: held.find((fish) => fish.room === room),
+    }));
+  });
 
 export const pondWithRoom = (rules: PlaceRules, board: RealmBoard, pond: HexPosition): HexPosition | undefined =>
   joinedTo(rules, board, { col: pond.col, row: pond.row, category: nativeResearchConstants.POND }).find(

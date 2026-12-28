@@ -12,7 +12,7 @@ import {
   waitingCatch,
 } from "@bibliothecadao/eternum";
 import { type NativeFactStore, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, fishOfKind } from "@bibliothecadao/types";
+import { BuildingType, fishOfKind, type HexPosition } from "@bibliothecadao/types";
 import { useState } from "react";
 
 import type { CardFish, CardFishing } from "./building-screen";
@@ -31,7 +31,6 @@ export const useFishing = (
   if (!isPond) return undefined;
   const waiting = waitingCatch({ store, realm });
   const caught = waiting ?? (landed?.at === at ? landed.fish : undefined);
-  const seen = (fish: CaughtFish) => fishOnCard(rules, board, place, fish);
   const cast = async () => {
     setLanded(null);
     const fish = await fishInPondOf(realm, place);
@@ -40,14 +39,22 @@ export const useFishing = (
   return {
     busy,
     wait: secondsBeforeBite({ store, realm }, now),
-    caught: caught && seen(caught),
+    caught: caught && fishOnCard(rules, board, place, caught),
     fish: () => void cast(),
-    choice: waiting && {
-      rooms: fishRoomsOf(rules, board, place).map((held) => held && seen(held)),
-      keep: (room) => void keepWaitingFish(realm, place, room),
-    },
+    choice: waiting && lakeChoices(rules, board, place, (pond, room) => void keepWaitingFish(realm, pond, room)),
   };
 };
+
+export const lakeChoices = (
+  rules: PlaceRules,
+  board: RealmBoard,
+  place: StandingPlot,
+  keep: (pond: HexPosition, room: number) => void,
+) =>
+  fishRoomsOf(rules, board, place).map(({ pond, room, fish }) => ({
+    fish: fish && fishOnCard(rules, board, place, fish),
+    keep: () => keep(pond, room),
+  }));
 
 export const fishOnCard = (rules: PlaceRules, board: RealmBoard, place: StandingPlot, fish: CaughtFish): CardFish => ({
   name: fishOfKind(fish.species).name,

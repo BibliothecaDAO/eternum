@@ -95,6 +95,15 @@ it("lists every room of a Pond, and shares a fish among its joined Ponds", () =>
   const { angler } = lake([packed(1, 3), 0, packed(12, 5)]);
   const place = { col: 11, row: 10, category: POND };
   const [rules, board] = [readPlaceRules(angler.store, 1), readRealmBoard(angler.store, realm)];
-  expect(fishRoomsOf(rules, board, place).map((fish) => fish?.species)).toEqual([1, undefined, 12, undefined]);
+  expect(fishRoomsOf(rules, board, place).map(({ pond, room, fish }) => [pond.col, room, fish?.species])).toEqual([
+    [11, 0, 1],
+    [11, 1, undefined],
+    [11, 2, 12],
+    [11, 3, undefined],
+    [12, 0, undefined],
+    [12, 1, undefined],
+    [12, 2, undefined],
+    [12, 3, undefined],
+  ]);
   expect(fishShare(rules, board, place, { species: 12 })).toBe(450);
 });

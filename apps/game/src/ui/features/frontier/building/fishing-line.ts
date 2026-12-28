@@ -1,3 +1,4 @@
+import type { HexPosition } from "@bibliothecadao/types";
 import { playSound } from "@/audio/sound-cues";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import {
@@ -243,12 +244,12 @@ export class FishingLine implements FishingScene {
     this.change({ kind: "landed", reach, fish });
   }
 
-  async swap(room: number) {
+  async swap(pond: HexPosition, room: number) {
     if (this.busy || !this.waiting) return;
     this.busy = true;
     this.redraw();
     try {
-      await keepFish(this.angler, this.pond, room);
+      await keepFish(this.angler, pond, room);
       if (this.active) this.finish(true);
     } catch (error) {
       this.failure = actionFailure(error, words.fishing.failed).reason;

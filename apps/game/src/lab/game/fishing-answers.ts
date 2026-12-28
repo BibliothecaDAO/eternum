@@ -12,7 +12,8 @@ const SHIMMER = 1024;
 const packed = (species: number, size: number, shimmer = false) => species + size * 16 + (shimmer ? SHIMMER : 0);
 const inRoom = (fish: number, room: number) => BigInt(fish) << BigInt(room * 16);
 
-export const FULL_POND = ROOMS.reduce((pond, room) => pond + inRoom(packed(room + 1, room * 15), room), 0n);
+export const fullPond = (index: number) =>
+  ROOMS.reduce((pond, room) => pond + inRoom(packed(index * SPECIES_A_LAKE + room + 1, room * 15 + index), room), 0n);
 
 export const pondFact = (chain: NativeFactStore, structureId: string, pond: HexPosition, fish: bigint): LabFact => {
   const key = { game_id: 1, structure_id: BigInt(structureId), inner_col: pond.col, inner_row: pond.row };
