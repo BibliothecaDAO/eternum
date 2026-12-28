@@ -1,3 +1,4 @@
+import { openOncePickIsDrawn } from "../army/army-opens";
 import { useIsOwnFightShown } from "@/hooks/use-as-before-the-blow";
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import { useAlertsReminder } from "@/shell/profile/alerts-ask";
@@ -8,7 +9,6 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useSealHolder } from "@/hooks/use-seal-holder";
 import { FigureRoll } from "@/three/ui/figure-roll";
 import { column, type UiBox } from "@/three/ui/ui-node";
-import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
 import { homeIcon } from "@/ui/design-system/home-icons";
 import { useIsSheetOpen, useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
@@ -90,11 +90,6 @@ const usePlayerRoll = (): FigureRoll => useState(() => new FigureRoll(wantsLessM
 const navFormOf = (form: FrameView["form"]): HudNavForm => (form === "sideways" ? "phone" : form);
 
 const isPicked = (explorerId: number): boolean => useUIStore.getState().entityActions.selectedEntityId === explorerId;
-
-const openOncePickIsDrawn = async (explorerId: number, openArmy: (explorerId: number) => void): Promise<void> => {
-  await afterFrameIsDrawn();
-  if (isPicked(explorerId)) openArmy(explorerId);
-};
 
 export const FrontierFrame = (props: FrontierFrameProps) =>
   props.viewing ? <WatchedFrame {...props} /> : <DrawnFrame {...props} viewer={null} />;

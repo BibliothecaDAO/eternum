@@ -714,10 +714,10 @@ Hollow on its panel, or on a phone on its strip; a tap on the Spire opens its ca
 in the Deep. `pnpm --dir apps/game playtest:landing lab-discovered-spire` drives that path at desktop and phone sizes,
 asserts that only the next layer is offered and checks the command, new occupancy and camera arrival.
 
-An army's orders stand off the map: its panel holds its way down, its Refill at any stamina
-(`/lab/game?scenario=refills`), its Oaths a line each, and its four relics, each opened by a press. On a phone its way
-down stands on a strip above the armies, and the panel covers the map. `lab-army-keys` presses Enter the Veil there,
-then Refill in the panel.
+An army's orders stand off the map: its panel, which a computer opens when the army is picked on the map or its shield,
+holds its way down, its Refill at any stamina (`/lab/game?scenario=refills`), its Oaths a line each, and its four
+relics, each opened by a press. On a phone its way down stands on a strip above the armies, and the panel covers the
+map. `lab-army-keys` presses Enter the Veil there, then Refill in the panel.
 
 The stamina effects paths are `/lab/game?scenario=stamina-mist` and `stamina-wind`: select the realm's first army, open
 its panel, read its bar and Full in timer. `pnpm --dir apps/game playtest:landing lab-stamina-mist lab-stamina-wind`

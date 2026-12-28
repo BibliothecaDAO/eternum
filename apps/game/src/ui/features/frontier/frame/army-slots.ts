@@ -50,7 +50,6 @@ const OUTLINE = [
   [-1, 0],
 ] as const;
 const STRIP = { width: 298, height: 46, icon: 23, gap: 6 } as const;
-const WAY_DOWN_WIDTH = 372;
 const BACK = { width: 78, height: 36, overAHead: 20 } as const;
 const SHIELD = { height: 104, foot: 17, bar: 48, barHeight: 5, bustTop: 139 } as const;
 const KEPT_OATH = { size: 18, height: 20 } as const;
@@ -300,18 +299,15 @@ const armyStrip = (look: HudLook, { open, holdsRefill, press }: ArmyStripView): 
     ],
   });
 
-const wayDownStrip = (look: HudLook, view: WayDownView, width: number): UiBox =>
+const wayDownStrip = (look: HudLook, view: WayDownView): UiBox =>
   view.entry
     ? kitOf(look).panel({
         face: "strip",
-        width: Math.min(WAY_DOWN_WIDTH, width),
-        pad: [6, 8, 6, 14],
+        width: STRIP.width,
+        pad: [10, 16, 16, 16],
         attributes: HUD_PART,
         body: [
-          row([column([wayDownLine(look, view.entry)], { grow: 1 }), wayDownButton(look, view)], {
-            gap: 10,
-            align: "center",
-          }),
+          column([row([wayDownLine(look, view.entry)], { justify: "center" }), wayDownButton(look, view)], { gap: 8 }),
         ],
       })
     : { ...wayDownButton(look, view), key: "way-down" };
@@ -325,7 +321,7 @@ interface ArmiesAtTheFootView {
 export const armiesAtTheFoot = (look: HudLook, { slots, strip, wayDown }: ArmiesAtTheFootView, width: number): UiBox =>
   column(
     [
-      wayDown && wayDownStrip(look, wayDown, width - 2 * ROW.side),
+      wayDown && wayDownStrip(look, wayDown),
       strip && armyStrip(look, strip),
       armyRow(look, slots, width - 2 * ROW.side),
     ],

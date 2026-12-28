@@ -60,8 +60,8 @@ const EMPTY: FrameGroups = {
 const drainOf = (loss: number) => ({
   line: words.deep.poisonPanel(loss, "1m", "4m"),
   fullestFirst: [
-    words.deep.poisonToken(loss, "1m"),
-    words.deep.poisonTokenShort(loss, "1m"),
+    words.deep.poisonToken(loss, "min"),
+    words.deep.poisonTokenShort(loss, "min"),
     words.deep.poisonTokenBare(loss),
   ] as const,
 });
@@ -316,7 +316,7 @@ describe("the phone's armies", () => {
     expect(drawn.surface.querySelector(`[aria-label="${words.mapView}"]`)).not.toBeNull();
     expect(armies?.querySelectorAll("button")).toHaveLength(1);
     expect([...(armies?.querySelectorAll("[data-poison] *") ?? [])].map((part) => part.textContent)).toContain(
-      words.deep.poisonTokenShort(300, "1m"),
+      words.deep.poisonTokenShort(300, "min"),
     );
   });
 });

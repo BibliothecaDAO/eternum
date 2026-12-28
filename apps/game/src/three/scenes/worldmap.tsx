@@ -96,6 +96,7 @@ import {
   type SpireDive,
   type SpireDiveStage,
 } from "@/three/scenes/worldmap-spire-dive";
+import { tellArmyPickedOnMap } from "@/three/scenes/worldmap-army-pick";
 import { LAYER_VIEW_REQUEST_EVENT, type LayerViewRequest } from "@/three/scenes/worldmap-layer-request";
 import { PLACE_VIEW_REQUEST_EVENT, type PlaceViewRequest } from "@/three/scenes/worldmap-place-request";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
@@ -2692,6 +2693,7 @@ export default class WorldmapScene extends WarpTravel {
     if (clickPlan.selection.type === "army") {
       // The plan selects an army only for the viewer who owns it, so a viewer is present here.
       this.onArmySelection(clickPlan.selection.entityId, viewer!);
+      tellArmyPickedOnMap(clickPlan.selection.entityId);
       this.logInteractionDebug("army_selected_via_left_click", {
         entityId: clickPlan.selection.entityId,
         hexCoords,

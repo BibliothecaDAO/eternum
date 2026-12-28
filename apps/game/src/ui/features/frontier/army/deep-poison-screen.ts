@@ -1,3 +1,4 @@
+import { ratePeriod } from "../deep/rate-period";
 import { nativeOathConstants, type DeepArmyLife } from "@bibliothecadao/eternum/game-client";
 import { formatDuration, formatShortDuration, RESOURCE_PRECISION, tierNumeral } from "@bibliothecadao/types";
 
@@ -13,8 +14,8 @@ const troopsOf = (precise: bigint): number => Number(precise) / RESOURCE_PRECISI
 export const deepPoison = (drain: DeepArmyLife, look: HudLook): UiBox => {
   const { type, tone } = look;
   const loss = troopsOf(drain.lossPerTick);
-  const cadence = formatShortDuration(drain.tickSeconds);
-  const line = words.deep.poisonPanel(loss, cadence, formatDuration(drain.secondsLeft));
+  const period = ratePeriod(drain.tickSeconds);
+  const line = words.deep.poisonPanel(loss, formatShortDuration(drain.tickSeconds), formatDuration(drain.secondsLeft));
   return row(
     [
       art("poison", 16),
@@ -23,7 +24,7 @@ export const deepPoison = (drain: DeepArmyLife, look: HudLook): UiBox => {
         kitOf(look).mark({
           ...INFO_MARK,
           label: words.deep.poisonBreakdownLabel,
-          tip: breakdownCard(drain.breakdown, loss, cadence, look),
+          tip: breakdownCard(drain.breakdown, loss, period, look),
         }),
     ],
     {
@@ -46,7 +47,7 @@ export const deepPoison = (drain: DeepArmyLife, look: HudLook): UiBox => {
 const breakdownCard = (
   parts: NonNullable<DeepArmyLife["breakdown"]>,
   loss: number,
-  cadence: string,
+  period: string,
   look: HudLook,
 ): UiBox => {
   const { type, tone } = look;
@@ -54,7 +55,7 @@ const breakdownCard = (
     const [style, color] = total ? ([type.labelStrong, tone.ink] as const) : ([type.label, tone.muted] as const);
     return row([text(label, style, color), text(rate, style, color)], { gap: 8, justify: "between" });
   };
-  const rate = (precise: bigint) => words.deep.poisonRate(troopsOf(precise), cadence);
+  const rate = (precise: bigint) => words.deep.poisonRate(troopsOf(precise), period);
   return kitOf(look).tip({
     lines: [
       entry(words.deep.poisonBase, rate(parts.baseLossPerTick)),
@@ -66,7 +67,7 @@ const breakdownCard = (
           rate(parts.lossPerTick),
         ),
       kitOf(look).rule(),
-      entry(words.deep.poisonTotal, words.deep.poisonTotalRate(loss, cadence), true),
+      entry(words.deep.poisonTotal, words.deep.poisonTotalRate(loss, period), true),
     ],
     attributes: { "data-deep-poison-breakdown": "" },
   });

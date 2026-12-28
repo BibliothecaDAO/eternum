@@ -7,13 +7,14 @@ Frontier armies live for their recorded allocation day, including after entering
 army of any troop kind. When its army falls, is deleted or moves all its troops away, the slot drops to 0 stamina and
 keeps the army's Oaths for the next one deployed there that day; the next day every slot starts full, with none.
 
-Frontier army management: select an army from the dock or map; a second press on the picked army in the dock opens its
-panel. **Delete** asks for confirmation before removing its troops, carried resources and relics; its slot drops to 0
-stamina and keeps its Oaths, shown beside it on the dock and in Deploy. For **Reinforce**, select the realm and
-right-click its adjacent army (hold on a phone). Choose the troop count, check the wheat price, then send.
-`--steps army-management` deploys ten troops, cancels Delete once, confirms it and checks the army disappears.
-`--steps lab-reinforce` records the reinforcement command and resulting balances. `--steps lab-actions-oath-pick`
-deletes an army that holds an Oath, then opens Deploy on its slot and picks another troop.
+Frontier army management: select an army from the dock or map: on a computer its panel opens with the pick, on a phone
+with a second press on the picked army in the dock. **Delete** asks for confirmation before removing its troops, carried
+resources and relics; its slot drops to 0 stamina and keeps its Oaths, shown beside it on the dock and in Deploy. For
+**Reinforce**, select the realm and right-click its adjacent army (hold on a phone). Choose the troop count, check the
+wheat price, then send. `--steps army-management` deploys ten troops, cancels Delete once, confirms it and checks the
+army disappears. `--steps lab-reinforce` records the reinforcement command and resulting balances.
+`--steps lab-actions-oath-pick` deletes an army that holds an Oath, then opens Deploy on its slot and picks another
+troop.
 
 Frontier's Veil boss: while the map shows the Veil, a bar under the top row says the boss's points of the day. Tap the
 boss with no army selected for what its points are worth now and at most; with an army selected its card shows the
@@ -964,15 +965,15 @@ build sheet. Research and building gems run from Common I to Legendary V; the mo
 
 ## Army stamina and relics
 
-A picked army shows its stamina under its token and in the dock; its panel, opened by a second press on it in the dock,
-holds its relics. Each relic kind has room for one relic, carried or active. Activating a carried relic moves it into
-use. Open `/lab/game?scenario=relics` to exercise activation. Season 1 removes LORDS refills, the LORDS purse, deposits
-and manual withdrawals. Existing balances retain the season-end sweep. Above the Deep, a held **Stamina Refill** item
-refills an army in one tap from **Refill** on the army's panel at any stamina, or on the order bar when an order is
-short. Each one gives 20% less than the last on that army that day; the panel and the order bar say what the next one
-adds (`/lab/game?scenario=refills` holds five). A held **Fill Relics** item fills every empty non-active relic slot with
-Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40 Fragments) swaps one offered Oath in
-the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`.
+A picked army shows its stamina under its token and in the dock; its panel, opened by the pick on a computer and by a
+second press on it in the dock on a phone, holds its relics. Each relic kind has room for one relic, carried or active.
+Activating a carried relic moves it into use. Open `/lab/game?scenario=relics` to exercise activation. Season 1 removes
+LORDS refills, the LORDS purse, deposits and manual withdrawals. Existing balances retain the season-end sweep. Above
+the Deep, a held **Stamina Refill** item refills an army in one tap from **Refill** on the army's panel at any stamina,
+or on the order bar when an order is short. Each one gives 20% less than the last on that army that day; the panel and
+the order bar say what the next one adds (`/lab/game?scenario=refills` holds five). A held **Fill Relics** item fills
+every empty non-active relic slot with Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40
+Fragments) swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`.
 
 **Shop**: the Fragments chip (the phone's Menu; the desktop's bar at the foot, or the Fragments tile on its realm card)
 opens it once the "shop" moment is reached (an army runs out of stamina). On a phone it is a page that fills the band

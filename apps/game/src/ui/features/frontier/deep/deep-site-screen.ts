@@ -1,3 +1,4 @@
+import { ratePeriod } from "./rate-period";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { TroopSide } from "@/three/ui/parts/map-label";
@@ -8,15 +9,7 @@ import { beastMeaning, troopMeaning } from "@/ui/design-system/domain-icon-meani
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import {
-  aspectName,
-  beastModel,
-  DEEP_BEASTS,
-  deepSites,
-  formatExact,
-  formatShortDuration,
-  frontierTroopName,
-} from "@bibliothecadao/types";
+import { aspectName, beastModel, DEEP_BEASTS, deepSites, formatExact, frontierTroopName } from "@bibliothecadao/types";
 
 import { transferLoadout } from "../army/transfer-loadout";
 import type { PickEffectBase } from "../pick-effect-format";
@@ -146,7 +139,7 @@ const RATE_ICONS = {
   bar: "flame",
 } as const satisfies Record<RateKind, IconMeaning>;
 
-const cadenceOf = ({ tickSeconds }: DeepRates): string => formatShortDuration(tickSeconds);
+const periodOf = ({ tickSeconds }: DeepRates): string => ratePeriod(tickSeconds);
 
 const ratesOf = ({ essence, labor, height, bar }: DeepRates): { kind: RateKind; amount: number }[] => {
   const paid: { kind: RateKind; amount: number }[] = [
@@ -166,7 +159,7 @@ const rateStrip = (rates: DeepRates, look: HudLook): UiBox =>
         [
           image(iconUrl(RATE_ICONS[kind]), 16),
           text(`+${formatExact(amount)}`, look.type.strong, look.tone.good),
-          text(`${words.deep.perTick(cadenceOf(rates))}${filled}`, look.type.label, look.tone.muted),
+          text(`${words.deep.perTick(periodOf(rates))}${filled}`, look.type.label, look.tone.muted),
         ],
         {
           gap: 4,
@@ -349,7 +342,7 @@ const ownerMark = { element: { tag: "span", attributes: { "data-slot-owner": "" 
 const guardOwner = ({ side, ownerName }: DeepGarrisonSlot): string => (side === "own" ? words.you : ownerName);
 
 const guardDrain = ({ rates }: DeepSiteView, { drain }: DeepGarrisonSlot): string | undefined =>
-  rates ? words.deep.slotDrain(drain, cadenceOf(rates)) : undefined;
+  rates ? words.deep.slotDrain(drain, periodOf(rates)) : undefined;
 
 const guardDetails = (view: DeepSiteView, slot: DeepGarrisonSlot): UnitDetailsSubject => {
   const { rates, figures, oathBase } = view;
