@@ -51,10 +51,16 @@ export const lakeChoices = (
   place: StandingPlot,
   keep: (pond: HexPosition, room: number) => void,
 ) =>
-  fishRoomsOf(rules, board, place).map(({ pond, room, fish }) => ({
-    fish: fish && fishOnCard(rules, board, place, fish),
-    keep: () => keep(pond, room),
-  }));
+  fishRoomsOf(rules, board, place)
+    .map(({ pond, room, fish }) => ({
+      pond,
+      fish: fish && fishOnCard(rules, board, place, fish),
+      keep: () => keep(pond, room),
+    }))
+    .sort(
+      (a, b) =>
+        (a.fish?.shareBps ?? -1) - (b.fish?.shareBps ?? -1) || a.pond.row - b.pond.row || a.pond.col - b.pond.col,
+    );
 
 export const fishOnCard = (rules: PlaceRules, board: RealmBoard, place: StandingPlot, fish: CaughtFish): CardFish => ({
   name: fishOfKind(fish.species).name,

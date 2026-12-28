@@ -711,7 +711,8 @@ const otherPondFish = (browser) =>
     const { left, top, width, height } = button.getBoundingClientRect();
     return button.contains(document.elementFromPoint(left+width/2, top+height/2));
   });
-  return rooms.length===8 && reachable ? rooms[4].getAttribute("aria-label") : null;
+  const pond = window.__labChain.sent.findLast(({command})=>command.kind==="CatchFish").command.span[3];
+  return rooms.length===8 && reachable ? rooms[Number(pond)===8 ? 4 : 0].getAttribute("aria-label") : null;
 })())`);
 
 const fishingOrders = (browser) =>

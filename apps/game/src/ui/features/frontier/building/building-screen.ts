@@ -188,6 +188,7 @@ export const fishButtons = (choice: NonNullable<CardFishing["choice"]>, busy: bo
     if (!fish) return control;
     return {
       ...control,
+      height: Math.max(control.height ?? 0, look.type.labelStrong.line + look.type.label.line + 8),
       pad: [0, 6, 0, 6] as const,
       children: [
         column(

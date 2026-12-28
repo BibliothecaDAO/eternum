@@ -419,12 +419,17 @@ it("asks which fish a new one replaces when the Pond is full, and keeps it in th
 
 it("offers every fish in the lake and replaces the chosen neighbour’s fish in its own room", async () => {
   const { keep_fish, apply, line, press, strengths } = fishFromThePond(
-    ROOMS.map((room) => packedFish(room + 1, room)),
-    ROOMS.map((room) => packedFish(room + 5, room + 10)),
+    ROOMS.map((room) => packedFish(room + 5, room)),
+    ROOMS.map((room) => packedFish(room + 1, room + 10)),
   );
   apply(line(packedFish(9, 63), true));
-  expect(host.querySelectorAll("[data-catch] button")).toHaveLength(8);
-  await press(words.fishing.caught(FISH[6]!.name, formatBps(Math.floor(strengths[1]! / 2))));
+  const choices = [...host.querySelectorAll("[data-catch] button")].map(seenText);
+  const bonus = (tier: number) => formatBps(Math.floor(strengths[tier]! / 2));
+  expect(choices).toEqual([
+    ...ROOMS.map((room) => words.fishing.caught(FISH[room]!.name, bonus(0)) + words.fishing.size(room + 10)),
+    ...ROOMS.map((room) => words.fishing.caught(FISH[room + 4]!.name, bonus(1)) + words.fishing.size(room)),
+  ]);
+  await press(words.fishing.caught(FISH[2]!.name, bonus(0)));
   expect(keep_fish).toHaveBeenCalledWith(expect.objectContaining({ pond: { col: 12, row: 10 }, room: 2 }));
 });
 
