@@ -3629,9 +3629,9 @@
         "kind": "painting",
         "model": "procedural:nature:pond",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
+          "apps/game/src/three/structures/nature-kit.ts": "b6a18e58d9364cd0c28a8c50499f288154ec0a8bc1858d32a26393445a0b5df0",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
-          "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
+          "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },
         "sha256": "8285810b6e0984818c981e25fb1143719b068a8e71bcf4cf8b4b0214e3adb1a4"
@@ -3645,9 +3645,9 @@
         "kind": "painting",
         "model": "procedural:nature:garden",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
+          "apps/game/src/three/structures/nature-kit.ts": "b6a18e58d9364cd0c28a8c50499f288154ec0a8bc1858d32a26393445a0b5df0",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
-          "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
+          "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },
         "sha256": "c054f0de92e794dbf4539fdbebc7ece36aff9e5a968fb9b0e94456c2550365f1"
@@ -3661,9 +3661,9 @@
         "kind": "painting",
         "model": "procedural:nature:meadow",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
+          "apps/game/src/three/structures/nature-kit.ts": "b6a18e58d9364cd0c28a8c50499f288154ec0a8bc1858d32a26393445a0b5df0",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
-          "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
+          "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },
         "sha256": "b08aea76e0825faed48183110041e657e0d9213c0ef08e4ade9057f6d2dba4bb"
@@ -3677,9 +3677,9 @@
         "kind": "painting",
         "model": "procedural:nature:orchard",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
+          "apps/game/src/three/structures/nature-kit.ts": "b6a18e58d9364cd0c28a8c50499f288154ec0a8bc1858d32a26393445a0b5df0",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
-          "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
+          "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },
         "sha256": "a132b899471aa3d4f727aeb08576fed00f3c9e9458ec68f00a706f6d2f080fb7"
@@ -3693,9 +3693,9 @@
         "kind": "painting",
         "model": "procedural:nature:grove",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
+          "apps/game/src/three/structures/nature-kit.ts": "b6a18e58d9364cd0c28a8c50499f288154ec0a8bc1858d32a26393445a0b5df0",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
-          "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
+          "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },
         "sha256": "4841021cb792a40b62ea5792e3cfb949d45b42060ab3a0547a811628722bfce5"
@@ -3709,9 +3709,9 @@
         "kind": "painting",
         "model": "procedural:nature:pasture",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
+          "apps/game/src/three/structures/nature-kit.ts": "b6a18e58d9364cd0c28a8c50499f288154ec0a8bc1858d32a26393445a0b5df0",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
-          "apps/game/src/three/structures/building-motion-material.ts": "18db648fb8338884facb9d12e21bb1c0c97d18f786ea17871d78fa76aa18716a",
+          "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },
         "sha256": "97ebc3534128eab1b86306cd88e67bf63c2edebec69d4db93016103ffeef56a5"
