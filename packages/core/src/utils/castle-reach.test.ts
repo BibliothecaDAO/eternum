@@ -1,9 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { buildablePlotCount, buildableRadius } from "./castle-reach";
+import { BUILDINGS_CENTER } from "@bibliothecadao/types";
+import { buildablePlotCount, buildableRadius, nearestPlot } from "./castle-reach";
 
 describe("castle reach", () => {
   it("adds one ring of plots per castle level, as the contract's path limit does", () => {
     expect([0, 1, 2, 3].map(buildableRadius)).toEqual([1, 2, 3, 4]);
     expect([0, 1, 2, 3].map(buildablePlotCount)).toEqual([6, 18, 36, 60]);
+  });
+});
+
+describe("the plot nearest the castle", () => {
+  const [col, row] = BUILDINGS_CENTER;
+  const left = { col: col - 1, row };
+  const right = { col: col + 1, row };
+  const far = { col: col + 3, row };
+
+  it("is found whatever order the plots come in, and is none when there is no plot", () => {
+    expect(nearestPlot([far, right])).toEqual(right);
+    expect(nearestPlot([right, far])).toEqual(right);
+    expect(nearestPlot([])).toBeUndefined();
+  });
+
+  it("is the lower row, then the lower column, of two as near", () => {
+    const above = { col, row: row - 1 };
+    expect(nearestPlot([right, left])).toEqual(left);
+    expect(nearestPlot([left, right, above])).toEqual(above);
   });
 });

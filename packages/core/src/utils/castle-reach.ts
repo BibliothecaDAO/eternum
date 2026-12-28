@@ -1,3 +1,5 @@
+import { BUILDINGS_CENTER, getHexDistance, type HexPosition } from "@bibliothecadao/types";
+
 /**
  * How far a realm builds from its castle: the contract accepts a building whose path from the centre is at most
  * level + 1 steps (construction.cairo resolve_building_coord), so each castle level adds one ring of plots.
@@ -9,3 +11,9 @@ export const buildablePlotCount = (level: number): number => {
   const radius = buildableRadius(level);
   return 3 * radius * (radius + 1);
 };
+
+const fromCastle = ({ col, row }: HexPosition): number =>
+  getHexDistance({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }, { col, row });
+
+export const nearestPlot = <P extends HexPosition>(plots: readonly P[]): P | undefined =>
+  plots.toSorted((one, other) => fromCastle(one) - fromCastle(other) || one.row - other.row || one.col - other.col)[0];

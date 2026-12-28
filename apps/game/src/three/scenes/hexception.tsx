@@ -107,6 +107,7 @@ import {
   buildableRadius,
   BuildingSystemUpdate,
   NEUTRAL_BIOME_CLIMATE,
+  nearestPlot,
   StructureProgress,
   getBlockTimestamp,
   isExpeditionRealm,
@@ -152,7 +153,6 @@ import {
   resourceName,
 } from "@bibliothecadao/types";
 import gsap from "gsap";
-import { firstBuildPlot } from "./hexception-first-build-plot";
 import {
   AnimationClip,
   AnimationMixer,
@@ -1294,7 +1294,7 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private lessonPlot(): HexPosition | null {
-    const plot = useUIStore.getState().wantedBuild === null ? null : firstBuildPlot(this.highlights);
+    const plot = (useUIStore.getState().wantedBuild !== null && nearestPlot(this.highlights)) || null;
     return plot && this.pinnedPlots.some((pinned) => isSamePlot(pinned, plot)) ? null : plot;
   }
 

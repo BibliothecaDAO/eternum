@@ -3,7 +3,7 @@ import { useQuery } from "@/hooks/helpers/use-query";
 import type { PreviewBuilding } from "@/three/managers/building-ghost";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
-import { buildableRadius } from "@bibliothecadao/eternum";
+import { buildableRadius, nearestPlot } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BUILDINGS_CENTER, BuildingType, getHexDistance, type HexPosition } from "@bibliothecadao/types";
 import { useCallback, useEffect } from "react";
@@ -46,14 +46,11 @@ const realmPlots = (realm: Realm): HexPosition[] => {
 const openPlots = (store: PlotStore, realm: Realm): HexPosition[] =>
   realmPlots(realm).filter((plot) => isOpenPlot(store, realm, plot));
 
-const nearest = (plots: HexPosition[]): HexPosition | undefined =>
-  plots.toSorted((left, right) => fromCastle(left) - fromCastle(right))[0];
-
 export const nearestOpenPlot = (store: PlotStore, realm: Realm): HexPosition | undefined =>
-  nearest(openPlots(store, realm));
+  nearestPlot(openPlots(store, realm));
 
 export const nearestBuilding = (store: PlotStore, realm: Realm, building: BuildingType): HexPosition | undefined =>
-  nearest(realmPlots(realm).filter((plot) => standingOn(store, realm, plot) === building));
+  nearestPlot(realmPlots(realm).filter((plot) => standingOn(store, realm, plot) === building));
 
 export const plotsHeld = (store: PlotStore, realm: Realm) => {
   const total = realmPlots(realm).length;
