@@ -1,6 +1,6 @@
 import type { BuildingType } from "@bibliothecadao/types";
 import { TERRAIN_HEX_CORNER_OFFSETS, terrainHexToWorld } from "./terrain-coordinates";
-import type { TerrainVillageCell } from "./terrain-types";
+import type { TerrainVillage } from "./terrain-types";
 
 interface HexCell {
   readonly col: number;
@@ -41,7 +41,15 @@ export const VILLAGE_GATE_ROAD = { halfWidth: 0.17, length: 4 } as const;
 const SHARED_EDGE_COST = 0.35;
 const WILD_EDGE_COST = 8;
 
-export function villageCells({ board, castle, built, paved, wild, gate }: VillageLaneInput): TerrainVillageCell[] {
+export interface StreetCorner extends Corner {
+  readonly links: StreetCorner[];
+}
+
+export interface WalkableVillage extends TerrainVillage {
+  readonly streets: readonly StreetCorner[];
+}
+
+export function villageLanes({ board, castle, built, paved, wild, gate }: VillageLaneInput) {
   const graph = cornerGraph(board, wild);
   const onLane = new Set<string>();
   const laneEdges = new Set<string>();
@@ -56,11 +64,20 @@ export function villageCells({ board, castle, built, paved, wild, gate }: Villag
     graph,
     onLane,
     laneEdges,
-    new Set([keyOf(nearestCorner(graph, { x: castleCentre.x + gate.x, z: castleCentre.z + gate.z }))]),
+    new Set([
+      keyOf(nearestCorner([...graph.corners.values()], { x: castleCentre.x + gate.x, z: castleCentre.z + gate.z })),
+    ]),
   );
   const pavedKeys = new Set(paved.map(keyOfCell));
   const insidePaving = edgesWithin(board.filter((cell) => pavedKeys.has(keyOfCell(cell))));
-  return board.map((cell) => {
+  const streets = new Map<string, StreetCorner>();
+  for (const key of onLane) streets.set(key, { ...graph.corners.get(key)!, links: [] });
+  for (const [key, corner] of streets) {
+    for (const next of graph.neighbours.get(key) ?? []) {
+      if (laneEdges.has(edgeKey(key, next))) corner.links.push(streets.get(next)!);
+    }
+  }
+  const cells = board.map((cell) => {
     const ring = cornersOf(cell).map(keyOf);
     const lanes = ring.reduce((mask, corner, edge) => {
       const key = edgeKey(corner, ring[(edge + 1) % ring.length]!);
@@ -68,6 +85,7 @@ export function villageCells({ board, castle, built, paved, wild, gate }: Villag
     }, 0);
     return { col: cell.col, row: cell.row, lanes, paved: pavedKeys.has(keyOfCell(cell)) };
   });
+  return { cells, streets: [...streets.values()] };
 }
 
 function edgesOf(cells: readonly HexCell[]): Set<string> {
@@ -164,8 +182,8 @@ function stepCost(graph: ReturnType<typeof cornerGraph>, laneEdges: ReadonlySet<
   return graph.besideWild.has(edge) ? WILD_EDGE_COST : 1;
 }
 
-function nearestCorner(graph: ReturnType<typeof cornerGraph>, at: Corner): Corner {
-  return [...graph.corners.values()].reduce((best, corner) =>
+export function nearestCorner<T extends Corner>(corners: readonly T[], at: Corner): T {
+  return corners.reduce((best, corner) =>
     Math.hypot(corner.x - at.x, corner.z - at.z) < Math.hypot(best.x - at.x, best.z - at.z) ? corner : best,
   );
 }

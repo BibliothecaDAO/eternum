@@ -1,0 +1,96 @@
+import { BUILDINGS_CENTER, BuildingType } from "@bibliothecadao/types";
+import { Mesh, Scene } from "three";
+import { expect, it } from "vitest";
+import { createHexceptionVillage, getLocalHexDisk } from "../scenes/hexception-terrain";
+import { latticeToWorld } from "../utils/hex-lattice";
+import { setWorldOrigin, worldOrigin } from "../world-origin";
+import { FLAT_TERRAIN_SURFACE } from "./terrain-surface";
+import type { VillagePlot } from "./village-lanes";
+import { VillageTraffic } from "./village-traffic";
+import { VillageWalkers } from "./village-walkers";
+
+const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
+
+function town(radius: number) {
+  const plots: VillagePlot[] = getLocalHexDisk(castle, radius)
+    .slice(1)
+    .map(({ col, row }) => ({
+      col,
+      row,
+      category: BuildingType.ResourceLabor,
+      paused: false,
+      full: false,
+      facing: 0,
+      boost: 0,
+    }));
+  const village = createHexceptionVillage({
+    castle,
+    boardRadius: radius,
+    built: plots,
+    paved: [castle, ...plots],
+    wild: [],
+    paving: radius - 1,
+  });
+  return { village, plots };
+}
+
+it.each([
+  [1, 6],
+  [2, 12],
+  [3, 18],
+  [4, 24],
+])("draws radius %i in one batch of %i figures and releases it", (radius, count) => {
+  const { village, plots } = town(radius);
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  people.update(village, { plots, cart: false }, radius);
+  people.step(1);
+  people.update(village, { plots, cart: false }, radius);
+  expect(scene.children).toHaveLength(1);
+  const mesh = scene.children[0] as Mesh;
+  expect(mesh.geometry.index?.count).toBe(count * 50 * 3);
+  expect(mesh.geometry.groups).toEqual([]);
+  people.dispose();
+  expect(scene.children).toEqual([]);
+});
+
+it("walks paved lanes between the gate, Castle and working doors, stops, then departs", () => {
+  const before = worldOrigin();
+  try {
+    setWorldOrigin({ col: 2 ** 30, row: 2 ** 30 });
+    const { village, plots } = town(3);
+    const open = plots[0]!;
+    const life = {
+      cart: false,
+      plots: plots.map((plot, i) => ({ ...plot, paused: i % 2 === 1, full: i > 0 && i % 2 === 0 })),
+    };
+    const townLife = new VillageTraffic(village, life, 3);
+    const centre = latticeToWorld(castle.col, castle.row);
+    const door = latticeToWorld(open.col, open.row);
+    const stops = new Set<string>();
+    const key = (x: number, z: number) => [x.toFixed(3), z.toFixed(3)].join(",");
+    let departures = 0;
+    for (let second = 0; second < 120; second++) {
+      const waiting = townLife.walkers.filter((walker) => walker.wait > 0);
+      townLife.step(1);
+      for (const walker of waiting) if (walker.wait <= 0) departures++;
+      for (const { path, wait, distance } of townLife.walkers) {
+        if (wait <= 0) continue;
+        expect(distance).toBe(path.length - 1);
+        for (let i = 1; i < path.length; i++) expect(path[i - 1]!.links.includes(path[i]!)).toBe(true);
+        const { x, z } = path.at(-1)!;
+        stops.add(key(x, z));
+      }
+    }
+    expect(departures).toBeGreaterThan(townLife.walkers.length);
+    expect(stops).toEqual(
+      new Set([
+        key(centre.x, centre.z + 1),
+        key(centre.x + village.gate.x, centre.z + village.gate.z),
+        key(door.x, door.z + 1),
+      ]),
+    );
+  } finally {
+    setWorldOrigin(before);
+  }
+});
