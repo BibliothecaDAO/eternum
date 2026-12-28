@@ -105,8 +105,8 @@ const pressesAHudControl = (line: string): boolean =>
   });
 
 it("presses a control of the HUD only by the name it draws, wherever the line says so", () => {
-  expect(pressesAHudControl(`Pick an army, then tap ${doors.relics(1)}.`)).toBe(true);
-  expect(pressesAHudControl(`Wait for stamina, or open ${doors.shop(1)}.`)).toBe(true);
+  expect(pressesAHudControl(`Pick an army, then tap ${doors.relics()}.`)).toBe(true);
+  expect(pressesAHudControl(`Wait for stamina, or open ${doors.shop()}.`)).toBe(true);
   const plain = onEveryScreen.flatMap(({ told }) => (typeof told === "string" ? [told] : []));
   expect(nonEmpty(plain).filter(pressesAHudControl)).toEqual([]);
 });
