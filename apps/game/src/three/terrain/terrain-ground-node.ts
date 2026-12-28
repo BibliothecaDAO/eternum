@@ -314,7 +314,7 @@ function washOver({
   glow,
   roughness,
 }: WashedGround): void {
-  const fresh = pond ? step(0.35, pond).toVar() : null;
+  const fresh = pond ? step(0.35, pond).toVar() : undefined;
   if (pond && fresh) {
     inland = mix(inland, pond.mul(-2 * POND_DEPTH).add(POND_DEPTH), fresh).toVar();
     time = time.mul(mix(1, 0.65, fresh)).toVar();
