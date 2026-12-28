@@ -183,12 +183,12 @@ function addFlower(parts: AnimatedKitParts, x: number, z: number, y: number, col
 }
 
 function addRock(parts: AnimatedKitParts, x: number, z: number, size: number, yaw: number, color: string): void {
-  parts.masonry.push(piece(new IcosahedronGeometry(size, 0).scale(1.2, 0.6, 0.9), color, x, size * 0.3, z, yaw));
+  parts.masonry.push(piece(new IcosahedronGeometry(size, 0).scale(1.2, 0.6, 0.9), color, x, size * 0.6, z, yaw));
 }
 
 function addBush(parts: AnimatedKitParts, x: number, z: number, size: number, color: string): void {
   parts.masonry.push({
-    ...piece(new IcosahedronGeometry(size, 1).scale(1.2, 0.75, 1), color, x, size * 0.5, z),
+    ...piece(new IcosahedronGeometry(size, 1).scale(1.2, 0.75, 1), color, x, size * 0.75, z),
     matte: true,
   });
 }
@@ -225,10 +225,13 @@ function addLily(parts: AnimatedKitParts, x: number, z: number, radius: number, 
   if (flower) addFlower(parts, x + radius * 0.2, z, 0.05, PALETTE.lilyFlower, 0.018);
 }
 
+export const POND_WATER_Y = 0.038;
+export const POND_JETTY = { x: -0.3, z: 0.36 } as const;
+
 function addWater(parts: AnimatedKitParts, geometry: () => BufferGeometry): void {
   parts.masonry.push(piece(slab(geometry().scale(1.1, 1, 1.1), 0.026), PALETTE.bank, 0, 0, 0));
   parts.masonry.push(piece(slab(geometry(), 0.036), PALETTE.water, 0, 0, 0));
-  parts.masonry.push(piece(slab(geometry().scale(0.6, 1, 0.6), 0.038), PALETTE.waterDeep, 0, 0, 0));
+  parts.masonry.push(piece(slab(geometry().scale(0.6, 1, 0.6), POND_WATER_Y), PALETTE.waterDeep, 0, 0, 0));
 }
 
 function buildPond(parts: AnimatedKitParts): void {
@@ -250,24 +253,22 @@ function buildPond(parts: AnimatedKitParts): void {
 }
 
 function addJetty(parts: AnimatedKitParts): void {
+  const { x, z } = POND_JETTY;
   for (let plank = 0; plank < 6; plank++) {
     parts.masonry.push(
       piece(
         new BoxGeometry(0.17, 0.016, 0.045),
         plank % 2 ? PALETTE.timberLight : PALETTE.timber,
-        -0.3,
+        x,
         0.055,
-        0.36 + plank * 0.05,
+        z + plank * 0.05,
       ),
     );
   }
-  for (const [px, pz] of [
-    [-0.38, 0.36],
-    [-0.22, 0.36],
-    [-0.38, 0.6],
-    [-0.22, 0.6],
-  ] as const) {
-    parts.masonry.push(piece(new CylinderGeometry(0.014, 0.014, 0.1, 5), PALETTE.timberDark, px, 0.05, pz));
+  for (const px of [x - 0.08, x + 0.08]) {
+    for (const pz of [z, z + 0.24]) {
+      parts.masonry.push(piece(new CylinderGeometry(0.014, 0.014, 0.1, 5), PALETTE.timberDark, px, 0.05, pz));
+    }
   }
 }
 
