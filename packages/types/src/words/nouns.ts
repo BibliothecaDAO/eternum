@@ -205,19 +205,20 @@ export const petKindOf = ({ model }: BeastLook): number => {
 
 const fishNames = sharedWords.fishNames;
 export const FISH = [
-  { name: fishNames.silverMinnow },
-  { name: fishNames.speckledPerch },
-  { name: fishNames.redCarp },
-  { name: fishNames.pondLoach },
-  { name: fishNames.blueTrout },
-  { name: fishNames.sunPike },
-  { name: fishNames.lanternKoi },
-  { name: fishNames.glassEel },
-  { name: fishNames.mistSturgeon },
-  { name: fishNames.crownKoi },
-  { name: fishNames.moonCatfish },
-  { name: fishNames.sunkenPearlback },
+  { name: fishNames.silverMinnow, species: "silver-minnow" },
+  { name: fishNames.speckledPerch, species: "speckled-perch" },
+  { name: fishNames.redCarp, species: "red-carp" },
+  { name: fishNames.pondLoach, species: "pond-loach" },
+  { name: fishNames.blueTrout, species: "blue-trout" },
+  { name: fishNames.sunPike, species: "sun-pike" },
+  { name: fishNames.lanternKoi, species: "lantern-koi" },
+  { name: fishNames.glassEel, species: "glass-eel" },
+  { name: fishNames.mistSturgeon, species: "mist-sturgeon" },
+  { name: fishNames.crownKoi, species: "crown-koi" },
+  { name: fishNames.moonCatfish, species: "moon-catfish" },
+  { name: fishNames.sunkenPearlback, species: "sunken-pearlback" },
 ] as const;
+export type FishSpecies = (typeof FISH)[number]["species"];
 export const fishOfKind = (kind: number) => {
   const fish = FISH[kind - 1];
   if (!fish) throw new Error(`No fish of kind ${kind}`);

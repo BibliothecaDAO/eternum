@@ -1,3 +1,4 @@
+import { drawnWithin, LOW_BUDGET } from "./low-budget.mjs";
 import {
   BuildingType,
   formatCharge,
@@ -1115,4 +1116,155 @@ export const FRAME_CENSUS_STEPS = [
   { name: "map-census", play: weighEachPart, watchMs: 0, verify: weighedEachPart(inScene("map")) },
   OPEN_LAB_REALM,
   { name: "realm-census", play: weighEachPart, watchMs: 0, verify: weighedEachPart(inScene("hex")) },
+];
+
+const fishingPhase = `JSON.stringify(document.querySelector("[data-fishing]")?.getAttribute("data-fishing") ?? null)`;
+
+async function fishAtJetty({ browser, base, devTools }, full = false) {
+  browser.eval(
+    "(()=>{const url=new URL(location.href);url.searchParams.set('jetty','1');history.replaceState(history.state,'',url);return true})()",
+  );
+  browser.tap(full ? theFullLake() : besideThePond()[0]);
+  const fish = await readUntil(() => browser.read(FISH_OFFERED), Boolean, FISH_WAIT_MS);
+  if (!fish) return { card: browser.read(BUILDING_CARD) };
+  browser.screenshot(`${base}-pond.jpg`);
+  browser.click(wordAt("fishing.fish"));
+  await holdStill();
+  const seen = [];
+  const phase = async (expected, timeout = 3000) => {
+    const shown = await readUntil(
+      () => browser.read(fishingPhase),
+      (p) => p === expected,
+      timeout,
+      { everyMs: 50 },
+    );
+    seen.push(shown);
+    if (shown !== expected) return false;
+    browser.screenshot(`${base}-${expected}.jpg`);
+    return true;
+  };
+  if (!(await phase("ready"))) return { seen };
+  const x = Math.round(VIEWPORT.width / 2),
+    y = Math.round(VIEWPORT.height / 2);
+  const press = (down) =>
+    onADesktop()
+      ? devTools.send("Input.dispatchMouseEvent", {
+          type: down ? "mousePressed" : "mouseReleased",
+          x,
+          y,
+          button: "left",
+          clickCount: 1,
+        })
+      : devTools.send("Input.dispatchTouchEvent", {
+          type: down ? "touchStart" : "touchEnd",
+          touchPoints: down ? [{ x, y }] : [],
+        });
+  await press(true);
+  if (!(await phase("aiming"))) {
+    await press(false);
+    return { seen };
+  }
+  await press(false);
+  if (!(await phase("waiting")) || !(await phase("nibble", 5000)) || !(await phase("bite", 6000))) return { seen };
+  browser.tap([0, 0]);
+  if (full) {
+    const hooked = await readUntil(
+      () => browser.read(fishingPhase),
+      (p) => p === "red" || p === "landed",
+      5000,
+      { everyMs: 50 },
+    );
+    if (hooked === "red") {
+      for (let tug = 0; tug < 2; tug++) {
+        if (!(await phase("green"))) return { seen };
+        await press(true);
+        await readUntil(
+          () => browser.read(fishingPhase),
+          (p) => p !== "green",
+          3000,
+          { everyMs: 50 },
+        );
+        await press(false);
+      }
+    }
+  }
+  if (!(await phase("landed", 5000))) return { seen };
+  if (full) {
+    const first = browser.read(`JSON.stringify((()=>{
+      const buttons=[...document.querySelectorAll("[data-fishing] button")];
+      const rect=buttons.at(-5)?.getBoundingClientRect();
+      return rect?[Math.round(rect.x+rect.width/2-innerWidth/2),Math.round(rect.y+rect.height/2-innerHeight/2)]:null;
+    })())`);
+    if (!first) return { seen };
+    browser.tap(first);
+  }
+  if (!(await phase("kept"))) return { seen };
+  const answer = browser.read(
+    `JSON.stringify(window.__labChain.sent.filter(({command})=>["CatchFish","KeepFish"].includes(command.kind)))`,
+  );
+  return { seen, answer };
+}
+
+export const FISHING_STEPS = [
+  ...NATURE_PLACES_STEPS.slice(0, 2),
+  {
+    name: "cast",
+    play: (context) => fishAtJetty(context),
+    watchMs: 1000,
+    verify: ({ played }) => {
+      const rows = played.answer?.[0]?.answered;
+      const caught = rows?.find((row) => row.model === "FishLine")?.value;
+      const pond = rows?.find((row) => row.model === "PondFish")?.value;
+      return played.answer?.length === 1 &&
+        caught?.fish &&
+        !caught.waiting &&
+        pond &&
+        Number(BigInt(pond.fish) & 65535n) === Number(caught.fish)
+        ? completed(played)
+        : failed("The hooked fish did not enter the Pond", played);
+    },
+  },
+  {
+    name: "jetty",
+    play: ({ browser }) => ({ phase: browser.read(fishingPhase) }),
+    watchMs: 4000,
+    verify: (context) =>
+      context.played.phase ? drawnWithin(LOW_BUDGET.realm, context) : failed("The jetty never opened"),
+  },
+  {
+    name: "leave-jetty",
+    play: async ({ browser }) => {
+      browser.press("Escape");
+      return {
+        phase: await readUntil(
+          () => browser.read(fishingPhase),
+          (p) => p === null,
+          SHEET_WAIT_MS,
+        ),
+      };
+    },
+    watchMs: 1000,
+    verify: ({ played }) => (played.phase === null ? completed(played) : failed("Still fishing", played)),
+  },
+];
+
+export const SWAP_STEPS = [
+  ...NATURE_PLACES_STEPS.slice(0, 2),
+  {
+    name: "swap",
+    play: (context) => fishAtJetty(context, true),
+    watchMs: 1000,
+    verify: ({ played }) => {
+      const [hook, swap] = played.answer ?? [];
+      const caught = hook?.answered.find((row) => row.model === "FishLine")?.value;
+      const pond = swap?.answered.find((row) => row.model === "PondFish")?.value;
+      return played.answer?.length === 2 &&
+        caught?.waiting &&
+        swap?.command.kind === "KeepFish" &&
+        pond &&
+        Number(BigInt(pond.fish) & 65535n) === Number(caught.fish)
+        ? completed(played)
+        : failed("The chosen room missed its fish", played);
+    },
+  },
 ];

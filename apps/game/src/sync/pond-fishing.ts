@@ -11,7 +11,7 @@ import { requireActiveGameClient } from "./active-game-client";
 
 type Realm = NativeRows["Structure"];
 
-const anglerOf = (realm: Realm): Angler => {
+export const anglerOf = (realm: Realm): Angler => {
   const { setup } = requireActiveGameClient();
   const signer = useAccountStore.getState().account;
   if (!signer) throw new Error("Only a signed-in player fishes");

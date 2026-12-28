@@ -43,6 +43,9 @@ import {
 import type { VillageLife, WalkableVillage } from "@/three/terrain/village-lanes";
 import { builderOffset } from "@/three/structures/villager";
 import { VillageWalkers } from "@/three/terrain/village-walkers";
+import { atJetty } from "./fishing-scene";
+import { createSpireVeil } from "./worldmap-spire-dive";
+import { claimCamera } from "./camera-moves";
 import { pressWaitingPet } from "@/sync/waiting-pet";
 import { changesVillageLife, readVillageLife } from "@/three/scenes/realm-village-life";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
@@ -333,6 +336,8 @@ export default class HexceptionScene extends HexagonScene {
    * session holds since. None until the first setup draws one.
    */
   private shownRealmId: ID = UNDEFINED_STRUCTURE_ENTITY_ID;
+  private cast?: import("../terrain/pond-fishing").Cast;
+  private leaveJetty?: () => void;
   private readonly walkers: VillageWalkers;
   private readonly pokes = new BuildingPokes();
   private village?: WalkableVillage & {
@@ -396,7 +401,7 @@ export default class HexceptionScene extends HexagonScene {
     this.syncDistanceVisuals();
     // Programmatic camera transitions (scene entry, camera-view resets) must
     // not overwrite the player's chosen zoom; only interactive zooms persist.
-    if (this.isCameraTransitionInProgress()) return;
+    if (this.cameraOwnedByFlight || this.isCameraTransitionInProgress()) return;
     this.scheduleLocalZoomPersist();
   };
 
@@ -651,7 +656,7 @@ export default class HexceptionScene extends HexagonScene {
 
   private persistSettledLocalZoom(): void {
     if (this.sceneManager.getCurrentScene() !== SceneName.Hexception) return;
-    if (this.isCameraTransitionInProgress()) return;
+    if (this.cameraOwnedByFlight || this.isCameraTransitionInProgress()) return;
 
     const distance = Math.round(this.controls.object.position.distanceTo(this.controls.target) * 100) / 100;
     const storedDistance = useCameraZoomStore.getState().localDistance;
@@ -860,6 +865,7 @@ export default class HexceptionScene extends HexagonScene {
   onSwitchOff(_nextSceneName?: SceneName) {
     this.releasePlotDrag();
     this.isEntered = false;
+    this.leaveJetty?.();
     this.state.setSelectedBuildingHex(null);
     // Capture a zoom still waiting on its debounce so quick scene switches keep it.
     this.flushPendingLocalZoomPersist();
@@ -934,6 +940,7 @@ export default class HexceptionScene extends HexagonScene {
     this.ambienceSystem?.dispose();
     this.ambienceSystem = null;
     this.pokes.dispose();
+    this.leaveJetty?.();
     this.walkers.dispose();
     this.proceduralTerrain.dispose();
 
@@ -1551,8 +1558,62 @@ export default class HexceptionScene extends HexagonScene {
     );
   }
 
+  private diveToJetty(cast: import("../terrain/pond-fishing").Cast, reduced: boolean) {
+    const { controls } = this;
+    const saved = {
+      position: this.camera.position.clone(),
+      target: controls.target.clone(),
+      minDistance: controls.minDistance,
+      enabled: controls.enabled,
+    };
+    this.flushPendingLocalZoomPersist();
+    const release = this.holdCamera();
+    const veil = createSpireVeil();
+    this.deactivateInputSurface();
+    const restore = () => {
+      if (this.isEntered) this.activateInputSurface();
+      controls.enabled = saved.enabled;
+      controls.minDistance = saved.minDistance;
+      if (reduced) void veil(0, 0);
+      cast.dispose();
+      this.cast = undefined;
+      this.leaveJetty = undefined;
+      release();
+    };
+    const claim = claimCamera(controls, () => {
+      restore();
+      atJetty?.leave();
+    });
+    this.openPlotMark.resetPosition();
+    this.clearHoverLabel();
+    controls.minDistance = 0.1;
+    controls.enabled = false;
+    const { position, target } = cast.viewFromJetty(this.camera.aspect);
+    claim.move(() => {
+      if (reduced) {
+        this.placeCamera(position, target);
+        void veil(1, 0).then(() => claim.move(() => void veil(0, 160)));
+      } else this.cameraAnimate(position, target, 0.65, undefined, { ease: "power2.out" });
+    });
+    this.leaveJetty = () => {
+      claim.move(() => this.placeCamera(saved.position, saved.target));
+      claim.end();
+      restore();
+    };
+  }
+
   private stepVillage(deltaTime: number): void {
-    this.pokes.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);
+    const reduced = useWorldAppearanceStore.getState().reducedMotion;
+    if (atJetty) {
+      const line = atJetty.step(performance.now());
+      if (!this.cast) {
+        const ponds = this.buildings.filter((b) => b.category === BuildingType.Pond).map(plotOf);
+        this.cast = new atJetty.Cast(this.scene, this.getTerrainSurface(), ponds, line.pond);
+        this.diveToJetty(this.cast, reduced);
+      }
+      this.cast?.step(line, reduced);
+    } else this.leaveJetty?.();
+    this.pokes.step(deltaTime, reduced);
     const distance = this.camera.position.distanceTo(this.controls.target);
     const pixelsPerUnit = (window.innerHeight * this.camera.projectionMatrix.elements[5]) / (2 * distance);
     this.walkers.step(deltaTime, pixelsPerUnit);

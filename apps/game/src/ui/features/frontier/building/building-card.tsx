@@ -17,7 +17,10 @@ import {
   ResourceManager,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { useState } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
+import { Suspense, useState } from "react";
+import { IS_DEV_ENVIRONMENT } from "@/shell/frame/environment";
+import { anglerOf } from "@/sync/pond-fishing";
 
 import { buildingIcon, buildingName } from "../build/building-names";
 import { readStanding } from "../build/plot-effect";
@@ -35,6 +38,11 @@ import { useFrameSheet } from "../use-frame-sheet";
 import { useFishing } from "./use-fishing";
 import { type BuildingOrders, type BuildingScreen, buildingScreen, type CardMakes } from "./building-screen";
 import { playSound } from "@/audio/sound-cues";
+
+const FISHING_GAME = false;
+const Jetty = lazyComponent(() => import("./jetty"), "Jetty");
+const isFishingGameOn = () =>
+  FISHING_GAME || (IS_DEV_ENVIRONMENT && new URLSearchParams(window.location.search).get("jetty") === "1");
 
 export const BuildingCard = ({
   realm,
@@ -58,6 +66,7 @@ export const BuildingCard = ({
   const rules = readPlaceRules(setup.store, realm.game_id);
   const board = readRealmBoard(setup.store, realm);
   const moves = petsToHouse(rules, board, plot);
+  const [visiting, openFishing] = useState(false);
   const fishing = useFishing(setup.store, realm, plot, { rules, board });
   const row = outputResearchOf(building.category);
   const node = tree?.nodes.find((each) => each.row === row);
@@ -68,11 +77,17 @@ export const BuildingCard = ({
     perHour: actions.perHour,
     onResearch: () => node && actions.research(node, null),
     housing: useHousing(realm, moves),
-    fishing,
+    fishing: fishing && isFishingGameOn() ? { ...fishing, fish: () => openFishing(true) } : fishing,
     removal,
   };
   const tastes = placeTastes(rules, building.category);
   const wantsPets = fill?.of === "pets" && fill.taken < fill.rooms && moves.length === 0;
+  if (visiting && ordersAllowed && fishing && fill?.of === "fish")
+    return (
+      <Suspense fallback={null}>
+        <Jetty angler={anglerOf(realm)} pond={plot} fill={fill} leave={onClose} />
+      </Suspense>
+    );
   const troopCategory = troopForBuilding(building.category);
   const troop = troopCategory
     ? { category: troopCategory, figures: troopFigures(setup.store, realm.game_id) }

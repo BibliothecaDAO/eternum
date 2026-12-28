@@ -9,7 +9,7 @@ import { readUntil } from "../wait.mjs";
 const REST_MS = 4_000;
 const HOME = "home";
 
-const LOW_BUDGET = {
+export const LOW_BUDGET = {
   map: { triangles: 100_000, draws: 60 },
   realm: { triangles: 50_000, draws: 30 },
   home: { triangles: 200_000, draws: 120 },

@@ -20,6 +20,8 @@ export const waitingCatch = (angler: Pick<Angler, "store" | "realm">): CaughtFis
   return line?.waiting ? unpackFish(line.fish) : undefined;
 };
 
+export const caughtSpecies = (angler: Pick<Angler, "store" | "realm">): number => lineOf(angler)?.kinds ?? 0;
+
 export const secondsBeforeBite = (angler: Pick<Angler, "store" | "realm">, chainNow: number): number => {
   const line = lineOf(angler);
   if (!line) return 0;

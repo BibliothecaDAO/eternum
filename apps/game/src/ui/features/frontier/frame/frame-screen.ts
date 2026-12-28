@@ -174,6 +174,15 @@ export const frameScreen = (
   height: number,
   seats: HudSeats = HUD_SEATS,
 ): UiBox => {
+  const fishing = view.partIn("fishing");
+  if (fishing) {
+    const { top, right, bottom, left } = view.safe;
+    return column([fishing.build({ look, width: width - left - right, height: height - top - bottom })], {
+      width,
+      height,
+      pad: [top, right, bottom, left],
+    });
+  }
   const standing = standingOn(look, view, seats);
   if (view.form === "desktop") return desktopFrame(view, standing, seats, width, height);
   if (view.form === "sideways") return sidewaysFrame(view, standing, seats, width, height);

@@ -821,6 +821,10 @@ resolves to its runtime procedural kit, with no `.glb` deliveries left under `pu
 
 ## Nature places
 
+Cast & Bite is off by default. On dev, append `&jetty=1` to `/lab/game?scenario=nature-places` or `?jetty=1` to a game
+URL. Press Realm, a Pond, then Fish. Hold to aim, release to cast and tap on the splash. Let go on red and hold on
+green. Back returns to the Realm. Set `FISHING_GAME` in `building-card.tsx` to enable it for everyone.
+
 Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Gardens, Pastures and a Tavern.
 `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond beside the lone one and demolishes it, and fails
 unless the lone Pond is drawn again each time. It checks the Farm's production on its card. Last, it builds a Pasture:
