@@ -536,6 +536,7 @@ pub struct Hub {
     acting: ActingPath,
     snapshots: u64,
     caught_up: u64,
+    resumed: u64,
 }
 
 fn decimal(account: &str) -> String {
@@ -565,6 +566,7 @@ impl Default for Hub {
             acting: ActingPath::default(),
             snapshots: 0,
             caught_up: 0,
+            resumed: 0,
         }
     }
 }
@@ -618,6 +620,7 @@ impl Hub {
         }
         let session = self.join(state, sender.clone());
         self.replay_after(session, seq);
+        self.resumed += 1;
         Some(session)
     }
 
@@ -708,7 +711,7 @@ impl Hub {
     }
 
     pub fn snapshot_health(&self) -> Value {
-        json!({ "built": self.snapshots, "caught_up": self.caught_up })
+        json!({ "built": self.snapshots, "caught_up": self.caught_up, "resumed": self.resumed })
     }
 
     pub fn publish_diff(&mut self, game: u32, diff: Diff, previous: &[SetRow], view: &View, acting: Option<&Acting>) -> Result<(), String> {
