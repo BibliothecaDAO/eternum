@@ -5,15 +5,19 @@ import { pageLeft, pageTop, stoodAt } from "@/testing/stood-at";
 import { hudLook } from "@/three/ui/hud-look";
 import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
+import { hudScaleFor } from "@/three/game-ui/hud-scale";
+import { DESKTOP_MIN_PX, HUD_MAP_LEAST_SHARE } from "@/tokens";
 import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
-import { layerName } from "@bibliothecadao/types";
+import { layerName, sharedWords } from "@bibliothecadao/types";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
 import { dayClock } from "../hud/day-clock";
 import { armiesAtTheFoot, armyShields, shieldsRise } from "./army-slots";
 import type { ArmyView, OpenSlotView, SlotView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
+import { dayStand } from "./day-stand";
+import { placePlate } from "./places";
 import { dayPlate, stockStrip } from "./top-bar";
 import { HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
@@ -196,9 +200,7 @@ describe("a notice over a phone's map", () => {
   });
 });
 
-it("keeps the stores and the day whole at the top of a phone held sideways", () => {
-  const [width, height] = [844, 390];
-  const phoneLook = hudLook("frontier", true);
+const topBarFacts = () => {
   const clock = dayClock(
     { dayUnitSeconds: 14_400, seed: 1n, startMainAt: 0, scheduledEndAt: 6_048_000, endAt: 6_048_000 },
     3_600,
@@ -222,6 +224,46 @@ it("keeps the stores and the day whole at the top of a phone held sideways", () 
     bag: [],
     stores,
   };
+  return { bar, day: { clock, giftWaits: false, open: false, press: () => {} } };
+};
+
+it.each(sharedWords.layerNames)("keeps %s clear of the full day stand at the narrowest scaled desktop", (label) => {
+  const { bar, day } = topBarFacts();
+  const height = 900;
+  const width = Math.floor(
+    Math.min(
+      ...Array.from({ length: 1920 - DESKTOP_MIN_PX + 1 }, (_, index) => {
+        const pixels = DESKTOP_MIN_PX + index;
+        return pixels / hudScaleFor(pixels, height);
+      }),
+    ),
+  );
+  const view: FrameView = {
+    ...desktop,
+    groups: {
+      ...EMPTY,
+      stock: (space) => stockStrip(look, bar, space.width, () => {}),
+      clock: () =>
+        row([dayStand(look, { day, boons: [], quest: null })], { element: { tag: "section", label: "dial" } }),
+      switch: () =>
+        placePlate(look, {
+          realm: { icon: bar.crest.icon, current: false, open: () => {} },
+          layer: { icon: "realm", label, current: true, open: false, single: false, press: () => {} },
+        }),
+    },
+  };
+  const drawn = drawPart(look, frameScreen(look, view, width, height));
+  clear = drawn.clear;
+  const rect = (selector: string) => stoodAt(drawn.surface.querySelector<HTMLElement>(selector)!);
+  const control = rect("[data-place-switch]");
+  expect(control.left).toBeGreaterThanOrEqual(rect(`[aria-label="${bar.name}"]`).right);
+  expect(control.right).toBeLessThanOrEqual(rect('section[aria-label="dial"]').left);
+});
+
+it("keeps the stores and the day whole at the top of a phone held sideways", () => {
+  const [width, height] = [844, 390];
+  const phoneLook = hudLook("frontier", true);
+  const { bar, day } = topBarFacts();
   const view: FrameView = {
     ...desktop,
     form: "sideways",
@@ -229,7 +271,7 @@ it("keeps the stores and the day whole at the top of a phone held sideways", () 
     groups: {
       ...EMPTY,
       stock: (space) => stockStrip(phoneLook, bar, space.width, () => {}),
-      clock: () => dayPlate(phoneLook, { clock, giftWaits: false, open: false, press: () => {} }, null),
+      clock: () => dayPlate(phoneLook, day, null),
     },
   };
   const drawn = drawPart(phoneLook, row([frameScreen(phoneLook, view, width, height)]));
@@ -563,6 +605,36 @@ describe("a group's one line in the table of seats", () => {
     expect(placeOf(view, "notice")).not.toBeNull();
     expect(placeOf(view, "stock")).not.toBeNull();
   });
+});
+
+it("leaves a quarter of a short phone for the map and returns the lesson when the sheet closes", () => {
+  const height = 591;
+  const draw = (open: boolean) => {
+    const view: FrameView = {
+      ...desktop,
+      form: "phone",
+      partIn: (name) => {
+        if (name === "lesson") return { build: () => standing("lesson", 150) };
+        if (name === "sheet" && open) return { build: (space) => standing("card", space.height) };
+        return null;
+      },
+      groups: {
+        ...EMPTY,
+        stock: () => standing("bar", 68),
+        places: () => standing("places", 70),
+        armies: () => standing("slots", 90),
+      },
+    };
+    const drawn = drawPart(look, frameScreen(look, view, 360, height));
+    const named = (label: string) => drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`);
+    const lesson = !!named("lesson");
+    const card = named("card");
+    const space = card && pageTop(card) - stoodAt(named("bar")!).foot;
+    drawn.clear();
+    return { lesson, space };
+  };
+  expect(draw(true)).toEqual({ lesson: false, space: Math.ceil((height * HUD_MAP_LEAST_SHARE) / 100) });
+  expect(draw(false)).toEqual({ lesson: true, space: null });
 });
 
 it.each([

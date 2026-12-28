@@ -3,6 +3,7 @@ import type { FramePart, FramePlaceName } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { HUD_MAP_LEAST_SHARE } from "@/tokens";
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
 
 import {
@@ -341,11 +342,22 @@ const uprightFrame = (
     inner,
   );
   const topRoom = Math.max(footTop - standingAbove - GAP - barFoot - underNotice, least);
-  const under = column(bandOf(view, tops.filter(inside).map(openedWithin(topRoom)), inner, height), {
-    gap: UNDER_BAR_GAP,
-  });
+  const between = tops.filter(inside);
+  const belowBar = (groups: readonly Standing[]) =>
+    column(bandOf(view, groups.map(openedWithin(topRoom)), inner, height), {
+      gap: UNDER_BAR_GAP,
+    });
+  let under = belowBar(between);
   const topFoot = typing ? safe.top : barFoot + underNotice + heightWithin(under, inner) + UNDER_BAR_GAP;
-  const above = aboveIn(Math.max(footTop - topFoot, least));
+  let above = aboveIn(Math.max(footTop - topFoot, least));
+  if (!typing && view.form === "phone" && view.partIn("sheet") && !view.partIn("page")) {
+    const covered = Math.floor((height * (1 - HUD_MAP_LEAST_SHARE / 100) * width) / inner);
+    const room = covered - (height - footTop) - barFoot - underNotice + UNDER_BAR_GAP;
+    if (heightWithin(above, inner) + heightWithin(under, inner) > room) {
+      under = belowBar(between.filter(({ group }) => group !== "lesson"));
+      above = aboveIn(Math.max(0, room - heightWithin(under, inner) - standingAbove - GAP));
+    }
+  }
   const bands = atBothEnds(
     column(
       [

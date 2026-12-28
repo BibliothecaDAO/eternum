@@ -61,11 +61,14 @@ export interface ArmyPanelView {
 const NARROW_PHONE = 400;
 const PORTRAIT = 52;
 const STAMINA_HEIGHT = 6;
+const ROOM_FOR_FIXED_ARMY_CONTROLS = 260;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
   if (view.combat && view.openWhole && look.phone) return lowArmyFight(view, view.combat(space), view.openWhole, space);
   const combat = view.asking ? undefined : view.combat?.(space);
+  const controls = view.asking ? undefined : view.foot?.(look);
+  const scrollControls = look.phone && view.side === "own" && height < ROOM_FOR_FIXED_ARMY_CONTROLS;
   return kitOf(look).frame({
     ...(view.asking
       ? { title: view.label }
@@ -74,9 +77,12 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
     width,
     maxHeight: height,
     attributes: { "data-army-side": view.side ?? "" },
-    body: [view.asking ? deleteQuestion(view.asking, look) : armyFacts(view, combat, space)],
+    body: [
+      view.asking ? deleteQuestion(view.asking, look) : armyFacts(view, combat, space),
+      ...(scrollControls && controls ? controls : []),
+    ],
     note: view.asking ? undefined : view.note?.(look),
-    actions: view.asking ? undefined : view.foot?.(look),
+    actions: scrollControls ? undefined : controls,
   });
 };
 
