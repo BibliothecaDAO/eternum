@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { BUILDINGS_CENTER, StructureType } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, RealmLevels, StructureType } from "@bibliothecadao/types";
 import gsap from "gsap";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -54,7 +54,7 @@ const realmView = () => {
     selectRouteStructure: () => ({ structure: { entity_id: REALM.entityId }, position: { col: 5, row: 5 } }),
     bootstrapSceneOwnership: () => {},
     getThunderBoltManager: () => ({ setConfig: () => {} }),
-    tileManager: TileManager.forStructure(frontierDay().store, {} as never, REALM.entityId),
+    tileManager: TileManager.forStructure(frontierDay(RealmLevels.Empire).store, {} as never, REALM.entityId),
     reconcileAllBuildingInstances: () => {},
     notifyControlsChanged: () => {},
   });

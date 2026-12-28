@@ -124,13 +124,13 @@ function joinParts(one: BufferGeometry, two: BufferGeometry) {
 function handcart(index: number, life: VillageLife) {
   const parts: KitPart[] = [
     ...[-1, 0, 1].map((offset) =>
-      piece(new BoxGeometry(0.27, 0.07, 0.1), offset === 0 ? "#8b4e28" : "#b47344", 0, 0.13, offset * 0.115),
+      piece(new BoxGeometry(0.27, 0.07, 0.1), offset === 0 ? "#4d2e25" : "#644131", 0, 0.13, offset * 0.115),
     ),
-    piece(new BoxGeometry(0.25, 0.12, 0.035), "#d18340", 0, 0.2, -0.16),
+    piece(new BoxGeometry(0.25, 0.12, 0.035), "#5f3827", 0, 0.2, -0.16),
   ];
   for (const side of [-1, 1]) {
     parts.push(
-      piece(new BoxGeometry(0.035, 0.09, 0.35), "#ca7130", 0.125 * side, 0.19),
+      piece(new BoxGeometry(0.035, 0.09, 0.35), "#583124", 0.125 * side, 0.19),
       piece(new BoxGeometry(0.03, 0.03, 0.27), "#6c351d", 0.09 * side, 0.138, 0.27),
       piece(new CylinderGeometry(0.1, 0.1, 0.04, 7).rotateZ(Math.PI / 2), "#4c2920", 0.155 * side, 0.1),
       piece(new OctahedronGeometry(0.043), "#e6ac58", 0.18 * side, 0.1),
@@ -151,17 +151,17 @@ function cargo(wheat: boolean) {
     const y = side === 0 ? 0.31 : 0.235;
     if (wheat) {
       bundle.push(
-        piece(new CylinderGeometry(0.045, 0.03, 0.27, 5).rotateX(0.98), "#ed9821", x, y),
-        piece(new OctahedronGeometry(0.06).scale(0.78, 1.7, 0.75).rotateX(0.98), "#ffda51", x, y + 0.065, 0.095),
+        piece(new CylinderGeometry(0.045, 0.03, 0.27, 5).rotateX(0.78), "#ffe893", x, y),
+        piece(new OctahedronGeometry(0.06).scale(0.78, 1.7, 0.75).rotateX(0.98), "#fff4a8", x, y + 0.095, 0.095),
       );
     } else {
       bundle.push(
-        piece(new CylinderGeometry(0.055, 0.055, 0.38, 6).rotateX(Math.PI / 2), "#915329", x, y),
-        piece(new CircleGeometry(0.048, 6), "#ffd491", x, y, 0.191),
+        piece(new CylinderGeometry(0.055, 0.055, 0.38, 6).rotateX(Math.PI / 2), "#d6a168", x, y),
+        piece(new CircleGeometry(0.048, 6), "#fff1be", x, y, 0.191),
       );
     }
   }
-  bundle.push(piece(new BoxGeometry(0.25, 0.025, 0.035), "#654020", 0, 0.35, -0.05));
+  bundle.push(piece(new BoxGeometry(0.245, 0.022, 0.025), "#654020", 0, 0.35, -0.05));
   return combineParts(bundle);
 }
 

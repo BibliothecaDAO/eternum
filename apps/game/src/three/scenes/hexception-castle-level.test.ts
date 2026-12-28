@@ -169,7 +169,9 @@ it("fits the farthest zoom again when the phone turns in the realm view, at King
     // Entered with the phone on its side: the board already fits at the view's own limit.
     view.scene.camera.aspect = 844 / 390;
     view.scene.updateCastleLevel();
-    expect(view.scene.controls.maxDistance).toBe(20);
+    expect(view.scene.controls.maxDistance).toBe(
+      localCameraMaxDistance({ plotRadius, aspect: 844 / 390, fovDegrees: 45 }),
+    );
     // Turned upright, as the renderer's resize reports it: the whole board fits again, with no leaving and no level up.
     view.scene.camera.aspect = 390 / 844;
     view.scene.followScreenShape();
@@ -200,11 +202,15 @@ it("fits the farthest zoom to a phone turned while the realm was still being ent
   shown.scene = SceneName.WorldMap;
   view.scene.camera.aspect = 844 / 390;
   view.scene.updateCastleLevel();
-  expect(view.scene.controls.maxDistance).toBe(20);
+  expect(view.scene.controls.maxDistance).toBe(
+    localCameraMaxDistance({ plotRadius: 3, aspect: 844 / 390, fovDegrees: 45 }),
+  );
   // The phone turns upright before the realm is shown: the renderer's resize reaches a scene the map still owns.
   view.scene.camera.aspect = 390 / 844;
   view.scene.followScreenShape();
-  expect(view.scene.controls.maxDistance).toBe(20);
+  expect(view.scene.controls.maxDistance).toBe(
+    localCameraMaxDistance({ plotRadius: 3, aspect: 844 / 390, fovDegrees: 45 }),
+  );
   // Entry completes: the scene manager makes the realm current and activates it, and the limit is the upright Kingdom's.
   shown.scene = SceneName.Hexception;
   view.scene.activateInputSurface();
