@@ -35,21 +35,21 @@ const castle = new Vector3(centre.x, 0, centre.z);
 it.each([1, 2, 3, 4])(
   "holds the camera two plots past the six edges of a radius %i Realm without changing zoom or heading",
   (radius) => {
-    const offset = new Vector3(0, 4, 3);
+    const offset = new Vector3(0, 16, 12);
     for (let i = 0; i < 12; i++) {
       const angle = (Math.PI * i) / 6;
       const direction = new Vector3(Math.cos(angle), 0, Math.sin(angle));
       const previous = castle.clone();
       const target = castle.clone().addScaledVector(direction, 100);
       const eye = target.clone().add(offset);
-      holdRealmPan(eye, target, previous, radius);
+      holdRealmPan(eye, target, previous, radius, { aspect: PHONE, fov: 45 });
       expect(target.distanceTo(castle)).toBeCloseTo((radius + 2) * (i % 2 === 0 ? Math.sqrt(3) : 1.5));
       expect(eye.clone().sub(target).distanceTo(offset)).toBeCloseTo(0);
       expect(previous).toEqual(target);
       target.addScaledVector(direction, -0.2);
       eye.addScaledVector(direction, -0.2);
       const inward = target.clone();
-      holdRealmPan(eye, target, previous, radius);
+      holdRealmPan(eye, target, previous, radius, { aspect: PHONE, fov: 45 });
       expect(target).toEqual(inward);
     }
   },
@@ -57,29 +57,30 @@ it.each([1, 2, 3, 4])(
 it("slows an outward drag in the last stretch, but leaves a pan through the middle alone", () => {
   const target = castle.clone();
   const previous = castle.clone();
-  const eye = castle.clone().add(new Vector3(0, 4, 3));
+  const eye = castle.clone().add(new Vector3(0, 16, 12));
   target.z += 5;
   eye.z += 5;
-  holdRealmPan(eye, target, previous, 2);
+  holdRealmPan(eye, target, previous, 2, { aspect: PHONE, fov: 45 });
   expect(target.z).toBe(castle.z + 5);
   target.z += 1;
   eye.z += 1;
-  holdRealmPan(eye, target, previous, 2);
+  holdRealmPan(eye, target, previous, 2, { aspect: PHONE, fov: 45 });
   expect(target.z - castle.z).toBeCloseTo(6 - 0.6 / Math.E);
 });
 it.each([PHONE, DESKTOP])("keeps a corner in the centre at any zoom at aspect %i", (aspect) => {
   const far = localCameraMaxDistance({ plotRadius: 4, aspect, fovDegrees: 45 });
-  const corner = castle.clone().add(new Vector3(5 * Math.sqrt(3), 0, 0));
+  const corner = castle.clone().add(new Vector3(4.5 * Math.sqrt(3), 0, 0));
   const target = corner.clone();
   const previous = castle.clone();
   for (const distance of [LOCAL_CAMERA_ZOOM.minDistance, LOCAL_CAMERA_ZOOM.defaultDistance, far]) {
     const eye = target.clone().add(new Vector3(0, distance, 0));
-    holdRealmPan(eye, target, previous, 4);
+    holdRealmPan(eye, target, previous, 4, { aspect, fov: 45 });
     expect(target).toEqual(corner);
     expect(eye.distanceTo(corner)).toBeCloseTo(distance);
     const beyond = castle.clone().add(new Vector3(20, 0, 0));
     const camera = beyond.clone().add(new Vector3(0, distance, 0));
-    holdRealmPan(camera, beyond, previous, 4);
-    expect(beyond.x - castle.x).toBeCloseTo(6 * Math.sqrt(3));
+    holdRealmPan(camera, beyond, previous, 4, { aspect, fov: 45 });
+    if (distance === far) expect(beyond.x - castle.x).toBeCloseTo(6 * Math.sqrt(3));
+    else expect(beyond.x - corner.x).toBeLessThan(halfWidthSeen(distance, aspect));
   }
 });

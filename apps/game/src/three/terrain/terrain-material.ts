@@ -221,6 +221,13 @@ function createTerrainGroundMaterial(
   material.roughnessNode = surface.get("roughness") as Node<"float">;
   material.emissiveNode = mesh === "land" ? withSpireStone(glow, inputs.stone, (stone) => stone.glow) : glow;
   layOnTheGround(material, groundLights, albedo, slope);
+  if (mesh === "realmLand") {
+    const radial = at.sub(villageMap.centre);
+    const stretch = smoothstep(18, 24, radial.length()).mul(5);
+    material.positionNode = positionLocal.add(vec3(radial.x, 0, radial.y).mul(stretch));
+    const haze = smoothstep(16, 60, radial.length()).mul(0.65);
+    material.outputNode = mix(material.outputNode!, vec4(0.72, 0.78, 0.71, 1), haze);
+  }
   return material;
 }
 

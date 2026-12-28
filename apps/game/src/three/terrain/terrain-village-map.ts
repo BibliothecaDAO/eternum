@@ -42,7 +42,11 @@ export class TerrainVillageMap {
     this.plots(village.yards, 0);
     this.plots(village.fields, 2);
     if (village.ponds) this.plots(village.ponds, WATER);
-    for (const { from, to, width } of village.roads) this.stroke(from, to, width, 1);
+    const gateZ = centre.z + village.gate.z;
+    for (const { from, to, width } of village.roads) {
+      const end = to.z > gateZ + VILLAGE_GATE_ROAD.length / 2 ? { x: to.x, z: centre.z + this.span.value / 2 } : to;
+      this.stroke(from, end, width, 1);
+    }
     this.texture.needsUpdate = true;
     this.paving.value = village.paving >= RealmLevels.Kingdom ? 1 : 0;
     if (animate && village.paving === RealmLevels.Kingdom)
