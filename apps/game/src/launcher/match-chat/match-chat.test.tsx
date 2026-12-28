@@ -224,11 +224,11 @@ describe("the strip on a computer", () => {
     await server.says(said("m2", CORWINS, "still there", 2), toTeam("m3", "hold the river", 3));
     const zones = useRealtimeChatStore.getState().worldZones;
     expect([zones[GLOBAL_CHAT_CHANNEL_ID]!.unreadCount, zones[TEAM_ROOM]!.unreadCount]).toEqual([1, 1]);
-    const marks = [...pane()!.querySelectorAll('[role="tab"]')].map(
-      (tab) => tab.querySelector(`[aria-label="1 ${words.chat.unread}"]`)?.textContent,
-    );
-    expect(marks.filter(Boolean)).toEqual(["1"]);
-    expect(marks[0]).toBeUndefined();
+    const tabs = chat.tabs();
+    expect(tabs).toHaveLength(3);
+    expect(tabs).toContain(words.chat.globalRoom);
+    expect(tabs).toContain(words.chat.messages);
+    expect(tabs.filter((tab) => tab?.endsWith("1"))).toHaveLength(1);
   });
 
   it("skips a muted player's words, never the room's last from another", async () => {
