@@ -9,7 +9,7 @@ import { useHasLanded } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
-import { closeDock, useIsChatOpenBeside } from "../windows/launcher-chat";
+import { closeChat, useIsChatOpenBeside } from "../windows/launcher-chat";
 import { useIsSeatTaken } from "../windows/open-windows";
 import { useReportedFailure } from "../windows/service-failure";
 import { BesideTheCounter, PaySeat } from "./pay-seat";
@@ -130,7 +130,7 @@ const useStepsAside = ({ isSpending }: Shelf): boolean => {
   const isChatOpen = useIsChatOpenBeside();
   const isPaying = isServing || isSpending;
   useLayoutEffect(() => {
-    if (isPaying && isChatOpen) closeDock();
+    if (isPaying && isChatOpen) closeChat();
   }, [isPaying, isChatOpen]);
   return isServing || (isChatOpen && !isPaying);
 };

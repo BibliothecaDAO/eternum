@@ -1,57 +1,77 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { create } from "zustand";
 
-import { playSound } from "@/audio/sound-cues";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAppChatRooms } from "@/shell/chat/app-chat-place";
 import { placePicture } from "@/ui/design-system/icon-meaning";
 import type { UiBox } from "@/three/ui/ui-node";
+import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
+import { useSheetSounds } from "@/ui/features/frontier/use-frame-sheet";
 
 import { useChatStrip } from "../match-chat/chat-strip";
 import { useChatKey } from "../match-chat/use-chat-key";
 import { useStandingPlace, waitsForAPlace } from "../standing";
 import { ChatStand, useAtLowerRight } from "./chat-frame";
 import { AppChatWindow } from "./chat-window";
+import { usePageBeneath } from "./page-beneath";
 
-const useChatDock = create<{ open: boolean }>(() => ({ open: false }));
+const useChatOpen = create<{ open: boolean }>(() => ({ open: false }));
 
-const setDock = (open: boolean): void => {
-  if (open === useChatDock.getState().open) return;
-  useChatDock.setState({ open });
-  playSound(open ? "ui.modal_open" : "ui.modal_close");
+const openChat = (): void => useChatOpen.setState({ open: true });
+export const closeChat = (): void => useChatOpen.setState({ open: false });
+export const toggleChat = (): void => useChatOpen.setState(({ open }) => ({ open: !open }));
+export const useIsChatOpen = (): boolean => useChatOpen(({ open }) => open);
+
+export const useChatWith = (): ((player: string) => void) => {
+  const { openConversation } = useRealtimeChatActions();
+  return (player) => {
+    openConversation(player);
+    openChat();
+  };
 };
 
-const openDock = (): void => setDock(true);
-export const closeDock = (): void => setDock(false);
-
-const useDocksChat = (): boolean => useHudNavForm() === "desktop";
+export const useDocksChat = (): boolean => useHudNavForm() === "desktop";
 
 export const useIsChatOpenBeside = (): boolean => {
-  const { open } = useChatDock();
+  const open = useIsChatOpen();
   return useDocksChat() && open;
 };
 
-export const LauncherChat = () => useDocksChat() && <ChatAtLowerRight />;
+export const LauncherChat = () => (useDocksChat() ? <ChatAtLowerRight /> : <ChatOverPlace />);
+
+const ChatOverPlace = () => {
+  const open = useIsChatOpen();
+  const { pathname } = usePageBeneath();
+  useEffect(() => {
+    return closeChat;
+  }, [pathname]);
+  return open && <AppChatWindow onClose={closeChat} />;
+};
 
 const ChatAtLowerRight = () => {
-  const { open } = useChatDock();
+  const open = useIsChatOpen();
   const isUnderTheMist = useStandingPlace(waitsForAPlace);
   const isSignedIn = useIdentitySession().status === "signed-in";
-  const called = useChatKey(openDock, isSignedIn);
+  const called = useChatKey(openChat, isSignedIn);
   const [room] = useAppChatRooms();
   const strip = useChatStrip({
     zoneId: room!.zoneId,
     sign: placePicture("chat"),
     isOpen: open,
-    press: open ? closeDock : openDock,
+    press: toggleChat,
   });
   if (!open) return !isUnderTheMist && <ClosedChat strip={strip} />;
   return (
     <ChatStand.Provider value={{ place: "launcher", docked: true, called, strip }}>
-      <AppChatWindow onClose={closeDock} />
+      <DockedChat />
     </ChatStand.Provider>
   );
+};
+
+const DockedChat = () => {
+  useSheetSounds();
+  return <AppChatWindow onClose={closeChat} />;
 };
 
 const ClosedChat = ({ strip }: { strip: (width: number) => UiBox }) => {
@@ -59,15 +79,11 @@ const ClosedChat = ({ strip }: { strip: (width: number) => UiBox }) => {
   return null;
 };
 
-export const AddressedChat = ({ onClose }: { onClose: () => void }) => {
-  const docks = useDocksChat();
-  return docks ? <DocksAndLeaves leave={onClose} /> : <AppChatWindow onClose={onClose} />;
-};
-
-const DocksAndLeaves = ({ leave }: { leave: () => void }) => {
+export const OpensChat = ({ leave }: { leave: () => void }) => {
+  const leaveOnce = useRef(leave);
   useEffect(() => {
-    openDock();
-    leave();
-  }, [leave]);
+    leaveOnce.current();
+    return openChat;
+  }, []);
   return null;
 };

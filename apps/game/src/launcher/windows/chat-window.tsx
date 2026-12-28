@@ -53,7 +53,7 @@ const VisitorChat = ({ status, onClose }: { status: "loading" | "anonymous"; onC
       : emptyState(
           sign,
           words.chat.signInToChat,
-          button(words.app.signIn, () => signIn(), { kind: "primary" }),
+          button(words.app.signIn, () => signIn(), { kind: "send" }),
         ),
   ];
   return (

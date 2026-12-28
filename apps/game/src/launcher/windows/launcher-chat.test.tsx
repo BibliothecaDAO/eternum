@@ -1,6 +1,7 @@
+import { CHAT_PATH } from "@bibliothecadao/notifications";
 import { act } from "react";
-import { Routes, Route } from "react-router-dom";
-import { afterEach, expect, it, onTestFinished, vi } from "vitest";
+import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { afterEach, expect, it, onTestFinished } from "vitest";
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { openLauncherPage, leaveLauncherPages, settled } from "@/testing/launcher-page";
@@ -11,7 +12,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { useStandingPlace } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { AddressedWindow } from "./addressed-window";
-import { AddressedChat, LauncherChat } from "./launcher-chat";
+import { closeChat, LauncherChat } from "./launcher-chat";
 import { usePageBeneath } from "./page-beneath";
 
 let player: ReturnType<typeof signInTestPlayer>;
@@ -21,6 +22,7 @@ const strips = (page: Element) => [...page.querySelectorAll<HTMLButtonElement>("
 
 afterEach(async () => {
   await leaveLauncherPages();
+  act(closeChat);
   player.leave();
 });
 
@@ -64,65 +66,91 @@ it.each(["anonymous", "loading"] as const)("folds a chat left open by a player w
   await settled(() => expect(page.querySelector("[data-chat-pane]")).toBeNull());
 });
 
-it("leaves the phone's bar within reach while the chat is open, and Escape closes the chat", async () => {
-  player = signInTestPlayer();
-  const close = vi.fn();
-  const { page } = await openLauncherPage(
-    {
-      "/": (
-        <>
-          <button>Elsewhere</button>
-          <AddressedChat onClose={close} />
-        </>
-      ),
-    },
-    { at: "/", width: 390, land: false },
+const Doors = () => {
+  const { doors, follow } = usePlaceDoors();
+  const navigate = useNavigate();
+  return (
+    <>
+      {[doors.chat, doors.season].map(({ word, href, isOpen }) => (
+        <button key={href} aria-pressed={isOpen} onClick={() => follow(href)}>
+          {word}
+        </button>
+      ))}
+      <button onClick={() => navigate(CHAT_PATH)}>{CHAT_PATH}</button>
+    </>
   );
-  await settled(() => expect(page.querySelector("[data-chat-pane]")).not.toBeNull());
-  const elsewhere = page.querySelector("button")!;
-  expect(elsewhere.closest("[inert]")).toBeNull();
+};
+const Address = () => <output>{useLocation().pathname}</output>;
+const PlacesUnderWindows = () => (
+  <>
+    <Routes location={usePageBeneath()}>
+      <Route path="*" element={<Doors />} />
+    </Routes>
+    <Address />
+    <LauncherChat />
+    <AddressedWindow />
+  </>
+);
+const standOnPhone = async (at: string) => {
+  player = signInTestPlayer();
+  window.history.replaceState(null, "", at);
+  const { page } = await openLauncherPage(
+    { "*": <PlacesUnderWindows /> },
+    { at, width: 390, land: false, ownHistory: true },
+  );
+  const [chat, season, link] = [...page.querySelectorAll("button")] as [
+    HTMLButtonElement,
+    HTMLButtonElement,
+    HTMLButtonElement,
+  ];
+  const isChatShown = () => page.querySelector("[data-chat-pane]") !== null;
+  const address = () => page.querySelector("output")!.textContent;
+  return { page, chat, season, link, isChatShown, address };
+};
+
+it("draws a phone's chat in the press itself, over the place it was pressed on, and a second press closes it", async () => {
+  const { chat, isChatShown, address } = await standOnPhone("/season");
+  expect(isChatShown()).toBe(false);
+  for (const open of [true, false, true, false]) {
+    act(() => chat.click());
+    expect([isChatShown(), chat.getAttribute("aria-pressed"), address()]).toEqual([open, String(open), "/season"]);
+    await settled(() => expect(window.history.state?.kitSheets?.length ?? 0).toBe(open ? 1 : 0));
+  }
+});
+
+it.each(["/season", "/"])("closes a phone's chat when Season is pressed under it, from %s", async (from) => {
+  const { chat, season, isChatShown, address } = await standOnPhone(from);
+  act(() => chat.click());
+  expect(isChatShown()).toBe(true);
+  act(() => season.click());
+  await settled(() => expect([isChatShown(), address()]).toEqual([false, "/season"]));
+});
+
+it("opens the chat over Home from a /chat link on a phone", async () => {
+  const { isChatShown, address } = await standOnPhone("/chat");
+  await settled(() => expect([isChatShown(), address()]).toEqual([true, "/"]));
+});
+
+it.each(["/p/0xa1", "/referrals"])("keeps open on a phone the chat a link asked for over %s", async (from) => {
+  const { link, isChatShown, address } = await standOnPhone(from);
+  const linkLeft = new Promise((left) => window.addEventListener("popstate", left, { once: true }));
+  act(() => link.click());
+  await act(() => linkLeft);
+  await settled(() => expect([isChatShown(), address()]).toEqual([true, from]));
+  await settled(() => expect(window.history.state?.kitSheets?.length).toBe(1));
+  act(() => window.history.back());
+  await settled(() => expect([isChatShown(), address()]).toEqual([false, from]));
+});
+
+it("leaves the phone's bar within reach while the chat is open, and Escape closes the chat", async () => {
+  const { page, chat, isChatShown } = await standOnPhone("/");
+  act(() => chat.click());
+  expect(isChatShown()).toBe(true);
+  expect(chat.closest("[inert]")).toBeNull();
   const over: string[] = [];
   for (let box = page.querySelector("[data-chat-pane]")!.parentElement!; box !== page; box = box.parentElement!)
     over.push(box.style.pointerEvents);
   expect(over).not.toContain("auto");
-  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  expect(close).toHaveBeenCalledOnce();
-});
-
-const ChatDoor = () => {
-  const { doors, follow } = usePlaceDoors();
-  return (
-    <button aria-pressed={doors.chat.isOpen} onClick={() => follow(doors.chat.href)}>
-      {doors.chat.word}
-    </button>
-  );
-};
-const HomeUnderWindows = () => (
-  <>
-    <Routes location={usePageBeneath()}>
-      <Route path="*" element={<ChatDoor />} />
-    </Routes>
-    <AddressedWindow />
-  </>
-);
-
-it("lights the bar's Chat while the chat is open, and a second press closes it for good", async () => {
-  player = signInTestPlayer();
-  const { page } = await openLauncherPage(
-    { "*": <HomeUnderWindows /> },
-    { at: "/", width: 390, land: false, ownHistory: true },
-  );
-  const chat = page.querySelector("button")!;
-  const shows = (open: boolean) =>
-    settled(() =>
-      expect([page.querySelector("[data-chat-pane]") !== null, chat.getAttribute("aria-pressed")]).toEqual([
-        open,
-        String(open),
-      ]),
-    );
-  await shows(false);
-  for (const open of [true, false, true, false]) {
-    act(() => chat.click());
-    await shows(open);
-  }
+  act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  expect(isChatShown()).toBe(false);
 });

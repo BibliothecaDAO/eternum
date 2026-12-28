@@ -6,7 +6,7 @@ import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { lazyComponent } from "@/utils/lazy-component";
 
 import { readNewestNote } from "./inbox-open";
-import { AddressedChat } from "./launcher-chat";
+import { OpensChat } from "./launcher-chat";
 import { useLeaveWindow } from "./leave-window";
 import { PrizeWalletWindow } from "./prize-wallet-window";
 import { windowAt } from "./window-address";
@@ -19,7 +19,7 @@ export const AddressedWindow = () => {
   const close = useLeaveWindow();
   switch (shown?.kind) {
     case "chat":
-      return <AddressedChat onClose={close} />;
+      return <OpensChat leave={close} />;
     case "news":
       return <OpensNews />;
     case "reading":

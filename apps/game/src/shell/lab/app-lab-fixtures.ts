@@ -36,6 +36,7 @@ import { type DoorwayView, doorwayView } from "@/ui/features/game-entry/doorway/
 import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
 
 import type { BlitzQueue } from "../blitz-queue/blitz-queue";
+import { realmHomeOf } from "../season";
 import type { DirectoryGame } from "../herald";
 import { nativeFactSchemaIdentity } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeAchievementConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
@@ -1022,7 +1023,7 @@ const labRoomChat = (zoneId: string, key: string, said: readonly LabSaid[]) =>
     };
   });
 
-export const LAB_TEAM_ROOM = aspectChatRoom(LAB_CHAIN, 1, 2);
+export const LAB_TEAM_ROOM = aspectChatRoom(LAB_CHAIN, 1, realmHomeOf(REALM.realm_id).aspect!);
 
 export const LAB_ROOM_CHAT: Readonly<Record<string, ReturnType<typeof labRoomChat>>> = {
   [GLOBAL_CHAT_CHANNEL_ID]: labRoomChat(GLOBAL_CHAT_CHANNEL_ID, "global", [

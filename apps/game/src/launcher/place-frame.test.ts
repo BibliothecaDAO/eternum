@@ -1,5 +1,6 @@
 import { beforeEach, expect, it } from "vitest";
 
+import { PROFILE_PATH } from "@/shell/profile/settings-route";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
@@ -56,5 +57,41 @@ it.each(SCREENS)("stands a place's panel right above the tile that leads home, a
   const home = links.find(({ textContent }) => textContent === words.launcherVictory.home)!;
   const panel = surface.querySelector<HTMLElement>('[aria-label="Panel"]')!;
   expect(stoodAt(home).top - stoodAt(panel).foot).toBe(STACK_GAP);
+  clear();
+});
+
+it.each([
+  { opened: "about", screen: SCREENS[1]!, place: "the Shop", stands: { chosen: WAYS.doors.shop.href } },
+  { opened: "chat", screen: SCREENS[0]!, place: "the Shop", stands: { chosen: WAYS.doors.shop.href } },
+  { opened: "about", screen: SCREENS[1]!, place: "the Great Hall", stands: { inHall: true } },
+  { opened: "chat", screen: SCREENS[0]!, place: "the Great Hall", stands: { inHall: true } },
+] as const)("lights one door alone when $opened is open over $place, whose door leads back to it", (stand) => {
+  const { opened, screen, stands } = stand;
+  const doors = { ...WAYS.doors, [opened]: { ...WAYS.doors[opened], isOpen: true } };
+  const { surface, clear } = drawPart(
+    APP_LOOK,
+    placeOnBar({ ways: { ...WAYS, doors }, purse: null, ...stands, body: () => [] }, screen),
+  );
+  const links = nonEmpty([...surface.querySelectorAll<HTMLElement>("a")]);
+  const lit = links.filter((link) => link.getAttribute("aria-current") === "page");
+  expect(lit.map((link) => link.getAttribute("href"))).toEqual([doors[opened].href]);
+  expect(links.map((link) => link.getAttribute("href"))).toContain("chosen" in stands ? stands.chosen : PROFILE_PATH);
+  clear();
+});
+
+it.each([
+  { isOpen: true, screen: SCREENS[0]!, stands: false },
+  { isOpen: false, screen: SCREENS[0]!, stands: true },
+  { isOpen: true, screen: SCREENS[1]!, stands: true },
+])("puts a place's panel away on a phone alone, and only while chat is open: $isOpen at $screen.width wide", (seen) => {
+  const { isOpen, screen, stands } = seen;
+  const doors = { ...WAYS.doors, chat: { ...WAYS.doors.chat, isOpen } };
+  const panel = stack([], { width: 100, height: 100, element: { tag: "section", label: "Panel" } });
+  const { surface, clear } = drawPart(
+    APP_LOOK,
+    placeOnBar({ ways: { ...WAYS, doors }, purse: null, body: () => [panel] }, screen),
+  );
+  expect(surface.querySelector('[aria-label="Panel"]') !== null).toBe(stands);
+  expect(surface.querySelector('[role="navigation"]')).not.toBeNull();
   clear();
 });
