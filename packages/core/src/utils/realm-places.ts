@@ -184,7 +184,7 @@ export const petToHouse = (
   const free = joinedTo(rules, board, place).find((tile) => petsIn(board, [tile]).length < rules.rooms);
   const [best] = [...store.inGame("Pet", game_id)]
     .filter(({ home_id, inner_col }) => home_id === entity_id && inner_col === 0)
-    .toSorted((one, other) => other.strength_bps - one.strength_bps);
+    .toSorted((one, other) => other.strength_bps - one.strength_bps || Number(one.pet_id - other.pet_id));
   return free && best && { id: best.pet_id, kind: best.kind, pasture: { col: free.col, row: free.row } };
 };
 
