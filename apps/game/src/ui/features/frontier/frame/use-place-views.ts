@@ -46,7 +46,7 @@ export const usePlaceViews = (input: PlacesInput): PlaceView[] => {
       spoken: words.shop.title,
       icon: "shop",
     });
-  const news = feedUnread + newSteps + (researchReady && !desktop ? 1 : 0);
+  const news = feedUnread + newSteps + (researchReady && !desktop ? 1 : 0) + (remind ? 1 : 0);
   standingPlaces.set("menu", {
     ...standing("menu"),
     current: desktop && IN_THE_MENU.includes(surface),
@@ -55,7 +55,6 @@ export const usePlaceViews = (input: PlacesInput): PlaceView[] => {
     spoken: words.menu,
     icon: "settings",
     count: news > 0 ? { value: formatAmount(news), label: words.unreadUpdates(news) } : undefined,
-    dot: news === 0 && remind ? words.alertSettings.reminder : undefined,
   });
   return (desktop ? DESKTOP_ORDER : HANDHELD_ORDER).flatMap((key) => standingPlaces.get(key) ?? []);
 };

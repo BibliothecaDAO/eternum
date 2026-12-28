@@ -1,16 +1,16 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, image, row, text, type UiBox, type UiNode, type UiPaint } from "../ui-node";
-import { textWidth } from "../ui-type";
+import { image, row, text, type UiBox, type UiNode, type UiPaint } from "../ui-node";
+import { letterSizeOf, textWidth } from "../ui-type";
 
-export interface BadgeOptions {
-  word?: string;
-  iconUrl?: string;
+type BadgeInside = { word: string; iconUrl?: string } | { word?: undefined; iconUrl: string };
+
+export type BadgeOptions = BadgeInside & {
   label?: string;
   tint?: UiTint;
-  face?: "filled" | "outlined" | "news";
+  face?: "filled" | "outlined";
   size?: "regular" | "large";
   isNews?: boolean;
-}
+};
 
 const SIZES = {
   regular: { height: 16, sidePad: 4, iconSize: 12 },
@@ -20,7 +20,6 @@ const TILE = {
   regular: { height: 20, sidePad: 6, letters: 13 },
   large: { height: 28, sidePad: 9, letters: 17 },
 } as const;
-const DOT = 10;
 const GAP = 3;
 const RIM_WIDTH = 1.5;
 const PAST_THE_SIDE = { alone: 3, joined: -3 } as const;
@@ -45,9 +44,11 @@ export const badgeOf =
       row([inside], { width, height, align: "center", justify: "center", paint, ...said });
 
     const countTile = (figure: string, paint: UiPaint): UiBox => {
-      const { height, sidePad, letters } = TILE[size];
+      const tile = TILE[size];
+      const letters = letterSizeOf({ ...type.badge, size: tile.letters });
+      const height = Math.round((tile.height * letters) / tile.letters);
       const style = { ...type.badge, size: letters, line: letters + 3 };
-      const width = Math.max(height, Math.ceil(textWidth(figure, style)) + 2 * sidePad);
+      const width = Math.max(height, Math.ceil(textWidth(figure, style)) + 2 * tile.sidePad);
       return tileWith(text(figure, style, tone.ink, { lines: 1 }), width, height, paint);
     };
 
@@ -56,24 +57,6 @@ export const badgeOf =
       return tileWith(image(url, iconSize), height, height, look.surface.light.rest);
     };
 
-    if (word === undefined && iconUrl === undefined)
-      return column([], {
-        width: DOT,
-        height: DOT,
-        paint: { ...ground, radius: DOT / 2 },
-        ...said,
-      });
-
-    if (face === "news" && word !== undefined) {
-      const style = { ...type.strong, size: 15, line: 18 };
-      const diameter = 22;
-      return tileWith(
-        text(word, style, [1, 1, 0.95, 1]),
-        Math.max(diameter, Math.ceil(textWidth(word, style)) + 8),
-        diameter,
-        { fill: [0.76, 0.05, 0.06, 1], border: [1, 0.8, 0.55, 1], borderWidth: RIM_WIDTH, radius: diameter / 2 },
-      );
-    }
     const tile = look.surface[isNews ? "news" : "mark"];
     if (counts && tile && word !== undefined) return countTile(word, tile.rest);
     if (tile && !filled && word === undefined && iconUrl !== undefined) return pictureTile(iconUrl);

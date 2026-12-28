@@ -32,13 +32,12 @@ it("gives each door its own hit area and keeps the selected one lit", () => {
 });
 
 it("keeps a news count above its own cell and leaves room for more digits", () => {
-  const mark = { face: "news", word: "3" } as const;
+  const mark = { word: "3" };
   const cells = ["a", "b"].map((key) => ({ key, inside: stack([]), width: 90, badge: mark }));
   const bar = kit.stoneBar(cells, { height: 68 });
   expect(bar.children.slice(-2)).toMatchObject([
-    { offset: [51, -11], untouched: true },
-    { offset: [141, -11], untouched: true },
+    { offset: [67, -10], untouched: true },
+    { offset: [163, -10], untouched: true },
   ]);
-  expect(kit.badge({ ...mark, word: "123" }).width).toBeGreaterThan(22);
-  expect(kit.badge({ word: "3" }).paint).not.toEqual(kit.badge(mark).paint);
+  expect(kit.badge({ word: "123" }).width).toBeGreaterThan(kit.badge(mark).width!);
 });

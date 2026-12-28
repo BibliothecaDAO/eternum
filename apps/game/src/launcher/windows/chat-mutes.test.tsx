@@ -144,7 +144,7 @@ describe("chat starting, before it knows who is muted", () => {
     expect(chat.text()).not.toContain(FIRST.content);
     expect(chat.lineIds()).toContain("m6");
     expect(chat.tabs()[0]).toBe(global);
-    expect(chat.dialog()!.querySelector(`[aria-label="1 ${words.chat.unread}"]`)).not.toBeNull();
+    expect(useRealtimeChatStore.getState().worldZones[GLOBAL_CHAT_CHANNEL_ID]!.unreadCount).toBe(1);
     expect(heard).toHaveBeenCalledOnce();
   });
 

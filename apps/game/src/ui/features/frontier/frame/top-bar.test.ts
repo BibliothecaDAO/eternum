@@ -129,7 +129,7 @@ const labelled = (node: UiNode, label: string): UiBox | undefined =>
 it("counts a waiting quest and a waiting gift in the doors' own red badge", () => {
   const day = { clock: MORNING, giftWaits: true, open: false, press: () => {} };
   const stand = dayStand(look, { day, boons: [], quest: QUEST });
-  const news = kitOf(look).badge({ word: "1", face: "news" });
+  const news = kitOf(look).badge({ word: "1" });
   for (const label of [QUEST.label, words.gifts.one]) expect(labelled(stand, label)?.paint).toEqual(news.paint);
 });
 

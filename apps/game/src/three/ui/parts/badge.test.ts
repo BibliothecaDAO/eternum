@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
+import { hudLook } from "../hud-look";
 import { kitOf, appViewStyle } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { UiView } from "../ui-view";
@@ -33,9 +34,15 @@ it("says its label, and shows its count under it", () => {
   expect(said.textContent).toBe("3");
 });
 
-it("says a dot by its label", () => {
-  show({ label: "Something new" });
-  expect(surface.querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Something new");
+it("wears one tile in a match and in the launcher", () => {
+  const count = { word: "3" };
+  expect(kitOf(hudLook("frontier", true)).badge(count).paint).toEqual(badge(count).paint);
+  expect(badge(count).paint).toEqual(APP_LOOK.surface.mark!.rest);
+});
+
+it("grows with a number kept readable on a small screen", () => {
+  const { height, width } = kitOf(hudLook("frontier", false, 15)).badge({ word: "3" });
+  expect([height, width]).toEqual([23, 23]);
 });
 
 it("stays silent without a label", () => {

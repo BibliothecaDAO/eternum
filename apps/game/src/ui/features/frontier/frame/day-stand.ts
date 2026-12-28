@@ -64,7 +64,7 @@ const boonPiece = (look: HudLook, boon: BoonToday, press: () => void, width?: nu
   });
 
 const questPiece = (look: HudLook, quest: QuestView): UiBox => {
-  const waits = quest.waits && at(kitOf(look).badge({ word: "1", label: quest.label, face: "news" }), 22, -8);
+  const waits = quest.waits && at(kitOf(look).badge({ word: "1", label: quest.label }), 22, -8);
   const picture = stack([art(quest.icon, 28), waits], { width: 28, height: 28 });
   return hungPiece(look, picture, nameTag(look, words.dayBanner.quest, quest.badge?.value), {
     key: "quest",
