@@ -202,6 +202,7 @@ it("returns a panned Realm to the Castle on re-entry and leaves turning off", as
   const start = poseOf(scene);
   scene.controls.target.x += 1;
   scene.camera.position.x += 1;
+  await scene.setup();
   await enterFromMap(view);
   expect(poseOf(scene)).toEqual(start);
 });

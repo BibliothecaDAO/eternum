@@ -413,6 +413,7 @@ export default class HexceptionScene extends HexagonScene {
     this.storeUnsubscribes.push(useWorldAppearanceStore.subscribe(() => this.applyAmbienceAppearance()));
     this.storeUnsubscribes.push(this.game.store.subscribe((changes) => this.answerFactChanges(changes)));
 
+    this.inputManager.placement = () => useUIStore.getState().previewBuilding;
     this.inputManager.addListener("contextmenu", () => {
       this.clearBuildingMode();
     });

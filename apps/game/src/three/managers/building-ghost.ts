@@ -16,5 +16,6 @@ export type PreviewBuilding = {
   type: BuildingType;
   plots: HexPosition[];
   facing: number;
+  turn?: (steps: number) => void;
   effect?: GhostEffect;
 };

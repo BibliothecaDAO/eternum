@@ -9,6 +9,7 @@ import {
 import * as THREE from "three";
 import { SceneName } from "../types";
 import type { TouchNavigation } from "./touch-camera-navigation";
+import type { PreviewBuilding } from "./building-ghost";
 import { CLICK_SLOP_PX } from "./map-click";
 
 type ListenerTypes = "click" | "mousemove" | "mouseleave" | "contextmenu" | "dblclick" | "mousedown";
@@ -21,6 +22,9 @@ interface InputListener {
 }
 
 export class InputManager {
+  placement?: () => Pick<PreviewBuilding, "turn"> | null;
+  private rightPress: { id: number; x: number; y: number; dragged: boolean } | null = null;
+  private twist = 0;
   private listeners: InputListener[] = [];
   private isDragged = false;
   private currentDragListener: ((e: PointerEvent) => void) | null = null;
@@ -103,6 +107,10 @@ export class InputManager {
         return;
       }
 
+      if (event === "contextmenu" && this.placement?.()) {
+        e.preventDefault();
+        return;
+      }
       if (this.lastPointerWasTouch) {
         this.suppressNativeMouseEventAfterTouch(event, e);
         return;
@@ -231,11 +239,41 @@ export class InputManager {
     this.surface?.removeEventListener("touchend", this.withholdNativeClick);
   }
 
+  private handleRightDrag(event: PointerEvent) {
+    if (
+      event.type === "pointerdown" &&
+      event.button === 2 &&
+      this.sceneManager.getCurrentScene() === this.sceneName &&
+      this.placement?.()
+    ) {
+      this.rightPress = { id: event.pointerId, x: event.clientX, y: event.clientY, dragged: false };
+      this.surface?.setPointerCapture?.(event.pointerId);
+    }
+    const start = this.rightPress;
+    if (!start || start.id !== event.pointerId) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type === "pointermove" || event.type === "pointerup") {
+      const dx = event.clientX - start.x;
+      if (Math.hypot(dx, event.clientY - start.y) > CLICK_SLOP_PX) start.dragged = true;
+      const stepPixels = 60;
+      const steps = Math.round(dx / stepPixels);
+      if (steps) {
+        this.placement?.()?.turn?.(steps);
+        start.x += steps * stepPixels;
+      }
+      if (event.type === "pointerup" && !start.dragged && this.placement?.())
+        this.dispatchToListeners("contextmenu", event);
+    }
+    if (event.type !== "pointerdown" && event.type !== "pointermove") this.rightPress = null;
+  }
+
   private handleTouchPointerEvent(event: PointerEvent): void {
     const sample = toTouchPointerSample(event);
     if (!sample) {
       if (event.type === "pointerdown") this.resetTouchTracking();
       this.lastPointerWasTouch = false;
+      this.handleRightDrag(event);
       return;
     }
 
@@ -279,10 +317,22 @@ export class InputManager {
       return;
     }
     if (gesture.kind === "end") {
+      this.twist = 0;
       this.touchNavigation?.end();
       return;
     }
     if (gesture.kind === "pan" || gesture.kind === "pinch") {
+      const placement = this.placement?.();
+      if (gesture.kind === "pinch" && placement) {
+        this.twist += gesture.twist;
+        const stepAngle = Math.PI / 3;
+        const steps = Math.round(this.twist / stepAngle);
+        if (steps) {
+          this.twist -= steps * stepAngle;
+          placement.turn?.(steps);
+        }
+        return;
+      }
       if (this.surface) this.touchNavigation?.move(gesture, this.surface);
       if (gesture.kind === "pan") this.dispatchTouchAs("mousemove", gesture.x, gesture.y, 1);
       return;
@@ -313,6 +363,10 @@ export class InputManager {
       shiftKey: touchEvent.shiftKey,
       cancelable: true,
     });
+    this.dispatchToListeners(listenerType, gestureEvent);
+  }
+
+  private dispatchToListeners(listenerType: ListenerTypes, gestureEvent: MouseEvent) {
     for (const listener of this.listeners) {
       if (listener.event === listenerType) {
         this.processImmediateEvent(listenerType, gestureEvent, listener.callback);
@@ -321,6 +375,7 @@ export class InputManager {
   }
 
   private resetTouchTracking(): void {
+    this.rightPress = null;
     this.touchGestures.reset();
     this.latestTouchEvent = null;
     for (const pointerId of this.capturedTouches) this.releaseTouchPointer(pointerId);

@@ -75,10 +75,11 @@ export const useOpenPlot = (realm: Realm | null): HexPosition | null => {
 export const useBuildingGhost = (ghost: PreviewBuilding | undefined) => {
   const setPreviewBuilding = useUIStore((state) => state.setPreviewBuilding);
   const key = ghost && ghost.plots.length > 0 ? JSON.stringify(ghost) : undefined;
+  const turn = ghost?.turn;
   const stands = key !== undefined;
   useEffect(() => {
-    if (key !== undefined) setPreviewBuilding(JSON.parse(key) as PreviewBuilding);
-  }, [key, setPreviewBuilding]);
+    if (key !== undefined) setPreviewBuilding({ ...JSON.parse(key), turn });
+  }, [key, turn, setPreviewBuilding]);
   useEffect(() => {
     if (stands) return () => setPreviewBuilding(null);
   }, [stands, setPreviewBuilding]);

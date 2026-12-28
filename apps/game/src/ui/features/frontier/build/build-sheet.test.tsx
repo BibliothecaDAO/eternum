@@ -332,10 +332,13 @@ describe("the build sheet", () => {
     expect(ghost()).toMatchObject({ type: BuildingType.ResourceWheat, plots: [plot], facing: 1 });
     pressR();
     expect(ghost()?.facing).toBe(2);
-    for (let press = 0; press < 5; press++) pressR();
+    act(() => ghost()?.turn?.(-3));
+    expect(ghost()?.facing).toBe(5);
+    act(() => ghost()?.turn?.(2));
     expect(ghost()?.facing).toBe(1);
     pick("Pond");
     expect(turn()).toBeUndefined();
+    expect(ghost()?.turn).toBeUndefined();
     pressR();
     expect(ghost()).toMatchObject({ type: BuildingType.Pond, plots: [plot], facing: 0 });
     pick("Farm");
