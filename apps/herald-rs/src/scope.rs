@@ -866,6 +866,36 @@ mod tests {
     }
 
     #[test]
+    fn one_look_up_of_an_aspect_finds_its_homes_in_every_table_and_a_day_only_where_it_is_kept() {
+        let (home, other, today, tomorrow) = (json!("900001"), json!("900002"), 7, 8);
+        let mut rows = Vec::new();
+        for (home, aspect) in [(&home, 1), (&other, 2)] {
+            rows.extend([("Structure", realm(home, "10")), ("HomeAspect", fact(json!({ "home": home, "aspect": aspect })))]);
+            rows.push(("RealmSkin", fact(json!({ "entity_id": home, "family": 3 }))));
+            rows.extend([today, tomorrow].map(|day| ("ArmySlot", fact(json!({ "structure_id": home, "slot": 0, "epoch": day })))));
+        }
+        let (registry, mut world) = held(&rows);
+        let models = ["Structure", "RealmSkin", "ArmySlot"].map(|name| registry.model(name).unwrap());
+        let entity = |parts: &[&Value]| row_key(&[vec![Felt::from_u64(GAME as u64)], parts.iter().map(|part| crate::values::felt(part).unwrap()).collect()].concat()).unwrap();
+        let found = |world: &World, key: &str| -> Vec<(usize, String)> {
+            let rows = world.scope_key_rows(&registry, GAME, &HashSet::from([key.to_string()]), &models).unwrap();
+            rows.into_iter().map(|(model, row)| (model, row.key.to_string())).collect()
+        };
+        let slot = entity(&[&home, &json!(today), &json!(0)]);
+
+        assert_eq!(found(&world, "allies:1"), [(models[0], entity(&[&home])), (models[1], entity(&[&home]))]);
+        assert_eq!(found(&world, &format!("allies:1@{today}")), [(models[2], slot)]);
+
+        let membership = registry.model("HomeAspect").unwrap();
+        let key = vec![("game_id".to_string(), GAME.to_string()), ("home".to_string(), home.to_string())];
+        let moved = Decoded::Set { model: membership, entity: entity(&[&home]), key, value: vec![("aspect".to_string(), "2".to_string())] };
+        world.fold.apply(&registry, &moved).unwrap();
+        assert!(found(&world, "allies:1").is_empty());
+        let homes = |model: usize| [&home, &other].map(|home| (model, entity(&[home])));
+        assert_eq!(found(&world, "allies:2"), [homes(models[0]), homes(models[1])].concat());
+    }
+
+    #[test]
     fn a_row_whose_home_cannot_be_read_fails_loudly() {
         let nameless = fact(json!({ "metadata": { "realm_id": "7" } }));
         let (registry, world) = held(&[]);

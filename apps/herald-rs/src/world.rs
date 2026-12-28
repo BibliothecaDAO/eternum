@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use crate::decode::row_key;
 use crate::felt::Felt;
-use crate::fold::{Fold, Row};
+use crate::fold::{Fold, KeyedEntities, Row};
 use crate::holdings::Holdings;
 use crate::overlay::Overlay;
 use crate::schema::{Registry, Scope as ModelScope};
@@ -165,8 +165,8 @@ pub fn review_rows<'a>(fold: &'a Fold, registry: &'a Registry, game: u32) -> Vec
 }
 
 fn key_rows<'f>(fold: &'f Fold, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Vec<(usize, &'f Arc<Row>)> {
-    let lookups: Vec<String> = keys.iter().cloned().collect();
-    models.iter().flat_map(|&model| fold.scope_rows(model, owner_of(registry, model, game), &lookups).into_iter().map(move |row| (model, row))).collect()
+    let keyed = KeyedRows::under(fold, registry, game, keys);
+    models.iter().flat_map(|&model| keyed.of_model(model).into_iter().map(move |row| (model, row))).collect()
 }
 
 fn owner_of(registry: &Registry, model: usize, game: u32) -> u32 {
@@ -174,6 +174,26 @@ fn owner_of(registry: &Registry, model: usize, game: u32) -> u32 {
         0
     } else {
         game
+    }
+}
+
+struct KeyedRows<'w, 'r> {
+    fold: &'w Fold,
+    registry: &'r Registry,
+    game: u32,
+    of_game: KeyedEntities<'w>,
+    of_deployment: KeyedEntities<'w>,
+}
+
+impl<'w, 'r> KeyedRows<'w, 'r> {
+    fn under(fold: &'w Fold, registry: &'r Registry, game: u32, stored: &HashSet<String>) -> KeyedRows<'w, 'r> {
+        KeyedRows { fold, registry, game, of_game: fold.keyed_entities(game, stored), of_deployment: fold.keyed_entities(0, stored) }
+    }
+
+    fn of_model(&self, model: usize) -> Vec<&'w Arc<Row>> {
+        let owner = owner_of(self.registry, model, self.game);
+        let keyed = if owner == self.game { &self.of_game } else { &self.of_deployment };
+        keyed.get(&model).map_or_else(Vec::new, |entities| self.fold.rows_of(model, owner, entities))
     }
 }
 
@@ -240,10 +260,8 @@ impl World {
             None => snapshot_models(registry, &[]).map_err(refusal_text)?,
         };
         self.refuse_evicted(registry, game, &models)?;
-        models
-            .into_iter()
-            .map(|model| Ok((model, self.scoped_rows(registry, model, game, scope, &keys)?)))
-            .collect()
+        let keyed = KeyedRows::under(&self.fold, registry, game, &keys);
+        Ok(models.into_iter().map(|model| (model, self.scoped_rows(model, scope, &keyed))).collect())
     }
 
     pub fn scope_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<(usize, &Arc<Row>)>, String> {
@@ -284,9 +302,10 @@ impl World {
         refuse_unnarrowed(registry, game, &models, &filters)?;
         let scope = self.scope(registry, game, actor).map_err(bad_request)?;
         let scope_keys = scope.keys().and_then(|keys| stored_keys(&keys, &self.reader(registry, game))).map_err(bad_request)?;
+        let keyed = KeyedRows::under(&self.fold, registry, game, &scope_keys);
         let held = models
             .iter()
-            .map(|model| Ok((*model, self.snapshot_rows(registry, *model, game, &scope, &scope_keys, &filters)?)))
+            .map(|model| Ok((*model, self.snapshot_rows(*model, &scope, &scope_keys, &keyed, &filters)?)))
             .collect::<Result<ModelRows, String>>()
             .map_err(bad_request)?;
         let rows: usize = held.iter().map(|(_, rows)| rows.len()).sum();
@@ -304,17 +323,17 @@ impl World {
         Ok(out)
     }
 
-    fn snapshot_rows(
-        &self,
-        registry: &Registry,
+    fn snapshot_rows<'w>(
+        &'w self,
         model: usize,
-        game: u32,
         scope: &Scope,
         scope_keys: &HashSet<String>,
+        keyed: &KeyedRows<'w, '_>,
         filters: &[Holdings],
-    ) -> Result<Vec<&Arc<Row>>, String> {
+    ) -> Result<Vec<&'w Arc<Row>>, String> {
+        let (registry, game) = (keyed.registry, keyed.game);
         let Some((first, others)) = filters.split_first() else {
-            return self.scoped_rows(registry, model, game, scope, scope_keys);
+            return Ok(self.scoped_rows(model, scope, keyed));
         };
         let mut rows = first.rows(&self.fold, registry, model, game)?;
         for filter in others {
@@ -333,22 +352,11 @@ impl World {
         Ok(in_scope)
     }
 
-    fn scoped_rows(
-        &self,
-        registry: &Registry,
-        model: usize,
-        game: u32,
-        scope: &Scope,
-        keys: &HashSet<String>,
-    ) -> Result<Vec<&Arc<Row>>, String> {
-        let owner = owner_of(registry, model, game);
-        if !scope::narrows_rows(&registry.models[model].name, scope) {
-            return Ok(self.fold.game_rows(model, owner).collect());
+    fn scoped_rows<'w>(&'w self, model: usize, scope: &Scope, keyed: &KeyedRows<'w, '_>) -> Vec<&'w Arc<Row>> {
+        if !scope::narrows_rows(&keyed.registry.models[model].name, scope) {
+            return self.fold.game_rows(model, owner_of(keyed.registry, model, keyed.game)).collect();
         }
-        let lookups: Vec<String> = keys.iter().cloned().collect();
-        let mut rows = self.fold.scope_rows(model, owner, &lookups);
-        rows.sort_by(|left, right| left.key.cmp(&right.key));
-        Ok(rows)
+        keyed.of_model(model)
     }
 
     pub fn expedition_site(&self, registry: &Registry, game: u32, entity: &str) -> Option<String> {
