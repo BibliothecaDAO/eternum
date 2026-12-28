@@ -230,8 +230,9 @@ export function waterOver({ at, time, under, depth, bed, foam, air, pixel, swell
   const surface = liftDark(sea);
   const litSurface = pond
     ? surface.add(
-        smoothstep(0.035, 0.17, slope.y.add(slope.x.mul(0.4)))
-          .mul(0.35)
+        vec3(0.05, 0.09, 0.08)
+          .mul(smoothstep(0.12, 0.2, slope.y))
+          .mul(smoothstep(0, 0.04, slope.x.abs()).oneMinus())
           .mul(pond),
       )
     : surface;
