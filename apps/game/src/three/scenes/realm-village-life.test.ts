@@ -44,9 +44,22 @@ it("lists each building off the castle with its side, its pause and what the pla
       paused: true,
       boost,
       affinity: 0,
+      fill: 0,
+      pets: [],
       full: false,
     },
-    { col: 12, row: 10, category: BuildingType.Pond, facing: 0, paused: false, boost: 0, affinity: 0, full: false },
+    {
+      col: 12,
+      row: 10,
+      category: BuildingType.Pond,
+      facing: 0,
+      paused: false,
+      boost: 0,
+      affinity: 0,
+      fill: 0,
+      pets: [],
+      full: false,
+    },
   ]);
   expect(life.cart).toBe(false);
 });

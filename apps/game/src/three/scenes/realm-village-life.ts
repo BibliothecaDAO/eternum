@@ -35,6 +35,8 @@ export const readVillageLife = (
         paused,
         boost: placesAround(rules, board, plot).reduce((sum, around) => sum + placesGain(rules, around), 0),
         affinity: placeLiking(rules, board, plot),
+        fill: 0,
+        pets: [],
         full: (storeHolds(category) ?? []).some((resource) => isStoreFull(stores, resource, now)),
       };
     }),

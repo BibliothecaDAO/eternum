@@ -4,7 +4,6 @@ description: Frontier buildings and the price of each copy
 ---
 
 import { FRONTIER } from "@/utils/frontier";
-import { GameIcon } from "@/components/GameIcon";
 import { Shot, Video } from "@/components/Media";
 import { PipeTable } from "@/components/PipeTable";
 
@@ -21,24 +20,9 @@ each level. Each of the {FRONTIER.buildingsCount} buildings opens at its castle 
 
 <Video name="frontier/buildings" caption="Each Frontier building as it stands on your realm." />
 
-| Building                                                                      | Makes                          | Opens at                       | First copy price               |
-| ----------------------------------------------------------------------------- | ------------------------------ | ------------------------------ | ------------------------------ |
-| <GameIcon name={FRONTIER.buildings[0].icon} /> {FRONTIER.buildings[0].name}   | {FRONTIER.buildings[0].makes}  | {FRONTIER.buildings[0].opens}  | {FRONTIER.buildings[0].price}  |
-| <GameIcon name={FRONTIER.buildings[1].icon} /> {FRONTIER.buildings[1].name}   | {FRONTIER.buildings[1].makes}  | {FRONTIER.buildings[1].opens}  | {FRONTIER.buildings[1].price}  |
-| <GameIcon name={FRONTIER.buildings[2].icon} /> {FRONTIER.buildings[2].name}   | {FRONTIER.buildings[2].makes}  | {FRONTIER.buildings[2].opens}  | {FRONTIER.buildings[2].price}  |
-| <GameIcon name={FRONTIER.buildings[3].icon} /> {FRONTIER.buildings[3].name}   | {FRONTIER.buildings[3].makes}  | {FRONTIER.buildings[3].opens}  | {FRONTIER.buildings[3].price}  |
-| <GameIcon name={FRONTIER.buildings[4].icon} /> {FRONTIER.buildings[4].name}   | {FRONTIER.buildings[4].makes}  | {FRONTIER.buildings[4].opens}  | {FRONTIER.buildings[4].price}  |
-| <GameIcon name={FRONTIER.buildings[5].icon} /> {FRONTIER.buildings[5].name}   | {FRONTIER.buildings[5].makes}  | {FRONTIER.buildings[5].opens}  | {FRONTIER.buildings[5].price}  |
-| <GameIcon name={FRONTIER.buildings[6].icon} /> {FRONTIER.buildings[6].name}   | {FRONTIER.buildings[6].makes}  | {FRONTIER.buildings[6].opens}  | {FRONTIER.buildings[6].price}  |
-| <GameIcon name={FRONTIER.buildings[7].icon} /> {FRONTIER.buildings[7].name}   | {FRONTIER.buildings[7].makes}  | {FRONTIER.buildings[7].opens}  | {FRONTIER.buildings[7].price}  |
-| <GameIcon name={FRONTIER.buildings[8].icon} /> {FRONTIER.buildings[8].name}   | {FRONTIER.buildings[8].makes}  | {FRONTIER.buildings[8].opens}  | {FRONTIER.buildings[8].price}  |
-| <GameIcon name={FRONTIER.buildings[9].icon} /> {FRONTIER.buildings[9].name}   | {FRONTIER.buildings[9].makes}  | {FRONTIER.buildings[9].opens}  | {FRONTIER.buildings[9].price}  |
-| <GameIcon name={FRONTIER.buildings[10].icon} /> {FRONTIER.buildings[10].name} | {FRONTIER.buildings[10].makes} | {FRONTIER.buildings[10].opens} | {FRONTIER.buildings[10].price} |
-| <GameIcon name={FRONTIER.buildings[11].icon} /> {FRONTIER.buildings[11].name} | {FRONTIER.buildings[11].makes} | {FRONTIER.buildings[11].opens} | {FRONTIER.buildings[11].price} |
-| <GameIcon name={FRONTIER.buildings[12].icon} /> {FRONTIER.buildings[12].name} | {FRONTIER.buildings[12].makes} | {FRONTIER.buildings[12].opens} | {FRONTIER.buildings[12].price} |
-| <GameIcon name={FRONTIER.buildings[13].icon} /> {FRONTIER.buildings[13].name} | {FRONTIER.buildings[13].makes} | {FRONTIER.buildings[13].opens} | {FRONTIER.buildings[13].price} |
-
-Each building counts each kind of nature place once.
+<PipeTable headers={["Building", "Makes", "Opens at", "First copy price"]} icons={FRONTIER.buildingIcons}>
+  {FRONTIER.buildingsTable}
+</PipeTable>
 
 Each plot holds one building, and deleting a building refunds {FRONTIER.realm.demolitionRefund} of the labor you paid
 for it. {FRONTIER.names.barracks}, {FRONTIER.names.range}s, and {FRONTIER.names.scoutsLodge}s produce troops for free;
