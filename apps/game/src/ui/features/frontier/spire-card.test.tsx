@@ -49,6 +49,9 @@ import { screen } from "@/testing/screen";
 import { PLACE_VIEW_REQUEST_EVENT } from "@/three/scenes/worldmap-place-request";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./hud/one-panel";
+import { DrawnArmyKey } from "@/testing/frontier/drawn-army-key";
+import { hudLook } from "@/three/ui/hud-look";
+import { useEnterOnTheMap } from "@/ui/features/frontier/army/army-way-down";
 import { words } from "@/ui/design-system/kit/words";
 import { deepSpireScenario } from "@/lab/game/deep-scenario";
 import { wire } from "@/testing/frontier/facts";
@@ -66,15 +69,24 @@ const spireDay = (options?: Parameters<typeof spireFixture>[0]) => {
   return day;
 };
 
+const LOOK = hudLook("frontier", false);
+
 const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111") => {
   useAccountStore.setState({ account: { address: viewer } as never });
   const enter = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
   const research = vi.fn();
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
-  const Hud = () =>
-    useSelectionCard({ realm, onResearch: research })?.sheet ?? (
-      <FrontierArmy realm={realm} onClose={() => undefined} />
+  const Hud = () => {
+    useEnterOnTheMap(
+      useUIStore((state) => state.entityActions.selectedEntityId),
+      LOOK,
     );
+    return (
+      useSelectionCard({ realm, onResearch: research })?.sheet ?? (
+        <FrontierArmy realm={realm} onClose={() => undefined} />
+      )
+    );
+  };
   const host = document.createElement("div");
   const root = createRoot(host);
   act(() =>
@@ -84,11 +96,12 @@ const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111"
         account={{ address: viewer } as never}
       >
         <DrawnSheet />
+        <DrawnArmyKey />
         <Hud />
       </GameProvider>,
     ),
   );
-  const wayDown = () => host.querySelector<HTMLElement>("[data-way-down]");
+  const wayDown = () => host.querySelector<HTMLElement>("[data-on-the-map] [data-way-down]");
   const sheet = () => host.querySelector("[data-kit-sheet]");
   /** Each depth the card lists: its name, its line (the cost, or why not) and whether Enter takes it. */
   const depths = () =>
@@ -347,7 +360,7 @@ it("keeps the way down closed until the Aspect's Deep Shadow of the day is beate
   }
 });
 
-it("offers the way down in the army's panel only while it is open", () => {
+it("offers the way down on the map only while it is open", () => {
   const { store, startsAt } = deepSpireScenario("grown");
   const { tick_config } = store.require("SliceRules", { game_id: 1 });
   const now = startsAt + Number(tick_config.armies_tick_in_seconds);

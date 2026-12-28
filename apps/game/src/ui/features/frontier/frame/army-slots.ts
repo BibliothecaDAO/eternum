@@ -22,7 +22,7 @@ import { layerName } from "@bibliothecadao/types";
 
 import { staminaBar } from "../army/army-parts";
 import { reachMark } from "../depth-art";
-import { type WayDownView, wayDownButton, wayDownLine } from "../army/army-way-down";
+import { showSpireButton } from "../army/army-way-down";
 import { cannotExplore } from "../shop/held-item-press";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
 import { art, HUD_PART, part } from "./frame-marks";
@@ -306,29 +306,20 @@ const armyStrip = (look: HudLook, { open, holdsRefill, press }: ArmyStripView): 
     ],
   });
 
-const wayDownStrip = (look: HudLook, view: WayDownView): UiBox =>
-  view.entry
-    ? kitOf(look).panel({
-        face: "strip",
-        width: STRIP.width,
-        pad: [10, 16, 16, 16],
-        attributes: HUD_PART,
-        body: [
-          column([row([wayDownLine(look, view.entry)], { justify: "center" }), wayDownButton(look, view)], { gap: 8 }),
-        ],
-      })
-    : { ...wayDownButton(look, view), key: "way-down" };
-
 interface ArmiesAtTheFootView {
   slots: readonly SlotView[];
   strip: ArmyStripView | null;
-  wayDown: WayDownView | null;
+  showSpire: (() => void) | null;
 }
 
-export const armiesAtTheFoot = (look: HudLook, { slots, strip, wayDown }: ArmiesAtTheFootView, width: number): UiBox =>
+export const armiesAtTheFoot = (
+  look: HudLook,
+  { slots, strip, showSpire }: ArmiesAtTheFootView,
+  width: number,
+): UiBox =>
   column(
     [
-      wayDown && wayDownStrip(look, wayDown),
+      showSpire && { ...showSpireButton(look, showSpire), key: "show-spire" },
       strip && armyStrip(look, strip),
       armyRow(look, slots, width - 2 * ROW.side),
     ],

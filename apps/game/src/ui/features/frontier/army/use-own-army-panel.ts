@@ -25,7 +25,7 @@ import type { UnitDetailsSubject } from "../troops/unit-details";
 import { useArmyRefill } from "./army-refill";
 import type { ArmyPanelView } from "./army-screen";
 import { useOathsView } from "./use-oaths-view";
-import { useWayDownView, wayDownButton, wayDownLine } from "./army-way-down";
+import { showSpireButton, useShowSpire } from "./army-way-down";
 
 const useOwnUnit = ({ explorerId, art, troops, troopsFact }: DockArmy): UnitDetailsSubject => {
   const { setup } = useGame();
@@ -72,7 +72,7 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
   const fill = useHeldItemOnArmy("FillRelics", explorerId, useArmyFillPress(explorerId, ethereal));
   const deletion = useArmyDelete(explorerId, close);
   const isBesideTheMap = useFrameForm() === "desktop";
-  const wayDown = useWayDownView(isBesideTheMap ? explorerId : null);
+  const showSpire = useShowSpire(isBesideTheMap ? explorerId : null);
   return {
     side: "own",
     label: army.label,
@@ -89,12 +89,7 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
       const remove = deletion.askButton(look);
       const relics = fill && heldItemButton(fill, look);
       const kept = (remove || relics) && row([remove, column([], { grow: 1 }), relics], { gap: 8, align: "center" });
-      return [
-        column(
-          [wayDown?.entry && wayDownLine(look, wayDown.entry), wayDown && row([wayDownButton(look, wayDown, 1)]), kept],
-          { gap: 12, grow: 1 },
-        ),
-      ];
+      return [column([showSpire && row([showSpireButton(look, showSpire, 1)]), kept], { gap: 12, grow: 1 })];
     },
     close,
   };

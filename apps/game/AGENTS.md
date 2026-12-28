@@ -370,57 +370,57 @@ same in a Blitz game; `--steps lab-still-map` the same on the lab's built Kingdo
 dev overlays on, as the plate lists do), `--steps lab-spire` (no live game: the lab's spire game,
 `/lab/game?scenario=spire`, the game's own route, scenes, HUD and client on a fixture held in the tab, whose player's
 signed commands are recorded in `window.__labChain` and answered as the contract applies them; the spire's army picked
-from the dock, whose panel on a desktop, or strip on a phone, must offer Enter the Veil (a spire leads one layer down)
-and say that the army cannot come back up; one press: the EnterDepth command signed for that army, and the army on its
-realm's Veil, shown there; play it at `--viewport 390x844` too), `--steps lab-layers`
-(`/lab/game?scenario=ethereal-depths`: the depth tab's menu lists each unlocked Ethereal depth while Surface is the tab
-beside it; the Hollow and Surface each at the realm's own map, then the realm from the Hollow and back),
-`--steps lab-way-down` (the same game: Surface Spire, Veil, Hollow, its centre, the Deep, and the tabs between),
-`--steps lab-layer-looks` (the same game with land explored at every depth: each layer's ground and mist at the play
-camera and four notches closer, entered through the list of views; the evidence for a layer's look),
-`--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends and its mist goes on,
-and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and `--steps lab-after-battle` (the
-same game with two of the realm's armies merged through **Send troops**, under with and without a lost Stamina level
-(the target always survives; a lost Stamina level must be confirmed once more), or with the owner's army after its fight
-standing on the camp it cleared: each army's tile, found under its token, hovered with nothing selected must open that
-army's plate, and an emptied tile none), `--steps lab-reinforce` (`/lab/game?scenario=reinforce`, the army beside home:
-the realm selected from its tile, the army right-clicked for **Reinforce** (at a phone's width a finger taps the realm
-and holds the army, through DevTools' touch input), Max and Reinforce sent; the chain's answer must move at least 404
-troops, pay one knight and 2 wheat for each, and leave at least 192 wheat at home: Max keeps the wheat its 5 reveals
-burn, and the realm's production only adds to what Max may move), `--steps lab-visit` (`/lab/game?scenario=visit`, the
-painted Kingdom's game with a neighbour's Kingdom on the Season board, built in another order: Visit from the board,
-Leave, and Visit and Leave again, each arrival failing on another realm drawn, a building laid out without its model
-attached, shown and loaded, or a HUD panel past the screen's edge; each board swept point by point, each hovered then
-tapped, a visit failing on a building's card that names another building than its hover or offers more than its close,
-an open plot's card, or any command signed, and home failing on such a card or on no open plot opening Build),
-`--steps lab-reenter` (`/lab/game?scenario=from-home`, the spire's game opened on the home page: entered by Play then
-Enter, the view changed seven times and left from the Realm by two Backs, the Map then Home, then by the HUD's way out
-(Menu, then Leave game), and entered again each time: each leave failing short of Home, on a page loaded again or with
-the game's label layer still mounted, each return on the map's labels or plates read on entry missing, and every entry,
-here and in `lab-cosmetics`, on a first screen that lifted over a Home whose land is not in the picture, or before Games
-stood, or before a picture its bar asked for was there, and on a launcher place the player had to wait for, all but the
-gate, where the match loads behind Frontier's fog until Enter, and, after a match, what a phone gave back for it, which
-is never Home, and Games only when the match held more than its limit as the mist lifted; the lab's account is known 0.6
-s after the page, as on a real server; at a phone's width the page is a small phone, Chrome on Android with 2 GB that
-links shaders one at a time, which holds no more graphics than `phone-graphics-budget.json` allows as its first screen
-lifts and in the match, Games given back over the limit for the lifted mist (the file gives a computer's card a little
-more, because it unpacks the figures' colour pictures to BC7 at twice a phone's ETC2); play it at `--viewport 390x844`
-too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a Wonder realm entered from home: leave the map, equip
-the base skin from home's Skins, enter again and see the base realm model and mark, then press Auto to clear the pin
-back to automatic selection and enter again to see the Wonder model and mark again; on the way the Shop, signed in, must
-fill the page down to the bar with its first row's prices in sight, on a phone at 360, 384 and 390 wide, and on a phone
-page of 360×590 each place is read on landing and fails on a control that is covered, or on Home, Games, Season or Skins
-showing under 80 px of its land; `build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-round-trips`
-(from Home into the lab's match and back, five times: at each return the heap after a garbage collection, the page's
-nodes and listeners, and the GPU's memory as three.js counts it, failing when the last return holds over 10 MB more heap
-or 5 MB more GPU memory than the first; the nodes also count the buttons the test tool pressed, which it keeps, so they
-are recorded and not judged), `--steps lab-low-budget` (Home as a small phone draws it at Low, then Games, Season, Skins
-and the Shop, each entered from Home, then the match's map and its Realm: each fails when its middle frame at rest draws
-more triangles or more draws than `LOW_BUDGET` allows, `scripts/client-playtest/steps/low-budget.mjs`; every landing
-plays it), `--steps lab-hud-devices` (`/lab/game?scenario=map-sites`, the map's share of the page on a device: at rest,
-the army picked, its panel, a site's card, the Menu and Chat, a computer's beside the map and once folded, a phone's,
-which covers the page, once closed, each read by hit-testing a grid 8 px apart for where the map's canvas is the first
-thing a press reaches and which HUD part takes each other point, with the share above a phone's keyboard; run it at each
+from the dock, beside which the map must offer Enter the Veil (a spire leads one layer down) and say that the army
+cannot come back up; one press: the EnterDepth command signed for that army, and the army on its realm's Veil, shown
+there; play it at `--viewport 390x844` too), `--steps lab-layers` (`/lab/game?scenario=ethereal-depths`: the depth tab's
+menu lists each unlocked Ethereal depth while Surface is the tab beside it; the Hollow and Surface each at the realm's
+own map, then the realm from the Hollow and back), `--steps lab-way-down` (the same game: Surface Spire, Veil, Hollow,
+its centre, the Deep, and the tabs between), `--steps lab-layer-looks` (the same game with land explored at every depth:
+each layer's ground and mist at the play camera and four notches closer, entered through the list of views; the evidence
+for a layer's look), `--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends
+and its mist goes on, and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and
+`--steps lab-after-battle` (the same game with two of the realm's armies merged through **Send troops**, under with and
+without a lost Stamina level (the target always survives; a lost Stamina level must be confirmed once more), or with the
+owner's army after its fight standing on the camp it cleared: each army's tile, found under its token, hovered with
+nothing selected must open that army's plate, and an emptied tile none), `--steps lab-reinforce`
+(`/lab/game?scenario=reinforce`, the army beside home: the realm selected from its tile, the army right-clicked for
+**Reinforce** (at a phone's width a finger taps the realm and holds the army, through DevTools' touch input), Max and
+Reinforce sent; the chain's answer must move at least 404 troops, pay one knight and 2 wheat for each, and leave at
+least 192 wheat at home: Max keeps the wheat its 5 reveals burn, and the realm's production only adds to what Max may
+move), `--steps lab-visit` (`/lab/game?scenario=visit`, the painted Kingdom's game with a neighbour's Kingdom on the
+Season board, built in another order: Visit from the board, Leave, and Visit and Leave again, each arrival failing on
+another realm drawn, a building laid out without its model attached, shown and loaded, or a HUD panel past the screen's
+edge; each board swept point by point, each hovered then tapped, a visit failing on a building's card that names another
+building than its hover or offers more than its close, an open plot's card, or any command signed, and home failing on
+such a card or on no open plot opening Build), `--steps lab-reenter` (`/lab/game?scenario=from-home`, the spire's game
+opened on the home page: entered by Play then Enter, the view changed seven times and left from the Realm by two Backs,
+the Map then Home, then by the HUD's way out (Menu, then Leave game), and entered again each time: each leave failing
+short of Home, on a page loaded again or with the game's label layer still mounted, each return on the map's labels or
+plates read on entry missing, and every entry, here and in `lab-cosmetics`, on a first screen that lifted over a Home
+whose land is not in the picture, or before Games stood, or before a picture its bar asked for was there, and on a
+launcher place the player had to wait for, all but the gate, where the match loads behind Frontier's fog until Enter,
+and, after a match, what a phone gave back for it, which is never Home, and Games only when the match held more than its
+limit as the mist lifted; the lab's account is known 0.6 s after the page, as on a real server; at a phone's width the
+page is a small phone, Chrome on Android with 2 GB that links shaders one at a time, which holds no more graphics than
+`phone-graphics-budget.json` allows as its first screen lifts and in the match, Games given back over the limit for the
+lifted mist (the file gives a computer's card a little more, because it unpacks the figures' colour pictures to BC7 at
+twice a phone's ETC2); play it at `--viewport 390x844` too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`,
+a Wonder realm entered from home: leave the map, equip the base skin from home's Skins, enter again and see the base
+realm model and mark, then press Auto to clear the pin back to automatic selection and enter again to see the Wonder
+model and mark again; on the way the Shop, signed in, must fill the page down to the bar with its first row's prices in
+sight, on a phone at 360, 384 and 390 wide, and on a phone page of 360×590 each place is read on landing and fails on a
+control that is covered, or on Home, Games, Season or Skins showing under 80 px of its land;
+`build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-round-trips` (from Home into the lab's match
+and back, five times: at each return the heap after a garbage collection, the page's nodes and listeners, and the GPU's
+memory as three.js counts it, failing when the last return holds over 10 MB more heap or 5 MB more GPU memory than the
+first; the nodes also count the buttons the test tool pressed, which it keeps, so they are recorded and not judged),
+`--steps lab-low-budget` (Home as a small phone draws it at Low, then Games, Season, Skins and the Shop, each entered
+from Home, then the match's map and its Realm: each fails when its middle frame at rest draws more triangles or more
+draws than `LOW_BUDGET` allows, `scripts/client-playtest/steps/low-budget.mjs`; every landing plays it),
+`--steps lab-hud-devices` (`/lab/game?scenario=map-sites`, the map's share of the page on a device: at rest, the army
+picked, its panel, a site's card, the Menu and Chat, a computer's beside the map and once folded, a phone's, which
+covers the page, once closed, each read by hit-testing a grid 8 px apart for where the map's canvas is the first thing a
+press reaches and which HUD part takes each other point, with the share above a phone's keyboard; run it at each
 device's size with `--viewport`), `--steps lab-camp-fight` (`/lab/game?scenario=camp-fight`, the owner's army beside the
 camp before its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the camp first
 panned under where its card opens, the camp's card opened from the map (a right-click, a tap) and **Attack** pressed
@@ -479,7 +479,7 @@ level up (the keep's Castle sheet, Upgrade) and build (the outermost open plot a
 browser's own Back onto the map in the same page, and in the lab, whose game opens by its link, once more to Home;
 `--steps lab-actions-merge`, two armies merged from the transfer card (pressed, then confirmed),
 `--steps lab-actions-transfer`, 500 troops sent from the same card to the other army, `--steps lab-actions-spire`, Enter
-the Veil pressed on the army's panel or strip; `--steps lab-actions-fight`, the camp beside the army attacked from its
+the Veil pressed beside the army on the map; `--steps lab-actions-fight`, the camp beside the army attacked from its
 card; `--steps lab-actions-fight-lost`, the same attack costing the army its life (`scenario=fight-lost`): nothing may
 open, and no army may stay selected; `--steps lab-actions-deploy`, a new army from the dock's Deploy (Max, then Deploy);
 `--steps lab-actions-research`, Well lore researched from Research (`scenario=research`); on `scenario=upkeep` (LORDS
@@ -710,14 +710,16 @@ or account address in those measurements and never fabricates an RPC reply or ap
 directory for each run; the handshake expires after three minutes.
 
 The discovered-Spire path is `/lab/game?scenario=discovered-spire`: select the realm's first army, then press Enter the
-Hollow on its panel, or on a phone on its strip; a tap on the Spire opens its card, which tells where the Faction lands
-in the Deep. `pnpm --dir apps/game playtest:landing lab-discovered-spire` drives that path at desktop and phone sizes,
-asserts that only the next layer is offered and checks the command, new occupancy and camera arrival.
+Hollow beside it on the map; a tap on the Spire opens its card, which tells where the Faction lands in the Deep.
+`pnpm --dir apps/game playtest:landing lab-discovered-spire` drives that path at desktop and phone sizes, asserts that
+only the next layer is offered and checks the command, new occupancy and camera arrival.
 
-An army's orders stand off the map: its panel, which a computer opens when the army is picked on the map or its shield,
-holds its way down, its Refill at any stamina (`/lab/game?scenario=refills`), its Oaths a line each, and its four
-relics, each opened by a press. On a phone its way down stands on a strip above the armies, and the panel covers the
-map. `lab-army-keys` presses Enter the Veil there, then Refill in the panel.
+An army's other orders stand off the map: its panel, which a computer opens when the army is picked on the map or its
+shield, holds Show Spire while it is away from its Spire, its Refill at any stamina (`/lab/game?scenario=refills`), its
+Oaths a line each, and its four relics, each opened by a press. On a phone Show Spire stands above the armies, and the
+panel covers the map. Beside an open Spire, Enter stands on the map by the picked army, on both screens
+(`src/three/map-plates/army-key.ts`), and nowhere else but the Spire's own card. `lab-army-keys` presses Enter the Veil
+there, then Refill in the panel.
 
 The stamina effects paths are `/lab/game?scenario=stamina-mist` and `stamina-wind`: select the realm's first army, open
 its panel, read its bar and Full in timer. `pnpm --dir apps/game playtest:landing lab-stamina-mist lab-stamina-wind`
