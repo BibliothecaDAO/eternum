@@ -1,7 +1,7 @@
 import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { BadgeOptions } from "@/three/ui/parts/badge";
-import { courtArt, courtMark, kitOf } from "@/three/ui/ui-kit";
+import { courtArt, kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -10,20 +10,8 @@ import type { DayClock } from "../hud/day-clock";
 import { art, HUD_PART, shownMark, toneColor } from "./frame-marks";
 import { FRAME_BAR_MARK } from "./frame-room";
 import { type CardCell, type RealmCardView } from "./realm-card";
-import type { StoreKind } from "../stores";
-const STOCK_MARKS = {
-  essence: courtMark("M16 1l4 10 8 4-2 9-10 7-10-7-2-9 8-4zm0 9-6 9 6 7 6-7z", "#93e5ff"),
-  labor: courtMark("M4 8l7-6 17 10-4 8-8-5-8 15-5-3 10-14z", "#ffa779"),
-  wheat: courtMark(
-    "M16 0q7 8 0 12-7-4 0-12M5 6q10 3 10 11Q6 16 5 6m22 0q-10 3-10 11Q26 16 27 6M5 15q10 3 10 10Q6 24 5 15m22 0q-10 3-10 10Q26 24 27 15M15 26h2v6h-2z",
-    "#ffd35f",
-  ),
-  fragments: courtMark("M16 0l6 9-6 22-6-22zM2 11l7 3 4 15-9-7zm28 0-7 3-4 15 9-7z", "#dcabff"),
-  troops: courtMark("M4 5l12-4 12 4-2 15-10 11L6 20zM16 5v21l7-8 1-10z"),
-  archers: courtMark("M2 25Q3 3 18 7L27 3l-2 9-2-3-14 15 4 3-11 3 2-10 3 2 13-14Q8 7 2 25M27 6q7 22-20 23Q28 24 27 6"),
-  scouts: courtMark("M3 20l5-6 2-7 8-2 3-4 1 6q10 6 6 22H9l8-12-10 7zM12 11l4 1v-3z"),
-} satisfies Record<StoreKind | "fragments", string>;
-const stockMarks = new Map<string, string>(Object.entries(STOCK_MARKS));
+import { stockMarks } from "./silhouettes";
+
 const BAR = { height: 98, plate: 86, gap: 0 } as const;
 const DAY_WIDTH = 114;
 

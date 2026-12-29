@@ -14,12 +14,13 @@ import {
 } from "@/three/ui/map-tints";
 import { kitOf } from "@/three/ui/ui-kit";
 import { stack, type UiBox, type UiElement } from "@/three/ui/ui-node";
-import { iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
+import { iconDefinition } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { markerShape, markerSide } from "@/ui/design-system/marker-owner";
 import { HEX_SIZE } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 import { HUD_PART } from "./frame-marks";
 import { type MinimapLayout, RADIUS as CENTER } from "./minimap-layout";
+import { minimapEmblem } from "./silhouettes";
 
 interface MinimapView {
   layout: MinimapLayout;
@@ -92,7 +93,7 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
       key: tile.col + "," + tile.row,
       at: [CENTER + at.x, CENTER + at.y],
       radius,
-      iconUrl: iconUrl(marker.name),
+      iconUrl: minimapEmblem(marker.name),
       emblem: { size: 22, y: -11 },
       tint: ownerTint(markerSide(marker.owner)),
       shape: markerShape(marker.owner),
