@@ -38,7 +38,7 @@ interface PicturedLineOptions extends PaneLineWords {
 }
 
 interface PaneGroupOptions {
-  end?: UiNode;
+  heading?: UiBox;
   maxHeight?: number;
 }
 
@@ -162,17 +162,14 @@ export const paneOf = (look: UiLook) => {
     return overItsFold(key, line, fold);
   };
 
-  const paneGroup = (word: string, lines: UiChildren, { end, maxHeight }: PaneGroupOptions = {}): UiBox | null => {
+  const paneGroup = (word: string, lines: UiChildren, { heading, maxHeight }: PaneGroupOptions = {}): UiBox | null => {
     const told = lines.filter((line): line is UiNode => Boolean(line));
     if (told.length === 0) return null;
     const ruled = told.flatMap((line, index) => (index === 0 ? [line] : [ruleOf(look)(), line]));
     return column(
       [
-        row([text(word, letters.head, tone.gold, { element: { tag: "h2" }, lines: 1 }), end], {
-          pad: [0, SIDE, end ? 6 : 0, SIDE],
-          align: "center",
-          justify: "between",
-        }),
+        heading ??
+          row([text(word, letters.head, tone.gold, { element: { tag: "h2" }, lines: 1 })], { pad: [0, SIDE, 0, SIDE] }),
         ...(maxHeight === undefined ? ruled : [column(ruled, { key: "lines", scroll: {} })]),
       ],
       { key: word, maxHeight, element: { tag: "section", label: word } },

@@ -215,13 +215,14 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
   const head = headline(race, titleWidth, phone);
   const headHeight = sizeWithin(head, titleWidth).height;
   const { pad } = phone ? PANE.phone : TOWERS_FRAME.desktop;
-  const banner = placeBanner(words.app.season, "season-citadel", "crown", paneWidth - pad[1] - pad[3], phone);
+  const banner = placeBanner(race.title, "season-citadel", "crown", paneWidth - pad[1] - pad[3], phone);
   const headRoom = sizeWithin(banner, paneWidth).height;
   const paneWithin = (most: number, inner?: number) => {
     const lines = seasonLines(rest, doors, {
       width: paneWidth,
       height: most - headRoom,
-      inner: inner === undefined ? undefined : inner - headRoom,
+      inner,
+      heading: banner,
       phone,
     });
     return panel({
@@ -231,7 +232,7 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
       width: paneWidth,
       maxHeight: most,
       pad,
-      body: [column([banner, ...lines], { scroll: {} })],
+      body: [column(lines, { scroll: {} })],
     });
   };
   const wholePane = (most: number) => sizeWithin({ ...paneWithin(most), maxHeight: undefined }, paneWidth).height;
