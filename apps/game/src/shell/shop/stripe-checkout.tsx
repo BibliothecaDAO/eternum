@@ -4,7 +4,8 @@ import type { StripePaymentIntent } from "@realms-world/identity";
 import { shopBanner } from "@/launcher/shop/shop-banner";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { identityClient } from "@/hooks/context/identity-session";
-import { HudActions, HudButton, HudNotice, HudWindow } from "@/ui/design-system/kit/hud-elements";
+import { paintingSources } from "@/three/constants/paintings";
+import { HudActions, HudButton, HudNotice, HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
 import {
@@ -44,6 +45,7 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel, onClose
 
   const { chainId, gameId } = game;
   const summary = purchaseSummary(order);
+  const banner = shopBanner(purchaseShowcase(order, null).art);
   const refusal = shopRefusalOf(loadFailure?.error);
 
   useEffect(() => {
@@ -100,13 +102,27 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel, onClose
   };
 
   return (
-    <HudWindow
-      banner={shopBanner(purchaseShowcase(order, null).art)}
-      onClose={phone ? onClose : undefined}
-      title={words.fragmentsPage.stripeHeading}
-      className="w-full max-w-md"
-    >
-      <form className="flex flex-col gap-3" data-stripe-checkout onSubmit={(event) => void submit(event)}>
+    <section className="ui ui-window w-full max-w-md" role="dialog" aria-label={words.fragmentsPage.stripeHeading}>
+      <header
+        className="ui-window__bar"
+        style={{
+          backgroundImage: `linear-gradient(90deg, var(--hud-surface-from), transparent), url("${paintingSources(banner.painting).src}")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      >
+        <span className="ui-window__title">
+          <small className="block text-xs uppercase">{banner.eyebrow}</small>
+          {words.fragmentsPage.stripeHeading}
+        </span>
+        <img src={banner.artUrl} alt="" className="size-16 object-contain" />
+        {phone && <HudIconButton icon="close" label={words.close} kind="quiet" onClick={onClose} />}
+      </header>
+      <form
+        className="ui-window__body flex flex-col gap-3"
+        data-stripe-checkout
+        onSubmit={(event) => void submit(event)}
+      >
         <p className="flex flex-wrap items-baseline justify-between gap-2">
           <span>{summary.label}</span>
           <b className="text-title text-kit-gold">{words.fragmentsPage.price(summary.cents)}</b>
@@ -137,7 +153,7 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel, onClose
           </HudButton>
         </HudActions>
       </form>
-    </HudWindow>
+    </section>
   );
 };
 

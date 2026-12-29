@@ -48,7 +48,10 @@ type Stage = "choosing" | "asking" | "sent" | "opened";
 const paymentBanner = (order: ShopOrder, bonus: number | null) => {
   const { art, title } = purchaseShowcase(order, bonus);
   const cost = words.fragmentsPage.price(purchaseSummary(order).cents);
-  return { ...shopBanner(art), eyebrow: words.shop.listed([title, cost]) };
+  return (heading: string) => ({
+    ...shopBanner(art),
+    eyebrow: words.shop.listed([heading === title ? words.shop.title : title, cost]),
+  });
 };
 
 const seated =
