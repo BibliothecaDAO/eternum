@@ -12,6 +12,7 @@ import {
 import type { NodeFrame } from "three/webgpu";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { isTerrainWaterBiome } from "@/three/terrain/terrain-water";
 import { worldHexToWorld } from "@/three/world-origin";
 
@@ -59,7 +60,7 @@ it.each(["desktop", "phone"] as const)("picks every shore of the %s Home islands
   const objects = new Map(names.map((name) => [name, [new Group()]] as const));
   const things = standThings(new Scene(), objects, soundPoint, islePickerFor(ground));
   const picked = new Set();
-  for (const { col, row, biome } of groundRequest(ground).cells) {
+  for (const { col, row, biome } of nonEmpty(groundRequest(ground).cells)) {
     const { x, z } = worldHexToWorld(col, row);
     if (outOfLongIsle(x, z, RACE_ISLES[size]) < 1) continue;
     const nearest = names.toSorted((a, b) => outOfIsle(x, z, isles[a]) - outOfIsle(x, z, isles[b]))[0];
