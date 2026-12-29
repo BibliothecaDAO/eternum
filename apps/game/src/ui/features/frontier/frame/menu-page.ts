@@ -1,3 +1,4 @@
+import { sharedWords } from "@bibliothecadao/types";
 import type { HudLook } from "@/three/ui/hud-look";
 import { chevronOf } from "@/three/ui/parts/chevron";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -46,6 +47,7 @@ export const menuPage = (
   const [first, ...rest] = entries;
   return frame({
     title: words.menu,
+    banner: { eyebrow: sharedWords.gameModeNames[look.mode] },
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
     maxHeight,
