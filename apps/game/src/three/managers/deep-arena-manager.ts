@@ -12,7 +12,7 @@ import {
   deepMapRadius,
   deepMapSize,
   deepGateTiles,
-  deepGateRadius,
+  deepZoneBounds,
   viewerAspects,
   type NativeFactStore,
 } from "@bibliothecadao/eternum/game-client";
@@ -126,7 +126,8 @@ export class DeepArenaManager {
     const center = this.worldAt(deepCenter(spacing));
     DEEP_FLOOR.center.value.set(center.x, center.z);
     DEEP_FLOOR.ringSpacing.value = active.rules.ring_spacing;
-    DEEP_FLOOR.ashShelf.value = deepGateRadius(active.rules, active.size) - active.rules.ring_spacing / 2;
+    const { ringRadii } = deepZoneBounds(active.rules, active.size);
+    DEEP_FLOOR.ashShelf.value = ringRadii.at(-1)! + active.rules.ring_spacing / 2;
     DEEP_FLOOR.edgeRadius.value = deepMapRadius(active.rules, active.size) + 0.5;
     DEEP_FLOOR.edgeFade.value = Math.min(EDGE_FADE, active.rules.ring_spacing * active.rules.edge_rings - 1);
     const untilNextDay = (active.today.end - now) * 1000;
