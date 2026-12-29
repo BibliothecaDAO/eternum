@@ -1,4 +1,5 @@
 import { sharedWords, type GameModeName } from "@bibliothecadao/types";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { HomeIsles } from "@/three/launcher/home-isles";
 import type { ThingName } from "@/three/launcher/things";
@@ -140,7 +141,7 @@ const islandSigns = (
 ): UiChildren => {
   const { width, height, phone } = screen;
   const sign = (thing: keyof HomeIsles, x: number, y: number) => {
-    const { word, iconUrl, news, href, press } = doors[thing];
+    const { word, iconUrl: picture, news, href, press } = doors[thing];
     const above = thing === "castle" && !phone;
     const tile = panel({
       face: "button",
@@ -160,7 +161,7 @@ const islandSigns = (
       body: [
         row(
           [
-            image(iconUrl, 20),
+            image(press ? picture : iconUrl("lock"), 20),
             text(word, TYPE.strong, press ? TONE.ink : TONE.muted, { lines: 1 }),
             news && text(news, TYPE.labelStrong, TONE.gold, { lines: 1 }),
           ],
@@ -192,15 +193,26 @@ export const homeScreen = (
 ): UiBox => {
   const under = underTheHead(facts, screen);
   const about = facts.doors?.about;
-  const corner = screen.phone && facts.player && about && placeShortcut(about, facts.follow, screen);
+  const corner =
+    screen.phone &&
+    facts.player &&
+    about &&
+    row([placeShortcut(about, facts.follow, screen)], {
+      width: screen.width - 2 * placeMeasures(true).side,
+      justify: "end",
+    });
   return stack(
     [
       ...placeShade(screen),
       ...(doors && !(screen.phone && facts.doors?.chat.isOpen) ? islandSigns(doors, screen, position, lit) : []),
       facts.liveGames?.length && !under.some(Boolean) ? gamesPennant(facts.liveGames, screen) : null,
-      corner && { ...corner, offset: [screen.width - placeMeasures(true).side - corner.width!, underHead(true).top] },
       placeHead(
-        { ways: { ...facts, signIn: null }, about: corner ? undefined : about, purse: facts.purse, under },
+        {
+          ways: { ...facts, signIn: null },
+          about: corner ? undefined : about,
+          purse: facts.purse,
+          under: [...under, corner],
+        },
         screen,
       ),
       atTheFoot(facts, screen),
