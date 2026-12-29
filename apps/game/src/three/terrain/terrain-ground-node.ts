@@ -1,3 +1,4 @@
+import { gust } from "../effects/weather-nodes";
 import { MAP_RINGS } from "./map-rings";
 import { positionWorld } from "three/tsl";
 import { terrainDetailTile, terrainWaveTile } from "./terrain-detail-tile";
@@ -73,6 +74,7 @@ const GroundSurface = struct({
   glow: "vec3",
   paved: "float",
   fromMiddle: "vec2",
+  shelter: "float",
 });
 
 export interface GroundSurfaceInput {
@@ -169,7 +171,7 @@ export const hexReach = (fromMiddle: Node<"vec2">): Node<"float"> => {
 
 function groundInCell(map: Texture | TextureNode, cell: HexCell) {
   const raw = textureLoad(map, biomeMapCoordOf(cell)).toVar();
-  return { biome: raw.r.mul(255).round(), kind: raw.g.mul(255).round(), border: raw.b };
+  return { biome: raw.r.mul(255).round(), kind: raw.g.mul(255).round(), border: raw.b, occupied: raw.a };
 }
 
 export function groundAtPoint(map: Texture | TextureNode, point: Node<"vec2">) {
@@ -278,7 +280,12 @@ export function groundSurface(input: GroundSurfaceInput) {
     }
     const roughness = mix(input.roughness, 0.35, gloss).toVar();
     if (input.sea && shore) washOver({ ...input.sea, pond, at, pixel, shore, inland, albedo, slope, glow, roughness });
-    return GroundSurface(albedo, slope.mul(input.top), roughness, glow.mul(input.top), paved, fromMiddle);
+    const shelter = input.layer
+      ? smoothstep(0.32, 0.86, fromMiddle.length())
+          .oneMinus()
+          .mul(ground.get("occupied") as Node<"float">)
+      : float(0);
+    return GroundSurface(albedo, slope.mul(input.top), roughness, glow.mul(input.top), paved, fromMiddle, shelter);
   })();
 }
 
@@ -477,7 +484,8 @@ function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuf
   const setting = (north: number, tropics: number, other = 1) =>
     realm ? cold.select(north, jungle.select(tropics, other)) : float(other);
   const grassland = biome.equal(B(BiomeType.Grassland));
-  const shape = tufts(at.mul(realm ? setting(2.1, 1.25) : grassland.select(1.7, 1)));
+  const lean = gust.mul(0.064).mul(groundNoise(at.mul(0.68)).add(0.74));
+  const shape = tufts(at.add(vec2(lean, lean.mul(-0.17))).mul(realm ? setting(2.1, 1.25) : grassland.select(1.7, 1)));
   const height = mix(
     0.6,
     shape.height,
@@ -631,6 +639,7 @@ const Ground = struct({
   kind: "float",
   other: "vec3",
   contest: "float",
+  occupied: "float",
 });
 
 const REACHED_BY_NO_NEIGHBOUR = HEX_INRADIUS - BORDER.blend - BORDER_SWAYS_AT_MOST;
@@ -660,7 +669,7 @@ export function chooseGround({ biomeMap, at, fromMiddle, drift, inland }: Ground
   return Fn(() => {
     const middle = hexCellOfMiddle(at.sub(fromMiddle));
     const cell = { col: middle.col.toVar(), row: middle.row.toVar() };
-    const { biome: ownBiome, kind: ownKind, border } = groundInCell(biomeMap, cell);
+    const { biome: ownBiome, kind: ownKind, border, occupied } = groundInCell(biomeMap, cell);
     const ownSea = ownKind.equal(G("water"));
     const first = vec3(ownSea.select(-1, HEX_INRADIUS), ownBiome, ownKind).toVar();
     const second = vec3(-1, 0, 0).toVar();
@@ -699,7 +708,7 @@ export function chooseGround({ biomeMap, at, fromMiddle, drift, inland }: Ground
     const across = gap.lessThan(0).and(second.x.greaterThanEqual(0));
     const winner = across.select(second, first).toVar();
     const other = PAINT.element(int(across.select(first.y, second.y))) as unknown as Node<"vec3">;
-    return Ground(winner.y, winner.z, other, blend);
+    return Ground(winner.y, winner.z, other, blend, occupied);
   })();
 }
 

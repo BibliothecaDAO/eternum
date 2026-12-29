@@ -46,7 +46,6 @@ export class WeatherLabRuntime {
   dispose(): void {
     this.lightning.dispose();
     this.bolts.destroy();
-    this.weather.dispose();
     this.rain.dispose();
   }
 }

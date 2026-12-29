@@ -1,3 +1,4 @@
+import { gust, weatherTime, weatherCentre } from "./weather-nodes";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { mapAnimationTime } from "./endgame/state";
 import { ringLight, LAST_RINGED_STEP, MAP_RINGS } from "../terrain/map-rings";
@@ -53,10 +54,20 @@ export function windMaterial(map: Texture, high: boolean) {
     .mul(strength);
   const tint = snow.select(vec3(0.85, 0.96, 1), leaves.select(vec3(0.88, 0.46, 0.12), vec3(0.66, 0.49, 0.28)));
   const bare = snow.select(vec3(0.73, 0.85, 0.98), vec3(0.37, 0.45, 0.48));
-  material.colorNode = mix(bare, tint, carried.mul(2).min(1));
-  material.opacityNode = body
-    .mul(high ? 0.07 : 0.11)
-    .add(carried.mul(0.82))
+  const dustSource = kind
+    .equal(groundNumber("sand"))
+    .select(1, kind.equal(groundNumber("grass")).select(0.66, leaves.select(0.09, 0)));
+  const dust = wind(at.sub(weatherCentre), weatherTime, high)
+    .stream.mul(gust)
+    .mul(dustSource)
+    .mul(high ? 0.4 : 0.52);
+  const ring = mix(bare, tint, carried.mul(2).min(1));
+  const sunlight = high ? vec3(1, 0.63, 0.24) : vec3(0.86, 0.47, 0.13);
+
+  const opacity = body.mul(high ? 0.07 : 0.11).add(carried.mul(0.82));
+  material.colorNode = mix(ring, sunlight, dust.div(opacity.add(dust).max(0.001)));
+  material.opacityNode = opacity
+    .add(dust)
     .min(0.95)
     .mul(mask)
     .mul(smoothstep(LAST_RINGED_STEP, LAST_RINGED_STEP - 1, steps));

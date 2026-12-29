@@ -115,6 +115,7 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
     setWeatherAtmosphereState: () => {},
     setAnimationsPaused: paused,
     update: () => {},
+    weatherPlace: () => undefined,
     advanceGameEnd: advance,
   };
   const render = (delta = 0.1) =>

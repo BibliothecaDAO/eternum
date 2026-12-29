@@ -12,6 +12,7 @@ const frameDrawing = (drawMap: () => void) => {
     getScene: () => new Scene(),
     setWeatherAtmosphereState: () => {},
     update: () => {},
+    weatherPlace: () => undefined,
     advanceGameEnd: () => {},
     onFrameRendered: () => shown.push("plates"),
   };

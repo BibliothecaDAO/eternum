@@ -1,4 +1,5 @@
 import { settledGraphics } from "../render-profile";
+import { gust } from "../effects/weather-nodes";
 import { WindPlanes, windMaterial } from "../effects/wind-planes";
 import { MAP_RINGS, windyCell } from "./map-rings";
 import { TerrainPreparationCancelled } from "./terrain-page-worker-client";
@@ -204,6 +205,7 @@ const PRESENT_STEP_METRIC: Record<TerrainPresentStep, TerrainPresentStepMetric> 
   "terrain:present:roads": "presentRequestsMaxMs",
 };
 
+const gustCell = (x: number, z: number, radius: number) => windyCell(x, z, radius, true);
 export class WorldmapProceduralTerrain {
   readonly object3d: Group;
   private readonly animalView = new TerrainPropView();
@@ -325,7 +327,8 @@ export class WorldmapProceduralTerrain {
     sun: DirectionalLight,
     sites?: (contacts: GroundContacts) => void,
   ): void {
-    if (this.presentedCellCount && MAP_RINGS.on.value && this.terrain.windStrength > 0) this.wind?.update(windyCell);
+    if (this.presentedCellCount && MAP_RINGS.on.value && this.terrain.windStrength > 0)
+      this.wind?.update(gust.value > 0 ? gustCell : windyCell);
     else this.wind?.hide();
     this.animalView.lookFrom(camera, sun);
     this.terrain.update(deltaSeconds, this.animalView, sun, sites);

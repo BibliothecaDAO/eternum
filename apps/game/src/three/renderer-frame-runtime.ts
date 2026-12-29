@@ -1,3 +1,4 @@
+import type { WeatherPlace } from "./managers/weather-front";
 import { advanceGameEnd } from "./effects/endgame/state";
 import type { endgameFrame } from "./effects/endgame/sequence";
 import type { Camera, Scene } from "three";
@@ -22,7 +23,7 @@ interface RendererFrameHudController {
   getCamera(): Camera;
   getScene(): Scene;
   getWeatherState(): unknown;
-  update(deltaTime: number, cycleProgress: number): void;
+  update(deltaTime: number, cycleProgress: number, place?: WeatherPlace): void;
 }
 
 type RendererWeatherState = {
@@ -50,6 +51,7 @@ interface RunRendererFrameInput {
   hudScene: RendererFrameHudController;
   now?: () => number;
   worldmapScene: RendererFrameSceneController & {
+    weatherPlace(): WeatherPlace | undefined;
     advanceGameEnd(frame: ReturnType<typeof endgameFrame>, delta: number): void;
   };
 }
@@ -90,9 +92,16 @@ export function runRendererFrame(input: RunRendererFrameInput): boolean {
 }
 
 function advanceHudAndResolveWeatherState(
-  input: Pick<RunRendererFrameInput, "cycleProgress" | "deltaTime" | "hudScene"> & { animationsPaused: boolean },
+  input: Pick<RunRendererFrameInput, "cycleProgress" | "deltaTime" | "hudScene" | "worldmapScene" | "currentScene"> & {
+    animationsPaused: boolean;
+  },
 ): RendererWeatherState {
-  if (!input.animationsPaused) input.hudScene.update(input.deltaTime, input.cycleProgress);
+  if (!input.animationsPaused)
+    input.hudScene.update(
+      input.deltaTime,
+      input.cycleProgress,
+      input.currentScene === SceneName.WorldMap ? input.worldmapScene.weatherPlace() : undefined,
+    );
   return input.hudScene.getWeatherState() as RendererWeatherState;
 }
 

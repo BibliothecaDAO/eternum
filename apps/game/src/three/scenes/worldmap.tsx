@@ -1,5 +1,8 @@
 import { setActiveTerrainBiomeMap } from "../structures/structure-ground";
 import { coverMap, mapIsClear } from "../map-veil";
+import type { WeatherPlace } from "../managers/weather-front";
+import { surfaceKindOn } from "@bibliothecadao/eternum/biome";
+import { mapDayIndexOf } from "@bibliothecadao/eternum/expeditions";
 import { deepBoardView } from "../terrain/deep-lands";
 import type { LayerClimate } from "../terrain/layer-biomes";
 import type { GroundContacts } from "../terrain/ground-contacts";
@@ -12,7 +15,7 @@ import { words, rankedText } from "@/ui/design-system/kit/words";
 import { veilIsNear, type endgameFrame } from "../effects/endgame/sequence";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { resolveExplorerTroops } from "@bibliothecadao/eternum/troop-stamina";
-import { isWithinWorldOriginReach, setWorldOrigin } from "../world-origin";
+import { worldHexToWorld, isWithinWorldOriginReach, setWorldOrigin } from "../world-origin";
 import { markShadowCastersChanged } from "../shadow-refresh-policy";
 import { forgetCameraView, publishCameraView } from "./worldmap-camera-view";
 import { followArmyCrossing } from "./worldmap-layer-follow";
@@ -4322,14 +4325,28 @@ export default class WorldmapScene extends WarpTravel {
     return LAYER_PLACES[this.currentCameraLayer] ?? "world";
   }
 
-  private syncCameraLayerState(): void {
-    this.currentCameraLayer = cameraLayer(this.expeditionGrid(), this.game.store, configManager.getActiveGameId(), {
-      ...contractHexOf(this.getCameraTargetHex()),
-      alt: activeMapLayer(),
-    });
+  weatherPlace(): WeatherPlace | undefined {
+    const rules = this.expeditionGrid();
+    const gameId = configManager.getActiveGameId();
+    const hex = { ...contractHexOf(this.getCameraTargetHex()), alt: activeMapLayer() };
+    this.currentCameraLayer = cameraLayer(rules, this.game.store, gameId, hex);
     const place = LAYER_PLACES[this.currentCameraLayer];
     this.proceduralTerrain.setLayerMist(place);
     if (place) MIST_FOCUS.value.copy(this.controls.target);
+    if (!rules || hex.alt) return;
+    const { col, row } = expeditionCenter(rules, hex);
+    const center = FELT_CENTER();
+    const at = worldHexToWorld(col - center, row - center);
+    if (place === "deep") {
+      const currentDay = dayOf(rules, getBlockTimestamp().currentBlockTimestamp);
+      if (!currentDay) return;
+      return { event: place, day: currentDay.index, col, row, ...at };
+    }
+    if (place) return { event: place, day: mapDayIndexOf(rules, row), col, row, ...at };
+    const day = surfaceClimateAt(this.game.store, gameId, hex)?.day;
+    if (!day) return;
+    const event = (["snow", "dust", "shade", "rain"] as const)[surfaceKindOn(day.number)]!;
+    return { event, day: day.number, col, row, ...at };
   }
 
   private deepZoneOf(hex: { col: number; row: number; alt: boolean }): DeepZone | undefined {
@@ -7676,7 +7693,6 @@ export default class WorldmapScene extends WarpTravel {
   update(deltaTime: number) {
     const animationContext = this.getAnimationVisibilityContext();
     this.syncWorldmapZoomSnapshot(deltaTime);
-    this.syncCameraLayerState();
     this.showDarkPassage();
     super.update(deltaTime);
     runWithFrameWorkOwner("armies:update", () =>

@@ -1,3 +1,4 @@
+import { pollen, wave, gust } from "../effects/weather-nodes";
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { queueInstanceUpdate } from "../utils/instance-update-ranges";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
@@ -518,9 +519,9 @@ function createTerrainPropMaterial(
   const rim = normalView.dot(positionViewDirection).clamp(0, 1).oneMinus().pow(3).mul(foliageWeight).mul(0.4);
   const rimmedColor = mix(foliageColor, color("#d6ee8c"), rim);
   material.colorNode = mix(rimmedColor, color("#d8e0df"), snowMask.mul(0.78).clamp(0, 1));
-  material.emissiveNode = attribute<"vec3">(TERRAIN_PROP_GLOW_ATTRIBUTE, "vec3")
-    .mul(plant.w.clamp(0, 1))
-    .mul(GLOW_INTENSITY);
+  const baseGlow = attribute<"vec3">(TERRAIN_PROP_GLOW_ATTRIBUTE, "vec3").mul(plant.w.clamp(0, 1)).mul(GLOW_INTENSITY);
+  const cap = smoothstep(-0.28, 0.6, normalGeometry.y).mul(plant.x.clamp(0.12, 1));
+  material.emissiveNode = baseGlow.add(vec3(1, 0.52, 0.08).mul(wave().front).mul(pollen).mul(cap).mul(0.86));
   if (picture) {
     material.opacityNode = texture(picture).a;
     material.alphaTest = 0.5;
@@ -536,7 +537,13 @@ function createTerrainPropMaterial(
   const mainSway = phase.sin().mul(amplitude);
   const detailSway = phase.mul(1.73).add(plant.x.mul(2.4)).sin().mul(amplitude).mul(0.35);
   const displacement = plant.x.mul(ecology.x).mul(windStrength);
-  material.positionNode = positionLocal.add(vec3(mainSway.mul(displacement), 0, detailSway.mul(displacement)));
+  material.positionNode = positionLocal.add(
+    vec3(
+      mainSway.mul(displacement).sub(plant.x.mul(gust).mul(windStrength).mul(0.18)),
+      0,
+      detailSway.mul(displacement),
+    ),
+  );
   return material;
 }
 

@@ -1,3 +1,4 @@
+import type { WeatherPlace } from "../managers/weather-front";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { AmbienceManager } from "@/three/managers/ambience-manager";
 import { WeatherManager, type WeatherState } from "@/three/managers/weather-manager";
@@ -181,17 +182,13 @@ export default class HUDScene {
     return this.camera;
   }
 
-  getWeatherManager(): WeatherManager {
-    return this.weatherManager;
-  }
-
   getWeatherState(): WeatherState {
     return this.weatherManager.getState();
   }
 
-  update(deltaTime: number, cycleProgress?: number) {
+  update(deltaTime: number, cycleProgress?: number, place?: WeatherPlace) {
     // Update weather system (handles rain, wind, transitions)
-    this.weatherManager.update(deltaTime);
+    this.weatherManager.update(Date.now() / 1000, place);
 
     // Track cycle progress for ambience
     if (cycleProgress !== undefined) {
@@ -201,7 +198,7 @@ export default class HUDScene {
 
     // Get current weather state
     const weatherState = this.weatherManager.getState();
-    const currentWeatherType = this.weatherManager.getCurrentWeather();
+    const currentWeatherType = weatherState.type;
 
     // Drive time-of-day and weather layer scheduling in a single pass.
     this.ambienceManager.update(
@@ -225,11 +222,6 @@ export default class HUDScene {
 
   public destroy(): void {
     useUIStore.getState().setDebugCycleProgressOverride(null);
-
-    // Clean up weather manager
-    if (this.weatherManager) {
-      this.weatherManager.dispose();
-    }
 
     // Clean up ambience manager
     if (this.ambienceManager) {

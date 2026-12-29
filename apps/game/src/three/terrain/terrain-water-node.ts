@@ -1,3 +1,4 @@
+import { gust, shade } from "../effects/weather-nodes";
 import type Node from "three/src/nodes/core/Node.js";
 import {
   color,
@@ -236,7 +237,9 @@ export const unevenBed = (bumps: Node<"float">, depth: Node<"float">): Node<"flo
   depth.mul(bumps.abs().mul(1.4).add(1)).toVar();
 
 export function waterOver({ at, time, under, depth, bed, foam, air, pixel, swell, pond }: WaterOver) {
-  const slope = seaSlope({ at, depth, time, pixel, swell }).toVar();
+  const slope = seaSlope({ at, depth, time, pixel, swell })
+    .mul(gust.add(shade.mul(0.7)).mul(1.2).add(1))
+    .toVar();
   const normalView = transformNormalToView(vec3(slope.x.negate(), 1, slope.y.negate()).normalize()).normalize();
 
   const tint = (zone: keyof typeof OCEAN) =>
