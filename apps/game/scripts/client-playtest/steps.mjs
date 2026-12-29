@@ -148,7 +148,6 @@ import {
   LAB_SPIRE_STEPS,
   PICKED_ARMY,
   PLAYABLE_WAIT_MS,
-  PLOT_CANDIDATES,
   SCENE_WAIT_MS,
   SHEET_NAME,
   sheetStandsRight,
@@ -173,7 +172,6 @@ import {
   onADesktop,
   openPlace,
   openTheArmyPanel,
-  openTheBuildSheet,
   openThePlaceMenu,
   pickArmy,
   plateSteps,
@@ -514,31 +512,23 @@ export const STEP_SETS = {
         name: "realm-build-sheet",
         watchMs: 1_500,
         play: async ({ browser, extraScreenshot }) => {
-          const { tapped } = await openTheBuildSheet(browser, [
-            [0, -70],
-            [0, -110],
-            [-85, -55],
-            [85, -55],
-            ...PLOT_CANDIDATES,
-            [85, 55],
-            [-85, 55],
-            [0, 110],
-          ]);
-          const sheet = tapped.at(-1)?.sheet;
+          const build = wordAt("build");
+          await pressOnceDrawn(browser, "button", build, SHEET_WAIT_MS);
           const placed = await readUntil(
             () => ({
-              inRightRail: !onADesktop() || browser.read(sheetStandsRight("Build")),
+              sheet: browser.read(SHEET_NAME),
+              inRightRail: !onADesktop() || browser.read(sheetStandsRight(build)),
               realmPanelShown: browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`),
             }),
-            (shown) => shown.inRightRail && !shown.realmPanelShown,
+            (shown) => shown.sheet === build && shown.inRightRail && !shown.realmPanelShown,
             SHEET_WAIT_MS,
           );
-          return { sheet, tapped, ...placed, shot: extraScreenshot("realm-build") };
+          return { ...placed, shot: extraScreenshot("realm-build") };
         },
         verify: ({ played }) =>
-          played.sheet === "Build" && played.inRightRail && !played.realmPanelShown
+          played.sheet === wordAt("build") && played.inRightRail && !played.realmPanelShown
             ? completed(played)
-            : failed("Pressing an empty plot must open Build alone, in the right rail on a desktop", played),
+            : failed("Pressing the open plot's sign must open Build alone, in the right rail on a desktop", played),
       },
       {
         name: "deploy-sheet",
