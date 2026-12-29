@@ -12,7 +12,7 @@ import { STARKNET_WALLETS, WALLET_TO_GET } from "@/ui/modules/identity/starknet-
 import { walletProofForAccount } from "@/ui/modules/identity/wallet-proof";
 
 import { failureText } from "./failure-text";
-import { smallWindow } from "./small-window";
+import { windowBanner, smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
 const WALLET_ICON = 34;
@@ -40,6 +40,7 @@ const WalletChoices = ({ onProof, onClose }: StarknetWalletWindowProps) => {
   const opening = wallet.pending !== null && !wallet.signing;
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("dawn-gate", "backpack", words.profile.walletTab),
       title: words.wallet.chooseWallet,
       close: onClose,
       body: () => [

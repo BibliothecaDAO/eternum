@@ -11,7 +11,7 @@ import { deviceLines } from "./device-lines";
 import { linkLines } from "./link-lines";
 import { profileForm, type ProfileForm } from "./profile-window";
 import { shortcutLines } from "./shortcut-lines";
-import { smallWindow, type SmallWindow } from "./small-window";
+import { windowBanner, smallWindow, type SmallWindow } from "./small-window";
 import type { AccountDeletion } from "./use-account-deletion";
 import type { DevicesView, DeviceView } from "./use-devices";
 import type { SignInMethod } from "./use-sign-in-methods";
@@ -54,7 +54,7 @@ interface SettingsSheet {
 export const settingsSheet = (view: SettingsSheet): SmallWindow =>
   smallWindow({
     title: words.profile.settings,
-    banner: { eyebrow: words.footer.realms, painting: "frontier-mist", artUrl: iconUrl("settings", 256) },
+    banner: windowBanner("frontier-mist", "settings"),
     close: view.close,
     computerWidth: COMPUTER_WIDTH,
     actions: view.leaveGame && [button(words.settings.leaveGame, view.leaveGame, { kind: "secondary" })],

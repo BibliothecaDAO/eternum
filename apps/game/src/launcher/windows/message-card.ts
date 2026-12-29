@@ -18,17 +18,18 @@ export interface Message extends Pick<MessageCardOptions, "title" | "focus" | "l
 export const MessageCard = ({ name, painting, medal, action, dismiss = words.notNow, close, ...said }: Message) => {
   useSmallWindow({
     close,
-    dialog: ({ seated, ...page }) =>
+    dialog: (page) =>
       messageCard(
         {
           ...said,
+          eyebrow: words.footer.realms,
           pictureUrl: paintingFile(painting),
           signUrl: iconUrl(medal, 128),
           action: action ?? { label: words.ok, press: close },
-          closing: seated === "open" ? undefined : { label: dismiss, iconUrl: iconUrl("close"), close },
+          closing: { label: dismiss, iconUrl: iconUrl("close"), close },
           attributes: { "data-message": name },
         },
-        { ...page, seated: seated !== undefined },
+        page,
       ),
   });
   return null;

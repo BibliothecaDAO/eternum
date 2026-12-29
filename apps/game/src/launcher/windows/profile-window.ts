@@ -16,7 +16,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { nameRefusal } from "@/ui/modules/identity/identity-failures";
 
 import { failureText } from "./failure-text";
-import { smallWindow } from "./small-window";
+import { windowBanner, smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
 const PORTRAITS_ACROSS = 6;
@@ -70,7 +70,15 @@ export const ProfileWindow = ({
   onClose: () => void;
 }) => {
   const form = useProfileForm(user, firstPortrait, onSaved);
-  useSmallWindow(smallWindow({ title, close: onClose, gap: 16, body: (width) => profileForm(form, width) }));
+  useSmallWindow(
+    smallWindow({
+      banner: windowBanner("dawn-gate", "person"),
+      title,
+      close: onClose,
+      gap: 16,
+      body: (width) => profileForm(form, width),
+    }),
+  );
   return null;
 };
 

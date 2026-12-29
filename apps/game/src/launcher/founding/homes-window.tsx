@@ -5,7 +5,7 @@ import { icon, listRow, read, tabs, typingField } from "@/three/ui/ui-kit";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { smallWindow } from "../windows/small-window";
+import { windowBanner, smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 import type { HeldHome } from "./held-homes";
 
@@ -43,6 +43,7 @@ export const HomesWindow = ({ homes, chosen, onPick, onClose }: HomesWindowProps
   const found = homes.filter((home) => (aspect === 0 || aspectOf(home) === aspect) && matches(home, asked));
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("season-citadel", "realm"),
       title: words.homeStep.yourRealmsCount(homes.length),
       close: onClose,
       body: (_width, _height, phone) => [

@@ -13,7 +13,7 @@ import { callOf } from "@/ui/modules/identity/wallet-send";
 import { lazyComponent } from "@/utils/lazy-component";
 
 import { PasskeyWindow, walletUnread } from "./passkey-window";
-import { smallWindow } from "./small-window";
+import { windowBanner, smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
 const said = words.wallet.backup;
@@ -47,7 +47,14 @@ export const WalletBackupWindow = ({ privyAppId, offered = false, onClose }: Bac
 };
 
 const LineWindow = ({ body, onClose }: { body: UiChildren; onClose: () => void }) => {
-  useSmallWindow(smallWindow({ title: said.title, close: onClose, body: () => body }));
+  useSmallWindow(
+    smallWindow({
+      banner: windowBanner("dawn-gate", "lock", words.profile.walletTab),
+      title: said.title,
+      close: onClose,
+      body: () => body,
+    }),
+  );
   return null;
 };
 
