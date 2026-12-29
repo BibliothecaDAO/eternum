@@ -793,6 +793,7 @@ it.each(["primary", "secondary", "danger"] as const)(
                     column([
                       standing("list", 1200),
                       row([kit.button(words.cancel, vi.fn(), { inline: true })]),
+                      row([standing("fact", 40), kit.button(words.build, vi.fn())]),
                       row([kit.button(words.move, press, { kind })]),
                     ]),
                   ],
@@ -810,8 +811,9 @@ it.each(["primary", "secondary", "danger"] as const)(
     const drawn = drawPart(phoneLook, frameScreen(phoneLook, view, 360, 591));
     try {
       const sheet = drawn.surface.querySelector<HTMLElement>("[data-kit-sheet]")!;
-      const [choice, button] = Array.from(sheet.querySelectorAll("button"));
+      const [choice, remedy, button] = Array.from(sheet.querySelectorAll("button"));
       expect(stoodAt(choice!).top).toBeGreaterThan(stoodAt(sheet).foot);
+      expect(stoodAt(remedy!).top).toBeGreaterThan(stoodAt(sheet).foot);
       if (!button) throw new Error("Missing fixed action");
       const box = stoodAt(button);
       const bounds = stoodAt(sheet);

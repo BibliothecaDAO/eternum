@@ -1,7 +1,6 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { heightWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -52,35 +51,26 @@ export interface ResearchView {
 
 const FEW_LEVELS = 5;
 const SMALL_ICON = 16;
-const GAP = 10;
-const LEAST_TREE = 120;
 const TROOP_ICON = 22;
 const TROOP_GAP = 4;
 
-export const researchScreen = (view: ResearchView, space: FrameSpace): UiBox => {
-  const { look, width, height } = space;
-  if (!view.nodes)
-    return researchFrame(view, space, [text(words.researchTree.onItsWay, look.type.body, look.tone.muted)]);
+export const researchScreen = (view: ResearchView, { look, width, height }: FrameSpace): UiBox => {
   const [, right, , left] = look.window.bodyPad;
-  const inner = width - left - right;
-  const choice = choiceOf(view, view.nodes, look);
-  const taken = heightWithin(researchFrame(view, space, [column([])]), width) + heightWithin(choice, inner) + GAP;
-  const tree = column([treeOf(view, view.nodes, inner, look)], {
-    key: "research-tree",
-    scroll: { maxHeight: Math.max(LEAST_TREE, height - taken) },
-    element: { tag: "div", attributes: { "data-research-tree": "" } },
-  });
-  return researchFrame(view, space, [column([tree, choice], { gap: GAP })]);
-};
-
-const researchFrame = (view: ResearchView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox => {
+  const { nodes } = view;
+  const body = nodes
+    ? column([treeOf(view, nodes, width - left - right, look)], {
+        key: "research-tree",
+        element: { tag: "div", attributes: { "data-research-tree": "" } },
+      })
+    : text(words.researchTree.onItsWay, look.type.body, look.tone.muted);
   return kitOf(look).frame({
     title: words.research,
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
-    body,
+    body: [body],
+    note: nodes ? choiceOf(view, nodes, look) : undefined,
   });
 };
 
