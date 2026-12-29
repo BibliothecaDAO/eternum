@@ -11,9 +11,9 @@ import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status-model";
 
-import { placeBanner, placeMeasures, type PlaceRoom } from "../place-frame";
+import { placeMeasures, type PlaceRoom } from "../place-frame";
 import { launcherChatTop } from "../windows/chat-frame";
-import { linesAtRest, seasonLines } from "./season-lines";
+import { linesAtRest, seasonBanner, seasonLines } from "./season-lines";
 import type { SeasonEnd, SeasonRace } from "./season-screen";
 import { namesSpread, towersApart, TOWERS_FRAME, towersLayout, towersSides } from "./towers-frame";
 
@@ -215,7 +215,7 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
   const head = headline(race, titleWidth, phone);
   const headHeight = sizeWithin(head, titleWidth).height;
   const { pad } = phone ? PANE.phone : TOWERS_FRAME.desktop;
-  const banner = placeBanner(race.title, "season-citadel", "crown", paneWidth - pad[1] - pad[3], phone);
+  const banner = seasonBanner(race.title, paneWidth - pad[1] - pad[3], phone);
   const headRoom = sizeWithin(banner, paneWidth).height;
   const paneWithin = (most: number, inner?: number) => {
     const lines = seasonLines(rest, doors, {

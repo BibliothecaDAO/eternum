@@ -302,6 +302,15 @@ const wardrobe = (
           { width: inside, justify: "between", align: "center" },
         ),
       ];
+  const contents = [
+    placeBanner(words.launcherHome.skins, "stormy", "realm", inside, screen.phone, facts.ways.player?.name),
+    ...choices,
+    action.kind === "account"
+      ? accountNotice(action.prompt, links.open, inside)
+      : nameLine(view, facts, links, inside, screen),
+    strip(view, inside, screen),
+  ];
+  const most = room.foot - room.top - placeMeasures(screen.phone).leastInSight - OVER_PANEL;
   const whole = panel({
     face: "pane",
     section: true,
@@ -309,15 +318,8 @@ const wardrobe = (
     attributes: { "data-skins": view.shown.id },
     width,
     pad: layout.pad,
-    gap: layout.gap,
-    body: [
-      placeBanner(words.launcherHome.skins, "stormy", "realm", inside, screen.phone, facts.ways.player?.name),
-      ...choices,
-      action.kind === "account"
-        ? accountNotice(action.prompt, links.open, inside)
-        : nameLine(view, facts, links, inside, screen),
-      strip(view, inside, screen),
-    ],
+    maxHeight: most,
+    body: [column(contents, { gap: layout.gap, scroll: {} })],
   });
   const top = room.foot - heightWithin(whole, width);
   links.keepClear(screen.height - top + OVER_PANEL);
