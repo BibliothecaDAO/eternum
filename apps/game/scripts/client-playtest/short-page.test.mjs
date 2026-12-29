@@ -32,6 +32,7 @@ const launcher = ({ dead = [], shown = {}, breaksAt = null, flightMs = FLIGHT_MS
   const page = { size: { ...PHONE }, path: "/", inWindow: false, landsAt: 0 };
   const click = (link) => {
     const href = LEADS_TO[/aria-label\$?="(?:, )?([^"]+)"/.exec(link)[1]];
+    if (page.path === "/" && Date.now() < page.landsAt) throw new Error("Home is still in flight");
     if (dead.includes(href)) return;
     if (href === "close") page.inWindow = false;
     else if (href === "/chat") page.inWindow = true;
@@ -45,6 +46,7 @@ const launcher = ({ dead = [], shown = {}, breaksAt = null, flightMs = FLIGHT_MS
     },
     read(script) {
       if (script.includes("location.pathname")) return page.path;
+      if (script.includes("data-landed")) return page.path === "/" && Date.now() >= page.landsAt;
       if (script.endsWith("!== null)")) return true;
       const place = PLACE_BEHIND[page.path];
       if (place === breaksAt) throw new Error("the page broke");

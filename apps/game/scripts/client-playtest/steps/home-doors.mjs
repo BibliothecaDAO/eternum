@@ -14,9 +14,11 @@ const isShown = (browser, link) =>
   browser.read(`JSON.stringify(document.querySelector(${JSON.stringify(link)}) !== null)`);
 
 export const goHome = async (browser) => {
-  if (browser.read("JSON.stringify(location.pathname)") === "/") return;
-  if (isShown(browser, HOME_LINK)) browser.run(["click", HOME_LINK]);
-  else browser.run(["back"]);
+  if (browser.read("JSON.stringify(location.pathname)") !== "/") {
+    if (isShown(browser, HOME_LINK)) browser.run(["click", HOME_LINK]);
+    else browser.run(["back"]);
+  }
+  await readUntil(() => isShown(browser, 'html[data-landed="home"]'), Boolean, LINK_WAIT_MS);
 };
 
 export const openFromHome = async (browser, door) => {
