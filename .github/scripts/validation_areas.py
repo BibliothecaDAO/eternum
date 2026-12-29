@@ -50,6 +50,7 @@ AREAS = {
         "contracts/l3/world-native/scripts/generate-site-previews.mjs",
         "contracts/l3/world-native/scripts/site-previews.test.mjs",
         "contracts/l3/world-native/src/expeditions.cairo",
+        "contracts/l3/world-native/src/pets.cairo",
         "contracts/l3/world-native/src/progression.cairo",
         "contracts/l3/world-native/src/taxonomy.cairo",
         "contracts/l3/world-native/src/resources.cairo",

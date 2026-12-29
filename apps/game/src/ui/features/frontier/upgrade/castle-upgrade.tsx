@@ -64,10 +64,10 @@ export const CastleUpgrade = ({
       collectionCount(store.get("PetsFreed", { game_id: realm.game_id, entity_id: realm.entity_id })?.kinds ?? 0n),
   );
   if (!levelUp) return null;
-  if (inside && count) return <PetVisit realm={realm} from="castle" leave={() => open(false)} />;
+  if (ordersAllowed && inside && count) return <PetVisit realm={realm} from="castle" leave={() => open(false)} />;
   return (
     <CastleView
-      clearing={count ? { count, open: () => open(true) } : undefined}
+      clearing={ordersAllowed && count ? { count, open: () => open(true) } : undefined}
       now={castleSide(setup.store, realm, levelUp.currentLevel)}
       laborRate={formatRate(castleLabor(setup.store, realm))}
       lore={ordersAllowed && tree ? tree.nodes.filter(({ branch }) => branch === "castle") : []}
