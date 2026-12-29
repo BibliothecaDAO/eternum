@@ -1,14 +1,10 @@
 {
-  "ember": "#f49158",
-  "abyss": "#08071c",
-  "marble": "#ae8065",
-  "road": "#897080",
-  "fissure": "#ddab6e",
-  "gold": "#ffc8a1",
-  "ivory": "#ffe8b7",
-  "amethyst": "#875278",
-  "crystal": "#9e73dc",
-  "rubble": "#466a73",
-  "sapphire": "#586898",
-  "rose": "#47667a"
+ "gold":"#ffc8a1",
+ "ivory":"#ffe8b7",
+ "hearth":"#dfaf85",
+ "worn":"#81645c",
+ "smooth":"#705959",
+ "rough":"#5f5055",
+ "weathered":"#51474f",
+ "rubble":"#443f48"
 }

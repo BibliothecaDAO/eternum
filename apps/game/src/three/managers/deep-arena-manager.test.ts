@@ -78,10 +78,10 @@ describe("the Deep arena", () => {
     expect(DEEP_FLOOR.edgeRadius.value).toBe(24.5);
     const center = deepCenter(spacing);
     const tint = (east: number) => groundTint(DEEP_DEPTH, { ...center, col: center.col + east }, 1);
-    expect(tint(0)).toEqual(colorOf(DEEP_PALETTE.marble));
-    expect(tint(3)).toEqual(colorOf(DEEP_PALETTE.abyss));
+    expect(tint(0)).toEqual(colorOf(DEEP_PALETTE.worn));
+    expect(tint(3)).toEqual(colorOf(DEEP_PALETTE.worn));
     expect(tint(geometry.ring_spacing)).toEqual(colorOf(DEEP_PALETTE.gold));
-    expect(tint(geometry.ring_spacing * 3)).toEqual(colorOf(DEEP_PALETTE.rubble));
+    expect(tint(geometry.ring_spacing * 3)).toEqual(colorOf(DEEP_PALETTE.rough));
     days.push({ ...dayOne, day: 1n, size: 3, points: [2, 0, 3, 1] });
     onChange([{ model: "DeepDay" }]);
     expect(arena.visible).toBe(true);
