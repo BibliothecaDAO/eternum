@@ -153,8 +153,8 @@ function waitingGoods({ gateDoor, bridges }: WalkableVillage, life: VillageLife,
     );
   }
   if (life.cart) {
-    const x = gateDoor.x + VILLAGE_GATE_ROAD.halfWidth + 0.15;
-    const z = gateDoor.z + 0.5;
+    const x = gateDoor.x + VILLAGE_GATE_ROAD.halfWidth / 2;
+    const z = gateDoor.z + 3 * VILLAGE_GATE_ROAD.halfWidth;
     addSupplyCart(parts, x, surface.sampleHeight(x, z), z, Math.PI);
   }
   for (const plot of life.plots) {
