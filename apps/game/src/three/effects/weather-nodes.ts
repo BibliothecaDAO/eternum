@@ -23,8 +23,8 @@ export function wave() {
   const safe = smoothstep(limit - 2, limit - 0.5, reach).oneMinus();
   const course = passage.mul(16);
   const drift = at.sub(vec2(course, course.mul(0.33)));
-  const front = smoothstep(3, 10, drift.x.add(at.y.add(7).mul(0.42)).abs())
-    .oneMinus()
-    .mul(safe);
+  const across = drift.x.add(at.y.add(7).mul(0.42));
+  const nearest = across.div(12).add(0.5).fract().sub(0.5).mul(12);
+  const front = smoothstep(3, 10, nearest.abs()).oneMinus();
   return { at, drift, front, safe };
 }
