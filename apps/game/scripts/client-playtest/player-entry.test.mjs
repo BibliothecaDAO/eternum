@@ -206,13 +206,13 @@ describe("the optional wallet invitation", () => {
     const browser = atWallet(ENTER);
     const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
     expect(entry).toEqual({ step: "enter", t: 7, entry: SAID });
-    expect(browser.press).toHaveBeenCalledExactlyOnceWith("Escape");
+    expect(browser.press.mock.calls).toEqual([["Escape"]]);
   });
 
   it("dismisses a wallet invitation without a close button and reports it", async () => {
     const browser = atWallet();
     expect(await continueWithoutWallet(browser, { sleep: vi.fn() })).toBe(true);
-    expect(browser.press).toHaveBeenCalledExactlyOnceWith("Escape");
+    expect(browser.press.mock.calls).toEqual([["Escape"]]);
     expect(await continueWithoutWallet(browser, { sleep: vi.fn() })).toBe(false);
   });
 
