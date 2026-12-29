@@ -97,7 +97,7 @@ it("ranks the Aspects in rows on a phone, a tie sharing its place", () => {
 it("names no leader when the race is level", () => {
   const { surface } = draw(raceOf({ cards: CARDS.map((card) => ({ ...card, height: 100 })) }));
   expect(surface.textContent).toContain(words.seasonBoard.phoneTitle);
-  for (const { aspectId } of CARDS)
+  for (const { aspectId } of nonEmpty(CARDS))
     expect(surface.textContent).not.toContain(words.seasonBoard.leads(aspectName(aspectId)));
 });
 
