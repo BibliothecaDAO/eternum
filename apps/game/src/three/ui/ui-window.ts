@@ -87,6 +87,8 @@ function keepActionsOutsideScroll(body: UiChildren, actions: UiChildren | undefi
   const fixed: UiNode[] = [];
   const middle = (node: UiNode): UiNode | null => {
     if (node.kind !== "box") return node;
+    const role = node.element?.attributes?.role;
+    if (role === "alert" || role === "status") return node;
     if (node.action || (node.axis === "row" && node.children.some(isAction))) {
       fixed.push(node);
       return null;
