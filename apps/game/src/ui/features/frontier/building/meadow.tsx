@@ -33,10 +33,10 @@ type PaddockProps = PetVisitProps & { from: Exclude<PetVisitProps["from"], strin
 function Paddock({ realm, from: { plot, fill, strength, housing }, leave, open }: PaddockProps) {
   const exit = useLatest(leave);
   useSheetCloses(leave);
-  const tiles = useNativeSelection(["Building"], (store) => {
+  const plots = useNativeSelection(["Building"], (store) => {
     const board = readRealmBoard(store, realm);
     const joined = joinedTo(readPlaceRules(store, realm.game_id), board, plot);
-    return joined.map(localHexPosition);
+    return joined.map(({ col, row }) => ({ col, row }));
   });
   const { waiting, count } = useNativeSelection(["Pet", "PetsFreed"], (store) => {
     const freed = store.get("PetsFreed", { game_id: realm.game_id, entity_id: realm.entity_id })?.kinds ?? 0n;
@@ -46,6 +46,7 @@ function Paddock({ realm, from: { plot, fill, strength, housing }, leave, open }
     return visitRealm({
       leave: () => exit.current(),
       start(_, surface) {
+        const tiles = plots.map(localHexPosition);
         return {
           view(camera) {
             const mobile = camera.aspect < 1;
@@ -72,7 +73,7 @@ function Paddock({ realm, from: { plot, fill, strength, housing }, leave, open }
         };
       },
     });
-  }, [tiles, exit]);
+  }, [plots, exit]);
   useFramePart("visit", {
     build: ({ width, height, look }) => {
       const { button, panel } = kitOf(look),
