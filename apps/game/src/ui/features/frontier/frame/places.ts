@@ -20,6 +20,11 @@ const MARKS = {
   research: courtMark(
     "M2 5Q9 2 15 7V29Q9 24 2 26ZM30 5Q23 2 17 7V29Q23 24 30 26ZM5 9V11L12 13V11ZM5 15V17L12 19V17ZM20 11V13L27 11V9ZM20 17V19L27 17V15Z",
   ),
+  feed: bannerIconUrl("chronicles"),
+  achievements: bannerIconUrl("star"),
+  guide: bannerIconUrl("guide"),
+  leave: bannerIconUrl("exit"),
+  settings: bannerIconUrl("settings"),
   depth: placePicture("veil"),
 } satisfies Record<PlaceView["key"] | "realm" | "surface" | "depth", string>;
 
@@ -172,11 +177,39 @@ export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
     { element: NAVIGATION },
   );
 
-export const placeDoors = (look: HudLook, places: readonly PlaceView[]): UiBox =>
-  column(
-    places.map((place) => destination(look, tool(place), 84)),
-    { element: NAVIGATION },
+export const placeDoors = (look: HudLook, places: readonly PlaceView[]): UiBox => {
+  const kit = kitOf(look);
+  const doors = places.map(({ key, label, spoken, press, href, current, count, expanded }) =>
+    kit.panel({
+      key,
+      face: "bare",
+      label: spoken,
+      href,
+      press,
+      voice: "tab",
+      attributes: {
+        "data-place-key": key,
+        ...(current && { "aria-current": "page" }),
+        ...(expanded !== undefined && { "aria-expanded": String(expanded) }),
+        ...(href && { target: "_blank", rel: "noopener noreferrer" }),
+      },
+      body: [
+        row(
+          [
+            image(MARKS[key], 28),
+            text(label, kit.outlined(look.type.strong), current ? look.tone.gold : look.tone.ink, {
+              lines: 1,
+              shrink: true,
+            }),
+            count && kit.badge({ word: count.value, label: count.label }),
+          ],
+          { height: 44, align: "center", gap: 8 },
+        ),
+      ],
+    }),
   );
+  return column(doors, { width: 190, element: NAVIGATION });
+};
 
 export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: number, close: () => void): UiBox => {
   const current = layers.find((layer) => layer.selected);

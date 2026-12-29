@@ -28,7 +28,6 @@ import { useBoonsToday } from "../day/boon-face";
 import { useDockArmies } from "../hud/dock-armies";
 import type { HudSurface } from "../hud/frontier-nav";
 import { useStoreReadings } from "../hud/frontier-strip";
-import type { HudNavForm } from "../hud/hud-places";
 import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
@@ -47,7 +46,6 @@ import { useArmiesBeforeBlow, useArmySlots, useRolledStamina } from "./use-army-
 import { dayStand } from "./day-stand";
 import { useDayView } from "./use-day-view";
 import { useFrame, useFrameForm, useFrameLook } from "./use-frame";
-import { useMenuView } from "./use-menu-view";
 import { usePlaceViews } from "./use-place-views";
 import { useQuestView } from "./use-quest-view";
 import { useRolledStores } from "./use-store-figures";
@@ -76,8 +74,6 @@ interface FrontierFrameProps {
 }
 
 const usePlayerRoll = (): FigureRoll => useState(() => new FigureRoll(wantsLessMotion))[0];
-
-const navFormOf = (form: FrameView["form"]): HudNavForm => (form === "sideways" ? "phone" : form);
 
 const isPicked = (explorerId: number): boolean => useUIStore.getState().entityActions.selectedEntityId === explorerId;
 
@@ -180,7 +176,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     realmIcon: realm ? homeIcon(realm.painting ?? realm.kind, realm.level) : "realm",
     lines: own && isMapView ? placeLines(armies) : undefined,
   });
-  const places = usePlaceViews({
+  const { places, menu } = usePlaceViews({
+    achievements: glory !== null,
     desktop,
     surface,
     openSurface,
@@ -191,18 +188,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     newSteps,
     remind,
   });
-  const menu = useMenuView({
-    buttons: places,
-    form: navFormOf(form),
-    openSurface,
-    feedUnread,
-    researchReady: own ? researchReady : undefined,
-    shop: own !== null,
-    achievements: glory !== null,
-    newSteps,
-    remind,
-  });
-
   const pickedArmy = armies.find(({ explorerId }) => explorerId === selectedId) ?? null;
   const isCardOpen = useIsSheetOpen() && surface !== "army";
   const ownPickedId = own && !isCardOpen && pickedArmy ? pickedArmy.explorerId : null;
@@ -259,7 +244,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                     room,
                   )
               : null,
-          menu: surface === "menu" ? ({ width, room }) => menu(look, width, room) : null,
+          menu: !desktop && surface === "menu" ? ({ width, room }) => menu(look, width, room) : null,
         },
         layers: switchViews.layers && {
           middle: switchViews.layers.middle,

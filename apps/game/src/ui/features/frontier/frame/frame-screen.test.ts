@@ -102,6 +102,7 @@ const armyRow = (look: typeof phoneLook, slots: Parameters<typeof armiesAtTheFoo
 const HEAD_HALF = 0.17;
 
 it.each([
+  [1024, 600],
   [1024, 768],
   [1280, 720],
   [1440, 900],
@@ -131,7 +132,7 @@ it.each([
   [1920, 1080],
 ])("places desktop shortcuts down the left above the minimap at %ix%i", (width, height) => {
   const scale = hudScaleFor(width, height);
-  const keys = ["research", "season", "shop", "menu"] as const;
+  const keys = ["research", "season", "feed", "achievements", "shop", "settings", "guide", "leave"] as const;
   const places = () =>
     placeDoors(
       look,

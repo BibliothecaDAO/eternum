@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -46,14 +47,15 @@ const placesFor = (desktop: boolean, openSurface: (key: string | null) => void):
       surface: null,
       researchReady: false,
       shop: true,
+      achievements: true,
       feedUnread: 12,
       chatUnread: 3,
       newSteps: 0,
       remind: false,
-    });
+    }).places;
     return null;
   };
-  renderToStaticMarkup(createElement(Read));
+  renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(Read)));
   return views;
 };
 
@@ -78,21 +80,23 @@ it.each([360, 390, 430])("opens Realm, Surface, Chat and Menu in order across %i
   expect(drawn.surface.querySelector(`[aria-label="${words.unreadChatMessages(3)}"]`)?.textContent).toBe("3");
 });
 
-it("keeps all four computer shortcuts in one column with their own actions and counts", () => {
+it("keeps all computer shortcuts in one column with their own actions and counts", () => {
   const look = hudLook("frontier", false);
   const pressed: (string | null)[] = [];
   const doors = placeDoors(
     look,
     placesFor(true, (key) => pressed.push(key)),
   );
-  expect(sizeWithin(doors, 340)).toEqual({ width: 84, height: 256 });
+  expect(sizeWithin(doors, 340)).toEqual({ width: 190, height: 352 });
   expect(sizeWithin(placePlate(look, switcher), 220)).toEqual({ width: 200, height: 64 });
   const drawn = drawPart(look, doors);
   clear = drawn.clear;
   const buttons = [...drawn.surface.querySelectorAll("button")];
-  buttons.forEach((button) => button.click());
-  expect(pressed).toEqual(["research", "season", "shop", "menu"]);
-  expect(drawn.surface.querySelector(`[role="img"][aria-label="${words.unreadUpdates(12)}"]`)?.textContent).toBe("12");
+  buttons.filter((button) => button.dataset.placeKey !== "leave").forEach((button) => button.click());
+  expect(pressed).toEqual(["research", "season", "feed", "achievements", "shop", "settings"]);
+  expect(drawn.surface.querySelector(`[role="img"][aria-label="${words.unreadFeedEvents(12)}"]`)?.textContent).toBe(
+    "12",
+  );
 });
 
 it("lights the place a computer's player is in, and opens the other", () => {

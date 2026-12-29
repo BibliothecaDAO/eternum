@@ -13,8 +13,6 @@ export interface MenuTile {
   press: () => void;
 }
 
-export const MENU_LIST_WIDTH = 300;
-
 export const menuPage = (
   {
     tiles,
@@ -28,7 +26,7 @@ export const menuPage = (
     close: () => void;
   },
   look: HudLook,
-  { width, height, desktop }: { width: number; height: number; desktop: boolean },
+  { width, height }: { width: number; height: number },
 ): UiBox => {
   const { frame, ruled, panel, badge, turnSign } = kitOf(look);
   const entries = tiles.map(({ label, icon, press, badge: news }) =>
@@ -65,7 +63,7 @@ export const menuPage = (
     closing: { label: words.close, close },
     width,
     maxHeight: height,
-    layer: { modal: false, close, closesOutside: desktop },
+    layer: { modal: false, close, closesOutside: false },
     body: [first, ...ruled(rest)],
     actions: [
       row(
