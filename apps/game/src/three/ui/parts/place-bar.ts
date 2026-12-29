@@ -25,8 +25,8 @@ interface PlaceMiddle {
 interface PlaceBarOptions {
   label: string;
   middle: PlaceMiddle;
-  before: readonly [PlaceDoor, PlaceDoor];
-  after: readonly [PlaceDoor, PlaceDoor];
+  before: readonly PlaceDoor[];
+  after: readonly PlaceDoor[];
   open: (href: string) => void;
 }
 
@@ -100,9 +100,9 @@ export const placeBarOf = (look: UiLook) => {
     const across = tile.width;
     const top = (tile.height - rail) / 2;
     const side = (width - across) / 2;
-    const doorWidth = side / before.length;
     const doorsFrom = (doors: readonly PlaceDoor[], start: number) =>
       doors.map((each, index) => {
+        const doorWidth = side / doors.length;
         const left = start + index * doorWidth;
         const cut = left === 0 ? "left" : left + doorWidth === width ? "right" : undefined;
         return doorOn(each, measures, { at: [left, top], width: doorWidth, cut }, open);
@@ -110,7 +110,7 @@ export const placeBarOf = (look: UiLook) => {
     const marksOf = (doors: readonly PlaceDoor[], start: number) =>
       doors.map(({ word, count, news }, index) => {
         const said = count ? String(count) : news && NEWS_SIGN;
-        const right = start + (index + 1) * doorWidth;
+        const right = start + (index + 1) * (side / doors.length);
         const stands = right === width ? "alone" : "joined";
         return said && { ...cornerBadge({ word: said, isNews: !count }, { right, top, stands }), key: `mark-${word}` };
       });

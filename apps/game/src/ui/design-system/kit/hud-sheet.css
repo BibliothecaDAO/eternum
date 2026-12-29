@@ -1207,6 +1207,10 @@ span.ui-row__choose {
     max-height: none;
   }
 }
+#privy-modal-content input.login-method-button[type="text"]:placeholder-shown {
+  padding-right: theme(spacing.4);
+}
+
 @media (min-width: 1024px) and (orientation: landscape), (min-width: 1440px) {
   #privy-dialog-backdrop {
     backdrop-filter: none;

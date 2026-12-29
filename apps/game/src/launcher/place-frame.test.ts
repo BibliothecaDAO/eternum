@@ -26,6 +26,15 @@ it.each(SCREENS)("leads home from the middle of the bar of every place, at $widt
     placeOnBar({ ways: WAYS, purse: null, chosen: WAYS.doors.shop.href, body: () => [] }, screen),
   );
   const links = nonEmpty([...surface.querySelectorAll<HTMLElement>('[role="navigation"] a')]);
+  expect(links.map((link) => link.getAttribute("href"))).not.toContain(WAYS.doors.about.href);
+  if (!screen.phone) {
+    const corners = [WAYS.inbox, WAYS.settings, WAYS.doors.about].map(({ href }) =>
+      stoodAt(surface.querySelector<HTMLElement>(`a[href="${href}"]`)!),
+    );
+    expect(corners[0]!.right).toBeLessThanOrEqual(corners[1]!.left);
+    expect(corners[1]!.right).toBeLessThanOrEqual(corners[2]!.left);
+    expect(corners[2]!.foot).toBeLessThan(100);
+  }
   const home = links.find(({ textContent }) => textContent === words.launcherVictory.home)!;
   WAYS.follow.mockClear();
   home.click();
@@ -73,7 +82,7 @@ it.each([
     placeOnBar({ ways: { ...WAYS, doors }, purse: null, ...stands, body: () => [] }, screen),
   );
   const links = nonEmpty([...surface.querySelectorAll<HTMLElement>("a")]);
-  const lit = links.filter((link) => link.getAttribute("aria-current") === "page");
+  const lit = links.filter((link) => link.matches('[aria-current="page"],[aria-expanded="true"]'));
   expect(lit.map((link) => link.getAttribute("href"))).toEqual([doors[opened].href]);
   expect(links.map((link) => link.getAttribute("href"))).toContain("chosen" in stands ? stands.chosen : PROFILE_PATH);
   clear();

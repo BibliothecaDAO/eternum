@@ -5,6 +5,7 @@ import { column, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { placeHead, type PlaceDoors } from "../place-frame";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 
 export interface VictoryFacts {
@@ -26,7 +27,7 @@ const pointsPlate = ({ value, caption }: VictoryFacts["figures"][number]): UiBox
   return { ...plate, width: Math.max(FIGURE.least, sizeWithin(plate, Infinity).width + 2 * FIGURE.side) };
 };
 
-export const victoryScreen = (facts: VictoryFacts, screen: PlaceScreen): UiBox => {
+export const victoryScreen = (facts: VictoryFacts, ways: PlaceDoors, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { title, line, figures, failure, playAgain, home, results, share } = facts;
   const edge = EDGE[phone ? "phone" : "desktop"];
@@ -61,6 +62,7 @@ export const victoryScreen = (facts: VictoryFacts, screen: PlaceScreen): UiBox =
     [
       shade(width, 260, "top", 0.5),
       stack([shade(width, 240, "foot", 0.65)], { width, height, align: "end", silent: true }),
+      !phone && placeHead({ ways, purse: null }, screen),
       stack([head], { width, pad: [phone ? 48 : 40, edge, 0, edge], justify: "center" }),
       stack([foot], {
         width,

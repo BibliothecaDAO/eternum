@@ -170,7 +170,6 @@ export const homeScreen = (
       placeHead(
         {
           ways: { ...facts, signIn: null },
-          about: screen.phone ? undefined : facts.doors?.about,
           purse: facts.purse,
           under: underTheHead(facts, screen),
         },

@@ -13,6 +13,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { useSeasonVictory } from "../season/use-season-victory";
 import { GAMES_PATH } from "../places-route";
 import { shareResults } from "../share-results";
+import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { onPodium, useBlitzStandings } from "./blitz-standings";
 import { StandingsWindow } from "./standings-window";
@@ -28,7 +29,8 @@ const shareResult = (game: DirectoryGame, { place, points }: BlitzPlace): void =
 };
 
 const Drawn = ({ facts }: { facts: VictoryFacts }) => {
-  usePlaceView(useCallback((screen: PlaceScreen) => victoryScreen(facts, screen), [facts]));
+  const ways = usePlaceDoors();
+  usePlaceView(useCallback((screen: PlaceScreen) => victoryScreen(facts, ways, screen), [facts, ways]));
   return null;
 };
 
