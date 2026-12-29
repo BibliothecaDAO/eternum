@@ -489,7 +489,7 @@ it.each([
   pointed.dispose();
 });
 
-it.each([true, false])("keeps a two-line title clear of the top rim (phone %s)", (phone) => {
+it.each([true, false])("keeps a long title whole and clear of the top rim (phone %s)", (phone) => {
   const kit = kitOf(hudLook("frontier", phone));
   const node = kit.frame({
     banner: BANNER,
@@ -506,6 +506,7 @@ it.each([true, false])("keeps a two-line title clear of the top rim (phone %s)",
   const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
   const title = every(placed).find((each) => each.node.element?.tag === "h2")!;
   const lineHeight = title.node.kind === "text" ? title.node.style.line : 0;
+  expect(title.lines.join(" ")).toBe("Hyperstructure Archive of the North");
   expect(title.height).toBeGreaterThanOrEqual(lineHeight * 2);
   expect(title.y).toBeGreaterThanOrEqual(APP_LOOK.skin.window.rim + 10);
 });
