@@ -142,6 +142,7 @@ interface PlaceHead {
   inHall?: boolean;
   isSpending?: boolean;
   under?: UiChildren;
+  about?: PlaceDoor;
 }
 
 export const placeShortcut = (
@@ -151,7 +152,7 @@ export const placeShortcut = (
 ): UiBox => placeBar({ corner: { ...door, press: () => follow(door.href) } }, { width, phone });
 
 const headEnds = (
-  { ways, purse, inHall = false, isSpending = false }: PlaceHead,
+  { ways, purse, about, inHall = false, isSpending = false }: PlaceHead,
   { width, phone }: PlaceScreen,
 ): { player: UiBox; atRight: UiBox } => {
   const { side } = placeMeasures(phone);
@@ -161,7 +162,7 @@ const headEnds = (
   const held =
     purse && purseStrip([!phone && heldLords(purse, phone), heldFragments(purse, ways.follow, phone)], phone);
   const corner = (door: PlaceDoor) => placeShortcut(door, ways.follow, { width, phone });
-  const atRight = row([held, isInboxShown && corner(ways.inbox), corner(ways.settings)], {
+  const atRight = row([held, about && corner(about), isInboxShown && corner(ways.inbox), corner(ways.settings)], {
     gap: BESIDE_GEAR,
     align: "center",
   });

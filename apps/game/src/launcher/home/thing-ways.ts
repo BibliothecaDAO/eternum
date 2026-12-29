@@ -7,23 +7,25 @@ import type { HomeFacts } from "./home-screen";
 
 interface ThingDoor extends Pick<PlaceDoor, "word" | "iconUrl" | "news"> {
   href?: string;
-  press: () => void;
+  press?: () => void;
 }
 
 type ThingDoors = Record<keyof HomeIsles | "army", ThingDoor>;
 
-export const thingDoorsOf = ({ doors, play, follow }: HomeFacts): ThingDoors | null => {
+export const thingDoorsOf = ({ doors, play, follow, signIn }: HomeFacts): ThingDoors | null => {
   if (!doors) return null;
   const { skins, shop, season } = doors;
-  const leadingTo = (door: PlaceDoor): ThingDoor => ({ ...door, press: () => follow(door.href) });
+  const leadingTo = ({ word, iconUrl, href, news }: PlaceDoor): ThingDoor =>
+    signIn ? { word, iconUrl } : { word, iconUrl, href, news, press: () => follow(href) };
   return {
     castle: leadingTo(skins),
     army: leadingTo({ ...skins, href: ARMY_SKINS_PATH }),
-    spire: { word: words.launcherHome.gates, iconUrl: placePicture("veil"), press: play.press },
+    spire: { word: words.launcherHome.gates, iconUrl: placePicture("veil"), press: signIn ? undefined : play.press },
     shop: leadingTo(shop),
     season: leadingTo(season),
   };
 };
 
 export const thingWaysOf = (doors: ThingDoors | null) =>
-  doors && Object.fromEntries(Object.entries(doors).map(([thing, { press }]) => [thing, press]));
+  doors &&
+  Object.fromEntries(Object.entries(doors).flatMap(([thing, { press }]) => (press ? [[thing, press] as const] : [])));

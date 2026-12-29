@@ -29,3 +29,8 @@ it("leads the castle and the soldiers to their own side of Skins, each other pla
 it("leads nowhere before Home's doors are known", () => {
   expect(thingWaysOf(thingDoorsOf({ doors: null } as HomeFacts))).toBeNull();
 });
+
+it("offers no island or soldier route to a signed-out visitor", () => {
+  const things = thingDoorsOf({ doors, signIn: vi.fn(), play: { press: vi.fn() } } as unknown as HomeFacts);
+  expect(thingWaysOf(things)).toEqual({});
+});
