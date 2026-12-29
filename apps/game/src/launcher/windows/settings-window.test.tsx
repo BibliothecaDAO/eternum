@@ -20,6 +20,7 @@ import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
 import { settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
+import { stoodAt } from "@/testing/stood-at";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -54,6 +55,13 @@ afterEach(async () => {
   player.leave();
   onClose.mockClear();
   balanceAt.mockReset();
+});
+
+it("keeps the island visible to the left of desktop Settings", async () => {
+  visitor();
+  page = await openWindowInTestPage(<SettingsWindow onClose={onClose} />, "/", 1440);
+  expect(page.title()).toBe(words.profile.settings);
+  expect(stoodAt(page.dialog()!).left).toBeGreaterThan(1440 / 2);
 });
 
 it("offers a visitor sign-in, and nothing of an account", async () => {
