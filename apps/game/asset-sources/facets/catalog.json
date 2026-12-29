@@ -1950,7 +1950,7 @@
         "sha256": "c2a318b5a6c327fd0f62a30c46089d21aa9c05dd28af946d972c8b08256cc246",
         "model": "gate:4",
         "inputs": {
-          "apps/game/src/three/structures/deep-gate-kit.ts": "39015b91769a3cc3534f13132f024b7fe1bbc98484ec58b60d83f5cc978ca078"
+          "apps/game/src/three/structures/deep-gate-kit.ts": "b1e4cbdfa723f5630768ee731b3d6e0df087c298fb8a6aef44b1e0cad3d30bdb"
         }
       }
     },
