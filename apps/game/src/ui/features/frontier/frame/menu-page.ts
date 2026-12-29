@@ -1,6 +1,5 @@
 import { sharedWords } from "@bibliothecadao/types";
 import type { HudLook } from "@/three/ui/hud-look";
-import { chevronOf } from "@/three/ui/parts/chevron";
 import { kitOf } from "@/three/ui/ui-kit";
 import { image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -22,8 +21,7 @@ export const menuPage = (
   maxHeight: number,
   desktop: boolean,
 ): UiBox => {
-  const { frame, ruled, panel, badge } = kitOf(look);
-  const next = chevronOf(look);
+  const { frame, ruled, panel, badge, turnSign } = kitOf(look);
   const entries = tiles.map(({ label, open, badge: news }) => {
     const external = "href" in open;
     return panel({
@@ -37,7 +35,7 @@ export const menuPage = (
           [
             text(label, look.type.strong, look.tone.gold, { shrink: true, lines: 1 }),
             news && badge({ word: news.count, label: news.label }),
-            external ? image(iconUrl("external-link"), 18) : next("right"),
+            external ? image(iconUrl("external-link"), 18) : turnSign("right", look.tone.gold),
           ],
           { height: 44, gap: 6, align: "center", justify: "center" },
         ),
