@@ -3,6 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { sizeWithin } from "@/three/ui/ui-layout";
+import { InGame } from "@/testing/in-game";
+import { installLabGame } from "@/testing/frontier/fixture-game";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
@@ -55,7 +57,13 @@ const placesFor = (desktop: boolean, openSurface: (key: string | null) => void):
     }).places;
     return null;
   };
-  renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(Read)));
+  renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      {},
+      createElement(InGame, { store: installLabGame("frontier", false), children: createElement(Read) }),
+    ),
+  );
   return views;
 };
 
@@ -118,10 +126,10 @@ it.each([
     "a phone's bar",
     (look: HudLook, places: PlaceView[]) => footBar(look, { places, switcher }, { width: 390, upright: true }),
   ],
-  ["menu", "a computer's doors", placeDoors],
+  ["feed", "a computer's doors", placeDoors],
 ])("shows the playtest that %s is lit in %s", (lit, _, build) => {
   const look = hudLook("frontier", lit === "chat");
-  const places = placesFor(lit === "menu", () => undefined).map((place) => ({ ...place, current: place.key === lit }));
+  const places = placesFor(lit === "feed", () => undefined).map((place) => ({ ...place, current: place.key === lit }));
   const drawn = drawPart(look, build(look, places));
   clear = drawn.clear;
   const read = [...drawn.surface.querySelectorAll(LIT_BUTTONS)].map((button) => button.getAttribute("data-place-key"));

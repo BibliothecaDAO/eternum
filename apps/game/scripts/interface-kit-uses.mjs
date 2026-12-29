@@ -4,6 +4,10 @@ const KIT_MODULE = /(^|\/)three\/ui\/ui-kit$|^\.\.?\/ui\/ui-kit$/;
 const NO_SCREEN = /\.test\.tsx?$|^apps\/game\/src\/(three\/ui|lab|testing|shell\/lab|ui\/features\/debug)\//;
 
 export const SINGLE_USES = {
+  menu: {
+    comparedWith: "list",
+    reason: "Chat suggestions keep focus in the composer while an active option follows the arrow keys",
+  },
   hexagon: { comparedWith: "panel", reason: "The minimap's ground is hexagons; a panel has four corners" },
   mapMark: { comparedWith: "mark", reason: "The minimap's marks scale with the map; a mark has fixed sizes" },
   messageCard: {

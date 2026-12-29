@@ -33,7 +33,6 @@ import { type CardStore, isCardStore, useStoreCard } from "../production/frontie
 import { STORE_KINDS, type StoreKind } from "../stores";
 import { armiesAtTheFoot } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
-import type { FrameView } from "./frame-screen";
 import { footBar, layerMenu, placeDoors, placePlate } from "./places";
 import { realmCardView } from "./realm-card-view";
 import { realmCard, realmCardInside } from "./realm-card";
