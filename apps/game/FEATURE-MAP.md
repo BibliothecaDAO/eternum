@@ -324,10 +324,10 @@ Back link, back arrow or row chevron.
   (`/play`). Before a season the gold button says **Pre-register**, then the season name once registered. Both lead to
   `/next-season`. After a season it can open **Results**. An invited visitor can go straight to sign-in.
 - Press an island sign or its landmark to open **Season**, **Skins** or **Shop**. The castle opens castle skins and the
-  soldiers open army skins. A new pack marks the Shop sign. Press the Fragments balance to open the Fragments shelf
-  (`/shop#fragments`). The player's name opens the Great Hall. **Inbox** and **Settings** sit at the top right.
-  **About** follows them in every desktop place and sits at the bottom left of Home on a phone. Home actions wait for
-  the camera to land.
+  soldiers open army skins. Turn a phone sideways to see the signs along the outer shores. A new pack marks the Shop
+  sign. Press the Fragments balance to open the Fragments shelf (`/shop#fragments`). The player's name opens the Great
+  Hall. **Inbox** and **Settings** sit at the top right. **About** follows them in every desktop place and sits at the
+  bottom left of Home on a phone. Home actions wait for the camera to land.
 - **Chat** stands beside Play on a phone and opens from the lower right on desktop. Inside a place, the bottom bar
   offers direct links around **Home**. Press the active destination again or press Escape to return Home.
 - **Play** flies into the Spire's orb and out at Games; leaving Games flies out of the orb again.

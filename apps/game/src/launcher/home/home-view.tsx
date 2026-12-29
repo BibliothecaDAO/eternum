@@ -29,7 +29,7 @@ export const HomeView = () => {
       if (!place?.things) return null;
       const page = placeScreen();
       const anchor = place.things.signAt(thing, place.stand(page), wholeScreenOf(screen));
-      return anchor ? [anchor[0], anchor[1] - (screen.headInset ?? 0)] : null;
+      return anchor ? [anchor[0], anchor[1] - (screen.headInset ?? 0), anchor[2]] : null;
     },
     [place],
   );

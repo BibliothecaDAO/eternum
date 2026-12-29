@@ -55,7 +55,7 @@ import { type Pose, setCameraToPose } from "./camera-pose";
 import { sceneLightOf } from "@/three/scene-light";
 import { lightFromTheFront } from "./front-light";
 import { type Growth, growthFile, type Land, landFile, pageOf, unpackGrowth, unpackLand } from "./ground-file";
-import { groundRequest, GROUNDS, islePickerFor } from "./grounds";
+import { groundRequest, GROUNDS, islandsFor } from "./grounds";
 import { joinStill } from "./join-still";
 import type { Fronted, LandSet, LandStop, Piece } from "./land-set";
 import { blendMoods, type Mood, MoodSky, sunWay } from "./mood-sky";
@@ -504,12 +504,12 @@ async function buildLand(
     }
     whatStands = scene.children.filter((object) => !(object instanceof Light) && object !== terrain.object3d);
     if (named.size > 0 || set.stops) {
-      const isleAt = islePickerFor(set.ground);
+      const islands = islandsFor(set.ground);
       things = standThings(
         scene,
         named,
         () => playLauncherSound("ui.point"),
-        (x, z) => (stoodAt === OUTSIDE && isleAt ? isleAt(x, z) : null),
+        islands && { isles: islands.isles, isleAt: (x, z) => (stoodAt === OUTSIDE ? islands.isleAt(x, z) : null) },
       );
     }
   } catch (error) {

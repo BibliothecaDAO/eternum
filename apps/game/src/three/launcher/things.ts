@@ -43,10 +43,12 @@ import type { PlaceScreen } from "./place";
 
 export type ThingName = keyof HomeIsles | "army" | HallThing | `tower-${AspectId}`;
 
+export type SignAnchor = readonly [x: number, y: number, edge?: "above" | "left" | "right"];
+
 export interface Things {
   put(name: ThingName, objects: readonly Object3D[], boxes?: readonly Box3[]): void;
   at(x: number, y: number, pose: Pose, screen: PlaceScreen): ThingName | null;
-  signAt(name: keyof HomeIsles, pose: Pose, screen: PlaceScreen): readonly [x: number, y: number] | null;
+  signAt(name: keyof HomeIsles, pose: Pose, screen: PlaceScreen): SignAnchor | null;
   light(name: ThingName | null): void;
   point(name: ThingName | null): void;
   stood(): void;
@@ -198,7 +200,7 @@ export function standThings(
   scene: Scene,
   objects: ReadonlyMap<ThingName, readonly Object3D[]>,
   soundPoint: () => void,
-  isleAt?: (x: number, z: number) => keyof HomeIsles | null,
+  islands?: { isles: HomeIsles; isleAt(x: number, z: number): keyof HomeIsles | null },
 ): Things {
   let things = thingsIn(objects);
   const objectsOf = (standing: readonly StandingThing[]) => standing.flatMap((thing) => thing.objects);
@@ -272,23 +274,29 @@ export function standThings(
         );
       const front = reached.toSorted((one, other) => one.away - other.away)[0];
       if (front) return front.name;
-      if (!isleAt || !ray.ray.intersectPlane(GROUND, spot)) return null;
-      const isle = isleAt(spot.x, spot.z);
+      if (!islands || !ray.ray.intersectPlane(GROUND, spot)) return null;
+      const isle = islands.isleAt(spot.x, spot.z);
       return things.some((thing) => thing.name === isle && isShown(thing)) ? isle : null;
     },
     signAt(name, pose, screen) {
       const thing = things.find((each) => each.name === name && isShown(each));
       if (!thing) return null;
       lookFrom(pose, screen);
-      if (name === "castle" && !screen.phone) {
+      let edge: SignAnchor[2];
+      if (!islands || (name === "castle" && islands.isles === HOME_ISLES.desktop)) {
         const { min, max } = thing.boxes.reduce((sum, box) => sum.union(box), new Box3());
         spot.set((min.x + max.x) / 2, max.y, min.z);
+        edge = "above";
       } else {
-        const [x, z, radius] = HOME_ISLES[screen.phone ? "phone" : "desktop"][name];
-        spot.set(x, TERRAIN_GROUND_HEIGHT, z + radius);
+        const [x, z, radius] = islands.isles[name];
+        if (screen.width > screen.height && islands.isles === HOME_ISLES.phone) {
+          const left = name === "spire" || name === "shop";
+          edge = left ? "left" : "right";
+          spot.set(x + (left ? -radius : radius), TERRAIN_GROUND_HEIGHT, z);
+        } else spot.set(x, TERRAIN_GROUND_HEIGHT, z + radius);
       }
       const { x, y } = spot.project(eye);
-      return [((x + 1) / 2) * screen.width, ((1 - y) / 2) * screen.height];
+      return [((x + 1) / 2) * screen.width, ((1 - y) / 2) * screen.height, edge];
     },
     light,
     point(name) {
