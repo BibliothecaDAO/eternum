@@ -2,7 +2,8 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { sharedWords } from "@bibliothecadao/types";
+import { SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
+import { formatDollars, sharedWords } from "@bibliothecadao/types";
 
 import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
@@ -12,7 +13,8 @@ import { PAGE_AT_REST, settle, waitFor, GAME_PLAYABLE } from "./proof-wait.mjs";
 import { holdSize, PROOF_SIZES, shootPage } from "./proof-sizes.mjs";
 import { runProof } from "./prove-run.mjs";
 import { shopButton } from "./shop-button.mjs";
-import { wordAt } from "./words-table.mjs";
+import { CHOOSE_WALLET, enabledNamed, walletRow } from "./client-playtest/wallet-sheet.mjs";
+import { wordAt, wordTemplateAt } from "./words-table.mjs";
 
 const SCENARIOS = ["spire", "hud-crowded", "hud-deploy"];
 const KEYBOARD_SCENARIO = "hud-deploy";
@@ -97,8 +99,17 @@ const windowNamed = (name) =>
 const present = (selector) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
 const CLOSE_WINDOW = inWindow(wordAt("close"));
 const ABOUT_REALMS = wordAt("settings.aboutRealms");
-const isUnfolded = (name) =>
-  `[...document.querySelectorAll('[role="dialog"] button[aria-expanded="true"]')].some((fold) => fold.textContent.includes(${JSON.stringify(name)}))`;
+const aboutFold = (expanded) => enabledNamed(`[role="dialog"] button[aria-expanded="${expanded}"]`, ABOUT_REALMS);
+const toggleAbout = (expanded) => ({
+  act: `(() => {
+    const fold = ${aboutFold(!expanded)};
+    fold?.click();
+    return Boolean(fold);
+  })()`,
+  shows: `Boolean(${aboutFold(expanded)})`,
+});
+const PAY_WELCOME = wordTemplateAt("fragmentsPage.pay", [formatDollars(SHOP_PACKS.Welcome.cents)]);
+const ETHEREUM = walletRow("ethereum");
 const QUEST_CHIP = "[data-daily-quest-chip]";
 const QUEST_CARD = { name: "quest-card", act: press(QUEST_CHIP), or: [OPEN_TODAY, press(QUEST_CHIP)] };
 
@@ -175,8 +186,8 @@ const MATCH_WINDOWS = [
     or: [OPEN_MENU, inMenu(SETTINGS)],
     shows: windowNamed(SETTINGS),
   },
-  { name: "about", act: inWindow(ABOUT_REALMS), shows: isUnfolded(ABOUT_REALMS) },
-  { name: "about-folded", act: inWindow(ABOUT_REALMS), shows: `!(${isUnfolded(ABOUT_REALMS)})` },
+  { name: "about", ...toggleAbout(true) },
+  { name: "about-folded", ...toggleAbout(false) },
   {
     name: "graphics-changed",
     act: press('[role="dialog"] [role="tab"][aria-selected="false"]'),
@@ -216,8 +227,19 @@ const FLOWS = {
     { name: "fragments", act: tab(sharedWords.fragments.other) },
     { name: "items", act: tab(wordAt("shop.tabs.items")) },
     { name: "packs", act: tab(wordAt("shop.tabs.packs")) },
-    { name: "checkout", act: press(shopButton(wordAt("shop.packs.Welcome"))) },
-    { name: "another-wallet", act: press('[data-pay-wallet="ethereum"]') },
+    {
+      name: "checkout",
+      act: press(shopButton(wordAt("shop.packs.Welcome"))),
+      shows: pressable('[role="dialog"] button', PAY_WELCOME),
+      whole: true,
+    },
+    { name: "wallets", act: inWindow(PAY_WELCOME), shows: present(ETHEREUM), whole: true },
+    {
+      name: "another-wallet",
+      act: press(ETHEREUM),
+      shows: pressable('[role="dialog"] button', CHOOSE_WALLET),
+      whole: true,
+    },
   ],
   bag: [
     ...OPEN_SHOP,
