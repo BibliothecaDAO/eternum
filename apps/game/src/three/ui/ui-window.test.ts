@@ -76,6 +76,7 @@ it("takes the page behind out of reach while a window stands, and gives the focu
   opener.focus();
   openWindow("Oath");
   expect(opener.closest("[inert]")).not.toBeNull();
+  expect(dialog("Oath")!.parentElement!.closest("[data-kit-modal]")).not.toBeNull();
   expect(document.activeElement).toBe(dialog("Oath"));
   close("Oath");
   expect(opener.closest("[inert]")).toBeNull();

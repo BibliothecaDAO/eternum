@@ -6,6 +6,7 @@ import {
   isTouchPointer,
   toTouchPointerSample,
   type TouchGesture,
+  type TouchPointerSample,
 } from "@/three/utils/touch-gesture-recognizer";
 import * as THREE from "three";
 import { SceneName } from "../types";
@@ -41,6 +42,37 @@ export class InputManager {
   private readonly touchPointerHandler = (event: PointerEvent) => this.handleTouchPointerEvent(event);
   private latestTouchEvent: PointerEvent | null = null;
   private lastPointerWasTouch = false;
+  private hudFinger: { layer: Element | null; down: TouchPointerSample } | null = null;
+  private readonly onHudPointer = (event: PointerEvent) => {
+    if (!isTouchPointer(event) || this.sceneManager.getCurrentScene() !== this.sceneName) return;
+    if (event.type === "lostpointercapture") return;
+    if (event.type === "pointerdown" && event.isPrimary) this.hudFinger = null;
+    if (this.hudFinger?.down.pointerId === event.pointerId) {
+      if (event.type === "pointermove") {
+        this.hudFinger.down.x = event.clientX;
+        this.hudFinger.down.y = event.clientY;
+      } else {
+        this.hudFinger = null;
+      }
+      return;
+    }
+    if (event.target === this.surface) return;
+    if (this.capturedTouches.has(event.pointerId)) return this.handleTouchPointerEvent(event);
+    if (event.type !== "pointerdown" || !(event.target instanceof Element)) return;
+    const layer = event.target.closest("[data-game-layer]") ?? event.target;
+    const overWindow = event.target.closest(
+      '[data-kit-frame], [data-kit-sheet], [data-kit-modal], [role="dialog"], [role="alertdialog"], dialog[open]',
+    );
+    if (this.hudFinger || this.capturedTouches.size) {
+      if (overWindow || this.hudFinger?.layer === null) this.resetTouchTracking();
+      else this.handleTouchPointerEvent(event);
+    } else {
+      this.hudFinger = { layer: overWindow ? null : layer, down: toTouchPointerSample(event)! };
+    }
+  };
+  private readonly preventPinchClick = (event: TouchEvent) => {
+    if (this.capturedTouches.size >= 2 && event.cancelable) event.preventDefault();
+  };
   private readonly capturedTouches = new Set<number>();
   private readonly cancelTouchGesture = () => this.resetTouchTracking();
   /**
@@ -219,6 +251,10 @@ export class InputManager {
     for (const pointerEventType of TOUCH_POINTER_EVENT_TYPES) {
       this.surface.addEventListener(pointerEventType, this.touchPointerHandler, { capture: true, passive: false });
     }
+    if (this.touchNavigation) {
+      for (const type of TOUCH_POINTER_EVENT_TYPES) document.addEventListener(type, this.onHudPointer, true);
+      document.addEventListener("touchstart", this.preventPinchClick, { capture: true, passive: false });
+    }
     this.surface.addEventListener("touchend", this.withholdNativeClick, { passive: false });
   }
 
@@ -237,6 +273,8 @@ export class InputManager {
     for (const pointerEventType of TOUCH_POINTER_EVENT_TYPES) {
       this.surface?.removeEventListener(pointerEventType, this.touchPointerHandler, true);
     }
+    for (const type of TOUCH_POINTER_EVENT_TYPES) document.removeEventListener(type, this.onHudPointer, true);
+    document.removeEventListener("touchstart", this.preventPinchClick, true);
     this.surface?.removeEventListener("touchend", this.withholdNativeClick);
   }
 
@@ -269,6 +307,18 @@ export class InputManager {
     if (event.type !== "pointerdown" && event.type !== "pointermove") this.rightPress = null;
   }
 
+  private takeHudFinger(): void {
+    const held = this.hudFinger;
+    if (!held?.layer) return;
+    this.hudFinger = null;
+    const { pointerId } = held.down;
+    held.layer.dispatchEvent(new PointerEvent("pointercancel", { pointerId, pointerType: "touch", bubbles: true }));
+    this.surface?.setPointerCapture?.(pointerId);
+    this.capturedTouches.add(pointerId);
+    this.latestTouchEvent = null;
+    this.touchGestures.feed(held.down);
+  }
+
   private handleTouchPointerEvent(event: PointerEvent): void {
     const sample = toTouchPointerSample(event);
     if (!sample) {
@@ -287,6 +337,8 @@ export class InputManager {
     if (sample.kind === "cancel" && !this.capturedTouches.has(event.pointerId)) return;
 
     if (sample.kind === "down") {
+      if (this.hudFinger?.layer === null) return;
+      this.takeHudFinger();
       // No compatibility mousedown/mousemove/mouseup for touch: the recognizer owns touch input.
       event.preventDefault();
       this.latestTouchEvent = event;
@@ -376,6 +428,7 @@ export class InputManager {
   }
 
   private resetTouchTracking(): void {
+    this.hudFinger = null;
     this.rightPress = null;
     this.touchGestures.reset();
     this.latestTouchEvent = null;
