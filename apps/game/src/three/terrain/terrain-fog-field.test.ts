@@ -1,12 +1,40 @@
 import { BufferAttribute, DataTexture, Mesh, PerspectiveCamera, Scene, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { BACKEND_LOOKS } from "../backend-looks";
+import { settleGraphics } from "../render-profile";
+import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
+import { MAP_RINGS } from "./map-rings";
 import { TERRAIN_FOG_CELL_CAPACITY, TerrainFogField } from "./terrain-fog-field";
 import { buildTerrainFogMask, type TerrainFogMask } from "./terrain-fog-mask";
 import type { TerrainShroudInstance } from "./terrain-types";
 
 describe("TerrainFogField", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it("keeps the Dark on one background sheet with one noise read on Low", () => {
+    const device = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false };
+    settleGraphics({ ...device, isPhone: true, memoryGb: 2 });
+    const fog = new TerrainFogField();
+    const previous = MAP_RINGS.on.value;
+    try {
+      MAP_RINGS.on.value = 1;
+      fog.enableStreaming();
+      fog.updateAnimation(1);
+      expect(fog.object3d.children).toHaveLength(1);
+      const { fragmentShader, textures } = compileWebGLShaders(fog.object3d.children[0] as Mesh);
+      const samplers = Array.from(fragmentShader.matchAll(/uniform sampler2D (\w+);/g), (match) => match[1]);
+      const noise = samplers[textures.findIndex((texture) => texture.name === "ground-painted-noise")];
+      expect(noise).toBeDefined();
+      const reads = Array.from(fragmentShader.matchAll(/texture(?:Lod)?\(\s*(\w+),/g), (match) => match[1]);
+      expect(reads.filter((name) => name === noise)).toHaveLength(1);
+      expect(textures).toHaveLength(3);
+    } finally {
+      fog.dispose();
+      MAP_RINGS.on.value = previous;
+      settleGraphics(device);
+    }
+  });
 
   it("keeps the streaming backdrop inside a bounded camera neighbourhood while covering the far view", () => {
     const fog = new TerrainFogField();
