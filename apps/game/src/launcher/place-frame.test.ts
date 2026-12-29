@@ -26,9 +26,9 @@ it.each(SCREENS)("leads home from the middle of the bar of every place, at $widt
     placeOnBar({ ways: WAYS, purse: null, chosen: WAYS.doors.shop.href, body: () => [] }, screen),
   );
   const links = nonEmpty([...surface.querySelectorAll<HTMLElement>('[role="navigation"] a')]);
-  expect(links.map((link) => link.getAttribute("href"))).not.toContain(WAYS.doors.about.href);
+  expect(links.map((link) => link.getAttribute("href"))).not.toContain(WAYS.about.href);
   if (!screen.phone) {
-    const corners = [WAYS.inbox, WAYS.settings, WAYS.doors.about].map(({ href }) =>
+    const corners = [WAYS.inbox, WAYS.settings, WAYS.about].map(({ href }) =>
       stoodAt(surface.querySelector<HTMLElement>(`a[href="${href}"]`)!),
     );
     expect(corners[0]!.right).toBeLessThanOrEqual(corners[1]!.left);
@@ -76,14 +76,13 @@ it.each([
   { opened: "chat", screen: SCREENS[0]!, place: "the Great Hall", stands: { inHall: true } },
 ] as const)("lights one door alone when $opened is open over $place, whose door leads back to it", (stand) => {
   const { opened, screen, stands } = stand;
-  const doors = { ...WAYS.doors, [opened]: { ...WAYS.doors[opened], isOpen: true } };
-  const { surface, clear } = drawPart(
-    APP_LOOK,
-    placeOnBar({ ways: { ...WAYS, doors }, purse: null, ...stands, body: () => [] }, screen),
-  );
+  const door = opened === "about" ? WAYS.about : WAYS.doors.chat;
+  const litDoor = { ...door, isOpen: true };
+  const ways = opened === "about" ? { ...WAYS, about: litDoor } : { ...WAYS, doors: { ...WAYS.doors, chat: litDoor } };
+  const { surface, clear } = drawPart(APP_LOOK, placeOnBar({ ways, purse: null, ...stands, body: () => [] }, screen));
   const links = nonEmpty([...surface.querySelectorAll<HTMLElement>("a")]);
   const lit = links.filter((link) => link.matches('[aria-current="page"],[aria-expanded="true"]'));
-  expect(lit.map((link) => link.getAttribute("href"))).toEqual([doors[opened].href]);
+  expect(lit.map((link) => link.getAttribute("href"))).toEqual([door.href]);
   expect(links.map((link) => link.getAttribute("href"))).toContain("chosen" in stands ? stands.chosen : PROFILE_PATH);
   clear();
 });

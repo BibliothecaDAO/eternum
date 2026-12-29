@@ -3393,10 +3393,9 @@ export const PLACE_BAR = {
   inOrder: { phone: barInOrder("phone"), desktop: barInOrder("desktop") },
 } as const;
 export type PlaceDoorName =
-  | "about"
   | (typeof BAR_SIDES.before)[number]
   | (typeof BAR_SIDES.after)[keyof typeof BAR_SIDES.after][number];
-const PLACE_BAR_WORDS: Record<PlaceDoorName | "play", string> = {
+const PLACE_BAR_WORDS: Record<PlaceDoorName | "play" | "about", string> = {
   play: WORDS.play,
   skins: LAUNCHER_HOME_WORDS.skins,
   season: WORDS.season,

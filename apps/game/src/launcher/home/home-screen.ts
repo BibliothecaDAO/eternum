@@ -86,7 +86,7 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const middle = doors && chat && { word: words.launcherVictory.home, press: () => follow(doors.chat.href) };
   const primary = facts.signIn && doors ? { word: words.app.signIn, press: facts.signIn } : play;
   const action = bigButton({ ...primary, width: phone ? Math.min(240, width - 148) : 292 }, screen);
-  const about = doors && phone && placeShortcut(doors.about, follow, screen);
+  const about = doors && phone && placeShortcut(facts.about, follow, screen);
   const talk = doors && !facts.signIn && phone && placeShortcut(doors.chat, follow, screen);
   const shown =
     doors && middle

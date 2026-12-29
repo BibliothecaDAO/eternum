@@ -34,6 +34,7 @@ type BarMiddle = Parameters<typeof placeBar>[0]["middle"];
 export interface PlaceDoors {
   doors: Record<PlaceDoorName, PlaceDoor>;
   settings: PlaceDoor;
+  about: PlaceDoor;
   inbox: PlaceDoor;
   rank: string | null;
   player: { name: string; portraitUrl: string | null; tier: GloryTier | undefined } | null;
@@ -61,9 +62,9 @@ const namesOnBar = (phone: boolean) => ({
   after: PLACE_BAR.after[phone ? "phone" : "desktop"],
 });
 
-const hasOpenDoor = (doors: PlaceDoors["doors"], phone: boolean): boolean => {
+const hasOpenDoor = ({ doors, about }: PlaceDoors, phone: boolean): boolean => {
   const { before, after } = namesOnBar(phone);
-  return (!phone && !!doors.about.isOpen) || [...before, ...after].some((name) => doors[name].isOpen);
+  return (!phone && about.isOpen === true) || [...before, ...after].some((name) => doors[name].isOpen);
 };
 
 const litLeadsHome = (door: PlaceDoor, chosen: string | null): PlaceDoor =>
@@ -129,9 +130,7 @@ const whoStands = ({ player, signIn, follow }: HeadWays, most: number, phone: bo
   return signIn && button(words.app.signIn, signIn, { iconUrl: iconUrl("person"), size: "large" });
 };
 
-type HeadWays = Pick<PlaceDoors, "player" | "signIn" | "settings" | "inbox" | "follow"> & {
-  doors: PlaceDoors["doors"] | null;
-};
+type HeadWays = Pick<PlaceDoors, "player" | "signIn" | "settings" | "inbox" | "about" | "follow">;
 
 interface PlaceHead {
   ways: HeadWays;
@@ -158,13 +157,10 @@ const headEnds = (
   const held =
     purse && purseStrip([!phone && heldLords(purse, phone), heldFragments(purse, ways.follow, phone)], phone);
   const corner = (door: PlaceDoor) => placeShortcut(door, ways.follow, { width, phone });
-  const atRight = row(
-    [held, isInboxShown && corner(ways.inbox), corner(ways.settings), !phone && ways.doors && corner(ways.doors.about)],
-    {
-      gap: BESIDE_GEAR,
-      align: "center",
-    },
-  );
+  const atRight = row([held, isInboxShown && corner(ways.inbox), corner(ways.settings), !phone && corner(ways.about)], {
+    gap: BESIDE_GEAR,
+    align: "center",
+  });
   const most = inside - sizeWithin(atRight, inside).width - gap;
   return { player: whoStands(ways, most, phone, inHall) ?? row([]), atRight };
 };
@@ -257,7 +253,7 @@ const homeOf = (follow: Open): BarMiddle => ({
 
 export const placeOnBar = ({ body, chosen, inHall, ways, ...rest }: PlaceOnBar, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
-  const isPlaceLit = !hasOpenDoor(ways.doors, phone);
+  const isPlaceLit = !hasOpenDoor(ways, phone);
   const head = { ...rest, ways, inHall: inHall && isPlaceLit };
   const bar = placeDoorsBar(ways, { middle: homeOf(ways.follow), chosen: isPlaceLit ? chosen : null }, screen);
   const room = roomOnBar(screen);

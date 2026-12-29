@@ -47,7 +47,7 @@ it.each([360, 390, 1440])("shows a season's three figures whole at %s wide", (wi
       { width, height, phone: width < 1024 },
     ),
   );
-  expect(surface.querySelectorAll(`a[href="${WAYS.doors.about.href}"]`)).toHaveLength(width < 1024 ? 0 : 1);
+  expect(surface.querySelectorAll(`a[href="${WAYS.about.href}"]`)).toHaveLength(width < 1024 ? 0 : 1);
   expect(surface.textContent).toContain(FIGURES.map(({ value, caption }) => value + caption).join(""));
   expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
 });
