@@ -111,11 +111,11 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel, onClose
           backgroundPosition: "center",
         }}
       >
-        <span className="ui-window__title">
+        <span className="flex-1 text-balance">
           <small className="block text-xs uppercase">{banner.eyebrow}</small>
           {words.fragmentsPage.stripeHeading}
         </span>
-        <img src={banner.artUrl} alt="" className="size-16 object-contain" />
+        <img src={banner.artUrl} alt="" className="size-16 shrink-0 object-contain" />
         {phone && <HudIconButton icon="close" label={words.close} kind="quiet" onClick={onClose} />}
       </header>
       <form
