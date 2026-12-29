@@ -1,5 +1,5 @@
 import { aspects } from "@bibliothecadao/types";
-import { Mesh, type Object3D, Scene, Vector3 } from "three";
+import { DoubleSide, Mesh, type Object3D, Scene, Vector3 } from "three";
 import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
 import { describe, expect, it } from "vitest";
 
@@ -51,6 +51,28 @@ const poolOf = (colour: string, poolStrength: number) =>
   new EffectLight({ colour, intensity: 1, flicker: 0, poolStrength }, null).pool;
 
 describe("materials that differ only by their look", () => {
+  it("show both faces of each flat light in one pass and keep both passes on volumes", () => {
+    const lights = [
+      ...aspects.map(({ id }) => portalOf(createDeepGateKit(id).scene)),
+      createGroundLight(WARM.body, 1.2),
+      new GroundGlow(WARM).mesh,
+      poolOf(COLD.body, 1),
+    ];
+    for (const light of nonEmpty(lights)) {
+      expect(light.material).toMatchObject({
+        transparent: true,
+        depthWrite: false,
+        side: DoubleSide,
+        forceSinglePass: true,
+      });
+    }
+    for (const volume of [new NovaBeam(WARM).group, new GlowOrb(COLD).group]) {
+      for (const part of nonEmpty(volume.children)) {
+        expect(part).toMatchObject({ material: { side: DoubleSide, forceSinglePass: false } });
+      }
+    }
+  });
+
   it("compile every Aspect's gate portal to one program, its size and place held in uniforms", () => {
     const programs = nonEmpty(aspects).map(({ id }) => programOf(portalOf(createDeepGateKit(id).scene)));
 

@@ -1,7 +1,7 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import {
   BufferGeometry,
   Color,
-  DoubleSide,
   Float32BufferAttribute,
   InstancedBufferAttribute,
   Matrix4,
@@ -168,12 +168,7 @@ function relicColour(running: Node<"float">[], pick: Node<"float">): Node<"vec3"
 }
 
 function glowMaterial(): MeshBasicNodeMaterial {
-  return new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: NormalBlending,
-    side: DoubleSide,
-  });
+  return new MeshBasicNodeMaterial({ ...FLAT_EFFECT, blending: NormalBlending });
 }
 
 function sigilGeometry(): BufferGeometry {

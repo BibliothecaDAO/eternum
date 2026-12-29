@@ -1,5 +1,5 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import {
-  DoubleSide,
   Group,
   InstancedMesh,
   Object3D,
@@ -92,14 +92,7 @@ export class RainEffect {
   }
 
   private createTransparentMaterial(): MeshBasicNodeMaterial {
-    const material = new MeshBasicNodeMaterial();
-    material.transparent = true;
-    material.side = DoubleSide;
-    material.forceSinglePass = true;
-    material.depthWrite = false;
-    material.depthTest = true;
-    material.toneMapped = false;
-    return material;
+    return new MeshBasicNodeMaterial({ ...FLAT_EFFECT, toneMapped: false });
   }
 
   private faceCamera(camera: Camera): void {

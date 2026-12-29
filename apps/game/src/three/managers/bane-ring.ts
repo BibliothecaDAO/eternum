@@ -1,12 +1,5 @@
-import {
-  BufferGeometry,
-  Color,
-  DoubleSide,
-  Float32BufferAttribute,
-  Matrix4,
-  NormalBlending,
-  type Vector3,
-} from "three";
+import { FLAT_EFFECT } from "../materials/effect-sides";
+import { BufferGeometry, Color, Float32BufferAttribute, Matrix4, NormalBlending, type Vector3 } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { abs, atan, color, float, fract, max, min, mix, sin, smoothstep, uv } from "three/tsl";
 
@@ -82,12 +75,7 @@ function ringGeometry(): BufferGeometry {
 }
 
 function ringMaterial(): MeshBasicNodeMaterial {
-  const material = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: NormalBlending,
-    side: DoubleSide,
-  });
+  const material = new MeshBasicNodeMaterial({ ...FLAT_EFFECT, blending: NormalBlending });
   const at = uv().mul(2).sub(1);
   const radius = at.length();
   const turn = fract(

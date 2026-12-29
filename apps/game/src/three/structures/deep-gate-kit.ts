@@ -1,3 +1,4 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import { aspectName, type AspectId } from "@bibliothecadao/types";
 import {
   BufferGeometry,
@@ -5,7 +6,6 @@ import {
   Color,
   ConeGeometry,
   CylinderGeometry,
-  DoubleSide,
   ExtrudeGeometry,
   Group,
   type Material,
@@ -311,13 +311,7 @@ function createPortalMaterial(look: PortalLook, portal: BufferGeometry): MeshSta
   const bounds = portal.boundingBox!;
   const centre = uniform(new Vector2((bounds.min.x + bounds.max.x) / 2, (bounds.min.y + bounds.max.y) / 2));
   const half = uniform(new Vector2((bounds.max.x - bounds.min.x) / 2, (bounds.max.y - bounds.min.y) / 2));
-  const material = new MeshStandardNodeMaterial({
-    roughness: 1,
-    metalness: 0,
-    transparent: true,
-    side: DoubleSide,
-    depthWrite: false,
-  });
+  const material = new MeshStandardNodeMaterial({ ...FLAT_EFFECT, roughness: 1, metalness: 0 });
   material.name = "Gate portal";
   const offset = positionLocal.xy.sub(centre);
   const twist = mapAnimationTime.mul(0.7).add(offset.length().mul(4));

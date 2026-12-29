@@ -1,4 +1,5 @@
-import { AdditiveBlending, DoubleSide } from "three";
+import { FLAT_EFFECT } from "../materials/effect-sides";
+import { AdditiveBlending } from "three";
 import { attribute, float, mix, smoothstep, uniform, uv } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { mapAnimationTime } from "../effects/endgame/state";
@@ -6,12 +7,7 @@ import { mapAnimationTime } from "../effects/endgame/state";
 /** Local additive diffusion provides glow on both backends without a full-screen bloom pass. */
 export function createEtherealBorderMaterial() {
   const motion = uniform(1);
-  const material = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-    side: DoubleSide,
-  });
+  const material = new MeshBasicNodeMaterial({ ...FLAT_EFFECT, blending: AdditiveBlending });
   material.name = "terrain-ethereal-gameplay-borders";
   material.toneMapped = false;
   const width = uv().y;

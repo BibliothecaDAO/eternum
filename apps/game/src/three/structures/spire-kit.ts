@@ -1,10 +1,10 @@
+import { FLAT_EFFECT, VOLUME_EFFECT } from "../materials/effect-sides";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import {
   AdditiveBlending,
   AnimationClip,
   BufferGeometry,
   Color,
-  DoubleSide,
   Float32BufferAttribute,
   FrontSide,
   Group,
@@ -770,9 +770,7 @@ class SpireAuraNodeMaterial extends MeshBasicNodeMaterial {
 
   constructor(style: SpireLayerStyle = SPIRE_LAYER_STYLES.surface) {
     super({
-      transparent: true,
-      depthWrite: false,
-      side: DoubleSide,
+      ...(style.auraMode === "runes" ? FLAT_EFFECT : VOLUME_EFFECT),
       blending: AdditiveBlending,
       toneMapped: false,
     });

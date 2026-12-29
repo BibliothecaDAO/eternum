@@ -1,5 +1,6 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import { mapAnimationTime as time } from "../effects/endgame/state";
-import { AdditiveBlending, DoubleSide, NormalBlending } from "three";
+import { AdditiveBlending, NormalBlending } from "three";
 import type { Blending } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { attribute, color, mix, smoothstep, uv } from "three/tsl";
@@ -65,12 +66,5 @@ export function createWorldFxRingMaterial(): MeshBasicNodeMaterial {
 }
 
 function createTransparentMaterial(name: string, blending: Blending): MeshBasicNodeMaterial {
-  const material = new MeshBasicNodeMaterial();
-  material.name = name;
-  material.blending = blending;
-  material.depthTest = true;
-  material.depthWrite = false;
-  material.side = DoubleSide;
-  material.transparent = true;
-  return material;
+  return new MeshBasicNodeMaterial({ ...FLAT_EFFECT, name, blending });
 }
