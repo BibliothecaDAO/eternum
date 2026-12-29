@@ -844,8 +844,8 @@ it("keeps every wing, tool and load until the last vertex is a full stride beyon
         vertex.fromBufferAttribute(positions, i).applyMatrix4(poses[slot]!).applyMatrix4(camera.matrixWorldInverse);
         last[slot] = Math.max(last[slot]!, vertex.x);
       }
-      for (const [slot, x] of last.entries()) {
-        if (poses[slot]!.elements[13] < 0) continue;
+      const visible = [...last.entries()].filter(([slot]) => poses[slot]!.elements[13] >= 0);
+      for (const [slot, x] of nonEmpty(visible)) {
         camera.left = x + 0.04;
         camera.right = camera.left + 1;
         camera.updateProjectionMatrix();
