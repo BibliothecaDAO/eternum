@@ -29,8 +29,12 @@ const page = (html) => {
 const readsLikeTheBrowser = (dom) => (expression) => readOf(JSON.stringify(dom.window.eval(expression)));
 
 const FRONTIER_GAME = { chainId: "0x1ab9", gameId: 1 };
-const PLAY = `<a href="/play">Play</a>`;
-const ENTER = `<a href="/g/0x1ab9/1" aria-label="Enter, Frontier">Enter</a>`;
+const ENTER_WORD = wordAt("app.enter");
+const link = (href, phrase) => `<a href="${href}" aria-label="${phrase}">${phrase}</a>`;
+const PLAY = link("/play", wordAt("app.play"));
+const SAID = `${ENTER_WORD}, Frontier`;
+const ENTER = link("/g/0x1ab9/1", SAID);
+const INBOX = link("/g/0x1ab9/1#inbox", wordAt("inbox.title"));
 
 const playsOn = (dom, answers = {}) =>
   vi.fn(([action, selector]) => {
@@ -43,18 +47,28 @@ const playsOn = (dom, answers = {}) =>
 
 describe("the runner's entry", () => {
   it("marks the link whose address is the game's, and no other game's", () => {
-    const dom = page(`<a href="/g/0x1ab9/2">Enter</a>${ENTER}`);
+    const dom = page(`${link("/g/0x1ab9/2", ENTER_WORD)}${ENTER}`);
     expect(JSON.parse(dom.window.eval(markGameEntryExpression(FRONTIER_GAME)))).toEqual({
       step: "enter",
       t: 7,
-      entry: "Enter, Frontier",
+      entry: SAID,
     });
     const marked = [...dom.window.document.querySelectorAll("[data-playtest-entry]")];
     expect(marked.map((link) => link.getAttribute("href"))).toEqual(["/g/0x1ab9/1"]);
   });
 
+  it.each([ENTER_WORD, wordAt("homeStep.found")])("presses %s, not another link to the game's address", (phrase) => {
+    const dom = page(`${INBOX}${link("/g/0x1ab9/1", phrase)}`);
+    expect(JSON.parse(dom.window.eval(markGameEntryExpression(FRONTIER_GAME)))).toMatchObject({ entry: phrase });
+  });
+
+  it("waits while the only link to the game's address is another place's", () => {
+    const dom = page(INBOX);
+    expect(JSON.parse(dom.window.eval(markGameEntryExpression(FRONTIER_GAME)))).toBeNull();
+  });
+
   it("waits while no link leads into the game", () => {
-    const dom = page(`${PLAY}<a href="/g/0x1ab9/2">Enter</a>`);
+    const dom = page(`${PLAY}${link("/g/0x1ab9/2", ENTER_WORD)}`);
     expect(JSON.parse(dom.window.eval(markGameEntryExpression(FRONTIER_GAME)))).toBeNull();
   });
 
@@ -63,7 +77,7 @@ describe("the runner's entry", () => {
     const run = playsOn(dom, { "/play": ENTER });
     const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn() };
     const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
-    expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
+    expect(entry).toEqual({ step: "enter", t: 7, entry: SAID });
     expect(run.mock.calls).toEqual([[["click", PLAY_LINK]]]);
   });
 
@@ -99,7 +113,7 @@ describe("the runner's entry", () => {
     const looks = vi.fn(() => looks.mock.calls.length === 3 && (dom.window.document.body.innerHTML = ENTER));
     const browser = { read: readsLikeTheBrowser(dom), run, press };
     const entry = await findGameEntry(browser, { sleep: looks }, 1_000, FRONTIER_GAME);
-    expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
+    expect(entry).toEqual({ step: "enter", t: 7, entry: SAID });
     expect(run.mock.calls).toEqual([[["click", PLAY_LINK]]]);
     expect(press).not.toHaveBeenCalled();
   });
@@ -110,7 +124,7 @@ describe("the runner's entry", () => {
     const press = vi.fn(() => dom.window.document.querySelector(STANDING_POPUP).remove());
     const browser = { read: readsLikeTheBrowser(dom), run, press };
     const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
-    expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
+    expect(entry).toEqual({ step: "enter", t: 7, entry: SAID });
     expect(press.mock.calls).toEqual([["Escape"]]);
   });
 });
@@ -133,7 +147,8 @@ describe("the home page's answer to who is signed in", () => {
 
   it("reads signed out once the session answered and Sign in stayed, and signed in from the player's nameplate", () => {
     expect(answer(SIGN_IN, [sessionRead(1_000)])).toBe("signed-out");
-    expect(answer(`<a href="/profile">Maelis</a>`, [])).toBe("signed-in");
+    expect(answer(link("/profile", `Maelis, ${wordAt("hall.title")}`), [])).toBe("signed-in");
+    expect(answer(link("/profile", wordAt("inbox.title")), [])).toBeNull();
   });
 });
 
@@ -185,7 +200,7 @@ describe("the optional wallet invitation", () => {
     const run = playsOn(dom);
     const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn() };
     const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
-    expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
+    expect(entry).toEqual({ step: "enter", t: 7, entry: SAID });
     expect(run).toHaveBeenCalledOnce();
     expect(dom.window.document.querySelector('[role="dialog"]')).toBeNull();
   });

@@ -1,7 +1,7 @@
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
 import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
-import { inThePlace } from "../player-entry.mjs";
+import { linkSaying, NAMEPLATE, PLAY_LINK } from "../player-entry.mjs";
 import { wordAt } from "../../words-table.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
 import { follow, goHome } from "./home-doors.mjs";
@@ -9,15 +9,15 @@ import { follow, goHome } from "./home-doors.mjs";
 const SHORT_PAGE = { width: 360, height: 590 };
 const LEAST_IN_SIGHT = 80;
 const PLACE_WAIT_MS = 15_000;
-const doorTo = (href) => inThePlace(`a[href="${href}"]`);
+const doorOf = (place) => linkSaying(wordAt(`placeBar.${place}`));
 const PLACES = [
   { name: "home", door: null, showsItsLand: true },
-  { name: "games", landsOn: "gate", door: doorTo("/play"), showsItsLand: true },
-  { name: "season", door: doorTo("/season"), showsItsLand: true },
-  { name: "shop", door: doorTo("/shop"), showsItsLand: false },
-  { name: "skins", door: doorTo("/cosmetics"), showsItsLand: true },
-  { name: "hall", door: doorTo("/profile"), showsItsLand: false },
-  { name: "chat", landsOn: "home", opensWindow: true, door: doorTo("/chat"), showsItsLand: false },
+  { name: "games", landsOn: "gate", door: PLAY_LINK, showsItsLand: true },
+  { name: "season", door: doorOf("season"), showsItsLand: true },
+  { name: "shop", door: doorOf("shop"), showsItsLand: false },
+  { name: "skins", door: doorOf("skins"), showsItsLand: true },
+  { name: "hall", door: NAMEPLATE, showsItsLand: false },
+  { name: "chat", landsOn: "home", opensWindow: true, door: doorOf("chat"), showsItsLand: false },
 ];
 
 const CLOSE_WINDOW = `[role="dialog"] button[aria-label="${wordAt("close")}"]`;

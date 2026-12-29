@@ -1,7 +1,8 @@
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
 import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
-import { HOME_LINK, inThePlace } from "../player-entry.mjs";
+import { HOME_LINK, linkSaying } from "../player-entry.mjs";
+import { wordAt } from "../../words-table.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
 import { goHome, openFromHome } from "./home-doors.mjs";
 
@@ -15,7 +16,7 @@ const PHONES = [
   { width: 384, height: 740 },
   { width: 390, height: 844 },
 ];
-const SHOP_DOOR = inThePlace('a[href="/shop"]');
+const SHOP_DOOR = linkSaying(wordAt("placeBar.shop"));
 
 const SHELF = `JSON.stringify((() => {
   const page = document.querySelector("[data-shop-page]");
