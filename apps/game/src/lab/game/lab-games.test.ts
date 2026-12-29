@@ -92,3 +92,13 @@ it("covers the Dark when the army walks off its tile", () => {
   expect(chain.get("TileOccupancy", from)).toBeUndefined();
   expect(chain.require("TileOpt", from).data).toBe(0n);
 });
+
+it("reveals occupied tiles in the Dark in the layer sites view", () => {
+  const chain = chainOf(LAB_SCENARIOS["layer-sites"]!());
+  const rules = readExpeditionRules(chain, 1)!;
+  const occupied = [...chain.entries("TileOccupancy")]
+    .map(([, row]) => row)
+    .filter((at) => !at.alt && isInTheDark(rules, at));
+  expect(occupied.length).toBeGreaterThan(0);
+  for (const tile of occupied) expect(chain.require("TileOpt", tile).data).not.toBe(0n);
+});
