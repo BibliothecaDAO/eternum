@@ -101,7 +101,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows strength on hover alone in Frontier and leaves the models accessible", () => {
+  it("shows strength on hover with no selection in Frontier and leaves the models accessible", () => {
     layer.dispose();
     layer = new MapPlateLayer(mapLabelDrawing("frontier"));
     const armies = layer.createScope("army");
@@ -340,6 +340,28 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       }
     },
   );
+
+  it("marks the selected Frontier army and its targets until the forecast and selection clear", () => {
+    layer.dispose();
+    layer = new MapPlateLayer(mapLabelDrawing("frontier"));
+    const armies = layer.createScope("army");
+    armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...untiered, relation: "own" } });
+    armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: untiered });
+    armies.setLabel({ entityId: 4, position: new Vector3(4, 0, 0), plate: untiered });
+    const counts = () => [2, 3, 4].map((id) => label(`army:${id}`).querySelector("[data-count]")?.textContent);
+    layer.setSelected(2);
+    layer.setAttackTargets(new Set([3]));
+    frame();
+    expect(counts()).toEqual(["1,321", "1,321", undefined]);
+    useFoeBlockStore.getState().stand({ ownId: 2, foeId: 3 });
+    layer.setAttackTargets(new Set());
+    layer.setSelected(null);
+    frame();
+    expect(counts()).toEqual(["1,321", "1,321", undefined]);
+    useFoeBlockStore.getState().stand(null);
+    frame();
+    expect(layer.platesOnScreen()).toEqual([]);
+  });
 
   it("keeps both counts on their tiles while the forecast is open", () => {
     const armies = layer.createScope("army");

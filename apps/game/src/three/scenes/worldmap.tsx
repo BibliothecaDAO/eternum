@@ -1671,6 +1671,16 @@ export default class WorldmapScene extends WarpTravel {
     this.proceduralTerrain.setGridFocus(this.gridCursor, army && { x: army.x, z: army.z });
   }
 
+  private refreshAttackTargets(): void {
+    const targets = new Set<ID>();
+    for (const path of getLiveWorldmapEntityActions().actionPaths.values()) {
+      if (ActionPaths.getActionType(path) !== ActionType.Attack) continue;
+      const target = actorOnHex(this.getHexagonEntity(sceneHexOf(path[path.length - 1].hex)));
+      if (target) targets.add(target.id);
+    }
+    this.mapPlates.setAttackTargets(targets);
+  }
+
   private refreshSelectedPlate(): void {
     const selectedHex = useUIStore.getState().selectedHex;
     const onSelectedHex = selectedHex ? this.getHexagonEntity(sceneHexOf(selectedHex)) : undefined;
@@ -8400,6 +8410,8 @@ export default class WorldmapScene extends WarpTravel {
       },
       onEntityActionsChanged: (nextEntityActions, previousEntityActions) => {
         this.handleEntityActionsStoreUpdate(nextEntityActions, previousEntityActions);
+        if (this.isFrontierHud() && nextEntityActions.actionPaths !== previousEntityActions?.actionPaths)
+          this.refreshAttackTargets();
         this.refreshSelectedPlate();
       },
       onSelectedHexChanged: (selectedHex) => this.showSelectedTile(selectedHex),
