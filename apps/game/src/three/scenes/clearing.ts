@@ -101,12 +101,28 @@ function layout(camera: PerspectiveCamera, spots: Spot[], stones: Stone[]) {
 }
 
 function glade(rows: CollectionPet[], mobile: boolean) {
-  const stone: KitPart[] = [],
-    fire: KitPart[] = [],
-    pets: BufferGeometry[] = [],
-    spots: Spot[] = [];
-  const metal = "#ffc258",
-    pearl = "#fff3ac";
+  const stones = familyStones(rows, mobile);
+  const ground = mistGround(stones);
+  const { stone, fire, pets, spots } = furnishStones(stones);
+  const blend = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  const earth = new Mesh(mergeGeometries([ground, combineParts(stone), ...pets]), blend);
+  earth.receiveShadow = true;
+  const lights = new Mesh(combineParts(fire), new MeshBasicMaterial({ vertexColors: true }));
+  return { earth, lights, spots, stones };
+}
+
+function familyStones(rows: CollectionPet[], mobile: boolean) {
+  const width = mobile ? 2.42 : 2.86;
+  const cols = mobile ? 2 : 3;
+  const families = Map.groupBy(rows, (r) => r.family);
+  return [...families.values()].map((members, i) => ({
+    members,
+    x: ((i % cols) - (cols - 1) / 2) * width + (mobile && i === 4 ? 0.18 : 0),
+    z: (Math.floor(i / cols) - (families.size / cols - 1) / 2) * (mobile ? 3.42 : 3.1),
+  }));
+}
+
+function mistGround(stones: Stone[]) {
   const ground = new PlaneGeometry(17, 16, 58, 56).rotateX(-Math.PI / 2);
   const mist = mistPicture().image,
     points = ground.getAttribute("position"),
@@ -115,14 +131,6 @@ function glade(rows: CollectionPet[], mobile: boolean) {
     mist.data![
       ((Math.floor(z) + mist.height * 5) % mist.height) * mist.width + ((Math.floor(x) + mist.width * 5) % mist.width)
     ]! / 255;
-  const width = mobile ? 2.42 : 2.86;
-  const cols = mobile ? 2 : 3;
-  const families = Map.groupBy(rows, (r) => r.family);
-  const stones = [...families.values()].map((members, i) => ({
-    members,
-    x: ((i % cols) - (cols - 1) / 2) * width + (mobile && i === 4 ? 0.18 : 0),
-    z: (Math.floor(i / cols) - (families.size / cols - 1) / 2) * (mobile ? 3.42 : 3.1),
-  }));
   for (let i = 0; i < points.count; i++) {
     const x = points.getX(i),
       z = points.getZ(i),
@@ -139,6 +147,16 @@ function glade(rows: CollectionPet[], mobile: boolean) {
   }
   ground.setAttribute("color", new Float32BufferAttribute(colors, 3));
   ground.computeVertexNormals();
+  return ground;
+}
+
+function furnishStones(stones: Stone[]) {
+  const stone: KitPart[] = [],
+    fire: KitPart[] = [],
+    pets: BufferGeometry[] = [],
+    spots: Spot[] = [];
+  const metal = "#ffc258",
+    pearl = "#fff3ac";
   let seed = 87;
   const roll = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   function pad(x: number, z: number, r: number, y: number, h: number, c: string, s = 18) {
@@ -191,37 +209,7 @@ function glade(rows: CollectionPet[], mobile: boolean) {
       pad(u, v, r * 0.68, 0.259, 0.004, "#211b2c");
       ring(u, v, r * 0.94, 0.25, row.freed ? metal : "#aa8ecf", row.freed ? 0.031 : 0.012);
 
-      const pet = petGeometry(row, false);
-      pet.computeBoundingBox();
-      const box = pet.boundingBox!,
-        centre = box.getCenter(new Vector3()),
-        span = box.getSize(new Vector3());
-      const k = (single ? 1.13 : 0.84) / Math.max(span.x, span.y);
-      pet
-        .translate(-centre.x, -centre.y, -centre.z)
-        .scale(k, k, k)
-        .rotateX(-0.37)
-        .rotateY(row.freed ? -u * 0.063 + 0.04 : j === 1 ? 0.79 : -0.74);
-      pet.computeBoundingBox();
-      pet.translate(u, 0.264 - pet.boundingBox!.min.y, v);
-      const tint = pet.getAttribute("color"),
-        p = pet.getAttribute("position");
-      for (let i = 0; i < tint.count; i++) {
-        const c = row.freed
-          ? new Color().fromBufferAttribute(tint, i)
-          : new Color("#291c3d").lerp(
-              new Color("#c7a8ff"),
-              Math.pow(
-                Math.max(
-                  0,
-                  1 - Math.abs(pet.getAttribute("normal").getY(i) * 0.78 + pet.getAttribute("normal").getZ(i) * 0.62),
-                ),
-                1.6,
-              ) * 0.8,
-            );
-        tint.setXYZ(i, c.r, c.g, c.b);
-      }
-      pets.push(pet);
+      pets.push(petOnStone(row, single, j, u, v));
       spots.push({ row, point: new Vector3(u, 0.56, v) });
     }
   }
@@ -231,9 +219,36 @@ function glade(rows: CollectionPet[], mobile: boolean) {
     if (stones.some((p) => Math.hypot(x - p.x, z - p.z) < 1.36)) continue;
     fire.push(piece(new OctahedronGeometry(0.008 + roll() * 0.021), "#e4beff", x, 0.28 + roll() * 0.7, z));
   }
-  const blend = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
-  const earth = new Mesh(mergeGeometries([ground, combineParts(stone), ...pets]), blend);
-  earth.receiveShadow = true;
-  const lights = new Mesh(combineParts(fire), new MeshBasicMaterial({ vertexColors: true }));
-  return { earth, lights, spots, stones };
+  return { stone, fire, pets, spots };
+}
+
+function petOnStone(row: CollectionPet, single: boolean, j: number, u: number, v: number) {
+  const pet = petGeometry(row, false);
+  pet.computeBoundingBox();
+  const box = pet.boundingBox!,
+    centre = box.getCenter(new Vector3()),
+    span = box.getSize(new Vector3());
+  const k = (single ? 1.13 : 0.84) / Math.max(span.x, span.y);
+  pet
+    .translate(-centre.x, -centre.y, -centre.z)
+    .scale(k, k, k)
+    .rotateX(-0.37)
+    .rotateY(row.freed ? -u * 0.063 + 0.04 : j === 1 ? 0.79 : -0.74);
+  pet.computeBoundingBox();
+  pet.translate(u, 0.264 - pet.boundingBox!.min.y, v);
+  if (!row.freed) shadeOutline(pet);
+  return pet;
+}
+
+function shadeOutline(pet: BufferGeometry) {
+  const tint = pet.getAttribute("color");
+  const normals = pet.getAttribute("normal");
+  const shade = new Color("#291c3d");
+  const rim = new Color("#c7a8ff");
+  const color = new Color();
+  for (let i = 0; i < tint.count; i++) {
+    const facing = normals.getY(i) * 0.78 + normals.getZ(i) * 0.62;
+    color.copy(shade).lerp(rim, Math.pow(Math.max(0, 1 - Math.abs(facing)), 1.6) * 0.8);
+    tint.setXYZ(i, color.r, color.g, color.b);
+  }
 }
