@@ -161,10 +161,7 @@ export const LAB_AMBUSH_STEPS = [
 ];
 
 const SHARE_SHEET = `[role="dialog"][aria-label="${wordAt("dayShare.share")}"]`;
-const SHARE_CARD = `JSON.stringify(
-  document.querySelector('${SHARE_SHEET} [data-shared-card]') &&
-    document.querySelector("[data-card-to-image]").innerText.replace(/\\s+/g, " ").trim(),
-)`;
+const SHARE_CARD = `JSON.stringify(document.querySelector('${SHARE_SHEET} [data-shared-card]')?.getAttribute("aria-label") ?? null)`;
 
 async function shareTheDay({ browser }) {
   browser.click(wordAt("dayShare.share"));

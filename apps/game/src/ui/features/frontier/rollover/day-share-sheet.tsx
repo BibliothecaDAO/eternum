@@ -15,6 +15,7 @@ import { type CardWays, useCardWays } from "@/shell/share/card-ways";
 import { type CardPlayer, dayCard, type SharedDay } from "@/shell/share/day-card";
 import { useShareLink, useShareTally } from "@/shell/share/own-shares";
 import { usePreparedCard } from "@/shell/share/prepared-card";
+import { wordsDrawn } from "@/three/ui/drawn-words";
 import { words } from "@/ui/design-system/kit/words";
 import { CARD_CUTS, canCopyCard, canShareCardFile, type CardCut, cardFile, cardJpeg } from "@/utils/card-image";
 
@@ -33,12 +34,15 @@ export const DayShareSheet = ({ shared, onClose }: { shared: SharedDay; onClose:
   const cardIn = (asked: CardCut) => dayCard(shared, player!, asked);
   const drawnFrom = JSON.stringify([shared, player]);
   const fileName = words.dayShare.fileName(shared.day);
-  const picture = usePreparedCard(`${cut} ${drawnFrom}`, drawn, () => cardFile(cardIn(cut), size, fileName));
+  const picture = usePreparedCard(`${cut} ${drawnFrom}`, drawn, async () => {
+    const card = cardIn(cut);
+    return { file: await cardFile(card, size, fileName), told: wordsDrawn(card).join(" ") };
+  });
   const publish = useCardPublication(link, drawnFrom, drawn, () => cardJpeg(cardIn("wide"), CARD_CUTS.wide));
-  const told = dayPostText({ ...shared, game: ageOf("frontier").name });
-  const ways = useCardWays({ image: picture.image, line: told, link, onSend: publish });
+  const line = dayPostText({ ...shared, game: ageOf("frontier").name });
+  const ways = useCardWays({ image: picture.image?.file, line, link, onSend: publish });
   const view: DayShareView = {
-    card: { size, url: useImageUrl(picture.image), told },
+    card: { size, url: useImageUrl(picture.image?.file), told: picture.image?.told ?? line },
     hint: canCopyCard() ? words.share.copyHint : words.share.saveHint,
     tally: useTallyLine(),
     failed: picture.failed ? words.share.failed : ways.failed,
@@ -59,7 +63,7 @@ const useCardPlayer = (address: string): CardPlayer | null => {
   return { name: name?.text ?? "", portrait: playerPortraitUrl(address, portrait) };
 };
 
-type SheetPicture = Pick<ReturnType<typeof usePreparedCard<File>>, "image" | "failed" | "makeAgain">;
+type SheetPicture = Pick<ReturnType<typeof usePreparedCard>, "image" | "failed" | "makeAgain">;
 
 const verbsOf = (
   { take, taken, post }: CardWays,
