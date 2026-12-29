@@ -1,4 +1,3 @@
-import { hudBarOf } from "./parts/hud-bar";
 import { APP_SHEET } from "@/tokens";
 
 import { type BadgeOptions, badgeOf, cornerBadgeOf } from "./parts/badge";
@@ -449,7 +448,6 @@ export const kitOf = (look: UiLook) => {
     ruled,
     chip: chipOf(look),
     badge: badgeOf(look),
-    stoneBar: hudBarOf(look),
     mark: markOf(look),
     button,
     iconButton,
@@ -491,7 +489,6 @@ export { cssOf } from "./parts/drawn";
 export { COMPUTER_BAR, homeBarHeight, PHONE_BAR_HEIGHT, placeBarHang, type PlaceDoor } from "./parts/place-bar";
 export { PANE_LEAD } from "./parts/pane";
 export { COMPUTER_CORNER } from "./parts/place-corner";
-export { type FootPlace, footButton } from "./parts/place-foot";
 export { landmarkHeight, MAP_DISC_SIZE } from "./parts/map-label";
 const APP_KIT = kitOf(APP_LOOK);
 export const appLook = (): UiLook => APP_LOOK;

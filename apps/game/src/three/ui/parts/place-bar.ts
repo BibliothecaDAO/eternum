@@ -4,7 +4,6 @@ import { textOverhang, textWidth } from "../ui-type";
 import { barDivider } from "./bar-divider";
 import { cornerBadgeOf } from "./badge";
 import { placeCornerOf, type PlaceCornerOptions } from "./place-corner";
-import { placeFootOf, type PlaceFootOptions } from "./place-foot";
 import { LIT_ICON, litPartOf } from "./lit-part";
 import { plateOf } from "./plate";
 
@@ -106,15 +105,13 @@ export const placeBarOf = (look: UiLook) => {
   const plate = plateOf(look);
   const litPart = litPartOf(look);
   const cornerBadge = cornerBadgeOf(look);
-  const placeFoot = placeFootOf(look);
   const placeCorner = placeCornerOf(look);
 
-  function placeBar(options: PlaceFootOptions, screen: PlaceBarScreen): UiBox;
   function placeBar(options: PlaceCornerOptions, screen: PlaceBarScreen): UiBox;
   function placeBar(options: PlaceBarOptions, screen: PlaceBarScreen): UiBox;
-  function placeBar(options: PlaceBarOptions | PlaceCornerOptions | PlaceFootOptions, screen: PlaceBarScreen): UiBox {
+  function placeBar(options: PlaceBarOptions | PlaceCornerOptions, screen: PlaceBarScreen): UiBox {
     if ("corner" in options) return placeCorner(options, screen.phone);
-    return "switching" in options ? placeFoot(options, screen) : homeBar(options, screen);
+    return homeBar(options, screen);
   }
 
   const homeBar = ({ label, middle, before, after, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
