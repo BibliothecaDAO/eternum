@@ -1,7 +1,22 @@
 {
+  "archers.webp": {
+    "masterSha256": "9c615725dd7fa12bc0ab1cbe2539050cb1283fc28ae778c43c35b931c2268292",
+    "promptSha256": "85fd9868a543b60a36fde966866cda416a59e0a7399f24465a369c2c53c42170",
+    "imageSha256": "b00ae4bb811fdd308bbbac8e445322bcf5c1c241c91b546db6bf48af8ffabf35"
+  },
   "golem.webp": {
     "masterSha256": "62031978776cce4f8f5fc2db4cf0e99cae4cc98536979092f4a3ed23dbed147d",
     "promptSha256": "57a3acacb6429d84f3aee3ca85172fc281944de196bae06ccbcdb30967e532a8",
     "imageSha256": "c8ed998c4f620772727fedd302a770752bc9e842bececefb71490ad182355436"
+  },
+  "knights.webp": {
+    "masterSha256": "d4038d482cbf450e1204b1e07a440cfccfa4cf9bcf58839569c83693a29c7aa2",
+    "promptSha256": "4b6db7c0b15869ba9e12a5d14a5f9ceed47349cdc5b6aa133181c9c7d3da41a9",
+    "imageSha256": "9df72323eae48d1e4f0930df882b6461439b90f9d45dc00a005e09c6026022a0"
+  },
+  "scouts.webp": {
+    "masterSha256": "afd1f5b0c2069bb5989cd5feee6f0292d5c4b8d385f366470a6b616f47963cd9",
+    "promptSha256": "519d339564f3e3984fee4491a8f2ef3c570d7eefea8de5bae1d315499bbb2efd",
+    "imageSha256": "da5882d5aae21ca16075bcca4264ffbe4dd9edb84f3141abe4c2ce219a70a11d"
   }
 }
