@@ -87,7 +87,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number, roo
   const stores = [...view.stores, ...view.troops];
   return frame({
     title: view.name,
-    banner: { eyebrow: words.realmCard.stores, artUrl: iconUrl(view.home), painting: "season-citadel" },
+    banner: { eyebrow: words.realmCard.stores, artUrl: iconUrl(view.home, 128), painting: "season-citadel" },
     label: words.realm,
     closing: view.close && { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
@@ -135,35 +135,36 @@ export const standingOf = ({ aspect, rank }: Pick<RealmCardView, "aspect" | "ran
 const cardCell = (look: HudLook, cell: CardCell): UiBox => {
   const { key, name, icon, value, valueColor, caption, label, open, press, flyTarget, attributes } = cell;
   const { type, tone } = look;
-  return row(
-    [
-      art(icon, 24),
-      text(name, type.body, open ? tone.gold : tone.ink, { grow: 1, lines: 1, shrink: true }),
-      !open && cell.reading && text(cell.reading.text, type.label, caption?.color ?? cell.reading.color, { lines: 1 }),
-      !open && caption?.sign,
-      value !== undefined && text(value, type.strong, valueColor ?? tone.ink, { lines: 1 }),
-    ],
-    {
-      key,
-      height: STORE_HEIGHT,
-      gap: 8,
-      align: "center",
-      paint: open ? look.bare.chosen : undefined,
-      hover: press && !open ? look.bare.hover : undefined,
-      element: {
-        tag: press ? "button" : "span",
-        label,
-        tip: label,
-        press,
-        attributes: {
-          ...attributes,
-          ...(!press && { role: "img" }),
-          ...(flyTarget && { "data-fly-target": flyTarget }),
-          ...(press && open !== undefined && { "aria-expanded": String(open) }),
-        },
-      },
+  return kitOf(look).panel({
+    key,
+    face: "bare",
+    chosen: open,
+    height: STORE_HEIGHT,
+    justify: "center",
+    label,
+    tip: label,
+    press,
+    attributes: {
+      ...attributes,
+      ...(!press && { role: "img" }),
+      ...(flyTarget && { "data-fly-target": flyTarget }),
+      ...(press && open !== undefined && { "aria-expanded": String(open) }),
     },
-  );
+    body: [
+      row(
+        [
+          art(icon, 24),
+          text(name, type.body, open ? tone.gold : tone.ink, { grow: 1, lines: 1, shrink: true }),
+          !open &&
+            cell.reading &&
+            text(cell.reading.text, type.label, caption?.color ?? cell.reading.color, { lines: 1 }),
+          !open && caption?.sign,
+          value !== undefined && text(value, type.strong, valueColor ?? tone.ink, { lines: 1 }),
+        ],
+        { gap: 8, align: "center" },
+      ),
+    ],
+  });
 };
 
 const nextRank = (look: HudLook, rankUp: RankUpView): UiBox => {
