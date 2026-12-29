@@ -2,7 +2,7 @@ import type { Plugin } from "vite";
 import { linkPreviewUrl } from "./link-preview";
 import { APP_ADDRESS } from "../src/config/app-address";
 import { GRAPHICS_POWER } from "../src/three/graphics-chip";
-import { OPENING_MARK, REALMS_MARK } from "../src/ui/design-system/icon-meaning";
+import { REALMS_MARK } from "../src/ui/design-system/icon-meaning";
 
 export const appIdentity = (devEnvironment: boolean) => {
   const icons = devEnvironment ? "game-dev-" : "game-";
@@ -27,7 +27,6 @@ export const appIdentityHtml = (identity: ReturnType<typeof appIdentity>) =>
           .replaceAll("%LINK_PREVIEW%", identity.linkPreview)
           .replaceAll("%APP_ADDRESS%", APP_ADDRESS)
           .replaceAll("%BOOT_LOCKUP_SRC%", REALMS_MARK.lettered)
-          .replaceAll("%BOOT_MARK_SRC%", OPENING_MARK)
           .replaceAll("%GRAPHICS_POWER%", GRAPHICS_POWER),
     },
   }) satisfies Plugin;

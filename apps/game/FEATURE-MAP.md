@@ -1,5 +1,8 @@
 # Feature map — game client
 
+Open / or a match link to see First light. The gold arc and percentage around Realms follow loading. The same dial
+returns for longer trips. With 3D blocked, the mark stays above browser instructions.
+
 Follow a Frontier army through the spire to see the Veil’s pollen wave, Hollow frost and heat rising through the Deep.
 The day and region set the local weather for everyone on that map.
 

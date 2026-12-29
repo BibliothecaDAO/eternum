@@ -26,28 +26,38 @@ const PLACES = {
 };
 
 const presses = (page: HTMLElement) => [...page.querySelectorAll("button, a")].map((button) => button.textContent);
-const loads = (page: HTMLElement) => page.querySelector('[role="meter"]')?.getAttribute("aria-label");
+const shell = document.createElement("div");
+const loads = () =>
+  document.documentElement.dataset.bootCover === "opening"
+    ? shell.querySelector('[role="meter"]')?.getAttribute("aria-label")
+    : undefined;
 const waitForShop = async () => {
   const { page } = await openLauncherPage(PLACES, { at: GAMES, width: 390, land: false });
   await press(page, words.app.shop);
   return page;
 };
 
-beforeEach(() => vi.useFakeTimers());
+beforeEach(() => {
+  vi.useFakeTimers();
+  shell.id = "boot-shell";
+  shell.innerHTML = '<div role="meter"></div>';
+  document.body.append(shell);
+});
 afterEach(async () => {
   await leaveLauncherPages();
   standing.useStandingPlace.setState(standing.useStandingPlace.getInitialState());
+  shell.remove();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 const waitLong = () => act(async () => vi.advanceTimersByTime(300));
 
-it("shows nothing between two places that both stand, then the bar of the one that is long to load, with nothing to press", async () => {
+it("shows nothing between two places that both stand, then the progress of the one that is long to load, with nothing to press", async () => {
   const page = await waitForShop();
-  expect([loads(page), presses(page)]).toEqual([undefined, []]);
+  expect([loads(), presses(page)]).toEqual([undefined, []]);
   await waitLong();
-  expect(loads(page)).toBe(words.app.shop);
+  expect(loads()).toBe(words.app.shop);
   expect(presses(page)).toEqual([]);
   await act(async () => vi.advanceTimersByTime(1_000));
   expect(presses(page)).toEqual([]);
@@ -116,10 +126,10 @@ it.each([
     await press(page, words.app.shop);
     await waitLong();
     expect(page.textContent).toContain(words.aspectStep.title);
-    expect(loads(page)).toBeUndefined();
+    expect(loads()).toBeUndefined();
     await pressEscape();
     expect(page.textContent).not.toContain(words.aspectStep.title);
-    expect(loads(page)).toBe(PLACE_TITLES.founding);
+    expect(loads()).toBe(PLACE_TITLES.founding);
     await pressEscape();
     expect(presses(page)).toEqual([words.app.shop]);
   },

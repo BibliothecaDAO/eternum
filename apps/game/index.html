@@ -67,28 +67,6 @@
         --ink: #1b1207;
         --veil: #0a0806;
         --shade: #000000;
-        --mist-sky: linear-gradient(#2c1754, #45277a 38%, #2f1a5a 66%, #170b30);
-        --clear-of-mark: 150px;
-        --least-side: 10px;
-        --phone-mark: 168px;
-        --phone-bar: 370px;
-        --phone-foot: 24px;
-        --computer-mark: 240px;
-        --computer-bar: 620px;
-        --computer-foot: 30px;
-        --bar-height: 82px;
-        --bar-shade: drop-shadow(0 5px 5px rgba(4, 2, 12, 0.75));
-        --bar-cut: 5px;
-        --bar-edge: linear-gradient(#ffda8b, #967647);
-        --bar-face: 1px;
-        --bar-face-cut: 4.41px;
-        --bar-stone: linear-gradient(#203849, #0b1925);
-        --bar-letters: 17px;
-        --bar-inset: 19px;
-        --bar-foot: 21px;
-        --bar-track: 9px;
-        --bar-well: #171225;
-        --bar-fill: linear-gradient(#7542cb, #ffd178);
         --face-display: "Realms Letterpress SC", serif;
         --face-body: "Exo 2", system-ui, sans-serif;
       }
@@ -127,7 +105,7 @@
         inset: 0;
         z-index: 2147483647;
         overflow: hidden;
-        background: var(--mist-sky);
+        background: radial-gradient(ellipse at 42% 38%, #462071, #24103e 50%, #10091c 90%);
         color: var(--cream);
         font: 700 16px/1.3 var(--face-body);
         text-align: center;
@@ -140,62 +118,154 @@
         height: 100%;
       }
 
-      .boot-shell__mark {
-        --tall: var(--phone-mark);
-        --foot: calc(var(--clear-of-mark) + env(safe-area-inset-bottom));
+      .boot-shell__seal {
+        width: min(46dvh, 77vw, 500px);
+        aspect-ratio: 1;
         position: absolute;
-        inset: 0 0 max(0px, var(--tall) + 2 * var(--foot) - 100dvh);
-        width: fit-content;
-        height: min(var(--tall), 100dvh - var(--foot) - var(--least-side));
+        inset: 0;
         margin: auto;
       }
-
-      .boot-shell__mark img {
-        display: block;
-        height: 100%;
-        filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.55));
+      @media (height < 500px) {
+        .boot-shell__seal {
+          width: min(53dvh, 67vw);
+        }
       }
-
-      #boot-shell[data-mark="unlit"] .boot-shell__mark img {
-        filter: brightness(0.34);
-      }
-
-      .boot-shell__mark canvas {
+      .boot-shell__mark {
         position: absolute;
-        inset: -100% auto auto 50%;
-        height: 300%;
-        aspect-ratio: 1;
-        transform: translateX(-50%);
+        inset: 0;
+        margin: auto;
+        width: 65%;
+        aspect-ratio: 480/445;
+        filter: drop-shadow(0 3px 1px #321126) drop-shadow(0 8px 18px #090210ad) drop-shadow(0 0 14px #fdae4622);
       }
-
-      #boot-shell:not([data-mark="drawn"]) .boot-shell__mark canvas,
-      #boot-shell[data-mark="drawn"] .boot-shell__mark img {
-        visibility: hidden;
+      .boot-shell__mark::before,
+      .boot-shell__mark::after {
+        mask: center/contain no-repeat url("%BOOT_LOCKUP_SRC%");
       }
-
+      .boot-shell__mark::before {
+        background: linear-gradient(
+          164deg,
+          #fff1ad 3%,
+          #cb7627 21%,
+          #ffe4a3 34%,
+          #fff5cd 44%,
+          #e49333 56%,
+          #ffcc6c 62%,
+          #8d461e 77%,
+          #ffcd70 90%
+        );
+        box-shadow: inset 0 0 3px #fff;
+      }
+      .boot-shell__mark img {
+        transform: translateY(1px);
+        filter: brightness(0.58);
+      }
+      .boot-shell__mark::after {
+        background: linear-gradient(
+          113deg,
+          transparent 35%,
+          #fff1c14d 42%,
+          #fffde6 48%,
+          #fff4c89e 51%,
+          transparent 60%
+        );
+        background-size: 380% 100%;
+        background-position: 100% 0;
+      }
+      #boot-progress,
+      #boot-spark {
+        filter: drop-shadow(0 0 4px #ffae46aa);
+      }
+      #boot-spark {
+        filter: drop-shadow(0 0 3px #fffead) drop-shadow(0 0 9px #ff9300);
+      }
+      .boot-shell__count {
+        position: absolute;
+        top: 88%;
+        left: 0;
+        width: 100%;
+        text-align: center;
+        font:
+          500 clamp(15px, 2.4dvh, 26px)/1.2 Georgia,
+          serif;
+        letter-spacing: 0.07em;
+        color: #ffdf98;
+        font-variant-numeric: lining-nums tabular-nums;
+        text-shadow: 0 2px 6px #160622;
+      }
       #boot-shell footer {
         position: absolute;
-        bottom: calc(var(--phone-foot) + env(safe-area-inset-bottom));
         left: 50%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 14px;
-        width: min(var(--phone-bar), 100% - 2 * var(--least-side));
+        top: calc(50% + min(22dvh, 34vw, 235px));
         transform: translateX(-50%);
+        width: min(90%, 420px);
+        text-align: center;
+        font: 16px/1.5 system-ui;
+        text-shadow: 0 1px 5px #0e0613;
+        margin: 0;
+        text-wrap: balance;
       }
 
-      @media (min-width: 1024px) and (orientation: landscape), (min-width: 1440px) {
-        .boot-shell__mark {
-          --tall: var(--computer-mark);
+      .boot-shell__seal {
+        --boot-shown: var(--boot-share);
+        transition: --boot-shown 250ms ease-out;
+      }
+      .boot-shell__seal svg,
+      .boot-shell__mark img,
+      .boot-shell__mark::before,
+      .boot-shell__mark::after {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .boot-shell__mark::before,
+      .boot-shell__mark::after {
+        content: "";
+      }
+      .boot-shell__mark img {
+        z-index: -1;
+      }
+      #boot-progress {
+        stroke-dashoffset: calc(100 - 100 * var(--boot-shown));
+      }
+      #boot-spark {
+        transform: rotate(calc(-155deg + 310deg * var(--boot-shown)));
+      }
+      .boot-shell__count::after {
+        --boot-percent: calc(var(--boot-shown) * 100);
+        counter-reset: percent var(--boot-percent);
+        content: counter(percent) "%";
+      }
+      #boot-shell a {
+        margin: auto;
+      }
+      @media (max-height: 500px) {
+        html:is([data-boot-cover="failed"], [data-boot-cover="blocked"]) .boot-shell__seal {
+          top: -20%;
         }
-
         #boot-shell footer {
-          bottom: var(--computer-foot);
-          width: var(--computer-bar);
+          font-size: 13px;
+          top: 61%;
+          max-width: 320px;
         }
       }
-
+      @media (prefers-reduced-motion: no-preference) {
+        #boot-shell:not([data-opens]) .boot-shell__mark::after {
+          animation: boot-shine 4.3s ease-in-out infinite;
+        }
+        @keyframes boot-shine {
+          54%,
+          100% {
+            background-position: 0 0;
+          }
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-shell__seal {
+          transition: none;
+        }
+      }
       #boot-shell p {
         margin: 0;
         text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
@@ -213,74 +283,6 @@
         font: 700 24px/1.2 var(--face-display);
         text-decoration: none;
         text-transform: uppercase;
-      }
-
-      #boot-shell i {
-        --boot-shown: var(--boot-share);
-        --boot-percent: calc(var(--boot-shown) * 100);
-        position: relative;
-        width: 100%;
-        height: var(--bar-height);
-        color: var(--gold2);
-        font: 700 var(--bar-letters) / calc(var(--bar-height) - var(--bar-track) - var(--bar-foot)) var(--face-body);
-        transition: --boot-shown 250ms ease-out;
-      }
-
-      #boot-shell u {
-        position: absolute;
-        inset: 0;
-        filter: var(--bar-shade);
-      }
-
-      #boot-shell i :is(s, b) {
-        position: absolute;
-        inset: var(--in);
-        background: var(--paint);
-        clip-path: polygon(
-          var(--cut) 0,
-          calc(100% - var(--cut)) 0,
-          100% var(--cut),
-          100% calc(100% - var(--cut)),
-          calc(100% - var(--cut)) 100%,
-          var(--cut) 100%,
-          0 calc(100% - var(--cut)),
-          0 var(--cut)
-        );
-      }
-
-      #boot-shell s {
-        --in: 0;
-        --cut: var(--bar-cut);
-        --paint: var(--bar-edge);
-      }
-
-      #boot-shell b {
-        --in: var(--bar-face);
-        --cut: var(--bar-face-cut);
-        --paint: var(--bar-stone);
-      }
-
-      #boot-shell b::before,
-      #boot-shell b::after {
-        content: "";
-        position: absolute;
-        inset: auto var(--bar-inset) var(--bar-foot);
-        height: var(--bar-track);
-        background: var(--bar-well);
-      }
-
-      #boot-shell b::after {
-        background: var(--bar-fill);
-        transform: scaleX(var(--boot-shown));
-        transform-origin: left;
-      }
-
-      #boot-shell i::after {
-        counter-reset: percent var(--boot-percent);
-        content: counter(percent) "%";
-        position: relative;
-        font-style: normal;
-        text-shadow: 0 2px 2px rgb(0 0 0 / 0.7);
       }
 
       #boot-shell [data-when],
@@ -314,7 +316,7 @@
         visibility: hidden;
       }
 
-      #boot-shell[data-opens] :is(.boot-shell__mark img, footer) {
+      #boot-shell[data-opens] :is(.boot-shell__seal, footer) {
         opacity: 0;
         scale: 1.12;
         transition:
@@ -344,13 +346,57 @@
     </script>
     <div id="boot-shell">
       <canvas class="boot-shell__mist"></canvas>
-      <div class="boot-shell__mark">
-        <img src="%BOOT_LOCKUP_SRC%" alt="Realms" /><canvas data-drawn-from="%BOOT_MARK_SRC%"></canvas>
+      <div class="boot-shell__seal">
+        <svg viewBox="-200 -200 400 400" aria-hidden="true">
+          <defs>
+            <linearGradient id="boot-gold" x2="0.6" y2="1">
+              <stop stop-color="#ffe8b3" />
+              <stop offset=".42" stop-color="#ebae52" />
+              <stop offset="1" stop-color="#fff5c9" />
+            </linearGradient>
+            <path id="boot-arc" d="M-76 163.14A180 180 0 1 1 76 163.14" pathLength="100" />
+            <path id="boot-star" d="M0 -12 2 -2 9 0 2 2 0 12 -2 2 -9 0 -2 -2Z" />
+          </defs>
+          <g data-opening>
+            <use href="#boot-arc" fill="none" stroke="#eabd78" stroke-opacity=".33" />
+            <g fill="none" stroke="#fff1c6" stroke-dasharray=".35 4.65">
+              <path d="M-79.2 169.9A187.5 187.5 0 1 1 79.2 169.9" pathLength="310" stroke-width="3" opacity=".29" />
+              <path
+                d="M-95 164.54A190 190 0 1 1 95 164.54"
+                pathLength="300"
+                stroke-width="8"
+                stroke-dasharray=".35 24.65"
+                opacity=".67"
+              />
+            </g>
+            <use
+              id="boot-progress"
+              href="#boot-arc"
+              stroke="url(#boot-gold)"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              fill="none"
+              stroke-dasharray="100 100"
+            />
+            <g id="boot-spark" fill="#ffffdf">
+              <use y="-180" href="#boot-star" />
+              <circle cy="-180" r="3" />
+            </g>
+            <path d="M-76 158l5 5-5 5-5-5ZM76 158l5 5-5 5-5-5Z" fill="#ffdc95" />
+          </g>
+        </svg>
+        <div class="boot-shell__mark"><img src="%BOOT_LOCKUP_SRC%" alt="Realms" /></div>
+        <div
+          class="boot-shell__count"
+          data-opening
+          role="meter"
+          aria-label="Realms"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="10"
+        ></div>
       </div>
       <footer>
-        <i data-opening
-          ><u><s></s></u><b></b
-        ></i>
         <p role="alert" data-when="blocked">
           Your browser blocks 3D. Turn off Lockdown Mode or turn on hardware acceleration.
         </p>
