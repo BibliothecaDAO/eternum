@@ -23,7 +23,7 @@ import {
 } from "./hud-seats";
 import { MENU_LIST_WIDTH } from "./menu-page";
 import { LEAST_MARGIN } from "./safe-area";
-import { barAcross, STOCK_WIDTH } from "./top-bar";
+import { barAcross } from "./top-bar";
 
 const GAP = 6;
 const UNDER_BAR_GAP = 8;
@@ -66,7 +66,6 @@ const FILLS: ReadonlySet<HudGroup> = new Set([
 const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
   boss: 620,
   questCard: 620,
-  lesson: 620,
   notice: RAIL,
   chat: DOCKED_CHAT.match,
   today: 352,
@@ -240,7 +239,9 @@ const acrossThePage = (view: FrameView, line: readonly Standing[], width: number
   const hasRoomBetween = width - widthOf(nodes, BESIDE_GAP) > BESIDE_GAP;
   if (after.length > 0 && hasRoomBetween)
     return row([...before, column([], { grow: 1 }), ...after], { width, gap: BESIDE_GAP, align: "center" });
-  return nodes.length === 1 ? nodes[0]! : row(nodes, { gap: BESIDE_GAP, wrap: filling === 0, align: "center" });
+  return nodes.length === 1 && filling > 0
+    ? nodes[0]!
+    : row(nodes, { gap: BESIDE_GAP, wrap: filling === 0, align: "center" });
 };
 
 const rowsFromTheRight = (nodes: readonly UiNode[], perRow: number): UiBox[] => {
@@ -501,10 +502,14 @@ const desktopFrame = (
     if (group === "chat") return railHeight - openedTaken();
     return OPENED.has(group) ? openedRoom : railHeight;
   };
-  const beforeSwitch = stands("stock") ? STOCK_WIDTH + COLUMN_GAP : 0;
-  const spaceOf = ({ group }: Standing): GroupSpace => ({
-    width: group === "stock" ? STOCK_WIDTH : (ON_A_COMPUTER[group] ?? railWidth),
-    room: roomOf(group),
+  const widthOfGroup = ({ group, seat }: Standing): number => {
+    if (group !== "lesson") return ON_A_COMPUTER[group] ?? railWidth;
+    if (sideOf(seat) !== "middle") return RAIL;
+    return Math.min(620, inner - 2 * (DOCKED_CHAT.match + COLUMN_GAP));
+  };
+  const spaceOf = (each: Standing): GroupSpace => ({
+    width: widthOfGroup(each),
+    room: roomOf(each.group),
     upright: true,
   });
   const lineOf = (line: readonly Standing[]): UiNode[] =>
@@ -512,14 +517,21 @@ const desktopFrame = (
       const space = spaceOf(each);
       return OPENED.has(each.group)
         ? openedNodes(each).map((node) => ({ ...node, width: space.width }))
-        : nodesOf(each, space);
+        : (drawnOnce.get(each.group) ?? nodesOf(each, space));
     });
 
   const onTheBar = (side: ReturnType<typeof sideOf>) =>
     lineOf(standing.filter(({ seat }) => isAtTheTop(seat) && seat.line === 0 && sideOf(seat) === side));
-  const middle = row(onTheBar("middle"), { width, justify: "center" });
+  const left = onTheBar("left");
+  const center = onTheBar("middle");
+  const stock = standing.find(({ group, seat }) => group === "stock" && seat.line > 0);
+  const roomBeforeDial = (inner - widthOf(center, 0)) / 2 - widthOf(left, 0) - 2 * COLUMN_GAP;
+  const plate = stock ? nodesOf(stock, { ...spaceOf(stock), width: roomBeforeDial }) : [];
+  if (stock) drawnOnce.set(stock.group, plate);
+  const beforeSwitch = stock ? widthOf(plate, 0) + COLUMN_GAP : 0;
+  const middle = row(center, { width, justify: "center" });
   const middleFoot = Math.max(top, heightWithin(middle, width) + UNDER_BAR_GAP);
-  const bar = row([...onTheBar("left"), column([], { grow: 1 }), ...onTheBar("right")], {
+  const bar = row([...left, column([], { grow: 1 }), ...onTheBar("right")], {
     width: inner - beforeSwitch,
     height: BAR,
     align: "center",

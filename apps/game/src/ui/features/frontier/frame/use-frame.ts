@@ -16,6 +16,7 @@ import type { FigureRoll } from "@/three/ui/figure-roll";
 
 import { followFrameRoom } from "./frame-room";
 import { frameScreen, type FrameView } from "./frame-screen";
+import { REALM_HUD_SEATS } from "./hud-seats";
 import { readSafeArea } from "./safe-area";
 
 type FrameForm = FrameView["form"];
@@ -70,7 +71,13 @@ export const useFrame = (
         if (content.form === "desktop" && stage && !partIn("fishing"))
           gameLayers.hudFrame = { view: stage, width, height };
         else gameLayers.closeHud();
-        return frameScreen(look, { ...content, keyboard, noticeFoot, safe, partIn }, width, height);
+        return frameScreen(
+          look,
+          { ...content, keyboard, noticeFoot, safe, partIn },
+          width,
+          height,
+          stage?.onMap === false ? REALM_HUD_SEATS : undefined,
+        );
       }, room.frameShown);
     show();
     const stopRolling = roll.follow(show);

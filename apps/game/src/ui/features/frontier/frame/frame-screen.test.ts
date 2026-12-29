@@ -3,7 +3,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { pageLeft, pageTop, stoodAt } from "@/testing/stood-at";
 import { hudLook } from "@/three/ui/hud-look";
-import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
+import { sizeWithin, UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
 import { hudScaleFor } from "@/three/game-ui/hud-scale";
 import { DESKTOP_MIN_PX, HUD_MAP_LEAST_SHARE } from "@/tokens";
@@ -12,6 +12,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { layerName, sharedWords } from "@bibliothecadao/types";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
+import { cartChip } from "../cart/cart-screen";
 import { dayClock } from "../hud/day-clock";
 import { armiesAtTheFoot, armyShields, shieldsRise } from "./army-slots";
 import type { ArmyView, OpenSlotView, SlotView } from "./army-view";
@@ -19,7 +20,15 @@ import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { dayStand } from "./day-stand";
 import { placePlate } from "./places";
 import { dayPlate, stockStrip } from "./top-bar";
-import { HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
+import {
+  COMPUTER_EDGE,
+  HUD_SEATS,
+  REALM_HUD_SEATS,
+  type HudCorner,
+  type HudGroup,
+  type HudSeat,
+  type HudSeats,
+} from "./hud-seats";
 
 const look = hudLook("frontier", false);
 const PLATE = "plate";
@@ -171,6 +180,53 @@ it.each([
         expect([part.x >= token.x - 0.5, part.x + part.width <= token.x + token.width + 0.5]).toEqual([true, true]);
   },
 );
+
+it("keeps a lone waiting cart at its measured width on a phone", () => {
+  const cart = cartChip(5 * 3600, false, () => {}, phoneLook);
+  const view: FrameView = {
+    ...desktop,
+    form: "phone",
+    groups: { ...EMPTY, visitors: () => [cart] },
+    partIn: () => null,
+  };
+  const drawn = drawPart(phoneLook, frameScreen(phoneLook, view, 390, 844));
+  clear = drawn.clear;
+  const box = stoodAt(drawn.surface.querySelector<HTMLElement>("[data-cart]")!);
+  expect(box.right - box.left).toBeCloseTo(sizeWithin(cart, Infinity).width);
+});
+
+it.each([
+  [DESKTOP_MIN_PX, 768],
+  [1280, 1024],
+  [1440, 900],
+])("keeps the gate and chat clear of lessons at %ix%i", (pixels, tall) => {
+  const scale = hudScaleFor(pixels, tall);
+  const width = Math.floor(pixels / scale);
+  const height = Math.floor(tall / scale);
+  for (const seats of [REALM_HUD_SEATS, HUD_SEATS]) {
+    const view: FrameView = {
+      ...desktop,
+      groups: seats === HUD_SEATS ? desktop.groups : EMPTY,
+      partIn: (name) => {
+        if (name === "chat" || name === "lesson") return { build: ({ width }) => ({ ...standing(name, 160), width }) };
+        return seats === HUD_SEATS ? desktop.partIn(name) : null;
+      },
+    };
+    const drawn = drawPart(look, frameScreen(look, view, width, height, seats));
+    const box = (label: string) => stoodAt(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!);
+    const lesson = box("lesson");
+    expect(lesson.right).toBeLessThan(box("chat").left);
+    if (seats === REALM_HUD_SEATS) {
+      expect(lesson.left).toBe(COMPUTER_EDGE);
+      expect(lesson.foot).toBe(height - COMPUTER_EDGE);
+      expect(lesson.right).toBeLessThan(width / 3);
+    } else {
+      expect(lesson.left).toBeGreaterThan(box(words.hud.minimap).right);
+      expect(lesson.left + lesson.right).toBeCloseTo(width);
+    }
+    drawn.clear();
+  }
+});
 
 describe("a notice over a phone's map", () => {
   const lessonTopUnder = (noticeFoot: number) => {

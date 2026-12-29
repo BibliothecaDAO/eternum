@@ -118,20 +118,19 @@ const fragmentsCell = ({ fragments, onShop }: RealmCardFacts, { tone }: HudLook)
 
 const lordsCell = (lords: LordsReading | null, { tone }: HudLook): CardCell => {
   const held = typeof lords === "bigint" ? lordsShortTextOf(lords) : undefined;
-  const failed = lords === "failed";
+  const failure = lords === "failed" ? { text: words.realmCard.noAnswer, color: tone.bad } : undefined;
   return {
     key: "lords",
     icon: "lords",
     value: held ?? (lords === "reading" ? "…" : sharedWords.unknown),
-    caption: failed
-      ? { text: words.realmCard.noAnswer, color: tone.bad }
-      : { text: sharedWords.lords, color: tone.muted },
+    caption: failure ?? { text: sharedWords.lords, color: tone.muted },
+    reading: failure,
     label:
       held !== undefined
         ? `${sharedWords.lords} ${held}`
         : lords === null
           ? sharedWords.lords
-          : `${sharedWords.lords}: ${failed ? words.realmCard.lordsUnread : words.realmCard.lordsReading}`,
+          : `${sharedWords.lords}: ${failure ? words.realmCard.lordsUnread : words.realmCard.lordsReading}`,
     attributes: { "data-store": "lords" },
   };
 };

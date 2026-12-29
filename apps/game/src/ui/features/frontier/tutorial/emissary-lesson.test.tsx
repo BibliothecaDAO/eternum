@@ -411,6 +411,25 @@ describe("the site alert's offer", () => {
     onDecline: vi.fn(),
   });
 
+  it("returns the reminder to its place after the site alert is answered", () => {
+    const lesson: LessonShown = {
+      moment: "barracks",
+      status: "showing",
+      rules: OPENING_RULES,
+      phone: true,
+      onMap: false,
+      dismiss: vi.fn(),
+    };
+    drawn = drawFramePlaceInTestPage("lesson", { phone: true });
+    const offer = offered();
+    act(() => root.render(<OpeningNotice lesson={lesson} offer={offer} />));
+    expect(drawn.surface.textContent).toContain(offer.line);
+    expect(dock()).toBeNull();
+    act(() => root.render(<OpeningNotice lesson={lesson} />));
+    expect(drawn.surface.querySelector("[data-site-alert-offer]")).toBeNull();
+    expect(dock()?.textContent).toContain(words.opening.titles.barracks());
+  });
+
   it("waits while a sheet stands over it on a phone, and is back once the sheet closes", () => {
     drawn = drawFramePlaceInTestPage("lesson", { phone: true });
     const showWith = (sheet: boolean) =>

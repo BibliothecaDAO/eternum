@@ -15,7 +15,8 @@ import { COMPUTER_EDGE } from "./hud-seats";
 
 const BAR = { height: 68, plate: 64, gap: 4 } as const;
 const DAY_WIDTH = 80;
-export const STOCK_WIDTH = (STAGE.hex.at[0] - COMPUTER_EDGE) * 2;
+const STORE_ICON = 30;
+const STOCK_WIDTH = (STAGE.hex.at[0] - COMPUTER_EDGE) * 2;
 
 export interface DayView {
   clock: DayClock;
@@ -69,18 +70,30 @@ const realmHeading = (look: HudLook, view: RealmCardView, width: number): UiBox 
 export const stockStrip = (look: HudLook, view: RealmCardView, room: number, press: () => void): UiBox => {
   const { phone } = look;
   const { rule, panel } = kitOf(look);
-  const width = phone ? Math.min(388, room - BAR.gap) : STOCK_WIDTH;
-  const inside = width - 16;
   const stores = phone ? view.stores.filter((cell) => cell.key !== "lords") : view.stores;
+  const measure = (names: boolean) =>
+    stores.map((cell) => {
+      const label = cell.reading?.text ?? (names ? cell.caption?.text : undefined);
+      return Math.max(38, Math.ceil(textWidth(label ?? "", look.type.labelLight)));
+    });
+  const sum = (widths: number[]) => widths.reduce((total, width) => total + width, 0);
+  const pad = 16;
+  const labelled = phone ? [] : measure(true);
+  const nameGap = 2;
+  const dividers = stores.length - 1;
+  const needed = pad + sum(labelled) + stores.length * nameGap + dividers;
+  const names = !phone && needed <= room;
+  const width = phone ? Math.min(388, room - BAR.gap) : names ? Math.max(STOCK_WIDTH, needed) : STOCK_WIDTH;
+  const inside = width - pad;
+  const compact = !names && !stores.some((cell) => cell.reading);
   const band = (cells: readonly CardCell[], troops: boolean) => {
-    const widths = cells.map((cell) =>
-      phone || troops ? 0 : Math.max(38, textWidth(cell.rate ?? cell.caption?.text ?? "", look.type.labelLight)),
-    );
-    const spare = (inside - cells.length + 1 - widths.reduce((total, width) => total + width, 0)) / cells.length;
+    const widths = phone || troops ? [] : names ? labelled : measure(false);
+    const kind = troops ? "troops" : compact ? "compact" : names ? "named" : "amounts";
+    const spare = (inside - cells.length + 1 - sum(widths)) / cells.length;
     return row(
       cells.flatMap((cell, index) => [
-        index > 0 && !phone && rule({ height: troops ? 26 : 66 }),
-        stockChip(look, cell, widths[index]! + spare, troops),
+        index > 0 && !phone && rule({ height: troops ? 26 : compact ? STORE_ICON + look.type.strong.line : 66 }),
+        stockChip(look, cell, (widths[index] ?? 0) + spare, kind),
       ]),
       { align: phone ? "start" : "center", justify: "between", width: inside },
     );
@@ -118,7 +131,12 @@ const joltedSign = ({ icon, jolt = 1, flyTarget }: CardCell, size: number): UiBo
   });
 };
 
-const stockChip = (look: HudLook, cell: CardCell, width: number, troops: boolean): UiBox => {
+const stockChip = (
+  look: HudLook,
+  cell: CardCell,
+  width: number,
+  kind: "troops" | "named" | "amounts" | "compact",
+): UiBox => {
   const { type, tone, phone } = look;
   const amount = text(
     cell.value ?? "",
@@ -126,18 +144,18 @@ const stockChip = (look: HudLook, cell: CardCell, width: number, troops: boolean
     cell.valueColor === tone.warn ? tone.bad : (cell.valueColor ?? tone.ink),
     { lines: 1 },
   );
-  const icon = joltedSign(cell, troops || phone ? 24 : 30);
+  const icon = joltedSign(cell, kind === "troops" || phone ? 24 : STORE_ICON);
   const element = {
     tag: "span",
     label: cell.label,
     tip: cell.label,
     attributes: { role: "img", ...cell.attributes },
   } as const;
-  if (troops) return row([icon, amount], { width, element, justify: "center", align: "center", gap: 4 });
-  const caption = cell.rate ? { text: cell.rate, color: tone.good } : phone ? undefined : cell.caption;
+  if (kind === "troops") return row([icon, amount], { width, element, justify: "center", align: "center", gap: 4 });
+  const caption = cell.reading ?? (kind === "named" ? cell.caption : undefined);
   return column(
     [icon, amount, caption && text(caption.text, phone ? type.label : type.labelLight, caption.color, { lines: 1 })],
-    { width, element, align: "center", justify: "start", height: phone ? undefined : 72 },
+    { width, element, align: "center", justify: "start", height: phone || kind === "compact" ? undefined : 72 },
   );
 };
 

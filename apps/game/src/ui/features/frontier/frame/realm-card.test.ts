@@ -1,13 +1,15 @@
 import { stoodAt } from "@/testing/stood-at";
 import { drawPart } from "@/testing/drawn-part";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { seenText } from "@/testing/frontier/drawn-sheet";
 import { nonEmpty } from "@/testing/non-empty";
 import { FigureRoll } from "@/three/ui/figure-roll";
 import { hudLook } from "@/three/ui/hud-look";
+import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
 import { aspectName, rankName, sharedWords } from "@bibliothecadao/types";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import { type StoreReading, storeLine } from "../hud/status-strip";
@@ -34,6 +36,8 @@ const FACTS: RealmCardFacts = {
   fragments: 250,
   lords: 0n,
 };
+
+beforeAll(giveTestPageAnInterfaceSurface);
 
 let clear: (() => void) | undefined;
 afterEach(() => {
@@ -83,6 +87,42 @@ it.each([true, false])(
     }
   },
 );
+
+it("widens the plate for whole names and drops their row only when it would crowd the dial", () => {
+  const style = hudLook("frontier", false, 17);
+  const stores = STORE_KINDS.map((kind) => store(kind, 100));
+  const view = realmCardView({ ...FACTS, stores }, style, new FigureRoll(() => true), undefined);
+  const measure = (room: number, names: boolean) => {
+    const plate = drawPart(style, column([stockStrip(style, view, room, vi.fn())], { align: "start" }));
+    try {
+      for (const cell of nonEmpty(view.stores)) {
+        const shown = plate.surface.querySelector<HTMLElement>(`[data-store="${cell.key}"]`)!;
+        expect(shown.getAttribute("aria-label")).toBe(cell.label);
+        expect(seenText(shown)).toBe(cell.value! + (names ? cell.caption!.text : ""));
+      }
+      return stoodAt(plate.surface.querySelector<HTMLElement>("[data-frame-realm]")!);
+    } finally {
+      plate.clear();
+    }
+  };
+  const full = measure(340, true);
+  const compact = measure(280, false);
+  expect(full.right - full.left).toBeGreaterThan(280);
+  expect(full.right - full.left).toBeLessThanOrEqual(340);
+  expect(compact.foot - compact.top).toBeLessThan(full.foot - full.top);
+});
+
+it("keeps the failed wallet reading and production rate when store names drop", () => {
+  const style = hudLook("frontier", false, 17);
+  const stores = STORE_KINDS.map((kind) => store(kind, 100, 6000, kind === "labor" ? 600 : 0));
+  const view = realmCardView({ ...FACTS, stores, lords: "failed" }, style, new FigureRoll(() => true), undefined);
+  const plate = drawPart(style, stockStrip(style, view, 280, vi.fn()));
+  clear = plate.clear;
+  const cell = (kind: string) => seenText(plate.surface.querySelector(`[data-store="${kind}"]`)!);
+  expect(cell("lords")).toBe(sharedWords.unknown + words.realmCard.noAnswer);
+  expect(cell("labor")).toBe("100+10/min");
+  expect(cell("essence")).toBe("100");
+});
 
 it("centres an idle row on the phone and aligns amounts when only one store produces", () => {
   const style = hudLook("frontier", true);

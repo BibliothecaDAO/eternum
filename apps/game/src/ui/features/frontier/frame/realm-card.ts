@@ -19,7 +19,7 @@ export interface CardCell {
   label: string;
   flyTarget?: string;
   jolt?: number;
-  rate?: string;
+  reading?: { text: string; color: UiColor };
   open?: boolean;
   press?: () => void;
   attributes: Readonly<Record<string, string>>;
@@ -69,7 +69,7 @@ export const storeCell = (
   label: figure.rate && figure.cut ? `${figure.line} · ${figure.cut.line}` : figure.line,
   flyTarget: figure.flyTarget,
   jolt: figure.jolt,
-  rate: figure.rate,
+  reading: figure.rate ? { text: figure.rate, color: look.tone.good } : undefined,
   open,
   press,
   attributes: { "data-store": figure.kind, ...(figure.rate && figure.cut && { "data-bane-sign": figure.cut.mark }) },

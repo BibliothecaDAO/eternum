@@ -25,17 +25,12 @@ export const OpeningNotice = ({
   const isOnAPhone = useHudLayout() === "phone";
   const isSheetOpen = useOpenFrames().length > 0;
   const offer = isOnAPhone && isSheetOpen ? undefined : made;
+  const ask = lesson && lesson.form !== "reminder" ? undefined : offer;
   useFramePart(
     "lesson",
-    lesson || offer
-      ? {
-          build: ({ look, width }) =>
-            column([lesson && emissaryScreen(lesson, look, width), offer && siteAlertOffer(offer, look, width)], {
-              gap: 6,
-              align: "center",
-            }),
-        }
-      : null,
+    ask
+      ? { build: ({ look, width }) => siteAlertOffer(ask, look, width) }
+      : lesson && { build: ({ look, width }) => emissaryScreen(lesson, look, width) },
   );
   return null;
 };

@@ -55,6 +55,11 @@ export const HUD_SEATS = {
 
 export type HudGroup = keyof typeof HUD_SEATS;
 export type HudSeats = Readonly<Record<HudGroup, HudSeatRow>>;
+export const REALM_HUD_SEATS: HudSeats = {
+  ...HUD_SEATS,
+  lesson: { ...HUD_SEATS.lesson, computer: { ...HUD_SEATS.lesson.computer, at: "bottomLeft" } },
+};
+
 export type HudForm = "phone" | "tablet" | "sideways" | "desktop";
 
 export const OPENED: ReadonlySet<HudGroup> = new Set(["sheet", "realmCard", "today", "menu"]);
