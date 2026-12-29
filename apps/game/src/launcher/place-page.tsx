@@ -66,7 +66,7 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   const waits = useStandingPlace((state) => state.wanted === name && waitsForAPlace(state));
   const troubled = useStandingPlace((state) => state.trouble !== null);
   const isHeld = useStandingPlace((state) => state.waits && state.wanted === name);
-  const View = shown && VIEWS[shown];
+
   useBootDocumentState(shown !== null || waits || troubled ? "app-ready" : null);
   const underWindow = useIsWindowOpen();
   useOpeningCover(name);
@@ -88,6 +88,8 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   }, [stands, name]);
   useHomeOnEscape(stands && !underWindow ? name : "home");
   const hasLanded = useHasLanded();
+  const homeInFlight = shown === "home" && (!stands || !hasLanded);
+  const View = shown && !homeInFlight && VIEWS[shown];
   usePlaceMark("place", shown);
   usePlaceMark("landed", hasLanded ? shown : null);
   return (

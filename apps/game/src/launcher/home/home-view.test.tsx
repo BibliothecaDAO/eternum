@@ -1,3 +1,4 @@
+import { act } from "react";
 import { unclaimedPlayerName } from "@bibliothecadao/eternum";
 import { UNCLAIMED_NAME } from "@bibliothecadao/types";
 import { GAME_OPENS } from "@realms-world/identity";
@@ -12,6 +13,7 @@ import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/
 import { words } from "@/ui/design-system/kit/words";
 import sweptPanels from "@/ui/features/frontier/hud/panel-registry.json";
 
+import { useStandingPlace } from "../standing";
 import { PlacePage } from "../place-page";
 import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 
@@ -103,6 +105,21 @@ it("reads the season and its opening to a player already registered for it", asy
   expect(page.textContent).not.toContain(words.app.results);
   await press(page, words.seasonNamed(3));
   expect(address()).toBe(NEXT_SEASON_PATH);
+});
+
+it.each([390, 1440])("waits for the islands before offering Home actions at %i px", async (width) => {
+  served.games = LAB_SCREENS["season-running"].games;
+  useStandingPlace.setState({ flies: true });
+  try {
+    const { page, says } = await stand(width);
+    expect(page.textContent).not.toContain(words.launcherHome.gates);
+    expect(page.querySelector(`a[href="${GAMES_PATH}"]`)).toBeNull();
+    await act(async () => useStandingPlace.setState({ flies: false }));
+    await says(words.launcherHome.gates);
+    await says(words.app.play);
+  } finally {
+    useStandingPlace.setState({ flies: false });
+  }
 });
 
 it("leads to Games by Play while a season runs", async () => {
