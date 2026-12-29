@@ -3,15 +3,14 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-const PLACES = ["about", "inbox"];
-const PICTURES = ["coins", "lords", "stone", ...PLACES.map((place) => `place-${place}`)];
+const PICTURES = ["coins", "lords", "stone"];
 const SMALL_RING = /^rank[a-z]+small-rest$/;
 const SMALL_RING_PX = 292;
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
 const [taking, given] = process.argv.slice(2);
 if (taking !== "shared" || !given)
-  throw new Error("Usage: node scripts/take-kit-set.mjs shared <folder with the places and ranks>");
+  throw new Error("Usage: node scripts/take-kit-set.mjs shared <folder with the pictures and ranks>");
 const from = resolve(given);
 
 const inItsSize = (name, picture) =>

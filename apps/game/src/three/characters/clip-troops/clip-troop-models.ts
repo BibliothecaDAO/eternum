@@ -54,14 +54,3 @@ export const CLIP_TROOP_MODELS: Record<TroopType, ClipTroopModel> = {
     contactShadowWidth: 1.32,
   },
 };
-
-export const PORTRAIT = { halfWidth: 39, height: 96, floor: 3 };
-
-export function portraitOf(model: ClipTroopModel) {
-  return {
-    file: model.file.replace(/([^/]+)$/, "portraits/$1"),
-    scale: model.worldScale * (model.mount ? 292 : 242),
-    y: model.mount ? -182 : -140,
-    yaw: model.mount ? 0.55 : 0.12,
-  };
-}

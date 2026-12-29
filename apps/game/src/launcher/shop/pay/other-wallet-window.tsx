@@ -1,5 +1,6 @@
 import type { ShopPaymentMethods } from "@realms-world/identity";
 
+import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { purchaseSummary, type ShopGameRef } from "@/shell/shop/fragment-payment";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
 import { PAY_TOKEN_MARKS, WALLET_PAY_CHAIN_MARKS } from "@/shell/shop/pay-marks";
@@ -18,6 +19,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { failureText } from "../../windows/failure-text";
 import { smallWindow } from "../../windows/small-window";
 import { useSmallWindow } from "../../windows/window-slot";
+import { shopBanner } from "../shop-banner";
 import { RefusedWindow } from "./refused-window";
 import { payingFrom, tokenRow } from "./token-row";
 
@@ -50,9 +52,11 @@ const PayingWallet = ({
   chains,
   ...props
 }: OtherWalletWindowProps & { appId: string; chains: OtherWalletChains }) => {
-  const { wallet, pick } = usePayingWallet(appId, chains);
-  if (!wallet) return <ConnectWindow connect={pick} onSwitch={props.onSwitch} onClose={props.onClose} />;
-  return <WalletPays key={wallet.address} {...props} wallet={wallet} onSwitch={pick} />;
+  const { wallet, pick, picking } = usePayingWallet(appId, chains);
+  const stepAside = useHudLayout() === "desktop" && picking;
+  if (wallet)
+    return <WalletPays key={wallet.address} {...props} wallet={wallet} onSwitch={pick} stepAside={stepAside} />;
+  return stepAside ? null : <ConnectWindow connect={pick} onSwitch={props.onSwitch} onClose={props.onClose} />;
 };
 
 const ConnectWindow = ({
@@ -66,6 +70,7 @@ const ConnectWindow = ({
 }) => {
   useSmallWindow(
     smallWindow({
+      banner: shopBanner(),
       title: words.fragmentsPage.connectWalletHeading,
       close: onClose,
       body: () => [
@@ -79,14 +84,16 @@ const ConnectWindow = ({
 
 const WalletPays = ({
   wallet,
+  stepAside,
   methods,
   game,
   order,
   onPaid,
   onSwitch,
   onClose,
-}: OtherWalletWindowProps & { wallet: OtherWallet }) => {
+}: OtherWalletWindowProps & { wallet: OtherWallet; stepAside: boolean }) => {
   const pay = useWalletPay({ wallet, game, directEvm: methods.evm ?? undefined, order, onPaid });
+  if (stepAside) return null;
   const { cents, label } = purchaseSummary(order);
   const { view } = pay;
   if (view.kind === "pick" && view.problem?.kind === "declined")
@@ -129,6 +136,7 @@ export const OtherTokensWindow = (props: OtherTokensWindowProps) => {
   const isSending = view.kind === "pick" && view.sending;
   useSmallWindow(
     smallWindow({
+      banner: shopBanner(),
       title: said.pick,
       close: onClose,
       body: () => [payingFrom(wallet.name, wallet.address, isSending ? null : onSwitch), ...viewNodes(props)],

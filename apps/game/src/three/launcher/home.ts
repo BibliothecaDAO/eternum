@@ -72,21 +72,19 @@ const CASTLE_GATE: Record<SizeName, HallGate> = {
   },
 };
 
-const INTO_THE_SPIRE: Record<SizeName, StopView> = {
-  desktop: {
-    arriving: [
-      { pose: { target: [0.2, 2.3, 1], distance: 9.5, tilt: 87, turn: -14, fov: 40 }, seconds: 0.8 },
-      { pose: { target: [-7.4, 1.15, -5.6], distance: 5.4, tilt: 80, turn: 24, fov: 40 }, seconds: 0.5 },
-    ],
-    rest: { target: [-7.4, 1.15, -5.6], distance: 0.7, tilt: 80, turn: 24, fov: 40 },
-  },
-  phone: {
-    arriving: [
-      { pose: { target: [0.1, 2.5, 2], distance: 9, tilt: 86, turn: -10, fov: 56 }, seconds: 0.8 },
-      { pose: { target: [-3.5, 1.35, -7.9], distance: 6.4, tilt: 80, turn: 11, fov: 54 }, seconds: 0.5 },
-    ],
-    rest: { target: [-3.5, 1.35, -7.9], distance: 0.8, tilt: 80, turn: 11, fov: 54 },
-  },
+const intoTheSpire = (name: SizeName, [x, z]: Spot): StopView => {
+  const phone = name === "phone";
+  const rest: Pose = {
+    target: [x, phone ? 1.35 : 1.15, z],
+    distance: phone ? 0.8 : 0.7,
+    tilt: 80,
+    turn: phone ? 11 : 24,
+    fov: phone ? 54 : 40,
+  };
+  return {
+    arriving: [{ pose: { ...rest, distance: phone ? 6.4 : 5.4 }, seconds: 1.3 }],
+    rest,
+  };
 };
 
 const placedOn =
@@ -181,7 +179,7 @@ const homeLand = (
       shop: { view: (screen) => ({ rest: beforeTheStall(screen) }) },
       skins: { view: (screen) => ({ rest: stands().skins(screen) }) },
       hall: hall.stop,
-      [SPIRE_STOP]: { view: () => INTO_THE_SPIRE[name] },
+      [SPIRE_STOP]: { view: () => intoTheSpire(name, spire) },
       season: { view: (screen) => seasonsStop().view(screen), dress: (stage) => seasonsStop().dress(stage) },
     },
     light: hall.light,

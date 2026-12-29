@@ -9,7 +9,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { ASPECT_EMISSARY_PORTRAITS } from "../tutorial/aspect-emissaries";
 import type { DayQuestFace, DayQuestReading } from "./quest-dock-view";
-import { questBodyWidth, questClose, questDone, questLine, questPanel } from "./quest-panel-screen";
+import { questBodyWidth, questDone, questLine, questPanel } from "./quest-panel-screen";
 import { type QuestStanding, standingColor } from "./quest-standing";
 
 export interface QuestReward {
@@ -54,7 +54,8 @@ export const questDockScreen = (card: QuestCard, look: HudLook, width: number): 
       kicker: words.dayBanner.questFrom(speaker),
       title: name,
       label: `${kicker}: ${name}`,
-      controls: [questClose(card.close, look)],
+      controls: [],
+      close: card.close,
       attributes: {
         "data-daily-quest": "",
         "data-quest-layout": look.phone ? "phone" : "desktop",
@@ -150,7 +151,10 @@ const rewardMark = (reward: QuestReward, short: boolean, { type, tone }: HudLook
 const claimEnd = (card: QuestCard, tone: UiColor, look: HudLook): UiNode[] => {
   const state = card.reading?.state;
   if (state === "running" || state === undefined) return [];
-  if (state === "collected") return [questDone(words.dayBanner.claimed, look, tone)];
+  if (state === "collected") {
+    const label = words.dayBanner.claimed;
+    return [text(label, look.type.labelStrong, tone), questDone(label, look, tone)];
+  }
   const { button } = kitOf(look);
   const claim = (label: string, press: () => void) =>
     button(label, press, {

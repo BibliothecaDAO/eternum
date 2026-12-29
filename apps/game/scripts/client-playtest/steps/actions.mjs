@@ -50,6 +50,7 @@ import {
   goTo,
   hexesApart,
   holdStill,
+  returnToCastle,
   hudPartsAtRest,
   hudWithANewPart,
   inScene,
@@ -669,6 +670,12 @@ const ghostOf = (building) => ({
 async function turnAndBuild(context) {
   const held = await holdAGhost(context, WORKSHOP);
   if (!held.plot) return held;
+  context.browser.click(wordAt("places.allBuildings"));
+  const picked = await wheelIntoView(context.browser, `[data-build-card="${WORKSHOP}"][aria-pressed="true"]`);
+  if (!picked) throw new Error(`Lost the selected ${WORKSHOP} in the Build sheet`);
+  await holdStill();
+  context.extraScreenshot("plot-choices");
+  context.browser.tap(picked.offset);
   for (let turn = 0; turn < TURNS; turn += 1) context.browser.click(wordAt("turn"));
   await holdStill();
   const turned = context.extraScreenshot("turned");
@@ -808,10 +815,7 @@ const newPastureFills = {
 const fromTheCastle = (step) => ({
   ...step,
   play: async (context) => {
-    context.browser.press("Escape");
-    await goTo("Map", "map")(context);
-    await goTo("Realm", "hex")(context);
-    await holdStill();
+    await returnToCastle(context.browser);
     return step.play(context);
   },
 });

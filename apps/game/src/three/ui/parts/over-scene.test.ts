@@ -56,13 +56,13 @@ it("shows the gold button waiting while it has nothing to do yet, off when turne
 const wordsOf = (node: UiNode): UiText[] =>
   node.kind === "text" ? [node] : node.kind === "box" ? node.children.flatMap(wordsOf) : [];
 
-it("letters the main button and every title in the titles' face, and what is read in the reading face", () => {
+it("separates match headings, place titles and reading text", () => {
   const press = () => {};
   const [play] = wordsOf(bigButton({ word: "Play", press }, { phone: true, width: PAGE_WIDTH }));
   expect([play.text, play.style.family]).toEqual(["Play", BIG_BUTTON_FACE]);
   for (const { type } of [APP_LOOK, hudLook("frontier", true), hudLook("frontier", false)]) {
     const { heading, place, ...read } = type;
-    expect([heading.family, place.family]).toEqual([TITLE_FACE, TITLE_FACE]);
+    expect([heading.family, place.family]).toEqual([type === APP_LOOK.type ? TITLE_FACE : FONTS.ui, TITLE_FACE]);
     for (const role of ["body", "strong", "value", "figure", "control", "label", "badge", "caps"] as const)
       expect(read[role].family).toBe(FONTS.body);
   }

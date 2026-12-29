@@ -157,18 +157,17 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
 });
 
 const openRealmCard = async () => {
-  await pressPlace(wordTable.menu);
+  if (host.querySelector('[data-place-key="menu"]')) await pressPlace(wordTable.menu);
   const stores = host.querySelector<HTMLButtonElement>("[data-frame-realm]")!;
-  const mobile = window.innerWidth < 1024;
-  expect([...stores.querySelectorAll<HTMLElement>("[data-store]")].map((node) => node.dataset.store)).toEqual([
+  expect([...host.querySelectorAll<HTMLElement>("[data-store]")].map((node) => node.dataset.store)).toEqual([
     ...STORE_KINDS.filter((kind) => !isTroopStore(kind)),
     "fragments",
-    ...(mobile ? [] : ["lords", ...STORE_KINDS.filter(isTroopStore)]),
+    ...STORE_KINDS.filter(isTroopStore),
   ]);
   await act(async () => stores.click());
 };
 
-it("treats the desktop's Feed as any other panel: closed at start, opened from Menu, whose place it lights, replaced and closed as the others", async () => {
+it("treats the desktop's Feed as any other panel: closed at start, lit on its rail, replaced and closed as the others", async () => {
   // Owner, 30 October 2026: "the feed is opened by default … whereas it should be replaced by season, it works like that
   // for season and research already", "no special rules for feed please".
   viewport.set(1920);
@@ -182,33 +181,29 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from M
   const press = (name: string) => act(async () => place(name).click());
   try {
     expect(panel()).toBeNull();
-    expect(place(words.menu).hasAttribute("aria-current")).toBe(false);
-    await fromMenu("Feed");
+    expect(place(words.events.feed).hasAttribute("aria-current")).toBe(false);
+    await press(words.events.feed);
     expect([
       open("Feed"),
       host.querySelector('[role="navigation"][aria-label="Armies"]') !== null,
-      place(words.menu).hasAttribute("aria-current"),
+      place(words.events.feed).hasAttribute("aria-current"),
     ]).toEqual([true, true, true]);
     await press("Season");
     expect([
       open("Feed"),
       host.querySelector(SEASON_PAGE) !== null,
-      place(words.menu).hasAttribute("aria-current"),
+      place(words.events.feed).hasAttribute("aria-current"),
     ]).toEqual([false, true, false]);
     expect(host.querySelector('[role="navigation"][aria-label="Armies"]')).not.toBeNull();
     await press("Season");
     expect(host.querySelector(SEASON_PAGE)).toBeNull();
-    await fromMenu("Feed");
-    await press(words.menu);
-    expect([open("Feed"), open(words.menu)]).toEqual([false, true]);
-    await press(words.menu);
-    expect(open(words.menu)).toBe(false);
-    await fromMenu("Feed");
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('[aria-label="Feed"][data-kit-sheet] button[aria-label="Close"]')!.click(),
-    );
+    await press(words.events.feed);
+    await press(words.events.feed);
+    expect([open("Feed"), open(words.menu)]).toEqual([false, false]);
+    await press(words.events.feed);
+    await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     expect(open("Feed")).toBe(false);
-    await fromMenu("Feed");
+    await press(words.events.feed);
     await historySettles();
     window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
     await act(async () =>
@@ -220,7 +215,7 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from M
       open("Feed"),
       open("Build"),
       host.querySelector("[data-frame-realm]") !== null,
-      place(words.menu).hasAttribute("aria-current"),
+      place(words.events.feed).hasAttribute("aria-current"),
     ]).toEqual([false, true, true, false]);
     await press(words.research);
     expect(open(words.research)).toBe(true);
@@ -242,7 +237,7 @@ it("keeps the desktop's places where they stand whichever panel opens beside the
   const standing = () => places().map(({ style }) => [style.left, style.top, style.width]);
   const atRest = standing();
   expect(atRest.length).toBeGreaterThan(0);
-  const pages = { Research: 'section[aria-label="Research"]', Season: SEASON_PAGE, Menu: 'section[aria-label="Menu"]' };
+  const pages = { Research: 'section[aria-label="Research"]', Season: SEASON_PAGE, Feed: 'section[aria-label="Feed"]' };
   for (const [name, page] of Object.entries(pages)) {
     const place = places().find((button) => button.getAttribute("aria-label") === name)!;
     await act(async () => place.click());
@@ -251,20 +246,28 @@ it("keeps the desktop's places where they stand whichever panel opens beside the
   }
 });
 
-it.each([390, 1440])(
+const sun = () => host.querySelector<HTMLButtonElement>(`button[aria-label="${words.todayWord}"]`)!;
+const pressSun = () => act(async () => sun().click());
+
+it.each([360, 390, 1440])(
   "opens Today from the day control at %i px, under the day pill on a desktop or under the phone's bar, the map uncovered",
   async (width) => {
     viewport.set(width);
     await renderHud();
-    const day = host.querySelector<HTMLButtonElement>('button[aria-label="Today"]');
-    expect(day).not.toBeNull();
-    await act(async () => day!.click());
+    if (width < 1024) {
+      await pressPlace(words.menu);
+      expect(surfaceNamed(words.menu)).not.toBeNull();
+      expect(menuRow(words.todayWord)).toBeNull();
+      await pressPlace(words.menu);
+    }
+    await pressSun();
     const sheet = host.querySelector<HTMLElement>('section[aria-label="Today"]');
     expect(sheet).not.toBeNull();
     expect(host.querySelector("[data-frame-realm]")).not.toBeNull();
     expect(host.querySelector('[aria-label="Places"]')).not.toBeNull();
     expect(host.querySelector(".ui-sheet__backdrop")).toBeNull();
-    await act(async () => sheet!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
+    if (width === 1440) await pressSun();
+    else await act(async () => sheet!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
     expect(host.querySelector('section[aria-label="Today"]')).toBeNull();
   },
 );
@@ -331,8 +334,8 @@ it("keeps the place the player stands in lit on a phone's bar while a page is op
   await fromMenu(wordTable.research);
   expect(surfaceNamed(wordTable.research)).not.toBeNull();
   expect(shown()).toBe(standsAt);
-  await fromMenu("Today");
-  expect(host.querySelector('button[aria-label="Today"]')?.getAttribute("aria-expanded")).toBe("true");
+  await pressSun();
+  expect(sun().getAttribute("aria-expanded")).toBe("true");
   expect(shown()).toBe(standsAt);
 });
 
@@ -446,18 +449,13 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
   expect(surfaceNamed(words.shop.title)).toBeNull();
 });
 
-it("lists Feed, Settings and Leave game under a computer's Menu, and leaves by the Menu alone", async () => {
+it("opens Settings directly and leaves from the desktop rail", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  await pressPlace("Menu");
-  const rows = [...surfaceNamed("Menu")!.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"));
-  expect(rows.filter((row) => row !== wordTable.achievements.title)).toEqual([
-    wordTable.events.feed,
-    wordTable.settingsWord,
-    wordTable.settings.leaveGame,
-  ]);
-  await act(async () => menuRow(wordTable.settingsWord).click());
+  expect(host.querySelector('[data-place-key="menu"]')).toBeNull();
+  expect(host.querySelector('[data-place-key="leave"]')?.textContent).toBe(words.settings.leaveGame);
+  await pressPlace(wordTable.settingsWord);
   await vi.waitFor(() => expect(surfaceNamed(wordTable.settingsWord)).not.toBeNull());
   expect(surfaceNamed("Menu")).toBeNull();
   const offered = [...surfaceNamed(wordTable.settingsWord)!.querySelectorAll("button")].map(
@@ -514,12 +512,13 @@ const closeFrame = (label: string) =>
 
 // Review, 30 October 2026: every page now keeps a history entry, so a page that replaces another in one press (Menu's
 // Season) must take over its entry, or the next back lands on an entry no surface owns and does nothing.
-it("closes the Menu's Today with the system back, and the next back leaves the game", async () => {
+it("closes the Season opened from Menu with system back, and the next back leaves the game", async () => {
   await enterFromAnotherPage();
-  await fromMenu("Today");
+  await fromMenu(words.seasonWord);
+  expect(surfaceNamed(words.seasonBoard.phoneTitle)).not.toBeNull();
   await historySettles();
   await systemBack();
-  expect([surfaceNamed("Today"), surfaceNamed("Menu")]).toEqual([null, null]);
+  expect([surfaceNamed(words.seasonBoard.phoneTitle), surfaceNamed(words.menu)]).toEqual([null, null]);
   expect(window.location.pathname).toBe("/g/0x1ab9/1/map");
   await systemBack();
   expect(window.location.pathname).toBe("/before-the-game");
@@ -545,7 +544,7 @@ it("leaves no entry behind however often pages open and close", async () => {
   for (let round = 0; round < 2; round++) {
     await pressPlace("Menu");
     await pressPlace("Menu");
-    await fromMenu("Today");
+    await pressSun();
     await closeFrame("Today");
     await fromMenu("Season");
     await fromMenu("Feed");

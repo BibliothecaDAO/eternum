@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { CodeWindow } from "@/launcher/codes/code-window";
 import { PlacePage } from "@/launcher/place-page";
 import { AppChatWindow } from "@/launcher/windows/chat-window";
+import { OpensChat, useDocksChat } from "@/launcher/windows/launcher-chat";
 import { InboxWindow } from "@/launcher/windows/inbox-window";
 import { PrizeWalletWindow } from "@/launcher/windows/prize-wallet-window";
 import { ReadingWindow } from "@/launcher/windows/reading-window";
@@ -16,9 +17,12 @@ import { WalletSendWindow } from "@/launcher/windows/wallet-send-window";
 import type { LegalPage } from "../legal-pages";
 import { LAB_PRIVY_APP_ID, LAB_SESSION } from "./app-lab-fixtures";
 
+const LabChat = ({ onClose }: { onClose: () => void }) =>
+  useDocksChat() ? <OpensChat leave={onClose} /> : <AppChatWindow onClose={onClose} />;
+
 const LAB_WINDOWS = {
   settings: SettingsWindow,
-  chat: AppChatWindow,
+  chat: LabChat,
   inbox: (props) => <InboxWindow tab="gifts" {...props} />,
   news: (props) => <InboxWindow tab="news" {...props} />,
   send: WalletSendWindow,

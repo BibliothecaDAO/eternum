@@ -1,7 +1,6 @@
-import { formatCharge, formatExact, GIFT_ARCHER_SKIN, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { formatCharge, formatExact } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
-  packSavingsPercent,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_PRICE,
   type ShopItemKind,
@@ -27,18 +26,14 @@ import {
 } from "@/three/ui/ui-kit";
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiChildren, type UiStanding } from "@/three/ui/ui-node";
-import {
-  fragmentBundleArt,
-  SEAL_ART_URL,
-  shopItemMeaning,
-  shopPackArt,
-  troopSkinMeaning,
-} from "@/ui/design-system/domain-icon-meaning";
+import { SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { type OfferItem, purchaseItems } from "@/ui/features/frontier/value/shop-items";
+import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
-import { isSealSold, type PackId, packOrder, type ShopTab, type ShopView } from "./use-shop-view";
+import { rewardRows } from "./reward-rows";
+import { bundleOffers, giftLine, packOffer, passBenefit, spokenPrice } from "./offers";
+import { isSealSold, type PackId, type ShopTab, type ShopView } from "./use-shop-view";
 import type { WantedPurchase } from "./wanted-purchase";
 
 export interface StallState {
@@ -74,12 +69,11 @@ interface Ware {
 const CARD_GAP = 2;
 const PRICE_WIDTH = { phone: 84, desktop: 92 } as const;
 const BUNDLE = {
-  phone: { gap: 6, picture: 96, price: 88, letters: TYPE.strongLarge },
-  desktop: { gap: 16, picture: 168, price: 110, letters: TYPE.value },
+  phone: { gap: 6, picture: 80, price: 84, letters: TYPE.strongLarge },
+  desktop: { gap: 12, picture: 136, price: 110, letters: TYPE.value },
 } as const;
 const LATER = { phone: { across: 3, picture: 60 }, desktop: { across: 5, picture: 68 } } as const;
 const LATER_STRENGTH = 0.75;
-const PRODUCTS = Object.keys(STORE_PRODUCTS) as (keyof typeof STORE_PRODUCTS)[];
 
 const layoutOf = ({ phone }: Room) => (phone ? "phone" : "desktop");
 
@@ -88,12 +82,12 @@ const priceButton = (
   width: number,
 ): UiBox => ({
   ...button(price, buy, {
-    kind: "send",
+    kind: "primary",
     size: "price",
     disabled: buy === null,
     busy: waits ?? undefined,
     iconUrl: inFragments ? iconUrl("fragment") : undefined,
-    spoken: `${name}, ${price}`,
+    spoken: spokenPrice(name, price, inFragments),
   }),
   width,
 });
@@ -120,38 +114,16 @@ const ruled = (lines: readonly UiBox[]): UiBox[] =>
 const wareLines = (wares: readonly Ware[], room: Room, state: StallState): UiBox =>
   column(ruled(wares.map((ware) => wareLine(ware, room, state))));
 
-export const insideLines = (rewards: readonly OfferItem[]): UiBox[] =>
-  rewards.map(({ icon, figure, label }) => paneLine({ key: label, lead: iconUrl(icon), title: `${figure} ${label}` }));
-
-const holdsOf = (packId: PackId): string => {
-  const { fragments, items, questBoostDays } = SHOP_PACKS[packId];
-  const [only, another] = items;
-  if (only && !another && fragments === 0 && questBoostDays === 0) return words.shop.itemDoes[only.kind];
-  return words.shop.listed([
-    ...(fragments > 0 ? [words.fragmentsPage.pack(fragments)] : []),
-    ...items.map(({ kind, count }) => words.shop.itemTimes(kind, count)),
-    ...(questBoostDays > 0 ? [words.shop.bonusOf(questBoostDays)] : []),
-  ]);
-};
-
 const packWare = (view: ShopView, packId: PackId): Ware => {
-  const isGift = packId === "Welcome" && view.owned.welcome;
-  const percent = packSavingsPercent(packId);
-  const isMoment = view.moments.includes(packId as MomentPack);
+  const offer = packOffer(view, packId);
   return {
-    key: packId,
-    pictureUrl: shopPackArt(packId),
-    name: isGift ? words.shop.giftOf(words.shop.packs[packId]) : words.shop.packs[packId],
-    holds: isGift ? words.shop.giftNote : holdsOf(packId),
-    saving: percent === null ? undefined : words.shop.saveBadge(percent),
-    price: words.fragmentsPage.price(SHOP_PACKS[packId].cents),
-    isNew: isMoment,
-    buy: view.inDollars(packOrder(view, packId)),
+    ...offer,
+    name: offer.owned ? words.shop.giftOf(offer.name) : offer.name,
+    isNew: view.moments.includes(packId as MomentPack),
     waits: view.waitingFor(`pack-${packId}`),
     inside: () => [
-      ...insideLines(purchaseItems({ kind: "pack", packId }, view.questBonusPercent)),
-      packId === "Boon" && read(words.shop.closesWithBoon),
-      packId === "Welcome" && !isGift && view.owned.seal && read(words.shop.bonusHeld),
+      ...rewardRows(purchaseItems({ kind: "pack", packId }, view.questBonusPercent)),
+      offer.note && read(offer.note),
     ],
   };
 };
@@ -175,7 +147,7 @@ const sealWare = (view: ShopView, state: StallState): Ware => {
     key: "seal",
     pictureUrl: SEAL_ART_URL,
     name: owned.seal ? words.shop.giftPass : words.shop.pass,
-    holds: owned.seal ? words.shop.giftNote : words.shop.listed([`${rewards[0]!.figure}`, words.shop.bonusOf(null)]),
+    holds: passBenefit(view),
     price: inFragments
       ? formatCharge(nativeFragmentConstants.SEAL_FRAGMENTS)
       : words.fragmentsPage.price(SEAL_PRICE_CENTS),
@@ -184,7 +156,7 @@ const sealWare = (view: ShopView, state: StallState): Ware => {
     waits: sale?.busy ?? null,
     inside: () => [
       read(words.shop.passOptional),
-      ...insideLines(rewards),
+      ...rewardRows(rewards),
       ...(state.signIn ? [] : sealPayment(view, state)),
     ],
   };
@@ -227,18 +199,6 @@ const sealPayment = (view: ShopView, state: StallState): UiChildren => {
   ];
 };
 
-const giftLine = ({ isPaid }: NonNullable<ShopView["gift"]>, { phone }: Room): UiBox => {
-  const { title, onItsWay, line } = words.shop.firstPurchase;
-  const told = notice({
-    face: "washed",
-    tint: "gold",
-    iconUrl: iconUrl(troopSkinMeaning(GIFT_ARCHER_SKIN), 128),
-    title,
-    line: text(isPaid ? onItsWay : line, phone ? TYPE.tile : TYPE.label, TONE.ink, { lines: 2 }),
-  });
-  return { ...told, key: "gift", element: { tag: "div", attributes: { "data-shop-gift": "" } } };
-};
-
 const group = (word: string, inside: UiBox): UiBox =>
   column([paneGroup(word, [inside])], { key: word, pad: [6, 0, 0, 0] });
 
@@ -256,7 +216,7 @@ const laterPack = (packId: MomentPack, room: Room, { open, toggle }: StallState)
     attributes: { "aria-expanded": String(isOpen), "data-later": packId },
     body: [
       image(shopPackArt(packId), LATER[layout].picture, { opacity: LATER_STRENGTH }),
-      text(words.shop.packs[packId], name, TONE.ink, { lines: 1, align: "center", shrink: true }),
+      text(words.shop.packs[packId], name, TONE.ink, { align: "center" }),
       text(words.fragmentsPage.price(SHOP_PACKS[packId].cents), line, TONE.gold, { lines: 1 }),
       text(words.shop.packOpensWhen[packId], line, TONE.muted, { lines: 2, align: "center" }),
     ],
@@ -273,7 +233,7 @@ const laterPacks = ({ closedPacks, questBonusPercent }: ShopView, room: Room, st
       gap: CARD_GAP,
       fold: shown && {
         under: closedPacks.indexOf(shown),
-        body: insideLines(purchaseItems({ kind: "pack", packId: shown }, questBonusPercent)),
+        body: rewardRows(purchaseItems({ kind: "pack", packId: shown }, questBonusPercent)),
       },
     },
   );
@@ -281,32 +241,26 @@ const laterPacks = ({ closedPacks, questBonusPercent }: ShopView, room: Room, st
 
 const bundleCards = (view: ShopView, room: Room): UiBox => {
   const { gap, picture, price, letters } = BUNDLE[layoutOf(room)];
-  const width = (room.width - gap * (PRODUCTS.length - 1)) / PRODUCTS.length;
+  const offers = bundleOffers(view);
+  const width = (room.width - gap * (offers.length - 1)) / offers.length;
   return row(
-    PRODUCTS.map((product) => {
-      const { fragments, cents } = STORE_PRODUCTS[product];
-      const ware = {
-        name: words.fragmentsPage.pack(fragments),
-        price: words.fragmentsPage.price(cents),
-        buy: view.inDollars(fragments),
-        waits: view.waitingFor(`fragments-${fragments}`),
-      };
-      return column(
+    offers.map(({ key, pictureUrl, name, spoken, attributes, ...payment }) =>
+      column(
         [
-          image(fragmentBundleArt(product), picture),
-          text(formatExact(fragments), letters, TONE.ink, { lines: 1 }),
-          priceButton(ware, price),
+          image(pictureUrl, Math.min(picture, width)),
+          text(name, letters, TONE.ink, { lines: 1 }),
+          priceButton({ ...payment, name: spoken }, Math.min(price, width)),
         ],
         {
-          key: product,
+          key,
           width,
           gap: 6,
           align: "center",
           pad: [4, 0, 8, 0],
-          element: { tag: "div", attributes: { "data-fragment-bundle": String(fragments) } },
+          element: { tag: "div", attributes },
         },
-      );
-    }),
+      ),
+    ),
     { key: "bundles", gap },
   );
 };

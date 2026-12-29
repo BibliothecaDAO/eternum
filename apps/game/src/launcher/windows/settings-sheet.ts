@@ -11,7 +11,7 @@ import { deviceLines } from "./device-lines";
 import { linkLines } from "./link-lines";
 import { profileForm, type ProfileForm } from "./profile-window";
 import { shortcutLines } from "./shortcut-lines";
-import { smallWindow, type SmallWindow } from "./small-window";
+import { windowBanner, smallWindow, type SmallWindow } from "./small-window";
 import type { AccountDeletion } from "./use-account-deletion";
 import type { DevicesView, DeviceView } from "./use-devices";
 import type { SignInMethod } from "./use-sign-in-methods";
@@ -54,6 +54,7 @@ interface SettingsSheet {
 export const settingsSheet = (view: SettingsSheet): SmallWindow =>
   smallWindow({
     title: words.profile.settings,
+    banner: windowBanner("frontier-mist", "settings"),
     close: view.close,
     computerWidth: COMPUTER_WIDTH,
     actions: view.leaveGame && [button(words.settings.leaveGame, view.leaveGame, { kind: "secondary" })],
@@ -159,7 +160,7 @@ const installLine = (install: () => void): UiBox =>
     lead: iconUrl("download"),
     title: words.profile.install,
     detail: words.settings.installLine,
-    end: [button(words.profile.install, install, { size: "small" })],
+    press: install,
   });
 
 const aboutLine = (view: SettingsSheet, { guide, open }: NonNullable<SettingsSheet["links"]>): UiBox =>
@@ -177,7 +178,7 @@ const signOutLine = ({ askSignOut }: SettingsPlayer): UiBox =>
   paneLine({
     lead: iconUrl("exit"),
     title: words.profile.signOut,
-    end: [button(words.profile.signOut, askSignOut, { size: "small" })],
+    press: askSignOut,
   });
 
 const deletionLine = (view: SettingsSheet, { deletion }: SettingsPlayer, width: number): UiBox =>

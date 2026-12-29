@@ -1,7 +1,7 @@
-import { ABOUT_PICTURE, INBOX_PICTURE } from "../../three/constants/kit-pictures";
+import headers from "../../../asset-sources/hud-headers.json";
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
-import type { AspectId, ResourcesIds } from "@bibliothecadao/types";
+import type { AspectId, ResourcesIds, TroopType } from "@bibliothecadao/types";
 
 /**
  * The brand's marks the app draws, each the Realms Brand Kit v3 drawing for the size it is shown at (the kit's README:
@@ -16,8 +16,6 @@ export const REALMS_MARK = {
   /** The retained small globe, under 64 px: the status page's header, the favicon, a phone's home-screen and launcher icons. */
   small: "/images/logos/realms-small.webp",
 } as const;
-
-export const OPENING_MARK = "/images/logos/realms-mark.json";
 
 /** Each age's complete lockup (emblem, title and Realms stamp), with real alpha, for its painting or a dark field. */
 export const AGE_LOCKUP = {
@@ -64,12 +62,22 @@ export function iconUrl(name: IconMeaning, pixels: IconPixels = 64): string {
   return definition.token ? `/tokens/${definition.token}.svg` : `/icons/facets/${pixels}/${definition.art}.webp`;
 }
 
-type PlacePicture = "about" | "chat" | "inbox" | "season" | "settings" | "shop" | "skins";
-export const placePicture = (place: PlacePicture): string => {
-  if (place === "about") return ABOUT_PICTURE;
-  if (place === "inbox") return INBOX_PICTURE;
-  return iconUrl(place === "season" ? "crown" : place, 128);
-};
+export function bannerIconUrl(name: IconMeaning, pixels: IconPixels = 128): string {
+  const { art } = iconDefinition(name);
+  if (art && Object.hasOwn(headers, `${art}.webp`)) return `/images/hud/headers/${art}.webp`;
+  return iconUrl(name, pixels);
+}
+
+const HUD_PORTRAITS = {
+  Knight: "knights",
+  Archer: "archers",
+  Paladin: "scouts",
+  golem: "golem",
+} satisfies Record<TroopType | "golem", string>;
+
+export const hudPortraitUrl = (troop: keyof typeof HUD_PORTRAITS): string => `/images/hud/${HUD_PORTRAITS[troop]}.webp`;
+
+export const menuCompassUrl = "/images/hud/menu-compass.webp";
 
 export const castlePictureUrl = (skin: string, rank: number): string => `/images/castles/${skin}-${rank}.webp`;
 

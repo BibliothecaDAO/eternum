@@ -1,8 +1,11 @@
-import { expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 
 import { questPanel } from "./quest-panel-screen";
+
+beforeEach(giveTestPageAnInterfaceSurface);
 
 it.each([true, false])("stands on a plate of its own over the map, on a phone (%s) and a computer", (phone) => {
   const look = hudLook("frontier", phone);

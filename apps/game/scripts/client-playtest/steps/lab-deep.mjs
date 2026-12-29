@@ -14,7 +14,7 @@ import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
 import { mouseDrag, touchDrag } from "../browser-session.mjs";
 import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, tileOfFace } from "../map-labels.mjs";
-import { FIGHT_OFFERED } from "../offered-fight.mjs";
+import { FIGHT_OFFERED, visibleFightCounts } from "../offered-fight.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import {
@@ -47,6 +47,7 @@ import {
   cameraAtRest,
   chooseLayer,
   chooseLayerUnlessShown,
+  closeDailyQuest,
   clickToResultStep,
   letThePickedArmyGo,
   deployFromTheDock,
@@ -267,31 +268,39 @@ export const DEEP_TAKE_STEPS = [
   },
 ];
 
-const FOE_FORECAST = elementAt('[data-foe-block="tag"]');
-const MAP_DRAG = { from: [-120, 60], by: [90, -70] };
+const FOE_FORECAST = elementAt('[data-fight-side="theirs"]');
+const VISIBLE_FIGHT_COUNTS = visibleFightCounts(
+  labelFace(`army:${PICKED_ARMY}`),
+  '[data-map-label^="army:"][data-relation="enemy"]',
+);
+const MAP_DRAG = { from: [-120, -40], by: [90, -70] };
 
 async function dragTheMapWithAFoePicked({ browser, devTools, extraScreenshot }) {
   const { army } = await selectTheReadiestArmy({ browser });
   const picked = browser.observe().selection?.army?.id;
   const target = await findTheAttack(browser, armyOnScreen(browser, picked));
   if (onADesktop() && target.offset) browser.tap(target.offset);
-  const before = await readUntil(() => browser.read(FOE_FORECAST), Boolean, SHEET_WAIT_MS);
+  const read = () => ({
+    tile: armyOnScreen(browser, picked),
+    forecast: browser.read(FOE_FORECAST)?.offset,
+    counts: browser.read(VISIBLE_FIGHT_COUNTS),
+  });
+  const before = await readUntil(read, (view) => view.tile && view.forecast && view.counts.length === 2, SHEET_WAIT_MS);
   extraScreenshot("foe-picked");
   if (onADesktop()) mouseDrag(browser, MAP_DRAG.from, MAP_DRAG.by);
   else await touchDrag(devTools, MAP_DRAG.from, MAP_DRAG.by);
-  const after = await readUntil(
-    () => browser.read(FOE_FORECAST),
-    (forecast) => isDraggedAlong(before, forecast),
-    SHEET_WAIT_MS,
-  );
+  const after = await readUntil(read, (forecast) => mapMovedUnderForecast(before, forecast), SHEET_WAIT_MS);
   extraScreenshot("dragged");
   browser.press("Escape");
   await letThePickedArmyGo(browser);
   return { army, target, before, after };
 }
 
-const isDraggedAlong = (before, after) =>
-  Boolean(before && after) && MAP_DRAG.by.every((by, axis) => (after.offset[axis] - before.offset[axis]) / by >= 0.5);
+const mapMovedUnderForecast = (before, after) =>
+  Boolean(before?.tile && after?.tile && before.forecast && after.forecast) &&
+  MAP_DRAG.by.every(
+    (by, axis) => (after.tile[axis] - before.tile[axis]) / by >= 0.5 && after.forecast[axis] === before.forecast[axis],
+  );
 
 const DEEP_ARMY_FIGHT = battleTargetSteps(
   (context) => attackFromTheSiteCard(context, "Battle"),
@@ -308,9 +317,9 @@ export const DEEP_ARMY_BATTLE_STEPS = [
     play: dragTheMapWithAFoePicked,
     watchMs: 500,
     verify: ({ played }) =>
-      isDraggedAlong(played.before, played.after)
+      played.before.counts.length === 2 && mapMovedUnderForecast(played.before, played.after)
         ? completed(played)
-        : failed("The map must follow a finger while a foe is picked, its forecast going with it", played),
+        : failed("Both counts must clear the forecast and the map must pan under it", played),
   },
   ...DEEP_ARMY_FIGHT.slice(1),
 ];
@@ -626,9 +635,7 @@ export function raceBoardSteps() {
     {
       name: "read-aspect-race",
       play: async ({ browser, extraScreenshot }) => {
-        browser.read(
-          `(() => { document.querySelector('[data-daily-quest] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
-        );
+        closeDailyQuest(browser);
         await openPlace(browser, HUD_WORDS.season);
         const race = await readUntil(
           () => browser.read(RACE_BOARD_STATE),

@@ -7,10 +7,14 @@ vi.mock("@/sync/active-game-client", async (importOriginal) => ({
   requireActiveGameClient: () => ({ waitForAction }),
 }));
 
-import { inFlight } from "@/hooks/store/use-actions-in-flight";
+import { inFlight, sendOnce } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 
-import { offerSelectedArmyOrdersAtOutcome, sendSelectedArmyTravel } from "./worldmap-army-order-selection";
+import {
+  followArmyPowerUps,
+  offerSelectedArmyOrdersAtOutcome,
+  sendSelectedArmyTravel,
+} from "./worldmap-army-order-selection";
 import { getLiveWorldmapEntityActions, resetWorldmapEntityActions } from "./worldmap-interaction-state";
 
 const APPLIED = { hash: "0x1", block: 9, status: "SUCCEEDED" };
@@ -132,4 +136,20 @@ describe("the selected army's move or explore", () => {
     expect(selected()).toBe(15);
     expect(offered).toEqual([]);
   });
+});
+
+it("lights only the army that received an applied power-up, until the map closes", async () => {
+  const play = vi.fn();
+  const stop = followArmyPowerUps(play);
+  waitForAction.mockResolvedValueOnce(REFUSED).mockResolvedValue(APPLIED);
+  const empower = () => sendOnce("army", 7, { order: "empower" }, send());
+  await expect(empower()).rejects.toThrow(sharedWords.revert.tileOccupied);
+  await sendOnce("army", 11, { order: "use" }, send());
+  expect(play).not.toHaveBeenCalled();
+  await empower();
+  await sendOnce("refill", 9, true, send());
+  await sendOnce("relics", 13, true, send());
+  stop();
+  await empower();
+  expect(play.mock.calls).toEqual([[7], [9], [13]]);
 });

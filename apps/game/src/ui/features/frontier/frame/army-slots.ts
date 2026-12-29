@@ -1,22 +1,9 @@
-import { HUD_SEATS as STAGE } from "@/three/game-ui/hud-stage-view";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
-import {
-  column,
-  image,
-  row,
-  stack,
-  text,
-  type UiBox,
-  type UiColor,
-  type UiElement,
-  type UiNode,
-} from "@/three/ui/ui-node";
+import { courtArt, kitOf } from "@/three/ui/ui-kit";
+import { image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { isArmyFace } from "@/ui/design-system/army-face";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { layerName } from "@bibliothecadao/types";
 
@@ -24,35 +11,10 @@ import { staminaBar } from "../army/army-parts";
 import { reachMark } from "../depth-art";
 import { cannotExplore } from "../shop/held-item-press";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
-import { art, HUD_PART, part } from "./frame-marks";
+import { art, part } from "./frame-marks";
 
-const TOKEN_PORTRAIT = 40;
 const DRAIN = { height: 20, side: 6, tightSide: 3, drop: 14, gap: 2, apart: 2 } as const;
-const ROW = {
-  widest: 76,
-  foot: 34,
-  figure: 50,
-  figurePast: 8,
-  sunk: 18,
-  lift: 8,
-  flag: 24,
-  bar: 6,
-  barInset: 12,
-  glowInset: 5,
-  side: 6,
-  under: 0,
-} as const;
-const OUTLINE = [
-  [0, 1],
-  [1, 0],
-  [0, -1],
-  [-1, 0],
-] as const;
-const SHIELD = { height: 104, foot: 17, bar: 48, barHeight: 5, bustTop: 139 } as const;
 const KEPT_OATH = { size: 18, height: 20 } as const;
-
-export const shieldsRise = (slots: readonly SlotView[]): number =>
-  SHIELD.bustTop - SHIELD.height + (slots.some((slot) => slot.kind === "army" && slot.drain) ? DRAIN.height : 0);
 
 const STANDS_OUT = { "data-stands-out": "" } as const;
 
@@ -76,7 +38,7 @@ const armyDoor = (slot: ArmyView): SlotFrame => ({
     "data-side": slot.side,
     ...(slot.oathWaiting && { "data-oath-waiting": "" }),
     ...(slot.pick
-      ? { "aria-pressed": String(slot.selected) }
+      ? { "aria-pressed": String(slot.selected), "aria-expanded": String(!!slot.expanded) }
       : { role: "group", ...(slot.selected && { "data-selected": "" }) }),
   },
 });
@@ -91,6 +53,7 @@ const openDoor = (slot: OpenSlotView): SlotFrame => {
     disabled: isOnItsWay,
     attributes: {
       ...keptOathsMark(slot),
+      "aria-expanded": String(!!slot.expanded),
       ...(slot.lit && { "data-lit": "" }),
       ...(isOnItsWay && { "aria-busy": "true" }),
     },
@@ -142,136 +105,7 @@ const drainMark = (look: HudLook, drain: DrainView, bar: number, top: number): U
   });
 };
 
-const isTired = (slot: SlotView): boolean => slot.kind === "army" && cannotExplore(slot);
-
-const figureSizeIn = (width: number): number => Math.min(ROW.figure, width + ROW.figurePast);
-
-const riseIn = (slot: SlotView, width: number): number => {
-  const figure = figureSizeIn(width) - ROW.sunk;
-  if (slot.kind === "open") return figure;
-  return figure + (slot.selected ? ROW.lift : 0) + (slot.drain ? DRAIN.height : 0);
-};
-
-const standingFigure = (look: HudLook, slot: ArmyView, width: number, foot: number): UiNode[] => {
-  const { icon, side, number } = slot;
-  if (icon === undefined || !isArmyFace(icon)) {
-    const initial = String(number ?? "");
-    const portrait = kitOf(look).portrait(icon ? iconUrl(icon, 128) : null, false, TOKEN_PORTRAIT, { side, initial });
-    return [{ ...portrait, offset: [(width - TOKEN_PORTRAIT) / 2, foot - TOKEN_PORTRAIT] }];
-  }
-  const size = figureSizeIn(width);
-  const tired = isTired(slot);
-  const drawnAt = (across: number, down: number, painted: { bright: number; opacity?: number; grey?: boolean }) =>
-    image(iconUrl(icon, 128), size, { ...painted, silent: true, offset: [across, down] });
-  const outline = tired ? OUTLINE.map(([across, down]) => drawnAt(across, down, { bright: 5, opacity: 0.8 })) : [];
-  const figure = drawnAt(0, 0, tired ? { bright: 0.68, grey: true } : { bright: 1 });
-  return [
-    stack([...outline, figure], {
-      width: size,
-      height: size,
-      offset: [(width - size) / 2, foot + ROW.sunk - size],
-      untouched: true,
-      element: { tag: "span", attributes: STANDS_OUT },
-    }),
-  ];
-};
-
-const footOf = (
-  look: HudLook,
-  { word, tint, stamina, face }: { word: string; tint: UiColor; stamina?: StaminaBar; face: "strip" | "primary" },
-  width: number,
-): UiBox =>
-  kitOf(look).panel({
-    face,
-    width,
-    height: ROW.foot,
-    gap: 2,
-    align: "center",
-    justify: "center",
-    body: [
-      text(word, look.type.labelStrong, tint, { lines: 1 }),
-      stamina && row([{ ...staminaBar(stamina, look, "good", ROW.bar), grow: 1 }], { width: width - ROW.barInset * 2 }),
-    ],
-  });
-
-const armyInTheRow = (look: HudLook, slot: ArmyView, width: number, foot: number): UiNode[] => {
-  const lifted = foot - (slot.selected ? ROW.lift : 0);
-  const glow = width - ROW.glowInset * 2;
-  const head = lifted + ROW.sunk - figureSizeIn(width);
-  return [
-    slot.selected && {
-      ...kitOf(look).mapLabel.pickedGlow(glow),
-      offset: [ROW.glowInset, lifted + ROW.sunk - glow] as const,
-    },
-    ...standingFigure(look, slot, width, lifted),
-    slot.drain && drainMark(look, slot.drain, width, head - DRAIN.height),
-    {
-      ...footOf(
-        look,
-        {
-          word: slot.troops,
-          tint: look.tone.ink,
-          stamina: slot.stamina,
-          face: slot.selected ? "primary" : "strip",
-        },
-        width,
-      ),
-      offset: [0, foot] as const,
-    },
-    slot.ethereal !== undefined && { ...layerMark(look, slot.ethereal), offset: [0, foot - 14] as const },
-    slot.oathWaiting && { ...oathWaitingMark(look), offset: [width - 26, foot - 16] as const },
-  ].filter((node): node is UiBox => Boolean(node));
-};
-
-const openInTheRow = (look: HudLook, slot: OpenSlotView, width: number, foot: number): UiNode[] => {
-  const isOnItsWay = slot.filling !== undefined;
-  const sign = slot.oaths.length > 0 ? keptOaths(look, slot.oaths) : art("deploy", ROW.flag, 0.78);
-  return [
-    row([sign], { width, height: ROW.flag, justify: "center", align: "end", offset: [0, foot + 3 - ROW.flag] }),
-    {
-      ...footOf(
-        look,
-        {
-          word: isOnItsWay ? "…" : words.deployWord,
-          tint: look.tone.gold,
-          stamina: slot.stamina,
-          face: slot.lit && !isOnItsWay ? "primary" : "strip",
-        },
-        width,
-      ),
-      offset: [0, foot],
-    },
-  ];
-};
-
 const ARMIES = part({ tag: "div", label: words.armies, attributes: { role: "navigation" } });
-
-const armyRow = (look: HudLook, slots: readonly SlotView[], room: number): UiBox => {
-  const width = Math.min(ROW.widest, room / slots.length);
-  const foot = Math.max(...slots.map((slot) => riseIn(slot, width)));
-  const height = foot + ROW.foot;
-  const places = slots.map((slot) => {
-    const isArmy = slot.kind === "army";
-    const door = isArmy ? armyDoor(slot) : openDoor(slot);
-    const drawn = isArmy ? armyInTheRow(look, slot, width, foot) : openInTheRow(look, slot, width, foot);
-    return kitOf(look).panel({
-      ...door,
-      face: "hung",
-      width,
-      height,
-      voice: "tab",
-      body: [stack(drawn, { width, height })],
-    });
-  });
-  return row([row(places, { height, element: ARMIES })], { width: room, justify: "center" });
-};
-
-export const armiesAtTheFoot = (look: HudLook, slots: readonly SlotView[], width: number): UiBox =>
-  column([armyRow(look, slots, width - 2 * ROW.side)], {
-    width,
-    align: "center",
-    pad: [0, 0, ROW.under, 0],
-  });
 
 const keptOaths = (look: HudLook, oaths: readonly NamedMark[]): UiBox =>
   row(
@@ -279,67 +113,95 @@ const keptOaths = (look: HudLook, oaths: readonly NamedMark[]): UiBox =>
     { gap: 2, height: KEPT_OATH.height, align: "center" },
   );
 
-const armyOnTheShield = (look: HudLook, slot: ArmyView): UiNode[] => {
-  const tired = isTired(slot);
-  const { pitch } = STAGE.shield;
-  return [
-    column(
-      [
-        text(slot.troops, look.type.strong, tired ? look.tone.muted : look.tone.ink, { lines: 1 }),
-        row([{ ...staminaBar(slot.stamina, look, tired ? "bad" : "good", SHIELD.barHeight), grow: 1 }], {
-          width: SHIELD.bar,
-        }),
-      ],
-      { width: pitch, height: SHIELD.height, gap: 1, align: "center", justify: "end", pad: [0, 0, SHIELD.foot, 0] },
-    ),
-    slot.ethereal !== undefined && { ...layerMark(look, slot.ethereal), offset: [6, 26] as const },
-    slot.oathWaiting && { ...oathWaitingMark(look), offset: [pitch - 30, 24] as const },
-    slot.drain && drainMark(look, slot.drain, pitch, SHIELD.height - SHIELD.bustTop - DRAIN.height),
-  ].filter((node): node is UiBox => Boolean(node));
+const company = (look: HudLook, slot: ArmyView, width: number): UiBox => {
+  const tired = cannotExplore(slot);
+  const url = slot.icon ? iconUrl(slot.icon, 128) : slot.portrait;
+  const letters = width < 70 ? look.type.labelStrong : look.type.title;
+  return stack(
+    [
+      image(slot.selected ? courtArt.CHOSEN : courtArt.CLOTH, width),
+      stack([image(url, width - 6, { offset: [3, 0], grey: tired, bright: tired ? 0.75 : 1 })], {
+        width,
+        height: width,
+        untouched: true,
+        element: { tag: "span", attributes: STANDS_OUT },
+      }),
+      image(courtArt.SHADE, width),
+      row([text(slot.troops, letters, look.tone.ink, { lines: 1, shrink: true })], {
+        width: width - 6,
+        height: letters.line,
+        justify: "center",
+        offset: [3, width - letters.line - 11],
+      }),
+      slot.ethereal !== undefined && { ...layerMark(look, slot.ethereal), offset: [0, 0] },
+      slot.oathWaiting && { ...oathWaitingMark(look), offset: [width - 24, 0] },
+    ],
+    { width, height: width },
+  );
 };
 
-const openOnTheShield = (look: HudLook, slot: OpenSlotView): UiNode[] => {
-  const isOnItsWay = slot.filling !== undefined;
-  return [
-    column(
-      [
-        slot.oaths.length > 0 && keptOaths(look, slot.oaths),
-        text(isOnItsWay ? "…" : words.deployWord, look.type.labelStrong, look.tone.ink, { lines: 1 }),
-        slot.stamina &&
-          row([{ ...staminaBar(slot.stamina, look, "good", SHIELD.barHeight), grow: 1 }], { width: SHIELD.bar }),
-      ],
-      {
-        width: STAGE.shield.pitch,
-        height: SHIELD.height,
-        gap: 2,
-        align: "center",
-        justify: "end",
-        pad: [0, 0, SHIELD.foot, 0],
-      },
-    ),
-  ];
+const vacancy = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
+  const size = Math.floor(width * 0.85);
+  return stack(
+    [
+      image(courtArt.DEPLOY, size, { opacity: slot.lit ? 1 : 0.85 }),
+      slot.oaths.length > 0 && keptOaths(look, slot.oaths),
+    ],
+    { width, height: width, align: "center", justify: "center" },
+  );
 };
 
-const shieldOf = (look: HudLook, slot: SlotView): UiBox => {
-  const { pitch, rise } = STAGE.shield;
-  const isArmy = slot.kind === "army";
-  const { attributes, ...door } = isArmy ? armyDoor(slot) : openDoor(slot);
-  const drawn = isArmy ? armyOnTheShield(look, slot) : openOnTheShield(look, slot);
-  const lift = isArmy && slot.selected ? -rise : 0;
+const slotBanner = (look: HudLook, slot: SlotView, width: number, head: number) => {
+  const army = slot.kind === "army";
+  const selected = army ? slot.selected : slot.lit;
+  const top = head - (selected ? 14 : 0);
+  const caption = army ? (width < 70 ? String(slot.number) : slot.name) : slot.filling ? "…" : words.deployWord;
+  const height = head + width + 24;
+  const figure = army ? company(look, slot, width) : vacancy(look, slot, width);
+  const drain = army && slot.drain;
+  const bar = slot.stamina && staminaBar(slot.stamina, look, army && cannotExplore(slot) ? "bad" : "good", 5);
   return kitOf(look).panel({
-    ...door,
+    ...(army ? armyDoor(slot) : openDoor(slot)),
     face: "hung",
-    chosen: !isArmy && slot.lit,
-    width: pitch,
-    height: SHIELD.height,
+    width,
+    height,
     voice: "tab",
-    attributes: { ...HUD_PART, ...attributes },
-    body: [stack(drawn, { width: pitch, height: SHIELD.height, offset: [0, lift] })],
+    body: [
+      stack(
+        [
+          { ...figure, offset: [0, top] },
+          bar && row([{ ...bar, grow: 1 }], { width: width - 16, offset: [8, top + width - 10] }),
+          row(
+            [
+              text(caption, look.type.labelStrong, selected || !army ? look.tone.gold : look.tone.ink, {
+                lines: 1,
+                shrink: true,
+              }),
+            ],
+            { width, justify: "center", offset: [0, top + width + 2] },
+          ),
+          drain && drainMark(look, drain, width, top - DRAIN.height),
+          selected &&
+            image(courtArt.PICKED, 20, { height: 12, offset: [width / 2 - 10, top - (drain ? DRAIN.height : 0) - 14] }),
+        ],
+        { width, height },
+      ),
+    ],
   });
 };
 
-export const armyShields = (look: HudLook, slots: readonly SlotView[]): UiBox =>
-  row(
-    slots.map((slot) => shieldOf(look, slot)),
-    { height: SHIELD.height, element: ARMIES },
+export const armiesAtTheFoot = (look: HudLook, slots: readonly SlotView[], room: number): UiBox => {
+  const gap = look.phone ? 6 : 14;
+  const width = Math.min(look.phone ? 86 : 88, Math.floor((room + gap) / Math.max(1, slots.length)) - gap);
+  const head = Math.max(
+    0,
+    ...slots.map((slot) =>
+      slot.kind === "army" ? (slot.selected ? 28 : 0) + (slot.drain ? DRAIN.height : 0) : slot.lit ? 28 : 0,
+    ),
   );
+  const hand = row(
+    slots.map((slot) => slotBanner(look, slot, width, head)),
+    { gap, element: ARMIES },
+  );
+  return look.phone ? row([hand], { width: room, justify: "center" }) : hand;
+};

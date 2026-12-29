@@ -1,9 +1,10 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 
-import { formatDuration, TroopType } from "@bibliothecadao/types";
+import { formatDuration, layerName, sharedWords, TroopType } from "@bibliothecadao/types";
 
 import { nonEmpty } from "@/testing/non-empty";
 import { drawPart } from "@/testing/drawn-part";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -12,6 +13,8 @@ import { VETERAN_ARMY } from "../research/progression-fixture";
 import { combatMarkOf } from "../sites/combat-mark";
 import type { ArmyView } from "./army-detail";
 import { armyPanel } from "./army-screen";
+
+beforeEach(giveTestPageAnInterfaceSurface);
 
 const LOOK = hudLook("frontier", true);
 const SECONDS = 4 * 3_600 + 28 * 60;
@@ -70,7 +73,7 @@ it("heads an enemy's fight with its name and stamina, its portrait left to the f
   expect([...head.querySelectorAll('[role="img"]')].map((mark) => mark.getAttribute("aria-label"))).toEqual([]);
 });
 
-it("wears each troop's combat mark on its portrait, and none for an army of unknown troops", () => {
+it("wears each troop's combat mark beside its strength, and none for an army of unknown troops", () => {
   const marks = (category: TroopType | undefined) =>
     [...stats({ category }).querySelectorAll('[role="img"]')].map((mark) => mark.getAttribute("aria-label"));
   for (const category of nonEmpty(Object.values(TroopType)))
@@ -78,8 +81,11 @@ it("wears each troop's combat mark on its portrait, and none for an army of unkn
   expect(marks(undefined)).toEqual([]);
 });
 
-it("names an army on two lines, its count under its kind, and says both as one name", () => {
-  const head = stats({ kind: "Knights", troops: 1_498 }).querySelector("h2")!;
-  expect(head.getAttribute("aria-label")).toBe("Army");
-  expect([...head.querySelectorAll("*")].map((line) => line.textContent).filter(Boolean)).toEqual(["Knights", "1,498"]);
+it("names the army and its layer above the exact troop count", () => {
+  const kind = sharedWords.frontierTroopNames[TroopType.Knight].other;
+  const strength = stats({ kind, troops: 1_498, ethereal: 2 });
+  const panel = strength.closest("[data-kit-sheet]")!;
+  expect(panel.querySelector("h2")?.textContent).toBe(kind);
+  expect(panel.textContent).toContain(layerName(2));
+  expect(strength.textContent).toBe(`${words.troops}1,498`);
 });

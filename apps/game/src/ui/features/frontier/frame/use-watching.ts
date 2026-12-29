@@ -44,7 +44,9 @@ export const useVisitView = (
   };
 };
 
-export const useViewerView = (season: { rank: string | null; open: () => void } | null): ViewerView => {
+export const useViewerView = (
+  season: { rank: string | null; expanded: boolean; open: () => void } | null,
+): ViewerView => {
   const state = useIdentityChipState();
   const requestSignIn = useRequestSignIn();
   const panelOf = useViewerPanel();
@@ -59,6 +61,7 @@ export const useViewerView = (season: { rank: string | null; open: () => void } 
       word: state.name,
       label: season ? [state.name, [words.seasonWord, rank].filter(Boolean).join(" ")].join(", ") : state.name,
       figure: rank,
+      open: season?.expanded,
       press: season?.open,
       panel: null,
     };

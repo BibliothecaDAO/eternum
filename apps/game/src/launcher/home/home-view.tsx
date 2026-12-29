@@ -1,38 +1,43 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { useOnline } from "@/hooks/use-online";
-import { type PlaceScreen, placeScreen } from "@/three/launcher/place";
+import type { ThingName } from "@/three/launcher/things";
+import { type PlaceScreen, placeScreen, wholeScreenOf } from "@/three/launcher/place";
 
 import { useOwnLook } from "../skins/use-own-look";
 import { useBuiltPlace } from "../standing";
 import { usePlaceView } from "../use-place-view";
 import { usePressedThings } from "../use-pressed-things";
+import { useIsWindowOpen } from "../windows/open-windows";
 import { HomePrompts } from "./home-prompts";
-import { homeScreen, type ThingSign } from "./home-screen";
+import { homeScreen, type IslandPosition } from "./home-screen";
 import { useHomeFacts } from "./use-home-facts";
-import { type ThingDoors, thingDoorsOf, thingWaysOf } from "./thing-ways";
+import { thingDoorsOf, thingWaysOf } from "./thing-ways";
 
 export const HomeView = () => {
   const facts = useHomeFacts();
   const online = useOnline();
+  const underWindow = useIsWindowOpen();
   const place = useBuiltPlace("home");
-  const doors: ThingDoors | null = thingDoorsOf(facts);
+  const doors = thingDoorsOf(facts);
   useOwnLook(place);
-  const pointed = usePressedThings(place, thingWaysOf(doors));
-  const word = pointed && doors?.[pointed]?.word;
-  const signOver = useCallback(
-    ({ headInset = 0 }: PlaceScreen): ThingSign | null => {
-      if (!place || !pointed || !word) return null;
+  const [lit, setLit] = useState<ThingName>();
+  usePressedThings(place, thingWaysOf(doors), setLit);
+  const sign = lit === "army" ? "castle" : lit;
+  const position: IslandPosition = useCallback(
+    (thing, screen) => {
+      if (!place?.things) return null;
       const page = placeScreen();
-      const top = place.things?.topOf(pointed, place.stand(page), page);
-      return top ? { word, at: [top[0], top[1] - headInset] } : null;
+      const anchor = place.things.signAt(thing, place.stand(page), wholeScreenOf(screen));
+      return anchor ? [anchor[0], anchor[1] - (screen.headInset ?? 0)] : null;
     },
-    [place, pointed, word],
+    [place],
   );
   usePlaceView(
     useCallback(
-      (screen: PlaceScreen) => homeScreen(online ? facts : { ...facts, news: null }, screen, signOver(screen)),
-      [facts, online, signOver],
+      (screen: PlaceScreen) =>
+        homeScreen(online ? facts : { ...facts, news: null }, screen, position, doors, sign, underWindow),
+      [facts, online, position, doors, sign, underWindow],
     ),
   );
   return <HomePrompts />;

@@ -1,9 +1,10 @@
+import { type MatchPage, matchWindow } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { CardSize } from "@/utils/card-image";
 
@@ -24,38 +25,24 @@ export interface DayShareView {
   close: () => void;
 }
 
-interface SharePage {
-  width: number;
-  height: number;
-  headInset: number;
-  footInset: number;
-}
-
-const WIDEST = 1200;
 const NARROWEST = 480;
 const LEAST_PICTURE = 160;
-const BESIDE = { phone: 20, desktop: 32 };
-const AROUND = 32;
+const PHONE_MARGIN = 20;
 const ROUND = 12;
 
-export const dayShareScreen = (view: DayShareView, look: HudLook, page: SharePage): UiBox => {
-  const widest = Math.min(WIDEST, page.width - (look.phone ? BESIDE.phone : BESIDE.desktop));
-  const tallest = page.height - page.headInset - page.footInset - AROUND;
+export const dayShareScreen = (view: DayShareView, look: HudLook, page: MatchPage): UiBox => {
+  const { page: over, width: available, height: tallest } = matchWindow(page, look.phone);
+  const width = look.phone ? Math.min(1200, page.width - PHONE_MARGIN) : available;
   const [, right, , left] = look.window.bodyPad;
   const besideThePicture = right + left;
   const { size } = view.card;
-  const bare = heightWithin(shareSheet(view, look, null, widest, tallest), widest);
+  const bare = heightWithin(shareSheet(view, look, null, width, tallest), width);
   const height = Math.max(
     LEAST_PICTURE,
-    Math.min(tallest - bare, ((widest - besideThePicture) * size.height) / size.width),
+    Math.min(tallest - bare, ((width - besideThePicture) * size.height) / size.width),
   );
   const picture = { width: Math.floor((height * size.width) / size.height), height: Math.floor(height) };
-  const width = look.phone ? widest : Math.min(widest, Math.max(NARROWEST, picture.width + besideThePicture));
-  return overPage(
-    { ...page, phone: look.phone },
-    shareSheet(view, look, cardPicture(view, picture, look), width, tallest),
-    view.close,
-  );
+  return overPage(over, shareSheet(view, look, cardPicture(view, picture, look), width, tallest), view.close);
 };
 
 const shareSheet = (
@@ -69,8 +56,8 @@ const shareSheet = (
   const { type, tone } = look;
   return frame({
     title: words.dayShare.share,
-    iconUrl: iconUrl("share"),
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    banner: { eyebrow: words.realm, artUrl: bannerIconUrl("share"), painting: "season-citadel" },
+    closing: { label: words.close, close: view.close },
     width,
     maxHeight,
     body: [

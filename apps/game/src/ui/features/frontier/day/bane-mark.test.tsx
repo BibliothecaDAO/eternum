@@ -1,3 +1,4 @@
+import { dayMark } from "@/three/ui/ui-kit";
 import { sharedWords } from "@bibliothecadao/types";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { useNamedTips } from "@/ui/design-system/kit/named-tips";
@@ -45,7 +46,16 @@ const LINES: Record<BoonKind, { mark: "▾" | "▲"; line: string }> = {
 
 const onBaneDay = (kind: BoonKind | null) => {
   day.today = kind
-    ? [{ effect: "bane", kind, ...LINES[kind], onItsDay, icon: "bane-ash-fall", name: sharedWords.boons[kind].bane }]
+    ? [
+        {
+          effect: "bane",
+          kind,
+          ...LINES[kind],
+          onItsDay,
+          iconUrl: dayMark(kind, "bane"),
+          name: sharedWords.boons[kind].bane,
+        },
+      ]
     : [];
 };
 
@@ -177,7 +187,7 @@ describe("a bane day on the figures it cuts", () => {
       {
         effect: "boon",
         kind: "Worker",
-        icon: "wheat",
+        iconUrl: dayMark("Worker", "boon"),
         name: sharedWords.boons.Worker.boon,
         line: lineOf("Worker", "boon", 125),
         onItsDay,

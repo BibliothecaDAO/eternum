@@ -1,9 +1,11 @@
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
+import { picturesOf } from "@/testing/game-interface";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
+import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { aspects, sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -145,7 +147,10 @@ it("offers every Aspect's stories beside all of them, and tells which was asked 
   expect(lenses.map((lens, at) => lens.textContent!.startsWith(named[at]!))).toEqual(named.map(() => true));
   expect(lenses.map((lens) => lens.getAttribute("aria-selected"))).toEqual(["true", ...aspects.map(() => "false")]);
   lenses.at(-1)!.click();
-  expect(choose).toHaveBeenCalledWith(aspects.at(-1)!.id);
+  const selected = aspects.at(-1)!;
+  expect(choose).toHaveBeenCalledWith(selected.id);
+  const filtered = feedSheet(viewOf({ lens: { chosen: selected.id, choose } }), PHONE);
+  expect(picturesOf(filtered)).toContain(iconUrl(aspectMeaning(selected.id), 256));
 });
 
 it("says so when nothing happened yet, and offers another try when the stories could not be read", () => {

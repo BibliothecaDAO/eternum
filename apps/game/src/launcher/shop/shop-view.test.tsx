@@ -1,3 +1,4 @@
+import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -201,6 +202,7 @@ import {
   type LauncherPage,
   openLauncherPage,
   press,
+  pressEscape,
   settled,
 } from "@/testing/launcher-page";
 import { COMPUTER_WINDOWS } from "@/testing/chat-beside";
@@ -310,8 +312,6 @@ const waresOn = (page: Element) =>
 const itemKey = (kind: string) => `item-${kind}`;
 const itemsOn = (page: Element) => waresOn(page).filter((key) => key.startsWith(itemKey("")));
 const packsOn = (page: Element) => waresOn(page).filter((key) => key !== "seal" && !key.startsWith(itemKey("")));
-
-const leavePurchase = (page: Element) => press(page, buttonSaying(page, words.cancel) ? words.cancel : words.close);
 
 const waysToClose = (page: Element) =>
   [...page.querySelectorAll("button")].filter(
@@ -454,6 +454,7 @@ it("keeps a payment's window and folds the chat opened over it", async () => {
   const { page, chat, pressChat } = await openBesideChat();
   await buy(page, words.shop.packs.Welcome);
   await settled(() => expect(dialogIn(page)).not.toBeNull());
+  expect(stoodAt(dialogIn(page)!).left).toBeGreaterThan(1440 / 2);
   await pressChat();
   await settled(() => expect(chat()).toBeNull());
   expect(dialogIn(page)).not.toBeNull();
@@ -489,9 +490,10 @@ it("turns to the Fragments shelf by pressing the balance", async () => {
   expect(shown()).toBe(words.shop.tabs.fragments);
 });
 
-it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at %ipx", async (width) => {
+it.each([1440, 390, 360])("shelves every pack, bundle and supply the season sells, at %ipx", async (width) => {
   const { page } = await openShop("/shop", width);
   expect(isPricedAt(page, words.shop.pass, words.fragmentsPage.price(SEAL_PRICE_CENTS))).toBe(true);
+  expect([...page.querySelectorAll("[data-shop-page] [data-cut-words]")].map((cut) => cut.textContent)).toEqual([]);
   const packs = ["Welcome", ...REPEATABLE_SHOP_PACKS] as const;
   expect(
     nonEmpty(packs).filter(
@@ -834,7 +836,7 @@ it("closes while the wallet is asked, keeps the payment, and shows it again inst
   await buyFragments(page);
   await payInLords(page);
   await settled(() => expect(kept()).toMatchObject({ quoteId: QUOTE.id }));
-  await press(page, words.close);
+  await pressEscape();
   expect(dialogIn(page)).toBeNull();
   await buyFragments(page, 100);
   expect(dialogIn(page)?.textContent).toContain(words.wallet.checkWallet);
@@ -1146,7 +1148,7 @@ it.each([
     const paid = JSON.parse(inFlight({ quoteId: "pi_1", hash: "pi_1", fragments: 0, rail: "stripe" }));
     localStorage.setItem(KEPT, JSON.stringify({ ...paid, target }));
     const { page } = await openShop();
-    await press(page, words.close);
+    await pressEscape();
     await unfoldWare(page, "seal");
     await expectSealHeld(page, busy);
     expect(packPrice(page)?.disabled).toBe(false);
@@ -1193,10 +1195,14 @@ it("holds the Seal while the bank is still asked about a card whose window was c
   await act(async () => page.querySelector<HTMLElement>('[data-pay-wallet="stripe"]')!.click());
   const card = () => document.querySelector<HTMLFormElement>("[data-stripe-checkout]");
   await settled(() => expect(card()?.querySelector<HTMLButtonElement>('[type="submit"]')?.disabled).toBe(false));
+  const head = card()!.closest('[role="dialog"]')!.querySelector("header")!;
+  expect(head.textContent).toContain(words.shop.title);
+  expect(head.textContent).toContain(words.fragmentsPage.stripeHeading);
+  expect(head.querySelector("img")?.getAttribute("src")).toBe(SEAL_ART_URL);
   await act(async () => card()!.requestSubmit());
   expect(confirmPayment).toHaveBeenCalledOnce();
   expect(nonEmpty([...card()!.querySelectorAll("button")]).every(({ disabled }) => disabled)).toBe(true);
-  await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  await pressEscape();
   await settled(() => expect(card()).toBeNull());
   await unfoldWare(page, "seal");
   await expectSealHeld(page, words.shop.getting);
@@ -1369,17 +1375,17 @@ it.each([590, 740])("takes a code from the shelf on a phone page %i px high", as
 });
 
 it.each([1440, 390])(
-  "shows what a code gave with one way to close it, then the code field again, at %ipx",
+  "shows the code reward and entry with a close button only on the phone, at %ipx",
   async (width) => {
     vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue({ held: true, granted: "seal" });
     const { page } = await openShop("/shop?code=SEAL-1234", width);
     await settled(() => expect(buttonSaying(page, words.sealCode.redeem)?.disabled).toBe(false));
     await press(page, words.sealCode.redeem);
     await settled(() => expect(dialogIn(page)?.getAttribute("aria-label")).toBe(words.shop.sealYours));
-    expect(waysToClose(page)).toBe(1);
+    expect(waysToClose(page)).toBe(width === 390 ? 1 : 0);
     await press(page, words.shop.collect);
     await settled(() => expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull());
-    expect(waysToClose(page)).toBe(1);
+    expect(waysToClose(page)).toBe(width === 390 ? 1 : 0);
   },
 );
 
@@ -1487,7 +1493,7 @@ it.each([
   expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(asked);
   await signIn(shop);
   await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(paid));
-  await leavePurchase(shop.page);
+  await pressEscape();
   expect(dialogIn(shop.page)).toBeNull();
 });
 
@@ -1518,7 +1524,7 @@ it("opens a visitor's pack once after they sign in, and settles", async () => {
   await signIn(shop);
   await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(words.shop.packs.Welcome));
   await settled(() => expect(window.location.search).toBe(""));
-  await leavePurchase(shop.page);
+  await pressEscape();
   await shop.draw();
   expect(dialogIn(shop.page)).toBeNull();
   await sheetsSteppedBack();
@@ -1553,7 +1559,7 @@ it("takes the pack link off the shop entry only after Back has left the sign-in 
   expect(beforeBack).toBe("?buy=pack-Welcome");
   await settled(() => expect(payTokens(shop.page).length).toBeGreaterThan(0));
   expect(window.location.search).toBe("");
-  await leavePurchase(shop.page);
+  await pressEscape();
   await sheetsSteppedBack();
   expect(window.location.search).toBe("");
 });
@@ -1608,7 +1614,7 @@ it.each([
   window.history.pushState(null, "", `/shop?${wish}`);
   const shop = await openLauncherPage({ "/shop": <ShopView /> }, { at: "/shop", ownHistory: true });
   await settled(() => expect(dialogIn(shop.page)).not.toBeNull());
-  await leavePurchase(shop.page);
+  await pressEscape();
   await sheetsSteppedBack();
   await settled(() => expect(window.location.search).toBe(""));
   expect(window.location.pathname).toBe("/shop");
@@ -1628,7 +1634,7 @@ it("offers a visitor only the items this game sells", async () => {
 it("opens only what a visitor pressed once they closed the ask for a link's code", async () => {
   asVisitor();
   const shop = await openShop("/shop?code=SEAL-1234");
-  await leavePurchase(shop.page);
+  await pressEscape();
   await buy(shop.page, words.shop.packs.Welcome);
   await signIn(shop);
   await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(words.shop.packs.Welcome));
@@ -1638,7 +1644,7 @@ it("opens only what a visitor pressed once they closed the ask for a link's code
 it("keeps a link's code window shut once a player closed it before the shelf was read", async () => {
   directoryGames.isKnown = false;
   const shop = await openShop("/shop?code=SEAL-1234");
-  await leavePurchase(shop.page);
+  await pressEscape();
   directoryGames.isKnown = true;
   await shop.draw();
   await settled(() => expect(priceOf(shop.page, words.shop.packs.Welcome)?.disabled).toBe(false));
@@ -1664,7 +1670,7 @@ it("forgets what a visitor pressed once they close the ask", async () => {
   asVisitor();
   const shop = await openShop();
   await buy(shop.page, words.shop.pass);
-  await leavePurchase(shop.page);
+  await pressEscape();
   expect(dialogIn(shop.page)).toBeNull();
   sessionWallet.signedIn = true;
   await shop.draw();
@@ -1750,7 +1756,7 @@ it("reports and keeps a payment the wallet sends after the match's checkout clos
   await askInGame(GAME, { kind: "seal" }, null);
   await payInLords(page, SEAL_PRICE_CENTS);
   await settled(() => expect(kept()).toMatchObject({ quoteId: QUOTE.id, hash: null }));
-  await press(page, words.close);
+  await pressEscape();
   expect(dialogIn(page)).toBeNull();
   await act(async () => sign());
   await settled(() => expect(kept()).toMatchObject({ quoteId: QUOTE.id, hash: "0xtx", target: { kind: "seal" } }));

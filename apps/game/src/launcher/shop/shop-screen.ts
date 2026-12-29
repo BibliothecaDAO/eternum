@@ -1,21 +1,20 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, frame, iconButton, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { appLook, banner, button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { HOME_PATH } from "../places-route";
-import { inTheMiddle, type PlaceDoors, placeOnBar, type PlaceRoom, STACK_GAP } from "../place-frame";
+import { inTheMiddle, type PlaceDoors, placeOnBar, type PlaceRoom } from "../place-frame";
 import type { Purse } from "../use-purse";
 import { serviceFailure } from "../windows/service-failure";
+import { shopBanner } from "./shop-banner";
 import { SHELF_GAP, shelfRows, type ShopLinks } from "./shop-shelf";
 import { counterBox } from "./pay-seat";
 import { shelfHeight, stallShelf, type StallState } from "./stall-shelf";
 import type { ShopTab, ShopView } from "./use-shop-view";
 
-const SHEET_SIDES = 48;
 const SHOP_TABS: Record<ShopTab, string> = words.shop.tabs;
 
 export interface ShopFrame {
@@ -45,6 +44,7 @@ const shopPlace = (
       purse,
       isSpending: true,
       chosen: ways.doors.shop.href,
+      leaveOnGround: true,
       body: (room) => (hasLanded ? body(room) : [loadedOnTheWay(body(room))]),
     },
     screen,
@@ -74,7 +74,7 @@ const newsOf = ({ unread, waiting, notice: line }: ShopView): UiBox[] => [
   ...(line === null ? [] : [notice({ tint: "muted", line })]),
 ];
 
-const codeButton = (ask: () => void): UiBox => button(words.sealCode.haveCode, ask);
+const codeButton = (ask: () => void): UiBox => button(words.sealCode.haveCode, ask, { inline: true });
 
 const COUNTER_PAD = { phone: [10, 14, 14, 14], desktop: [12, 20, 20, 20] } as const;
 const SCROLL_ROOM = 12;
@@ -113,14 +113,22 @@ const counter = (
   const pad = COUNTER_PAD[phone ? "phone" : "desktop"];
   const { left, top, width, height } = counterBox(screen);
   const inside = width - pad[1] - pad[3];
-  const title = row(
-    [text(words.app.shop, TYPE.title, TONE.ink), iconButton(words.close, iconUrl("close"), leave, { kind: "close" })],
-    { align: "center", justify: "between" },
-  );
-  const overShelf = [title, counterHead(view, askCode, phone), ...newsOf(view)];
+  const title = banner({
+    ...shopBanner(),
+    phone,
+    title: words.app.shop,
+    closing: { label: words.close, close: leave },
+    width: inside,
+    height: height < 400 ? 60 : phone ? 80 : 108,
+  });
+  const overShelf =
+    view.closedLine === null
+      ? [title, counterHead(view, askCode, phone), ...newsOf(view)]
+      : [title, ...closedShop(view.closedLine, askCode)];
   const taken = overShelf.reduce((sum, node) => sum + sizeWithin(node, inside).height + SHELF_GAP, 0);
   const shelfTall = height - taken - pad[0] - pad[2];
-  const rowsIn = (shelf: number) => (view.state === "ready" ? stallShelf(view, stall, { width: shelf, phone }) : []);
+  const rowsIn = (shelf: number) =>
+    view.closedLine === null && view.state === "ready" ? stallShelf(view, stall, { width: shelf, phone }) : [];
   const whole = shelfHeight(rowsIn(inside), inside);
   const scrolls = whole > shelfTall;
   const rows = scrolls ? rowsIn(inside - SCROLL_ROOM) : rowsIn(inside);
@@ -156,46 +164,29 @@ export const shopScreen = (
 ): UiBox => {
   if (view.state === "loading" && view.closedLine === null) return loadingShop(facts, screen);
 
-  const standing = () =>
-    view.closedLine === null
-      ? counter(view, held, screen, () => facts.ways.follow(HOME_PATH))
-      : sayingPanel(closedShop(view.closedLine, held.askCode), screen);
-  return shopPlace(facts, () => [!held.stepsAside && standing()], screen);
+  const leave = () => facts.ways.follow(HOME_PATH);
+  return shopPlace(facts, () => [!held.stepsAside && counter(view, held, screen, leave)], screen);
 };
 
 export const loadingShop = (facts: ShopFrame, screen: PlaceScreen): UiBox =>
   shopPlace(facts, (room) => [inTheMiddle(loadingRows(words.homeStep.loading, "ring"), screen, room)], screen);
 
-const sayingPanel = (body: UiChildren, screen: PlaceScreen): UiBox => {
-  const { left, top, width } = counterBox(screen);
-  return {
-    ...panel({
-      face: "pane",
-      section: true,
-      label: words.app.shop,
-      width,
-      gap: STACK_GAP,
+const closedShop = (line: string, askCode: () => void): UiBox[] => [
+  column([
+    text(line, TYPE.strongLarge, TONE.gold, {
+      element: { tag: "h2" },
       align: "center",
-      pad: [40, 32, 40, 32],
-      attributes: { "data-shop-page": "" },
-      body,
     }),
-    offset: [left, top],
-  };
-};
-
-const closedShop = (line: string, askCode: () => void): UiChildren => [
-  text(line, TYPE.strongLarge, TONE.gold, {
-    element: { tag: "h2" },
-    align: "center",
-  }),
+  ]),
   codeLine(askCode),
 ];
 
 export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, size: UiPageSize): UiBox =>
   frame({
+    phone: size.phone,
     title: words.shop.title,
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    banner: shopBanner(),
+    closing: { label: words.close, close },
     width: size.width,
     maxHeight: size.height,
     attributes: { "data-shop-page": "" },
@@ -203,7 +194,7 @@ export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, s
     body: [
       column(
         view.closedLine === null
-          ? sheetShelf(view, links, { width: size.width - SHEET_SIDES, phone: size.phone })
+          ? sheetShelf(view, links, { width: size.width - 2 * appLook().skin.window.inside, phone: true })
           : closedShop(view.closedLine, links.askCode),
         { gap: SHELF_GAP },
       ),

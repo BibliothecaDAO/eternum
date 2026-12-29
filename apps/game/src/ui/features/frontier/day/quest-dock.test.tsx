@@ -159,7 +159,7 @@ describe("the quest's reward and orb", () => {
     game.drawWith(<QuestOrb realm={game.realm()} />);
     expect(today().reading.known!.state).toBe("done");
     expect(orb).toMatchObject({
-      icon: dayQuestFace(today().reading.known!.quest.id).icon,
+      iconUrl: dayQuestFace(today().reading.known!.quest.id).iconUrl,
       standing: "completed",
       color: LOOK.tone.good,
       waits: true,
@@ -206,7 +206,7 @@ describe("the quest's reward and orb", () => {
       `${words.dayBanner.quest}: ${reading.quest.name}`,
     );
     expect(drawsAspect(aspect)).toBe(true);
-    expect(frame!.surface.textContent).toContain(words.dayBanner.questFrom(aspect).toUpperCase());
+    expect(frame!.surface.textContent).toContain(words.dayBanner.questFrom(aspect));
   });
 
   it("falls back to orderAspect when HomeAspect is absent", () => {

@@ -20,6 +20,7 @@ import {
   type Need,
   needLine,
   readResearchLinks,
+  readyResearchCount,
   RESEARCH_ERAS,
   researchActionName,
   researchEffectLine,
@@ -58,8 +59,12 @@ export const researchScreen = (view: ResearchView, { look, width, height }: Fram
     : text(words.researchTree.onItsWay, look.type.body, look.tone.muted);
   return kitOf(look).frame({
     title: words.research,
-    iconUrl: iconUrl("research"),
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    banner: {
+      eyebrow: nodes ? words.researchTree.ready(readyResearchCount(nodes)) : words.realm,
+      painting: "research-desk",
+      artUrl: iconUrl("research", 128),
+    },
+    closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
@@ -94,8 +99,8 @@ const rankHead = (era: number, current: number, look: HudLook): UiBox => {
   return row(
     [
       rankGem(look, (era + 1) as Exclude<Rank, 0>, 20),
-      text(rankName(era), type.labelStrong, locked ? tone.muted : tone.ink, { lines: 1, shrink: true }),
-      era === current && text(words.researchTree.currentEra, type.label, tone.gold, { lines: 1 }),
+      text(rankName(era), type.caps, locked ? tone.muted : tone.gold, { lines: 1, shrink: true }),
+      era === current && text(words.researchTree.currentEra, type.label, tone.good, { lines: 1 }),
       locked && image(iconUrl("lock"), 12),
     ],
     { gap: 6, align: "center", pad: [4, 0, 4, 0], element: { tag: "div", attributes: rankMarks(era, current) } },
@@ -125,7 +130,8 @@ const nodeCard = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
       ],
       { gap: 4, align: "center" },
     ),
-    pictureSize: 28,
+    pictureWhole: true,
+    pictureSize: 32,
     corner: mark && image(iconUrl(mark), SMALL_ICON),
     state: node.state === "done" ? "own" : node.state === "locked" ? "locked" : "plain",
   });
@@ -182,10 +188,23 @@ const pickedNode = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[]
     .join(" · ");
   const done = node.state === "done";
   return [
-    text(summary, type.strong, tone.ink, { element: { tag: "span", attributes: { "data-choice-summary": "" } } }),
-    text(node.gives.line, type.label, tone.muted, {
-      element: { tag: "span", attributes: { "data-choice-description": "" } },
-    }),
+    row(
+      [
+        image(iconUrl(node.icon), 40),
+        column(
+          [
+            text(summary, type.strong, tone.gold, {
+              element: { tag: "span", attributes: { "data-choice-summary": "" } },
+            }),
+            text(node.gives.line, type.label, tone.ink, {
+              element: { tag: "span", attributes: { "data-choice-description": "" } },
+            }),
+          ],
+          { grow: 1, gap: 2 },
+        ),
+      ],
+      { gap: 10, align: "center" },
+    ),
     ...(doctrine ? [troopPick(view, look)] : []),
     ...(moves ? [kitOf(look).notice({ tint: "warn", line: moves })] : []),
     column(
@@ -194,7 +213,7 @@ const pickedNode = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[]
         : [
             ...reasonsOf(node, view, look),
             waitsForTroop(node, view) && pickFirst(look),
-            row(verbsOf(node, view, look), { gap: 8, align: "center" }),
+            row([priceLine(node, look), wayOn(node, view, look)], { gap: 12, align: "center" }),
           ],
       { gap: 6, element: { tag: "div", attributes: { "data-research-footer": "" } } },
     ),
@@ -260,17 +279,13 @@ const metNeed = (need: Need, { type, tone }: HudLook): UiBox =>
     element: { tag: "span", attributes: { "data-met-requirement": "" } },
   });
 
-const verbsOf = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[] => [
-  row([priceLine(node, look)], { grow: 1, justify: "end" }),
-  wayOn(node, view, look),
-];
-
 const wayOn = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
   const { button } = kitOf(look);
   const missing = firstMissing(node);
   const fix = missing && view.fixFor(missing, node);
-  if (fix) return button(fix.word, fix.onFix, { iconUrl: fix.icon && iconUrl(fix.icon) });
+  if (fix) return button(fix.word, fix.onFix, { grow: 1, iconUrl: fix.icon && iconUrl(fix.icon) });
   const upgrade = button(words.researchTree.upgrade, () => view.research(node, node.doctrine ? view.troop : null), {
+    grow: 1,
     kind: "primary",
     disabled: node.state !== "ready" || waitsForTroop(node, view),
     busy: view.sending(node) ? words.researching : undefined,

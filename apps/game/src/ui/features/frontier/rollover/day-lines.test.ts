@@ -109,6 +109,6 @@ it("reads the highest level of the day, and pictures the largest army of those g
 
 it.each(dailyQuests)("signs $name with the picture the day's window gives it", ({ id }) => {
   expect(dayLinesOf([], { ...NONE, questDone: id })).toEqual([
-    expect.objectContaining({ best: "quest", icon: dayQuestFace(id).icon }),
+    expect.objectContaining({ best: "quest", pictureUrl: dayQuestFace(id).iconUrl }),
   ]);
 });

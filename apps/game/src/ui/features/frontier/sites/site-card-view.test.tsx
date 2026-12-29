@@ -131,7 +131,7 @@ describe("the Veil boss's card", () => {
     const attack = { kind: "attack" as const, stamina: 50, onAttack: vi.fn() };
     const outcome = () => dialog().querySelector("[data-fight-outcome]")?.textContent;
     show({ name: "Stormfall", besideArmy: army, fight: { troopsLost: 180, guardLeft: 0 }, verb: attack });
-    expect(seenText(dialog()).startsWith(`Stormfall${VEIL_BOSSES.Hydra.name}`)).toBe(true);
+    expect(seenText(dialog()).startsWith(`${VEIL_BOSSES.Hydra.name}Stormfall`)).toBe(true);
     expect(outcome()).toBe(wordTable.fight.willWin);
     showsItsWorthBehindTheQuestionMark();
     act(() => buttons().at(-1)!.click());
@@ -139,6 +139,23 @@ describe("the Veil boss's card", () => {
 
     show({ besideArmy: army, fight: { troopsLost: 5_000, guardLeft: 900 }, verb: attack });
     expect(outcome()).toBe(wordTable.fight.willLoseArmy);
+  });
+
+  it("returns from help on Escape and only confirms the attack while the forecast is visible", () => {
+    const onAttack = vi.fn();
+    show({ army, fight: { troopsLost: 180, guardLeft: 0 }, verb: { kind: "attack", stamina: 30, onAttack } });
+    press(TARGET_MARKS.VeilBoss.word);
+    const key = (key: string) => {
+      act(() => {
+        document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+    };
+    key("Enter");
+    expect(onAttack).not.toHaveBeenCalled();
+    key("Escape");
+    expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
+    key("Enter");
+    expect(onAttack).toHaveBeenCalledOnce();
   });
 
   it("opens the rest of its rules behind the question mark, and comes back to the card", () => {
@@ -267,7 +284,7 @@ describe("a guarded site's card", () => {
     const attack = buttons().find((button) => button.textContent?.startsWith("Attack"))!;
     expect(attack.disabled).toBe(false);
     const verb: SiteVerb = { kind: "attack", stamina: 30, onAttack: () => {} };
-    const [, drawn] = siteVerbFoot(verb, { site: "Ruin", look: LOOK }).actions!;
+    const [, drawn] = siteVerbFoot(verb, { site: "Ruin", look: LOOK, lost: true }).actions!;
     const { button } = kitOf(LOOK);
     expect((drawn as UiBox).paint).toEqual(button(wordTable.attack, () => {}, { kind: "danger" }).paint);
     expect(document.querySelector('[role="status"]')).toBeNull();
@@ -714,7 +731,7 @@ it("heads the card with the site's kind, and offers the supply post its clear op
     ),
   );
   const card = document.querySelector("section[data-kit-sheet]")!;
-  expect(seenText(card).startsWith(`${BEASTS.troll.name}${TARGET_MARKS.Camp.word}`)).toBe(true);
+  expect(seenText(card).startsWith(`${TARGET_MARKS.Camp.word}${BEASTS.troll.name}`)).toBe(true);
   expect(seenText(document.querySelector("[data-fight-reward]")!)).toBe(
     `+675${wordTable.siteOath.label}${wordTable.supplyPost.chip}`,
   );

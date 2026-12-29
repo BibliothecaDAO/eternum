@@ -87,7 +87,7 @@ import { reportSceneFailure, type SceneManager } from "@/three/scene-manager";
 import { CameraView } from "@/three/scenes/camera-view";
 import { CAMERA_CONFIG } from "@/three/constants";
 import { ARMY_PLATE_HEIGHT } from "@/three/constants/army-constants";
-import { type LabelOver, type SceneSetupContext } from "@/three/scenes/hexagon-scene";
+import { type LabelOver, type SceneSetupContext, sceneHexOf } from "@/three/scenes/hexagon-scene";
 import { placePositionOnTerrain, TERRAIN_GROUND_HEIGHT } from "@/three/terrain/terrain-surface";
 import { settledGraphics, type RenderVisualProfile } from "@/three/render-profile";
 import { compilesSlowlyOnAPhone } from "@/three/graphics-preferences";
@@ -312,7 +312,11 @@ import {
 } from "./worldmap-deploy-request";
 import { cameraHexOf, type CameraNavigation } from "./worldmap-camera-target";
 import { onKeyboardOpened } from "@/hooks/use-keyboard-inset";
-import { offerSelectedArmyOrdersAtOutcome, sendSelectedArmyTravel } from "./worldmap-army-order-selection";
+import {
+  followArmyPowerUps,
+  offerSelectedArmyOrdersAtOutcome,
+  sendSelectedArmyTravel,
+} from "./worldmap-army-order-selection";
 import { dropNextOrder, queueNextOrder, takeNextOrder } from "./worldmap-next-order";
 import { whenEntryDestinationSettled } from "@/game-entry/entry-destination";
 import {
@@ -581,12 +585,6 @@ function resolveExploreClientLatencyPhase(stage: string | undefined): ClientActi
   if (stage === "explore_sign_send_started") return "sign_send_started";
   return undefined;
 }
-
-/** An action path's contract hex, as the scene hex its helpers work in. */
-const sceneHexOf = (contractHex: HexPosition): HexPosition => {
-  const normalized = Position.fromContract({ x: contractHex.col, y: contractHex.row }).getNormalized();
-  return { col: normalized.x, row: normalized.y };
-};
 
 /** A scene hex as the contract hex action paths and selections name. */
 const contractHexOf = (sceneHex: HexPosition): HexPosition => {
@@ -993,7 +991,13 @@ export default class WorldmapScene extends WarpTravel {
     (hex, line) => this.placeLineAt(hex, line),
   );
   private readonly stopFollowingFights = [
-    useFoeBlockStore.subscribe(() => this.pointerOrderTip.refresh()),
+    useFoeBlockStore.subscribe(({ block }, previous) => {
+      this.pointerOrderTip.refresh();
+      if (!block || block === previous.block || hudLayoutNow() !== "phone") return;
+      const own = this.getArmyDisplayPosition(block.ownId);
+      const foe = this.getArmyDisplayPosition(block.foeId) ?? this.getStructureHexPosition(block.foeId);
+      if (own && foe) this.showPlaces({ places: [contractHexOf(own), contractHexOf(foe)], staysWhenInSight: false });
+    }),
     useFightHoldStore.subscribe(() => this.pointerOrderTip.refresh()),
   ];
   private readonly selectedArmyOrders = new SelectedArmyOrders({
@@ -1546,6 +1550,13 @@ export default class WorldmapScene extends WarpTravel {
 
   private readonly darkPassage = new DarkPassage();
 
+  private playArmyPowerUp(entityId: ID): void {
+    if (this.isSwitchedOff) return;
+    const army = this.worldSpatialProjection.getArmy(entityId);
+    if (!army || army.hexCoords.alt !== activeMapLayer()) return;
+    this.playPowerUp(this.resolveMarkerWorldPosition(army.hexCoords));
+  }
+
   private followDarkPassage({ entityId, previous, current }: ArmySpatialProjectionChange): void {
     if (this.isSwitchedOff || !previous || useWorldAppearanceStore.getState().reducedMotion) return;
     const from = previous.hexCoords;
@@ -1671,6 +1682,16 @@ export default class WorldmapScene extends WarpTravel {
       selectedHex && this.getHexagonEntity(sceneHexOf(selectedHex))?.army ? sceneHexOf(selectedHex) : null;
     const army = armyHex ? getWorldPositionForHex(armyHex) : null;
     this.proceduralTerrain.setGridFocus(this.gridCursor, army && { x: army.x, z: army.z });
+  }
+
+  private refreshAttackTargets(): void {
+    const targets = new Set<ID>();
+    for (const path of getLiveWorldmapEntityActions().actionPaths.values()) {
+      if (ActionPaths.getActionType(path) !== ActionType.Attack) continue;
+      const target = actorOnHex(this.getHexagonEntity(sceneHexOf(path[path.length - 1].hex)));
+      if (target) targets.add(target.id);
+    }
+    this.mapPlates.setAttackTargets(targets);
   }
 
   private refreshSelectedPlate(): void {
@@ -8408,6 +8429,8 @@ export default class WorldmapScene extends WarpTravel {
       },
       onEntityActionsChanged: (nextEntityActions, previousEntityActions) => {
         this.handleEntityActionsStoreUpdate(nextEntityActions, previousEntityActions);
+        if (this.isFrontierHud() && nextEntityActions.actionPaths !== previousEntityActions?.actionPaths)
+          this.refreshAttackTargets();
         this.refreshSelectedPlate();
       },
       onSelectedHexChanged: (selectedHex) => this.showSelectedTile(selectedHex),
@@ -8446,6 +8469,7 @@ export default class WorldmapScene extends WarpTravel {
     );
     this.storeSubscriptions.push(followLessonOnMap((lesson) => this.showMapLesson(lesson)));
     this.showMapLesson(lessonShownOnMap());
+    this.storeSubscriptions.push(followArmyPowerUps((entityId) => this.playArmyPowerUp(entityId)));
     this.storeSubscriptions.push(offerSelectedArmyOrdersAtOutcome((entityId) => this.offerOrdersAtOutcome(entityId)));
     this.storeSubscriptions.push(onPlayRouteBootStarted(() => this.announceEntryReadinessWhileShown()));
     this.syncMapLayer();

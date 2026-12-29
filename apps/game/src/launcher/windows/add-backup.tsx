@@ -12,7 +12,7 @@ import { callOf } from "@/ui/modules/identity/wallet-send";
 
 import { failureText } from "./failure-text";
 import { PasskeyWindow } from "./passkey-window";
-import { smallWindow } from "./small-window";
+import { windowBanner, smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
 const said = words.wallet.backup;
@@ -113,6 +113,7 @@ const ChooseBackup = ({
   ];
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("dawn-gate", "lock", words.profile.walletTab),
       title: said.addTitle,
       close: onClose,
       body: offered ? offer : choice,

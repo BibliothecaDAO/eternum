@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { button, frame, paragraph, list, panel, TYPE, appViewStyle } from "./ui-kit";
+import { button, frame, paragraph, list, panel, price, TYPE, appViewStyle } from "./ui-kit";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import {
@@ -183,10 +183,12 @@ it("draws a title in the smaller letters its room asks for", async () => {
   expect(lines[0]!.line).toBe("Seven wide words here");
 });
 
-it("writes the main button in its own letters and draws it pressed only while it is held", async () => {
+it("prints the main action, icons and price in dark ink on gold and draws it pressed only while held", async () => {
   const { rest, hover } = APP_LOOK.surface.primary;
-  view.show(() => row([button("Play", () => {}, { kind: "primary" })], { align: "start" }));
-  const inks: UiColor[] = [];
+  const end = price({ amounts: [{ value: "840", label: "Grain", iconUrl: "/grain.webp" }] });
+  const action = button("Play", () => {}, { kind: "primary", iconUrl: "/sword.webp", end });
+  view.show(() => column([action, end], { align: "start" }));
+  const inks: (UiColor | undefined)[] = [];
   const plates: (string | undefined)[] = [];
   const draw = () => {
     inks.length = plates.length = 0;
@@ -194,11 +196,13 @@ it("writes the main button in its own letters and draws it pressed only while it
       ...NOTHING_DRAWN,
       plate: (_x, _y, _width, _height, { rendered }) => void plates.push(rendered?.url),
       line: (_x, _y, _line, { color }) => void inks.push(color),
+      image: (_x, _y, _node, _clip, ink) => void inks.push(ink),
     });
   };
   await vi.waitFor(() => {
     draw();
-    expect(inks).toEqual([rest.letters!.swaps[0]![1]]);
+    const dark = colorOf(APP_LOOK.skin.letters.onGold!.ink);
+    expect(inks).toEqual([dark, dark, dark, dark, undefined, APP_LOOK.tone.gold]);
   });
   const face = surface.querySelector("button")!;
   const point = (type: string) =>
@@ -299,6 +303,16 @@ it("says when a tip opens and when it closes, once each, so what it reads can be
   expect(turns).toEqual([true]);
   pointer("pointermove", bare!, 100, 20);
   expect(turns).toEqual([true, false]);
+});
+
+it("opens a tip under a hanging mark, clear of the counter above it", () => {
+  const tip = column([], { width: 60, height: 20, paint: { fill: INK } });
+  const mark = column([], { width: 40, height: 40, offset: [0, 100], element: { tag: "span", tip } });
+  view.show(() => stack([mark]));
+  pointer("pointermove", surface.querySelector("span")!, 20, 120);
+  const tops: number[] = [];
+  view.draw({ ...NOTHING_DRAWN, plate: (_x, y) => tops.push(y) });
+  expect(tops).toEqual([148]);
 });
 
 it("makes a tip card no taller than its words need at the card's own width", () => {
@@ -513,7 +527,7 @@ it("takes presses inside the eight edges of the painted tile", () => {
   const element = { tag: "button", label: "Shop", press: () => {} } as const;
   view.show(() => row([column([], { width: 120, height: 60, paint, element })], { align: "start" }));
   expect(surface.querySelector("button")!.style.clipPath.replaceAll(", ", ",")).toBe(
-    "polygon(8px 0px,112px 0px,120px 8px,120px 52px,112px 60px,8px 60px,0px 52px,0px 8px)",
+    "polygon(5px 0px,115px 0px,120px 5px,120px 55px,115px 60px,5px 60px,0px 55px,0px 5px)",
   );
 });
 
@@ -778,9 +792,11 @@ it("prints the reading body and its links in dark ink while keeping the title, c
   view.show(() =>
     column([
       frame({
+        phone: true,
+        banner: { eyebrow: "Realm", artUrl: "/mark.webp", pictureUrl: "/paper.webp" },
         reading: true,
         title: "Ledger",
-        closing: { label: "Shut", iconUrl: "/shut.webp", close: () => {} },
+        closing: { label: "Shut", close: () => {} },
         width: 300,
         maxHeight: 240,
         body: [
@@ -811,6 +827,10 @@ it("prints the reading body and its links in dark ink while keeping the title, c
       APP_LOOK.close.rest.url,
       APP_LOOK.surface.paper.rest.rendered!.url,
     ]);
-    expect(pictures).toEqual([["/seal.webp", false, 1]]);
+    expect(pictures).toEqual([
+      ["/paper.webp", false, 1],
+      ["/mark.webp", false, 1],
+      ["/seal.webp", false, 1],
+    ]);
   });
 });

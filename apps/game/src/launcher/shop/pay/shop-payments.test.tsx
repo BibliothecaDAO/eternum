@@ -33,11 +33,12 @@ const { privy, usePrivyWallets } = await vi.hoisted(async () => {
   const { create } = await import("zustand");
   return {
     privy: { connecting: null as unknown, opened: 0 },
-    usePrivyWallets: create(() => ({ approvedAreBack: true, connected: undefined as unknown })),
+    usePrivyWallets: create(() => ({ isOpen: false, approvedAreBack: true, connected: undefined as unknown })),
   };
 });
 vi.mock("@privy-io/react-auth", () => ({
   PrivyProvider: ({ children }: { children: ReactNode }) => children,
+  useModalStatus: () => ({ isOpen: usePrivyWallets().isOpen }),
   usePrivy: () => ({ ready: true }),
   useWallets: () => ({ ready: usePrivyWallets().approvedAreBack }),
   useActiveWallet: () => ({ wallet: usePrivyWallets().connected }),
@@ -145,7 +146,7 @@ const lordsQuote = (order: ShopOrder = 1_000) => ({
 });
 
 afterEach(async () => {
-  usePrivyWallets.setState({ approvedAreBack: true, connected: undefined });
+  usePrivyWallets.setState({ isOpen: false, approvedAreBack: true, connected: undefined });
   privy.opened = 0;
   localStorage.clear();
   await leaveLauncherPages();
@@ -203,6 +204,19 @@ describe("Ethereum wallet calls", () => {
     await expect(ensureEvmChain(stuckProvider, 11155111)).rejects.toBeInstanceOf(EvmChainRefusedError);
   });
 
+  it.each([360, 1440])("gives the wallet picker the desktop panel until dismissal at %i px", async (width) => {
+    privy.connecting = null;
+    usePrivyWallets.setState({ isOpen: true });
+    const { page } = await openLauncherPage(
+      { "/shop": <EveryOtherWallet methods={LORDS_METHODS} order={1_000} onPaid={() => {}} /> },
+      { at: "/shop", width },
+    );
+    expect(Boolean(buttonSaying(page, words.fragmentsPage.chooseWallet))).toBe(width === 360);
+    await act(async () => usePrivyWallets.setState({ isOpen: false }));
+    expect(buttonSaying(page, words.fragmentsPage.chooseWallet)).toBeDefined();
+    expect(privy.opened).toBe(1);
+  });
+
   it("opens the wallet picker at once, with no Choose wallet press, and stays on Choose wallet sending nothing while the player closes it without connecting a wallet", async () => {
     privy.connecting = null;
     usePrivyWallets.setState({ approvedAreBack: false });
@@ -236,6 +250,7 @@ describe("Stripe Payment Element checkout", () => {
     const onPaid = vi.fn();
     const host = await render(
       <StripeCheckout
+        onClose={() => {}}
         game={GAME}
         order={1_000}
         publishableKey="pk_live_from_server"
@@ -273,6 +288,7 @@ describe("Stripe Payment Element checkout", () => {
 
     const stripeHost = await render(
       <StripeCheckout
+        onClose={() => {}}
         game={GAME}
         order={{ kind: "pack", packId: "Welcome" }}
         publishableKey="pk_live_from_server"
@@ -347,6 +363,7 @@ describe("rail-aware payment delivery polling", () => {
       vi.spyOn(identityClient, "createStripeIntent").mockRejectedValueOnce(new IdentityRequestError(409, code));
       const stripeHost = await render(
         <StripeCheckout
+          onClose={() => {}}
           game={GAME}
           order={500}
           publishableKey="pk_live_from_server"
@@ -572,7 +589,7 @@ describe("Pay from your wallet", () => {
     const host = await render(<EveryOtherWallet methods={LAYERSWAP_METHODS} order={1_000} onPaid={() => {}} />);
     expect(privy.opened).toBe(0);
     const approved = privyEthereumWallet(switchingProvider({}).provider);
-    await act(async () => usePrivyWallets.setState({ approvedAreBack: true, connected: approved }));
+    await act(async () => usePrivyWallets.setState({ isOpen: false, approvedAreBack: true, connected: approved }));
     await settled(() => expect(walletPay(host)).not.toBeNull());
     expect(privy.opened).toBe(0);
 

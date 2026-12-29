@@ -15,15 +15,13 @@ import {
 } from "@/three/ui/ui-node";
 import type { PlayerNameReading } from "@/hooks/use-player-profile";
 import { type SeatSide, type Side } from "@/tokens";
-import { isArmyFace } from "@/ui/design-system/army-face";
-import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, hudPortraitUrl, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { aspectName, type AspectId, formatDuration, formatExact, layerName } from "@bibliothecadao/types";
 
 import type { ArmyView } from "./army-detail";
 import { armyOaths, type ArmyOathsView } from "./army-oaths-screen";
-import { reachMark } from "../depth-art";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
 import { relicDock, type RelicDockView } from "../relics/relic-dock-screen";
 import { combatMarkOf } from "../sites/combat-mark";
@@ -59,8 +57,14 @@ export interface ArmyPanelView {
 }
 
 const NARROW_PHONE = 400;
-const PORTRAIT = 52;
 const STAMINA_HEIGHT = 6;
+
+const armyBanner = ({ army }: ArmyPanelView) =>
+  ({
+    eyebrow: layerName(army.ethereal ?? 0),
+    artUrl: army.category ? hudPortraitUrl(army.category) : bannerIconUrl(army.art),
+    painting: army.ethereal ? "frontier-mist" : "brooding-plains",
+  }) as const;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
@@ -68,10 +72,10 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const combat = view.asking ? undefined : view.combat?.(space);
   const controls = view.asking ? undefined : view.foot?.(look);
   return kitOf(look).frame({
-    ...(view.asking
-      ? { title: view.label }
-      : { title: { spoken: view.label }, cue: [armyHead(view, space, combat === undefined)] }),
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    label: view.label,
+    title: view.asking ? view.label : (view.army.kind ?? view.label),
+    banner: armyBanner(view),
+    closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-army-side": view.side ?? "" },
@@ -84,27 +88,19 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
 const lowArmyFight = (view: ArmyPanelView, fight: UiChildren, openWhole: () => void, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
   return kitOf(look).frame({
-    title: { spoken: view.label },
-    cue: [
+    title: view.label,
+    banner: armyBanner(view),
+    over: [
       row(
         [
-          column(
-            [
-              text(view.label, look.windowTitle(width), look.tone.ink, {
-                element: { tag: "h2" },
-                lines: 1,
-                shrink: true,
-              }),
-              row([view.owner && ownerName(view.owner, look), relation(view.side, look)], { gap: 8, align: "center" }),
-            ],
-            { gap: 2, grow: 1 },
-          ),
+          view.owner && ownerName(view.owner, look),
+          relation(view.side, look),
           kitOf(look).iconButton(words.unitDetails.oaths, iconUrl("help"), openWhole, { size: "small" }),
         ],
-        { gap: 8, grow: 1, align: "center" },
+        { gap: 8, align: "center" },
       ),
     ],
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-army-side": view.side ?? "" },
@@ -120,6 +116,7 @@ const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: F
   const together = (parts: UiChildren): UiBox | null => (parts.some(Boolean) ? column(parts, { gap }) : null);
   return column(
     [
+      armyStrength(view, look, combat === undefined),
       view.owner ? ownerLine(view.owner, view.side, look) : relation(view.side, look),
       ...kitOf(look).ruled([
         combat && column(combat, { gap }),
@@ -129,10 +126,10 @@ const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: F
           view.army.drain && deepPoison(view.army.drain, look),
           view.army.drain && view.side === "own" && text(words.deep.siteAdvice, look.type.label, look.tone.muted),
         ]),
+        together([view.relics && relicDock(view.relics, look), view.receipt?.(look)]),
         view.oaths &&
           (view.side === "own" || view.oaths.held.length > 0) &&
           armyOaths(view.oaths, view.side === "own", look),
-        together([view.relics && relicDock(view.relics, look), view.receipt?.(look)]),
       ]),
     ],
     { gap },
@@ -185,50 +182,24 @@ const deleteQuestion = ({ busy, remove, cancel }: NonNullable<ArmyPanelView["ask
     busy: busy ? words.armyManagement.remove : undefined,
   });
 
-const armyHead = (view: ArmyPanelView, { look, width }: FrameSpace, pictured: boolean): UiBox => {
+const armyStrength = ({ army, unit }: ArmyPanelView, look: HudLook, inspect: boolean): UiBox => {
   const { type, tone } = look;
-  const { kind, troops } = view.army;
-  const title = (said: string) => text(said, look.windowTitle(width), tone.ink, { lines: 1, shrink: true });
+  const combat = inspect && army.category && combatMarkOf(army.category);
+  const details = inspect && unit ? unitDetailsTip(unit, look) : undefined;
   return row(
     [
-      pictured && armyPicture(view, look),
-      column(
-        [
-          title(kind ?? view.label),
-          row(
-            [
-              kind !== undefined && text(formatExact(troops), type.strong, tone.gold, { lines: 1, shrink: true }),
-              ...(pictured ? armySigns(view, look) : []),
-            ],
-            {
-              gap: 6,
-              align: "center",
-            },
-          ),
-        ],
-        { grow: 1, element: { tag: "h2", label: view.label } },
-      ),
+      combat && kitOf(look).mark({ iconUrl: iconUrl(combat.icon), label: combat.label, size: 24 }),
+      text(words.troops, type.body, tone.muted, { grow: 1 }),
+      text(formatExact(army.troops), type.title, tone.gold),
+      details && kitOf(look).mark({ ...details, iconUrl: iconUrl("help"), size: 40, opensTip: true }),
     ],
-    { gap: 8, grow: 1, align: "center", element: { tag: "div", attributes: { "data-army-step": "stats" } } },
+    {
+      gap: 8,
+      align: "center",
+      height: details ? look.control : undefined,
+      element: { tag: "div", attributes: { "data-army-step": "stats" } },
+    },
   );
-};
-
-const armySigns = ({ army: { category, ethereal } }: ArmyPanelView, look: HudLook): UiNode[] => {
-  const { mark } = kitOf(look);
-  const combat = category && combatMarkOf(category);
-  return [
-    ...(combat ? [mark({ iconUrl: iconUrl(combat.icon), label: combat.label, size: 20 })] : []),
-    ...(ethereal === undefined
-      ? []
-      : [mark({ iconUrl: iconUrl(reachMark(ethereal)), label: layerName(ethereal), size: 20 })]),
-  ];
-};
-
-const armyPicture = ({ army: { art }, unit }: ArmyPanelView, look: HudLook): UiNode => {
-  const bust = isArmyFace(art);
-  const url = bust ? iconUrl(art) : iconUrl(art, 128);
-  const options = unit ? { bust, ...unitDetailsTip(unit, look) } : { bust };
-  return kitOf(look).portrait(url, false, PORTRAIT, options);
 };
 
 const barTint = ({ side, owner }: ArmyPanelView): UiColor | undefined => {

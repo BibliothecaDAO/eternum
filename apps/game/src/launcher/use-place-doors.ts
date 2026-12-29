@@ -1,3 +1,4 @@
+import { placePicture } from "@/three/ui/ui-kit";
 import { CHAT_PATH } from "@bibliothecadao/notifications";
 import { formatOrdinal } from "@bibliothecadao/types";
 import { useNavigate } from "react-router-dom";
@@ -13,7 +14,6 @@ import type { DirectoryGame } from "@/shell/herald";
 import { chooseSeason, ownGloryTier } from "@/shell/season-pick";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
-import { placePicture } from "@/ui/design-system/icon-meaning";
 import type { PlaceDoor } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
@@ -32,7 +32,6 @@ const DOORS = {
   season: { iconUrl: placePicture("season"), word: words.placeBar.season, href: "/season" },
   shop: { iconUrl: placePicture("shop"), word: words.placeBar.shop, href: FRAGMENTS_PATH },
   chat: { iconUrl: placePicture("chat"), word: words.placeBar.chat, href: CHAT_PATH },
-  about: { iconUrl: placePicture("about"), word: words.placeBar.about, href: ABOUT_PATH },
 } as const satisfies PlaceDoors["doors"];
 const SETTINGS: PlaceDoor = {
   iconUrl: placePicture("settings"),
@@ -73,8 +72,8 @@ export const usePlaceDoors = (): PlaceDoors => {
       ...DOORS,
       shop: { ...DOORS.shop, news: hasNewOffer ? words.launcherHome.newOffer : undefined },
       chat: { ...DOORS.chat, count: signedIn ? unread : 0, isOpen: isChatOpen },
-      about: { ...DOORS.about, isOpen: isAboutOpen },
     },
+    about: { iconUrl: placePicture("about"), word: words.placeBar.about, href: ABOUT_PATH, isOpen: isAboutOpen },
     settings: SETTINGS,
     inbox: { ...INBOX, count: waiting.gifts + waiting.news, isOpen: isInboxOpen },
     rank: rank ? formatOrdinal(rank) : null,

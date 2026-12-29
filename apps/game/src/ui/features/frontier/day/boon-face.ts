@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
-import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { dayMark } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
 import { readExpeditionRules } from "@bibliothecadao/eternum";
 import {
@@ -15,21 +15,14 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import { formatClockTime, ResourcesIds, sharedWords } from "@bibliothecadao/types";
+import { formatClockTime, sharedWords } from "@bibliothecadao/types";
 
 import { dayClock } from "../hud/day-clock";
-
-const BOON_ICONS = {
-  Traveller: { boon: "triumph-second-wind", bane: "bane-mist-tide" },
-  Hunter: { boon: "triumph-spoils", bane: "bane-altar-curse" },
-  Worker: { boon: resourceMeaning(ResourcesIds.Wheat), bane: "bane-ash-fall" },
-  Warrior: { boon: "triumph-pale-moon", bane: "bane-blood-moon" },
-} as const satisfies Record<BoonKind, { boon: IconMeaning; bane: IconMeaning }>;
 
 export interface BoonFace {
   effect: "boon" | "bane";
   kind: BoonKind;
-  icon: IconMeaning;
+  iconUrl: string;
   name: string;
 }
 
@@ -42,7 +35,7 @@ export interface BoonToday extends BoonFace {
 const boonFace = (kind: BoonKind, effect: BoonFace["effect"]): BoonFace => ({
   effect,
   kind,
-  icon: BOON_ICONS[kind][effect],
+  iconUrl: dayMark(kind, effect),
   name: sharedWords.boons[kind][effect],
 });
 

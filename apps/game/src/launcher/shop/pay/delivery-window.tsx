@@ -10,7 +10,7 @@ import type { PaymentInFlight } from "@/shell/shop/payment-in-flight";
 import { deliveryLine, isWalletAsked } from "@/shell/shop/payments-waiting";
 import { useDelivery } from "@/shell/shop/use-delivery";
 import { bar, button, figure, read, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, image, row, text } from "@/three/ui/ui-node";
+import { column, row, text } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -20,8 +20,8 @@ import { smallWindow } from "../../windows/small-window";
 import { WalletBackupWindow } from "../../windows/wallet-backup-window";
 import { useSmallWindow } from "../../windows/window-slot";
 import { PaySeat } from "../pay-seat";
-import { insideLines } from "../stall-shelf";
-import { PRODUCT_ART } from "./pack-window";
+import { rewardRows } from "../reward-rows";
+import { shopBanner } from "../shop-banner";
 import { RefusedWindow } from "./refused-window";
 
 const said = words.fragmentsPage;
@@ -107,9 +107,9 @@ const OnItsWay = ({
   useSmallWindow(
     smallWindow({
       title: purchaseSummary(order).label,
+      banner: shopBanner(art),
       close: onClose,
       body: () => [
-        row([image(art, PRODUCT_ART)], { justify: "center" }),
         text(line, TYPE.strong, TONE.ink, { align: "center", element: { tag: "p", attributes: { role: "status" } } }),
         row([bar({ label: line, value, max, tint: "gold", grow: 1 })]),
         isSent && text(said.safeToClose, TYPE.label, TONE.muted, { align: "center" }),
@@ -147,24 +147,18 @@ const DeliveredWindow = ({ order, questBonusPercent, onDone }: DeliveredWindowPr
   useSmallWindow(
     smallWindow({
       title: revealTitle,
+      banner: shopBanner(art),
       close: onDone,
-      body: (_width, height) => [
-        column(
-          [row([image(art, artBeside(rewards.length, height))], { justify: "center" }), column(insideLines(rewards))],
-          { gap: 4, element: { tag: "div", attributes: { "data-fragments-delivered": deliveredAs(order) } } },
-        ),
+      body: () => [
+        column(rewardRows(rewards), {
+          element: { tag: "div", attributes: { "data-fragments-delivered": deliveredAs(order) } },
+        }),
       ],
-      actions: [button(words.shop.collect, onDone, { kind: "send", size: "large" })],
+      actions: [button(words.shop.collect, onDone, { kind: "primary", size: "large" })],
     }),
   );
   return null;
 };
-
-const INSIDE_LINE = 44;
-const LEAST_ART = 96;
-
-const artBeside = (lines: number, height: number): number =>
-  Math.max(LEAST_ART, Math.min(PRODUCT_ART, height - lines * INSIDE_LINE - 44));
 
 interface GiftWindowProps {
   name: string;
@@ -187,9 +181,9 @@ const GiftWindow = ({ name, giftEventId, order, onDone }: GiftWindowProps) => {
   useSmallWindow(
     smallWindow({
       title: revealTitle,
+      banner: shopBanner(art),
       close: onDone,
       body: () => [
-        row([image(art, PRODUCT_ART)], { justify: "center" }),
         figure({
           value: code ?? words.shop.gifting,
           caption: words.shop.giftCodeOf(name),

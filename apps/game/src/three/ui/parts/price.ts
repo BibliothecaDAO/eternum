@@ -1,6 +1,7 @@
 import type { UiLook } from "../ui-look";
 import { image, row, text, type UiBox, type UiTextStyle } from "../ui-node";
 import { textWidth } from "../ui-type";
+import { outlinedIn } from "./outlined";
 
 interface PriceAmount {
   iconUrl: string;
@@ -34,7 +35,7 @@ interface TagOptions {
 const ICON_SIZE = 20;
 const TAG = { icon: 18, gap: 5, side: 10, largeFrom: 46 } as const;
 const HELD = {
-  phone: { height: 48, icon: 20, letters: 14, gap: 4, side: 10, between: 12 },
+  phone: { height: 44, icon: 18, letters: 14, gap: 4, side: 4, between: 12 },
   desktop: { height: 50, icon: 22, letters: 15, gap: 6, side: 12, between: 18 },
 } as const;
 
@@ -74,7 +75,7 @@ export const priceOf = (look: UiLook) => {
     const { height, icon, letters, gap, side, between } = HELD[phone ? "phone" : "desktop"];
     const figures: UiTextStyle = { ...type.strong, size: letters, line: Math.round(letters * 1.25) };
     const holding = ({ iconUrl, value, label, link }: PriceHolding): UiBox =>
-      row([image(iconUrl, icon), text(value, figures, tone.ink, { lines: 1 })], {
+      row([image(iconUrl, icon), text(value, outlinedIn(look)(figures), tone.ink, { lines: 1 })], {
         key: label,
         height,
         gap,
@@ -89,19 +90,18 @@ export const priceOf = (look: UiLook) => {
       gap: between,
       align: "center",
       pad: [0, side, 0, side],
-      paint: surface.card.rest,
     });
   };
 
   const onTag = ({ value, iconUrl, state, tag: { width, height } }: TagOptions): UiBox => {
-    const plate = state === "owned" ? surface.secondary.rest : surface.send.rest;
+    const plate = state === "owned" ? surface.secondary.rest : surface.primary.rest;
     const letters = height >= TAG.largeFrom ? type.strongLarge : type.strong;
     const icon = iconUrl === undefined ? 0 : TAG.icon + TAG.gap;
     const whole = Math.ceil(icon + textWidth(value, letters)) + 2 * TAG.side;
     return row(
       [
         iconUrl !== undefined && image(iconUrl, TAG.icon),
-        text(value, letters, state === "off" ? tone.muted : tone.ink, { lines: 1 }),
+        text(value, letters, state === "off" ? tone.muted : state === "owned" ? tone.ink : tone.dark, { lines: 1 }),
       ],
       {
         width: Math.max(width, whole),

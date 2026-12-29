@@ -93,7 +93,7 @@ const layerOnAPage = (width: number, height: number): MapPlateLayer => {
   screen(false);
   vi.stubGlobal("innerWidth", width);
   vi.stubGlobal("innerHeight", height);
-  return new MapPlateLayer(mapLabelDrawing("blitz"));
+  return new MapPlateLayer(mapLabelDrawing("frontier"));
 };
 
 const stand = (things: readonly Thing[], scope: ReturnType<MapPlateLayer["createScope"]>): void =>
@@ -103,11 +103,11 @@ const stand = (things: readonly Thing[], scope: ReturnType<MapPlateLayer["create
   });
 
 describe.each([
-  { page: [360, 740] as const, views: ["bare number", "dot", "tag"] },
-  { page: [844, 390] as const, views: ["bare number", "dot"] },
-  { page: [390, 844] as const, views: ["bare number", "dot", "tag"] },
-  { page: [360, 590] as const, views: ["bare number", "dot", "tag"] },
-])("a press on what tells an army or a camp, on a page of $page", ({ page: [width, height], views }) => {
+  [360, 740],
+  [844, 390],
+  [390, 844],
+  [360, 590],
+])("a press on what tells an army or a camp, on a page of %i by %i", (width, height) => {
   let layer: MapPlateLayer;
 
   beforeEach(() => {
@@ -181,7 +181,7 @@ describe.each([
       });
     }
     expect(faults).toEqual([]);
-    expect([...shapes].toSorted()).toEqual(views);
+    expect([...shapes].toSorted()).toEqual(["bare number", "dot", "tag"]);
   });
 });
 

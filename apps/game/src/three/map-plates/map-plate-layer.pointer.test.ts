@@ -19,7 +19,7 @@ const plate: ArmyPlate = {
   relation: "own",
   owner: "djizus",
   homeName: "Queuvaingauv",
-  troops: { type: "knight", tier: 1, count: 5282 },
+  troops: { type: "knight", tier: null, count: 5282 },
   stamina: { current: 8, max: 170, perExplore: 20 },
 };
 
@@ -71,7 +71,7 @@ const layerWith = (...tiles: Vector3[]) => {
 const ZOOMS = [WORLDMAP_CAMERA_ZOOM.minDistance, 12, 14, 16.5, 20, 27, 35, WORLDMAP_CAMERA_ZOOM.maxDistance];
 const HEIGHTS = [0.05, 0.4, 0.7, 1.0, MODEL_TOP];
 
-it("reserves the army on screen without adding a count below it", () => {
+it("reserves the Frontier army down to the lower edge of its count", () => {
   const tile = new Vector3(0, 0, 0);
   const layer = layerWith(tile);
   const camera = cameraAt(20, tile.clone().setY(ARMY_PLATE_HEIGHT));
@@ -81,6 +81,8 @@ it("reserves the army on screen without adding a count below it", () => {
   expect(army.x + army.width / 2).toBeCloseTo(720);
   expect(army.y).toBeCloseTo(450);
   expect(army.y + army.height).toBeGreaterThan((1 - tile.project(camera).y) * 450);
+  const [count] = layer.platesOnScreen();
+  expect(army.y + army.height).toBeCloseTo(count.y + count.height);
   expect(layer.armyTokenHeight(1)).toBeNull();
 });
 

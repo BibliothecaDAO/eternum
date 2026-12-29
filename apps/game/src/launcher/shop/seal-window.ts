@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { button, notice, read, tabs } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { column, image, row } from "@/three/ui/ui-node";
+import { column } from "@/three/ui/ui-node";
 import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -13,11 +13,11 @@ import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
+import { shopBanner } from "./shop-banner";
 import { rewardRows } from "./reward-rows";
 import type { ShopView } from "./use-shop-view";
 
 const { SEAL_FRAGMENTS } = nativeFragmentConstants;
-const ART = 116;
 
 const giftNote = () => notice({ tint: "muted", line: words.shop.giftNote });
 
@@ -38,6 +38,7 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
   }, [gone, onClose]);
   const isShort = fragments < SEAL_FRAGMENTS;
   const paysInFragments = sale !== null && sale.spend !== null && (!isShort || sale.busy !== null || !sale.dollars);
+  const paymentKind = paysInFragments && sale.dollars ? "send" : "primary";
   const shown = useRef<SealFor | null>(sealFor);
   useEffect(() => {
     shown.current = sealFor;
@@ -52,6 +53,7 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
   useSmallWindow(
     smallWindow({
       title: sealFor === "gift" ? words.shop.giftPass : words.shop.pass,
+      banner: shopBanner(SEAL_ART_URL),
       close: onClose,
       body: (width, _height, phone) => [
         sales.me &&
@@ -66,14 +68,13 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
               { key: "gift", label: words.shop.asGift },
             ],
           }),
-        row([image(SEAL_ART_URL, ART)], { justify: "center" }),
         read(words.shop.passOptional, { align: "center" }),
         ...rewardRows(purchaseItems({ kind: "seal" }, questBonusPercent)),
         sales.gift && (sealFor === "gift" ? giftNote() : column([], { height: heightWithin(giftNote(), width) })),
         paysInFragments && read(words.shop.youHave(fragments), { align: "center" }),
         paysInFragments &&
           button(words.shop.payFragments(SEAL_FRAGMENTS), () => void spendFragments(), {
-            kind: "send",
+            kind: paymentKind,
             iconUrl: iconUrl("fragment"),
             disabled: isShort,
             busy: sale.busy ?? undefined,
@@ -85,7 +86,7 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
               onClose();
               payDollars?.();
             },
-            { kind: "send", disabled: payDollars === null },
+            { kind: paymentKind, disabled: payDollars === null },
           ),
       ],
     }),

@@ -1,4 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 
@@ -25,7 +26,10 @@ export const compareTable = ({ now, next, rows }: Compare, look: HudLook): UiBox
   column(
     [
       now && acrossRow(undefined, now, next && { arrow: undefined, figure: next }, { "data-compare-head": "" }),
-      ...rows.map((each) => compareRow(each, next !== undefined || each.next !== undefined, look)),
+      ...rows.flatMap((each, index) => [
+        (now !== undefined || index > 0) && kitOf(look).rule(),
+        compareRow(each, next !== undefined || each.next !== undefined, look),
+      ]),
     ],
     { gap: 6, element: { tag: "div", attributes: { "data-compare": "" } } },
   );

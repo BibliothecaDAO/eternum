@@ -69,7 +69,7 @@ export const useOathPick = (
   }, [progress.oath_pick]);
 
   const choose = (oath: number | null, replace: number | null = null) =>
-    sendOnce("army", army.explorerId, { order: "use" }, () =>
+    sendOnce("army", army.explorerId, { order: oath === null ? "use" : "empower" }, () =>
       setup.systemCalls.choose_oath({
         signer: account.account as unknown as Account,
         explorerId: army.explorerId,

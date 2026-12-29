@@ -486,13 +486,13 @@ describe("visiting other realms", () => {
 
 describe("a neighbour's realm visited, left, and visited and left again (lab-visit)", () => {
   const verify = (name) => STEP_SETS["lab-visit"].steps.find((step) => step.name === name).verify;
-  const card = (title, controls = ["Close"]) => ({ title, controls });
+  const card = (title, controls = []) => ({ title, controls });
   const building = (hover, opened) => ({ offset: [0, 0], hover, card: opened });
   const plot = (opened) => ({ offset: [0, 0], hover: null, card: opened });
   const found = ["Barracks", "Farm", "Storeroom", "Castle"];
   const visitTaps = [...found.map((name) => building(name, card(name))), plot(null)];
 
-  it("passes a visit where each building's card is its hover's with its close alone, and nothing is signed", () => {
+  it("passes a visit with no action on a visited desktop building and nothing signed", () => {
     for (const name of ["visit-plots", "visit-again-plots"])
       expect(verify(name)({ played: { taps: visitTaps, signed: 0 } }).status).toBe("completed");
   });
@@ -1231,10 +1231,10 @@ describe("lab-hud-devices", () => {
     }
   };
 
-  it("opens a desktop's Chat from its bar and its Menu, and a phone's Chat and Menu, by their places", async () => {
+  it("opens a desktop's Chat and Feed directly, and a phone's Chat and Menu, by their places", async () => {
     expect(await pressesOf({ width: 1920, height: 1080 }, true)).toEqual([
       ["click", "[data-chat-strip]"],
-      ["place", words.menu],
+      ["place", words.events.feed],
     ]);
     expect(await pressesOf({ width: 390, height: 844 }, false)).toEqual([
       ["place", words.chatWord],
@@ -1243,11 +1243,19 @@ describe("lab-hud-devices", () => {
   });
 });
 
-it("the camp fight proof completes once the card opens with its Attack, the camera still", () => {
+it("the camp fight proof requires both counts clear of the forecast and the desktop camera still", () => {
   const verify = STEP_SETS["lab-camp-fight"].steps.find((step) => step.name === "open-the-fight").verify;
   const camera = { col: 1, row: 2 };
   const before = { campToken: [0, 180], camera };
-  const after = { camera, fight: { attacks: true, canAttack: true, sides: [] }, sheet: null, buttons: [] };
+  const after = {
+    camera,
+    counts: ["4,015", "999"],
+    fight: { attacks: true, canAttack: true, sides: [] },
+    sheet: null,
+    buttons: [],
+  };
+  expect(verify({ played: { before, after: { ...after, counts: ["999"] } } }).status).toBe("failed");
+  expect(verify({ played: { before, after: { ...after, camera: { col: 5, row: 6 } } } }).status).toBe("failed");
   expect(verify({ played: { before, after } }).status).toBe("completed");
 });
 
@@ -1754,7 +1762,7 @@ describe("the frame census", () => {
 });
 
 describe("a card below the fold of a drawn sheet", () => {
-  const pageWithCardAt = (top) => {
+  const pageWithCardAt = (top, left) => {
     const dom = new JSDOM('<div id="room" style="overflow-y: clip"><button id="card"></button></div>', {
       runScripts: "outside-only",
     });
@@ -1770,6 +1778,10 @@ describe("a card below the fold of a drawn sheet", () => {
     const find = (id) => dom.window.document.getElementById(id);
     find("room").getBoundingClientRect = boxOf(100, () => 100, 200, 400);
     find("card").getBoundingClientRect = boxOf(120, () => top - scrolled, 80, 90);
+    if (left !== undefined) {
+      find("room").style.overflowX = "clip";
+      find("card").getBoundingClientRect = () => boxOf(left - scrolled, () => top, 80, 90)();
+    }
     const wheel = vi.fn((_from, distance) => (scrolled += distance));
     return { wheel, read: (expression) => JSON.parse(dom.window.eval(expression)) };
   };
@@ -1779,6 +1791,13 @@ describe("a card below the fold of a drawn sheet", () => {
     const card = await wheelIntoView(browser, "#card");
     expect(browser.wheel.mock.calls).toEqual([[[200 - 512, 300 - 384], 290]]);
     expect(card.region).toEqual({ left: 120, top: 410, width: 80, height: 90 });
+  });
+
+  it("wheels back along a shelf to reach a card clipped on its left", async () => {
+    const browser = pageWithCardAt(200, -80);
+    const card = await wheelIntoView(browser, "#card");
+    expect(browser.wheel.mock.calls).toEqual([[[200 - 512, 300 - 384], -180]]);
+    expect(card.region.left).toBe(100);
   });
 
   it("is left alone when it already shows whole", async () => {
@@ -1819,8 +1838,8 @@ describe.each(Object.entries(PHONE_GRAPHICS_BUDGET.heldMb))("what a phone holds 
   });
 });
 
-describe("the kit's pictures behind the first screen", () => {
-  const play = { url: "/images/kit/launcher/play-rest.webp", start: 300, end: 900 };
+describe("interface pictures behind the first screen", () => {
+  const play = { url: "/images/avatars/04.png", start: 300, end: 900 };
 
   it("finds no fault when those asked for were there before it lifted", () => {
     const askedLater = { url: "/images/kit/coins.webp", start: 1100, end: 1300 };
@@ -1829,13 +1848,13 @@ describe("the kit's pictures behind the first screen", () => {
 
   it("names a picture that came after the first screen lifted", () => {
     expect(faultAsTheScreenLifted(800, [play])).toBe(
-      "the first screen lifted before 1 of the pictures it asked for were there: /images/kit/launcher/play-rest.webp",
+      "the first screen lifted before 1 of the pictures it asked for were there: /images/avatars/04.png",
     );
   });
 
   it("finds a fault when nothing was reported or loaded", () => {
     expect(faultAsTheScreenLifted(null, [play])).toBe("the client did not report when the first screen lifted");
-    expect(faultAsTheScreenLifted(1000, [])).toBe("the page loaded no picture of the kit");
+    expect(faultAsTheScreenLifted(1000, [])).toBe("the page loaded no interface picture");
   });
 });
 

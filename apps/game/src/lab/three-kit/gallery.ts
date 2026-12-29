@@ -29,7 +29,7 @@ import { mapMarkSamples } from "./map-mark";
 import { switchSamples } from "./switch";
 import { bigButtonSamples, bigTitleSamples, shadeSamples } from "./over-scene";
 import { priceSamples } from "./price";
-import { placeBarSamples, stoneBarSamples } from "./place-bar";
+import { placeBarSamples } from "./place-bar";
 import { noticeSamples } from "./notice";
 import { menuSamples } from "./menu";
 import { treeSamples } from "./tree";
@@ -71,7 +71,6 @@ const GALLERY = {
   switch: switchSamples,
   price: priceSamples,
   placeBar: placeBarSamples,
-  stoneBar: stoneBarSamples,
   bigButton: bigButtonSamples,
   shade: shadeSamples,
   bigTitle: bigTitleSamples,
@@ -99,6 +98,9 @@ const GALLERY = {
   paneLine: paneLineSamples,
   paneGroup: paneGroupSamples,
   frame: frameSamples,
+  banner: ({ kit, width, iconUrl }) => [
+    kit.banner({ artUrl: iconUrl, title: "North", eyebrow: "East", width, height: 100 }),
+  ],
   confirm: confirmSamples,
   messageCard: messageCardSamples,
   tip: tipSamples,

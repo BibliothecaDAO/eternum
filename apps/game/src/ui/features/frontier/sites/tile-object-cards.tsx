@@ -9,8 +9,7 @@ import { reachMark } from "../depth-art";
 
 import { useFrameSheet } from "../use-frame-sheet";
 import { kitOf } from "@/three/ui/ui-kit";
-import { image, row } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { bannerIconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 /** The selected loose map object; its card is mounted by Frontier on both HUD layouts. */
@@ -33,11 +32,16 @@ export const SpireCard = ({ onClose }: { onClose: () => void }) => {
     build: ({ look, width, height }) =>
       kitOf(look).frame({
         title: words.spireWord,
-        closing: { label: words.close, iconUrl: iconUrl("close"), close: onClose },
+        banner: {
+          eyebrow: layerName(mapLayer ? 1 : 0),
+          artUrl: bannerIconUrl(reachMark(1)),
+          painting: "frontier-mist",
+        },
+        closing: { label: words.close, close: onClose },
         width,
         maxHeight: height,
         attributes: { "data-kit-sheet": "" },
-        body: [row([image(iconUrl(reachMark(1), 128), PORTAL)], { justify: "center" })],
+        body: [],
         actions: [
           kitOf(look).button(
             mapLayer ? words.spireLook.lookAt(layerName(0)) : words.spireLook.lookBelow(layerName(0)),
@@ -49,5 +53,3 @@ export const SpireCard = ({ onClose }: { onClose: () => void }) => {
   });
   return null;
 };
-
-const PORTAL = 96;

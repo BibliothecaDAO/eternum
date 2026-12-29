@@ -1,15 +1,15 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Icon, SvgIcon } from "./icon";
 import {
   aspectMeaning,
+  bannerIconUrl,
   iconDefinition,
   iconMeanings,
   iconUrl,
   orderMeaning,
-  placePicture,
   resourceMeaning,
   type IconMeaning,
 } from "./icon-meaning";
@@ -18,12 +18,6 @@ import { realmMeaning, realmMarkerMeaning, rewardChestMeaning } from "./domain-i
 import { sharedWords, aspects, orders, type ResourcesIds } from "@bibliothecadao/types";
 
 describe("semantic icons", () => {
-  it("shares the launcher pictures with the match and keeps each door distinct", () => {
-    const doors = ["season", "skins", "settings", "shop", "chat"] as const;
-    const pictures = doors.map(placePicture);
-    expect(pictures).toEqual(doors.map((name) => iconUrl(name === "season" ? "crown" : name, 128)));
-    expect(new Set(pictures).size).toBe(doors.length);
-  });
   it("gives every realm level its own portrait and hex emblem", () => {
     for (const level of [0, 1, 2, 3]) {
       expect(iconDefinition(realmMeaning(level)).art).toBe(`realm-${level}`);
@@ -45,6 +39,23 @@ describe("semantic icons", () => {
     expect(img.getAttribute("src")).toBe(iconUrl(name));
     expect(existsSync(resolve("public", iconUrl(name).slice(1)))).toBe(true);
     expect(img.getAttribute("width")).toBe("32");
+  });
+  it("uses each shipped banner painting for every meaning of its mark and keeps control icons separate", () => {
+    const folder = "/images/hud/headers/";
+    const paintings = new Set(readdirSync(resolve("public", folder.slice(1))));
+    const used = new Set<string>();
+    for (const name of iconMeanings) {
+      const file = `${iconDefinition(name).art}.webp`;
+      if (paintings.has(file)) {
+        expect(bannerIconUrl(name)).toBe(folder + file);
+        expect(bannerIconUrl(name, 256)).toBe(folder + file);
+        expect(iconUrl(name)).not.toBe(folder + file);
+        used.add(file);
+      } else {
+        expect(bannerIconUrl(name)).toBe(iconUrl(name, 128));
+      }
+    }
+    expect(used).toEqual(paintings);
   });
   it("keeps Transfer, Move, Production and Settings distinct", () => {
     expect(iconDefinition("transfer").art).toBe("transfer");

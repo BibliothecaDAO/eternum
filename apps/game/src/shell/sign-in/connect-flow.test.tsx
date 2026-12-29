@@ -372,8 +372,10 @@ describe("Connect", () => {
     ways.mockReturnValue(new Promise(() => {}));
     try {
       await ui.ask();
-      const offered = [...ui.window()!.querySelectorAll("button")].flatMap(({ textContent }) => textContent || []);
-      expect(offered).toEqual([words.signIn.continueWith("google"), words.signIn.sendCode]);
+      const offered = [...ui.window()!.querySelectorAll('button, input[autocomplete="email"]')].flatMap((control) =>
+        control instanceof HTMLInputElement ? [control.autocomplete] : control.textContent || [],
+      );
+      expect(offered).toEqual([words.signIn.continueWith("google"), "email", words.signIn.sendCode]);
     } finally {
       await ui.unmount();
     }

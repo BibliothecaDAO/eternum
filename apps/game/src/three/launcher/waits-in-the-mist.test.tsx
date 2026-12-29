@@ -4,6 +4,7 @@ import { holdAtTheGate, useCrossing } from "@/launcher/gate/crossing";
 import { MatchGate } from "@/launcher/gate/match-gate";
 import { standMeadowBehindTheGate, useStandingPlace } from "@/launcher/standing";
 import { useCountsAsOpen } from "@/launcher/windows/open-windows";
+import { loadingPlace, mountBootShell, unmountBootShell } from "@/testing/boot-shell";
 import { appScreen } from "@/testing/app-screen";
 import { leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
 import * as appScreens from "@/three/app-screen";
@@ -28,11 +29,13 @@ const settleOn = (device: "phone" | "computer", compilesShadersSynchronously: bo
   });
 
 beforeEach(() => {
+  mountBootShell();
   vi.spyOn(appScreens, "openAppScreen").mockImplementation(async () => appScreen([]));
 });
 
 afterEach(async () => {
   await leaveLauncherPages();
+  unmountBootShell();
   await nextFrameOrTimeout();
   useStandingPlace.setState(useStandingPlace.getInitialState());
   useCrossing.setState(useCrossing.getInitialState());
@@ -46,13 +49,11 @@ it.each([true, false])(
     settleOn("phone", compilesShadersSynchronously);
     const loadsGate = vi.spyOn(gamesPlace, "load").mockImplementation(neverLoaded);
     useStandingPlace.setState({ opened: true });
-    const { page } = await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390, gates: true });
+    await openLauncherPage({ [GATE]: <MatchGate /> }, { at: GATE, width: 390, gates: true });
     await vi.waitFor(() =>
       expect(useStandingPlace.getState()).toMatchObject({ wanted: "gate", standing: null, drawn: true }),
     );
-    await vi.waitFor(() =>
-      expect(page.querySelector('[role="meter"]')?.getAttribute("aria-label")).toBe(words.doorway.entering),
-    );
+    await vi.waitFor(() => expect(loadingPlace()).toBe(words.doorway.entering));
     expect(loadsGate).not.toHaveBeenCalled();
   },
 );

@@ -19,7 +19,9 @@ export interface ArmyView {
   kind: "army";
   id: number;
   label: string;
-  number: number | undefined;
+  number: number;
+  name: string;
+  portrait: string;
   icon: IconMeaning | undefined;
   stamina: StaminaBar | undefined;
   troops: string;
@@ -27,6 +29,7 @@ export interface ArmyView {
   ethereal?: EtherealLayer;
   side: TroopSide;
   selected: boolean;
+  expanded?: boolean;
   oathWaiting: boolean;
   pick?: () => void;
 }
@@ -40,6 +43,7 @@ export interface OpenSlotView {
   oaths: readonly NamedMark[];
   keptOaths: number;
   lit: boolean;
+  expanded?: boolean;
   deploy: () => void;
 }
 

@@ -612,7 +612,7 @@ export class UiView {
         y,
         node.fill ? { ...node, width, height } : node,
         clip,
-        node.sign ? this.ink?.paper : undefined,
+        this.ink?.icons ?? (node.sign ? this.ink?.paper : undefined),
       );
     if (node.kind === "ring") return painter.ring(x, y, { ...node, color: inkedOn(node.color, this.ink) }, clip);
     if (node.kind === "rows") {
@@ -857,8 +857,9 @@ export class UiView {
       TIP_EDGE_PX,
       this.width - tip.width - TIP_EDGE_PX,
     );
-    const above = placed.y + shift - tip.height - TIP_GAP_PX;
-    const y = above >= 0 ? above : placed.y + shift + placed.height + TIP_GAP_PX;
+    const top = placed.y + shift;
+    const bottom = top + placed.height;
+    const y = top > this.height - bottom ? top - tip.height - TIP_GAP_PX : bottom + TIP_GAP_PX;
     this.drawPlaced(painter, moved(tip, Math.round(x), Math.round(y)), 0, page);
   }
 
@@ -926,18 +927,55 @@ export class UiView {
     on("compositionend", (event) => this.onComposed(event));
     on("scroll", () => this.invalidate(), { capture: true });
     document.addEventListener("selectionchange", () => this.onCaretMoved(), { signal });
-    document.addEventListener("pointerdown", (event) => this.closeLayersOutside(event.target), {
-      signal,
-      capture: true,
-    });
+    this.listenForOutsidePress(signal);
   }
 
-  private closeLayersOutside(pressed: EventTarget | null): void {
-    if (!(pressed instanceof Element) || pressed.closest('[aria-expanded="true"]')) return;
-    for (const [id, { placed }] of [...this.layers].toReversed()) {
-      const layer = placed.node.element?.layer;
-      if (layer?.closesOutside && !this.mirror.elementOf(id)?.contains(pressed)) layer.close?.();
-    }
+  private listenForOutsidePress(signal: AbortSignal): void {
+    const capture = { signal, capture: true };
+    let press: { start: PointerEvent; layer: OpenLayer } | null = null;
+    const moved = (event: PointerEvent, start: PointerEvent) =>
+      Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) >= DRAG_START_PX;
+    document.addEventListener(
+      "pointerdown",
+      (start) => {
+        const layer = this.outsideLayer(start.target);
+        press = layer && start.isPrimary !== false && start.button === 0 ? { start, layer } : null;
+      },
+      capture,
+    );
+    document.addEventListener(
+      "pointermove",
+      (event) => {
+        if (press && moved(event, press.start)) press = null;
+      },
+      capture,
+    );
+    document.addEventListener(
+      "pointercancel",
+      () => {
+        press = null;
+      },
+      capture,
+    );
+    document.addEventListener(
+      "pointerup",
+      (event) => {
+        const held = press;
+        press = null;
+        if (!held || event.pointerId !== held.start.pointerId || moved(event, held.start)) return;
+        if (held.layer === this.outsideLayer(event.target)) held.layer.placed.node.element?.layer?.close?.();
+      },
+      capture,
+    );
+  }
+
+  private outsideLayer(target: EventTarget | null): OpenLayer | undefined {
+    if (!this.layers.size || !(target instanceof Element)) return;
+    if (target.closest('[aria-expanded="true"], [aria-modal="true"], [data-kit-modal]')) return;
+    const top = [...this.layers.values()].at(-1);
+    if (!top?.placed.node.element?.layer?.closesOutside) return;
+    const element = this.mirror.elementOf(top.placed.id);
+    if (element && !element.closest("[inert]") && !element.contains(target)) return top;
   }
 
   private scrollersInReach(): string[] {

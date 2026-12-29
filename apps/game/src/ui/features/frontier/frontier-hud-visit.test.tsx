@@ -87,7 +87,7 @@ const renderVisit = async (facts: unknown[] = []) => {
 it("shows the visited realm on the desktop top bar without duplicating the player's own identity", async () => {
   viewport.set(1440);
   const names = await renderVisit();
-  await act(async () => host.querySelector<HTMLButtonElement>('[data-place-key="menu"]')!.click());
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-place-key="feed"]')!.click());
   const card = host.querySelector(`button[data-frame-realm][aria-label="${names.visited}"]`)!;
   expect(names.visited).not.toBe(names.own);
   expect(card.getAttribute("aria-label")).toBe(names.visited);
@@ -159,7 +159,7 @@ it.each([
   expect(buildingName(BuildingType.ResourceKnightT1)).not.toBe(buildingName(BuildingType.SupplyYard));
   expect(await tapOnVisit(width, { innerCol: 11, innerRow: 10 })).toEqual({
     title: buildingName(BuildingType.ResourceKnightT1),
-    controls: ["Close"],
+    controls: width === 390 ? ["Close"] : [],
   });
 });
 
@@ -169,7 +169,7 @@ it.each([
 ])("opens the visited realm's castle on a %s's tap with no Upgrade and no research", async (_, width) => {
   const { title, controls } = await tapOnVisit(width, { innerCol: 10, innerRow: 10 });
   expect(title).toBe("Castle");
-  expect(controls).toEqual(["Close"]);
+  expect(controls).toEqual(width === 390 ? ["Close"] : []);
 });
 
 it("lights a plot on the player's own board for its first build, the Barracks, and none on a realm they visit", async () => {

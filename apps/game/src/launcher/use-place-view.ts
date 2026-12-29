@@ -11,12 +11,14 @@ import {
   openGameView,
   openGameWindow,
 } from "@/three/game-ui/game-layers";
+import { matchWindow } from "@/three/game-ui/frame-places";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { appViewStyle, PHONE_BAR_HEIGHT } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { hungUnder, overPage } from "@/three/ui/ui-window";
 
-import { placeMeasures, underHead } from "./place-frame";
+import { placeMeasures, roomOnBar, underHead } from "./place-frame";
+import { DOCKED_CHAT } from "./windows/chat-size";
 
 const placeStyle = () => ({ ...appViewStyle(), isStill: wantsLessMotion });
 
@@ -93,21 +95,28 @@ export const usePlaceWindow = (
   const keyboard = useKeyboardHeight();
   const drawn = useCallback<PageDrawing>(
     (page) => {
-      const isOverBar = onPhoneBar && keyboard === 0;
+      const isOverBar = page.phone && onPhoneBar && keyboard === 0;
       const aboveKeyboard = {
         ...page,
         height: page.height - keyboard,
         headInset: page.headInset + (isOverBar ? underHead(true).top : 0),
         footInset: Math.max(0, page.footInset - keyboard) + (isOverBar ? PHONE_BAR_ROOM : 0),
       };
-      const drawn = dialog(clearPartOf(aboveKeyboard));
-      return column([
-        hang
-          ? hungUnder(aboveKeyboard, drawn, hang(page.phone), close)
-          : overPage(aboveKeyboard, drawn, close, !onPhoneBar),
-      ]);
+      const screen = clearPartOf(aboveKeyboard);
+      if (hang) return column([hungUnder(aboveKeyboard, dialog(screen), hang(page.phone), close)]);
+      if (page.phone) return column([overPage(aboveKeyboard, dialog(screen), close, !onPhoneBar)]);
+      if (layers === launcherLayers) {
+        const { top, foot } = roomOnBar(screen);
+        return column([hungUnder(aboveKeyboard, dialog({ ...screen, height: foot - top }), underHead(false), close)]);
+      }
+      const {
+        page: rail,
+        width,
+        height,
+      } = matchWindow({ ...aboveKeyboard, footInset: aboveKeyboard.footInset + DOCKED_CHAT.strip }, page.phone);
+      return column([overPage(rail, dialog({ ...screen, width, height }), close)]);
     },
-    [dialog, close, keyboard, hang, onPhoneBar],
+    [dialog, close, keyboard, hang, onPhoneBar, layers],
   );
   useDrawnOver(OPENS.window, layers, drawn);
 };

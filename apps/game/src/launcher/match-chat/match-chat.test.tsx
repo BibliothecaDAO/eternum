@@ -334,14 +334,14 @@ describe("the panel on a computer", () => {
     expect(pane()).toBeNull();
   });
 
-  it("stays open while the map is dragged and clicked", async () => {
+  it("keeps chat during a map drag and dismisses it on a map tap", async () => {
     await enterMatch(1440);
     await openStrip();
     const map = document.createElement("canvas");
     page().append(map);
     const pointer = (kind: string, clientX: number, clientY: number) =>
       act(async () => {
-        map.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerId: 1, clientX, clientY }));
+        map.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerId: 1, isPrimary: true, clientX, clientY }));
       });
     const travel = async (...points: (readonly [number, number])[]) => {
       await pointer("pointerdown", ...points[0]!);
@@ -352,7 +352,7 @@ describe("the panel on a computer", () => {
     await travel([400, 300], [500, 300], [402, 301]);
     expect(chat.lineIds()).toEqual(["m1"]);
     await travel([400, 300], [403, 302]);
-    expect(pane()).not.toBeNull();
+    expect(pane()).toBeNull();
     map.remove();
   });
 });

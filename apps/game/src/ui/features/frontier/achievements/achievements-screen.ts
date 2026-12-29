@@ -60,7 +60,8 @@ export const achievementsPage = (
   const columns = wide ? splitAt(standing.places, COLUMN_FOOTS) : [standing.places];
   return kitOf(look).frame({
     title: words.achievements.title,
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    banner: { eyebrow: words.aspectPage.glory, painting: "season-citadel", artUrl: iconUrl("star", 128) },
+    closing: { label: words.close, close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

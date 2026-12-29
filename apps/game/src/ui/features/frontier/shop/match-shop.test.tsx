@@ -7,11 +7,17 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 }));
 
 import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
-import { nativeFragmentConstants, SEAL_PRICE_CENTS, SHOP_ITEM_PRICE } from "@bibliothecadao/eternum/game-client";
+import {
+  nativeFragmentConstants,
+  SEAL_PRICE_CENTS,
+  SHOP_PACKS,
+  SHOP_ITEM_PRICE,
+} from "@bibliothecadao/eternum/game-client";
 import { RealmLevels } from "@bibliothecadao/types";
 import { fragmentGiftEventId } from "@realms-world/identity";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { GameProvider } from "@/hooks/context/game-context";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { realmsPlayerOf } from "@/shell/herald";
@@ -84,13 +90,23 @@ const settles = (outcome: { status: string; revertReason?: string }) =>
     waitForAction: async (hash: string) => ({ hash, block: 7, ...outcome }),
   } as unknown as ReturnType<typeof activeGame.requireActiveGameClient>);
 
+const ShopSurface = ({ width }: { width: number }) => (
+  <DrawnSheet place={useHudLayout() === "desktop" ? "sheet" : "page"} pageWidth={width} />
+);
+
 const openShop = async (
   facts: object[] = [held(HELD)],
   {
     selling = true,
     systemCalls = {},
     width = 390,
-  }: { selling?: boolean | readonly FragmentSpendCommand[]; systemCalls?: object; width?: number } = {},
+    ownHistory = false,
+  }: {
+    selling?: boolean | readonly FragmentSpendCommand[];
+    systemCalls?: object;
+    width?: number;
+    ownHistory?: boolean;
+  } = {},
 ) => {
   const store = transferArmies();
   store.applyFacts([labQuestRulesFact(), ...facts, ...sellingFragments(store, selling)] as never);
@@ -98,12 +114,12 @@ const openShop = async (
     {
       "/g/:chain/:game/:scene": (
         <GameProvider value={{ store, systemCalls } as never} account={{ address: PLAYER } as never}>
-          <DrawnSheet place="page" pageWidth={width} />
+          <ShopSurface width={width} />
           <MatchShop onClose={() => {}} />
         </GameProvider>
       ),
     },
-    { at: PLACE, width },
+    { at: PLACE, width, ownHistory },
   );
   return { page, store };
 };
@@ -194,7 +210,11 @@ it("buys the Seal for the player, then sells it only as a gift once the game hol
   expect(buy_seal).toHaveBeenCalledWith({ signer: expect.objectContaining({ address: PLAYER }) });
   expect(buy_gift_seal).not.toHaveBeenCalled();
   await act(async () => store.applyFacts([SEAL_ROW] as never));
-  await settled(() => expect(page.querySelector("[data-shop-seal][data-owned]")).not.toBeNull());
+  const owned = () => page.querySelector("[data-shop-seal][data-owned]")?.textContent;
+  await settled(() => expect(owned()).toContain(words.shop.owned));
+  expect(owned()).toContain(words.shop.giftNote);
+  expect(page.querySelector(shopButton(words.shop.pass))?.getAttribute("aria-label")).toContain(words.shop.giftNote);
+  expect(owned()).toContain(words.fragmentsPage.price(SEAL_PRICE_CENTS));
   await press(shelf(page), words.shop.pass);
   await press(page, payFragments);
   await settled(() => expect(buy_gift_seal).toHaveBeenCalledOnce());
@@ -230,8 +250,28 @@ it("shows a gift Seal's code in the open code window once it is made, without op
   await settled(() => expect(page.querySelectorAll('[data-gifted-code="GAME2345"]')).toHaveLength(1));
 });
 
+it("returns to the selected desktop shelf when checkout closes", async () => {
+  window.history.replaceState(null, "", PLACE);
+  const { page } = await openShop([held(HELD)], { width: 1440, ownHistory: true });
+  const sheets = window.history.state.kitSheets;
+  expect(sheets).toHaveLength(1);
+  await press(shelf(page), words.shop.tabs.fragments);
+  expect(window.history.state.kitSheets).toEqual(sheets);
+  const bundle = () => shelf(page)?.querySelector<HTMLButtonElement>("[data-fragment-bundle]");
+  const offer = bundle()!;
+  const amount = Number(offer.dataset.fragmentBundle);
+  await act(async () => offer.click());
+  expect(askedOf()?.selection).toBe(amount);
+  expect(shelf(page)).toBeNull();
+  await act(async () => useInGameShopCheckoutStore.getState().close());
+  expect(bundle()?.dataset.fragmentBundle).toBe(String(amount));
+});
+
 it("asks this match's own checkout for a pack and for the Seal in dollars", async () => {
   const { page } = await openShop();
+  const pack = shelf(page).querySelector('[data-shop-pack="Welcome"]')?.textContent;
+  expect(pack).toContain(words.fragmentsPage.pack(SHOP_PACKS.Welcome.fragments));
+  expect(pack).toContain(words.fragmentsPage.price(SHOP_PACKS.Welcome.cents));
   await press(shelf(page), words.shop.packs.Welcome);
   expect(askedOf()).toMatchObject({
     game: { chainId: "0x1", gameId: 1 },

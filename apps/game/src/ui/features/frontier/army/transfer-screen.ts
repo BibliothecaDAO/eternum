@@ -2,7 +2,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { TransferLoadout } from "@bibliothecadao/eternum";
 import { formatAmount } from "@bibliothecadao/types";
@@ -59,7 +59,8 @@ const transferFrame = (
 ): UiBox =>
   kitOf(look).frame({
     title: words.transferTroops.title,
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    banner: { eyebrow: words.army, artUrl: bannerIconUrl("transfer"), painting: "brooding-plains" },
+    closing: { label: words.close, close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

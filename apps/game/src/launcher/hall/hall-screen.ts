@@ -27,7 +27,7 @@ import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { paintingSources } from "@/ui/design-system/kit/paintings";
+import { paintingSources } from "@/three/constants/paintings";
 import { words } from "@/ui/design-system/kit/words";
 
 import { giftRow } from "../codes/gift-row";
@@ -132,7 +132,12 @@ export const recordRead = (view: HallRecordView): HallRecord | null => (view.sta
 const paneOf = (page: HallPage, links: HallLinks, screen: PlaceScreen): HallPane | null =>
   page.tab === "achievements" && page.chosen === null && page.record.state !== "failed"
     ? null
-    : { shown: page.tab, rows: pageBody(page, links, screen), foot: pageAction(page, links) };
+    : {
+        shown: page.tab,
+        title: words.hall.tabs[page.tab],
+        rows: pageBody(page, links, screen),
+        foot: pageAction(page, links),
+      };
 
 interface GuestLinks {
   message: () => void;

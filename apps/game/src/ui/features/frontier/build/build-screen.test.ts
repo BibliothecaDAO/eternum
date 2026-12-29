@@ -5,6 +5,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
+import { formatCharge } from "@bibliothecadao/types";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { type BuildScreen, buildScreen, type BuildTile } from "./build-screen";
@@ -59,16 +60,40 @@ const open = (): (() => void) => {
   return () => surface.remove();
 };
 
-it("brings the building picked into sight on a phone, over the foot that names it, wherever the list stood", async () => {
+it("wraps both charges inside a narrow phone building card", async () => {
+  const close = open();
+  const store = tileOf(9, "places");
+  store.standing = {
+    kind: "price",
+    prices: [
+      { of: "wheat", amount: 6000, short: false },
+      { of: "wood", amount: 1500, short: false },
+    ],
+  };
+  choose("tile-0", 640, { tiles: [...TILES, store] });
+  await vi.waitFor(() => {
+    const first = heightsOf(formatCharge(6000));
+    const second = heightsOf(formatCharge(1500));
+    expect(first).toHaveLength(1);
+    expect(second).toHaveLength(1);
+    expect(second[0]).toBeGreaterThan(first[0]!);
+  });
+  close();
+});
+
+it("brings the building picked into sight on a phone, between its heading and its gain, wherever the list stood", async () => {
   const close = open();
   const expectInSight = (index: number) => {
-    const [title] = heightsOf(words.build.toLowerCase());
+    const [title] = heightsOf(`mill ${index}`);
     const [card] = heightsOf(`adds ${index}`);
     expect(card).toBeGreaterThan(title);
-    expect(card).toBeLessThan(heightsOf(`mill ${index}`).at(-1)!);
+    expect(card).toBeLessThan(heightsOf(`gives ${index}`)[0]!);
+    expect(document.querySelector("h2")?.textContent).toBe(TILES[index]!.name);
+    expect(document.querySelector("[data-build-chosen]")?.textContent).not.toContain(TILES[index]!.name);
   };
-  choose("tile-0", 460);
+  choose("tile-0", 460, { plots: { used: 4, total: 9 } });
   await vi.waitFor(() => expectInSight(0));
+  expect(heightsOf(words.plotsUsed(4, 9))).toHaveLength(1);
   const family = () => heightsOf(words.buildGroups.economy.toLowerCase());
   const top = family();
   expect(top).toHaveLength(1);
@@ -100,8 +125,23 @@ it("folds to the picked building alone while it is placed on a phone, and one pr
     [...document.querySelectorAll("button")].find(({ textContent }) => textContent === name);
   expect(document.querySelectorAll("[data-build-card]")).toHaveLength(0);
   expect(button(words.build)).toBeDefined();
+  expect(document.querySelector("[data-build-chosen]")?.textContent).toContain(words.buildingPanel.cost + words.free);
   expect(button(words.turn)).toBeDefined();
   button(words.places.allBuildings)!.click();
   expect(onUnfold).toHaveBeenCalledOnce();
+  close();
+});
+
+it("keeps the only offered plot in view without a button back to the same choice", () => {
+  const close = open();
+  const tile = tileOf(1);
+  const onBuild = vi.fn();
+  choose(tile.key, 320, { tiles: [tile], folded: true, onUnfold: vi.fn(), onBuild });
+  const sheet = document.querySelector("[data-build-placing]")!;
+  expect(sheet.querySelector("h2")?.textContent).toBe(tile.name);
+  const controls = [...sheet.querySelectorAll("button")].filter((button) => button.textContent);
+  expect(controls.map((button) => button.textContent)).toEqual([words.build]);
+  controls[0]!.click();
+  expect(onBuild).toHaveBeenCalledOnce();
   close();
 });

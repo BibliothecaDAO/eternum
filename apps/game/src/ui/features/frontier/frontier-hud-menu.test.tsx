@@ -49,14 +49,13 @@ const openMatch = async (seen: readonly string[]) => {
   });
 };
 
-const menuPlace = () => host.querySelector<HTMLElement>('[data-place-key="menu"]')!;
+const achievementPlace = () => host.querySelector<HTMLElement>('[data-place-key="achievements"]')!;
 const marked = (label: string) => host.querySelector(`[aria-label="${label}"]`);
 const surfaceNamed = (label: string) => document.querySelector<HTMLElement>(`section[aria-label="${label}"]`);
-const rowNamed = (label: string) =>
-  surfaceNamed(words.menu)!.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 const press = (element: Element) =>
   act(async () => {
-    element.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    for (const type of ["pointerdown", "pointerup"])
+      element.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1 }));
     (element as HTMLElement).click();
   });
 const markedNew = () =>
@@ -66,33 +65,33 @@ const markedNew = () =>
 
 it("marks the new steps in Achievements, and counts them as seen once it is closed", async () => {
   await openMatch([BUILDER]);
-  expect(marked(words.unreadUpdates(1))).not.toBeNull();
-  await press(menuPlace());
-  await press(rowNamed(words.achievements.title));
+  expect(marked(words.achievements.newSteps(1))).not.toBeNull();
+  await press(achievementPlace());
+
   expect(markedNew()).toEqual(["FIGHTER"]);
   expect(useOpeningStore.getState().seen.has(FIGHTER)).toBe(false);
-  await press(surfaceNamed(words.achievements.title)!.querySelector(`button[aria-label="${words.close}"]`)!);
+  await press(achievementPlace());
   expect(useOpeningStore.getState().seen.has(FIGHTER)).toBe(true);
-  expect(marked(words.unreadUpdates(1))).toBeNull();
+  expect(marked(words.achievements.newSteps(1))).toBeNull();
 });
 
 it("does not call a step new that the player saw in an earlier season, reached then or passed", async () => {
   const further = achievementLine("FIGHTER", stepsAt("FIGHTER", FIGHTS) + 1);
   await openMatch([BUILDER, further]);
-  expect(marked(words.unreadUpdates(1))).toBeNull();
-  await press(menuPlace());
-  await press(rowNamed(words.achievements.title));
+  expect(marked(words.achievements.newSteps(1))).toBeNull();
+  await press(achievementPlace());
+
   expect(document.querySelector('[data-achievement="FIGHTER"]')).not.toBeNull();
   expect(markedNew()).toEqual([]);
 });
 
-it("closes a computer's Menu by a press outside it, and by its own place", async () => {
+it("closes Achievements by a press outside it, and by its own place", async () => {
   await openMatch([]);
-  await press(menuPlace());
-  expect(surfaceNamed(words.menu)).not.toBeNull();
-  await press(menuPlace());
-  expect(surfaceNamed(words.menu)).toBeNull();
-  await press(menuPlace());
+  await press(achievementPlace());
+  expect(surfaceNamed(words.achievements.title)).not.toBeNull();
+  await press(achievementPlace());
+  expect(surfaceNamed(words.achievements.title)).toBeNull();
+  await press(achievementPlace());
   await press(document.body);
-  expect(surfaceNamed(words.menu)).toBeNull();
+  expect(surfaceNamed(words.achievements.title)).toBeNull();
 });

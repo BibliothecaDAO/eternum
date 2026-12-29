@@ -10,6 +10,7 @@ import { goodOf, type PaymentsWaiting, usePaymentsWaiting } from "@/shell/shop/p
 import { SEAL_CALL_WORDS, sealSales } from "@/shell/shop/seal-sales";
 import type { FragmentTill } from "@/shell/shop/shop-orders";
 import { words } from "@/ui/design-system/kit/words";
+import { keepEntryThrough } from "@/utils/page-layers";
 
 import type { ShopOpening } from "./use-shop-opening";
 
@@ -41,7 +42,7 @@ const useShopTab = () => {
   const named = hash.slice(1);
   return {
     tab: isShopTab(named) ? named : FIRST_TAB,
-    chooseTab: (tab: ShopTab) => navigate({ search, hash: tab }, { replace: true }),
+    chooseTab: (tab: ShopTab) => keepEntryThrough(() => navigate({ search, hash: tab }, { replace: true })),
   };
 };
 

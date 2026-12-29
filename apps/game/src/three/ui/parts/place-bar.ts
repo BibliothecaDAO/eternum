@@ -1,10 +1,9 @@
 import { onBigButton, type UiLook } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiTextStyle } from "../ui-node";
 import { textOverhang, textWidth } from "../ui-type";
-import { barDivider } from "./bar-divider";
+import { outlinedIn } from "./outlined";
 import { cornerBadgeOf } from "./badge";
 import { placeCornerOf, type PlaceCornerOptions } from "./place-corner";
-import { placeFootOf, type PlaceFootOptions } from "./place-foot";
 import { LIT_ICON, litPartOf } from "./lit-part";
 import { plateOf } from "./plate";
 
@@ -19,17 +18,15 @@ export interface PlaceDoor {
 
 interface PlaceMiddle {
   word: string;
-  spoken?: string;
   href?: string;
   press: () => void;
-  leadsBack?: boolean;
 }
 
 interface PlaceBarOptions {
   label: string;
   middle: PlaceMiddle;
-  before: readonly [PlaceDoor, PlaceDoor];
-  after: readonly [PlaceDoor, PlaceDoor];
+  before: readonly PlaceDoor[];
+  after: readonly PlaceDoor[];
   open: (href: string) => void;
 }
 
@@ -39,25 +36,22 @@ interface PlaceBarScreen {
 }
 
 const DESKTOP = {
-  width: 710,
+  width: 570,
   rail: 68,
-  middle: { width: 202, height: 82, letters: 29, sidePad: 18 },
-  hang: 6,
-  door: { icon: 36, letters: 16, gap: 7, inset: 5 },
+  middle: { width: 202, height: 76, letters: 26, sidePad: 18 },
+  door: { icon: 28, letters: 16, gap: 4, inset: 5 },
 } as const;
 const PHONE = {
   width: 374,
   rail: 66,
-  middle: { width: 106, height: 80, letters: 23, sidePad: 10 },
-  hang: 6,
-  door: { icon: 31, letters: 14, gap: 0, inset: 4 },
+  middle: { width: 106, height: 74, letters: 20, sidePad: 10 },
+  door: { icon: 24, letters: 14, gap: 4, inset: 4 },
 } as const;
-const NARROW_PHONE = { ...PHONE, width: 348, middle: { ...PHONE.middle, width: 102, letters: 22 } } as const;
+const NARROW_PHONE = { ...PHONE, width: 348, middle: { ...PHONE.middle, width: 102, letters: 19 } } as const;
 const NARROW_UNDER = 376;
 const LEAST_LETTERS = 12;
 const LINE_SHARE = 1.2;
 const MIDDLE_ROOM = 8;
-const HOME = { letters: 0.9, proud: 4 } as const;
 
 const NEWS_SIGN = "!";
 const BREAKS = /(?<=[-\s])/;
@@ -68,25 +62,10 @@ const measuresAt = ({ width, phone }: PlaceBarScreen) => {
 };
 type Measures = ReturnType<typeof measuresAt>;
 
-const homeTile = ({ middle, rail }: Measures) => ({
-  ...middle,
-  height: rail + HOME.proud * 2,
-  letters: Math.floor(middle.letters * HOME.letters),
-  proud: HOME.proud,
-});
+type MiddleTile = Measures["middle"];
 
-const startTile = ({ middle, rail, hang }: Measures) => ({ ...middle, proud: middle.height - hang - rail });
-type MiddleTile = ReturnType<typeof homeTile> | ReturnType<typeof startTile>;
-
-const barHeight = ({ proud }: MiddleTile, { rail, hang }: Measures): number => proud + rail + hang;
-
-export const COMPUTER_BAR = { width: DESKTOP.width, height: DESKTOP.middle.height - DESKTOP.hang };
-export const PHONE_BAR_HEIGHT = PHONE.middle.height - PHONE.hang;
-export const placeBarHang = (phone: boolean): number => (phone ? PHONE : DESKTOP).hang;
-export const homeBarHeight = (phone: boolean): number => {
-  const measures = phone ? PHONE : DESKTOP;
-  return barHeight(homeTile(measures), measures);
-};
+export const COMPUTER_BAR = { width: DESKTOP.width, height: DESKTOP.middle.height };
+export const PHONE_BAR_HEIGHT = PHONE.middle.height;
 
 const doorElement = (
   { word, href, count, news }: Omit<PlaceDoor, "iconUrl">,
@@ -106,75 +85,62 @@ export const placeBarOf = (look: UiLook) => {
   const plate = plateOf(look);
   const litPart = litPartOf(look);
   const cornerBadge = cornerBadgeOf(look);
-  const placeFoot = placeFootOf(look);
   const placeCorner = placeCornerOf(look);
 
-  function placeBar(options: PlaceFootOptions, screen: PlaceBarScreen): UiBox;
   function placeBar(options: PlaceCornerOptions, screen: PlaceBarScreen): UiBox;
   function placeBar(options: PlaceBarOptions, screen: PlaceBarScreen): UiBox;
-  function placeBar(options: PlaceBarOptions | PlaceCornerOptions | PlaceFootOptions, screen: PlaceBarScreen): UiBox {
+  function placeBar(options: PlaceBarOptions | PlaceCornerOptions, screen: PlaceBarScreen): UiBox {
     if ("corner" in options) return placeCorner(options, screen.phone);
-    return "switching" in options ? placeFoot(options, screen) : homeBar(options, screen);
+    return homeBar(options, screen);
   }
 
   const homeBar = ({ label, middle, before, after, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
     const measures = measuresAt(screen);
-    const { width, rail } = measures;
-    const tile = (middle.leadsBack ? homeTile : startTile)(measures);
-    const { width: across, proud: top } = tile;
+    const { width, middle: tile, rail } = measures;
+    const across = tile.width;
+    const top = (tile.height - rail) / 2;
     const side = (width - across) / 2;
-    const doorWidth = side / before.length;
     const doorsFrom = (doors: readonly PlaceDoor[], start: number) =>
       doors.map((each, index) => {
+        const doorWidth = side / doors.length;
         const left = start + index * doorWidth;
         const cut = left === 0 ? "left" : left + doorWidth === width ? "right" : undefined;
-        return doorOn(each, measures, { at: [left, top], width: doorWidth, cut, phone: screen.phone }, open);
+        return doorOn(each, measures, { at: [left, top], width: doorWidth, cut }, open);
       });
-    const lineAt = (x: number) => barDivider(tone.gold, x, top + rail / 2, 24);
     const marksOf = (doors: readonly PlaceDoor[], start: number) =>
       doors.map(({ word, count, news }, index) => {
         const said = count ? String(count) : news && NEWS_SIGN;
-        const right = start + (index + 1) * doorWidth;
+        const right = start + (index + 1) * (side / doors.length);
         const stands = right === width ? "alone" : "joined";
         return said && { ...cornerBadge({ word: said, isNews: !count }, { right, top, stands }), key: `mark-${word}` };
       });
     return stack(
       [
-        plate(stack([], { key: "rail", width, height: rail, offset: [0, top], element: { tag: "div" } }), {
-          face: "panel",
-        }),
         ...doorsFrom(before, 0),
         ...doorsFrom(after, side + across),
-        lineAt(doorWidth),
-        lineAt(width - doorWidth),
         middleTile(middle, tile, side),
         ...marksOf(before, 0),
         ...marksOf(after, side + across),
       ],
-      { width, height: barHeight(tile, measures), element: { tag: "div", label, attributes: { role: "navigation" } } },
+      { width, height: tile.height, element: { tag: "div", label, attributes: { role: "navigation" } } },
     );
   };
 
   const doorOn = (
     { word, iconUrl, count, news, href, isOpen = false }: PlaceDoor,
     { rail, door }: Measures,
-    {
-      at,
-      width,
-      cut,
-      phone,
-    }: { at: readonly [number, number]; width: number; cut: "left" | "right" | undefined; phone: boolean },
+    { at, width, cut }: { at: readonly [number, number]; width: number; cut: "left" | "right" | undefined },
     open: (href: string) => void,
   ): UiBox => {
     const { icon, letters, gap, inset } = door;
     const style: UiTextStyle = { ...type.labelStrong, size: letters, line: Math.round(letters + 2) };
     const inside = [
       stack([image(iconUrl, icon, { bright: isOpen ? LIT_ICON : 1 })], { width: icon, height: icon, lifts: true }),
-      text(word, style, isOpen ? tone.gold : tone.ink, { lines: 1 }),
+      text(word, outlinedIn(look)(style), isOpen ? tone.gold : tone.ink, { lines: 1 }),
     ];
     const seat = { gap, align: "center", justify: "center", grow: 1 } as const;
     const size = { width: width - (cut ? inset : 0), height: rail - inset * 2 };
-    const face = stack([(phone ? column : row)(inside, { ...seat, ...size })], {
+    const face = stack([column(inside, { ...seat, ...size })], {
       ...size,
       offset: [cut === "left" ? inset : 0, inset],
     });
@@ -190,7 +156,7 @@ export const placeBarOf = (look: UiLook) => {
   };
 
   const middleTile = (
-    { word, spoken = word, href, press, leadsBack = false }: PlaceMiddle,
+    { word, href, press }: PlaceMiddle,
     { width, height, letters, sidePad }: MiddleTile,
     x: number,
   ): UiBox => {
@@ -222,13 +188,13 @@ export const placeBarOf = (look: UiLook) => {
           element: {
             tag: href === undefined ? "button" : "a",
             href,
-            label: spoken,
-            voice: leadsBack ? "tab" : "play",
+            label: word,
+            voice: "tab",
             press,
           },
         },
       ),
-      { face: leadsBack ? "block" : "play" },
+      { face: "block" },
     );
   };
 

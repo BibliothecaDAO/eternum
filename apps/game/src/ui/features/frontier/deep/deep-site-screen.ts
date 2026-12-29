@@ -2,7 +2,6 @@ import { ratePeriod } from "./rate-period";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { TroopSide } from "@/three/ui/parts/map-label";
-import type { UiParagraphPart } from "@/three/ui/parts/paragraph";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { beastMeaning, troopMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -57,8 +56,12 @@ export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: Fram
   const inner = width - left - right;
   return kitOf(look).frame({
     title: deepSiteName(site),
-    iconUrl: iconUrl(faceOf(site).icon),
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
+    banner: {
+      eyebrow: view.ring === 0 ? words.deep.tag.heart : words.deep.tag.ring(view.ring),
+      artUrl: iconUrl(faceOf(site).icon, 128),
+      painting: "frontier-mist",
+    },
+    closing: { label: words.close, close: view.onClose },
     width,
     maxHeight: height,
     body: [
@@ -99,7 +102,7 @@ const siteFacts = (view: DeepSiteView, inner: number, look: HudLook): UiChildren
   return [
     guard.kind === "taken" && holderLine(guard, look),
     rates && ratesOf(rates).length > 0 && rateStrip(rates, look),
-    !attacks && kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
+    !attacks && text(faceOf(site).purpose, look.type.strong, look.tone.ink),
     !attacks && text(words.deep.siteAdvice, look.type.label, look.tone.muted),
     !attacks && kitOf(look).rule(),
     fightPreview(view, look),
@@ -117,9 +120,6 @@ const showsGuards = (view: DeepSiteView): boolean =>
   isOrderedToAttack(view) ? guardsOn(view.guard) > 1 : view.guard.kind !== "beast" || isAttacked(view);
 
 const isAttacked = (view: DeepSiteView): boolean => view.fight !== undefined || isOrderedToAttack(view);
-
-const placeWord = ({ ring }: DeepSiteView): UiParagraphPart =>
-  ring === 0 ? { bold: words.deep.tag.heart, tint: "gold" } : { bold: words.deep.tag.ring(ring) };
 
 const holderLine = ({ side, aspectId, ownerName }: TakenSite, look: HudLook): UiBox =>
   row(
@@ -624,10 +624,10 @@ const attackWord = ({ order }: DeepSiteView): string =>
   typeof order === "object" && order.kind === "attack" && order.verb === "take" ? words.deep.take : words.deep.attack;
 
 const attackVerb = (view: DeepSiteView, order: Extract<DeepOrder, { kind: "attack" }>, look: HudLook): UiBox => {
-  const { stamina, busy, onAct, verb } = order;
+  const { stamina, busy, onAct } = order;
   const costs = stamina !== undefined && stamina > 0;
   return kitOf(look).button(attackWord(view), () => onAct(view.guarding.on), {
-    kind: verb === "take" ? "primary" : "danger",
+    kind: losesArmy(view) ? "danger" : "primary",
     iconUrl: iconUrl("attack"),
     busy,
     end: costs ? attackStamina(stamina, look) : undefined,

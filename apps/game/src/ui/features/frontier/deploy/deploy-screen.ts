@@ -2,7 +2,13 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import {
+  hudPortraitUrl,
+  type IconMeaning,
+  bannerIconUrl,
+  iconUrl,
+  orderMeaning,
+} from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { shortfallLine, type Wait } from "@/ui/design-system/kit/reasons";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
@@ -53,7 +59,6 @@ export interface DeployScreen {
 }
 
 const TROOP_PORTRAIT = 28;
-const MOST_IN_HEAD = 2;
 const TROOP_GAP = 4;
 const SLOT = { widest: 72, gap: 6, label: 40, side: 10 } as const;
 const OATH_SIZE = 24;
@@ -63,11 +68,11 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
   const { start, slots, onClose } = view;
   const [, right, , left] = look.window.bodyPad;
   const troops = view.troopSelection && view.troopSelection.choices.length > 0 ? view.troopSelection : undefined;
-  const inHead = troops && troops.choices.length <= MOST_IN_HEAD ? troops : undefined;
+  const selected = troops?.selected;
   return kitOf(look).frame({
-    title: inHead ? { spoken: words.deployWord } : words.deployWord,
-    cue: inHead && [troopsInHead(inHead, look)],
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: onClose },
+    title: words.deployWord,
+    banner: { eyebrow: words.newArmy, artUrl: selected ? hudPortraitUrl(selected) : bannerIconUrl("deploy") },
+    closing: { label: words.close, close: onClose },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
@@ -76,7 +81,7 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
     body: [
       column(
         [
-          troops && !inHead && troopChoices(troops, look),
+          troops && troopChoices(troops, look),
           view.amount.most > 0 && deploySize(view, look),
           slots.open &&
             slots.open.length > 0 &&
@@ -129,19 +134,16 @@ const startBar = (stamina: StaminaBar, chosen: boolean, width: number, look: Hud
     element: { tag: "span", attributes: chosen ? { "data-deploy-start": "" } : {} },
   });
 
-const troopsInHead = (troops: NonNullable<DeployScreen["troopSelection"]>, look: HudLook): UiBox => {
-  const [only, ...others] = troops.choices;
-  return only && others.length === 0 ? onlyTroop(only, troops.figures, look) : troopChoices(troops, look);
-};
-
 const troopChoices = (
   { choices, selected, onPick, figures }: NonNullable<DeployScreen["troopSelection"]>,
   look: HudLook,
-): UiBox =>
-  row(
+): UiBox => {
+  if (choices.length === 1) return onlyTroop(choices[0]!, figures, look);
+  return row(
     choices.map((choice) => troopChoice(choice, choice.category === selected, onPick, figures, look)),
-    { gap: TROOP_GAP, grow: 1, element: { tag: "div", label: words.deploy.troopType, attributes: { role: "group" } } },
+    { gap: TROOP_GAP, element: { tag: "div", label: words.deploy.troopType, attributes: { role: "group" } } },
   );
+};
 
 const troopPortrait = ({ category, art }: DeployTroopChoice, look: HudLook): UiBox => {
   const mark = combatMarkOf(category);
@@ -187,22 +189,17 @@ const troopChoice = (
     chosen,
     key: String(category),
     grow: 1,
-    pad: [4, 8, 6, 8],
+    pad: [6, 4, 6, 4],
+    align: "center",
+    gap: 4,
     label: name,
     press: () => onPick(category),
     tip: unitDetailsCard({ role: "player", name, art, category, figures }, look),
     attributes: { "data-deploy-troop": "", "aria-pressed": String(chosen) },
     body: [
-      row(
-        [
-          troopPortrait(choice, look),
-          column([
-            text(name, look.phone ? type.labelStrong : type.strong, tone.ink, { lines: 1, shrink: true }),
-            text(formatExact(atHome), type.label, tone.muted),
-          ]),
-        ],
-        { gap: 6, align: "center" },
-      ),
+      troopPortrait(choice, look),
+      text(name, type.labelStrong, chosen ? tone.gold : tone.ink, { lines: 1, shrink: true }),
+      text(formatExact(atHome), type.label, tone.muted, { lines: 1, shrink: true }),
     ],
   });
 };

@@ -1,4 +1,4 @@
-import { formatExact, formatPercent, type AspectId } from "@bibliothecadao/types";
+import { formatExact, formatPercent, sharedWords, type AspectId } from "@bibliothecadao/types";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
@@ -63,8 +63,12 @@ export const tokenReading = (plate: MapPlate): TokenReading => {
 
 export const combatOfStack = (troops: PlateTroops): CombatMarkLook => combatMarkOf(plateTroopCategory(troops.type));
 
-export const tokenWords = (reading: TokenReading): string =>
+export const tokenWords = (plate: MapPlate, reading: TokenReading): string =>
   [
+    plate.kind === "army" && plate.troops.tier === null && plate.owner,
+    plate.kind === "army" &&
+      plate.troops.tier === null &&
+      sharedWords.frontierTroopNames[plateTroopCategory(plate.troops.type)].other,
     reading.combat?.label,
     reading.undefended
       ? words.undefended

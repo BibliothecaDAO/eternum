@@ -2,7 +2,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact, formatShort } from "@bibliothecadao/types";
 
@@ -37,8 +37,8 @@ const PORTRAIT = 40;
 export const supplyPostSheet = (view: SupplyPostView, { look, width, height }: FrameSpace): UiBox =>
   kitOf(look).frame({
     title: words.supplyPost.title,
-    cue: [kitOf(look).chip(view.site, { iconUrl: iconUrl(TARGET_MARKS.VeilBoss.icon) })],
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    banner: { eyebrow: view.site, artUrl: bannerIconUrl(TARGET_MARKS.VeilBoss.icon), painting: "frontier-mist" },
+    closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

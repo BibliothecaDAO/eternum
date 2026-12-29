@@ -5,20 +5,19 @@ export interface MistCanvas {
   isStill: boolean;
 }
 export type MistOrder = MistCanvas | { width: number; height: number } | { share: number } | { opens: boolean };
-export type MistNews = "drawn" | "slow" | "cleared";
+export type MistNews = "drawn" | "cleared";
 
 declare const VERTEX_SHADER: string;
 declare const NOISE_SHADER: string;
 declare const MIST_SHADER: string;
 
-const NOISE = { pixels: 1024, span: 16 } as const;
+const NOISE = { pixels: 512, span: 16 } as const;
 const STARTS_AT = 9;
 const BURST = { after: 0.12, seconds: 1.4 } as const;
 const GLOW_CATCHES_UP = 4;
 const SMALL = { share: 0.5, restMs: 40 } as const;
 const TIMED_FRAMES = 8;
 const DRAWS_WHOLE_WITHIN_MS = 4;
-const CLOUD_SIZE = { tall: 2, wide: 2.2 } as const;
 
 const tell = (news: MistNews): void => self.postMessage(news);
 
@@ -78,13 +77,12 @@ const mistPainter = (canvas: OffscreenCanvas): MistPainter | null => {
   gl.useProgram(program);
   const at = (name: string) => gl.getUniformLocation(program, name);
   gl.uniform1f(at("span"), NOISE.span);
-  const places = { size: at("size"), cloudSize: at("cloudSize") };
+  const size = at("size");
   const moments = { seconds: at("seconds"), burst: at("burst"), glow: at("glow") };
   const paint = (moment: MistMoment) => {
     const { width, height } = canvas;
     gl.viewport(0, 0, width, height);
-    gl.uniform2f(places.size, width, height);
-    gl.uniform1f(places.cloudSize, width < height ? CLOUD_SIZE.tall : CLOUD_SIZE.wide);
+    gl.uniform2f(size, width, height);
     gl.uniform1f(moments.seconds, moment.seconds);
     gl.uniform1f(moments.burst, moment.burst);
     gl.uniform1f(moments.glow, moment.glow);
@@ -109,7 +107,10 @@ const startMist = ({ canvas, width, height, isStill }: MistCanvas): ((order: Mis
   };
   fit();
   const painter = mistPainter(canvas);
-  if (!painter) return () => {};
+  if (!painter) {
+    tell("cleared");
+    return () => {};
+  }
   let timedFrames = 0;
   let quickest = Infinity;
   const paintInTime = (now: MistMoment) => {
@@ -117,7 +118,6 @@ const startMist = ({ canvas, width, height, isStill }: MistCanvas): ((order: Mis
     quickest = Math.min(quickest, painter.timed(now));
     timedFrames += 1;
     isWhole = timedFrames === TIMED_FRAMES && quickest <= DRAWS_WHOLE_WITHIN_MS;
-    if (timedFrames === TIMED_FRAMES && !isWhole) tell("slow");
     if (!isWhole) return;
     fit();
     painter.paint(now);

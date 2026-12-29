@@ -429,13 +429,13 @@ covers the page, once closed, each read by hit-testing a grid 8 px apart for whe
 press reaches and which HUD part takes each other point, with the share above a phone's keyboard; run it at each
 device's size with `--viewport`), `--steps lab-camp-fight` (`/lab/game?scenario=camp-fight`, the owner's army beside the
 camp before its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the camp first
-panned under where its card opens, the camp's card opened from the map (a right-click, a tap) and **Attack** pressed
-must leave the camera where it was, the chain's BattleGuard answered, the camp gone, the army at its forecast; then the
-Feed, opened from its place, must tell the attack and the clear it won as one row, the clear's; play it at
-`--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its fight, with nothing selected and the dev
-overlays on, at each wheel step from the closest zoom to the farthest: each army's token must stand over its own model,
-and the pointer on its model at its feet, middle and top must open its plate; `--steps lab-hover-zoom-pair` the same
-with the realm's two armies side by side, the merge game's), `--steps lab-high-ground`
+panned under where its card opens, tap the camp to frame both counts above the forecast. On desktop, right-click the
+camp without moving the camera. Press **Attack** to keep that view, the chain's BattleGuard answered, the camp gone, the
+army at its forecast; then the Feed, opened from its place, must tell the attack and the clear it won as one row, the
+clear's; play it at `--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its fight, with nothing selected
+and the dev overlays on, at each wheel step from the closest zoom to the farthest: each army's token must stand over its
+own model, and the pointer on its model at its feet, middle and top must open its plate; `--steps lab-hover-zoom-pair`
+the same with the realm's two armies side by side, the merge game's), `--steps lab-high-ground`
 (`/lab/game?scenario=high-ground`, the spire's game on snow, bare rock and tundra, its army at the edge of the revealed
 land, with the dev overlays on: the army picked, every tile it is lit on, the ones it may explore on the fog's floor
 among them, must lie on its ground, never under it nor 0.06 over it, and the army must stand on its own ground, never
@@ -724,9 +724,14 @@ Hollow beside it on the map; a tap on the Spire opens its card, which tells wher
 `pnpm --dir apps/game playtest:landing lab-discovered-spire` drives that path at desktop and phone sizes, asserts that
 only the next layer is offered and checks the command, new occupancy and camera arrival.
 
+In `/lab/game?scenario=deep-army-battle`, pick the army and its rival. The forecast compares survivors and losses while
+both map counts stay on their tiles. Drag the map under the forecast, close it to cancel or press Attack.
+`lab-deep-army-battle` checks the drag and the exchange. In the army panel, press Help beside the troop count for unit
+details.
+
 An army's other orders stand off the map: its panel, which a computer opens when the army is picked on the map or its
-shield, holds Show Spire while it is away from its Spire, its Refill at any stamina (`/lab/game?scenario=refills`), its
-Oaths a line each, and its four relics, each opened by a press. On a phone the same panel opens above the army slots.
+banner, holds Show Spire while it is away from its Spire, its Refill at any stamina (`/lab/game?scenario=refills`), its
+Oaths a line each, and its four relics, each opened by a press. On a phone the panel replaces the banners until closed.
 Beside an open Spire, Enter stands on the map by the picked army, on both screens (`src/three/map-plates/army-key.ts`),
 and nowhere else but the Spire's own card. `lab-army-keys` presses Enter the Veil there, then Refill in the panel.
 
@@ -794,10 +799,10 @@ Victory burst at the fight) and opens when the army is picked. Choose a card and
 full slots, choose the held Oath it replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the
 pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll
 button with its price (an owned Oath Reroll is used before Fragments; none in the Deep): it asks first, then replaces
-that card with an Oath neither held nor shown, and marks only that card New while the others keep theirs. The head shows
-only how many Oath Rerolls you own, when you own some. The question stands in place of the pick's buttons until its
-Cancel, or its verb's answer is applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The
-playtest rerolls the first card before it chooses.
+that card with an Oath neither held nor shown, and marks only that card New while the others keep theirs. The banner
+names the army and slot. Owned Oath Rerolls appear above the cards. The question stands in place of the pick's buttons
+until its Cancel, or its verb's answer is applied. An offer rerolled under Release 33 reads as spent, with no card
+marked New. The playtest rerolls the first card before it chooses.
 `pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick, a reroll and a
 replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and `lab-actions-oath-replace` play
 `/lab/game?scenario=oath-pick` and `oath-replace`, recording the signed choice and resulting held Oath. Each path opens

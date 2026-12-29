@@ -10,7 +10,7 @@ import { formatAmount, formatGain } from "@bibliothecadao/types";
 import { type DayClock, dayElapsedShare } from "../hud/day-clock";
 import type { DayGainsReading } from "./day-gains";
 import type { BoonToday } from "../day/boon-face";
-import { boonMark } from "../frame/boon-marks";
+
 import { questPill, type QuestView } from "../frame/top-bar";
 import type { WeekDay } from "./quest-week";
 
@@ -36,14 +36,15 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
   kitOf(look).frame({
     title: titleOf(view),
     label: words.todayWord,
-    cue: [timeLeft(view.clock, look)],
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    banner: { eyebrow: words.todayWord, artUrl: iconUrl("calendar", 128), painting: "season-citadel" },
+    closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "", "data-today": "" },
     body: [
       column(
         [
+          timeLeft(view.clock, look),
           dayBar(view.clock, look),
           look.phone && view.quest && questPill(look, view.quest),
           look.phone && boonsOf(view.boons, look),
@@ -67,7 +68,12 @@ const boonsOf = (boons: readonly BoonToday[], look: HudLook): UiNode | null => {
     boons.map((boon) =>
       row(
         [
-          kit.mark(boonMark(boon, look)),
+          kit.mark({
+            iconUrl: boon.iconUrl,
+            label: boon.line,
+            size: 36,
+            tint: boon.effect === "boon" ? tone.good : tone.bane,
+          }),
           text(boon.onItsDay, type.label, boon.effect === "boon" ? tone.good : tone.bane, { grow: 1 }),
         ],
         { key: boon.kind, gap: 8, align: "center" },
@@ -145,7 +151,7 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
   const waits = standing === "completed";
   const missed = when === "past" && !done;
   return kitOf(look).mark({
-    iconUrl: iconUrl(quest.icon),
+    iconUrl: quest.iconUrl,
     label: name,
     tip: name,
     size: isToday ? 40 : 32,

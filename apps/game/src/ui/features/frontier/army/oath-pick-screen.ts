@@ -38,28 +38,26 @@ interface OathCard {
   marks?: Readonly<Record<string, string>>;
 }
 
-const WIDTH = { phone: 440, desktop: 824 };
-const CARD_GAP = { phone: 6, desktop: 14 };
-const CREST = { phone: 40, desktop: 56 };
-const EFFECT_ICON = { phone: 16, desktop: 28 };
-const CARD_SIDE = { phone: 4, desktop: 12 };
+const PHONE_WIDTH = 440;
+const PHONE_MARGIN = 14;
+const CARD_GAP = 6;
+const CREST = 40;
+const EFFECT_ICON = 16;
+const CARD_SIDE = 4;
 const EFFECT_GAP = 4;
-const CARD_TOP = { phone: 14, desktop: 20 };
+const CARD_TOP = 14;
 const PRICE_ICON = 14;
 const REROLL_HEIGHT = 34;
 const FADED = 0.45;
 
-const formOf = ({ phone }: HudLook) => (phone ? "phone" : "desktop");
-
 export const oathPickScreen = (view: OathPickView, { look, width: across, height }: FrameSpace): UiBox => {
-  const { army, progress, pick, rerollsHeld } = view;
+  const { progress, pick, rerollsHeld } = view;
   const { replacing, asking, offersReroll } = pick;
-  const width = Math.min(WIDTH[formOf(look)], across - CARD_GAP.desktop * 2);
+  const width = look.phone ? Math.min(PHONE_WIDTH, across - PHONE_MARGIN * 2) : across;
   const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
-    iconUrl: iconUrl(army.art),
-    cue: [offersReroll && !replacing && rerollsHeld > 0 && rerollsLeft(rerollsHeld, look)],
+    banner: { eyebrow: slotLine(view), artUrl: iconUrl("shrine", 128), painting: "frontier-mist" },
     width,
     maxHeight: height,
     attributes: {
@@ -70,8 +68,8 @@ export const oathPickScreen = (view: OathPickView, { look, width: across, height
     body: [
       column(
         [
-          text(slotLine(view), look.type.label, look.tone.muted, { element: { tag: "p" } }),
-          row(cardsOf(view, width - left - right, look), { gap: CARD_GAP[formOf(look)], align: "stretch" }),
+          offersReroll && !replacing && rerollsHeld > 0 && rerollsLeft(rerollsHeld, look),
+          row(cardsOf(view, width - left - right, look), { gap: CARD_GAP, align: "stretch" }),
           asking && oathQuestion(asking, view, look),
         ],
         { gap: 12 },
@@ -99,7 +97,7 @@ const rerollsLeft = (held: number, look: HudLook): UiBox =>
 const cardsOf = (view: OathPickView, inner: number, look: HudLook): UiBox[] => {
   const { replacing, held, cards } = view.pick;
   const shown = replacing ? held.length : cards.length;
-  const width = Math.floor((inner - CARD_GAP[formOf(look)] * (shown - 1)) / shown);
+  const width = Math.floor((inner - CARD_GAP * (shown - 1)) / shown);
   return replacing
     ? held.map((id) => heldCard(view, id, width, look))
     : cards.map((id, index) => offeredCard(view, id, index, width, look));
@@ -214,20 +212,19 @@ const rerollButton = (
 const oathCard = (card: OathCard, base: PickEffectBase, look: HudLook): UiBox => {
   const { id, width, chosen, shut, faded, cue, label, tip, attributes, press, bar, marks } = card;
   const { type, tone } = look;
-  const form = formOf(look);
-  const inside = width - CARD_SIDE[form] * 2;
+  const inside = width - CARD_SIDE * 2;
   const pressable = kitOf(look).panel({
     face: "bare",
     grow: 1,
     gap: 6,
     align: "center",
-    pad: [CARD_TOP[form], CARD_SIDE[form], 12, CARD_SIDE[form]],
+    pad: [CARD_TOP, CARD_SIDE, 12, CARD_SIDE],
     label,
     tip,
     press: shut ? undefined : press,
     attributes: { ...attributes, ...(shut && { "aria-disabled": "true" }) },
     body: [
-      image(iconUrl(orderMeaning(id), 128), CREST[form], faded ? { opacity: FADED } : undefined),
+      image(iconUrl(orderMeaning(id), 128), CREST, faded ? { opacity: FADED } : undefined),
       text(
         oathName(id),
         fitting(oathName(id), [type.heading, type.strong, type.label], inside),
@@ -257,13 +254,11 @@ const oathEffect = (
   { width, faded }: { width: number; faded?: boolean },
   look: HudLook,
 ): UiBox => {
-  const { type, tone, phone } = look;
+  const { type, tone } = look;
   const { hero, unit, icon } = oathStatBadge(id, base);
   const figure = heroText(hero);
-  const iconSize = EFFECT_ICON[formOf(look)];
-  const letters = [type.hero, type.value, type.title, type.strong, type.label];
+  const letters = [type.value, type.title, type.strong, type.label];
   const ink = faded ? tone.muted : tone.ink;
-  const unitLetters = phone ? type.badge : type.body;
   return kitOf(look).panel({
     face: "bare",
     width,
@@ -275,20 +270,20 @@ const oathEffect = (
     body: [
       row(
         [
-          image(iconUrl(icon), iconSize),
-          text(figure, fitting(figure, phone ? letters.slice(1) : letters, width - iconSize - EFFECT_GAP * 3), ink, {
+          image(iconUrl(icon), EFFECT_ICON),
+          text(figure, fitting(figure, letters, width - EFFECT_ICON - EFFECT_GAP * 3), ink, {
             lines: 1,
           }),
         ],
         {
           gap: EFFECT_GAP,
-          height: (phone ? type.value : type.hero).line,
+          height: type.value.line,
           align: "center",
           element: { tag: "span", attributes: { "data-oath-hero": "" } },
         },
       ),
-      column([text(`${unit.charAt(0).toUpperCase()}${unit.slice(1)}`, unitLetters, ink, { align: "center" })], {
-        height: unitLetters.line * 2,
+      column([text(`${unit.charAt(0).toUpperCase()}${unit.slice(1)}`, type.badge, ink, { align: "center" })], {
+        height: type.badge.line * 2,
       }),
     ],
   });

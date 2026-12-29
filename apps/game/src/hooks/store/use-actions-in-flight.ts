@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 
 /** The order an army has in flight. */
-export type OrderInFlight = "explore" | "move" | "attack" | "use";
+export type OrderInFlight = "explore" | "move" | "attack" | "use" | "empower" | "enter";
 
 /** An army's order in flight and, for one that takes it to a tile, that tile (a scene hex). */
 type ArmyOrderInFlight = { to?: { col: number; row: number }; keepCardOnFailure?: boolean } & (
@@ -94,12 +94,15 @@ export const onSent = <S extends Subject>(subject: S, heard: (key: string, what:
  * Hears each outcome for one kind of subject, by its key: the action is no longer in flight (applied, refused or
  * unanswered), and a surface that held its subject can offer it again.
  */
-export const onOutcome = (subject: Subject, heard: (key: string, applied: boolean) => void): (() => void) =>
+export const onOutcome = <S extends Subject>(
+  subject: S,
+  heard: (key: string, applied: boolean, what: InFlight[S]) => void,
+): (() => void) =>
   useActionsInFlight.subscribe(({ flights, lastOutcome }, { flights: before }) => {
     const prefix = `${subject}:`;
-    for (const id of before.keys())
+    for (const [id, what] of before)
       if (id.startsWith(prefix) && !flights.has(id))
-        heard(id.slice(prefix.length), lastOutcome?.id === id ? lastOutcome.applied : false);
+        heard(id.slice(prefix.length), lastOutcome?.id === id ? lastOutcome.applied : false, what as InFlight[S]);
   });
 
 export const sendOnce = async <S extends Subject>(

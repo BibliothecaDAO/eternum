@@ -1,8 +1,9 @@
+import type { OrderInFlight } from "@/hooks/store/use-actions-in-flight";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { ActionFailure } from "@/ui/features/event-feed/notify";
 import { layerName } from "@bibliothecadao/types";
@@ -23,7 +24,7 @@ export interface OwnSpireView {
   approach: MoveAction | undefined;
   leadsTo: SpireWay["depth"] | undefined;
   way: SpireWay | undefined;
-  entering: boolean;
+  order: OrderInFlight | undefined;
   failure: ActionFailure | null;
   isBeside: boolean;
   answers: boolean;
@@ -34,18 +35,24 @@ const LINE_PICTURE = 28;
 
 export const spireScreen = (own: OwnSpireView | null, close: () => void, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
+  const crossing = own?.way?.open && !own.approach ? own.way : undefined;
   return kitOf(look).frame({
-    title: spireName(own?.leadsTo),
-    iconUrl: own?.leadsTo !== undefined ? iconUrl(reachMark(own.leadsTo)) : undefined,
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    label: spireName(own?.leadsTo),
+    title: crossing ? layerName(crossing.depth) : spireName(own?.leadsTo),
+    banner: {
+      eyebrow: crossing ? words.spire.title : words.mapView,
+      artUrl: bannerIconUrl(crossing ? reachMark(crossing.depth) : own?.leadsTo ? reachMark(own.leadsTo) : "spire"),
+      painting: "frontier-mist",
+    },
+    closing: { label: words.close, close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "", ...(own && { "data-answers": String(own.answers) }) },
     body: [own ? ownSpire(own, look) : said(words.spire.foreign, look)],
     actions: own?.approach
       ? [moveButton(own.approach, look)]
-      : own?.way?.open
-        ? [enterButton(own.way, own, look)]
+      : crossing && own
+        ? [enterButton(look, crossing.depth, own.order, () => own.enter(crossing.depth))]
         : undefined,
   });
 };
@@ -88,12 +95,18 @@ const armyAt = ({ art, label, stamina }: NonNullable<OwnSpireView["army"]>, { ty
     { gap: 6, align: "center" },
   );
 
-const enterButton = ({ depth }: SpireWay, { entering, enter }: OwnSpireView, look: HudLook): UiBox => {
+export const enterButton = (
+  look: HudLook,
+  depth: SpireWay["depth"],
+  order: OwnSpireView["order"],
+  press: () => void,
+): UiBox => {
   const label = words.spire.enterLayer(layerName(depth));
-  return kitOf(look).button(label, () => enter(depth), {
-    kind: "primary",
+  return kitOf(look).button(label, press, {
+    kind: "crossing",
     iconUrl: iconUrl(reachMark(depth)),
-    busy: entering ? words.onItsWay : undefined,
+    disabled: order !== undefined,
+    busy: order === "enter" ? words.onItsWay : undefined,
     spoken: label,
   });
 };

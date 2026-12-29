@@ -3,7 +3,7 @@ import { formatExact } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { SkinsSight } from "@/three/launcher/skins-stand";
-import { badge, button, loadingRows, panel, read, shelf, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { badge, button, COMPUTER_BAR, loadingRows, panel, read, shelf, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -11,7 +11,15 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
-import { insidePanel, inTheMiddle, type PlaceDoors, placeMeasures, placeOnBar, type PlaceRoom } from "../place-frame";
+import {
+  insidePanel,
+  inTheMiddle,
+  type PlaceDoors,
+  placeBanner,
+  placeMeasures,
+  placeOnBar,
+  type PlaceRoom,
+} from "../place-frame";
 import type { Purse } from "../use-purse";
 import type { ArmySkinChoice, SkinAction, SkinCard, SkinsView } from "./use-skins-view";
 
@@ -46,7 +54,7 @@ const { SEAL_FRAGMENTS } = nativeFragmentConstants;
 const SEAL_IN_SHOP = `${FRAGMENTS_PATH}?buy=seal`;
 const STATES = words.cosmetics.states;
 const UNHELD = 0.62;
-const IN_SIGHT = 6;
+
 const ROW_GAP = 8;
 const OVER_PANEL = 16;
 const LAYOUT = {
@@ -54,13 +62,13 @@ const LAYOUT = {
     width: 374,
     pad: [6, 6, 4, 6],
     gap: 4,
-    card: { picture: 48, room: 10 },
+    card: { picture: 64, room: 10 },
     state: { letters: PLATE_LETTERS.phone.line, icon: 13, height: { castle: 18, army: 32 } },
     name: { height: 42, title: { size: 16, line: 20 }, line: PLATE_LETTERS.phone.line },
     tabs: 164,
   },
   desktop: {
-    width: 700,
+    width: COMPUTER_BAR.width,
     pad: [12, 14, 12, 14],
     gap: 6,
     card: { picture: 72, room: 12 },
@@ -108,7 +116,7 @@ const skinCard = (skin: SkinFace, section: SkinsSight, width: number, screen: Pl
   const { key, name, pictureUrl, isHeld, worn, picked, state, pick, attributes } = skin;
   const { card, state: line } = layoutOf(screen);
   const { picture, room } = card;
-  const height = picture + room + line.height[section];
+  const height = picture + room + line.height[section] + TYPE.labelStrong.line;
   const painted = stack(
     [
       image(pictureUrl, picture, { opacity: isHeld || picked ? 1 : UNHELD }),
@@ -120,15 +128,23 @@ const skinCard = (skin: SkinFace, section: SkinsSight, width: number, screen: Pl
     ],
     { width: picture, height: picture },
   );
-  const inside = column([painted, stateLine(skin, width, line.height[section], screen)], {
-    width,
-    height,
-    align: "center",
-    justify: "center",
-  });
+  const inside = column(
+    [
+      painted,
+      text(name, TYPE.labelStrong, TONE.ink, { lines: 1, align: "center", width: width - 8, shrink: true }),
+      stateLine(skin, width, line.height[section], screen),
+    ],
+    {
+      width,
+      height,
+      align: "center",
+      justify: "center",
+    },
+  );
   return panel({
     key,
-    face: picked ? "lit" : "bare",
+    face: picked ? "lit" : "well",
+    edge: picked ? "gold" : undefined,
     width,
     height,
     press: pick,
@@ -147,7 +163,7 @@ const strip = (view: Wardrobe, width: number, screen: PlaceScreen): UiBox => {
     label: view.section === "army" ? words.armySkins.army : words.cosmetics.castle,
     width,
     gap,
-    inSight: IN_SIGHT,
+    inSight: screen.phone ? 3 : 4,
     count: skins.length,
     chosen: skins.findIndex(({ picked }) => picked),
     cards: (cardWidth) => skins.map((skin) => skinCard(skin, view.section, cardWidth, screen)),
@@ -281,26 +297,29 @@ const wardrobe = (
         row(
           [
             row([sections(view, false)], { width: layout.tabs }),
-            isCastle && row([ranks(view, false)], { width: inside - layout.tabs - 60 }),
+            isCastle && row([ranks(view, false)], { width: inside - layout.tabs - 12 }),
           ],
           { width: inside, justify: "between", align: "center" },
         ),
       ];
+  const contents = [
+    placeBanner(words.launcherHome.skins, "stormy", "realm", inside, screen.phone, facts.ways.player?.name),
+    ...choices,
+    action.kind === "account"
+      ? accountNotice(action.prompt, links.open, inside)
+      : nameLine(view, facts, links, inside, screen),
+  ];
+  const most = room.foot - room.top - placeMeasures(screen.phone).leastInSight - OVER_PANEL;
   const whole = panel({
-    face: "panel",
+    face: "pane",
     section: true,
     label: words.launcherHome.skins,
     attributes: { "data-skins": view.shown.id },
     width,
     pad: layout.pad,
-    gap: ROW_GAP,
-    body: [
-      ...choices,
-      action.kind === "account"
-        ? accountNotice(action.prompt, links.open, inside)
-        : nameLine(view, facts, links, inside, screen),
-      strip(view, inside, screen),
-    ],
+    maxHeight: most,
+    gap: layout.gap,
+    body: [column(contents, { gap: layout.gap, scroll: {} }), strip(view, inside, screen)],
   });
   const top = room.foot - heightWithin(whole, width);
   links.keepClear(screen.height - top + OVER_PANEL);

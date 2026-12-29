@@ -1,3 +1,4 @@
+import { act } from "react";
 import { unclaimedPlayerName } from "@bibliothecadao/eternum";
 import { UNCLAIMED_NAME } from "@bibliothecadao/types";
 import { GAME_OPENS } from "@realms-world/identity";
@@ -8,10 +9,14 @@ import { appQueryClient } from "@/runtime/query-client";
 import { LAB_GUARDIAN, LAB_PLAYER, LAB_SCREENS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
-import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
+import { leaveLauncherPages, openLauncherPage, press, pressEscape, settled } from "@/testing/launcher-page";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import sweptPanels from "@/ui/features/frontier/hud/panel-registry.json";
 
+import { InboxOverPlaces } from "../windows/inbox-window";
+import { INBOX_PATH } from "../windows/place-dock";
+import { useStandingPlace } from "../standing";
 import { PlacePage } from "../place-page";
 import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 
@@ -61,6 +66,42 @@ const tell = (reached: readonly string[] = []) => {
 const cardsShown = () =>
   [...document.querySelectorAll('[role="dialog"]')].map((card) => card.getAttribute("aria-label"));
 
+it("keeps Inbox without an unread count for a visitor", async () => {
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  const { page, says } = await stand();
+  await says(words.app.signIn);
+  expect(page.querySelector(`a[href="${INBOX_PATH}"]`)?.getAttribute("aria-label")).toBe(words.inbox.title);
+});
+
+it("restores the directory retry after the Inbox closes", async () => {
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  const fetch = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) =>
+    String(input instanceof Request ? input.url : input).includes("/api/directory")
+      ? Promise.resolve(Response.json({}, { status: 503 }))
+      : fetch(input, init),
+  );
+  const { page } = await openLauncherPage(
+    {
+      "/": (
+        <>
+          <PlacePage name="home" />
+          <InboxOverPlaces />
+        </>
+      ),
+    },
+    { at: "/", land: false },
+  );
+  const unavailable = failureLine("directory");
+  await settled(() => expect(page.textContent).toContain(unavailable));
+  await act(async () => page.querySelector<HTMLAnchorElement>(`a[href="${INBOX_PATH}"]`)!.click());
+  await settled(() => expect(cardsShown()).toEqual([words.inbox.title]));
+  expect(page.textContent).not.toContain(unavailable);
+  await pressEscape();
+  await settled(() => expect(page.textContent).toContain(unavailable));
+  expect(page.textContent).toContain(words.tryAgain);
+});
+
 it("tells What's new on Home, then asks for a friend, one window at a time and once each", async () => {
   const account = tell(GAME_OPENS);
   account.seen.add("starknet-bunker-ask");
@@ -104,6 +145,32 @@ it("reads the season and its opening to a player already registered for it", asy
   await press(page, words.seasonNamed(3));
   expect(address()).toBe(NEXT_SEASON_PATH);
 });
+
+it.each([390, 1440])("waits for the islands before offering Home actions at %i px", async (width) => {
+  served.games = LAB_SCREENS["season-running"].games;
+  useStandingPlace.setState({ flies: true });
+  try {
+    const { page, says } = await stand(width);
+    expect(page.textContent).not.toContain(words.launcherHome.games);
+    expect(page.querySelector(`a[href="${GAMES_PATH}"]`)).toBeNull();
+    await act(async () => useStandingPlace.setState({ flies: false }));
+    await says(words.launcherHome.games);
+    await says(words.app.play);
+  } finally {
+    useStandingPlace.setState({ flies: false });
+  }
+});
+
+it.each([390, 1440])(
+  "flies to Games from the island while the main action offers registration at %i px",
+  async (width) => {
+    served.phases = [{ phase: "frontier", season: 3, startsAt: inDays(12.5), endsAt: inDays(60) }];
+    const { page, says, address } = await stand(width);
+    await says(words.preseason.register);
+    await press(page, words.launcherHome.games);
+    expect(address()).toBe(GAMES_PATH);
+  },
+);
 
 it("leads to Games by Play while a season runs", async () => {
   served.games = LAB_SCREENS["season-running"].games;

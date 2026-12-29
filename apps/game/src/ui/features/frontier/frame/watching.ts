@@ -1,11 +1,11 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox, type UiInsets, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { row, text, type UiBox, type UiInsets, type UiNode } from "@/three/ui/ui-node";
+import { bannerIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectId } from "@bibliothecadao/types";
 
-import { HUD_PART, part } from "./frame-marks";
+import { HUD_PART } from "./frame-marks";
 
 export interface NamedPlayer {
   name: string;
@@ -65,38 +65,30 @@ export const viewerChip = (look: HudLook, view: ViewerView): UiBox => {
   return { ...chip, element: { ...chip.element!, attributes: { ...chip.element?.attributes, "aria-busy": "true" } } };
 };
 
-export const viewerPanel = (look: HudLook, { title, lines, action, close }: ViewerPanel): UiBox => {
+export const viewerPanel = (look: HudLook, { title, lines, action, close }: ViewerPanel, room: number): UiBox => {
   const kit = kitOf(look);
-  const { type, tone } = look;
-  return column(
-    [
-      kit.panel({
-        face: "panel",
-        section: true,
-        pad: [14, 14, 14, 14],
-        attributes: HUD_PART,
-        body: [
-          column(
-            [
-              title !== undefined && text(title, type.title, tone.ink),
-              ...lines.map((line) => text(line.text, type.body, line.tint ? tone[line.tint] : tone.ink)),
-              action &&
-                kit.button(action.label, action.press ?? null, {
-                  kind: "primary",
-                  href: action.href,
-                  busy: action.busy ? action.label : undefined,
-                }),
-            ],
-            { gap: 8, pad: [6, 0, 0, 0] },
-          ),
-        ],
+  return kit.frame({
+    title: title ?? words.topBar.account,
+    label: words.topBar.account,
+    banner: {
+      eyebrow: title ? words.topBar.account : words.mapView,
+      artUrl: bannerIconUrl("eye"),
+      painting: "dawn-gate",
+    },
+    width: PANEL_WIDTH,
+    maxHeight: room,
+    attributes: HUD_PART,
+    layer: { modal: false, close, closesOutside: true },
+    closing: { label: words.close, close },
+    body: lines.map((line) => text(line.text, look.type.body, line.tint ? look.tone[line.tint] : look.tone.ink)),
+    actions: action && [
+      kit.button(action.label, action.press ?? null, {
+        kind: "primary",
+        href: action.href,
+        busy: action.busy ? action.label : undefined,
       }),
     ],
-    {
-      width: PANEL_WIDTH,
-      element: part({ tag: "div", label: words.topBar.account, layer: { modal: false, close, closesOutside: true } }),
-    },
-  );
+  });
 };
 
 export const visitFoot = (look: HudLook, { player, crest, arriving, leave }: VisitView, fills: boolean): UiBox => {

@@ -13,7 +13,7 @@ import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status
 
 import { placeMeasures, type PlaceRoom } from "../place-frame";
 import { launcherChatTop } from "../windows/chat-frame";
-import { linesAtRest, seasonLines } from "./season-lines";
+import { linesAtRest, seasonBanner, seasonLines } from "./season-lines";
 import type { SeasonEnd, SeasonRace } from "./season-screen";
 import { namesSpread, towersApart, TOWERS_FRAME, towersLayout, towersSides } from "./towers-frame";
 
@@ -215,16 +215,26 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
   const head = headline(race, titleWidth, phone);
   const headHeight = sizeWithin(head, titleWidth).height;
   const { pad } = phone ? PANE.phone : TOWERS_FRAME.desktop;
-  const paneWithin = (most: number, inner?: number) =>
-    panel({
+  const banner = seasonBanner(race.title, paneWidth - pad[1] - pad[3], phone);
+  const headRoom = sizeWithin(banner, paneWidth).height;
+  const paneWithin = (most: number, inner?: number) => {
+    const lines = seasonLines(rest, doors, {
+      width: paneWidth,
+      height: most - headRoom,
+      inner,
+      heading: banner,
+      phone,
+    });
+    return panel({
       face: "pane",
       section: true,
       label: words.app.season,
       width: paneWidth,
       maxHeight: most,
       pad,
-      body: [column(seasonLines(rest, doors, { width: paneWidth, height: most, inner, phone }), { scroll: {} })],
+      body: [column(lines, { scroll: {} })],
     });
+  };
   const wholePane = (most: number) => sizeWithin({ ...paneWithin(most), maxHeight: undefined }, paneWidth).height;
   const phoneRoom = roomOnPhone(screen, room, rest.opened, race.over);
   const staysPut = !race.over && (rest.opened === null || rest.opened === "board");

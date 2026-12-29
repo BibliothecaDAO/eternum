@@ -3,11 +3,10 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { button, chatFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { placePicture, button, chatFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, placePicture } from "@/ui/design-system/icon-meaning";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
-import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
 import { words } from "@/ui/design-system/kit/words";
 import {
   useRealtimeChatActions,
@@ -84,7 +83,10 @@ const useDockedChat = (content: ChatContent): ((width: number, room: number) => 
     const panel = isNarrow
       ? chatPanel(underItsCount(content, online), size, { inPlaceOfClose: false })
       : chatPanel(content, size, { inPlaceOfClose: online });
-    return column([panel, under], { gap: GAP });
+    return column([panel, under], {
+      gap: GAP,
+      element: { tag: "div", layer: { modal: false, close: content.close, closesOutside: true } },
+    });
   };
 };
 
@@ -133,7 +135,6 @@ const MatchDockedChat = ({ content }: { content: ChatContent }) => {
   const draw = useDockedChat(content);
   useFramePart("chat", { build: ({ width, height }) => draw(width, height) });
   useMarkFrameOpen(content.title, undefined, true);
-  useSheetCloses(content.close);
   return null;
 };
 
@@ -156,8 +157,11 @@ const chatPanel = (
   const { title, close, tabs } = content;
   const closing = inPlaceOfClose === undefined ? { label: words.close, close } : undefined;
   return chatFrame({
+    phone,
     label: title,
-    head: [row([tabs?.(phone)], { grow: 1 }), inPlaceOfClose],
+    artUrl: iconUrl("chat", 256),
+    eyebrow: content.name ?? (content.talksTo ? words.chat.messages : words.footer.realms),
+    head: [tabs && row([tabs(phone)], { grow: 1 }), inPlaceOfClose],
     closing,
     width,
     height,

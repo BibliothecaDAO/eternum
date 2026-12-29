@@ -8,6 +8,8 @@ import { burstParticles, momentSpeed, type Intensity } from "@/ui/motion/motion-
 import { placeKeyLight } from "@/three/effects/key-light";
 import { configureWorldSunShadows, fitSunShadowToView } from "@/three/effects/world-sun-shadows";
 import type { GroundLights } from "@/three/terrain/ground-lights";
+import { HUD_QUERIES } from "@/tokens";
+import { framePlaces } from "@/three/game-ui/frame-places";
 import { useUIStore, type AppStore } from "@/hooks/store/use-ui-store";
 import { TERRAIN_DEEP_FOG_COLOR } from "@/three/terrain/terrain-fog-style";
 import { CAMERA_CONFIG, FOG_CONFIG } from "@/three/constants";
@@ -31,7 +33,7 @@ import { FLAT_TERRAIN_SURFACE, type TerrainSurface } from "@/three/terrain/terra
 import { LeftView } from "@/types";
 import { IS_FLAT_MODE } from "@/ui/config";
 import type { GameClientSetup as SetupResult } from "@bibliothecadao/eternum/game-client";
-import { WorldUpdateListener } from "@bibliothecadao/eternum";
+import { Position, WorldUpdateListener } from "@bibliothecadao/eternum";
 import { type HexPosition } from "@bibliothecadao/types";
 import gsap from "gsap";
 import type GUI from "lil-gui";
@@ -87,7 +89,22 @@ export interface LabelOver {
   height: number;
 }
 
+export const sceneHexOf = (contractHex: HexPosition): HexPosition => {
+  const normalized = Position.fromContract({ x: contractHex.col, y: contractHex.row }).getNormalized();
+  return { col: normalized.x, row: normalized.y };
+};
+
+const openSheetTile = (scene: SceneName): HexPosition | null => {
+  if (!framePlaces.partIn("sheet") || framePlaces.partIn("page")) return null;
+  if (!window.matchMedia?.(HUD_QUERIES.desktop).matches) return null;
+  const { selectedBuildingHex, selectedHex } = useUIStore.getState();
+  if (scene === SceneName.Hexception)
+    return selectedBuildingHex && { col: selectedBuildingHex.innerCol, row: selectedBuildingHex.innerRow };
+  return selectedHex && sceneHexOf(selectedHex);
+};
+
 export abstract class HexagonScene {
+  private sheetTileAtPress: HexPosition | null = null;
   protected animationsPaused = false;
   private frozenCycleProgress = 0;
 
@@ -437,6 +454,7 @@ export abstract class HexagonScene {
 
   private handlePress(event: MouseEvent, raycaster: Raycaster): void {
     if (event.button !== 0) return;
+    this.sheetTileAtPress = openSheetTile(this.sceneName);
     this.onHexagonPress(this.pickPointerHex(raycaster)?.hexCoords ?? null);
   }
 
@@ -456,7 +474,11 @@ export abstract class HexagonScene {
 
   private handleClick(_event: MouseEvent, raycaster: Raycaster): void {
     useUIStore.getState().closeContextMenu();
-    this.onHexagonClick(this.pickPointerHex(raycaster)?.hexCoords ?? null);
+    const tile = this.pickPointerHex(raycaster)?.hexCoords ?? null;
+    const opened = this.sheetTileAtPress;
+    this.sheetTileAtPress = null;
+    if (opened && tile && opened.col === tile.col && opened.row === tile.row) return;
+    this.onHexagonClick(tile);
   }
 
   private handleRightClick(event: MouseEvent, raycaster: Raycaster): void {
@@ -1057,6 +1079,11 @@ export abstract class HexagonScene {
     if (useWorldAppearanceStore.getState().reducedMotion) return;
     const count = burstParticles(intensity, momentSpeed(moment, intensity, Date.now()));
     this.worldFx.emit({ kind: "burst", count, position, seed: Date.now() >>> 0 });
+  }
+
+  protected playPowerUp(position: Vector3): void {
+    if (useWorldAppearanceStore.getState().reducedMotion) return;
+    this.worldFx.emit({ kind: "power-up", position });
   }
 
   protected playBlow(blow: Blow): void {

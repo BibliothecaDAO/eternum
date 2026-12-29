@@ -832,6 +832,7 @@ const tooFarFrom = (site: string) => `Too far from the ${site}`;
  */
 const VERSUS = "VS";
 const FIGHT_WORDS = {
+  forecast: "Battle forecast",
   willWin: "You will win",
   willLoseArmy: "You will lose this army",
   pickArmy: "Select an army to attack with",
@@ -2770,6 +2771,7 @@ const figureStepPieces = (from: string, to: string): [string, string] => [from, 
  */
 const LESS_WORD = "less";
 const RESEARCH_TREE = {
+  ready: (count: number) => `${formatExact(count)} ready`,
   sendFailed: "The research could not be sent.",
   /** Said while the realm's knowledge, balances, prices or board rules have not all arrived. */
   onItsWay: "Loading research…",
@@ -3169,6 +3171,7 @@ const BUILDING_PANEL_WORDS = {
   noBuildingSelected: "No building selected",
   openPlot: "Open building plot",
   produces: "Produces",
+  cost: "Cost",
   confirmDelete: "Confirm delete",
   delete: "Delete",
   refund: (labor: string) => `You get ${labor} ${LABOR} back.`,
@@ -3381,7 +3384,7 @@ const LAUNCHER_HOME_WORDS = {
 
 const BAR_SIDES = {
   before: ["skins", "shop"],
-  after: { phone: ["season", "chat"], desktop: ["season", "about"] },
+  after: { phone: ["season", "chat"], desktop: ["season"] },
 } as const;
 const barInOrder = (size: keyof typeof BAR_SIDES.after) =>
   [...BAR_SIDES.before, "play", ...BAR_SIDES.after[size]] as const;
@@ -3392,7 +3395,7 @@ export const PLACE_BAR = {
 export type PlaceDoorName =
   | (typeof BAR_SIDES.before)[number]
   | (typeof BAR_SIDES.after)[keyof typeof BAR_SIDES.after][number];
-const PLACE_BAR_WORDS: Record<PlaceDoorName | "play", string> = {
+const PLACE_BAR_WORDS: Record<PlaceDoorName | "play" | "about", string> = {
   play: WORDS.play,
   skins: LAUNCHER_HOME_WORDS.skins,
   season: WORDS.season,

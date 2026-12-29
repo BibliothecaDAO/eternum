@@ -8,7 +8,7 @@ import type { SharedDay } from "@/shell/share/day-card";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { buttonSeen, seenText } from "@/testing/frontier/drawn-sheet";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
-import { wordsDrawn } from "@/testing/drawn-words";
+import { wordsDrawn } from "@/three/ui/drawn-words";
 import { readsSettled, stateSettles } from "@/testing/settles";
 import type { UiNode } from "@/three/ui/ui-node";
 

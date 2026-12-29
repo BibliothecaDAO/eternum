@@ -9,7 +9,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { useIsMatchInFront } from "../use-place-view";
 import { openInNewTab } from "./link-lines";
 import { readingLines } from "./reading-lines";
-import { smallWindow } from "./small-window";
+import { windowBanner, smallWindow } from "./small-window";
 import { windowAt } from "./window-address";
 import { useSmallWindow } from "./window-slot";
 
@@ -45,8 +45,8 @@ const OpenPage = ({ page, turn, read, close }: Reading) => {
   const follow = useFollow(read);
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("realms-atlas", "book", `${words.news.updated} ${updated}`),
       title,
-      line: `${words.news.updated} ${updated}`,
       close,
       computerWidth: COMPUTER_WIDTH,
       reading: true,

@@ -1,10 +1,11 @@
+import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, text, type UiBox } from "@/three/ui/ui-node";
+import type { UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { HUD_PART, part } from "./frame-marks";
+import { HUD_PART } from "./frame-marks";
 
 export interface FinishedView {
   open: boolean;
@@ -22,34 +23,20 @@ export const finishedPill = (look: HudLook, { open, press }: FinishedView): UiBo
   });
 
 export const finishedCard = (
-  look: HudLook,
+  { look, width, height }: FrameSpace,
   { seeResults, close }: { seeResults: () => void; close: () => void },
 ): UiBox => {
   const kit = kitOf(look);
-  return column(
-    [
-      kit.panel({
-        face: "panel",
-        section: true,
-        pad: [14, 14, 14, 14],
-        attributes: HUD_PART,
-        body: [
-          column(
-            [
-              text(words.topBar.gameEnded, look.type.title, look.tone.ink),
-              kit.button(words.topBar.seeResults, seeResults, { kind: "primary" }),
-            ],
-            { gap: 12, align: "start" },
-          ),
-        ],
-      }),
-    ],
-    {
-      element: part({
-        tag: "div",
-        label: words.topBar.gameFinished,
-        layer: { modal: false, close, closesOutside: true },
-      }),
-    },
-  );
+  return kit.frame({
+    title: words.topBar.gameEnded,
+    label: words.topBar.gameFinished,
+    banner: { eyebrow: words.seasonWord, artUrl: iconUrl("victory", 128), painting: "season-citadel" },
+    width,
+    maxHeight: height,
+    attributes: HUD_PART,
+    layer: { modal: false, close, closesOutside: true },
+    closing: { label: words.close, close },
+    body: [],
+    actions: [kit.button(words.topBar.seeResults, seeResults, { kind: "primary" })],
+  });
 };

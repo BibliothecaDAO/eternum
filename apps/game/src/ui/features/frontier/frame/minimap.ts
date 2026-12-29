@@ -1,5 +1,4 @@
 import { DEEP_DEPTH } from "@bibliothecadao/eternum";
-import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
 import type { HudLook } from "@/three/ui/hud-look";
 import {
   GROUND_LINE,
@@ -15,12 +14,13 @@ import {
 } from "@/three/ui/map-tints";
 import { kitOf } from "@/three/ui/ui-kit";
 import { stack, type UiBox, type UiElement } from "@/three/ui/ui-node";
-import { iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
+import { iconDefinition } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { markerShape, markerSide } from "@/ui/design-system/marker-owner";
 import { HEX_SIZE } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 import { HUD_PART } from "./frame-marks";
-import type { MinimapLayout } from "./minimap-layout";
+import { type MinimapLayout, RADIUS as CENTER } from "./minimap-layout";
+import { minimapEmblem } from "./silhouettes";
 
 interface MinimapView {
   layout: MinimapLayout;
@@ -29,7 +29,6 @@ interface MinimapView {
   wheel: NonNullable<UiElement["wheel"]>;
 }
 
-const CENTER = HUD_SEATS.hex.radius;
 const SIZE = CENTER * 2;
 export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: MinimapView): UiBox => {
   const { hexagon, mapMark } = kitOf(look);
@@ -94,7 +93,7 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
       key: tile.col + "," + tile.row,
       at: [CENTER + at.x, CENTER + at.y],
       radius,
-      iconUrl: iconUrl(marker.name),
+      iconUrl: minimapEmblem(marker.name),
       emblem: { size: 22, y: -11 },
       tint: ownerTint(markerSide(marker.owner)),
       shape: markerShape(marker.owner),
@@ -102,7 +101,14 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
       action: { label: iconDefinition(marker.name).label, press: () => press(sign) },
     });
   });
-  return stack([...land, ...rings, ...badges], {
+  const backing = hexagon({
+    at: [CENTER, CENTER],
+    radius: CENTER - 1,
+    fill: look.tone.ground,
+    line: look.tone.gold,
+    lineWidth: 2,
+  });
+  return stack([backing, ...land, ...rings, ...badges], {
     width: SIZE,
     height: SIZE,
     element: { tag: "section", label: words.hud.minimap, attributes: HUD_PART, drag, wheel },

@@ -1,5 +1,6 @@
 import type { ProcessedStoryEvent, ReadableStory } from "@/hooks/store/use-story-events-store";
 import { realmMeaning, troopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { fightVerdict, type QuestId, rankName, scaledToUnits } from "@bibliothecadao/types";
@@ -144,18 +145,18 @@ const youDid = (did: string): ToldPart[] => [{ name: words.you, aspect: null, mi
 
 const castleLine = (level: number): DayBestLine => ({
   best: "castle",
-  icon: realmMeaning(level),
+  pictureUrl: iconUrl(realmMeaning(level)),
   parts: youDid(words.dayDone.upgradedTo(rankName(level))),
 });
 
 const questLine = (quest: QuestId): DayBestLine => ({
   best: "quest",
-  icon: dayQuestFace(quest).icon,
+  pictureUrl: dayQuestFace(quest).iconUrl,
   parts: youDid(words.dayDone.finishedQuest),
 });
 
 const armiesLine = ({ armies, troops, category, tier }: ArmiesGone): DayBestLine => ({
   best: "armies",
-  icon: troopMeaning({ category, tier }),
+  pictureUrl: iconUrl(troopMeaning({ category, tier })),
   parts: [words.dayDone.armiesGone(armies, troops)],
 });

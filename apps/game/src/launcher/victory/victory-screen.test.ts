@@ -2,6 +2,7 @@ import { aspects } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { WAYS } from "@/testing/place-ways";
 import { appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 
@@ -42,9 +43,11 @@ it.each([360, 390, 1440])("shows a season's three figures whole at %s wide", (wi
         results: vi.fn(),
         share: null,
       },
+      WAYS,
       { width, height, phone: width < 1024 },
     ),
   );
+  expect(surface.querySelectorAll(`a[href="${WAYS.about.href}"]`)).toHaveLength(width < 1024 ? 0 : 1);
   expect(surface.textContent).toContain(FIGURES.map(({ value, caption }) => value + caption).join(""));
   expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
 });

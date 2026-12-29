@@ -2,7 +2,6 @@ import { darkGroundAt } from "@/three/terrain/ethereal-depths";
 import type { DeepBoard } from "@/three/terrain/deep-lands";
 import { MAP_RING_EDGES } from "@/three/terrain/ring-edges";
 import { WORLDMAP_CAMERA_ZOOM } from "@/three/scenes/worldmap-camera-view-profile";
-import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
 import { type CameraView, readCameraView } from "@/three/scenes/worldmap-camera-view";
 import { hexKey, latticeHexBoundsForWorldRect, latticeToWorld } from "@/three/utils/hex-lattice";
 import { FELT_CENTER } from "@/ui/config";
@@ -43,9 +42,10 @@ interface Cell {
   tile?: MinimapTile;
 }
 
-const RADIUS = HUD_SEATS.hex.radius;
+export const RADIUS = 124;
+const INSIDE = RADIUS - 3;
 const ROOT = Math.sqrt(3);
-const reach = ({ x, y }: Point) => Math.max((Math.abs(y) * 2) / ROOT, Math.abs(x) + Math.abs(y) / ROOT);
+const reach = ({ x, y }: Point) => Math.max((Math.abs(x) * 2) / ROOT, Math.abs(y) + Math.abs(x) / ROOT);
 const local = ({ x, y }: Point, center: Point, zoom: number) => ({
   x: (x - center.x) * zoom,
   y: (y - center.y) * zoom,
@@ -58,7 +58,7 @@ function signSeats(radius: number) {
   for (let j = -count; j <= count; j++)
     for (let i = -count; i <= count; i++) {
       const point = { x: (i + j / 2) * pitch, y: (j * pitch * ROOT) / 2 };
-      if (reach(point) <= RADIUS - radius - 2) seats.push(point);
+      if (reach(point) <= INSIDE - radius) seats.push(point);
     }
   return seats;
 }
@@ -105,7 +105,7 @@ function terrainCells(
       const target = groundToPixel(latticeToWorld(col, row));
       const at = local(target, center, zoom);
       const edge = reach(at);
-      if (edge > RADIUS - HEX_SIZE * zoom) continue;
+      if (edge > INSIDE - HEX_SIZE * zoom) continue;
       const hex = { col: col + origin.x, row: row + origin.y };
       const tile = known.get(hexKey(hex));
       cells.push({ tile, at, dark: darkGroundAt(rules, hex, tile?.biome) });
@@ -127,7 +127,7 @@ function ringBorders(
   return MAP_RING_EDGES.flatMap((edge) => {
     const from = point(edge.from.on);
     const to = point(edge.to.on);
-    return Math.max(reach(from), reach(to)) <= RADIUS ? [{ at: point(edge.center), from, to }] : [];
+    return Math.max(reach(from), reach(to)) <= INSIDE ? [{ at: point(edge.center), from, to }] : [];
   });
 }
 

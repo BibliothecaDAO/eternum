@@ -4,6 +4,10 @@ const KIT_MODULE = /(^|\/)three\/ui\/ui-kit$|^\.\.?\/ui\/ui-kit$/;
 const NO_SCREEN = /\.test\.tsx?$|^apps\/game\/src\/(three\/ui|lab|testing|shell\/lab|ui\/features\/debug)\//;
 
 export const SINGLE_USES = {
+  menu: {
+    comparedWith: "list",
+    reason: "Chat suggestions keep focus in the composer while an active option follows the arrow keys",
+  },
   hexagon: { comparedWith: "panel", reason: "The minimap's ground is hexagons; a panel has four corners" },
   mapMark: { comparedWith: "mark", reason: "The minimap's marks scale with the map; a mark has fixed sizes" },
   messageCard: {
@@ -17,7 +21,7 @@ export const SINGLE_USES = {
   speech: { comparedWith: "listRow", reason: "A player's words hold buttons of their own; a list's row is one press" },
   tree: { comparedWith: "list", reason: "Research alone draws lines from a card to the cards it opens" },
   shelf: { comparedWith: "list", reason: "Skins' row of cards slides sideways; a list's rows stand downward" },
-  menu: { comparedWith: "list", reason: "The names a chat line suggests, steered by the keys of its field" },
+  placeBar: { comparedWith: "tabs", reason: "The launcher links to other pages around a central Home button" },
 };
 
 const nodesOf = function* (node) {

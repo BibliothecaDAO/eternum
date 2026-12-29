@@ -3,6 +3,7 @@ import {
   PrivyProvider,
   useActiveWallet,
   useConnectWallet,
+  useModalStatus,
   usePrivy,
   useWallets,
   type BaseConnectedEthereumWallet,
@@ -69,6 +70,7 @@ export const useConnectedEthereum = () => {
 
 export const usePayingWallet = (appId: string, chains: OtherWalletChains) => {
   const { ready } = usePrivy();
+  const { isOpen: picking } = useModalStatus();
   const { ready: approvedAreBack } = useWallets();
   const { wallet: connected } = useActiveWallet();
   const wallet = connected && chains[connected.type] ? connected : null;
@@ -76,7 +78,7 @@ export const usePayingWallet = (appId: string, chains: OtherWalletChains) => {
   useOnceReady(ready && (approvedAreBack || !remembersAWallet(appId)), () => {
     if (!wallet) pick();
   });
-  return { wallet, pick };
+  return { wallet, pick, picking };
 };
 
 const useWalletPicker = (chains: OtherWalletChains, callbacks?: Parameters<typeof useConnectWallet>[0]) => {

@@ -1,4 +1,4 @@
-import { formatExact } from "@bibliothecadao/types";
+import { formatExact, formatPurse } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
 
@@ -6,15 +6,15 @@ import { lordsTextOf } from "@/shell/value/ledger";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
-import { placePicture } from "@/ui/design-system/icon-meaning";
-import { appViewStyle } from "@/three/ui/ui-kit";
+import { stoodAt } from "@/testing/stood-at";
+import { placePicture, appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
 
 import { NEXT_SEASON_PATH } from "../places-route";
 import { type HomeHappenings, homeNewsOf } from "./home-news";
 import { preregistrationPlay } from "./home-play";
-import { type HomeFacts, homeScreen, type ThingSign } from "./home-screen";
+import { type HomeFacts, homeScreen } from "./home-screen";
 
 const SIZES = [
   { width: 360, height: 740, phone: true },
@@ -36,7 +36,6 @@ const DOORS = {
   season: { iconUrl: placePicture("season"), word: words.app.season, href: "/season" },
   shop: { iconUrl: placePicture("shop"), word: words.app.shop, href: "/shop" },
   chat: { iconUrl: placePicture("chat"), word: words.chat.chat, href: "/chat", count: 3 },
-  about: { iconUrl: placePicture("about"), word: home.about, href: "#about" },
 };
 const FACTS: HomeFacts = {
   player: { name: "Maelis", portraitUrl: "/maelis.png", tier: undefined },
@@ -54,6 +53,7 @@ const FACTS: HomeFacts = {
     press: () => follow("/play"),
   },
   doors: DOORS,
+  about: { iconUrl: placePicture("about"), word: home.about, href: "#about" },
   settings: { iconUrl: placePicture("settings"), word: words.profile.settings, href: "/profile#settings" },
   inbox: { iconUrl: placePicture("settings"), word: words.inbox.title, href: "#inbox", count: 2 },
   follow,
@@ -124,11 +124,11 @@ it.each([360, 375, 384, 390])(
   },
 );
 
-it("shows LORDS and Fragments on a computer alone, and the inbox with its count and Settings at every size", () => {
+it("shows Fragments everywhere and LORDS on a computer, and the inbox with its count and Settings at every size", () => {
   for (const screen of nonEmpty(SIZES)) {
     stand({}, screen);
     expect(surface.textContent?.includes(lordsTextOf(320n * LORDS))).toBe(!screen.phone);
-    expect(surface.textContent?.includes(formatExact(1_250))).toBe(!screen.phone);
+    expect(surface.textContent).toContain(screen.phone ? formatPurse("1250") : formatExact(1250));
     surface.querySelector<HTMLElement>(`a[aria-label="${words.inbox.title}, 2"]`)!.click();
     expect(follow).toHaveBeenLastCalledWith(FACTS.inbox.href);
     [...surface.querySelectorAll("a")].find((link) => link.getAttribute("href") === FACTS.settings.href)!.click();
@@ -138,11 +138,10 @@ it("shows LORDS and Fragments on a computer alone, and the inbox with its count 
 
 it.each(SIZES)("opens every place from its own tile at $width wide, and the Great Hall from the name", (screen) => {
   stand({}, screen);
-  const { chat, about, ...always } = DOORS;
-  const last = screen.phone ? chat : about;
-  const pressed = [...Object.values(always), last].map(({ href }) => href);
-  expect(links().includes((screen.phone ? about : chat).href)).toBe(false);
-  for (const href of [...nonEmpty(pressed), PROFILE_PATH, "/play"]) {
+  const { chat, ...always } = DOORS;
+  const pressed = Object.values(always).map(({ href }) => href);
+  expect(links().includes(chat.href)).toBe(screen.phone);
+  for (const href of [...nonEmpty(pressed), FACTS.about.href, PROFILE_PATH, "/play"]) {
     surface.querySelector<HTMLElement>(`a[href="${href}"]`)!.click();
     expect(follow).toHaveBeenLastCalledWith(href);
   }
@@ -151,23 +150,37 @@ it.each(SIZES)("opens every place from its own tile at $width wide, and the Grea
   expect(surface.querySelector(`a[href="/profile"]`)!.getAttribute("aria-label")).toBe(`Maelis, ${words.hall.title}`);
 });
 
-it.each(SIZES)("writes the word of the thing pointed at over it, whole inside a page $width wide", (screen) => {
-  const word = "Over the thing";
-  const timesWritten = (sign: ThingSign | null) => {
-    view.show(() => homeScreen(FACTS, screen, sign));
-    const written = laidOutLines(homeScreen(FACTS, screen, sign), screen.width).filter(
-      ({ lines }) => lines[0] === word,
-    );
-    return written.length;
-  };
-  const over = (x: number): ThingSign => ({ word, at: [x, 400] });
-  const signs = [null, over(0), over(screen.width / 2), over(screen.width)];
-  expect(signs.map(timesWritten)).toEqual([0, 1, 1, 1]);
+it.each(SIZES)("keeps island signs readable and opens Games at $width wide", (screen) => {
+  view.show(() => homeScreen(FACTS, screen, (name) => [name === "shop" ? 0 : screen.width, 400]));
+  const shores = nonEmpty([...surface.querySelectorAll<HTMLElement>('[data-island]:not([data-island="castle"])')]);
+  expect(shores.map((sign) => stoodAt(sign).top)).toEqual([400, 400, 400]);
+  press(home.games);
+  expect(follow).toHaveBeenLastCalledWith("/play");
+  expect(surface.querySelectorAll("[data-cut-words], [data-over-frame]")).toHaveLength(0);
 });
 
-it("gives a visitor Sign in, with no purse, no place in the race and no news", () => {
+it.each(SIZES)("places About after Settings on desktop and before Play on phones at $width wide", (screen) => {
+  stand({}, screen);
+  const shortcuts = links().filter((href) =>
+    [FACTS.inbox.href, FACTS.settings.href, FACTS.about.href, FACTS.play.href].includes(href!),
+  );
+  expect(shortcuts).toEqual([FACTS.inbox.href, FACTS.settings.href, FACTS.about.href, FACTS.play.href]);
+  const aboutAtFoot = surface.querySelector(`[role="navigation"] a[href="${FACTS.about.href}"]`);
+  expect(aboutAtFoot !== null).toBe(screen.phone);
+});
+it("keeps the desktop shortcuts when a shared invitation replaces the islands", () => {
+  stand({ doors: null, player: null, purse: null }, SIZES[2]);
+  expect(links()).toEqual([FACTS.inbox.href, FACTS.settings.href, FACTS.about.href, FACTS.play.href]);
+});
+
+it.each(SIZES)("offers one Sign in and disables the islands for a visitor at $width wide", (screen) => {
   const signIn = vi.fn();
-  stand({ player: null, purse: null, signIn });
+  stand({ player: null, purse: null, signIn }, screen);
+  expect(surface.querySelectorAll("[data-island]:disabled")).toHaveLength(4);
+  expect(surface.querySelectorAll('a[href="/play"]')).toHaveLength(0);
+  expect(
+    [...surface.querySelectorAll("button")].filter((button) => button.textContent === words.app.signIn),
+  ).toHaveLength(1);
   press(words.app.signIn);
   expect(signIn).toHaveBeenCalledOnce();
   expect(surface.textContent).not.toContain(formatExact(1_250));

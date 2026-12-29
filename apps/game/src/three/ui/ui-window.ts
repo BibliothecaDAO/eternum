@@ -1,7 +1,9 @@
-import { MIST_HEX } from "@/tokens";
+import { paintingSources, type Painting } from "@/three/constants/paintings";
+import { DESKTOP_WINDOW_EDGE, MIST_HEX } from "@/tokens";
 
 import { closeButton } from "./parts/close-button";
-import { LEAST_TITLE, type UiLook } from "./ui-look";
+import { FINGER_PRESS, LEAST_TITLE, type UiLook } from "./ui-look";
+import { textLines } from "./ui-type";
 import { sizeWithin } from "./ui-layout";
 import {
   colorOf,
@@ -15,10 +17,19 @@ import {
   type UiClosing,
   type UiColor,
   type UiElement,
+  type UiImage,
   type UiInsets,
   type UiNode,
   withAlpha,
 } from "./ui-node";
+
+interface BannerArt extends Pick<UiImage, "focus"> {
+  pictureUrl?: string;
+  eyebrow: string;
+  titleTint?: UiColor;
+  artUrl: string;
+  painting?: Painting;
+}
 
 interface UiPage {
   width: number;
@@ -29,24 +40,18 @@ interface UiPage {
 }
 
 const DIM: UiColor = withAlpha(colorOf(MIST_HEX.deep), 0.6);
-const TALL_TITLE_ROOM = 6;
-const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
-const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
-
 const NOTE_ROOM = 4;
 const LEAST_NOTE = 96;
 const FOOT_GAP = 8;
 const FOOT_ROOM = 20;
-const TITLE_ICON = 28;
-export const HEAD_KEY = "head";
-const HEAD_GAP = 8;
+
 const PAPER = { air: 14, pad: [8, 12, 8, 12] } as const;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
 
 const edgesOf = ({ phone, headInset, footInset }: UiPage): UiInsets => {
-  const [top, right, bottom, left] = phone ? PHONE_EDGES : PAGE_EDGES;
-  return [top + headInset, right, bottom + footInset, left];
+  const edge = phone ? 6 : DESKTOP_WINDOW_EDGE;
+  return [edge + headInset, edge, edge + footInset, edge];
 };
 
 export const overPage = (page: UiPage, dialog: UiBox, close?: () => void, modal = true): UiBox => {
@@ -58,9 +63,9 @@ export const overPage = (page: UiPage, dialog: UiBox, close?: () => void, modal 
     width,
     height,
     pad: edgesOf(page),
-    align: phone ? "end" : "center",
-    justify: "center",
-    paint: modal ? { fill: DIM } : undefined,
+    align: phone ? "end" : "start",
+    justify: phone ? "center" : "end",
+    paint: phone && modal ? { fill: DIM } : undefined,
     element: modal ? { tag: "div", layer } : undefined,
   });
 };
@@ -106,12 +111,68 @@ export const windowsOf = (look: UiLook) => {
   const { tone } = look;
   const { rim: RIM, corner: CORNER, inside: INSIDE } = look.skin.window;
 
-  const frame = ({
+  const banner = ({
     title,
-    label = typeof title === "string" ? title : title.spoken,
-    line: under,
-    iconUrl,
-    cue,
+    eyebrow,
+    titleTint = tone.ink,
+    artUrl,
+    painting = "brooding-plains",
+    pictureUrl,
+    focus = [0.5, 0.5],
+    phone = "phone" in look && look.phone === true,
+    closing,
+    width,
+    height,
+  }: BannerArt & {
+    title: string;
+    phone?: boolean;
+    closing?: UiClosing;
+    width: number;
+    height: number;
+  }): UiBox => {
+    const shut = phone && closing;
+    const edge = shut ? FINGER_PRESS : 0;
+    const side = Math.min(height, Math.floor((width - edge) / 3));
+    const type = look.type;
+    const style = { ...type.heading, size: width < 400 ? 21 : 24, line: width < 400 ? 25 : 29 };
+    const inset = Math.min(width < 400 ? 16 : 22, Math.floor(height / 6));
+    const artLeft = width - side - (edge || inset);
+    const right = width - artLeft + 8;
+    const titleRoom = height - type.caps.line - 2 * inset;
+    const needsThird =
+      height - type.caps.line - inset >= 64 &&
+      textLines(title, { ...style, size: LEAST_TITLE }, width - right - inset).length > 2;
+    const heading = needsThird ? { ...style, size: 16, line: 20 } : style;
+    const lines = needsThird ? 3 : titleRoom >= style.line * 2 ? 2 : 1;
+    return stack(
+      [
+        image(pictureUrl ?? paintingSources(painting).src, width, { height, fill: true, focus }),
+        column([], { width, height, paint: { fill: withAlpha(tone.ground, 0.3), fillTo: tone.ground } }),
+        image(artUrl, side, { offset: [artLeft, height - side] }),
+        column(
+          [
+            text(eyebrow, type.caps, tone.gold, { lines: 1, shrink: true }),
+            text(title, heading, titleTint, { lines, shrink: true, leastSize: LEAST_TITLE, element: { tag: "h2" } }),
+          ],
+          {
+            width,
+            height,
+            justify: "end",
+            pad: [0, right, Math.min(inset, Math.max(4, (height - type.caps.line - style.line) / 2)), inset],
+          },
+        ),
+        shut && row([closeButton(look, shut.label, shut.close)], { width, justify: "end", pad: [4, 4, 0, 0] }),
+        row([], { width, height: 1, offset: [0, height - 1], paint: { fill: tone.line } }),
+      ],
+      { width, height, key: "head", element: { tag: "div", dragDown: closing?.close } },
+    );
+  };
+
+  const frame = ({
+    banner: art,
+    title,
+    label = title,
+    phone = "phone" in look && look.phone === true,
     closing,
     over,
     body,
@@ -123,74 +184,33 @@ export const windowsOf = (look: UiLook) => {
     reading = false,
     attributes,
   }: {
-    title: string | { spoken: string };
+    banner: BannerArt;
+    phone?: boolean;
+    title: string;
     label?: string;
-    line?: string;
-    iconUrl?: string;
-    cue?: UiChildren;
     closing?: UiClosing;
     over?: UiChildren;
     body: UiChildren;
     note?: UiNode;
     actions?: UiChildren;
-    width?: number;
+    width: number;
     maxHeight: number;
     layer?: UiElement["layer"];
     reading?: boolean;
     attributes?: UiElement["attributes"];
   }): UiBox => {
     if ("phone" in look && look.phone) ({ body, actions } = keepActionsOutsideScroll(body, actions));
-    const air = reading ? PAPER.air : 0;
-    const beside = INSIDE - air;
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
     const toEdge = isGiven(over) && !hasFoot;
-    const shut = closing && closeButton(look, closing.label, closing.close);
-    const heading =
-      typeof title === "string" &&
-      text(title, look.windowTitle(width ?? Infinity), tone.ink, {
-        align: "start",
-        element: { tag: "h2" },
-        lines: 2,
-        shrink: true,
-        leastSize: LEAST_TITLE,
-      });
-    const named = row(
-      [
-        iconUrl && image(iconUrl, TITLE_ICON),
-        under === undefined
-          ? heading
-          : column([heading, text(under, look.type.label, tone.muted, { lines: 1 })], { shrink: true }),
-        ...(cue ?? []),
-      ],
-      {
-        gap: HEAD_GAP,
-        align: "center",
-        pad: [TALL_TITLE_ROOM, 0, TALL_TITLE_ROOM, 0],
-      },
-    );
-    const head = row([{ ...named, grow: 1 }, shut], {
-      key: HEAD_KEY,
-      paint:
-        typeof title === "string" && !iconUrl
-          ? undefined
-          : {
-              fill: withAlpha(tone.gold, 0.22),
-              fillTo: withAlpha(tone.gold, 0),
-              fillAcross: true,
-              radius: CORNER,
-            },
-      gap: HEAD_GAP,
-      pad: [RIM + (shut ? 4 : 14), beside, reading ? PAPER.pad[0] : 4, CORNER - air],
-      align: "center",
-      element: { tag: "div", dragDown: closing?.close },
-    });
+    const height = Math.max(56, Math.min(phone ? 104 : 134, Math.floor(maxHeight / 3)));
     return column(
       [
-        head,
-        isGiven(over) && column(over, { gap: 8, pad: [top, beside, reading ? PAPER.pad[0] : 0, beside] }),
+        banner({ ...art, title, closing, phone, width, height }),
+        isGiven(over) && column(over, { width, gap: 8, pad: [top, INSIDE, reading ? PAPER.pad[0] : 0, INSIDE] }),
         isGiven(body) &&
           column(body, {
+            width: reading ? width - 2 * PAPER.air : undefined,
             paint: reading ? look.surface.paper.rest : undefined,
             pad: reading ? PAPER.pad : [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : toEdge ? bottom : 0, INSIDE],
             scroll: {},
@@ -202,7 +222,12 @@ export const windowsOf = (look: UiLook) => {
         width,
         maxHeight,
         comesWhole: label,
-        pad: reading ? [0, air, air, air] : hasFoot || toEdge ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
+        align: reading ? "center" : "stretch",
+        pad: reading
+          ? [0, 0, PAPER.air, 0]
+          : hasFoot || toEdge
+            ? undefined
+            : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
         paint: look.surface.pane.rest,
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },
@@ -232,7 +257,7 @@ export const windowsOf = (look: UiLook) => {
   const line = (): UiBox =>
     row([column([], { height: 1, grow: 1, paint: { fill: tone.divider } })], { pad: [0, INSIDE, 0, INSIDE] });
 
-  return { frame };
+  return { frame, banner };
 };
 
 const OPEN_SHEET_MARK = { "data-kit-sheet": "" };

@@ -1,8 +1,16 @@
+import { sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { getGameModeConfig } from "@/config/game-modes";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { type ArmyPlate, type MapPlate, plateTint, type StructurePlate } from "@/three/map-plates/map-plate-model";
+import {
+  type ArmyPlate,
+  type MapPlate,
+  plateTint,
+  plateTroopCategory,
+  plateTroopMeaning,
+  type StructurePlate,
+} from "@/three/map-plates/map-plate-model";
 import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
@@ -18,7 +26,7 @@ beforeAll(giveTestPageAnInterfaceSurface);
 const drawnLabels: (() => void)[] = [];
 afterEach(() => drawnLabels.splice(0).forEach((clear) => clear()));
 
-const drawnAs = (view: "token" | "open") => (plate: MapPlate) => {
+const drawnAs = (view: "token" | "named" | "open") => (plate: MapPlate) => {
   const { surface, clear } = drawPart(look, faceOf(plate, view, false));
   drawnLabels.push(clear);
   return surface.querySelector<HTMLElement>("[data-label-face]")!;
@@ -160,7 +168,14 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
     const camp: StructurePlate = { ...rift, guards: [{ type: "knight", tier: null, count: 300 }] };
     expect(wordsOf(token(scouts))).toEqual(["505"]);
     expect(wordsOf(token(camp))).toEqual(["300"]);
-    expect(token(scouts).getAttribute("aria-label")).toBe(`${wordTable.combatMark.blade}, 505, Stamina 25%`);
+    expect(token(scouts).getAttribute("aria-label")).toBe(
+      `${scouts.owner}, ${sharedWords.frontierTroopNames[plateTroopCategory(scouts.troops.type)].other}, ${wordTable.combatMark.blade}, 505, Stamina 25%`,
+    );
+    expect(wordsOf(drawnAs("named")(scouts))).toEqual([scouts.owner, "505"]);
+    const icons = (target: boolean) =>
+      nodesIn(faceOf(scouts, "named", false, target)).flatMap((node) => (node.kind === "image" ? [node.url] : []));
+    expect(icons(false)).toEqual([iconUrl(plateTroopMeaning(scouts.troops)), iconUrl("combat-blade")]);
+    expect(icons(true)).toEqual([iconUrl(plateTroopMeaning(scouts.troops)), iconUrl("attack")]);
   });
 
   it("says its reading in words: how it fights, strength, stamina; undefended", () => {

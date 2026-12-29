@@ -7,7 +7,6 @@ import {
   RARITY_TINTS,
   overRule,
   SKIN_LOOK,
-  titled,
   type UiLook,
   underTitle,
 } from "./ui-look";
@@ -39,7 +38,8 @@ const typeOf = (phone: boolean, leastLetter: number) => {
     figure: style("hero"),
     title: style("title"),
     value: style("display"),
-    heading: spaced(titled(style("title")), TITLE_SPACING),
+    heading: spaced({ ...style("title"), family: FONTS.ui }, TITLE_SPACING),
+    day: spaced({ ...style("title"), family: FONTS.ui, size: phone ? 18 : 23, line: phone ? 24 : 30 }, TITLE_SPACING),
     body: style("body"),
     strong: style("strong"),
     control: { ...style("title"), weight: HUD_TYPE.strong.weight },
@@ -105,6 +105,7 @@ const buildHudLook = (mode: HudMode, phone: boolean, leastLetter: number): HudLo
       iconSize: 20,
       type: {
         primary: type.control,
+        crossing: type.control,
         send: type.control,
         secondary: type.control,
         quiet: type.strong,

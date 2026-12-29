@@ -1,31 +1,36 @@
 import { ARMY_SKINS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import type { HomeIsles } from "@/three/launcher/home-isles";
-import type { ThingName } from "@/three/launcher/things";
+import { placePicture, type PlaceDoor } from "@/three/ui/ui-kit";
+import { words } from "@/ui/design-system/kit/words";
 
+import { GAMES_PATH } from "../places-route";
 import type { HomeFacts } from "./home-screen";
 
-interface ThingDoor {
-  word: string;
-  press: () => void;
+interface ThingDoor extends Pick<PlaceDoor, "word" | "iconUrl" | "news"> {
+  href?: string;
+  press?: () => void;
 }
 
-export type ThingDoors = Readonly<Partial<Record<ThingName, ThingDoor>>>;
+type ThingDoors = Record<keyof HomeIsles | "army", ThingDoor>;
 
-export const thingDoorsOf = ({ doors, play, follow }: HomeFacts) => {
+export const thingDoorsOf = ({ doors, follow, signIn }: HomeFacts): ThingDoors | null => {
   if (!doors) return null;
   const { skins, shop, season } = doors;
-  const leadingTo = ({ word, href }: { word: string; href: string }): ThingDoor => ({
-    word,
-    press: () => follow(href),
-  });
+  const leadingTo = ({ word, iconUrl, href, news }: PlaceDoor): ThingDoor =>
+    signIn ? { word, iconUrl } : { word, iconUrl, href, news, press: () => follow(href) };
   return {
     castle: leadingTo(skins),
-    army: leadingTo({ word: skins.word, href: ARMY_SKINS_PATH }),
-    spire: play,
+    army: leadingTo({ ...skins, href: ARMY_SKINS_PATH }),
+    spire: {
+      word: words.launcherHome.games,
+      iconUrl: placePicture("veil"),
+      press: signIn ? undefined : () => follow(GAMES_PATH),
+    },
     shop: leadingTo(shop),
     season: leadingTo(season),
-  } satisfies ThingDoors & Record<keyof HomeIsles, ThingDoor>;
+  };
 };
 
 export const thingWaysOf = (doors: ThingDoors | null) =>
-  doors && Object.fromEntries(Object.entries(doors).map(([thing, { press }]) => [thing, press]));
+  doors &&
+  Object.fromEntries(Object.entries(doors).flatMap(([thing, { press }]) => (press ? [[thing, press] as const] : [])));

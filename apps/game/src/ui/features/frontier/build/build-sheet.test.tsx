@@ -460,7 +460,12 @@ describe("the build sheet", () => {
     const listed = watered.card(buildingName(plot.category, true)).textContent;
     pickIn(watered, pond.building);
     const farm = store.require("ResourceRule", { game_id: 1, resource_type: ResourcesIds.Wheat }).realm_rate;
-    expect(gain(watered)).toBe(formatRate((Number(farm) / 1e9) * (1 + pond.gain_bps / 10_000)));
+    const rate = formatRate((Number(farm) / 1e9) * (1 + pond.gain_bps / 10_000));
+    expect(gain(watered)).toBe(rate);
+    showList(watered.host);
+    const selected = watered.card(buildingName(pond.building, true));
+    expect(seenText(selected)).toContain(rate);
+    expect(tipOf(selected)).toContain(rate);
     watered.close();
     store.applyFacts([stand(plot.col, plot.row, plot.category)] as never);
     expect(listed).toContain(formatBps(readStanding(store, realm, plot, 350).strengthBps));

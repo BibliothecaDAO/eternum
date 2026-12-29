@@ -13,6 +13,7 @@ import {
   buildOnAnOpenPlot,
   cameraAtRest,
   claimTheDailyQuest,
+  closeDailyQuest,
   deployFromTheDock,
   enterLayer,
   focusTheArmyFromItsDock,
@@ -325,8 +326,6 @@ const FIRST_WIN_STEPS = [
 const SPIRE_FOUND = `JSON.stringify((window.__labChain?.sent ?? []).some(({ answered }) => answered.some(({ model }) => model === "ExpeditionSpire")))`;
 const LESSON_SENTENCE = `JSON.stringify(document.querySelector("[data-tutorial-dock] [data-tutorial-sight]")?.textContent ?? null)`;
 
-const CLOSE_THE_QUEST = `(() => { document.querySelector('[data-daily-quest] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`;
-
 async function buildAndWatchTheSheet({ browser, extraScreenshot }) {
   const { offers: _, ...built } = await buildOnAnOpenPlot({ browser }, BARRACKS);
   const lesson = await lessonIs(browser, "barracks", "completed");
@@ -349,7 +348,7 @@ async function readTheLesson({ browser, extraScreenshot }, moment, status) {
 async function claimTheQuestOfItsLesson(context) {
   const { lesson } = await readTheLesson(context, "daily-quest");
   const claim = await claimTheDailyQuest(context);
-  context.browser.read(CLOSE_THE_QUEST);
+  closeDailyQuest(context.browser);
   const done = await readTheLesson(context, "daily-quest", "completed");
   return { lesson, claim, done: done.lesson };
 }

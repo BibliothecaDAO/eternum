@@ -156,12 +156,12 @@ describe("the player's own army panel", () => {
     act(() => map.unmount());
   });
 
-  it("names the unit its portrait stands for, which opens its details", async () => {
+  it("opens unit details beside the troop count", async () => {
     open(transferArmies());
     const name = sharedWords.frontierTroopNames[TroopType.Knight].other;
-    const portrait = button(words.unitDetails.inspectLabel(name));
-    expect(portrait).toBeDefined();
-    await press(portrait);
+    const strength = button(words.unitDetails.inspectLabel(name));
+    expect(strength?.closest('[data-army-step="stats"]')).toBe(find('[data-army-step="stats"]'));
+    await press(strength);
     const details = find("[data-unit-details-popover]");
     expect(details?.textContent).toContain(words.unitDetails.rows.strength);
     expect(details?.textContent).toContain("600");

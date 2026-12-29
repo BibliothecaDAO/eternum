@@ -4,14 +4,22 @@ import type { PartSamples } from "./gallery";
 const LINES = Array.from({ length: 12 }, (_, index) => `Line ${index + 1} of what the window holds.`);
 const press = () => {};
 
-export const frameSamples: PartSamples = ({ kit, iconUrl, width }) => {
+export const frameSamples: PartSamples = ({ kit, iconUrl, width, phone }) => {
   const closing = { label: "Shut it", iconUrl, close: press };
   return [
-    kit.frame({ title: "A window", body: [kit.read(LINES[0]!)], width, maxHeight: 320 }),
+    kit.frame({
+      banner: { eyebrow: "Browse", artUrl: iconUrl },
+      phone,
+      title: "A window",
+      body: [kit.read(LINES[0]!)],
+      width,
+      maxHeight: 320,
+    }),
     kit.frame({
       title: "A full window",
-      iconUrl,
-      cue: [kit.chip("Cue")],
+      phone,
+      banner: { eyebrow: "Orders", artUrl: iconUrl },
+      over: [kit.chip("Cue")],
       closing,
       body: LINES.map((line) => kit.read(line)),
       note: kit.read("A note"),
@@ -22,20 +30,25 @@ export const frameSamples: PartSamples = ({ kit, iconUrl, width }) => {
   ];
 };
 
-export const confirmSamples: PartSamples = ({ kit, width }) => {
+export const confirmSamples: PartSamples = ({ kit, width, iconUrl }) => {
   const question = { title: "Do it?", lines: [LINES[0]!], verb: "Do it", keepWord: "Keep", keep: press, act: press };
   const inPanel = Math.min(width, 380);
   return [
     column([kit.confirm({ ...question, kind: "danger", lines: LINES.slice(0, 2) })], { width: inPanel }),
     column([kit.confirm({ ...question, kind: "primary" })], { width: inPanel }),
     column([kit.confirm({ ...question, kind: "danger", busy: "Doing it" })], { width: inPanel }),
-    kit.confirm({ ...question, kind: "secondary", window: { width, maxHeight: 320 } }),
+    kit.confirm({
+      ...question,
+      kind: "secondary",
+      window: { width, maxHeight: 320, banner: { eyebrow: "Confirm", artUrl: iconUrl } },
+    }),
   ];
 };
 
 export const messageCardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width, phone }) => {
   const page = { width, height: 700, phone };
   const said = {
+    eyebrow: "Letters",
     pictureUrl,
     focus: [0.5, 0.3] as const,
     signUrl: iconUrl,
@@ -59,9 +72,12 @@ export const messageCardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, widt
   ];
 };
 
-export const chatFrameSamples: PartSamples = ({ kit, width }) => [
+export const chatFrameSamples: PartSamples = ({ kit, width, phone, iconUrl }) => [
   kit.chatFrame({
+    phone,
     label: "A chat panel",
+    artUrl: iconUrl,
+    eyebrow: "Room",
     head: [kit.read("Its head")],
     closing: { label: "Shut it", close: press },
     body: () => [kit.read(LINES[0]!)],

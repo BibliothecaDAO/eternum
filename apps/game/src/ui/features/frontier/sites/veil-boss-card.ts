@@ -2,7 +2,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRingConstants as rules, type VeilBossStanding } from "@bibliothecadao/eternum/game-client";
 import { formatExact, sharedWords, VEIL_BOSSES } from "@bibliothecadao/types";
@@ -105,7 +105,8 @@ const BOSS_FACTS: readonly { sign: IconMeaning; line: string }[] = [
 export const bossHelp = (close: () => void, today: UiChildren, { look, width, height }: FrameSpace): UiBox =>
   kitOf(look).frame({
     title: TARGET_MARKS.VeilBoss.word,
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    banner: { eyebrow: words.mapView, artUrl: bannerIconUrl(TARGET_MARKS.VeilBoss.icon), painting: "frontier-mist" },
+    closing: { label: words.close, close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

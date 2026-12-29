@@ -30,7 +30,7 @@ interface InspectedArmy {
 }
 
 export const InspectedArmyCard = (drawn: InspectedArmy) => {
-  const fight = useEnemyFight(drawn.inspected);
+  const fight = useEnemyFight(drawn.inspected, drawn.onClose);
   return fight?.duel ? <FoeBlockView {...fight.duel} /> : <OtherArmySheet {...drawn} fight={fight} />;
 };
 

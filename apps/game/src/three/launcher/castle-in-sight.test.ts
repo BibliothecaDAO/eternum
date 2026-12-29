@@ -114,5 +114,5 @@ it.each(SCREENS)("writes how to get each army skin whole inside its own card at 
   const links = { linkWallet: pick, open: pick, keepClear: pick };
   const drawn = skinsScreen({ view, purse: null, ways: WAYS, hasLanded: true }, links, screen);
   const written = laidOutLines(drawn, screen.width).filter(({ value }) => value === seal);
-  expect(written.map(({ lines }) => lines)).toEqual(army.map(() => seal.split(" ")));
+  expect(written.map(({ lines }) => lines)).toEqual(army.map(() => [seal]));
 });

@@ -35,8 +35,8 @@ export const mapSiteCard = (card: MapSiteCardFacts, { look, width, height }: Fra
   const { name, icon } = mapSite(kind);
   return kitOf(look).frame({
     title: name,
-    iconUrl: iconUrl(icon),
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: card.onClose },
+    banner: { eyebrow: words.mapView, artUrl: iconUrl(icon, 128) },
+    closing: { label: words.close, close: card.onClose },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

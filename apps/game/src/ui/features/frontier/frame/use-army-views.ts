@@ -9,9 +9,8 @@ import { useFallenStore } from "@/three/combat/fallen-fighters";
 import { useFightHoldStore } from "@/three/combat/fight-hold";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
-import { orderMeaning } from "@/ui/design-system/icon-meaning";
+import { hudPortraitUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
-import type { HudStageView } from "@/three/game-ui/hud-stage-view";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 import { canIssueOrders, useIsWatching } from "@/utils/can-issue-orders";
 import { configManager, heldOaths } from "@bibliothecadao/eternum";
@@ -23,9 +22,9 @@ import { oathName, oathRule } from "../army/oath-details";
 import { openSlotsByStamina, type SlotStart } from "../deploy/deploy-plan";
 import { slotStart } from "../deploy/slot-start";
 import { useOpenSlots } from "../deploy/use-deploy-plan";
+import { closeDeployOrder } from "../hud/one-panel";
 import { useOpeningStore } from "../opening/opening-store";
 import type { DockArmy } from "../hud/dock-armies";
-import { cannotExplore } from "../shop/held-item-press";
 import { REFILL_BEAT_MS, takeWellRefill } from "../sites/well-refill";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
 
@@ -89,7 +88,13 @@ const oathMarks = (oaths: number): NamedMark[] =>
 const armyView = (
   army: DockArmy,
   roll: FigureRoll,
-  { side, selected, oathWaiting, pick }: Pick<ArmyView, "side" | "selected" | "oathWaiting" | "pick">,
+  {
+    side,
+    selected,
+    expanded,
+    oathWaiting,
+    pick,
+  }: Pick<ArmyView, "side" | "selected" | "expanded" | "oathWaiting" | "pick">,
 ): ArmyView => {
   const stamina = army.stamina && {
     ...army.stamina,
@@ -100,13 +105,16 @@ const armyView = (
     id: army.explorerId,
     label: army.label,
     number: army.number,
-    icon: army.art,
+    name: army.kind,
+    portrait: hudPortraitUrl(army.troopsFact.category),
+    icon: army.skin ? army.art : undefined,
     stamina,
     troops: formatAmount(army.troops),
     drain: army.drain && drainView(army.drain),
     ethereal: army.ethereal,
     side,
     selected,
+    expanded,
     oathWaiting,
     pick,
   };
@@ -128,6 +136,7 @@ export const useArmySlots = (
   realm: NativeRows["Structure"] | null,
   armies: readonly DockArmy[],
   openArmy: ((explorerId: number) => void) | undefined,
+  armyOpen: boolean,
 ): ArmySlots | null => {
   const ordersAllowed = useUIStore(canIssueOrders);
   const watching = useIsWatching();
@@ -138,6 +147,7 @@ export const useArmySlots = (
   const oathWaiting = useOathsWaiting();
   const realmId = realm ? safeInteger(realm.entity_id) : null;
   const isDeploySheetOpen = useOpenFrames().some(({ label }) => label === words.deployWord);
+  const deploySlot = useUIStore((state) => state.pendingMilitaryAction?.slot);
   const asksToDeploy = useOpeningStore((state) => state.showing === "deploy") && !isDeploySheetOpen;
   const deploying = useInFlight("deploy", realmId ?? 0);
   if (!realm || realmId === null) return null;
@@ -147,6 +157,7 @@ export const useArmySlots = (
   const free = ordersAllowed ? openSlotsByStamina(openSlots ?? []).filter(({ number }) => !held.has(number)) : [];
   const openSlot = (slot: SlotStart, place: number): OpenSlotView => {
     const start = slotStart(slot);
+    const expanded = isDeploySheetOpen && (deploySlot === undefined ? place === 0 : deploySlot === slot.slot);
     return {
       kind: "open",
       key: `slot-${slot.slot}`,
@@ -156,7 +167,10 @@ export const useArmySlots = (
       oaths: oathMarks(start?.oaths ?? 0),
       keptOaths: start?.oaths ?? 0,
       lit: asksToDeploy && place === 0,
-      deploy: () => openArmyDeployment({ structureId: realmId, isExplorer: true, slot: slot.slot }),
+      expanded,
+      deploy: expanded
+        ? closeDeployOrder
+        : () => openArmyDeployment({ structureId: realmId, isExplorer: true, slot: slot.slot }),
     };
   };
   return {
@@ -167,6 +181,7 @@ export const useArmySlots = (
           armyView(army, roll, {
             side: own && !watching ? "own" : "none",
             selected: army.explorerId === selectedId,
+            expanded: armyOpen && army.explorerId === selectedId,
             oathWaiting: oathWaiting(army.explorerId),
             pick: own ? () => pick(army.explorerId) : undefined,
           }),
@@ -174,20 +189,4 @@ export const useArmySlots = (
       ...free.map(openSlot),
     ],
   };
-};
-
-export const stagedArmies = (slots: readonly SlotView[], armies: readonly DockArmy[]): HudStageView["slots"] => {
-  const standing = new Map(armies.map((army) => [army.explorerId, army]));
-  return slots.map((slot) => {
-    if (slot.kind === "open") return null;
-    const army = standing.get(slot.id);
-    if (!army) throw new Error(`Army ${slot.id} stands in the row without its troops`);
-    return {
-      id: slot.id,
-      category: army.troopsFact.category,
-      skin: army.skin,
-      tired: cannotExplore(slot),
-      selected: slot.selected,
-    };
-  });
 };

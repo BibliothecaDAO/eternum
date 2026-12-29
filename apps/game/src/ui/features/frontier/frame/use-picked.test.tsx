@@ -45,7 +45,7 @@ it.each<HudForm>(["phone", "desktop"])(
     act(() => root.render(<Lesson form={form} />));
     expect(host.textContent).toBe("shown");
 
-    standFoe({ ownId: ARMY, foeId: CAMP } as FoeBlock);
+    standFoe({ ownId: ARMY, foeId: CAMP });
     expect(host.textContent).toBe("away");
 
     const fight = holdFightFigures([ARMY, CAMP]);

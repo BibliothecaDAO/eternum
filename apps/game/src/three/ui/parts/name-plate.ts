@@ -18,8 +18,8 @@ export interface NamePlateOptions {
 }
 
 const SIZES = {
-  phone: { width: 166, height: 58, face: 24, room: 48, unranked: 40, letters: 17, line: 14, gap: 4, side: 9 },
-  narrow: { width: 150, height: 58, face: 24, room: 46, unranked: 36, letters: 18, line: 12, gap: 3, side: 7 },
+  phone: { width: 166, height: 58, face: 24, room: 48, unranked: 40, letters: 17, line: 14, gap: 4, side: 0 },
+  narrow: { width: 150, height: 58, face: 24, room: 46, unranked: 36, letters: 18, line: 12, gap: 4, side: 0 },
   desktop: { width: 230, height: 60, face: 29, room: 58, unranked: 44, letters: 21, line: 15, gap: 6, side: 12 },
 } as const;
 const NARROW_UNDER = SIZES.phone.width;
@@ -71,6 +71,6 @@ export const namePlateOf =
           },
         },
       ),
-      { face: "button", chosen },
+      { face: chosen ? "lit" : "bare", chosen },
     );
   };

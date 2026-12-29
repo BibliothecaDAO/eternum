@@ -10,7 +10,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { rankedPortrait, ROW_FACE } from "../ranked-portrait";
 import { useSeasonRanks } from "../season-ranks";
-import { smallWindow } from "../windows/small-window";
+import { windowBanner, smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 
 const PLACE_WIDTH = 34;
@@ -27,6 +27,7 @@ export const StandingsWindow = ({ places, own, onClose }: StandingsWindowProps) 
   const playerLink = usePlayerLink(null);
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("winter-fortress", "victory"),
       title: words.app.results,
       close: onClose,
       body: (_width, _height, phone) =>

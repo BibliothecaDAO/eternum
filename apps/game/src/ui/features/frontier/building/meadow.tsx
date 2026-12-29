@@ -7,10 +7,12 @@ import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useFramePart } from "@/hooks/use-frame-part";
 import { useLatest } from "@/hooks/use-latest";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
+import { petPortrait } from "@/ui/design-system/domain-icon-meaning";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { mistPicture } from "@/three/ui/ui-mist-picture";
 import { kitOf, sceneTarget } from "@/three/ui/ui-kit";
-import { column, row, text, stack } from "@/three/ui/ui-node";
+import { column, image, row, text, stack } from "@/three/ui/ui-node";
 import { visitRealm } from "@/three/scenes/realm-visit";
 import { localHexPosition } from "@/three/scenes/hexception-layout";
 import { clearingView, type ClearingLayout } from "@/three/scenes/clearing";
@@ -79,21 +81,28 @@ function Paddock({ realm, from: { plot, fill, strength, housing }, leave, open }
       const { button, panel } = kitOf(look),
         { type, tone } = look;
       const bottom = panel({
-        face: "strip",
-        align: "center",
+        face: "pane",
+        width: Math.min(width - 24, 400),
         body: [
-          text(words.places.pets(fill) + "    " + formatBps(strength), type.strong, tone.ink),
           row(
             [
-              text(say.waiting(waiting), type.label, tone.muted),
-              button(say.fill, housing?.house ?? null, {
-                kind: "primary",
-                disabled: !housing,
-                busy: housing?.busy ? words.places.housing : undefined,
-              }),
+              image(iconUrl("pasture"), 44),
+              column(
+                [
+                  text(words.places.pets(fill), type.strong, tone.ink),
+                  text(say.waiting(waiting), type.label, tone.muted),
+                ],
+                { grow: 1 },
+              ),
+              text(formatBps(strength), type.value, tone.gold),
             ],
-            { align: "center", gap: 16 },
+            { gap: 10, align: "center" },
           ),
+          button(say.fill, housing?.house ?? null, {
+            kind: "primary",
+            disabled: !housing,
+            busy: housing?.busy ? words.places.housing : undefined,
+          }),
         ],
         gap: 8,
         pad: [12, 16, 12, 16],
@@ -157,17 +166,29 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
       const { button, panel } = kitOf(look),
         { type, tone } = look;
       const mobile = width < height;
-      const body = mobile ? type.strong : type.control;
+      const body = mobile ? type.body : type.strong;
       const bottom = panel({
-        face: "strip",
+        face: "pane",
+        width: Math.min(width - 24, 520),
         body: pet
           ? [
-              text(say.strength(pet.name, formatBps(pet.strength)), mobile ? type.control : type.value, tone.gold),
-              text(hint!, body, tone.ink, { lines: 2 }),
-              family && text(family, body, tone.ink, { lines: 2 }),
+              row(
+                [
+                  pet.freed && image(petPortrait(pet.model), 60),
+                  column(
+                    [
+                      text(say.strength(pet.name, formatBps(pet.strength)), type.strong, tone.gold),
+                      hint && text(hint, body, tone.ink),
+                      family && text(family, type.label, tone.muted),
+                    ],
+                    { gap: 4, grow: 1 },
+                  ),
+                ],
+                { gap: 10, align: "center" },
+              ),
             ]
           : [text(say.title, type.heading, tone.gold), text(summary, body, tone.ink)],
-        align: "center",
+        align: pet ? "stretch" : "center",
         gap: 6,
         pad: [10, 16, 10, 16],
       });
@@ -177,7 +198,9 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
             [
               panel({
                 face: "strip",
-                body: [text(members[0]!.family, body, members.every((p) => p.freed) ? tone.gold : tone.ink)],
+                body: [
+                  text(members[0]!.family, type.labelStrong, members.every((p) => p.freed) ? tone.gold : tone.ink),
+                ],
                 pad: [4, 12, 4, 12],
               }),
             ],

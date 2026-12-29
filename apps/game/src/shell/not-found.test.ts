@@ -1,12 +1,11 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-import { HUD_QUERIES } from "@/tokens";
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { appIdentity, appIdentityHtml } from "../../build/app-identity-html";
 
-it("keeps public/404.html and index.html in step with their words, the brand mark and the desktop size", () => {
+it("keeps public/404.html and index.html in step with their words and the brand mark", () => {
   const notFound = readFileSync("public/404.html", "utf8");
   const indexHtml = readFileSync("index.html", "utf8");
   const viteConfig = readFileSync("vite.config.ts", "utf8");
@@ -25,7 +24,6 @@ it("keeps public/404.html and index.html in step with their words, the brand mar
   expect(transformed).toContain(`<meta name="description" content="${identity.description}" />`);
   expect(transformed).toContain(`<meta property="og:description" content="${identity.description}" />`);
   expect(transformed).toContain(`<img src="${REALMS_MARK.lettered}" alt="Realms" />`);
-  expect(transformed).toContain(`@media ${HUD_QUERIES.desktop} {`);
   expect(transformed.replace(/\s+/g, " ")).toContain(`data-when="blocked"> ${words.doorway.graphicsBlocked} </p>`);
   expect(transformed).toContain(`data-when="failed">${words.launcherHome.tryAgain}</a>`);
 });

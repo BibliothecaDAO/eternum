@@ -36,20 +36,24 @@ const facesOf = (skin: UiSkin): UiFaces => {
     const written = skin.letters[letters];
     if (!written) throw new Error(`The kit has no letters called ${letters}`);
     const paper = letters === "paper";
+    const gold = letters === "onGold";
+    const ink = colorOf(written.ink);
     return {
-      paper: paper ? colorOf(written.ink) : undefined,
+      paper: paper ? ink : undefined,
+      icons: gold ? ink : undefined,
       swaps: paper
         ? [
             [colorOf(skin.tone.well), colorOf("#fff2cf")],
-            [colorOf(skin.tone.divider), colorOf(written.ink)],
+            [colorOf(skin.tone.divider), ink],
             [colorOf(skin.tone.muted), colorOf(written.muted)],
             ...[skin.tone.ink, skin.tone.accent, skin.tone.gold, skin.tone.bad, skin.tone.warn, skin.tone.good].map(
-              (tone) => [colorOf(tone), colorOf(written.ink)] as const,
+              (tone) => [colorOf(tone), ink] as const,
             ),
           ]
         : [
-            [colorOf(skin.tone.ink), colorOf(written.ink)],
+            [colorOf(skin.tone.ink), ink],
             [colorOf(skin.tone.muted), colorOf(written.muted)],
+            ...(gold ? [[colorOf(skin.tone.gold), ink] as const] : []),
           ],
       edges: written.edges.map(({ color, radius, y }) => ({ color: colorOf(color), radius, y })),
     };

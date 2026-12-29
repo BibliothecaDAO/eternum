@@ -314,12 +314,13 @@ it("tells a long update's changes under the system each belongs to", async () =>
   for (const { group, title } of nonEmpty(frontierChanges(grouped))) expect(page.text()).toContain(group ?? title);
 });
 
-it.each([390, 1440])("closes on Escape, a press outside or the close button at %ipx", async (width) => {
+it.each([390, 1440])("closes on Escape or a press outside and offers a cross only on phones at %ipx", async (width) => {
   await openInbox("news", null, width);
   await pressEscape();
   expect(onClose).toHaveBeenCalledTimes(1);
   await act(async () => page.dialog()!.parentElement!.click());
   expect(onClose).toHaveBeenCalledTimes(2);
+  if (width === 1440) return expect(page.button(words.close)).toBeUndefined();
   await page.press(words.close);
   expect(onClose).toHaveBeenCalledTimes(3);
 });

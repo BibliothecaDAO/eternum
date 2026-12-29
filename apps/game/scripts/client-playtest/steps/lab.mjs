@@ -26,7 +26,7 @@ import { touchAt, VIEWPORT } from "../browser-session.mjs";
 import { untilClicked } from "../wallet-sheet.mjs";
 import { inThePlace, ENTRY_BUTTON, findGameEntry, linkSaying } from "../player-entry.mjs";
 import { boxOfFace, labelCount, labelFace, labelFaces, LABELS_LAYER, tileOfFace } from "../map-labels.mjs";
-import { FIGHT_PLACES, OFFERED_FIGHT } from "../offered-fight.mjs";
+import { FIGHT_PLACES, OFFERED_FIGHT, visibleFightCounts } from "../offered-fight.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
 import { judgeHudLayout, MAP_LEAST_SHARE } from "../hud-layout.mjs";
 import {
@@ -170,10 +170,11 @@ export const RELIC_FORECAST_STEPS = [
           MERGE_WAIT_MS,
         );
         await readUntil(
-          () => browser.read(`Boolean(document.querySelector('[data-army-relics] button[disabled]'))`),
-          (disabled) => !disabled,
+          () => browser.read(`Boolean(document.querySelector('[data-relic-slot][aria-selected="true"][data-active]'))`),
+          Boolean,
           MERGE_WAIT_MS,
         );
+        await extraScreenshot(`relic-${index + 1}`);
       }
       browser.press("Escape");
       const after = await openTheCampsCardUntil(showsBothSides)({
@@ -664,7 +665,7 @@ export const HUD_DEVICE_STEPS = [
     name: "menu",
     play: async ({ browser }) => {
       const before = hudParts(browser.hudLayout());
-      browser.tapPlace(HUD_WORDS.menu);
+      browser.tapPlace(onADesktop() ? HUD_WORDS.feed : HUD_WORDS.menu);
       await hudWithANewPart(browser, before);
     },
     watchMs: 0,
@@ -1185,6 +1186,7 @@ function labelsDrawn({ seen, played }) {
 
 async function leaveByTheHud({ browser, owner }) {
   const [panel, way] = [HUD_WORDS.menu, wordAt("settings.leaveGame")];
+  if (onADesktop()) return leaveBy(way, () => browser.tapPlace(way), { browser, owner });
   browser.tapPlace(panel);
   const offered = await readUntil(() => browser.read(buttonNamed(way)), Boolean, SHEET_WAIT_MS);
   if (!offered) return { missing: `${panel} showed no ${way}` };
@@ -1238,8 +1240,8 @@ function onTheAppPage({ played }) {
   return completed({ by: played.by, path: played.path });
 }
 
-const KIT_PICTURES_LOADED = `JSON.stringify(JSON.parse(window.__playtest.read(performance.now())).resources
-  .filter(({ url }) => url.startsWith("/images/kit/"))
+const SCREEN_PICTURES_LOADED = `JSON.stringify(JSON.parse(window.__playtest.read(performance.now())).resources
+  .filter(({ url, initiator }) => initiator === "img" && url.startsWith("/images/"))
   .map(({ url, start, end }) => ({ url, start, end })))`;
 
 const FIRST_SCREEN_LIFTED = `JSON.stringify(performance.getEntriesByType("mark")
@@ -1247,7 +1249,7 @@ const FIRST_SCREEN_LIFTED = `JSON.stringify(performance.getEntriesByType("mark")
 
 export function faultAsTheScreenLifted(liftedAt, pictures) {
   if (liftedAt === null) return "the client did not report when the first screen lifted";
-  if (!pictures.length) return "the page loaded no picture of the kit";
+  if (!pictures.length) return "the page loaded no interface picture";
   const late = pictures.filter(({ start, end }) => start < liftedAt && end > liftedAt);
   return late.length
     ? `the first screen lifted before ${late.length} of the pictures it asked for were there: ${late[0].url}`
@@ -1335,7 +1337,7 @@ async function resumeFromHome(context) {
     faultOnTheWayIn(browser.read(PLACES_ENTERED)) ??
     faultInWhatAPhoneHolds("as the first screen lifts", atTheLift) ??
     faultInWhatAPhoneHolds("in the match", browser.read(HELD_IN_THE_MATCH)) ??
-    faultAsTheScreenLifted(browser.read(FIRST_SCREEN_LIFTED), browser.read(KIT_PICTURES_LOADED));
+    faultAsTheScreenLifted(browser.read(FIRST_SCREEN_LIFTED), browser.read(SCREEN_PICTURES_LOADED));
   if (fault) throw new Error(fault);
   return { entry, onMap, labels };
 }
@@ -1515,8 +1517,6 @@ const boardPoints = () => {
   );
 };
 
-const READ_ONLY = ["Close"];
-
 function aVisitReadsEachBuilding({ played }) {
   const buildings = played.taps.filter(({ hover }) => hover);
   if (buildings.length < BUILDINGS_FOUND)
@@ -1524,7 +1524,8 @@ function aVisitReadsEachBuilding({ played }) {
   const wrong = buildings.find(({ hover, card }) => card?.title !== hover);
   if (wrong)
     return failed(`a tap at ${wrong.offset} on ${wrong.hover} opened ${wrong.card?.title ?? "no card"}`, played);
-  const ordering = buildings.find(({ card }) => card.controls.join() !== READ_ONLY.join());
+  const allowed = onADesktop() ? [] : [HUD_WORDS.close];
+  const ordering = buildings.find(({ card }) => card.controls.join() !== allowed.join());
   if (ordering)
     return failed(`the visit's ${ordering.card.title} card offers ${ordering.card.controls.join(", ")}`, played);
   const plot = played.taps.find(({ hover, card }) => !hover && card);
@@ -2232,7 +2233,7 @@ export const LAB_CAMP_FIGHT_STEPS = [
     name: "open-the-fight",
     play: openTheCampsCardUntil(offersAttack),
     watchMs: 0,
-    verify: fightCardOpenedCameraStill,
+    verify: fightCardFramesBothSides,
   },
   { name: "attack", play: attackTheCamp, watchMs: 0, verify: campClearedCameraStill },
   { name: "feed-after-the-clear", play: readTheFeedAfterTheClear, watchMs: 0, verify: theClearIsOneRow },
@@ -2276,6 +2277,7 @@ const FIGHT_STATE = `JSON.stringify({
   fight: ${OFFERED_FIGHT},
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
   armyToken: document.querySelector('${labelCount(`army:${PICKED_ARMY}`)}')?.dataset.strength ?? null,
+  counts: ${visibleFightCounts(labelFace(`army:${PICKED_ARMY}`), labelFace(`structure:${LAB_CAMP}`))},
   campToken: ${tileOfFace(`document.querySelector('${labelFace(`structure:${LAB_CAMP}`)}')`, TILE_BELOW_TOKEN_PX)},
 })`;
 
@@ -2309,7 +2311,7 @@ async function panTheCampUnderTheCard(browser, state = FIGHT_STATE) {
 }
 
 function offersAttack(shown) {
-  return shown.fight.attacks;
+  return shown.fight.attacks && shown.counts.length === 2;
 }
 
 function showsBothSides(shown) {
@@ -2341,14 +2343,16 @@ function farCardForecasts({ played }) {
   return completed({ sheet: after.sheet, sides: after.fight.sides, buttons: after.buttons });
 }
 
-function fightCardOpenedCameraStill({ played }) {
+function fightCardFramesBothSides({ played }) {
   const { before, after } = played;
   if (!before.campToken) return failed("the map draws no token for the camp", played);
   if (!onADesktop() && !underTheCard(before.campToken))
     return failed("the camp could not be panned under where its card opens", played);
   if (!after.fight.attacks) return failed("the camp's card offers no Attack", played);
   if (!before.camera) return failed("the page reports no camera", played);
-  if (!sameHex(before.camera, after.camera))
+  if (after.counts.length !== 2)
+    return failed("Both counts must clear the forecast and match its starting forces", played);
+  if (onADesktop() && !sameHex(before.camera, after.camera))
     return failed(`opening the fight moved the camera from ${JSON.stringify(before.camera)}`, played);
   return completed({ camera: after.camera, sheet: after.sheet, buttons: after.buttons });
 }

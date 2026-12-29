@@ -9,7 +9,6 @@ import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useFactView } from "@/hooks/use-fact-view";
 import { type FramePart, framePlaces } from "@/three/game-ui/frame-places";
 import { hudScaleFor } from "@/three/game-ui/hud-scale";
-import { HUD_SEATS as STAGE } from "@/three/game-ui/hud-stage-view";
 import { readCameraView, subscribeCameraView } from "@/three/scenes/worldmap-camera-view";
 import { useMinimapReading } from "@/ui/features/world/components/bottom-right-panel";
 import { minimapMarkersView } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
@@ -22,12 +21,8 @@ import {
 } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 
 import { deepBoardView } from "@/three/terrain/deep-lands";
-import { COMPUTER_EDGE } from "./hud-seats";
 import { minimapCard } from "./minimap";
 import { type MinimapLayout, minimapLayout } from "./minimap-layout";
-
-const { at, radius } = STAGE.hex;
-const IN_THE_HEXAGON = [at[0] - radius - COMPUTER_EDGE, COMPUTER_EDGE + radius - at[1]] as const;
 
 const windowScale = () => hudScaleFor(window.innerWidth, window.innerHeight);
 
@@ -84,8 +79,8 @@ export const FrameMinimap = ({ layer, rules }: Board) => {
   );
   const layout = useLayout(tiles, depth, rules);
   const build = useCallback<FramePart["build"]>(
-    ({ look }) => ({
-      ...minimapCard(look, {
+    ({ look }) =>
+      minimapCard(look, {
         layout,
         press: ({ target }) => moveCameraTo(target.x, target.y),
         drag: () => {
@@ -94,8 +89,6 @@ export const FrameMinimap = ({ layer, rules }: Board) => {
         },
         wheel: zoomCameraBy,
       }),
-      offset: IN_THE_HEXAGON,
-    }),
     [layout],
   );
   const stands = tiles.length > 0;

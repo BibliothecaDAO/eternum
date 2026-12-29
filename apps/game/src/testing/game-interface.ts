@@ -34,7 +34,7 @@ export const drawFramePlaceInTestPage = (
   };
 };
 
-const picturesOf = (node: UiNode | null | undefined | false): string[] => {
+export const picturesOf = (node: UiNode | null | undefined | false): string[] => {
   if (!node) return [];
   if (node.kind === "image") return [node.url];
   return node.kind === "box" ? node.children.flatMap(picturesOf) : [];

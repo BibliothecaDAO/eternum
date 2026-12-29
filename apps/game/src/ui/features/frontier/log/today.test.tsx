@@ -1,3 +1,4 @@
+import { dayMark } from "@/three/ui/ui-kit";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { dayOf } from "@bibliothecadao/eternum";
@@ -99,7 +100,7 @@ describe("Today", () => {
     const press = vi.fn();
     const sheet = drawToday({
       quest: {
-        icon: "hourglass",
+        iconUrl: quest(0).iconUrl,
         label: "Build 0 / 1",
         open: false,
         standing: "running",
@@ -115,7 +116,7 @@ describe("Today", () => {
           kind: "Worker",
           name: "Worker",
           mark: "▲",
-          icon: "wheat",
+          iconUrl: dayMark("Worker", "boon"),
           line: "",
           onItsDay: "Farms give 50% more",
           effect: "boon",
@@ -124,7 +125,7 @@ describe("Today", () => {
           kind: "Hunter",
           name: "Hunter",
           mark: "▾",
-          icon: "essence",
+          iconUrl: dayMark("Hunter", "bane"),
           line: "",
           onItsDay: "Rifts give 50% less",
           effect: "bane",

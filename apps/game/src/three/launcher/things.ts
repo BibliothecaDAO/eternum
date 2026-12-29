@@ -9,6 +9,7 @@ import {
   NoBlending,
   type Object3D,
   PerspectiveCamera,
+  Plane,
   PlaneGeometry,
   Raycaster,
   RedFormat,
@@ -33,9 +34,11 @@ import { MeshBasicNodeMaterial, type NodeFrame, NodeUpdateType, RendererUtils, T
 
 import type { AspectId } from "@bibliothecadao/types";
 
+import { TERRAIN_GROUND_HEIGHT } from "@/three/terrain/terrain-surface";
+
 import { type Pose, setCameraToPose } from "./camera-pose";
 import type { HallThing } from "./hall-stands";
-import type { HomeIsles } from "./home-isles";
+import { HOME_ISLES, type HomeIsles } from "./home-isles";
 import type { PlaceScreen } from "./place";
 
 export type ThingName = keyof HomeIsles | "army" | HallThing | `tower-${AspectId}`;
@@ -43,7 +46,7 @@ export type ThingName = keyof HomeIsles | "army" | HallThing | `tower-${AspectId
 export interface Things {
   put(name: ThingName, objects: readonly Object3D[], boxes?: readonly Box3[]): void;
   at(x: number, y: number, pose: Pose, screen: PlaceScreen): ThingName | null;
-  topOf(name: ThingName, pose: Pose, screen: PlaceScreen): readonly [x: number, y: number] | null;
+  signAt(name: keyof HomeIsles, pose: Pose, screen: PlaceScreen): readonly [x: number, y: number] | null;
   light(name: ThingName | null): void;
   point(name: ThingName | null): void;
   stood(): void;
@@ -53,6 +56,7 @@ export interface Things {
   dispose(): void;
 }
 
+const GROUND = new Plane(new Vector3(0, 1, 0), -TERRAIN_GROUND_HEIGHT);
 const LINE = { color: "#ffd873", reach: 2.2, power: 1.3 } as const;
 const HALO = { color: "#ff9a2e", reach: 7, power: 0.7 } as const;
 const TAPS = 12;
@@ -194,6 +198,7 @@ export function standThings(
   scene: Scene,
   objects: ReadonlyMap<ThingName, readonly Object3D[]>,
   soundPoint: () => void,
+  isleAt?: (x: number, z: number) => keyof HomeIsles | null,
 ): Things {
   let things = thingsIn(objects);
   const objectsOf = (standing: readonly StandingThing[]) => standing.flatMap((thing) => thing.objects);
@@ -265,14 +270,24 @@ export function standThings(
         .flatMap(({ name, box }) =>
           ray.ray.intersectBox(box, spot) ? [{ name, away: spot.distanceTo(eye.position) }] : [],
         );
-      return reached.toSorted((one, other) => one.away - other.away)[0]?.name ?? null;
+      const front = reached.toSorted((one, other) => one.away - other.away)[0];
+      if (front) return front.name;
+      if (!isleAt || !ray.ray.intersectPlane(GROUND, spot)) return null;
+      const isle = isleAt(spot.x, spot.z);
+      return things.some((thing) => thing.name === isle && isShown(thing)) ? isle : null;
     },
-    topOf(name, pose, screen) {
+    signAt(name, pose, screen) {
       const thing = things.find((each) => each.name === name && isShown(each));
       if (!thing) return null;
       lookFrom(pose, screen);
-      const { min, max } = thing.boxes.reduce((sum, box) => sum.union(box), new Box3());
-      const { x, y } = spot.set((min.x + max.x) / 2, max.y, min.z).project(eye);
+      if (name === "castle" && !screen.phone) {
+        const { min, max } = thing.boxes.reduce((sum, box) => sum.union(box), new Box3());
+        spot.set((min.x + max.x) / 2, max.y, min.z);
+      } else {
+        const [x, z, radius] = HOME_ISLES[screen.phone ? "phone" : "desktop"][name];
+        spot.set(x, TERRAIN_GROUND_HEIGHT, z + radius);
+      }
+      const { x, y } = spot.project(eye);
       return [((x + 1) / 2) * screen.width, ((1 - y) / 2) * screen.height];
     },
     light,

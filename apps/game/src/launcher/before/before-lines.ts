@@ -2,12 +2,13 @@ import { type AspectId, aspectName, FRIEND_FRAGMENTS } from "@bibliothecadao/typ
 
 import { PREREGISTRATION, prizeArt, prizeText } from "@/shell/play/preregistration-prizes";
 import { PREREGISTRATION_RULES_PATH } from "@/shell/play/preregistration-route";
-import { bigButton, button, notice, paneGroup, paneLine, rule, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, button, notice, paneLine, rule, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiColor, type UiImage } from "@/three/ui/ui-node";
 import { fragmentsArt } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { placeBanner } from "../place-frame";
 import { unknownLinkNotice } from "../invite/invite-card";
 import type { GateInvite } from "../invite/invite-facts";
 import { failurePlate } from "../place-failure";
@@ -113,11 +114,6 @@ const pickedLine = (aspect: AspectId, isShort: boolean): UiBox =>
     detail: isShort ? undefined : words.sharedLink.allies,
   });
 
-const toPickLines = (isShort: boolean): UiBox | null =>
-  isShort
-    ? read(words.preseason.pickShort, TONE.ink)
-    : paneGroup(words.aspectStep.title, [read(words.preseason.line, TONE.ink)]);
-
 const choiceLines = (facts: BeforeFacts, isShort: boolean): UiChildren => {
   const { own, chosen, invite, isLinkUnknown } = facts;
   const notice = isLinkUnknown && unknownLinkNotice();
@@ -126,7 +122,9 @@ const choiceLines = (facts: BeforeFacts, isShort: boolean): UiChildren => {
   return [
     notice,
     ...(invite ? inviteLines(invite, iconUrl("people"), isShort) : []),
-    chosen === null ? toPickLines(isShort) : pickedLine(chosen, isShort),
+    chosen === null
+      ? read(isShort ? words.preseason.pickShort : words.preseason.line, TONE.ink)
+      : pickedLine(chosen, isShort),
   ];
 };
 
@@ -190,6 +188,15 @@ interface BeforeLines {
 
 export const beforeLines = (facts: BeforeFacts, doors: BeforeDoors, room: LinesRoom): BeforeLines => {
   const gap = room.phone ? 8 : 10;
+  const choice = facts.chosen ?? facts.own;
+  const head = placeBanner(
+    room.phone && facts.arePrizesOpen ? words.preseason.prizes : words.aspectStep.title,
+    "season-citadel",
+    choice ? aspectMeaning(choice) : "flag",
+    room.width,
+    room.phone,
+    facts.title,
+  );
   const ways = room.isShort ? waysInRows : otherLines;
   const others = facts.hasCodes && ways(facts, doors, room);
   const foot = [
@@ -199,6 +206,9 @@ export const beforeLines = (facts: BeforeFacts, doors: BeforeDoors, room: LinesR
     others,
   ];
   if (room.phone && facts.arePrizesOpen)
-    return { told: prizesLine(facts, doors, room), pinned: column(foot, { gap, pad: [gap, 0, 0, 0] }) };
-  return { told: column([...choiceLines(facts, room.isShort), ...foot], { gap }), pinned: null };
+    return {
+      told: column([head, prizesLine(facts, doors, room)], { gap }),
+      pinned: column(foot, { gap, pad: [gap, 0, 0, 0] }),
+    };
+  return { told: column([head, ...choiceLines(facts, room.isShort), ...foot], { gap }), pinned: null };
 };

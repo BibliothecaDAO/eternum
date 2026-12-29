@@ -8,6 +8,7 @@ import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/ico
 import { words } from "@/ui/design-system/kit/words";
 import { POOL_SIGNS, wholeLords, wholePrizeOf } from "@/ui/features/frontier/achievements/prizes-screen";
 
+import { placeBanner } from "../place-frame";
 import { playersOf, wornRaceParts } from "./race-parts";
 import type { RaceAtRest, RaceDoors, SeasonFold } from "./season-race-screen";
 import { resultInside } from "./season-result";
@@ -67,6 +68,9 @@ const pastLines = (past: readonly PastSeasonRow[]): UiBox[] =>
     }),
   );
 
+export const seasonBanner = (title: string, width: number, phone: boolean) =>
+  placeBanner(title, "season-citadel", "crown", width, phone);
+
 export const linesAtRest = (width: number): number =>
   sizeWithin(
     paneGroup(
@@ -74,6 +78,7 @@ export const linesAtRest = (width: number): number =>
       ["board", "prizes", "past"].map((key) =>
         paneLine({ key, lead: LORDS_PICTURE, title: words.prizes.title, detail: words.prizes.paid }),
       ),
+      { heading: seasonBanner(words.app.season, width, true) },
     )!,
     width,
   ).height;
@@ -84,7 +89,7 @@ const marked = (attribute: string, value: string, body: UiChildren): UiBox =>
 export const seasonLines = (
   { race, place, pools, past, opened, next }: Omit<RaceAtRest, "past"> & { past: readonly PastSeasonRow[] },
   doors: RaceDoors,
-  { width, height, inner, phone }: Room,
+  { width, height, inner, phone, heading }: Room & { heading: UiBox },
 ): UiChildren => {
   const inside = width - INSIDE_FOLD;
   const fold = (name: SeasonFold, body: () => UiChildren) => ({
@@ -121,9 +126,10 @@ export const seasonLines = (
     doors.backToCurrent &&
     button(words.season.backTo(doors.backToCurrent.season), doors.backToCurrent.open, { size: "small" });
   const group = (lines: UiChildren) =>
-    phone && opened !== null && !race.over
-      ? column(lines, { key: race.title, element: { tag: "section", label: race.title } })
-      : paneGroup(race.title, lines, { end: back || undefined, maxHeight: race.over ? inner : undefined });
+    paneGroup(race.title, lines, {
+      heading: back ? column([heading, back], { gap: BETWEEN_LINES }) : heading,
+      maxHeight: race.over ? inner : undefined,
+    });
   const parts = [
     next &&
       isBesideFolds &&

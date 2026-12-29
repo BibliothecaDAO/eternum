@@ -103,7 +103,7 @@ const pickOnMap = async (entityId: number) => {
   await act(afterFrameIsDrawn);
 };
 const closePanel = () =>
-  act(async () => host.querySelector<HTMLButtonElement>("[data-kit-sheet] button[aria-label='Close']")!.click());
+  act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
 /** The signed-in owner entered this game to spectate it (`?spectate=true`), as spectator-session latches it. */
 const spectate = async () => {
   window.history.replaceState({}, "", "/g/0x1ab/1/map?spectate=true");
@@ -151,13 +151,14 @@ const realmLords = (lords: number) => ({
 describe("the army's panel on a phone (owner, 22 October 2026: mobile direction A, the map first)", () => {
   beforeEach(() => layout(false));
 
-  it("opens once from the map with the place bar below and the roster in view", async () => {
+  it("replaces the roster with the panel and returns the selected banner when closed", async () => {
     await renderHud();
     await pickOnMap(ARMY);
-    expect(details()).not.toBeNull();
-    expect(host.querySelector('[role="navigation"][aria-label="Armies"]')).not.toBeNull();
-    expect(panel()!.textContent).toContain("Full in");
+    expect(host.querySelector(`[role="navigation"][aria-label="${words.armies}"]`)).toBeNull();
+    expect(panel()!.textContent).toContain(words.fullIn);
     await closePanel();
+    expect(panel()).toBeNull();
+    expect(details()).not.toBeNull();
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
   });
 
@@ -264,11 +265,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
 
   it("puts a sheet away for an army picked on the map, and keeps the army's own details opened from its row", async () => {
     await renderHud();
-    await place("Menu");
-    await act(async () =>
-      // The Menu is a page on the place bar; its Today row opens Today's sheet.
-      host.querySelector<HTMLButtonElement>('section[aria-label="Menu"] button[aria-label="Today"]')!.click(),
-    );
+    await act(async () => host.querySelector<HTMLButtonElement>(`button[aria-label="${words.todayWord}"]`)!.click());
     expect(openSheet()).not.toBeNull();
 
     await select(ARMY);

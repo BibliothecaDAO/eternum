@@ -2,13 +2,14 @@ import { act, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { loadingPlace, mountBootShell, unmountBootShell } from "@/testing/boot-shell";
 import { leaveLauncherPages, openLauncherPage, press, pressEscape } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
 import { PLACE_TITLES } from "./place-titles";
 import { PlaceWait } from "./place-wait";
 import * as standing from "./standing";
-import { smallWindow } from "./windows/small-window";
+import { smallWindow, windowBanner } from "./windows/small-window";
 import { useSmallWindow } from "./windows/window-slot";
 
 const GAMES = "/play";
@@ -26,28 +27,34 @@ const PLACES = {
 };
 
 const presses = (page: HTMLElement) => [...page.querySelectorAll("button, a")].map((button) => button.textContent);
-const loads = (page: HTMLElement) => page.querySelector('[role="meter"]')?.getAttribute("aria-label");
 const waitForShop = async () => {
   const { page } = await openLauncherPage(PLACES, { at: GAMES, width: 390, land: false });
   await press(page, words.app.shop);
   return page;
 };
 
-beforeEach(() => vi.useFakeTimers());
+beforeEach(() => {
+  vi.useFakeTimers();
+  mountBootShell();
+  standing.useStandingPlace.setState({ opened: true });
+});
 afterEach(async () => {
   await leaveLauncherPages();
   standing.useStandingPlace.setState(standing.useStandingPlace.getInitialState());
+  unmountBootShell();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 const waitLong = () => act(async () => vi.advanceTimersByTime(300));
 
-it("shows nothing between two places that both stand, then the bar of the one that is long to load, with nothing to press", async () => {
+it("shows nothing between two places that both stand, then the progress of the one that is long to load, with nothing to press", async () => {
   const page = await waitForShop();
-  expect([loads(page), presses(page)]).toEqual([undefined, []]);
+  expect([loadingPlace(), presses(page)]).toEqual([undefined, []]);
   await waitLong();
-  expect(loads(page)).toBe(words.app.shop);
+  expect(loadingPlace()).toBe(words.app.shop);
+  await act(async () => standing.useStandingPlace.setState({ share: 0.53 }));
+  expect(document.documentElement.style.getPropertyValue("--boot-share")).toBe("0.53");
   expect(presses(page)).toEqual([]);
   await act(async () => vi.advanceTimersByTime(1_000));
   expect(presses(page)).toEqual([]);
@@ -92,7 +99,14 @@ const askAndWait = (order: "the wait first" | "the window first") => () => {
   return order === "the wait first" ? [wait, ask] : [ask, wait];
 };
 const Ask = ({ close }: { close: () => void }) => {
-  useSmallWindow(smallWindow({ title: words.aspectStep.title, close, body: () => [] }));
+  useSmallWindow(
+    smallWindow({
+      banner: windowBanner("sealed-dispatch", "mail"),
+      title: words.aspectStep.title,
+      close,
+      body: () => [],
+    }),
+  );
   return null;
 };
 
@@ -109,10 +123,10 @@ it.each([
     await press(page, words.app.shop);
     await waitLong();
     expect(page.textContent).toContain(words.aspectStep.title);
-    expect(loads(page)).toBeUndefined();
+    expect(loadingPlace()).toBeUndefined();
     await pressEscape();
     expect(page.textContent).not.toContain(words.aspectStep.title);
-    expect(loads(page)).toBe(PLACE_TITLES.founding);
+    expect(loadingPlace()).toBe(PLACE_TITLES.founding);
     await pressEscape();
     expect(presses(page)).toEqual([words.app.shop]);
   },

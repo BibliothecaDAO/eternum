@@ -1,7 +1,7 @@
 # Paintings
 
-Every painting the app draws, served at web widths. `src/ui/design-system/kit/paintings.ts` lists them with their
-widths; a painting joins this folder only with the screen that draws it.
+Every painting the app draws, served at web widths. `src/three/constants/paintings.ts` lists them with their widths; a
+painting joins this folder only with the screen that draws it.
 
 ## App page additions
 

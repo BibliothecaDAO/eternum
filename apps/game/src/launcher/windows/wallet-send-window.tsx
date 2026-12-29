@@ -13,7 +13,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { failureText } from "./failure-text";
 import { holdingRow } from "./holding-row";
 import { PasskeyWindow, walletUnread } from "./passkey-window";
-import { smallWindow } from "./small-window";
+import { windowBanner, smallWindow } from "./small-window";
 import { type SendReview, useSendForm } from "./use-send-form";
 import { type ConvertReview, isConvertible } from "./use-wallet-convert";
 import { ConvertWindow } from "./wallet-convert-window";
@@ -38,6 +38,7 @@ export const WalletSendWindow = ({ onClose }: { onClose: () => void }) => {
 const UnreadSend = ({ retry, onClose }: { retry: (() => void) | null; onClose: () => void }) => {
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("shop-harbor", "lords", words.profile.walletTab),
       title: words.wallet.send,
       close: onClose,
       body: () => [retry ? walletUnread(retry) : loadingRows(words.wallet.holdings, 3)],
@@ -119,6 +120,7 @@ const SendStages = ({ wallet, onClose }: { wallet: DefaultWallet; onClose: () =>
 const SentWindow = ({ onClose }: { onClose: () => void }) => {
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("shop-harbor", "lords", words.profile.walletTab),
       title: words.wallet.send,
       close: onClose,
       body: () => [
@@ -142,6 +144,7 @@ const SendForm = ({ form, reading, openTokens, onReview, onClose }: SendFormProp
   const waiting = form.holding === undefined && reading.pending.length > 0;
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("shop-harbor", "lords", words.profile.walletTab),
       title: form.holding ? words.wallet.sendTitle(symbolOf(form.holding)) : words.wallet.send,
       close: onClose,
       gap: 16,

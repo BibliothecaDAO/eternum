@@ -1,3 +1,5 @@
+import { isInExternalModal } from "../page-layers";
+
 /** A field takes every key typed into it. */
 const FIELD = 'input,textarea,select,[contenteditable="true"],[role="textbox"]';
 
@@ -15,6 +17,7 @@ export const isKeyForFocused = (event: KeyboardEvent): boolean => {
   const target = event.target;
   if (!(target instanceof Element)) return false;
   return (
+    isInExternalModal(target) ||
     target.closest(FIELD) !== null ||
     (target instanceof HTMLElement && target.isContentEditable) ||
     (PRESS_KEYS.has(event.key) && target.closest(CONTROL) !== null)

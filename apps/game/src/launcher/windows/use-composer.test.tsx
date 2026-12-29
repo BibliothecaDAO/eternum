@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { words } from "@/ui/design-system/kit/words";
 
-import { smallWindow } from "./small-window";
+import { windowBanner, smallWindow } from "./small-window";
 import { useComposer } from "./use-composer";
 import { useSmallWindow } from "./window-slot";
 
@@ -25,7 +25,9 @@ const Room = () => {
     forgetAnswered: () => {},
     send,
   });
-  useSmallWindow(smallWindow({ title: ROOM, close: () => {}, body: composer }));
+  useSmallWindow(
+    smallWindow({ banner: windowBanner("sealed-dispatch", "mail"), title: ROOM, close: () => {}, body: composer }),
+  );
   return null;
 };
 

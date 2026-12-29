@@ -7,6 +7,7 @@ import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-la
 import type { HudLook } from "@/three/ui/hud-look";
 import { cssOf, kitOf, MAP_DISC_SIZE as DISC } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import { textLines } from "@/three/ui/ui-type";
 import type { UiTint } from "@/three/ui/ui-look";
 import { STAMINA_SEGMENT } from "@/tokens";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -57,22 +58,22 @@ export const mapLabelDrawing = (gameMode: GameModeId): MapDrawing => {
   return {
     rest: gameMode === "frontier" ? "model" : "token",
     style: kitOf(look()).viewStyle,
-    faceOf: (plate, view, selected) => labelFace(look(), plate, view, selected),
+    faceOf: (plate, view, selected, attackable) => labelFace(look(), plate, view, selected, attackable),
     orderLine: (tip) => orderLineFace(look(), tip),
     isHidden: () => isSeasonEnding(useSeasonEndingStore.getState().phase),
     hasDetailsOpen: () => useUIStore.getState().detailsOpen,
   };
 };
 
-const labelFace = (look: HudLook, plate: MapPlate, view: LabelView, selected: boolean): UiBox => {
-  const face = FACES[view](look, plate, selected);
+const labelFace = (look: HudLook, plate: MapPlate, view: LabelView, selected: boolean, attackable = false): UiBox => {
+  const face = FACES[view](look, plate, selected, attackable);
   const isOpen = view === "open";
   const reading = tokenReading(plate);
   return {
     ...face,
     element: {
       tag: "div",
-      label: isOpen ? undefined : tokenWords(reading),
+      label: isOpen ? undefined : tokenWords(plate, reading),
       attributes: {
         "data-label-face": isOpen || view === "model" ? view : "token",
         ...(reading.strength && { "data-strength": formatExact(reading.strength.count) }),
@@ -143,26 +144,48 @@ const tokenCorners = (look: HudLook, reading: TokenReading, tint: UiColor): read
   ];
 };
 
-const countTag = (look: HudLook, reading: TokenReading, count: number, side: UiColor, selected: boolean): UiBox => {
+const countTag = (
+  look: HudLook,
+  reading: TokenReading,
+  count: number,
+  side: UiColor,
+  selected: boolean,
+  attackable: boolean,
+  owner?: string,
+): UiBox => {
   const { stamina, combat, crest } = reading;
+  const badge = crest !== null && kitOf(look).mapLabel.crest(iconUrl(aspectMeaning(crest)), look.aspect[crest]);
+  const name =
+    owner &&
+    row([badge, text(textLines(owner, look.type.labelStrong, 60, 1)[0]!, look.type.labelStrong, side)], {
+      gap: 4,
+      align: "center",
+      justify: "center",
+    });
   return kitOf(look).mapLabel.count(
     [
-      crest !== null && kitOf(look).mapLabel.crest(iconUrl(aspectMeaning(crest)), look.aspect[crest]),
-      combat &&
-        row([image(iconUrl(combat.icon), TAG_SIGN)], {
-          element: { tag: "span", attributes: { "data-combat-mark": combat.label } },
-        }),
+      owner ? image(iconUrl(reading.icon), TAG_SIGN) : badge,
+      attackable
+        ? kitOf(look).mapLabel.crest(iconUrl("attack"), side)
+        : combat &&
+          row([image(iconUrl(combat.icon), TAG_SIGN)], {
+            element: { tag: "span", attributes: { "data-combat-mark": combat.label } },
+          }),
       countOf(look, count, "labelStrong"),
     ],
-    { tint: selected ? "bright" : side, under: stamina && staminaLine(look, stamina, look.tone.good) },
+    {
+      tint: selected ? "bright" : side,
+      above: name || null,
+      under: stamina && staminaLine(look, stamina, look.tone.good),
+    },
   );
 };
 
-const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
+const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean, attackable = false, owner?: string): UiBox => {
   const { mapLabel } = kitOf(look);
   const reading = tokenReading(plate);
   if (standsAtFeet(plate) && reading.strength)
-    return countTag(look, reading, reading.strength.count, plateTint(plate), selected);
+    return countTag(look, reading, reading.strength.count, plateTint(plate), selected, attackable, owner);
   const { icon, strength, stamina, undefended } = reading;
   const tint = plateTint(plate);
   const side = plateSide(plate);
@@ -292,8 +315,9 @@ const troopsNode = (look: HudLook, troops: PlateTroops, tint: UiColor): UiBox =>
   );
 };
 
-const FACES: Record<LabelView, (look: HudLook, plate: MapPlate, selected: boolean) => UiBox> = {
+const FACES: Record<LabelView, (look: HudLook, plate: MapPlate, selected: boolean, attackable: boolean) => UiBox> = {
   model: () => stack([], { width: 1, height: 1 }),
+  named: (look, plate, selected, attackable) => tokenFace(look, plate, selected, attackable, plate.owner),
   token: tokenFace,
   number: numberFace,
   dot: dotFace,

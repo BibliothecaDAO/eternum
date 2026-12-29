@@ -51,7 +51,7 @@ export const sendSiteUse = async ({
   site: { kind: MapSiteKind; tile: SiteTile };
 }): Promise<void> => {
   try {
-    await sendOnce("army", explorerId, { order: "use" }, async () => {
+    await sendOnce("army", explorerId, { order: "empower" }, async () => {
       playUnitCommandSound("move");
       const sent = await systemCalls.interact_site({
         signer,

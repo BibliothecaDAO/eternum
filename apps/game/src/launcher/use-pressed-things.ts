@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { playLauncherSound } from "@/audio/launcher-sounds";
 import { type Place, placeScreen } from "@/three/launcher/place";
@@ -10,41 +10,60 @@ type ThingWays = Readonly<Partial<Record<ThingName, () => void>>>;
 
 const FINGER_SLIPS = 10;
 
-const isOnLand = ({ target }: Event): boolean =>
-  target instanceof Element && target.closest("a, button, input, textarea, select, [role]") === null;
+export const isOnLand = ({ target }: Event): boolean =>
+  target instanceof Element && target.closest("a, button, input, textarea, select, section, [role]") === null;
 
-export const usePressedThings = (place: Place | null, ways: ThingWays | null): ThingName | null => {
-  const [pointed, tellPointed] = useState<ThingName | null>(null);
+export const usePressedThings = (
+  place: Place | null,
+  ways: ThingWays | null,
+  onLight?: (thing?: ThingName) => void,
+  onGround?: () => void,
+): void => {
   const isCovered = useIsWindowOpen();
   const leads = useRef(ways);
+  const ground = useRef(onGround);
   useLayoutEffect(() => {
     leads.current = ways;
-  }, [ways]);
-  const canPress = ways !== null && !isCovered;
+    ground.current = onGround;
+  }, [ways, onGround]);
+  const canPress = ways !== null && Object.keys(ways).length > 0 && !isCovered;
   useEffect(() => {
     const things = place?.things;
     if (!place || !things || !canPress) return;
-    let pressed: { thing: ThingName; x: number; y: number } | null = null;
+    let pressed: { thing: ThingName | null; x: number; y: number } | null = null;
     const thingUnder = (event: PointerEvent): ThingName | null => {
       if (!isOnLand(event)) return null;
       const screen = placeScreen();
       const thing = things.at(event.clientX, event.clientY, place.stand(screen), screen);
       return thing && leads.current?.[thing] ? thing : null;
     };
+    const signUnder = ({ target }: PointerEvent) => {
+      if (!onLight || !(target instanceof Element)) return null;
+      const name = target.closest("[data-island]")?.getAttribute("data-island");
+      return name && leads.current && Object.hasOwn(leads.current, name) ? (name as ThingName) : null;
+    };
     const show = (thing: ThingName | null, isPointed = false) => {
       if (isPointed) things.point(thing);
       else things.light(thing);
-      tellPointed(isPointed ? thing : null);
+      onLight?.(thing ?? undefined);
       document.documentElement.style.cursor = thing ? "pointer" : "";
+    };
+    const clear = () => {
+      pressed = null;
+      show(null);
     };
     const heard = {
       pointermove: (event: PointerEvent) => {
-        if (event.pointerType === "mouse") show(thingUnder(event), true);
+        if (event.pointerType !== "mouse") return;
+        const sign = signUnder(event);
+        if (sign) show(sign);
+        else show(thingUnder(event), true);
       },
       pointerdown: (event: PointerEvent) => {
-        const thing = event.isPrimary && event.button === 0 ? thingUnder(event) : null;
-        pressed = thing && { thing, x: event.clientX, y: event.clientY };
-        show(thing);
+        if (!event.isPrimary || event.button !== 0) return clear();
+        const thing = thingUnder(event);
+        pressed = thing || (ground.current && isOnLand(event)) ? { thing, x: event.clientX, y: event.clientY } : null;
+        show(thing ?? signUnder(event));
       },
       pointerup: (event: PointerEvent) => {
         const from = pressed;
@@ -52,12 +71,17 @@ export const usePressedThings = (place: Place | null, ways: ThingWays | null): T
         if (event.pointerType !== "mouse") show(null);
         if (!from || thingUnder(event) !== from.thing) return;
         if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > FINGER_SLIPS) return;
+        if (from.thing === null) {
+          if (isOnLand(event) && !placeScreen().phone) ground.current?.();
+          return;
+        }
         playLauncherSound("ui.click");
         leads.current?.[from.thing]?.();
       },
-      pointercancel: () => {
-        pressed = null;
-        show(null);
+      pointercancel: clear,
+      blur: clear,
+      pointerout: (event: PointerEvent) => {
+        if (!event.relatedTarget) clear();
       },
     };
     const leaving = new AbortController();
@@ -67,6 +91,5 @@ export const usePressedThings = (place: Place | null, ways: ThingWays | null): T
       leaving.abort();
       show(null);
     };
-  }, [place, canPress]);
-  return pointed;
+  }, [place, canPress, onLight]);
 };

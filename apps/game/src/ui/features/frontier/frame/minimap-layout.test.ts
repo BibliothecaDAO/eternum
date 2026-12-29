@@ -36,10 +36,13 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
   expect(layout.signs).toHaveLength(15);
   expect(layout.signs.map((sign) => sign.tile)).not.toContain(tiles[15]);
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
-  expect(card.children).toHaveLength(layout.terrain.length + 15);
-  for (const badge of nonEmpty(card.children.slice(layout.terrain.length))) {
+  const [frame, ...tilesAfterFrame] = card.children;
+  expect(frame?.kind === "box" && frame.paint?.hexagon).toBe(true);
+  expect(tilesAfterFrame).toHaveLength(layout.terrain.length + 15);
+  for (const badge of nonEmpty(tilesAfterFrame.slice(layout.terrain.length))) {
     const mark = badge.kind === "box" && badge.children[0];
     const icon = mark && mark.kind === "box" && mark.children.find((child) => child.kind === "image");
+    expect(icon && icon.url).toMatch(/^data:image\/svg\+xml,/);
     expect(icon && icon.width * scale).toBeGreaterThanOrEqual(14);
   }
   const distances = layout.signs.flatMap(({ at }, index) =>
@@ -47,6 +50,33 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
   );
   expect(Math.min(...nonEmpty(distances))).toBeGreaterThanOrEqual(21);
 });
+
+it.each([10, 17, 34])(
+  "keeps all six ground corners inside the drawn gold frame during a pan at distance %i",
+  (distance) => {
+    publishCameraView({ x: 0.4, z: -0.6 }, distance);
+    const layout = minimapLayout({ deep: null, rules, tiles: [], layer: 3, scale: 1, markerOf });
+    const card = minimapCard(hudLook("frontier", false), {
+      layout,
+      press: vi.fn(),
+      drag: () => vi.fn(),
+      wheel: vi.fn(),
+    });
+    const [frame, ...cells] = card.children;
+    if (frame?.kind !== "box") throw new Error("Missing frame");
+    const inside = frame.width! / 2 - frame.paint!.borderWidth!;
+    const edges = nonEmpty(cells).flatMap((cell, index) => {
+      const hex = cell.kind === "box" && cell.children[0];
+      if (!hex || hex.kind !== "box") throw new Error("Missing hex");
+      const { x, y } = layout.terrain[index]!.at;
+      return Array.from({ length: 6 }, (_, i) => {
+        const angle = (i * Math.PI) / 3;
+        return x * Math.cos(angle) + y * Math.sin(angle) + hex.width! / 2;
+      });
+    });
+    expect(Math.max(...edges)).toBeLessThan(inside);
+  },
+);
 
 it("tracks a camera move and sends a shifted press to its own tile", () => {
   const tiles = [tile(0, 0), tile(1, 0), tile(2, 0), tile(1, 1), tile(1, -1), tile(2, -1), tile(3, 0), tile(0, 1)];
@@ -117,14 +147,14 @@ it("draws lighter explored ground among dark hexes in the Deep even without a si
   const layout = minimapLayout({ deep, rules, tiles: [ground], layer: 3, scale: 1, markerOf: () => null });
   expect(layout.terrain.some(({ tile }) => tile === ground)).toBe(true);
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
-  const fills = card.children.map((node) => {
+  const fills = card.children.slice(1).map((node) => {
     const hex = node.kind === "box" && node.children[0];
     if (!hex || hex.kind !== "box" || !hex.paint?.hexagon || !hex.paint.fill) throw new Error("Missing ground");
     return hex.paint.fill;
   });
   const known = layout.terrain.findIndex((cell) => cell.tile === ground);
   const unexplored = layout.terrain.findIndex((cell) => !cell.tile);
-  expect(fills).toHaveLength(37);
+  expect(fills).toHaveLength(43);
   for (const channel of [0, 1, 2] as const) expect(fills[known]![channel]).toBeGreaterThan(fills[unexplored]![channel]);
 });
 
@@ -144,7 +174,7 @@ it("keeps the first unknown tile after the last ring black on the Surface", () =
   });
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
   const middle = layout.terrain.findIndex(({ at }) => Math.abs(at.x) < 0.01 && Math.abs(at.y) < 0.01);
-  const box = card.children[middle]!;
+  const box = card.children[middle + 1]!;
   const hex = box.kind === "box" && box.children[0];
   if (!hex || hex.kind !== "box" || !hex.paint?.fill) throw new Error("Missing ground");
   const [r, g, b] = hex.paint.fill;

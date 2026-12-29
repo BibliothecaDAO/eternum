@@ -12,6 +12,12 @@ import {
 import type { NodeFrame } from "three/webgpu";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { nonEmpty } from "@/testing/non-empty";
+import { isTerrainWaterBiome } from "@/three/terrain/terrain-water";
+import { worldHexToWorld } from "@/three/world-origin";
+
+import { groundRequest, islePickerFor } from "./grounds";
+import { HOME_ISLES, type HomeIsles, outOfIsle, RACE_ISLES, outOfLongIsle } from "./home-isles";
 import { standThings } from "./things";
 
 const soundPoint = vi.fn();
@@ -44,6 +50,25 @@ it("answers a point with the nearest place under it, and open sea with none", ()
   expect(at(500, 500)).toBe("shop");
   expect(at(820, 500)).toBe("season");
   expect(at(100, 100)).toBeNull();
+  things.dispose();
+});
+
+it.each(["desktop", "phone"] as const)("picks every shore of the %s Home islands and leaves the sea clear", (size) => {
+  const ground = `home-${size}` as const;
+  const isles = HOME_ISLES[size];
+  const names = Object.keys(isles) as (keyof HomeIsles)[];
+  const objects = new Map(names.map((name) => [name, [new Group()]] as const));
+  const things = standThings(new Scene(), objects, soundPoint, islePickerFor(ground));
+  const picked = new Set();
+  for (const { col, row, biome } of nonEmpty(groundRequest(ground).cells)) {
+    const { x, z } = worldHexToWorld(col, row);
+    if (outOfLongIsle(x, z, RACE_ISLES[size]) < 1) continue;
+    const nearest = names.toSorted((a, b) => outOfIsle(x, z, isles[a]) - outOfIsle(x, z, isles[b]))[0];
+    const hit = things.at(500, 500, { ...POSE, tilt: 55, target: [x, 0, z] }, SCREEN);
+    expect(hit).toBe(isTerrainWaterBiome(biome) ? null : nearest);
+    if (hit) picked.add(hit);
+  }
+  expect(picked).toEqual(new Set(names));
   things.dispose();
 });
 
@@ -116,10 +141,25 @@ it("answers a press on any soldier with the army, between two of them with the c
 
 it("tells where a thing's top stands on the screen, and nowhere for one that is not there", () => {
   const things = standTwo();
-  const [x, y] = things.topOf("castle", POSE, SCREEN)!;
+  const [x, y] = things.signAt("castle", POSE, SCREEN)!;
   expect(x).toBeCloseTo(500);
   expect(y).toBeCloseTo(500 - 500 / (21 * Math.tan((25 * Math.PI) / 180)));
-  expect(things.topOf("season", POSE, SCREEN)).toBeNull();
+  expect(things.signAt("season", POSE, SCREEN)).toBeNull();
+  things.dispose();
+});
+
+it.each(["desktop", "phone"] as const)("anchors each %s waterfront sign at its near shore", (size) => {
+  const isles = HOME_ISLES[size];
+  const names = Object.keys(isles) as (keyof HomeIsles)[];
+  const things = standThings(new Scene(), new Map(names.map((name) => [name, [boxAt(0, 0)]] as const)), soundPoint);
+  for (const name of nonEmpty(names)) {
+    if (name === "castle" && size === "desktop") continue;
+    const [x, z, radius] = isles[name];
+    const pose = { ...POSE, tilt: 55, target: [x, 0, z + radius] } as const;
+    const [left, top] = things.signAt(name, pose, { ...SCREEN, phone: size === "phone" })!;
+    expect(left).toBeCloseTo(SCREEN.width / 2);
+    expect(top).toBeCloseTo(SCREEN.height / 2);
+  }
   things.dispose();
 });
 

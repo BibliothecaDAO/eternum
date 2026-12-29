@@ -12,7 +12,7 @@ import { STARKNET_WALLETS, WALLET_TO_GET } from "@/ui/modules/identity/starknet-
 import { walletProofForAccount } from "@/ui/modules/identity/wallet-proof";
 
 import { failureText } from "./failure-text";
-import { smallWindow } from "./small-window";
+import { windowBanner, smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
 const WALLET_ICON = 34;
@@ -40,6 +40,7 @@ const WalletChoices = ({ onProof, onClose }: StarknetWalletWindowProps) => {
   const opening = wallet.pending !== null && !wallet.signing;
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("dawn-gate", "backpack", words.profile.walletTab),
       title: words.wallet.chooseWallet,
       close: onClose,
       body: () => [
@@ -50,6 +51,7 @@ const WalletChoices = ({ onProof, onClose }: StarknetWalletWindowProps) => {
               lead: [icon(iconUrl(choice.icon), WALLET_ICON)],
               title: choice.name,
               detail: choice.note || undefined,
+              wraps: true,
               end: [wallet.pending === choice.id && text(words.wallet.opening, TYPE.label, TONE.muted)],
               press: () => void wallet.open(connector),
               disabled: wallet.signing,
@@ -72,5 +74,6 @@ const walletToGet = (): UiBox =>
     lead: [icon(iconUrl(WALLET_TO_GET.icon), WALLET_ICON)],
     title: words.wallet.getWallet(WALLET_TO_GET.name),
     detail: words.wallet.brambleLine,
+    wraps: true,
     press: () => window.open(WALLET_TO_GET.site, "_blank", "noopener,noreferrer"),
   });

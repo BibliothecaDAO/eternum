@@ -99,8 +99,43 @@ export const SHELL_COLORS: Palette = {
   shade: "#000000",
 };
 
+export const FIRST_LIGHT = {
+  "boot-dusk": "#150827",
+  "boot-haze": "#532985",
+  "boot-violet": "#452476",
+  "boot-plum": "#321455",
+  "boot-night": "#10091c",
+  "boot-bronze-shadow": "#321126",
+  "boot-deep-shadow": "#090210ad",
+  "boot-aura": "#fdae4622",
+  "boot-pale": "#fff1ad",
+  "boot-copper": "#cb7627",
+  "boot-warm": "#ffe4a3",
+  "boot-light": "#fff5cd",
+  "boot-amber": "#e49333",
+  "boot-honey": "#ffcc6c",
+  "boot-bronze": "#8d461e",
+  "boot-gold": "#ffcd70",
+  "boot-white": "#fff",
+  "boot-sheen": "#fff1c14d",
+  "boot-glint": "#fffde6",
+  "boot-flash": "#fff4c89e",
+  "boot-glow": "#ffae46aa",
+  "boot-spark": "#fffead",
+  "boot-fire": "#ff9300",
+  "boot-count": "#ffdf98",
+  "boot-shadow": "#160622",
+  "boot-shade": "#0e0613",
+  "boot-dawn": "#ffe8b3",
+  "boot-noon": "#ebae52",
+  "boot-day": "#fff5c9",
+  "boot-track": "#eabd78",
+  "boot-tick": "#fff1c6",
+  "boot-star": "#ffffdf",
+  "boot-diamond": "#ffdc95",
+} as const;
+
 export const MIST_COLORS = {
-  sky: ["#2c1754", "#45277a 38%", "#2f1a5a 66%", "#170b30"],
   cloud: {
     deep: [0.092, 0.046, 0.205],
     body: [0.19, 0.095, 0.4],
@@ -420,6 +455,7 @@ export const GUTTERS = {
 export const HUD_MAP_LEAST_SHARE = 25;
 
 export const DESKTOP_MIN_PX = 1024;
+export const DESKTOP_WINDOW_EDGE = 16;
 
 const TABLET_MIN_PX = 768;
 
@@ -889,6 +925,13 @@ export const RELIC_HEX = {
 } as const satisfies Record<ArmyRelicKind, string>;
 
 export const BANE_HEX = "#ff2e5c";
+
+export const STOCK_HEX = {
+  essence: "#93e5ff",
+  labor: "#ffa779",
+  wheat: "#ffd35f",
+  fragments: "#dcabff",
+} as const;
 
 export const MIST_HEX = {
   deep: "#222232",

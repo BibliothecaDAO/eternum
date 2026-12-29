@@ -10,7 +10,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
-import { words, type RankedWords } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { buildRefusal, type StockOf } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
@@ -28,7 +28,7 @@ import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
-import type { BuildTile } from "./build-screen";
+import type { BuildTile, PlotLines } from "./build-screen";
 import { facesASide, formatBps } from "./place-gain";
 import { placeTastes } from "./place-lines";
 import { placeStrength, readPlotEffect } from "./plot-effect";
@@ -157,7 +157,9 @@ export const BuildSheet = ({
   };
   return (
     <BuildView
-      tiles={options.map((candidate) => buildTile(candidate, stockOf, addsOf(candidate)))}
+      tiles={options.map((candidate) =>
+        buildTile(candidate, stockOf, addsOf(candidate), candidate === option ? effect : undefined),
+      )}
       chosen={option && String(option.category)}
       plots={plotsHeld(facts.store, realm)}
       onChoose={(key) => {
@@ -179,14 +181,13 @@ export const BuildSheet = ({
 const optionPrices = (option: BuildOption): Price[] =>
   option.cost.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount }));
 
-const buildTile = (option: BuildOption, stockOf: StockOf, adds: string | undefined): BuildTile => ({
+const buildTile = (option: BuildOption, stockOf: StockOf, adds: string | undefined, here?: PlotLines): BuildTile => ({
   key: String(option.category),
   group: option.group,
   opensAt: option.opensAt,
   icon: buildingIcon(option.category),
   name: buildingName(option.category),
-  does: buildingDoes(option),
-  makes: makesOf(option),
+  ...buildingOutput(option.effect, here),
   adds,
   standing: standingOf(option, stockOf),
 });
@@ -212,25 +213,21 @@ const standingOf = (option: BuildOption, stockOf: StockOf): BuildTile["standing"
   };
 };
 
-const buildRate = (effect: Extract<BuildOption["effect"], { kind: "produces" }>): string =>
-  formatRate(effect.perHour === undefined ? undefined : effect.perHour / 3_600);
-
-const buildingDoes = ({ effect }: BuildOption): RankedWords => {
-  if (effect.kind === "raises") return [effect.line];
-  if (effect.kind === "stores") return [effect.adds === undefined ? sharedWords.unknown : words.storeAdds(effect.adds)];
-  return effect.kind === "produces"
-    ? [words.makes(FRONTIER_STORES[madeStore(effect.resource)].word, buildRate(effect))]
-    : [words.makesNothingYet];
+const buildingOutput = (effect: BuildOption["effect"], here?: PlotLines): Pick<BuildTile, "does" | "makes"> => {
+  if (effect.kind === "raises") return { does: [effect.line] };
+  if (effect.kind === "stores")
+    return { does: [effect.adds === undefined ? sharedWords.unknown : words.storeAdds(effect.adds)] };
+  if (effect.kind !== "produces") return { does: [words.makesNothingYet] };
+  const { word, icon } = FRONTIER_STORES[madeStore(effect.resource)];
+  const rate =
+    here?.figures.find(({ resource }) => resource === effect.resource)?.said ??
+    formatRate(effect.perHour === undefined ? undefined : effect.perHour / 3_600);
+  return { does: [words.makes(word, rate)], makes: { icon, rate } };
 };
 
 /** Why a price is above its first: the copies standing raise it. None when no copy stands yet. */
 const riseLine = (option: BuildOption): string | undefined =>
   option.rise.times > 1 ? words.priceRaised(formatAmount(option.rise.standing)) : undefined;
-
-const makesOf = ({ effect }: BuildOption): BuildTile["makes"] =>
-  effect.kind === "produces"
-    ? { icon: FRONTIER_STORES[madeStore(effect.resource)].icon, rate: buildRate(effect) }
-    : undefined;
 
 /**
  * A building sent and not yet known keeps standing on its plot as the scene's ghost, which is where the player looks

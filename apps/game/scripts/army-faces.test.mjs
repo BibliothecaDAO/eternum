@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 
 import { nonEmpty } from "../src/testing/non-empty";
 import { ARMY_FACES, armyFaceMeaning, armyFaceName } from "../src/ui/design-system/army-face";
-import { iconUrl } from "../src/ui/design-system/icon-meaning";
-import { TROOP_SKINS } from "@bibliothecadao/types";
+import { hudPortraitUrl, iconUrl } from "../src/ui/design-system/icon-meaning";
+import { TROOP_SKINS, TROOP_TYPES } from "@bibliothecadao/types";
 import { ARMY_FACE_LIGHT, armyFaceRecipe } from "../src/ui/features/debug/kit-lab/army-face-recipe";
 import { armyFaceDrawnFrom, pictureSha256 } from "./army-face-hash.mjs";
 
@@ -35,4 +35,11 @@ it("ships each face as it was drawn: the model, the paint, the colour, the emble
     expect(pictureSha256(file), file).toBe(imageSha256);
     expect(statSync(file).size, file).toBeLessThan(PICTURE_BUDGET_BYTES);
   }
+});
+
+it("ships the registered portraits for every troop and the golem", () => {
+  const portraits = JSON.parse(readFileSync(resolve(game, "asset-sources/hud-portraits.json"), "utf8"));
+  const files = [...TROOP_TYPES, "golem"].map((troop) => resolve(game, `public${hudPortraitUrl(troop)}`));
+  expect(files.map((file) => basename(file)).sort()).toEqual(Object.keys(portraits).sort());
+  for (const file of nonEmpty(files)) expect(pictureSha256(file), file).toBe(portraits[basename(file)].imageSha256);
 });

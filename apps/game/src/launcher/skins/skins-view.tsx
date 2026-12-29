@@ -4,6 +4,7 @@ import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import type { SoldierSkins } from "@/three/launcher/skins";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
 
+import { HOME_PATH } from "../places-route";
 import { useBuiltPlace, useHasLanded } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
@@ -29,7 +30,7 @@ export const SkinsView = () => {
   useEffect(() => {
     place?.look(section, wantsLessMotion() || !hasLanded);
   }, [place, section, hasLanded]);
-  useTurnedCastle(place, view.state === "ready" ? view.open : null);
+  useTurnedCastle(place, view.state === "ready" ? view.open : null, () => ways.follow(HOME_PATH));
   usePlaceView((screen) =>
     skinsScreen(
       { view, purse, ways, hasLanded },

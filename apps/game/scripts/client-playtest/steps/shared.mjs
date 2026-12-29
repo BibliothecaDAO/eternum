@@ -288,7 +288,10 @@ export function battleTargetSteps(
           BigInt(army.troops.count) === BigInt(attacker) * 1_000_000_000n &&
           BigInt(guard.troops.count) === BigInt(defender) * 1_000_000_000n &&
           played.forecast?.length === 2 &&
-          played.forecast[0].startsWith("Army ") &&
+          (kind === "Battle"
+            ? played.forecast[0].startsWith(sharedWords.frontierTroopNames[army.troops.category].other + " ") &&
+              played.forecast[1].startsWith(sharedWords.frontierTroopNames[guard.troops.category].other + " ")
+            : played.forecast[0].startsWith("Army ")) &&
           new RegExp(`→ ${attacker},(?!\\d)`).test(played.forecast[0]) &&
           new RegExp(`→ ${defender},(?!\\d)`).test(played.forecast[1])
           ? { watch: "fought" }
@@ -792,13 +795,16 @@ export const deployOnTheKeptPlaceStep = {
 const awayFromView = (selector) => `JSON.stringify((() => {
   const element = document.querySelector(${JSON.stringify(selector)});
   if (!element) return null;
-  const { top, bottom } = element.getBoundingClientRect();
+  const card = element.getBoundingClientRect();
+  const gap = (overflow, start, end) => {
+    if (!["clip", "hidden", "auto", "scroll"].includes(overflow)) return 0;
+    return end > 1 ? Math.ceil(end) : start < -1 ? Math.floor(start) : 0;
+  };
   for (let holder = element.parentElement; holder; holder = holder.parentElement) {
-    if (!["clip", "hidden", "auto", "scroll"].includes(getComputedStyle(holder).overflowY)) continue;
     const room = holder.getBoundingClientRect();
-    const below = Math.ceil(bottom - room.bottom);
-    const above = Math.floor(top - room.top);
-    const distance = below > 1 ? below : above < -1 ? above : 0;
+    const style = getComputedStyle(holder);
+    const distance = gap(style.overflowY, card.top - room.top, card.bottom - room.bottom) ||
+      gap(style.overflowX, card.left - room.left, card.right - room.right);
     if (distance === 0) continue;
     const middle = [room.left + room.width / 2 - innerWidth / 2, room.top + room.height / 2 - innerHeight / 2];
     return { distance, from: middle.map(Math.round) };
@@ -858,6 +864,12 @@ export async function openDailyQuestIfChip(browser) {
 }
 
 const QUEST_OBJECTIVE = `JSON.stringify(document.querySelector("[data-daily-quest] [data-quest-objective]")?.textContent ?? null)`;
+
+export function closeDailyQuest(browser) {
+  if (!browser.read('Boolean(document.querySelector("[data-daily-quest]"))')) return;
+  if (onADesktop()) browser.press("Escape");
+  else browser.run(["click", `[data-daily-quest] button[aria-label="${HUD_WORDS.close}"]`]);
+}
 
 export async function readTheQuestObjective(browser) {
   await openDailyQuestIfChip(browser);
@@ -1466,12 +1478,14 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
   return { army: armyName, armyId, armyAt, offered, offMap, taps };
 }
 
-const OPEN_CARD_CLOSE = `document.querySelector('[data-kit-sheet] button[aria-label="${HUD_WORDS.close}"]')`;
+const CARD_OPEN = 'Boolean(document.querySelector("[data-kit-sheet]"))';
 
-async function closeTheCardItOpened(browser) {
-  if (!browser.read(`(() => { const close = ${OPEN_CARD_CLOSE}; close?.click(); return Boolean(close); })()`)) return;
+export async function closeTheCardItOpened(browser) {
+  if (!browser.read(CARD_OPEN)) return;
+  if (onADesktop()) browser.press("Escape");
+  else browser.run(["click", `[data-kit-sheet] button[aria-label="${HUD_WORDS.close}"]`]);
   await readUntil(
-    () => browser.read(`Boolean(${OPEN_CARD_CLOSE})`),
+    () => browser.read(CARD_OPEN),
     (open) => !open,
     SHEET_WAIT_MS,
   );
@@ -1698,7 +1712,7 @@ export const LAB_SPIRE_STEPS = [
 export const HUD_SHEETS = [
   ["research", (browser) => browser.tapPlace(HUD_WORDS.research)],
   ["season", (browser) => browser.tapPlace(HUD_WORDS.season)],
-  ["menu", (browser) => browser.tapPlace(HUD_WORDS.menu)],
+  ["menu", (browser) => browser.tapPlace(onADesktop() ? HUD_WORDS.feed : HUD_WORDS.menu)],
   ["today", (browser) => browser.click(HUD_WORDS.today)],
   [
     "quest",
@@ -2052,6 +2066,13 @@ export const realmLoadSteps = (labScenario = null) => [
   { name: "reload-on-realm", play: reloadOn("Realm", "hex", labScenario), watchMs: 0, verify: inScene("hex") },
 ];
 
+export async function returnToCastle(browser) {
+  browser.press("Escape");
+  await goTo("Map", "map")({ browser });
+  await goTo("Realm", "hex")({ browser });
+  await holdStill();
+}
+
 export async function holdStill() {
   await watchFor(STILL_MS);
   return {};
@@ -2296,14 +2317,9 @@ export const ARMY_BAR = release.definition.rules.troop_stamina_config.stamina_kn
 export const readArmyStep = (number, { slots, stamina }) => ({
   name: `read-army-${number}`,
   play: async ({ browser }) => {
-    const close = browser.read(ARMY_SHEET_NAME) && browser.read(sheetButton(`^${HUD_WORDS.close}$`, ARMY_SHEET));
+    const close = browser.read(ARMY_SHEET_NAME);
     if (close) {
-      browser.tap(close.offset);
-      await readUntil(
-        () => browser.read(ARMY_SHEET_NAME),
-        (sheet) => sheet === null,
-        SHEET_WAIT_MS,
-      );
+      await closeTheCardItOpened(browser);
       await letThePickedArmyGo(browser);
     }
     const name = await readUntil(() => browser.read(dockArmyName(number)), Boolean, SHEET_WAIT_MS);

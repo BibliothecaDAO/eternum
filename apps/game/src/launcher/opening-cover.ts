@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect } from "react";
+import { useLayoutEffect } from "react";
 
+import { PLACE_TITLES } from "./place-titles";
 import { type PlaceName, useStandingPlace } from "./standing";
 import { usePercentReached } from "./use-percent-reached";
 
@@ -28,16 +29,24 @@ export const useCover = (cover: string | null): void =>
     };
   }, [cover]);
 
-const writeShare = (share: number): void => {
-  const { style } = document.documentElement;
-  style.setProperty(SHARE_VARIABLE, String(Math.max(share, Number(style.getPropertyValue(SHARE_VARIABLE)))));
+const useProgress = (name: PlaceName, cover: string | null): void => {
+  const percent = usePercentReached(name);
+  useLayoutEffect(() => {
+    if (cover !== OPENING) return;
+    const { style } = document.documentElement;
+    const share = percent / 100;
+    const shown = useStandingPlace.getState().opened
+      ? share
+      : Math.max(share, Number(style.getPropertyValue(SHARE_VARIABLE)));
+    style.setProperty(SHARE_VARIABLE, String(shown));
+    document.querySelector("#boot-shell [role=meter]")?.setAttribute("aria-label", PLACE_TITLES[name]);
+  }, [name, percent, cover]);
+  useCover(cover);
 };
 
-export const useOpeningCover = (name: PlaceName): void => {
-  const cover = useStandingPlace(({ trouble, opened }) => (opened ? null : (trouble ?? OPENING)));
-  const percent = usePercentReached(name);
-  useCover(cover);
-  useEffect(() => {
-    writeShare(percent / 100);
-  }, [percent]);
+export const useOpeningCover = (name: PlaceName, entering = false): void => {
+  const cover = useStandingPlace(({ trouble, opened }) => (opened && !entering ? null : (trouble ?? OPENING)));
+  useProgress(name, cover);
 };
+
+export const useTravelCover = (name: PlaceName, show: boolean): void => useProgress(name, show ? OPENING : null);

@@ -1,6 +1,34 @@
 import type { UiNode } from "@/three/ui/ui-node";
 
+import { DESKTOP_WINDOW_EDGE as EDGE } from "@/tokens";
 import type { HudLook } from "@/three/ui/hud-look";
+
+const BAR = 68;
+export const DESKTOP_RAIL = {
+  edge: EDGE,
+  bar: BAR,
+  top: EDGE * 2 + BAR,
+  wide: 440,
+  tools: 64,
+} as const;
+
+export interface MatchPage {
+  width: number;
+  height: number;
+  headInset: number;
+  footInset: number;
+}
+
+export const matchWindow = (page: MatchPage, phone: boolean) => {
+  const { top, edge, wide, tools } = DESKTOP_RAIL;
+  const headInset = phone ? page.headInset : page.headInset + top - edge;
+  const footInset = phone ? page.footInset : page.footInset + tools;
+  return {
+    page: { ...page, phone, headInset, footInset },
+    width: phone ? page.width : Math.min(page.width, wide),
+    height: page.height - headInset - footInset - edge * 2,
+  };
+};
 
 export type FramePlaceName =
   | "visit"

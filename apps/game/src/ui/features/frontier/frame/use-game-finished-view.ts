@@ -17,7 +17,7 @@ export const useGameFinishedView = (): FinishedView | null => {
   const seeResults = useOpenResults();
   useEffect(() => {
     if (!finished || !open) return;
-    return framePlaces.stand("underBar", { build: ({ look }) => finishedCard(look, { seeResults, close }) });
+    return framePlaces.stand("underBar", { build: (space) => finishedCard(space, { seeResults, close }) });
   }, [finished, open, seeResults, close]);
   return finished ? { open, press: () => toggle(GAME_FINISHED_POPOVER_ID) } : null;
 };

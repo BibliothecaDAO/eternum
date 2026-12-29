@@ -14,7 +14,8 @@ import { formatBps } from "../build/place-gain";
 import { type PlaceTastes, tastesRow } from "../build/place-lines";
 import { deleteAsk } from "../delete-ask";
 import { troopTraits } from "../deploy/troop-figures";
-import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
+import { type BaneCut, cutLine } from "../frame/bane-cut";
+import { madeRate } from "../production/made-rate";
 import { isPrice, researchPrices } from "../research/research-reason";
 import { firstMissing, type Need, needLine, type TreeNode } from "../research/research-tree";
 import { combatMarkOf } from "../sites/combat-mark";
@@ -78,8 +79,6 @@ export interface BuildingScreen {
   onClose: () => void;
 }
 
-const PORTRAIT = 52;
-const MADE_ICON = 20;
 const GAP = 12;
 
 const upgradeOffered = ({ orders, node }: Pick<BuildingScreen, "orders" | "node">): TreeNode | undefined =>
@@ -90,15 +89,27 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
   const next = upgradeOffered(view);
   const foot = orders && buildingFoot(next, orders, look, width);
   return kitOf(look).frame({
-    title: { spoken: name },
-    cue: [buildingHead(view, width, look)],
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
+    title: name,
+    banner: {
+      eyebrow: words.buildingFigures.standing(view.standing),
+      artUrl: iconUrl(view.icon, 128),
+      painting: "rising-roofs",
+    },
+    closing: { label: words.close, close: view.onClose },
     width,
     maxHeight: height,
     attributes: { "data-building-card": "" },
     body: [
       column(
         [
+          makes &&
+            row(
+              [
+                text(words.buildingPanel.produces, look.type.body, look.tone.muted),
+                madeRate(makes, bane, look.type.strong, look),
+              ],
+              { justify: "between", align: "center" },
+            ),
           makes && bane && cutLine(look, bane),
           nearby !== undefined && text(words.places.nearby(nearby), look.type.label, look.tone.good, { shrink: true }),
           ...kitOf(look).ruled([
@@ -114,33 +125,6 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
     note: foot?.inline && !place ? row([foot.inline]) : foot?.note,
     actions: foot?.actions,
   });
-};
-
-const buildingHead = ({ name, icon, standing, makes, bane }: BuildingScreen, width: number, look: HudLook): UiBox => {
-  const { type, tone } = look;
-  return row(
-    [
-      image(iconUrl(icon), PORTRAIT),
-      column(
-        [
-          text(name, look.windowTitle(width), tone.ink, { element: { tag: "h2" }, lines: 1, shrink: true }),
-          row(
-            [
-              makes && image(iconUrl(makes.icon), MADE_ICON),
-              makes &&
-                (bane
-                  ? cutFigure(look, makes.rate, type.strong, bane)
-                  : text(makes.rate, type.strong, tone.good, { lines: 1 })),
-              text(words.buildingFigures.standing(standing), type.labelStrong, tone.gold, { lines: 1 }),
-            ],
-            { gap: 6, align: "center" },
-          ),
-        ],
-        { grow: 1, gap: 2, align: "start" },
-      ),
-    ],
-    { gap: GAP, grow: 1, align: "center" },
-  );
 };
 
 interface Foot {
@@ -288,7 +272,7 @@ const placeCard = (
             element: { tag: "span", attributes: { "data-place-strength": "" } },
           }),
         ],
-        { gap: 6, align: "center" },
+        { gap: 6, align: "center", justify: "between" },
       ),
       fill &&
         text(words.places[fill.of](fill), type.label, tone.ink, {

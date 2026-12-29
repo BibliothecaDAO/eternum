@@ -25,17 +25,14 @@ import { useVeilBoss } from "../use-veil-boss";
 import { useRealmCardFacts } from "./use-realm-facts";
 import { baneOn } from "../day/bane-on";
 import { useBoonsToday } from "../day/boon-face";
-import { dayElapsedShare } from "../hud/day-clock";
 import { useDockArmies } from "../hud/dock-armies";
 import type { HudSurface } from "../hud/frontier-nav";
 import { useStoreReadings } from "../hud/frontier-strip";
-import type { HudNavForm } from "../hud/hud-places";
 import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
-import { armiesAtTheFoot, armyShields, shieldsRise } from "./army-slots";
+import { armiesAtTheFoot } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
-import type { FrameView } from "./frame-screen";
 import { footBar, layerMenu, placeDoors, placePlate } from "./places";
 import { realmCardView } from "./realm-card-view";
 import { realmCard, realmCardInside } from "./realm-card";
@@ -44,11 +41,10 @@ import { dayPlate, stockStrip } from "./top-bar";
 import { FrameMinimap } from "./frame-minimap";
 import { finishedPill } from "./game-finished";
 import { useGameFinishedView } from "./use-game-finished-view";
-import { stagedArmies, useArmiesBeforeBlow, useArmySlots, useRolledStamina } from "./use-army-views";
+import { useArmiesBeforeBlow, useArmySlots, useRolledStamina } from "./use-army-views";
 import { dayStand } from "./day-stand";
 import { useDayView } from "./use-day-view";
 import { useFrame, useFrameForm, useFrameLook } from "./use-frame";
-import { useMenuView } from "./use-menu-view";
 import { usePlaceViews } from "./use-place-views";
 import { useQuestView } from "./use-quest-view";
 import { useRolledStores } from "./use-store-figures";
@@ -78,8 +74,6 @@ interface FrontierFrameProps {
 
 const usePlayerRoll = (): FigureRoll => useState(() => new FigureRoll(wantsLessMotion))[0];
 
-const navFormOf = (form: FrameView["form"]): HudNavForm => (form === "sideways" ? "phone" : form);
-
 const isPicked = (explorerId: number): boolean => useUIStore.getState().entityActions.selectedEntityId === explorerId;
 
 export const FrontierFrame = (props: FrontierFrameProps) =>
@@ -88,7 +82,15 @@ export const FrontierFrame = (props: FrontierFrameProps) =>
 const WatchedFrame = (props: FrontierFrameProps) => {
   const desktop = useFrameForm() === "desktop";
   const rank = useSeasonRank();
-  const viewer = useViewerView(desktop ? { rank, open: () => props.openSurface("season") } : null);
+  const viewer = useViewerView(
+    desktop
+      ? {
+          rank,
+          expanded: props.surface === "season",
+          open: () => props.openSurface(props.surface === "season" ? null : "season"),
+        }
+      : null,
+  );
   return <DrawnFrame {...props} viewer={viewer} />;
 };
 
@@ -120,7 +122,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const boss = useVeilBoss(own);
   const bossStands = boss && !boss.beaten && isMapView && layers?.shown === VEIL ? boss : null;
   const power = boss?.beaten && isMapView ? boss : null;
-  const shop = own ? () => openSurface("shop") : undefined;
+  const shop = own ? toggle("shop") : undefined;
 
   const [isTipOpen, setTipOpen] = useState(false);
   const stores = useStoreReadings(shown, rules, isTipOpen, STORE_KINDS);
@@ -151,11 +153,12 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     pickArmy &&
     ((explorerId: number) => {
       const picked = isPicked(explorerId);
+      if (picked && surface === "army") return close();
       if (!picked || !openArmy) pickArmy(explorerId);
       if (picked) openArmy?.(explorerId);
       else if (desktop && openArmy) void openOncePickIsDrawn(explorerId, openArmy);
     });
-  const slots = useArmySlots(shown, armies, pickThenOpen);
+  const slots = useArmySlots(shown, armies, pickThenOpen, surface === "army");
   const tray = useTrayView(!desktop && isMapView, armies);
 
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
@@ -172,7 +175,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     realmIcon: realm ? homeIcon(realm.painting ?? realm.kind, realm.level) : "realm",
     lines: own && isMapView ? placeLines(armies) : undefined,
   });
-  const places = usePlaceViews({
+  const { places, menu } = usePlaceViews({
+    achievements: glory !== null,
     desktop,
     surface,
     openSurface,
@@ -183,17 +187,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     newSteps,
     remind,
   });
-  const menu = useMenuView({
-    form: navFormOf(form),
-    openSurface,
-    feedUnread,
-    researchReady: own ? researchReady : undefined,
-    shop: own !== null,
-    achievements: glory !== null,
-    newSteps,
-    remind,
-  });
-
   const pickedArmy = armies.find(({ explorerId }) => explorerId === selectedId) ?? null;
   const isCardOpen = useIsSheetOpen() && surface !== "army";
   const ownPickedId = own && !isCardOpen && pickedArmy ? pickedArmy.explorerId : null;
@@ -210,22 +203,13 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       ].filter((node): node is UiBox => Boolean(node));
       return {
         form,
-        stage: desktop
-          ? {
-              slots: armySlots ? stagedArmies(armySlots, armies) : [],
-              aspect: realm?.aspect ?? null,
-              order: shown?.metadata.order,
-              dayShare: dayElapsedShare(day.clock) ?? 0,
-              finished: finished !== null,
-              quest: quest !== null && finished === null,
-              onMap: isMapView,
-            }
-          : undefined,
+        onMap: isMapView,
         coveredByWeb,
         picked,
-        shieldsRise: shieldsRise(armySlots || []),
         groups: {
-          stock: realmView ? ({ width }) => stockStrip(look, realmView, width, toggle("realm")) : null,
+          stock: realmView
+            ? ({ width }) => stockStrip(look, realmView, width, toggle("realm"), surface === "realm")
+            : null,
           clock: () => {
             if (!desktop) return finished ? finishedPill(look, finished) : dayPlate(look, day, quest);
             return finished
@@ -235,13 +219,11 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           visitors: visitors.length > 0 ? () => visitors : null,
           switch: desktop ? () => placePlate(look, switchViews.switcher) : null,
           places: desktop
-            ? () => placeDoors(look, places)
+            ? ({ room }) => placeDoors(look, places, room)
             : ({ width, upright }) => footBar(look, { places, switcher: switchViews.switcher }, { width, upright }),
           boss: bossStands && (({ width }) => bossBar(bossStands, look, width)),
-          watching: viewer?.panel ? () => viewerPanel(look, viewer.panel!) : null,
-          armies: armySlots
-            ? ({ width }) => (desktop ? armyShields(look, armySlots) : armiesAtTheFoot(look, armySlots, width))
-            : null,
+          watching: viewer?.panel ? ({ room }) => viewerPanel(look, viewer.panel!, room) : null,
+          armies: armySlots ? ({ width }) => armiesAtTheFoot(look, armySlots, width) : null,
           tray: tray ? ({ width }) => tray(look, width) : null,
           power: power ? () => powerBadge(power, day.clock.secondsLeft, look) : null,
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,
@@ -261,7 +243,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                     room,
                   )
               : null,
-          menu: surface === "menu" ? ({ width, room }) => menu(look, width, room) : null,
+          menu: !desktop && surface === "menu" ? ({ width, room }) => menu(look, width, room) : null,
         },
         layers: switchViews.layers && {
           middle: switchViews.layers.middle,

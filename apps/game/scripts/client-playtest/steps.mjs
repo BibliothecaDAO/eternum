@@ -149,7 +149,6 @@ import {
   LAB_SPIRE_STEPS,
   PICKED_ARMY,
   PLAYABLE_WAIT_MS,
-  PLOT_CANDIDATES,
   SCENE_WAIT_MS,
   SHEET_NAME,
   sheetStandsRight,
@@ -158,12 +157,14 @@ import {
   attackFromTheSiteCard,
   battleTargetSteps,
   chooseLayerUnlessShown,
+  closeTheCardItOpened,
   dockArmyName,
   exploreBesideArmy,
   explored,
   firstEntrySteps,
   frozenSunStillMapSteps,
   goTo,
+  holdStill,
   inScene,
   isIn,
   labSpireGame,
@@ -404,7 +405,7 @@ export const STEP_SETS = {
             places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label') || button.textContent?.trim()),
             questChip: Boolean(document.querySelector('[data-quest-standing]')),
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] :is([role="tab"], [aria-pressed])')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
+            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] [role="tab"]')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
             stocks: [...document.querySelectorAll('[data-frame-realm] [data-store]')].map((tile) => tile.dataset.store),
             placePill: Boolean(document.querySelector('[data-place-pill]')),
           }))()`);
@@ -416,25 +417,27 @@ export const STEP_SETS = {
           if (base.status !== "completed") return base;
           const h = played.worldHud;
           const realm = wordAt("realm");
-          const PHONE_BAR = [realm, `${wordAt("mapView")}, ${layerName(3)}`, HUD_WORDS.menu, HUD_WORDS.chat];
+          const PHONE_BAR = [realm, `${wordAt("mapView")}, ${layerName(3)}`, HUD_WORDS.chat, HUD_WORDS.menu];
           const hasAllLayers = sharedWords.layerNames.every((name) => h.realmWorld.includes(name));
+          const hasStockStrip = h.stocks.includes("fragments") && !h.stocks.includes("lords") && h.stocks.length > 2;
           const ok = onADesktop()
             ? h.places.includes(HUD_WORDS.research) &&
               h.places.includes(HUD_WORDS.season) &&
               h.places.includes(wordAt("shop.title")) &&
-              h.places.includes(HUD_WORDS.menu) &&
+              !h.places.includes(HUD_WORDS.menu) &&
+              h.places.includes(HUD_WORDS.feed) &&
+              h.places.includes(HUD_WORDS.settings) &&
               !h.places.includes(HUD_WORDS.chat) &&
               !h.places.includes("Relics") &&
               h.questChip &&
-              everyStock(h.stocks) &&
+              hasStockStrip &&
               !h.places.some((name) => name.startsWith(wordAt("armies"))) &&
               h.depthSwitch &&
-              h.realmWorld.includes(realm) &&
+              h.places.includes(realm) &&
               hasAllLayers &&
               !h.realmWorld.includes("World") &&
               h.armies > 0
-            : h.stocks.includes("fragments") &&
-              !h.stocks.includes("lords") &&
+            : hasStockStrip &&
               h.placePill &&
               h.questChip &&
               h.depthSwitch &&
@@ -467,6 +470,7 @@ export const STEP_SETS = {
         play: async ({ browser, extraScreenshot }) => {
           await pressPlace(browser, "Realm");
           await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
+          await holdStill();
           const idleUnobstructed = browser.read(`!document.querySelector('section[aria-label="Realm"]')`);
           const shot = extraScreenshot("realm");
           browser.openRealmCard();
@@ -482,16 +486,13 @@ export const STEP_SETS = {
             hasArmies: Boolean(document.querySelector('[role="navigation"][aria-label="${wordAt("armies")}"]')),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
-          browser.press("Escape");
-          await readUntil(
-            () => browser.read(`!document.querySelector('section[aria-label="Realm"]')`),
-            Boolean,
-            SHEET_WAIT_MS,
-          );
+          await closeTheCardItOpened(browser);
+          const closed = browser.read(SHEET_NAME) === null;
           return {
             idleUnobstructed,
             realmHud,
             hasRealmPanel,
+            closed,
             shot,
           };
         },
@@ -499,6 +500,7 @@ export const STEP_SETS = {
           seen.scene === "hex" &&
           played.idleUnobstructed &&
           played.hasRealmPanel &&
+          played.closed &&
           !played.realmHud.hasArmies &&
           played.realmHud.hasCastleHead &&
           everyStock(played.realmHud.stocks)
@@ -512,40 +514,23 @@ export const STEP_SETS = {
         name: "realm-build-sheet",
         watchMs: 1_500,
         play: async ({ browser, extraScreenshot }) => {
-          let sheet = null;
-          for (const offset of [
-            [0, -110],
-            [-85, -55],
-            [85, -55],
-            [0, -70],
-            ...PLOT_CANDIDATES,
-            [85, 55],
-            [-85, 55],
-            [0, 110],
-          ]) {
-            browser.tap(offset);
-            sheet = await readUntil(
-              () => browser.read(SHEET_NAME),
-              (name) => name !== null,
-              SHEET_WAIT_MS,
-            );
-            if (sheet === "Build") break;
-            if (sheet !== null) browser.press("Escape");
-          }
+          const build = wordAt("build");
+          await pressOnceDrawn(browser, "button", build, SHEET_WAIT_MS);
           const placed = await readUntil(
             () => ({
-              inRightRail: !onADesktop() || browser.read(sheetStandsRight("Build")),
+              sheet: browser.read(SHEET_NAME),
+              inRightRail: !onADesktop() || browser.read(sheetStandsRight(build)),
               realmPanelShown: browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`),
             }),
-            (shown) => shown.inRightRail && !shown.realmPanelShown,
+            (shown) => shown.sheet === build && shown.inRightRail && !shown.realmPanelShown,
             SHEET_WAIT_MS,
           );
-          return { sheet, ...placed, shot: extraScreenshot("realm-build") };
+          return { ...placed, shot: extraScreenshot("realm-build") };
         },
         verify: ({ played }) =>
-          played.sheet === "Build" && played.inRightRail && !played.realmPanelShown
+          played.sheet === wordAt("build") && played.inRightRail && !played.realmPanelShown
             ? completed(played)
-            : failed("Pressing an empty plot must open Build alone, in the right rail on a desktop", played),
+            : failed("Pressing the open plot's sign must open Build alone, in the right rail on a desktop", played),
       },
       {
         name: "deploy-sheet",
@@ -671,7 +656,7 @@ export const STEP_SETS = {
         name: "panel-menu",
         watchMs: 0,
         play: async ({ browser, extraScreenshot }) => {
-          browser.tapPlace(HUD_WORDS.menu);
+          if (!onADesktop()) browser.tapPlace(HUD_WORDS.menu);
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
@@ -679,19 +664,21 @@ export const STEP_SETS = {
                 rows: [...document.querySelectorAll('section[aria-label="Menu"] button[aria-label]')].map((row) => row.getAttribute('aria-label')),
                 places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label')),
               })`),
-            (state) => state.open && state.rows.length > 0,
+            (state) => (onADesktop() ? state.places.includes(HUD_WORDS.settings) : state.open && state.rows.length > 0),
             SHEET_WAIT_MS,
           );
           return { ...ready, shot: extraScreenshot("menu") };
         },
-        verify: ({ played }) =>
-          played.open &&
-          played.rows.includes(HUD_WORDS.feed) &&
-          played.rows.includes(HUD_WORDS.settings) &&
-          (onADesktop() ? played.places : played.rows).includes(HUD_WORDS.research) &&
-          played.places.includes(HUD_WORDS.chat) !== onADesktop()
+        verify: ({ played }) => {
+          const desktop = onADesktop();
+          const entries = desktop ? played.places : played.rows;
+          return played.open !== desktop &&
+            played.places.includes(HUD_WORDS.menu) !== desktop &&
+            [HUD_WORDS.feed, HUD_WORDS.settings, HUD_WORDS.research].every((word) => entries.includes(word)) &&
+            played.places.includes(HUD_WORDS.chat) !== desktop
             ? completed(played)
-            : failed("Menu must open from its place and list Feed and Settings", played),
+            : failed("Feed, Settings and Research must be on the desktop rail or the phone Menu", played);
+        },
       },
       {
         name: "panel-settings",

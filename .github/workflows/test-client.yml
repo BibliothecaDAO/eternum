@@ -43,6 +43,7 @@ jobs:
             apps/game/public/images/buildings/construction
             apps/game/public/images/castles
             apps/game/public/images/covers/link-preview-54d58004.png
+            apps/game/public/images/hud
             apps/game/public/images/kit
             apps/game/public/images/landscapes
             apps/game/public/images/logos

@@ -52,10 +52,11 @@ export const realmCardView = (
   cut: BaneCut | undefined,
 ): RealmCardView => {
   const { stores, bag, rankUp, onShop } = facts;
-  const { crest, aspect } = allegianceView(facts, look);
+  const { home, crest, aspect } = allegianceView(facts, look);
   return {
     name: facts.name,
     sealed: facts.sealed,
+    home,
     crest,
     aspect,
     rank: rankName(facts.level),
@@ -65,7 +66,7 @@ export const realmCardView = (
       lordsCell(facts.lords, look),
     ],
     troops: stores.filter(({ kind }) => isTroopStore(kind)).map((store) => cellOf(store, facts, look, roll, cut)),
-    bag: bag ? bagCells(bag, onShop, look) : [],
+    bag: bag ? bagCells(bag, onShop) : [],
     storeCard: facts.storeCard,
     rankUp: rankUp && rankUpView(rankUp),
   };
@@ -74,11 +75,13 @@ export const realmCardView = (
 const allegianceView = (
   { aspect, orderId, painting, kind, level }: RealmCardFacts,
   look: HudLook,
-): Pick<RealmCardView, "crest" | "aspect"> => {
+): Pick<RealmCardView, "home" | "crest" | "aspect"> => {
   const allegiance = realmAllegiance(orderId, aspect);
+  const home = homeIcon(painting ?? kind, level);
   return {
+    home,
     crest: {
-      icon: aspect === undefined ? homeIcon(painting ?? kind, level) : aspectMeaning(aspect),
+      icon: aspect === undefined ? home : aspectMeaning(aspect),
       color: aspect === undefined ? look.tone.accent : look.aspect[aspect],
     },
     aspect: allegiance
@@ -100,7 +103,7 @@ const cellOf = (
 ): CardCell => {
   const { kind } = store;
   return storeCell(look, storeFigure(store, roll, cut), {
-    fallback: FRONTIER_STORES[kind].word,
+    name: FRONTIER_STORES[kind].word,
     open: openStore === kind,
     press: onStore && isMadeStore(kind) ? () => onStore(kind) : undefined,
   });
@@ -108,6 +111,7 @@ const cellOf = (
 
 const fragmentsCell = ({ fragments, onShop }: RealmCardFacts, { tone }: HudLook): CardCell => ({
   key: "fragments",
+  name: sharedWords.fragments.other,
   icon: "fragment",
   value: fragments === null ? sharedWords.unknown : formatShort(fragments),
   caption: { text: sharedWords.fragments.other, color: tone.gold },
@@ -121,6 +125,7 @@ const lordsCell = (lords: LordsReading | null, { tone }: HudLook): CardCell => {
   const failure = lords === "failed" ? { text: words.realmCard.noAnswer, color: tone.bad } : undefined;
   return {
     key: "lords",
+    name: sharedWords.lords,
     icon: "lords",
     value: held ?? (lords === "reading" ? "…" : sharedWords.unknown),
     caption: failure ?? { text: sharedWords.lords, color: tone.muted },
@@ -135,13 +140,13 @@ const lordsCell = (lords: LordsReading | null, { tone }: HudLook): CardCell => {
   };
 };
 
-const bagCells = ({ items, sealed }: RealmBag, onShop: (() => void) | undefined, { tone }: HudLook): CardCell[] => [
+const bagCells = ({ items, sealed }: RealmBag, onShop: (() => void) | undefined): CardCell[] => [
   ...items.map(
     ({ kind, count }): CardCell => ({
       key: `bag-${kind}`,
+      name: words.shop.itemName(kind),
       icon: shopItemMeaning(kind),
       value: formatShort(count),
-      caption: { text: words.shop.itemName(kind), color: tone.muted },
       label: words.shop.itemCount(kind, count),
       press: onShop,
       attributes: { "data-bag-item": kind },
@@ -151,6 +156,7 @@ const bagCells = ({ items, sealed }: RealmBag, onShop: (() => void) | undefined,
     ? [
         {
           key: "bag-seal",
+          name: words.shop.sealHolder,
           icon: "final-seal",
           label: words.shop.sealHolder,
           press: onShop,

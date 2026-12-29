@@ -22,6 +22,7 @@ export interface UiGlow {
 
 export interface UiInk {
   paper?: UiColor;
+  icons?: UiColor;
   swaps: readonly (readonly [written: UiColor, shown: UiColor])[];
   edges: readonly UiGlow[];
 }
@@ -72,7 +73,6 @@ export interface UiElement {
 
 export interface UiClosing {
   label: string;
-  iconUrl: string;
   close: () => void;
 }
 

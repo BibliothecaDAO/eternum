@@ -7,6 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 import {
   inTheMiddle,
   type PlaceDoors,
+  placeBanner,
   placeMeasures,
   placeOnBar,
   type PlaceRoom,
@@ -32,11 +33,12 @@ export interface HallFrame {
 
 export interface HallPane {
   shown: string;
+  title?: string;
   rows: UiChildren;
   foot?: UiNode | null;
 }
 
-const lightPane = ({ shown, rows, foot }: HallPane, width: number, tallest: number): UiBox => ({
+const lightPane = ({ shown, title, rows, foot }: HallPane, width: number, tallest: number, phone: boolean): UiBox => ({
   ...panel({
     face: "pane",
     key: `pane-${shown}`,
@@ -45,6 +47,14 @@ const lightPane = ({ shown, rows, foot }: HallPane, width: number, tallest: numb
     attributes: { role: "region", "data-hall": shown },
     width,
     body: [
+      placeBanner(
+        title ?? words.hall.title,
+        "winter-fortress",
+        "person",
+        width,
+        phone,
+        title ? words.hall.title : words.footer.realms,
+      ),
       column(rows, { gap: ROW_GAP, pad: [INSIDE.end, INSIDE.side, foot ? 0 : INSIDE.end, INSIDE.side], scroll: {} }),
       foot && row([foot], { pad: [INSIDE.foot, INSIDE.side, INSIDE.end, INSIDE.side], justify: "center" }),
     ],
@@ -82,6 +92,7 @@ const hallOnBar = (
     {
       ways: frame.ways,
       inHall: !frame.isGuest,
+      leaveOnGround: frame.isGuest,
       purse: frame.purse,
       body: onceLanded(frame, body),
     },
@@ -90,7 +101,7 @@ const hallOnBar = (
 
 const paneStanding = (pane: HallPane, { top, foot }: PlaceRoom, screen: PlaceScreen): UiBox => {
   const { side, width, tallest, landInSight } = paneRoom(screen);
-  const standing = lightPane(pane, width, Math.min(tallest, foot - top - landInSight));
+  const standing = lightPane(pane, width, Math.min(tallest, foot - top - landInSight), screen.phone);
   return { ...standing, offset: [side, screen.phone ? foot - heightWithin(standing, width) : top] };
 };
 
