@@ -112,6 +112,7 @@ import {
   pressOnceDrawn,
   readTheArmysWayDown,
   readTheSpireCard,
+  regionCentre,
   regionOf,
   sameHex,
   skipTheTutorial,
@@ -853,15 +854,10 @@ const tabTo = (layer, name = `tab-to-${layerName(layer).toLowerCase()}`) => ({
   verify: cameraInLayer(layer),
 });
 
-async function pickTheArmyAgainOverTheCentre(browser) {
-  const { camera, army } = browser.observe().selection;
-  if (army) return;
-  await pickTheSpireArmy({ browser });
-  await panToHex(browser, camera, 0);
-}
-
 async function walkToTheHollowsCentre({ browser }) {
-  await pickTheArmyAgainOverTheCentre(browser);
+  const { camera, army } = browser.observe().selection;
+  if (!army) await pickTheSpireArmy({ browser });
+  await panToHex(browser, regionCentre(camera), 0);
   browser.tap([0, 0]);
   const card = await readUntil(
     () => browser.read(SHEET_NAME),

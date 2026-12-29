@@ -38,6 +38,11 @@ const LAB_LAYER_COLUMNS = [LAB_REALM_COLUMN, LAB_REALM_COLUMN, LAB_ASPECT_COLUMN
 export const regionOf = (hex) =>
   hex && { column: Math.floor(hex.col / REGION_TILES), layer: Math.floor(hex.row / REGION_TILES) % 4 };
 
+export const regionCentre = (hex) => {
+  const centre = (n) => Math.floor(n / REGION_TILES) * REGION_TILES + Math.floor(REGION_TILES / 2);
+  return { col: centre(hex.col), row: centre(hex.row) };
+};
+
 export const onTheRealmsOwnMap = (hex, layer) => {
   const region = regionOf(hex);
   return region !== null && region.layer === layer && region.column === LAB_LAYER_COLUMNS[layer];

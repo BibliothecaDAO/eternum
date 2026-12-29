@@ -1,3 +1,4 @@
+import { TroopType } from "@bibliothecadao/types";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -249,6 +250,40 @@ describe("the shared Deep in the map layer menu", () => {
     expect(requestLayerView).toHaveBeenCalledWith({ col: site.x, row: site.y });
   });
 
+  it("finds the army before the last view and otherwise returns to that view", () => {
+    const { store, row: realm } = frontierDay(undefined, [TroopType.Knight]);
+    context.store = store;
+    store.applyFacts([spireLoreFact()] as never);
+    const rules = readExpeditionRules(store, 1)!;
+    const now = rules.startMainAt + 1;
+    clockAt(store, now);
+    const home = realmPlaceInLayer(store, realm, 0, now)!;
+    const veil = realmPlaceInLayer(store, realm, 1, now)!;
+    const remembered = { ...veil, col: veil.col + 2 };
+    const army = { ...veil, col: veil.col - 1 };
+    const move = (at: { col: number; row: number }) => {
+      const current = store.entityOccupancy(1, 80)!;
+      store.applyFacts([
+        { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", current)!, value: null },
+        { model: "TileOccupancy", key: at === army ? "0x701" : "0x702", value: { ...current, ...at } },
+      ] as never);
+    };
+    move(army);
+    showMap(true);
+    useUIStore.setState({ cameraTargetHex: remembered });
+    act(() => root.render(inGame(<LayerSwitch rules={rules} realm={realm} />)));
+    act(() => {
+      useUIStore.setState({ cameraTargetHex: home });
+    });
+    pressTab("Veil");
+    expect(requestLayerView).toHaveBeenLastCalledWith(army);
+    act(() => {
+      move(home);
+    });
+    pressTab("Veil");
+    expect(requestLayerView).toHaveBeenLastCalledWith(remembered);
+  });
+
   it("keeps explored Veil and Hollow tiles in scope and visible when switching layers with zero armies", () => {
     const { store, row: realm } = frontierDay();
     store.applyFacts([
@@ -266,11 +301,17 @@ describe("the shared Deep in the map layer menu", () => {
     clockAt(store, now);
     const site = structureMapPosition(store, realm)!;
     const origin = { col: site.x, row: site.y };
-    const veil = realmPlaceInLayer(store, realm, 1, now)!;
+    const siteBelow = realmPlaceInLayer(store, realm, 1, now)!;
+    const veil = { ...siteBelow, col: siteBelow.col + 15 };
     const hollow = realmPlaceInLayer(store, realm, 2, now)!;
-    expect([veil.col, hollow.col]).toEqual([origin.col, 250]);
+    expect([siteBelow.col, hollow.col]).toEqual([origin.col, 250]);
 
     store.applyFacts([
+      {
+        model: "TileOpt",
+        key: "0x700",
+        value: { game_id: 1, alt: false, col: veil.col + 5, row: veil.row, data: 4n << 41n },
+      },
       {
         model: "TileOpt",
         key: "0x701",

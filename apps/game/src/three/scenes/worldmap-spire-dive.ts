@@ -198,16 +198,3 @@ class DiveRun {
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-/**
- * The veil a dive closes over the map: the map's canvas (#main-canvas) fading to the page's black behind it, so the HUD
- * over it is never dimmed.
- */
-export function createSpireVeil(): (opacity: number, ms: number) => Promise<void> {
-  return (opacity, ms) => {
-    const canvas = document.getElementById("main-canvas");
-    if (canvas)
-      Object.assign(canvas.style, { transition: `opacity ${ms}ms ease-in-out`, opacity: String(1 - opacity) });
-    return wait(ms);
-  };
-}

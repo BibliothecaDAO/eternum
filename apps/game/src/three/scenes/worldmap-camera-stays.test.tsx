@@ -370,10 +370,9 @@ it("holds the veil through the destination's first frame of ground and armies", 
     const armies = new Promise<void>((resolve) => {
       showArmies = resolve;
     });
-    const veil = vi.fn(async (_opacity: number, _ms: number) => {});
+    const labels = vi.fn();
     const scene = Object.assign(Object.create(WorldmapScene.prototype), {
       holdCamera: () => () => {},
-      spireVeil: veil,
       moveCameraToMapPosition: () => {},
       notifyControlsChanged: () => {},
       refreshVisualTerrainWindowFromCamera: async () => {},
@@ -383,7 +382,7 @@ it("holds the veil through the destination's first frame of ground and armies", 
         await armies;
         return true;
       },
-      mapPlates: { update: () => {} },
+      mapPlates: { update: () => {}, setVisible: labels },
     });
     const dive = diveThroughSpire(
       {},
@@ -398,17 +397,20 @@ it("holds the veil through the destination's first frame of ground and armies", 
     await vi.runAllTimersAsync();
     scene.onFrameRendered();
     await vi.runAllTimersAsync();
-    expect(veil.mock.calls.map(([opacity]) => opacity)).toEqual([1]);
+    expect(labels.mock.calls).toEqual([[false]]);
     scene.visualTerrainWindow = { centerPageKey: "panned" };
     showArmies();
     await vi.runAllTimersAsync();
     scene.onFrameRendered();
     pages.splice(0, 1, "panned");
     await vi.runAllTimersAsync();
-    expect(veil.mock.calls.map(([opacity]) => opacity)).toEqual([1]);
+    expect(labels.mock.calls).toEqual([[false]]);
     scene.onFrameRendered();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(labels.mock.calls).toEqual([[false]]);
+    await vi.runAllTimersAsync();
     expect(await dive.done).toBe(true);
-    expect(veil.mock.calls.map(([opacity]) => opacity)).toEqual([1, 0]);
+    expect(labels.mock.calls).toEqual([[false], [true]]);
   } finally {
     vi.useRealTimers();
   }

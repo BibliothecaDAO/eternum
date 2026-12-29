@@ -46,7 +46,7 @@ import type { VillageLife, WalkableVillage } from "@/three/terrain/village-lanes
 import { builderOffset } from "@/three/structures/villager";
 import { VillageWalkers } from "@/three/terrain/village-walkers";
 import { visiting, type VisitView } from "./realm-visit";
-import { createSpireVeil } from "./worldmap-spire-dive";
+import { coverMap } from "../map-veil";
 import { claimCamera } from "./camera-moves";
 
 import { changesVillageLife, readVillageLife } from "@/three/scenes/realm-village-life";
@@ -1552,12 +1552,11 @@ export default class HexceptionScene extends HexagonScene {
     };
     this.flushPendingLocalZoomPersist();
     const release = this.holdCamera();
-    const veil = createSpireVeil();
     this.deactivateInputSurface();
     const restore = () => {
       controls.enabled = saved.enabled;
       controls.minDistance = saved.minDistance;
-      if (reduced) void veil(0, 0);
+      if (reduced) void coverMap(0, 0);
       visit.dispose();
       this.visit = undefined;
       this.activeVisit = undefined;
@@ -1578,7 +1577,7 @@ export default class HexceptionScene extends HexagonScene {
     claim.move(() => {
       if (reduced) {
         this.placeCamera(position, target);
-        void veil(1, 0).then(() => claim.move(() => void veil(0, 160)));
+        void coverMap(1, 0).then(() => claim.move(() => void coverMap(0, 160)));
       } else this.cameraAnimate(position, target, 0.65, undefined, { ease: "power2.out" });
     });
     this.leaveVisit = () => {
