@@ -1,5 +1,5 @@
 import { terrainHexToWorld, terrainNeighborCoordinates } from "./terrain-coordinates";
-import { getTerrainPropPlacementLayer, getTerrainPropSpacingRadius } from "./terrain-prop-catalog";
+import { isLayerFlora, getTerrainPropPlacementLayer, getTerrainPropSpacingRadius } from "./terrain-prop-catalog";
 import type { TerrainPropInstance } from "./terrain-types";
 
 interface PropGround {
@@ -14,7 +14,8 @@ export function isTerrainPropFootprintClear(
   if (isBlocked(prop.ownerCol, prop.ownerRow)) return false;
   const layer = getTerrainPropPlacementLayer(prop.archetype);
   const neighbours = terrainNeighborCoordinates(prop.ownerCol, prop.ownerRow);
-  if (layer === "canopy" && neighbours.some(({ col, row }) => isOccupied(col, row))) return false;
+  if ((layer === "canopy" || isLayerFlora(prop.archetype)) && neighbours.some(({ col, row }) => isOccupied(col, row)))
+    return false;
   const radius = getTerrainPropSpacingRadius(prop.archetype) * prop.scale;
   const center = terrainHexToWorld(prop.ownerCol, prop.ownerRow);
   return neighbours.every(({ col, row }) => {

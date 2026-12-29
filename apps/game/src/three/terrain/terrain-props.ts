@@ -209,10 +209,10 @@ const BIOME_PROP_PROFILES: Readonly<Record<BiomeType, BiomePropProfile>> = {
   ),
 };
 const LAYER_BIOME_PROP_PROFILES: Readonly<Record<LayerBiome, PropProfile<LayerPropId>>> = {
-  rootweave: profile(0.88, ["root-arch", 6], ["glowcap", 1], ["moss-bush", 2], ["hollow-fern", 4]),
-  "glowcap-grove": profile(0.74, ["glowcap", 10], ["moss-bush", 3], ["hollow-fern", 3]),
-  bloomvault: profile(0.76, ["bloom-coral", 6], ["glowcap", 1]),
-  "amber-seep": profile(0.54, ["bloom-coral", 3], ["glowcap", 2]),
+  rootweave: profile(0.48, ["root-arch", 6], ["glowcap", 1], ["moss-bush", 2], ["hollow-fern", 4]),
+  "glowcap-grove": profile(0.48, ["glowcap", 10], ["moss-bush", 3], ["hollow-fern", 3]),
+  bloomvault: profile(0.32, ["bloom-coral", 6], ["glowcap", 1]),
+  "amber-seep": profile(0.2, ["glowcap", 1]),
   "lantern-drift": profile(0.35, ["ice-crystal", 1], ["frost-tuft", 1]),
   "pearl-flats": profile(0.85, ["frost-tuft", 1]),
   frostfall: profile(2.4, ["frost-tuft", 1]),
@@ -393,7 +393,7 @@ function buildLayerFloraCandidate(
   if (weights.length === 0 || hash("acceptance") >= density * context.densityMultiplier) return null;
   const archetype = chooseArchetype(weights, hash("archetype"));
   if (!archetype) return null;
-  const scale = 0.57 + hash("scale") * 0.96;
+  const scale = 0.5 + hash("scale") * 0.6;
   if (!isClearOfUnits(archetype, scale, owner, worldX, worldZ, context.eligibleByKey)) return null;
   return {
     appearance: resolveLayerFloraAppearance(owner.layerBiome, hash("tint")),
@@ -520,7 +520,7 @@ function buildLayerCornerCandidate(
   const centres = [owner, ...neighbours].map(({ col, row }) => terrainHexToWorld(col, row));
   const worldX = centres.reduce((sum, { x }) => sum + x, 0) / centres.length;
   const worldZ = centres.reduce((sum, { z }) => sum + z, 0) / centres.length;
-  const scale = 0.55 + hash("scale") * 0.75;
+  const scale = 0.5 + hash("scale") * 0.54;
   if (!isClearOfUnits(archetype, scale, owner, worldX, worldZ, context.eligibleByKey)) return null;
   return {
     appearance: resolveLayerFloraAppearance(owner.layerBiome, hash("tint")),

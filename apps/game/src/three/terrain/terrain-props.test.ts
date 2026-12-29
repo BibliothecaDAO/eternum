@@ -346,6 +346,8 @@ describe("terrain prop placement", () => {
       expect(props.length).toBeGreaterThan(0);
       for (const prop of props) {
         for (const centre of occupied) {
+          const owner = terrainHexToWorld(prop.ownerCol, prop.ownerRow);
+          expect(Math.hypot(owner.x - centre.x, owner.z - centre.z)).toBeGreaterThan(neighbourSpacing + 0.01);
           const distance = Math.hypot(prop.worldX - centre.x, prop.worldZ - centre.z);
           const reach = getTerrainPropSpacingRadius(prop.archetype) * prop.scale;
           expect(distance - reach).toBeGreaterThanOrEqual(neighbourSpacing / 2 - 1e-9);

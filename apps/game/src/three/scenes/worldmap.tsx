@@ -1347,6 +1347,14 @@ export default class WorldmapScene extends WarpTravel {
       if (changes.length === 0) return;
       this.syncProjectedArmyPathfinding(changes);
       this.handleProjectedArmyChanges(changes);
+      if (
+        this.hasLayerFlora() &&
+        changes.some(
+          ({ previous, current }) =>
+            previous?.hexCoords.col !== current?.hexCoords.col || previous?.hexCoords.row !== current?.hexCoords.row,
+        )
+      )
+        this.refreshTerrainPropOccupancy();
       this.syncArmyMarkers(changes);
     });
     const unsubscribeSelectedArmyMap = this.worldSpatialProjection.subscribe((published) => {
@@ -4177,13 +4185,18 @@ export default class WorldmapScene extends WarpTravel {
     return { col: normalized.x, row: normalized.y };
   }
 
+  private hasLayerFlora(): boolean {
+    return this.currentCameraLayer === 1 || this.currentCameraLayer === 2;
+  }
+
   private refreshTerrainPropOccupancy(): void {
     this.proceduralTerrain.refreshPropOccupancy((col, row) => {
       const contract = Position.fromNormalized({ x: col, y: row }).getContract();
-      const hex = { col: contract.x, row: contract.y };
+      const hex = { col: contract.x, row: contract.y, alt: activeMapLayer() };
       return (
-        this.worldSpatialProjection.getStructuresAtHex({ ...hex, alt: activeMapLayer() }).length > 0 ||
-        this.worldSpatialProjection.getTileAtHex({ ...hex, alt: activeMapLayer() })?.occupierType === TileOccupier.Spire
+        this.worldSpatialProjection.getStructuresAtHex(hex).length > 0 ||
+        this.worldSpatialProjection.getTileAtHex(hex)?.occupierType === TileOccupier.Spire ||
+        (this.hasLayerFlora() && this.worldSpatialProjection.getArmiesAtHex(hex).length > 0)
       );
     });
   }
