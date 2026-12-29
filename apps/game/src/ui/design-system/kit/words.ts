@@ -3373,7 +3373,6 @@ const HOLDINGS_WORDS = {
 } as const;
 
 const LAUNCHER_HOME_WORDS = {
-  liveGames: (count: number) => (count === 1 ? "1 live game" : `${count} live games`),
   gates: "Gates",
   tryAgain: TRY_AGAIN,
   games: "Games",

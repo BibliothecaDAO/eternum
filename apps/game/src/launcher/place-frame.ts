@@ -162,7 +162,7 @@ const headEnds = (
   const held =
     purse && purseStrip([!phone && heldLords(purse, phone), heldFragments(purse, ways.follow, phone)], phone);
   const corner = (door: PlaceDoor) => placeShortcut(door, ways.follow, { width, phone });
-  const atRight = row([held, about && corner(about), isInboxShown && corner(ways.inbox), corner(ways.settings)], {
+  const atRight = row([held, isInboxShown && corner(ways.inbox), corner(ways.settings), about && corner(about)], {
     gap: BESIDE_GEAR,
     align: "center",
   });

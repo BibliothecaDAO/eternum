@@ -1,6 +1,6 @@
 import { act } from "react";
 import { unclaimedPlayerName } from "@bibliothecadao/eternum";
-import { UNCLAIMED_NAME, sharedWords } from "@bibliothecadao/types";
+import { UNCLAIMED_NAME } from "@bibliothecadao/types";
 import { GAME_OPENS } from "@realms-world/identity";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -127,11 +127,6 @@ it("leads to Games by Play while a season runs", async () => {
   const { page, address } = await stand();
   await settled(() => expect(page.querySelector(`a[href="${GAMES_PATH}"]`)?.textContent).toBe(words.app.play));
   expect(page.textContent).not.toContain(words.app.results);
-  await settled(() =>
-    expect(page.querySelector('[role="status"]')?.textContent).toBe(
-      words.launcherHome.liveGames(2) + sharedWords.gameModeNames.frontier + sharedWords.gameModeNames.blitz,
-    ),
-  );
   await press(page, words.app.play);
   expect(address()).toBe(GAMES_PATH);
 });

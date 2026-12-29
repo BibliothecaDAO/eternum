@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useOrderIntent } from "@/shell/play/order-intent";
 import { usePlayFacts } from "@/shell/play/play-facts";
 import { entryHref } from "@/shell/game-links";
-import { isGameLive } from "@/runtime/world/directory";
 import { chooseSeason } from "@/shell/season-pick";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
@@ -44,7 +43,6 @@ export const useHomeFacts = (): HomeFacts => {
   const joinSeason = () => requestSignIn(season ? entryHref(season) : GAMES_PATH);
   return {
     ...ways,
-    liveGames: games.filter(isGameLive).map(({ mode }) => mode),
     purse,
     news: homeNewsOf({
       attack: attack && {

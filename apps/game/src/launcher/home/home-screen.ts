@@ -1,11 +1,10 @@
-import { sharedWords, type GameModeName } from "@bibliothecadao/types";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { HomeIsles } from "@/three/launcher/home-isles";
 import type { ThingName } from "@/three/launcher/things";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { bigButton, button, notice, courtArt, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, button, notice, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 
 import { inviteCard, unknownLinkNotice } from "../invite/invite-card";
@@ -25,7 +24,6 @@ import { thingDoorsOf } from "./thing-ways";
 import type { HomeNews } from "./home-news";
 
 export interface HomeFacts extends Omit<PlaceDoors, "doors"> {
-  liveGames?: readonly GameModeName[];
   purse: Purse | null;
   news: HomeNews | null;
   invite: InviteFacts | null;
@@ -88,11 +86,12 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const middle = doors && chat && { word: words.launcherVictory.home, press: () => follow(doors.chat.href) };
   const primary = facts.signIn && doors ? { word: words.app.signIn, press: facts.signIn } : play;
   const action = bigButton({ ...primary, width: phone ? Math.min(240, width - 148) : 292 }, screen);
+  const about = doors && phone && placeShortcut(doors.about, follow, screen);
   const talk = doors && !facts.signIn && phone && placeShortcut(doors.chat, follow, screen);
   const shown =
     doors && middle
       ? placeDoorsBar({ ...facts, doors }, { middle }, screen)
-      : row([talk && row([], { width: talk.width }), action, talk], {
+      : row([about, action, talk || (about && row([], { width: about.width }))], {
           gap: 12,
           align: "center",
           element: { tag: "div", label: primary.word, attributes: { role: "navigation" } },
@@ -104,33 +103,6 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
     align: "end",
     justify: "center",
   });
-};
-
-const gamesPennant = (games: readonly GameModeName[], screen: PlaceScreen): UiBox => {
-  const width = 114;
-  const modes = [...new Set(games)].map((mode) => sharedWords.gameModeNames[mode]);
-  const height = 117;
-  const title = words.launcherHome.liveGames(games.length);
-  return stack(
-    [
-      image(courtArt.PENNANT, width, { height }),
-      column(
-        [
-          text(title, TYPE.labelStrong, TONE.gold, { lines: 1 }),
-          ...modes.map((name) => text(name, TYPE.label, TONE.ink, { lines: 1 })),
-        ],
-        {
-          width,
-          height,
-          align: "center",
-          justify: "center",
-          pad: [0, 0, 16, 0],
-          element: { tag: "span", label: [title, ...modes].join(", "), attributes: { role: "status" } },
-        },
-      ),
-    ],
-    { width, height, offset: [(screen.width - width) / 2, screen.phone ? underHead(true).top : 0] },
-  );
 };
 
 const islandSigns = (
@@ -191,27 +163,16 @@ export const homeScreen = (
   doors = thingDoorsOf(facts),
   lit?: ThingName,
 ): UiBox => {
-  const under = underTheHead(facts, screen);
-  const about = facts.doors?.about;
-  const corner =
-    screen.phone &&
-    facts.player &&
-    about &&
-    row([placeShortcut(about, facts.follow, screen)], {
-      width: screen.width - 2 * placeMeasures(true).side,
-      justify: "end",
-    });
   return stack(
     [
       ...placeShade(screen),
       ...(doors && !(screen.phone && facts.doors?.chat.isOpen) ? islandSigns(doors, screen, position, lit) : []),
-      facts.liveGames?.length && !under.some(Boolean) ? gamesPennant(facts.liveGames, screen) : null,
       placeHead(
         {
           ways: { ...facts, signIn: null },
-          about: corner ? undefined : about,
+          about: screen.phone ? undefined : facts.doors?.about,
           purse: facts.purse,
-          under: [...under, corner],
+          under: underTheHead(facts, screen),
         },
         screen,
       ),

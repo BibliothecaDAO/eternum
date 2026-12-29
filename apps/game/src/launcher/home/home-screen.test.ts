@@ -1,4 +1,4 @@
-import { formatExact, formatPurse, sharedWords } from "@bibliothecadao/types";
+import { formatExact, formatPurse } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
 
@@ -156,17 +156,14 @@ it.each(SIZES)("keeps island signs readable and opens the gates at $width wide",
   expect(surface.querySelectorAll("[data-cut-words], [data-over-frame]")).toHaveLength(0);
 });
 
-it.each(SIZES)("counts live games and names each mode until an alert takes its space at $width wide", (screen) => {
-  const liveGames = ["frontier", "blitz", "blitz"] as const;
-  stand({ liveGames }, screen);
-  const pennant = () => surface.querySelector('[role="status"]');
-  expect(pennant()?.textContent).toBe(
-    home.liveGames(3) + sharedWords.gameModeNames.frontier + sharedWords.gameModeNames.blitz,
+it.each(SIZES)("places About after Settings on desktop and before Play on phones at $width wide", (screen) => {
+  stand({}, screen);
+  const shortcuts = links().filter((href) =>
+    [FACTS.inbox.href, FACTS.settings.href, DOORS.about.href, FACTS.play.href].includes(href!),
   );
-  expect(surface.querySelectorAll("[data-cut-words], [data-over-frame]")).toHaveLength(0);
-  stand({ liveGames, news: homeNewsOf({ attack: ATTACK }) }, screen);
-  expect(pennant()).toBeNull();
-  expect(surface.textContent).toContain(ATTACK.siteName);
+  expect(shortcuts).toEqual([FACTS.inbox.href, FACTS.settings.href, DOORS.about.href, FACTS.play.href]);
+  const foot = surface.querySelector('[role="navigation"]');
+  expect(foot?.querySelector(`a[href="${DOORS.about.href}"]`) !== null).toBe(screen.phone);
 });
 it.each(SIZES)("offers one Sign in and disables the islands for a visitor at $width wide", (screen) => {
   const signIn = vi.fn();
