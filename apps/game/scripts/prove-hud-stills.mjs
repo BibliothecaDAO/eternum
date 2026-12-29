@@ -423,6 +423,31 @@ const enterScenario = async (b, baseUrl, scenario) => {
   return entered;
 };
 
+const checkDayHovers = async (b, devTools, out, record) => {
+  const selector = `[data-store], button${DAY_CLOCK}, [data-day-effect], ${QUEST_CHIP}`;
+  const targets = b.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].map(node => {
+    const { left, top, width, height } = node.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2, label: node.getAttribute("aria-label") };
+  })`);
+  record.checks.push({
+    check: "the stock strip, clock, effects and quest are present",
+    ok:
+      targets.length > 0 &&
+      ["[data-store]", DAY_CLOCK, "[data-day-effect]", QUEST_CHIP].every((part) => b.evaluate(present(part))),
+  });
+  for (const [index, { x, y, label }] of targets.entries()) {
+    await devTools.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    const ok = await waitFor(
+      b,
+      `document.querySelectorAll(${JSON.stringify(selector)})[${index}]?.hasAttribute("data-tip-shown")`,
+      1000,
+    );
+    const still = await shootPage(devTools, out, `day-hover-${index}`);
+    record.checks.push({ check: `hover shows ${label}`, ok, still });
+  }
+  await devTools.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
+};
+
 const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   b.run("open", "about:blank");
   await holdSize(devTools, size);
@@ -435,6 +460,7 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
   record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));
+  if (!size.phone && scenario === "hud-crowded") await checkDayHovers(b, devTools, out, record);
   if (FLOWS[scenario]) await playFlow(b, devTools, out, record, size);
   if (size.phone && scenario === KEYBOARD_SCENARIO) await proveDeployOnKeyboard(b, devTools, out, record, size);
   return record;

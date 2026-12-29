@@ -45,6 +45,7 @@ const hungPiece = (look: HudLook, picture: UiNode, tag: UiBox, { attributes, ...
 const boonPiece = (look: HudLook, boon: BoonToday, press: () => void, width?: number) =>
   hungPiece(look, image(boon.iconUrl, 30), nameTag(look, boon.name), {
     key: `${boon.effect}-${boon.name}`,
+    attributes: { "data-day-effect": boon.kind },
     label: boon.line,
     tip: boon.line,
     press,
