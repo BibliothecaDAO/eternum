@@ -26,8 +26,8 @@ export const HomeView = () => {
     (thing, screen) => {
       if (!place?.things) return null;
       const page = placeScreen();
-      const top = place.things.topOf(thing, place.stand(page), wholeScreenOf(screen));
-      return top ? [top[0], top[1] - (screen.headInset ?? 0)] : null;
+      const anchor = place.things.signAt(thing, place.stand(page), wholeScreenOf(screen));
+      return anchor ? [anchor[0], anchor[1] - (screen.headInset ?? 0)] : null;
     },
     [place],
   );

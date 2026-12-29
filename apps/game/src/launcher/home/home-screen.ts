@@ -144,7 +144,7 @@ const islandSigns = (
     const size = sizeWithin(tile, width);
     const anchor = position?.(thing, screen);
     const left = Math.max(4, Math.min(width - size.width - 4, (anchor?.[0] ?? x * width) - size.width / 2));
-    const top = above && anchor ? anchor[1] - size.height - 12 : y * height;
+    const top = anchor ? anchor[1] - (above ? size.height + 12 : 0) : y * height;
     const at = Math.max(underHead(phone).top, Math.min(top, height - 160));
     return { ...tile, key: thing, offset: [left, at] as const };
   };
