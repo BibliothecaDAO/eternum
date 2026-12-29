@@ -115,6 +115,7 @@ import {
   expeditionSpires,
   isArmyCrossing,
   isExpeditionRealm,
+  hasTileOccupier,
   isOpenSpawnHex,
   isViewerOwner,
   NEUTRAL_BIOME_CLIMATE,
@@ -1330,7 +1331,6 @@ export default class WorldmapScene extends WarpTravel {
       if (changes.length === 0) return;
       this.syncProjectedStructurePathfinding(changes);
       this.reconcileHoverLabelsForProjectionChanges(changes);
-      this.refreshTerrainPropOccupancy();
       this.syncStructureMarkers(changes);
     });
     const unsubscribeTerrainEcology = bindWorldmapTerrainEcologyRefresh({
@@ -1345,15 +1345,25 @@ export default class WorldmapScene extends WarpTravel {
       this.followSelectedArmyLayer(published);
       const changes = projectionChangesForLayer(published, activeMapLayer());
       if (changes.length === 0) return;
-      this.syncProjectedArmyTiles(changes);
+      this.syncProjectedArmyPathfinding(changes);
       this.handleProjectedArmyChanges(changes);
       this.syncArmyMarkers(changes);
     });
-    const unsubscribeSelectedArmyMap = this.worldSpatialProjection.subscribe((published) => {
-      if (projectionChangesForLayer(published, activeMapLayer()).length > 0) this.refreshSelectedArmyOrders();
+    const unsubscribeOccupiedTiles = this.worldSpatialProjection.subscribe((published) => {
+      const changes = projectionChangesForLayer(published, activeMapLayer());
+      if (!changes.length) return;
+      if (
+        changes.some(
+          (change) =>
+            change.kind !== "tile" ||
+            hasTileOccupier(change.current?.occupierType) !== hasTileOccupier(change.previous?.occupierType),
+        )
+      )
+        this.refreshTerrainPropOccupancy();
+      this.refreshSelectedArmyOrders();
     });
     this.unsubscribeWorldSpatialProjection = () => {
-      unsubscribeSelectedArmyMap();
+      unsubscribeOccupiedTiles();
       unsubscribeTiles();
       unsubscribeStructures();
       unsubscribeTerrainEcology();
@@ -1475,18 +1485,16 @@ export default class WorldmapScene extends WarpTravel {
     return this.invalidateVisualTerrainPageForLiveTile(col, row);
   }
 
-  private syncProjectedArmyTiles(changes: readonly ArmySpatialProjectionChange[]): void {
-    let occupancyChanged = false;
+  private syncProjectedArmyPathfinding(changes: readonly ArmySpatialProjectionChange[]): void {
     changes.forEach(({ previous, current }) => {
-      const moved =
-        previous?.hexCoords.col !== current?.hexCoords.col || previous?.hexCoords.row !== current?.hexCoords.row;
-      if (previous && moved) {
+      if (previous) {
         const previousHex = Position.fromContract({
           x: previous.hexCoords.col,
           y: previous.hexCoords.row,
         }).getNormalized();
-        if (this.isHexInRetainedRenderArea(previousHex.x, previousHex.y)) {
-          occupancyChanged = true;
+        const stayedAtPreviousHex =
+          current?.hexCoords.col === previous.hexCoords.col && current.hexCoords.row === previous.hexCoords.row;
+        if (!stayedAtPreviousHex && this.isHexInRetainedRenderArea(previousHex.x, previousHex.y)) {
           gameWorkerManager.updateArmyHex(previousHex.x, previousHex.y, null);
         }
       }
@@ -1497,7 +1505,6 @@ export default class WorldmapScene extends WarpTravel {
           y: current.hexCoords.row,
         }).getNormalized();
         if (this.isHexInRetainedRenderArea(currentHex.x, currentHex.y)) {
-          occupancyChanged ||= moved;
           gameWorkerManager.updateArmyHex(currentHex.x, currentHex.y, {
             id: current.entityId,
             owner: this.getArmyOwnerAddress(current.entityId),
@@ -1505,7 +1512,6 @@ export default class WorldmapScene extends WarpTravel {
         }
       }
     });
-    if (occupancyChanged && this.hasLayerFlora()) this.refreshTerrainPropOccupancy();
   }
 
   private followSelectedArmyLayer(changes: readonly ArmySpatialProjectionChange[]): void {
@@ -4181,18 +4187,14 @@ export default class WorldmapScene extends WarpTravel {
     return { col: normalized.x, row: normalized.y };
   }
 
-  private hasLayerFlora(): boolean {
-    return this.currentCameraLayer === 1 || this.currentCameraLayer === 2;
-  }
-
   private refreshTerrainPropOccupancy(): void {
     this.proceduralTerrain.refreshPropOccupancy((col, row) => {
       const contract = Position.fromNormalized({ x: col, y: row }).getContract();
       const hex = { col: contract.x, row: contract.y, alt: activeMapLayer() };
       return (
-        this.worldSpatialProjection.getStructuresAtHex(hex).length > 0 ||
-        this.worldSpatialProjection.getTileAtHex(hex)?.occupierType === TileOccupier.Spire ||
-        (this.hasLayerFlora() && this.worldSpatialProjection.getArmiesAtHex(hex).length > 0)
+        hasTileOccupier(this.worldSpatialProjection.getTileAtHex(hex)?.occupierType) ||
+        this.worldSpatialProjection.getArmiesAtHex(hex).length > 0 ||
+        this.worldSpatialProjection.getStructuresAtHex(hex).length > 0
       );
     });
   }

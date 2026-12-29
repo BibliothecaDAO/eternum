@@ -400,10 +400,6 @@ function requireFloraKind(archetype: TerrainPropArchetypeId): FloraKind {
   return kind;
 }
 
-export function isLayerFlora(archetype: TerrainPropArchetypeId): boolean {
-  return requireFloraKind(archetype).family === "layer";
-}
-
 export function getLayerPropAnchor(archetype: LayerPropId): LayerPropAnchor {
   return FLORA_KINDS[archetype].anchor;
 }

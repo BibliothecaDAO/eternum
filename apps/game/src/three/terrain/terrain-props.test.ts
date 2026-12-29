@@ -247,8 +247,7 @@ describe("terrain prop placement", () => {
         let firstIntrusion: object | null = null;
         for (const prop of nonEmpty(prepareTerrainPropInstances(page, new TerrainField(page)))) {
           const isTree = getTerrainPropPlacementLayer(prop.archetype) === "canopy";
-          if (isTree && besideOccupied.has(`${prop.ownerCol}:${prop.ownerRow}`))
-            firstIntrusion ??= { biome, seed, prop };
+          if (besideOccupied.has(`${prop.ownerCol}:${prop.ownerRow}`)) firstIntrusion ??= { biome, seed, prop };
           for (const centre of occupied) {
             const distance = Math.hypot(prop.worldX - centre.x, prop.worldZ - centre.z);
             const reach =

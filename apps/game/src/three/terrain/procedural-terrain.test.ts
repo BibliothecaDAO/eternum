@@ -300,22 +300,25 @@ describe("ProceduralTerrain", () => {
     terrain.dispose();
   });
 
-  it.each([1, 2] as const)("moves the clear space around a traveller in layer %i", async (surfacePresentation) => {
-    const terrain = new ProceduralTerrain();
-    await terrain.loadProps();
-    const source = blockRequest("traveller", 0);
-    const cells = source.cells.map((cell) => ({ ...cell, surfacePresentation }));
-    const page = prepareTerrainPage({ ...source, cells });
-    terrain.present([page]);
-    const plants = page.propInstances.map(({ ownerCol: col, ownerRow: row }) => ({ col, row }));
-    expect(plants.length).toBeGreaterThan(0);
-    const start = plants[0]!;
-    for (const tile of [start, { col: start.col + 1, row: start.row }, { col: start.col + 8, row: start.row }]) {
-      terrain.refreshPropOccupancy((col, row) => col === tile.col && row === tile.row);
-      expect(terrain.getPropStats().instances).toBe(plants.filter((plant) => getHexDistance(plant, tile) > 1).length);
-    }
-    terrain.dispose();
-  });
+  it.each([undefined, 1, 2] as const)(
+    "moves the clear space around a traveller on surface %s",
+    async (surfacePresentation) => {
+      const terrain = new ProceduralTerrain();
+      await terrain.loadProps();
+      const source = blockRequest("traveller", 0);
+      const cells = source.cells.map((cell) => ({ ...cell, surfacePresentation }));
+      const page = prepareTerrainPage({ ...source, cells });
+      terrain.present([page]);
+      const plants = page.propInstances.map(({ ownerCol: col, ownerRow: row }) => ({ col, row }));
+      expect(plants.length).toBeGreaterThan(0);
+      const start = plants[0]!;
+      for (const tile of [start, { col: start.col + 1, row: start.row }, { col: start.col + 8, row: start.row }]) {
+        terrain.refreshPropOccupancy((col, row) => col === tile.col && row === tile.row);
+        expect(terrain.getPropStats().instances).toBe(plants.filter((plant) => getHexDistance(plant, tile) > 1).length);
+      }
+      terrain.dispose();
+    },
+  );
 
   it("tells the animals of a tile taken in the next picture, once for all the changes of this one", () => {
     const terrain = new ProceduralTerrain();
