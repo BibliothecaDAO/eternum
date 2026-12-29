@@ -1,3 +1,4 @@
+import { words } from "@/ui/design-system/kit/words";
 import { expect, it, vi } from "vitest";
 
 import { ARMY_SKINS_PATH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
@@ -21,7 +22,7 @@ it("leads the castle and the soldiers to their own side of Skins, each other pla
   expect([things.castle.word, things.army.word, things.spire.word]).toEqual([
     doors!.skins.word,
     doors!.skins.word,
-    play.word,
+    words.launcherHome.gates,
   ]);
 });
 
