@@ -63,17 +63,11 @@ const namesOnBar = (phone: boolean) => ({
 
 const hasOpenDoor = (doors: PlaceDoors["doors"], phone: boolean): boolean => {
   const { before, after } = namesOnBar(phone);
-  return [...before, ...after].some((name) => doors[name].isOpen);
+  return (!phone && !!doors.about.isOpen) || [...before, ...after].some((name) => doors[name].isOpen);
 };
 
 const litLeadsHome = (door: PlaceDoor, chosen: string | null): PlaceDoor =>
   door.href === chosen ? { ...door, href: HOME_PATH, isOpen: true } : door;
-
-const doorPair = (
-  doors: PlaceDoors["doors"],
-  [first, second]: readonly [PlaceDoorName, PlaceDoorName],
-  chosen: string | null,
-) => [litLeadsHome(doors[first], chosen), litLeadsHome(doors[second], chosen)] as const;
 
 export const placeDoorsBar = (
   { doors, follow }: Pick<PlaceDoors, "doors" | "follow">,
@@ -81,12 +75,13 @@ export const placeDoorsBar = (
   screen: PlaceScreen,
 ): UiBox => {
   const names = namesOnBar(screen.phone);
+  const door = (name: PlaceDoorName) => litLeadsHome(doors[name], chosen);
   return placeBar(
     {
       label: words.app.play,
       middle,
-      before: doorPair(doors, names.before, chosen),
-      after: doorPair(doors, names.after, chosen),
+      before: names.before.map(door),
+      after: names.after.map(door),
       open: follow,
     },
     screen,
@@ -134,7 +129,9 @@ const whoStands = ({ player, signIn, follow }: HeadWays, most: number, phone: bo
   return signIn && button(words.app.signIn, signIn, { iconUrl: iconUrl("person"), size: "large" });
 };
 
-type HeadWays = Pick<PlaceDoors, "player" | "signIn" | "settings" | "inbox" | "follow">;
+type HeadWays = Pick<PlaceDoors, "player" | "signIn" | "settings" | "inbox" | "follow"> & {
+  doors: PlaceDoors["doors"] | null;
+};
 
 interface PlaceHead {
   ways: HeadWays;
@@ -142,7 +139,6 @@ interface PlaceHead {
   inHall?: boolean;
   isSpending?: boolean;
   under?: UiChildren;
-  about?: PlaceDoor;
 }
 
 export const placeShortcut = (
@@ -152,7 +148,7 @@ export const placeShortcut = (
 ): UiBox => placeBar({ corner: { ...door, press: () => follow(door.href) } }, { width, phone });
 
 const headEnds = (
-  { ways, purse, about, inHall = false, isSpending = false }: PlaceHead,
+  { ways, purse, inHall = false, isSpending = false }: PlaceHead,
   { width, phone }: PlaceScreen,
 ): { player: UiBox; atRight: UiBox } => {
   const { side } = placeMeasures(phone);
@@ -162,10 +158,13 @@ const headEnds = (
   const held =
     purse && purseStrip([!phone && heldLords(purse, phone), heldFragments(purse, ways.follow, phone)], phone);
   const corner = (door: PlaceDoor) => placeShortcut(door, ways.follow, { width, phone });
-  const atRight = row([held, isInboxShown && corner(ways.inbox), corner(ways.settings), about && corner(about)], {
-    gap: BESIDE_GEAR,
-    align: "center",
-  });
+  const atRight = row(
+    [held, isInboxShown && corner(ways.inbox), corner(ways.settings), !phone && ways.doors && corner(ways.doors.about)],
+    {
+      gap: BESIDE_GEAR,
+      align: "center",
+    },
+  );
   const most = inside - sizeWithin(atRight, inside).width - gap;
   return { player: whoStands(ways, most, phone, inHall) ?? row([]), atRight };
 };

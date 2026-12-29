@@ -13,6 +13,7 @@ import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/
 import { words } from "@/ui/design-system/kit/words";
 import sweptPanels from "@/ui/features/frontier/hud/panel-registry.json";
 
+import { INBOX_PATH } from "../windows/place-dock";
 import { useStandingPlace } from "../standing";
 import { PlacePage } from "../place-page";
 import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
@@ -62,6 +63,13 @@ const tell = (reached: readonly string[] = []) => {
 };
 const cardsShown = () =>
   [...document.querySelectorAll('[role="dialog"]')].map((card) => card.getAttribute("aria-label"));
+
+it("keeps Inbox without an unread count for a visitor", async () => {
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  const { page, says } = await stand();
+  await says(words.app.signIn);
+  expect(page.querySelector(`a[href="${INBOX_PATH}"]`)?.getAttribute("aria-label")).toBe(words.inbox.title);
+});
 
 it("tells What's new on Home, then asks for a friend, one window at a time and once each", async () => {
   const account = tell(GAME_OPENS);

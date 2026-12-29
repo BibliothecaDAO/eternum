@@ -28,7 +28,7 @@ const dayMade = (createdAt: string | null | undefined): string =>
 
 export const useIsNewestNoteNews = (): boolean => {
   const identity = useIdentitySession();
-  return identity.status !== "signed-in" || newestNote.date >= dayMade(identity.session.user.createdAt);
+  return identity.status === "signed-in" && newestNote.date >= dayMade(identity.session.user.createdAt);
 };
 
 export const useNewestNoteRead = (): boolean => {

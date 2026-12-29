@@ -3384,7 +3384,7 @@ const LAUNCHER_HOME_WORDS = {
 
 const BAR_SIDES = {
   before: ["skins", "shop"],
-  after: { phone: ["season", "chat"], desktop: ["season", "about"] },
+  after: { phone: ["season", "chat"], desktop: ["season"] },
 } as const;
 const barInOrder = (size: keyof typeof BAR_SIDES.after) =>
   [...BAR_SIDES.before, "play", ...BAR_SIDES.after[size]] as const;
@@ -3393,6 +3393,7 @@ export const PLACE_BAR = {
   inOrder: { phone: barInOrder("phone"), desktop: barInOrder("desktop") },
 } as const;
 export type PlaceDoorName =
+  | "about"
   | (typeof BAR_SIDES.before)[number]
   | (typeof BAR_SIDES.after)[keyof typeof BAR_SIDES.after][number];
 const PLACE_BAR_WORDS: Record<PlaceDoorName | "play", string> = {
