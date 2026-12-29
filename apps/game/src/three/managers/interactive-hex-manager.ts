@@ -1,3 +1,4 @@
+import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { Aura } from "@/three/managers/aura";
 import { HoverHexManager, type HoverVisualMode } from "@/three/managers/hover-hex-manager";
 import { interactiveHexMaterial } from "@/three/shaders/border-hex-material";
@@ -62,7 +63,7 @@ export class InteractiveHexManager {
       layOnGround(this.bandShape, [], terrain, INTERACTIVE_HEX_SURFACE_OFFSET),
       this.instanceMaterial,
     );
-    this.band.visible = false;
+    hideUntilPlay(this.band);
     this.band.frustumCulled = false;
     this.band.raycast = () => {};
     scene.add(this.band);
@@ -277,7 +278,7 @@ export class InteractiveHexManager {
     const open = this.surfaceVisible
       ? [...hexes].filter((hex) => this.hasBand(hex)).map((hex) => this.space.positionForHex(hex))
       : [];
-    this.band.visible = open.length > 0;
+    setLayerVisible(this.band, open.length > 0);
     this.band.geometry.dispose();
     this.band.geometry = layOnGround(this.bandShape, open, this.terrain, INTERACTIVE_HEX_SURFACE_OFFSET);
   }

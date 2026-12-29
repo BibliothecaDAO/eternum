@@ -1,3 +1,4 @@
+import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { HEX_SIZE } from "@/three/constants";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import { LAND_EDGE_HEX } from "@/tokens";
@@ -75,7 +76,7 @@ export class LandEdgeLayer {
       });
     mesh.geometry.dispose();
     mesh.geometry = layOnGround(this.shapes[edge], copies, this.terrain, EDGE_LIFT);
-    mesh.visible = copies.length > 0;
+    setLayerVisible(mesh, copies.length > 0);
   }
 
   private createMesh(edge: LandEdge): Mesh {
@@ -85,9 +86,10 @@ export class LandEdgeLayer {
       depthWrite: false,
       toneMapped: false,
       side: DoubleSide,
+      forceSinglePass: true,
     });
     const mesh = new Mesh(layOnGround(this.shapes[edge], [], this.terrain, EDGE_LIFT), material);
-    mesh.visible = false;
+    hideUntilPlay(mesh);
     mesh.frustumCulled = false;
     mesh.renderOrder = EDGE_RENDER_ORDER;
     mesh.raycast = () => {};

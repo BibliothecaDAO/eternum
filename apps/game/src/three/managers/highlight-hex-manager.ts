@@ -1,3 +1,4 @@
+import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { type TerrainSurface } from "@/three/terrain/terrain-surface";
 import { hexGeometryDebugger } from "@/three/utils/hex-geometry-debug";
 import { HexGeometryPool } from "@/three/utils/hex-geometry-pool";
@@ -57,7 +58,7 @@ const isAlreadyDrawn = (
 
 const createMesh = (geometry: BufferGeometry, material: MeshBasicMaterial, renderOrder: number): Mesh => {
   const mesh = new Mesh(geometry, material);
-  mesh.visible = false;
+  hideUntilPlay(mesh);
   mesh.frustumCulled = false;
   mesh.renderOrder = renderOrder;
   mesh.raycast = () => {};
@@ -142,6 +143,7 @@ export class HighlightHexManager {
       toneMapped: config.toneMapped ?? false,
       vertexColors: true,
       side: DoubleSide,
+      forceSinglePass: true,
     });
     hexGeometryDebugger.trackMaterialClone();
 
@@ -295,7 +297,7 @@ export class HighlightHexManager {
 
   private drapeLayer(layer: HighlightRenderLayer, copies: PlateCopy[]): void {
     layer.copies = copies;
-    layer.mesh.visible = copies.length > 0;
+    setLayerVisible(layer.mesh, copies.length > 0);
     layer.mesh.geometry.dispose();
     layer.mesh.geometry = this.buildLayerGeometry(copies, layer.lift);
   }
