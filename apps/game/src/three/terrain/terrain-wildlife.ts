@@ -8,12 +8,7 @@ import type UniformNode from "three/src/nodes/core/UniformNode.js";
 import { interleavedGradientNoise, screenCoordinate, uniform } from "three/tsl";
 import type { MeshStandardNodeMaterial, NodeMaterial } from "three/webgpu";
 import { createCreatureAnimator, type Foot } from "./creatures/biome-creature-animator.js";
-import {
-  castsShadowAsItWalks,
-  disposeBiomeCreature,
-  loadBiomeCreature,
-  releaseBiomeCreatureBones,
-} from "./creatures/biome-creature-assets";
+import { disposeBiomeCreature, loadBiomeCreature, releaseBiomeCreatureBones } from "./creatures/biome-creature-assets";
 import { creatureTraits, type CreatureSpecies, type CreatureTraits } from "./creatures/biome-creature-catalog";
 import {
   BiomeCreaturePopulation,
@@ -148,15 +143,7 @@ export class TerrainWildlife {
       const { movement, size, sidles } = creatureTraits(creature.species);
       if (contacts && movement !== "water") {
         const fade = (this.lateArrival?.share.value ?? 1) * (1 - creature.lift);
-        contacts.walker(
-          view.root,
-          size * (sidles ? 1.2 : 0.65),
-          size * 1.1,
-          view.height,
-          castsShadowAsItWalks(creature.species),
-          fade,
-          view.ground!.surface,
-        );
+        contacts.walker(view.root, size * (sidles ? 1.2 : 0.65), size * 1.1, view.height, fade, view.ground!.surface);
       }
     }
     this.tracks?.advance(deltaSeconds, seenFrom);

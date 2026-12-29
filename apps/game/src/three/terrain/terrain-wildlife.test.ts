@@ -156,9 +156,10 @@ it("puts one soft mark on the slope under each visible moose through its walk, e
     expect(batch.count).toBe(shown.length);
     expect(batch.visible).toBe(true);
     expect(batch.castShadow).toBe(false);
-    expect(batch.instanceColor!.getX(0)).toBeCloseTo(light ? 0.45 : 1);
+    expect(batch.instanceColor!.getX(0)).toBeCloseTo(1);
     for (const [index, root] of nonEmpty(shown.entries())) {
       expect(root.name).toMatch(/^biome-creature:moose:/);
+      root.traverse((node) => expect(node.castShadow).toBe(false));
       batch.getMatrixAt(index, pose);
       position.setFromMatrixPosition(pose);
       expect(position.x).toBeCloseTo(root.position.x, 4);
@@ -257,7 +258,7 @@ it("retires the newest track alone on lost ground and the older one after five s
   tracks.dispose();
 });
 
-it("projects an unlit walker from the feet away from the sun, doubling its reach with height", () => {
+it("projects a walker even with sun shadows enabled from the feet away from the sun, doubling its reach with height", () => {
   const parent = new Group();
   const contacts = new GroundContacts(parent, () => LEVEL);
   const sun = new DirectionalLight();
@@ -267,8 +268,9 @@ it("projects an unlit walker from the feet away from the sun, doubling its reach
   const batch = parent.children[0] as InstancedMesh;
   const pose = new Matrix4();
   contacts.begin(null, sun);
-  for (const height of [1, 2]) contacts.walker(root, 0.5, 1, height, false, 1);
-  contacts.walker(root, 0.5, 1, 2, true, 1);
+  for (const height of [1, 2]) contacts.walker(root, 0.5, 1, height, 1);
+  root.position.x = 4;
+  contacts.walker(root, 0.5, 1, 2, 1);
   contacts.finish();
   expect(batch.count).toBe(3);
   for (const i of [0, 1]) {
@@ -281,8 +283,8 @@ it("projects an unlit walker from the feet away from the sun, doubling its reach
     expect(batch.instanceColor!.getY(i)).toBe(1);
   }
   batch.getMatrixAt(2, pose);
-  expect(pose.elements[12]).toBe(0);
-  expect(batch.instanceColor!.getY(2)).toBe(0);
+  expect(pose.elements[12] - pose.elements[8] / 2).toBeCloseTo(3.9);
+  expect(batch.instanceColor!.getY(2)).toBe(1);
   contacts.dispose();
 });
 
@@ -293,7 +295,7 @@ it("keeps the entire projected mark on a downhill slope even when a low sun caps
   const sun = new DirectionalLight();
   sun.position.set(-1, 0.4, 0);
   contacts.begin(null, sun);
-  contacts.walker(new Group(), 0.5, 1, 0.9, false, 1);
+  contacts.walker(new Group(), 0.5, 1, 0.9, 1);
   contacts.finish();
   const pose = new Matrix4();
   (parent.children[0] as InstancedMesh).getMatrixAt(0, pose);

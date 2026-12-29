@@ -456,7 +456,8 @@ describe("rigged Frontier beasts runtime", () => {
       scale: 1,
       layer: 0,
     });
-    expect(shadows.consumeRefresh(0, 0)).toBe(true);
+    expect(shadows.consumeRefresh(0, 0)).toBe(false);
+    layer.group.traverse((node) => expect(node.castShadow).toBe(false));
     const fighter = layer.fighter(42, new Vector3(0, 0, 4), true)!;
     layer.unmount(42);
     expect(mountedIds(layer)).toEqual([]);
@@ -472,7 +473,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.update(0.25);
     expect(layer.group.children[0].position.y).toBeLessThan(-0.2);
     expect(layer.group.children[0].scale).toEqual(size);
-    expect(shadows.consumeRefresh(0, 0)).toBe(true);
+    expect(shadows.consumeRefresh(0, 0)).toBe(false);
     layer.update(0.3);
     expect(layer.group.children).toHaveLength(0);
     layer.dispose();
@@ -555,6 +556,7 @@ describe("rigged Frontier beasts runtime", () => {
       scale: 1,
       layer: 0,
     });
+    layer.group.traverse((node) => expect(node.castShadow).toBe(false));
     const fighter = layer.fighter(42, new Vector3(0, 0, 4), true)!;
     layer.unmount(42);
     layer.setVisible(false);

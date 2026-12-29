@@ -27,7 +27,6 @@ import { type Fighter, type FighterTiming, type Reach } from "@/three/combat/fig
 import { riggedBeastFighter, troopReach } from "@/three/combat/fighters";
 import { FightMotion } from "@/three/combat/fight-motion";
 import { TURN_SECONDS, type goToFoe, type OwnPace, type WalkUp } from "@/three/combat/walk-up";
-import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { GOES_OUT_SECONDS } from "@/three/terrain/ground-lights";
 import { fallLandsTime, strikeHitTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
@@ -357,7 +356,7 @@ function boundEveryPose(unplacedRoot: Object3D, reach: Readonly<Sphere>): void {
   });
 }
 
-function prepareRiggedBeastRoot(root: Object3D, castShadow = true): void {
+function prepareRiggedBeastRoot(root: Object3D, castShadow: boolean): void {
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     node.castShadow = castShadow;
@@ -448,7 +447,7 @@ export class RiggedBeastActor {
     this.spec = RIGGED_BEAST_SPECS[species];
     this.root = SkeletonUtils.clone(template.scene);
     this.motion = new FightMotion(this.root);
-    prepareRiggedBeastRoot(this.root, options.castShadow ?? true);
+    prepareRiggedBeastRoot(this.root, options.castShadow ?? false);
     boundEveryPose(this.root, riggedBeastReach(this.spec));
     this.root.traverse((node) => {
       if (node instanceof Mesh) this.baseMaterials.set(node, node.material);
@@ -487,7 +486,6 @@ export class RiggedBeastActor {
     const left = this.grownScale - this.renderScale;
     const step = this.growthPerSecond * seconds;
     this.standAtScale(Math.abs(step) >= Math.abs(left) ? this.grownScale : this.renderScale + step);
-    markShadowCastersChanged();
   }
 
   private standAtScale(scale: number): void {
@@ -495,23 +493,16 @@ export class RiggedBeastActor {
     this.root.scale.setScalar(scale);
   }
 
-  public drawContact(contacts: GroundContacts, casts: boolean): void {
+  public drawContact(contacts: GroundContacts): void {
     contacts.walker(
       this.root,
       this.spec.idleHeight * 0.8,
       this.spec.idleHeight * 0.9,
       this.spec.idleHeight,
-      casts,
       this.standing,
       undefined,
       this.motion.forward,
     );
-  }
-
-  public setCastShadow(castShadow: boolean): void {
-    this.root.traverse((node) => {
-      if (node instanceof Mesh) node.castShadow = castShadow;
-    });
   }
 
   public playAction(action: BeastMotionAction, options: RiggedBeastActionOptions = {}): void {
@@ -655,7 +646,6 @@ export class RiggedBeastActor {
     this.standing -= seconds / GOES_OUT_SECONDS;
     if (this.standing <= 0) return false;
     this.root.position.y = this.position.y - this.spec.idleHeight * this.renderScale * sunkShare(this.standing);
-    markShadowCastersChanged();
     return true;
   }
 
@@ -679,7 +669,6 @@ export class RiggedBeastActor {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.root.removeFromParent();
-    markShadowCastersChanged();
     releaseDrawnObject(this.root);
   }
 
@@ -769,7 +758,6 @@ export interface WorldRiggedBeastPlacement {
 export interface RiggedBeastLayerOptions {
   readonly camera: Camera;
   readonly compilePipelines?: PipelineCompiler;
-  readonly shadowsEnabled?: boolean;
   readonly onSinks?: (position: Readonly<Vector3>) => void;
 }
 
@@ -787,7 +775,6 @@ export class RiggedBeastLayer {
   private readonly compilePipelines?: PipelineCompiler;
   private effects?: RiggedBeastEffects;
   private visible = true;
-  private shadowsEnabled: boolean;
   private disposed = false;
 
   constructor(
@@ -796,7 +783,6 @@ export class RiggedBeastLayer {
   ) {
     this.group.name = "rigged-frontier-beasts";
     this.compilePipelines = options.compilePipelines;
-    this.shadowsEnabled = options.shadowsEnabled ?? true;
     scene.add(this.group);
   }
 
@@ -830,7 +816,7 @@ export class RiggedBeastLayer {
         const template = cached ?? { gltf, ready: new Set<ReturnType<typeof beastProgram>>() };
         if (!cached) {
           this.attackEffects();
-          prepareRiggedBeastRoot(gltf.scene, this.shadowsEnabled);
+          prepareRiggedBeastRoot(gltf.scene, false);
           this.templates.set(species, template);
         }
         await this.compileTemplateLayer(gltf, depth);
@@ -862,12 +848,11 @@ export class RiggedBeastLayer {
     }
 
     const actor = new RiggedBeastActor(template, placement.species, {
-      castShadow: this.shadowsEnabled,
+      castShadow: false,
       phaseOffset: phaseOffsetForEntity(entityId),
     });
     actor.setPlacement(placement.position, placement.rotationY, placement.scale, placement.layer);
     this.group.add(actor.root);
-    markShadowCastersChanged();
     this.sites.set(actor, entityId);
     this.actors.set(entityId, actor);
     return true;
@@ -926,15 +911,9 @@ export class RiggedBeastLayer {
 
   public drawContacts(contacts: GroundContacts): void {
     if (!this.visible) return;
-    for (const actor of this.actors.values()) actor.drawContact(contacts, this.shadowsEnabled);
-    for (const actor of this.dying) actor.drawContact(contacts, this.shadowsEnabled);
-    for (const actor of this.sinking) actor.drawContact(contacts, this.shadowsEnabled);
-  }
-
-  public setShadowsEnabled(enabled: boolean): void {
-    this.shadowsEnabled = enabled;
-    for (const actor of this.actors.values()) actor.setCastShadow(enabled);
-    for (const actor of [...this.dying, ...this.sinking]) actor.setCastShadow(enabled);
+    for (const actor of this.actors.values()) actor.drawContact(contacts);
+    for (const actor of this.dying) actor.drawContact(contacts);
+    for (const actor of this.sinking) actor.drawContact(contacts);
   }
 
   public update(deltaSeconds: number, visibility?: AnimationVisibilityContext, animationsPaused = false): void {

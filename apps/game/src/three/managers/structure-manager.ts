@@ -339,7 +339,6 @@ export class StructureManager {
     this.riggedBeasts = new RiggedBeastLayer(scene, {
       camera: hexagonScene.getCamera(),
       compilePipelines,
-      shadowsEnabled: hexagonScene.getShadowsEnabled(),
       onSinks: (position) => this.coverMistAroundTile(position),
     });
     if (compilePipelines && configManager.isFrontier()) {
@@ -815,7 +814,6 @@ export class StructureManager {
         mesh.castShadow = enableCasting;
       });
     });
-    this.riggedBeasts?.setShadowsEnabled(enableCasting);
   }
 
   public resetLayer(): void {
