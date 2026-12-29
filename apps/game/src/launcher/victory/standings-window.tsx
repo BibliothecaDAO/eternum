@@ -27,7 +27,7 @@ export const StandingsWindow = ({ places, own, onClose }: StandingsWindowProps) 
   const playerLink = usePlayerLink(null);
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("season-citadel", "flag"),
+      banner: windowBanner("winter-fortress", "victory"),
       title: words.app.results,
       close: onClose,
       body: (_width, _height, phone) =>
