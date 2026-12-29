@@ -102,6 +102,23 @@ const armyRow = (look: typeof phoneLook, slots: Parameters<typeof armiesAtTheFoo
 
 const HEAD_HALF = 0.17;
 
+it.each([REALM_HUD_SEATS, HUD_SEATS])("keeps the depth list above its desktop switch", (seats) => {
+  const view: FrameView = {
+    ...desktop,
+    groups: {
+      ...desktop.groups,
+      armies: seats === REALM_HUD_SEATS ? null : desktop.groups.armies,
+      switch: () => standing(PLATE, DESKTOP_RAIL.tools),
+    },
+    layers: { middle: 160, draw: (width) => ({ ...standing(words.mapView, 240), width }) },
+  };
+  const drawn = drawPart(look, frameScreen(look, view, 1024, 600, seats));
+  clear = drawn.clear;
+  const box = (name: string) => stoodAt(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${name}"]`)!);
+  expect(box(words.mapView).foot).toBeLessThan(box(PLATE).top);
+  expect(box(words.mapView).top).toBeGreaterThanOrEqual(0);
+});
+
 it.each([
   [1024, 768],
   [1280, 720],
@@ -143,7 +160,7 @@ it.each([
       keys.map((key) => ({ key, label: key, spoken: key, current: false, press: vi.fn() })),
       room,
     );
-  const view = {
+  const view: FrameView = {
     ...desktop,
     partIn: (name) =>
       name === "minimap" ? { build: () => ({ ...standing(words.hud.minimap, RADIUS * 2), width: RADIUS * 2 }) } : null,

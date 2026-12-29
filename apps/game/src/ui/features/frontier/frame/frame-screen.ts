@@ -558,7 +558,8 @@ const desktopFrame = (
   };
   const lowerLeft = cornerRows("bottomLeft");
   const lowerSize = sizeWithin(column(lowerLeft, { gap: COLUMN_GAP }), Infinity);
-  const leftLimit = height - EDGE - liftOver(lowerSize.width) - lowerSize.height - COLUMN_GAP;
+  const lowerEdge = height - EDGE - liftOver(lowerSize.width);
+  const leftLimit = lowerEdge - lowerSize.height - COLUMN_GAP;
   const cornerOf = (at: HudCorner): UiBox | false => {
     const atTop = at.startsWith("top");
     const rows = at === "bottomLeft" ? lowerLeft : cornerRows(at, at === "topLeft" ? leftLimit - top : undefined);
@@ -586,7 +587,9 @@ const desktopFrame = (
       width,
       height: atTop
         ? height - start + BADGE_RISE
-        : height - EDGE - (side === "middle" ? 0 : liftOver(sizeWithin(held, Infinity).width)),
+        : at === "bottomLeft"
+          ? lowerEdge
+          : height - EDGE - (side === "middle" ? 0 : liftOver(sizeWithin(held, Infinity).width)),
       clipped: atTop,
       offset: [0, atTop ? start - BADGE_RISE : 0],
       justify: side === "middle" ? "center" : side === "right" ? "end" : "start",
@@ -595,15 +598,20 @@ const desktopFrame = (
     });
   };
 
-  const openerFoot = (): number => {
+  const openerEdge = () => {
     const opener = seatOf("desktop", "switch", seats);
-    const over = linesOf(
-      standing.filter(({ seat }) => seat.at === opener?.at && seat.line > 0 && seat.line <= opener.line),
+    if (!opener) return height - EDGE;
+    const atTop = isAtTheTop(opener);
+    const lines = linesOf(
+      standing.filter(({ seat }) => seat.at === opener.at && (!atTop || seat.line > 0) && seat.line <= opener.line),
     );
-    return over.reduce(
-      (foot, line) => foot + Math.max(...lineOf(line).map((node) => heightWithin(node, inner))) + UNDER_BAR_GAP,
-      0,
-    );
+    const rows =
+      opener.at === "bottomLeft"
+        ? lowerLeft.slice(0, lines.length)
+        : lines.map((line) => row(lineOf(line), { gap: COLUMN_GAP }));
+    const taken = heightWithin(column(rows, { gap: COLUMN_GAP }), inner) + UNDER_BAR_GAP;
+    if (atTop) return top + taken;
+    return (opener.at === "bottomLeft" ? lowerEdge : height - EDGE) - taken;
   };
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.desktop, 0, width);
   return stack(
@@ -613,8 +621,8 @@ const desktopFrame = (
       ...CORNERS.map(cornerOf),
       menu &&
         (isMenuAtTheTop(view, seats)
-          ? { ...menu, offset: [0, top + openerFoot()] as const }
-          : stack([menu], { width, height: height - EDGE - footHeight - UNDER_BAR_GAP, align: "end" })),
+          ? { ...menu, offset: [0, openerEdge()] as const }
+          : stack([menu], { width, height: openerEdge(), align: "end" })),
     ],
     { width, height },
   );
