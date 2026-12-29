@@ -6,6 +6,7 @@ import { lordsTextOf } from "@/shell/value/ledger";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
+import { stoodAt } from "@/testing/stood-at";
 import { placePicture, appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
@@ -151,6 +152,8 @@ it.each(SIZES)("opens every place from its own tile at $width wide, and the Grea
 
 it.each(SIZES)("keeps island signs readable and opens the gates at $width wide", (screen) => {
   view.show(() => homeScreen(FACTS, screen, (name) => [name === "shop" ? 0 : screen.width, 400]));
+  const shores = nonEmpty([...surface.querySelectorAll<HTMLElement>('[data-island]:not([data-island="castle"])')]);
+  expect(shores.map((sign) => stoodAt(sign).top)).toEqual([400, 400, 400]);
   press(home.gates);
   expect(follow).toHaveBeenLastCalledWith("/play");
   expect(surface.querySelectorAll("[data-cut-words], [data-over-frame]")).toHaveLength(0);
