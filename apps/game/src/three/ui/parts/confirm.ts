@@ -1,6 +1,6 @@
 import type { windowsOf } from "../ui-window";
 import type { UiLook } from "../ui-look";
-import { column, row, text, type UiBox, type UiChildren, type UiNode, type UiPress } from "../ui-node";
+import { column, row, text, type UiBox, type UiNode, type UiPress } from "../ui-node";
 
 type VerbKind = "primary" | "secondary" | "danger";
 type DrawButton = (

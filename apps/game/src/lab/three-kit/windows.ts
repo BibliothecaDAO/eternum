@@ -8,7 +8,7 @@ export const frameSamples: PartSamples = ({ kit, iconUrl, width, phone }) => {
   const closing = { label: "Shut it", iconUrl, close: press };
   return [
     kit.frame({
-      banner: { eyebrow: "Browse" },
+      banner: { eyebrow: "Browse", artUrl: iconUrl },
       phone,
       title: "A window",
       body: [kit.read(LINES[0]!)],
@@ -30,14 +30,18 @@ export const frameSamples: PartSamples = ({ kit, iconUrl, width, phone }) => {
   ];
 };
 
-export const confirmSamples: PartSamples = ({ kit, width }) => {
+export const confirmSamples: PartSamples = ({ kit, width, iconUrl }) => {
   const question = { title: "Do it?", lines: [LINES[0]!], verb: "Do it", keepWord: "Keep", keep: press, act: press };
   const inPanel = Math.min(width, 380);
   return [
     column([kit.confirm({ ...question, kind: "danger", lines: LINES.slice(0, 2) })], { width: inPanel }),
     column([kit.confirm({ ...question, kind: "primary" })], { width: inPanel }),
     column([kit.confirm({ ...question, kind: "danger", busy: "Doing it" })], { width: inPanel }),
-    kit.confirm({ ...question, kind: "secondary", window: { width, maxHeight: 320, banner: { eyebrow: "Confirm" } } }),
+    kit.confirm({
+      ...question,
+      kind: "secondary",
+      window: { width, maxHeight: 320, banner: { eyebrow: "Confirm", artUrl: iconUrl } },
+    }),
   ];
 };
 

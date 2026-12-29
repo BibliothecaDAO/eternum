@@ -14,6 +14,7 @@ import { overPage } from "./ui-window";
 const PAGE = { width: 1000, height: 600, phone: false, headInset: 0, footInset: 0 };
 const INK = [1, 1, 1, 1] as const;
 const { frame } = kitOf(APP_LOOK);
+const BANNER = { eyebrow: "Realm", artUrl: "/mark.webp" };
 
 let view: UiView;
 let surface: HTMLElement;
@@ -34,7 +35,7 @@ const windowNamed = (name: string, bodyHeight = 100): UiNode =>
   overPage(
     PAGE,
     frame({
-      banner: { eyebrow: "Realm" },
+      banner: BANNER,
       title: name,
       closing: { label: `Close ${name}`, iconUrl: "/close.png", close: () => close(name) },
       width: 400,
@@ -79,7 +80,7 @@ const placeWindow = (window: UiNode, page: typeof PAGE) =>
   ).place(window, 0, 0, page.width, page.height).children[0]!;
 
 it.each([true, false])("holds a desktop window clear of the game centre and the top inset (modal %s)", (modal) => {
-  const panel = frame({ banner: { eyebrow: "Realm" }, title: "Orders", width: 400, maxHeight: 500, body: [] });
+  const panel = frame({ banner: BANNER, title: "Orders", width: 400, maxHeight: 500, body: [] });
   const window = overPage({ ...PAGE, headInset: 84 }, panel, undefined, modal);
   const placed = placeWindow(window, PAGE);
   expect([placed.x, placed.y, window.paint]).toEqual([584, 100, undefined]);
@@ -87,10 +88,7 @@ it.each([true, false])("holds a desktop window clear of the game centre and the 
 
 it("keeps the phone sheet centred above its bottom inset with the page dimmed", () => {
   const page = { ...PAGE, phone: true, width: 390, height: 844, footInset: 24 };
-  const window = overPage(
-    page,
-    frame({ banner: { eyebrow: "Realm" }, title: "Orders", width: 330, maxHeight: 500, body: [] }),
-  );
+  const window = overPage(page, frame({ banner: BANNER, title: "Orders", width: 330, maxHeight: 500, body: [] }));
   const placed = placeWindow(window, page);
   expect([placed.x, placed.y + placed.height]).toEqual([30, 814]);
   expect(window.paint?.fill).toBeDefined();
@@ -202,7 +200,7 @@ it("keeps a long window's head and foot in view, and scrolls its body, not the p
 
 it.each([false, true])("keeps the bottom inset inside the scroll only under pinned headings (%s)", (pinned) => {
   const long = frame({
-    banner: { eyebrow: "Realm" },
+    banner: BANNER,
     title: "Rules",
     width: 330,
     maxHeight: 500,
@@ -221,10 +219,7 @@ it("gives a lone button the whole foot, and two buttons, or one beside a note, t
   const act = button("Act", () => {});
   const widthOfAct = (foot: { actions: UiNode[]; note?: UiNode }) => {
     view.show(() =>
-      overPage(
-        PAGE,
-        frame({ banner: { eyebrow: "Realm" }, title: "Order", width: 330, maxHeight: 500, body: [], ...foot }),
-      ),
+      overPage(PAGE, frame({ banner: BANNER, title: "Order", width: 330, maxHeight: 500, body: [], ...foot })),
     );
     return parseFloat(buttonNamed("Act").style.width);
   };
@@ -269,7 +264,7 @@ it("closes a list that asks for it on a press outside it, and leaves its opener'
 it("draws a window that opens before the page has a size", () => {
   view.show(() =>
     frame({
-      banner: { eyebrow: "Realm" },
+      banner: BANNER,
       title: "Chat",
       body: [text("Hello", TYPE.body, INK)],
       width: -20,
@@ -283,10 +278,7 @@ it("moves the buttons that do not fit to a second line, inside the window", () =
   const names = ["Fill the relics", "Climb the tower", "Let the army go"];
   const actions = names.map((name) => button(name, () => {}));
   view.show(() =>
-    overPage(
-      PAGE,
-      frame({ banner: { eyebrow: "Realm" }, title: "Army", width: 330, maxHeight: 500, body: [], actions }),
-    ),
+    overPage(PAGE, frame({ banner: BANNER, title: "Army", width: 330, maxHeight: 500, body: [], actions })),
   );
   const pageLeft = (element: HTMLElement): number =>
     element === surface ? 0 : parseFloat(element.style.left || "0") + pageLeft(element.parentElement!);
@@ -296,7 +288,7 @@ it("moves the buttons that do not fit to a second line, inside the window", () =
 });
 
 const titleStyleIn = (look: UiLook, width: number) => {
-  const drawn = kitOf(look).frame({ banner: { eyebrow: "Realm" }, title: "Menu", width, maxHeight: 500, body: [] });
+  const drawn = kitOf(look).frame({ banner: BANNER, title: "Menu", width, maxHeight: 500, body: [] });
   const titleOf = (node: UiNode): UiNode | null => {
     if (node.kind === "text" && node.element?.tag === "h2") return node;
     if (node.kind !== "box") return null;
@@ -332,7 +324,7 @@ it("answers to another name than its title when it is given one", () => {
     overPage(
       PAGE,
       frame({
-        banner: { eyebrow: "Realm" },
+        banner: BANNER,
         title: "Day 12 of 14",
         label: "Today",
         width: 400,
@@ -351,7 +343,7 @@ it("writes a name too long for one line on two, never cut", () => {
     overPage(
       PAGE,
       frame({
-        banner: { eyebrow: "Realm" },
+        banner: BANNER,
         title: "Hyperstructure archive of the Deep",
         closing,
         width: 330,
@@ -371,7 +363,7 @@ it("wraps a foot's note beside its button, never under it", () => {
     overPage(
       PAGE,
       frame({
-        banner: { eyebrow: "Realm" },
+        banner: BANNER,
         title: "Castle",
         width: 330,
         maxHeight: 500,
@@ -394,7 +386,7 @@ it("gives a note taller than its button room of its own, and leaves a short note
       overPage(
         PAGE,
         frame({
-          banner: { eyebrow: "Realm" },
+          banner: BANNER,
           title: "Order",
           width: 330,
           maxHeight: 500,
@@ -413,7 +405,13 @@ it("gives a note taller than its button room of its own, and leaves a short note
 });
 
 it("says its line right above its title, from the same left edge", () => {
-  const drawn = frame({ banner: { eyebrow: "Seven of them" }, title: "Boards", width: 340, maxHeight: 300, body: [] });
+  const drawn = frame({
+    banner: { ...BANNER, eyebrow: "Seven of them" },
+    title: "Boards",
+    width: 340,
+    maxHeight: 300,
+    body: [],
+  });
   const placed = new UiLayout(
     () => ({ first: 0, held: null }),
     () => column([]),
@@ -430,7 +428,7 @@ it.each([20, 60])("ends a foot's words %i high above the corner's bolt, beside a
   const note = column([], { height });
   const actions = [desktop.button("Attack", () => {})];
   const drawn = desktop.frame({
-    banner: { eyebrow: "Realm" },
+    banner: BANNER,
     title: "Camp",
     width: 340,
     maxHeight: 400,
@@ -452,7 +450,7 @@ it.each([{ actions: [] }, { actions: [button("Upgrade", () => {})] }])(
   ({ actions }) => {
     const [row, note] = ["A row", "A note"].map((said) => text(said, TYPE.body, INK));
     const drawn = frame({
-      banner: { eyebrow: "Realm" },
+      banner: BANNER,
       title: "Castle",
       width: 340,
       maxHeight: 300,
@@ -494,7 +492,7 @@ it.each([
 it.each([true, false])("keeps a two-line title clear of the top rim (phone %s)", (phone) => {
   const kit = kitOf(hudLook("frontier", phone));
   const node = kit.frame({
-    banner: { eyebrow: "Realm" },
+    banner: BANNER,
     title: "Hyperstructure Archive of the North",
     closing: { label: "Close", iconUrl: "/close.png", close: () => {} },
     width: 300,
@@ -514,7 +512,7 @@ it.each([true, false])("keeps a two-line title clear of the top rim (phone %s)",
 
 it("holds what stands over its body still, right above the list that scrolls", () => {
   const node = frame({
-    banner: { eyebrow: "Realm" },
+    banner: BANNER,
     title: "Shop",
     width: 340,
     maxHeight: 300,
@@ -538,7 +536,7 @@ it("stands a foot's line beside its button, and above two that would leave it no
   const placed = (actions: string[]) => {
     const page = () =>
       frame({
-        banner: { eyebrow: "Realm" },
+        banner: BANNER,
         title: "Foot",
         width: 348,
         maxHeight: 500,
@@ -564,7 +562,7 @@ it.each([
   { length: "longer than the page", height: 900 },
 ])("lays the parchment inside its panel, clear of the rim on every side, under a $length text", ({ height }) => {
   const panel = frame({
-    banner: { eyebrow: "Realm" },
+    banner: BANNER,
     title: "Ledger",
     reading: true,
     width: 340,
@@ -590,7 +588,7 @@ it.each([true, false])(
     const closeOrder = vi.fn();
     const order = kitOf(hudLook("frontier", phone)).frame({
       title: "North",
-      banner: { eyebrow: "East" },
+      banner: { ...BANNER, eyebrow: "East" },
       width: 330,
       maxHeight: 350,
       body: [column([], { height: 900 })],

@@ -779,7 +779,7 @@ it("prints the reading body and its links in dark ink while keeping the title, c
     column([
       frame({
         phone: true,
-        banner: { eyebrow: "Realm", pictureUrl: "/paper.webp" },
+        banner: { eyebrow: "Realm", artUrl: "/mark.webp", pictureUrl: "/paper.webp" },
         reading: true,
         title: "Ledger",
         closing: { label: "Shut", iconUrl: "/shut.webp", close: () => {} },
@@ -815,6 +815,7 @@ it("prints the reading body and its links in dark ink while keeping the title, c
     ]);
     expect(pictures).toEqual([
       ["/paper.webp", false, 1],
+      ["/mark.webp", false, 1],
       ["/seal.webp", false, 1],
     ]);
   });

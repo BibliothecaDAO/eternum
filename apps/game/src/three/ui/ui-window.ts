@@ -26,7 +26,7 @@ interface BannerArt extends Pick<UiImage, "focus"> {
   pictureUrl?: string;
   eyebrow: string;
   titleTint?: UiColor;
-  artUrl?: string;
+  artUrl: string;
   painting?: Painting;
 }
 
@@ -134,14 +134,14 @@ export const windowsOf = (look: UiLook) => {
     const type = look.type;
     const style = { ...type.heading, size: width < 400 ? 21 : 24, line: width < 400 ? 25 : 29 };
     const inset = Math.min(width < 400 ? 16 : 22, Math.floor(height / 6));
-    const right = artUrl ? side + inset : shut ? 54 : inset;
+    const right = side + inset;
     const titleRoom = height - type.caps.line - 2 * inset;
     const lines = titleRoom >= style.line * 2 ? 2 : 1;
     return stack(
       [
         image(pictureUrl ?? paintingSources(painting).src, width, { height, fill: true, focus }),
         column([], { width, height, paint: { fill: withAlpha(tone.ground, 0.3), fillTo: tone.ground } }),
-        artUrl && image(artUrl, side, { offset: [width - side - inset, height - side] }),
+        image(artUrl, side, { offset: [width - side - inset, height - side] }),
         column(
           [
             text(eyebrow, type.caps, tone.gold, { lines: 1, shrink: true }),
