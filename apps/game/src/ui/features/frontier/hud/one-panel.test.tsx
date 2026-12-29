@@ -252,7 +252,7 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
 
   it.each([
     ["an attack (a site, an army, a structure)", { order: "attack" as const, target: 9 }],
-    ["a Shrine or a Well used", { order: "use" as const }],
+    ["a Shrine or a Well used", { order: "empower" as const }],
     ["a chest opened", { order: "use" as const }],
     ["the spire entered", { order: "move" as const }],
     ["troops traded with a neighbouring army", { order: "move" as const }],

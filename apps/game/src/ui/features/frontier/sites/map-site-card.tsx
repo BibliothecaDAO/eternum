@@ -78,7 +78,7 @@ export const MapSiteCard = ({
   const action: SiteAction | null = pickWaiting
     ? { kind: "refused", line: words.siteUse.oathPickFirst }
     : usable
-      ? { kind: "use", busy: inFlightWord(inFlight, "use", words.using), onUse: use }
+      ? { kind: "use", busy: inFlightWord(inFlight, "empower", words.using), onUse: use }
       : approach
         ? { kind: "move", ...moveActionOf(approach) }
         : null;

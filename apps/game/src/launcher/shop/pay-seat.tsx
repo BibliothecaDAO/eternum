@@ -13,7 +13,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { placeMeasures, roomOnBar } from "../place-frame";
 import type { SmallWindow } from "../windows/small-window";
 import { WindowSeat } from "../windows/window-seat";
-import { insideLines } from "./stall-shelf";
+import { rewardRows } from "./reward-rows";
 
 interface CounterBox {
   left: number;
@@ -60,7 +60,7 @@ const goodOnTheLeft = (order: ShopOrder, bonus: number | null): UiBox => {
     [
       row([image(art, GOOD.picture)], { justify: "center" }),
       text(title, TYPE.strongLarge, TONE.ink, { lines: 2, align: "center" }),
-      column(insideLines(rewards)),
+      column(rewardRows(rewards)),
     ],
     {
       width: GOOD.width,

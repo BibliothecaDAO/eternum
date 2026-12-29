@@ -94,14 +94,14 @@ export const priceOf = (look: UiLook) => {
   };
 
   const onTag = ({ value, iconUrl, state, tag: { width, height } }: TagOptions): UiBox => {
-    const plate = state === "owned" ? surface.secondary.rest : surface.send.rest;
+    const plate = state === "owned" ? surface.secondary.rest : surface.primary.rest;
     const letters = height >= TAG.largeFrom ? type.strongLarge : type.strong;
     const icon = iconUrl === undefined ? 0 : TAG.icon + TAG.gap;
     const whole = Math.ceil(icon + textWidth(value, letters)) + 2 * TAG.side;
     return row(
       [
         iconUrl !== undefined && image(iconUrl, TAG.icon),
-        text(value, letters, state === "off" ? tone.muted : tone.ink, { lines: 1 }),
+        text(value, letters, state === "off" ? tone.muted : state === "owned" ? tone.ink : tone.dark, { lines: 1 }),
       ],
       {
         width: Math.max(width, whole),

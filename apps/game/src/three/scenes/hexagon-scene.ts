@@ -1073,6 +1073,11 @@ export abstract class HexagonScene {
     this.worldFx.emit({ kind: "burst", count, position, seed: Date.now() >>> 0 });
   }
 
+  protected playPowerUp(position: Vector3): void {
+    if (useWorldAppearanceStore.getState().reducedMotion) return;
+    this.worldFx.emit({ kind: "power-up", position });
+  }
+
   protected playBlow(blow: Blow): void {
     if (useWorldAppearanceStore.getState().reducedMotion) return;
     this.worldFx.emit(blowCue(blow));

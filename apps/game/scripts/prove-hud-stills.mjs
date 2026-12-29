@@ -79,7 +79,8 @@ const fieldHolds = (selector, words) =>
 const tab = (name) => pressNamed('[role="tab"]', name);
 
 const OPEN_MENU = press('[data-place-key="menu"]');
-const inMenu = (word) => pressNamed('section[aria-label="Menu"] button', word);
+const MENU = `section[aria-label=${JSON.stringify(wordAt("menu"))}]`;
+const inMenu = (word) => pressNamed(`${MENU} button`, word);
 
 const OPEN_SHOP = [
   {
@@ -113,15 +114,26 @@ const ETHEREUM = walletRow("ethereum");
 const QUEST_CHIP = "[data-daily-quest-chip]";
 const QUEST_CARD = { name: "quest-card", act: press(QUEST_CHIP), or: [OPEN_TODAY, press(QUEST_CHIP)] };
 
+const MENU_STEP = {
+  name: "menu",
+  act: OPEN_MENU,
+  shows: [
+    present(`${MENU} a[href][target="_blank"][rel~="noopener"][rel~="noreferrer"]`),
+    pressable(`${MENU} button`, wordAt("settings.leaveGame")),
+    `!(${present(`${MENU} button${DAY_CLOCK}`)})`,
+  ].join(" && "),
+  whole: true,
+};
+
 const PANELS = [
-  { name: "today", act: OPEN_TODAY },
-  { name: "today-closed", act: OPEN_TODAY },
+  { name: "today", act: OPEN_TODAY, shows: present("[data-today]"), whole: true },
+  { name: "today-closed", act: OPEN_TODAY, shows: `!(${present("[data-today]")})`, whole: true },
   {
     name: "shop",
     act: pressNamed("[data-place-key]", SHOP),
     or: [OPEN_MENU, inMenu(SHOP)],
   },
-  { name: "menu", act: OPEN_MENU },
+  MENU_STEP,
   { name: "menu-closed", act: OPEN_MENU },
   QUEST_CARD,
   {
@@ -177,7 +189,14 @@ const DAY_END_PASSED = `(() => {
   document.querySelector("[data-day-continue]")?.click();
   return document.querySelector("[data-day-end]") === null;
 })()`;
-const OPEN_SEASON = { name: "season", act: pressPlace(wordAt("seasonWord")), read: SEASON_BOARD_WORDS };
+const OPEN_SEASON = {
+  name: "season",
+  act: pressPlace(wordAt("seasonWord")),
+  or: [OPEN_MENU, inMenu(wordAt("seasonWord"))],
+  read: SEASON_BOARD_WORDS,
+  shows: present('[data-season-board="race"] [data-aspect-id]'),
+  whole: true,
+};
 
 const MATCH_WINDOWS = [
   {
@@ -207,6 +226,15 @@ const MATCH_WINDOWS = [
 
 const FLOWS = {
   "match-chat": MATCH_WINDOWS,
+  "point-spent": [
+    MENU_STEP,
+    {
+      name: "feed",
+      act: inMenu(wordAt("events.feed")),
+      shows: present('[data-feed-line][data-story="SkillPointSpent"]'),
+      whole: true,
+    },
+  ],
   "oath-pick": [OPEN_OATH, { name: "reroll", act: press('[data-reroll-oath="0"] button') }, CONFIRM_OATH],
   "oath-replace-rerolls": [
     OPEN_OATH,

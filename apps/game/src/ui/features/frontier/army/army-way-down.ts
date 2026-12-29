@@ -9,7 +9,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { layerName } from "@bibliothecadao/types";
 
-import { reachMark } from "../depth-art";
+import { enterButton, type OwnSpireView, type SpireWay } from "../spire-screen";
 import { useAnswersSoon, useArmyWayDown, useEnterSpire, useSelectedSpire } from "../spire-card";
 
 export const useShowSpire = (explorerId: number | null): (() => void) | null => {
@@ -29,7 +29,7 @@ export const showSpireButton = (look: HudLook, press: () => void, grow?: number)
 
 export const useEnterOnTheMap = (explorerId: number | null, look: HudLook): void => {
   const way = useArmyWayDown(explorerId);
-  const { enter, entering, failure } = useEnterSpire(explorerId, way?.spire ?? null);
+  const { enter, order, failure } = useEnterSpire(explorerId, way?.spire ?? null);
   const isCardOpen = useSelectedSpire() !== null;
   const isOffered = way !== null && way.isBeside && way.isOpen && !isCardOpen;
   const depth = way?.spire.targetDepth;
@@ -44,31 +44,22 @@ export const useEnterOnTheMap = (explorerId: number | null, look: HudLook): void
   const refusal = failure?.reason;
   useEffect(() => {
     if (armyId === null || depth === undefined) return;
-    const piece = enterKey(
-      look,
-      { layer: layerName(depth), icon: iconUrl(reachMark(depth)), answers, entering, refusal },
-      () => press.current(),
-    );
+    const piece = enterKey(look, { depth, answers, order, refusal }, () => press.current());
     useArmyKeyStore.setState({ key: { armyId, piece } });
     return () => useArmyKeyStore.setState({ key: null });
-  }, [armyId, depth, answers, entering, refusal, look]);
+  }, [armyId, depth, answers, order, refusal, look]);
 };
 
 interface EnterKeyView {
-  layer: string;
-  icon: string;
+  depth: SpireWay["depth"];
   answers: boolean;
-  entering: boolean;
+  order: OwnSpireView["order"];
   refusal: string | undefined;
 }
 
-const enterKey = (
-  look: HudLook,
-  { layer, icon, answers, entering, refusal }: EnterKeyView,
-  press: () => void,
-): UiBox => {
-  const { mapLabel, read, button } = kitOf(look);
-  const label = words.spire.enterLayer(layer);
+const enterKey = (look: HudLook, { depth, answers, order, refusal }: EnterKeyView, press: () => void): UiBox => {
+  const { mapLabel, read } = kitOf(look);
+  const layer = layerName(depth);
   const said =
     refusal === undefined
       ? mapLabel.message([read(words.spire.cannotComeBack, { lines: 1, style: look.type.body, color: look.tone.ink })])
@@ -86,12 +77,7 @@ const enterKey = (
           },
         },
       },
-      button(label, press, {
-        kind: "crossing",
-        iconUrl: icon,
-        spoken: label,
-        busy: entering ? words.onItsWay : undefined,
-      }),
+      enterButton(look, depth, order, press),
     ],
     { align: "center", gap: 4 },
   );

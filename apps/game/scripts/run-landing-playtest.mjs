@@ -48,6 +48,7 @@ const SCENARIO_VIEWPORTS = {
   "lab-beasts": [LAPTOP, PHONE],
   "lab-actions-oath-pick": [LAPTOP, PHONE],
   "lab-actions-refills": [LAPTOP, PHONE],
+  "lab-relic-forecasts": [DESKTOP, PHONE, "360x740"],
   "lab-army-keys": [LAPTOP, PHONE],
   "lab-cosmetics": [LAPTOP, PHONE],
   "lab-low-budget": [PHONE],

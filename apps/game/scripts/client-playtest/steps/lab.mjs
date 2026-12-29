@@ -170,10 +170,11 @@ export const RELIC_FORECAST_STEPS = [
           MERGE_WAIT_MS,
         );
         await readUntil(
-          () => browser.read(`Boolean(document.querySelector('[data-army-relics] button[disabled]'))`),
-          (disabled) => !disabled,
+          () => browser.read(`Boolean(document.querySelector('[data-relic-slot][aria-selected="true"][data-active]'))`),
+          Boolean,
           MERGE_WAIT_MS,
         );
+        await extraScreenshot(`relic-${index + 1}`);
       }
       browser.press("Escape");
       const after = await openTheCampsCardUntil(showsBothSides)({

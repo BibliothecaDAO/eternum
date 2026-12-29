@@ -1,7 +1,6 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { appLook, banner, button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
-import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -114,19 +113,9 @@ const counter = (
   const pad = COUNTER_PAD[phone ? "phone" : "desktop"];
   const { left, top, width, height } = counterBox(screen);
   const inside = width - pad[1] - pad[3];
-  const firstPack = view.moments[0];
-  const artUrl = !view.sellsInDollars
-    ? SEAL_ART_URL
-    : view.tab !== "packs"
-      ? iconUrl("fragment", 256)
-      : firstPack
-        ? shopPackArt(firstPack)
-        : SEAL_ART_URL;
   const title = banner({
+    ...shopBanner(),
     title: words.app.shop,
-    eyebrow: view.tab === "packs" && firstPack ? words.shop.packs[firstPack] : words.footer.realms,
-    painting: "season-citadel",
-    artUrl,
     closing: { label: words.close, close: leave },
     width: inside,
     height: height < 400 ? 60 : phone ? 80 : 108,

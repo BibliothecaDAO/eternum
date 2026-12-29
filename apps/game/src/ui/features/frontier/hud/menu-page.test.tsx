@@ -19,8 +19,7 @@ it("opens named menu actions independently of their badges, with their own seman
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
-  const onToday = vi.fn(),
-    onFeed = vi.fn(),
+  const onFeed = vi.fn(),
     onShop = vi.fn(),
     onSettings = vi.fn();
   try {
@@ -29,7 +28,6 @@ it("opens named menu actions independently of their badges, with their own seman
         <MenuPage
           onFeed={onFeed}
           onShop={onShop}
-          onToday={onToday}
           onSettings={onSettings}
           guide="https://docs.realms.party/frontier/"
           onExit={() => {}}
@@ -38,7 +36,6 @@ it("opens named menu actions independently of their badges, with their own seman
       ),
     );
     for (const [label, name, callback] of [
-      [words.todayWord, "calendar", onToday],
       [words.events.feed, "chronicles", onFeed],
       [words.shop.title, "shop", onShop],
       [words.settingsWord, "settings", onSettings],
@@ -53,7 +50,7 @@ it("opens named menu actions independently of their badges, with their own seman
       await act(async () => button.click());
       expect(callback).toHaveBeenCalledTimes(1);
     }
-    for (const gone of ["Production"])
+    for (const gone of ["Production", words.todayWord])
       expect([...host.querySelectorAll("nav button")].some((button) => button.textContent?.includes(gone))).toBe(false);
   } finally {
     await act(async () => root.unmount());
@@ -70,7 +67,6 @@ it("opens the Guide, the game's guide on the docs site, in a new tab with the gu
       root.render(
         <MenuPage
           onFeed={() => {}}
-          onToday={() => {}}
           onSettings={() => {}}
           guide="https://docs.realms.party/frontier/"
           onExit={() => {}}
@@ -105,7 +101,6 @@ it("places Feed in bar XOR menu at every viewport form, keeping Feed reachable o
           <PhoneTabBar surface={null} onSurface={() => {}} feedUnread={2} chatUnread={0} />
           <MenuPage
             onFeed={() => {}}
-            onToday={() => {}}
             onSettings={() => {}}
             events={2}
             guide="https://docs.realms.party/frontier/"

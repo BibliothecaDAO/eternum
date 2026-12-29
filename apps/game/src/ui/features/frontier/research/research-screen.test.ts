@@ -94,6 +94,7 @@ it.each(["phone", "tablet", "desktop"] as const)("draws every row once with its 
     Object.fromEntries(nodes!.map(({ key, state }) => [key, state])),
   );
   expect(all("[data-node]")).toHaveLength(nodes!.length);
+  expect(seenText(surface)).toContain(tree.ready(all('[data-state="ready"][data-node]').length));
   expect([...new Set(nodes!.map(({ row }) => row))].toSorted()).toEqual(RESEARCH_ROWS.toSorted());
 });
 

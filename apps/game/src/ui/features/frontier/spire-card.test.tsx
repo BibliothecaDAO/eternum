@@ -1,3 +1,4 @@
+import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -266,6 +267,19 @@ describe("discovered expedition Spires", () => {
       await hud.press(words.spire.enterLayer(title));
       expect(hud.enter).not.toHaveBeenCalled();
       await hud.answered();
+      let release!: () => void;
+      const waiting = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      act(() => {
+        void holdOnce("army", ARMY, { order: "empower" }, () => waiting);
+      });
+      const crossing = hud.host.querySelector<HTMLButtonElement>(
+        `button[aria-label="${words.spire.enterLayer(title)}"]`,
+      )!;
+      expect(crossing.disabled).toBe(true);
+      expect(crossing.textContent).toContain(words.spire.enterLayer(title));
+      await act(async () => release());
       await hud.press(words.spire.enterLayer(title));
       expect(hud.enter).toHaveBeenCalledTimes(1);
       expect(hud.enter).toHaveBeenCalledWith(expect.objectContaining({ explorerId: ARMY, depth: depth + 1 }));

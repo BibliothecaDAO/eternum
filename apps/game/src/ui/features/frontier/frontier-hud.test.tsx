@@ -160,10 +160,13 @@ const openRealmCard = async () => {
   await pressPlace(wordTable.menu);
   const stores = host.querySelector<HTMLButtonElement>("[data-frame-realm]")!;
   const mobile = window.innerWidth < 1024;
-  expect([...stores.querySelectorAll<HTMLElement>("[data-store]")].map((node) => node.dataset.store)).toEqual([
+  expect(
+    [...host.querySelectorAll<HTMLElement>("[data-frame-bar] [data-store]")].map((node) => node.dataset.store),
+  ).toEqual([
     ...STORE_KINDS.filter((kind) => !isTroopStore(kind)),
     "fragments",
-    ...(mobile ? [] : ["lords", ...STORE_KINDS.filter(isTroopStore)]),
+    ...(mobile ? [] : ["lords"]),
+    ...STORE_KINDS.filter(isTroopStore),
   ]);
   await act(async () => stores.click());
 };
@@ -251,14 +254,19 @@ it("keeps the desktop's places where they stand whichever panel opens beside the
   }
 });
 
-it.each([390, 1440])(
+const sun = () => host.querySelector<HTMLButtonElement>(`button[aria-label="${words.todayWord}"]`)!;
+const pressSun = () => act(async () => sun().click());
+
+it.each([360, 390, 1440])(
   "opens Today from the day control at %i px, under the day pill on a desktop or under the phone's bar, the map uncovered",
   async (width) => {
     viewport.set(width);
     await renderHud();
-    const day = host.querySelector<HTMLButtonElement>('button[aria-label="Today"]');
-    expect(day).not.toBeNull();
-    await act(async () => day!.click());
+    await pressPlace(words.menu);
+    expect(surfaceNamed(words.menu)).not.toBeNull();
+    expect(menuRow(words.todayWord)).toBeNull();
+    await pressPlace(words.menu);
+    await pressSun();
     const sheet = host.querySelector<HTMLElement>('section[aria-label="Today"]');
     expect(sheet).not.toBeNull();
     expect(host.querySelector("[data-frame-realm]")).not.toBeNull();
@@ -331,8 +339,8 @@ it("keeps the place the player stands in lit on a phone's bar while a page is op
   await fromMenu(wordTable.research);
   expect(surfaceNamed(wordTable.research)).not.toBeNull();
   expect(shown()).toBe(standsAt);
-  await fromMenu("Today");
-  expect(host.querySelector('button[aria-label="Today"]')?.getAttribute("aria-expanded")).toBe("true");
+  await pressSun();
+  expect(sun().getAttribute("aria-expanded")).toBe("true");
   expect(shown()).toBe(standsAt);
 });
 
@@ -446,16 +454,20 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
   expect(surfaceNamed(words.shop.title)).toBeNull();
 });
 
-it("lists Feed, Settings and Leave game under a computer's Menu, and leaves by the Menu alone", async () => {
+it("keeps the desktop shortcuts in Menu and leaves by Menu alone", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   await pressPlace("Menu");
   const rows = [...surfaceNamed("Menu")!.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"));
   expect(rows.filter((row) => row !== wordTable.achievements.title)).toEqual([
-    wordTable.events.feed,
-    wordTable.settingsWord,
-    wordTable.settings.leaveGame,
+    words.close,
+    words.research,
+    words.seasonWord,
+    words.events.feed,
+    words.shop.title,
+    words.settingsWord,
+    words.settings.leaveGame,
   ]);
   await act(async () => menuRow(wordTable.settingsWord).click());
   await vi.waitFor(() => expect(surfaceNamed(wordTable.settingsWord)).not.toBeNull());
@@ -514,12 +526,13 @@ const closeFrame = (label: string) =>
 
 // Review, 30 October 2026: every page now keeps a history entry, so a page that replaces another in one press (Menu's
 // Season) must take over its entry, or the next back lands on an entry no surface owns and does nothing.
-it("closes the Menu's Today with the system back, and the next back leaves the game", async () => {
+it("closes the Season opened from Menu with system back, and the next back leaves the game", async () => {
   await enterFromAnotherPage();
-  await fromMenu("Today");
+  await fromMenu(words.seasonWord);
+  expect(surfaceNamed(words.seasonBoard.phoneTitle)).not.toBeNull();
   await historySettles();
   await systemBack();
-  expect([surfaceNamed("Today"), surfaceNamed("Menu")]).toEqual([null, null]);
+  expect([surfaceNamed(words.seasonBoard.phoneTitle), surfaceNamed(words.menu)]).toEqual([null, null]);
   expect(window.location.pathname).toBe("/g/0x1ab9/1/map");
   await systemBack();
   expect(window.location.pathname).toBe("/before-the-game");
@@ -545,7 +558,7 @@ it("leaves no entry behind however often pages open and close", async () => {
   for (let round = 0; round < 2; round++) {
     await pressPlace("Menu");
     await pressPlace("Menu");
-    await fromMenu("Today");
+    await pressSun();
     await closeFrame("Today");
     await fromMenu("Season");
     await fromMenu("Feed");

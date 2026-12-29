@@ -20,6 +20,7 @@ import {
   type Need,
   needLine,
   readResearchLinks,
+  readyResearchCount,
   RESEARCH_ERAS,
   researchActionName,
   researchEffectLine,
@@ -58,7 +59,9 @@ export const researchScreen = (view: ResearchView, { look, width, height }: Fram
     : text(words.researchTree.onItsWay, look.type.body, look.tone.muted);
   return kitOf(look).frame({
     title: words.research,
-    iconUrl: iconUrl("research"),
+    banner: nodes
+      ? { eyebrow: words.researchTree.ready(readyResearchCount(nodes)), painting: "research-desk" }
+      : undefined,
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,

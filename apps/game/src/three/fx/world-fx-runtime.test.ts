@@ -38,6 +38,32 @@ describe("WorldFxRuntime", () => {
     runtime.dispose();
   });
 
+  it("raises a crown of light from the army and clears the tile after the pulse", async () => {
+    const scene = new Scene();
+    const runtime = createWorldFxRuntime({ camera: new PerspectiveCamera(), scene });
+    const pulse = runtime.emit({ kind: "power-up", position: new Vector3(3, 0, 4) });
+    const rays = scene.getObjectByName("world-fx-additive-particles") as InstancedMesh;
+    const tips = () =>
+      Array.from({ length: rays.count }, (_, index) => {
+        const matrix = new Matrix4();
+        rays.getMatrixAt(index, matrix);
+        return new Vector3().setFromMatrixPosition(matrix);
+      });
+    const distance = ({ x, z }: Vector3) => Math.hypot(x - 3, z - 4);
+    const start = tips();
+    expect(runtime.getStats()).toMatchObject({ activeAdditiveParticles: 16, activeRings: 1, activeSmokeParticles: 0 });
+    for (let frame = 0; frame < 10; frame++) runtime.update(0.05);
+    expect(tips()).toHaveLength(16);
+    tips().forEach((tip, index) => {
+      expect(tip.y).toBeGreaterThan(start[index]!.y);
+      expect(distance(tip)).toBeLessThan(distance(start[index]!));
+    });
+    for (let frame = 0; frame < 16; frame++) runtime.update(0.05);
+    await pulse.promise;
+    expect(runtime.getStats()).toMatchObject({ activeAdditiveParticles: 0, activeRings: 0 });
+    runtime.dispose();
+  });
+
   it("shows a blow as one short star without dust, then nothing", async () => {
     const runtime = createWorldFxRuntime({ camera: new PerspectiveCamera(), scene: new Scene() });
     const shown = () => {

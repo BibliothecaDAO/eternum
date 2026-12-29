@@ -265,11 +265,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
 
   it("puts a sheet away for an army picked on the map, and keeps the army's own details opened from its row", async () => {
     await renderHud();
-    await place("Menu");
-    await act(async () =>
-      // The Menu is a page on the place bar; its Today row opens Today's sheet.
-      host.querySelector<HTMLButtonElement>('section[aria-label="Menu"] button[aria-label="Today"]')!.click(),
-    );
+    await act(async () => host.querySelector<HTMLButtonElement>(`button[aria-label="${words.todayWord}"]`)!.click());
     expect(openSheet()).not.toBeNull();
 
     await select(ARMY);
