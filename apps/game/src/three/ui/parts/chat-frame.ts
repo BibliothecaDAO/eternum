@@ -2,6 +2,7 @@ import { insideFrame } from "../ui-faces";
 import type { UiLook } from "../ui-look";
 import { column, row, type UiBox, type UiChildren, type UiElement } from "../ui-node";
 import { windowsOf } from "../ui-window";
+import { placePicture } from "./court";
 import { closeButton } from "./close-button";
 
 interface ChatFrameOptions {
@@ -50,7 +51,17 @@ export const chatFrameOf = (look: UiLook) => {
       });
     return column(
       [
-        !compact && banner({ phone, painting: "frontier-mist", title: label, eyebrow, closing, width, height: title }),
+        !compact &&
+          banner({
+            phone,
+            artUrl: placePicture("chat"),
+            painting: "frontier-mist",
+            title: label,
+            eyebrow,
+            closing,
+            width,
+            height: title,
+          }),
         column([tabs, ...body(inside)], { gap: GAP, pad }),
       ],
       {

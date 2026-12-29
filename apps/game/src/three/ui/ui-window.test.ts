@@ -245,11 +245,24 @@ it("closes a list that asks for it on a press outside it, and leaves its opener'
       button("Elsewhere", () => {}),
     ]),
   );
-  const pressDown = (name: string) => buttonNamed(name).dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
-  pressDown("First");
-  pressDown("Places");
+  const point = (name: string, type: string, clientX = 0) =>
+    buttonNamed(name).dispatchEvent(new MouseEvent(type, { bubbles: true, clientX }));
+  const tap = (name: string) => {
+    point(name, "pointerdown");
+    point(name, "pointerup", 2);
+  };
+  tap("First");
+  tap("Places");
+  point("Elsewhere", "pointerdown");
+  point("Elsewhere", "pointermove", 40);
+  point("Elsewhere", "pointerup");
+  point("Elsewhere", "pointerdown");
+  point("Elsewhere", "pointercancel");
+  point("Elsewhere", "pointerup");
+  point("Elsewhere", "pointerdown");
+  point("Elsewhere", "pointerup", 80);
   expect(close).not.toHaveBeenCalled();
-  pressDown("Elsewhere");
+  tap("Elsewhere");
   expect(close).toHaveBeenCalledOnce();
 });
 
