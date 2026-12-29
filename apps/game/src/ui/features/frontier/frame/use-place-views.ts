@@ -36,16 +36,17 @@ export const usePlaceViews = (input: PlacesInput): PlaceView[] => {
   const news = feedUnread + newSteps + (researchReady && !desktop ? 1 : 0) + (remind ? 1 : 0);
   const order = desktop ? DESKTOP_ORDER : HANDHELD_ORDER;
   return order.flatMap((key): PlaceView[] => {
+    const expanded = desktop && key === "menu" ? IN_THE_MENU.includes(surface) : surface === key;
     const standing = {
       key,
-      current: desktop && (key === "menu" ? IN_THE_MENU.includes(surface) : surface === key),
-      press: () => openSurface(surface === key ? null : key),
+      expanded,
+      current: desktop && expanded,
+      press: () => openSurface(expanded ? null : key),
     };
     if (key === "menu")
       return [
         {
           ...standing,
-          expanded: surface === key,
           label: words.menu,
           spoken: words.menu,
           count: news > 0 ? { value: formatAmount(news), label: words.unreadUpdates(news) } : undefined,
