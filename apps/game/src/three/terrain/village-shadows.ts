@@ -9,7 +9,7 @@ export function villageShadows(
   realm: number,
   people: Matrix4[],
   pets: Matrix4[],
-  waiting: boolean,
+
   carts: { wagon: Matrix4 }[],
   builder: Matrix4 | undefined,
   surface: TerrainSurface,
@@ -19,8 +19,8 @@ export function villageShadows(
     shadows.push({ pose, width: 0.27 * appearance(realm, index).build, length: 0.22, x, z, pet: false });
   }
   people.forEach((pose, i) => person(pose, i));
-  pets.forEach((pose, i) => {
-    const width = waiting && i === 0 ? 0.55 : PET_RADIUS * 2.5;
+  pets.forEach((pose) => {
+    const width = PET_RADIUS * 2.5;
     shadows.push({ pose, width, length: width, x: 0, z: 0, pet: true });
   });
   carts.forEach(({ wagon }, i) => {

@@ -31,6 +31,7 @@ export interface CastleUpgradeOrder {
 }
 
 export interface CastleScreen {
+  clearing?: { count: string; open: () => void };
   now: CastleSide;
   laborRate: string;
   lore: readonly TreeNode[];
@@ -73,6 +74,19 @@ export const castleScreen = (view: CastleScreen, { look, width, height }: FrameS
             },
             look,
           ),
+          view.clearing &&
+            kitOf(look).button(words.clearing.name, view.clearing.open, {
+              inline: true,
+              size: "small",
+              iconUrl: iconUrl("pasture"),
+              end: row(
+                [
+                  text(view.clearing.count, look.type.strong, look.tone.gold),
+                  text("›", look.type.value, look.tone.ink),
+                ],
+                { gap: 10, align: "center" },
+              ),
+            }),
           lore.length > 0 && loreCards(view, width - left - right, look),
         ],
         { gap: GAP },

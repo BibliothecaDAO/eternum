@@ -8,6 +8,7 @@ import {
   BEAST_ROWS,
   DEEP_SHADOW,
   STRAGGLERS,
+  sharedWords,
   StructureType,
   TroopType,
   VEIL_BOSSES,
@@ -184,7 +185,10 @@ describe("Frontier guard identity", () => {
   it("frees one pet for each of the sixteen beasts, and reads the beast back from the pet's kind", () => {
     const freeable = [...Object.values(BEASTS), VEIL_BOSSES.Basilisk];
     expect(freeable.map(petKindOf)).toEqual(freeable.map((_, index) => index + 1));
-    for (const beast of freeable) expect(beastOfPetKind(petKindOf(beast)).name).toBe(beast.name);
+    for (const beast of freeable) expect(beastOfPetKind(petKindOf(beast)).model).toBe(beast.model);
+    expect(freeable.map((beast) => beastOfPetKind(petKindOf(beast)).name).sort()).toEqual(
+      Object.values(sharedWords.petNames).sort(),
+    );
     expect(() => beastOfPetKind(freeable.length + 1)).toThrow("No pet of kind 17");
   });
   it("names each family's beast by layer, a stronger Loot Survivor tier deeper", () => {

@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { PetVisit } from "../building/pet-visit";
+import { collectionCount } from "../building/pet-collection";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { FRONTIER_TROOP_TIER } from "../deploy/frontier-troops";
 import { realmSkinPainting } from "@/ui/design-system/home-icons";
@@ -52,9 +56,18 @@ export const CastleUpgrade = ({
   const ordersAllowed = useUIStore(canIssueOrders);
   const levelUp = useRealmLevelUp(safeInteger(realm.entity_id));
   const tree = useResearchTree(realm);
+  const [inside, open] = useState(false);
+  const count = useNativeSelection(
+    ["PetsFreed", "PetRules"],
+    (store) =>
+      store.get("PetRules", { game_id: realm.game_id }) &&
+      collectionCount(store.get("PetsFreed", { game_id: realm.game_id, entity_id: realm.entity_id })?.kinds ?? 0n),
+  );
   if (!levelUp) return null;
+  if (ordersAllowed && inside && count) return <PetVisit realm={realm} from="castle" leave={() => open(false)} />;
   return (
     <CastleView
+      clearing={ordersAllowed && count ? { count, open: () => open(true) } : undefined}
       now={castleSide(setup.store, realm, levelUp.currentLevel)}
       laborRate={formatRate(castleLabor(setup.store, realm))}
       lore={ordersAllowed && tree ? tree.nodes.filter(({ branch }) => branch === "castle") : []}

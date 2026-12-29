@@ -478,19 +478,6 @@ describe("the build sheet", () => {
     sheet.close();
   });
 
-  it("opens on the building the plot was chosen for", () => {
-    const { store, realm } = realmBoard(RealmLevels.Empire);
-    useUIStore
-      .getState()
-      .setSelectedBuildingHex({ structureId: 7, innerCol: 11, innerRow: 10, build: BuildingType.Pasture });
-    const sheet = open(store, realm);
-    expect(namesIn(sheet.host, '[aria-pressed="true"]')).toEqual(["Pasture"]);
-    act(() => sheet.card("Farm").click());
-    showList(sheet.host);
-    expect(namesIn(sheet.host, '[aria-pressed="true"]')).toEqual(["Farm"]);
-    sheet.close();
-  });
-
   it("groups every building by what it makes, each locked one saying the rank it needs", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, realm);

@@ -302,13 +302,7 @@ export class VillageWalkers {
           break;
         }
         for (const q of p.links)
-          if (
-            !nearby.has(q) &&
-            Math.hypot(q.x - door.x, q.z - door.z) < 1.8 &&
-            !this.pets.occupied(q.x, q.z, 0.45) &&
-            cartFits(p, q)
-          )
-            nearby.add(q);
+          if (!nearby.has(q) && Math.hypot(q.x - door.x, q.z - door.z) < 1.8 && cartFits(p, q)) nearby.add(q);
       }
       if (!bay) {
         trips.pop();
@@ -363,7 +357,7 @@ export class VillageWalkers {
         life.realmId,
         this.places,
         this.pets.poses,
-        !!life.waiting,
+
         this.carts,
         free ? this.builder : undefined,
         this.surface,
@@ -405,7 +399,6 @@ export class VillageWalkers {
     const street = Array.from(village.streets.values());
     const offStreet = ({ x, z }: { x: number; z: number }) =>
       village.allows({ x, z }, 0.06) &&
-      !this.pets.occupied(x, z, 0.16) &&
       seats.every((p) => Math.hypot(p.x - x, p.z - z) > 0.26) &&
       street.every((p) => Math.hypot(p.x - x, p.z - z) > p.halfWidth + FOOT_WIDTH / 2);
     for (const plot of this.traffic.gatherings) {

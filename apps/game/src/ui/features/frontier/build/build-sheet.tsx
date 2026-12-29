@@ -76,10 +76,9 @@ export const BuildSheet = ({
     [realm, facts, tick, listOpen],
   );
   const [picked, setPicked] = useState<BuildingType | null>(null);
-  const askedBuild = useUIStore((state) => state.selectedBuildingHex?.build);
   const wantedBuild = useUIStore((state) => state.wantedBuild);
   const sent = useInFlight("plot", plotKey(realmId, plot));
-  const wanted = picked ?? sent?.type ?? askedBuild ?? wantedBuild;
+  const wanted = picked ?? sent?.type ?? wantedBuild;
   const option = options?.find((candidate) => candidate.category === wanted);
   const sending = sent !== undefined;
   const [turned, setTurned] = useState(0);

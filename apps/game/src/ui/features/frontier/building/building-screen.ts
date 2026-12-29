@@ -60,6 +60,7 @@ export interface PlaceNow {
   strengthBps: number;
   fill?: PlaceFill;
   wantsPets?: boolean;
+  meadow?: () => void;
   tastes: PlaceTastes;
 }
 
@@ -268,7 +269,11 @@ const refundLine = (
     { element: { tag: "p", attributes: { role: "status", "data-removal-refund": "" } } },
   );
 
-const placeCard = ({ strengthBps, fill, wantsPets, tastes }: PlaceNow, look: HudLook, removal?: UiBox): UiBox => {
+const placeCard = (
+  { strengthBps, fill, wantsPets, tastes, meadow }: PlaceNow,
+  look: HudLook,
+  removal?: UiBox,
+): UiBox => {
   const { type, tone } = look;
   return kitOf(look).panel({
     face: "bare",
@@ -292,6 +297,7 @@ const placeCard = ({ strengthBps, fill, wantsPets, tastes }: PlaceNow, look: Hud
         }),
       wantsPets && text(words.places.freePets, type.label, tone.muted, { shrink: true }),
       row([column([tastesRow(tastes, look)], { grow: 1 }), removal], { align: "center", gap: 6 }),
+      meadow && kitOf(look).button(words.clearing.meadow, meadow, { size: "small", iconUrl: iconUrl("pasture") }),
     ],
   });
 };

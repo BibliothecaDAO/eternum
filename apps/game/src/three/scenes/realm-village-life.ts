@@ -5,7 +5,6 @@ import {
   placesGain,
   readPlaceRules,
   readRealmBoard,
-  waitingPet,
   type RealmPet,
   ResourceManager,
   storeHolds,
@@ -49,10 +48,10 @@ export const readVillageLife = (
   const stores = new ResourceManager(store, safeInteger(realm.entity_id), realm.game_id);
   const rules = readPlaceRules(store, realm.game_id);
   const board = readRealmBoard(store, realm);
-  const waiting = waitingPet(board);
+
   return {
     realmId: safeInteger(realm.entity_id),
-    waiting: waiting && appearance(waiting),
+
     plots: buildings.filter(isOnPlot).map(({ col, row, category, facing, paused }) => {
       const made = getProducedResource(category);
       const plot = { col, row, category };
