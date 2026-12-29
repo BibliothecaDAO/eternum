@@ -3,6 +3,12 @@
 Play's game doorways, in-game HUD and Guide link use the supported mode catalog (`packages/types/src/words/modes.ts`).
 Each supported mode has its own age; an unknown directory mode has no doorway.
 
+In Frontier, press a stock amount to open the Realm ledger. Select the sun to see Today. The army banners show troop
+counts and stamina. Press a vacant diamond to deploy. On phones an open order takes the place of the banners until
+closed. Realm and the current map layer are at the bottom left, with Chat and Menu on the right. On desktop the minimap
+sits above Realm and the layer switch. Run `pnpm --dir apps/game prove:hud build <out-dir>` for the map, a crowded
+roster, and Deploy with the keyboard open.
+
 Frontier armies live for their recorded allocation day, including after entering another map region. A slot holds one
 army of any troop kind. When its army falls, is deleted or moves all its troops away, the slot drops to 0 stamina and
 keeps the army's Oaths for the next one deployed there that day; the next day every slot starts full, with none.

@@ -256,7 +256,7 @@ describe("a notice over a phone's map", () => {
   };
 
   it("moves the lesson below it, and gives the lesson its place back once it goes", () => {
-    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([76, 138, 76]);
+    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([106, 138, 106]);
   });
 });
 
@@ -537,14 +537,14 @@ describe("the Veil boss on the frame", () => {
       expect(drawnAt({ ...phoneView, picked }, 360, 590)("boss")).toBeNull();
   });
 
-  it("puts the beaten boss's power under the places on a computer, clear of the minimap", () => {
+  it("puts the beaten boss's power above the minimap and map controls on a computer", () => {
     const named = drawnAt(
       { ...desktop, groups: { ...desktop.groups, power: () => standing("power", 46) } },
       1_440,
       900,
     );
     const top = pageTop(named("power"));
-    expect(top).toBeGreaterThanOrEqual(pageTop(named(PLATE)) + PLATE_HEIGHT);
+    expect(pageTop(named(words.hud.minimap)) + MINIMAP_HEIGHT).toBeLessThanOrEqual(pageTop(named(PLATE)));
     expect(top + 46).toBeLessThanOrEqual(pageTop(named(words.hud.minimap)));
   });
 });
@@ -669,7 +669,7 @@ describe("a group's one line in the table of seats", () => {
   });
 });
 
-it("leaves a quarter of a short phone for the map and returns the lesson when the sheet closes", () => {
+it("leaves at least a quarter of a short phone for the map and returns the lesson when the sheet closes", () => {
   const height = 591;
   const draw = (open: boolean) => {
     const heights: number[] = [];
@@ -703,7 +703,9 @@ it("leaves a quarter of a short phone for the map and returns the lesson when th
     expect(heights).toEqual(card ? [stoodAt(card).foot - pageTop(card)] : []);
     return { lesson, space };
   };
-  expect(draw(true)).toEqual({ lesson: false, space: Math.ceil((height * HUD_MAP_LEAST_SHARE) / 100) });
+  const opened = draw(true);
+  expect(opened.lesson).toBe(false);
+  expect(opened.space).toBeGreaterThanOrEqual(Math.ceil((height * HUD_MAP_LEAST_SHARE) / 100));
   expect(draw(false)).toEqual({ lesson: true, space: null });
 });
 

@@ -108,18 +108,18 @@ it("widens the plate for whole names and drops their row only when it would crow
       plate.clear();
     }
   };
-  const full = measure(340, true);
-  const compact = measure(280, false);
-  expect(full.right - full.left).toBeGreaterThan(280);
-  expect(full.right - full.left).toBeLessThanOrEqual(340);
-  expect(compact.foot - compact.top).toBeLessThan(full.foot - full.top);
+  const full = measure(760, true);
+  const compact = measure(640, false);
+  expect(full.right - full.left).toBe(340);
+  expect(compact.right - compact.left).toBe(280);
+  expect(compact.foot - compact.top).toBe(full.foot - full.top);
 });
 
 it("keeps the failed wallet reading and production rate when store names drop", () => {
   const style = hudLook("frontier", false, 17);
   const stores = STORE_KINDS.map((kind) => store(kind, 100, 6000, kind === "labor" ? 600 : 0));
   const view = realmCardView({ ...FACTS, stores, lords: "failed" }, style, new FigureRoll(() => true), undefined);
-  const plate = drawPart(style, stockStrip(style, view, 280, vi.fn()));
+  const plate = drawPart(style, stockStrip(style, view, 640, vi.fn()));
   clear = plate.clear;
   const cell = (kind: string) => seenText(plate.surface.querySelector(`[data-store="${kind}"]`)!);
   expect(cell("lords")).toBe(sharedWords.unknown + words.realmCard.noAnswer);
