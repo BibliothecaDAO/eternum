@@ -1,4 +1,4 @@
-import { drawingChange, type PlotChange } from "./realm-drawing";
+import { realmDrawingRules, type RealmDrawingView, type PlotChange } from "./realm-drawing";
 import { BuildingPokes } from "../structures/building-pokes";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import {
@@ -193,6 +193,13 @@ const BUILDING_RENDER_SIGNATURE = "eternumBuildingRenderSignature";
 const NEW_RING_LIT_MS = 2_400;
 
 const VILLAGE_READ_SECONDS = 5;
+
+function drawingChange<M extends NativeFactChange["model"]>(
+  view: RealmDrawingView,
+  change: { model: M; current?: NativeRows[M]; previous?: NativeRows[M] },
+) {
+  return realmDrawingRules[change.model]?.(view, change.current, change.previous);
+}
 
 interface HexceptionBuilding {
   category: BUILDINGS_CATEGORIES_TYPES;

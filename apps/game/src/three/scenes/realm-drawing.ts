@@ -1,7 +1,7 @@
 import { holdsWonder } from "@bibliothecadao/eternum";
 import type { NativeFactChange, NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 
-interface View {
+export interface RealmDrawingView {
   gameId: number;
   realmId: bigint;
   store: NativeFactStore;
@@ -16,20 +16,25 @@ export interface PlotChange {
 type DrawingChange = "grid" | "looks" | { level: number } | PlotChange;
 type DrawingRules = {
   [M in NativeFactChange["model"]]?: (
-    view: View,
+    view: RealmDrawingView,
     current?: NativeRows[M],
     previous?: NativeRows[M],
   ) => DrawingChange | undefined;
 };
 
-const shownStructure = ({ store, gameId, realmId }: View) =>
+const shownStructure = ({ store, gameId, realmId }: RealmDrawingView) =>
   store.get("Structure", { game_id: gameId, entity_id: realmId });
 
-const onBoard = ({ gameId, realmId }: View, row?: Pick<NativeRows["Building"], "game_id" | "structure_id">) =>
-  row?.game_id === gameId && row.structure_id === realmId;
+const onBoard = (
+  { gameId, realmId }: RealmDrawingView,
+  row?: Pick<NativeRows["Building"], "game_id" | "structure_id">,
+) => row?.game_id === gameId && row.structure_id === realmId;
 
-const gameRulesChanged = ({ gameId }: View, current?: { game_id: number }, previous?: { game_id: number }) =>
-  (current ?? previous)?.game_id === gameId ? "grid" : undefined;
+const gameRulesChanged = (
+  { gameId }: RealmDrawingView,
+  current?: { game_id: number },
+  previous?: { game_id: number },
+) => ((current ?? previous)?.game_id === gameId ? "grid" : undefined);
 
 export const realmDrawingRules: DrawingRules = {
   SliceRules: gameRulesChanged,
@@ -87,10 +92,3 @@ export const realmDrawingRules: DrawingRules = {
       return "grid";
   },
 };
-
-export function drawingChange<M extends NativeFactChange["model"]>(
-  view: View,
-  change: { model: M; current?: NativeRows[M]; previous?: NativeRows[M] },
-) {
-  return realmDrawingRules[change.model]?.(view, change.current, change.previous);
-}
