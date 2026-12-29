@@ -11,7 +11,7 @@ import {
   ownerTint,
 } from "@/three/ui/map-tints";
 import { kitOf } from "@/three/ui/ui-kit";
-import { stack, type UiBox, type UiElement } from "@/three/ui/ui-node";
+import { colorOf, stack, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { markerShape, markerSide } from "@/ui/design-system/marker-owner";
@@ -31,14 +31,24 @@ const SIZE = CENTER * 2;
 export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: MinimapView): UiBox => {
   const { hexagon, mapMark } = kitOf(look);
   const { radius, signs, terrain, zoom } = layout;
-  const land = terrain.map(({ tile, at }) =>
+  const land = terrain.map(({ tile, at, dark }) =>
     stack(
       [
         hexagon({
           at: [CENTER + at.x, CENTER + at.y],
           radius: HEX_SIZE * zoom,
-          fill: tile ? groundTint(layout.layer, tile, 0.95) : UNEXPLORED_GROUND,
-          line: tile ? (layout.layer === DEEP_DEPTH ? UNEXPLORED_GROUND : GROUND_LINE) : UNEXPLORED_LINE,
+          fill: dark
+            ? colorOf(tile ? "#141414" : "#080808")
+            : tile
+              ? groundTint(layout.layer, tile, 0.95)
+              : UNEXPLORED_GROUND,
+          line: dark
+            ? colorOf("#393939")
+            : tile
+              ? layout.layer === DEEP_DEPTH
+                ? UNEXPLORED_GROUND
+                : GROUND_LINE
+              : UNEXPLORED_LINE,
           lineWidth: 0.65,
         }),
       ],

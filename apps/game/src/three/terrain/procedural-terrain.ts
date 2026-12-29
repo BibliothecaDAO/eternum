@@ -1,4 +1,5 @@
 import { GroundContacts } from "./ground-contacts";
+import { mistAnimationTime } from "../effects/endgame/state";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import type { LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
@@ -52,7 +53,7 @@ import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
 import { TerrainPropPools, type TerrainPropPoolStats } from "./terrain-prop-pools";
 import type { TerrainPropLod } from "./terrain-prop-catalog";
 import { TerrainPropView } from "./terrain-prop-view";
-import { TerrainFogField, type TerrainFogFieldStats } from "./terrain-fog-field";
+import { lantern, TerrainFogField, type TerrainFogFieldStats } from "./terrain-fog-field";
 import type { LandSweep } from "./terrain-fog-reveal";
 
 export type TerrainQuality = "balanced" | "high";
@@ -386,6 +387,8 @@ export class ProceduralTerrain {
   }
 
   setGridFocus(cursor: TerrainWorldCoordinate | null, army: TerrainWorldCoordinate | null): void {
+    if (army && (army.x !== lantern.value.x || army.z !== lantern.value.y))
+      lantern.value.set(army.x, army.z, mistAnimationTime.value);
     const far = TERRAIN_GRID_NO_FOCUS;
     this.materials.grid.focus.value.set(cursor?.x ?? far, cursor?.z ?? far, army?.x ?? far, army?.z ?? far);
   }

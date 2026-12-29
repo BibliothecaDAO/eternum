@@ -39,8 +39,8 @@ import type { LayerPlace } from "@bibliothecadao/types";
 import { terrainCellKey } from "./terrain-coordinates";
 import { deepBeyondEdge, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
 import { beyondBlitzEdge, BLITZ_EDGE_DARKEN, blitzEdgeUniforms, type BlitzEdgeUniforms } from "./blitz-edge";
-import { mistOfTheDark } from "./map-rings";
-import { mistColour, shoreBank, mistTileLine, setMistMotion, showMistOf } from "./terrain-mist-node";
+import { MAP_RINGS, stepsToTheDark, mistOfTheDark } from "./map-rings";
+import { rollingMist, mistColour, shoreBank, mistTileLine, setMistMotion, showMistOf } from "./terrain-mist-node";
 import { terrainHexEdgeDistance } from "./terrain-hex-node";
 import {
   buildTerrainFogMask,
@@ -108,6 +108,7 @@ export class TerrainFogField {
   private maskTextureWidth = 1;
   private readonly materials: FogMaterialSet;
   private streaming = false;
+  private readonly banks = [mistBank(0.45), mistBank(1.25)];
   private readonly fogMesh: ReturnType<typeof createFogMesh>;
   private readonly pages = new Map<string, readonly TerrainShroudInstance[]>();
   private readonly renderedInstances = new Map<string, TerrainShroudInstance>();
@@ -142,6 +143,7 @@ export class TerrainFogField {
       this.fogMesh.updateMatrixWorld();
     };
     this.fogMesh.visible = true;
+    this.object3d.add(...this.banks);
   }
 
   setSurfacePresentation(presentation: "world" | "ethereal"): void {
@@ -271,7 +273,7 @@ export class TerrainFogField {
       maskBytes: this.mask ? this.textureData.byteLength : 0,
       maskHeight: this.mask?.height ?? 0,
       maskWidth: this.mask?.width ?? 0,
-      triangles: this.fogMesh.visible ? 2 : 0,
+      triangles: this.fogMesh.visible ? 2 + (this.streaming ? this.banks.length * 2 : 0) : 0,
     };
   }
 
@@ -280,6 +282,10 @@ export class TerrainFogField {
   }
 
   dispose(): void {
+    for (const sheet of this.banks) {
+      sheet.geometry.dispose();
+      sheet.material.dispose();
+    }
     this.fogMesh.geometry.dispose();
     this.materials.material.dispose();
     if (this.streaming) WORLD_FOG.release(this.maskTexture);
@@ -517,6 +523,99 @@ function shadeFogHexBoundary(surfaceColor: Node<"vec3">, ground: Node<"vec2">): 
   const pixelWidth = fwidth(edgeDistance).max(0.001);
   const border = smoothstep(0.008, pixelWidth.mul(1.2).add(0.008), edgeDistance).oneMinus();
   return mix(surfaceColor, color("#747970"), border.mul(0.2));
+}
+
+export const lantern = uniform(new Vector3(0, 0, -100));
+
+function mistBank(height: number) {
+  const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+  const sheet = createFogMesh(material);
+  sheet.visible = true;
+  sheet.name = "Dark mist";
+  sheet.renderOrder = height < 1 ? 5 : 6;
+  sheet.onBeforeRender = (_renderer, _scene, camera) => {
+    sheet.position.set(camera.position.x, height, camera.position.z);
+    sheet.scale.setScalar(140);
+    sheet.updateMatrixWorld();
+  };
+  const veil = Fn(() => {
+    const layer = vec4(0).toVar();
+    If(MAP_RINGS.on.greaterThan(0), () => {
+      const steps = stepsToTheDark(positionWorld.xz);
+      If(steps.greaterThan(-1.3), () => {
+        const high = positionWorld.y.greaterThan(1);
+        const at = positionWorld.xz.sub(MAP_RINGS.centre);
+        const wind = high.select(vec2(0.18, -0.15), vec2(-0.15, 0.07));
+        const cloud = rollingMist(at.mul(high.select(0.78, 1.3)).add(wind.mul(time))).toVar();
+        const wall = smoothstep(-1.25, 0.65, steps);
+        const away = positionWorld.xz.sub(lantern.xy).toVar();
+        const age = time.sub(lantern.z).toVar();
+        const light = smoothstep(4.5, 0, away.length()).mul(smoothstep(26, 18, age));
+        const mist = cloud.mul(cloud).toVar();
+        const grey = mist.mul(0.06).add(0.005);
+        layer.rgb.assign(vec3(grey).add(vec3(0.12, 0.13, 0.14).mul(light)));
+        layer.a.assign(mist.mul(high.select(0.28, 0.46)).add(light.mul(0.16)));
+        If(high.not(), () => {
+          const halo = visibleSiteGlow(positionWorld.xz);
+          layer.rgb.addAssign(vec3(0.06).mul(halo));
+          layer.a.addAssign(halo.mul(0.26));
+          const passing = passingShadow(away, age, cloud);
+          layer.rgb.assign(mix(layer.rgb, passing.rgb, passing.a));
+          layer.a.assign(layer.a.max(passing.a));
+        });
+        layer.a.mulAssign(wall);
+      });
+    });
+    return layer;
+  })().toVar();
+  material.colorNode = veil.rgb;
+  material.opacityNode = veil.a;
+  return sheet;
+}
+
+function visibleSiteGlow(at: Node<"vec2">) {
+  const lit = float(0).toVar();
+  for (const delta of [vec2(0.64, 0), vec2(-0.64, 0), vec2(0, 0.64), vec2(0, -0.64)]) {
+    const point = at.add(delta);
+    lit.addAssign(WORLD_FOG.revealedHexAt(point));
+  }
+  return lit.mul(0.25);
+}
+
+function passingShadow(p: Node<"vec2">, age: Node<"float">, cloud: Node<"float">) {
+  const t = age.sub(7);
+  const x = p.x.sub(t.mul(1.5)).add(0.8);
+  const y = p.y.add(2.7).sub(x.mul(0.24).sin().mul(0.7)).add(cloud.sub(0.5).mul(0.24));
+  const fins = x
+    .mul(3.9)
+    .sub(y.mul(1.8))
+    .sin()
+    .max(0)
+    .pow(4)
+    .mul(0.65)
+    .mul(smoothstep(0, -0.6, y));
+  const body = vec2(x.mul(0.19), y.mul(0.95)).length().sub(1).sub(fins);
+  const back = edgedShadow(body, smoothstep(2.7, 1.45, t.abs()), cloud);
+  const phase = age.sub(12.5).abs();
+  const reach = smoothstep(2.1, 0.5, phase);
+  const along = p.x.mul(-0.72).sub(p.y.mul(0.7));
+  const curve = p.x
+    .mul(0.7)
+    .sub(p.y.mul(0.72))
+    .add(along.mul(2).add(age.mul(0.8)).sin().mul(0.28));
+  const limb = curve
+    .abs()
+    .sub(along.mul(0.04).add(0.025))
+    .max(float(4.8).sub(reach.mul(3.85)).sub(along));
+  const tip = edgedShadow(limb.mul(2.8), smoothstep(5.5, 3.8, along).mul(smoothstep(0, 0.38, reach)), cloud);
+  return back.add(tip);
+}
+
+function edgedShadow(distance: Node<"float">, weight: Node<"float">, cloud: Node<"float">) {
+  const fringe = smoothstep(0.95, 0.08, distance);
+  const core = smoothstep(0.18, -0.07, distance);
+  const ray = cloud.mul(0.085).add(0.045);
+  return vec4(vec3(ray.mul(core.oneMinus())), fringe.mul(weight));
 }
 
 function createFogMesh(material: MeshBasicNodeMaterial): Mesh<PlaneGeometry, MeshBasicNodeMaterial> {

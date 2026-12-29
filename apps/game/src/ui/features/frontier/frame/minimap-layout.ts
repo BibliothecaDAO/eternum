@@ -4,7 +4,7 @@ import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
 import { type CameraView, readCameraView } from "@/three/scenes/worldmap-camera-view";
 import { hexKey, latticeHexBoundsForWorldRect, latticeToWorld } from "@/three/utils/hex-lattice";
 import { FELT_CENTER } from "@/ui/config";
-import { DEEP_DEPTH, expeditionCenter, type ExpeditionRules } from "@bibliothecadao/eternum";
+import { DEEP_DEPTH, isInTheDark, expeditionCenter, type ExpeditionRules } from "@bibliothecadao/eternum";
 import type { MapLayer } from "@bibliothecadao/types";
 import type { MinimapMarker } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
 import {
@@ -35,6 +35,7 @@ interface Sign {
   at: Point;
 }
 interface Cell {
+  dark: boolean;
   at: Point;
   tile?: MinimapTile;
 }
@@ -80,7 +81,13 @@ function pack(signs: Sign[], radius: number) {
   return placed;
 }
 
-function terrainCells(tiles: readonly MinimapTile[], center: Point, zoom: number, origin: Point) {
+function terrainCells(
+  tiles: readonly MinimapTile[],
+  center: Point,
+  zoom: number,
+  origin: Point,
+  rules: LayoutInput["rules"] | null,
+) {
   const known = new Map(tiles.map((tile) => [hexKey(tile), tile]));
   const cells: Cell[] = [];
   const span = RADIUS / zoom;
@@ -96,8 +103,8 @@ function terrainCells(tiles: readonly MinimapTile[], center: Point, zoom: number
       const at = local(target, center, zoom);
       const edge = reach(at);
       if (edge > RADIUS - HEX_SIZE * zoom) continue;
-      const tile = known.get(hexKey({ col: col + origin.x, row: row + origin.y }));
-      cells.push({ tile, at });
+      const hex = { col: col + origin.x, row: row + origin.y };
+      cells.push({ tile: known.get(hexKey(hex)), at, dark: rules !== null && isInTheDark(rules, hex) });
     }
   return cells;
 }
@@ -136,8 +143,9 @@ export function minimapLayout({ rules, camera = readCameraView(), tiles, markerO
     marks.push({ tile, target, marker, at });
   }
   const signs = pack(marks, radius);
-  const terrain = terrainCells(tiles, center, zoom, { x: origin.col + offset, y: origin.row + offset });
-  const rings = layer !== DEEP_DEPTH ? ringBorders(rules, origin, center, zoom) : [];
+  const ringRules = layer === DEEP_DEPTH ? null : rules;
+  const terrain = terrainCells(tiles, center, zoom, { x: origin.col + offset, y: origin.row + offset }, ringRules);
+  const rings = ringRules ? ringBorders(ringRules, origin, center, zoom) : [];
   return { signs, radius, terrain, rings, layer, zoom, center };
 }
 

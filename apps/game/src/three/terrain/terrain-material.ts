@@ -1,3 +1,4 @@
+import { MAP_RINGS, stepsToTheDark } from "./map-rings";
 import type { GroundLights } from "./ground-lights";
 import type { TerrainVillageMap } from "./terrain-village-map";
 import { mapAnimationTime as time } from "../effects/endgame/state";
@@ -30,7 +31,7 @@ import { atCorners, handedFromCorners } from "../corner-shading";
 import { MAP_MARKS } from "../map-marks";
 import { LAYER_BIOME_LOOKS } from "./layer-biomes";
 import { cellHash } from "./terrain-cell-hash";
-import { layerFloorAir } from "./terrain-mist-node";
+import { layerFloorAir, rollingMist } from "./terrain-mist-node";
 import { hexEdgeDistanceFrom, terrainHexEdgeDistance } from "./terrain-hex-node";
 import { groundSurface } from "./terrain-ground-node";
 import { riftGroundLook } from "./terrain-rift-node";
@@ -175,6 +176,30 @@ const GROUND_MESH_INPUTS = {
   layerRift: () => layerInputs(riftWithinTile(attribute<"vec3">("terrainRift", "vec3"))),
 } satisfies Record<GroundMesh, () => GroundMeshInputs>;
 
+const landInTheDark = Fn(([lit]: [Node<"vec3">]) => {
+  const shade = lit.toVar();
+  If(MAP_RINGS.on.greaterThan(0), () => {
+    const beyond = stepsToTheDark(positionWorld.xz);
+    If(beyond.greaterThan(-1.8), () => {
+      const fade = smoothstep(-1.8, -0.16, beyond);
+      const at = positionWorld.xz.sub(MAP_RINGS.centre);
+      const shear = at.x.mul(4).add(at.y.mul(2).sin()).add(at.length().mul(6));
+      const cuts = smoothstep(0.55, 1, shear.add(shear.mul(2).sin().mul(0.7)).sin());
+      const ash = lit.dot(vec3(0.25, 0.6, 0.15)).mul(0.23);
+      const bed = vec3(ash.mul(cuts.mul(0.65).oneMinus()).add(0.004));
+      const billow = rollingMist(at).toVar();
+      const wall = smoothstep(-1.5, 0.15, beyond.add(billow.mul(0.76)));
+      const grey = vec3(billow.mul(billow).mul(0.038).add(0.001));
+      const tongues = smoothstep(0.4, 0.86, billow)
+        .mul(smoothstep(-1.6, -0.45, beyond))
+        .mul(smoothstep(0.65, 0, beyond));
+      const dim = mix(lit, bed.mul(0.54), fade);
+      shade.assign(mix(dim, grey, wall.mul(0.46).add(tongues.mul(0.53))));
+    });
+  });
+  return shade;
+});
+
 function createTerrainGroundMaterial(
   biomeMap: Texture,
   villageMap: TerrainVillageMap,
@@ -273,7 +298,7 @@ function layOnTheGround(
   haze?: Node<"float">,
 ): void {
   const lit = output.add(vec4(groundLightPool(albedo, atCorners(groundLights.at(positionWorld))), 0));
-  material.outputNode = haze ? mix(lit, vec4(0.72, 0.78, 0.71, 1), haze) : lit;
+  material.outputNode = haze ? mix(lit, vec4(0.72, 0.78, 0.71, 1), haze) : vec4(landInTheDark(lit.rgb), lit.a);
   material.normalNode = transformNormalToView(normalLocal.add(vec3(slope.x.negate(), 0, slope.y.negate())).normalize());
 }
 

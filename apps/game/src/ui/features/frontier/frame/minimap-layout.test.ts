@@ -125,3 +125,28 @@ it("draws lighter explored ground among dark hexes in the Deep even without a si
   expect(red).toBeGreaterThan(green);
   expect(green).toBeGreaterThan(fills[unexplored]![1]);
 });
+
+it("keeps the first unknown tile after the last ring black on the Surface", () => {
+  const layout = minimapLayout({
+    rules,
+    tiles: [],
+    layer: 0,
+    scale: 1,
+    markerOf,
+    camera: {
+      origin: { col: 50 - FELT_CENTER(), row: 50 - FELT_CENTER() },
+      target: { x: 16 * Math.sqrt(3), z: 0 },
+      distance: 17,
+    },
+  });
+  const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
+  const middle = layout.terrain.findIndex(({ at }) => Math.abs(at.x) < 0.01 && Math.abs(at.y) < 0.01);
+  const box = card.children[middle]!;
+  const hex = box.kind === "box" && box.children[0];
+  if (!hex || hex.kind !== "box" || !hex.paint?.fill) throw new Error("Missing ground");
+  const [r, g, b] = hex.paint.fill;
+  expect(g).toBe(r);
+  expect(b).toBe(r);
+  expect(r).toBeLessThan(0.05);
+  expect(layout.terrain.some(({ dark }) => !dark)).toBe(true);
+});
