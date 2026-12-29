@@ -1537,6 +1537,27 @@ const reload = async (shop: LauncherPage) => {
   return openLauncherPage({ "/shop": <ShopView /> }, { at: "/shop", ownHistory: true });
 };
 
+it("takes the pack link off the shop entry only after Back has left the sign-in sheet", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 0)];
+  pricesFragments();
+  asVisitor();
+  window.history.replaceState(null, "", "/shop?buy=pack-Welcome");
+  const shop = await openLauncherPage({ "/shop": <ShopView /> }, { at: "/shop", ownHistory: true });
+  await settled(() => expect(dialogIn(shop.page)).not.toBeNull());
+  const back = vi.spyOn(window.history, "back").mockImplementationOnce(() => {});
+  await signIn(shop);
+  await settled(() => expect(back).toHaveBeenCalledOnce());
+  const beforeBack = window.location.search;
+  back.mockRestore();
+  await act(async () => window.history.back());
+  expect(beforeBack).toBe("?buy=pack-Welcome");
+  await settled(() => expect(payTokens(shop.page).length).toBeGreaterThan(0));
+  expect(window.location.search).toBe("");
+  await leavePurchase(shop.page);
+  await sheetsSteppedBack();
+  expect(window.location.search).toBe("");
+});
+
 it.each(["visitor", "player"])("offers a %s's pack once: a reload and Back never offer it again", async (who) => {
   directoryGames.games = [gameBeforeItsStart(false, 0)];
   pricesFragments();
