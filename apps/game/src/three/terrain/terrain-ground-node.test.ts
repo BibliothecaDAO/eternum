@@ -113,7 +113,11 @@ describe("WebGL fallback terrain fragment shaders", () => {
     const filteredReads = (shader: string) => shader.match(/textureLod\(/g)?.length ?? 0;
     const streets = 1;
     const darkMist = 2;
-    expect([map!, wild!, realm!].map(filteredReads)).toEqual([streets + darkMist, darkMist, streets]);
+    expect([map!, wild!, realm!].map(filteredReads)).toEqual([streets + darkMist, 0, streets]);
+    const seas = grounds.map(({ openSea }) => compileWebGLFragmentShader(openSea));
+    const cuts = (shader: string) => shader.includes("discard;");
+    expect([map!, wild!, realm!].map(cuts)).toEqual([true, false, false]);
+    expect(seas.map(cuts)).toEqual([true, false, false]);
     expect(biomeReads(map!)).toHaveLength(biomeReads(wild!).length);
     expect(biomeReads(realm!)).toHaveLength(biomeReads(map!).length);
     expect(realm!.length).toBeLessThan(map!.length * 0.9);

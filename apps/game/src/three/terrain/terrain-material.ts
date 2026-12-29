@@ -91,7 +91,7 @@ export function createTerrainMaterials(
       look.tuftRelief,
       sea,
     ),
-    openSea: createOpenSeaMaterial(groundLights, lines, sea),
+    openSea: createOpenSeaMaterial(groundLights, lines, sea, look.land),
     layer: createTerrainGroundMaterial(
       biomeMap,
       villageMap,
@@ -272,6 +272,7 @@ function createTerrainGroundMaterial(
     albedo,
     slope,
     roughness,
+    mesh,
     haze,
     isLayer ? (surface.get("shelter") as Node<"float">) : undefined,
   );
@@ -287,6 +288,7 @@ function createOpenSeaMaterial(
   groundLights: GroundLights,
   grid: TerrainGrid | null,
   { time, air }: Sea,
+  land: TerrainLook["land"],
 ): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ metalness: 0 });
   material.name = "terrain-open-sea";
@@ -305,7 +307,7 @@ function createOpenSeaMaterial(
   });
   material.colorNode = drawHexGrid(water.albedo, grid, { edge: terrainHexEdgeDistance(at), quiet: float(0) });
   material.emissiveNode = water.glow;
-  layOnTheGround(material, groundLights, water.albedo, water.slope, water.roughness);
+  layOnTheGround(material, groundLights, water.albedo, water.slope, water.roughness, land);
   return material;
 }
 
@@ -315,6 +317,7 @@ function layOnTheGround(
   albedo: Node<"vec3">,
   slope: Node<"vec2">,
   roughness: Node<"float">,
+  mesh: GroundMesh,
   haze?: Node<"float">,
   shelter?: Node<"float">,
 ): void {
@@ -327,7 +330,9 @@ function layOnTheGround(
     lit = vec4(lit.rgb.mul(air.tint).add(air.glow), lit.a);
     material.roughnessNode = mix(roughness, float(0.18), air.wet.mul(0.8));
   }
-  material.outputNode = haze ? mix(lit, vec4(0.72, 0.78, 0.71, 1), haze) : vec4(landInTheDark(lit.rgb), lit.a);
+  if (haze) lit = mix(lit, vec4(0.72, 0.78, 0.71, 1), haze);
+  else if (mesh !== "wildLand" && mesh !== "realmLand") lit = vec4(landInTheDark(lit.rgb), lit.a);
+  material.outputNode = lit;
   material.normalNode = transformNormalToView(normalLocal.add(vec3(slope.x.negate(), 0, slope.y.negate())).normalize());
 }
 
