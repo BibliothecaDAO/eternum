@@ -195,7 +195,7 @@ it("projects an unlit walker from the feet away from the sun, doubling its reach
     batch.getMatrixAt(i, pose);
     const x = pose.elements[12],
       radius = pose.elements[8] / 2;
-    expect(x - radius).toBeCloseTo(-0.2);
+    expect(x - radius).toBeCloseTo(-0.1);
     expect(x + radius).toBeCloseTo(i + 1);
     expect(pose.elements[14]).toBe(0);
     expect(batch.instanceColor!.getY(i)).toBe(1);

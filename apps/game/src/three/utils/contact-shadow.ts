@@ -20,9 +20,9 @@ function createContactShadowTexture(size: number): DataTexture {
       const offset = (row * size + col) * 4;
       const along = 1 - (row + 0.5) / size;
       const across = (col + 0.5 - radius) / radius;
-      const edge = Math.hypot(across, Math.max(0, 0.27 - along, along - 0.64) * 3.2);
+      const edge = Math.hypot(across, Math.max(0, 0.31 - along, along - 0.64) * 3.2);
       const penumbra = MathUtils.smoothstep(along, 0.55, 1);
-      pixels[offset] = Math.round(255 * (1 - MathUtils.smoothstep(edge, 0.8 - 0.65 * penumbra, 1)) * (1 - penumbra));
+      pixels[offset] = Math.round(255 * (1 - MathUtils.smoothstep(edge, 0.45 - 0.3 * penumbra, 1)) * (1 - penumbra));
       pixels[offset + 3] = Math.round(alpha * 255);
     }
   }
@@ -54,7 +54,7 @@ export function getContactShadowResources(): ContactShadowResources {
 
   const masks = sample(texture);
   const projected = instanceColor.g;
-  material.colorNode = vec4(vec3(0.005, 0.025, 0.08).mul(projected), mix(masks.a, masks.r, projected));
+  material.colorNode = vec4(vec3(0.01, 0.025, 0.04).mul(projected), mix(masks.a, masks.r, projected));
   material.opacityNode = materialOpacity.mul(instanceColor.r).mul(projected.mul(0.55).add(1)).min(1);
 
   // Reduce z-fighting with the terrain without relying purely on y-offset.

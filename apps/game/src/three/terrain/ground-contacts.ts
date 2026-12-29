@@ -84,8 +84,8 @@ export class GroundContacts {
       dz = this.ray.z * reach;
     const run = Math.hypot(dx, dz);
     const along = Math.abs((dx * this.forward.x + dz * this.forward.z) / run);
-    const breadth = width * 0.8 + (length - width) * (1 - along);
-    const feet = length * (0.2 + 0.15 * along);
+    const breadth = width * 0.4 + (length - width) * (1 - along) * 0.5;
+    const feet = length * (0.1 + 0.12 * along);
     this.forward.set(dx, -(dx * this.normal.x + dz * this.normal.z) / this.normal.y, dz);
     const offset = (run - feet) / (2 * run);
     this.draw(x, z, breadth, ((run + feet) * this.forward.length()) / run, fade, ground, offset);
