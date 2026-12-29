@@ -3,6 +3,9 @@ const LORE = [800, 1536] as const;
 const KIT = [800, 1600, 1920, 2688] as const;
 
 const WIDTHS = {
+  "shop-harbor": [800, 1600],
+  "research-desk": [800],
+  "rising-roofs": [800],
   "season-citadel": LORE,
   "blitz-spires": LORE,
   "frontier-mist": LORE,
