@@ -106,6 +106,7 @@ it("reaches the tutorial's relic lesson once a Fill Relics is held", () => {
 const withRunningWard = () => {
   const { store } = campBeside();
   configManager.setActiveGame(1);
+  configManager.setStore(store);
   store.applyFacts([
     {
       model: "ArmyRelics",
@@ -134,7 +135,7 @@ it("updates the dock on each active second and leaves it alone after expiry", ()
     act(() => {
       useBlockTimestampStore.setState({ currentBlockTimestamp });
     });
-  const before = useBlockTimestampStore.getState().currentBlockTimestamp;
+  const before = useBlockTimestampStore.getState();
   try {
     tick(2798);
     root = createRoot(document.createElement("div"));
@@ -150,7 +151,7 @@ it("updates the dock on each active second and leaves it alone after expiry", ()
     tick(2801);
     expect(shown).toEqual([2, 1, undefined]);
   } finally {
-    tick(before);
+    act(() => useBlockTimestampStore.setState(before, true));
   }
 });
 
