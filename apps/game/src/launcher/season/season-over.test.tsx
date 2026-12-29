@@ -122,6 +122,9 @@ it("names the winner over the map, says the mist lifted as it breaks, and a pres
   await vi.waitFor(() => expect(read()).toEqual({ address: MATCH, hud: false, ending: WON }));
   await act(async () => useSeasonEndingStore.setState({ phase: "mistBreaks" }));
   await vi.waitFor(() => expect(read().ending).toBe(`${WON}${words.seasonEndings.lifted}`));
-  await act(async () => document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
+  await act(async () => {
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    document.body.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+  });
   await vi.waitFor(() => expect(read()).toEqual({ address: VICTORY, hud: false, ending: null }));
 });
