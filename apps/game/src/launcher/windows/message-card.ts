@@ -1,6 +1,6 @@
 import type { MessageCardOptions } from "@/three/ui/parts/message-card";
 import { messageCard } from "@/three/ui/ui-kit";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, bannerIconUrl } from "@/ui/design-system/icon-meaning";
 import { type Painting, paintingFile } from "@/three/constants/paintings";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -24,7 +24,7 @@ export const MessageCard = ({ name, painting, medal, action, dismiss = words.not
           ...said,
           eyebrow: words.footer.realms,
           pictureUrl: paintingFile(painting),
-          signUrl: iconUrl(medal, 128),
+          signUrl: bannerIconUrl(medal),
           action: action ?? { label: words.ok, press: close },
           closing: { label: dismiss, close },
           attributes: { "data-message": name },

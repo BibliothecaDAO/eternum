@@ -2,7 +2,13 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { hudPortraitUrl, type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import {
+  hudPortraitUrl,
+  type IconMeaning,
+  bannerIconUrl,
+  iconUrl,
+  orderMeaning,
+} from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { shortfallLine, type Wait } from "@/ui/design-system/kit/reasons";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
@@ -65,7 +71,7 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
   const selected = troops?.selected;
   return kitOf(look).frame({
     title: words.deployWord,
-    banner: { eyebrow: words.newArmy, artUrl: selected ? hudPortraitUrl(selected) : iconUrl("deploy", 128) },
+    banner: { eyebrow: words.newArmy, artUrl: selected ? hudPortraitUrl(selected) : bannerIconUrl("deploy") },
     closing: { label: words.close, close: onClose },
     width,
     maxHeight: height,

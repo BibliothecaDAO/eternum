@@ -3,7 +3,7 @@ import type { Painting } from "@/three/constants/paintings";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { appLook, confirm, frame } from "@/three/ui/ui-kit";
 import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, bannerIconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 const WINDOW_WIDTH = 480;
@@ -31,7 +31,7 @@ interface WindowOptions {
 
 export const windowBanner = (painting: Painting, icon: IconMeaning, eyebrow: string = words.footer.realms) => ({
   painting,
-  artUrl: iconUrl(icon, 256),
+  artUrl: bannerIconUrl(icon, 256),
   eyebrow,
 });
 

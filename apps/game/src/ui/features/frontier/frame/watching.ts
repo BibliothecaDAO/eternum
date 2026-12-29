@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { row, text, type UiBox, type UiInsets, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { bannerIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectId } from "@bibliothecadao/types";
 
@@ -72,7 +72,7 @@ export const viewerPanel = (look: HudLook, { title, lines, action, close }: View
     label: words.topBar.account,
     banner: {
       eyebrow: title ? words.topBar.account : words.mapView,
-      artUrl: iconUrl("eye", 128),
+      artUrl: bannerIconUrl("eye"),
       painting: "dawn-gate",
     },
     width: PANEL_WIDTH,

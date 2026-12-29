@@ -2,7 +2,7 @@ import { DESKTOP_RAIL } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtMark, kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { bannerIconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { layerMark } from "../hud/map-layers";
@@ -179,6 +179,7 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[]): UiBox =
   );
 
 export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: number, close: () => void): UiBox => {
+  const current = layers.find((layer) => layer.selected);
   const pad = look.phone ? 10 : 8;
   return kitOf(look).panel({
     face: "panel",
@@ -188,9 +189,9 @@ export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: nu
     body: [
       kitOf(look).banner({
         title: words.mapView,
-        eyebrow: layers.find((layer) => layer.selected)?.label ?? words.world,
+        eyebrow: current?.label ?? words.world,
         painting: "frontier-mist",
-        artUrl: MARKS.depth,
+        artUrl: bannerIconUrl(current?.icon ?? layerMark(0)),
         closing: { label: words.close, close },
         width,
         height: 80,

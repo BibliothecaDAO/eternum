@@ -4,7 +4,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { CardSize } from "@/utils/card-image";
 
@@ -56,7 +56,7 @@ const shareSheet = (
   const { type, tone } = look;
   return frame({
     title: words.dayShare.share,
-    banner: { eyebrow: words.realm, artUrl: iconUrl("share", 128), painting: "season-citadel" },
+    banner: { eyebrow: words.realm, artUrl: bannerIconUrl("share"), painting: "season-citadel" },
     closing: { label: words.close, close: view.close },
     width,
     maxHeight,

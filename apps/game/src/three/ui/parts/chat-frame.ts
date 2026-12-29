@@ -2,13 +2,13 @@ import { insideFrame } from "../ui-faces";
 import type { UiLook } from "../ui-look";
 import { column, row, type UiBox, type UiChildren, type UiElement } from "../ui-node";
 import { windowsOf } from "../ui-window";
-import { placePicture } from "./court";
 import { closeButton } from "./close-button";
 
 interface ChatFrameOptions {
   phone: boolean;
   label: string;
   eyebrow: string;
+  artUrl: string;
   head: UiChildren;
   closing?: { label: string; close: () => void };
   body: (inside: { width: number; height: number }) => UiChildren;
@@ -28,6 +28,7 @@ export const chatFrameOf = (look: UiLook) => {
     phone,
     label,
     eyebrow,
+    artUrl,
     head,
     closing,
     body,
@@ -54,7 +55,7 @@ export const chatFrameOf = (look: UiLook) => {
         !compact &&
           banner({
             phone,
-            artUrl: placePicture("chat"),
+            artUrl,
             painting: "frontier-mist",
             title: label,
             eyebrow,

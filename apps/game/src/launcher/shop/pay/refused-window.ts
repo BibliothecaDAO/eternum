@@ -1,6 +1,6 @@
 import { button, read } from "@/three/ui/ui-kit";
 
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { bannerIconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { smallWindow } from "../../windows/small-window";
@@ -18,7 +18,7 @@ interface RefusedWindowProps {
 export const RefusedWindow = ({ title, line, again, other, onClose }: RefusedWindowProps) => {
   useSmallWindow(
     smallWindow({
-      banner: shopBanner(iconUrl("warning", 128)),
+      banner: shopBanner(bannerIconUrl("warning")),
       title,
       close: onClose,
       body: () => [

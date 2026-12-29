@@ -3,7 +3,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { ActionFailure } from "@/ui/features/event-feed/notify";
 import { layerName } from "@bibliothecadao/types";
@@ -41,7 +41,7 @@ export const spireScreen = (own: OwnSpireView | null, close: () => void, space: 
     title: crossing ? layerName(crossing.depth) : spireName(own?.leadsTo),
     banner: {
       eyebrow: crossing ? words.spire.title : words.mapView,
-      artUrl: iconUrl(crossing ? reachMark(crossing.depth) : own?.leadsTo ? reachMark(own.leadsTo) : "spire", 128),
+      artUrl: bannerIconUrl(crossing ? reachMark(crossing.depth) : own?.leadsTo ? reachMark(own.leadsTo) : "spire"),
       painting: "frontier-mist",
     },
     closing: { label: words.close, close },

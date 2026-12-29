@@ -2,7 +2,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { bannerIconUrl, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatCharge, resourceName } from "@bibliothecadao/types";
 
@@ -22,7 +22,7 @@ export const receiptSheet = (
 ): UiBox =>
   kitOf(look).frame({
     title: receipt.name,
-    banner: { eyebrow: words.siteCleared.reward, artUrl: iconUrl("flag", 128), painting: "brooding-plains" },
+    banner: { eyebrow: words.siteCleared.reward, artUrl: bannerIconUrl("flag"), painting: "brooding-plains" },
     closing: { label: words.close, close },
     width,
     maxHeight: height,

@@ -5,7 +5,7 @@ import { column, image, row, text, type UiBox, type UiChildren, type UiNode } fr
 import type { FrontierBeast } from "@/three/structures/frontier-beast";
 import type { OrderInFlight } from "@/hooks/store/use-actions-in-flight";
 import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { type Price, PRICE_FACES } from "@/ui/design-system/kit/price-faces";
 import { type Reason, reasonLine } from "@/ui/design-system/kit/reasons";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
@@ -143,7 +143,7 @@ export const siteCard = (
     title,
     banner: {
       eyebrow: low ? VEIL_BOSSES[low.boss.kind].name : title.includes(mark.word) ? words.mapView : mark.word,
-      artUrl: iconUrl(mark.icon, 128),
+      artUrl: bannerIconUrl(mark.icon),
       painting: card.boss ? "frontier-mist" : "brooding-plains",
     },
     over: low ? [bossHelpButton(openHelp, look)] : undefined,

@@ -72,10 +72,11 @@ export const messageCardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, widt
   ];
 };
 
-export const chatFrameSamples: PartSamples = ({ kit, width, phone }) => [
+export const chatFrameSamples: PartSamples = ({ kit, width, phone, iconUrl }) => [
   kit.chatFrame({
     phone,
     label: "A chat panel",
+    artUrl: iconUrl,
     eyebrow: "Room",
     head: [kit.read("Its head")],
     closing: { label: "Shut it", close: press },
