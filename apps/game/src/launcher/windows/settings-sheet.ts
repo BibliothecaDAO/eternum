@@ -54,6 +54,7 @@ interface SettingsSheet {
 export const settingsSheet = (view: SettingsSheet): SmallWindow =>
   smallWindow({
     title: words.profile.settings,
+    banner: { eyebrow: words.footer.realms, painting: "frontier-mist" },
     close: view.close,
     computerWidth: COMPUTER_WIDTH,
     actions: view.leaveGame && [button(words.settings.leaveGame, view.leaveGame, { kind: "secondary" })],
@@ -159,7 +160,7 @@ const installLine = (install: () => void): UiBox =>
     lead: iconUrl("download"),
     title: words.profile.install,
     detail: words.settings.installLine,
-    end: [button(words.profile.install, install, { size: "small" })],
+    press: install,
   });
 
 const aboutLine = (view: SettingsSheet, { guide, open }: NonNullable<SettingsSheet["links"]>): UiBox =>
@@ -177,7 +178,7 @@ const signOutLine = ({ askSignOut }: SettingsPlayer): UiBox =>
   paneLine({
     lead: iconUrl("exit"),
     title: words.profile.signOut,
-    end: [button(words.profile.signOut, askSignOut, { size: "small" })],
+    press: askSignOut,
   });
 
 const deletionLine = (view: SettingsSheet, { deletion }: SettingsPlayer, width: number): UiBox =>

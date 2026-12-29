@@ -157,7 +157,8 @@ const chatPanel = (
   const closing = inPlaceOfClose === undefined ? { label: words.close, close } : undefined;
   return chatFrame({
     label: title,
-    head: [row([tabs?.(phone)], { grow: 1 }), inPlaceOfClose],
+    eyebrow: content.name ?? (content.talksTo ? words.chat.messages : words.footer.realms),
+    head: [tabs && row([tabs(phone)], { grow: 1 }), inPlaceOfClose],
     closing,
     width,
     height,

@@ -1,10 +1,12 @@
-import { closeButton } from "./close-button";
 import { insideFrame } from "../ui-faces";
 import type { UiLook } from "../ui-look";
-import { column, row, text, type UiBox, type UiChildren, type UiElement } from "../ui-node";
+import { column, row, type UiBox, type UiChildren, type UiElement } from "../ui-node";
+import { windowsOf } from "../ui-window";
+import { closeButton } from "./close-button";
 
 interface ChatFrameOptions {
   label: string;
+  eyebrow: string;
   head: UiChildren;
   closing?: { label: string; close: () => void };
   body: (inside: { width: number; height: number }) => UiChildren;
@@ -13,35 +15,36 @@ interface ChatFrameOptions {
   attributes?: UiElement["attributes"];
 }
 
-const HEAD = { height: 44, gap: 8 } as const;
-const GAP = 10;
+const TABS = 44;
+const GAP = 8;
+const READING_ROOM = 220;
+const BANNER = 84;
 
 export const chatFrameOf = (look: UiLook) => {
-  const chatFrame = ({ label, head, closing, body, width, height, attributes }: ChatFrameOptions): UiBox => {
-    const pad = insideFrame(look.frame.pane, [12, 12, 12, 12]);
+  const { banner } = windowsOf(look);
+  const chatFrame = ({ label, eyebrow, head, closing, body, width, height, attributes }: ChatFrameOptions): UiBox => {
+    const hasTabs = head.some(Boolean);
+    const compact = hasTabs && height < READING_ROOM + BANNER;
+    const title = compact ? 0 : BANNER;
+    const pad = insideFrame(look.frame.pane, [GAP, 12, 12, 12]);
     const [top, right, foot, left] = pad;
+    const inside = { width: width - left - right, height: height - title - top - foot - (hasTabs ? TABS + GAP : 0) };
+    const tabs =
+      hasTabs &&
+      row([...head, compact && closing && closeButton(look, closing.label, closing.close)], {
+        height: TABS,
+        gap: GAP,
+        align: "center",
+        element: compact ? { tag: "div", dragDown: closing?.close } : undefined,
+      });
     return column(
       [
-        row(
-          [
-            text(label, look.type.title, look.tone.ink, { lines: 1, shrink: true, grow: 1 }),
-            closing && closeButton(look, closing.label, closing.close),
-          ],
-          {
-            height: HEAD.height,
-            gap: HEAD.gap,
-            align: "center",
-            element: { tag: "div", dragDown: closing?.close },
-          },
-        ),
-        row(head, { height: HEAD.height, gap: HEAD.gap, align: "center" }),
-        ...body({ width: width - left - right, height: height - top - foot - 2 * (HEAD.height + GAP) }),
+        !compact && banner({ title: label, eyebrow, closing, width, height: title }),
+        column([tabs, ...body(inside)], { gap: GAP, pad }),
       ],
       {
         width,
         height,
-        gap: GAP,
-        pad,
         comesWhole: label,
         paint: look.surface.pane.rest,
         element: {

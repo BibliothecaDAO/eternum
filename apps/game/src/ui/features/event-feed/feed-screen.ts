@@ -11,7 +11,7 @@ import { type Rank, words } from "@/ui/design-system/kit/words";
 import { computeDateSeparators } from "@/ui/features/social/realtime-chat/model/message-grouping";
 import { rankGem } from "@/ui/features/frontier/army/army-parts";
 import { FEED_PLACE } from "@/ui/features/frontier/hud/hud-places";
-import { aspects, formatClockTime, formatShortDuration, rankedText } from "@bibliothecadao/types";
+import { aspects, formatClockTime, formatShortDuration, rankedText, sharedWords } from "@bibliothecadao/types";
 
 import type { FeedLens } from "./event-stories";
 import type { ToldPart, ToldStory } from "./told-stories";
@@ -41,6 +41,7 @@ export const feedSheet = (view: FeedView, space: FrameSpace): UiBox => {
 const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox =>
   kitOf(look).frame({
     title: words.events.feed,
+    banner: { eyebrow: sharedWords.gameModeNames[look.mode], painting: "frontier-mist" },
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,

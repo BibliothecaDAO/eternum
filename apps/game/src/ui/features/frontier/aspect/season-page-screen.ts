@@ -1,4 +1,4 @@
-import type { AspectId } from "@bibliothecadao/types";
+import { type AspectId, sharedWords } from "@bibliothecadao/types";
 
 import { racePartsOf, type RaceBoard } from "@/launcher/season/race-parts";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
@@ -31,7 +31,6 @@ interface SeasonPageActions {
   chooseBoard: (aspect: AspectId | 0) => void;
 }
 
-const FRAME_SIDES = 48;
 const UNDER_RACE = 24;
 const LOADING_ROWS = 6;
 const MOST_UNNAMED_ROWS = 3;
@@ -42,7 +41,7 @@ export const seasonPage = (view: SeasonPageView, actions: SeasonPageActions, spa
   const foot = view.state === "race" && view.goToDeep ? deepFoot(view.goToDeep, space) : undefined;
   return frame({
     title: words.seasonBoard.phoneTitle,
-    iconUrl: iconUrl("crown"),
+    banner: { eyebrow: sharedWords.gameModeNames[look.mode], painting: "season-citadel" },
     closing: { label: words.close, iconUrl: iconUrl("close"), close: actions.close },
     width,
     maxHeight: height,
@@ -64,7 +63,7 @@ const standIn = (state: "loading" | "failed" | "none", { look }: FrameSpace): Ui
 const raceBody = (view: SeasonRacePage, actions: SeasonPageActions, space: FrameSpace): UiNode[] => {
   const { aspectRows, boardOnSheet } = racePartsOf(space.look);
   const race = column([view.result && resultLine(view.result, space), aspectRows(view.cards)], { gap: 12 });
-  const width = space.width - FRAME_SIDES;
+  const width = space.width - 2 * space.look.skin.window.inside;
   const board = column([boardOnSheet(view, actions, { phone: true, width }), ...unnamedRows(view, space)], {
     gap: 8,
     width,
