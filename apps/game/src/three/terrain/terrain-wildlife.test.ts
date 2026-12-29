@@ -1,4 +1,7 @@
+import { WORLDMAP_CAMERA_ZOOM, resolveWorldmapCameraPitchDegrees } from "../scenes/worldmap-camera-view-profile";
+import { SnowTracks } from "./snow-tracks";
 import { GroundContacts } from "./ground-contacts";
+import { BiomeTypeToId } from "@bibliothecadao/types/terrain";
 import { BiomeType } from "@bibliothecadao/types";
 import {
   DirectionalLight,
@@ -175,6 +178,83 @@ it("puts one soft mark on the slope under each visible moose through its walk, e
   expect(batch.visible).toBe(false);
   contacts.dispose();
   animals.dispose();
+});
+
+function watchSnow(x: number, z: number) {
+  const camera = new PerspectiveCamera(38, 1, 0.1, 100);
+  const view = new TerrainPropView();
+  const aim = (distance: number) => {
+    const pitch = (resolveWorldmapCameraPitchDegrees(distance) * Math.PI) / 180;
+    camera.position.set(x, distance * Math.sin(pitch), z + distance * Math.cos(pitch));
+    camera.lookAt(x, 0, z);
+    view.lookFrom(camera, new DirectionalLight());
+  };
+  aim(WORLDMAP_CAMERA_ZOOM.defaultDistance);
+  return { view, aim };
+}
+
+it.each([BiomeType.Taiga, BiomeType.Snow, BiomeType.Tundra])(
+  "leaves tracks only on visible snow near walking animals in %s",
+  async (biome) => {
+    loadShippedAnimals();
+    const wildlife = new TerrainWildlife(
+      () => ({ ...LEVEL, biome }),
+      () => {},
+    );
+    const cells = MEADOW.map((cell) => ({ ...cell, biome }));
+    wildlife.sync(cells, []);
+    await wildlife.load();
+    const [first] = nonEmpty(wildlife.getStats().creatures);
+    const { view, aim } = watchSnow(first!.x, first!.z);
+    for (let i = 0; i < 240; i++) wildlife.update(FRAME, view);
+    const tracks = wildlife.object3d.getObjectByName("snow-tracks") as InstancedMesh;
+    expect(tracks.visible).toBe(true);
+    expect(tracks.count).toBeGreaterThan(1);
+    const stamps = tracks.geometry.getAttribute("stamp");
+    const sampled = Array.from({ length: tracks.count }, (_, index) => stamps.getZ(index));
+    expect(new Set(sampled)).toEqual(new Set([BiomeTypeToId[biome]]));
+    aim(WORLDMAP_CAMERA_ZOOM.maxDistance);
+    wildlife.update(FRAME, view);
+    expect(tracks.visible).toBe(false);
+    aim(WORLDMAP_CAMERA_ZOOM.minDistance);
+    wildlife.update(0, view);
+    expect(tracks.visible).toBe(true);
+    wildlife.sync(
+      cells.map((cell) => ({ ...cell, underMist: true })),
+      [],
+    );
+    wildlife.update(0, view);
+    expect(tracks.visible).toBe(false);
+    wildlife.dispose();
+  },
+);
+
+it("never marks grass even during an entire walk", async () => {
+  const { wildlife } = meadowAnimals();
+  await wildlife.load();
+  const [first] = nonEmpty(wildlife.getStats().creatures);
+  const { view } = watchSnow(first!.x, first!.z);
+  for (let i = 0; i < 240; i++) wildlife.update(FRAME, view);
+  const walked = wildlife.getStats().creatures.find((animal) => animal.id === first!.id)!;
+  expect(Math.hypot(walked.x - first!.x, walked.z - first!.z)).toBeGreaterThan(0.01);
+  expect(wildlife.object3d.getObjectByName("snow-tracks")).toBeUndefined();
+  wildlife.dispose();
+});
+
+it("retires the newest track alone on lost ground and the older one after five seconds", () => {
+  const tracks = new SnowTracks();
+  const { view } = watchSnow(0, 0);
+  const root = new Group();
+  tracks.land("hoof", root, 0, 0, 0.1, LEVEL);
+  tracks.advance(1, view);
+  tracks.land("paw", root, 1, 0, 0.1, LEVEL);
+  tracks.retain((x) => x === 0);
+  tracks.advance(3, view);
+  expect(tracks.mesh.visible).toBe(true);
+  tracks.advance(1, view);
+  expect(tracks.mesh.visible).toBe(false);
+  expect(tracks.mesh.count).toBe(0);
+  tracks.dispose();
 });
 
 it("projects an unlit walker from the feet away from the sun, doubling its reach with height", () => {

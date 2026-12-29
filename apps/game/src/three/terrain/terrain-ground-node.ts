@@ -458,6 +458,18 @@ const drifts = (point: Node<"vec2">): Node<"float"> =>
     .mul(0.5)
     .add(0.5);
 
+function snowCover(at: Node<"vec2">, cold: Node<"bool">, height: Node<"float">) {
+  const patches = groundFractalNoise(at.mul(cold.select(0.46, 0.8)).add(5.5), 3).add(
+    height.mul(cold.select(0.035, 0.15)),
+  );
+  return smoothstep(cold.select(-0.12, 0.12), cold.select(0.31, 0.4), patches);
+}
+
+export function snowUnderfoot(at: Node<"vec2">, biome: Node<"float">) {
+  const cold = biome.equal(B(BiomeType.Taiga));
+  return biome.equal(B(BiomeType.Snow)).select(1, snowCover(at, cold, tufts(at).height));
+}
+
 function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuftRelief: number, realm: boolean): void {
   const { at, drift, seen, tones, albedo } = brush;
   const cold = biome.equal(B(BiomeType.Taiga));
@@ -495,10 +507,7 @@ function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuf
   const snowy = kind.equal(G("tundra")).select(0.85, cold.select(realm ? 0.84 : 0.38, 0));
   const lies = float(0).toVar();
   If(snowy.greaterThan(0), () => {
-    const patches = groundFractalNoise(at.mul(cold.select(0.46, 0.8)).add(5.5), 3).add(
-      shape.height.mul(cold.select(0.035, 0.15)),
-    );
-    lies.assign(smoothstep(cold.select(-0.12, 0.12), cold.select(0.31, 0.4), patches).mul(snowy));
+    lies.assign(snowCover(at, cold, shape.height).mul(snowy));
     albedo.assign(mix(albedo, SNOW.mul(shape.height.mul(0.12).add(0.9)), lies));
   });
   brush.slope.assign(
