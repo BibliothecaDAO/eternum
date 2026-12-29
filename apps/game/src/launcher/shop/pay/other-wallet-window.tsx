@@ -1,5 +1,6 @@
 import type { ShopPaymentMethods } from "@realms-world/identity";
 
+import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { purchaseSummary, type ShopGameRef } from "@/shell/shop/fragment-payment";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
 import { PAY_TOKEN_MARKS, WALLET_PAY_CHAIN_MARKS } from "@/shell/shop/pay-marks";
@@ -50,9 +51,11 @@ const PayingWallet = ({
   chains,
   ...props
 }: OtherWalletWindowProps & { appId: string; chains: OtherWalletChains }) => {
-  const { wallet, pick } = usePayingWallet(appId, chains);
-  if (!wallet) return <ConnectWindow connect={pick} onSwitch={props.onSwitch} onClose={props.onClose} />;
-  return <WalletPays key={wallet.address} {...props} wallet={wallet} onSwitch={pick} />;
+  const { wallet, pick, picking } = usePayingWallet(appId, chains);
+  const stepAside = useHudLayout() === "desktop" && picking;
+  if (wallet)
+    return <WalletPays key={wallet.address} {...props} wallet={wallet} onSwitch={pick} stepAside={stepAside} />;
+  return stepAside ? null : <ConnectWindow connect={pick} onSwitch={props.onSwitch} onClose={props.onClose} />;
 };
 
 const ConnectWindow = ({
@@ -79,14 +82,16 @@ const ConnectWindow = ({
 
 const WalletPays = ({
   wallet,
+  stepAside,
   methods,
   game,
   order,
   onPaid,
   onSwitch,
   onClose,
-}: OtherWalletWindowProps & { wallet: OtherWallet }) => {
+}: OtherWalletWindowProps & { wallet: OtherWallet; stepAside: boolean }) => {
   const pay = useWalletPay({ wallet, game, directEvm: methods.evm ?? undefined, order, onPaid });
+  if (stepAside) return null;
   const { cents, label } = purchaseSummary(order);
   const { view } = pay;
   if (view.kind === "pick" && view.problem?.kind === "declined")
