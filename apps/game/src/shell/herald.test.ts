@@ -24,7 +24,9 @@ import { ALDRIC, CORWIN, DAGNA, openChatServer, said } from "@/testing/chat-serv
 import { startChat } from "@/testing/chat-window-page";
 import { useChatPlayersKnown } from "@/ui/features/social/realtime-chat/hooks/use-chat-players-known";
 
-import { fetchDirectories, GUARDIAN_QUERY, realmsPlayerOf } from "./herald";
+import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { useStandingPlace } from "@/launcher/standing";
+import { useDirectory, fetchDirectories, GUARDIAN_QUERY, realmsPlayerOf } from "./herald";
 
 const requests: string[] = [];
 vi.stubGlobal("fetch", async (input: string) => {
@@ -126,4 +128,44 @@ it("works out each chat player's account as they speak or come online, one at a 
   await act(async () => root.unmount());
   server.close();
   vi.useRealTimers();
+});
+
+it("shares one directory through a slow opening then polls while Home stands", async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient();
+  const root = createRoot(document.createElement("div"));
+  const Reader = () => {
+    useDirectory();
+    return null;
+  };
+  const paint = (second: boolean) =>
+    act(async () => {
+      root.render(
+        createElement(QueryClientProvider, { client }, createElement(Reader), second && createElement(Reader)),
+      );
+    });
+  const identity = useIdentitySessionStore.getState();
+  const standing = useStandingPlace.getState();
+  try {
+    useIdentitySessionStore.setState({ status: "anonymous" });
+    useStandingPlace.setState({ wanted: "home", opened: false });
+    requests.length = 0;
+    await paint(false);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20000);
+    });
+    await paint(true);
+    expect(requests.filter((path) => path === "/api/directory")).toEqual(["/api/directory"]);
+    await act(async () => useStandingPlace.setState({ opened: true }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15000);
+    });
+    expect(requests.filter((path) => path === "/api/directory")).toEqual(["/api/directory", "/api/directory"]);
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    useIdentitySessionStore.setState(identity);
+    useStandingPlace.setState(standing);
+    vi.useRealTimers();
+  }
 });

@@ -59,12 +59,13 @@ const shareTroopModel = sharedByKey(loadTroopModel, (loading) => {
   );
 });
 
+export const holdTroopModel = (model: ClipTroopModel) => shareTroopModel(qualityModelPath(model.file));
+
 export async function loadClipTroopTemplate(
   model: ClipTroopModel,
   detail: "auto" | "portrait" = "auto",
 ): Promise<ClipTroopTemplate> {
-  const path = detail === "portrait" ? modelPath(portraitOf(model).file) : qualityModelPath(model.file);
-  const share = shareTroopModel(path);
+  const share = detail === "portrait" ? shareTroopModel(modelPath(portraitOf(model).file)) : holdTroopModel(model);
   try {
     const { scene: shared, animations } = await share.asset;
     const scene = cloneSkinnedScene(shared) as Group;

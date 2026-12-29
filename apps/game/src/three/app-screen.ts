@@ -14,6 +14,7 @@ import { initializeRendererBackendRuntime } from "./renderer-backend-runtime";
 import { rebootAfterDeviceLoss } from "./renderer-device-loss-recovery";
 import { resolveRendererTargetPixelRatio } from "./renderer-display-runtime";
 import { reportRendererDeviceLoss, reportRendererRecoveryFailure } from "./renderer-failure-reporting";
+import { loadCloudPicture } from "./thick-cloud";
 import { configureGltfTextureSupport } from "./utils/gltf-loader";
 
 export type MatchDisplay = Pick<GameInterface, "applyRenderVisuals" | "resize" | "renderFrame" | "advance">;
@@ -171,6 +172,7 @@ export function openAppScreen(isMobileDevice: boolean, wantsLessMotion: () => bo
 }
 
 async function startAppScreen(isMobileDevice: boolean, wantsLessMotion: () => boolean): Promise<AppScreen> {
+  await loadCloudPicture();
   let screen: AppScreen | null = null;
   const { backend, renderer } = await initializeRendererBackendRuntime({
     envBuildMode: env.VITE_PUBLIC_RENDERER_BUILD_MODE,
