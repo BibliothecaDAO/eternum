@@ -298,10 +298,10 @@ const STRAGGLER_PETS = {
   [TroopType.Archer]: BEASTS.banshee,
 } as const satisfies Record<TroopType, BeastLook>;
 const MAP_RINGS = [1, 2, 3, 4] as const;
-const HOLLOW_PET_RINGS = [3, 4] as const;
+const HOLLOW_PET_RINGS = MAP_RINGS.filter((ring) => ring >= 3);
 const SURFACE_FAMILIES = ["herd", "band", "camp", "rift"] as const satisfies readonly BeastFamily[];
 
-export interface PetHaunt {
+interface PetHaunt {
   layer: 0 | 1 | 2;
   rings: readonly number[];
 }

@@ -73,9 +73,6 @@ export const useAllInFlight = <S extends Subject>(subject: S): ReadonlyMap<strin
   return useMemo(() => flightsOf(flights, subject), [flights, subject]);
 };
 
-export const allInFlight = <S extends Subject>(subject: S): ReadonlyMap<string, InFlight[S]> =>
-  flightsOf(useActionsInFlight.getState().flights, subject);
-
 const flightsOf = <S extends Subject>(
   flights: ReadonlyMap<string, unknown>,
   subject: S,

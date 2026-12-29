@@ -1,12 +1,19 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { mapDay, veilBossOfDay, VEIL_BOSS_KINDS } from "@bibliothecadao/eternum";
+import {
+  entityHomeNamespace,
+  readExpeditionRules,
+  mapDay,
+  veilBossOfDay,
+  VEIL_BOSS_KINDS,
+} from "@bibliothecadao/eternum";
 import { PET_KINDS, petHaunts, VEIL_BOSSES } from "@bibliothecadao/types";
+import { spireScenario } from "@/lab/game/spire-scenario";
 import { freedPets } from "@/lab/game/meadow-answers";
 import { petPortrait } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { realmBoard } from "../build/build-fixture";
-import { collectionCount, collectionPets, nextVeilDay, petHint } from "./pet-collection";
+import { collectionCount, collectionPets, petHint } from "./pet-collection";
 
 it("shows every kind, counts a pair just once and uses the freed pet's looks and rule strength", () => {
   const { store, realm } = realmBoard();
@@ -47,6 +54,11 @@ it("points every silhouette to a haunt and matches Hollow and Veil encounters", 
       .map((h) => h.model.toUpperCase())
       .sort();
   expect(on(2)).toEqual(hollow);
+  const firstRing = Number(/HOLLOW_PET_RING: u8 = (\d+);/.exec(contract)![1]);
+  for (const { at } of haunts) {
+    const hollow = at.find((h) => h.layer === 2);
+    if (hollow) expect(hollow.rings).toEqual(Array.from({ length: 5 - firstRing }, (_, i) => firstRing + i));
+  }
   expect(on(1)).toEqual(
     Object.values(VEIL_BOSSES)
       .map((b) => b.model.toUpperCase())
@@ -55,11 +67,14 @@ it("points every silhouette to a haunt and matches Hollow and Veil encounters", 
 });
 
 it("uses the region's current day, wraps to the next rotation and stops at season end", () => {
-  const rules = { startMainAt: 1000, endAt: 10000, scheduledEndAt: 10000, dayUnitSeconds: 100, spacing: 10, seed: 15n };
+  const { store } = spireScenario();
+  const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
+  const rules = readExpeditionRules(store, realm.game_id)!;
   const today = mapDay(rules, rules.startMainAt)!;
-  const first = VEIL_BOSSES[veilBossOfDay(rules.seed, 2, 0)].model;
-  expect(nextVeilDay(rules, 2, first, today.end - 1)).toBe(1);
-  expect(nextVeilDay(rules, 2, first, today.end)).toBe(1 + VEIL_BOSS_KINDS.length);
-  expect(nextVeilDay({ ...rules, endAt: today.end + 500 }, 2, first, today.end)).toBeUndefined();
-  expect(nextVeilDay(rules, 2, first, rules.endAt)).toBeUndefined();
+  const region = entityHomeNamespace(realm.entity_id);
+  const first = VEIL_BOSSES[veilBossOfDay(rules.seed, region, 0)].model;
+  const pet = collectionPets(store, realm).find((p) => p.model === first)!;
+  expect(petHint(store, realm, pet, today.end - 1)).toContain(words.clearing.next(pet.name, 1));
+  expect(petHint(store, realm, pet, today.end)).toContain(words.clearing.next(pet.name, 1 + VEIL_BOSS_KINDS.length));
+  expect(petHint(store, realm, pet, rules.endAt)).toContain(words.clearing.ended);
 });

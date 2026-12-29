@@ -57,7 +57,7 @@ export function petHint(store: NativeFactStore, realm: Realm, pet: CollectionPet
     .join(" / ");
 }
 
-export function nextVeilDay(calendar: ExpeditionRules, region: number, model: CollectionPet["model"], now: number) {
+function nextVeilDay(calendar: ExpeditionRules, region: number, model: CollectionPet["model"], now: number) {
   if (now >= calendar.endAt) return;
   const last = mapDay(calendar, calendar.endAt - 1)!.index;
   const first = mapDay(calendar, Math.max(calendar.startMainAt, now))!.index;

@@ -52,7 +52,6 @@ export interface SelectedBuildingHex {
   structureId: number;
   innerCol: number;
   innerRow: number;
-  build?: BuildingType;
 }
 
 /** The tile a player tapped for an army whose last order is still in flight: that army's next order. */
