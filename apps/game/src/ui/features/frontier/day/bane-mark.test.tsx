@@ -1,4 +1,4 @@
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { dayMark } from "@/three/ui/ui-kit";
 import { sharedWords } from "@bibliothecadao/types";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { useNamedTips } from "@/ui/design-system/kit/named-tips";
@@ -52,7 +52,7 @@ const onBaneDay = (kind: BoonKind | null) => {
           kind,
           ...LINES[kind],
           onItsDay,
-          iconUrl: iconUrl("bane-ash-fall"),
+          iconUrl: dayMark(kind, "bane"),
           name: sharedWords.boons[kind].bane,
         },
       ]

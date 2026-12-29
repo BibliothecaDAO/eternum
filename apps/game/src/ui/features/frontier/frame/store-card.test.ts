@@ -1,4 +1,4 @@
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { dayMark } from "@/three/ui/ui-kit";
 import { drawPart, spokenName } from "@/testing/drawn-part";
 import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
@@ -71,7 +71,7 @@ it("adds how full an amber store is, and never rounds a filling one to 100%", ()
   expect(draw({ held: 17_950, tone: "amber", fullIn: 300 }).said()).toContain(`${words.fullIn} 5m · 99%`);
 });
 
-const CUT: BaneCut = { kind: "Worker", mark: "▾", line: "Production 50%", iconUrl: iconUrl("bane-world") };
+const CUT: BaneCut = { kind: "Worker", mark: "▾", line: "Production 50%", iconUrl: dayMark("Worker", "bane") };
 const cutsOf = (surface: HTMLElement) =>
   [...surface.querySelectorAll("[data-bane-figure]")].map((figure) => figure.getAttribute("aria-label"));
 
