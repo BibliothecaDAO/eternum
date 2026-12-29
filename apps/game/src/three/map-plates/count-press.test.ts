@@ -191,6 +191,25 @@ describe.each([
   });
 });
 
+it("keeps a full count between two armies in front at the closest zoom", () => {
+  const width = 1440;
+  const height = 900;
+  const { layer } = layerOnAPage(width, height);
+  const camera = cameraAt(minDistance, width, height);
+  const scope = layer.createScope("army");
+  const rear = { hex: { col: 0, row: -1 }, plate: army(8400, "own") };
+  stand([rear], scope);
+  layer.update(camera, width, height);
+  const [alone] = layer.platesOnScreen();
+  scope.clear();
+  stand([rear, { hex: MIDDLE, plate: army(9850, "own") }, { hex: AROUND[1]!, plate: army(5300, "own") }], scope);
+  layer.update(camera, width, height);
+  const [among] = layer.platesOnScreen();
+  expect(among!.height).toBeGreaterThanOrEqual(alone!.height);
+  layer.dispose();
+  vi.unstubAllGlobals();
+});
+
 it("changes a count at the edge once while the map is dragged, and back only with clear room", () => {
   const [width, height, step] = [844, 390, 0.02];
   const { layer, shapeOf } = layerOnAPage(width, height);

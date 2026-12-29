@@ -163,7 +163,7 @@ export class MapPlateLayer {
   private readonly point = new Vector3();
   private readonly look = new Vector3();
   private countView: CountView = "token";
-  private takenTiles: ReadonlySet<string> = new Set();
+  private readonly takenTiles = new Map<string, MapPlate["kind"]>();
   private countViews: ReadonlyMap<string, CountView> = new Map();
   private fight: FoeBlock | null = null;
   private isBusy: (entityId: ID) => boolean = () => false;
@@ -452,11 +452,9 @@ export class MapPlateLayer {
     const landAway = eye.y / this.look.setFromMatrixColumn(this.drawn.matrixWorld, 2).y;
     const pixelsPerUnit = (this.drawn.projectionMatrix.elements[5]! * height) / 2 / landAway;
     this.countView = countViewAt(Math.sqrt(3) * HEX_SIZE * pixelsPerUnit, this.countView);
-    this.takenTiles = new Set(
-      [...[...this.entries.values()].map(({ position }) => position), ...this.placesWithoutLabel.values()].map(
-        (position) => tileKeyOf(position),
-      ),
-    );
+    this.takenTiles.clear();
+    for (const { position, plate } of this.entries.values()) this.takenTiles.set(tileKeyOf(position), plate.kind);
+    for (const position of this.placesWithoutLabel.values()) this.takenTiles.set(tileKeyOf(position), "structure");
     const views = new Map(
       [...this.entries.values()]
         .filter(({ plate }) => standsAtFeet(plate))
@@ -656,10 +654,6 @@ export class MapPlateLayer {
     return this.placeInItsTile(entry, size, width, height).fit === 1;
   }
 
-  private hasSomeoneInFront(position: Vector3): boolean {
-    return [-1, 1].some((aside) => this.takenTiles.has(tileKeyOf(position, aside, 1)));
-  }
-
   private placeInItsTile({ position, plate }: PlateEntry, size: Size, width: number, height: number): PlaceInTile {
     const at = (aside: number, reach: number, rise = 0): { x: number; y: number } => {
       this.point.set(position.x + aside, rise, position.z + HEX_SIZE * reach).project(this.drawn);
@@ -671,7 +665,14 @@ export class MapPlateLayer {
     const reach = Math.max(TILE_SIDE_END, 1 - hexes / Math.sqrt(3));
     const top = Math.max(LEAST_TOP_WITH_A_FACE, position.y - OUTLINES[plate.kind].overTop);
     const ownFace = at(0, 0, top * FREE_FROM[plate.kind]);
-    const lowest = this.hasSomeoneInFront(position) ? at(0, NEXT_ROW, ARMY_MODEL_TOP).y - ROOM_IN_TILE : Infinity;
+    const blocked = [-1, 1].some((side) => {
+      const kind = this.takenTiles.get(tileKeyOf(position, side, 1));
+      if (!kind) return false;
+      const inside = side * ((HEX_SIZE * Math.sqrt(3)) / 2 - OUTLINES[kind].halfWidth);
+      const gap = (rise: number) => side * (at(inside, NEXT_ROW, rise).x - middle.x);
+      return Math.min(gap(0), gap(ARMY_MODEL_TOP)) < size.width / 2 + ROOM_IN_TILE;
+    });
+    const lowest = blocked ? at(0, NEXT_ROW, ARMY_MODEL_TOP).y - ROOM_IN_TILE : Infinity;
     const edge = at(0, reach).y;
     const highest = Math.max(at(0, -reach).y, ownFace.y);
     const roomAcross = radius * Math.sqrt(3) - 2 * ROOM_IN_TILE;
