@@ -194,29 +194,26 @@ it("presses Sign in only once the first screen has lifted off it", async () => {
 });
 
 describe("the optional wallet invitation", () => {
+  const atWallet = (behind = "") => {
+    const dom = page(`${behind}<section role="dialog" aria-label="Your wallet"></section>`);
+    const press = vi.fn((key) => {
+      if (key === "Escape") dom.window.document.querySelector('[role="dialog"]').remove();
+    });
+    return { read: readsLikeTheBrowser(dom), press, run: playsOn(dom) };
+  };
+
   it("closes the invitation before returning the way in", async () => {
-    const dom = page(`${ENTER}
-      <section role="dialog" aria-label="Your wallet"><button aria-label="Close">Close</button></section>`);
-    const run = playsOn(dom);
-    const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn() };
+    const browser = atWallet(ENTER);
     const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
     expect(entry).toEqual({ step: "enter", t: 7, entry: SAID });
-    expect(run).toHaveBeenCalledOnce();
-    expect(dom.window.document.querySelector('[role="dialog"]')).toBeNull();
+    expect(browser.press).toHaveBeenCalledExactlyOnceWith("Escape");
   });
 
-  it("closes the wallet prompt through its close control and records that it was shown", async () => {
-    const dom = page(
-      '<section role="dialog" aria-label="Your wallet"><button aria-label="Close">Close</button></section>',
-    );
-    const run = vi.fn(([action, selector]) => {
-      expect(action).toBe("click");
-      dom.window.document.querySelector(selector).closest("section").remove();
-    });
-    const browser = { read: readsLikeTheBrowser(dom), run };
+  it("dismisses a wallet invitation without a close button and reports it", async () => {
+    const browser = atWallet();
     expect(await continueWithoutWallet(browser, { sleep: vi.fn() })).toBe(true);
-    expect(run).toHaveBeenCalledOnce();
-    expect(dom.window.document.querySelector('[role="dialog"]')).toBeNull();
+    expect(browser.press).toHaveBeenCalledExactlyOnceWith("Escape");
+    expect(await continueWithoutWallet(browser, { sleep: vi.fn() })).toBe(false);
   });
 
   it("leaves other dialogs open", async () => {

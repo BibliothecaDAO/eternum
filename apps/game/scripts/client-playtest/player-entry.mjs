@@ -136,11 +136,10 @@ export async function declineStandingPopup(browser) {
   return declined;
 }
 
-/** Closes the optional wallet invitation through its visible close button before playing the map. */
 export async function continueWithoutWallet(browser, owner) {
   const prompt = '[role="dialog"][aria-label="Your wallet"]';
   if (!browser.read(`Boolean(document.querySelector(${JSON.stringify(prompt)}))`)) return false;
-  browser.run(["click", `${prompt} button[aria-label="Close"]`]);
+  browser.press("Escape");
   await waitUntil(
     owner,
     () => !browser.read(`Boolean(document.querySelector(${JSON.stringify(prompt)}))`),

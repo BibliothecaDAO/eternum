@@ -486,13 +486,13 @@ describe("visiting other realms", () => {
 
 describe("a neighbour's realm visited, left, and visited and left again (lab-visit)", () => {
   const verify = (name) => STEP_SETS["lab-visit"].steps.find((step) => step.name === name).verify;
-  const card = (title, controls = ["Close"]) => ({ title, controls });
+  const card = (title, controls = []) => ({ title, controls });
   const building = (hover, opened) => ({ offset: [0, 0], hover, card: opened });
   const plot = (opened) => ({ offset: [0, 0], hover: null, card: opened });
   const found = ["Barracks", "Farm", "Storeroom", "Castle"];
   const visitTaps = [...found.map((name) => building(name, card(name))), plot(null)];
 
-  it("passes a visit where each building's card is its hover's with its close alone, and nothing is signed", () => {
+  it("passes a visit with no action on a visited desktop building and nothing signed", () => {
     for (const name of ["visit-plots", "visit-again-plots"])
       expect(verify(name)({ played: { taps: visitTaps, signed: 0 } }).status).toBe("completed");
   });

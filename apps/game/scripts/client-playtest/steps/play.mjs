@@ -295,7 +295,8 @@ async function applySealCode({ browser }) {
   browser.click(wordAt("shop.collect"));
   if (!(await readUntil(() => browser.read(CODE_BOX_SHOWN), Boolean, SKIN_WAIT_MS)))
     return { missing: "Collect led to no code box" };
-  browser.click(wordAt("close"));
+  if (onADesktop()) browser.press("Escape");
+  else browser.click(wordAt("close"));
   const held = Boolean(await readUntil(() => browser.read(`JSON.stringify(${SEAL_HELD})`), Boolean, SKIN_WAIT_MS));
   return { held, pressToRevealedMs: revealedAt === null ? null : revealedAt - pressedAt };
 }

@@ -1469,12 +1469,14 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
   return { army: armyName, armyId, armyAt, offered, offMap, taps };
 }
 
-const OPEN_CARD_CLOSE = `document.querySelector('[data-kit-sheet] button[aria-label="${HUD_WORDS.close}"]')`;
+const CARD_OPEN = 'Boolean(document.querySelector("[data-kit-sheet]"))';
 
 export async function closeTheCardItOpened(browser) {
-  if (!browser.read(`(() => { const close = ${OPEN_CARD_CLOSE}; close?.click(); return Boolean(close); })()`)) return;
+  if (!browser.read(CARD_OPEN)) return;
+  if (onADesktop()) browser.press("Escape");
+  else browser.run(["click", `[data-kit-sheet] button[aria-label="${HUD_WORDS.close}"]`]);
   await readUntil(
-    () => browser.read(`Boolean(${OPEN_CARD_CLOSE})`),
+    () => browser.read(CARD_OPEN),
     (open) => !open,
     SHEET_WAIT_MS,
   );
@@ -2306,14 +2308,9 @@ export const ARMY_BAR = release.definition.rules.troop_stamina_config.stamina_kn
 export const readArmyStep = (number, { slots, stamina }) => ({
   name: `read-army-${number}`,
   play: async ({ browser }) => {
-    const close = browser.read(ARMY_SHEET_NAME) && browser.read(sheetButton(`^${HUD_WORDS.close}$`, ARMY_SHEET));
+    const close = browser.read(ARMY_SHEET_NAME);
     if (close) {
-      browser.tap(close.offset);
-      await readUntil(
-        () => browser.read(ARMY_SHEET_NAME),
-        (sheet) => sheet === null,
-        SHEET_WAIT_MS,
-      );
+      await closeTheCardItOpened(browser);
       await letThePickedArmyGo(browser);
     }
     const name = await readUntil(() => browser.read(dockArmyName(number)), Boolean, SHEET_WAIT_MS);
