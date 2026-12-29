@@ -89,6 +89,7 @@ const daySummary = (view: ShownSummary, look: HudLook, width: number, maxHeight:
   const { frame, button } = kitOf(look);
   return frame({
     title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
+    banner: { eyebrow: words.realm, artUrl: iconUrl("calendar", 128), painting: "season-citadel" },
     width: Math.min(WIDEST, width - CLEAR_OF_THE_PAGE),
     maxHeight,
     body: [column([gainsOf(view.gains, look), unknownTotals(view, look), dayLines(view.lines, look)], { gap: 12 })],

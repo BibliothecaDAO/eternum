@@ -27,6 +27,7 @@ export const cartSheet = (
 ): UiBox =>
   kitOf(look).frame({
     title: words.cart.title,
+    banner: { eyebrow: words.realmCard.stores, artUrl: iconUrl("transfer", 128), painting: "season-citadel" },
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
     maxHeight: height,

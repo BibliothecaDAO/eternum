@@ -183,14 +183,23 @@ export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: nu
   return kitOf(look).panel({
     face: "panel",
     width,
-    pad: [pad, pad, pad, pad],
     layer: { modal: false, close, closesOutside: true },
     attributes: HUD_PART,
     body: [
+      kitOf(look).banner({
+        title: words.mapView,
+        eyebrow: layers.find((layer) => layer.selected)?.label ?? words.world,
+        painting: "frontier-mist",
+        artUrl: MARKS.depth,
+        closing: { label: words.close, close },
+        width,
+        height: 80,
+      }),
       column(
         layers.map((layer) => layerRow(look, layer, close)),
         {
           gap: 2,
+          pad: [pad, pad, pad, pad],
           element: {
             tag: "div",
             label: words.mapView,

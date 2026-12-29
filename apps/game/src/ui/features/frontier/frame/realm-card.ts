@@ -89,6 +89,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number, roo
     title: view.name,
     banner: { eyebrow: words.realmCard.stores, artUrl: iconUrl(view.home, 128), painting: "season-citadel" },
     label: words.realm,
+    layer: view.close && { modal: false, close: view.close, closesOutside: !look.phone },
     closing: view.close && { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: room,

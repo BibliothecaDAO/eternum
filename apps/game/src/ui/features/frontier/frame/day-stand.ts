@@ -42,14 +42,13 @@ const hungPiece = (look: HudLook, picture: UiNode, tag: UiBox, { attributes, ...
     body: [row([picture], { width: PICTURE, height: PICTURE, align: "center", justify: "center" }), tag],
   });
 
-const boonPiece = (look: HudLook, boon: BoonToday, press: () => void, width?: number) =>
+const boonPiece = (look: HudLook, boon: BoonToday, day: DayView) =>
   hungPiece(look, image(boon.iconUrl, 30), nameTag(look, boon.name), {
     key: `${boon.effect}-${boon.name}`,
-    attributes: { "data-day-effect": boon.kind },
+    attributes: { "data-day-effect": boon.kind, "aria-expanded": String(day.open) },
     label: boon.line,
     tip: boon.line,
-    press,
-    width,
+    press: day.press,
   });
 
 const questPiece = (look: HudLook, quest: QuestView): UiBox => {
@@ -73,7 +72,7 @@ export const dayStand = (
     [
       dayPlate(look, day, null),
       (boons.length > 0 || quest) &&
-        row([...boons.map((boon) => boonPiece(look, boon, day.press)), quest && questPiece(look, quest)], {
+        row([...boons.map((boon) => boonPiece(look, boon, day)), quest && questPiece(look, quest)], {
           gap: 6,
           justify: "center",
         }),

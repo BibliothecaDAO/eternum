@@ -44,7 +44,13 @@ export const barAcross = ({ left, middle, right }: BarSides, width: number): UiB
   );
 };
 
-export const stockStrip = (look: HudLook, view: RealmCardView, room: number, press: () => void): UiBox => {
+export const stockStrip = (
+  look: HudLook,
+  view: RealmCardView,
+  room: number,
+  press: () => void,
+  expanded = false,
+): UiBox => {
   const { phone } = look;
   const stores = view.stores.filter((cell) => cell.key !== "lords");
   const width = phone ? Math.min(room, 440) : Math.min((room - DAY_WIDTH) / 2, 398);
@@ -73,7 +79,7 @@ export const stockStrip = (look: HudLook, view: RealmCardView, room: number, pre
       height: phone ? BAR.plate : 64,
       press,
       label: troops ? words.troops : view.name,
-      attributes: troops ? HUD_PART : { "data-frame-realm": "" },
+      attributes: { ...(troops ? HUD_PART : { "data-frame-realm": "" }), "aria-expanded": String(expanded) },
       body,
     });
   if (!phone)

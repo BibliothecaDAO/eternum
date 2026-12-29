@@ -105,6 +105,7 @@ const BOSS_FACTS: readonly { sign: IconMeaning; line: string }[] = [
 export const bossHelp = (close: () => void, today: UiChildren, { look, width, height }: FrameSpace): UiBox =>
   kitOf(look).frame({
     title: TARGET_MARKS.VeilBoss.word,
+    banner: { eyebrow: words.mapView, artUrl: iconUrl(TARGET_MARKS.VeilBoss.icon, 128), painting: "frontier-mist" },
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
     maxHeight: height,

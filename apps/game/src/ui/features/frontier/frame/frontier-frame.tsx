@@ -87,7 +87,15 @@ export const FrontierFrame = (props: FrontierFrameProps) =>
 const WatchedFrame = (props: FrontierFrameProps) => {
   const desktop = useFrameForm() === "desktop";
   const rank = useSeasonRank();
-  const viewer = useViewerView(desktop ? { rank, open: () => props.openSurface("season") } : null);
+  const viewer = useViewerView(
+    desktop
+      ? {
+          rank,
+          expanded: props.surface === "season",
+          open: () => props.openSurface(props.surface === "season" ? null : "season"),
+        }
+      : null,
+  );
   return <DrawnFrame {...props} viewer={viewer} />;
 };
 
@@ -119,7 +127,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const boss = useVeilBoss(own);
   const bossStands = boss && !boss.beaten && isMapView && layers?.shown === VEIL ? boss : null;
   const power = boss?.beaten && isMapView ? boss : null;
-  const shop = own ? () => openSurface("shop") : undefined;
+  const shop = own ? toggle("shop") : undefined;
 
   const [isTipOpen, setTipOpen] = useState(false);
   const stores = useStoreReadings(shown, rules, isTipOpen, STORE_KINDS);
@@ -150,11 +158,12 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     pickArmy &&
     ((explorerId: number) => {
       const picked = isPicked(explorerId);
+      if (picked && surface === "army") return close();
       if (!picked || !openArmy) pickArmy(explorerId);
       if (picked) openArmy?.(explorerId);
       else if (desktop && openArmy) void openOncePickIsDrawn(explorerId, openArmy);
     });
-  const slots = useArmySlots(shown, armies, pickThenOpen);
+  const slots = useArmySlots(shown, armies, pickThenOpen, surface === "army");
   const tray = useTrayView(!desktop && isMapView, armies);
 
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
@@ -213,7 +222,9 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
         coveredByWeb,
         picked,
         groups: {
-          stock: realmView ? ({ width }) => stockStrip(look, realmView, width, toggle("realm")) : null,
+          stock: realmView
+            ? ({ width }) => stockStrip(look, realmView, width, toggle("realm"), surface === "realm")
+            : null,
           clock: () => {
             if (!desktop) return finished ? finishedPill(look, finished) : dayPlate(look, day, quest);
             return finished
@@ -226,7 +237,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
             ? () => placeDoors(look, places)
             : ({ width, upright }) => footBar(look, { places, switcher: switchViews.switcher }, { width, upright }),
           boss: bossStands && (({ width }) => bossBar(bossStands, look, width)),
-          watching: viewer?.panel ? () => viewerPanel(look, viewer.panel!) : null,
+          watching: viewer?.panel ? ({ room }) => viewerPanel(look, viewer.panel!, room) : null,
           armies: armySlots ? ({ width }) => armiesAtTheFoot(look, armySlots, width) : null,
           tray: tray ? ({ width }) => tray(look, width) : null,
           power: power ? () => powerBadge(power, day.clock.secondsLeft, look) : null,

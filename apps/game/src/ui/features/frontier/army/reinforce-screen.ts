@@ -42,7 +42,9 @@ export const reinforceScreen = (view: ReinforceView, { look, width, height }: Fr
   const { order, post } = view;
   const raises = order !== undefined && order.amount.most > 0;
   return kitOf(look).frame({
-    ...(order ? { title: { spoken: view.title }, cue: [armyGain(order, width, look)] } : { title: view.title }),
+    title: view.title,
+    banner: { eyebrow: post?.name ?? words.army, artUrl: iconUrl(order?.army.art ?? "troops", 128) },
+    over: order && [armyGain(order, width, look)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
     maxHeight: height,
