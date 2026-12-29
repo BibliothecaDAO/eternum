@@ -16,12 +16,14 @@ import {
   type UiClosing,
   type UiColor,
   type UiElement,
+  type UiImage,
   type UiInsets,
   type UiNode,
   withAlpha,
 } from "./ui-node";
 
-interface BannerArt {
+interface BannerArt extends Pick<UiImage, "focus"> {
+  pictureUrl?: string;
   eyebrow: string;
   titleTint?: UiColor;
   artUrl?: string;
@@ -37,14 +39,11 @@ interface UiPage {
 }
 
 const DIM: UiColor = withAlpha(colorOf(MIST_HEX.deep), 0.6);
-const TALL_TITLE_ROOM = 6;
 const NOTE_ROOM = 4;
 const LEAST_NOTE = 96;
 const FOOT_GAP = 8;
 const FOOT_ROOM = 20;
-const TITLE_ICON = 28;
-export const HEAD_KEY = "head";
-const HEAD_GAP = 8;
+
 const PAPER = { air: 14, pad: [8, 12, 8, 12] } as const;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
@@ -117,25 +116,30 @@ export const windowsOf = (look: UiLook) => {
     titleTint = tone.ink,
     artUrl,
     painting = "brooding-plains",
+    pictureUrl,
+    focus = [0.5, 0.5],
+    phone = "phone" in look && look.phone === true,
     closing,
     width,
     height,
   }: BannerArt & {
     title: string;
+    phone?: boolean;
     closing?: Pick<UiClosing, "label" | "close">;
     width: number;
     height: number;
   }): UiBox => {
     const side = Math.min(height, Math.floor(width / 3));
+    const shut = phone && closing;
     const type = look.type;
     const style = { ...type.heading, size: width < 400 ? 21 : 24, line: width < 400 ? 25 : 29 };
-    const inset = width < 400 ? 16 : 22;
-    const right = artUrl ? side + inset : closing ? 54 : inset;
+    const inset = Math.min(width < 400 ? 16 : 22, Math.floor(height / 6));
+    const right = artUrl ? side + inset : shut ? 54 : inset;
     const titleRoom = height - type.caps.line - 2 * inset;
     const lines = titleRoom >= style.line * 2 ? 2 : 1;
     return stack(
       [
-        image(paintingSources(painting).src, width, { height, fill: true, focus: [0.5, 0.5] }),
+        image(pictureUrl ?? paintingSources(painting).src, width, { height, fill: true, focus }),
         column([], { width, height, paint: { fill: withAlpha(tone.ground, 0.3), fillTo: tone.ground } }),
         artUrl && image(artUrl, side, { offset: [width - side - inset, height - side] }),
         column(
@@ -150,20 +154,18 @@ export const windowsOf = (look: UiLook) => {
             pad: [0, right, Math.min(inset, Math.max(4, (height - type.caps.line - style.line) / 2)), inset],
           },
         ),
-        closing && row([closeButton(look, closing.label, closing.close)], { width, justify: "end", pad: [4, 4, 0, 0] }),
+        shut && row([closeButton(look, shut.label, shut.close)], { width, justify: "end", pad: [4, 4, 0, 0] }),
         row([], { width, height: 1, offset: [0, height - 1], paint: { fill: tone.line } }),
       ],
-      { width, height, key: HEAD_KEY, element: { tag: "div", dragDown: closing?.close } },
+      { width, height, key: "head", element: { tag: "div", dragDown: closing?.close } },
     );
   };
 
   const frame = ({
     banner: art,
     title,
-    label = typeof title === "string" ? title : title.spoken,
-    line: under,
-    iconUrl,
-    cue,
+    label = title,
+    phone = "phone" in look && look.phone === true,
     closing,
     over,
     body,
@@ -175,80 +177,31 @@ export const windowsOf = (look: UiLook) => {
     reading = false,
     attributes,
   }: {
-    banner?: BannerArt;
-    title: string | { spoken: string };
+    banner: BannerArt;
+    phone?: boolean;
+    title: string;
     label?: string;
-    line?: string;
-    iconUrl?: string;
-    cue?: UiChildren;
     closing?: UiClosing;
     over?: UiChildren;
     body: UiChildren;
     note?: UiNode;
     actions?: UiChildren;
-    width?: number;
+    width: number;
     maxHeight: number;
     layer?: UiElement["layer"];
     reading?: boolean;
     attributes?: UiElement["attributes"];
   }): UiBox => {
-    if ("phone" in look && look.phone) ({ body, actions } = keepActionsOutsideScroll(body, actions));
+    if (phone) ({ body, actions } = keepActionsOutsideScroll(body, actions));
     const air = reading ? PAPER.air : 0;
     const beside = INSIDE - air;
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
     const toEdge = isGiven(over) && !hasFoot;
-    const shut = closing && closeButton(look, closing.label, closing.close);
-    const heading =
-      typeof title === "string" &&
-      text(title, look.windowTitle(width ?? Infinity), tone.ink, {
-        align: "start",
-        element: { tag: "h2" },
-        lines: 2,
-        shrink: true,
-        leastSize: LEAST_TITLE,
-      });
-    const named = row(
-      [
-        iconUrl && image(iconUrl, TITLE_ICON),
-        under === undefined
-          ? heading
-          : column([heading, text(under, look.type.label, tone.muted, { lines: 1 })], { shrink: true }),
-        ...(cue ?? []),
-      ],
-      {
-        gap: HEAD_GAP,
-        align: "center",
-        pad: [TALL_TITLE_ROOM, 0, TALL_TITLE_ROOM, 0],
-      },
-    );
-    const head = row([{ ...named, grow: 1 }, shut], {
-      key: HEAD_KEY,
-      paint:
-        typeof title === "string" && !iconUrl
-          ? undefined
-          : {
-              fill: withAlpha(tone.gold, 0.22),
-              fillTo: withAlpha(tone.gold, 0),
-              fillAcross: true,
-              radius: CORNER,
-            },
-      gap: HEAD_GAP,
-      pad: [RIM + (shut ? 4 : 14), beside, reading ? PAPER.pad[0] : 4, CORNER - air],
-      align: "center",
-      element: { tag: "div", dragDown: closing?.close },
-    });
+    const height = Math.max(56, Math.min(phone ? 104 : 134, Math.floor(maxHeight / 3)));
     return column(
       [
-        art && maxHeight >= 320 && typeof title === "string" && width !== undefined
-          ? banner({
-              ...art,
-              title,
-              closing,
-              width: width - 2 * air,
-              height: Math.max(56, Math.min("phone" in look && look.phone ? 104 : 134, Math.floor(maxHeight / 3))),
-            })
-          : head,
+        banner({ ...art, title, closing, phone, width: width - 2 * air, height }),
         isGiven(over) && column(over, { gap: 8, pad: [top, beside, reading ? PAPER.pad[0] : 0, beside] }),
         isGiven(body) &&
           column(body, {
