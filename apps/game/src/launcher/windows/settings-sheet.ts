@@ -54,7 +54,7 @@ interface SettingsSheet {
 export const settingsSheet = (view: SettingsSheet): SmallWindow =>
   smallWindow({
     title: words.profile.settings,
-    banner: { eyebrow: words.footer.realms, painting: "frontier-mist" },
+    banner: { eyebrow: words.footer.realms, painting: "frontier-mist", artUrl: iconUrl("settings", 256) },
     close: view.close,
     computerWidth: COMPUTER_WIDTH,
     actions: view.leaveGame && [button(words.settings.leaveGame, view.leaveGame, { kind: "secondary" })],
