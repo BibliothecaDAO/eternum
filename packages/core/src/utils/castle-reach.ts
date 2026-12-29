@@ -15,13 +15,11 @@ export const buildablePlotCount = (level: number): number => {
 const fromCastle = ({ col, row }: HexPosition): number =>
   getHexDistance({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }, { col, row });
 
-const rowDistance = (plot: HexPosition): number => Math.abs(plot.row - BUILDINGS_CENTER[1]);
-
 export const nearestPlot = <P extends HexPosition>(plots: readonly P[]): P | undefined =>
   plots.toSorted(
     (one, other) =>
       fromCastle(one) - fromCastle(other) ||
-      rowDistance(one) - rowDistance(other) ||
       other.row - one.row ||
+      Math.abs(one.col - BUILDINGS_CENTER[0]) - Math.abs(other.col - BUILDINGS_CENTER[0]) ||
       one.col - other.col,
   )[0];
