@@ -17,7 +17,7 @@ import { RealmLevels } from "@bibliothecadao/types";
 import { fragmentGiftEventId } from "@realms-world/identity";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
+import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { GameProvider } from "@/hooks/context/game-context";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { realmsPlayerOf } from "@/shell/herald";
@@ -90,6 +90,10 @@ const settles = (outcome: { status: string; revertReason?: string }) =>
     waitForAction: async (hash: string) => ({ hash, block: 7, ...outcome }),
   } as unknown as ReturnType<typeof activeGame.requireActiveGameClient>);
 
+const ShopSurface = ({ width }: { width: number }) => (
+  <DrawnSheet place={useHudLayout() === "desktop" ? "sheet" : "page"} pageWidth={width} />
+);
+
 const openShop = async (
   facts: object[] = [held(HELD)],
   {
@@ -104,7 +108,7 @@ const openShop = async (
     {
       "/g/:chain/:game/:scene": (
         <GameProvider value={{ store, systemCalls } as never} account={{ address: PLAYER } as never}>
-          <DrawnSheet place={hudLayoutNow() === "desktop" ? "sheet" : "page"} pageWidth={width} />
+          <ShopSurface width={width} />
           <MatchShop onClose={() => {}} />
         </GameProvider>
       ),
