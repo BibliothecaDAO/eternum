@@ -23,7 +23,7 @@ import {
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { Account, AccountInterface } from "starknet";
 import { divideByPrecision, FELT_CENTER } from "../utils/utils";
-import { getTileAt } from "../utils/tile";
+import { activeTileOccupancy } from "../utils/ruins";
 import { type ActionPath, ActionPaths, ActionType, type OrderRefusal } from "../utils/action-paths";
 import { configManager } from "./config-manager";
 import { ResourceManager } from "./resource-manager";
@@ -156,32 +156,12 @@ export class ArmyActionManager {
     };
   }
 
-  private isMapSiteHex(position: HexPosition): boolean {
-    const tile = getTileAt(this.store, this._getCurrentPosition().alt, position.col, position.row);
-    return tile !== undefined && isTileOccupierMapSite(tile.occupier_type);
+  private canUseSite(occupier: number): boolean {
+    return isTileOccupierUsableSite(occupier) && configManager.isCommandEnabled("InteractSite");
   }
 
-  private isUsableSiteHex(position: HexPosition): boolean {
-    const tile = getTileAt(this.store, this._getCurrentPosition().alt, position.col, position.row);
-    return (
-      tile !== undefined &&
-      isTileOccupierUsableSite(tile.occupier_type) &&
-      configManager.isCommandEnabled("InteractSite")
-    );
-  }
-
-  private heldTileRefusal(position: HexPosition): OrderRefusal {
-    return this.isUsableSiteHex(position) ? { reason: "too-far" } : { reason: "occupied" };
-  }
-
-  /**
-   * Something holds the tile, by the tile's own occupancy: the contract refuses a move or an explore onto any held
-   * tile, so no step enters or crosses it, whatever the indexes this plan was handed saw there (they leave out a
-   * reserved Hyperstructure site, for one).
-   */
-  private isOccupiedHex(position: HexPosition): boolean {
-    const tile = getTileAt(this.store, this._getCurrentPosition().alt, position.col, position.row);
-    return tile !== undefined && tile.occupier_type !== TileOccupier.None;
+  private heldTileRefusal(occupier: number): OrderRefusal {
+    return this.canUseSite(occupier) ? { reason: "too-far" } : { reason: "occupied" };
   }
 
   /** Owned structures excluded by the game's targeting rule offer no attack order. */
@@ -346,6 +326,8 @@ export class ArmyActionManager {
     const actionPaths = new ActionPaths();
     const lowestStaminaUse = new Map<string, number>();
     const gameId = configManager.getActiveGameId();
+    const occupierAt = (col: number, row: number) =>
+      activeTileOccupancy(this.store, { game_id: gameId, alt: startPos.alt, col, row })?.category ?? TileOccupier.None;
     const deepRules = this.store.get("DeepRules", { game_id: gameId });
     const spacing = deepRules ? this.store.require("SettlementRules", { game_id: gameId }).spacing : 0;
     const deep = deepRules && isDeepTile(spacing, deepRules, startPos) ? deepRules : undefined;
@@ -383,7 +365,8 @@ export class ArmyActionManager {
       );
       const biome = exploredHexes.get(col - this.FELT_CENTER)?.get(row - this.FELT_CENTER);
       const key = ActionPaths.posKey({ col, row });
-      if (alive && this.isUsableSiteHex({ col, row })) {
+      const occupier = occupierAt(col, row);
+      if (alive && this.canUseSite(occupier)) {
         actionPaths.set(key, [
           { hex: { col: startPos.col, row: startPos.row }, actionType: ActionType.Move },
           { hex: { col, row }, actionType: ActionType.UseSite, staminaCost: 0 },
@@ -395,7 +378,7 @@ export class ArmyActionManager {
         actionPaths.refuse(key, this.exploreRefusal(armyStamina, currentDefaultTick));
         continue;
       }
-      if (this.isMapSiteHex({ col, row })) {
+      if (isTileOccupierMapSite(occupier)) {
         actionPaths.refuse(key, { reason: "occupied" });
         continue;
       }
@@ -434,7 +417,7 @@ export class ArmyActionManager {
         }
         actionType = ActionType.Attack;
         staminaCost = this.getAttackStaminaRequirement();
-      } else if (this.isOccupiedHex({ col, row })) {
+      } else if (occupier !== TileOccupier.None) {
         actionPaths.refuse(key, { reason: "occupied" });
         continue;
       } else if (biome) {
@@ -499,8 +482,9 @@ export class ArmyActionManager {
 
           // A target ends a route where it stands: the attack paths or the distance decide it below.
           if (hasArmy || hasStructure) continue;
-          if (this.isOccupiedHex({ col, row })) {
-            actionPaths.refuse(neighborKey, this.heldTileRefusal({ col, row }));
+          const occupier = occupierAt(col, row);
+          if (occupier !== TileOccupier.None) {
+            actionPaths.refuse(neighborKey, this.heldTileRefusal(occupier));
             continue;
           }
           if (!isExplored) continue;
@@ -551,7 +535,7 @@ export class ArmyActionManager {
       playerAddress,
     );
 
-    this.refuseTargetsBeyondStep(actionPaths, startPos, [armyHexes, structureHexes]);
+    this.refuseTargetsBeyondStep(actionPaths, startPos, [armyHexes, structureHexes], occupierAt);
     this.addDepthEntry(actionPaths, startPos, currentDefaultTick);
     this.refuseSitesBeyondStep(actionPaths, startPos);
     return actionPaths;
@@ -587,6 +571,7 @@ export class ArmyActionManager {
     actionPaths: ActionPaths,
     startPos: HexPosition,
     indexes: Map<number, Map<number, HexEntityInfo>>[],
+    occupierAt: (col: number, row: number) => number,
   ) {
     const startKey = ActionPaths.posKey(startPos);
     for (const index of indexes)
@@ -595,7 +580,11 @@ export class ArmyActionManager {
           const hex = { col: col + this.FELT_CENTER, row: row + this.FELT_CENTER };
           const key = ActionPaths.posKey(hex);
           if (key === startKey || actionPaths.decided(key)) continue;
-          actionPaths.refuse(key, this.isMapSiteHex(hex) ? this.heldTileRefusal(hex) : { reason: "too-far" });
+          const occupier = occupierAt(hex.col, hex.row);
+          actionPaths.refuse(
+            key,
+            isTileOccupierMapSite(occupier) ? this.heldTileRefusal(occupier) : { reason: "too-far" },
+          );
         }
   }
 

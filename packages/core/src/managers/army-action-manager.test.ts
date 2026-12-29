@@ -184,7 +184,17 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
   });
 
   it("offers no move or explore onto a tile anything else holds, and no route across one, as the contract refuses both", () => {
-    const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
+    let terrainReads = 0;
+    const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup(
+      {},
+      {},
+      {
+        get TileOpt() {
+          terrainReads++;
+          return undefined;
+        },
+      },
+    );
     // The indexes this plan is handed leave these out; the tile's own occupancy holds them.
     const [hyperstructureHex, openHex, ruinHex] = getNeighborHexes(oldFeltStart.col, oldFeltStart.row);
     const beastsHex = getNeighborHexes(openHex.col, openHex.row).find(
@@ -210,6 +220,7 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
 
     const actionPaths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
 
+    expect(terrainReads).toBe(0);
     expect(ActionPaths.getActionType(actionPaths.get(ActionPaths.posKey(openHex)) ?? [])).toBe(ActionType.Move);
     for (const hex of [hyperstructureHex, ruinHex, beastsHex]) {
       expect(actionPaths.get(ActionPaths.posKey(hex))).toBeUndefined();
