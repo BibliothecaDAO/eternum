@@ -152,8 +152,9 @@ families share (`shared.mjs`). The build needs no RPC key.
   the map's default zoom; the army must be deployed. The next order is a phone's: on a desktop an order goes from the
   map at once, so its steps are blocked there; play them with `--viewport 390x844`.
 - **Saved player state.** Pass `--storage-state /private/player-storage.json` with `--player` to restore and renew an
-  existing dev identity. If that state is signed out, the run refuses before sending an email code. Without `--player`
-  the file only seeds the page's storage, a returning player's settings for one.
+  existing dev identity. If that state is signed out, the run refuses before sending an email code. So does every run
+  inside a flow job, flag or not: sign in outside the job first. Without `--player` the file only seeds the page's
+  storage, a returning player's settings for one.
 - **Saved passkeys.** Pass `--passkeys /private/passkeys.json` with `--player` to put that device's saved passkeys
   (DevTools' virtual authenticator credentials, as the default wallet's dev test keeps them) on the run's page, so the
   player's Realms wallet confirms without a person; the file is written back at the end with its sign counts and is

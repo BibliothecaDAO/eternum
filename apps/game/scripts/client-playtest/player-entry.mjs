@@ -5,7 +5,7 @@ import { readUntil } from "./wait.mjs";
 const POLL_MS = 500;
 const PAGE_WAIT_MS = 30_000;
 const DAY_SUMMARY = "[data-day-end]";
-export const DAY_SUMMARY_GO_ON = "[data-day-continue]";
+const DAY_SUMMARY_GO_ON = "[data-day-continue]";
 export const ENTRY_DAY_SUMMARY_WAIT_MS = 3_000;
 // A sign-in code stops working ten minutes after it is sent.
 const SIGN_IN_CODE_WAIT_MS = 10 * 60_000;
@@ -29,7 +29,8 @@ export async function signInIfSignedOut({ browser, owner, email, baseUrl, codeFi
   browser.run(["open", new URL("/", baseUrl).href]);
   const before = await signInState(browser, owner, email, ["signed-in", "signed-out"]);
   if (before === "signed-in") return "kept";
-  if (requireExisting) throw new Error("Saved player state is signed out; no sign-in code was sent");
+  if (requireExisting)
+    throw new Error(`The page is signed out as ${email}: this run waits for no code, no sign-in code was sent`);
   browser.click(wordAt("app.signIn"));
   await waitUntil(owner, () => browser.read(isShown(EMAIL_FIELD)), "Sign in opened no email field");
   browser.run(["fill", EMAIL_FIELD, email]);
