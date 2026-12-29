@@ -1,3 +1,4 @@
+import { TerrainPreparationCancelled } from "../terrain/terrain-page-worker-client";
 import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
 
 /**
@@ -50,6 +51,8 @@ async function runGridBuild<Layout, Page>(steps: GridBuildSteps<Layout, Page>, i
     if (!isLatest()) return;
     steps.present(page);
     await afterFrameIsDrawn();
+  } catch (error) {
+    if (!(error instanceof TerrainPreparationCancelled)) throw error;
   } finally {
     steps.release(layout);
   }

@@ -1,4 +1,5 @@
 import { crossRings, ringExposure } from "../terrain/map-rings";
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
 import { gltfLoader } from "@/three/utils/utils";
 import { FELT_CENTER } from "@/ui/config";
@@ -376,7 +377,7 @@ export class ArmyModel {
     });
 
     instancedMesh.frustumCulled = true;
-    instancedMesh.castShadow = true;
+    instancedMesh.castShadow = false;
     instancedMesh.instanceMatrix.needsUpdate = true;
     instancedMesh.renderOrder = 10 + meshIndex;
 
@@ -756,6 +757,10 @@ export class ArmyModel {
         this.syncRenderableInstance(cosmeticData, state, index, entityId, this.normalScale);
       }
     }
+  }
+
+  public drawContacts(contacts: GroundContacts): void {
+    contacts.troops(this.footMarks.mesh);
   }
 
   private placeMarks(slot: number, state: ArmyInstanceData): void {
@@ -1590,19 +1595,6 @@ export class ArmyModel {
 
   public hasMovingInstances(): boolean {
     return this.movingInstances.size > 0;
-  }
-
-  public setShadowsEnabled(enabled: boolean): void {
-    this.models.forEach((model) => {
-      model.instancedMeshes.forEach((mesh) => {
-        mesh.castShadow = enabled;
-      });
-    });
-    this.cosmeticModels.forEach((model) => {
-      model.instancedMeshes.forEach((mesh) => {
-        mesh.castShadow = enabled;
-      });
-    });
   }
 
   public setMovementCompleteCallback(entityId: number, callback?: () => void): void {

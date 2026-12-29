@@ -90,7 +90,6 @@ class BiomesLabArmies {
     compile: ReturnType<typeof createPipelineCompiler>,
   ) {
     this.model = new ArmyModel(scene, biomeAt, compile);
-    this.model.setShadowsEnabled(true);
     this.clipTroops = new ClipTroopArmyLayer(scene, compile);
     this.clipTroops.setShadowsEnabled(true);
   }

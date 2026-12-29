@@ -7667,6 +7667,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private readonly drawSiteContacts = (contacts: GroundContacts) => {
+    this.armyManager.drawContacts(contacts);
     this.structureManager.drawContacts(contacts);
     this.mapSiteManager.drawContacts(contacts);
     this.spireManager.drawContacts(contacts);

@@ -1,4 +1,7 @@
+import { WORLDMAP_CAMERA_ZOOM, resolveWorldmapCameraPitchDegrees } from "../scenes/worldmap-camera-view-profile";
+import { SnowTracks } from "./snow-tracks";
 import { GroundContacts } from "./ground-contacts";
+import { BiomeTypeToId } from "@bibliothecadao/types/terrain";
 import { BiomeType } from "@bibliothecadao/types";
 import {
   DirectionalLight,
@@ -153,9 +156,10 @@ it("puts one soft mark on the slope under each visible moose through its walk, e
     expect(batch.count).toBe(shown.length);
     expect(batch.visible).toBe(true);
     expect(batch.castShadow).toBe(false);
-    expect(batch.instanceColor!.getX(0)).toBeCloseTo(light ? 0.45 : 1);
+    expect(batch.instanceColor!.getX(0)).toBeCloseTo(1);
     for (const [index, root] of nonEmpty(shown.entries())) {
       expect(root.name).toMatch(/^biome-creature:moose:/);
+      root.traverse((node) => expect(node.castShadow).toBe(false));
       batch.getMatrixAt(index, pose);
       position.setFromMatrixPosition(pose);
       expect(position.x).toBeCloseTo(root.position.x, 4);
@@ -177,7 +181,84 @@ it("puts one soft mark on the slope under each visible moose through its walk, e
   animals.dispose();
 });
 
-it("projects an unlit walker from the feet away from the sun, doubling its reach with height", () => {
+function watchSnow(x: number, z: number) {
+  const camera = new PerspectiveCamera(38, 1, 0.1, 100);
+  const view = new TerrainPropView();
+  const aim = (distance: number) => {
+    const pitch = (resolveWorldmapCameraPitchDegrees(distance) * Math.PI) / 180;
+    camera.position.set(x, distance * Math.sin(pitch), z + distance * Math.cos(pitch));
+    camera.lookAt(x, 0, z);
+    view.lookFrom(camera, new DirectionalLight());
+  };
+  aim(WORLDMAP_CAMERA_ZOOM.defaultDistance);
+  return { view, aim };
+}
+
+it.each([BiomeType.Taiga, BiomeType.Snow, BiomeType.Tundra])(
+  "leaves tracks only on visible snow near walking animals in %s",
+  async (biome) => {
+    loadShippedAnimals();
+    const wildlife = new TerrainWildlife(
+      () => ({ ...LEVEL, biome }),
+      () => {},
+    );
+    const cells = MEADOW.map((cell) => ({ ...cell, biome }));
+    wildlife.sync(cells, []);
+    await wildlife.load();
+    const [first] = nonEmpty(wildlife.getStats().creatures);
+    const { view, aim } = watchSnow(first!.x, first!.z);
+    for (let i = 0; i < 240; i++) wildlife.update(FRAME, view);
+    const tracks = wildlife.object3d.getObjectByName("snow-tracks") as InstancedMesh;
+    expect(tracks.visible).toBe(true);
+    expect(tracks.count).toBeGreaterThan(1);
+    const stamps = tracks.geometry.getAttribute("stamp");
+    const sampled = Array.from({ length: tracks.count }, (_, index) => stamps.getZ(index));
+    expect(new Set(sampled)).toEqual(new Set([BiomeTypeToId[biome]]));
+    aim(WORLDMAP_CAMERA_ZOOM.maxDistance);
+    wildlife.update(FRAME, view);
+    expect(tracks.visible).toBe(false);
+    aim(WORLDMAP_CAMERA_ZOOM.minDistance);
+    wildlife.update(0, view);
+    expect(tracks.visible).toBe(true);
+    wildlife.sync(
+      cells.map((cell) => ({ ...cell, underMist: true })),
+      [],
+    );
+    wildlife.update(0, view);
+    expect(tracks.visible).toBe(false);
+    wildlife.dispose();
+  },
+);
+
+it("never marks grass even during an entire walk", async () => {
+  const { wildlife } = meadowAnimals();
+  await wildlife.load();
+  const [first] = nonEmpty(wildlife.getStats().creatures);
+  const { view } = watchSnow(first!.x, first!.z);
+  for (let i = 0; i < 240; i++) wildlife.update(FRAME, view);
+  const walked = wildlife.getStats().creatures.find((animal) => animal.id === first!.id)!;
+  expect(Math.hypot(walked.x - first!.x, walked.z - first!.z)).toBeGreaterThan(0.01);
+  expect(wildlife.object3d.getObjectByName("snow-tracks")).toBeUndefined();
+  wildlife.dispose();
+});
+
+it("retires the newest track alone on lost ground and the older one after five seconds", () => {
+  const tracks = new SnowTracks();
+  const { view } = watchSnow(0, 0);
+  const root = new Group();
+  tracks.land("hoof", root, 0, 0, 0.1, LEVEL);
+  tracks.advance(1, view);
+  tracks.land("paw", root, 1, 0, 0.1, LEVEL);
+  tracks.retain((x) => x === 0);
+  tracks.advance(3, view);
+  expect(tracks.mesh.visible).toBe(true);
+  tracks.advance(1, view);
+  expect(tracks.mesh.visible).toBe(false);
+  expect(tracks.mesh.count).toBe(0);
+  tracks.dispose();
+});
+
+it("projects a walker even with sun shadows enabled from the feet away from the sun, doubling its reach with height", () => {
   const parent = new Group();
   const contacts = new GroundContacts(parent, () => LEVEL);
   const sun = new DirectionalLight();
@@ -187,8 +268,9 @@ it("projects an unlit walker from the feet away from the sun, doubling its reach
   const batch = parent.children[0] as InstancedMesh;
   const pose = new Matrix4();
   contacts.begin(null, sun);
-  for (const height of [1, 2]) contacts.walker(root, 0.5, 1, height, false, 1);
-  contacts.walker(root, 0.5, 1, 2, true, 1);
+  for (const height of [1, 2]) contacts.walker(root, 0.5, 1, height, 1);
+  root.position.x = 4;
+  contacts.walker(root, 0.5, 1, 2, 1);
   contacts.finish();
   expect(batch.count).toBe(3);
   for (const i of [0, 1]) {
@@ -201,8 +283,8 @@ it("projects an unlit walker from the feet away from the sun, doubling its reach
     expect(batch.instanceColor!.getY(i)).toBe(1);
   }
   batch.getMatrixAt(2, pose);
-  expect(pose.elements[12]).toBe(0);
-  expect(batch.instanceColor!.getY(2)).toBe(0);
+  expect(pose.elements[12] - pose.elements[8] / 2).toBeCloseTo(3.9);
+  expect(batch.instanceColor!.getY(2)).toBe(1);
   contacts.dispose();
 });
 
@@ -213,7 +295,7 @@ it("keeps the entire projected mark on a downhill slope even when a low sun caps
   const sun = new DirectionalLight();
   sun.position.set(-1, 0.4, 0);
   contacts.begin(null, sun);
-  contacts.walker(new Group(), 0.5, 1, 0.9, false, 1);
+  contacts.walker(new Group(), 0.5, 1, 0.9, 1);
   contacts.finish();
   const pose = new Matrix4();
   (parent.children[0] as InstancedMesh).getMatrixAt(0, pose);
