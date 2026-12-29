@@ -1,5 +1,5 @@
 import type { PlaceScreen } from "@/three/launcher/place";
-import { banner, loadingRows, panel, tabs } from "@/three/ui/ui-kit";
+import { loadingRows, panel, tabs } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -7,6 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 import {
   inTheMiddle,
   type PlaceDoors,
+  placeBanner,
   placeMeasures,
   placeOnBar,
   type PlaceRoom,
@@ -37,7 +38,7 @@ export interface HallPane {
   foot?: UiNode | null;
 }
 
-const lightPane = ({ shown, title, rows, foot }: HallPane, width: number, tallest: number): UiBox => ({
+const lightPane = ({ shown, title, rows, foot }: HallPane, width: number, tallest: number, phone: boolean): UiBox => ({
   ...panel({
     face: "pane",
     key: `pane-${shown}`,
@@ -46,9 +47,14 @@ const lightPane = ({ shown, title, rows, foot }: HallPane, width: number, talles
     attributes: { role: "region", "data-hall": shown },
     width,
     body: [
-      title &&
-        tallest >= 320 &&
-        banner({ title, eyebrow: words.hall.title, painting: "winter-fortress", width, height: 80 }),
+      placeBanner(
+        title ?? words.hall.title,
+        "winter-fortress",
+        "person",
+        width,
+        phone,
+        title ? words.hall.title : words.footer.realms,
+      ),
       column(rows, { gap: ROW_GAP, pad: [INSIDE.end, INSIDE.side, foot ? 0 : INSIDE.end, INSIDE.side], scroll: {} }),
       foot && row([foot], { pad: [INSIDE.foot, INSIDE.side, INSIDE.end, INSIDE.side], justify: "center" }),
     ],
@@ -95,7 +101,7 @@ const hallOnBar = (
 
 const paneStanding = (pane: HallPane, { top, foot }: PlaceRoom, screen: PlaceScreen): UiBox => {
   const { side, width, tallest, landInSight } = paneRoom(screen);
-  const standing = lightPane(pane, width, Math.min(tallest, foot - top - landInSight));
+  const standing = lightPane(pane, width, Math.min(tallest, foot - top - landInSight), screen.phone);
   return { ...standing, offset: [side, screen.phone ? foot - heightWithin(standing, width) : top] };
 };
 
