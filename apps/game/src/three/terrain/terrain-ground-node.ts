@@ -495,8 +495,13 @@ function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuf
   const jungle = biome.equal(B(BiomeType.TemperateRainForest));
   const setting = (north: number, tropics: number, other = 1) =>
     realm ? cold.select(north, jungle.select(tropics, other)) : float(other);
-  const shape = tufts(realm ? at.mul(setting(2.1, 1.25)) : at);
-  const height = mix(0.6, shape.height, seen.mul(TUFT_CONTRAST).mul(realm ? setting(0.34, 0.18) : 0.72))
+  const grassland = biome.equal(B(BiomeType.Grassland));
+  const shape = tufts(at.mul(realm ? setting(2.1, 1.25) : grassland.select(1.7, 1)));
+  const height = mix(
+    0.6,
+    shape.height,
+    seen.mul(TUFT_CONTRAST).mul(realm ? setting(0.34, 0.18) : grassland.select(1.45, 0.72)),
+  )
     .mul(0.5)
     .add(drift.mul(0.2))
     .add(0.22);
@@ -530,7 +535,7 @@ function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuf
   brush.slope.assign(
     shape.slope
       .mul(tuftRelief * TUFT_CONTRAST)
-      .mul(setting(1.5, 0.64))
+      .mul(realm ? setting(1.5, 0.64) : grassland.select(2.2, 1))
       .mul(seen)
       .mul(lies.mul(0.7).oneMinus()),
   );
