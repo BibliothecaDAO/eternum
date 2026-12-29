@@ -63,7 +63,9 @@ const convergedMap = () => {
 
 const HomePress = () => {
   const home = useRef<HTMLAnchorElement>(null);
-  useEffect(() => home.current!.click(), []);
+  useEffect(() => {
+    home.current!.click();
+  }, []);
   return <Link ref={home} to="/" />;
 };
 
