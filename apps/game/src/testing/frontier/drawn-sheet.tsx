@@ -45,7 +45,10 @@ export const DrawnSheet = ({
     const show = () => view.show(() => column([framePlaces.partIn(place)?.build({ ...size, look })], size));
     show();
     const stop = tellAtOnce(show);
-    return leave;
+    return () => {
+      stop();
+      view.dispose();
+    };
   }, [place, pageWidth, look]);
   return <div ref={surface} />;
 };
