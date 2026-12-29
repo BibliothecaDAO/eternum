@@ -229,6 +229,26 @@ it.each([
 
 const RUNNING = LAB_SCREENS["season-running"].games.slice(0, 1);
 
+it.each([390, 1440])(
+  "prepares a returning player's match but keeps the Games flight until landing at %i px",
+  async (width) => {
+    served.queue = CLOSED_QUEUE;
+    served.games = RUNNING;
+    standing.useStandingPlace.setState({ flies: true });
+    try {
+      await standOnTheBrowsersHistory(width);
+      await settled(() => expect(gameEntry.primeGameEntry).toHaveBeenCalled());
+      expect(window.location.pathname).toBe(GAMES_PATH);
+      expect(useCrossing.getState().heldFor).toBeNull();
+      await act(async () => standing.useStandingPlace.setState({ flies: false }));
+      await settled(() => expect(window.location.pathname).toMatch(linkTo(1)));
+      expect(useCrossing.getState().heldFor).toMatch(/:1$/);
+    } finally {
+      standing.useStandingPlace.setState({ flies: false });
+    }
+  },
+);
+
 it.each([
   { on: "a computer", isPhone: false, width: 1440 },
   { on: "a phone", isPhone: true, width: 390 },
