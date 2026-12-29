@@ -2052,6 +2052,13 @@ export const realmLoadSteps = (labScenario = null) => [
   { name: "reload-on-realm", play: reloadOn("Realm", "hex", labScenario), watchMs: 0, verify: inScene("hex") },
 ];
 
+export async function returnToCastle(browser) {
+  browser.press("Escape");
+  await goTo("Map", "map")({ browser });
+  await goTo("Realm", "hex")({ browser });
+  await holdStill();
+}
+
 export async function holdStill() {
   await watchFor(STILL_MS);
   return {};

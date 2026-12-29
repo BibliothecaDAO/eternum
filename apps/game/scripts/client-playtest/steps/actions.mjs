@@ -50,6 +50,7 @@ import {
   goTo,
   hexesApart,
   holdStill,
+  returnToCastle,
   hudPartsAtRest,
   hudWithANewPart,
   inScene,
@@ -808,10 +809,7 @@ const newPastureFills = {
 const fromTheCastle = (step) => ({
   ...step,
   play: async (context) => {
-    context.browser.press("Escape");
-    await goTo("Map", "map")(context);
-    await goTo("Realm", "hex")(context);
-    await holdStill();
+    await returnToCastle(context.browser);
     return step.play(context);
   },
 });
