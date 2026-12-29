@@ -9,7 +9,6 @@ import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliotheca
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
-import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { buildablePlotCount, configManager, ResourceManager } from "@bibliothecadao/eternum";
 import { castleArmies } from "@bibliothecadao/eternum/troop-stamina";
 import { BUILDINGS_CENTER, ResourcesIds, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
@@ -75,27 +74,29 @@ const upgradeOrder = (
 ): CastleUpgradeOrder => {
   return {
     next: castleSide(store, realm, levelUp.nextLevel),
-    prices: levelUp.requirements.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount })),
-    refusal: castleUpgradeRefusal(store, realm, levelUp, tick),
+    ...castleUpgradeCost(store, realm, levelUp, tick),
     sending: levelUp.loading,
     onUpgrade: levelUp.run,
   };
 };
 
-export const castleUpgradeRefusal = (
+export const castleUpgradeCost = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],
   levelUp: RealmLevelUp,
   tick: number,
-): Refusal | undefined => {
+): Pick<CastleUpgradeOrder, "prices" | "refusal"> => {
   const realmId = safeInteger(realm.entity_id);
-  const stockOf = (resource: number) => realmStock(store, realmId, resource, tick);
-  const short = levelUp.requirements.find(({ resource, amount }) => (stockOf(resource).held ?? 0) < amount);
-  if (short)
-    return {
-      reason: realmShortfall(resourcePriceKind(short.resource), stockOf(short.resource), short.amount),
-    };
-  return levelUp.refusal ? { reason: { kind: "failed", line: `${levelUp.refusal}.` } } : undefined;
+  const costs = levelUp.requirements.map(({ resource, amount }) => {
+    const of = resourcePriceKind(resource);
+    const stock = realmStock(store, realmId, resource, tick);
+    const short = (stock.held ?? 0) < amount;
+    return { price: { of, amount, short }, reason: short ? realmShortfall(of, stock, amount) : undefined };
+  });
+  const missing = costs.find(({ reason }) => reason?.counted === "limit") ?? costs.find(({ price }) => price.short);
+  const reason =
+    missing?.reason ?? (levelUp.refusal ? { kind: "failed" as const, line: `${levelUp.refusal}.` } : undefined);
+  return { prices: costs.map(({ price }) => price), refusal: reason && { reason } };
 };
 
 const castleSide = (store: NativeFactStore, realm: NativeRows["Structure"], level: number): CastleSide => {

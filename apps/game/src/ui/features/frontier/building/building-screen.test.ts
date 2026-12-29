@@ -5,11 +5,10 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column } from "@/three/ui/ui-node";
-import { reasonLine } from "@/ui/design-system/kit/reasons";
+import { formatCharge } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { MID_REALM } from "../research/progression-fixture";
-import { researchReason } from "../research/research-reason";
-import { firstMissing, readResearchTree } from "../research/research-tree";
+import { readResearchTree } from "../research/research-tree";
 import { buildingScreen } from "./building-screen";
 
 const SMALL_PHONE = { width: 348, height: 600 };
@@ -23,7 +22,6 @@ const FOUR_FARMS = {
   orders: {
     sending: false,
     fix: () => ({ icon: "realm", word: "", onFix: () => {} }),
-    perHour: () => undefined,
     onResearch: () => {},
     removal: {
       asking: true,
@@ -75,11 +73,11 @@ it.each([
   ["a 360 phone", 348, true],
   ["a 390 phone", 378, true],
   ["a computer", 330, false],
-])("says on two lines at most why an upgrade waits, on %s", (_where, width, phone) => {
+])("shows the price and both actions without shortening them, on %s", (_where, width, phone) => {
   giveTestPageAnInterfaceSurface();
   const node = readResearchTree({ ...MID_REALM, essence: 0 }).find(({ row }) => row === research.FIELDS_RESEARCH)!;
   const { orders } = FOUR_FARMS;
-  const waiting = { ...orders, fix: () => undefined, perHour: () => 0, removal: { ...orders.removal, asking: false } };
+  const waiting = { ...orders, fix: () => undefined, removal: { ...orders.removal, asking: false } };
   const card = buildingScreen(
     { ...FOUR_FARMS, node, orders: waiting },
     { look: hudLook("frontier", phone), width, height: 600 },
@@ -88,8 +86,8 @@ it.each([
     () => ({ first: 0, held: null }),
     () => column([]),
   );
-  const reason = reasonLine(researchReason(firstMissing(node)!, () => 0));
-  const told = linesIn(layout.place(card, 0, 0, width, 600)).filter((line) => line !== "" && reason.includes(line));
-  expect(told.join(" ")).toBe(reason);
-  expect(told.length).toBeLessThanOrEqual(2);
+  const told = linesIn(layout.place(card, 0, 0, width, 600));
+  expect(told.filter((line) => line === formatCharge(node.essence!))).toHaveLength(1);
+  expect(told).toContain(words.buildingPanel.delete);
+  expect(told).toContain(words.researchTree.upgrade);
 });

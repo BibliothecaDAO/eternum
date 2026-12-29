@@ -3,6 +3,7 @@ import { outputResearchOf, readPlaceRules, readRealmBoard } from "@bibliothecada
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import {
   BuildingType,
+  formatCharge,
   FISH,
   FRONTIER_BUILDING_TYPES,
   rankName,
@@ -84,7 +85,6 @@ const draw = (
             : {
                 sending: false,
                 fix: () => ({ icon: "realm", word: "Upgrade the Castle", onFix }),
-                perHour: () => undefined,
                 onResearch,
                 removal: {
                   asking: false,
@@ -130,9 +130,7 @@ it("reads the Farm's output now against the next level, and researches it", () =
   ]);
   act(() => buttonSeen(host, words.researchTree.upgrade)!.click());
   expect(onResearch).toHaveBeenCalledWith();
-  const compare = card().querySelector("[data-compare]")!.textContent!;
-  expect(compare).toContain(words.researchTree.level(1));
-  expect(compare).toContain(words.researchTree.level(2));
+  expect(card().querySelector("[data-compare-head]")).toBeNull();
 });
 
 it("says why the castle has not opened the row, with the one way on in the verb's place", () => {
@@ -143,48 +141,18 @@ it("says why the castle has not opened the row, with the one way on in the verb'
   expect(onFix).toHaveBeenCalled();
 });
 
-it("says the Essence the Workshops need against what is held and when the realm makes it, beside Research dimmed", () => {
-  // The game offers no fix for a price held short of: the line is the whole answer (owner, 27 October).
-  const drawWorkshop = (perHour: number | undefined) =>
-    act(() =>
-      root.render(
-        <Card
-          name="Workshop"
-          icon="workshop"
-          standing={3}
-          makes={undefined}
-          node={nodeOf({ ...MID_REALM, essence: 500 }, research.TOOLS_RESEARCH)}
-          orders={{
-            sending: false,
-            fix: () => undefined,
-            perHour: () => perHour,
-            onResearch: vi.fn(),
-            removal: {
-              asking: false,
-              busy: false,
-              refund: { back: 150, storageFull: false },
-              ask: vi.fn(),
-              keep: vi.fn(),
-              remove: vi.fn(),
-            },
-          }}
-          onClose={() => undefined}
-        />,
-      ),
-    );
-
-  drawWorkshop(250);
-  expect(buttonSeen(host, words.researchTree.upgrade)!.disabled).toBe(true);
-  expect(host.querySelector("[data-removal-refund]")).toBeNull();
-  expect(card().textContent).toMatch(/Needs [\d,.K]+ Essence, have 500 · in \d+[dhms]/);
-  expect([...host.querySelectorAll("button")].map(seenText)).toEqual([
-    "",
-    words.buildingPanel.delete,
-    words.researchTree.upgrade,
-  ]);
-
-  drawWorkshop(0);
-  expect(card().textContent).toMatch(new RegExp(`Needs [\\d,.K]+ Essence, have 500 · ${words.noProduction}`));
+it("shows the short price next to the disabled upgrade and keeps deletion available", () => {
+  const realm = { ...MID_REALM, essence: 0 };
+  const { onResearch } = draw(research.FIELDS_RESEARCH, { realm });
+  const price = nodeOf(realm, research.FIELDS_RESEARCH).essence!;
+  const label = [formatCharge(price), words.essence, words.researchTree.states.short].join(" ");
+  expect(card().querySelector(`[role="img"][aria-label="${label}"]`)).not.toBeNull();
+  const upgrade = buttonSeen(host, words.researchTree.upgrade)!;
+  expect(upgrade.disabled).toBe(true);
+  act(() => upgrade.click());
+  expect(onResearch).not.toHaveBeenCalled();
+  expect(buttonSeen(host, words.buildingPanel.delete)!.disabled).toBe(false);
+  expect(card().textContent).not.toContain(words.noProduction);
 });
 
 it("asks before it deletes, keeps the building on Cancel, and deletes on Delete", () => {
@@ -204,7 +172,6 @@ it("asks before it deletes, keeps the building on Cancel, and deletes on Delete"
         orders={{
           sending: false,
           fix: () => undefined,
-          perHour: () => undefined,
           onResearch: vi.fn(),
           removal: {
             asking: true,
@@ -351,7 +318,6 @@ const fishFromThePond = (held: readonly number[], joined?: readonly number[]) =>
         orders={{
           sending: false,
           fix: () => undefined,
-          perHour: () => undefined,
           onResearch: vi.fn(),
           fishing,
           removal,

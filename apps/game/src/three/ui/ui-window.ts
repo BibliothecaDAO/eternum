@@ -144,6 +144,7 @@ export const windowsOf = (look: UiLook) => {
     const beside = INSIDE - air;
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
+    const toEdge = isGiven(over) && !hasFoot;
     const shut = closing && closeButton(look, closing.label, closing.close);
     const heading =
       typeof title === "string" &&
@@ -166,18 +167,19 @@ export const windowsOf = (look: UiLook) => {
         gap: HEAD_GAP,
         align: "center",
         pad: [TALL_TITLE_ROOM, 0, TALL_TITLE_ROOM, 0],
-        paint:
-          typeof title === "string"
-            ? undefined
-            : {
-                fill: withAlpha(tone.gold, 0.2),
-                fillTo: withAlpha(tone.gold, 0),
-                fillAcross: true,
-              },
       },
     );
     const head = row([{ ...named, grow: 1 }, shut], {
       key: HEAD_KEY,
+      paint:
+        typeof title === "string" && !iconUrl
+          ? undefined
+          : {
+              fill: withAlpha(tone.gold, 0.22),
+              fillTo: withAlpha(tone.gold, 0),
+              fillAcross: true,
+              radius: CORNER,
+            },
       gap: HEAD_GAP,
       pad: [RIM + (shut ? 4 : 14), beside, reading ? PAPER.pad[0] : 4, CORNER - air],
       align: "center",
@@ -190,7 +192,7 @@ export const windowsOf = (look: UiLook) => {
         isGiven(body) &&
           column(body, {
             paint: reading ? look.surface.paper.rest : undefined,
-            pad: reading ? PAPER.pad : [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : 0, INSIDE],
+            pad: reading ? PAPER.pad : [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : toEdge ? bottom : 0, INSIDE],
             scroll: {},
           }),
         hasFoot && line(),
@@ -200,7 +202,7 @@ export const windowsOf = (look: UiLook) => {
         width,
         maxHeight,
         comesWhole: label,
-        pad: reading ? [0, air, air, air] : hasFoot ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
+        pad: reading ? [0, air, air, air] : hasFoot || toEdge ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
         paint: look.surface.pane.rest,
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },

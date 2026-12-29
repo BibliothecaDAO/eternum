@@ -11,7 +11,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { buildRefusal } from "@/ui/features/settlement/construction/build-refusal";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { realmStock } from "../hud/army-order";
-import { castleUpgradeRefusal } from "./castle-upgrade";
+import { castleUpgradeCost } from "./castle-upgrade";
 
 const { board, upgrades } = release.definition.structures;
 const CITY_STORE = board.Some.city_resource_cap;
@@ -59,7 +59,7 @@ const cityHolding = (labor: number, laborStores = 0) => {
 
 const castleLine = ({ store, row }: ReturnType<typeof cityHolding>) => {
   const levelUp = { requirements: [{ resource: ResourcesIds.Labor, amount: KINGDOM_PRICE }], refusal: undefined };
-  const refusal = castleUpgradeRefusal(store, row, levelUp as never, NOW);
+  const { refusal } = castleUpgradeCost(store, row, levelUp as never, NOW);
   return refusal && reasonLine(refusal.reason);
 };
 
@@ -92,4 +92,28 @@ it("says the same of a building whose price has risen past the store", () => {
     stockOf: (resource: number) => realmStock(store, HOME.entity_id, resource, NOW),
   } as never)!;
   expect(reasonLine(refusal.reason)).toBe(overTheStore(CITY_STORE * 2, CITY_STORE));
+});
+
+it("checks each part of the castle price against its own store", () => {
+  const { store, row } = cityHolding(1_000);
+  const cost = (wheat: number) =>
+    castleUpgradeCost(
+      store,
+      row,
+      {
+        requirements: [
+          { resource: ResourcesIds.Labor, amount: 3_000 },
+          { resource: ResourcesIds.Wheat, amount: wheat },
+        ],
+      } as never,
+      NOW,
+    ).prices;
+  expect(cost(2_000)).toEqual([
+    { of: "labor", amount: 3_000, short: true },
+    { of: "wheat", amount: 2_000, short: true },
+  ]);
+  expect(cost(1_000)).toEqual([
+    { of: "labor", amount: 3_000, short: true },
+    { of: "wheat", amount: 1_000, short: false },
+  ]);
 });

@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { frontierSeasonOnePreset as preset } from "../../../../../../../config/source/frontier/season-one";
-import { formatAmount } from "@bibliothecadao/types";
+import { formatAmount, formatCharge } from "@bibliothecadao/types";
 import { CastleView } from "../upgrade/castle-view";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { words } from "@/ui/design-system/kit/words";
@@ -50,7 +50,7 @@ describe("the castle", () => {
           now={side(1)}
           upgrade={{
             next: side(2),
-            prices: [{ of: "labor", amount: 15_000 }],
+            prices: [{ of: "labor", amount: 15_000, short: false }],
             refusal: undefined,
             sending: false,
             onUpgrade: onUpgrade,
@@ -78,7 +78,7 @@ describe("the castle", () => {
     expect(onUpgrade).toHaveBeenCalled();
   });
 
-  it("keeps Upgrade, dimmed, beside what it needs against what is held when the realm cannot pay, and nothing else", () => {
+  it("keeps the short price beside disabled Upgrade without repeating the stock", () => {
     const onUpgrade = vi.fn();
     act(() =>
       root.render(
@@ -86,7 +86,7 @@ describe("the castle", () => {
           now={side(0)}
           upgrade={{
             next: side(1),
-            prices: [{ of: "labor", amount: 4_000 }],
+            prices: [{ of: "labor", amount: 4_000, short: true }],
             refusal: { reason: { kind: "short", of: "labor", held: 2_011, need: 4_000, wait: 19 * 3_600 + 44 * 60 } },
             sending: false,
             onUpgrade: onUpgrade,
@@ -97,7 +97,9 @@ describe("the castle", () => {
     const sheet = host.querySelector("section[aria-label='Castle']")!;
     const upgrade = buttonSeen(sheet, words.upgrade)!;
     expect(upgrade.disabled).toBe(true);
-    expect(sheet.textContent).toContain("Needs 4,000 Labor, have 2,011 · in 19h 44m");
+    const price = [formatCharge(4_000), words.labor, words.researchTree.states.short].join(" ");
+    expect(sheet.querySelector(`[role="img"][aria-label="${price}"]`)).not.toBeNull();
+    expect(sheet.textContent).not.toContain(formatCharge(2_011));
     expect(buttons().map(seenText)).toEqual(["", words.upgrade]);
     act(() => upgrade.click());
     expect(onUpgrade).not.toHaveBeenCalled();

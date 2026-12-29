@@ -35,6 +35,8 @@ import {
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { FRONTIER_STORES, STORE_KINDS } from "../stores";
 import { buildingCounts, realmBoard } from "./build-fixture";
+import { readStanding } from "./plot-effect";
+import { formatBps } from "./place-gain";
 import { buildGroupOf } from "./build-options";
 import { BuildingsInFlight, BuildSheet } from "./build-sheet";
 
@@ -454,10 +456,14 @@ describe("the build sheet", () => {
 
     store.applyFacts([stand(12, 10, BuildingType.Pond)] as never);
     const watered = open(store, realm);
+    const plot = { col: 11, row: 10, category: BuildingType.Pond };
+    const listed = watered.card(buildingName(plot.category, true)).textContent;
     pickIn(watered, pond.building);
     const farm = store.require("ResourceRule", { game_id: 1, resource_type: ResourcesIds.Wheat }).realm_rate;
     expect(gain(watered)).toBe(formatRate((Number(farm) / 1e9) * (1 + pond.gain_bps / 10_000)));
     watered.close();
+    store.applyFacts([stand(plot.col, plot.row, plot.category)] as never);
+    expect(listed).toContain(formatBps(readStanding(store, realm, plot, 350).strengthBps));
   });
 
   it("folds the list away once a building is picked on a phone, and brings it back on one press", () => {
@@ -673,7 +679,7 @@ describe("the build sheet", () => {
   });
 });
 
-it("reds only the price lines the realm holds less of, so a building short of Essence keeps its Labor white", () => {
+it("marks only the resources the realm lacks when a price uses more than one store", () => {
   const { store, realm } = realmBoard();
   const kingdom = atKingdom(realm);
   const balance = (resource: number, amount: bigint) => ({

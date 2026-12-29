@@ -17,7 +17,7 @@ import { realmStock } from "@/ui/features/frontier/hud/army-order";
 import { RefusedVerb } from "@/ui/features/frontier/refused-verb";
 import { useTappedBuilding } from "@/ui/features/frontier/research/selected-building";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
-import { castleUpgradeRefusal } from "@/ui/features/frontier/upgrade/castle-upgrade";
+import { castleUpgradeCost } from "@/ui/features/frontier/upgrade/castle-upgrade";
 import { buildRefusal } from "@/ui/features/settlement/construction/build-refusal";
 import { BuildingThumbnail } from "@/ui/features/settlement/construction/building-thumbnail";
 import {
@@ -236,7 +236,7 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
           })}
         </div>
         {picked === "castle" && levelUp?.mode === "level-up" ? (
-          <CastleFoot levelUp={levelUp} refusal={castleUpgradeRefusal(store, realm, levelUp, tick)} />
+          <CastleFoot levelUp={levelUp} refusal={castleUpgradeCost(store, realm, levelUp, tick).refusal} />
         ) : (
           buildFoot
         )}

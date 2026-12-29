@@ -1,5 +1,6 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { PlotFigure } from "./plot-effect";
+import { heightWithin } from "@/three/ui/ui-layout";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode, type UiTextStyle } from "@/three/ui/ui-node";
@@ -56,19 +57,11 @@ export interface BuildScreen {
   onClose: () => void;
 }
 
-type BuildShape = { across: number; cards: number; gap: number };
-
-const GROUP_ICONS = { economy: "wheat", army: "barracks", places: "storehouse" } as const satisfies Record<
-  BuildGroup,
-  IconMeaning
->;
-const GROUPS = Object.keys(GROUP_ICONS) as BuildGroup[];
-
-const PHONE_SHAPE: BuildShape = { across: 3, cards: 1, gap: 6 };
-const DESKTOP_SHAPE: BuildShape = { across: 1, cards: 3, gap: 8 };
-const PICTURE = { phone: 56, desktop: 48 } as const;
+const GROUPS = Object.keys(words.buildGroups) as BuildGroup[];
+const PICTURE = 52;
 const SMALL_ICON = 16;
-const PHONE_HEAD = 32;
+const GROUP_GAP = 6;
+const CARD_GAP = 8;
 
 export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
   const chosen = view.tiles.find(({ key }) => key === view.chosen);
@@ -102,12 +95,13 @@ const buildingList = (chosen: BuildTile | undefined, view: BuildScreen, { look, 
   const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: words.build,
+    iconUrl: iconUrl("build"),
     cue: view.plots && [plotsHeld(view.plots, look)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
     maxHeight: height,
     attributes: { "data-build-sheet": "" },
-    body: [buildGroups(view, width - left - right, look)],
+    ...buildGroups(view, width - left - right, look),
     note: chosen && foot && chosenNote(chosen, foot.note, view, look),
     actions: foot?.actions,
   });
@@ -116,64 +110,67 @@ const buildingList = (chosen: BuildTile | undefined, view: BuildScreen, { look, 
 const plotsHeld = ({ used, total }: NonNullable<BuildScreen["plots"]>, look: HudLook): UiBox =>
   kitOf(look).chip(`${used} / ${total}`, { iconUrl: iconUrl("hexagon"), tip: words.plotsUsed(used, total) });
 
-const buildGroups = (view: BuildScreen, width: number, look: HudLook): UiBox => {
-  const shape = look.phone ? PHONE_SHAPE : DESKTOP_SHAPE;
-  const groups = GROUPS.map((group) => ({ group, tiles: tilesIn(view.tiles, group) }));
-  const shown = groups.filter(({ tiles }) => tiles.length > 0);
-  return kitOf(look).cardGrid(
-    shown.map(({ group, tiles }) => {
-      const inner = (width - shape.gap * (shape.across - 1)) / shape.across;
-      return buildGroup(group, tiles, view, inner, shape, look);
-    }),
-    { width, across: shape.across, gap: shape.gap },
+const buildGroups = (view: BuildScreen, width: number, look: HudLook) => {
+  const groups = GROUPS.map((group) => ({ group, tiles: tilesIn(view.tiles, group) })).filter(
+    ({ tiles }) => tiles.length,
   );
+  const { cardGrid } = kitOf(look);
+  const across = look.phone && groups.length ? groups.length : 1;
+  const groupWidth = (width - GROUP_GAP * (across - 1)) / across;
+  const columns = look.phone || view.tiles.length === 1 ? 1 : GROUPS.length;
+  const grid = { width, across, gap: GROUP_GAP };
+  const cards = { width: groupWidth, across: columns, gap: CARD_GAP };
+  const cardWidth = (groupWidth - CARD_GAP * (columns - 1)) / columns;
+  const families = groups.map(({ group, tiles }) => ({
+    group,
+    choices: tiles.map((tile) => buildCard(tile, view, look)),
+  }));
+  const height = Math.max(
+    0,
+    ...families.flatMap(({ choices }) => choices.map((card) => heightWithin(card, cardWidth))),
+  );
+  const sections = families.map(({ group, choices }) =>
+    column(
+      [
+        !look.phone && groups.length > 1 && groupHead(group, look),
+        cardGrid(
+          choices.map((card) => ({ ...card, height, justify: "start" as const })),
+          cards,
+        ),
+      ],
+      {
+        gap: 4,
+        element: { tag: "section", label: words.buildGroups[group], attributes: { "data-build-group": group } },
+      },
+    ),
+  );
+  const headings = groups.map(({ group }) => groupHead(group, look));
+  return {
+    over: look.phone && groups.length > 1 ? [cardGrid(headings, grid)] : undefined,
+    body: [cardGrid(sections, grid)],
+  };
 };
 
 const tilesIn = (tiles: readonly BuildTile[], group: BuildGroup): BuildTile[] =>
   tiles.filter((tile) => tile.group === group).toSorted((one, other) => one.opensAt - other.opensAt);
 
-const buildGroup = (
-  group: BuildGroup,
-  tiles: readonly BuildTile[],
-  view: BuildScreen,
-  width: number,
-  shape: BuildShape,
-  look: HudLook,
-): UiBox => {
-  const word = words.buildGroups[group];
-  return column(
-    [
-      groupHead(group, look),
-      kitOf(look).cardGrid(
-        tiles.map((tile) => buildCard(tile, view, look)),
-        { width, across: shape.cards, gap: shape.gap },
-      ),
-    ],
-    { gap: 4, element: { tag: "section", label: word, attributes: { "data-build-group": group } } },
-  );
-};
-
-const groupHead = (group: BuildGroup, { type, tone, phone }: HudLook): UiBox => {
-  const word = text(words.buildGroups[group], phone ? type.labelStrong : type.caps, tone.gold, {
-    align: phone ? "center" : "start",
-    shrink: true,
-  });
-  return row([image(iconUrl(GROUP_ICONS[group]), SMALL_ICON), word], {
-    gap: 6,
+const groupHead = (group: BuildGroup, { type, tone, phone }: HudLook): UiBox =>
+  row([text(words.buildGroups[group], type.labelStrong, tone.gold, { shrink: true })], {
     align: "center",
     justify: phone ? "center" : "start",
-    height: phone ? PHONE_HEAD : undefined,
   });
-};
 
 const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => {
   const { key, name, icon, standing, does, makes, adds } = tile;
   const locked = standing.kind === "level";
+  const alone = view.tiles.length === 1;
   const card = kitOf(look).card({
     key,
     title: name,
     pictureUrl: iconUrl(icon),
-    pictureSize: PICTURE[look.phone ? "phone" : "desktop"],
+    pictureSize: alone ? 80 : PICTURE,
+    pictureAt: alone ? "side" : "top",
+    pictureWhole: true,
     corner: locked ? image(iconUrl("lock"), SMALL_ICON) : undefined,
     chosen: key === view.chosen,
     state: isOutOfReach(tile) ? "locked" : "plain",
@@ -181,10 +178,10 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
     attributes: { "data-build-card": name, ...(isOutOfReach(tile) && { "data-locked": "" }) },
     foot: column(
       [
-        locked && needsRank(standing.level, look),
-        !locked && makes && madeRate(makes, view.bane, look.type.label, look),
-        !locked && adds && text(adds, look.type.label, look.tone.good, { align: "center", shrink: true }),
+        makes && madeRate(makes, view.bane, look.type.label, look),
+        adds && text(adds, look.type.label, look.tone.good, { align: "center", shrink: true }),
         cardPrice(standing, look),
+        locked && needsRank(standing.level, look),
       ],
       { gap: 2, align: "center" },
     ),
@@ -196,7 +193,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
 const isOutOfReach = ({ standing }: BuildTile): boolean => standing.kind === "level" || standing.short !== undefined;
 
 const needsRank = (level: number, { type, tone }: HudLook): UiNode =>
-  text(words.requiresRank(rankName(level)), type.badge, tone.muted, {
+  text(words.requiresRank(rankName(level)), type.label, tone.ink, {
     align: "center",
     element: { tag: "span", attributes: { "data-build-needs": "" } },
   });

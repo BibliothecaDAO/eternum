@@ -336,11 +336,8 @@ export const RESEARCH_ACTION_STEPS = [
     if (!answer) return undefined;
     const essence = balanceChange(answer, ResourcesIds.Essence);
     const labor = balanceChange(answer, ResourcesIds.Labor);
-    if (
-      !played.summary?.includes(` ${wordTemplateAt("researchTree.level", ["6"])} `) ||
-      !played.price?.startsWith(`${formatCharge(37_000)} `)
-    )
-      return failed("Fields 6 must show its level and 37,000 Essence for the next", played);
+    if (!played.summary?.endsWith(fieldsGain("250%", "275%")) || !played.price?.startsWith(`${formatCharge(37_000)} `))
+      return failed("Fields 6 must show its gain and 37,000 Essence for the next", played);
     if (essence !== -37_000n * BigInt(RESOURCE_PRECISION) || labor !== undefined)
       return failed("Fields 7 must cost 37,000 Essence and no labor", {
         essence: String(essence),
@@ -362,6 +359,8 @@ export const RESEARCH_ACTION_STEPS = [
   },
 ];
 
+const fieldsGain = (now, next) => `${now} ${wordTemplateAt("researchTree.reaches", ["→", next])}`;
+
 const FIELDS_NODE = researchNode(researchRules.FIELDS_RESEARCH);
 
 async function raiseFields({ browser, extraScreenshot }) {
@@ -379,11 +378,11 @@ async function raiseFields({ browser, extraScreenshot }) {
     price: document.querySelector('[data-research-footer] [role="img"][aria-label]')?.getAttribute("aria-label") ?? null,
   })`);
   extraScreenshot("fields-six");
-  const raised = JSON.stringify(` ${wordTemplateAt("researchTree.level", ["7"])} `);
+  const raised = JSON.stringify(fieldsGain("275%", "300%"));
   reportTheFirstFrame(
     browser,
     "fields-raised",
-    `document.querySelector("[data-choice-summary]")?.textContent.includes(${raised}) === true`,
+    `document.querySelector("[data-choice-summary]")?.textContent.endsWith(${raised}) === true`,
   );
   browser.tap(upgrade.offset);
   return { ...shown, watching: true, region: node.region };

@@ -670,11 +670,8 @@ export const HudLab = () => {
             onLore={noop}
             upgrade={{
               next: CASTLE_SIDE(2),
-              prices: [{ of: "labor", amount: 15_000 }],
-              refusal:
-                lab.realmView === "castle-short"
-                  ? { reason: { kind: "short", of: "labor", held: 9_640, need: 15_000, wait: 10 * HOUR + 44 * 60 } }
-                  : undefined,
+              prices: [{ of: "labor", amount: 15_000, short: lab.realmView === "castle-short" }],
+              refusal: undefined,
               sending: false,
               onUpgrade: noop,
             }}
@@ -883,7 +880,6 @@ const LabBuildingCard = ({ building }: { building: keyof typeof LAB_BUILDINGS })
       orders={{
         sending: false,
         fix: () => undefined,
-        perHour: () => undefined,
         onResearch: noop,
         removal: {
           asking: false,

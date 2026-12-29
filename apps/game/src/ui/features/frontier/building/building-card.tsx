@@ -74,7 +74,6 @@ export const BuildingCard = ({
   const orders: BuildingOrders = {
     sending: node !== undefined && actions.sending(node),
     fix: (need) => (node && tree ? actions.fixFor(need, node, tree.nodes) : undefined),
-    perHour: actions.perHour,
     onResearch: () => node && actions.research(node, null),
     housing: useHousing(realm, moves),
     fishing: fishing && isFishingGameOn() ? { ...fishing, wait: 0, fish: () => openFishing(true) } : fishing,
@@ -110,7 +109,11 @@ export const BuildingCard = ({
 
 export const BuildingCardView = (view: Omit<BuildingScreen, "bane">) => {
   const bane = useBaneCut("Worker");
-  useFrameSheet({ label: view.name, close: view.onClose, build: (space) => buildingScreen({ ...view, bane }, space) });
+  useFrameSheet({
+    label: view.name,
+    close: view.onClose,
+    build: (space) => buildingScreen({ ...view, bane }, space),
+  });
   return null;
 };
 

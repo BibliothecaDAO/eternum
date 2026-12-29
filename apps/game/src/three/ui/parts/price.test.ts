@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { appViewStyle } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
-import { column, type UiNode } from "../ui-node";
+import { column, type UiColor, type UiNode } from "../ui-node";
 import { heightWithin } from "../ui-layout";
 import { UiView } from "../ui-view";
 import { priceOf } from "./price";
@@ -13,7 +14,7 @@ const price = priceOf(APP_LOOK);
 let view: UiView;
 let surface: HTMLElement;
 
-const show = (node: UiNode) => view.show(() => column([node], { align: "start" }));
+const show = (node: UiNode) => view.show(() => column([node], { align: "start", width: 360 }));
 
 beforeEach(() => {
   giveTestPageAnInterfaceSurface();
@@ -27,7 +28,7 @@ afterEach(() => {
   surface.remove();
 });
 
-it("tells each amount with what it is, and says which is short", () => {
+it("tells each amount with what it is, and says which is short", async () => {
   show(
     price({
       label: "Cost",
@@ -37,6 +38,14 @@ it("tells each amount with what it is, and says which is short", () => {
       ],
     }),
   );
+  await vi.waitFor(() => {
+    const painted = new Map<string, UiColor>();
+    view.draw({ ...NOTHING_DRAWN, line: (_x, _y, value, node) => void painted.set(value, node.color) });
+    expect([...painted]).toEqual([
+      ["1,500", APP_LOOK.tone.gold],
+      ["300", APP_LOOK.tone.bad],
+    ]);
+  });
   const told = [...surface.querySelectorAll(`[role="img"]`)].map((amount) => amount.getAttribute("aria-label"));
   expect(told).toEqual(["1,500 Essence", "300 Labor Not enough"]);
   expect(surface.querySelector(`[role="group"]`)!.getAttribute("aria-label")).toBe("Cost");
