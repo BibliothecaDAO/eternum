@@ -779,6 +779,7 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   async setup() {
+    this.proceduralTerrain.tintWhatStandsOnIt();
     this.isEntered = false;
     const routeTarget = resolvePlayRouteTarget(window.location);
     const routeWorldPosition = routeTarget.routeWorldPosition;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { BUILDINGS_CENTER, RealmLevels, StructureType } from "@bibliothecadao/types";
 import gsap from "gsap";
-import { PerspectiveCamera, Vector3 } from "three";
+import { Mesh, PerspectiveCamera, PlaneGeometry, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
@@ -59,7 +59,7 @@ const realmView = (onMap?: () => void) => {
     localPresentation: Promise.resolve(),
     presentation: Promise.resolve(),
     startLocalAssets: () => {},
-    proceduralTerrain: { groundLights: new GroundLights() },
+    proceduralTerrain: { groundLights: new GroundLights(), tintWhatStandsOnIt: () => {} },
     selectRouteStructure: () => ({
       structure,
       position: { col: 5, row: 5 },
@@ -385,5 +385,36 @@ it.each(["Back", "V", "Leave"])("returns touch input to the right scene after %s
   } finally {
     transitions.destroy();
     useWorldAppearanceStore.setState({ reducedMotion: motion });
+  }
+});
+
+it("restores the Realm ground beneath structures after the map has taken its place", async () => {
+  const { TerrainBiomeMap } = await import("../terrain/terrain-biome-map");
+  const { setActiveTerrainBiomeMap, clearActiveTerrainBiomeMap, tintAtStructureFoot } =
+    await import("../structures/structure-ground");
+  const { compileWebGLShaders } = await import("../test-utils/compile-webgl-shader");
+  const { MeshBasicNodeMaterial } = await import("three/webgpu");
+  const { vec3 } = await import("three/tsl");
+  view = realmView();
+  await view.setUp();
+  const map = new TerrainBiomeMap();
+  const realm = new TerrainBiomeMap();
+  const plane = new PlaneGeometry();
+  const material = new MeshBasicNodeMaterial();
+  try {
+    view.scene.proceduralTerrain.tintWhatStandsOnIt = () => setActiveTerrainBiomeMap(realm.texture);
+    setActiveTerrainBiomeMap(map.texture);
+    material.colorNode = tintAtStructureFoot(vec3(1));
+    const mesh = new Mesh(plane, material);
+    expect(compileWebGLShaders(mesh).textures).toContain(map.texture);
+    await view.scene.setup();
+    expect(compileWebGLShaders(mesh).textures).toContain(realm.texture);
+  } finally {
+    clearActiveTerrainBiomeMap(map.texture);
+    clearActiveTerrainBiomeMap(realm.texture);
+    map.dispose();
+    realm.dispose();
+    plane.dispose();
+    material.dispose();
   }
 });

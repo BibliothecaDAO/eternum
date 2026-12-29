@@ -1,3 +1,4 @@
+import { setActiveTerrainBiomeMap } from "../structures/structure-ground";
 import { deepBoardView } from "../terrain/deep-lands";
 import type { LayerClimate } from "../terrain/layer-biomes";
 import type { GroundContacts } from "../terrain/ground-contacts";
@@ -4398,6 +4399,7 @@ export default class WorldmapScene extends WarpTravel {
    * the first, so the camera stands there before anything is placed, never on the way after it.
    */
   public override async setup(setupContext?: SceneSetupContext): Promise<void> {
+    setActiveTerrainBiomeMap(this.proceduralTerrain.biomeTexture);
     if (!this.hasInitialized) await this.openOnEntryDestination();
     await super.setup(setupContext);
     this.mapPlates.setVisible(true);
