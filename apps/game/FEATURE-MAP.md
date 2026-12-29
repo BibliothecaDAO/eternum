@@ -800,7 +800,11 @@ Frontier building on a plot, the Workshop among them, seen from the south as a p
 zoom.
 
 On a realm board, built Workshops use Craft Yard; the center keeps its realm, village or camp model. Hovering a Workshop
-names it Workshop. Building cards use its model render.
+names it Workshop. Building cards and Build tiles keep the painted family icons.
+
+In Frontier, raise Fields, Tools or Conscription in Research. Check a standing building and select the same type on an
+empty plot to see its placement preview. At level II the Farm has a striped grain stall, the Workshop a brick kiln and
+the Barracks a roofed watchtower. At IV look for the Farm’s round granary and the Workshop’s upright waterwheel.
 
 To regenerate only the Workshop thumbnail with the shared 85% fill normalizer:
 `node apps/game/scripts/render-building-thumbnails.mjs https://127.0.0.1:4218 /absolute/evidence/directory /models/new-buildings-opt/workshop.glb`.

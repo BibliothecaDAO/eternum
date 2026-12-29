@@ -12,7 +12,7 @@
     "label": "Farm II",
     "group": "farm",
     "path": "procedural:realm-building:farm:2",
-    "architectureTriangles": 4000,
+    "architectureTriangles": 2640,
     "atlasSize": 0
   },
   {
@@ -28,7 +28,7 @@
     "label": "Farm IV",
     "group": "farm",
     "path": "procedural:realm-building:farm:4",
-    "architectureTriangles": 4000,
+    "architectureTriangles": 2516,
     "atlasSize": 0
   },
   {
@@ -52,7 +52,7 @@
     "label": "Workshop II",
     "group": "workshop",
     "path": "procedural:realm-building:workshop:2",
-    "architectureTriangles": 4000,
+    "architectureTriangles": 1454,
     "atlasSize": 0
   },
   {
@@ -68,7 +68,7 @@
     "label": "Workshop IV",
     "group": "workshop",
     "path": "procedural:realm-building:workshop:4",
-    "architectureTriangles": 4000,
+    "architectureTriangles": 1898,
     "atlasSize": 0
   },
   {
@@ -92,7 +92,7 @@
     "label": "Barracks II",
     "group": "barracks",
     "path": "procedural:realm-building:barracks:2",
-    "architectureTriangles": 4000,
+    "architectureTriangles": 1804,
     "atlasSize": 0
   },
   {
