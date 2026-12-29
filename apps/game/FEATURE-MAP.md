@@ -270,6 +270,8 @@ right-click submenu opens beside its menu. `lint:guards` fails on a new Back lin
   place says Reconnecting…, at home where its news stands; back online, the open place reads its data again.
 - **Alerts still on** (the same notices; in every match the news band): when an account leaves and this device's alerts
   could not be turned off, it says so with Retry, until they are off.
+- When Home cannot read your sign-in, the islands stay locked. Press **Try again** on Home or in Settings under Account.
+  A guest gets **Sign in** once the read succeeds. A signed-in player gets **Play**.
 - Open **About** at the top right on desktop or the bottom left of Home on a phone for the Guide, community links,
   Terms, Privacy and Credits. The Guide and community links open in new tabs. The legal pages open in a reading window,
   even when signed out. Phones and matches also offer these links in Settings.
