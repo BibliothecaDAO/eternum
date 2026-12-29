@@ -1,5 +1,5 @@
 import { type ComponentType, useEffect, useLayoutEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
 import { leavePageOnEscape } from "@/utils/page-layers";
@@ -64,6 +64,7 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   const shown = useStandingPlace(({ standing }) => standing?.name ?? null);
   const stands = shown === name;
   const { key } = useLocation();
+  const navigation = useNavigationType();
   const waits = useStandingPlace((state) => state.wanted === name && waitsForAPlace(state));
   const troubled = useStandingPlace((state) => state.trouble !== null);
   const isHeld = useStandingPlace((state) => state.waits && state.wanted === name);
@@ -76,8 +77,8 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
     return dropStandingPlace;
   }, []);
   useEffect(() => {
-    endTravelTo(name);
-  }, [key, name]);
+    if (navigation !== "REPLACE") endTravelTo(name);
+  }, [key, name, navigation]);
   useEffect(() => {
     void enterPlace(name);
     return leavePlaces;
