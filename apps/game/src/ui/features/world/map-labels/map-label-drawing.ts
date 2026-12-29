@@ -104,12 +104,19 @@ const stackCombat = (look: HudLook, { label, icon }: CombatMarkLook, tint: UiCol
   };
 };
 
-const staminaLine = (look: HudLook, { current, max }: StaminaBar, tint: UiColor, width?: number): UiBox =>
+const staminaLine = (
+  look: HudLook,
+  { current, max }: StaminaBar,
+  tint: UiColor,
+  width?: number,
+  height = STAMINA_HEIGHT,
+): UiBox =>
   kitOf(look).bar({
+    label: words.staminaLabel(current, max),
     value: current,
     max,
     segment: STAMINA_SEGMENT,
-    height: STAMINA_HEIGHT,
+    height,
     tint,
     track: "well",
     width,
@@ -219,9 +226,15 @@ const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean, attackable
 const countTint = (plate: MapPlate, selected: boolean): UiTint => (selected ? "bright" : plateTint(plate));
 
 const numberFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
-  const { strength } = tokenReading(plate);
+  const { strength, stamina } = tokenReading(plate);
   if (!strength) return tokenFace(look, plate, selected);
-  return column([kitOf(look).mapLabel.bareCount(formatAmount(strength.count), countTint(plate, selected))], {});
+  return column(
+    [
+      kitOf(look).mapLabel.bareCount(formatAmount(strength.count), countTint(plate, selected)),
+      stamina && staminaLine(look, stamina, look.tone.good, undefined, 4),
+    ],
+    {},
+  );
 };
 
 const dotFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox =>

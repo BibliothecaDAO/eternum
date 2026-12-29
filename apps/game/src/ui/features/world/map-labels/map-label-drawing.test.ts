@@ -193,13 +193,9 @@ describe("a plate opened", () => {
   });
 });
 
-it("tells the picked army in gold, as its number and as its dot, and every other in its side's colour", () => {
-  const colourAs = (view: "number" | "dot", selected: boolean) =>
-    nodesIn(faceOf(army, view, selected)).flatMap((node) =>
-      node.kind === "text" ? [node.color] : node.kind === "box" && node.paint?.fill ? [node.paint.fill] : [],
-    );
-  const { bright } = look.tone;
-  const side = plateTint(army);
-  expect([colourAs("number", true), colourAs("dot", true)]).toEqual([[bright], [bright]]);
-  expect([colourAs("number", false), colourAs("dot", false)]).toEqual([[side], [side]]);
+it("keeps the compact count in the army's colour until picked in gold", () => {
+  const countColours = (selected: boolean) =>
+    nodesIn(faceOf(army, "number", selected)).flatMap((node) => (node.kind === "text" ? [node.color] : []));
+  expect(countColours(true)).toEqual([look.tone.bright]);
+  expect(countColours(false)).toEqual([plateTint(army)]);
 });

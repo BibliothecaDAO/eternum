@@ -194,7 +194,7 @@ export const mapLabelOf = (look: UiLook) => {
 
   const bareCount = (word: string, tint: UiTint): UiNode => {
     const rim = RIM_SIDES.map(([x, y]) => ({ color: tone.dark, radius: 0, x, y }));
-    const number = text(word, { ...type.labelStrong, glow: rim }, tintOf(look, tint), {
+    const number = text(word, { ...type.labelStrong, line: type.labelStrong.size, glow: rim }, tintOf(look, tint), {
       lines: 1,
       element: { tag: "span", attributes: { "data-count": "" } },
     });

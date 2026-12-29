@@ -63,7 +63,7 @@ export interface MapLabelDrawing {
 }
 
 interface LabelFace {
-  face: UiBox;
+  face: UiBox & Size;
   size: Size;
 }
 
@@ -100,6 +100,7 @@ const TILE_WIDTH_TO_COME_BACK = 2;
 const NEXT_ROW = 1.5;
 const TILE_SIDE_END = 0.5;
 const ROOM_IN_TILE = 2;
+const MIN_COUNT_HEIGHT = 8;
 const ROOM_TO_COME_BACK = 4;
 const FREE_FROM = { army: 0.3, structure: 0.55 } as const satisfies Record<MapPlate["kind"], number>;
 const LEAST_TOP_WITH_A_FACE = 1;
@@ -133,8 +134,7 @@ const OUTLINES: Record<MapPlate["kind"], Outline> = {
 
 interface PlaceInTile {
   foot: { x: number; y: number };
-  highest: number;
-  isNarrower: boolean;
+  fit: number;
 }
 
 export class MapPlateLayer {
@@ -163,7 +163,7 @@ export class MapPlateLayer {
   private readonly point = new Vector3();
   private readonly look = new Vector3();
   private countView: CountView = "token";
-  private takenTiles: ReadonlySet<string> = new Set();
+  private readonly takenTiles = new Map<string, MapPlate["kind"]>();
   private countViews: ReadonlyMap<string, CountView> = new Map();
   private fight: FoeBlock | null = null;
   private isBusy: (entityId: ID) => boolean = () => false;
@@ -452,11 +452,9 @@ export class MapPlateLayer {
     const landAway = eye.y / this.look.setFromMatrixColumn(this.drawn.matrixWorld, 2).y;
     const pixelsPerUnit = (this.drawn.projectionMatrix.elements[5]! * height) / 2 / landAway;
     this.countView = countViewAt(Math.sqrt(3) * HEX_SIZE * pixelsPerUnit, this.countView);
-    this.takenTiles = new Set(
-      [...[...this.entries.values()].map(({ position }) => position), ...this.placesWithoutLabel.values()].map(
-        (position) => tileKeyOf(position),
-      ),
-    );
+    this.takenTiles.clear();
+    for (const { position, plate } of this.entries.values()) this.takenTiles.set(tileKeyOf(position), plate.kind);
+    for (const position of this.placesWithoutLabel.values()) this.takenTiles.set(tileKeyOf(position), "structure");
     const views = new Map(
       [...this.entries.values()]
         .filter(({ plate }) => standsAtFeet(plate))
@@ -470,11 +468,18 @@ export class MapPlateLayer {
     const from = COUNT_VIEWS.findIndex(({ view }) => view === this.countView);
     const current = COUNT_VIEWS.findIndex(({ view }) => view === this.countViews.get(entry.key));
     const fitting = COUNT_VIEWS.find(({ view }, at) => {
+      if (view === "dot" || (entry.plate.kind === "army" && view === "number")) return false;
       if (view === "named" && (entry.plate.kind !== "army" || !entry.plate.owner)) return false;
       const spare = at < current ? ROOM_TO_COME_BACK : 0;
       return at >= from && this.fitsItsTile(entry, view, spare, width, height);
     });
-    return fitting?.view ?? "dot";
+    if (fitting) return fitting.view;
+    if (entry.plate.kind !== "army") return "dot";
+    const count = this.faceOf(entry, "number");
+    const room = this.placeInItsTile(entry, count.face, width, height);
+    const fit = Math.max(room.fit, MIN_COUNT_HEIGHT / count.face.height);
+    count.size = { width: count.face.width * fit, height: count.face.height * fit };
+    return "number";
   }
 
   private isInTheFight(id: ID): boolean {
@@ -499,7 +504,7 @@ export class MapPlateLayer {
     if (!drawn) {
       const face = this.drawing.faceOf(entry.plate, view, selected, attackable);
       const size = sizeWithin(face, Infinity);
-      entry.faces.set(known, (drawn = { face: { ...face, width: size.width }, size }));
+      entry.faces.set(known, (drawn = { face: { ...face, ...size }, size }));
     }
     return drawn;
   }
@@ -527,7 +532,8 @@ export class MapPlateLayer {
     const { plate, key } = entry;
     const { watched } = plate;
     const view = this.viewOf(entry);
-    return stack([this.faceOf(entry, view).face], {
+    const drawn = this.faceOf(entry, view);
+    return stack([drawn.face], {
       key,
       width,
       height,
@@ -545,7 +551,8 @@ export class MapPlateLayer {
         }
         const spot = this.drawnSpotOf(entry);
         if (!spot) return null;
-        return { x: Math.round(spot.x) / scale, y: Math.round(spot.y) / scale, scale: 1 / scale };
+        const fit = drawn.size.width / drawn.face.width;
+        return { x: Math.round(spot.x) / scale, y: Math.round(spot.y) / scale, scale: fit / scale };
       },
       element: {
         tag: "div",
@@ -644,12 +651,7 @@ export class MapPlateLayer {
   private fitsItsTile(entry: PlateEntry, view: CountView, spare: number, width: number, height: number): boolean {
     const face = this.faceOf(entry, view).size;
     const size = { width: face.width + 2 * spare, height: face.height + spare };
-    const { foot, highest, isNarrower } = this.placeInItsTile(entry, size, width, height);
-    return isNarrower && foot.y - size.height >= highest;
-  }
-
-  private hasSomeoneInFront(position: Vector3): boolean {
-    return [-1, 1].some((aside) => this.takenTiles.has(tileKeyOf(position, aside, 1)));
+    return this.placeInItsTile(entry, size, width, height).fit === 1;
   }
 
   private placeInItsTile({ position, plate }: PlateEntry, size: Size, width: number, height: number): PlaceInTile {
@@ -658,16 +660,27 @@ export class MapPlateLayer {
       return { x: ((this.point.x + 1) / 2) * width, y: ((1 - this.point.y) / 2) * height };
     };
     const middle = at(0, TILE_SIDE_END);
-    const hexes = (size.width / 2 + ROOM_IN_TILE) / (at(HEX_SIZE, TILE_SIDE_END).x - middle.x);
+    const radius = at(HEX_SIZE, TILE_SIDE_END).x - middle.x;
+    const hexes = (size.width / 2 + ROOM_IN_TILE) / radius;
     const reach = Math.max(TILE_SIDE_END, 1 - hexes / Math.sqrt(3));
     const top = Math.max(LEAST_TOP_WITH_A_FACE, position.y - OUTLINES[plate.kind].overTop);
     const ownFace = at(0, 0, top * FREE_FROM[plate.kind]);
-    const lowest = this.hasSomeoneInFront(position) ? at(0, NEXT_ROW, ARMY_MODEL_TOP).y - ROOM_IN_TILE : Infinity;
-    return {
-      foot: { x: middle.x, y: Math.min(at(0, reach).y, lowest) },
-      highest: Math.max(at(0, -reach).y, ownFace.y),
-      isNarrower: hexes <= Math.sqrt(3) / 2,
-    };
+    const blocked = [-1, 1].some((side) => {
+      const kind = this.takenTiles.get(tileKeyOf(position, side, 1));
+      if (!kind) return false;
+      const inside = side * ((HEX_SIZE * Math.sqrt(3)) / 2 - OUTLINES[kind].halfWidth);
+      const gap = (rise: number) => side * (at(inside, NEXT_ROW, rise).x - middle.x);
+      return Math.min(gap(0), gap(ARMY_MODEL_TOP)) < size.width / 2 + ROOM_IN_TILE;
+    });
+    const lowest = blocked ? at(0, NEXT_ROW, ARMY_MODEL_TOP).y - ROOM_IN_TILE : Infinity;
+    const edge = at(0, reach).y;
+    const highest = Math.max(at(0, -reach).y, ownFace.y);
+    const roomAcross = radius * Math.sqrt(3) - 2 * ROOM_IN_TILE;
+    const roomAbove = Math.min(edge, lowest) - highest;
+    const fit = Math.min(1, roomAbove / size.height, roomAcross / size.width);
+    const foot = { x: middle.x, y: Math.min(edge, lowest) };
+    if (plate.kind === "army") foot.y = Math.max(foot.y, Math.ceil(highest) + size.height);
+    return { foot, fit };
   }
 
   private onScreen(
