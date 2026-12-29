@@ -38,7 +38,7 @@ import { TERRAIN_GROUND_HEIGHT } from "@/three/terrain/terrain-surface";
 
 import { type Pose, setCameraToPose } from "./camera-pose";
 import type { HallThing } from "./hall-stands";
-import type { HomeIsles } from "./home-isles";
+import { HOME_ISLES, type HomeIsles } from "./home-isles";
 import type { PlaceScreen } from "./place";
 
 export type ThingName = keyof HomeIsles | "army" | HallThing | `tower-${AspectId}`;
@@ -46,7 +46,7 @@ export type ThingName = keyof HomeIsles | "army" | HallThing | `tower-${AspectId
 export interface Things {
   put(name: ThingName, objects: readonly Object3D[], boxes?: readonly Box3[]): void;
   at(x: number, y: number, pose: Pose, screen: PlaceScreen): ThingName | null;
-  topOf(name: ThingName, pose: Pose, screen: PlaceScreen): readonly [x: number, y: number] | null;
+  signAt(name: keyof HomeIsles, pose: Pose, screen: PlaceScreen): readonly [x: number, y: number] | null;
   light(name: ThingName | null): void;
   point(name: ThingName | null): void;
   stood(): void;
@@ -276,12 +276,18 @@ export function standThings(
       const isle = isleAt(spot.x, spot.z);
       return things.some((thing) => thing.name === isle && isShown(thing)) ? isle : null;
     },
-    topOf(name, pose, screen) {
+    signAt(name, pose, screen) {
       const thing = things.find((each) => each.name === name && isShown(each));
       if (!thing) return null;
       lookFrom(pose, screen);
-      const { min, max } = thing.boxes.reduce((sum, box) => sum.union(box), new Box3());
-      const { x, y } = spot.set((min.x + max.x) / 2, max.y, min.z).project(eye);
+      if (name === "castle" && !screen.phone) {
+        const { min, max } = thing.boxes.reduce((sum, box) => sum.union(box), new Box3());
+        spot.set((min.x + max.x) / 2, max.y, min.z);
+      } else {
+        const [x, z, radius] = HOME_ISLES[screen.phone ? "phone" : "desktop"][name];
+        spot.set(x, TERRAIN_GROUND_HEIGHT, z + radius);
+      }
+      const { x, y } = spot.project(eye);
       return [((x + 1) / 2) * screen.width, ((1 - y) / 2) * screen.height];
     },
     light,

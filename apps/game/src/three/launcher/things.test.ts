@@ -141,10 +141,25 @@ it("answers a press on any soldier with the army, between two of them with the c
 
 it("tells where a thing's top stands on the screen, and nowhere for one that is not there", () => {
   const things = standTwo();
-  const [x, y] = things.topOf("castle", POSE, SCREEN)!;
+  const [x, y] = things.signAt("castle", POSE, SCREEN)!;
   expect(x).toBeCloseTo(500);
   expect(y).toBeCloseTo(500 - 500 / (21 * Math.tan((25 * Math.PI) / 180)));
-  expect(things.topOf("season", POSE, SCREEN)).toBeNull();
+  expect(things.signAt("season", POSE, SCREEN)).toBeNull();
+  things.dispose();
+});
+
+it.each(["desktop", "phone"] as const)("anchors each %s waterfront sign at its near shore", (size) => {
+  const isles = HOME_ISLES[size];
+  const names = Object.keys(isles) as (keyof HomeIsles)[];
+  const things = standThings(new Scene(), new Map(names.map((name) => [name, [boxAt(0, 0)]] as const)), soundPoint);
+  for (const name of nonEmpty(names)) {
+    if (name === "castle" && size === "desktop") continue;
+    const [x, z, radius] = isles[name];
+    const pose = { ...POSE, tilt: 55, target: [x, 0, z + radius] } as const;
+    const [left, top] = things.signAt(name, pose, { ...SCREEN, phone: size === "phone" })!;
+    expect(left).toBeCloseTo(SCREEN.width / 2);
+    expect(top).toBeCloseTo(SCREEN.height / 2);
+  }
   things.dispose();
 });
 
