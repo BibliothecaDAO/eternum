@@ -48,7 +48,7 @@ describe("the water on a shore", () => {
       const skipped = new Set<number>();
       for (const inland of [limit, -0.02, -0.06, -0.3, -0.59]) {
         const shore = { inland: float(inland), reach, driesIn: float(1), foam: float(1), pond: float(Number(pond)) };
-        for (const seconds of MOMENTS.slice(0, 26)) {
+        for (const seconds of nonEmpty(MOMENTS.slice(0, 26))) {
           const time = float(seconds);
           const run = wash(at, shore, time, float(0));
           if (inland === limit) {
