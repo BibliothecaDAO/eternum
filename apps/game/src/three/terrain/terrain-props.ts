@@ -303,7 +303,7 @@ function villageForest(request: TerrainPageRequest, field: TerrainField) {
     if (cell.occupied || cell.biome !== biome) continue;
     const { col, row } = cell;
     const near = terrainNeighborCoordinates(col, row).find((n) => field.getCell(n.col, n.row)?.occupied);
-    const random = (n: number) => hashUnit(col, row, 21, 76, "fern" + n);
+    const random = (n: number) => hashUnit(col - centre.col, row - centre.row, 21, 76, "fern" + n);
     if (!near && random(0) > 0.28) continue;
     const { x, z } = terrainHexToWorld(col, row);
     const to = near ? terrainHexToWorld(near.col, near.row) : { x, z };

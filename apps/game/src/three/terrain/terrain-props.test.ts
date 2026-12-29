@@ -1,6 +1,7 @@
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, getHexesWithinRadius, StructureType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
+import { setWorldOrigin, worldOrigin } from "../world-origin";
 import { nonEmpty } from "@/testing/non-empty";
 
 import { TerrainField, type TerrainPropDensityContext } from "./terrain-field";
@@ -94,6 +95,31 @@ describe("terrain prop placement", () => {
         expect(Math.abs(prop.worldX - village.gate.x) - reach).toBeGreaterThanOrEqual(village.gate.halfWidth);
       if (prop.archetype === "palm") expect(prop.scale).toBeGreaterThan(0.87);
       if (prop.archetype === "fern") expect(prop.scale).toBeGreaterThan(1.5);
+    }
+  });
+
+  it("keeps the same grove when the map origin moves between visits", () => {
+    const saved = worldOrigin();
+    const visit = (offset: number) => {
+      setWorldOrigin({ col: offset, row: offset });
+      const village = villageAt(offset + 10, offset + 10, 1);
+      const cells = block(12, BiomeType.TemperateRainForest).map((c) => ({
+        ...c,
+        col: village.col + c.col,
+        row: village.row + c.row,
+        occupied: Math.hypot(c.col, c.row) < 3,
+      }));
+      const page = { ...request(cells), village };
+      return prepareTerrainPropInstances(page, new TerrainField(page)).map(
+        ({ archetype, worldX, worldZ, scale, yaw }) => ({ archetype, worldX, worldZ, scale, yaw }),
+      );
+    };
+    try {
+      const first = visit(0);
+      expect(first.length).toBeGreaterThan(10);
+      expect(visit(2 ** 30)).toEqual(first);
+    } finally {
+      setWorldOrigin(saved);
     }
   });
 
