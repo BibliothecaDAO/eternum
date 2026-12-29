@@ -403,7 +403,7 @@ export const STEP_SETS = {
             places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label') || button.textContent?.trim()),
             questChip: Boolean(document.querySelector('[data-quest-standing]')),
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] :is([role="tab"], [aria-pressed])')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
+            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] [role="tab"]')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
             stocks: [...document.querySelectorAll('[data-frame-realm] [data-store]')].map((tile) => tile.dataset.store),
             placePill: Boolean(document.querySelector('[data-place-pill]')),
           }))()`);
@@ -415,7 +415,7 @@ export const STEP_SETS = {
           if (base.status !== "completed") return base;
           const h = played.worldHud;
           const realm = wordAt("realm");
-          const PHONE_BAR = [realm, `${wordAt("mapView")}, ${layerName(3)}`, HUD_WORDS.menu, HUD_WORDS.chat];
+          const PHONE_BAR = [realm, `${wordAt("mapView")}, ${layerName(3)}`, HUD_WORDS.chat, HUD_WORDS.menu];
           const hasAllLayers = sharedWords.layerNames.every((name) => h.realmWorld.includes(name));
           const hasStockStrip = h.stocks.includes("fragments") && !h.stocks.includes("lords") && h.stocks.length > 2;
           const ok = onADesktop()
@@ -429,7 +429,7 @@ export const STEP_SETS = {
               hasStockStrip &&
               !h.places.some((name) => name.startsWith(wordAt("armies"))) &&
               h.depthSwitch &&
-              h.realmWorld.includes(realm) &&
+              h.places.includes(realm) &&
               hasAllLayers &&
               !h.realmWorld.includes("World") &&
               h.armies > 0
