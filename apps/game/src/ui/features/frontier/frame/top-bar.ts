@@ -133,6 +133,7 @@ const stockChip = ({ tone, type, phone }: HudLook, cell: CardCell, compact: bool
   return row([joltedSign(cell, size), amount], {
     align: "center",
     gap: phone ? 4 : 8,
+    untouched: true,
     shrink: true,
     element: { tag: "span", label: cell.label, tip: cell.label, attributes: { role: "img", ...cell.attributes } },
   });
@@ -216,6 +217,7 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
         {
           width,
           height,
+          untouched: true,
         },
       ),
     ],
