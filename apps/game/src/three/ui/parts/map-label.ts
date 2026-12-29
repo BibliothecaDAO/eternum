@@ -35,7 +35,7 @@ const PLATE_RIM = 3;
 const WASH = { top: 0.6, foot: 0.45, radius: 4 } as const;
 const SIDE_BAR = 3;
 const BAR_GAP = 5;
-const COUNT_PLATE = { radius: 7, rim: 1.5, side: 8, height: 24 } as const;
+const COUNT_PLATE = { radius: 7, rim: 1.5, side: 6, height: 24 } as const;
 const SIDE_DOT = { size: 8, rim: 1 } as const;
 const RIM_SIDES = [-1, 0, 1].flatMap((x) =>
   [-1, 0, 1].filter((y) => x !== 0 || y !== 0).map((y) => [x * SIDE_DOT.rim, y * SIDE_DOT.rim] as const),
@@ -184,10 +184,10 @@ export const mapLabelOf = (look: UiLook) => {
     { tint, above, under }: MapCountOptions,
   ): UiBox => {
     const { radius, rim, side, height } = COUNT_PLATE;
-    return column([above, row(figures, { gap: 4, align: "center", justify: "center" }), under], {
+    return column([above, row(figures, { gap: 2, align: "center", justify: "center" }), under], {
       height: under || above ? undefined : height,
       justify: "center",
-      pad: under || above ? [2, side, 4, side] : [0, side, 0, side],
+      pad: under || above ? [2, side, 2, side] : [0, side, 0, side],
       paint: { fill: tone.raised, fillTo: tone.well, border: tintOf(look, tint), borderWidth: rim, radius },
     });
   };

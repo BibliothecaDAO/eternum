@@ -1243,11 +1243,19 @@ describe("lab-hud-devices", () => {
   });
 });
 
-it("the camp fight proof completes once the card opens with its Attack, the camera still", () => {
+it("the camp fight proof requires both counts clear of the forecast and the desktop camera still", () => {
   const verify = STEP_SETS["lab-camp-fight"].steps.find((step) => step.name === "open-the-fight").verify;
   const camera = { col: 1, row: 2 };
   const before = { campToken: [0, 180], camera };
-  const after = { camera, fight: { attacks: true, canAttack: true, sides: [] }, sheet: null, buttons: [] };
+  const after = {
+    camera,
+    counts: ["4,015", "999"],
+    fight: { attacks: true, canAttack: true, sides: [] },
+    sheet: null,
+    buttons: [],
+  };
+  expect(verify({ played: { before, after: { ...after, counts: ["999"] } } }).status).toBe("failed");
+  expect(verify({ played: { before, after: { ...after, camera: { col: 5, row: 6 } } } }).status).toBe("failed");
   expect(verify({ played: { before, after } }).status).toBe("completed");
 });
 

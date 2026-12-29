@@ -157,19 +157,20 @@ const countTag = (
   const badge = crest !== null && kitOf(look).mapLabel.crest(iconUrl(aspectMeaning(crest)), look.aspect[crest]);
   const name =
     owner &&
-    row([badge, text(textLines(owner, look.type.labelStrong, 76, 1)[0]!, look.type.labelStrong, side)], {
+    row([badge, text(textLines(owner, look.type.labelStrong, 60, 1)[0]!, look.type.labelStrong, side)], {
       gap: 4,
       align: "center",
       justify: "center",
     });
   return kitOf(look).mapLabel.count(
     [
-      attackable && image(iconUrl("attack"), TAG_SIGN),
-      owner ? image(iconUrl(reading.icon), MARK) : badge,
-      combat &&
-        row([image(iconUrl(combat.icon), TAG_SIGN)], {
-          element: { tag: "span", attributes: { "data-combat-mark": combat.label } },
-        }),
+      owner ? image(iconUrl(reading.icon), TAG_SIGN) : badge,
+      attackable
+        ? kitOf(look).mapLabel.crest(iconUrl("attack"), side)
+        : combat &&
+          row([image(iconUrl(combat.icon), TAG_SIGN)], {
+            element: { tag: "span", attributes: { "data-combat-mark": combat.label } },
+          }),
       countOf(look, count, "labelStrong"),
     ],
     {
