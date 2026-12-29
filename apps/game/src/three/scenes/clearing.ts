@@ -20,6 +20,8 @@ import {
   Float32BufferAttribute,
 } from "three";
 
+const CLEARING_LAYER = 2;
+
 interface CollectionPet extends VillagePet {
   family: string;
   freed: boolean;
@@ -50,7 +52,7 @@ export function clearingView(
   mist: DataTexture["image"],
   show: (layout: ClearingLayout) => void,
 ): VisitView {
-  const hidden = scene.children.filter((o) => o.visible && !("isLight" in o) && !("isCamera" in o));
+  const sunlight = scene.children.filter((o) => "isLight" in o && !o.layers.isEnabled(CLEARING_LAYER));
   const { earth, lights, spots, stones } = glade(rows, mobile, mist);
   const focus = new Mesh(
     new RingGeometry(0.43, 0.46, 48).rotateX(-Math.PI / 2),
@@ -64,11 +66,15 @@ export function clearingView(
     focus.visible = true;
   }
   const parts = [earth, lights, focus];
-  hidden.forEach((o) => (o.visible = false));
+  sunlight.forEach((o) => o.layers.enable(CLEARING_LAYER));
+  parts.forEach((o) => o.layers.set(CLEARING_LAYER));
+  let saved: { camera: PerspectiveCamera; mask: number } | undefined;
   scene.add(...parts);
   let ready = false;
   return {
     view(camera) {
+      saved ??= { camera, mask: camera.layers.mask };
+      camera.layers.set(CLEARING_LAYER);
       const stripRoom = mobile ? Math.max(0, 760 / window.innerHeight - 1) : 0;
       const target = new Vector3(0, mobile ? -1.27 - 3 * stripRoom : -0.94, 0);
       const width = Math.max(mobile ? 5.65 : 12.15, camera.aspect * (mobile ? 11.2 + 10 * stripRoom : 7.55));
@@ -87,7 +93,8 @@ export function clearingView(
         o.geometry.dispose();
         o.material.dispose();
       });
-      hidden.forEach((o) => (o.visible = true));
+      if (saved) saved.camera.layers.mask = saved.mask;
+      sunlight.forEach((o) => o.layers.disable(CLEARING_LAYER));
     },
   };
 }
