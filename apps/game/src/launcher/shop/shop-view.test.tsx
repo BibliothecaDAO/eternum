@@ -454,6 +454,7 @@ it("keeps a payment's window and folds the chat opened over it", async () => {
   const { page, chat, pressChat } = await openBesideChat();
   await buy(page, words.shop.packs.Welcome);
   await settled(() => expect(dialogIn(page)).not.toBeNull());
+  expect(stoodAt(dialogIn(page)!).left).toBeGreaterThan(1440 / 2);
   await pressChat();
   await settled(() => expect(chat()).toBeNull());
   expect(dialogIn(page)).not.toBeNull();
