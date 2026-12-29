@@ -106,7 +106,7 @@ function terrainCells(
       if (edge > RADIUS - HEX_SIZE * zoom) continue;
       const hex = { col: col + origin.x, row: row + origin.y };
       const tile = known.get(hexKey(hex));
-      cells.push({ tile, at, dark: darkGroundAt(rules, hex, tile?.occupier_type) });
+      cells.push({ tile, at, dark: darkGroundAt(rules, hex, tile?.biome) });
     }
   return cells;
 }

@@ -7,6 +7,7 @@ import {
   isArmyCurrent,
   isCurrentExpeditionArmy,
   isExpeditionRealm,
+  isInTheDark,
   readExpeditionRules,
   siteKindOf,
   structureMapPosition,
@@ -697,11 +698,16 @@ export class WorldSpatialProjection {
   }
 
   private tileAt(key: NativeKeys["TileOccupancy"]): Tile | undefined {
-    return tileFactsToTile(
+    const tile = tileFactsToTile(
       key,
       deepTerrain(this.store, key) ?? this.store.get("TileOpt", key),
       activeTileOccupancy(this.store, key),
     );
+    if (tile?.biome === 0 && !key.alt) {
+      const rules = readExpeditionRules(this.store, key.game_id);
+      if (rules && isInTheDark(rules, key)) return;
+    }
+    return tile;
   }
 
   private applyTileUpdate(key: NativeKeys["TileOccupancy"]): void {

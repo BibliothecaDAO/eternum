@@ -4276,7 +4276,7 @@ export default class WorldmapScene extends WarpTravel {
     const deepZone = this.deepZoneOf(hex);
     return {
       projectedBiome: tile ? requireBiomeTypeFromId(tile.biome) : undefined,
-      surfacePresentation: deepZone ? "deep" : etherealSurfaceAt(this.expeditionGrid(), hex, tile?.occupierType),
+      surfacePresentation: deepZone ? "deep" : etherealSurfaceAt(this.expeditionGrid(), hex, tile),
       deepZone,
       occupied: spire || structures.length > 0,
     };

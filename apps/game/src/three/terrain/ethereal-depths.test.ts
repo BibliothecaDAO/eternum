@@ -23,11 +23,11 @@ describe("Frontier depth presentation", () => {
     }
   });
 
-  it.each([0, 1, 2])("gives the Dark its own floor past layer %i", (depth) => {
+  it.each([0, 1, 2])("uncovers the layer for every explored tile in the Dark on layer %i", (depth) => {
     const hex = { col: 66, row: depth * 100 + 50, alt: false };
-    expect(etherealSurfaceAt(rules, hex, TileOccupier.Beasts)).toBe("dark");
-    expect(etherealSurfaceAt(rules, hex, TileOccupier.ExplorerKnightT1)).toBe(depth || undefined);
-    expect(etherealSurfaceAt(rules, hex, TileOccupier.None)).toBe("dark");
+    for (const occupierType of [TileOccupier.Beasts, TileOccupier.ExplorerKnightT1, TileOccupier.None]) {
+      expect(etherealSurfaceAt(rules, hex, { biome: 3, occupierType })).toBe(depth || undefined);
+    }
     expect(etherealSurfaceAt(rules, hex, undefined)).toBe("dark");
   });
 
@@ -37,7 +37,11 @@ describe("Frontier depth presentation", () => {
       expect(etherealSurfaceAt(rules, { col: 50, row, alt: true }, undefined)).toBe("ethereal");
       expect(etherealSurfaceAt(null, { col: 50, row, alt: false }, undefined)).toBeUndefined();
     }
-    expect(etherealSurfaceAt(rules, { col: 50, row: 50, alt: false }, TileOccupier.Spire)).toBe("ethereal");
-    expect(etherealSurfaceAt(rules, { col: 50, row: 150, alt: false }, TileOccupier.Spire)).toBe(1);
+    expect(
+      etherealSurfaceAt(rules, { col: 50, row: 50, alt: false }, { biome: 3, occupierType: TileOccupier.Spire }),
+    ).toBe("ethereal");
+    expect(
+      etherealSurfaceAt(rules, { col: 50, row: 150, alt: false }, { biome: 3, occupierType: TileOccupier.Spire }),
+    ).toBe(1);
   });
 });

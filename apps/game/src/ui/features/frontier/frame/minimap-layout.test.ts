@@ -152,7 +152,7 @@ it("keeps the first unknown tile after the last ring black on the Surface", () =
   expect(layout.terrain.some(({ dark }) => !dark)).toBe(true);
 });
 
-it.each([0, 1, 2] as const)("uncovers the army tile alone in the Dark on layer %i", (layer) => {
+it.each([0, 1, 2] as const)("uncovers all explored tiles in the Dark on layer %i", (layer) => {
   const row = 50 + layer * 100;
   const army = { col: 66, row, biome: 3, occupier_type: TileOccupier.ExplorerKnightT1 };
   const beast = { col: 67, row, biome: 3, occupier_type: TileOccupier.Beasts };
@@ -171,6 +171,6 @@ it.each([0, 1, 2] as const)("uncovers the army tile alone in the Dark on layer %
     }).terrain;
   const before = view([army, beast]);
   expect(before.find((c) => c.tile === army)?.dark).toBe("open");
-  expect(before.find((c) => c.tile === beast)?.dark).toBe("covered");
+  expect(before.find((c) => c.tile === beast)?.dark).toBe("open");
   expect(view([beast]).find((c) => Math.hypot(c.at.x, c.at.y) < 0.01)?.dark).toBe("covered");
 });
