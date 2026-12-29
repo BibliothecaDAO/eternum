@@ -722,6 +722,11 @@ Hollow beside it on the map; a tap on the Spire opens its card, which tells wher
 `pnpm --dir apps/game playtest:landing lab-discovered-spire` drives that path at desktop and phone sizes, asserts that
 only the next layer is offered and checks the command, new occupancy and camera arrival.
 
+In `/lab/game?scenario=deep-army-battle`, pick the army and its rival. The forecast compares survivors and losses while
+both map counts stay on their tiles. Drag the map under the forecast, close it to cancel or press Attack.
+`lab-deep-army-battle` checks the drag and the exchange. In the army panel, press Help beside the troop count for unit
+details.
+
 An army's other orders stand off the map: its panel, which a computer opens when the army is picked on the map or its
 shield, holds Show Spire while it is away from its Spire, its Refill at any stamina (`/lab/game?scenario=refills`), its
 Oaths a line each, and its four relics, each opened by a press. On a phone the same panel opens above the army slots.
@@ -792,10 +797,10 @@ Victory burst at the fight) and opens when the army is picked. Choose a card and
 full slots, choose the held Oath it replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the
 pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll
 button with its price (an owned Oath Reroll is used before Fragments; none in the Deep): it asks first, then replaces
-that card with an Oath neither held nor shown, and marks only that card New while the others keep theirs. The head shows
-only how many Oath Rerolls you own, when you own some. The question stands in place of the pick's buttons until its
-Cancel, or its verb's answer is applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The
-playtest rerolls the first card before it chooses.
+that card with an Oath neither held nor shown, and marks only that card New while the others keep theirs. The banner
+names the army and slot. Owned Oath Rerolls appear above the cards. The question stands in place of the pick's buttons
+until its Cancel, or its verb's answer is applied. An offer rerolled under Release 33 reads as spent, with no card
+marked New. The playtest rerolls the first card before it chooses.
 `pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick, a reroll and a
 replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and `lab-actions-oath-replace` play
 `/lab/game?scenario=oath-pick` and `oath-replace`, recording the signed choice and resulting held Oath. Each path opens

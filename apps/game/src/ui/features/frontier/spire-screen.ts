@@ -34,8 +34,17 @@ const LINE_PICTURE = 28;
 
 export const spireScreen = (own: OwnSpireView | null, close: () => void, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
+  const crossing = own?.way?.open && !own.approach ? own.way : undefined;
   return kitOf(look).frame({
-    title: spireName(own?.leadsTo),
+    label: spireName(own?.leadsTo),
+    title: crossing ? layerName(crossing.depth) : spireName(own?.leadsTo),
+    banner: crossing
+      ? {
+          eyebrow: words.spire.title,
+          artUrl: iconUrl(reachMark(crossing.depth), 128),
+          painting: "frontier-mist",
+        }
+      : undefined,
     iconUrl: own?.leadsTo !== undefined ? iconUrl(reachMark(own.leadsTo)) : undefined,
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
@@ -44,8 +53,8 @@ export const spireScreen = (own: OwnSpireView | null, close: () => void, space: 
     body: [own ? ownSpire(own, look) : said(words.spire.foreign, look)],
     actions: own?.approach
       ? [moveButton(own.approach, look)]
-      : own?.way?.open
-        ? [enterButton(own.way, own, look)]
+      : crossing && own
+        ? [enterButton(crossing, own, look)]
         : undefined,
   });
 };

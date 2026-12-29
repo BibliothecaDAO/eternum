@@ -2,7 +2,7 @@ import { createElement, useEffect } from "react";
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { column } from "@/three/ui/ui-node";
 import { STAMINA_SEGMENT } from "@/tokens";
 import { hudPortraitUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
@@ -11,7 +11,7 @@ import { sharedWords } from "@bibliothecadao/types";
 
 import { useEnterConfirms } from "../hud/enter-confirms";
 import { useFrameSheet } from "../use-frame-sheet";
-import { fightFigures, spokenFightSide } from "./fight-figures";
+import { fightArena } from "./fight-screen";
 import {
   armyLeft,
   clears,
@@ -54,51 +54,19 @@ export const foeBlockOf = (card: SiteCard): FoeDuel | null => {
   };
 };
 
-const force = (look: HudLook, side: "ours" | "theirs", name: string, before: number, kept: number): UiBox => {
-  const { type, tone } = look;
-  const figures = fightFigures(before, kept);
-  const own = side === "ours";
-  const spoken = spokenFightSide(own ? words.army : name, before, kept);
-  const letters = look.phone ? type.strong : type.title;
-  return column(
-    [
-      text(name, type.labelStrong, tone.ink, { align: "center", lines: 1, shrink: true }),
-      row(
-        [
-          text(figures.before, letters, tone.muted, { shrink: true, lines: 1 }),
-          text("→", type.body, tone.gold),
-          text(figures.kept, letters, tone.ink, { shrink: true, lines: 1 }),
-        ],
-        { gap: 5, justify: "center", align: "center" },
-      ),
-      kitOf(look).bar({ label: name, value: kept, max: before, tint: own ? "good" : "bad" }),
-      text(kept === 0 ? words.fight.defeated : figures.taken!, type.labelStrong, own ? tone.bad : tone.good, {
-        align: "center",
-      }),
-    ],
+const exchange = ({ facing, army, site }: FoeDuel, look: HudLook) => {
+  const foe = site?.beast?.name ?? words.troops;
+  return fightArena(
     {
-      grow: 1,
-      gap: 5,
-      element: { tag: "div", label: spoken, tip: spoken, attributes: { role: "group", "data-fight-side": side } },
+      label: words.army,
+      name: army.category ? sharedWords.frontierTroopNames[army.category].other : words.army,
+      before: army.troops,
+      kept: armyLeft(facing),
     },
+    { label: foe, name: foe, before: facing.guard, kept: facing.fight.guardLeft },
+    look,
   );
 };
-
-const exchange = ({ facing, army, site }: FoeDuel, look: HudLook) =>
-  row(
-    [
-      force(
-        look,
-        "ours",
-        army.category ? sharedWords.frontierTroopNames[army.category].other : words.army,
-        army.troops,
-        armyLeft(facing),
-      ),
-      image(iconUrl("attack"), 22),
-      force(look, "theirs", site?.beast?.name ?? words.troops, facing.guard, facing.fight.guardLeft),
-    ],
-    { gap: 8, align: "center" },
-  );
 
 export const FoeBlockView = (drawn: FoeDuel) => {
   const covered = useOpenFrames().some((frame) => !frame.isBesideTheMap && frame.label !== drawn.title);

@@ -52,14 +52,13 @@ const FADED = 0.45;
 const formOf = ({ phone }: HudLook) => (phone ? "phone" : "desktop");
 
 export const oathPickScreen = (view: OathPickView, { look, width: across, height }: FrameSpace): UiBox => {
-  const { army, progress, pick, rerollsHeld } = view;
+  const { progress, pick, rerollsHeld } = view;
   const { replacing, asking, offersReroll } = pick;
   const width = Math.min(WIDTH[formOf(look)], across - CARD_GAP.desktop * 2);
   const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
-    iconUrl: iconUrl(army.art),
-    cue: [offersReroll && !replacing && rerollsHeld > 0 && rerollsLeft(rerollsHeld, look)],
+    banner: { eyebrow: slotLine(view), artUrl: iconUrl("shrine", 128), painting: "frontier-mist" },
     width,
     maxHeight: height,
     attributes: {
@@ -70,7 +69,7 @@ export const oathPickScreen = (view: OathPickView, { look, width: across, height
     body: [
       column(
         [
-          text(slotLine(view), look.type.label, look.tone.muted, { element: { tag: "p" } }),
+          offersReroll && !replacing && rerollsHeld > 0 && rerollsLeft(rerollsHeld, look),
           row(cardsOf(view, width - left - right, look), { gap: CARD_GAP[formOf(look)], align: "stretch" }),
           asking && oathQuestion(asking, view, look),
         ],
