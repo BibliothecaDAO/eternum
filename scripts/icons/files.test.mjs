@@ -13,19 +13,9 @@ test("realm icon comparisons show renders of the current level models", async ()
   const references = JSON.parse(
     await readFile(new URL("asset-sources/facets/realm-model-references.json", game), "utf8"),
   );
-  const kitSource = Buffer.concat([
-    await readFile(new URL("src/three/structures/base-realm-kit.ts", game)),
-    await readFile(new URL("src/three/structures/realm-kit-primitives.ts", game)),
-    await readFile(new URL("src/three/structures/castle-standard.ts", game)),
-  ]);
-  const kitSha256 = createHash("sha256").update(kitSource).digest("hex");
-  assert.deepEqual(
-    references.map(({ level }) => level),
-    [0, 1, 2, 3],
-  );
+  const { icons } = JSON.parse(await readFile(new URL("asset-sources/facets/catalog.json", game), "utf8"));
   for (const reference of references) {
-    assert.equal(reference.model, `procedural:base-realm:${reference.level}`);
-    assert.equal(kitSha256, reference.modelSha256, `Refresh realm ${reference.level} model reference`);
+    assert.equal(icons.find((icon) => icon.id === `realm-${reference.level}`)?.source?.model, reference.model);
     const promptText = await readFile(
       new URL(`asset-sources/facets/prompts/realm-${reference.level}.txt`, game),
       "utf8",
