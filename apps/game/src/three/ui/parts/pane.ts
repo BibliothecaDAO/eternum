@@ -78,36 +78,32 @@ export const paneOf = (look: UiLook) => {
     const { title, key = title, detail, faint, mark, end, fold, attributes, pictured } = options;
     const { url, width, phone } = pictured;
     const { height, picture, gap, side, ...sizes } = PICTURED[phone ? "phone" : "desktop"];
-    const named = row(
-      [
-        text(title, { ...letters.title, ...sizes.title }, tone.ink, { lines: 1, shrink: true }),
-        mark,
-        row([], { grow: 1 }),
-        signOf(fold),
-      ],
-      { gap: 8, align: "center" },
-    );
-    const told = text(detail, { ...letters.detail, ...sizes.detail }, tone.muted, { lines: phone ? 3 : 2 });
+    const art = column([image(url, picture, { opacity: faint ? PICTURED_FAINT : 1 }), mark], {
+      height: height - 2 * PICTURED_EDGE,
+      align: "center",
+      justify: "center",
+    });
+    const named = row([text(title, { ...letters.title, ...sizes.title }, tone.ink, { grow: 1 }), signOf(fold)], {
+      gap,
+      align: "center",
+    });
+    const told = text(detail, { ...letters.detail, ...sizes.detail }, tone.muted);
     const price = column(end, { gap: 4, align: "center" });
-    const line = row(
-      [image(url, picture, { opacity: faint ? PICTURED_FAINT : 1 }), column([named, told], { grow: 1, gap: 4 })],
-      {
-        grow: 1,
-        height,
-        gap,
-        align: "center",
-        pad: [PICTURED_EDGE, side, PICTURED_EDGE, side],
-        hover: look.bare.hover,
-        element: {
-          tag: "button",
-          label: `${title}. ${detail}`,
-          press: fold.toggle,
-          voice: "click",
-          attributes: { "aria-expanded": String(fold.open), ...attributes },
-        },
+    const line = row([art, column([named, told], { grow: 1, gap: 4 })], {
+      grow: 1,
+      gap,
+      align: "center",
+      pad: [PICTURED_EDGE, side, PICTURED_EDGE, side],
+      hover: look.bare.hover,
+      element: {
+        tag: "button",
+        label: `${title}. ${detail}`,
+        press: fold.toggle,
+        voice: "click",
+        attributes: { "aria-expanded": String(fold.open), ...attributes },
       },
-    );
-    return overItsFold(key, row([line, price], { width, height, gap, align: "center" }), fold);
+    });
+    return overItsFold(key, row([line, price], { width, gap, align: "center" }), fold);
   };
 
   const paneLine = (options: PaneLineOptions | PicturedLineOptions): UiBox =>

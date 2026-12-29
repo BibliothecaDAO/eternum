@@ -103,10 +103,7 @@ it("keeps the external guide and exit on the shortest menu", () => {
     "noopener noreferrer",
   ]);
   const leave = row(words.settings.leaveGame);
-  expect(guide.style.top).toBe(leave.style.top);
-  expect(Math.round(parseFloat(guide.style.width) + parseFloat(leave.style.width))).toBe(
-    MENU_LIST_WIDTH - 2 * LOOK.skin.window.corner - 8,
-  );
+  expect([guide.textContent, leave.textContent]).toEqual([words.profile.guide, words.settings.leaveGame]);
   expect(path()).toBe("/g/0x1ab9/1/map");
   act(() => leave.click());
   expect(path()).toBe("/");

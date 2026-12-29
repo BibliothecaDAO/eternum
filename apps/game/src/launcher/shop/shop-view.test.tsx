@@ -492,6 +492,7 @@ it("turns to the Fragments shelf by pressing the balance", async () => {
 it.each([1440, 390, 360])("shelves every pack, bundle and supply the season sells, at %ipx", async (width) => {
   const { page } = await openShop("/shop", width);
   expect(isPricedAt(page, words.shop.pass, words.fragmentsPage.price(SEAL_PRICE_CENTS))).toBe(true);
+  expect([...page.querySelectorAll("[data-shop-page] [data-cut-words]")].map((cut) => cut.textContent)).toEqual([]);
   const packs = ["Welcome", ...REPEATABLE_SHOP_PACKS] as const;
   expect(
     nonEmpty(packs).filter(
