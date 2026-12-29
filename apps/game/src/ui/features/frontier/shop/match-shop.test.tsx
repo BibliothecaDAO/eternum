@@ -7,7 +7,12 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 }));
 
 import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
-import { nativeFragmentConstants, SEAL_PRICE_CENTS, SHOP_ITEM_PRICE } from "@bibliothecadao/eternum/game-client";
+import {
+  nativeFragmentConstants,
+  SEAL_PRICE_CENTS,
+  SHOP_PACKS,
+  SHOP_ITEM_PRICE,
+} from "@bibliothecadao/eternum/game-client";
 import { RealmLevels } from "@bibliothecadao/types";
 import { fragmentGiftEventId } from "@realms-world/identity";
 
@@ -194,7 +199,10 @@ it("buys the Seal for the player, then sells it only as a gift once the game hol
   expect(buy_seal).toHaveBeenCalledWith({ signer: expect.objectContaining({ address: PLAYER }) });
   expect(buy_gift_seal).not.toHaveBeenCalled();
   await act(async () => store.applyFacts([SEAL_ROW] as never));
-  await settled(() => expect(page.querySelector("[data-shop-seal][data-owned]")).not.toBeNull());
+  const owned = () => page.querySelector("[data-shop-seal][data-owned]")?.textContent;
+  await settled(() => expect(owned()).toContain(words.shop.owned));
+  expect(owned()).toContain(words.shop.giftNote);
+  expect(owned()).toContain(words.fragmentsPage.price(SEAL_PRICE_CENTS));
   await press(shelf(page), words.shop.pass);
   await press(page, payFragments);
   await settled(() => expect(buy_gift_seal).toHaveBeenCalledOnce());
@@ -232,6 +240,9 @@ it("shows a gift Seal's code in the open code window once it is made, without op
 
 it("asks this match's own checkout for a pack and for the Seal in dollars", async () => {
   const { page } = await openShop();
+  const pack = shelf(page).querySelector('[data-shop-pack="Welcome"]')?.textContent;
+  expect(pack).toContain(words.fragmentsPage.pack(SHOP_PACKS.Welcome.fragments));
+  expect(pack).toContain(words.fragmentsPage.price(SHOP_PACKS.Welcome.cents));
   await press(shelf(page), words.shop.packs.Welcome);
   expect(askedOf()).toMatchObject({
     game: { chainId: "0x1", gameId: 1 },

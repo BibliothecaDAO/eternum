@@ -8,7 +8,7 @@ import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
-import { insideLines } from "./stall-shelf";
+import { rewardRows } from "./reward-rows";
 import type { WantedPurchase } from "./wanted-purchase";
 
 const PICTURE = { phone: 140, desktop: 190 } as const;
@@ -42,10 +42,10 @@ const contentsOf = (wanted: WantedPurchase | null, questBonusPercent: number | n
     case "seal":
       return [
         read(words.shop.passOptional, { align: "center" }),
-        ...insideLines(purchaseItems({ kind: "seal" }, questBonusPercent)),
+        ...rewardRows(purchaseItems({ kind: "seal" }, questBonusPercent)),
       ];
     case "pack":
-      return insideLines(purchaseItems(wanted, questBonusPercent));
+      return rewardRows(purchaseItems(wanted, questBonusPercent));
     case "item":
       return [read(words.shop.items[wanted.item].detail, { align: "center" })];
     default:
