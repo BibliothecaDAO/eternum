@@ -1,5 +1,6 @@
-import type { Spot } from "./foe-block-place";
 import type { Rect, Size } from "./map-plate-layout";
+
+type Spot = Pick<Rect, "x" | "y">;
 
 interface KeyGround {
   size: Size;

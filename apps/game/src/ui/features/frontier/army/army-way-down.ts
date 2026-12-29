@@ -87,7 +87,7 @@ const enterKey = (
         },
       },
       button(label, press, {
-        kind: "primary",
+        kind: "crossing",
         iconUrl: icon,
         spoken: label,
         busy: entering ? words.onItsWay : undefined,

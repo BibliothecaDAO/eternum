@@ -1,6 +1,6 @@
 import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { image, stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
+import { stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
 import type { UiViewStyle } from "@/three/ui/ui-view";
 import type { ID } from "@bibliothecadao/types";
 import { Camera, type Ray, Vector3 } from "three";
@@ -8,14 +8,13 @@ import { Camera, type Ray, Vector3 } from "three";
 import { hasFallen, letAllFallenGo, letFallenGo, tellFallen } from "../combat/fallen-fighters";
 import { areFightFiguresHeld, useFightHoldStore } from "../combat/fight-hold";
 import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
-import { FOE_POINTERS } from "../constants/kit-pictures";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { PLATE_CLEARANCE } from "../managers/structure-visible-presentation";
 import { hudColumnPartRects, hudBandFoot, hudRectsLabelsClear, openMapArea } from "../utils/labels/hud-clearance";
 import { type ArmyKey, useArmyKeyStore } from "./army-key";
 import { placeAtArmy } from "./army-key-place";
 import { useFoeBlockStore, type FoeBlock } from "./foe-block";
-import { placeFoeBlock, type FoeBlockPlace, type StandingUnit } from "./foe-block-place";
+
 import {
   placePlates,
   type OrderLineAsk,
@@ -104,12 +103,17 @@ const ROOM_TO_COME_BACK = 4;
 const FREE_FROM = { army: 0.3, structure: 0.55 } as const satisfies Record<MapPlate["kind"], number>;
 const LEAST_TOP_WITH_A_FACE = 1;
 const FIGHT_MARGIN = 12;
-const POINTER = { width: 16, height: 8 } as const;
-const FIGHT_PIECES = ["ownTag", "line", "tag", "key"] as const;
 /** The HUD's bar across the top of the screen: the order line stays under it. */
 const SCREEN_TOP = 56;
 /** The float error of a ray aimed exactly at a model's edge: that edge still holds. */
 const ROUNDING = 1e-9;
+interface StandingUnit {
+  foot: { x: number; y: number };
+  halfWidth: number;
+  above: number;
+  below: number;
+}
+
 /**
  * A thing's outline as the pointer meets it: half its breadth, and how far its label point stands over the model's top.
  * An army is half a tile wide, up to the tallest army as drawn; a structure stands across its tile, up to its roof. The
@@ -159,10 +163,7 @@ export class MapPlateLayer {
   private countView: CountView = "token";
   private takenTiles: ReadonlySet<string> = new Set();
   private countViews: ReadonlyMap<string, CountView> = new Map();
-  private readonly fightShown: ReturnType<typeof openGameView>;
   private fight: FoeBlock | null = null;
-  private fightAt: (FoeBlockPlace & { of: string }) | null = null;
-  private fightTaken: readonly Rect[] = [];
   private isBusy: (entityId: ID) => boolean = () => false;
   private isStillnessAwaited = false;
   private readonly keyShown: ReturnType<typeof openGameView>;
@@ -173,7 +174,6 @@ export class MapPlateLayer {
 
   constructor(private readonly drawing: MapLabelDrawing) {
     this.shown = openGameView("labels", drawing.style);
-    this.fightShown = openGameView("labels", drawing.style);
     this.keyShown = openGameView("labels", drawing.style);
     this.stopFollowingKey = useArmyKeyStore.subscribe(() => this.invalidate());
     this.fight = useFoeBlockStore.getState().block;
@@ -193,7 +193,6 @@ export class MapPlateLayer {
     this.layoutDirty = true;
     this.show();
     if (visible) return;
-    this.clearFight();
     this.clearKey();
   }
 
@@ -292,7 +291,7 @@ export class MapPlateLayer {
     const spot = this.spots.get(entry.key);
     if (this.viewOf(entry) === "model" || !spot || spot.shape === "none" || (spot.shape === "token" && spot.yields))
       return null;
-    return this.stepsAsideForFight(entry, spot) ? null : { x: spot.x, y: spot.y };
+    return { x: spot.x, y: spot.y };
   }
 
   public unitsOnScreen(): Rect[] {
@@ -341,7 +340,6 @@ export class MapPlateLayer {
     this.stopFollowingHolds();
     this.stopFollowingKey();
     this.keyShown.close();
-    this.fightShown.close();
     this.shown.close();
   }
 
@@ -550,10 +548,6 @@ export class MapPlateLayer {
     });
   }
 
-  private entryOf(id: ID): PlateEntry | undefined {
-    return [...this.entries.values()].find(({ entityId }) => entityId === id);
-  }
-
   private standingOn(entry: Standing, width: number, height: number): StandingUnit {
     const { x, z } = entry.position;
     const at = (point: Vector3) => {
@@ -565,78 +559,6 @@ export class MapPlateLayer {
     const side = at(this.point.set(x + HEX_SIZE * UNIT_HALF_WIDTH[entry.plate.kind], 0, z)).x;
     const front = at(this.point.set(x, 0, z + HEX_SIZE * UNIT_REACH)).y;
     return { foot, halfWidth: Math.abs(side - foot.x), above: foot.y - head, below: Math.abs(front - foot.y) };
-  }
-
-  private clearFight(): void {
-    if (this.fightAt) this.fightShown.view.show(() => stack([], {}));
-    this.fightAt = null;
-  }
-
-  private arrangeFight(width: number, height: number): void {
-    const { fight } = this;
-    const { scale } = gameLayers;
-    const ownEntry = fight && this.entryOf(fight.ownId);
-    const foeEntry = fight && this.entryOf(fight.foeId);
-    if (!fight || !ownEntry || !foeEntry || !this.visible || this.hidden) return this.clearFight();
-    if (![fight.ownId, fight.foeId].every((id) => this.standsStill(id))) return this.clearFight();
-    const own = this.standingOn(ownEntry, width, height);
-    const foe = this.standingOn(foeEntry, width, height);
-    if (!isOnPage(foe, width, height)) return this.clearFight();
-    const countBottom = this.drawing.rest === "model" ? own.foot.y : this.countFootOf(ownEntry, width, height).y;
-    const sizeOf = (face: UiBox): Size => {
-      const size = sizeWithin(face, Infinity);
-      return { width: size.width * scale, height: size.height * scale };
-    };
-    const room = this.mapRoom(width, height);
-    const sizes = {
-      line: sizeOf(fight.line),
-      key: sizeOf(fight.key),
-      tag: sizeOf(fight.tag),
-      ownTag: sizeOf(fight.ownTag),
-    };
-    const of = `${fight.ownId}:${fight.foeId}`;
-    const held = this.fightAt?.of === of ? this.fightAt.choice : undefined;
-    const others = this.onScreen(width, height)
-      .filter(({ entry }) => entry.entityId !== fight.ownId && entry.entityId !== fight.foeId)
-      .map(({ entry }) => this.standingOn(entry, width, height));
-    others.push(...this.unitsWithoutLabel(width, height));
-    const place = placeFoeBlock({ own, foe, ...sizes, countBottom, others, hud: hudColumnPartRects(), room, held });
-    this.fightAt = { ...place, of };
-    this.fightTaken = FIGHT_PIECES.map((name) => ({ ...place[name], ...sizes[name] }));
-    const piece = (name: (typeof FIGHT_PIECES)[number]): UiBox =>
-      stack([fight[name]], {
-        key: `foe-block-${name}`,
-        width: sizes[name].width / scale,
-        offset: [Math.round(place[name].x) / scale, Math.round(place[name].y) / scale],
-        element: { tag: "div", attributes: { "data-foe-block": name } },
-      });
-    const { width: pointWidth, height: pointHeight } = POINTER;
-    const pointsUp = place.way === "below";
-    const pointAt = {
-      x: Math.max(room.left + pointWidth, Math.min(room.right - pointWidth, foe.foot.x)) / scale - pointWidth / 2,
-      y: pointsUp ? place.tag.y / scale - pointHeight + 1 : (place.tag.y + sizes.tag.height) / scale - 1,
-    };
-    const pointer =
-      place.way !== "beside" &&
-      stack([image(FOE_POINTERS[pointsUp ? "up" : "down"], pointWidth)], {
-        width: pointWidth,
-        height: pointWidth,
-        silent: true,
-        offset: [pointAt.x, pointsUp ? pointAt.y - (pointWidth - pointHeight) : pointAt.y],
-      });
-    this.fightShown.view.show((pageWidth, pageHeight) =>
-      stack(
-        [
-          stack([pointer, ...FIGHT_PIECES.filter((name) => name !== "key").map(piece)], {
-            width: pageWidth,
-            height: pageHeight,
-            untouched: true,
-          }),
-          piece("key"),
-        ],
-        { width: pageWidth, height: pageHeight },
-      ),
-    );
   }
 
   private clearKey(): void {
@@ -703,19 +625,6 @@ export class MapPlateLayer {
       .filter((unit) => isOnPage(unit, width, height));
   }
 
-  private stepsAsideForFight(entry: PlateEntry, spot: { x: number; y: number }): boolean {
-    if (!this.fight || !this.fightAt) return false;
-    if (entry.entityId === this.fight.ownId || entry.entityId === this.fight.foeId) return true;
-    const { width, height } = this.faceOf(entry, this.viewOf(entry)).size;
-    return this.fightTaken.some(
-      (taken) =>
-        spot.x < taken.x + taken.width &&
-        taken.x < spot.x + width &&
-        spot.y < taken.y + taken.height &&
-        taken.y < spot.y + height,
-    );
-  }
-
   private countFootOf(entry: PlateEntry, width: number, height: number): { x: number; y: number } {
     return this.placeInItsTile(entry, this.faceOf(entry, this.restViewOf(entry)).size, width, height).foot;
   }
@@ -778,7 +687,6 @@ export class MapPlateLayer {
     }
     this.layoutDirty = false;
     this.isStillnessAwaited = false;
-    this.arrangeFight(width, height);
     this.arrangeKey(width, height);
     if (this.arrange(width, height)) this.show();
   }

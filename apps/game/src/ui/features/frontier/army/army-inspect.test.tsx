@@ -42,7 +42,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { nativeOathConstants as oaths, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { nativeCommandBits } from "../../../../../../../contracts/l3/world-native/schema/commands.gen";
 import { aspectName, TileOccupier } from "@bibliothecadao/types";
-import { DrawnFoeBlock } from "@/testing/frontier/drawn-foe-block";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { useSelectionCard } from "../frontier-selection-sheet";
 import { campBeside, otherArmyAt } from "../sites/site-fixture";
@@ -52,7 +51,6 @@ beforeEach(() => onChainClock(350));
 const SelectionHost = ({ realm }: { realm: Parameters<typeof useSelectionCard>[0]["realm"] }) => (
   <>
     <DrawnSheet />
-    <DrawnFoeBlock />
     {useSelectionCard({ realm, onResearch: () => undefined })?.sheet}
   </>
 );
@@ -230,10 +228,8 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
         .getState()
         .selectOnMap({ kind: "army", entityId: SPIRE_ARMY, tile: { col: rivalAt.col, row: rivalAt.row } }),
     );
-    const atTheFoe = (piece: string) => host.querySelector(`[data-foe-block="${piece}"]`)?.textContent;
-    expect(host.querySelector("[data-kit-sheet]")).toBeNull();
-    expect(atTheFoe("tag")).toMatch(/^1,000→/);
-    expect(atTheFoe("line")).toBe(words.fight.armyHolds);
+    expect(host.querySelector('[data-fight-side="theirs"]')?.getAttribute("aria-label")).toContain("1,000 →");
+    expect(host.querySelector("[data-fight-outcome]")?.textContent).toBe(words.fight.armyHolds);
     const attackBtn = buttonSeen(host, words.attack)!;
     expect(attackBtn.disabled).toBe(false);
     expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();

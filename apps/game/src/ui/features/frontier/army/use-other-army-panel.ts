@@ -9,7 +9,7 @@ import { useSealHolder } from "@/hooks/use-seal-holder";
 import { useWatchedSide } from "@/hooks/use-watched-side";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
-import { words } from "@/ui/design-system/kit/words";
+import { hudPortraitUrl } from "@/ui/design-system/icon-meaning";
 import { ATTACK_FORECAST_MODELS, configManager } from "@bibliothecadao/eternum";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { sharedWords } from "@bibliothecadao/types";
@@ -64,7 +64,7 @@ const useArmyOwner = ({ ownerAccount, ownerAspect }: InspectedOtherArmy): ArmyPa
   };
 };
 
-export const useEnemyFight = (inspected: InspectedOtherArmy): EnemyFight | undefined => {
+export const useEnemyFight = (inspected: InspectedOtherArmy, close: () => void): EnemyFight | undefined => {
   const { setup, account } = useGame();
   const actor = useSelectedOwnArmy();
   const attack = useSiteAttack(actor);
@@ -131,10 +131,10 @@ export const useEnemyFight = (inspected: InspectedOtherArmy): EnemyFight | undef
           facing,
           verb,
           duel: { ownId: armyId, foeId: inspected.army.explorerId, stamina },
-          staminaMax: army.staminaMax,
-          pay: null,
-          holds: words.fight.armyHolds,
-          foe: words.troops,
+          army,
+          title: inspected.army.label,
+          artUrl: hudPortraitUrl(inspected.army.troopsFact.category),
+          close,
         }
       : null,
   };
@@ -161,7 +161,8 @@ export const useOtherArmyPanel = (
 ): ArmyPanelView => {
   const { army, side } = inspected;
   useEnterConfirms(fight && confirmedByEnter(fight.verb, fight.armyLost));
-  const footOf = (look: HudLook) => siteVerbFoot(fight?.verb ?? null, { site: army.label, look });
+  const footOf = (look: HudLook) =>
+    siteVerbFoot(fight?.verb ?? null, { site: army.label, look, lost: fight?.armyLost });
   const [wholeArmy, setWholeArmy] = useState<number | null>(null);
   const whole = fight !== undefined && wholeArmy === army.explorerId;
   const resultOf = (look: HudLook) => fightResult(fight?.forecast.facing, false, [], look);

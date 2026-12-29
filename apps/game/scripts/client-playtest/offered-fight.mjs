@@ -1,4 +1,4 @@
-export const FIGHT_PLACES = "[data-kit-sheet], [data-foe-block]";
+export const FIGHT_PLACES = "[data-kit-sheet]";
 
 const IN_A_FIGHT_PLACE = (selector) =>
   `[...document.querySelectorAll("${FIGHT_PLACES}")].flatMap((place) => [...place.querySelectorAll("${selector}")])`;

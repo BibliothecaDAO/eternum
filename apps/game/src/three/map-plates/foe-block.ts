@@ -1,14 +1,9 @@
-import type { UiBox } from "@/three/ui/ui-node";
 import type { ID } from "@bibliothecadao/types";
 import { create } from "zustand";
 
 export interface FoeBlock {
   ownId: ID;
   foeId: ID;
-  line: UiBox;
-  key: UiBox;
-  tag: UiBox;
-  ownTag: UiBox;
 }
 
 interface FoeBlockStore {
