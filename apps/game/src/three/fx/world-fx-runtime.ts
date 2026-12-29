@@ -29,7 +29,12 @@ export interface WorldFxBlowCue {
   position: Readonly<Vector3>;
 }
 
-export type TransientWorldFxCue = WorldFxImpactCue | WorldFxBurstCue | WorldFxBlowCue;
+interface WorldFxPowerUpCue {
+  kind: "power-up";
+  position: Readonly<Vector3>;
+}
+
+export type TransientWorldFxCue = WorldFxPowerUpCue | WorldFxImpactCue | WorldFxBurstCue | WorldFxBlowCue;
 
 interface WorldFxFlameEmitter {
   id: string;
@@ -144,6 +149,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     const effect = this.createEffect();
     if (cue.kind === "burst") this.spawnBurst(cue, effect.id);
     else if (cue.kind === "blow") this.spawnBlow(cue, effect.id);
+    else if (cue.kind === "power-up") this.spawnPowerUp(cue.position, effect.id);
     else this.spawnImpact(cue, effect.id);
     this.refreshPools(0);
     return this.createEffectHandle(effect);
@@ -256,6 +262,46 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     effect.settled = true;
     this.effects.delete(effect.id);
     effect.resolve();
+  }
+
+  private spawnPowerUp({ x, y, z }: Readonly<Vector3>, effectId: number): void {
+    this.rings.spawn({
+      effectId,
+      lifetimeSeconds: 1.2,
+      normalX: 0,
+      normalY: 1,
+      normalZ: 0,
+      positionX: x,
+      positionY: y + 0.1,
+      positionZ: z,
+      rotation: 0,
+      scale: 3,
+      tone: 1,
+    });
+    const rays = 16;
+    for (let index = 0; index < rays; index++) {
+      const turn = (index * Math.PI * 2) / rays;
+      const dx = Math.cos(turn);
+      const dz = Math.sin(turn);
+      const tall = index % 2 === 0;
+      const radius = tall ? 0.55 : 0.75;
+      this.additive.spawn({
+        effectId,
+        kind: "ray",
+        gravity: 0.6,
+        lifetimeSeconds: tall ? 1.2 : 0.8,
+        positionX: x + dx * radius,
+        positionY: y + 0.15,
+        positionZ: z + dz * radius,
+        rotation: 0,
+        spin: 0,
+        size: tall ? 0.7 : 0.35,
+        tone: tall ? 1 : 0.5,
+        velocityX: -dx * 0.35,
+        velocityY: tall ? 1.3 : 1,
+        velocityZ: -dz * 0.35,
+      });
+    }
   }
 
   private spawnImpact(cue: WorldFxImpactCue, effectId: number): void {

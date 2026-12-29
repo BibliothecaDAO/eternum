@@ -74,7 +74,7 @@ export const useRelicDock = (
 
   const activate = (kind: RelicKind, rank: number) => {
     setPressing(kind);
-    return sendOnce("army", explorerId, { order: "use" }, () =>
+    return sendOnce("army", explorerId, { order: "empower" }, () =>
       setup.systemCalls.apply_relic({
         signer: account.account as unknown as Account,
         entity_id: explorerId,

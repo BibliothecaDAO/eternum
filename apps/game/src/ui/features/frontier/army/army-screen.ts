@@ -134,10 +134,10 @@ const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: F
           view.army.drain && deepPoison(view.army.drain, look),
           view.army.drain && view.side === "own" && text(words.deep.siteAdvice, look.type.label, look.tone.muted),
         ]),
+        together([view.relics && relicDock(view.relics, look), view.receipt?.(look)]),
         view.oaths &&
           (view.side === "own" || view.oaths.held.length > 0) &&
           armyOaths(view.oaths, view.side === "own", look),
-        together([view.relics && relicDock(view.relics, look), view.receipt?.(look)]),
       ]),
     ],
     { gap },

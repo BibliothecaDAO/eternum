@@ -1008,13 +1008,15 @@ build sheet. Research and building gems run from Common I to Legendary V; the mo
 
 A picked army shows its stamina under its token and in the dock; its panel, opened by the pick on a computer and by a
 second press on it in the dock on a phone, holds its relics. Each relic kind has room for one relic, carried or active.
-Activating a carried relic moves it into use. Open `/lab/game?scenario=relics` to exercise activation. Season 1 removes
-LORDS refills, the LORDS purse, deposits and manual withdrawals. Existing balances retain the season-end sweep. Above
-the Deep, a held **Stamina Refill** item refills an army in one tap from **Refill** on the army's panel at any stamina,
-or on the order bar when an order is short. Each one gives 20% less than the last on that army that day; the panel and
-the order bar say what the next one adds (`/lab/game?scenario=refills` holds five). A held **Fill Relics** item fills
-every empty non-active relic slot with Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40
-Fragments) swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`.
+The relic slots sit below stamina. Activating a carried relic moves it into use. An expanding ring and rising rays mark
+the army when a relic, Well, Shrine, sworn Oath, Stamina Refill or Fill Relics takes effect. Reduced motion skips the
+pulse. Open `/lab/game?scenario=relics` to exercise activation. Season 1 removes LORDS refills, the LORDS purse,
+deposits and manual withdrawals. Existing balances retain the season-end sweep. Above the Deep, a held **Stamina
+Refill** item refills an army in one tap from **Refill** on the army's panel at any stamina, or on the order bar when an
+order is short. Each one gives 20% less than the last on that army that day; the panel and the order bar say what the
+next one adds (`/lab/game?scenario=refills` holds five). A held **Fill Relics** item fills every empty non-active relic
+slot with Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40 Fragments) swaps one offered
+Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`.
 
 **Menu** → **Shop** on either screen, **Shop** at the bottom right on desktop, or the Realm card’s Fragments tile opens
 it once the "shop" moment is reached (an army runs out of stamina). On a phone it is a page that fills the band between

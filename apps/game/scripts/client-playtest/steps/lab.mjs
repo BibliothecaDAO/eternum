@@ -169,6 +169,7 @@ export const RELIC_FORECAST_STEPS = [
           (count) => count === index + 1,
           MERGE_WAIT_MS,
         );
+        await extraScreenshot(`relic-${index + 1}`);
         await readUntil(
           () => browser.read(`Boolean(document.querySelector('[data-army-relics] button[disabled]'))`),
           (disabled) => !disabled,

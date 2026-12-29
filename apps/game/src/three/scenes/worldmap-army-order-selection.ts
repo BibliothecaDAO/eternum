@@ -40,3 +40,17 @@ export const offerSelectedArmyOrdersAtOutcome = (offer: (entityId: ID) => void):
     const entityId = Number(key);
     if (getLiveWorldmapEntityActions().selectedEntityId === entityId) offer(entityId);
   });
+
+export const followArmyPowerUps = (play: (entityId: ID) => void): (() => void) => {
+  const stops = [
+    onOutcome("army", (key, applied, { order }) => {
+      if (applied && order === "empower") play(Number(key));
+    }),
+    ...(["refill", "relics"] as const).map((subject) =>
+      onOutcome(subject, (key, applied) => {
+        if (applied) play(Number(key));
+      }),
+    ),
+  ];
+  return () => stops.forEach((stop) => stop());
+};

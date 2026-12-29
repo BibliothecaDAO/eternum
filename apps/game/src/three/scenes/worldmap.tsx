@@ -310,7 +310,11 @@ import {
 } from "./worldmap-deploy-request";
 import { cameraHexOf, type CameraNavigation } from "./worldmap-camera-target";
 import { onKeyboardOpened } from "@/hooks/use-keyboard-inset";
-import { offerSelectedArmyOrdersAtOutcome, sendSelectedArmyTravel } from "./worldmap-army-order-selection";
+import {
+  followArmyPowerUps,
+  offerSelectedArmyOrdersAtOutcome,
+  sendSelectedArmyTravel,
+} from "./worldmap-army-order-selection";
 import { dropNextOrder, queueNextOrder, takeNextOrder } from "./worldmap-next-order";
 import { whenEntryDestinationSettled } from "@/game-entry/entry-destination";
 import {
@@ -1549,6 +1553,13 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private readonly darkPassage = new DarkPassage();
+
+  private playArmyPowerUp(entityId: ID): void {
+    if (this.isSwitchedOff) return;
+    const army = this.worldSpatialProjection.getArmy(entityId);
+    if (!army || army.hexCoords.alt !== activeMapLayer()) return;
+    this.playPowerUp(this.resolveMarkerWorldPosition(army.hexCoords));
+  }
 
   private followDarkPassage({ entityId, previous, current }: ArmySpatialProjectionChange): void {
     if (this.isSwitchedOff || !previous || useWorldAppearanceStore.getState().reducedMotion) return;
@@ -8454,6 +8465,7 @@ export default class WorldmapScene extends WarpTravel {
     );
     this.storeSubscriptions.push(followLessonOnMap((lesson) => this.showMapLesson(lesson)));
     this.showMapLesson(lessonShownOnMap());
+    this.storeSubscriptions.push(followArmyPowerUps((entityId) => this.playArmyPowerUp(entityId)));
     this.storeSubscriptions.push(offerSelectedArmyOrdersAtOutcome((entityId) => this.offerOrdersAtOutcome(entityId)));
     this.storeSubscriptions.push(onPlayRouteBootStarted(() => this.announceEntryReadinessWhileShown()));
     this.syncMapLayer();
