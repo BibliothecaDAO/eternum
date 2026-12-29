@@ -1,3 +1,4 @@
+import { holdsWonder } from "@bibliothecadao/eternum";
 import type { NativeFactChange, NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 
 interface View {
@@ -7,11 +8,12 @@ interface View {
   hexes: ReadonlySet<string>;
 }
 
-type DrawingChange =
-  | "grid"
-  | "looks"
-  | { level: number }
-  | { innerCol: number; innerRow: number; buildingType?: number };
+export interface PlotChange {
+  innerCol: number;
+  innerRow: number;
+  buildingType?: number;
+}
+type DrawingChange = "grid" | "looks" | { level: number } | PlotChange;
 type DrawingRules = {
   [M in NativeFactChange["model"]]?: (
     view: View,
@@ -50,7 +52,7 @@ export const realmDrawingRules: DrawingRules = {
     if (
       current.owner !== previous.owner ||
       current.metadata.order !== previous.metadata.order ||
-      current.metadata.has_wonder !== previous.metadata.has_wonder ||
+      holdsWonder(current) !== holdsWonder(previous) ||
       current.metadata.mine_kind !== previous.metadata.mine_kind
     )
       return "grid";

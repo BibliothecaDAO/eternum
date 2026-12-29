@@ -1,4 +1,4 @@
-import { drawingChange } from "./realm-drawing";
+import { drawingChange, type PlotChange } from "./realm-drawing";
 import { BuildingPokes } from "../structures/building-pokes";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import {
@@ -1208,7 +1208,7 @@ export default class HexceptionScene extends HexagonScene {
     });
   }
 
-  private handleBuildingUpdate(update: { innerCol: number; innerRow: number; buildingType?: number }): void {
+  private handleBuildingUpdate(update: PlotChange): void {
     if (!this.shownRealmBuildingsScoped) return;
     if (!this.isEntered) {
       this.gridIsStale = true;
@@ -1287,10 +1287,9 @@ export default class HexceptionScene extends HexagonScene {
     );
   }
 
-  private advanceRealmGeneration(): number {
+  private advanceRealmGeneration(): void {
     this.gridBuilds.supersede();
     this.activeRealmGeneration += 1;
-    return this.activeRealmGeneration;
   }
 
   private ownsRealmGeneration(realmGeneration: number): boolean {
@@ -2167,8 +2166,8 @@ export default class HexceptionScene extends HexagonScene {
         redraw = true;
       } else plots.push(effect);
     }
-    if (redraw) return this.redrawStaleGrid();
     for (const plot of plots) this.handleBuildingUpdate(plot);
+    if (redraw) return this.redrawStaleGrid();
     if (looks && buildingsScoped) this.refreshBuildingLooks();
   }
 

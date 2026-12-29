@@ -365,6 +365,38 @@ it("turns only the changed plot and updates its lane when facing arrives alone",
   expect(builds).toEqual([]);
 });
 
+it("celebrates a completed Farm even when a Castle upgrade opens a ring in the same write", () => {
+  const fixture = frontierDay();
+  const { store } = fixture;
+  view = realmView(fixture);
+  const { scene } = view;
+  const realm = store.require("Structure", { game_id: 1, entity_id: REALM });
+  const col = BUILDINGS_CENTER[0] + 1;
+  const row = BUILDINGS_CENTER[1];
+  scene.updateBuildingHighlight = vi.fn();
+  scene.applyRealmGround = vi.fn();
+  scene.reconcileBuildingInstance = vi.fn(() => "create");
+  scene.playBuildingCompleteBurst = vi.fn();
+  store.applyFacts([
+    { model: "Structure", key: "0x7", value: { ...realm, base: { ...realm.base, level: realm.base.level + 1 } } },
+    {
+      model: "Building",
+      key: "0x710",
+      value: {
+        game_id: 1,
+        structure_id: String(REALM),
+        inner_col: col,
+        inner_row: row,
+        category: BuildingType.ResourceWheat,
+        paused: false,
+        labor_paid: "0",
+      },
+    },
+  ] as never);
+  expect(scene.playBuildingCompleteBurst.mock.calls).toEqual([[{ col, row }]]);
+  expect(view.builds).toEqual([{ level: 1, ringToLight: 2 }]);
+});
+
 it("reconciles two live buildings confirmed in the same block incrementally without a full grid redraw", () => {
   const fixture = frontierDay();
   view = realmView(fixture);
@@ -405,6 +437,11 @@ it("reconciles two live buildings confirmed in the same block incrementally with
     { col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] },
     { col: BUILDINGS_CENTER[0] - 1, row: BUILDINGS_CENTER[1] },
   ]);
+  fixture.store.applyFacts([{ model: "Building", key: "0x701", value: null }]);
+  expect(targeted[2]).toEqual({ col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] });
+  view.stop();
+  fixture.store.applyFacts([{ model: "Building", key: "0x702", value: null }]);
+  expect(targeted).toHaveLength(3);
 });
 
 it("starts a realm visit when opening an unowned realm on a hex route and leaves it when returning to an owned realm", () => {
