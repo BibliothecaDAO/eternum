@@ -18,6 +18,7 @@ import { column, type UiBox } from "@/three/ui/ui-node";
 import { hungUnder, overPage } from "@/three/ui/ui-window";
 
 import { placeMeasures, roomOnBar, underHead } from "./place-frame";
+import { DOCKED_CHAT } from "./windows/chat-size";
 
 const placeStyle = () => ({ ...appViewStyle(), isStill: wantsLessMotion });
 
@@ -108,7 +109,11 @@ export const usePlaceWindow = (
         const { top, foot } = roomOnBar(screen);
         return column([hungUnder(aboveKeyboard, dialog({ ...screen, height: foot - top }), underHead(false), close)]);
       }
-      const { page: rail, width, height } = matchWindow(aboveKeyboard, page.phone);
+      const {
+        page: rail,
+        width,
+        height,
+      } = matchWindow({ ...aboveKeyboard, footInset: aboveKeyboard.footInset + DOCKED_CHAT.strip }, page.phone);
       return column([overPage(rail, dialog({ ...screen, width, height }), close)]);
     },
     [dialog, close, keyboard, hang, onPhoneBar, layers],
