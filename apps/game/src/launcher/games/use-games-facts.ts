@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect } from "react";
 import { type NavigateFunction, useLocation, useNavigate } from "react-router-dom";
 
-import { useMonotonicLoadingProgress } from "@/game-entry/loading-progress";
 import { primeGameEntry } from "@/game-entry-preload";
 import { buildPlayHref } from "@/play/navigation/play-route";
 import { isGameLive } from "@/runtime/world/directory";
@@ -18,7 +17,7 @@ import { countdownLine } from "@/ui/design-system/kit/clock-line";
 import { words } from "@/ui/design-system/kit/words";
 
 import { usePlaceFailure } from "../place-failure";
-import { holdAtTheGate, isHeldFor, useGameAtTheGate, useWaitsToEnter } from "../gate/crossing";
+import { holdAtTheGate, isHeldFor, useGameAtTheGate } from "../gate/crossing";
 import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePurse } from "../use-purse";
@@ -141,8 +140,6 @@ export const useGamesFacts = () => {
   const ways = usePlaceDoors();
   const { pathname, state: address } = useLocation();
   const atTheGate = useGameAtTheGate();
-  const waitsToEnter = useWaitsToEnter();
-  const percent = useMonotonicLoadingProgress();
   const { picked: pickedBefore = null, isBeneath = false } = (address ?? {}) as {
     picked?: string;
     isBeneath?: boolean;
@@ -172,7 +169,6 @@ export const useGamesFacts = () => {
     games,
     picked,
     pick,
-    percentEntered: atTheGate !== null && waitsToEnter ? percent : null,
     failure: usePlaceFailure(facts),
     purse,
     ways,

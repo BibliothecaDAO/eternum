@@ -6,6 +6,7 @@ import { leavePageOnEscape } from "@/utils/page-layers";
 
 import { BeforeView } from "./before/before-view";
 import { FoundingView } from "./founding/founding-view";
+import { useWaitsToEnter } from "./gate/crossing";
 import { HallView } from "./hall/hall-view";
 import { HomeView } from "./home/home-view";
 import { GamesView } from "./games/games-view";
@@ -69,7 +70,8 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
 
   useBootDocumentState(shown !== null || waits || troubled ? "app-ready" : null);
   const underWindow = useIsWindowOpen();
-  useOpeningCover(name);
+  const entering = useWaitsToEnter();
+  useOpeningCover(name, name === "gate" && entering && !underWindow && !troubled);
   useLayoutEffect(() => {
     return dropStandingPlace;
   }, []);

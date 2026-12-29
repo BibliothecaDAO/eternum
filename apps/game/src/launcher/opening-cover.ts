@@ -44,8 +44,8 @@ const useProgress = (name: PlaceName, cover: string | null): void => {
   useCover(cover);
 };
 
-export const useOpeningCover = (name: PlaceName): void => {
-  const cover = useStandingPlace(({ trouble, opened }) => (opened ? null : (trouble ?? OPENING)));
+export const useOpeningCover = (name: PlaceName, entering = false): void => {
+  const cover = useStandingPlace(({ trouble, opened }) => (opened && !entering ? null : (trouble ?? OPENING)));
   useProgress(name, cover);
 };
 

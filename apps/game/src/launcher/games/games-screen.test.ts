@@ -45,7 +45,6 @@ const FACTS: GamesAtTheGates = {
   games: { frontier: [ONE], blitz: [], eternum: [] },
   picked: ONE,
   pick,
-  percentEntered: null,
   failure: null,
   purse: { lords: 99_900n * 10n ** 18n, fragments: 99_900 },
   ways: WAYS,
@@ -118,13 +117,6 @@ it("picks Blitz from its own sign when it is open", () => {
   stand(GAMES["Blitz open too"]);
   (signSaying(`${blitz}, ${gameNamed(9).sign}`) as HTMLButtonElement).click();
   expect(pick.mock.calls).toEqual([["9"]]);
-});
-
-it("says it is entering in place of Enter, and still shows the way Home", () => {
-  stand({ percentEntered: 40 });
-  expect(surface.querySelector('[role="status"]')?.textContent).toBe(words.doorway.entering);
-  expect(saying(words.app.enter)).toBeUndefined();
-  expect(surface.textContent).toContain(words.launcherVictory.home);
 });
 
 it("enters the picked game with its one button, which takes no press before that game begins", () => {
