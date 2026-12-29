@@ -82,7 +82,7 @@ export const stockStrip = (look: HudLook, view: RealmCardView, room: number, pre
         index > 0 && !phone && rule({ height: troops ? 26 : 66 }),
         stockChip(look, cell, widths[index]! + spare, troops),
       ]),
-      { align: "center", justify: "between", width: inside },
+      { align: phone ? "start" : "center", justify: "between", width: inside },
     );
   };
   return panel({
@@ -137,7 +137,7 @@ const stockChip = (look: HudLook, cell: CardCell, width: number, troops: boolean
   const caption = cell.rate ? { text: cell.rate, color: tone.good } : phone ? undefined : cell.caption;
   return column(
     [icon, amount, caption && text(caption.text, phone ? type.label : type.labelLight, caption.color, { lines: 1 })],
-    { width, element, align: "center", justify: "start", height: phone ? 60 : 72 },
+    { width, element, align: "center", justify: "start", height: phone ? undefined : 72 },
   );
 };
 

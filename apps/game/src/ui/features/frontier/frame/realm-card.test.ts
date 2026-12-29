@@ -1,3 +1,4 @@
+import { stoodAt } from "@/testing/stood-at";
 import { drawPart } from "@/testing/drawn-part";
 import { seenText } from "@/testing/frontier/drawn-sheet";
 import { nonEmpty } from "@/testing/non-empty";
@@ -82,6 +83,27 @@ it.each([true, false])(
     }
   },
 );
+
+it("centres an idle row on the phone and aligns amounts when only one store produces", () => {
+  const style = hudLook("frontier", true);
+  const drawStores = (perHour: number) => {
+    const facts = { ...FACTS, stores: [store("essence", 20), store("labor", 100, 1_000, perHour)] };
+    const view = realmCardView(facts, style, new FigureRoll(() => true), undefined);
+    const plate = drawPart(style, stockStrip(style, view, 280, vi.fn()));
+    try {
+      const area = (selector: string) => stoodAt(plate.surface.querySelector<HTMLElement>(selector)!);
+      const bar = area("[data-frame-realm]");
+      const idle = area('[data-store="essence"]');
+      const labor = area('[data-store="labor"]');
+      expect(idle.top).toBe(labor.top);
+      expect(idle.top - bar.top).toBeCloseTo(bar.foot - labor.foot, 0);
+      return idle.top - bar.top;
+    } finally {
+      plate.clear();
+    }
+  };
+  expect(drawStores(0)).toBeGreaterThan(drawStores(600));
+});
 
 it("opens the shop from Fragments, known or not", () => {
   const onShop = vi.fn();
