@@ -1,4 +1,4 @@
-import { formatExact, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { formatExact } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   SEAL_PRICE_CENTS,
@@ -12,10 +12,10 @@ import { notice, panel, price, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
-import { fragmentBundleArt, SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
+import { SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { giftLine, packOffer, passBenefit } from "./offers";
+import { bundleOffers, giftLine, packOffer, passBenefit, spokenPrice } from "./offers";
 
 import { shelfHead } from "../shelf-head";
 import { isSealSold, type PackId, type ShopView } from "./use-shop-view";
@@ -75,7 +75,6 @@ const SNUG_ROW_PAD = [10, 10, 10, 10] as const;
 const TAG_WIDTH = 150;
 const TAG_SIDES = 20;
 const NOT_FOR_SALE = 0.6;
-const PRODUCTS = Object.keys(STORE_PRODUCTS) as (keyof typeof STORE_PRODUCTS)[];
 
 const layoutOf = ({ phone }: ShelfRoom) => (phone ? "phone" : "desktop");
 const tagState = ({ buy, owned = false }: Ware): "owned" | "off" | undefined => {
@@ -91,8 +90,11 @@ const tagOf = (ware: Ware, tag: { width: number; height: 46 | 38 | 34 }): UiBox 
     tag,
   });
 
-const pressOf = ({ spoken, name, price, owned, buy, attributes }: Ware) => ({
-  label: `${spoken ?? name}, ${price}`,
+const pressOf = ({ spoken, name, price, inFragments, owned, buy, attributes }: Ware) => ({
+  label: words.shop.listed([
+    spokenPrice(spoken ?? name, price, inFragments),
+    ...(owned ? [words.shop.owned, words.shop.giftNote] : []),
+  ]),
   press: buy ?? undefined,
   disabled: buy === null,
   attributes: { ...attributes, ...(owned && { "data-owned": "" }) },
@@ -211,19 +213,6 @@ const laterPackWare = (packId: MomentPack): Ware => ({
   attributes: { "data-shop-pack-closed": packId },
 });
 
-const bundleWare = (view: ShopView, product: keyof typeof STORE_PRODUCTS): Ware => {
-  const { fragments, cents } = STORE_PRODUCTS[product];
-  return {
-    key: product,
-    pictureUrl: fragmentBundleArt(product),
-    name: `+${formatExact(fragments)}`,
-    spoken: words.fragmentsPage.pack(fragments),
-    price: words.fragmentsPage.price(cents),
-    buy: view.inDollars(fragments),
-    attributes: { "data-fragment-bundle": String(fragments) },
-  };
-};
-
 const itemRow = (view: ShopView, kind: ShopItemKind, ask: ShopLinks["askItem"], room: ShelfRoom): UiBox => {
   const held = view.itemsHeld?.[kind];
   const item: Ware = {
@@ -264,13 +253,7 @@ export const shelfRows = (view: ShopView, links: ShopLinks, room: ShelfRoom): Ui
     case "packs":
       return [...gift, ...seal(), ...packsShelf(view, room)];
     case "fragments":
-      return [
-        ...gift,
-        ...cards(
-          PRODUCTS.map((product) => bundleWare(view, product)),
-          room,
-        ),
-      ];
+      return [...gift, ...cards(bundleOffers(view), room)];
     case "items":
       return [...gift, ...items()];
   }

@@ -1022,13 +1022,14 @@ the top bar and the nav; on a desktop it is a sheet at the top right, its cards 
 bar. The body is the match's own shelf (`src/launcher/shop/shop-shelf.ts`; `/shop` draws its counter instead), fed by
 the match's facts: until a first payment, the **Gift with your first payment** line on every tab (`[data-shop-gift]`),
 then three tabs, named in `words.shop.tabs`. **Packs** shows the **Season Pass** (`[data-shop-seal]`; its window sells
-it for me or as a gift, for Fragments or dollars), the **Welcome Pack** (a gift once owned), the packs on sale, those
-not open yet under **Milestone packs** with when each opens (`[data-shop-pack-closed]`), and **Have a code?**, whose
-window takes a code and lists the gift codes bought. **Fragments** shows the amounts. **Items** shows **Stamina
-Refill**, **Oath Reroll** and **Fill Relics**, Fragments only, each with how many the player owns ("6 owned") under its
-name; its window says "Oath Reroll bought" once the game applied it. In a store app there are no tabs and no dollar
-price: the Seal, the items and the code stand in one list. Dev: `/lab/game?scenario=shop` (nothing owned),
-`/lab/game?scenario=bag` (Seal held, Welcome Pack claimed, two gift codes).
+it for me or as a gift, for Fragments or dollars) and the **Welcome Pack** (a gift once owned). Each offer shows its
+benefits and price before checkout. An owned offer keeps its price and says that the buyer gets a gift code. **Milestone
+packs** shows when each locked pack opens (`[data-shop-pack-closed]`). **Have a code?** takes a code and lists the gift
+codes bought. **Fragments** shows the amounts. **Items** shows **Stamina Refill**, **Oath Reroll** and **Fill Relics**,
+Fragments only, each with how many the player owns ("6 owned") under its name; its window says "Oath Reroll bought" once
+the game applied it. In a store app there are no tabs and no dollar price: the Seal, the items and the code stand in one
+list. Dev: `/lab/game?scenario=shop` (nothing owned), `/lab/game?scenario=bag` (Seal held, Welcome Pack claimed, two
+gift codes).
 
 **Paying** (`src/launcher/shop/pay/`, over `/shop` and, in a match, over the game through `InGameShopCheckoutHost`): a
 press on a price opens the first window. An account with a wallet starts at its tokens (`[data-pay-token]`, each with
