@@ -1,4 +1,3 @@
-import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import type { WeatherPlace } from "../managers/weather-front";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { AmbienceManager } from "@/three/managers/ambience-manager";
@@ -187,9 +186,9 @@ export default class HUDScene {
     return this.weatherManager.getState();
   }
 
-  update(deltaTime: number, cycleProgress?: number, place?: WeatherPlace) {
+  update(deltaTime: number, cycleProgress?: number, place?: WeatherPlace, reducedMotion = false) {
     // Update weather system (handles rain, wind, transitions)
-    this.weatherManager.update(Date.now() / 1000, place, wantsLessMotion());
+    this.weatherManager.update(Date.now() / 1000, place, reducedMotion);
 
     // Track cycle progress for ambience
     if (cycleProgress !== undefined) {

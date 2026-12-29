@@ -124,6 +124,7 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
       camera,
       captureStatsSample: () => {},
       currentScene: SceneName.WorldMap,
+      reducedMotion: false,
       currentTime: performance.now(),
       cycleProgress: 50,
       deltaTime: delta,

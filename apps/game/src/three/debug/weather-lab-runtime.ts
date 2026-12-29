@@ -1,4 +1,3 @@
-import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { Scene, Vector3 } from "three";
 import { RainEffect } from "../effects/rain-effect";
 import { WorldAtmosphereController } from "../effects/world-atmosphere-controller";
@@ -26,7 +25,7 @@ export class WeatherLabRuntime {
     this.weather.setWeather(type);
   }
   strike(): void {
-    if (!wantsLessMotion()) this.strikeStart = performance.now();
+    this.strikeStart = performance.now();
   }
 
   update(delta: number, atmosphere: WorldAtmosphereController): void {

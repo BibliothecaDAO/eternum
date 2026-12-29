@@ -330,8 +330,7 @@ function layOnTheGround(
   material.roughnessNode = roughness;
   let lit = output.add(vec4(groundLightPool(albedo, atCorners(groundLights.at(positionWorld))), 0));
   if (shelter) {
-    const air = depthAir(shelter);
-    lit = vec4(lit.rgb.mul(air.tint).add(air.glow), lit.a);
+    lit = vec4(depthAir(lit.rgb, shelter), lit.a);
   } else if (!haze) {
     const air = surfaceAir();
     lit = vec4(lit.rgb.mul(air.tint).add(air.glow), lit.a);

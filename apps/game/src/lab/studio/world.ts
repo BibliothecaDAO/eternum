@@ -1,3 +1,4 @@
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { Vector3 } from "three";
 
 import { mountLabWorld, type LabLight } from "@/three/debug/lab-world";
@@ -56,7 +57,9 @@ export async function mountStudio(
   lab.hold(held);
   return {
     world: {
-      strike: () => lab.ground.weather.strike(),
+      strike: () => {
+        if (!wantsLessMotion()) lab.ground.weather.strike();
+      },
       setClock: (clock) => lab.setClock(clock),
       setLight: (cycleProgress) => (light.cycleProgress = cycleProgress),
       setWeather: (weather) => (light.weather = weather),

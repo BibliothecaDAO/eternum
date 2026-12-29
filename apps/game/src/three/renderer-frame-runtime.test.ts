@@ -28,6 +28,7 @@ const frameDrawing = (drawMap: () => void) => {
       camera,
       captureStatsSample: () => {},
       currentScene: SceneName.WorldMap,
+      reducedMotion: false,
       currentTime: 0,
       cycleProgress: 0,
       deltaTime: 1 / 60,

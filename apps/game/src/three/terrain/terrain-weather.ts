@@ -1,6 +1,6 @@
 import { settledGraphics } from "../render-profile";
 import type Node from "three/src/nodes/core/Node.js";
-import { positionWorld, hash, float, mix, smoothstep, texture, vec2, vec3 } from "three/tsl";
+import { Fn, If, hash, float, mix, smoothstep, texture, vec2, vec3 } from "three/tsl";
 import { unbounded, pollen, frost, wave, weatherTime, passage, rain, snow, shade } from "../effects/weather-nodes";
 import { groundNoise } from "./ground-noise";
 import { terrainDetailTile } from "./terrain-detail-tile";
@@ -24,7 +24,16 @@ function pollenGlow(at: Node<"vec2">, eddy: Node<"float">) {
     .mul(smoothstep(0.64, 0.87, seed));
 }
 
-export function depthAir(quiet: Node<"float">) {
+export const depthAir = Fn(([lit, quiet]: [Node<"vec3">, Node<"float">]) => {
+  const color = lit.toVar();
+  If(pollen.add(frost).greaterThan(0), () => {
+    const air = layerWeather(quiet);
+    color.assign(lit.mul(air.tint).add(air.glow));
+  });
+  return color;
+});
+
+function layerWeather(quiet: Node<"float">) {
   const { at, drift, front } = wave();
   const pool = groundNoise(drift.mul(0.34))
     .mul(0.72)
@@ -64,9 +73,25 @@ export function cloudShadow() {
   return mix(smoothstep(5.4, 6.65, edge.abs()).oneMinus().mul(safe), 1, unbounded);
 }
 
+const wetShadow = Fn(() => {
+  const shadow = float(0).toVar();
+  const glint = float(0).toVar();
+  If(shade.greaterThan(0), () => {
+    shadow.assign(cloudShadow());
+  });
+  if (settledGraphics()?.preferences.quality !== "low") {
+    If(rain.greaterThan(0), () => {
+      const { at } = wave();
+      const pools = groundNoise(at.mul(vec2(1.22, 1.77))).add(groundNoise(at.mul(4.5)).mul(0.26));
+      glint.assign(smoothstep(0.43, 0.64, pools).mul(shadow).mul(rain));
+    });
+  }
+  return vec2(shadow, glint);
+});
 export function surfaceAir() {
   const { at, safe } = wave();
-  const shadow = cloudShadow();
+  const sample = wetShadow().toVar();
+  const shadow = sample.x;
   const sun = smoothstep(-3, 4, passage.mul(35).sub(at.x)).mul(shadow.oneMinus()).mul(shade).mul(safe);
   const wet = shadow.mul(rain);
   const tint = vec3(1)
@@ -74,7 +99,6 @@ export function surfaceAir() {
     .add(vec3(0.34, 0.21, 0.08).mul(sun));
   const powder = vec3(0.4, 0.51, 0.58).mul(shadow).mul(snow);
   if (settledGraphics()?.preferences.quality === "low") return { tint, glow: powder, wet: wet.mul(0.35) };
-  const pools = groundNoise(at.mul(vec2(1.22, 1.77))).add(groundNoise(at.mul(4.5)).mul(0.26));
-  const glint = smoothstep(0.43, 0.64, pools).mul(wet);
+  const glint = sample.y;
   return { tint, glow: powder.add(vec3(0.09, 0.17, 0.23).mul(glint)), wet: wet.mul(0.35).add(glint.mul(0.58)) };
 }
