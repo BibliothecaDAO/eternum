@@ -973,7 +973,7 @@ export async function openTheBuildSheet(browser, candidates) {
   browser.press("Escape");
   const tapped = [];
   if (!candidates) {
-    const sign = await readUntil(() => browser.read(elementAt("[data-build-plot]")), Boolean, SHEET_WAIT_MS);
+    const sign = await readUntil(() => browser.read(buttonNamed(wordAt("build"))), Boolean, SHEET_WAIT_MS);
     if (!sign) throw new Error("No open plot marked for building");
     candidates = [sign.offset];
   }
