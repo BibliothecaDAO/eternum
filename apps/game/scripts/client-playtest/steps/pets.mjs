@@ -1,4 +1,4 @@
-import { BuildingType, layerName, PET_KINDS, sharedWords } from "@bibliothecadao/types";
+import { beastOfPetKind, BuildingType, layerName, PET_KINDS, sharedWords } from "@bibliothecadao/types";
 import { completed, failed } from "../evidence.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
@@ -37,9 +37,20 @@ const press =
     browser.click(word);
 const openRealm = { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3000, verify: inScene("hex") };
 
+const reward = (browser) =>
+  browser.read(
+    `JSON.stringify(window.__labChain.sent.find(row=>row.command.kind==="BattleGuard").answered.find(f=>f.model==="Pet").value)`,
+  );
+const housed = ready("housed", press(fill), [
+  wordTemplateAt("places.pets", ["1", "4"]),
+  wordTemplateAt("clearing.waiting", ["0"]),
+]);
 export const PET_WIN_STEPS = [
   ready("pet-notice", () => {}, [clearing]),
   ready("from-map", press(clearing), [map, count, missing], 4000),
+  ready("met-pet", ({ browser }) => browser.click(beastOfPetKind(reward(browser).kind).name), [
+    wordAt("clearing.freed"),
+  ]),
   { name: "back-on-map", play: press(map), watchMs: 3000, verify: inScene("map") },
   openRealm,
   ready("castle-card", ({ browser }) => browser.tap([0, 0]), [castle, clearing, count]),
@@ -47,7 +58,21 @@ export const PET_WIN_STEPS = [
   ready("back-at-castle", press(castle), [castle, wordAt("upgrade"), count]),
   ready("first-pasture", (ctx) => buildOnAnOpenPlot(ctx, pasture), [meadow, wordTemplateAt("places.pets", ["0", "4"])]),
   ready("first-meadow", press(meadow), [fill, wordTemplateAt("clearing.waiting", ["1"])]),
-  ready("housed", press(fill), [wordTemplateAt("places.pets", ["1", "4"]), wordTemplateAt("clearing.waiting", ["0"])]),
+  {
+    ...housed,
+    play: async (ctx) => {
+      const pet = reward(ctx.browser);
+      const result = await housed.play(ctx);
+      const moved = ctx.browser.read(
+        `JSON.stringify(window.__labChain.sent.filter(r=>r.command.kind==="HousePet").map(r=>r.command.span[1]))`,
+      );
+      return { ...result, pet, moved };
+    },
+    verify: ({ played }) =>
+      played?.moved?.length === 1 && BigInt(played.moved[0]) === BigInt(played.pet.pet_id)
+        ? housed.verify({ played })
+        : failed("expected the freed pet to move exactly once", played),
+  },
 ];
 export const MEADOW_STEPS = [
   { name: "enter-on-map", watchMs: 3000, verify: inScene("map") },
