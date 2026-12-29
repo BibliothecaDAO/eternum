@@ -796,9 +796,9 @@ function resolveAcceptedTerrainPropSite(
   return site.acceptance < effectiveDensity ? { densityContext, surface } : null;
 }
 
-function touchesFrost({ col, row, biome }: TerrainPropCandidateSite["owner"], field: TerrainField): boolean {
+function touchesFrost({ col, row, biome }: TerrainCellInput, field: TerrainField): boolean {
   return (
-    TERRAIN_BIOME_DESCRIPTORS[biome].snow > 0 ||
+    (biome != null && TERRAIN_BIOME_DESCRIPTORS[biome].snow > 0) ||
     terrainNeighborCoordinates(col, row).some((n) => {
       const adjacent = field.getCell(n.col, n.row)?.biome;
       return adjacent != null && TERRAIN_BIOME_DESCRIPTORS[adjacent].snow > 0;
