@@ -75,14 +75,18 @@ export function realmWallKitPath(realmPath: string, radius: number): string {
   return `${REALM_WALL_PREFIX}${radius}:${realmPath}`;
 }
 
+export function isRealmWallKitPath(path: unknown): boolean {
+  return typeof path === "string" && path.startsWith(REALM_WALL_PREFIX);
+}
+
 export function realmViewSource(path: string): string | null {
   if (path.startsWith(REALM_CASTLE_PREFIX)) return path.slice(REALM_CASTLE_PREFIX.length);
-  if (!path.startsWith(REALM_WALL_PREFIX)) return null;
+  if (!isRealmWallKitPath(path)) return null;
   return path.slice(REALM_WALL_PREFIX.length).split(":").slice(1).join(":");
 }
 
 export function isRealmViewKitPath(path: string): boolean {
-  return path.startsWith(REALM_CASTLE_PREFIX) || path.startsWith(REALM_WALL_PREFIX);
+  return path.startsWith(REALM_CASTLE_PREFIX) || isRealmWallKitPath(path);
 }
 
 export function resolveRealmViewKit(path: string): GLTF | null {
@@ -90,7 +94,7 @@ export function resolveRealmViewKit(path: string): GLTF | null {
     const blueprint = realmKitBlueprint(path.slice(REALM_CASTLE_PREFIX.length));
     return blueprint ? assembleRealmKit(blueprint, blueprint.keep) : null;
   }
-  if (!path.startsWith(REALM_WALL_PREFIX)) return null;
+  if (!isRealmWallKitPath(path)) return null;
   const [radiusText, ...rest] = path.slice(REALM_WALL_PREFIX.length).split(":");
   const radius = Number(radiusText);
   const blueprint = realmKitBlueprint(rest.join(":"));

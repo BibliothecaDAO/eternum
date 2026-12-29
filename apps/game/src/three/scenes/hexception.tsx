@@ -1611,6 +1611,7 @@ export default class HexceptionScene extends HexagonScene {
         this.cast = new atJetty.Cast(this.scene, this.getTerrainSurface(), ponds, line.pond);
         this.diveToJetty(this.cast, reduced);
       }
+      if (!this.isCameraTransitionInProgress()) this.cast?.frameJetty(this.camera);
       this.cast?.step(line, reduced);
     } else this.leaveJetty?.();
     this.pokes.step(deltaTime, reduced);

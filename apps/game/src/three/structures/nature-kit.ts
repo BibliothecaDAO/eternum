@@ -202,7 +202,7 @@ function addLily(parts: AnimatedKitParts, x: number, z: number, radius: number, 
 }
 
 export const POND_WATER_Y = 0;
-export const POND_JETTY = { x: -0.3, z: 0.36 } as const;
+export const POND_JETTY = { x: -0.3, z: 0.36, postOffset: 0.08, postHeight: 0.1 } as const;
 
 function buildPond(parts: AnimatedKitParts, joins: number): void {
   for (let edge = 0; edge < HEX_EDGES; edge++) {
@@ -234,7 +234,7 @@ function buildPond(parts: AnimatedKitParts, joins: number): void {
 }
 
 function addJetty(parts: AnimatedKitParts): void {
-  const { x, z } = POND_JETTY;
+  const { x, z, postOffset, postHeight } = POND_JETTY;
   for (let plank = 0; plank < 6; plank++) {
     parts.masonry.push(
       piece(
@@ -246,9 +246,11 @@ function addJetty(parts: AnimatedKitParts): void {
       ),
     );
   }
-  for (const px of [x - 0.08, x + 0.08]) {
+  for (const px of [x - postOffset, x + postOffset]) {
     for (const pz of [z, z + 0.24]) {
-      parts.masonry.push(piece(new CylinderGeometry(0.014, 0.014, 0.1, 5), PALETTE.timberDark, px, 0.05, pz));
+      parts.masonry.push(
+        piece(new CylinderGeometry(0.014, 0.014, postHeight, 5), PALETTE.timberDark, px, postHeight / 2, pz),
+      );
     }
   }
 }
