@@ -5,7 +5,7 @@ import { SESSION_ARGS, spawnAgentBrowser } from "../lib/agent-browser.mjs";
 import { holdPageTouch } from "../lib/page-touch.mjs";
 import { wordAt } from "../words-table.mjs";
 import { GAME_PLAYABLE } from "../proof-wait.mjs";
-import { DESKTOP_MIN_WIDTH, HUD_LAYOUT_EXPRESSION, MAP_SHARE_EXPRESSION } from "./hud-layout.mjs";
+import { DESKTOP_MIN_WIDTH, HUD_LAYOUT_EXPRESSION } from "./hud-layout.mjs";
 import { backOffSync, watchFor } from "./wait.mjs";
 
 const AGENT_BROWSER_RETRIES = 2;
@@ -128,7 +128,6 @@ export function createBrowserSession(
     orderBar: () => read(ORDER_BAR_EXPRESSION),
     armies: () => read(ARMIES_EXPRESSION),
     hudLayout: () => read(HUD_LAYOUT_EXPRESSION),
-    mapShare: () => read(MAP_SHARE_EXPRESSION),
     openOwnTab: () => (cdpUrl ? run(["tab", "new"]) : ""),
     tapWithTouch: () => {
       finger ??= holdPageTouch(session);

@@ -26,7 +26,7 @@ import { clickToResultTable } from "./client-playtest/click-latency.mjs";
 import { serveClientAtOrigin } from "./client-playtest/client-at-origin.mjs";
 import { sourceLocator } from "./client-playtest/source-locator.mjs";
 import { buildClient, startClient } from "./client-playtest/client-server.mjs";
-import { DESKTOP_MIN_WIDTH } from "./client-playtest/hud-layout.mjs";
+import { DESKTOP_MIN_WIDTH, MAP_SHARE_EXPRESSION } from "./client-playtest/hud-layout.mjs";
 import {
   assertInTargetGame,
   buildLabGameUrl,
@@ -623,7 +623,15 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     probe = JSON.parse(browser.eval(`window.__playtest.read(${sameDocument ? startedOn.t : 0})`));
     const window = { from: sameDocument ? startedOn.t : 0, to: probe.steps.at(-1)?.t ?? probe.now };
     const actionLatency = browser.read(ACTION_LATENCY_EXPRESSION);
-    const verdict = await step.verify({ seen, played: attempt.played, screenshot, probe, window, actionLatency });
+    const verdict = await step.verify({
+      seen,
+      played: attempt.played,
+      screenshot,
+      probe,
+      window,
+      actionLatency,
+      mapShare: () => browser.read(MAP_SHARE_EXPRESSION),
+    });
     return {
       probe,
       summary: {

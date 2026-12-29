@@ -619,37 +619,45 @@ export const HUD_SHEET_STEPS = [
 ];
 
 export const HUD_DEVICE_STEPS = [
-  { name: "map", play: readTheUncoveredMap, watchMs: 3_000, verify: mapShareRead },
+  { name: "map", watchMs: 3_000, verify: verifyUncoveredMap },
   { name: "taps-at-rest", play: tapTheCornersAndTheMiddle, watchMs: 0, verify: everyTapReachedTheMap },
   {
     name: "army",
-    play: async (context) => ({ ...(await pickTheSpireArmy(context)), ...readTheMapShare(context) }),
+    play: pickTheSpireArmy,
     watchMs: 1_500,
     verify: (context) => (context.played.army ? mapShareRead(context) : blocked("no army picked", context.played)),
   },
   {
     name: "army-panel",
-    play: async ({ browser }) => ({ panel: await openThePickedArmysPanel(browser), ...readTheMapShare({ browser }) }),
+    play: async ({ browser }) => ({ panel: await openThePickedArmysPanel(browser) }),
     watchMs: 0,
     verify: (context) => (context.played.panel ? mapShareRead(context) : blocked("no army panel", context.played)),
   },
   {
     name: "site-card",
-    play: async ({ browser }) => ({ ...(await openASiteCard(browser)), ...readTheMapShare({ browser }) }),
+    play: ({ browser }) => openASiteCard(browser),
     watchMs: 0,
     verify: (context) => (context.played.card ? mapShareRead(context) : blocked("no site card", context.played)),
   },
   {
     name: "chat",
-    play: writeInChatThenClose,
+    play: writeInChat,
     watchMs: 0,
-    verify: ({ played }) => {
+    verify: (context) => {
+      const { played } = context;
       if (!played.opened) return failed("Chat did not open from its place", played);
       if (played.written !== CHAT_LINE) return failed(`the field holds "${played.written}"`, played);
-      if (!played.closed) return failed("Chat did not close by its own control", played);
-      const beside = played.besideChat && mapShareRead({ played: { ...played, share: played.besideChat } });
-      return beside && beside.status !== "completed" ? beside : mapShareRead({ played });
+      return onADesktop() ? mapShareRead(context) : completed(played);
     },
+  },
+  {
+    name: "close-chat",
+    play: closeChat,
+    watchMs: 0,
+    verify: (context) =>
+      context.played.closed
+        ? verifyUncoveredMap(context)
+        : failed("Chat did not close by its own control", context.played),
   },
   {
     name: "menu",
@@ -657,7 +665,6 @@ export const HUD_DEVICE_STEPS = [
       const before = hudParts(browser.hudLayout());
       browser.tapPlace(HUD_WORDS.menu);
       await hudWithANewPart(browser, before);
-      return readTheMapShare({ browser });
     },
     watchMs: 0,
     verify: mapShareRead,
@@ -725,19 +732,15 @@ function everyTapReachedTheMap({ played }) {
   return completed(played);
 }
 
-function readTheMapShare({ browser }) {
-  return { share: browser.mapShare() };
-}
-
-async function readTheUncoveredMap({ browser }) {
-  const showsTheMap = (share) => share?.map > 0;
-  return { share: await readUntil(() => browser.mapShare(), showsTheMap, SHEET_WAIT_MS) };
+async function verifyUncoveredMap({ played, mapShare }) {
+  const share = await readUntil(mapShare, (reading) => reading?.map > 0, SHEET_WAIT_MS);
+  return checkMapShare(played, share);
 }
 
 const CHAT_LINE = "Hold the bridge";
 const CHAT_FIELD = "[data-chat-pane] :is(input, textarea)";
 
-async function writeInChatThenClose({ browser, extraScreenshot }) {
+async function writeInChat({ browser }) {
   const shows = (selector) =>
     readUntil(() => browser.read(`document.querySelector('${selector}') !== null`), Boolean, SHEET_WAIT_MS);
   browser.press("Escape");
@@ -746,18 +749,25 @@ async function writeInChatThenClose({ browser, extraScreenshot }) {
   if (!opened) return { opened };
   browser.run(["fill", CHAT_FIELD, CHAT_LINE]);
   const written = browser.read(`JSON.stringify(document.querySelector('${CHAT_FIELD}').value)`);
-  const shot = extraScreenshot("written");
-  const besideChat = onADesktop() ? browser.mapShare() : null;
+  return { opened, written };
+}
+
+async function closeChat({ browser }) {
   await untilClicked(browser, chatFold());
   const closed = await readUntil(
     () => browser.read(`document.querySelector('${CHAT_FIELD}') === null`),
     Boolean,
     SHEET_WAIT_MS,
   );
-  return { opened, written, shot, besideChat, closed, ...(await readTheUncoveredMap({ browser })) };
+  return { closed };
 }
 
-function mapShareRead({ played }) {
+function mapShareRead({ played, mapShare }) {
+  return checkMapShare(played, mapShare());
+}
+
+function checkMapShare(played, share) {
+  played.share = share;
   if (!played.share?.canvas) return blocked("the map's canvas is not on the page", played);
   if (played.share.map < MAP_LEAST_SHARE)
     return failed(`the map shows ${played.share.map}% of the page, under ${MAP_LEAST_SHARE}%`, played);

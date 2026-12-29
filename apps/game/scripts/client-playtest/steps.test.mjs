@@ -1128,7 +1128,7 @@ it("delete-rehearsal-army refuses to act before the rehearsal army is identified
 
 describe("lab-hud-devices", () => {
   const steps = STEP_SETS["lab-hud-devices"].steps;
-  const share = (map) => ({ played: { share: { canvas: true, map } } });
+  const share = (map) => ({ played: {}, mapShare: () => ({ canvas: true, map }) });
 
   it("holds the map to the least share the phone panel's cap keeps", () => {
     expect(MAP_LEAST_SHARE).toBe(HUD_MAP_LEAST_SHARE);
@@ -1138,7 +1138,7 @@ describe("lab-hud-devices", () => {
     const menu = steps.find((step) => step.name === "menu").verify;
     expect(menu(share(24.9)).status).toBe("failed");
     expect(menu(share(25)).status).toBe("completed");
-    expect(menu({ played: { share: { canvas: false, map: 0 } } }).status).toBe("blocked");
+    expect(menu({ played: {}, mapShare: () => ({ canvas: false, map: 0 }) }).status).toBe("blocked");
   });
 
   const chatPage = (presses) => {
@@ -1181,34 +1181,39 @@ describe("lab-hud-devices", () => {
       const browser = {
         ...chatPage([]),
         press: () => undefined,
-        mapShare: () => ({ canvas: true, map: 60 }),
       };
-      const played = await chat.play({ browser, extraScreenshot: () => "written.jpg" });
+      const played = await chat.play({ browser });
       expect(chat.verify({ played }).status).toBe("completed");
       expect(chat.verify({ played: { ...played, opened: false } }).status).toBe("failed");
       expect(chat.verify({ played: { ...played, written: "" } }).status).toBe("failed");
-      expect(chat.verify({ played: { ...played, closed: false } }).status).toBe("failed");
-      expect(chat.verify({ played: { ...played, ...share(0).played } }).status).toBe("failed");
+      const close = steps.find((step) => step.name === "close-chat");
+      const closed = await close.play({ browser });
+      expect((await close.verify({ ...share(60), played: closed })).status).toBe("completed");
+      expect((await close.verify({ ...share(24), played: closed })).status).toBe("failed");
+      expect((await close.verify({ played: { closed: false } })).status).toBe("failed");
     } finally {
       setViewport({ width: 1920, height: 1080 });
     }
   });
 
-  const pressesOf = async (viewport) => {
+  const pressesOf = async (viewport, chatLeavesMap) => {
     const presses = [];
     const browser = {
       ...chatPage(presses),
       press: () => undefined,
-      mapShare: () => ({ canvas: true, map: 60 }),
       hudLayout: () => ({ parts: Object.fromEntries(presses.map((press) => [press.join(" "), {}])) }),
     };
     setViewport(viewport);
     vi.useFakeTimers();
     try {
-      for (const name of ["chat", "menu"]) {
-        const playing = steps.find((step) => step.name === name).play({ browser, extraScreenshot: () => "still.jpg" });
+      for (const name of ["chat", "close-chat", "menu"]) {
+        const step = steps.find((step) => step.name === name);
+        const playing = step.play({ browser });
         await vi.runAllTimersAsync();
-        await playing;
+        const played = (await playing) ?? {};
+        const mapShare = vi.fn(share(60).mapShare);
+        expect((await step.verify({ played, mapShare })).status).toBe("completed");
+        expect(mapShare).toHaveBeenCalledTimes(name === "chat" && !chatLeavesMap ? 0 : 1);
       }
       return presses;
     } finally {
@@ -1218,11 +1223,11 @@ describe("lab-hud-devices", () => {
   };
 
   it("opens a desktop's Chat from its bar and its Menu, and a phone's Chat and Menu, by their places", async () => {
-    expect(await pressesOf({ width: 1920, height: 1080 })).toEqual([
+    expect(await pressesOf({ width: 1920, height: 1080 }, true)).toEqual([
       ["click", "[data-chat-strip]"],
       ["place", words.menu],
     ]);
-    expect(await pressesOf({ width: 390, height: 844 })).toEqual([
+    expect(await pressesOf({ width: 390, height: 844 }, false)).toEqual([
       ["place", words.chatWord],
       ["place", words.menu],
     ]);
