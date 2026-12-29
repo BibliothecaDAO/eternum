@@ -241,7 +241,7 @@ it("closes a list that asks for it on a press outside it, and leaves its opener'
     ]),
   );
   const point = (name: string, type: string, clientX = 0) =>
-    buttonNamed(name).dispatchEvent(new MouseEvent(type, { bubbles: true, clientX }));
+    buttonNamed(name).dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, pointerId: 1, isPrimary: true }));
   const tap = (name: string) => {
     point(name, "pointerdown");
     point(name, "pointerup", 2);
