@@ -22,11 +22,9 @@ function petal(parts: KitPart[], a: number, r: number, h: number, breadth: numbe
     const u = i / rows,
       curve = a + u * lean;
     const spread = breadth * Math.sin(Math.PI * u) ** 0.8 * side;
-    return at(
-      0.35 + r * u,
-      curve,
-      0.08 + h * (u * u * 0.68 + 0.32 * Math.sin(Math.PI * u)) + Math.abs(spread) * 0.46,
-    ).add(at(spread, curve + Math.PI / 2, 0));
+    return at(0.19 + r * u, curve, 0.035 + h * Math.sin(Math.PI * u * 0.85) + Math.abs(spread) * 0.14).add(
+      at(spread, curve + Math.PI / 2, 0),
+    );
   }
   for (let i = 0; i < rows; i++) {
     const coordinates: number[] = [];
@@ -47,17 +45,16 @@ function bloom(parts: KitPart[]) {
   const colour = ["#7b4051", "#b46152", "#d79468"];
   for (let i = 0; i < 13; i++) {
     const a = (turn * i) / 13;
-    const raised = Math.max(0, -Math.sin(a));
-    petal(parts, a, 2.1 + raised * 0.65 + 0.28 * Math.sin(i * 9), 0.25 + raised * 1.95, 0.54, colour, 0.34);
+    petal(parts, a, 1.08 + 0.12 * Math.sin(i * 9), 0.12, 0.34, colour, 0.34);
   }
   for (let i = 0; i < 8; i++) {
     const a = (turn * i) / 8 + 0.28;
-    petal(parts, a, 1.14, 0.35 + Math.max(0, -Math.sin(a)) * 2.15, 0.42, [colour[1]!, colour[2]!, "#deaa7c"], -0.18);
+    petal(parts, a, 0.7, 0.24, 0.26, [colour[1]!, colour[2]!, "#deaa7c"], -0.18);
   }
   for (let i = 0; i < 19; i++) {
-    const p = at(0.63 + 0.13 * Math.sin(i * 73), (turn * i) / 19, 0.3 + Math.sin(54 * i) * 0.2);
+    const p = at(0.36 + 0.08 * Math.sin(i * 73), (turn * i) / 19, 0.19 + Math.sin(54 * i) * 0.06);
     parts.push(
-      piece(new OctahedronGeometry(0.12).scale(0.72, 1.35, 0.72), i % 3 ? "#d68e52" : "#e0b086", p.x, p.y, p.z),
+      piece(new OctahedronGeometry(0.08).scale(0.72, 1.35, 0.72), i % 3 ? "#d68e52" : "#e0b086", p.x, p.y, p.z),
     );
   }
 }

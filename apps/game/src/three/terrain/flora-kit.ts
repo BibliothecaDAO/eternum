@@ -62,15 +62,15 @@ const FROST_GLOW = 0.2;
 const GLOWCAP_STEM = linearColour("#d8ccae");
 const GLOWCAP_CAP = linearColour("#a87a44");
 const GLOWCAP_CROWN = linearColour("#c4965a");
-const GLOWCAP_MOSS_LIGHT = linearColour("#4a4428");
-const GLOWCAP_MOSS_DARK = linearColour("#2b2716");
+const GLOWCAP_MOSS_LIGHT = linearColour("#604458");
+const GLOWCAP_MOSS_DARK = linearColour("#392839");
 
 const GRASS_LIGHT = linearColour("#9ab65a");
 const GRASS_DARK = linearColour("#56783a");
 
-const HOLLOW_FERN_LIGHT = linearColour("#a08a52");
-const HOLLOW_FERN_DARK = linearColour("#5c4a2a");
-const HOLLOW_FERN_CURL = linearColour("#c9a35c");
+const HOLLOW_FERN_LIGHT = linearColour("#bd8e80");
+const HOLLOW_FERN_DARK = linearColour("#795163");
+const HOLLOW_FERN_CURL = linearColour("#d2a77e");
 
 const MUSHROOM_STEM = linearColour("#e6dcc4");
 const MUSHROOM_CAP = linearColour("#b4442e");
