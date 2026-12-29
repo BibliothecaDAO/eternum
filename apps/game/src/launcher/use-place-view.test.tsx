@@ -9,7 +9,7 @@ import { button, typingField } from "@/three/ui/ui-kit";
 import { stack } from "@/three/ui/ui-node";
 
 import { usePlaceView } from "./use-place-view";
-import { smallWindow } from "./windows/small-window";
+import { smallWindow, windowBanner } from "./windows/small-window";
 import { useSmallWindow } from "./windows/window-slot";
 
 const SCREEN = 844;
@@ -29,6 +29,7 @@ const Letter = () => {
   useKeyboardInset();
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("sealed-dispatch", "mail"),
       title: "Letter",
       close: () => {},
       body: () => [typingField({ label: "Words", value: "", onType: () => {} })],
@@ -130,6 +131,7 @@ const Dressed = () => {
   seen.act = dressOf();
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("sealed-dispatch", "mail"),
       title: "Dressed",
       body: () => {
         seen.window = dressOf();
