@@ -511,17 +511,16 @@ function buildLayerCornerCandidate(
   const propProfile = LAYER_BIOME_PROP_PROFILES[owner.layerBiome];
   const atCorners = ({ archetype }: WeightedArchetype<LayerPropId>) => getLayerPropAnchor(archetype) === "corner";
   const weights = propProfile.weights.filter(atCorners);
-  if (
-    weights.length === 0 ||
-    hash("acceptance") >= resolveProfileShare(propProfile, atCorners) * context.densityMultiplier
-  )
-    return null;
+  if (!weights.length) return null;
+  const cluster = context.field.noise.sample(owner.col / 3, owner.row / 3, "ice-crystals");
+  const chance = resolveProfileShare(propProfile, atCorners) * context.densityMultiplier;
+  if (cluster < 0.5 || hash("acceptance") >= chance * 1.35) return null;
   const archetype = chooseArchetype(weights, hash("archetype"));
   if (!archetype) return null;
   const centres = [owner, ...neighbours].map(({ col, row }) => terrainHexToWorld(col, row));
   const worldX = centres.reduce((sum, { x }) => sum + x, 0) / centres.length;
   const worldZ = centres.reduce((sum, { z }) => sum + z, 0) / centres.length;
-  const scale = 0.8 + hash("scale") * 0.4;
+  const scale = 0.55 + hash("scale") * 0.75;
   if (!isClearOfUnits(archetype, scale, owner, worldX, worldZ, context.eligibleByKey)) return null;
   return {
     appearance: resolveLayerFloraAppearance(owner.layerBiome, hash("tint")),

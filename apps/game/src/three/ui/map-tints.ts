@@ -1,8 +1,10 @@
 import { configManager, DEEP_DEPTH } from "@bibliothecadao/eternum";
-import type { MapLayer } from "@bibliothecadao/types";
+import { getHexDistance, type MapLayer } from "@bibliothecadao/types";
 
 import { groundColor } from "@/three/managers/biome-colors";
-import DEEP_PALETTE from "@/three/terrain/deep-palette.json";
+import { deepFloorTint, DEEP_FLOOR } from "@/three/terrain/deep-floor-material";
+import { worldHexAt } from "@/three/world-origin";
+import { FELT_CENTER } from "@/ui/config";
 import { LAYER_BIOME_LOOKS, layerBiomeAt } from "@/three/terrain/layer-biomes";
 import { MAP_GROUND_LINE, MIST_HEX, seatSide, SIDE_HEX, type Side } from "@/tokens";
 
@@ -19,7 +21,12 @@ interface GroundTile {
 
 const groundIn = (layer: MapLayer, { col, row, biome }: GroundTile): string => {
   if (layer === 0) return groundColor(biome);
-  if (layer === DEEP_DEPTH) return DEEP_PALETTE.road;
+  if (layer === DEEP_DEPTH) {
+    const { x, y } = DEEP_FLOOR.center.value;
+    const origin = worldHexAt(x, y);
+    const offset = FELT_CENTER();
+    return deepFloorTint(getHexDistance({ col: col - offset, row: row - offset }, origin), DEEP_FLOOR);
+  }
   return LAYER_BIOME_LOOKS[layerBiomeAt(layer, col, row, configManager.getBiomeClimateConfig())].tones[1];
 };
 

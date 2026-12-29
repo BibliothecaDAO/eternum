@@ -131,7 +131,18 @@ function arenaStone(hex: ArenaHex, zone: ArenaZone): ArenaStone {
   };
 }
 
+const WELL = { island: 1.15, inner: 1.9, outer: 3.8, lip: 5.3 };
 const SPECTRUM = [DEEP_PALETTE.marble, DEEP_PALETTE.amethyst, DEEP_PALETTE.sapphire, DEEP_PALETTE.rose] as const;
+
+export function deepFloorTint(distance: number, floor: DeepFloorUniforms): string {
+  const { x, y, z, w } = floor.ringRadii.value;
+  const last = Math.max(x, y, z, w);
+  if (distance === x || distance === y || distance === z || distance === w) return DEEP_PALETTE.gold;
+  if (distance <= WELL.island) return DEEP_PALETTE.marble;
+  if (distance >= WELL.inner && distance <= WELL.outer) return DEEP_PALETTE.abyss;
+  if (distance > last) return DEEP_PALETTE.rubble;
+  return SPECTRUM[Math.round((distance / last) * (SPECTRUM.length - 1))]!;
+}
 
 function spectrumLook(wave: Node<"float">, crack: Node<"float">, vein: Node<"float">): BandLook {
   const heart = smoothstep(0.46, 0.24, wave);
@@ -174,13 +185,13 @@ function sunkenFloor(hex: ArenaHex, zone: ArenaZone, stone: Node<"vec3">) {
   const angle = atan(hex.offset.y, hex.offset.x);
   const spiral = hex.norm.mul(-0.81).add(angle.mul(6)).add(grain.mul(1.5));
   const split = smoothstep(0.33, 0.92, spiral.sin());
-  const well = smoothstep(5.3, 3.8, hex.norm).mul(smoothstep(1.15, 1.9, hex.norm));
+  const well = smoothstep(WELL.lip, WELL.outer, hex.norm).mul(smoothstep(WELL.island, WELL.inner, hex.norm));
   const crack = split.mul(0.65).max(well).mul(zone.road.oneMinus());
   const whirl = below.length().mul(3.2).add(atan(below.y, below.x).mul(5));
   const steps = smoothstep(0.62, 1, whirl.sin());
   const depth = texture(terrainDetailTile(), below.mul(0.32));
-  const gleam = color(DEEP_PALETTE.ember);
-  const bottom = color(DEEP_PALETTE.abyss)
+  const gleam = vec3(color(DEEP_PALETTE.ember));
+  const bottom = vec3(color(DEEP_PALETTE.abyss))
     .add(gleam.mul(steps.mul(depth.g).mul(0.44)))
     .add(gleam.mul(smoothstep(0.66, 0.81, depth.g)));
   const rim = smoothstep(0.18, 0, crack.sub(0.27).abs());

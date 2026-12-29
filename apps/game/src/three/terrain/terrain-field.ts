@@ -103,7 +103,7 @@ export class TerrainField {
   private readonly cellByKey = new Map<string, TerrainCellInput>();
   private readonly sampleByKey = new Map<string, CellFieldSample>();
   private readonly candidatesByKey = new Map<string, CellFieldSample[]>();
-  private readonly noise: TerrainNoise;
+  readonly noise: TerrainNoise;
   readonly basaltTransition: SurfaceBasaltTransition;
   private biomeMismatchCount: number | null = null;
   private readonly settlements: Array<{

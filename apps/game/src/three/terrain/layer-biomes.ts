@@ -66,9 +66,10 @@ export function layerBiomeAt(layer: PersonalLayer, col: number, row: number, cli
     field = new TerrainNoise(climate.elevation_seed ?? 0, climate.moisture_seed ?? 0);
     fields.set(seeds, field);
   }
-  const growth = field.sample(col / 7, row / 7, `layer-${layer}-growth`) - 0.5;
+  const growth = field.sample(col / 5, row / 5, `layer-${layer}-growth`) - 0.5;
   const heat = field.sample(col / 10, row / 10, `layer-${layer}-heat`) - 0.5;
-  const inward = reach - radius + growth * 2 + heat * 1.5;
+  const shift = Math.max(-2, Math.min(2, growth * 4.5 + heat * 2.5));
+  const inward = reach - radius + shift;
   const band = Math.floor((inward + width / 2) / width);
   return family[Math.min(family.length - 1, band)]!;
 }
