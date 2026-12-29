@@ -5,7 +5,6 @@ import { seenText } from "@/testing/frontier/drawn-sheet";
 import { nonEmpty } from "@/testing/non-empty";
 import { FigureRoll } from "@/three/ui/figure-roll";
 import { hudLook } from "@/three/ui/hud-look";
-import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
 import { aspectName, rankName, sharedWords } from "@bibliothecadao/types";
@@ -71,81 +70,27 @@ it("shows every store in order with its spoken amount, LORDS and Fragments among
   expect(card.cell("labor").textContent).toContain("+10/min");
 });
 
-it.each([true, false])(
-  "shows the card's live rate and only the amount for an idle store on the plate (phone %s)",
-  (phone) => {
-    const card = draw({});
-    const roll = new FigureRoll(() => true);
-    const style = hudLook("frontier", phone);
-    const view = realmCardView(FACTS, style, roll, undefined);
-    const plate = drawPart(style, stockStrip(style, view, phone ? 280 : 520, vi.fn()));
-    try {
-      const cell = (kind: string) => plate.surface.querySelector(`[data-store="${kind}"]`)!;
-      expect(card.cell("labor").textContent).toContain("+10/min");
-      expect(cell("labor").textContent).toContain("+10/min");
-      expect(cell("essence").textContent).toContain(view.stores[0]!.value);
-      expect(cell("essence").textContent).not.toContain("/min");
-    } finally {
-      plate.clear();
-    }
-  },
-);
-
-it("widens the plate for whole names and drops their row only when it would crowd the dial", () => {
-  const style = hudLook("frontier", false, 17);
-  const stores = STORE_KINDS.map((kind) => store(kind, 100));
-  const view = realmCardView({ ...FACTS, stores }, style, new FigureRoll(() => true), undefined);
-  const measure = (room: number, names: boolean) => {
-    const plate = drawPart(style, column([stockStrip(style, view, room, vi.fn())], { align: "start" }));
-    try {
-      for (const cell of nonEmpty(view.stores)) {
-        const shown = plate.surface.querySelector<HTMLElement>(`[data-store="${cell.key}"]`)!;
-        expect(shown.getAttribute("aria-label")).toBe(cell.label);
-        expect(seenText(shown)).toBe(cell.value! + (names ? cell.caption!.text : ""));
-      }
-      return stoodAt(plate.surface.querySelector<HTMLElement>("[data-frame-realm]")!);
-    } finally {
-      plate.clear();
-    }
-  };
-  const full = measure(760, true);
-  const compact = measure(640, false);
-  expect(full.right - full.left).toBe(340);
-  expect(compact.right - compact.left).toBe(280);
-  expect(compact.foot - compact.top).toBe(full.foot - full.top);
-});
-
-it("keeps the failed wallet reading and production rate when store names drop", () => {
-  const style = hudLook("frontier", false, 17);
+it.each([true, false])("shows amounts alone on the strip and the rates and wallet inside Realm (phone %s)", (phone) => {
+  const style = hudLook("frontier", phone);
   const stores = STORE_KINDS.map((kind) => store(kind, 100, 6000, kind === "labor" ? 600 : 0));
-  const view = realmCardView({ ...FACTS, stores, lords: "failed" }, style, new FigureRoll(() => true), undefined);
-  const plate = drawPart(style, stockStrip(style, view, 640, vi.fn()));
-  clear = plate.clear;
-  const cell = (kind: string) => seenText(plate.surface.querySelector(`[data-store="${kind}"]`)!);
-  expect(cell("lords")).toBe(sharedWords.unknown + words.realmCard.noAnswer);
-  expect(cell("labor")).toBe("100+10/min");
-  expect(cell("essence")).toBe("100");
-});
-
-it("centres an idle row on the phone and aligns amounts when only one store produces", () => {
-  const style = hudLook("frontier", true);
-  const drawStores = (perHour: number) => {
-    const facts = { ...FACTS, stores: [store("essence", 20), store("labor", 100, 1_000, perHour)] };
-    const view = realmCardView(facts, style, new FigureRoll(() => true), undefined);
-    const plate = drawPart(style, stockStrip(style, view, 280, vi.fn()));
-    try {
-      const area = (selector: string) => stoodAt(plate.surface.querySelector<HTMLElement>(selector)!);
-      const bar = area("[data-frame-realm]");
-      const idle = area('[data-store="essence"]');
-      const labor = area('[data-store="labor"]');
-      expect(idle.top).toBe(labor.top);
-      expect(idle.top - bar.top).toBeCloseTo(bar.foot - labor.foot, 0);
-      return idle.top - bar.top;
-    } finally {
-      plate.clear();
+  const view = realmCardView({ ...FACTS, stores }, style, new FigureRoll(() => true), undefined);
+  const press = vi.fn();
+  const plate = drawPart(style, stockStrip(style, view, phone ? 280 : 1200, press));
+  try {
+    expect(plate.surface.querySelector('[data-store="lords"]')).toBeNull();
+    for (const cell of nonEmpty([...view.stores, ...view.troops].filter((cell) => cell.key !== "lords"))) {
+      const shown = plate.surface.querySelector<HTMLElement>(`[data-store="${cell.key}"]`)!;
+      expect(shown.getAttribute("aria-label")).toBe(cell.label);
+      expect(seenText(shown)).toBe(cell.value);
     }
-  };
-  expect(drawStores(0)).toBeGreaterThan(drawStores(600));
+    for (const button of nonEmpty(plate.surface.querySelectorAll("button"))) button.click();
+    expect(press).toHaveBeenCalledTimes(phone ? 1 : 2);
+    const card = draw({ stores, lords: "failed" });
+    expect(card.cell("labor").textContent).toContain("+10/min");
+    expect(card.cell("lords").textContent).toContain(words.realmCard.noAnswer);
+  } finally {
+    plate.clear();
+  }
 });
 
 it("opens the shop from Fragments, known or not", () => {
