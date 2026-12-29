@@ -631,7 +631,6 @@ export const HudLab = () => {
               onFeed={noop}
               onShop={noop}
               events={lab.offline ? 0 : 2}
-              onToday={noop}
               onSettings={noop}
               guide={HOW_TO_PLAY_BY_MODE.frontier}
               onExit={noop}

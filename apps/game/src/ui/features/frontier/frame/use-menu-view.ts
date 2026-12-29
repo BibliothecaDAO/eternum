@@ -34,36 +34,41 @@ export const useMenuView = ({
 }: MenuInput): MenuDrawing => {
   const navigate = useNavigate();
   const guide = guideLink(useHowToPlay());
-  const opens = (surface: HudSurface) => ({ press: () => openSurface(surface) });
+  const opens = (surface: HudSurface) => () => openSurface(surface);
   const places = useHudPlaces({ researchReady, feedUnread, chatUnread: 0 });
-  const shortcuts = places.flatMap(({ key, label, count, countLabel = label }): MenuTile[] =>
+  const shortcuts = places.flatMap(({ key, icon, label, count, countLabel = label }): MenuTile[] =>
     key === "chat"
       ? []
       : [
           {
+            icon,
             label,
             badge: count === undefined ? undefined : { count: formatAmount(count), label: countLabel },
-            open: opens(key),
+            press: opens(key),
           },
         ],
   );
   const reached: MenuTile = {
+    icon: "star",
     label: words.achievements.title,
     badge: newSteps > 0 ? { count: formatAmount(newSteps), label: words.achievements.newSteps(newSteps) } : undefined,
-    open: opens("achievements"),
+    press: opens("achievements"),
   };
   const tiles: readonly MenuTile[] = [
     ...shortcuts,
-    { label: words.todayWord, open: opens("today") },
     ...(achievements ? [reached] : []),
-    ...(shop ? [{ label: words.shop.title, open: opens("shop") }] : []),
+    ...(shop ? [{ icon: "shop", label: words.shop.title, press: opens("shop") } as const] : []),
     {
+      icon: "settings",
       label: words.settingsWord,
       badge: remind ? { count: formatAmount(1), label: words.alertSettings.reminder } : undefined,
-      open: opens("settings"),
+      press: opens("settings"),
     },
-    { label: guide.title, open: { href: guide.href } },
-    { label: words.settings.leaveGame, open: { press: () => navigate("/") } },
   ];
-  return (look, width, height) => menuPage(tiles, () => openSurface(null), look, width, height, form === "desktop");
+  return (look, width, height) =>
+    menuPage({ tiles, guide, leave: () => navigate("/"), close: () => openSurface(null) }, look, {
+      width,
+      height,
+      desktop: form === "desktop",
+    });
 };

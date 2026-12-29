@@ -11,7 +11,6 @@ import { feedInBar, FEED_PLACE, useHudNavForm } from "./hud-places";
 export const MenuPage = ({
   onFeed,
   onShop,
-  onToday,
   onSettings,
   events = 0,
   guide,
@@ -21,7 +20,6 @@ export const MenuPage = ({
 }: {
   onFeed: () => void;
   onShop?: () => void;
-  onToday?: () => void;
   onSettings: () => void;
   events?: number;
   guide: string;
@@ -41,7 +39,6 @@ export const MenuPage = ({
             onClick={onFeed}
           />
         )}
-        {onToday && <MenuTile icon="calendar" label={words.todayWord} onClick={onToday} />}
         {onShop && <MenuTile icon="shop" label={words.shop.title} onClick={onShop} />}
         <MenuTile
           icon="settings"
