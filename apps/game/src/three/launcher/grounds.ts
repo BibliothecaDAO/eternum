@@ -45,6 +45,7 @@ const homeIsles = (isles: HomeIsles, race: Parameters<typeof outOfLongIsle>[2], 
   const out = (x: number, z: number, name: keyof HomeIsles) => outOfIsle(x, z, isles[name]) + wobble(x, z) * 0.35;
   return {
     bounds,
+    isles,
     isleAt(worldX: number, worldZ: number) {
       const { col, row } = latticeHexAt(worldX, worldZ);
       const { x, z } = latticeToWorld(col, row);
@@ -93,9 +94,9 @@ export const GROUNDS = {
 
 export type GroundName = keyof typeof GROUNDS;
 
-export const islePickerFor = (ground: GroundName) => {
+export const islandsFor = (ground: GroundName) => {
   const shape = SHAPES[GROUNDS[ground].shape];
-  return "isleAt" in shape ? shape.isleAt : undefined;
+  return "isleAt" in shape ? shape : undefined;
 };
 
 const CLIMATE = { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 };

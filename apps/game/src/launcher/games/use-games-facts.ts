@@ -131,7 +131,7 @@ const pickedFrom = (games: GamesByMode, key: string | null): OpenGame | null => 
   return all.find((game) => game.key === key) ?? all.find(({ entry }) => entry !== null) ?? all[0] ?? null;
 };
 
-export const useGamesFacts = (hasLanded: boolean) => {
+export const useGamesFacts = () => {
   const facts = usePlayFacts();
   const frontier = useFrontierGames(facts);
   const blitz = useBlitzGames(facts.signedIn);
@@ -148,7 +148,7 @@ export const useGamesFacts = (hasLanded: boolean) => {
   const games = isStillRead(facts) ? null : { frontier, blitz: blitz.games, eternum: [] };
   const picked = games && pickedFrom(games, pickedKey);
   const resumed = picked ? realmOf(facts, picked.key) : undefined;
-  const waitsBehind = hasLanded && pathname === GAMES_PATH && !isBeneath && resumed !== undefined;
+  const waitsBehind = pathname === GAMES_PATH && !isBeneath && resumed !== undefined;
   const isEnteredNext = resumed !== undefined;
   useEffect(() => {
     if (isEnteredNext) primeGameEntry();

@@ -8,13 +8,13 @@ import { combineParts } from "@/three/structures/realm-kit-primitives";
 
 import { bySize } from "./by-size";
 import type { StopView } from "./camera-flight";
-import { type Pose, wideEnough } from "./camera-pose";
+import type { Pose } from "./camera-pose";
 import { lightFromTheFront } from "./front-light";
 import { floatMotes, standBrazier } from "./dressing";
 import { castGlow } from "./glow";
 import type { Spot } from "./grounds";
 import { type GreatHall, greatHall, type HallGate } from "./hall";
-import { beside, HOME_ISLES, SPIRE_STOP, spotOf, TOWER_DESIGN } from "./home-isles";
+import { beside, HOME_ISLES, homeStand, SPIRE_STOP, spotOf, TOWER_DESIGN } from "./home-isles";
 import { landPlace } from "./land";
 import type { LandSet, Stage } from "./land-set";
 import { fragmentSack, marketBarrel, marketCrate, marketStall } from "./market-stall";
@@ -36,15 +36,11 @@ const TOWER_FRONT = { from: [0.8, 3.4, 3.4], tint: "#ffe2b8", power: 20, reach: 
 
 const SIZES = {
   desktop: {
-    pose: { target: [0, 0.9, -0.7], distance: 60, tilt: 56, turn: FACES_THE_CAMERA, fov: 16.6 },
-    seenWhole: 1.6,
     spire: 1.85,
     tower: 1.2,
     court: 3.2,
   },
   phone: {
-    pose: { target: [0.1, 0.4, -0.5], distance: 70, tilt: 53, turn: FACES_THE_CAMERA, fov: 24 },
-    seenWhole: 0.44,
     spire: 1.95,
     tower: 1.15,
     court: 2.75,
@@ -52,8 +48,6 @@ const SIZES = {
 } as const satisfies Record<
   "desktop" | "phone",
   {
-    pose: Pose;
-    seenWhole: number;
     spire: number;
     tower: number;
     court: number;
@@ -220,11 +214,6 @@ const homeLand = (
     },
   };
 };
-
-const homeStand =
-  (name: SizeName) =>
-  (screen: PlaceScreen): Pose =>
-    wideEnough(SIZES[name].pose, SIZES[name].seenWhole, screen);
 
 export interface HomeWithHall extends HomePlace {
   hall: GreatHall;

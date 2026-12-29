@@ -16,7 +16,8 @@ import { nonEmpty } from "@/testing/non-empty";
 import { isTerrainWaterBiome } from "@/three/terrain/terrain-water";
 import { worldHexToWorld } from "@/three/world-origin";
 
-import { groundRequest, islePickerFor } from "./grounds";
+import type { Pose } from "./camera-pose";
+import { groundRequest, islandsFor } from "./grounds";
 import { HOME_ISLES, type HomeIsles, outOfIsle, RACE_ISLES, outOfLongIsle } from "./home-isles";
 import { standThings } from "./things";
 
@@ -58,7 +59,7 @@ it.each(["desktop", "phone"] as const)("picks every shore of the %s Home islands
   const isles = HOME_ISLES[size];
   const names = Object.keys(isles) as (keyof HomeIsles)[];
   const objects = new Map(names.map((name) => [name, [new Group()]] as const));
-  const things = standThings(new Scene(), objects, soundPoint, islePickerFor(ground));
+  const things = standThings(new Scene(), objects, soundPoint, islandsFor(ground));
   const picked = new Set();
   for (const { col, row, biome } of nonEmpty(groundRequest(ground).cells)) {
     const { x, z } = worldHexToWorld(col, row);
@@ -148,20 +149,37 @@ it("tells where a thing's top stands on the screen, and nowhere for one that is 
   things.dispose();
 });
 
-it.each(["desktop", "phone"] as const)("anchors each %s waterfront sign at its near shore", (size) => {
-  const isles = HOME_ISLES[size];
-  const names = Object.keys(isles) as (keyof HomeIsles)[];
-  const things = standThings(new Scene(), new Map(names.map((name) => [name, [boxAt(0, 0)]] as const)), soundPoint);
-  for (const name of nonEmpty(names)) {
-    if (name === "castle" && size === "desktop") continue;
-    const [x, z, radius] = isles[name];
-    const pose = { ...POSE, tilt: 55, target: [x, 0, z + radius] } as const;
-    const [left, top] = things.signAt(name, pose, { ...SCREEN, phone: size === "phone" })!;
-    expect(left).toBeCloseTo(SCREEN.width / 2);
-    expect(top).toBeCloseTo(SCREEN.height / 2);
-  }
-  things.dispose();
-});
+it.each(["desktop", "phone"] as const)(
+  "keeps %s shoreline signs and taps on the built islands through a tablet turn",
+  (size) => {
+    const isles = HOME_ISLES[size];
+    const names = Object.keys(isles) as (keyof HomeIsles)[];
+    const things = standThings(
+      new Scene(),
+      new Map(names.map((name) => [name, [new Group()]] as const)),
+      soundPoint,
+      islandsFor(`home-${size}`),
+    );
+    for (const name of nonEmpty(names)) {
+      const [x, z, radius] = isles[name];
+      for (const screen of [
+        { width: 820, height: 1100, phone: true },
+        { width: 1100, height: 820, phone: false },
+      ]) {
+        const { width, height } = screen;
+        expect(things.at(width / 2, height / 2, { ...POSE, target: [x, 0, z] }, screen)).toBe(name);
+        if (name === "castle" && size === "desktop") continue;
+        const side = size === "phone" && !screen.phone;
+        const offset = name === "spire" || name === "shop" ? -radius : radius;
+        const pose: Pose = { ...POSE, tilt: 55, target: side ? [x + offset, 0, z] : [x, 0, z + radius] };
+        const [left, top] = things.signAt(name, pose, screen)!;
+        expect(left).toBeCloseTo(width / 2);
+        expect(top).toBeCloseTo(height / 2);
+      }
+    }
+    things.dispose();
+  },
+);
 
 interface LineNode {
   isWarming?: boolean;

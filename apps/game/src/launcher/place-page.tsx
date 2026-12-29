@@ -15,6 +15,7 @@ import { ShopView } from "./shop/shop-view";
 import { SkinsView } from "./skins/skins-view";
 import { VictoryView } from "./victory/victory-view";
 import { useOpeningCover } from "./opening-cover";
+import { GAMES_PATH } from "./places-route";
 import { PlaceWait } from "./place-wait";
 import {
   dropStandingPlace,
@@ -63,7 +64,7 @@ const useHomeOnEscape = (name: PlaceName): void => {
 export const PlacePage = ({ name }: { name: PlaceName }) => {
   const shown = useStandingPlace(({ standing }) => standing?.name ?? null);
   const stands = shown === name;
-  const { key } = useLocation();
+  const { key, pathname } = useLocation();
   const waits = useStandingPlace((state) => state.wanted === name && waitsForAPlace(state));
   const troubled = useStandingPlace((state) => state.trouble !== null);
   const isHeld = useStandingPlace((state) => state.waits && state.wanted === name);
@@ -76,8 +77,8 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
     return dropStandingPlace;
   }, []);
   useEffect(() => {
-    endTravelTo(name);
-  }, [key, name]);
+    if (name !== "games" || pathname === GAMES_PATH) endTravelTo(name);
+  }, [key, name, pathname]);
   useEffect(() => {
     void enterPlace(name);
     return leavePlaces;

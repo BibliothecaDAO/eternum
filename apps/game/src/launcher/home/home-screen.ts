@@ -1,7 +1,7 @@
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { HomeIsles } from "@/three/launcher/home-isles";
-import type { ThingName } from "@/three/launcher/things";
+import type { SignAnchor, ThingName } from "@/three/launcher/things";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { bigButton, button, notice, panel, TONE, TYPE } from "@/three/ui/ui-kit";
@@ -33,7 +33,7 @@ export interface HomeFacts extends Omit<PlaceDoors, "doors"> {
   doors: PlaceDoors["doors"] | null;
 }
 
-export type IslandPosition = (thing: keyof HomeIsles, screen: PlaceScreen) => readonly [number, number] | null;
+export type IslandPosition = (thing: keyof HomeIsles, screen: PlaceScreen) => SignAnchor | null;
 
 const NEWS = { least: 250, most: 340, press: { phone: 96, desktop: 80 } } as const;
 const INVITE_WIDTH = 380;
@@ -79,7 +79,7 @@ const underTheHead = (facts: HomeFacts, { width, phone }: PlaceScreen): UiChildr
   return [news && desktopNews(news), linkCard(facts, facts.isLinkUnknown ? NEWS.most : INVITE_WIDTH), failed];
 };
 
-const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
+const atTheFoot = (facts: HomeFacts, screen: PlaceScreen) => {
   const { doors, play, follow } = facts;
   const { width, height, phone } = screen;
   const chat = phone && doors?.chat.isOpen;
@@ -96,25 +96,29 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
           align: "center",
           element: { tag: "div", label: primary.word, attributes: { role: "navigation" } },
         });
-  return stack([shown], {
-    width,
-    height,
-    pad: [0, 0, chat ? placeMeasures(phone).foot : FOOT_ALONE, 0],
-    align: "end",
-    justify: "center",
-  });
+  const inset = chat ? placeMeasures(phone).foot : FOOT_ALONE;
+  return {
+    top: height - inset - sizeWithin(shown, width).height,
+    box: stack([shown], {
+      width,
+      height,
+      pad: [0, 0, inset, 0],
+      align: "end",
+      justify: "center",
+    }),
+  };
 };
 
 const islandSigns = (
   doors: NonNullable<ReturnType<typeof thingDoorsOf>>,
   screen: PlaceScreen,
+  footerTop: number,
   position?: IslandPosition,
   lit?: ThingName,
 ): UiChildren => {
   const { width, height, phone } = screen;
   const sign = (thing: keyof HomeIsles, x: number, y: number) => {
     const { word, iconUrl: picture, news, href, press } = doors[thing];
-    const above = thing === "castle" && !phone;
     const tile = panel({
       face: "button",
       edge: press ? "gold" : undefined,
@@ -143,9 +147,12 @@ const islandSigns = (
     });
     const size = sizeWithin(tile, width);
     const anchor = position?.(thing, screen);
-    const left = Math.max(4, Math.min(width - size.width - 4, (anchor?.[0] ?? x * width) - size.width / 2));
-    const top = anchor ? anchor[1] - (above ? size.height + 12 : 0) : y * height;
-    const at = Math.max(underHead(phone).top, Math.min(top, height - 160));
+    const [cx, cy, edge] = anchor ?? [x * width, y * height];
+    const beside = edge === "left" || edge === "right";
+    const start = edge === "left" ? cx - size.width - 4 : edge === "right" ? cx + 4 : cx - size.width / 2;
+    const left = Math.max(4, Math.min(width - size.width - 4, start));
+    const top = edge === "above" ? cy - size.height - 12 : beside ? cy - size.height / 2 : cy;
+    const at = Math.max(underHead(phone).top, Math.min(top, footerTop - size.height - 8));
     return { ...tile, key: thing, offset: [left, at] as const };
   };
   return [
@@ -164,10 +171,13 @@ export const homeScreen = (
   lit?: ThingName,
   underWindow = false,
 ): UiBox => {
+  const foot = atTheFoot(facts, screen);
   return stack(
     [
       ...placeShade(screen),
-      ...(doors && !(screen.phone && facts.doors?.chat.isOpen) ? islandSigns(doors, screen, position, lit) : []),
+      ...(doors && !(screen.phone && facts.doors?.chat.isOpen)
+        ? islandSigns(doors, screen, foot.top, position, lit)
+        : []),
       placeHead(
         {
           ways: { ...facts, signIn: null },
@@ -176,7 +186,7 @@ export const homeScreen = (
         },
         screen,
       ),
-      atTheFoot(facts, screen),
+      foot.box,
     ],
     { width: screen.width, height: screen.height },
   );

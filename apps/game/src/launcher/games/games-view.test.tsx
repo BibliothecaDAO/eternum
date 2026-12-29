@@ -234,15 +234,19 @@ it.each([390, 1440])(
   async (width) => {
     served.queue = CLOSED_QUEUE;
     served.games = RUNNING;
+    const cut = vi.spyOn(standing, "endTravelTo");
     standing.useStandingPlace.setState({ flies: true });
     try {
       await standOnTheBrowsersHistory(width);
       await settled(() => expect(gameEntry.primeGameEntry).toHaveBeenCalled());
-      expect(window.location.pathname).toBe(GAMES_PATH);
-      expect(useCrossing.getState().heldFor).toBeNull();
-      await act(async () => standing.useStandingPlace.setState({ flies: false }));
       await settled(() => expect(window.location.pathname).toMatch(linkTo(1)));
       expect(useCrossing.getState().heldFor).toMatch(/:1$/);
+      expect(document.documentElement.dataset.place).toBe("games");
+      expect(document.documentElement.dataset.landed).toBeUndefined();
+      expect(cut).toHaveBeenCalledTimes(1);
+      await act(async () => standing.useStandingPlace.setState({ flies: false }));
+      await settled(() => expect(document.documentElement.dataset.landed).toBe("gate"));
+      expect(window.location.pathname).toMatch(linkTo(1));
     } finally {
       standing.useStandingPlace.setState({ flies: false });
     }
