@@ -407,7 +407,7 @@ describe("the phone's armies", () => {
     const faces = [ARMY_FACES.find((face) => !face.skin)!, ARMY_FACES.find((face) => face.skin)!];
     const slots = faces.map((face, index) => ({ ...army(index + 1), icon: armyFaceMeaning(face) }));
     const pictures = picturesOf(armyRow(phoneLook, slots, 360));
-    for (const slot of slots) expect(pictures).toContain(iconUrl(slot.icon));
+    for (const slot of nonEmpty(slots)) expect(pictures).toContain(iconUrl(slot.icon));
   });
 
   it("name the layer an army stands in, and an army that is only watched", () => {

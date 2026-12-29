@@ -21,15 +21,16 @@ return to the army.
 `--steps lab-deep-army-battle` checks the drag and two exchanges. With an army beside the gate, **Enter the Veil**
 appears at the army with the warning that it cannot return.
 
-Choose a troop in **Deploy**. Its hood and gear follow the army from the choice to the dock and army details. On every
-map layer the army slots show stamina, even when full. They leave the screen in the Realm. On a computer, select an army
-to open its panel. On a phone, tap the model or press the selected army again in the roster. **Delete** asks for
-confirmation before removing its troops, carried resources and relics; its slot drops to 0 stamina and keeps its Oaths,
-shown beside it on the dock and in Deploy. For **Reinforce**, select the realm and right-click its adjacent army (hold
-on a phone). Choose the troop count, check the wheat price, then send. `--steps army-management` deploys ten troops,
-cancels Delete once, confirms it and checks the army disappears. `--steps lab-reinforce` records the reinforcement
-command and resulting balances. `--steps lab-actions-oath-pick` deletes an army that holds an Oath, then opens Deploy on
-its slot and picks another troop.
+Choose a troop in **Deploy**. Its hood and gear follow the army from the choice to the dock and army details.
+
+On every map layer the army slots show stamina, even when full. They leave the screen in the Realm. On a computer,
+select an army to open its panel. On a phone, tap the model or press the selected army again in the roster. **Delete**
+asks for confirmation before removing its troops, carried resources and relics; its slot drops to 0 stamina and keeps
+its Oaths, shown beside it on the dock and in Deploy. For **Reinforce**, select the realm and right-click its adjacent
+army (hold on a phone). Choose the troop count, check the wheat price, then send. `--steps army-management` deploys ten
+troops, cancels Delete once, confirms it and checks the army disappears. `--steps lab-reinforce` records the
+reinforcement command and resulting balances. `--steps lab-actions-oath-pick` deletes an army that holds an Oath, then
+opens Deploy on its slot and picks another troop.
 
 `--steps lab-actions` checks each Explore, Move, Upgrade and Build sends its command once and shows the result.
 
