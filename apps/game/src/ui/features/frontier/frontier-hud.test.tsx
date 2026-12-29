@@ -159,9 +159,11 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
 const openRealmCard = async () => {
   await pressPlace(wordTable.menu);
   const stores = host.querySelector<HTMLButtonElement>("[data-frame-realm]")!;
+  const mobile = window.innerWidth < 1024;
   expect([...host.querySelectorAll<HTMLElement>("[data-store]")].map((node) => node.dataset.store)).toEqual([
     ...STORE_KINDS.filter((kind) => !isTroopStore(kind)),
     "fragments",
+    ...(mobile ? [] : ["lords"]),
     ...STORE_KINDS.filter(isTroopStore),
   ]);
   await act(async () => stores.click());

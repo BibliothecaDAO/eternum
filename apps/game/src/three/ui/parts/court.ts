@@ -29,39 +29,12 @@ const SUN = courtMark(
   "M16 0l3 7 8-2-2 8 7 3-7 3 2 8-8-2-3 7-3-7-8 2 2-8-7-3 7-3-2-8 8 2zM16 8a8 8 0 1 0 .01 0M16 10a6 6 0 1 1-.01 0",
 );
 const PENNANT = drawnUrl(
-  114,
-  117,
-  `<defs>
-<linearGradient id="gold" x2="1" y2=".35"><stop stop-color="#956934"/><stop offset=".5" stop-color="#ffe5a0"/><stop offset="1" stop-color="#c18a48"/></linearGradient>
-<radialGradient id="silk" cx=".5" cy="0" r=".72"><stop stop-color="#824735"/><stop offset="1" stop-color="#551b25"/></radialGradient>
-<radialGradient id="sun"><stop stop-color="#ffb526" stop-opacity=".47"/><stop offset="1" stop-color="#ffb526" stop-opacity="0"/></radialGradient>
-</defs>
-<path d="M0 0H114V98L57 117L0 98Z" fill="url(#gold)"/>
-<path d="M2 0H112V96L57 114L2 96Z" fill="url(#silk)"/>
-<circle cx="57" cy="27" r="29" fill="url(#sun)"/>`,
+  80,
+  98,
+  `<defs><linearGradient id="silk" x2="1" y2="1"><stop stop-color="#903f32"/><stop offset="1" stop-color="#341426"/></linearGradient></defs><path d="M1 -2V82L40 97L79 82V-2" fill="url(#silk)" stroke="#d7ae6a" stroke-width="2"/>`,
 );
 
-const supply = (path: string, line: string) =>
-  drawnUrl(
-    398,
-    64,
-    `<defs><linearGradient id="ink" x2="0" y2="1"><stop stop-color="#081823" stop-opacity=".93"/><stop offset="1" stop-color="#0c212c" stop-opacity=".81"/></linearGradient></defs>
-<path d="${path}" fill="url(#ink)"/><path d="${line}" stroke="#e8c67a" stroke-opacity=".53"/>`,
-  );
-
-export const courtArt = {
-  CLOTH,
-  CHOSEN,
-  PICKED,
-  POINTER,
-  DEPLOY,
-  SHADE,
-  SUN,
-  PENNANT,
-  STORES: supply("M0 0H398V64H36Z", "M36 63.5H398"),
-  TROOPS: supply("M0 0H398L362 64H0Z", "M0 63.5H362"),
-  BAND: supply("M0 0H398V64H0Z", "M0 63.5H398"),
-};
+export const courtArt = { CLOTH, CHOSEN, PICKED, POINTER, DEPLOY, SHADE, SUN, PENNANT };
 
 const PLACES = {
   chat: courtMark("M2 5h28v17h-9l-10 7v-7H2zM7 12v3h3v-3zm7 0v3h3v-3zm7 0v3h3v-3z"),
