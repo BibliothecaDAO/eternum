@@ -55,9 +55,20 @@ it("grounds every buildable kind and tier in each mode, including keeps", async 
       model.scale.setScalar(scale);
       expect(new Box3().setFromObject(model, true).min.y, path).toBeCloseTo(0.47, 6);
     }
+    const tier = FRONTIER_PAINTED_BUILDINGS.find((entry) => entry.path === path);
+    let triangles = 0;
+    let meshes = 0;
     model.traverse((part) => {
-      if (part instanceof Mesh) part.geometry.dispose();
+      if (!(part instanceof Mesh)) return;
+      meshes++;
+      triangles += (part.geometry.index?.count ?? part.geometry.getAttribute("position").count) / 3;
+      part.geometry.dispose();
     });
+    if (tier) {
+      expect(meshes, path).toBe(2);
+      expect(triangles, path).toBeGreaterThan(0);
+      expect(triangles, path).toBeLessThanOrEqual(tier.architectureTriangles);
+    }
   }
 });
 

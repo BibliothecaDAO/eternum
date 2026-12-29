@@ -2151,7 +2151,7 @@
         "kind": "painting",
         "model": "procedural:realm-building:farm:1",
         "inputs": {
-          "apps/game/src/three/structures/realm-building-kit.ts": "0f649cac2116516017b53146efa9d5b7cbf9c6560f897dbe64a23538c6a87dc2"
+          "apps/game/src/three/structures/realm-building-kit.ts": "812b438e4d08a177ec684cc2df31c39c7ed0d159e4dde927e246d63e7b471250"
         },
         "sha256": "ae18105d7485f20f655faf7112bac968a57ed630e294ad80faac4abc2fbb5ad9"
       }
@@ -2164,7 +2164,7 @@
         "kind": "painting",
         "model": "procedural:realm-building:workshop:1",
         "inputs": {
-          "apps/game/src/three/structures/realm-building-kit.ts": "0f649cac2116516017b53146efa9d5b7cbf9c6560f897dbe64a23538c6a87dc2"
+          "apps/game/src/three/structures/realm-building-kit.ts": "812b438e4d08a177ec684cc2df31c39c7ed0d159e4dde927e246d63e7b471250"
         },
         "sha256": "8bb5cfba45ecd08445c30a4be08edf0af020d3378624ddd7fc22d07f2887d6f9"
       }
@@ -2178,7 +2178,7 @@
         "sha256": "2572e472f231c9d0cdca4066fb1960363b8249802623e0bb53e48b6dbb41600b",
         "model": "procedural:realm-building:barracks:1",
         "inputs": {
-          "apps/game/src/three/structures/realm-building-kit.ts": "0f649cac2116516017b53146efa9d5b7cbf9c6560f897dbe64a23538c6a87dc2"
+          "apps/game/src/three/structures/realm-building-kit.ts": "812b438e4d08a177ec684cc2df31c39c7ed0d159e4dde927e246d63e7b471250"
         }
       }
     },
