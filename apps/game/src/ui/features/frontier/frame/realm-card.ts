@@ -7,11 +7,11 @@ import { words } from "@/ui/design-system/kit/words";
 import { art, HUD_PART, storeColor } from "./frame-marks";
 import type { StoreFigure } from "./store-figures";
 
-const WORDS_PAD = 10;
-const COLUMN_CELL_HEIGHT = 76;
+const STORE_HEIGHT = 44;
 
 export interface CardCell {
   key: string;
+  name: string;
   icon: IconMeaning;
   value?: string;
   valueColor?: UiColor;
@@ -36,6 +36,7 @@ export interface RankUpView {
 export interface RealmCardView {
   name: string;
   sealed: boolean;
+  home: IconMeaning;
   crest: { icon: IconMeaning; color: UiColor };
   aspect?: { icon: IconMeaning; name: string; tip?: string };
   rank: string;
@@ -49,23 +50,24 @@ export interface RealmCardView {
 
 const toldBelow = ({ tone }: HudLook): CardCell["caption"] => ({ text: "", color: tone.muted });
 
-const storeCaption = (look: HudLook, { rate, cut }: StoreFigure, fallback: string | undefined): CardCell["caption"] => {
+const storeCaption = (look: HudLook, { rate, cut }: StoreFigure, name: string): CardCell["caption"] => {
   const { tone } = look;
   if (rate && cut) return { text: rate, color: tone.bane, sign: kitOf(look).turnSign(cut.mark, tone.bane) };
   if (rate) return { text: rate, color: tone.good };
-  return fallback === undefined ? undefined : { text: fallback, color: tone.muted };
+  return { text: name, color: tone.muted };
 };
 
 export const storeCell = (
   look: HudLook,
   figure: StoreFigure,
-  { fallback, open, press }: { fallback?: string; open: boolean; press?: () => void },
+  { name, open, press }: { name: string; open: boolean; press?: () => void },
 ): CardCell => ({
   key: figure.kind,
+  name,
   icon: figure.icon,
   value: figure.value,
   valueColor: storeColor(look, figure.tone),
-  caption: open ? toldBelow(look) : storeCaption(look, figure, fallback),
+  caption: open ? toldBelow(look) : storeCaption(look, figure, name),
   label: figure.rate && figure.cut ? `${figure.line} · ${figure.cut.line}` : figure.line,
   flyTarget: figure.flyTarget,
   jolt: figure.jolt,
@@ -81,29 +83,35 @@ export const realmCardInside = (look: HudLook, width: number): number => {
 };
 
 export const realmCard = (look: HudLook, view: RealmCardView, width: number, room: number): UiBox => {
-  const inner = realmCardInside(look, width);
-  const rows = [
-    { key: "stores", cells: view.stores, label: undefined },
-    { key: "troops", cells: view.troops, label: undefined },
-    { key: "bag", cells: view.bag, label: words.realmCard.bag },
-  ].filter(({ cells }) => cells.length > 0);
-  return kitOf(look).frame({
+  const { frame, rule } = kitOf(look);
+  const stores = [...view.stores, ...view.troops];
+  return frame({
     title: view.name,
+    banner: { eyebrow: words.realmCard.stores, artUrl: iconUrl(view.home), painting: "season-citadel" },
     label: words.realm,
-    cue: view.sealed ? [art("final-seal", 20)] : undefined,
     closing: view.close && { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: room,
     attributes: HUD_PART,
     body: [
-      standingLine(look, view),
+      row(
+        [
+          view.aspect && crestMark(look, view, 32),
+          text(standingOf(view), look.type.strong, look.tone.gold, { grow: 1, lines: 1 }),
+          view.sealed && art("final-seal", 22),
+        ],
+        { align: "center", gap: 8 },
+      ),
       column(
-        rows.map((cells) => cellRow(look, cells, inner)),
+        stores.flatMap((cell, index) => [index > 0 && rule(), cardCell(look, cell), cell.open && view.storeCard]),
         { element: { tag: "div", label: words.realmCard.stores, attributes: { role: "group" } } },
       ),
-      view.storeCard,
-      view.rankUp && nextRank(look, view.rankUp),
+      view.bag.length > 0 &&
+        column([rule({ word: words.realmCard.bag }), ...view.bag.map((cell) => cardCell(look, cell))], {
+          element: { tag: "ol", label: words.realmCard.bag, attributes: { "data-realm-bag": "" } },
+        }),
     ],
+    note: view.rankUp && nextRank(look, view.rankUp),
   });
 };
 
@@ -124,75 +132,56 @@ export const crestMark = (
 export const standingOf = ({ aspect, rank }: Pick<RealmCardView, "aspect" | "rank">): string =>
   aspect ? `${aspect.name} · ${rank}` : rank;
 
-const standingLine = (look: HudLook, view: RealmCardView): UiBox =>
-  row([crestMark(look, view, 32), text(standingOf(view), look.type.strong, look.tone.ink, { lines: 1 })], {
-    gap: 10,
-    align: "center",
-  });
-
-const cellRow = (
-  look: HudLook,
-  { key, cells, label }: { key: string; cells: readonly CardCell[]; label?: string },
-  width: number,
-): UiBox => {
+const cardCell = (look: HudLook, cell: CardCell): UiBox => {
+  const { key, name, icon, value, valueColor, caption, label, open, press, flyTarget, attributes } = cell;
+  const { type, tone } = look;
   return row(
-    cells.map((cell) => cardCell(look, cell, width / cells.length)),
+    [
+      art(icon, 24),
+      text(name, type.body, open ? tone.gold : tone.ink, { grow: 1, lines: 1, shrink: true }),
+      !open && cell.reading && text(cell.reading.text, type.label, caption?.color ?? cell.reading.color, { lines: 1 }),
+      !open && caption?.sign,
+      value !== undefined && text(value, type.strong, valueColor ?? tone.ink, { lines: 1 }),
+    ],
     {
       key,
-      pad: [6, 0, 6, 0],
-      align: "stretch",
+      height: STORE_HEIGHT,
+      gap: 8,
+      align: "center",
+      paint: open ? look.bare.chosen : undefined,
+      hover: press && !open ? look.bare.hover : undefined,
       element: {
-        tag: "ol",
+        tag: press ? "button" : "span",
         label,
-        attributes: key === "bag" ? { "data-realm-bag": "" } : {},
+        tip: label,
+        press,
+        attributes: {
+          ...attributes,
+          ...(!press && { role: "img" }),
+          ...(flyTarget && { "data-fly-target": flyTarget }),
+          ...(press && open !== undefined && { "aria-expanded": String(open) }),
+        },
       },
     },
   );
 };
 
-const cardCell = (look: HudLook, cell: CardCell, width: number): UiBox => {
-  const { key, icon, value, valueColor, caption, label, open, press, flyTarget, attributes } = cell;
-  return kitOf(look).figure({
-    key,
-    iconUrl: iconUrl(icon),
-    value,
-    tint: valueColor,
-    caption: caption?.text,
-    captionTint: caption?.color,
-    captionSign: caption?.sign,
-    size: "small",
-    layout: "stacked",
-    width,
-    height: COLUMN_CELL_HEIGHT,
-    label,
-    tip: label,
-    press,
-    expanded: press && open,
-    attributes: { ...attributes, ...(flyTarget !== undefined && { "data-fly-target": flyTarget }) },
-  });
-};
-
 const nextRank = (look: HudLook, rankUp: RankUpView): UiBox => {
   const { type, tone } = look;
-  return column([
-    row(
-      [
-        column(
-          [
-            text(words.realmCard.nextRank, type.labelLight, tone.muted, { lines: 1 }),
-            text(rankUp.name, type.strong, tone.ink, { lines: 1, shrink: true }),
-          ],
-          { grow: 1 },
-        ),
-        raiseTheRealm(look, rankUp),
-      ],
-      { gap: 8, align: "center", pad: [8, WORDS_PAD, 0, WORDS_PAD] },
-    ),
-  ]);
+  return row(
+    [
+      column(
+        [
+          text(words.realmCard.nextRank, type.label, tone.muted, { lines: 1 }),
+          text(rankUp.name, type.strong, tone.ink, { lines: 1, shrink: true }),
+        ],
+        { grow: 1 },
+      ),
+      rankUp.upgrade ? upgradeButton(look, rankUp.upgrade, rankUp.busy) : lockedRank(look, rankUp),
+    ],
+    { gap: 8, align: "center" },
+  );
 };
-
-const raiseTheRealm = (look: HudLook, rankUp: RankUpView): UiBox =>
-  rankUp.upgrade ? upgradeButton(look, rankUp.upgrade, rankUp.busy) : lockedRank(look, rankUp);
 
 const lockedRank = (look: HudLook, { need, lockedLine }: RankUpView): UiBox => {
   const locked = kitOf(look).chip(need ? `${words.realmCard.needs} ${need.amount}` : words.upgrade, {

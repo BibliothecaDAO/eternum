@@ -3,7 +3,7 @@ import type { PlotFigure } from "./plot-effect";
 import { heightWithin } from "@/three/ui/ui-layout";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiNode, type UiTextStyle } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Wait } from "@/ui/design-system/kit/reasons";
@@ -12,6 +12,7 @@ import { type RankedWords, rankedText, words } from "@/ui/design-system/kit/word
 import { formatShortDuration, rankName } from "@bibliothecadao/types";
 
 import { type BaneCut, cutFigure } from "../frame/bane-cut";
+import { madeRate } from "../production/made-rate";
 import { pricesOf } from "../sites/site-card-screen";
 import { verbFoot } from "../verb-foot";
 import type { BuildGroup } from "./build-options";
@@ -58,52 +59,33 @@ export interface BuildScreen {
 }
 
 const GROUPS = Object.keys(words.buildGroups) as BuildGroup[];
-const PICTURE = 52;
+const PICTURE = 40;
 const SMALL_ICON = 16;
 const GROUP_GAP = 6;
 const CARD_GAP = 8;
 
 export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
   const chosen = view.tiles.find(({ key }) => key === view.chosen);
-  return chosen && view.folded ? placingStrip(chosen, view, space) : buildingList(chosen, view, space);
-};
-
-const placingStrip = (chosen: BuildTile, view: BuildScreen, { look, width, height }: FrameSpace): UiBox => {
-  const { note, actions } = buildFoot(chosen, view, look);
-  const unfold = view.onUnfold && kitOf(look).button(words.places.allBuildings, view.onUnfold, { size: "small" });
-  return kitOf(look).frame({
-    title: chosen.name,
-    label: words.build,
-    cue: [gainOf(chosen, view, look)],
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
-    width,
-    maxHeight: height,
-    attributes: { "data-build-sheet": "", "data-build-placing": "" },
-    body: [],
-    note: column(
-      [
-        row([note, view.here?.tastes && tastesRow(view.here.tastes, look)], { gap: 12, align: "center", wrap: true }),
-        row([unfold, column([], { grow: 1 }), ...actions], { gap: 8, align: "center" }),
-      ],
-      { gap: 6, element: { tag: "div", attributes: { "data-build-chosen": "" } } },
-    ),
-  });
-};
-
-const buildingList = (chosen: BuildTile | undefined, view: BuildScreen, { look, width, height }: FrameSpace): UiBox => {
-  const foot = chosen && buildFoot(chosen, view, look);
+  const { look, width, height } = space;
+  const { frame, button } = kitOf(look);
+  const placing = view.folded && chosen;
   const [, right, , left] = look.window.bodyPad;
-  return kitOf(look).frame({
-    title: words.build,
-    iconUrl: iconUrl("build"),
-    cue: view.plots && [plotsHeld(view.plots, look)],
+  const head = placing
+    ? { title: placing.name, banner: { eyebrow: words.buildingPanel.openPlot, artUrl: iconUrl(placing.icon) } }
+    : { title: words.build, iconUrl: iconUrl("build"), cue: view.plots && [plotsHeld(view.plots, look)] };
+  const unfold =
+    placing && view.tiles.length > 1 && view.onUnfold
+      ? button(words.places.allBuildings, view.onUnfold, { size: "small" })
+      : undefined;
+  return frame({
+    ...head,
+    label: words.build,
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
     maxHeight: height,
-    attributes: { "data-build-sheet": "" },
-    ...buildGroups(view, width - left - right, look),
-    note: chosen && foot && chosenNote(chosen, foot.note, view, look),
-    actions: foot?.actions,
+    attributes: { "data-build-sheet": "", ...(placing && { "data-build-placing": "" }) },
+    ...(placing ? { body: [] } : buildGroups(view, width - left - right, look)),
+    note: chosen && placement(chosen, view, look, unfold),
   });
 };
 
@@ -219,30 +201,36 @@ const waitFor = (seconds: number, { type, tone }: HudLook): UiBox =>
     align: "center",
   });
 
-const madeRate = (
-  { icon, rate }: NonNullable<BuildTile["makes"]>,
-  bane: BaneCut | null,
-  style: UiTextStyle,
-  look: HudLook,
-): UiBox =>
-  row(
+const placement = (tile: BuildTile, view: BuildScreen, look: HudLook, unfold?: UiBox): UiBox => {
+  const { note, actions } = buildFoot(tile, view, look);
+  const { type, tone } = look;
+  const gain = gainOf(tile, view, look);
+  const product = tile.makes && words.buildingPanel.produces;
+  const label = view.folded ? product : tile.name;
+  return column(
     [
-      bane ? cutFigure(look, rate, style, bane) : text(rate, style, look.tone.good, { lines: 1 }),
-      image(iconUrl(icon), SMALL_ICON),
-    ],
-    { gap: 2, align: "center" },
-  );
-
-const chosenNote = (tile: BuildTile, costOrRefusal: UiBox, view: BuildScreen, look: HudLook): UiBox =>
-  column(
-    [
-      text(tile.name, look.type.strong, look.tone.ink),
-      gainOf(tile, view, look),
+      row(
+        [
+          label &&
+            text(label, view.folded ? type.body : type.strong, view.folded ? tone.muted : tone.gold, { shrink: true }),
+          { ...gain, shrink: true },
+        ],
+        { gap: 8, justify: "between", align: "center" },
+      ),
       view.here?.tastes && tastesRow(view.here.tastes, look),
-      costOrRefusal,
+      view.folded && kitOf(look).rule(),
+      view.refusal
+        ? note
+        : row([text(words.buildingPanel.cost, type.body, tone.muted), note], {
+            justify: "between",
+            align: "center",
+            gap: 8,
+          }),
+      row([unfold, ...actions.map((action) => ({ ...action, grow: 1 }))], { gap: 8, align: "center" }),
     ],
-    { gap: 4, grow: 1, element: { tag: "div", attributes: { "data-build-chosen": "" } } },
+    { gap: view.folded ? 10 : 4, element: { tag: "div", attributes: { "data-build-chosen": "" } } },
   );
+};
 
 const gainOf = (tile: BuildTile, { bane, here }: Pick<BuildScreen, "bane" | "here">, look: HudLook): UiBox => {
   if (here && here.figures.length > 0) return figuresRow(here.figures, tile.makes ? bane : null, look);
@@ -269,7 +257,7 @@ const figuresRow = (figures: readonly PlotFigure[], bane: BaneCut | null, look: 
         { gap: 2, align: "center" },
       ),
     ),
-    { gap: 10, align: "center", element: { tag: "span", attributes: { "data-build-does": "" } } },
+    { gap: 10, wrap: true, align: "center", element: { tag: "span", attributes: { "data-build-does": "" } } },
   );
 
 const raisedMark = (raised: string, { type, tone }: HudLook): UiNode =>

@@ -63,8 +63,10 @@ it("shows every store in order with its spoken amount, LORDS and Fragments among
     "lords",
     ...STORE_KINDS.filter(isTroopStore),
   ]);
-  for (const kind of nonEmpty(STORE_KINDS))
+  for (const kind of nonEmpty(STORE_KINDS)) {
     expect(card.cell(kind).getAttribute("aria-label")).toBe(storeLine(store(kind, 100, 6_000, 600)));
+    expect(seenText(card.cell(kind))).toContain(FRONTIER_STORES[kind].word);
+  }
   expect(card.cell("labor").textContent).toContain("+10/min");
 });
 
@@ -247,9 +249,9 @@ it("marks the rate a bane cuts and says the bane after the store, and leaves a s
 
 it("leaves the picked store's rate to its lines below, and still speaks it", () => {
   const laborCell = (openStore?: RealmCardFacts["openStore"]) => draw({ onStore: vi.fn(), openStore }).cell("labor");
-  expect(seenText(laborCell())).toBe("9.6K+10/min");
+  expect(seenText(laborCell())).toBe(`${FRONTIER_STORES.labor.word}+10/min9.6K`);
   const picked = laborCell("labor");
-  expect(seenText(picked)).toBe("9.6K");
+  expect(seenText(picked)).toBe(`${FRONTIER_STORES.labor.word}9.6K`);
   expect(picked.getAttribute("aria-label")).toBe(storeLine(FACTS.stores[1]!));
 });
 

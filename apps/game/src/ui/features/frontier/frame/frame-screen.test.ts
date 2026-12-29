@@ -264,6 +264,7 @@ const topBarFacts = () => {
   );
   const stores = (["essence", "labor", "wheat"] as const).map((kind) => ({
     key: kind,
+    name: kind,
     label: kind,
     attributes: { "data-store": kind },
     icon: kind,
@@ -275,6 +276,7 @@ const topBarFacts = () => {
   const bar = {
     sealed: false,
     name: "Temtinos",
+    home: "realm" as const,
     crest: { icon: "labor" as const, color: look.tone.gold },
     rank: "Empire",
     troops: [],
