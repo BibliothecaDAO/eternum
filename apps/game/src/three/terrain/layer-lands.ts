@@ -86,7 +86,7 @@ function withoutLoneTiles(landAt: LandAt): LandAt {
   };
 }
 
-const pointOf = ({ q, r }: Steps): Point => ({ x: q + r / 2, y: (r * Math.sqrt(3)) / 2 });
+export const pointOf = ({ q, r }: Steps): Point => ({ x: q + r / 2, y: (r * Math.sqrt(3)) / 2 });
 
 const pick = <Choice>(seed: number, choices: readonly Choice[]): Choice => choices[seed % choices.length]!;
 
@@ -97,7 +97,7 @@ function hash(a: number, b: number, seed: number): number {
   return ((mixed ^ (mixed >>> 15)) >>> 0) / 2 ** 32;
 }
 
-function landNoise(x: number, y: number, seed: number): number {
+export function landNoise(x: number, y: number, seed: number): number {
   const soft = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
   const [col, row] = [Math.floor(x), Math.floor(y)];
   const [across, down] = [soft(x - col), soft(y - row)];

@@ -21,6 +21,7 @@ import {
   zoomCameraBy,
 } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 
+import { deepBoardView } from "@/three/terrain/deep-lands";
 import { COMPUTER_EDGE } from "./hud-seats";
 import { minimapCard } from "./minimap";
 import { type MinimapLayout, minimapLayout } from "./minimap-layout";
@@ -42,13 +43,22 @@ const useWindowScale = (): number => {
 
 const useLayout = (tiles: readonly MinimapTile[], layer: GroundLayer, rules: Board["rules"]): MinimapLayout => {
   const markers = useFactView(minimapMarkersView);
+  const deep = useFactView(deepBoardView);
   const mode = useGameModeConfig().id;
   const scale = useWindowScale();
   const camera = useSyncExternalStore(subscribeCameraView, readCameraView);
   return useMemo(
     () =>
-      minimapLayout({ camera, rules, tiles, markerOf: (tile) => resolveTileMarker(tile, markers, mode), layer, scale }),
-    [camera, rules, tiles, markers, mode, layer, scale],
+      minimapLayout({
+        camera,
+        rules,
+        deep,
+        tiles,
+        markerOf: (tile) => resolveTileMarker(tile, markers, mode),
+        layer,
+        scale,
+      }),
+    [camera, rules, deep, tiles, markers, mode, layer, scale],
   );
 };
 
