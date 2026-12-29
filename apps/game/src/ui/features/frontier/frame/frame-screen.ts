@@ -486,14 +486,12 @@ const desktopFrame = (
     : view.partIn("page")?.size === "wide"
       ? DESKTOP_RAIL.wide
       : RAIL;
-  const stands = (group: HudGroup) => standing.some((each) => each.group === group);
   const footed = standing.filter(({ seat }) => seat.at === "bottom" && seat.line === 0);
   const foot = footed.flatMap((each) => nodesOf(each, spaceFor(view, each, inner, height)));
   const footHeight = Math.max(0, ...foot.map((node) => heightWithin(node, inner)));
   const liftOver = (side: number): number =>
     foot.length > 0 && widthOf(foot, COLUMN_GAP) / 2 + side + COLUMN_GAP > inner / 2 ? footHeight + COLUMN_GAP : 0;
-  const tools = stands("places") ? DESKTOP_RAIL.tools + COLUMN_GAP : 0;
-  const railHeight = height - top - EDGE - liftOver(railWidth) - tools;
+  const railHeight = height - top - EDGE - liftOver(railWidth);
   const chat = standing.find(({ group }) => group === "chat");
   const chatLeast = (): number => {
     const width = DOCKED_CHAT.match;
@@ -569,7 +567,10 @@ const desktopFrame = (
     if (atTop && side === "middle") {
       return row([held], { width, justify: "center", offset: [0, middleFoot] });
     }
-    const start = top;
+    const start =
+      at === "topLeft" && view.groups.places
+        ? Math.max(top, Math.round(height / 3 - heightWithin(held, inner) / 2))
+        : top;
     return stack([held], {
       width,
       height: atTop

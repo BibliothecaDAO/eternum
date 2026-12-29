@@ -21,7 +21,7 @@ import { armiesAtTheFoot } from "./army-slots";
 import type { ArmyView, OpenSlotView, SlotView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { dayStand } from "./day-stand";
-import { placePlate } from "./places";
+import { placeDoors, placePlate } from "./places";
 import { dayPlate, stockStrip } from "./top-bar";
 import { HUD_SEATS, REALM_HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
@@ -122,6 +122,31 @@ it.each([
   expect(foot.left).toBeGreaterThanOrEqual(0);
   expect(foot.foot).toBeLessThanOrEqual(height);
   expect(stoodAt(minimap).foot).toBeLessThanOrEqual(height);
+});
+
+it.each([
+  [1024, 768],
+  [1280, 720],
+  [1440, 900],
+  [1920, 1080],
+])("places desktop shortcuts down the left above the minimap at %ix%i", (width, height) => {
+  const scale = hudScaleFor(width, height);
+  const keys = ["research", "season", "shop", "menu"] as const;
+  const places = () =>
+    placeDoors(
+      look,
+      keys.map((key) => ({ key, label: key, spoken: key, current: false, press: vi.fn() })),
+    );
+  const view = { ...desktop, groups: { ...desktop.groups, places } };
+  const drawn = drawPart(look, frameScreen(look, view, Math.floor(width / scale), Math.floor(height / scale)));
+  clear = drawn.clear;
+  const shortcuts = [...drawn.surface.querySelectorAll<HTMLElement>("[data-place-key]")];
+  expect(shortcuts.map((one) => one.dataset.placeKey)).toEqual(keys);
+  const boxes = shortcuts.map((one) => stoodAt(one));
+  expect(boxes.map((one) => one.left)).toEqual(keys.map(() => DESKTOP_RAIL.edge));
+  const map = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.minimap}"]`)!;
+  const next = [...boxes.slice(1), stoodAt(map)];
+  boxes.forEach((one, i) => expect(one.foot).toBeLessThanOrEqual(next[i]!.top));
 });
 
 const openSlot = (id: number): OpenSlotView => ({

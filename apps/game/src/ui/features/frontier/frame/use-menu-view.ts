@@ -7,10 +7,12 @@ import { useNavigate } from "react-router-dom";
 
 import type { HudSurface } from "../hud/frontier-nav";
 import { type HudNavForm, useHudPlaces } from "../hud/hud-places";
+import type { PlaceView } from "./use-place-views";
 import { menuPage, type MenuTile } from "./menu-page";
 
 interface MenuInput {
   form: HudNavForm;
+  buttons: readonly PlaceView[];
   openSurface: (surface: HudSurface | null) => void;
   feedUnread: number;
   researchReady?: boolean;
@@ -24,6 +26,7 @@ type MenuDrawing = (look: HudLook, width: number, height: number) => UiNode;
 
 export const useMenuView = ({
   form,
+  buttons,
   openSurface,
   feedUnread,
   researchReady,
@@ -36,8 +39,9 @@ export const useMenuView = ({
   const guide = guideLink(useHowToPlay());
   const opens = (surface: HudSurface) => () => openSurface(surface);
   const places = useHudPlaces({ researchReady, feedUnread, chatUnread: 0 });
+  const hasButton = (key: HudSurface) => buttons.some((button) => button.key === key);
   const shortcuts = places.flatMap(({ key, icon, label, count, countLabel = label }): MenuTile[] =>
-    key === "chat"
+    key === "chat" || hasButton(key)
       ? []
       : [
           {
@@ -57,7 +61,7 @@ export const useMenuView = ({
   const tiles: readonly MenuTile[] = [
     ...shortcuts,
     ...(achievements ? [reached] : []),
-    ...(shop ? [{ icon: "shop", label: words.shop.title, press: opens("shop") } as const] : []),
+    ...(shop && !hasButton("shop") ? [{ icon: "shop", label: words.shop.title, press: opens("shop") } as const] : []),
     {
       icon: "settings",
       label: words.settingsWord,

@@ -43,7 +43,7 @@ const drawMenuWith = (waiting: Waiting, owner = true) => {
   const Drawn = () => {
     path = useLocation().pathname;
     const places = usePlaceViews({ ...state, surface: "menu", chatUnread: 0 });
-    const list = useMenuView({ ...state, achievements: owner });
+    const list = useMenuView({ ...state, buttons: places, achievements: owner });
     drawn ??= drawPart(LOOK, column([placeDoors(LOOK, places), list(LOOK, MENU_LIST_WIDTH, 600)]));
     return null;
   };
@@ -83,16 +83,16 @@ it.each([true, false])("counts one on Menu and on Settings for the reminder alon
   expect(figure(row(words.settingsWord), words.alertSettings.reminder)).toBe(remind ? "1" : undefined);
 });
 
-it("opens the Season from Menu even when it also has a shortcut", () => {
-  const { row, opened } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind: false });
-  row(words.seasonWord).click();
+it("opens the Season from its own button and leaves it out of Menu", () => {
+  const { place, row, opened } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind: false });
+  expect(row(words.seasonWord)).toBeNull();
+  place.querySelector<HTMLButtonElement>('[data-place-key="season"]')!.click();
   expect(opened).toEqual(["season"]);
 });
 
 it("keeps the external guide and exit on the shortest menu", () => {
   const { surface, row, path } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind: false }, false);
   expect([...surface.querySelectorAll("[data-menu-tile]")].map((tile) => tile.getAttribute("aria-label"))).toEqual([
-    words.seasonWord,
     words.events.feed,
     words.settingsWord,
   ]);

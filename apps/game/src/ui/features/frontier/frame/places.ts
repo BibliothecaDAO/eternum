@@ -173,7 +173,7 @@ export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
   );
 
 export const placeDoors = (look: HudLook, places: readonly PlaceView[]): UiBox =>
-  row(
+  column(
     places.map((place) => destination(look, tool(place), 84)),
     { element: NAVIGATION },
   );

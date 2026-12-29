@@ -78,14 +78,14 @@ it.each([360, 390, 430])("opens Realm, Surface, Chat and Menu in order across %i
   expect(drawn.surface.querySelector(`[aria-label="${words.unreadChatMessages(3)}"]`)?.textContent).toBe("3");
 });
 
-it("keeps all four computer shortcuts in the corner with their own actions and counts", () => {
+it("keeps all four computer shortcuts in one column with their own actions and counts", () => {
   const look = hudLook("frontier", false);
   const pressed: (string | null)[] = [];
   const doors = placeDoors(
     look,
     placesFor(true, (key) => pressed.push(key)),
   );
-  expect(sizeWithin(doors, 340)).toEqual({ width: 336, height: 64 });
+  expect(sizeWithin(doors, 340)).toEqual({ width: 84, height: 256 });
   expect(sizeWithin(placePlate(look, switcher), 220)).toEqual({ width: 200, height: 64 });
   const drawn = drawPart(look, doors);
   clear = drawn.clear;

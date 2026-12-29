@@ -447,17 +447,14 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
   expect(surfaceNamed(words.shop.title)).toBeNull();
 });
 
-it("keeps the desktop shortcuts in Menu and leaves by Menu alone", async () => {
+it("keeps desktop shortcuts out of Menu and leaves by Menu alone", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   await pressPlace("Menu");
   const rows = [...surfaceNamed("Menu")!.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"));
   expect(rows.filter((row) => row !== wordTable.achievements.title)).toEqual([
-    words.research,
-    words.seasonWord,
     words.events.feed,
-    words.shop.title,
     words.settingsWord,
     words.settings.leaveGame,
   ]);

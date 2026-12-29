@@ -192,6 +192,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     remind,
   });
   const menu = useMenuView({
+    buttons: places,
     form: navFormOf(form),
     openSurface,
     feedUnread,
