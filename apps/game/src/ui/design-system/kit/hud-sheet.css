@@ -1208,16 +1208,6 @@ span.ui-row__choose {
   }
 }
 @media (min-width: 1024px) and (orientation: landscape), (min-width: 1440px) {
-  #privy-dialog-backdrop {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  #privy-dialog-backdrop + div {
-    justify-content: flex-end;
-    padding-inline: theme(spacing.4);
-  }
-
   .ui-sheet {
     inset-inline: auto;
     right: theme(spacing.2);
