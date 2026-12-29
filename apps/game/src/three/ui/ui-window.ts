@@ -3,6 +3,7 @@ import { DESKTOP_WINDOW_EDGE, MIST_HEX } from "@/tokens";
 
 import { closeButton } from "./parts/close-button";
 import { FINGER_PRESS, LEAST_TITLE, type UiLook } from "./ui-look";
+import { textLines } from "./ui-type";
 import { sizeWithin } from "./ui-layout";
 import {
   colorOf,
@@ -138,7 +139,11 @@ export const windowsOf = (look: UiLook) => {
     const artLeft = width - side - (edge || inset);
     const right = width - artLeft + 8;
     const titleRoom = height - type.caps.line - 2 * inset;
-    const lines = titleRoom >= style.line * 2 ? 2 : 1;
+    const needsThird =
+      height - type.caps.line - inset >= 64 &&
+      textLines(title, { ...style, size: LEAST_TITLE }, width - right - inset).length > 2;
+    const heading = needsThird ? { ...style, size: 16, line: 20 } : style;
+    const lines = needsThird ? 3 : titleRoom >= style.line * 2 ? 2 : 1;
     return stack(
       [
         image(pictureUrl ?? paintingSources(painting).src, width, { height, fill: true, focus }),
@@ -147,7 +152,7 @@ export const windowsOf = (look: UiLook) => {
         column(
           [
             text(eyebrow, type.caps, tone.gold, { lines: 1, shrink: true }),
-            text(title, style, titleTint, { lines, shrink: true, leastSize: LEAST_TITLE, element: { tag: "h2" } }),
+            text(title, heading, titleTint, { lines, shrink: true, leastSize: LEAST_TITLE, element: { tag: "h2" } }),
           ],
           {
             width,
