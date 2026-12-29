@@ -143,6 +143,7 @@ export class MapPlateLayer {
   private spots = new Map<string, PlateSpot>();
   private hovered: string | null = null;
   private selected: ID | null = null;
+  private attackTargets = new Set<ID>();
   /** The hovered thing as it was selected: it rests until the pointer leaves it, and opens on the next hover. */
   private restingHover: string | null = null;
   /** A thing hovered whose plate the layout could not open clear of the others: it stays its token. */
@@ -247,6 +248,11 @@ export class MapPlateLayer {
     this.selected = entityId;
     const hovered = this.hovered === null ? undefined : this.entries.get(this.hovered);
     if (entityId !== null && hovered?.entityId === entityId) this.restingHover = this.hovered;
+    this.invalidate();
+  }
+
+  public setAttackTargets(targets: Set<ID>): void {
+    this.attackTargets = targets;
     this.invalidate();
   }
 
@@ -434,6 +440,10 @@ export class MapPlateLayer {
   }
 
   private restViewOf(entry: PlateEntry): LabelView {
+    if (this.drawing.rest === "model") {
+      const own = entry.entityId === this.selected && entry.plate.kind === "army" && entry.plate.relation === "own";
+      return own || this.attackTargets.has(entry.entityId) || this.isInTheFight(entry.entityId) ? "token" : "model";
+    }
     return this.countViews.get(entry.key) ?? this.drawing.rest;
   }
 
@@ -670,7 +680,7 @@ export class MapPlateLayer {
       const inFront = this.point.z < 1;
       const top = ((1 - this.point.y) / 2) * height;
       const at =
-        this.drawing.rest !== "model" && standsAtFeet(entry.plate)
+        this.restViewOf(entry) !== "model" && standsAtFeet(entry.plate)
           ? this.countFootOf(entry, width, height)
           : { x, y: top };
       if (inFront && at.x > -60 && at.x < width + 60 && at.y > -60 && at.y < height + 60)
@@ -693,8 +703,7 @@ export class MapPlateLayer {
 
   private withLabels(): Iterable<PlateEntry> {
     if (this.drawing.rest !== "model") return this.entries.values();
-    const entry = this.hovered === null ? undefined : this.entries.get(this.hovered);
-    return entry && this.askedViewOf(entry) === "open" ? [entry] : [];
+    return [...this.entries.values()].filter((entry) => this.askedViewOf(entry) !== "model");
   }
 
   private arrange(width: number, height: number): boolean {

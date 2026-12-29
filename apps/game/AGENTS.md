@@ -728,8 +728,8 @@ both map counts stay on their tiles. Drag the map under the forecast, close it t
 details.
 
 An army's other orders stand off the map: its panel, which a computer opens when the army is picked on the map or its
-shield, holds Show Spire while it is away from its Spire, its Refill at any stamina (`/lab/game?scenario=refills`), its
-Oaths a line each, and its four relics, each opened by a press. On a phone the same panel opens above the army slots.
+banner, holds Show Spire while it is away from its Spire, its Refill at any stamina (`/lab/game?scenario=refills`), its
+Oaths a line each, and its four relics, each opened by a press. On a phone the panel replaces the banners until closed.
 Beside an open Spire, Enter stands on the map by the picked army, on both screens (`src/three/map-plates/army-key.ts`),
 and nowhere else but the Spire's own card. `lab-army-keys` presses Enter the Veil there, then Refill in the panel.
 

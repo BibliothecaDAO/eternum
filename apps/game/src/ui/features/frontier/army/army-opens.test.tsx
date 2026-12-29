@@ -151,13 +151,14 @@ const realmLords = (lords: number) => ({
 describe("the army's panel on a phone (owner, 22 October 2026: mobile direction A, the map first)", () => {
   beforeEach(() => layout(false));
 
-  it("opens once from the map with the place bar below and the roster in view", async () => {
+  it("replaces the roster with the panel and returns the selected banner when closed", async () => {
     await renderHud();
     await pickOnMap(ARMY);
-    expect(details()).not.toBeNull();
-    expect(host.querySelector('[role="navigation"][aria-label="Armies"]')).not.toBeNull();
-    expect(panel()!.textContent).toContain("Full in");
+    expect(host.querySelector(`[role="navigation"][aria-label="${words.armies}"]`)).toBeNull();
+    expect(panel()!.textContent).toContain(words.fullIn);
     await closePanel();
+    expect(panel()).toBeNull();
+    expect(details()).not.toBeNull();
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
   });
 

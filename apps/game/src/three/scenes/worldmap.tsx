@@ -991,7 +991,13 @@ export default class WorldmapScene extends WarpTravel {
     (hex, line) => this.placeLineAt(hex, line),
   );
   private readonly stopFollowingFights = [
-    useFoeBlockStore.subscribe(() => this.pointerOrderTip.refresh()),
+    useFoeBlockStore.subscribe(({ block }, previous) => {
+      this.pointerOrderTip.refresh();
+      if (!block || block === previous.block || hudLayoutNow() !== "phone") return;
+      const own = this.getArmyDisplayPosition(block.ownId);
+      const foe = this.getArmyDisplayPosition(block.foeId) ?? this.getStructureHexPosition(block.foeId);
+      if (own && foe) this.showPlaces({ places: [contractHexOf(own), contractHexOf(foe)], staysWhenInSight: false });
+    }),
     useFightHoldStore.subscribe(() => this.pointerOrderTip.refresh()),
   ];
   private readonly selectedArmyOrders = new SelectedArmyOrders({
@@ -1669,6 +1675,16 @@ export default class WorldmapScene extends WarpTravel {
       selectedHex && this.getHexagonEntity(sceneHexOf(selectedHex))?.army ? sceneHexOf(selectedHex) : null;
     const army = armyHex ? getWorldPositionForHex(armyHex) : null;
     this.proceduralTerrain.setGridFocus(this.gridCursor, army && { x: army.x, z: army.z });
+  }
+
+  private refreshAttackTargets(): void {
+    const targets = new Set<ID>();
+    for (const path of getLiveWorldmapEntityActions().actionPaths.values()) {
+      if (ActionPaths.getActionType(path) !== ActionType.Attack) continue;
+      const target = actorOnHex(this.getHexagonEntity(sceneHexOf(path[path.length - 1].hex)));
+      if (target) targets.add(target.id);
+    }
+    this.mapPlates.setAttackTargets(targets);
   }
 
   private refreshSelectedPlate(): void {
@@ -8398,6 +8414,8 @@ export default class WorldmapScene extends WarpTravel {
       },
       onEntityActionsChanged: (nextEntityActions, previousEntityActions) => {
         this.handleEntityActionsStoreUpdate(nextEntityActions, previousEntityActions);
+        if (this.isFrontierHud() && nextEntityActions.actionPaths !== previousEntityActions?.actionPaths)
+          this.refreshAttackTargets();
         this.refreshSelectedPlate();
       },
       onSelectedHexChanged: (selectedHex) => this.showSelectedTile(selectedHex),
