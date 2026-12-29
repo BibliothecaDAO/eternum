@@ -122,6 +122,23 @@ it("closes on Escape and on a press beside it, and stays on a press inside it", 
   expect(open).toEqual([]);
 });
 
+it("leaves Escape to an external modal without closing the game window beneath it", () => {
+  openWindow("Oath");
+  const picker = document.createElement("div");
+  picker.setAttribute("aria-modal", "true");
+  picker.tabIndex = -1;
+  document.body.append(picker);
+  try {
+    picker.focus();
+    expect(pressKey("Escape")).toBe(true);
+    expect(open).toEqual(["Oath"]);
+  } finally {
+    picker.remove();
+  }
+  pressKey("Escape");
+  expect(open).toEqual([]);
+});
+
 it("stays when a press begun inside it, to select a text, ends beside it", () => {
   openWindow("Oath");
   dialog("Oath")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));

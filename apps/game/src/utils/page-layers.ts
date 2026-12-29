@@ -20,6 +20,8 @@ const escapeClosers: Close[] = [];
 
 const onEscapeKey = (event: KeyboardEvent) => {
   if (event.key !== "Escape" || isInLayerOpenedFrom(event.target, document) || hasLayerOpen(event.target)) return;
+  const dialog = event.target instanceof Element && event.target.closest('[aria-modal="true"]');
+  if (dialog && ![...modalLayers].some((layer) => layer.contains(dialog))) return;
   event.preventDefault();
   escapeClosers.at(-1)?.();
 };
