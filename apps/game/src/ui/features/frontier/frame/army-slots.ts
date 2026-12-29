@@ -115,7 +115,7 @@ const keptOaths = (look: HudLook, oaths: readonly NamedMark[]): UiBox =>
 
 const company = (look: HudLook, slot: ArmyView, width: number): UiBox => {
   const tired = cannotExplore(slot);
-  const url = slot.icon ? iconUrl(slot.icon, 128) : slot.portrait;
+  const url = iconUrl(slot.icon, 128);
   const letters = width < 70 ? look.type.labelStrong : look.type.title;
   return stack(
     [

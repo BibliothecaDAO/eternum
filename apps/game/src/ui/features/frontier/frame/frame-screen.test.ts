@@ -1,3 +1,4 @@
+import { picturesOf } from "@/testing/game-interface";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { kitOf } from "@/three/ui/ui-kit";
 import { drawPart } from "@/testing/drawn-part";
@@ -38,9 +39,8 @@ const army = (id: number): ArmyView => ({
   id,
   label: `${id},000`,
   number: id,
-  portrait: "test.webp",
   name: words.troops,
-  icon: undefined,
+  icon: armyFaceMeaning(ARMY_FACES[0]!),
   stamina: undefined,
   troops: `${id},000`,
   side: "own",
@@ -403,15 +403,18 @@ it("keeps the stores and the day whole at the top of a phone held sideways", () 
 });
 
 describe("the phone's armies", () => {
+  it("shows each army in its own gear in the dock", () => {
+    const faces = [ARMY_FACES.find((face) => !face.skin)!, ARMY_FACES.find((face) => face.skin)!];
+    const slots = faces.map((face, index) => ({ ...army(index + 1), icon: armyFaceMeaning(face) }));
+    const pictures = picturesOf(armyRow(phoneLook, slots, 360));
+    for (const slot of slots) expect(pictures).toContain(iconUrl(slot.icon));
+  });
+
   it("name the layer an army stands in, and an army that is only watched", () => {
     const phoneLook = hudLook("frontier", true);
-    const knights = armyFaceMeaning(ARMY_FACES[0]!);
-    const inTheVeil: ArmyView = { ...army(1), icon: knights, ethereal: 1 };
+    const inTheVeil: ArmyView = { ...army(1), ethereal: 1 };
     const watched: ArmyView = { ...army(2), selected: true, pick: undefined };
-    const drawn = drawPart(
-      phoneLook,
-      row([armyRow(phoneLook, [inTheVeil, { ...army(3), icon: knights }, watched], 360)]),
-    );
+    const drawn = drawPart(phoneLook, row([armyRow(phoneLook, [inTheVeil, army(3), watched], 360)]));
     clear = drawn.clear;
     const [veil, surface] = drawn.surface.querySelectorAll("button");
     const layerShown = [veil, surface].map((entry) => entry!.querySelector(`[aria-label="${layerName(1)}"]`) !== null);
@@ -455,7 +458,6 @@ describe("the phone's armies", () => {
       const armies = Array.from({ length: count }, (_, at) => ({
         ...army(at + 1),
         drain,
-        icon: armyFaceMeaning(ARMY_FACES[0]!),
       }));
       const drawn = drawPart(phoneLook, row([armyRow(phoneLook, armies, width)]));
       clear = drawn.clear;
@@ -540,7 +542,7 @@ it.each([
 ] as const)("replaces the hand with the order without covering the next tap (%s %ix%i)", (form, width, height) => {
   const phoneLook = hudLook("frontier", true);
   const drain = drainOf(300);
-  const poisoned = { ...army(1), drain, icon: armyFaceMeaning(ARMY_FACES[0]!) };
+  const poisoned = { ...army(1), drain };
   const phone: FrameView = {
     ...desktop,
     form,
