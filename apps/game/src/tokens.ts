@@ -891,6 +891,13 @@ export const RELIC_HEX = {
 
 export const BANE_HEX = "#ff2e5c";
 
+export const STOCK_HEX = {
+  essence: "#93e5ff",
+  labor: "#ffa779",
+  wheat: "#ffd35f",
+  fragments: "#dcabff",
+} as const;
+
 export const MIST_HEX = {
   deep: "#222232",
   top: "#554b72",
