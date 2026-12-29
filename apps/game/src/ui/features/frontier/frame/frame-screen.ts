@@ -4,7 +4,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { HUD_MAP_LEAST_SHARE } from "@/tokens";
+import { HUD_LAYOUT, HUD_MAP_LEAST_SHARE } from "@/tokens";
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
 
 import {
@@ -376,7 +376,9 @@ const uprightFrame = (
     limited && between.some(({ group }) => group === "lesson")
       ? belowBar(between.filter(({ group }) => group !== "lesson"))
       : under;
-  const available = Math.max(footTop - topFoot, least);
+  const available = typing
+    ? Math.max(0, height - keyboard - parseFloat(HUD_LAYOUT["keyboard-min-map"]))
+    : Math.max(footTop - topFoot, least);
   const above = aboveIn(
     limited
       ? Math.min(available, Math.max(0, room - heightWithin(withoutLesson, inner) - standingAbove - GAP))

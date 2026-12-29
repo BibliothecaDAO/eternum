@@ -13,7 +13,7 @@ const CHOSEN = banner("#e59b3e", "#ffcd72", 4);
 const SHADE = drawnUrl(
   100,
   100,
-  `<defs><linearGradient id="veil" x2="0" y2="1"><stop offset=".45" stop-color="#061320" stop-opacity="0"/><stop offset=".86" stop-color="#061320"/></linearGradient></defs><path d="M4 35H96V88L89 96H11L4 88Z" fill="url(#veil)"/>`,
+  `<defs><linearGradient id="veil" x2="0" y2="1"><stop offset=".14" stop-color="#061320" stop-opacity="0"/><stop offset=".48" stop-color="#061320"/></linearGradient></defs><path d="M4 20H96V88L89 96H11L4 88Z" fill="url(#veil)"/>`,
 );
 const POINTER = drawnUrl(20, 12, '<path d="M0 12H20L10 0Z" fill="#ffda8b"/>');
 const PICKED = drawnUrl(20, 12, '<path d="M0 0H20L10 12Z" fill="#ffda8b"/>');

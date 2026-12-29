@@ -81,7 +81,14 @@ describe("the terrain's biome map", () => {
 
   it("repaints the same Deep tiles when the board grows and leaves the heart rim cold", () => {
     const map = new TerrainBiomeMap();
-    const cells = [0, 3, 5, 10, 15, 20].map((col) => ({ col, row: 0, surfacePresentation: "deep" }));
+    const cells = [0, 3, 5, 10, 15, 20].map((col) => ({
+      col,
+      row: 0,
+      surfacePresentation: "deep" as const,
+      biome: null,
+      previewBiome: null,
+      occupied: false,
+    }));
     function paint(troopsLostByRing: number[]) {
       const deepBoard = {
         centre: { col: 100, row: 100 },
@@ -89,7 +96,16 @@ describe("the terrain's biome map", () => {
         ringSpacing: 5,
         troopsLostByRing,
       };
-      map.writeLayers(cells, ZERO, 100, { ...LAYER_CLIMATE, deepBoard });
+      const page = prepareTerrainPage({
+        cells: [],
+        halo: cells,
+        mapCenter: 100,
+        climate: { ...LAYER_CLIMATE, deepBoard },
+        pageKey: "deep",
+        roadSegments: [],
+        settlementAnchors: [],
+      });
+      map.writeLayers(page.layerPaint, ZERO);
       return cells.map(({ col, row }) => map.read(col, row).biome);
     }
     expect(paint([400, 300, 200, 100])).toEqual(
@@ -99,9 +115,54 @@ describe("the terrain's biome map", () => {
       (["glass", "coal", "fissures", "cinder", "basalt", "ash"] as const).map(layerBiomePaint),
     );
   });
+  it("keeps the Hollow paint of a plain page and its neighbours when the origin moves", () => {
+    const cell = {
+      col: 3,
+      row: 2,
+      surfacePresentation: 2 as const,
+      biome: BiomeType.Grassland,
+      previewBiome: BiomeType.Grassland,
+      occupied: false,
+    };
+    const climate = { ...LAYER_CLIMATE, layerCentre: { col: 103, row: 102 } };
+    const page = prepareTerrainPage({
+      cells: [cell],
+      halo: [{ ...cell, col: 4 }],
+      climate,
+      mapCenter: 100,
+      plain: true,
+      pageKey: "hollow",
+      roadSegments: [],
+      settlementAnchors: [],
+    });
+    setWorldOrigin({ col: 640, row: 128 });
+    const map = new TerrainBiomeMap();
+    map.writeLayers(page.layerPaint, page.origin);
+    expect(map.read(3, 2).biome).toBe(layerBiomePaint("lantern-drift"));
+    expect(map.read(4, 2).biome).toBe(layerBiomePaint(layerBiomeAt(2, 104, 102, climate)));
+  });
+
   it("writes a layer cell as its layer biome's paint and ground, which surface writes leave alone", () => {
     const map = new TerrainBiomeMap();
-    map.writeLayers([{ col: 3, row: 2, surfacePresentation: 1 }], ZERO, 0, LAYER_CLIMATE);
+    const page = prepareTerrainPage({
+      cells: [
+        {
+          col: 3,
+          row: 2,
+          surfacePresentation: 1,
+          biome: BiomeType.Grassland,
+          previewBiome: BiomeType.Grassland,
+          occupied: false,
+        },
+      ],
+      halo: [],
+      mapCenter: 0,
+      climate: LAYER_CLIMATE,
+      pageKey: "veil",
+      roadSegments: [],
+      settlementAnchors: [],
+    });
+    map.writeLayers(page.layerPaint, ZERO);
     map.write(
       [
         { col: 3, row: 2, biome: BiomeType.Grassland, surfacePresentation: 1 },

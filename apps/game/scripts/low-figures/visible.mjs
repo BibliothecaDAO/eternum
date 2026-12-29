@@ -1,7 +1,7 @@
 import { AnimationMixer, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { encodeGlb, parseGlb } from "../lib/model-io.mjs";
-import { PORTRAIT } from "../../src/three/characters/clip-troops/clip-troop-models.ts";
+const PORTRAIT = { halfWidth: 39, height: 96, floor: 3 };
 
 const SAMPLES = 3;
 const MARGIN = 6;
