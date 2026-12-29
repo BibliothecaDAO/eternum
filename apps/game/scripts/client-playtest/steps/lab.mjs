@@ -26,7 +26,7 @@ import { touchAt, VIEWPORT } from "../browser-session.mjs";
 import { untilClicked } from "../wallet-sheet.mjs";
 import { inThePlace, ENTRY_BUTTON, findGameEntry, linkSaying } from "../player-entry.mjs";
 import { boxOfFace, labelCount, labelFace, labelFaces, LABELS_LAYER, tileOfFace } from "../map-labels.mjs";
-import { FIGHT_PLACES, OFFERED_FIGHT } from "../offered-fight.mjs";
+import { FIGHT_PLACES, OFFERED_FIGHT, visibleFightCounts } from "../offered-fight.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
 import { judgeHudLayout, MAP_LEAST_SHARE } from "../hud-layout.mjs";
 import {
@@ -2233,7 +2233,7 @@ export const LAB_CAMP_FIGHT_STEPS = [
     name: "open-the-fight",
     play: openTheCampsCardUntil(offersAttack),
     watchMs: 0,
-    verify: fightCardOpenedCameraStill,
+    verify: fightCardFramesBothSides,
   },
   { name: "attack", play: attackTheCamp, watchMs: 0, verify: campClearedCameraStill },
   { name: "feed-after-the-clear", play: readTheFeedAfterTheClear, watchMs: 0, verify: theClearIsOneRow },
@@ -2277,6 +2277,7 @@ const FIGHT_STATE = `JSON.stringify({
   fight: ${OFFERED_FIGHT},
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
   armyToken: document.querySelector('${labelCount(`army:${PICKED_ARMY}`)}')?.dataset.strength ?? null,
+  counts: ${visibleFightCounts(labelFace(`army:${PICKED_ARMY}`), labelFace(`structure:${LAB_CAMP}`))},
   campToken: ${tileOfFace(`document.querySelector('${labelFace(`structure:${LAB_CAMP}`)}')`, TILE_BELOW_TOKEN_PX)},
 })`;
 
@@ -2310,7 +2311,7 @@ async function panTheCampUnderTheCard(browser, state = FIGHT_STATE) {
 }
 
 function offersAttack(shown) {
-  return shown.fight.attacks;
+  return shown.fight.attacks && shown.counts.length === 2;
 }
 
 function showsBothSides(shown) {
@@ -2342,14 +2343,16 @@ function farCardForecasts({ played }) {
   return completed({ sheet: after.sheet, sides: after.fight.sides, buttons: after.buttons });
 }
 
-function fightCardOpenedCameraStill({ played }) {
+function fightCardFramesBothSides({ played }) {
   const { before, after } = played;
   if (!before.campToken) return failed("the map draws no token for the camp", played);
   if (!onADesktop() && !underTheCard(before.campToken))
     return failed("the camp could not be panned under where its card opens", played);
   if (!after.fight.attacks) return failed("the camp's card offers no Attack", played);
   if (!before.camera) return failed("the page reports no camera", played);
-  if (!sameHex(before.camera, after.camera))
+  if (after.counts.length !== 2)
+    return failed("Both counts must clear the forecast and match its starting forces", played);
+  if (onADesktop() && !sameHex(before.camera, after.camera))
     return failed(`opening the fight moved the camera from ${JSON.stringify(before.camera)}`, played);
   return completed({ camera: after.camera, sheet: after.sheet, buttons: after.buttons });
 }

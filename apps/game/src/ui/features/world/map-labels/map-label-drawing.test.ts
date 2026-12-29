@@ -175,7 +175,7 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
     const icons = (target: boolean) =>
       nodesIn(faceOf(scouts, "named", false, target)).flatMap((node) => (node.kind === "image" ? [node.url] : []));
     expect(icons(false)).toEqual([iconUrl(plateTroopMeaning(scouts.troops)), iconUrl("combat-blade")]);
-    expect(icons(true)).toEqual([iconUrl("attack"), ...icons(false)]);
+    expect(icons(true)).toEqual([iconUrl(plateTroopMeaning(scouts.troops)), iconUrl("attack")]);
   });
 
   it("says its reading in words: how it fights, strength, stamina; undefended", () => {

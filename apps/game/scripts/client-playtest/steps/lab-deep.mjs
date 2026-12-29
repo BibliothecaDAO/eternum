@@ -14,7 +14,7 @@ import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
 import { mouseDrag, touchDrag } from "../browser-session.mjs";
 import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, tileOfFace } from "../map-labels.mjs";
-import { FIGHT_OFFERED } from "../offered-fight.mjs";
+import { FIGHT_OFFERED, visibleFightCounts } from "../offered-fight.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import {
@@ -268,19 +268,11 @@ export const DEEP_TAKE_STEPS = [
 ];
 
 const FOE_FORECAST = elementAt('[data-fight-side="theirs"]');
-const VISIBLE_FIGHT_COUNTS = `(() => {
-  const sheet = document.querySelector("[data-kit-sheet]")?.getBoundingClientRect();
-  return ["own", "enemy"].flatMap((side) => {
-    const count = document.querySelector('[data-map-label^="army:"][data-relation="' + side + '"] [data-count]');
-    const box = count?.getBoundingClientRect();
-    const forecast = document.querySelector('[data-fight-side="' + (side === "own" ? "ours" : "theirs") + '"]');
-    if (!box || !sheet || !forecast?.getAttribute("aria-label")?.includes(" " + count.textContent + " → ")) return [];
-    const visible = box.width > 0 && box.top >= 0 && box.left >= 0 && box.right <= innerWidth &&
-      (box.bottom <= sheet.top || box.right <= sheet.left || box.left >= sheet.right);
-    return visible ? [count.textContent] : [];
-  });
-})()`;
-const MAP_DRAG = { from: [-120, 60], by: [90, -70] };
+const VISIBLE_FIGHT_COUNTS = visibleFightCounts(
+  labelFace(`army:${PICKED_ARMY}`),
+  '[data-map-label^="army:"][data-relation="enemy"]',
+);
+const MAP_DRAG = { from: [-120, -40], by: [90, -70] };
 
 async function dragTheMapWithAFoePicked({ browser, devTools, extraScreenshot }) {
   const { army } = await selectTheReadiestArmy({ browser });

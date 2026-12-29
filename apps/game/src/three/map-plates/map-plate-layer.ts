@@ -91,8 +91,8 @@ const UNIT_REACH = 0.42;
 const UNIT_HALF_WIDTH = { army: 0.42, structure: 0.84 } as const;
 type CountView = Exclude<LabelView, "open" | "model">;
 const COUNT_VIEWS: readonly { view: CountView; fromTileWidth: number }[] = [
-  { view: "named", fromTileWidth: 104 },
-  { view: "token", fromTileWidth: 104 },
+  { view: "named", fromTileWidth: 90 },
+  { view: "token", fromTileWidth: 90 },
   { view: "number", fromTileWidth: 50 },
   { view: "dot", fromTileWidth: 0 },
 ];

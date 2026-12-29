@@ -429,13 +429,13 @@ covers the page, once closed, each read by hit-testing a grid 8 px apart for whe
 press reaches and which HUD part takes each other point, with the share above a phone's keyboard; run it at each
 device's size with `--viewport`), `--steps lab-camp-fight` (`/lab/game?scenario=camp-fight`, the owner's army beside the
 camp before its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the camp first
-panned under where its card opens, the camp's card opened from the map (a right-click, a tap) and **Attack** pressed
-must leave the camera where it was, the chain's BattleGuard answered, the camp gone, the army at its forecast; then the
-Feed, opened from its place, must tell the attack and the clear it won as one row, the clear's; play it at
-`--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its fight, with nothing selected and the dev
-overlays on, at each wheel step from the closest zoom to the farthest: each army's token must stand over its own model,
-and the pointer on its model at its feet, middle and top must open its plate; `--steps lab-hover-zoom-pair` the same
-with the realm's two armies side by side, the merge game's), `--steps lab-high-ground`
+panned under where its card opens, tap the camp to frame both counts above the forecast. On desktop, right-click the
+camp without moving the camera. Press **Attack** to keep that view, the chain's BattleGuard answered, the camp gone, the
+army at its forecast; then the Feed, opened from its place, must tell the attack and the clear it won as one row, the
+clear's; play it at `--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its fight, with nothing selected
+and the dev overlays on, at each wheel step from the closest zoom to the farthest: each army's token must stand over its
+own model, and the pointer on its model at its feet, middle and top must open its plate; `--steps lab-hover-zoom-pair`
+the same with the realm's two armies side by side, the merge game's), `--steps lab-high-ground`
 (`/lab/game?scenario=high-ground`, the spire's game on snow, bare rock and tundra, its army at the edge of the revealed
 land, with the dev overlays on: the army picked, every tile it is lit on, the ones it may explore on the fog's floor
 among them, must lie on its ground, never under it nor 0.06 over it, and the army must stand on its own ground, never
