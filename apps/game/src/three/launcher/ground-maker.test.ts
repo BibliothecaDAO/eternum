@@ -42,6 +42,7 @@ it("stands the same trees on the same tiles once a match has moved the map", asy
   setWorldOrigin({ col: 640, row: 128 });
   const request = groundRequest("kingdom");
   const page = pageOf(request, land, growth);
+  expect(page.layerPaint).toEqual([]);
   expect(page.origin).toEqual({ col: 640, row: 128 });
   expect(page.propInstances.length).toBeGreaterThan(1000);
   const owned = new Set(request.cells.map(({ col, row }) => `${col}:${row}`));

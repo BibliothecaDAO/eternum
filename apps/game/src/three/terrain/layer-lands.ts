@@ -70,7 +70,19 @@ export function crackLands(seed: number): LandAt {
   });
 }
 
-function withoutLoneTiles(landAt: LandAt): LandAt {
+function withoutLoneTiles(sample: LandAt): LandAt {
+  const width = LANDS_REACH * 2 + 1;
+  const samples = new Uint8Array(width * width);
+  const landAt: LandAt = (steps) => {
+    const { q, r } = steps;
+    if (Math.abs(q) > LANDS_REACH || Math.abs(r) > LANDS_REACH) return sample(steps);
+    const index = (r + LANDS_REACH) * width + q + LANDS_REACH;
+    const known = samples[index];
+    if (known) return (known - 1) as LandNumber;
+    const land = sample(steps);
+    samples[index] = land + 1;
+    return land;
+  };
   return (steps) => {
     const own = landAt(steps);
     const beside = NEIGHBOURS.map(({ q, r }) => landAt({ q: steps.q + q, r: steps.r + r }));
