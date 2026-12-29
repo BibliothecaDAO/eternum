@@ -308,7 +308,8 @@ export class MapPlateLayer {
 
   private unitsOn(pageWidth: number, pageHeight: number): { entry: PlateEntry; rect: Rect }[] {
     return this.onScreen(pageWidth, pageHeight).map(({ entry, x, y }) => {
-      if (this.drawing.rest === "model") return { entry, rect: rectOf(this.standingOn(entry, pageWidth, pageHeight)) };
+      if (this.restViewOf(entry) === "model")
+        return { entry, rect: rectOf(this.standingOn(entry, pageWidth, pageHeight)) };
       const { width, height } = this.faceOf(entry, this.restViewOf(entry)).size;
       if (!standsAtFeet(entry.plate)) return { entry, rect: { x: x - width / 2, y: y - height, width, height } };
       const { foot, halfWidth, above } = this.standingOn(entry, pageWidth, pageHeight);
