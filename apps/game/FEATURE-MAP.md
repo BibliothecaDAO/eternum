@@ -780,14 +780,13 @@ Open a Realm or visit a friend’s. Drag the ground to pan up to two plots past 
 and return from the map to start at the Castle. A pinch can start over Build, an army slot or the minimap without
 pressing it. Open sheets and dialogs keep their own touches. While placing, drag from the preview to add plots or from
 elsewhere to move the camera. Carts bring goods to the Castle from working plots. The timber carrier marks the nearest
-free plot. Small marks expand to plot outlines during placement. In your own Realm, tap the waiting pet at the Castle to
-send that pet to a Pasture. When there is no room, the build choice opens on a Pasture if land remains. Watch for
-travellers on the roads and pairs at liked places. Adjacent Pastures share one fenced run. Tap a grazing pet to make it
-hop, or tap the ground inside the fence to open its Pasture. Tap a Pond, Garden, Pasture, Farm or smoking chimney to see
-its reaction while the card opens. Pick an empty plot and a building with a door, then use Turn, R, a horizontal right
-drag or a two-finger twist to watch the preview rotate and its path move. While placing, two fingers only turn. A short
-right click cancels. On the map, win a site battle that frees a pet to see the Mist lift and the pet head home. Reduced
-motion keeps the figures still, turns the preview immediately and shows the freed pet in place.
+free plot. Small marks expand to plot outlines during placement. Watch for travellers on the roads and pairs at liked
+places. Adjacent Pastures share one fenced run. Tap a grazing pet to make it hop, or tap the ground inside the fence to
+open its Pasture. Tap a Pond, Garden, Pasture, Farm or smoking chimney to see its reaction while the card opens. Pick an
+empty plot and a building with a door, then use Turn, R, a horizontal right drag or a two-finger twist to watch the
+preview rotate and its path move. While placing, two fingers only turn. A short right click cancels. On the map, win a
+site battle that frees a pet to see the Mist lift and the pet head home. Reduced motion keeps the figures still, turns
+the preview immediately and shows the freed pet in place.
 
 Follow the main street from the gate to the Castle. Build on a vacant plot that the street crosses to see the route bend
 around the new building and a branch reach its door. Join two Ponds to see the street follow the shared shore. Where a
@@ -827,10 +826,15 @@ URL. Press Realm, a Pond, then Fish. Hold to aim, release to cast and tap on the
 green. Press Leave or Escape to return to the Realm. Set `FISHING_GAME` in `building-card.tsx` to enable it for
 everyone.
 
+Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection. In a Pasture card press
+Meadow, then Clearing and a silhouette to find a missing pet. The Castle card and a freed pet's victory notice open the
+same Clearing before any Pasture stands. Return to the card or map, build a Pasture and press Fill best in its Meadow to
+move the strongest waiting pets into free rooms. Each tap uses the current joined Pastures.
+
 Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Gardens, Pastures and a Tavern.
 `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond beside the lone one and demolishes it, and fails
 unless the lone Pond is drawn again each time. It checks the Farm's production on its card. Last, it builds a Pasture:
-its card opens by itself because pets wait at the Castle, and one press of Fill moves the strongest in
+its card opens by itself when pets need housing, and one press of Fill moves the strongest in
 (`src/sync/waiting-pet.ts`). A Pond's card has one button, Fish: it casts, shows the fish that came and its share, and
 when the lake is full, lets you replace any fish in its connected Ponds. The card and jetty use the same list. Each
 press sends the selected fish’s Pond and room (`src/sync/pond-fishing.ts`). The contract's outputs are proven by
