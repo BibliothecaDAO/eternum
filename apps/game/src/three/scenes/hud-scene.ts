@@ -221,6 +221,7 @@ export default class HUDScene {
   }
 
   public destroy(): void {
+    this.weatherManager.update(0);
     useUIStore.getState().setDebugCycleProgressOverride(null);
 
     // Clean up ambience manager
