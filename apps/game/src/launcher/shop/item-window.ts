@@ -2,7 +2,7 @@ import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import { bundleForFragments, formatDollars } from "@bibliothecadao/types";
 
 import { button, read } from "@/three/ui/ui-kit";
-import { image, row, type UiChildren } from "@/three/ui/ui-node";
+import type { UiChildren } from "@/three/ui/ui-node";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -10,10 +10,9 @@ import { words } from "@/ui/design-system/kit/words";
 import { failureText } from "../windows/failure-text";
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
+import { shopBanner } from "./shop-banner";
 import { useItemPurchase } from "./use-item-purchase";
 import type { ShopView } from "./use-shop-view";
-
-const PICTURE = 100;
 
 interface ItemWindowProps {
   kind: ShopItemKind;
@@ -24,16 +23,15 @@ interface ItemWindowProps {
 export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
   const purchase = useItemPurchase(kind, view.buyItem);
   const isBought = purchase.outcome === "bought";
-  const picture = row([image(iconUrl(shopItemMeaning(kind), 256), PICTURE)], { justify: "center" });
   useSmallWindow(
     smallWindow({
       title: isBought ? words.shop.itemBought(kind) : words.shop.items[kind].name,
+      banner: shopBanner(iconUrl(shopItemMeaning(kind), 256)),
       close: onClose,
       body: () =>
         isBought
-          ? [picture, button(words.shop.done, onClose, { kind: "send", size: "large" })]
+          ? [button(words.shop.done, onClose, { kind: "send", size: "large" })]
           : [
-              picture,
               read(words.shop.items[kind].detail, { align: "center" }),
               failureText(purchase.outcome === "failed" ? words.shop.itemFailed : null),
               ...payNodes(),
@@ -49,7 +47,7 @@ export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
       return [
         held,
         button(words.shop.payFragments(purchase.price), purchase.buy, {
-          kind: "send",
+          kind: "primary",
           size: "large",
           iconUrl: iconUrl("fragment"),
           busy: purchase.isSending ? words.shop.getting : undefined,
