@@ -550,7 +550,7 @@ function addOpenGrainSack(parts: AnimatedKitPart[], x: number, z: number, radius
   parts.push(mattePiece(new ConeGeometry(radius * 0.8, radius * 0.7, 9), PALETTE.grain, x, radius * 2.1, z));
 }
 
-function addWheatSheaf(parts: AnimatedKitPart[], x: number, z: number): void {
+export function addWheatSheaf(parts: AnimatedKitPart[], x: number, z: number): void {
   parts.push(mattePiece(new CylinderGeometry(0.035, 0.07, 0.13, 8), PALETTE.strawShade, x, 0.065, z));
   parts.push(piece(new CylinderGeometry(0.044, 0.044, 0.025, 8), PALETTE.timberDark, x, 0.135, z));
   parts.push({

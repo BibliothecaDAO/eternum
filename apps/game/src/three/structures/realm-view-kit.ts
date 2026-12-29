@@ -118,7 +118,8 @@ function fortificationOf(blueprint: RealmKitBlueprint, radius: number): RealmKit
     const from = runEnd(edge.from, edge.to);
     const to = runEnd(edge.to, edge.from);
     const length = Math.hypot(to.x - from.x, to.z - from.z);
-    const count = Math.max(1, Math.round(length / modules.sideLength));
+    const originalLength = length - HEX_SIZE * (wallScale(radius) - 1);
+    const count = Math.max(1, Math.round(originalLength / modules.sideLength));
     for (let step = 0; step < count; step += 1) {
       const t = (step + 0.5) / count;
       const origin = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
@@ -216,6 +217,10 @@ export function realmGateOffset(radius: number): Planar {
   return gateVertexOf(boardOutline(radius));
 }
 
+function wallScale(radius: number) {
+  return 1 + 0.65 / (1.5 * radius + 1);
+}
+
 function boardOutline(radius: number): BoardEdge[] {
   const plots = plotCentres(radius);
   const hasPlotAt = (x: number, z: number) => plots.some((plot) => Math.hypot(plot.x - x, plot.z - z) < 0.1);
@@ -227,8 +232,8 @@ function boardOutline(radius: number): BoardEdge[] {
       const across = HEX_HORIZONTAL_SPACING;
       if (hasPlotAt(centre.x + outward.x * across, centre.z + outward.z * across)) continue;
       const corner = (angle: number) => ({
-        x: centre.x + Math.cos(angle) * HEX_SIZE,
-        z: centre.z + Math.sin(angle) * HEX_SIZE,
+        x: (centre.x + Math.cos(angle) * HEX_SIZE) * wallScale(radius),
+        z: (centre.z + Math.sin(angle) * HEX_SIZE) * wallScale(radius),
       });
       edges.push({ from: corner(facing - Math.PI / 6), to: corner(facing + Math.PI / 6), outward });
     }
@@ -265,7 +270,9 @@ function convexVertices(edges: readonly BoardEdge[], radius: number): Array<{ at
       seen.set(key, entry);
     }
   }
-  const sharedBy = (at: Planar) => plots.filter((c) => Math.hypot(c.x - at.x, c.z - at.z) < HEX_SIZE + 1e-3).length;
+  const sharedBy = (at: Planar) =>
+    plots.filter((c) => Math.hypot(c.x - at.x / wallScale(radius), c.z - at.z / wallScale(radius)) < HEX_SIZE + 1e-3)
+      .length;
   return [...seen.values()]
     .filter(({ at }) => sharedBy(at) === 1)
     .map(({ at, normals }) => ({

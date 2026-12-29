@@ -395,16 +395,17 @@ function villageGround(
   const brick = courses(at, 6, tone("#ce996a"), tone("#976753"));
   const blocks = courses(at, 4, tone("#ffdfae"), tone("#b79c7e"));
   const field = mix(tone("#ba8d31"), tone("#e1b54c"), wear.add(0.5));
-  const planted = mix(grass, field, smoothstep(0.28, 0.62, mask.b.add(wear)));
+  const worn = mix(soil, field, smoothstep(0.75, 1, mask.b));
+  const planted = mix(grass, worn, smoothstep(0.28, 0.62, mask.b.add(wear)));
   const court = smoothstep(0.22, 0.65, mask.r.add(wear));
   const yards = mix(planted, mix(soil, brick, stone), court);
-  const track = mask.g.add(wear.mul(0.2));
+  const track = mask.g.add(wear.mul(0.55));
   const kerb = smoothstep(0.46, 0.55, track)
     .sub(smoothstep(0.55, 0.64, track))
     .mul(stone)
     .mul(court.oneMinus());
   const road = mix(soil.mul(1.3), blocks.mul(1.35), stone).mul(kerb.mul(0.42).oneMinus());
-  return mix(yards, road, smoothstep(0.4, 0.58, track));
+  return mix(yards, road, smoothstep(0.34, 0.62, track));
 }
 
 interface Tones {

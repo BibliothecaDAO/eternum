@@ -41,25 +41,46 @@ export class TerrainVillageMap {
     this.texels.fill(0);
     this.plots(village.yards, 0);
     this.plots(village.fields, 2);
+    if (village.pastures) this.plots(village.pastures, 2, 0.12);
     if (village.ponds) this.plots(village.ponds, WATER);
     const gateZ = centre.z + village.gate.z;
     for (const { from, to, width } of village.roads) {
       const end = to.z > gateZ + VILLAGE_GATE_ROAD.length / 2 ? { x: to.x, z: centre.z + this.span.value / 2 } : to;
       this.stroke(from, end, width, 1);
     }
+    if (village.rails?.length) this.grassInside(village.rails);
     this.texture.needsUpdate = true;
     this.paving.value = village.paving >= RealmLevels.Kingdom ? 1 : 0;
     if (animate && village.paving === RealmLevels.Kingdom)
       gsap.fromTo(this.paving, { value: 0 }, { value: 1, duration: 0.9, ease: "none" });
   }
 
-  private plots(points: readonly Point[], channel: number) {
+  private grassInside(rails: NonNullable<TerrainVillage["rails"]>) {
+    const scale = SIZE / this.span.value;
+    for (let row = 0; row < SIZE; row++) {
+      const z = this.centre.value.y + (row + 0.5 - SIZE / 2) / scale;
+      const cuts: number[] = [];
+      for (const { a, dx, dz } of rails) {
+        if (a.z > z === a.z + dz > z) continue;
+        cuts.push((a.x + (dx * (z - a.z)) / dz - this.centre.value.x) * scale + SIZE / 2);
+      }
+      cuts.sort((a, b) => a - b);
+      for (let i = 1; i < cuts.length; i += 2) {
+        for (let col = Math.floor(cuts[i - 1]!); col < cuts[i]!; col++) {
+          const pixel = (row * SIZE + col) * 4;
+          this.texels[pixel] = this.texels[pixel + 1] = 0;
+        }
+      }
+    }
+  }
+
+  private plots(points: readonly Point[], channel: number, width = 0.65) {
     for (const [index, point] of points.entries()) {
-      this.stroke(point, point, 0.65, channel);
+      this.stroke(point, point, width, channel);
       for (let j = 0; j < index; j++) {
         const other = points[j]!;
         if (Math.hypot(point.x - other.x, point.z - other.z) < TERRAIN_HEX_HORIZONTAL_SPACING + 0.01)
-          this.stroke(point, other, 0.56, channel);
+          this.stroke(point, other, Math.min(0.56, width), channel);
       }
     }
   }

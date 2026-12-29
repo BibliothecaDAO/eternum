@@ -145,7 +145,9 @@ const realmAt = (center: { col: number; row: number }, realmId: number, building
   center,
   tiles: {
     getHexCoords: () => center,
-    existingBuildings: () => [{ col: buildingCol, row: BUILDINGS_CENTER[1], category: BuildingType.ResourceWheat }],
+    existingBuildings: () => [
+      { facing: 0, col: buildingCol, row: BUILDINGS_CENTER[1], category: BuildingType.ResourceWheat },
+    ],
     structureType: () => StructureType.Realm,
     getRealmLevel: () => 0,
   },
@@ -289,4 +291,19 @@ it("asks for no page ahead when the realm shown is the one the camera flies to",
   scene.preparePageAhead(realmA);
 
   expect(preparePageAsync).not.toHaveBeenCalled();
+});
+
+it("preloads the new board's paddock and releases its joins when a Farm stands there", async () => {
+  const { scene, requested } = realmBoard([]);
+  const plot = { col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1], facing: 0 };
+  const pasture = { ...plot, category: BuildingType.Pasture };
+  scene.planVillage([pasture]);
+  await scene.loadLaidOutModels(StructureType.Realm);
+  const pen = scene.selectBuildingModel(pasture, StructureType.Realm);
+  expect(requested).toEqual([scene.modelPath(pen)]);
+  expect(pen.joins).toBeGreaterThan(0);
+  requested.length = 0;
+  scene.planVillage([{ ...plot, category: BuildingType.ResourceWheat }]);
+  await scene.loadLaidOutModels(StructureType.Realm);
+  expect(requested).toEqual([realmBuildingKitPath("farm", 1)]);
 });

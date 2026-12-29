@@ -54,6 +54,7 @@ const realmWithAPasture = () => {
     pet(1, CASTLE_DOOR),
     pet(2, CASTLE_DOOR),
   ] as never);
+  const tiles = TileManager.forStructure(store, {} as never, REALM);
   const drawn: VillageLife[] = [];
   let reads = 0;
   const scene = Object.assign(Object.create(HexceptionScene.prototype), {
@@ -64,10 +65,11 @@ const realmWithAPasture = () => {
     shownRealmBuildingsScoped: true,
     sinceVillageRead: 0,
     highlights: [],
-    village: { boardRadius: 4 },
+    buildings: tiles.existingBuildings(),
+    village: { realmId: REALM, boardRadius: 4 },
     pokes: { step: () => {} },
     walkers: { step: () => {}, update: (_village: unknown, life: VillageLife) => drawn.push(life) },
-    tileManager: TileManager.forStructure(store, {} as never, REALM),
+    tileManager: tiles,
     redrawStaleGrid: () => {},
   });
   const read = scene.readShownVillageLife.bind(scene);
@@ -79,7 +81,7 @@ const realmWithAPasture = () => {
   reads = 0;
   const stop = store.subscribe((changes) => scene.answerFactChanges(changes));
   const housed = () => drawn.at(-1)!.plots.flatMap(({ pets }) => pets.map(({ id }) => id));
-  return { store, housed, frame: () => scene.stepVillage(FRAME), readsSoFar: () => reads, stop };
+  return { scene, store, housed, frame: () => scene.stepVillage(FRAME), readsSoFar: () => reads, stop };
 };
 
 it("draws the pets the game housed on the next frame, and reads the Realm once for all of them", () => {
@@ -100,5 +102,24 @@ it("reads nothing again for a pet of another Realm", () => {
   store.applyFacts([pet(3, PASTURE, OTHER_REALM)] as never);
   frame();
   expect(readsSoFar()).toBe(0);
+  stop();
+});
+
+it("waits for the matching Realm and street plan before moving a pet into a new Pasture", () => {
+  const { scene, store, housed, frame, stop } = realmWithAPasture();
+  const ready = scene.village;
+  scene.village = { ...ready, realmId: OTHER_REALM };
+  store.applyFacts([pet(1, PASTURE)] as never);
+  frame();
+  expect(housed()).toEqual([]);
+  scene.village = ready;
+  const buildings = scene.buildings;
+  scene.buildings = [];
+  store.applyFacts([pet(2, PASTURE)] as never);
+  frame();
+  expect(housed()).toEqual([]);
+  scene.buildings = buildings;
+  scene.peopleVillage();
+  expect(housed()).toEqual([1n, 2n]);
   stop();
 });

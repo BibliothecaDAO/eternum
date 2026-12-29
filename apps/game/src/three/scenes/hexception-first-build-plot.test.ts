@@ -52,52 +52,19 @@ const board = () => {
   };
 };
 
-it("lights the plot for the realm's first build once the realm is shown, and nothing once there is none", () => {
+it("keeps the first build lesson off the ground and lights only the building preview", () => {
   const view = board();
-  view.scene.presentGrid({}, StructureType.Realm);
-  expect(view.litNow()).toEqual([]);
-  expect(view.taughtNow()).toBeNull();
-
   useUIStore.setState({ wantedBuild: BuildingType.ResourceKnightT1 });
   view.scene.presentGrid({}, StructureType.Realm);
   expect(view.litNow()).toEqual([]);
-  expect(view.taughtNow()).toEqual(NEAR);
-  expect(view.leftToLightNow()).toEqual([NEAR]);
-});
-
-it("moves the mark to the next nearest plot when its plot is built on, and lights the one plot a ghost stands on", () => {
-  useUIStore.setState({ wantedBuild: BuildingType.ResourceKnightT1 });
-  const view = board();
-  view.scene.presentGrid({}, StructureType.Realm);
+  expect(view.taughtNow()).toBeUndefined();
+  expect(view.leftToLightNow()).toEqual([]);
   view.scene.updateBuildingHighlight(NEAR, true);
-  expect(view.taughtNow()).toEqual(MIDDLE);
-  expect(view.leftToLightNow()).toEqual([MIDDLE]);
   expect(view.isBare(NEAR)).toBe(true);
-
   view.scene.pinnedPlots = [FAR];
-  view.scene.updateBuildingHighlight(NEAR, false);
-  expect(view.taughtNow()).toEqual(NEAR);
-  expect(view.litNow()).toEqual([FAR]);
-
-  view.scene.pinnedPlots = [NEAR];
   view.scene.updateBuildingHighlight(NEAR, false);
   expect(view.isBare(NEAR)).toBe(false);
-  expect(view.taughtNow()).toBeNull();
-  expect(view.litNow()).toEqual([NEAR]);
-  expect(view.leftToLightNow()).toEqual([NEAR]);
-});
-
-it("puts the lesson's plot out when the build is no longer asked for while a ghost stands on another", () => {
-  useUIStore.setState({ wantedBuild: BuildingType.ResourceWheat });
-  const view = board();
-  view.scene.lightPlotsAsWanted();
-  view.scene.pinnedPlots = [FAR];
-  view.scene.updateBuildingHighlight(NEAR, false);
-  expect(view.taughtNow()).toEqual(NEAR);
-
-  useUIStore.setState({ wantedBuild: null });
-  expect(view.taughtNow()).toBeNull();
   expect(view.litNow()).toEqual([FAR]);
   expect(view.leftToLightNow()).toEqual([FAR]);
-  view.scene.storeUnsubscribes.forEach((stop: () => void) => stop());
+  expect(view.taughtNow()).toBeUndefined();
 });

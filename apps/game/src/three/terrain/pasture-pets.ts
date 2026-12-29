@@ -1,6 +1,8 @@
 import { Matrix4, Vector3, type Ray } from "three";
+import { paddocks } from "../structures/paddock";
+import { GRAZE_ANGLE, PET_RADIUS, Roamer } from "./pasture-run";
 import { petGeometry } from "../structures/freed-pet";
-import { latticeToWorld } from "../utils/hex-lattice";
+import { hexKey, latticeToWorld } from "../utils/hex-lattice";
 import type { TerrainSurface } from "./terrain-surface";
 import { streetRoute } from "./village-traffic";
 import type { StreetCorner, VillageLife, WalkableVillage } from "./village-lanes";
@@ -11,29 +13,63 @@ function residents(life: VillageLife, porch: StreetCorner) {
       pet,
       waiting: false,
       ...latticeToWorld(col, row),
-      angle: (index * 2 * Math.PI) / pets.length,
-      pace: 0.6 + Number(pet.id % 5n) * 0.05,
+      slot: index,
+      col,
+      row,
     })),
   );
   if (life.waiting)
-    animals.unshift({ pet: life.waiting, waiting: true, x: porch.x, z: porch.z - 0.18, angle: 0, pace: 1 });
+    animals.unshift({ pet: life.waiting, waiting: true, x: porch.x, z: porch.z - 0.18, slot: 0, col: 0, row: 0 });
   return animals;
 }
 
 type Resident = ReturnType<typeof residents>[number];
 type Point = { x: number; z: number };
 
-function pathHome(village: WalkableVillage, start: Point, home: Resident) {
-  const distance = (p: Point) => Math.hypot(p.x - home.x, p.z - home.z);
-  let gate = village.castleDoor;
-  for (const corner of village.streets.values()) if (distance(corner) < distance(gate)) gate = corner;
-  const path: Point[] = [start, ...streetRoute(village.castleDoor, gate), home];
-  const lengths = path.slice(1).map((b, i) => Math.hypot(b.x - path[i]!.x, b.z - path[i]!.z));
-  const length = lengths.reduce((sum, value) => sum + value, 0);
-  return { home, path, lengths, length, travel: 0 };
+function porchPlaces(guest: Point, village: WalkableVillage) {
+  const street = Array.from(village.streets.values());
+  let best = [village.castleDoor, village.castleDoor] as Point[],
+    room = -Infinity;
+  for (const side of [1, -1]) {
+    for (let i = 0; i < 12; i++) {
+      const angle = 0.7 + i * 0.16;
+      const at = (d: number) => ({ x: guest.x + side * Math.sin(angle) * d, z: guest.z - 1 + Math.cos(angle) * d });
+      const pair = [at(0.89), at(1.05)];
+      if (!pair.every((p) => village.allows(p, 0.06))) continue;
+      const door = village.castleDoor;
+      const start = pair[0]!;
+      const steps = Math.ceil(Math.hypot(start.x - door.x, start.z - door.z) / 0.05);
+      if (
+        Array.from({ length: steps }, (_, j) => j / steps).some(
+          (t) => !village.allows({ x: start.x + (door.x - start.x) * t, z: start.z + (door.z - start.z) * t }),
+        )
+      )
+        continue;
+      const gap = Math.min(
+        ...street.map((q) => Math.min(...pair.map((p) => Math.hypot(p.x - q.x, p.z - q.z))) - q.halfWidth),
+      );
+      if (gap > room) {
+        room = gap;
+        best = pair;
+      }
+      if (room > 0.46) return best;
+    }
+  }
+  return best;
 }
 
-function alongStreet(run: ReturnType<typeof pathHome>) {
+function pathHome(village: WalkableVillage, start: Point, home: Resident, walker: Roamer, group: Roamer[]) {
+  const gate = walker.run.gate;
+  const door = village.doorAt(gate.centre);
+  if (!door.links.length) return;
+  walker.enter(group);
+  const path: Point[] = [start, ...streetRoute(village.castleDoor, door), gate.at, walker.at];
+  const lengths = path.slice(1).map((b, i) => Math.hypot(b.x - path[i]!.x, b.z - path[i]!.z));
+  const length = lengths.reduce((sum, value) => sum + value, 0);
+  return { home, path, lengths, length, travel: 0, village };
+}
+
+function alongStreet(run: NonNullable<ReturnType<typeof pathHome>>) {
   let distance = run.travel;
   for (const [index, length] of run.lengths.entries()) {
     if (distance >= length) {
@@ -43,20 +79,43 @@ function alongStreet(run: ReturnType<typeof pathHome>) {
     const from = run.path[index]!,
       to = run.path[index + 1]!;
     const t = distance / length;
+    const point = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
+    const entering = index >= run.lengths.length - 2;
     return {
-      x: from.x + (to.x - from.x) * t,
-      z: from.z + (to.z - from.z) * t,
+      ...(entering || run.village.allows(point) ? point : to),
       yaw: Math.atan2(to.x - from.x, to.z - from.z),
-      leap: index === run.lengths.length - 1 ? Math.sin(t * Math.PI) : 0,
+      leap: entering
+        ? Math.max(0, 1 - (Math.hypot(point.x - run.path.at(-2)!.x, point.z - run.path.at(-2)!.z) / 0.26) ** 2)
+        : 0,
     };
   }
   return null;
 }
 
+function fitToRun(shape: ReturnType<typeof petGeometry>) {
+  shape.computeBoundingBox();
+  const box = shape.boundingBox!;
+  const centre = box.getCenter(new Vector3());
+  shape.translate(-centre.x, -box.min.y, -centre.z);
+  const vertices = shape.getAttribute("position");
+  const lean = Math.sin(GRAZE_ANGLE);
+  let radiusSquared = 0;
+  for (let i = 0; i < vertices.count; i++) {
+    const reach = Math.abs(vertices.getZ(i)) + vertices.getY(i) * lean;
+    radiusSquared = Math.max(radiusSquared, vertices.getX(i) ** 2 + reach ** 2);
+  }
+  const scale = Math.min(0.31, PET_RADIUS / Math.sqrt(radiusSquared));
+  shape.scale(scale, scale, scale);
+}
+
 export class PasturePets {
   private animals: ReturnType<typeof residents> = [];
   poses: Matrix4[] = [];
+  private porch: Point[] = [];
   private time = 0;
+  private village?: WalkableVillage;
+  private roaming = new Map<Resident, Roamer>();
+  private groups: Roamer[][] = [];
   private run?: ReturnType<typeof pathHome>;
   private near = false;
   private hello = 0;
@@ -74,13 +133,13 @@ export class PasturePets {
     const close = pixelsPerUnit * 0.4 >= 40;
     if (this.close === close) return false;
     this.close = close;
-    return this.animals.length > 0;
+    return true;
   }
 
-  geometries() {
-    return this.animals.map(({ pet }) => {
-      const shape = petGeometry(pet, !this.close);
-      if (this.close) {
+  *geometries(close = this.close) {
+    for (const { pet, waiting } of this.animals) {
+      const shape = petGeometry(pet, !close);
+      if (close) {
         shape.translate(0, -0.5, 0).rotateX(-0.55).translate(0, 0.5, 0);
         const colors = shape.getAttribute("color");
         for (let i = 0; i < colors.count; i++) {
@@ -91,8 +150,9 @@ export class PasturePets {
           colors.setXYZ(i, red * 1.25 + fill, green * 1.6 + fill, blue * 1.65 + fill);
         }
       }
-      return shape;
-    });
+      if (!waiting) fitToRun(shape);
+      yield shape;
+    }
   }
 
   underPointer(ray: Ray) {
@@ -101,6 +161,19 @@ export class PasturePets {
     this.target.setFromMatrixPosition(this.poses[0]!);
     this.target.y += 0.24;
     if (ray.distanceSqToPoint(this.target) <= 0.32 ** 2) return first.pet.id;
+  }
+
+  poke(ray: Ray) {
+    for (const [index, animal] of this.animals.entries()) {
+      const walker = this.roaming.get(animal);
+      if (!walker) continue;
+      this.target.setFromMatrixPosition(this.poses[index]!);
+      this.target.y += 0.14;
+      if (ray.distanceSqToPoint(this.target) > PET_RADIUS ** 2) continue;
+      walker.poke();
+      return true;
+    }
+    return false;
   }
 
   approach(near: boolean) {
@@ -119,6 +192,7 @@ export class PasturePets {
   update(life: VillageLife, village: WalkableVillage, reduced: boolean) {
     const next = residents(life, village.castleDoor);
     if (
+      village === this.village &&
       next.length === this.animals.length &&
       next.every(({ pet, x, z, waiting }, i) => {
         const prior = this.animals[i]!;
@@ -136,15 +210,34 @@ export class PasturePets {
     const arrival = this.animals.length === 0;
     const previous = this.animals[0];
     const housed = previous?.waiting && next.find((animal) => !animal.waiting && animal.pet.id === previous.pet.id);
-    const run =
-      housed && !reduced ? pathHome(village, new Vector3().setFromMatrixPosition(this.poses[0]!), housed) : undefined;
+    const start = housed && new Vector3().setFromMatrixPosition(this.poses[0]!);
     this.dispose();
+    this.village = village;
     if (!next.length) return;
-    this.run = run;
+    for (const area of paddocks(life.plots, village)) {
+      const members: Roamer[] = [];
+      for (const animal of next) {
+        if (animal.waiting || !area.plots.has(hexKey(animal))) continue;
+        const walker = new Roamer(area, animal, animal.slot, animal.pet.id);
+        members.push(walker);
+        this.roaming.set(animal, walker);
+      }
+      const entrant = housed ? this.roaming.get(housed) : undefined;
+      if (housed && start && entrant?.run === area && !reduced)
+        this.run = pathHome(village, start, housed, entrant, members);
+      this.groups.push(members);
+    }
     this.time = arrival ? 0 : 4;
+    const guest = next[0]!;
+    if (guest.waiting) this.porch = porchPlaces(guest, village);
     this.animals = next;
     this.poses = next.map(() => new Matrix4());
     this.step(0, reduced);
+  }
+
+  occupied(x: number, z: number, radius: number) {
+    const near = (p: Point) => (p.x - x) ** 2 + (p.z - z) ** 2 < (radius + 0.4) ** 2;
+    return this.porch.some(near);
   }
 
   step(seconds: number, reduced: boolean) {
@@ -158,54 +251,63 @@ export class PasturePets {
       if (this.run.travel >= this.run.length) this.run = undefined;
     }
     const runner = this.run && alongStreet(this.run);
+    for (let left = reduced ? 0 : Math.min(seconds, 0.25); left > 0; left -= 0.05) {
+      for (const members of this.groups)
+        for (const pet of members) {
+          if (this.run && this.roaming.get(this.run.home) === pet) continue;
+          pet.step(Math.min(left, 0.05), members, this.time - left);
+        }
+    }
     this.animals.forEach((animal, i) => {
-      const { x, z, angle, pace, waiting } = animal;
+      const { x, z } = animal;
       if (runner && this.run?.home === animal) {
-        const hop = 0.045 * Math.abs(Math.sin(this.time * 18)) + 0.18 * runner.leap;
-        this.place(i, runner.x, runner.z, runner.yaw, 0.36, hop);
+        const hop = 0.045 * Math.abs(Math.sin(this.time * 18)) + 0.55 * runner.leap;
+        this.place(i, runner.x, runner.z, runner.yaw, 1, hop);
+        return;
+      }
+      const roaming = this.roaming.get(animal);
+      if (roaming) {
+        this.place(
+          i,
+          roaming.at.x,
+          roaming.at.z,
+          roaming.yaw,
+          1,
+          reduced ? 0 : roaming.hop,
+          reduced ? 0 : roaming.tilt,
+          roaming.height,
+        );
         return;
       }
       const greeting = i === 0 && this.time < 3;
       const approach = greeting ? Math.sin((Math.PI * this.time) / 3) : 0;
-      const wander = !waiting && angle === 0 && !greeting && !reduced;
-      const phase = wander ? (this.time - 3) * pace : 0;
-      const turn = Math.sin(phase);
-      const across = 0.41 * turn;
-      const along = 0.31 + 0.22 * Math.cos(phase);
-      const px = waiting ? x + 0.62 - 0.14 * approach : x + (wander ? across : 0.53 * Math.sin(angle));
-      const pz = waiting ? z - 0.24 * (1 - approach) : z + (wander ? along : 0.53 * Math.cos(angle)) + 0.22 * approach;
-      const look = reduced ? 0 : Math.sin(this.time * pace * 1.6 + angle) * 0.4;
-      let yaw = greeting
-        ? this.time < 1.5
-          ? 0
-          : Math.PI
-        : wander
-          ? Math.atan2(0.41 * Math.cos(phase), -0.22 * turn)
-          : waiting
-            ? look
-            : Math.sin(angle) * -0.65 + look;
-      if (this.close && !greeting && !wander) yaw = look * 0.35;
-      let hop = greeting || wander ? Math.abs(Math.sin(this.time * pace * 16)) * (greeting ? 0.08 : 0.035) : 0;
-      const alert = waiting && this.near && !reduced;
+      const [a, b] = this.porch as [Point, Point];
+      const at = { x: a.x + (b.x - a.x) * approach, z: a.z + (b.z - a.z) * approach };
+      let yaw = greeting ? (this.time < 1.5 ? 0 : Math.PI) : reduced ? 0 : Math.sin(this.time * 1.6) * 0.4;
+      let hop = greeting ? Math.abs(Math.sin(this.time * 16)) * 0.08 : 0;
+      const alert = this.near && !reduced;
       if (alert) hop += Math.sin((Math.PI * this.hello) / 0.55) * 0.15;
-      if (waiting && this.refusal > 0)
-        yaw = this.refusal > 0.85 ? Math.sin((1.5 - this.refusal) * 20) * 0.72 : this.facing;
-      if (runner && this.run?.home.x === x && this.run.home.z === z) yaw = Math.atan2(runner.x - px, runner.z - pz);
-      this.place(i, px, pz, yaw, waiting ? 0.43 : 0.33 + approach * 0.12, hop, alert ? -0.32 : 0);
+      if (this.refusal > 0) yaw = this.refusal > 0.85 ? Math.sin((1.5 - this.refusal) * 20) * 0.72 : this.facing;
+      if (runner && this.run?.home.x === x && this.run.home.z === z) yaw = Math.atan2(runner.x - at.x, runner.z - at.z);
+      this.place(i, at.x, at.z, yaw, 0.43, hop, alert ? -0.32 : 0);
     });
   }
 
-  private place(index: number, x: number, z: number, yaw: number, size: number, hop: number, tilt = 0) {
+  private place(index: number, x: number, z: number, yaw: number, size: number, hop: number, tilt = 0, height = 1) {
     const pose = this.poses[index]!.makeRotationY(yaw);
     if (tilt) pose.multiply(this.tilt.makeRotationX(tilt));
-    pose.scale(this.scale.setScalar(size)).setPosition(x, this.surface.sampleHeight(x, z) + hop, z);
+    pose.scale(this.scale.set(size, size * height, size)).setPosition(x, this.surface.sampleHeight(x, z) + hop, z);
   }
 
   dispose() {
+    this.porch = [];
     this.run = undefined;
     this.near = false;
     this.hello = 0;
     this.refusal = 0;
+    this.village = undefined;
+    this.roaming.clear();
+    this.groups = [];
     this.animals = [];
     this.poses = [];
   }

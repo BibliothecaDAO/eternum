@@ -156,7 +156,7 @@
         "kind": "painting",
         "model": "procedural:realm-support:camp",
         "inputs": {
-          "apps/game/src/three/structures/realm-support-kit.ts": "7d13772fc65f66d07df35a20fdd65862924fcd9e278e1aea63266e36c65bf8cd",
+          "apps/game/src/three/structures/realm-support-kit.ts": "fd65c0a7fa4356556802c2b6b4bcf4ddc35e801c02db8e0e6a49a0c7a65f0239",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },
@@ -2205,7 +2205,7 @@
         "sha256": "fa539777716172c8ec55931573452f25a843e0065a3eb2a0c85f9f7dc7bc893f",
         "model": "procedural:realm-support:supply-yard",
         "inputs": {
-          "apps/game/src/three/structures/realm-support-kit.ts": "7d13772fc65f66d07df35a20fdd65862924fcd9e278e1aea63266e36c65bf8cd",
+          "apps/game/src/three/structures/realm-support-kit.ts": "fd65c0a7fa4356556802c2b6b4bcf4ddc35e801c02db8e0e6a49a0c7a65f0239",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         }
@@ -2220,7 +2220,7 @@
         "sha256": "de6c5085d65b690428c74a9d999d523fccc2e4ccfe8521de3e103bbd8ab52e0c",
         "model": "procedural:realm-support:scouts-lodge",
         "inputs": {
-          "apps/game/src/three/structures/realm-support-kit.ts": "7d13772fc65f66d07df35a20fdd65862924fcd9e278e1aea63266e36c65bf8cd",
+          "apps/game/src/three/structures/realm-support-kit.ts": "fd65c0a7fa4356556802c2b6b4bcf4ddc35e801c02db8e0e6a49a0c7a65f0239",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         }
@@ -2247,7 +2247,7 @@
         "sha256": "0be7c7543933399747c389a44ec84d45aad22c91799b75556a78c9376c18cfce",
         "model": "procedural:realm-support:storeroom",
         "inputs": {
-          "apps/game/src/three/structures/realm-support-kit.ts": "7d13772fc65f66d07df35a20fdd65862924fcd9e278e1aea63266e36c65bf8cd",
+          "apps/game/src/three/structures/realm-support-kit.ts": "fd65c0a7fa4356556802c2b6b4bcf4ddc35e801c02db8e0e6a49a0c7a65f0239",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         }
@@ -2268,7 +2268,7 @@
         "sha256": "5de456da01abe3778ff1312f089d2eeabb7eed9865f2bbf7530f1b5698b9df2e",
         "model": "procedural:realm-support:rations-depot",
         "inputs": {
-          "apps/game/src/three/structures/realm-support-kit.ts": "7d13772fc65f66d07df35a20fdd65862924fcd9e278e1aea63266e36c65bf8cd",
+          "apps/game/src/three/structures/realm-support-kit.ts": "fd65c0a7fa4356556802c2b6b4bcf4ddc35e801c02db8e0e6a49a0c7a65f0239",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         }
@@ -3584,7 +3584,7 @@
         "kind": "painting",
         "model": "procedural:realm-support:labor-store",
         "inputs": {
-          "apps/game/src/three/structures/realm-support-kit.ts": "7d13772fc65f66d07df35a20fdd65862924fcd9e278e1aea63266e36c65bf8cd",
+          "apps/game/src/three/structures/realm-support-kit.ts": "fd65c0a7fa4356556802c2b6b4bcf4ddc35e801c02db8e0e6a49a0c7a65f0239",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },
@@ -3599,7 +3599,7 @@
         "kind": "painting",
         "model": "procedural:realm-support:wheat-store",
         "inputs": {
-          "apps/game/src/three/structures/realm-support-kit.ts": "7d13772fc65f66d07df35a20fdd65862924fcd9e278e1aea63266e36c65bf8cd",
+          "apps/game/src/three/structures/realm-support-kit.ts": "fd65c0a7fa4356556802c2b6b4bcf4ddc35e801c02db8e0e6a49a0c7a65f0239",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },
@@ -3614,7 +3614,7 @@
         "kind": "painting",
         "model": "procedural:realm-support:troop-store",
         "inputs": {
-          "apps/game/src/three/structures/realm-support-kit.ts": "7d13772fc65f66d07df35a20fdd65862924fcd9e278e1aea63266e36c65bf8cd",
+          "apps/game/src/three/structures/realm-support-kit.ts": "fd65c0a7fa4356556802c2b6b4bcf4ddc35e801c02db8e0e6a49a0c7a65f0239",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },
@@ -3629,13 +3629,13 @@
         "kind": "painting",
         "model": "procedural:nature:pond",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cbd19cbde0e9b809fbb3e1ae9f55012bbd75ba3d1705a3ae8df26ca938010dfb",
+          "apps/game/src/three/structures/nature-kit.ts": "d96ca2a4eb652ba40b50500db2a83258b8eaf622dc96b40e2c028ebebe7fc39e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
           "apps/game/src/three/terrain/terrain-palette.ts": "8865df69ee6137626529f7d64f8922e2f84a3c9894c4a181fe456a6fb406d0de",
-          "apps/game/src/three/terrain/terrain-village-map.ts": "6775011277c93999e7807255393380b67bb15bc39e92b959e83444f2714fcf02",
-          "apps/game/src/three/terrain/terrain-ground-node.ts": "82d43d2593422f945be2fb2c6713b81a7ba265886d92969a841651f0178a1f22",
+          "apps/game/src/three/terrain/terrain-village-map.ts": "ac3faa0e55243c54882985e09dd108b36116581bcac825a8994531205fbec38d",
+          "apps/game/src/three/terrain/terrain-ground-node.ts": "21b963e2e5d4ca7a415d166ad724100d06e41e38d4c0c156152449d65d391e8e",
           "apps/game/src/three/terrain/terrain-water-node.ts": "06d3c4fe0ff0472ebf4b8d65197ac749928461620e5d899b48e2ae4f61cb3ca3",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "4a45faa160761a91766797fd6c4c5d493d05b1ab60b306ccacfa4f98c92a1d98",
           "apps/game/src/three/terrain/terrain-material.ts": "8c3ff68fd52d948c0c2a950d479132010c741f6266234e6514452cf943fbdf00"
@@ -3651,7 +3651,7 @@
         "kind": "painting",
         "model": "procedural:nature:garden",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cbd19cbde0e9b809fbb3e1ae9f55012bbd75ba3d1705a3ae8df26ca938010dfb",
+          "apps/game/src/three/structures/nature-kit.ts": "d96ca2a4eb652ba40b50500db2a83258b8eaf622dc96b40e2c028ebebe7fc39e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
@@ -3668,7 +3668,7 @@
         "kind": "painting",
         "model": "procedural:nature:meadow",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cbd19cbde0e9b809fbb3e1ae9f55012bbd75ba3d1705a3ae8df26ca938010dfb",
+          "apps/game/src/three/structures/nature-kit.ts": "d96ca2a4eb652ba40b50500db2a83258b8eaf622dc96b40e2c028ebebe7fc39e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
@@ -3685,7 +3685,7 @@
         "kind": "painting",
         "model": "procedural:nature:orchard",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cbd19cbde0e9b809fbb3e1ae9f55012bbd75ba3d1705a3ae8df26ca938010dfb",
+          "apps/game/src/three/structures/nature-kit.ts": "d96ca2a4eb652ba40b50500db2a83258b8eaf622dc96b40e2c028ebebe7fc39e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
@@ -3702,7 +3702,7 @@
         "kind": "painting",
         "model": "procedural:nature:grove",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cbd19cbde0e9b809fbb3e1ae9f55012bbd75ba3d1705a3ae8df26ca938010dfb",
+          "apps/game/src/three/structures/nature-kit.ts": "d96ca2a4eb652ba40b50500db2a83258b8eaf622dc96b40e2c028ebebe7fc39e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
@@ -3719,11 +3719,14 @@
         "kind": "painting",
         "model": "procedural:nature:pasture",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "cbd19cbde0e9b809fbb3e1ae9f55012bbd75ba3d1705a3ae8df26ca938010dfb",
+          "apps/game/src/three/structures/nature-kit.ts": "d96ca2a4eb652ba40b50500db2a83258b8eaf622dc96b40e2c028ebebe7fc39e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/building-motion-material.ts": "b345fb511a485debbdf1da2f8d6d65fbb47274784699cdfc403c2148eb02bed0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
-          "apps/game/src/three/terrain/terrain-palette.ts": "8865df69ee6137626529f7d64f8922e2f84a3c9894c4a181fe456a6fb406d0de"
+          "apps/game/src/three/terrain/terrain-palette.ts": "8865df69ee6137626529f7d64f8922e2f84a3c9894c4a181fe456a6fb406d0de",
+          "apps/game/src/three/structures/paddock.ts": "2365ccb62016c73c2c262c030fc0b7bf22372027f2573f91a061d851541f2aa3",
+          "apps/game/src/three/structures/plot-rim.ts": "f560200a046336d54b5447ca5d51816aa86c0d49b76c0fe2895e7e54f6cd37af",
+          "apps/game/src/three/structures/realm-support-kit.ts": "fd65c0a7fa4356556802c2b6b4bcf4ddc35e801c02db8e0e6a49a0c7a65f0239"
         },
         "sha256": "97ebc3534128eab1b86306cd88e67bf63c2edebec69d4db93016103ffeef56a5"
       }
@@ -3859,7 +3862,7 @@
         "sha256": "6ca917510ddbb43f58d42e1eff67ecc88e68ffe0535024c6fc0e3249902ba54f",
         "model": "procedural:realm-support:archer-range",
         "inputs": {
-          "apps/game/src/three/structures/realm-support-kit.ts": "7d13772fc65f66d07df35a20fdd65862924fcd9e278e1aea63266e36c65bf8cd",
+          "apps/game/src/three/structures/realm-support-kit.ts": "fd65c0a7fa4356556802c2b6b4bcf4ddc35e801c02db8e0e6a49a0c7a65f0239",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         }
@@ -3963,7 +3966,7 @@
         "kind": "painting",
         "model": "procedural:realm-support:tavern",
         "inputs": {
-          "apps/game/src/three/structures/realm-support-kit.ts": "7d13772fc65f66d07df35a20fdd65862924fcd9e278e1aea63266e36c65bf8cd",
+          "apps/game/src/three/structures/realm-support-kit.ts": "fd65c0a7fa4356556802c2b6b4bcf4ddc35e801c02db8e0e6a49a0c7a65f0239",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "f131cf44a90b9348045ac165394757cc89b87e425c01b251c43f118c507e08d9",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400"
         },

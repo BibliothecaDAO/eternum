@@ -4,7 +4,8 @@ import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terra
 import { resolveSettlementLandCell } from "@/three/terrain/terrain-settlement-ground";
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER } from "@/three/terrain/terrain-props";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
-import { VILLAGE_GATE_ROAD, villageLanes, type WalkableVillage } from "@/three/terrain/village-lanes";
+import { villageLanes, type WalkableVillage } from "@/three/terrain/village-lanes";
+import type { StandingBuilding } from "../structures/nature-joins";
 import { realmGateOffset } from "@/three/structures/realm-view-kit";
 import { worldOrigin } from "@/three/world-origin";
 
@@ -70,17 +71,12 @@ interface HexCell {
   row: number;
 }
 
-interface Planar {
-  x: number;
-  z: number;
-}
-
 export interface RealmVillageInput {
   castle: HexCell;
   boardRadius: number;
   built: readonly (HexCell & { facing: number })[];
   paved: readonly HexCell[];
-  wild: readonly HexCell[];
+  wild: readonly StandingBuilding[];
   paving: number;
 }
 
@@ -101,6 +97,7 @@ export function createHexceptionTerrainRequest(
     .map((cell) => resolveSettlementLandCell({ ...cell, col: cell.col + origin.col, row: cell.row + origin.row }))
     .sort((left, right) => left.row - right.row || left.col - right.col);
   const settled = settledCells(village, ordered, onMap);
+  if (settled) for (const cell of ordered) cell.occupied ||= settled.has(`${cell.col}:${cell.row}`);
   return {
     cells: ordered,
     climate,
@@ -110,7 +107,7 @@ export function createHexceptionTerrainRequest(
     propDensityMultiplier: LOCAL_PROP_DENSITY_MULTIPLIER,
     roadSegments: [],
     settlementAnchors: ordered
-      .filter((cell) => (settled ? settled.has(`${cell.col}:${cell.row}`) : cell.occupied))
+      .filter((cell) => cell.occupied)
       .map(({ col, row }) => ({
         col,
         row,
@@ -129,28 +126,16 @@ function settledCells(
   onMap: (hex: HexCell) => HexCell,
 ): Set<string> | null {
   if (!village) return null;
-  const board = getLocalHexDisk(village.castle, village.boardRadius).map(onMap);
+  const board = getLocalHexDisk(village.castle, village.boardRadius + 1).map(onMap);
   const castle = onMap(village.castle);
   const centre = terrainHexToWorld(castle.col, castle.row);
   const gate = realmGateOffset(village.boardRadius);
-  const outward = Math.hypot(gate.x, gate.z) || 1;
   const from = { x: centre.x + gate.x, z: centre.z + gate.z };
-  const to = {
-    x: from.x + (gate.x / outward) * VILLAGE_GATE_ROAD.length,
-    z: from.z + (gate.z / outward) * VILLAGE_GATE_ROAD.length,
-  };
   const onGateLane = cells.filter((cell) => {
     const at = terrainHexToWorld(cell.col, cell.row);
-    return distanceToSegment(at, from, to) < TERRAIN_HEX_HORIZONTAL_SPACING;
+    return at.z >= from.z && Math.abs(at.x - from.x) < TERRAIN_HEX_HORIZONTAL_SPACING;
   });
   return new Set([...board, ...onGateLane].map((cell) => `${cell.col}:${cell.row}`));
-}
-
-function distanceToSegment(point: Planar, from: Planar, to: Planar): number {
-  const dx = to.x - from.x;
-  const dz = to.z - from.z;
-  const share = Math.max(0, Math.min(1, ((point.x - from.x) * dx + (point.z - from.z) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(point.x - from.x - dx * share, point.z - from.z - dz * share);
 }
 
 export function createHexceptionVillage(village: RealmVillageInput): WalkableVillage {
@@ -161,13 +146,6 @@ export function createHexceptionVillage(village: RealmVillageInput): WalkableVil
     centre: onMap(village.castle),
     gate,
     paving: village.paving,
-    ...villageLanes({
-      board: getLocalHexDisk(village.castle, village.boardRadius).map(onMap),
-      castle: onMap(village.castle),
-      built: village.built.map((plot) => ({ ...onMap(plot), facing: plot.facing })),
-      paved: village.paved.map(onMap),
-      wild: village.wild.map(onMap),
-      gate,
-    }),
+    ...villageLanes({ ...village, board: getLocalHexDisk(village.castle, village.boardRadius), gate }),
   };
 }

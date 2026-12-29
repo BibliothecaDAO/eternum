@@ -33,6 +33,13 @@ const RIFT_SOURCE_FILES = [
 
 export function proceduralModelSourceFiles(model) {
   if (model.startsWith("procedural:realm-support:")) return REALM_SUPPORT_SOURCE_FILES;
+  if (model === "procedural:nature:pasture")
+    return [
+      ...NATURE_SOURCE_FILES,
+      "src/three/structures/paddock.ts",
+      "src/three/structures/plot-rim.ts",
+      "src/three/structures/realm-support-kit.ts",
+    ];
   if (model === "procedural:nature:pond")
     return [
       ...NATURE_SOURCE_FILES,

@@ -1,17 +1,23 @@
+import { getContactShadowResources } from "../utils/contact-shadow";
+import { trianglesOf } from "../test-utils/triangles";
 import { nonEmpty } from "@/testing/non-empty";
-import { BUILDINGS_CENTER, BuildingType } from "@bibliothecadao/types";
-import { Mesh, Scene, Ray, Vector3 } from "three";
+import { BUILDINGS_CENTER, BuildingType, PET_KINDS, petKindOf } from "@bibliothecadao/types";
+import { InstancedMesh, Line3, Matrix4, Mesh, Scene, Ray, Vector3 } from "three";
 import { expect, it } from "vitest";
 import { createHexceptionVillage, getLocalHexDisk } from "../scenes/hexception-terrain";
 import { latticeToWorld } from "../utils/hex-lattice";
 import { setWorldOrigin, worldOrigin } from "../world-origin";
 import { FLAT_TERRAIN_SURFACE } from "./terrain-surface";
-import type { VillagePlot } from "./village-lanes";
+import { cornerKey, FOOT_WIDTH, VILLAGE_GATE_ROAD, type VillagePlot } from "./village-lanes";
 import { VillageTraffic } from "./village-traffic";
 import { VillageWalkers } from "./village-walkers";
+import { petGeometry } from "../structures/freed-pet";
+import { FENCE, paddocks, SHELTER, TROUGH } from "../structures/paddock";
+import { onSide } from "../structures/plot-rim";
+import { PET_RADIUS } from "./pasture-run";
 import { PasturePets } from "./pasture-pets";
 
-const identity = { realmId: 7, aspect: null };
+const identity = { realmId: 7 };
 const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
 
 function town(radius: number) {
@@ -54,7 +60,7 @@ it.each([
   people.update(village, { plots, ...identity, cart: false }, radius);
   expect(scene.children).toHaveLength(1);
   const mesh = scene.children[0] as Mesh;
-  expect(mesh.geometry.index?.count).toBe(count * 50 * 3);
+  expect(mesh.geometry.index?.count).toBe(count * 44 * 3);
   expect(mesh.geometry.groups).toEqual([]);
   people.dispose();
   expect(scene.children).toEqual([]);
@@ -94,9 +100,9 @@ it("walks paved lanes between the gate, Castle and working doors, stops, then de
     expect(departures).toBeGreaterThan(townLife.walkers.length);
     expect(stops).toEqual(
       new Set([
-        key(centre.x, centre.z + 1),
+        key(village.castleDoor.x, village.castleDoor.z),
         key(centre.x + village.gate.x, centre.z + village.gate.z),
-        key(door.x, door.z + 1),
+        key(village.doorAt(door).x, village.doorAt(door).z),
       ]),
     );
   } finally {
@@ -128,8 +134,7 @@ it("draws more visits to a boosted plot without changing a walker's speed", () =
       const moving = traffic.walkers.filter((walker) => walker.wait <= 0);
       traffic.step(1);
       for (const { path, wait } of moving) {
-        const { x, z } = path.at(-1)!;
-        if (wait > 0 && Math.hypot(x - door.x, z - door.z - 1) < 0.001) count++;
+        if (wait > 0 && path.at(-1) === village.doorAt(door)) count++;
       }
     }
     return { count, speeds: traffic.walkers.map((walker) => walker.speed) };
@@ -150,6 +155,11 @@ it("combines crates and a waiting cart in one extra draw only while they are pre
   const goods = scene.getObjectByName("Waiting goods") as Mesh;
   expect(goods.geometry.index?.count).toBe(396 * 3);
   expect(goods.geometry.groups).toEqual([]);
+  people.update(village, { plots: full, ...identity, cart: false }, 4);
+  const crates = (scene.getObjectByName("Waiting goods") as Mesh).geometry.getAttribute("position");
+
+  for (const i of nonEmpty(Array.from({ length: crates.count }, (_, i) => i)))
+    expect(village.allows({ x: crates.getX(i), z: crates.getZ(i) })).toBe(false);
   people.update(village, { plots, ...identity, cart: false }, 4);
   expect(scene.children).toHaveLength(1);
   expect(scene.getObjectByName("Waiting goods")).toBeUndefined();
@@ -169,7 +179,7 @@ it("seats company at a liked place and leaves an unpopular place empty within th
   const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
   people.update(village, life, 3);
   expect(scene.children).toHaveLength(1);
-  expect((scene.children[0] as Mesh).geometry.index?.count).toBe(18 * 50 * 3);
+  expect((scene.children[0] as Mesh).geometry.index?.count).toBe(18 * 44 * 3);
   people.dispose();
 });
 
@@ -215,7 +225,7 @@ it("starts a visit at each open landmark and lets people leave after looking aro
   for (const [index, walker] of nonEmpty([...visiting.entries()])) {
     const door = latticeToWorld(plots[index]!.col, plots[index]!.row);
     expect(walker.path.at(-1)?.x).toBeCloseTo(door.x);
-    expect(walker.path.at(-1)?.z).toBeCloseTo(door.z + 1);
+    expect(walker.path.at(-1)).toBe(village.doorAt(door));
   }
   traffic.step(2);
   expect(nonEmpty(visiting).every((walker) => walker.wait > 0)).toBe(true);
@@ -224,36 +234,126 @@ it("starts a visit at each open landmark and lets people leave after looking aro
   expect(visiting.map(({ path }) => path[0])).toEqual(doors);
 });
 
-it("spreads a trio across the Pasture, leaves two resting and stops the wanderer for reduced motion", () => {
-  const { village, plots } = town(2);
-  const positions: number[][] = [];
-  const pasture = new PasturePets({
-    ...FLAT_TERRAIN_SURFACE,
-    sampleHeight(x, z) {
-      positions.push([x, z]);
-      return 0;
-    },
+it("lets pets cross the whole paddock without crossing its rail or each other", () => {
+  const { village, plots } = town(3);
+  const home = plots.find((p) => p.row === castle.row + 1)!;
+  const joined = plots
+    .filter((p) => p.row === home.row)
+    .sort((a, b) => a.col - b.col)
+    .slice(0, 3)
+    .map((plot, i) => ({
+      ...plot,
+      pets: Array.from({ length: 4 }, (_, j) => ({ id: BigInt(i * 4 + j + 1), kind: i * 4 + j + 1, looks: 0n })),
+    }));
+  const pasture = new PasturePets(FLAT_TERRAIN_SURFACE);
+  pasture.update({ plots: joined, ...identity, cart: false }, village, false);
+  const positions = () => pasture.poses.map((pose) => new Vector3().setFromMatrixPosition(pose));
+  const first = positions();
+  expect(first).toHaveLength(12);
+  const ray = new Ray(first[0]!.clone().setY(2), new Vector3(0, -1, 0));
+  expect(pasture.poke(ray)).toBe(true);
+  pasture.step(0.2, false);
+  expect(positions()[0]!.y).toBeGreaterThan(0.1);
+  const centres = joined.map((p) => latticeToWorld(p.col, p.row));
+  const changed = new Set<number>();
+  const run = paddocks(joined, village)[0]!;
+  const ends = [0, 3].map((edge) => {
+    const rails = run.rails
+      .filter(({ side }) => side.edge === edge)
+      .map(({ a, dx, dz }) => new Line3(new Vector3(a.x, 0, a.z), new Vector3(a.x + dx, 0, a.z + dz)));
+    const face = onSide(run.trough, TROUGH - 0.09);
+    const target = run.trough.edge === edge ? new Vector3(face.x, 0, face.z) : undefined;
+    return { rails, target, nearest: Infinity };
   });
-  const plot = {
-    ...plots[0]!,
-    category: BuildingType.Pasture,
-    pets: [1, 2, 3].map((id) => ({ id: BigInt(id), kind: id, looks: 0n })),
-  };
-  const centre = latticeToWorld(plot.col, plot.row);
-  pasture.update({ plots: [plot], ...identity, cart: false }, village, false);
-  const sample = (seconds: number, reduced = false) => {
-    positions.length = 0;
-    pasture.step(seconds, reduced);
-    return positions.map(([x, z]) => [x! - centre.x, z! - centre.z]);
-  };
-  const still = sample(3);
-  expect(still).toHaveLength(3);
-  for (const [x, z] of nonEmpty(still)) expect(Math.hypot(x!, z!)).toBeCloseTo(0.53);
-  const later = sample(2);
-  expect(later[0]![0]).toBeGreaterThan(0.3);
-  expect(later.slice(1)).toEqual(still.slice(1));
-  expect(sample(1, true)).toEqual(still);
-  expect(sample(10, true)).toEqual(still);
+  const closest = new Vector3();
+  let min = Infinity,
+    along = 0,
+    far = 0;
+  for (let i = 0; i < 1200; i++) {
+    pasture.step(0.05, false);
+    const points = positions();
+    for (const [index, p] of points.entries()) {
+      const x = Math.max(0, centres[0]!.x - p.x, p.x - centres[2]!.x);
+      const z = Math.abs(p.z - centres[0]!.z);
+      p.y = 0;
+      for (const end of ends) {
+        if (end.target) end.nearest = Math.min(end.nearest, p.distanceTo(end.target));
+        else
+          for (const rail of end.rails)
+            end.nearest = Math.min(end.nearest, rail.closestPointToPoint(p, true, closest).distanceTo(p) - 0.04);
+      }
+      along = Math.max(along, z);
+      far = Math.max(far, Math.hypot(x, z));
+      if (Math.abs(p.x - first[index]!.x) > 1.2) changed.add(index);
+      for (let j = 0; j < index; j++) min = Math.min(min, Math.hypot(p.x - points[j]!.x, p.z - points[j]!.z));
+    }
+  }
+  expect(min).toBeGreaterThanOrEqual(0.35);
+  expect(far).toBeLessThan(0.51);
+  for (const end of nonEmpty(ends)) {
+    expect(end.nearest).toBeGreaterThanOrEqual(PET_RADIUS - 0.001);
+    expect(end.nearest).toBeLessThan(PET_RADIUS + 0.05);
+  }
+  expect(along).toBeGreaterThan(0.38);
+  expect(changed.size).toBeGreaterThan(0);
+  pasture.step(0, true);
+  const still = positions();
+  pasture.step(10, true);
+  expect(positions()).toEqual(still);
+  pasture.dispose();
+});
+
+it("keeps the four widest pets clear of each other, the rails, shelter and trough at both zoom levels", () => {
+  const { village, plots } = town(2);
+  const widest = PET_KINDS.map((look, i) => {
+    const pet = { id: BigInt(i + 1), kind: petKindOf(look), looks: 0xffffffffffffffffn };
+    const shape = petGeometry(pet, false);
+    shape.computeBoundingBox();
+    const width = shape.boundingBox!.getSize(new Vector3()).x;
+    shape.dispose();
+    return { pet, width };
+  })
+    .sort((a, b) => b.width - a.width)
+    .slice(0, 4);
+  const home = { ...plots[0]!, pets: widest.map(({ pet }) => pet) };
+  const run = paddocks([home], village)[0]!;
+  const pasture = new PasturePets(FLAT_TERRAIN_SURFACE);
+  pasture.update({ ...identity, plots: [home], cart: false }, village, false);
+  const point = new Vector3();
+  for (const zoom of [0, 220]) {
+    pasture.detail(zoom);
+    const shapes = [...pasture.geometries()];
+    expect(shapes).toHaveLength(4);
+    let clearance = Infinity;
+    for (let frame = 0; frame < 100; frame++) {
+      const centres = pasture.poses.map((m) => new Vector3().setFromMatrixPosition(m));
+      const radii = shapes.map((shape, i) => {
+        const positions = shape.getAttribute("position");
+        const centre = centres[i]!;
+        let squared = 0;
+        for (let v = 0; v < positions.count; v++) {
+          point.fromBufferAttribute(positions, v).applyMatrix4(pasture.poses[i]!);
+          squared = Math.max(squared, (point.x - centre.x) ** 2 + (point.z - centre.z) ** 2);
+        }
+        return Math.sqrt(squared);
+      });
+      for (const [i, p] of centres.entries()) {
+        for (let j = 0; j < i; j++) {
+          const q = centres[j]!;
+          clearance = Math.min(clearance, Math.hypot(p.x - q.x, p.z - q.z) - radii[i]! - radii[j]!);
+        }
+        for (const side of run.sides) {
+          const { at, centre } = side;
+          const limit = side === run.shed ? SHELTER - 0.22 : side === run.trough ? TROUGH - 0.085 : FENCE - 0.038;
+          const projection = ((at.x - centre.x) * (p.x - centre.x) + (at.z - centre.z) * (p.z - centre.z)) / FENCE;
+          clearance = Math.min(clearance, limit - projection - radii[i]!);
+        }
+      }
+      pasture.step(0.2, false);
+    }
+    expect(clearance).toBeGreaterThan(0);
+    shapes.forEach((shape) => shape.dispose());
+  }
   pasture.dispose();
 });
 
@@ -292,19 +392,54 @@ it("picks the waiting pet by its visible pose and walks it home only after its r
   expect(moved.length()).toBeLessThan(towards.length());
   expect(moved.normalize().dot(towards.normalize())).toBeCloseTo(1);
   pasture.step(3, true);
-  expect(position.x).toBeCloseTo(centre.x);
-  expect(position.z).toBeCloseTo(centre.z + 0.53);
+  expect(Math.hypot(position.x - centre.x, position.z - centre.z)).toBeCloseTo(0.44);
   pasture.dispose();
 });
 
-it("delivers from working doors to the Castle with a worker, two carts and their loads in the same draw", () => {
-  const { village, plots } = town(2);
-  const shops = plots.slice(0, 4).map((plot, i) => ({
-    ...plot,
+function openShops() {
+  const { plots } = town(2);
+  const shops = [
+    [-2, 0],
+    [0, -2],
+    [1, -2],
+    [1, 0],
+  ].map(([x, z], i) => ({
+    ...plots[0]!,
+    col: castle.col + x!,
+    row: castle.row + z!,
     category: BuildingType.ResourceWheat,
     producing: i !== 2,
     paused: i === 1,
   }));
+  const village = createHexceptionVillage({
+    castle,
+    boardRadius: 3,
+    built: shops,
+    paved: [castle],
+    wild: [],
+    paving: 1,
+  });
+  return { village, shops, plots };
+}
+
+it("sends a delivery from the active producer sharing a stop with a liked neighbour", () => {
+  const { village, shops } = openShops();
+  const producing = shops[0]!;
+  const liked = { ...shops[2]!, affinity: 2 };
+  const door = village.doorAt(latticeToWorld(producing.col, producing.row));
+  const traffic = new VillageTraffic();
+  for (const plots of nonEmpty([
+    [liked, producing],
+    [producing, liked],
+  ])) {
+    traffic.update({ ...village, doorAt: () => door }, { ...identity, plots, cart: false }, 2);
+    expect(traffic.gatherings).toEqual([liked]);
+    expect(traffic.deliveries.map(({ path, wheat }) => [path[0] === door, wheat])).toEqual([[true, true]]);
+  }
+});
+
+it("delivers from working doors to the Castle with a worker, two carts and their loads in the same draw", () => {
+  const { village, shops, plots } = openShops();
   const life = { ...identity, plots: shops, cart: false };
   const traffic = new VillageTraffic();
   traffic.update(village, life, 2);
@@ -312,7 +447,7 @@ it("delivers from working doors to the Castle with a worker, two carts and their
   for (const [index, plot] of nonEmpty([...[shops[0]!, shops[3]!].entries()])) {
     const at = latticeToWorld(plot.col, plot.row);
     expect(starts[index]?.x).toBeCloseTo(at.x);
-    expect(starts[index]?.z).toBeCloseTo(at.z + 1);
+    expect(starts[index]?.z).toBeCloseTo(at.z + 1.2);
     expect(traffic.deliveries[index]?.path.at(-1)).toBe(village.castleDoor);
   }
   const scene = new Scene();
@@ -324,6 +459,66 @@ it("delivers from working doors to the Castle with a worker, two carts and their
   expect(count()).toBe(traffic.walkers.length + 5);
   people.update(village, life, 2);
   expect(count()).toBe(traffic.walkers.length + 4);
+  people.dispose();
+});
+
+it("passes on the right in both directions on the gate road", () => {
+  const village = createHexceptionVillage({ castle, boardRadius: 3, built: [], paved: [castle], wild: [], paving: 2 });
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  people.update(village, { plots: [], ...identity, cart: false }, 3);
+  const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
+  const pose = new Matrix4();
+  const centre = village.castleDoor.x;
+  const walkers = Array.from({ length: shadows.count }, (_, i) => i);
+  let passes = 0;
+  for (let frame = 0; frame < 600; frame++) {
+    people.step(0.05);
+    const south: number[] = [],
+      north: number[] = [];
+    for (const j of nonEmpty(walkers)) {
+      shadows.getMatrixAt(j, pose);
+      const x = pose.elements[12],
+        z = pose.elements[14];
+      if (z < village.castleDoor.z + 1 || z > village.gateDoor.z - 1) continue;
+      const direction = Math.sign(pose.elements[10]);
+      const side = (x - centre) * direction;
+      expect(side).toBeGreaterThan(FOOT_WIDTH / 2 - 0.001);
+      expect(side + FOOT_WIDTH / 2).toBeLessThanOrEqual(VILLAGE_GATE_ROAD.halfWidth + 0.001);
+      (direction > 0 ? south : north).push(z);
+    }
+    if (south.some((z) => north.some((q) => Math.abs(z - q) < 0.03))) passes++;
+  }
+  expect(passes).toBeGreaterThan(0);
+  people.dispose();
+});
+
+it("crosses a packed town without cutting through a wall or jumping at a turn", () => {
+  const { village, plots } = town(3);
+  const feet: { x: number; z: number }[] = [];
+  const people = new VillageWalkers(new Scene(), {
+    ...FLAT_TERRAIN_SURFACE,
+    sampleHeight(x, z) {
+      feet.push({ x, z });
+      return 0;
+    },
+  });
+  people.update(village, { plots, ...identity, cart: false }, 3);
+  let largest = 0;
+  let previous = feet.splice(0);
+  const first = previous;
+  for (let i = 0; i < 400; i++) {
+    people.step(0.05);
+    for (const [j, p] of feet.entries()) {
+      if (!village.allows(p)) throw new Error(JSON.stringify(p));
+      const q = previous[j]!;
+      largest = Math.max(largest, Math.hypot(p.x - q.x, p.z - q.z));
+    }
+    previous = feet.splice(0);
+  }
+  expect(previous).toHaveLength(18);
+  expect(largest).toBeLessThan(0.05);
+  expect(previous.filter((p, i) => Math.hypot(p.x - first[i]!.x, p.z - first[i]!.z) > 0.5).length).toBeGreaterThan(9);
   people.dispose();
 });
 
@@ -350,6 +545,8 @@ it.each([4, 18])("swaps %i pet portraits in the same batch, including in reduced
   villagers.step(0, 99);
   expect(batch.geometry).toBe(distant);
   villagers.step(0, 100);
+  expect(batch.geometry).toBe(distant);
+  for (let i = 0; i < 40; i++) villagers.step(0, 100);
   const near = batch.geometry;
   expect(near.index!.count).toBeGreaterThan(distant.index!.count);
   expect(batch.material).toBe(material);
@@ -360,4 +557,267 @@ it.each([4, 18])("swaps %i pet portraits in the same batch, including in reduced
   expect(batch.geometry).toBe(near);
   villagers.dispose();
   expect(scene.children).toEqual([]);
+});
+
+it("shares one pair of seats across a joined paddock and keeps passers moving past the gate", () => {
+  const { plots } = town(2);
+  const wild = plots.filter((p) => p.row === castle.row + 2).map((plot, i) => ({ ...plot, affinity: i === 1 ? 2 : 0 }));
+  const village = createHexceptionVillage({ castle, boardRadius: 2, built: [], paved: [castle], wild, paving: 1 });
+  const crowd = new VillageTraffic();
+  const life = { plots: wild, ...identity, cart: false };
+  crowd.update(village, life, 2);
+  expect(crowd.gatherings).toHaveLength(1);
+  const gate = village.doorAt(latticeToWorld(wild[0]!.col, wild[0]!.row));
+  expect(nonEmpty(wild).every((plot) => village.doorAt(latticeToWorld(plot.col, plot.row)) === gate)).toBe(true);
+  const distances: number[] = [];
+  const people = new VillageWalkers(new Scene(), {
+    ...FLAT_TERRAIN_SURFACE,
+    sampleHeight(x, z) {
+      distances.push(Math.hypot(x - gate.x, z - gate.z));
+      return 0;
+    },
+  });
+  people.update(village, life, 2);
+  expect(distances).toHaveLength(2 + crowd.walkers.length);
+  const visitors = () =>
+    distances.filter((distance, j) => distance < 0.45 && (j < 2 || people["traffic"].walkers[j - 2]!.wait > 0)).length;
+  let most = visitors();
+  const arrived = new Set<number>(),
+    departed = new Set<number>();
+  for (let i = 0; i < 400; i++) {
+    distances.length = 2;
+    people.step(0.05);
+    distances.forEach((distance, j) => {
+      if (j < 2) return;
+      if (distance < 0.32) arrived.add(j);
+      if (distance > 0.6 && arrived.has(j)) departed.add(j);
+    });
+    most = Math.max(most, visitors());
+  }
+  expect(distances).toHaveLength(2 + crowd.walkers.length);
+  expect(departed.size).toBeGreaterThan(0);
+  expect(most).toBeLessThanOrEqual(3);
+  people.dispose();
+});
+
+it("leaves room for each wagon and puller all the way to the Castle", () => {
+  const { village, shops } = openShops();
+  const feet: { x: number; z: number }[] = [];
+  const people = new VillageWalkers(new Scene(), {
+    ...FLAT_TERRAIN_SURFACE,
+    sampleHeight(x, z) {
+      feet.push({ x, z });
+      return 0;
+    },
+  });
+  people.update(village, { plots: shops, ...identity, cart: false }, 2);
+  const arrived = new Set<number>();
+  let closest = Infinity;
+  for (let i = 0; i < 1200; i++) {
+    const carts = feet.splice(0, 2);
+    for (const [j, cart] of carts.entries()) {
+      for (const p of nonEmpty(feet)) closest = Math.min(closest, Math.hypot(p.x - cart.x, p.z - cart.z));
+      if (Math.hypot(cart.x - village.castleDoor.x, cart.z - village.castleDoor.z) < FOOT_WIDTH + 0.001) arrived.add(j);
+    }
+    feet.length = 0;
+    people.step(0.05);
+  }
+  expect(closest).toBeGreaterThanOrEqual(VILLAGE_GATE_ROAD.halfWidth - FOOT_WIDTH / 2 - 0.01);
+  expect(arrived).toEqual(new Set([0, 1]));
+  people.dispose();
+});
+
+it("keeps the same neighbours in one cached draw at both zooms in a Realm without pets", () => {
+  const scene = new Scene();
+  const locals = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  const { village, plots } = town(2);
+  locals.update(village, { plots, ...identity, cart: false }, 2);
+  const group = scene.getObjectByName("Townsfolk") as Mesh;
+  const distant = group.geometry;
+  expect(trianglesOf(distant)).toBe(528);
+  for (let i = 0; i < 12; i++) locals.step(0, 100);
+  expect(group.geometry).toBe(distant);
+  locals.step(0, 100);
+  const close = group.geometry;
+  const residents = new Set(close.getAttribute("walker").array);
+  expect([...residents]).toEqual(Array.from({ length: 12 }, (_, i) => i));
+  expect(trianglesOf(close)).toBeGreaterThan(trianglesOf(distant));
+  expect(trianglesOf(close)).toBeLessThan(12 * 1500);
+  expect(group.geometry.groups).toEqual([]);
+  expect(scene.children).toEqual([group]);
+  locals.step(0, 75);
+  expect(group.geometry).toBe(distant);
+  locals.step(0, 150);
+  expect(group.geometry).toBe(close);
+  locals.dispose();
+});
+
+it("grounds the townspeople, pasture and waiting pets in a single shared contact shadow batch", () => {
+  const { village, plots } = town(2);
+  const scene = new Scene();
+  const locals = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  const pet = { id: 1n, kind: 1, looks: 0x80808080n };
+  const occupied = { ...plots[0]!, category: BuildingType.Pasture, pets: [pet] };
+  locals.update(
+    village,
+    { plots: [occupied, ...plots.slice(1)], ...identity, waiting: { ...pet, id: 2n }, cart: false },
+    2,
+  );
+  locals.step(0.3);
+  const batch = scene.getObjectByName("Townsfolk") as Mesh;
+  const shadows = batch.children[0] as InstancedMesh;
+  expect(batch.children).toHaveLength(1);
+  expect(shadows.material).toMatchObject({ name: "army-foot-marks" });
+  expect(shadows.instanceColor?.array).toEqual(new Float32Array(14 * 3));
+  expect(shadows.geometry).toBe(getContactShadowResources().geometry);
+  expect(shadows.count).toBe(14);
+  const stamp = new Matrix4();
+  for (let i = 0; i < 2; i++) {
+    shadows.getMatrixAt(12 + i, stamp);
+    const position = new Vector3().setFromMatrixPosition(locals.pets.poses[i]!);
+    expect(stamp.elements[12]).toBeCloseTo(position.x);
+    expect(stamp.elements[14]).toBeCloseTo(position.z);
+    expect(stamp.elements[13]).toBeCloseTo(0.016);
+  }
+  locals.dispose();
+});
+
+it("keeps the whole Castle greeting clear of walkers and deliveries", () => {
+  const { village, shops } = openShops();
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  const waiting = { id: 81n, kind: 12, looks: 0n };
+  people.update(village, { plots: shops, ...identity, waiting, cart: false }, 3);
+  const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
+  const pose = new Matrix4();
+  let nearest = Infinity;
+  for (let i = 0; i < 400; i++) {
+    people.step(0.05, 150);
+    const guest = people.pets.poses[0]!.elements;
+    for (let j = 0; j < shadows.count; j++) {
+      if (j === 10) continue;
+      shadows.getMatrixAt(j, pose);
+      nearest = Math.min(nearest, Math.hypot(pose.elements[12] - guest[12], pose.elements[14] - guest[14]));
+    }
+  }
+  expect(shadows.count).toBeGreaterThan(11);
+  expect(nearest).toBeGreaterThan(0.48);
+  people.dispose();
+});
+
+it("keeps the active wagon moving through a Realm redraw", () => {
+  const { village, shops } = openShops();
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  const life = { plots: shops, ...identity, cart: false };
+  const wagon = () => {
+    const marks = scene.getObjectByName("Village contact shadows") as InstancedMesh;
+    const pose = new Matrix4();
+    marks.getMatrixAt(marks.count - 4, pose);
+    return new Vector3().setFromMatrixPosition(pose);
+  };
+  people.update(village, life, 3);
+  const start = wagon();
+  for (let i = 0; i < 30; i++) people.step(0.05);
+  const moving = wagon();
+  expect(moving.distanceTo(start)).toBeGreaterThan(0.2);
+  people.update(openShops().village, life, 3);
+  expect(wagon()).toEqual(moving);
+  people.dispose();
+});
+
+it("keeps the full delivery routes while a pet walks home", () => {
+  const { village, shops } = openShops();
+  const people = new VillageWalkers(new Scene(), FLAT_TERRAIN_SURFACE);
+  const waiting = { id: 81n, kind: 12, looks: 0n };
+  const life = { plots: shops, ...identity, cart: false };
+  people.update(village, { ...life, waiting }, 3);
+  const home = { ...shops[1]!, category: BuildingType.Pasture, pets: [waiting] };
+  const housed = { ...life, plots: [shops[0]!, home, ...shops.slice(2)] };
+  people.update(village, housed, 3);
+  const routes = () => people["traffic"].deliveries.map(({ path }) => path.map(cornerKey));
+  const moving = routes();
+  expect(moving).toHaveLength(2);
+  for (const path of nonEmpty(moving)) expect(path.at(-1)).toBe(cornerKey(village.castleDoor));
+  people.step(4);
+  people.update(village, housed, 3);
+  expect(routes()).toEqual(moving);
+  people.dispose();
+});
+
+it("keeps carts out of the narrow street between the mill and joined Gardens", () => {
+  const { plots } = town(4);
+  const at = (col: number, row: number) => plots.find((p) => p.col === castle.col + col && p.row === castle.row + row)!;
+  const built = [at(-1, 1), at(0, 1)].map((p) => ({ ...p, category: BuildingType.ResourceWheat, producing: true }));
+  const wild = [-3, -2, -1].map((col) => ({ ...at(col, 2), category: BuildingType.Garden }));
+  const village = createHexceptionVillage({ castle, boardRadius: 4, built, paved: [castle], wild, paving: 3 });
+  const traffic = new VillageTraffic();
+  traffic.update(village, { plots: [...built, ...wild], ...identity, cart: false }, 4);
+  expect(village.doorAt(latticeToWorld(built[0]!.col, built[0]!.row)).links.length).toBeGreaterThan(0);
+  expect(traffic.deliveries.map(({ path }) => path[0])).not.toContain(
+    village.doorAt(latticeToWorld(built[0]!.col, built[0]!.row)),
+  );
+  const open = openShops();
+  traffic.update(open.village, { ...identity, plots: open.shops, cart: false }, 2);
+  expect(traffic.deliveries).toHaveLength(2);
+});
+
+it("parks the second cart clear of the other route while the first delivers", () => {
+  const { village, shops } = openShops();
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  people.update(village, { plots: shops, ...identity, cart: false }, 2);
+  const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
+  const pose = new Matrix4();
+  const arrived = new Set<number>();
+  let closest = Infinity;
+  for (let i = 0; i < 1200; i++) {
+    people.step(0.05, 150);
+    const carts = Array.from({ length: 4 }, (_, j) => {
+      shadows.getMatrixAt(shadows.count - 4 + j, pose);
+      return new Vector3().setFromMatrixPosition(pose);
+    });
+    for (const j of [0, 2]) {
+      const p = carts[j]!;
+      if (Math.hypot(p.x - village.castleDoor.x, p.z - village.castleDoor.z) < FOOT_WIDTH + 0.001) arrived.add(j);
+      for (const q of carts.slice(2 - j, 4 - j)) closest = Math.min(closest, p.distanceTo(q));
+    }
+  }
+  expect(arrived).toEqual(new Set([0, 2]));
+  expect(closest).toBeGreaterThan(0.42);
+  people.dispose();
+});
+
+it("keeps moving feet clear of the timber and at most one visitor resting by the builder", () => {
+  const { plots } = town(4);
+  const free = plots.find((p) => p.row === castle.row && p.col === castle.col - 1)!;
+  const built = plots.filter((p) => p !== free);
+  const village = createHexceptionVillage({ castle, boardRadius: 4, built, paved: [castle], wild: [], paving: 3 });
+  const at = latticeToWorld(free.col, free.row);
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  people.update(village, { plots: built, ...identity, cart: false }, 4, free);
+  const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
+  expect(shadows.count).toBe(25);
+  const matrix = new Matrix4();
+  let peak = 0;
+  let nearest = Infinity;
+  for (let i = 0; i < 400; i++) {
+    if (i === 50) people.showBuilder(false);
+    if (i === 300) people.showBuilder(true);
+    people.step(0.05);
+    let count = 0;
+    for (let j = 0; j < shadows.count; j++) {
+      shadows.getMatrixAt(j, matrix);
+      const gap = Math.hypot(matrix.elements[12] - at.x, matrix.elements[14] - at.z);
+      if (j < shadows.count - 1) nearest = Math.min(nearest, gap);
+      if (gap < 1 && matrix.elements[13] > -1 && (j === shadows.count - 1 || people["traffic"].walkers[j]!.wait > 0))
+        count++;
+    }
+    peak = Math.max(peak, count);
+  }
+  expect(nearest).toBeGreaterThan(0.5);
+  expect(peak).toBeGreaterThan(0);
+  expect(peak).toBeLessThanOrEqual(2);
+  people.dispose();
 });

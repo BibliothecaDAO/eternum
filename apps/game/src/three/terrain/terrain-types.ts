@@ -48,6 +48,8 @@ export interface TerrainVillage {
   yards: readonly TerrainWorldCoordinate[];
   fields: readonly TerrainWorldCoordinate[];
   ponds?: readonly TerrainWorldCoordinate[];
+  pastures?: readonly TerrainWorldCoordinate[];
+  rails?: readonly { a: TerrainWorldCoordinate; dx: number; dz: number }[];
 }
 
 export interface TerrainPageRequest {

@@ -1,3 +1,5 @@
+import { addWheatSheaf } from "./realm-support-kit";
+import { BALL, FENCE, SHELTER, TROUGH, PADDOCK_BITS, fenceLine, paddockEdges } from "./paddock";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -13,7 +15,6 @@ import { FRESH_WATER } from "../terrain/terrain-palette";
 import { seededRandom } from "../utils/seeded-random";
 import {
   type AnimatedKitParts,
-  addMotionPiece,
   assembleAnimatedSupportBuildingGltf,
   SHARED_PROP_PALETTE,
   wheatMotion,
@@ -72,8 +73,7 @@ const PALETTE = {
   pavingShade: "#ebe2d0",
   straw: "#e6c46e",
   strawShade: "#c9a352",
-  wool: "#f1ece0",
-  muzzle: "#2e2722",
+  skepEntrance: "#2e2722",
   stone: "#a59d8d",
   stoneLight: "#c9c1ae",
 } as const;
@@ -94,8 +94,7 @@ const JOINS = {
   meadow: joinMeadow,
   orchard: joinOrchard,
   grove: joinGrove,
-  pasture: joinPasture,
-} as const satisfies Record<Exclude<NaturePlace, "garden">, (parts: AnimatedKitParts) => void>;
+} as const satisfies Record<Exclude<NaturePlace, "garden" | "pasture">, (parts: AnimatedKitParts) => void>;
 
 export function joinedNaturePath(path: string, joins: number): string {
   return `${path}@${joins}`;
@@ -105,7 +104,7 @@ function parseNaturePath(path: string): { place: NaturePlace; joins: number } | 
   const [, id, mask] = NATURE_KIT_PATH.exec(path) ?? [];
   const place = NATURE_PLACES.find((known) => known === id);
   const joins = Number(mask ?? 0);
-  return place && joins < 1 << HEX_EDGES ? { place, joins } : null;
+  return place && joins < 1 << (place === "pasture" ? PADDOCK_BITS : HEX_EDGES) ? { place, joins } : null;
 }
 
 export function isNatureKitPath(path: string): boolean {
@@ -118,7 +117,7 @@ export function resolveNatureKit(path: string): GLTF | null {
   const parts: AnimatedKitParts = { masonry: [], glow: [] };
   const { place, joins } = parsed;
   BUILDERS[place](parts, joins);
-  if (place !== "garden") {
+  if (place !== "garden" && place !== "pasture") {
     for (let edge = 0; edge < JOINS_DRAWN_HERE; edge++) if (isJoined(joins, edge)) addJoin(parts, JOINS[place], edge);
   }
   return assembleAnimatedSupportBuildingGltf(`nature-${place}-${joins}`, parts, 0);
@@ -353,6 +352,12 @@ const insideBy = ({ from, to }: BedBorder, point: GroundPoint): number =>
   ((to.x - from.x) * (point.z - from.z) - (to.z - from.z) * (point.x - from.x)) /
   Math.hypot(to.x - from.x, to.z - from.z);
 
+export function gardenBeds(joins: number) {
+  const beds = Array.from({ length: HEX_EDGES }, (_, corner) => cornerBedBorders(corner, joins));
+  return (point: GroundPoint, margin: number) =>
+    beds.some((borders) => borders.every((border) => insideBy(border, point) >= -margin));
+}
+
 const bedCentre = (corner: number) => onEdge(corner + 0.5, 0.52, 0);
 const hiveCorners = [0, 2];
 export const GARDEN_SKEPS = hiveCorners.map(bedCentre);
@@ -468,7 +473,7 @@ function addSkep(parts: AnimatedKitParts, x: number, z: number): void {
       ),
     );
   }
-  parts.masonry.push(piece(new BoxGeometry(0.026, 0.018, 0.012), PALETTE.muzzle, x, 0.045, z + 0.062));
+  parts.masonry.push(piece(new BoxGeometry(0.026, 0.018, 0.012), PALETTE.skepEntrance, x, 0.045, z + 0.062));
 }
 
 function joinMeadow(parts: AnimatedKitParts): void {
@@ -638,60 +643,85 @@ function joinGrove(parts: AnimatedKitParts): void {
   addBirch(parts, -0.08, 0.02, 0.52);
 }
 
-function addSheep(parts: AnimatedKitParts, x: number, z: number, yaw: number): void {
-  const hop = [0, 0, 0, 5] as const;
-  const body = new SphereGeometry(0.065, 8, 6).scale(1.35, 0.95, 1);
-  addMotionPiece(parts.masonry, body, PALETTE.wool, hop, x, 0.085, z, yaw);
-  const cos = Math.cos(yaw);
-  const sin = Math.sin(yaw);
-  addMotionPiece(
-    parts.masonry,
-    new SphereGeometry(0.032, 6, 5).scale(1.3, 1, 1),
-    PALETTE.muzzle,
-    hop,
-    x + cos * 0.095,
-    0.1,
-    z - sin * 0.095,
-    yaw,
-  );
-  for (const lx of [-0.045, 0.045]) {
-    for (const lz of [-0.032, 0.032]) {
-      addMotionPiece(
-        parts.masonry,
-        new BoxGeometry(0.016, 0.05, 0.016),
-        PALETTE.muzzle,
-        hop,
-        x + lx * cos + lz * sin,
-        0.025,
-        z - lx * sin + lz * cos,
-      );
+function buildPasture(parts: AnimatedKitParts, joins: number) {
+  const { gate, shed, trough } = paddockEdges(joins);
+  for (let edge = 0; edge < HEX_EDGES; edge++) {
+    if (isJoined(joins, edge)) continue;
+    const first = parts.masonry.length;
+    fence(parts, fenceLine(joins, edge, gate === edge), gate === edge);
+    if (edge === shed) addShelter(parts);
+    else if (edge === trough) addTrough(parts);
+    else if (edge === gate) {
+      parts.masonry.push(piece(new IcosahedronGeometry(0.055), PALETTE.apple, BALL, 0.055, 0.26));
+    } else {
+      addRock(parts, FENCE - 0.04, -0.22, 0.055, edge, PALETTE.stoneLight);
+      for (let i = 0; i < 3; i++) {
+        const along = i * 0.055 - 0.12;
+        const height = i === 1 ? 0.095 : 0.065;
+        addTuft(parts, FENCE - 0.05, along, height, PALETTE.grass);
+        addFlower(parts, FENCE - 0.05, along, height, FLOWERS[(edge + i) % FLOWERS.length]!, 0.026);
+      }
     }
+    for (let i = first; i < parts.masonry.length; i++) parts.masonry[i]!.geometry.rotateY(-edgeAngle(edge));
   }
 }
 
-function addTrough(parts: AnimatedKitParts, x: number, z: number, yaw: number): void {
-  parts.masonry.push(piece(new BoxGeometry(0.22, 0.055, 0.08), PALETTE.timber, x, 0.028, z, yaw));
-  parts.masonry.push(piece(new BoxGeometry(0.19, 0.008, 0.058), PALETTE.water, x, 0.056, z, yaw));
+function railBetweenPosts(length: number) {
+  const rail = new BoxGeometry(0.028, 0.032, length);
+  const normal = rail.getAttribute("normal");
+  const visible = Array.from(rail.index!.array).filter((i) => normal.getX(i) !== 0 || normal.getY(i) > 0);
+  rail.clearGroups();
+  rail.setIndex(visible);
+  return rail;
 }
 
-function addHayBale(parts: AnimatedKitParts, x: number, z: number): void {
-  parts.masonry.push(
-    piece(new CylinderGeometry(0.07, 0.07, 0.1, 10).rotateZ(Math.PI / 2), PALETTE.straw, x, 0.07, z, 0.5),
-  );
+function fence(parts: AnimatedKitParts, posts: ReturnType<typeof fenceLine>, gate: boolean) {
+  for (const [i, post] of posts.entries()) {
+    if (i === posts.length - 1) break;
+    const height = i === 0 || i === posts.length - 1 ? 0.2 : gate ? 0.24 : 0.19;
+    parts.masonry.push(piece(new BoxGeometry(0.05, height, 0.05), PALETTE.timber, post.x, height / 2, post.z));
+    const next = posts[i + 1];
+    if (!next || (gate && i === 1)) continue;
+    const dx = next.x - post.x,
+      dz = next.z - post.z;
+    for (const y of [0.065, 0.15]) {
+      parts.masonry.push(
+        piece(
+          railBetweenPosts(Math.hypot(dx, dz)),
+          PALETTE.timberLight,
+          (post.x + next.x) / 2,
+          y,
+          (post.z + next.z) / 2,
+          Math.atan2(dx, dz),
+        ),
+      );
+    }
+  }
+  if (!gate) return;
+  for (const y of [0.06, 0.16])
+    parts.masonry.push(piece(new BoxGeometry(0.025, 0.035, 0.4), PALETTE.thatchShade, FENCE, y));
+  parts.masonry.push(piece(new BoxGeometry(0.026, 0.03, 0.41).rotateX(-0.25), PALETTE.thatch, FENCE - 0.025, 0.11));
 }
 
-function buildPasture(parts: AnimatedKitParts): void {
-  scatterMeadow(parts, (x, z) => insidePlot(x, z, 0.04) && Math.hypot(x, z) > 0.42, 121, 0.12);
-  addSheep(parts, -0.28, -0.47, 0.4);
-  addTrough(parts, 0.5, 0.12, Math.PI / 2);
-  addHayBale(parts, -0.46, 0.4);
+function addTrough(parts: AnimatedKitParts) {
+  parts.masonry.push(piece(new BoxGeometry(0.15, 0.09, 0.4), PALETTE.timberDark, TROUGH, 0.045));
+  parts.masonry.push(piece(new BoxGeometry(0.12, 0.012, 0.36), PALETTE.water, TROUGH, 0.09));
+  for (const z of [-0.16, 0.16])
+    parts.masonry.push(piece(new BoxGeometry(0.17, 0.1, 0.026), PALETTE.timberLight, TROUGH, 0.05, z));
 }
 
-function random01(x: number, z: number): number {
-  const value = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
-  return value - Math.floor(value);
-}
-
-function joinPasture(parts: AnimatedKitParts): void {
-  scatterMeadow(parts, (x, z) => Math.abs(x) < 0.3 && Math.abs(z) < 0.4 && random01(x, z) < 0.22, 123, 0.15);
+function addShelter(parts: AnimatedKitParts) {
+  for (const x of [SHELTER - 0.12, SHELTER + 0.12]) {
+    for (const z of [-0.23, 0.23])
+      parts.masonry.push(piece(new BoxGeometry(0.04, 0.37, 0.04), PALETTE.timber, x, 0.185, z));
+    parts.masonry.push(piece(new BoxGeometry(0.045, 0.05, 0.52), PALETTE.timberLight, x, 0.35));
+  }
+  for (const side of [-1, 1]) {
+    parts.masonry.push(
+      piece(new BoxGeometry(0.41, 0.06, 0.35).rotateX(side * 0.46), PALETTE.thatch, SHELTER, 0.42, side * 0.15),
+    );
+    parts.masonry.push(piece(new BoxGeometry(0.42, 0.04, 0.06), PALETTE.thatchShade, SHELTER, 0.34, side * 0.3));
+  }
+  parts.masonry.push(piece(new BoxGeometry(0.44, 0.05, 0.05), PALETTE.timberLight, SHELTER, 0.51));
+  addWheatSheaf(parts.masonry, SHELTER - 0.05, 0.33);
 }
