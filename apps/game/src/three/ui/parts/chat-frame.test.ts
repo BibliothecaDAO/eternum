@@ -33,7 +33,7 @@ it.each([200, 460])("keeps the room, composer and dismissal reachable in %i pixe
     press("Post");
     press("Back");
     expect([choose, send, close].map((action) => action.mock.calls.length)).toEqual([1, 1, 1]);
-    expect(surface.querySelector("h2")?.textContent).toBe(height === 460 ? "Camp" : undefined);
+    expect(surface.querySelector("h2")).toBeNull();
   } finally {
     clear();
   }

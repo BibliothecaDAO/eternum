@@ -14,7 +14,7 @@ import { useStandingPlace, waitsForAPlace } from "../standing";
 import { ChatStand, useAtLowerRight } from "./chat-frame";
 import { AppChatWindow } from "./chat-window";
 import { usePageBeneath } from "./page-beneath";
-import { closeChat, openChat, toggleChat, useIsChatOpen } from "./place-dock";
+import { closeChat, dockLinkedChat, openChat, toggleChat, useIsChatOpen } from "./place-dock";
 
 export const useChatWith = (): ((player: string) => void) => {
   const { openConversation } = useRealtimeChatActions();
@@ -73,10 +73,12 @@ const ClosedChat = ({ strip }: { strip: (width: number) => UiBox }) => {
 };
 
 export const OpensChat = ({ leave }: { leave: () => void }) => {
+  const docked = useDocksChat();
   const leaveOnce = useRef(leave);
   useEffect(() => {
+    if (docked) return dockLinkedChat(leaveOnce.current);
     leaveOnce.current();
     return openChat;
-  }, []);
+  }, [docked]);
   return null;
 };

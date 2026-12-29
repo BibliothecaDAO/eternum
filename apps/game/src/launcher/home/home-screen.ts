@@ -7,6 +7,7 @@ import { sizeWithin } from "@/three/ui/ui-layout";
 import { bigButton, button, notice, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 
+import { launcherChatLeft, launcherChatTop } from "../windows/chat-frame";
 import { inviteCard, unknownLinkNotice } from "../invite/invite-card";
 import type { InviteFacts } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
@@ -113,6 +114,7 @@ const islandSigns = (
   doors: NonNullable<ReturnType<typeof thingDoorsOf>>,
   screen: PlaceScreen,
   footerTop: number,
+  chatOpen: boolean,
   position?: IslandPosition,
   lit?: ThingName,
 ): UiChildren => {
@@ -153,6 +155,8 @@ const islandSigns = (
     const left = Math.max(4, Math.min(width - size.width - 4, start));
     const top = edge === "above" ? cy - size.height - 12 : beside ? cy - size.height / 2 : cy;
     const at = Math.max(underHead(phone).top, Math.min(top, footerTop - size.height - 8));
+    if (chatOpen && left + size.width > launcherChatLeft(screen) && at + size.height > launcherChatTop(screen, true))
+      return null;
     return { ...tile, key: thing, offset: [left, at] as const };
   };
   return [
@@ -176,7 +180,7 @@ export const homeScreen = (
     [
       ...placeShade(screen),
       ...(doors && !(screen.phone && facts.doors?.chat.isOpen)
-        ? islandSigns(doors, screen, foot.top, position, lit)
+        ? islandSigns(doors, screen, foot.top, !!facts.doors?.chat.isOpen, position, lit)
         : []),
       placeHead(
         {

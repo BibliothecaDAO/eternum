@@ -19,7 +19,6 @@ interface ChatFrameOptions {
 
 const TABS = 44;
 const GAP = 8;
-const READING_ROOM = 220;
 const BANNER = 84;
 
 export const chatFrameOf = (look: UiLook) => {
@@ -37,22 +36,21 @@ export const chatFrameOf = (look: UiLook) => {
     attributes,
   }: ChatFrameOptions): UiBox => {
     const hasTabs = head.some(Boolean);
-    const compact = hasTabs && height < READING_ROOM + BANNER;
-    const title = compact ? 0 : BANNER;
+    const title = hasTabs ? 0 : BANNER;
     const pad = insideFrame(look.frame.pane, [GAP, 12, 12, 12]);
     const [top, right, foot, left] = pad;
     const inside = { width: width - left - right, height: height - title - top - foot - (hasTabs ? TABS + GAP : 0) };
     const tabs =
       hasTabs &&
-      row([...head, compact && phone && closing && closeButton(look, closing.label, closing.close)], {
+      row([...head, phone && closing && closeButton(look, closing.label, closing.close)], {
         height: TABS,
         gap: GAP,
         align: "center",
-        element: compact ? { tag: "div", dragDown: closing?.close } : undefined,
+        element: { tag: "div", dragDown: closing?.close },
       });
     return column(
       [
-        !compact &&
+        !hasTabs &&
           banner({
             phone,
             artUrl,

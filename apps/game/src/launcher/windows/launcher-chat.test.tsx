@@ -139,12 +139,12 @@ it.each([390, 1440])("gives the corner to the last of Chat and Inbox pressed at 
   await check(true);
 });
 
-const standOnPhone = async (at: string) => {
+const standAt = async (at: string, width = 390) => {
   player = signInTestPlayer();
   window.history.replaceState(null, "", at);
   const { page } = await openLauncherPage(
     { "*": <PlacesUnderWindows /> },
-    { at, width: 390, land: false, ownHistory: true },
+    { at, width, land: false, ownHistory: true },
   );
   const [chat, season, link] = [...page.querySelectorAll("button")] as [
     HTMLButtonElement,
@@ -157,7 +157,7 @@ const standOnPhone = async (at: string) => {
 };
 
 it("draws a phone's chat in the press itself, over the place it was pressed on, and a second press closes it", async () => {
-  const { chat, isChatShown, address } = await standOnPhone("/season");
+  const { chat, isChatShown, address } = await standAt("/season");
   expect(isChatShown()).toBe(false);
   for (const open of [true, false, true, false]) {
     act(() => chat.click());
@@ -167,20 +167,29 @@ it("draws a phone's chat in the press itself, over the place it was pressed on, 
 });
 
 it.each(["/season", "/"])("closes a phone's chat when Season is pressed under it, from %s", async (from) => {
-  const { chat, season, isChatShown, address } = await standOnPhone(from);
+  const { chat, season, isChatShown, address } = await standAt(from);
   act(() => chat.click());
   expect(isChatShown()).toBe(true);
   act(() => season.click());
   await settled(() => expect([isChatShown(), address()]).toEqual([false, "/season"]));
 });
 
+it("keeps a desktop Chat link reloadable until the strip closes it", async () => {
+  const { page, isChatShown, address } = await standAt(CHAT_PATH, 1440);
+  await settled(() => expect([isChatShown(), address()]).toEqual([true, CHAT_PATH]));
+  act(() => strips(page)[0]!.click());
+  await settled(() => expect([isChatShown(), address()]).toEqual([false, "/"]));
+  act(() => strips(page)[0]!.click());
+  await settled(() => expect([isChatShown(), address()]).toEqual([true, "/"]));
+});
+
 it("opens the chat over Home from a /chat link on a phone", async () => {
-  const { isChatShown, address } = await standOnPhone("/chat");
+  const { isChatShown, address } = await standAt("/chat");
   await settled(() => expect([isChatShown(), address()]).toEqual([true, "/"]));
 });
 
 it.each(["/p/0xa1", "/referrals"])("keeps open on a phone the chat a link asked for over %s", async (from) => {
-  const { link, isChatShown, address } = await standOnPhone(from);
+  const { link, isChatShown, address } = await standAt(from);
   const linkLeft = new Promise((left) => window.addEventListener("popstate", left, { once: true }));
   act(() => link.click());
   await act(() => linkLeft);
@@ -191,7 +200,7 @@ it.each(["/p/0xa1", "/referrals"])("keeps open on a phone the chat a link asked 
 });
 
 it("leaves the phone's bar within reach while the chat is open, and Escape closes the chat", async () => {
-  const { page, chat, isChatShown } = await standOnPhone("/");
+  const { page, chat, isChatShown } = await standAt("/");
   act(() => chat.click());
   expect(isChatShown()).toBe(true);
   expect(chat.closest("[inert]")).toBeNull();

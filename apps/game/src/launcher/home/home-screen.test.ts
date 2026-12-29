@@ -211,3 +211,12 @@ it("sends a player to pre-register before the season, then to the season they ar
     href: NEXT_SEASON_PATH,
   });
 });
+
+it("takes only the covered sign away while Chat is docked and restores it on close", () => {
+  const screen = SIZES[3];
+  stand({ doors: { ...DOORS, chat: { ...DOORS.chat, isOpen: true } } }, screen);
+  const signs = () => [...surface.querySelectorAll<HTMLElement>("[data-island]")].map((sign) => sign.dataset.island);
+  expect(signs()).toEqual(["spire", "castle", "shop"]);
+  stand({}, screen);
+  expect(signs()).toEqual(["spire", "season", "castle", "shop"]);
+});
