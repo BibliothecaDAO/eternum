@@ -5,6 +5,7 @@ import { shopBanner } from "@/launcher/shop/shop-banner";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { identityClient } from "@/hooks/context/identity-session";
 import { paintingSources } from "@/three/constants/paintings";
+import { DESKTOP_RAIL } from "@/three/game-ui/frame-places";
 import { KIT_FACES } from "@/three/ui/ui-faces";
 import { UI_SKIN } from "@/three/ui/ui-skin";
 import type { UiRendered } from "@/three/ui/ui-tile";
@@ -137,12 +138,15 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel, onClose
       ? words.fragmentsPage.checkoutFailed[loadFailure.step]
       : decline;
   const pay = KIT_FACES.surface.primary[ready ? "rest" : "off"];
+  const { top, edge, tools } = DESKTOP_RAIL;
   return (
     <section
       role="dialog"
       aria-label={words.fragmentsPage.stripeHeading}
       className="relative isolate flex max-h-[90dvh] w-full max-w-md flex-col p-px drop-shadow-xl"
       style={{
+        marginTop: phone ? undefined : top - edge,
+        maxHeight: phone ? undefined : `calc(100dvh - ${top + tools + edge}px)`,
         fontFamily: FONTS.body,
         fontSize: phone ? HUD_PHONE["text-body"] : HUD_TYPE.body.size,
         fontWeight: HUD_TYPE.body.weight,
