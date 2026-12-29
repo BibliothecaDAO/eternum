@@ -20,8 +20,7 @@ const escapeClosers: Close[] = [];
 
 const onEscapeKey = (event: KeyboardEvent) => {
   if (event.key !== "Escape" || isInLayerOpenedFrom(event.target, document) || hasLayerOpen(event.target)) return;
-  const dialog = event.target instanceof Element && event.target.closest('[aria-modal="true"]');
-  if (dialog && ![...modalLayers].some((layer) => layer.contains(dialog))) return;
+  if (isInExternalModal(event.target)) return;
   event.preventDefault();
   escapeClosers.at(-1)?.();
 };
@@ -200,6 +199,12 @@ export const openModalLayer = (layer: HTMLElement, id: string, closeOf: CloseOf,
   inTurn(openSheetLayer(id, closeOf, backOf), holdInertOutside(layer), holdFocus(layer));
 
 const modalLayers = new Set<HTMLElement>();
+
+export const isInExternalModal = (target: EventTarget | null): boolean => {
+  const dialog = target instanceof Element ? target.closest('[aria-modal="true"]') : null;
+  return dialog !== null && ![...modalLayers].some((layer) => layer.contains(dialog));
+};
+
 let restoreOutside = () => {};
 
 export const refreshInertOutside = (): HTMLElement | undefined => {

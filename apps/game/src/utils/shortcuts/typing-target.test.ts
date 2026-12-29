@@ -29,3 +29,8 @@ it("leaves the Enter pressed on the page to the map", () => {
   const onPage = enterOn('<main><section data-focus tabindex="-1"></section></main>');
   expect([isKeyForSurface(onPage), isKeyForFocused(onPage)]).toEqual([false, false]);
 });
+
+it("leaves keys inside an external modal to that modal alone", () => {
+  const picker = enterOn('<div role="dialog" aria-modal="true"><div data-focus tabindex="-1"></div></div>');
+  expect(isKeyForFocused(picker)).toBe(true);
+});
