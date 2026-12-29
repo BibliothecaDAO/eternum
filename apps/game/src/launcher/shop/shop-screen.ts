@@ -1,6 +1,6 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { appLook, banner, button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { appLook, titleRow, button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -9,7 +9,6 @@ import { HOME_PATH } from "../places-route";
 import { inTheMiddle, type PlaceDoors, placeOnBar, type PlaceRoom } from "../place-frame";
 import type { Purse } from "../use-purse";
 import { serviceFailure } from "../windows/service-failure";
-import { shopBanner } from "./shop-banner";
 import { SHELF_GAP, shelfRows, type ShopLinks } from "./shop-shelf";
 import { counterBox } from "./pay-seat";
 import { shelfHeight, stallShelf, type StallState } from "./stall-shelf";
@@ -113,13 +112,11 @@ const counter = (
   const pad = COUNTER_PAD[phone ? "phone" : "desktop"];
   const { left, top, width, height } = counterBox(screen);
   const inside = width - pad[1] - pad[3];
-  const title = banner({
-    ...shopBanner(),
+  const title = titleRow({
     phone,
     title: words.app.shop,
     closing: { label: words.close, close: leave },
     width: inside,
-    height: height < 400 ? 60 : phone ? 80 : 108,
   });
   const overShelf =
     view.closedLine === null
@@ -185,7 +182,6 @@ export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, s
   frame({
     phone: size.phone,
     title: words.shop.title,
-    banner: shopBanner(),
     closing: { label: words.close, close },
     width: size.width,
     maxHeight: size.height,

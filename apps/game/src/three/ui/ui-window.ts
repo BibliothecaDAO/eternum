@@ -168,8 +168,45 @@ export const windowsOf = (look: UiLook) => {
     );
   };
 
+  const titleRow = ({
+    title,
+    lead,
+    closing,
+    phone,
+    width,
+  }: {
+    title: string;
+    lead?: UiNode;
+    closing?: UiClosing;
+    phone: boolean;
+    width: number;
+  }): UiBox =>
+    row(
+      [
+        lead,
+        text(title, look.windowTitle(width), tone.ink, {
+          grow: 1,
+          lines: 1,
+          shrink: true,
+          leastSize: LEAST_TITLE,
+          element: { tag: "h2" },
+        }),
+        phone && closing && closeButton(look, closing.label, closing.close),
+      ],
+      {
+        key: "head",
+        width,
+        height: FINGER_PRESS,
+        align: "center",
+        gap: 8,
+        pad: [0, 4, 0, INSIDE],
+        element: { tag: "div", dragDown: closing?.close },
+      },
+    );
+
   const frame = ({
     banner: art,
+    lead,
     title,
     label = title,
     phone = "phone" in look && look.phone === true,
@@ -184,7 +221,8 @@ export const windowsOf = (look: UiLook) => {
     reading = false,
     attributes,
   }: {
-    banner: BannerArt;
+    banner?: BannerArt;
+    lead?: UiNode;
     phone?: boolean;
     title: string;
     label?: string;
@@ -206,7 +244,9 @@ export const windowsOf = (look: UiLook) => {
     const height = Math.max(56, Math.min(phone ? 104 : 134, Math.floor(maxHeight / 3)));
     return column(
       [
-        banner({ ...art, title, closing, phone, width, height }),
+        art
+          ? banner({ ...art, title, closing, phone, width, height })
+          : titleRow({ title, lead, closing, phone, width }),
         isGiven(over) && column(over, { width, gap: 8, pad: [top, INSIDE, reading ? PAPER.pad[0] : 0, INSIDE] }),
         isGiven(body) &&
           column(body, {
@@ -257,7 +297,7 @@ export const windowsOf = (look: UiLook) => {
   const line = (): UiBox =>
     row([column([], { height: 1, grow: 1, paint: { fill: tone.divider } })], { pad: [0, INSIDE, 0, INSIDE] });
 
-  return { frame, banner };
+  return { frame, banner, titleRow };
 };
 
 const OPEN_SHEET_MARK = { "data-kit-sheet": "" };

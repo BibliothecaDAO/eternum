@@ -71,7 +71,7 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
   const selected = troops?.selected;
   return kitOf(look).frame({
     title: words.deployWord,
-    banner: { eyebrow: words.newArmy, artUrl: selected ? hudPortraitUrl(selected) : bannerIconUrl("deploy") },
+    lead: image(selected ? hudPortraitUrl(selected) : bannerIconUrl("deploy"), TROOP_PORTRAIT),
     closing: { label: words.close, close: onClose },
     width,
     maxHeight: height,
