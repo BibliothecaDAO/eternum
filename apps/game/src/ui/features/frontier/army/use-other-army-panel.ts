@@ -19,6 +19,7 @@ import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import { useArmyStamina, useOrderAt } from "../hud/army-order";
 import type { InspectedOtherArmy } from "../hud/dock-armies";
 import { useEnterConfirms } from "../hud/enter-confirms";
+import { useArmyRelics } from "../relics/use-army-relics";
 import { useRelicDock } from "../relics/use-relic-dock";
 import { useApproachTile } from "../sites/approach";
 import { useFightRefusal } from "../sites/fight-refusal";
@@ -172,7 +173,7 @@ export const useOtherArmyPanel = (
     army: { ...army, category: army.troopsFact.category },
     bane: useBaneCut("Traveller") ?? undefined,
     oaths: useOathsView(army.explorerId),
-    relics: useRelicDock(army.explorerId, true),
+    relics: useRelicDock(army.explorerId, useArmyRelics(army.explorerId), true),
     receipt,
     combat: fight && (({ look }) => [fightForecast(fight.forecast, look, resultOf(look)), footOf(look).line]),
     openWhole: whole ? undefined : () => setWholeArmy(army.explorerId),

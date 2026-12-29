@@ -6,7 +6,6 @@ import type { Account } from "starknet";
 
 import { playOnApplied } from "@/audio/sound-cues";
 import { useGame } from "@/hooks/context/game-context";
-import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import type { RelicKind } from "@/ui/design-system/domain-icon-meaning";
@@ -14,7 +13,7 @@ import { words, type Rank } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 
 import { usePickEffectBase } from "../pick-effect-text";
-import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, type ArmyRelicSlot } from "./army-relics";
+import { ARMY_RELIC_MODELS, hasArmyRelics, type ArmyRelics, type ArmyRelicSlot } from "./army-relics";
 import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
 import type { RelicDockView } from "./relic-dock-screen";
 
@@ -55,15 +54,17 @@ const tierLadder = (kind: RelicKind, rules: RelicRules): SelectedRelic["ladder"]
     lasts: rules && relicDuration({ kind, rank: tier }, rules),
   }));
 
-export const useRelicDock = (explorerId: number, readOnly = false): RelicDockView | undefined => {
+export const useRelicDock = (
+  explorerId: number,
+  relics: ArmyRelics | null,
+  readOnly = false,
+): RelicDockView | undefined => {
   const { setup, account } = useGame();
-  const now = useCurrentBlockTimestamp();
   const pickBase = usePickEffectBase(explorerId)();
   const switching = useInFlight("army", explorerId) !== undefined;
   const [picked, setPicked] = useState<RelicKind | null>(null);
   const [pressing, setPressing] = useState<RelicKind | null>(null);
   const gameId = configManager.getActiveGameId();
-  const relics = useNativeSelection(ARMY_RELIC_MODELS, (store) => readArmyRelics(store, gameId, explorerId, now));
   const rules: RelicRules = useNativeSelection(ARMY_RELIC_MODELS, (store) =>
     store.get("SliceRules", { game_id: gameId }),
   );

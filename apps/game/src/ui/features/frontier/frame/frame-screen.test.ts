@@ -610,12 +610,19 @@ describe("a group's one line in the table of seats", () => {
 it("leaves a quarter of a short phone for the map and returns the lesson when the sheet closes", () => {
   const height = 591;
   const draw = (open: boolean) => {
+    const heights: number[] = [];
     const view: FrameView = {
       ...desktop,
       form: "phone",
       partIn: (name) => {
         if (name === "lesson") return { build: () => standing("lesson", 150) };
-        if (name === "sheet" && open) return { build: (space) => standing("card", space.height) };
+        if (name === "sheet" && open)
+          return {
+            build: (space) => {
+              heights.push(space.height);
+              return standing("card", space.height);
+            },
+          };
         return null;
       },
       groups: {
@@ -631,6 +638,7 @@ it("leaves a quarter of a short phone for the map and returns the lesson when th
     const card = named("card");
     const space = card && pageTop(card) - stoodAt(named("bar")!).foot;
     drawn.clear();
+    expect(heights).toEqual(card ? [stoodAt(card).foot - pageTop(card)] : []);
     return { lesson, space };
   };
   expect(draw(true)).toEqual({ lesson: false, space: Math.ceil((height * HUD_MAP_LEAST_SHARE) / 100) });

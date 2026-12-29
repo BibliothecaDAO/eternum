@@ -358,15 +358,20 @@ const uprightFrame = (
     });
   let under = belowBar(between);
   const topFoot = typing ? safe.top : barFoot + underNotice + heightWithin(under, inner) + UNDER_BAR_GAP;
-  let above = aboveIn(Math.max(footTop - topFoot, least));
-  if (!typing && view.form === "phone" && view.partIn("sheet") && !view.partIn("page")) {
-    const covered = Math.floor((height * (1 - HUD_MAP_LEAST_SHARE / 100) * width) / inner);
-    const room = covered - (height - footTop) - barFoot - underNotice + UNDER_BAR_GAP;
-    if (heightWithin(above, inner) + heightWithin(under, inner) > room) {
-      under = belowBar(between.filter(({ group }) => group !== "lesson"));
-      above = aboveIn(Math.max(0, room - heightWithin(under, inner) - standingAbove - GAP));
-    }
-  }
+  const limited = !typing && view.form === "phone" && view.partIn("sheet") && !view.partIn("page");
+  const covered = Math.floor((height * (1 - HUD_MAP_LEAST_SHARE / 100) * width) / inner);
+  const room = covered - (height - footTop) - barFoot - underNotice + UNDER_BAR_GAP;
+  const withoutLesson =
+    limited && between.some(({ group }) => group === "lesson")
+      ? belowBar(between.filter(({ group }) => group !== "lesson"))
+      : under;
+  const available = Math.max(footTop - topFoot, least);
+  const above = aboveIn(
+    limited
+      ? Math.min(available, Math.max(0, room - heightWithin(withoutLesson, inner) - standingAbove - GAP))
+      : available,
+  );
+  if (under !== withoutLesson && heightWithin(above, inner) + heightWithin(under, inner) > room) under = withoutLesson;
   const bands = atBothEnds(
     column(
       [

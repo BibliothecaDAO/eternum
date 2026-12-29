@@ -16,7 +16,7 @@ import { useBaneCut } from "../day/bane-mark";
 import { deleteAsk } from "../delete-ask";
 import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import type { DockArmy } from "../hud/dock-armies";
-import { useArmyFillPress } from "../relics/use-army-fill-press";
+import { useArmyFillPress, useArmyRelics } from "../relics/use-army-relics";
 import { useRelicDock } from "../relics/use-relic-dock";
 import { heldItemButton } from "../shop/held-item-button";
 import { useHeldItemOnArmy } from "../shop/use-held-item";
@@ -68,7 +68,8 @@ const useArmyDelete = (explorerId: number, deleted: () => void) => {
 export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelView => {
   const { explorerId, ethereal, nextRefill } = army;
   const refill = useArmyRefill(army);
-  const fill = useHeldItemOnArmy("FillRelics", explorerId, useArmyFillPress(explorerId, ethereal));
+  const relics = useArmyRelics(explorerId);
+  const fill = useHeldItemOnArmy("FillRelics", explorerId, useArmyFillPress(relics, ethereal));
   const deletion = useArmyDelete(explorerId, close);
   const showSpire = useShowSpire(explorerId);
   return {
@@ -78,7 +79,7 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
     army: { ...army, category: army.troopsFact.category },
     bane: useBaneCut("Traveller") ?? undefined,
     oaths: useOathsView(explorerId),
-    relics: useRelicDock(explorerId),
+    relics: useRelicDock(explorerId, relics),
     refill: refill && {
       control: (look) => heldItemButton(refill, look, nextRefill ? words.shop.refillGives(nextRefill) : undefined),
     },

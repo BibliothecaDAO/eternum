@@ -13,7 +13,7 @@ export type ArmyRelicSlot = {
   active: { rank: number; secondsLeft: number } | null;
 };
 
-type ArmyRelics = {
+export type ArmyRelics = {
   loadout: ArmyRelicLoadout;
   byKind: readonly ArmyRelicSlot[];
   running: readonly { kind: RelicKind; rank: number; secondsLeft: number }[];

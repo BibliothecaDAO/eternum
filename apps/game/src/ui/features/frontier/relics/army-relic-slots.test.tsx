@@ -12,6 +12,8 @@ vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useNowMs: () => clock.now * 1_000,
 }));
 
+import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
+import { useArmyRelics } from "./use-army-relics";
 import { GameProvider } from "@/hooks/context/game-context";
 import { resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
@@ -101,7 +103,7 @@ it("reaches the tutorial's relic lesson once a Fill Relics is held", () => {
   expect((lastOpened as Set<string>).has("relic")).toBe(true);
 });
 
-it("counts an army with only a running relic as holding some, and fills its slots only where the game lets it", () => {
+const withRunningWard = () => {
   const { store } = campBeside();
   configManager.setActiveGame(1);
   store.applyFacts([
@@ -117,6 +119,43 @@ it("counts an army with only a running relic as holding some, and fills its slot
     },
   ] as never);
 
+  return store;
+};
+
+it("updates the dock on each active second and leaves it alone after expiry", () => {
+  const store = withRunningWard();
+  const shown: (number | undefined)[] = [];
+  const Dock = () => {
+    const relics = useArmyRelics(201);
+    shown.push(relics?.running[0]?.secondsLeft);
+    return null;
+  };
+  const tick = (currentBlockTimestamp: number) =>
+    act(() => {
+      useBlockTimestampStore.setState({ currentBlockTimestamp });
+    });
+  const before = useBlockTimestampStore.getState().currentBlockTimestamp;
+  try {
+    tick(2798);
+    root = createRoot(document.createElement("div"));
+    act(() =>
+      root!.render(
+        <GameProvider value={{ store, systemCalls: {} } as never} account={{ address: "0x111" } as never}>
+          <Dock />
+        </GameProvider>,
+      ),
+    );
+    tick(2799);
+    tick(2800);
+    tick(2801);
+    expect(shown).toEqual([2, 1, undefined]);
+  } finally {
+    tick(before);
+  }
+});
+
+it("counts an army with only a running relic as holding some, and fills its slots only where the game lets it", () => {
+  const store = withRunningWard();
   const relics = readArmyRelics(store, 1, 201, 1_000);
   expect(hasArmyRelics(relics)).toBe(true);
   const sold = { useItem: true, shop: true };
