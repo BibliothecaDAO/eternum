@@ -211,6 +211,7 @@ const MATCH_WINDOWS = [
     or: [OPEN_MENU, inMenu(SETTINGS)],
     shows: windowNamed(SETTINGS),
     side: `[role="dialog"][aria-label=${JSON.stringify(SETTINGS)}]`,
+    above: "[data-chat-strip]",
   },
   { name: "about", ...toggleAbout(true) },
   { name: "about-folded", ...toggleAbout(false) },
@@ -306,14 +307,16 @@ const typingChecks = (b, { field }, size) => {
 };
 
 const sideCheck = (b, step) => {
-  const box = b.evaluate(
-    `document.querySelector(${JSON.stringify(step.side)})?.getBoundingClientRect().toJSON() ?? null`,
-  );
+  const bounds = (selector) =>
+    b.evaluate(`document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect().toJSON() ?? null`);
+  const box = bounds(step.side);
+  const below = step.above && bounds(step.above);
   const width = b.evaluate("innerWidth");
   return {
-    check: `${step.name} leaves the map centre clear`,
-    ok: !!box && box.left > width / 2 && box.right <= width,
+    check: `${step.name} leaves the map centre${step.above ? " and chat strip" : ""} clear`,
+    ok: !!box && box.left > width / 2 && box.right <= width && (!step.above || (!!below && box.bottom <= below.top)),
     box,
+    below,
   };
 };
 
