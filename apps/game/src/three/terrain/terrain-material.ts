@@ -181,7 +181,7 @@ const landInTheDark = Fn(([lit]: [Node<"vec3">]) => {
   const shade = lit.toVar();
   If(MAP_RINGS.on.greaterThan(0), () => {
     const beyond = stepsToTheDark(positionWorld.xz);
-    If(beyond.greaterThan(-1.8), () => {
+    If(beyond.greaterThan(-0.4), () => {
       const at = positionWorld.xz.sub(MAP_RINGS.centre);
       const billow = rollingMist(at.mul(beyond.greaterThan(0).select(5, 1))).toVar();
       const grey = vec3(billow.mul(billow).mul(0.038).add(0.001));
@@ -191,17 +191,8 @@ const landInTheDark = Fn(([lit]: [Node<"vec3">]) => {
         const cold = lit.mul(vec3(0.92, 0.96, 1));
         shade.assign(mix(grey.mul(0.35), cold, opening));
       }).Else(() => {
-        const fade = smoothstep(-1.8, -0.16, beyond);
-        const shear = at.x.mul(4).add(at.y.mul(2).sin()).add(at.length().mul(6));
-        const cuts = smoothstep(0.55, 1, shear.add(shear.mul(2).sin().mul(0.7)).sin());
-        const ash = lit.dot(vec3(0.25, 0.6, 0.15)).mul(0.23);
-        const bed = vec3(ash.mul(cuts.mul(0.65).oneMinus()).add(0.004));
-        const wall = smoothstep(-1.5, 0.15, beyond.add(billow.mul(0.76)));
-        const tongues = smoothstep(0.4, 0.86, billow)
-          .mul(smoothstep(-1.6, -0.45, beyond))
-          .mul(smoothstep(0.65, 0, beyond));
-        const dim = mix(lit, bed.mul(0.54), fade);
-        shade.assign(mix(dim, grey, wall.mul(0.46).add(tongues.mul(0.53))));
+        const rim = smoothstep(-0.4, 0, beyond);
+        shade.assign(mix(lit, grey, rim.mul(billow.mul(0.35).add(0.6))));
       });
     });
   });

@@ -2,6 +2,7 @@ import {
   entityHomeNamespace,
   expeditionRealmSite,
   expeditionSpires,
+  isInTheDark,
   readExpeditionRules,
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -44,6 +45,7 @@ export function etherealDepthsScenario(): LabScenario {
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   const slot = store.require("RealmSlot", realmSlotKey(army, 0));
   const tile = store.entityOccupancy(1, SPIRE_ARMY)!;
+  const rules = readExpeditionRules(store, 1)!;
   const seen = [
     seenAround([veil.arrival, ARRIVAL_SEEN]),
     seenAround([hollow.spire, HOLLOW_SEEN], [hollow.arrival, ARRIVAL_SEEN]),
@@ -61,15 +63,17 @@ export function etherealDepthsScenario(): LabScenario {
     ...raisedSpire(store, veil.spire, 1, startsAt),
     ...raisedSpire(store, hollow.spire, 2, startsAt),
     ...seen.flatMap((hexes, layer) =>
-      hexes.map((hex, index) =>
-        revealedTile(`0xe${layer + 1}${index.toString(16).padStart(3, "0")}`, hex, BiomeType.Grassland),
-      ),
+      hexes
+        .filter((hex) => !isInTheDark(rules, hex))
+        .map((hex, index) =>
+          revealedTile(`0xe${layer + 1}${index.toString(16).padStart(3, "0")}`, hex, BiomeType.Grassland),
+        ),
     ),
   ] as never);
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   return {
     ...scenario,
-    opensOn: expeditionRealmSite(readExpeditionRules(store, 1)!, entityHomeNamespace(realm.entity_id), startsAt)!,
+    opensOn: expeditionRealmSite(rules, entityHomeNamespace(realm.entity_id), startsAt)!,
     answer: (command, chain, now) =>
       command.kind === "Move"
         ? moveArmy(command, chain, now)

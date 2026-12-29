@@ -198,20 +198,10 @@ const foeStanding = (
 };
 
 const exploreTheDark = (command: LabCommand, chain: NativeFactStore, now: number): LabFact[] => {
-  const left = chain.entityOccupancy(1, Number(command.fields.explorer_id))!;
   const explored = exploreTile(command, chain, now);
   const reached = explored.find(({ model }) => model === "TileOpt")!.value as Hex;
   const rules = readExpeditionRules(chain, 1)!;
-  return [
-    ...explored,
-    ...(isInTheDark(rules, left) ? [tileClosed(chain, left)] : []),
-    ...(isInTheDark(rules, reached) ? [darkOpened(chain, expeditionCenter(rules, reached))] : []),
-  ];
-};
-
-const tileClosed = (chain: NativeFactStore, { col, row }: Hex): LabFact => {
-  const tile = { game_id: 1, alt: false, col, row };
-  return { model: "TileOpt", key: chain.wireKeyOf("TileOpt", tile)!, value: wire({ ...tile, data: 0n }) };
+  return [...explored, ...(isInTheDark(rules, reached) ? [darkOpened(chain, expeditionCenter(rules, reached))] : [])];
 };
 
 const darkOpened = (chain: NativeFactStore, centre: Hex): LabFact => {
