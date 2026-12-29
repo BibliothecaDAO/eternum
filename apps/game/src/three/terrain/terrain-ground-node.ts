@@ -191,11 +191,10 @@ function biomeMapCoordOf({ col, row }: HexCell) {
   return ivec2(int(wrap(col)), int(wrap(row)));
 }
 
-const biomeMapCoordAt = (point: Node<"vec2">) =>
-  biomeMapCoordOf(hexCellOfMiddle(point.sub(nearestHexLocalPosition(point))));
+const cellAtPoint = (point: Node<"vec2">) => hexCellOfMiddle(point.sub(nearestHexLocalPosition(point)));
 
 export function sampleActiveBiomeGroundColor(worldXZ: Node<"vec2">, fallbackColor: Node<"vec3">): Node<"vec3"> {
-  const coord = select(activeBiomeMapReady.greaterThan(0.5), biomeMapCoordAt(worldXZ), ivec2(0, 0));
+  const coord = select(activeBiomeMapReady.greaterThan(0.5), biomeMapCoordOf(cellAtPoint(worldXZ)), ivec2(0, 0));
   const raw = activeBiomeMap.load(coord).r.mul(255).round();
   const hasBiome = activeBiomeMapReady.greaterThan(0.5).and(raw.greaterThan(0.5));
   const paint = PAINT.element(int(clamp(raw, float(0), float(BIOME_TONES.length - 1)))) as unknown as Node<"vec3">;
@@ -207,7 +206,14 @@ export const hexReach = (fromMiddle: Node<"vec2">): Node<"float"> => {
   return max(local.x, dot(local, vec2(0.5, Math.sqrt(3) / 2)));
 };
 
-const biomeTexelOf = (biomeMap: Texture, cell: HexCell) => textureLoad(biomeMap, biomeMapCoordOf(cell));
+function groundInCell(map: Texture, cell: HexCell) {
+  const raw = textureLoad(map, biomeMapCoordOf(cell)).toVar();
+  return { biome: raw.r.mul(255).round(), kind: raw.g.mul(255).round(), border: raw.b };
+}
+
+export function groundAtPoint(map: Texture, point: Node<"vec2">) {
+  return groundInCell(map, cellAtPoint(point));
+}
 
 function broadStrokes({ biomeMap, biomeAt, at, sea }: GroundSurfaceInput) {
   const drift = groundFractalNoise(at.mul(0.45), 3);
@@ -684,16 +690,14 @@ export function chooseGround({ biomeMap, at, fromMiddle, drift, inland }: Ground
   return Fn(() => {
     const middle = hexCellOfMiddle(at.sub(fromMiddle));
     const cell = { col: middle.col.toVar(), row: middle.row.toVar() };
-    const own = biomeTexelOf(biomeMap, cell).toVar();
-    const ownBiome = own.r.mul(255).round();
-    const ownKind = own.g.mul(255).round();
+    const { biome: ownBiome, kind: ownKind, border } = groundInCell(biomeMap, cell);
     const ownSea = ownKind.equal(G("water"));
     const first = vec3(ownSea.select(-1, HEX_INRADIUS), ownBiome, ownKind).toVar();
     const second = vec3(-1, 0, 0).toVar();
     const wobble = float(0).toVar();
     const exposed = ownSea.and(inland.greaterThanEqual(0));
     const reachFrom = ownSea.select(0, REACHED_BY_NO_NEIGHBOUR).toVar();
-    If(exposed.or(own.b.greaterThan(0.5).and(hexReach(fromMiddle).greaterThan(reachFrom))), () => {
+    If(exposed.or(border.greaterThan(0.5).and(hexReach(fromMiddle).greaterThan(reachFrom))), () => {
       wobble.assign(
         groundFractalNoise(at.mul(1.6).add(4.1), WOBBLE.octaves)
           .mul(WOBBLE.strength)
@@ -703,9 +707,9 @@ export function chooseGround({ biomeMap, at, fromMiddle, drift, inland }: Ground
       STEPS_FROM_EVEN_ROW.forEach((_, side) => {
         const reach = dot(fromMiddle, towardSide(side)).toVar();
         If(reach.greaterThan(reachFrom), () => {
-          const beside = biomeTexelOf(biomeMap, cellBeside(cell, side)).toVar();
-          const besideBiome = beside.r.mul(255).round().toVar();
-          const besideKind = beside.g.mul(255).round();
+          const beside = groundInCell(biomeMap, cellBeside(cell, side));
+          const besideBiome = beside.biome.toVar();
+          const besideKind = beside.kind;
           const rank = besideBiome
             .greaterThan(0)
             .and(besideKind.notEqual(G("water")))
@@ -743,12 +747,12 @@ function landAround(biomeMap: Texture, at: Node<"vec2">) {
     const soaked = vec3(0).toVar();
     const bed = vec3(0).toVar();
     const hear = (from: HexCell, away: Node<"float">) => {
-      const texel = biomeTexelOf(biomeMap, from).toVar();
-      const biome = texel.r.mul(255).round().toVar();
-      const isLand = biome.greaterThan(0).and(texel.g.mul(255).round().notEqual(G("water")));
+      const ground = groundInCell(biomeMap, from);
+      const biome = ground.biome.toVar();
+      const isLand = biome.greaterThan(0).and(ground.kind.notEqual(G("water")));
       const weight = smoothstep(HEX_INRADIUS * 2, 0, away);
       land.addAssign(isLand.select(weight, 0));
-      water.addAssign(texel.g.mul(255).round().equal(G("water")).and(biome.greaterThan(0)).select(weight, 0));
+      water.addAssign(ground.kind.equal(G("water")).and(biome.greaterThan(0)).select(weight, 0));
       const near = float(ANSWERS_WITHIN).sub(away).max(0);
       const share = isLand.select(near.mul(near), 0).toVar();
       shares.addAssign(share);

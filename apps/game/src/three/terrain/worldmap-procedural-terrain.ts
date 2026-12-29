@@ -210,6 +210,10 @@ export class WorldmapProceduralTerrain {
   private readonly animalView = new TerrainPropView();
   private readonly terrain: ProceduralTerrain;
 
+  get biomeTexture() {
+    return this.terrain.biomeTexture;
+  }
+
   get groundLights(): GroundLights {
     return this.terrain.groundLights;
   }

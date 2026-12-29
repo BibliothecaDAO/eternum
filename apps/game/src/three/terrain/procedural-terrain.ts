@@ -233,6 +233,10 @@ export class ProceduralTerrain {
     this.releaseAppearance = useWorldAppearanceStore.subscribe(() => this.applyAppearance());
   }
 
+  get biomeTexture() {
+    return this.biomeMap.texture;
+  }
+
   tintWhatStandsOnIt(): void {
     setActiveTerrainBiomeMap(this.biomeMap.texture);
   }
