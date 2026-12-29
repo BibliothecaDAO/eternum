@@ -353,7 +353,7 @@ const tagOf = ({ node }: UiPlaced): string => node.element?.tag ?? plainTagOf(no
 
 const pressAreaOf = ({ node, width, height }: UiPlaced): string => {
   if (node.kind !== "box" || !node.paint?.rendered) return "";
-  const corners = tileOutline({ width, height }, 0);
+  const corners = tileOutline({ width, height }, 0, node.paint.rendered.tile);
   return `clip-path:polygon(${corners.map(([x, y]) => `${x}px ${y}px`).join(",")});`;
 };
 
