@@ -76,21 +76,10 @@ test("LORDS keeps the verified official token bytes and no painted deliveries", 
   }
 });
 
-test("a model icon must pin every source file its procedural model is built from", async () => {
-  const root = await mkdtemp(join(tmpdir(), "facets-pins-"));
-  try {
-    await mkdir(join(root, "masters"));
-    const artwork = Buffer.from('<svg width="10" height="10"><rect width="10" height="10" fill="red"/></svg>');
-    await sharp(artwork).png().toFile(join(root, "masters/rift.png"));
-    const sha256 = createHash("sha256")
-      .update(await readFile(join(root, "masters/rift.png")))
-      .digest("hex");
-    const rift = { id: "rift", source: { model: "procedural:reward-tile:rift-tile", inputs: {}, sha256 } };
-    await assert.rejects(
-      validateIconFiles([rift], root),
-      /Icon rift does not pin apps\/game\/src\/three\/structures\/reward-tile-kit.ts/,
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+test("painting inputs are artwork and models", async () => {
+  const { icons } = JSON.parse(
+    await readFile(new URL("../../apps/game/asset-sources/facets/catalog.json", import.meta.url), "utf8"),
+  );
+  for (const icon of icons)
+    for (const input of Object.keys(icon.source?.inputs ?? {})) assert.match(input, /\.(png|webp|glb|ktx2)$/);
 });

@@ -2,103 +2,103 @@
   "knight-plain-none": {
     "dye": "#66ddab",
     "files": ["/models/troops/knight-t1.glb"],
-    "drawnFrom": "de3904213876f16d79c8947bc1ee1b398c6921e1127473a4c420eb5ca0bbd5c0",
+    "drawnFrom": "1f56923f65b8a9c8898131addf7f534cda5f29e656f5ec318f6b83bcb59a05ff",
     "imageSha256": "5b1247e20eebd0e0897a2c8aa697481bd061dd1bc8f266d2fa41292c680e11c7"
   },
   "knight-plain-giants": {
     "dye": "#f5c43d",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-giants.webp"],
-    "drawnFrom": "4330b85a02dd7c9f780bc707ab052a3f3bbe2541a1c983e11e9318b17dd0d1fa",
+    "drawnFrom": "073e3616b699dfa5ad420584ebda82f69e2bd687b2771f8a6dde4b28892a5b45",
     "imageSha256": "a66b1a09b7a455df2566fd199ff5275f1d832a765b3e7bff51ffac2afc674e97"
   },
   "knight-plain-perfection": {
     "dye": "#f2efe9",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-perfection.webp"],
-    "drawnFrom": "e2d5d7f3598c6f1546bf3b6f06e99d284b84fc79feede856bfcf42f6a8271ef0",
+    "drawnFrom": "7221975efae00906e51149eac356f799f3ff101ed01b511cda6ed9daa4940663",
     "imageSha256": "738076926e0bfd8cd872c5212d538ca07d24f1cc202d259793ff2d9fd85ef95e"
   },
   "knight-plain-rage": {
     "dye": "#e53e3e",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-rage.webp"],
-    "drawnFrom": "e10d81f6a4ea602414eb27f1e9ef332b9d316085003068efbdf1783ea95fe6ac",
+    "drawnFrom": "1031bd799a33e9a875374f377f161efd1406753c3f69c6099766739a56b754b8",
     "imageSha256": "411e7986366c1d5f6f490a405b35e7659238859977356f55936df301bdacbe91"
   },
   "knight-plain-fox": {
     "dye": "#a864f5",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-fox.webp"],
-    "drawnFrom": "86df3ee5f341246353543720ae5e1ba9a58c1c558ab470d768ee4f619dd3690c",
+    "drawnFrom": "14205a7f6a3bf20a7b2fdb91e3762630513e9ed299ff87d8dffcd0a21fdbab23",
     "imageSha256": "ec770683bb6f21c8d61eeccde819ebb3146c0ac0b33ebfa3e3b2635d41188140"
   },
   "knight-plain-twins": {
     "dye": "#a864f5",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-twins.webp"],
-    "drawnFrom": "e09f0ff5c373fa66289de77c7fe6044c64f34a637d06f1c381945d5a2c7745d3",
+    "drawnFrom": "bc51e24f17b2cbdef6ec31e16a680accb1d0b8deb05b628af831c6b591e5ff34",
     "imageSha256": "be0c80c67795b7e526847d1ee9138562da75a834547a48a16d9ca6119ab6ddcc"
   },
   "knight-plain-fury": {
     "dye": "#e53e3e",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-fury.webp"],
-    "drawnFrom": "bbac89ea304d8aa7d38f1d99ece6aeb83cc0b51c95c6bd59dcdda96c043fba45",
+    "drawnFrom": "10252fa3a3642872bd1972c66558211aec85fafe65c8c19cb77d38e94d9bb7a7",
     "imageSha256": "a82d9bd8695ac6372cdd4c0ab714d3ec8c72dc03868d9dfd2189c3a44b23d064"
   },
   "knight-plain-reflection": {
     "dye": "#a864f5",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-reflection.webp"],
-    "drawnFrom": "5dc3782a87a051f8f9cdfd7fa732927a84207244651a770db0bae191c8122835",
+    "drawnFrom": "f44d71a4c8297fe18024e20fc97410172648ab0a09f73f23ac030f06ffaba737",
     "imageSha256": "daf7c17a7b816dc2ee388d35815125b993b9547b29994abb707e880eee10d1f7"
   },
   "knight-plain-detection": {
     "dye": "#a864f5",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-detection.webp"],
-    "drawnFrom": "09608bffdba34ca03311ea861dedab202059fd240283f159e9446ad981212ecb",
+    "drawnFrom": "03ed68672ab3da505811433c9c1da00116dca2e04f2e079369287baddd19a060",
     "imageSha256": "ffd941322d42ab1b6dc81df6116845810da6018c76d4a4ce18b4038c92ac05b6"
   },
   "knight-plain-skill": {
     "dye": "#f5c43d",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-skill.webp"],
-    "drawnFrom": "e22239f51cac8c7d44414739c0ff8471e44b7cf2dcc58a39da59e5e2984f6601",
+    "drawnFrom": "5bad9f9fc08712816e01c8b0bcdbc41d38b2715e1361cae1a81fb2e94fc623cd",
     "imageSha256": "ed546ca48107b62e94e2aae9e21091a7cf69d29dea4783c442db25ec1d919071"
   },
   "knight-plain-brilliance": {
     "dye": "#f2efe9",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-brilliance.webp"],
-    "drawnFrom": "5b1ecf295dd3aa0236052c6de1bfffcddeeb5f5c445e082548946071a0d75a55",
+    "drawnFrom": "01379688f324418aedee446bf9d25067739ec852a4fbbc67530964912105ae77",
     "imageSha256": "3f63d9b8bebda594ffc68bb10596de6f375c42fb0ae8cacb7efdfe60d133d5df"
   },
   "knight-plain-protection": {
     "dye": "#f2efe9",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-protection.webp"],
-    "drawnFrom": "8bd12f115807b3c31b211d7d9366e51e3d5a601062e1a2bcb66829ef1607b604",
+    "drawnFrom": "3f2d3f6bcab612f5447a716ec25f914d17020573b22fac343734671ce363819a",
     "imageSha256": "3759c3184ffdb122ee52b5a7b1300a979181f3da5d15e9c3399f0ebd0b147dd6"
   },
   "knight-plain-power": {
     "dye": "#f5c43d",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-power.webp"],
-    "drawnFrom": "7b4af1ab2bec655ba79c2ff3ce151f0ec6e41d19c9ccbda37ad235d456df0aab",
+    "drawnFrom": "1cfb09b571eddd440a60b0aea90eba3523265c30d22a68f4dc9a248b21ba7e95",
     "imageSha256": "ac8abeabe769445e090d0355f5d0a2365fe367d57420beeba9c0d3e569dbe59d"
   },
   "knight-plain-titans": {
     "dye": "#f5c43d",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-titans.webp"],
-    "drawnFrom": "7624b0d42b71502bfe45cfe14b0d0267e3f29882e246367e8dc367baa35ffac4",
+    "drawnFrom": "4bb064af9f2bb574a8ac7abf7b9ba02865d1dfa24c5e424b700067eff765c83b",
     "imageSha256": "f2d180f7290d2611b01ddb2cd3fab0be035799c5aa65a85552b94c7d3ad1f9b9"
   },
   "knight-plain-vitriol": {
     "dye": "#e53e3e",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-vitriol.webp"],
-    "drawnFrom": "201c2437320e3999cac3a602d857b78cf69730e5eab527c15693f5b02351df6e",
+    "drawnFrom": "0c58e67698e7afd55c5ba2b1021a014b7176aee6911e462891f669d99ac67ab4",
     "imageSha256": "1c9e0aa40c458ecca6215699325e495af77b7d73ce0a76a02e6647819ad5359b"
   },
   "knight-plain-anger": {
     "dye": "#e53e3e",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-anger.webp"],
-    "drawnFrom": "9672545a28cd384ec76ac0d599d5ef34c379112dd1e6fdb2b03e18f9c5801658",
+    "drawnFrom": "7281739d907af7af34270e9fa8a983693ba992ec6b311299e9ad4910c4ec71ae",
     "imageSha256": "220ca124c46146f9dda0b16c7c4aafd49014dfab7cabc035a007563e06228b5d"
   },
   "knight-plain-enlightenment": {
     "dye": "#f2efe9",
     "files": ["/models/troops/knight-t1.glb", "/icons/facets/256/order-enlightenment.webp"],
-    "drawnFrom": "3220168479d1ef2e94b773565868e963f3da981c8e8755a49d8e01b06d3f0770",
+    "drawnFrom": "723f993e97166b2991657adef2cc442bb7951530d824dd265a69aa9f8b8b27da",
     "imageSha256": "e27e663662fb585f553a5f785c2488d8220964179a3981173c89294bc882dae8"
   },
   "knight-sunforged-brass-prowess": {
@@ -110,7 +110,7 @@
       "/models/troops/skins/sunforged-brass/shield.ktx2",
       "/models/troops/skins/sunforged-brass/sword.ktx2"
     ],
-    "drawnFrom": "bda9f0678398dfcc69d8b159d22729fd1f66a8d94434c86ad4b15497f9a1a28f",
+    "drawnFrom": "8893e81c278966ecf9e8599ad546afce1d4d14e0131f901f099b515c0a80110e",
     "imageSha256": "adf27aea39f43011799e159b6abf0817d70e516e549b7360cc28d8bb97d14028"
   },
   "knight-alabaster-choir-luminary": {
@@ -122,7 +122,7 @@
       "/models/troops/skins/alabaster-choir/shield.ktx2",
       "/models/troops/skins/alabaster-choir/sword.ktx2"
     ],
-    "drawnFrom": "3bb90f7867d57eab7a5265e66c21de9c441b955b77b32c7162121251fd75db67",
+    "drawnFrom": "a238a6f956b32b11322827a612c104b74ea6460b8fb08f4359d52b504501a79f",
     "imageSha256": "0f11239970baefbe8f9526480df8c2400b0e1d74e6359cf8b7597aa59d473603"
   },
   "knight-vitriol-scorch-havoc": {
@@ -134,7 +134,7 @@
       "/models/troops/skins/vitriol-scorch/shield.ktx2",
       "/models/troops/skins/vitriol-scorch/sword.ktx2"
     ],
-    "drawnFrom": "80aa683b1b1d9a6792dbc49d20d0159cf03b9d361c1db8663f1947ad052307b6",
+    "drawnFrom": "8a992100a51ead0f0cf3510023553d498775fa6b188db7330d380de4e914778b",
     "imageSha256": "f8b64ed5101ba55a8c0711a53239d6cd5228a1cc2f0b2a5f32f31db4ab6fcb70"
   },
   "knight-astral-compass-insight": {
@@ -146,67 +146,67 @@
       "/models/troops/skins/astral-compass/shield.ktx2",
       "/models/troops/skins/astral-compass/sword.ktx2"
     ],
-    "drawnFrom": "8adbcb44ed60a1eea5dc0c893686e0dc2f8558d835a2ca176e397f612b9f9f3a",
+    "drawnFrom": "dc5c8ff3a247c2d95522cf00629b9595aebc5150121a5ab0d1ac94d5075659bf",
     "imageSha256": "97df64ed802a4cb934ffabfc1c45f92dafb2452c20090a591fa6180944d0fd97"
   },
   "paladin-plain-none": {
     "dye": "#66ddab",
     "files": ["/models/troops/paladin-t1.glb"],
-    "drawnFrom": "0bdfc5ee908aad64ec34f36b6e49f3ffb994cf59d468b3cb4bc1fc61857720aa",
+    "drawnFrom": "a483e88dd10ed3c2dcb735ab935673b5fb609a99b8ecc9114b793986a38fb345",
     "imageSha256": "2567c88da95e7ea5a60446f8fe72c586d72a7a2afa5100a5322e1213c93df81c"
   },
   "paladin-plain-prowess": {
     "dye": "#f5c43d",
     "files": ["/models/troops/paladin-t1.glb"],
-    "drawnFrom": "c87d2097350d79444d969eae88c00797ec73f67a9eebf701415e0ef598e27880",
+    "drawnFrom": "c7bbb242c14873cb67701813b2f35c927485659b53142a941f43027118696bd2",
     "imageSha256": "35ebf8e64b83bea0b98748be386dc8674b17ba0f056a8580a64fb2c00d20b5e5"
   },
   "paladin-plain-luminary": {
     "dye": "#f2efe9",
     "files": ["/models/troops/paladin-t1.glb"],
-    "drawnFrom": "ccaa9a6f91c816a68d961d4544de2416b0bda7ae14b196c5f130d9d8d15b6fde",
+    "drawnFrom": "8b22333480206592a3f3203757888c78713c456948122db4cf7343565f3e0467",
     "imageSha256": "647a8541b9fb2cf7bc16b93341814c1bd624c194a522cc88c6497264e21970e0"
   },
   "paladin-plain-havoc": {
     "dye": "#e53e3e",
     "files": ["/models/troops/paladin-t1.glb"],
-    "drawnFrom": "1247941ee8f5d5a167c178db49804234c0b4fd80e912f09bf01d70ff93c4e46e",
+    "drawnFrom": "c279273dfe54ebf57e7ee2bb7da597a8e81b6182135c704575360d381b2d1aa1",
     "imageSha256": "94b12c4333af68a4f0cf288b61b3d8387594fa4c5ecb43953607626b83cdc133"
   },
   "paladin-plain-insight": {
     "dye": "#a864f5",
     "files": ["/models/troops/paladin-t1.glb"],
-    "drawnFrom": "654abedad30f7eb0d4c57dc0d063d747c883dc792d07b1e38036486e48bb2bf4",
+    "drawnFrom": "00394995d3231f14d6074569e5b01878cb728c4f6d6444354acb220b3b0a35a5",
     "imageSha256": "b1a6e7808c94ba683e88b02b9333793e69cdd6b9d0446cf99c570030a914f92d"
   },
   "archer-plain-none": {
     "dye": "#66ddab",
     "files": ["/models/troops/archer-t1.glb"],
-    "drawnFrom": "6fdb12a44509ed6c8692c949cd9bcf619868b1922d047fa308dba04a525e5cc4",
+    "drawnFrom": "01ca4b52faf36e786db0da432f3e43057e3eaf432c06ef25cfc76ea17d518976",
     "imageSha256": "ff4897e194b11b8018ba159bb118b2c3752c48fc7fb71731e7db3cb7813f837a"
   },
   "archer-plain-prowess": {
     "dye": "#f5c43d",
     "files": ["/models/troops/archer-t1.glb"],
-    "drawnFrom": "770e54f4a48ce9c4652b3d3b37e58112e3d45fb21e149cd00000199e292079a8",
+    "drawnFrom": "8f5219e40bab6065e6abada39d163d9ff65c48184fd8ac82480dd087ae880136",
     "imageSha256": "994fa0550f7ba7e5c5bfab8b627f513c95069e0eda5e20e7521857d70f385fe0"
   },
   "archer-plain-luminary": {
     "dye": "#f2efe9",
     "files": ["/models/troops/archer-t1.glb"],
-    "drawnFrom": "6cce6cdc40b76dfa5055f5ff4f53ad59639b365cfd3d321e54569ad5665a77c7",
+    "drawnFrom": "c6ab68a088cf168ed56ff1eb79943408ee0115171afbbf09b30fdee5abfb3943",
     "imageSha256": "fd22cacd68d064d3409b5485d80fe8db11e28bef782da1eec9bd7fd2a951833e"
   },
   "archer-plain-havoc": {
     "dye": "#e53e3e",
     "files": ["/models/troops/archer-t1.glb"],
-    "drawnFrom": "0e35fc2b04a59407598ff2964aef5d90c31e70aacfbdfa9340f5d95e94d195a0",
+    "drawnFrom": "511a69d8dd4ba2c6314f7e5def393ae4e45676693c87d74a9b75951861a5a3c2",
     "imageSha256": "11c7ac1d83533464b7ac290ede2be85466cac6c8b2e56121ae23e3708f780584"
   },
   "archer-plain-insight": {
     "dye": "#a864f5",
     "files": ["/models/troops/archer-t1.glb"],
-    "drawnFrom": "d125dff834ba7e3211faf5cae7b4f9c4922683c7f546532f5a792a752ff38d64",
+    "drawnFrom": "5d0bf5fd01ede97981c4a38db6af8d45332c151522aca749b7702dcd107bb86b",
     "imageSha256": "4203f51f900940ccb0e3d71c5d7e35d5a548976de5b5d24be429b9e6d5fc091d"
   },
   "archer-gilded-bone-none": {
@@ -218,7 +218,7 @@
       "/models/troops/skins/gilded-bone/bow.ktx2",
       "/models/troops/skins/gilded-bone/quiver.ktx2"
     ],
-    "drawnFrom": "372bf0a8e2e34ad9a81b5596862798f34b7b2cca8d022c33ea1c7ab071d7d8b4",
+    "drawnFrom": "f406bc11eaae4b155b9b13a299c22bd328de1fb74b45c32f4847a6ee407fef1b",
     "imageSha256": "ec3465ba06653e08f4dba5706f4fe83b4762a8534ad4d69759b87e4925d42d01"
   },
   "archer-gilded-bone-prowess": {
@@ -230,7 +230,7 @@
       "/models/troops/skins/gilded-bone/bow.ktx2",
       "/models/troops/skins/gilded-bone/quiver.ktx2"
     ],
-    "drawnFrom": "fd589aa2aa05d10e249d9bcbf010a5beadbde9119c411574b84d27e6e6488232",
+    "drawnFrom": "8bd5a3efe57f7d7eb7e8a3ac85048df64cff4e2fdea965e29cb20adf351c83f2",
     "imageSha256": "528994c1a0b12b3f5fe60e95344ef2b5a79c4910acc3522eb46511814272c2bb"
   },
   "archer-gilded-bone-luminary": {
@@ -242,7 +242,7 @@
       "/models/troops/skins/gilded-bone/bow.ktx2",
       "/models/troops/skins/gilded-bone/quiver.ktx2"
     ],
-    "drawnFrom": "e9ba28344634f0f216995a4d1bb96a7e9c0a3a6ca1da348ccf8298a5a4164781",
+    "drawnFrom": "a6542b4d8697abd3aed5b29a75487ca45eebfb55e270f79bb39979f8ddf72997",
     "imageSha256": "cdb6f528d819929c2a0f17249de70ad3ae8ffa068a8753eac5cc77de2bf9ef73"
   },
   "archer-gilded-bone-havoc": {
@@ -254,7 +254,7 @@
       "/models/troops/skins/gilded-bone/bow.ktx2",
       "/models/troops/skins/gilded-bone/quiver.ktx2"
     ],
-    "drawnFrom": "2179d7667146861b17747f28de45c36f51b4090bc3193281c1fa6dfbac0b13c5",
+    "drawnFrom": "f27c262aecd37eed88c815a018db2ebd1a6124c1dba801f33a0a6efe663654d2",
     "imageSha256": "168da97d94c41c4aed47cac92453e4c6a2cf56fb1e207cfd9d8f08e108b9cd69"
   },
   "archer-gilded-bone-insight": {
@@ -266,7 +266,7 @@
       "/models/troops/skins/gilded-bone/bow.ktx2",
       "/models/troops/skins/gilded-bone/quiver.ktx2"
     ],
-    "drawnFrom": "50e61586f3156a8d6944381aeea0990bba80b624a466d31f97c8442ca77d989f",
+    "drawnFrom": "776e65b68f58734294ffdaafe9ca748e96e055070cb03d07095ece417ee174ee",
     "imageSha256": "3556b6922104d7153fc700ffbdaba348a9130233e0ebea075da8a0112f3533c7"
   }
 }

@@ -638,9 +638,12 @@ Removal works from any signed-in device: the identity Worker signs it and the va
 
 Every building picture the game draws (the Blitz base, a tapped building, Frontier's build sheet) is a render of the
 building's current model. `pnpm --dir apps/game render:building-thumbnails https://127.0.0.1:<port> <evidence-dir>`
-regenerates the transparent PNGs from the current compressed GLBs through the game's loader. Source/image hashes are
-recorded in `asset-sources/building-thumbnails.json`; the building thumbnail test checks them against the files and
-checks every building's thumbnail against the scene's model selection.
+regenerates the transparent PNGs through the game’s loader. The thumbnail test matches each picture to the scene’s model
+and checks the GLB and PNG hashes in `asset-sources/building-thumbnails.json`. For procedural models the asset suite
+builds the subject shared by construction and Facets and checks its coloured triangles against
+`asset-sources/painted-models.json`. The Pond includes the biome and depth masks sampled by its card. Shader colours are
+outside this check. After an intentional change, review the new picture before accepting the affected model’s digest
+from the `painted-models` test diff.
 
 ## Realm models
 
