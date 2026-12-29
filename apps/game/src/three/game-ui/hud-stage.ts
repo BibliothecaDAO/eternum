@@ -1,3 +1,4 @@
+import { darkInView } from "../terrain/map-rings";
 import {
   loadTroopShieldEmblem,
   resolveTroopHeraldry,
@@ -130,7 +131,7 @@ const glowPlane = (tone: string, strength: number, size: readonly [number, numbe
 const shadeOf = (wide: number, tall: number, strength: number) => {
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   const near = smoothstep(0.5, 0.08, uv().sub(0.5).length());
-  material.colorNode = vec3(0.001);
+  material.colorNode = mix(vec3(0.02, 0.014, 0.045), vec3(0.001), darkInView);
   material.opacityNode = near.mul(float(strength));
   const shade = new Mesh(new PlaneGeometry(wide, tall), material);
   shade.renderOrder = -10;
