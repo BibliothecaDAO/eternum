@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import test from "node:test";
 import {
   balanceIdentity,
+  readPublishedBalance,
   identifierConstants,
   readBalanceConstants,
   readRingRules,
@@ -14,6 +15,7 @@ import {
   readReleaseConstants,
   readStructureConstants,
 } from "./rule-constants.mjs";
+import * as balanceModule from "../schema/balance.gen.ts";
 import { shopOffers } from "../../../../config/source/frontier/offers.ts";
 import { createHash } from "node:crypto";
 
@@ -21,6 +23,7 @@ const root = new URL("../", import.meta.url);
 
 const readSchema = async () => JSON.parse(await readFile(new URL("schema/schema.json", root), "utf8"));
 const readBalanceModule = () => readFile(new URL("schema/balance.gen.ts", root), "utf8");
+const { nativeBalanceIdentity, ...publishedTables } = structuredClone({ ...balanceModule });
 const sha256 = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
 test("the schema identity hashes every identifier and no tunable number", async () => {
@@ -116,15 +119,13 @@ test("the game families the contract names are the families every reader is gene
   for (const [name, id] of Object.entries(families)) assert.match(schemaModule, new RegExp(`"${name}": ${id}`));
 });
 
-test("the balance identity moves with a tunable number only, not with a rename or an identifier", () => {
+test("the balance identity moves with a number, not with a rename", () => {
   const balance = {
     nativeOathConstants: { POWER: 12, SKILL_BELOW_STAMINA: 10, POWER_DAMAGE_PERCENT: 20 },
   };
   const identity = balanceIdentity(balance);
   const renamed = { ...balance, nativeOathConstants: { POWER: 12, SKILL_UNDER_STAMINA: 10, POWER_DAMAGE_PERCENT: 20 } };
   assert.equal(balanceIdentity(renamed), identity);
-  const identifier = { ...balance, nativeOathConstants: { ...balance.nativeOathConstants, POWER: 13 } };
-  assert.equal(balanceIdentity(identifier), identity);
   const tuned = { ...balance, nativeOathConstants: { ...balance.nativeOathConstants, POWER_DAMAGE_PERCENT: 25 } };
   assert.notEqual(balanceIdentity(tuned), identity);
   const swapped = { ...balance, nativeOathConstants: { POWER: 12, SKILL_BELOW_STAMINA: 20, POWER_DAMAGE_PERCENT: 10 } };
@@ -165,7 +166,7 @@ test("a change to Vitriol, Antidote or the Spire reveal limit changes the balanc
 });
 
 test("an offer's price, contents and repeat are part of the balance identity", () => {
-  const identity = balanceIdentity({}, undefined, shopOffers);
+  const identity = balanceIdentity({ nativeOffers: shopOffers });
   for (const change of [
     { cents: 399 },
     { fragments: 501 },
@@ -175,20 +176,35 @@ test("an offer's price, contents and repeat are part of the balance identity", (
     { repeat: "always" },
   ]) {
     const changed = { ...shopOffers, Welcome: { ...shopOffers.Welcome, ...change } };
-    assert.notEqual(balanceIdentity({}, undefined, changed), identity, JSON.stringify(change));
+    assert.notEqual(balanceIdentity({ nativeOffers: changed }), identity, JSON.stringify(change));
   }
   const shownLater = { ...shopOffers, Welcome: { ...shopOffers.Welcome, moment: "cityCastle" } };
-  assert.equal(balanceIdentity({}, undefined, shownLater), identity);
+  assert.equal(balanceIdentity({ nativeOffers: shownLater }), identity);
 });
 
-test("the balance module publishes the identity of the numbers it carries", async () => {
-  assert.match(
-    await readBalanceModule(),
-    new RegExp(
-      `^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root), await readRingRules(root), shopOffers)}";$`,
-      "m",
-    ),
-  );
+test("every number the balance module exports is part of the balance identity", () => {
+  const identity = balanceIdentity(publishedTables);
+  const moveEach = (table, path) => {
+    let moved = 0;
+    for (const [key, value] of Object.entries(table)) {
+      if (typeof value === "object" && value !== null) moved += moveEach(value, [...path, key]);
+      if (typeof value !== "number") continue;
+      table[key] = value + 1;
+      assert.notEqual(balanceIdentity(publishedTables), identity, [...path, key].join("."));
+      table[key] = value;
+      moved++;
+    }
+    return moved;
+  };
+  for (const [name, table] of Object.entries(publishedTables)) assert.ok(moveEach(table, [name]) > 0, name);
+  assert.equal(balanceIdentity(publishedTables), identity);
+});
+
+test("the balance module exports the published balance and its identity, and nothing beside them", async () => {
+  const { nativeSurfaceLand: surfaceLand } = publishedTables;
+  const published = await readPublishedBalance(root, { surfaceLand, shopOffers });
+  assert.deepEqual(publishedTables, JSON.parse(JSON.stringify(published)));
+  assert.equal(nativeBalanceIdentity, balanceIdentity(published, await readRingRules(root)));
 });
 
 test("a wire change changes the schema identity", async () => {
