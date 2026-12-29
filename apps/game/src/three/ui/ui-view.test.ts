@@ -305,6 +305,16 @@ it("says when a tip opens and when it closes, once each, so what it reads can be
   expect(turns).toEqual([true, false]);
 });
 
+it("opens a tip under a hanging mark, clear of the counter above it", () => {
+  const tip = column([], { width: 60, height: 20, paint: { fill: INK } });
+  const mark = column([], { width: 40, height: 40, offset: [0, 100], element: { tag: "span", tip } });
+  view.show(() => stack([mark]));
+  pointer("pointermove", surface.querySelector("span")!, 20, 120);
+  const tops: number[] = [];
+  view.draw({ ...NOTHING_DRAWN, plate: (_x, y) => tops.push(y) });
+  expect(tops).toEqual([148]);
+});
+
 it("makes a tip card no taller than its words need at the card's own width", () => {
   const words = "Its troops leave with the army at nightfall";
   const heights: number[] = [];

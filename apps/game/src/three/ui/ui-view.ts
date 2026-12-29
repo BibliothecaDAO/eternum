@@ -857,8 +857,9 @@ export class UiView {
       TIP_EDGE_PX,
       this.width - tip.width - TIP_EDGE_PX,
     );
-    const above = placed.y + shift - tip.height - TIP_GAP_PX;
-    const y = above >= 0 ? above : placed.y + shift + placed.height + TIP_GAP_PX;
+    const top = placed.y + shift;
+    const bottom = top + placed.height;
+    const y = top > this.height - bottom ? top - tip.height - TIP_GAP_PX : bottom + TIP_GAP_PX;
     this.drawPlaced(painter, moved(tip, Math.round(x), Math.round(y)), 0, page);
   }
 

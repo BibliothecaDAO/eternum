@@ -151,7 +151,10 @@ const rewardMark = (reward: QuestReward, short: boolean, { type, tone }: HudLook
 const claimEnd = (card: QuestCard, tone: UiColor, look: HudLook): UiNode[] => {
   const state = card.reading?.state;
   if (state === "running" || state === undefined) return [];
-  if (state === "collected") return [questDone(words.dayBanner.claimed, look, tone)];
+  if (state === "collected") {
+    const label = words.dayBanner.claimed;
+    return [text(label, look.type.labelStrong, tone), questDone(label, look, tone)];
+  }
   const { button } = kitOf(look);
   const claim = (label: string, press: () => void) =>
     button(label, press, {

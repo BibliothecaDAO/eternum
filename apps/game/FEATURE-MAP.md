@@ -1142,12 +1142,12 @@ The player deploys from the dock.
 ## Daily quest collection
 
 Games with quest rules show today's shared quest on the Frontier HUD, with the home's progress and reward. Complete the
-count, then press Collect. The collected mark appears when the grant receipt arrives. A completed quest keeps the level
-at which it finished; upgrading before completion increases the required count. Upgrade alone is read from the home's
-last purchase (`QuestUpgrade`): one of today or the `UPGRADE_DAYS_BEFORE` game days before finishes it. A home settled
-on its Realm is paid `REALM_BONUS_PERCENT` of its Labor and Essence; one on a Wonder, a Season Pass or the Welcome
-Pack's days `QuestRules.bonus_percent`; the highest pays. Published presets keep quests disabled until their action
-producers are wired.
+count, then press Claim. The reward row reads **Claimed** when the grant receipt arrives. A completed quest keeps the
+level at which it finished; upgrading before completion increases the required count. Upgrade alone is read from the
+home's last purchase (`QuestUpgrade`): one of today or the `UPGRADE_DAYS_BEFORE` game days before finishes it. A home
+settled on its Realm is paid `REALM_BONUS_PERCENT` of its Labor and Essence; one on a Wonder, a Season Pass or the
+Welcome Pack's days `QuestRules.bonus_percent`; the highest pays. Published presets keep quests disabled until their
+action producers are wired.
 
 `/lab/game?scenario=quest` opens a completed quest on the real HUD; `quest-deploy`, `quest-map`, `quest-hunt` and
 `quest-upgrade` open that quest running, and the same names with `-done` open it ready to claim

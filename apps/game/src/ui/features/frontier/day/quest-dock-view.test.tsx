@@ -111,8 +111,7 @@ describe("the quest dock", () => {
     draw(QUEST_DOCK_CASES["Quest claimed"]);
     expect(standing()).toBe("collected");
     expect(check()).toBe(words.dayBanner.claimed);
-    expect(frame.surface.querySelector("[data-quest-check]")?.textContent).toBe("");
-    expect(frame.surface.textContent).not.toContain(words.dayBanner.claimed);
+    expect(text()).toContain(words.dayBanner.claimed);
     expect(claims()).toEqual([]);
   });
 
