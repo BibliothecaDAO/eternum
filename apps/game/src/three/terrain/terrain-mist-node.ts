@@ -227,6 +227,12 @@ export function mistColour(
     return result;
   })();
 }
+export function mistOpening(at: Node<"vec2">, cloud: Node<"float">) {
+  const radius = nearestHexLocalPosition(at).length();
+  const torn = radius.add(cloud.sub(0.5).mul(0.18));
+  return smoothstep(0.9, 0.64, torn).mul(smoothstep(0.88, 0.8, radius));
+}
+
 export function rollingMist(at: Node<"vec2">) {
   const time = mistAnimationTime.mul(MIST_MOTION);
   const billow = grain(at.mul(0.35).add(vec2(time.mul(0.14), time.mul(-0.06)))).toVar();

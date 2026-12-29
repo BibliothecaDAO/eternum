@@ -42,7 +42,15 @@ import { deepBeyondEdge, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor
 import { beyondBlitzEdge, BLITZ_EDGE_DARKEN, blitzEdgeUniforms, type BlitzEdgeUniforms } from "./blitz-edge";
 import { settledGraphics } from "../render-profile";
 import { MAP_RINGS, stepsToTheDark } from "./map-rings";
-import { rollingMist, shadowInMist, mistBankAt, mistTileLine, setMistMotion, showMistOf } from "./terrain-mist-node";
+import {
+  rollingMist,
+  mistOpening,
+  shadowInMist,
+  mistBankAt,
+  mistTileLine,
+  setMistMotion,
+  showMistOf,
+} from "./terrain-mist-node";
 import { nearestHexLocalPosition, terrainHexEdgeDistance } from "./terrain-hex-node";
 import {
   buildTerrainFogMask,
@@ -515,7 +523,7 @@ function createFogMaterial(
           .add(vec3(1, 0.82, 0.5).mul(rim.pow(5).mul(0.35))),
       );
     });
-    return mistOfTheDark(shade.mul(mapEnd.y.mul(BLITZ_EDGE_DARKEN).oneMinus()), bank.curl, covered, tileLine, mask);
+    return mistOfTheDark(shade.mul(mapEnd.y.mul(BLITZ_EDGE_DARKEN).oneMinus()), bank.curl, tileLine, mask);
   })();
   material.opacityNode = mix(surfaceOpacity.max(beyondTheMap), float(1), streaming);
   return {
@@ -549,20 +557,13 @@ function lanternLight() {
     .mul(0.24);
 }
 
-function mistOfTheDark(
-  base: Node<"vec3">,
-  curl: Node<"float">,
-  covered: Node<"float">,
-  tileLine: Node<"float">,
-  mask: Node<"float">,
-) {
+function mistOfTheDark(base: Node<"vec3">, curl: Node<"float">, tileLine: Node<"float">, mask: Node<"float">) {
   const shown = base.toVar();
   If(MAP_RINGS.on.greaterThan(0), () => {
     const steps = stepsToTheDark(positionWorld.xz);
     If(steps.greaterThan(0), () => {
       const { shade, cloud } = shadowInMist(positionWorld.xz.sub(MAP_RINGS.centre), steps, shown, curl);
-      const ground = vec3(0.002).add(shade.mul(0.28));
-      shown.assign(mix(ground, shade, covered).add(tileLine.mul(0.001)));
+      shown.assign(shade.add(tileLine.mul(0.001)));
       if (settledGraphics()?.profile.paintedNoise) shown.addAssign(vec3(0.04, 0.044, 0.048).mul(lanternLight()));
       If(darkShadow.w.notEqual(0).and(mask.greaterThan(0.99)), () => {
         If(WORLD_FOG.revealedHexAt(positionWorld.xz).lessThan(0.01), () => {
@@ -614,7 +615,7 @@ function mistBank(height: number) {
         });
         const ray = positionWorld.sub(cameraPosition);
         const ground = positionWorld.xz.add(ray.xz.mul(positionWorld.y.div(ray.y.negate().max(0.1)))).toVar();
-        const open = WORLD_FOG.revealedHexAt(ground).mul(smoothstep(0, 0.12, terrainHexEdgeDistance(ground)));
+        const open = WORLD_FOG.revealedHexAt(ground).mul(mistOpening(ground, cloud));
         layer.a.mulAssign(wall.mul(open.oneMinus()));
       });
     });

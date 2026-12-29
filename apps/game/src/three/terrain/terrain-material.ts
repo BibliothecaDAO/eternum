@@ -31,7 +31,7 @@ import { atCorners, handedFromCorners } from "../corner-shading";
 import { MAP_MARKS } from "../map-marks";
 import { LAYER_BIOME_LOOKS } from "./layer-biomes";
 import { cellHash } from "./terrain-cell-hash";
-import { layerFloorAir, rollingMist } from "./terrain-mist-node";
+import { layerFloorAir, mistOpening, rollingMist } from "./terrain-mist-node";
 import { hexEdgeDistanceFrom, terrainHexEdgeDistance } from "./terrain-hex-node";
 import { groundSurface } from "./terrain-ground-node";
 import { riftGroundLook } from "./terrain-rift-node";
@@ -182,13 +182,12 @@ const landInTheDark = Fn(([lit]: [Node<"vec3">]) => {
     const beyond = stepsToTheDark(positionWorld.xz);
     If(beyond.greaterThan(-1.8), () => {
       const at = positionWorld.xz.sub(MAP_RINGS.centre);
-      const billow = rollingMist(at).toVar();
+      const billow = rollingMist(at.mul(beyond.greaterThan(0).select(5, 1))).toVar();
       const grey = vec3(billow.mul(billow).mul(0.038).add(0.001));
       If(beyond.greaterThan(0), () => {
-        const edge = terrainHexEdgeDistance(positionWorld.xz);
-        const opening = smoothstep(-0.02, 0.12, edge.sub(billow.mul(0.04)));
+        const opening = mistOpening(positionWorld.xz, billow);
         const cold = lit.mul(vec3(0.92, 0.96, 1));
-        shade.assign(mix(grey, cold, opening));
+        shade.assign(mix(grey.mul(0.35), cold, opening));
       }).Else(() => {
         const fade = smoothstep(-1.8, -0.16, beyond);
         const shear = at.x.mul(4).add(at.y.mul(2).sin()).add(at.length().mul(6));
