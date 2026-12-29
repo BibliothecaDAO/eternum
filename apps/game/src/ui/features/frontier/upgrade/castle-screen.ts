@@ -76,6 +76,7 @@ export const castleScreen = (view: CastleScreen, { look, width, height }: FrameS
           ),
           view.clearing &&
             kitOf(look).button(words.clearing.name, view.clearing.open, {
+              inline: true,
               size: "small",
               iconUrl: iconUrl("pasture"),
               end: row(
