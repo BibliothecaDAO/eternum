@@ -1,6 +1,7 @@
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useAsBeforeTheBlow } from "@/hooks/use-as-before-the-blow";
 import type { HudLook } from "@/three/ui/hud-look";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -37,7 +38,7 @@ export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLoo
   const partDone = target > 0 ? Math.min(1, progress / target) : 0;
   const share = standing === "running" ? partDone : 1;
   return {
-    icon: face?.icon ?? "hourglass",
+    iconUrl: face?.iconUrl ?? iconUrl("hourglass"),
     label: face ? `${face.name} ${count}` : words.dayBanner.today,
     open,
     standing,

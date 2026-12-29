@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { stoodAt } from "@/testing/stood-at";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -185,7 +186,7 @@ it("lays the player's bag out, the Seal with the season's items only, and opens 
 });
 
 it("marks the rate a bane cuts and says the bane after the store, and leaves a store with no rate alone", () => {
-  const cut: BaneCut = { kind: "Worker", mark: "▾", line: "Ash Fall", icon: "bane-world" };
+  const cut: BaneCut = { kind: "Worker", mark: "▾", line: "Ash Fall", iconUrl: iconUrl("bane-world") };
   const card = draw({}, cut);
   expect(card.cell("labor").textContent).toContain("+10/min");
   expect(card.cell("labor").dataset.baneSign).toBe(cut.mark);
@@ -202,7 +203,7 @@ it("leaves the picked store's rate to its lines below, and still speaks it", () 
 });
 
 it("leaves the labor the castle alone makes uncut on a bane day", () => {
-  const cut: BaneCut = { kind: "Worker", mark: "▾", line: "Ash Fall", icon: "bane-world" };
+  const cut: BaneCut = { kind: "Worker", mark: "▾", line: "Ash Fall", iconUrl: iconUrl("bane-world") };
   const labor = store("labor", 9_640, 18_000, 600);
   const cell = draw({ stores: [{ ...labor, castleOnly: true }] }, cut).cell("labor");
   expect(cell.textContent).toContain("+10/min");

@@ -1,11 +1,11 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { BoonToday } from "../day/boon-face";
-import { boonMark } from "./boon-marks";
-import { art, HUD_PART, shownMark } from "./frame-marks";
+
+import { HUD_PART } from "./frame-marks";
 import { type DayView, dayPlate, questAttributes, type QuestView } from "./top-bar";
 
 const PICTURE = 40;
@@ -43,7 +43,7 @@ const hungPiece = (look: HudLook, picture: UiNode, tag: UiBox, { attributes, ...
   });
 
 const boonPiece = (look: HudLook, boon: BoonToday, press: () => void, width?: number) =>
-  hungPiece(look, shownMark(look, boonMark(boon, look)), nameTag(look, boon.name), {
+  hungPiece(look, image(boon.iconUrl, 30), nameTag(look, boon.name), {
     key: `${boon.effect}-${boon.name}`,
     label: boon.line,
     tip: boon.line,
@@ -53,10 +53,11 @@ const boonPiece = (look: HudLook, boon: BoonToday, press: () => void, width?: nu
 
 const questPiece = (look: HudLook, quest: QuestView): UiBox => {
   const waits = quest.waits && at(kitOf(look).badge({ word: "1", label: quest.label }), 22, -8);
-  const picture = stack([art(quest.icon, 28), waits], { width: 28, height: 28 });
+  const picture = stack([image(quest.iconUrl, 28), waits], { width: 28, height: 28 });
   return hungPiece(look, picture, nameTag(look, words.dayBanner.quest, quest.badge?.value), {
     key: "quest",
     label: quest.label,
+    tip: quest.objective ?? quest.label,
     press: quest.press,
     width: PIECE.width,
     attributes: { ...questAttributes(quest), "aria-expanded": String(quest.open) },

@@ -223,7 +223,7 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
 };
 
 export interface QuestView {
-  icon: IconMeaning;
+  iconUrl: string;
   label: string;
   open: boolean;
   standing: string;
@@ -260,7 +260,7 @@ export const questPill = (look: HudLook, view: QuestView): UiBox => {
     edge: running ? undefined : color,
     start: shownMark(look, {
       size: 32,
-      iconUrl: iconUrl(view.icon),
+      iconUrl: view.iconUrl,
       label: view.label,
       ring: { share: view.ringShare ?? 0, tint: running ? "gold" : color },
       tint: view.open ? "gold" : running ? "lineStrong" : color,

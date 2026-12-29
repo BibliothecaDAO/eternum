@@ -159,7 +159,7 @@ describe("the quest's reward and orb", () => {
     game.drawWith(<QuestOrb realm={game.realm()} />);
     expect(today().reading.known!.state).toBe("done");
     expect(orb).toMatchObject({
-      icon: dayQuestFace(today().reading.known!.quest.id).icon,
+      iconUrl: dayQuestFace(today().reading.known!.quest.id).iconUrl,
       standing: "completed",
       color: LOOK.tone.good,
       waits: true,

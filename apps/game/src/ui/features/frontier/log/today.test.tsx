@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { dayOf } from "@bibliothecadao/eternum";
@@ -99,7 +100,7 @@ describe("Today", () => {
     const press = vi.fn();
     const sheet = drawToday({
       quest: {
-        icon: "hourglass",
+        iconUrl: iconUrl("hourglass"),
         label: "Build 0 / 1",
         open: false,
         standing: "running",
@@ -115,7 +116,7 @@ describe("Today", () => {
           kind: "Worker",
           name: "Worker",
           mark: "▲",
-          icon: "wheat",
+          iconUrl: iconUrl("wheat"),
           line: "",
           onItsDay: "Farms give 50% more",
           effect: "boon",
@@ -124,7 +125,7 @@ describe("Today", () => {
           kind: "Hunter",
           name: "Hunter",
           mark: "▾",
-          icon: "essence",
+          iconUrl: iconUrl("essence"),
           line: "",
           onItsDay: "Rifts give 50% less",
           effect: "bane",
