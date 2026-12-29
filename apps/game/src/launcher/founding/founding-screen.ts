@@ -5,7 +5,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
 import { failurePlate, type PlaceFailure } from "../place-failure";
-import { insidePanel, type PlaceDoors, placeUnderHead } from "../place-frame";
+import { insidePanel, placeBanner, type PlaceDoors, placeUnderHead } from "../place-frame";
 import type { Purse } from "../use-purse";
 
 export type FoundingMode = "realm" | "free";
@@ -95,7 +95,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
       gap: 6,
       pad: SHEET_ROOM,
       align: "center",
-      body: rows,
+      body: [placeBanner(words.homeStep.title, "rising-roofs", "realm", sheetRoom, phone), ...rows],
     });
   const foot = column(
     [

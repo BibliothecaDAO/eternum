@@ -3,10 +3,12 @@ import { formatExact, formatPurse, type GloryTier, sharedWords } from "@biblioth
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_SHELF_PATH } from "@/shell/shop/fragments-route";
 import { lordsPurseTextOf, lordsTextOf } from "@/shell/value/ledger";
+import type { Painting } from "@/three/constants/paintings";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import type { PriceHolding } from "@/three/ui/parts/price";
 import {
+  banner,
   button,
   COMPUTER_BAR,
   PHONE_BAR_HEIGHT,
@@ -19,11 +21,21 @@ import {
 } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiChildren, type UiInsets, type UiMove } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { PLACE_BAR, type PlaceDoorName, words } from "@/ui/design-system/kit/words";
 
+import { windowBanner } from "./windows/small-window";
 import { HOME_PATH } from "./places-route";
 import type { Purse } from "./use-purse";
+
+export const placeBanner = (
+  title: string,
+  painting: Painting,
+  icon: IconMeaning,
+  width: number,
+  phone: boolean,
+  eyebrow: string = words.footer.realms,
+) => banner({ title, ...windowBanner(painting, icon, eyebrow), width, height: phone ? 64 : 80 });
 
 export const insidePanel = (width: number, pad: UiInsets): number =>
   width - sizeWithin(panel({ face: "panel", pad, body: [] }), Infinity).width;

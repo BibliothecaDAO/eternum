@@ -3,19 +3,7 @@ import { formatExact } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { SkinsSight } from "@/three/launcher/skins-stand";
-import {
-  badge,
-  banner,
-  button,
-  COMPUTER_BAR,
-  loadingRows,
-  panel,
-  read,
-  shelf,
-  tabs,
-  TONE,
-  TYPE,
-} from "@/three/ui/ui-kit";
+import { badge, button, COMPUTER_BAR, loadingRows, panel, read, shelf, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -23,7 +11,15 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
-import { insidePanel, inTheMiddle, type PlaceDoors, placeMeasures, placeOnBar, type PlaceRoom } from "../place-frame";
+import {
+  insidePanel,
+  inTheMiddle,
+  type PlaceDoors,
+  placeBanner,
+  placeMeasures,
+  placeOnBar,
+  type PlaceRoom,
+} from "../place-frame";
 import type { Purse } from "../use-purse";
 import type { ArmySkinChoice, SkinAction, SkinCard, SkinsView } from "./use-skins-view";
 
@@ -315,14 +311,7 @@ const wardrobe = (
     pad: layout.pad,
     gap: layout.gap,
     body: [
-      screen.height >= 700 &&
-        banner({
-          title: words.launcherHome.skins,
-          eyebrow: facts.ways.player?.name ?? words.footer.realms,
-          painting: "stormy",
-          width: inside,
-          height: screen.phone ? 64 : 80,
-        }),
+      placeBanner(words.launcherHome.skins, "stormy", "realm", inside, screen.phone, facts.ways.player?.name),
       ...choices,
       action.kind === "account"
         ? accountNotice(action.prompt, links.open, inside)
