@@ -969,9 +969,14 @@ export async function buildOnAnOpenPlot({ browser }, building, candidates) {
   return { tapped, offers, plot, region: tileRegion(plot) };
 }
 
-export async function openTheBuildSheet(browser, candidates = PLOT_CANDIDATES) {
+export async function openTheBuildSheet(browser, candidates) {
   browser.press("Escape");
   const tapped = [];
+  if (!candidates) {
+    const sign = await readUntil(() => browser.read(elementAt("[data-build-plot]")), Boolean, SHEET_WAIT_MS);
+    if (!sign) throw new Error("No open plot marked for building");
+    candidates = [sign.offset];
+  }
   for (const offset of candidates) {
     browser.tap(offset);
     const sheet = await readUntil(
@@ -985,15 +990,6 @@ export async function openTheBuildSheet(browser, candidates = PLOT_CANDIDATES) {
   }
   return { tapped };
 }
-
-export const PLOT_CANDIDATES = [
-  ...[-230, -210, -190, -170, -150, -130].map((dy) => [0, dy]),
-  [-60, -90],
-  [60, -90],
-  [0, -30],
-  [0, 90],
-  [0, 180],
-];
 
 export function reportTheFirstFrame(browser, name, expression) {
   browser.run(["eval", `window.__playtest.watch(${JSON.stringify(name)}, ${JSON.stringify(expression)})`]);

@@ -15,7 +15,6 @@ import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import {
   HUD_WORDS,
   PLAYABLE_WAIT_MS,
-  PLOT_CANDIDATES,
   SHEET_NAME,
   SHEET_WAIT_MS,
   TAP_PASSES,
@@ -116,9 +115,11 @@ const openTheCastle = async (browser) => {
   return browser.read(SHEET_TEXT);
 };
 
+const STORE_PLOTS = [...[-230, -210, -190, -170, -150, -130].map((dy) => [0, dy]), [-60, -90], [60, -90]];
+
 const buildTheLaborStore = async ({ browser, extraScreenshot }) => {
   await faceBoard(browser);
-  const built = await buildOnAnOpenPlot({ browser }, LABOR_STORE);
+  const built = await buildOnAnOpenPlot({ browser }, LABOR_STORE, STORE_PLOTS);
   await readUntil(() => browser.read(`Boolean(window.__labChain.sent.length)`), Boolean, PLAYABLE_WAIT_MS);
   await closeEverything(browser);
   const cards = { labor: await openTheStore(browser, "labor", outOf(withOneStore(CITY))) };
@@ -149,7 +150,7 @@ const demolishTheLaborStore = async ({ browser, extraScreenshot }) => {
   const shots = [extraScreenshot("before")];
   await faceBoard(browser);
   const tapped = [];
-  for (const offset of [...PLOT_CANDIDATES, ...PLOT_CANDIDATES.map(([dx, dy]) => [dx, Math.round(dy * 0.7)])]) {
+  for (const offset of [...STORE_PLOTS, ...STORE_PLOTS.map(([dx, dy]) => [dx, Math.round(dy * 0.7)])]) {
     browser.tap(offset);
     const name = await readUntil(() => browser.read(SHEET_NAME), Boolean, SHEET_WAIT_MS);
     tapped.push({ offset, name });
