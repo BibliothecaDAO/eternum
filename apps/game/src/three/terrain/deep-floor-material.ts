@@ -78,7 +78,7 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms): MeshStandardN
   }, color(STONE[0]).rgb);
   const detail = texture(terrainDetailTile(), hex.offset.mul(0.25)).level(float(0));
   const high = smoothstep(0.08, 0.55, detail.r);
-  const worn = smoothstep(floor.ringRadii.x.mul(1.7), 0, hex.norm);
+  const worn = smoothstep(0, max(1, floor.ringRadii.x.mul(1.7)), hex.norm).oneMinus();
   const cuts = high.oneMinus().mul(worn.mul(0.7).oneMinus());
   const slab = stone.mul(detail.g.mul(0.24).add(0.9)).mul(cuts.mul(0.24).oneMinus());
   const ground = slab.mul(top.mul(0.5).add(0.5));
