@@ -6,7 +6,17 @@ import { lordsPurseTextOf, lordsTextOf } from "@/shell/value/ledger";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import type { PriceHolding } from "@/three/ui/parts/price";
-import { button, homeBarHeight, name, panel, placeBar, placeBarHang, type PlaceDoor, price } from "@/three/ui/ui-kit";
+import {
+  button,
+  homeBarHeight,
+  name,
+  panel,
+  placeBar,
+  placeBarHang,
+  type PlaceDoor,
+  price,
+  shade,
+} from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiChildren, type UiInsets, type UiMove } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -188,6 +198,11 @@ export const placeHead = (head: PlaceHead, screen: PlaceScreen): UiBox => {
   });
 };
 
+export const placeShade = ({ width, height }: PlaceScreen): UiChildren => {
+  const fade = Math.min(180, height / 3);
+  return [shade(width, fade, "top", 0.9), { ...shade(width, fade, "foot", 0.9), offset: [0, height - fade] }];
+};
+
 export interface PlaceRoom {
   top: number;
   foot: number;
@@ -223,10 +238,13 @@ interface PlaceOnBar extends Omit<PlaceUnderHead, "body"> {
 export const placeUnderHead = ({ body, ...head }: PlaceUnderHead, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { top } = underHead(phone);
-  return stack([...body({ top, foot: height - placeMeasures(phone).foot }), placeHead(head, screen)], {
-    width,
-    height,
-  });
+  return stack(
+    [...placeShade(screen), ...body({ top, foot: height - placeMeasures(phone).foot }), placeHead(head, screen)],
+    {
+      width,
+      height,
+    },
+  );
 };
 
 const UNSEEN: UiMove = { x: 0, y: 0, scale: 0.001, strength: 0 };
@@ -249,6 +267,7 @@ export const placeOnBar = ({ body, chosen, inHall, ways, ...rest }: PlaceOnBar, 
   const givesWayToChat = phone && ways.doors.chat.isOpen;
   return stack(
     [
+      ...placeShade(screen),
       ...(givesWayToChat ? [] : body(room, middleOfHead(head, screen))),
       placeHead(head, screen),
       { ...bar, offset: [(width - sizeWithin(bar, width).width) / 2, room.foot + STACK_GAP] },

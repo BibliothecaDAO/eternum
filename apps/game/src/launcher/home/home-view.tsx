@@ -10,13 +10,13 @@ import { usePressedThings } from "../use-pressed-things";
 import { HomePrompts } from "./home-prompts";
 import { homeScreen, type IslandPosition } from "./home-screen";
 import { useHomeFacts } from "./use-home-facts";
-import { type ThingDoors, thingDoorsOf, thingWaysOf } from "./thing-ways";
+import { thingDoorsOf, thingWaysOf } from "./thing-ways";
 
 export const HomeView = () => {
   const facts = useHomeFacts();
   const online = useOnline();
   const place = useBuiltPlace("home");
-  const doors: ThingDoors | null = thingDoorsOf(facts);
+  const doors = thingDoorsOf(facts);
   useOwnLook(place);
   usePressedThings(place, thingWaysOf(doors));
   const position: IslandPosition = useCallback(
@@ -30,8 +30,8 @@ export const HomeView = () => {
   );
   usePlaceView(
     useCallback(
-      (screen: PlaceScreen) => homeScreen(online ? facts : { ...facts, news: null }, screen, position),
-      [facts, online, position],
+      (screen: PlaceScreen) => homeScreen(online ? facts : { ...facts, news: null }, screen, position, doors),
+      [facts, online, position, doors],
     ),
   );
   return <HomePrompts />;

@@ -3,17 +3,7 @@ import type { HomeIsles } from "@/three/launcher/home-isles";
 import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import {
-  bigButton,
-  button,
-  notice,
-  courtArt,
-  panel,
-  placePicture,
-  type PlaceDoor,
-  TONE,
-  TYPE,
-} from "@/three/ui/ui-kit";
+import { bigButton, button, notice, courtArt, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 
 import { inviteCard, unknownLinkNotice } from "../invite/invite-card";
@@ -26,9 +16,11 @@ import {
   placeHead,
   placeMeasures,
   placeShortcut,
+  placeShade,
   underHead,
 } from "../place-frame";
 import type { Purse } from "../use-purse";
+import { thingDoorsOf } from "./thing-ways";
 import type { HomeNews } from "./home-news";
 
 export interface HomeFacts extends Omit<PlaceDoors, "doors"> {
@@ -147,21 +139,13 @@ const dayPennant = ({ day, secondsLeft }: DayClock, screen: PlaceScreen): UiBox 
 };
 
 const islandSigns = (
-  { doors, follow, play }: HomeFacts,
+  doors: NonNullable<ReturnType<typeof thingDoorsOf>>,
   screen: PlaceScreen,
   position?: IslandPosition,
 ): UiChildren => {
-  if (!doors || (screen.phone && doors.chat.isOpen)) return [];
   const { width, height, phone } = screen;
-  const sign = (
-    thing: keyof HomeIsles,
-    door: Pick<PlaceDoor, "iconUrl" | "word" | "news" | "href"> | typeof gate,
-    x: number,
-    y: number,
-  ) => {
-    const { word, iconUrl } = door;
-    const news = "news" in door && door.news;
-    const href = "href" in door ? door.href : undefined;
+  const sign = (thing: keyof HomeIsles, x: number, y: number) => {
+    const { word, iconUrl, news, href, press } = doors[thing];
     const above = thing === "castle" && !phone;
     const tile = panel({
       face: "button",
@@ -172,7 +156,7 @@ const islandSigns = (
       pad: [0, 12, 0, 12],
       label: [word, news].filter(Boolean).join(", "),
       href,
-      press: href === undefined ? play.press : () => follow(href),
+      press,
       voice: "tab",
       body: [
         row(
@@ -201,20 +185,25 @@ const islandSigns = (
       { key: thing, width: size.width, height: size.height, offset: [left, at] },
     );
   };
-  const gate = { word: words.launcherHome.gates, iconUrl: placePicture("veil") };
   return [
-    sign("spire", gate, 0.25, phone ? 0.42 : 0.45),
-    sign("season", doors.season, 0.77, phone ? 0.42 : 0.43),
-    sign("castle", doors.skins, 0.5, phone ? 0.64 : 0.28),
-    sign("shop", doors.shop, phone ? 0.29 : 0.17, phone ? 0.78 : 0.81),
+    sign("spire", 0.25, phone ? 0.42 : 0.45),
+    sign("season", 0.77, phone ? 0.42 : 0.43),
+    sign("castle", 0.5, phone ? 0.64 : 0.28),
+    sign("shop", phone ? 0.29 : 0.17, phone ? 0.78 : 0.81),
   ];
 };
 
-export const homeScreen = (facts: HomeFacts, screen: PlaceScreen, position?: IslandPosition): UiBox => {
+export const homeScreen = (
+  facts: HomeFacts,
+  screen: PlaceScreen,
+  position?: IslandPosition,
+  doors = thingDoorsOf(facts),
+): UiBox => {
   const under = underTheHead(facts, screen);
   return stack(
     [
-      ...islandSigns(facts, screen, position),
+      ...placeShade(screen),
+      ...(doors && !(screen.phone && facts.doors?.chat.isOpen) ? islandSigns(doors, screen, position) : []),
       facts.clock && !under.some(Boolean) && dayPennant(facts.clock, screen),
       placeHead({ ways: facts, purse: facts.purse, under }, screen),
       atTheFoot(facts, screen),
