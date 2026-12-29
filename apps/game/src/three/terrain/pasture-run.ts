@@ -77,21 +77,6 @@ export class Roamer {
     this.yaw = this.facing;
   }
 
-  enter(group: readonly Roamer[]) {
-    const gate = this.run.gate;
-    const entry = onSide(gate, 0.44);
-    if (inside(this.run, entry) && group.every((p) => p === this || distance(p.at, entry) >= gap))
-      Object.assign(this.at, entry);
-    else {
-      const closest = group.reduce((a, b) => (distance(a.at, gate.at) < distance(b.at, gate.at) ? a : b));
-      const previous = { ...closest.at };
-      Object.assign(closest.at, this.at);
-      Object.assign(this.at, previous);
-      closest.goal = { ...closest.at, action: "graze" };
-    }
-    this.goal = { ...this.at, action: "walk" };
-  }
-
   poke() {
     this.spring = 0.55;
     this.yaw = 0;

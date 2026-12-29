@@ -120,7 +120,7 @@ const fishRooms = (pond: bigint): (CaughtFish & { room: number })[] =>
     .map((room) => ({ ...unpackFish(Number(BigInt.asUintN(FISH_BITS, pond >> BigInt(room * FISH_BITS)))), room }))
     .filter(({ species }) => species !== 0);
 
-const wasFreed = (freed: bigint, kind: number): boolean => ((freed >> BigInt(kind - 1)) & 1n) === 1n;
+export const wasFreed = (freed: bigint, kind: number): boolean => ((freed >> BigInt(kind - 1)) & 1n) === 1n;
 
 export const collectionGain = ({ pets }: Pick<PlaceRules, "pets">, freed: bigint): number => {
   const kinds = Array.from({ length: BASILISK }, (_, index) => index + 1).filter((kind) => wasFreed(freed, kind));
@@ -174,7 +174,7 @@ export const plotEdges = (rules: PlaceRules, board: RealmBoard, plot: StandingPl
 const gainOf = ({ gains }: PlaceRules, place: BuildingType, building: BuildingType): number =>
   gains.find((gain) => gain.place === place && gain.building === building)?.gain_bps ?? 0;
 
-const joinedTo = ({ growing }: PlaceRules, { plots }: RealmBoard, place: StandingPlot): StandingPlot[] => {
+export const joinedTo = ({ growing }: PlaceRules, { plots }: RealmBoard, place: StandingPlot): StandingPlot[] => {
   const joined = [place];
   if (!growing.includes(place.category)) return joined;
   for (const from of joined)
@@ -247,10 +247,8 @@ export const placeFill = (rules: PlaceRules, board: RealmBoard, place: StandingP
 
 const isWaiting = ({ col }: RealmPet): boolean => col === 0;
 
-const waitingPets = ({ pets }: RealmBoard): RealmPet[] =>
+export const waitingPets = ({ pets }: RealmBoard): RealmPet[] =>
   pets.filter(isWaiting).toSorted((one, other) => other.strengthBps - one.strengthBps || Number(one.id - other.id));
-
-export const waitingPet = (board: RealmBoard): RealmPet | undefined => waitingPets(board).at(0);
 
 export const petsToHouse = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): PetMove[] => {
   if (place.category !== nativeResearchConstants.PASTURE) return [];
@@ -260,18 +258,6 @@ export const petsToHouse = (rules: PlaceRules, board: RealmBoard, place: Standin
   return waitingPets(board)
     .slice(0, freeRooms.length)
     .map(({ id }, index) => ({ id, pasture: freeRooms[index]! }));
-};
-
-export const afterMoves = (board: RealmBoard, moves: readonly PetMove[]): RealmBoard => ({
-  ...board,
-  pets: board.pets.map((pet) => ({ ...pet, ...moves.find(({ id }) => id === pet.id)?.pasture })),
-});
-
-export const freeRoom = (rules: PlaceRules, board: RealmBoard): HexPosition | undefined => {
-  const pasture = board.plots.find(
-    (plot) => plot.category === nativeResearchConstants.PASTURE && petsIn(board, [plot]).length < rules.rooms,
-  );
-  return pasture && { col: pasture.col, row: pasture.row };
 };
 
 export const strengthNow = (

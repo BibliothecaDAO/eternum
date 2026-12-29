@@ -52,6 +52,8 @@ const SCENARIO_VIEWPORTS = {
   "lab-cosmetics": [LAPTOP, PHONE],
   "lab-low-budget": [PHONE],
   "lab-low-floor": [PHONE],
+  "lab-meadow": [LAPTOP, PHONE],
+  "lab-pet-win": [LAPTOP, PHONE],
   "lab-nature-places": [LAPTOP, PHONE],
   "lab-fishing": [LAPTOP, PHONE],
   "lab-fishing-swap": [LAPTOP, PHONE],

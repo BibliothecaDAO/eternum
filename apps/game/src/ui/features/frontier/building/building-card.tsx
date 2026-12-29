@@ -18,7 +18,7 @@ import {
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { lazyComponent } from "@/utils/lazy-component";
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { IS_DEV_ENVIRONMENT } from "@/shell/frame/environment";
 import { anglerOf } from "@/sync/pond-fishing";
 
@@ -35,6 +35,7 @@ import { useResearchTree } from "../research/research-facts";
 import type { TappedBuilding } from "../research/selected-building";
 import { troopForBuilding } from "../troops/troop-buildings";
 import { useFrameSheet } from "../use-frame-sheet";
+import { PetVisit } from "./pet-visit";
 import { useFishing } from "./use-fishing";
 import { type BuildingOrders, type BuildingScreen, buildingScreen, type CardMakes } from "./building-screen";
 import { playSound } from "@/audio/sound-cues";
@@ -62,10 +63,14 @@ export const BuildingCard = ({
   const tree = useResearchTree(realm);
   const actions = useResearchActions(realm, onResearchPage);
   const removal = { ...useRemoval(realm, building), refund: removalRefund(setup.store, realm, building, tick) };
-  const plot = { col: building.innerCol, row: building.innerRow, category: building.category };
+  const plot = useMemo(
+    () => ({ col: building.innerCol, row: building.innerRow, category: building.category }),
+    [building.innerCol, building.innerRow, building.category],
+  );
   const rules = readPlaceRules(setup.store, realm.game_id);
   const board = readRealmBoard(setup.store, realm);
   const moves = petsToHouse(rules, board, plot);
+  const [atMeadow, openMeadow] = useState(false);
   const [visiting, openFishing] = useState(false);
   const fishing = useFishing(setup.store, realm, plot, { rules, board });
   const row = outputResearchOf(building.category);
@@ -81,6 +86,15 @@ export const BuildingCard = ({
   };
   const tastes = placeTastes(rules, building.category);
   const wantsPets = fill?.of === "pets" && fill.taken < fill.rooms && moves.length === 0;
+  const pasture = fill?.of === "pets" && ordersAllowed;
+  if (atMeadow && pasture)
+    return (
+      <PetVisit
+        realm={realm}
+        from={{ plot, fill, strength: strengthBps, housing: orders.housing }}
+        leave={() => openMeadow(false)}
+      />
+    );
   if (visiting && ordersAllowed && fishing && fill?.of === "fish")
     return (
       <Suspense fallback={null}>
@@ -98,7 +112,7 @@ export const BuildingCard = ({
       standing={standingBuildings(setup.store, safeInteger(realm.entity_id), building.category)}
       makes={cardMakes(buildingsMake(setup.store, realm, building.category, tick))}
       nearby={placesShare > 0 ? formatPercent(placesShare, { signed: true }) : undefined}
-      place={tastes && { strengthBps, fill, wantsPets, tastes }}
+      place={tastes && { strengthBps, fill, wantsPets, tastes, meadow: pasture ? () => openMeadow(true) : undefined }}
       troop={troop}
       node={node}
       orders={ordersAllowed ? orders : undefined}

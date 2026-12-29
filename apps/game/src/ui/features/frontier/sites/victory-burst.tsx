@@ -20,6 +20,7 @@ import { create } from "zustand";
 
 import { useFrontierRealm } from "../frontier-home";
 import { useVeilBoss } from "../use-veil-boss";
+import { PetNotice } from "./pet-notice";
 import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
@@ -35,7 +36,11 @@ interface Burst {
   isFirst: boolean;
 }
 
-const useVictoryBurstStore = create<{ due: readonly SiteClear["siteId"][]; bursts: readonly Burst[] }>(() => ({
+const useVictoryBurstStore = create<{
+  due: readonly SiteClear["siteId"][];
+  bursts: readonly Burst[];
+  pet?: SiteClear["freedPet"];
+}>(() => ({
   due: [],
   bursts: [],
 }));
@@ -54,7 +59,10 @@ export const showVictoryBurst = (clear: SiteClear, at: Burst["at"], units: Burst
   }));
 
 const endVictoryBurst = (ended: Burst): void =>
-  useVictoryBurstStore.setState(({ bursts }) => ({ bursts: bursts.filter((burst) => burst !== ended) }));
+  useVictoryBurstStore.setState(({ bursts }) => ({
+    bursts: bursts.filter((burst) => burst !== ended),
+    ...(ended.clear.freedPet ? { pet: ended.clear.freedPet } : {}),
+  }));
 
 type Bursts = ReturnType<typeof useVictoryBurstStore.getState>;
 const isBurstTold = ({ due, bursts }: Bursts): boolean => due.length > 0 || bursts.length > 0;
@@ -65,7 +73,17 @@ export const useVictoryBurstPlaying = (): boolean => useVictoryBurstStore(isBurs
 
 export const VictoryBurst = () => {
   const bursts = useVictoryBurstStore((state) => state.bursts);
-  return bursts.map((burst) => <BurstAtFight key={`${burst.clear.siteId}`} burst={burst} />);
+  const pet = useVictoryBurstStore((state) => state.pet);
+  return (
+    <>
+      {bursts.map((burst) => (
+        <BurstAtFight key={`${burst.clear.siteId}`} burst={burst} />
+      ))}
+      {pet && (
+        <PetNotice key={String(pet.id)} pet={pet} dismiss={() => useVictoryBurstStore.setState({ pet: undefined })} />
+      )}
+    </>
+  );
 };
 
 const BURST = "victory-burst";

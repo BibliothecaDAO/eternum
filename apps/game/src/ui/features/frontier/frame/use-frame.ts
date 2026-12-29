@@ -72,7 +72,7 @@ export const useFrame = (
       view.showWhenDrawn((width, height) => {
         const safe = safeAreaAt(width, height);
         const { stage, ...content } = draw(roll);
-        if (content.form === "desktop" && stage && !partIn("fishing"))
+        if (content.form === "desktop" && stage && !partIn("visit"))
           gameLayers.hudFrame = { view: stage, width, height };
         else gameLayers.closeHud();
         return frameScreen(

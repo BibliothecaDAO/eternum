@@ -123,13 +123,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("restores Build on returning to the same Realm and opens its plot even with a pet under the last tap", async () => {
+it("restores Build on returning to the same Realm and opens its plot", async () => {
   view = realmView();
   await view.setUp();
   const scene = view.scene;
   const plot = { col: BUILDINGS_CENTER[0] - 1, row: BUILDINGS_CENTER[1] };
   const face = vi.spyOn(faces, "buildFace");
-  const tap = vi.fn(() => 81n);
+
   vi.spyOn(configManager, "isGameOver").mockReturnValue(false);
   vi.spyOn(configManager, "getDevModeConfig").mockReturnValue({ dev_mode_on: true } as never);
   const oldAccount = useAccountStore.getState().account;
@@ -141,7 +141,6 @@ it("restores Build on returning to the same Realm and opens its plot even with a
       state: previous,
       highlights: [plot],
       interactiveHexManager: { surfacePosition: () => new Vector3() },
-      walkers: { pets: { underPointer: tap } },
     });
     scene.words.say = vi.fn();
     previous.setSelectedBuildingHex({ structureId: REALM.entityId, innerCol: plot.col, innerRow: plot.row });
@@ -149,7 +148,7 @@ it("restores Build on returning to the same Realm and opens its plot even with a
     await scene.setup();
     const press = face.mock.calls.at(-1)![1];
     press();
-    expect(tap).not.toHaveBeenCalled();
+
     expect(useUIStore.getState().selectedBuildingHex).toEqual({
       structureId: REALM.entityId,
       innerCol: plot.col,
@@ -357,7 +356,7 @@ it.each(["Back", "V", "Leave"])("returns touch input to the right scene after %s
   useWorldAppearanceStore.setState({ reducedMotion: false });
   const input = { activate: vi.fn(), deactivate: vi.fn() };
   const cast = {
-    viewFromJetty: () => ({ position: new Vector3(1, 1, 1), target: new Vector3() }),
+    view: () => ({ position: new Vector3(1, 1, 1), target: new Vector3() }),
     dispose: vi.fn(),
   };
   Object.assign(scene, {
@@ -372,10 +371,10 @@ it.each(["Back", "V", "Leave"])("returns touch input to the right scene after %s
   manager.addScene(SceneName.WorldMap, { prepareWhileFlying: vi.fn(), setup: vi.fn() } as never);
   manager._updateCurrentScene(SceneName.Hexception);
   try {
-    scene.diveToJetty(cast, false);
+    scene.enterVisit(cast, false);
     finishCameraMoves();
     expect(input.deactivate).toHaveBeenCalledOnce();
-    if (exit === "Leave") scene.leaveJetty();
+    if (exit === "Leave") scene.leaveVisit();
     else if (exit === "Back") window.history.back();
     else window.dispatchEvent(new KeyboardEvent("keydown", { key: "v", bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(cast.dispose).toHaveBeenCalledOnce());

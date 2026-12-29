@@ -43,10 +43,10 @@ import {
 import type { VillageLife, WalkableVillage } from "@/three/terrain/village-lanes";
 import { builderOffset } from "@/three/structures/villager";
 import { VillageWalkers } from "@/three/terrain/village-walkers";
-import { atJetty } from "./fishing-scene";
+import { visiting, type VisitView } from "./realm-visit";
 import { createSpireVeil } from "./worldmap-spire-dive";
 import { claimCamera } from "./camera-moves";
-import { pressWaitingPet } from "@/sync/waiting-pet";
+
 import { changesVillageLife, readVillageLife } from "@/three/scenes/realm-village-life";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
@@ -336,8 +336,9 @@ export default class HexceptionScene extends HexagonScene {
    * session holds since. None until the first setup draws one.
    */
   private shownRealmId: ID = UNDEFINED_STRUCTURE_ENTITY_ID;
-  private cast?: import("../terrain/pond-fishing").Cast;
-  private leaveJetty?: () => void;
+  private visit?: VisitView;
+  private activeVisit?: NonNullable<typeof visiting>;
+  private leaveVisit?: () => void;
   private readonly walkers: VillageWalkers;
   private readonly pokes = new BuildingPokes();
   private village?: WalkableVillage & {
@@ -865,7 +866,7 @@ export default class HexceptionScene extends HexagonScene {
   onSwitchOff(_nextSceneName?: SceneName) {
     this.releasePlotDrag();
     this.isEntered = false;
-    this.leaveJetty?.();
+    this.leaveVisit?.();
     this.state.setSelectedBuildingHex(null);
     // Capture a zoom still waiting on its debounce so quick scene switches keep it.
     this.flushPendingLocalZoomPersist();
@@ -940,7 +941,7 @@ export default class HexceptionScene extends HexagonScene {
     this.ambienceSystem?.dispose();
     this.ambienceSystem = null;
     this.pokes.dispose();
-    this.leaveJetty?.();
+    this.leaveVisit?.();
     this.walkers.dispose();
     this.proceduralTerrain.dispose();
 
@@ -1003,12 +1004,6 @@ export default class HexceptionScene extends HexagonScene {
         this.walkers.pets.poke(this.raycaster.ray)
       )
         return;
-      const pet = this.walkers.pets.underPointer(this.raycaster.ray);
-      if (pet !== undefined) {
-        const result = pressWaitingPet(pet);
-        if (!result.sent) this.walkers.pets.refused(result.plot);
-        return;
-      }
     }
     this.selectPlot(hexCoords, canConstruct);
   }
@@ -1074,10 +1069,7 @@ export default class HexceptionScene extends HexagonScene {
     // Always clear the tooltip first to prevent it from persisting when other elements overlap
     useTooltipStore.getState().setTooltip(null);
 
-    const near =
-      !!hex && !useUIStore.getState().detailsOpen && this.walkers.pets.underPointer(this.raycaster.ray) !== undefined;
-    this.walkers.pets.approach(near);
-    if (near || hex === null || useUIStore.getState().detailsOpen) {
+    if (hex === null || useUIStore.getState().detailsOpen) {
       this.clearHoverLabel();
       return;
     }
@@ -1556,7 +1548,7 @@ export default class HexceptionScene extends HexagonScene {
     return readVillageLife(this.game.store, realm, tiles.existingBuildings(), getBlockTimestamp().currentDefaultTick);
   }
 
-  private diveToJetty(cast: import("../terrain/pond-fishing").Cast, reduced: boolean) {
+  private enterVisit(visit: VisitView, reduced: boolean) {
     const { controls } = this;
     const saved = {
       position: this.camera.position.clone(),
@@ -1572,28 +1564,30 @@ export default class HexceptionScene extends HexagonScene {
       controls.enabled = saved.enabled;
       controls.minDistance = saved.minDistance;
       if (reduced) void veil(0, 0);
-      cast.dispose();
-      this.cast = undefined;
-      this.leaveJetty = undefined;
+      visit.dispose();
+      this.visit = undefined;
+      this.activeVisit = undefined;
+      this.leaveVisit = undefined;
       release();
       if (this.isEntered && !this.cameraOwnedByFlight) this.activateInputSurface();
     };
     const claim = claimCamera(controls, () => {
       restore();
-      atJetty?.leave();
+      if (!this.isEntered) visiting?.leave();
     });
     this.openPlotMark.resetPosition();
     this.clearHoverLabel();
     controls.minDistance = 0.1;
     controls.enabled = false;
-    const { position, target } = cast.viewFromJetty(this.camera.aspect);
+    this.interactiveHexManager.clearHover();
+    const { position, target } = visit.view(this.camera);
     claim.move(() => {
       if (reduced) {
         this.placeCamera(position, target);
         void veil(1, 0).then(() => claim.move(() => void veil(0, 160)));
       } else this.cameraAnimate(position, target, 0.65, undefined, { ease: "power2.out" });
     });
-    this.leaveJetty = () => {
+    this.leaveVisit = () => {
       claim.move(() => this.placeCamera(saved.position, saved.target));
       claim.end();
       restore();
@@ -1602,16 +1596,23 @@ export default class HexceptionScene extends HexagonScene {
 
   private stepVillage(deltaTime: number): void {
     const reduced = useWorldAppearanceStore.getState().reducedMotion;
-    if (atJetty && (this.cast || !this.cameraOwnedByFlight)) {
-      const line = atJetty.step(performance.now());
-      if (!this.cast) {
-        const ponds = this.buildings.filter((b) => b.category === BuildingType.Pond).map(plotOf);
-        this.cast = new atJetty.Cast(this.scene, this.getTerrainSurface(), ponds, line.pond);
-        this.diveToJetty(this.cast, reduced);
-      }
-      if (!this.isCameraTransitionInProgress()) this.cast?.frameJetty(this.camera);
-      this.cast?.step(line, reduced);
-    } else this.leaveJetty?.();
+    if (this.activeVisit !== visiting) this.leaveVisit?.();
+    if (
+      visiting &&
+      !this.visit &&
+      this.sceneManager.getCurrentScene() === SceneName.Hexception &&
+      !this.cameraOwnedByFlight &&
+      !this.isCameraTransitionInProgress()
+    ) {
+      const ponds = this.buildings.filter((b) => b.category === BuildingType.Pond).map(plotOf);
+      this.activeVisit = visiting;
+      this.visit = visiting.start(this.scene, this.getTerrainSurface(), ponds);
+      this.enterVisit(this.visit, reduced);
+    }
+    if (this.visit) {
+      if (!this.isCameraTransitionInProgress()) this.visit.frame?.(this.camera);
+      this.visit.step?.(reduced);
+    }
     this.pokes.step(deltaTime, reduced);
     const distance = this.camera.position.distanceTo(this.controls.target);
     const pixelsPerUnit = (window.innerHeight * this.camera.projectionMatrix.elements[5]) / (2 * distance);

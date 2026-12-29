@@ -292,6 +292,38 @@ export const siteBeastOf = (
   return (depth === 0 && SURFACE_RING_BEASTS[ring]?.[family]) || beastOf(family, depth);
 };
 
+const STRAGGLER_PETS = {
+  [TroopType.Knight]: BEASTS.tarrasque,
+  [TroopType.Paladin]: BEASTS.ettin,
+  [TroopType.Archer]: BEASTS.banshee,
+} as const satisfies Record<TroopType, BeastLook>;
+const MAP_RINGS = [1, 2, 3, 4] as const;
+const HOLLOW_PET_RINGS = [3, 4] as const;
+const SURFACE_FAMILIES = ["herd", "band", "camp", "rift"] as const satisfies readonly BeastFamily[];
+
+export interface PetHaunt {
+  layer: 0 | 1 | 2;
+  rings: readonly number[];
+}
+
+const standsOnSurface = (family: BeastFamily, ring: number): boolean => family !== "band" || ring < 4;
+
+export const petHaunts = (kind: number): PetHaunt[] => {
+  const { model } = beastOfPetKind(kind);
+  const isThisPet = (beast: BeastLook) => beast.model === model;
+  const surfaceRings = MAP_RINGS.filter((ring) =>
+    SURFACE_FAMILIES.some(
+      (family) => standsOnSurface(family, ring) && isThisPet(siteBeastOf(family, 0, { gameHasDeep: true, ring })),
+    ),
+  );
+  const haunts: PetHaunt[] = [
+    { layer: 0, rings: surfaceRings },
+    { layer: 1, rings: Object.values(VEIL_BOSSES).some(isThisPet) ? MAP_RINGS : [] },
+    { layer: 2, rings: Object.values(STRAGGLER_PETS).some(isThisPet) ? HOLLOW_PET_RINGS : [] },
+  ];
+  return haunts.filter(({ rings }) => rings.length > 0);
+};
+
 export const beastsOfFamily = (family: BeastFamily): BeastRow[] =>
   Object.values<BeastRow>(BEASTS)
     .filter((beast) => beast.family === family)

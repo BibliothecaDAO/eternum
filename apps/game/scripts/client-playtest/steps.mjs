@@ -1,3 +1,4 @@
+import { MEADOW_STEPS, PET_WIN_STEPS } from "./steps/pets.mjs";
 import { sharedWords, layerName } from "@bibliothecadao/types";
 import { blocked, completed, describeOrders, failed } from "./evidence.mjs";
 import { readUntil } from "./wait.mjs";
@@ -785,6 +786,8 @@ export const STEP_SETS = {
   },
   "lab-stores": STORES_GAME,
   "lab-actions-demolish": { game: labSpireGame("upkeep"), steps: DEMOLISH_ACTION_STEPS },
+  "lab-meadow": { game: labSpireGame("nature-places"), steps: MEADOW_STEPS },
+  "lab-pet-win": { game: labSpireGame("pet-win"), steps: [...LAB_CAMP_FIGHT_STEPS.slice(0, -1), ...PET_WIN_STEPS] },
   "lab-nature-places": { game: labSpireGame("nature-places"), steps: NATURE_PLACES_STEPS },
   "lab-fishing": { game: labSpireGame("nature-places"), steps: FISHING_STEPS, phonesAreSmall: true },
   "lab-fishing-swap": { game: labSpireGame("nature-places"), steps: SWAP_STEPS, phonesAreSmall: true },

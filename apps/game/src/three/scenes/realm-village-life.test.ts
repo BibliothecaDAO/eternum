@@ -88,7 +88,7 @@ it("says a store is full on the building that holds it, never on the farm that f
   });
 });
 
-it("shows the pet the Castle can house next and moves it to the Pasture on the same reading", () => {
+it("shows a pet in the village only once it has a Pasture", () => {
   const pet = (inner_col: number, inner_row: number) => ({
     model: "Pet",
     key: "0x741",
@@ -108,9 +108,9 @@ it("shows the pet the Castle can house next and moves it to the Pasture on the s
   });
   const look = { id: 41n, kind: 1, looks: 57n };
   const waiting = lifeWith([pet(0, 0)]).life;
-  expect(waiting.waiting).toEqual(look);
+  expect(waiting.plots.flatMap((plot) => plot.pets)).toEqual([]);
   const housed = lifeWith([building(11, BuildingType.Pasture), pet(11, 10)]).life;
-  expect(housed.waiting).toBeUndefined();
+
   expect(housed.plots[0]!.pets).toEqual([look]);
 });
 

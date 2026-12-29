@@ -304,6 +304,11 @@ fails (exit 1) naming each play that failed. A change to the ponds or the nature
 name, which no landing plays. Scene names play those alone: `pnpm --dir apps/game playtest:landing lab-oath-slots`, on
 every screen each is made for (`SCENARIO_VIEWPORTS`).
 
+Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection. In a Pasture card press
+Meadow, then Clearing and a silhouette to find a missing pet. The Castle card and a freed pet's victory notice open the
+same Clearing before any Pasture stands. Return to the card or map, build a Pasture and press Fill best in its Meadow to
+move the strongest waiting pets into free rooms. Each tap uses the current joined Pastures.
+
 At Low it plays every place on WebGPU (`lab-low-budget`), where a shader the engine refuses fails the play, and the map
 and Home on WebGL2 (`lab-low-floor`), what the weakest phones draw with. Both hold the drawing budget.
 

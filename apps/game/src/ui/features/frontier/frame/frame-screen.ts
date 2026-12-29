@@ -173,10 +173,10 @@ export const frameScreen = (
   height: number,
   seats: HudSeats = HUD_SEATS,
 ): UiBox => {
-  const fishing = view.partIn("fishing");
-  if (fishing) {
+  const visit = view.partIn("visit");
+  if (visit) {
     const { top, right, bottom, left } = view.safe;
-    return column([fishing.build({ look, width: width - left - right, height: height - top - bottom })], {
+    return column([visit.build({ look, width: width - left - right, height: height - top - bottom })], {
       width,
       height,
       pad: [top, right, bottom, left],

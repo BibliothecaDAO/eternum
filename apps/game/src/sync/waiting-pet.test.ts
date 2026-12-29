@@ -7,12 +7,9 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LeftView } from "@/types";
 import { realmBoard } from "@/ui/features/frontier/build/build-fixture";
 import { disposeGameSyncSession, installActiveGameClient } from "./active-game-client";
-import { movePets, offerNewPasture, pressWaitingPet } from "./waiting-pet";
+import { movePets, offerNewPasture } from "./waiting-pet";
 
 const FIRST = { col: 11, row: 10 };
-const SECOND = { col: 11, row: 11 };
-const ROOMS = 4;
-
 const play = (pastures: readonly HexPosition[], housed: number, waiting: readonly number[]) => {
   const { store, realm } = realmBoard(1);
   const petFact = (id: number, at: HexPosition) => ({
@@ -81,34 +78,6 @@ afterEach(() => {
   disposeGameSyncSession();
   useAccountStore.setState({ account: null });
   useUIStore.setState({ selectedBuildingHex: null });
-});
-
-it("sends the pet pressed, once, and the next one to the room still free after it", async () => {
-  const { sentInTurn } = play([FIRST, SECOND], ROOMS - 1, [8, 9]);
-  expect(pressWaitingPet(9n)).toEqual({ sent: true });
-  expect(pressWaitingPet(9n)).toEqual({ sent: true });
-  expect(pressWaitingPet(8n)).toEqual({ sent: true });
-  await sentInTurn([
-    [9, FIRST],
-    [8, SECOND],
-  ]);
-  expect(opened().at).toBeNull();
-});
-
-it.each([
-  ["every room is taken", [FIRST], ROOMS],
-  ["no Pasture stands", [], 0],
-])("opens the build choice on a Pasture when %s", (_, pastures, housed) => {
-  const { orders } = play(pastures, housed, [9]);
-  const answer = pressWaitingPet(9n);
-  expect(answer).toEqual({ sent: false, plot: { col: expect.any(Number), row: expect.any(Number) } });
-  const { plot } = answer as { plot: HexPosition };
-  expect(pastures).not.toContainEqual(plot);
-  expect(opened()).toEqual({
-    at: { structureId: 7, innerCol: plot.col, innerRow: plot.row, build: BuildingType.Pasture },
-    view: LeftView.ConstructionView,
-  });
-  expect(orders()).toEqual([]);
 });
 
 it("sends each move of a fill after the game applied the one before", async () => {

@@ -3535,6 +3535,24 @@ const en = {
   raisesBeside: raisesBeside,
   turn: TURN,
   turnBuilding: TURN_BUILDING,
+  clearing: {
+    name: "Clearing",
+    title: "Clearing in the Mist",
+    meadow: "Meadow",
+    fill: "Fill best",
+    freed: "Freed this season",
+    next: (pet: string, day: number) => `Defeat ${pet} in the Veil on Day ${day}.`,
+    ended: "No more visits to this Veil this season.",
+    rings: (hollow: boolean, rings: readonly number[]) =>
+      `${hollow ? "Hollow" : "Surface"} · ${rings.map((r) => (r === 4 ? "Dark" : r)).join(", ")}`,
+    family: (name: string) => name.charAt(0).toUpperCase() + name.slice(1),
+    complete: (count: number, family: string, gain: string) =>
+      `Free all ${count} in ${family} for ${gain} to all buildings.`,
+    strength: (pet: string, gain: string) => `${pet}   ·   ${gain} Pasture strength`,
+    summary: (count: string, gain: string) => `${count}   ·   ${gain} to all buildings`,
+    waiting: (count: number) => `${count} waiting`,
+    count: (count: number, total: number) => `${count} / ${total}`,
+  },
   fishing: {
     book: (count: number, total: number) => `Catch book · ${count}/${total}`,
     cast: "Hold anywhere to cast",
