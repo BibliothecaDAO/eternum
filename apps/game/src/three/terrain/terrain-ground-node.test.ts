@@ -111,8 +111,9 @@ describe("WebGL fallback terrain fragment shaders", () => {
     expect(readings(map!)).toHaveLength(4);
     expect(readings(wild!)).toHaveLength(3);
     const filteredReads = (shader: string) => shader.match(/textureLod\(/g)?.length ?? 0;
-    expect(filteredReads(map!) - filteredReads(wild!)).toBe(1);
-    expect(filteredReads(realm!)).toBe(filteredReads(map!));
+    const streets = 1;
+    const darkMist = 2;
+    expect([map!, wild!, realm!].map(filteredReads)).toEqual([streets + darkMist, darkMist, streets]);
     expect(biomeReads(map!)).toHaveLength(biomeReads(wild!).length);
     expect(biomeReads(realm!)).toHaveLength(biomeReads(map!).length);
     expect(realm!.length).toBeLessThan(map!.length * 0.9);

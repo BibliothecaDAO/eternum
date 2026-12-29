@@ -4,6 +4,7 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { gameWorkerManager } from "@/managers/game-worker-manager";
+import { DarkPassage } from "../terrain/dark-passage";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import { WorldmapProceduralTerrain } from "@/three/terrain/worldmap-procedural-terrain";
@@ -76,6 +77,7 @@ function openMap() {
     },
     collectVisibleTerrainEcologyAnchors: () => ({ roadAnchors: [], settlementAnchors: [] }),
     currentChunk: "null",
+    darkPassage: new DarkPassage(),
     exactTerrainPreparations: new Map(),
     exploredTiles: land,
     exploredTilesAwaitingPresentation: new Map(),

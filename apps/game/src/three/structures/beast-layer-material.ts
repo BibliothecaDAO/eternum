@@ -91,6 +91,24 @@ const paint = formInKeyLight(materialColor.rgb);
 const depth = materialReference("userData.beastLayer", "float") as unknown as Node<"float">;
 const deepGlow = createBeastPhoenixGlow(depth).add(materialEmissive);
 
+const beastInMist = Fn(() => {
+  const lit = output.toVar();
+  If(MAP_RINGS.on.greaterThan(0), () => {
+    If(stepsToTheDark(positionWorld.xz).greaterThan(0), () => {
+      const fog = rollingMist(positionWorld.xz.sub(MAP_RINGS.centre).add(positionWorld.y.mul(0.35))).toVar();
+      const foot = smoothstep(0.35, 0, positionWorld.y.sub(fog.mul(0.22)));
+      const veil = foot
+        .mul(0.78)
+        .add(smoothstep(0.5, 0.95, fog).mul(0.42))
+        .min(0.92);
+      const light = smoothstep(0.18, 0.65, lit.rgb.max(0).dot(vec3(0.33)));
+      const bank = vec3(fog.mul(fog).mul(0.033).add(0.001));
+      lit.assign(vec4(mix(lit.rgb, bank, veil.mul(light.oneMinus())), lit.a));
+    });
+  });
+  return lit;
+})();
+
 export function createRiggedBeastLayerMaterial(source: MeshStandardMaterial, layer: BeastLayer) {
   const material = new MeshStandardNodeMaterial();
   material.color.copy(source.color);
@@ -108,22 +126,6 @@ export function createRiggedBeastLayerMaterial(source: MeshStandardMaterial, lay
   material.emissiveMap = source.emissiveMap;
   material.userData.beastLayer = layer;
   material.emissiveNode = beastProgram(layer) === "surface" ? materialEmissive : deepGlow;
-  material.outputNode = Fn(() => {
-    const lit = output.toVar();
-    If(MAP_RINGS.on.greaterThan(0), () => {
-      If(stepsToTheDark(positionWorld.xz).greaterThan(0), () => {
-        const fog = rollingMist(positionWorld.xz.sub(MAP_RINGS.centre).add(positionWorld.y.mul(0.35))).toVar();
-        const foot = smoothstep(0.35, 0, positionWorld.y.sub(fog.mul(0.22)));
-        const veil = foot
-          .mul(0.78)
-          .add(smoothstep(0.5, 0.95, fog).mul(0.42))
-          .min(0.92);
-        const light = smoothstep(0.18, 0.65, lit.rgb.max(0).dot(vec3(0.33)));
-        const bank = vec3(fog.mul(fog).mul(0.033).add(0.001));
-        lit.assign(vec4(mix(lit.rgb, bank, veil.mul(light.oneMinus())), lit.a));
-      });
-    });
-    return lit;
-  })();
+  material.outputNode = beastInMist;
   return material;
 }
