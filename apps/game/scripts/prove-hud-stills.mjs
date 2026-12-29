@@ -161,7 +161,13 @@ const collect = (word, standing) => ({
   standing,
 });
 
-const OPEN_OATH = { name: "oath-pick", act: press("[data-oath-waiting]") };
+const OPEN_OATH = {
+  name: "oath-pick",
+  act: press("[data-oath-waiting]"),
+  shows: present("[data-oath-card]"),
+  side: "[data-oath-pick]",
+  whole: true,
+};
 const CONFIRM_OATH = {
   name: "confirmed",
   act: press('[data-oath-pick] [role="alertdialog"] button:last-child'),
@@ -204,6 +210,7 @@ const MATCH_WINDOWS = [
     act: inMenu(SETTINGS),
     or: [OPEN_MENU, inMenu(SETTINGS)],
     shows: windowNamed(SETTINGS),
+    side: `[role="dialog"][aria-label=${JSON.stringify(SETTINGS)}]`,
   },
   { name: "about", ...toggleAbout(true) },
   { name: "about-folded", ...toggleAbout(false) },
@@ -298,6 +305,18 @@ const typingChecks = (b, { field }, size) => {
   return [{ check: "the field stands above the keyboard", ok: foot <= size.height - KEYBOARD_PX, foot }];
 };
 
+const sideCheck = (b, step) => {
+  const box = b.evaluate(
+    `document.querySelector(${JSON.stringify(step.side)})?.getBoundingClientRect().toJSON() ?? null`,
+  );
+  const width = b.evaluate("innerWidth");
+  return {
+    check: `${step.name} leaves the map centre clear`,
+    ok: !!box && box.left > width / 2 && box.right <= width,
+    box,
+  };
+};
+
 const wholeChecks = (b, step, shown) => {
   const cut = b.evaluate(CUT_WORDS);
   return [
@@ -337,6 +356,7 @@ const playFlow = async (b, devTools, out, record, size) => {
         words,
       });
     }
+    if (step.side && !size.phone) record.checks.push(sideCheck(b, step));
     if (step.whole) record.checks.push(...wholeChecks(b, step, shown));
     if (step.types) record.checks.push(...typingChecks(b, step, size));
     if (step.laidOut) record.checks.push(layoutCheck(b, `the HUD's layout holds after ${step.name}`));
