@@ -157,6 +157,7 @@ interface SurfaceFloraKind {
   succession: number;
   disturbance: number;
   wetland: number;
+  frostTender: boolean;
   paletteShift?: number;
 }
 
@@ -177,6 +178,7 @@ const SLOT_ALIGNMENT = 8;
 const FLORA_KINDS = Object.freeze({
   broadleaf: {
     family: "surface",
+    frostTender: false,
     role: "canopy",
     layer: "canopy",
     measuredDensestPage: 325,
@@ -186,6 +188,7 @@ const FLORA_KINDS = Object.freeze({
   },
   birch: {
     family: "surface",
+    frostTender: false,
     role: "canopy",
     layer: "canopy",
     measuredDensestPage: 154,
@@ -195,6 +198,7 @@ const FLORA_KINDS = Object.freeze({
   },
   "rainforest-canopy": {
     family: "surface",
+    frostTender: true,
     role: "canopy",
     layer: "canopy",
     measuredDensestPage: 192,
@@ -204,6 +208,7 @@ const FLORA_KINDS = Object.freeze({
   },
   conifer: {
     family: "surface",
+    frostTender: false,
     role: "canopy",
     layer: "canopy",
     measuredDensestPage: 464,
@@ -214,6 +219,7 @@ const FLORA_KINDS = Object.freeze({
   },
   palm: {
     family: "surface",
+    frostTender: true,
     role: "canopy",
     layer: "canopy",
     measuredDensestPage: 197,
@@ -223,6 +229,7 @@ const FLORA_KINDS = Object.freeze({
   },
   "dead-tree": {
     family: "surface",
+    frostTender: false,
     role: "rigid",
     layer: "debris",
     measuredDensestPage: 64,
@@ -232,6 +239,7 @@ const FLORA_KINDS = Object.freeze({
   },
   shrub: {
     family: "surface",
+    frostTender: false,
     role: "understory",
     layer: "understory",
     measuredDensestPage: 378,
@@ -241,6 +249,7 @@ const FLORA_KINDS = Object.freeze({
   },
   cactus: {
     family: "surface",
+    frostTender: true,
     role: "rigid",
     layer: "understory",
     measuredDensestPage: 256,
@@ -250,6 +259,7 @@ const FLORA_KINDS = Object.freeze({
   },
   boulder: {
     family: "surface",
+    frostTender: false,
     role: "rigid",
     layer: "debris",
     measuredDensestPage: 288,
@@ -259,6 +269,7 @@ const FLORA_KINDS = Object.freeze({
   },
   mushroom: {
     family: "surface",
+    frostTender: false,
     role: "rigid",
     layer: "debris",
     measuredDensestPage: 42,
@@ -268,6 +279,7 @@ const FLORA_KINDS = Object.freeze({
   },
   "fallen-log": {
     family: "surface",
+    frostTender: false,
     role: "rigid",
     layer: "debris",
     measuredDensestPage: 69,
@@ -277,6 +289,7 @@ const FLORA_KINDS = Object.freeze({
   },
   "grass-tuft": {
     family: "surface",
+    frostTender: false,
     role: "groundcover",
     layer: "groundcover",
     measuredDensestPage: 378,
@@ -286,6 +299,7 @@ const FLORA_KINDS = Object.freeze({
   },
   fern: {
     family: "surface",
+    frostTender: true,
     role: "groundcover",
     layer: "groundcover",
     measuredDensestPage: 661,
@@ -295,6 +309,7 @@ const FLORA_KINDS = Object.freeze({
   },
   cycad: {
     family: "surface",
+    frostTender: true,
     role: "groundcover",
     layer: "groundcover",
     measuredDensestPage: 181,
@@ -304,6 +319,7 @@ const FLORA_KINDS = Object.freeze({
   },
   wildflower: {
     family: "surface",
+    frostTender: false,
     role: "groundcover",
     layer: "groundcover",
     measuredDensestPage: 213,
@@ -426,6 +442,11 @@ export function getTerrainPropSuccessionAffinity(archetype: SurfacePropId): numb
 
 export function getTerrainPropDisturbanceAffinity(archetype: SurfacePropId): number {
   return FLORA_KINDS[archetype].disturbance;
+}
+
+export function needsWarmGround(archetype: TerrainPropArchetypeId): boolean {
+  const kind = requireFloraKind(archetype);
+  return kind.family === "surface" && kind.frostTender;
 }
 
 export function getTerrainPropWetlandAffinity(archetype: SurfacePropId): number {

@@ -26,14 +26,12 @@ describe("the terrain's biome map", () => {
       biome: BiomeTypeToId[BiomeType.Scorched],
       ground: groundNumber("ash"),
       meetsAnother: false,
-      isShore: false,
       written: true,
     });
     expect(map.read(-1, -2)).toEqual({
       biome: BiomeTypeToId[BiomeType.Taiga],
       ground: groundNumber("forest"),
       meetsAnother: false,
-      isShore: false,
       written: true,
     });
     expect(map.read(0, 0).written).toBe(false);
@@ -46,7 +44,7 @@ describe("the terrain's biome map", () => {
     const marks = () => [-1, 0, 1, 2].map((col) => map.read(col, 0).meetsAnother);
     map.write(cells, ZERO);
     map.write([{ col: 3, row: 0, biome: BiomeType.Ocean }], ZERO);
-    expect(marks()).toEqual([false, false, false, true]);
+    expect(marks()).toEqual([false, false, false, false]);
     map.write([{ col: 3, row: 0, biome: BiomeType.Snow }], ZERO);
     expect(marks()).toEqual([false, false, false, true]);
     map.write([{ col: 0, row: 0, biome: BiomeType.Snow }], ZERO);
@@ -59,20 +57,6 @@ describe("the terrain's biome map", () => {
       ZERO,
     );
     expect(marks()).toEqual([false, false, false, false]);
-  });
-
-  it("makes a shore only where land and sea lie side by side, not between two seas or beside the unknown", () => {
-    const map = new TerrainBiomeMap();
-    const row = [BiomeType.Snow, BiomeType.Beach, BiomeType.Ocean, BiomeType.DeepOcean];
-    map.write(
-      row.map((biome, col) => ({ col, row: 0, biome })),
-      ZERO,
-    );
-    const shores = () => row.map((_, col) => map.read(col, 0).isShore);
-    expect(shores()).toEqual([false, true, true, false]);
-    expect(map.read(-1, 0).isShore).toBe(false);
-    map.write([{ col: 2, row: 0, biome: BiomeType.Beach }], ZERO);
-    expect(shores()).toEqual([false, false, true, true]);
   });
 
   it("leaves a cell with no biome unwritten", () => {

@@ -2,14 +2,17 @@ import { BiomeType } from "@bibliothecadao/types/terrain";
 
 import {
   findNearestTerrainHex,
+  TERRAIN_HEX_HORIZONTAL_SPACING,
   terrainHexToWorld,
   terrainNeighborCoordinates,
   type TerrainWorldCoordinate,
 } from "./terrain-coordinates";
 
-export const BORDER = { sway: 0.22, blend: 0.1 } as const;
+export const BORDER = { sway: 0.22, blend: 0.32 } as const;
 export const WOBBLE = { octaves: 4, strength: 0.45 } as const;
-export const BORDER_SWAYS_AT_MOST = BORDER.sway * WOBBLE.strength * (2 - 2 ** (1 - WOBBLE.octaves));
+export const WOBBLE_LIMIT = WOBBLE.strength * (2 - 2 ** (1 - WOBBLE.octaves));
+export const BORDER_SWAYS_AT_MOST = BORDER.sway * WOBBLE_LIMIT;
+export const SHORE_DRIFT = 0.2;
 
 interface ShoreAnswer {
   reach: number;
@@ -41,6 +44,30 @@ export const SHORE_ANSWERS: Record<BiomeType, ShoreAnswer> = {
   [BiomeType.Bare]: { reach: 0.14, foam: 1, shine: 0.9, driesIn: 0.6, soaked: [0.46, 0.46, 0.5] },
   [BiomeType.Scorched]: { reach: 0.14, foam: 0.9, shine: 0.8, driesIn: 0.5, soaked: [0.42, 0.42, 0.48] },
 };
+
+function coastWeight(distance: number) {
+  const x = Math.max(0, Math.min(1, 1 - distance / TERRAIN_HEX_HORIZONTAL_SPACING));
+  return x * x * (3 - 2 * x);
+}
+
+export function standsOnLand(
+  { x, z }: TerrainWorldCoordinate,
+  isSea: (col: number, row: number) => boolean,
+  radius = 0,
+  owner = findNearestTerrainHex(x, z),
+): boolean {
+  if (isSea(owner.col, owner.row)) return false;
+  const center = terrainHexToWorld(owner.col, owner.row);
+  let coastal = false;
+  let inland = coastWeight(Math.hypot(x - center.x, z - center.z) + radius);
+  for (const { col, row } of terrainNeighborCoordinates(owner.col, owner.row)) {
+    if (!isSea(col, row)) continue;
+    coastal = true;
+    const sea = terrainHexToWorld(col, row);
+    inland -= coastWeight(Math.hypot(x - sea.x, z - sea.z) - radius);
+  }
+  return !coastal || inland > SHORE_DRIFT;
+}
 
 export function distanceToSea(
   { x, z }: TerrainWorldCoordinate,

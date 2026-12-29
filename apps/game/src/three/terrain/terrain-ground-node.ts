@@ -35,7 +35,15 @@ import { groundFractalNoise, groundNoise } from "./ground-noise";
 import { tufts, type Relief } from "./ground-tufts";
 import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS, type LayerBiome } from "./layer-biomes";
 import { BIOMES_BY_ID, BIOME_MAP_SIZE, groundNumber } from "./terrain-biome-map";
-import { BORDER, BORDER_SWAYS_AT_MOST, NEVER_SOAKED, SHORE_ANSWERS, WOBBLE } from "./terrain-shore";
+import {
+  BORDER,
+  BORDER_SWAYS_AT_MOST,
+  NEVER_SOAKED,
+  SHORE_ANSWERS,
+  WOBBLE,
+  WOBBLE_LIMIT,
+  SHORE_DRIFT,
+} from "./terrain-shore";
 import {
   farthestWave,
   foamOf,
@@ -220,13 +228,15 @@ type ShoreStrokes = NonNullable<ReturnType<typeof broadStrokes>["shore"]>;
 export function groundSurface(input: GroundSurfaceInput) {
   const { at, biomeMap, time, villageMap } = input;
   const strokes = broadStrokes(input);
+  const canopy =
+    input.realm || !input.sea ? null : atCorners(groundNoise(at.mul(vec2(0.23, 0.38)).sub(WIND.mul(time.mul(0.19)))));
   const { shore } = strokes;
   return Fn(() => {
     const drift = strokes.drift.toVar();
     const pixel = { across: dFdx(at).toVar(), down: dFdy(at).toVar() };
     const fromMiddle = nearestHexLocalPosition(input.biomeAt).toVar();
-    const ground = chooseGround({ biomeMap, at: input.biomeAt, fromMiddle, hasSea: input.sea !== null });
-    const inland = ground.get("inland") as Node<"float">;
+    const ground = chooseGround({ biomeMap, at: input.biomeAt, fromMiddle, drift });
+    const inland = shore ? shore.inland.add(drift.clamp(-1, 1).mul(SHORE_DRIFT * SEA_SHELF)).toVar() : float(SEA_SHELF);
     const biome = ground.get("biome") as Node<"float">;
     const kind = ground.get("kind") as Node<"float">;
     const brush: Brush = {
@@ -244,7 +254,7 @@ export function groundSurface(input: GroundSurfaceInput) {
 
     if (input.layer) paintDepth(brush);
     else
-      If(inland.lessThan(0), () => {
+      If(inland.lessThan(0).or(kind.equal(G("water"))), () => {
         if (shore) albedo.assign(shore.bed);
       })
         .ElseIf(biome.equal(B(BiomeType.Beach)).or(biome.equal(B(BiomeType.SubtropicalDesert))), () =>
@@ -258,13 +268,17 @@ export function groundSurface(input: GroundSurfaceInput) {
           () => paintPlates(brush, kind.equal(G("ash")).select(1, 0)),
         )
         .ElseIf(kind.equal(G("snow")), () => paintSnow(brush))
-        .Else(() => paintTufts(brush, biome, kind, input.tuftRelief));
+        .Else(() => paintTufts(brush, biome, kind, input.tuftRelief, input.realm));
 
     const contest = (ground.get("contest") as Node<"float">).mul(0.5);
     albedo.assign(mix(albedo, ground.get("other") as Node<"vec3">, contest));
     glow.mulAssign(contest.oneMinus());
+    if (canopy) {
+      const sun = smoothstep(-0.45, 0.55, canopy.add(drift.mul(0.48)));
+      albedo.mulAssign(mix(vec3(0.87, 0.93, 1), vec3(1.17, 1.1, 0.98), sun));
+    }
     const highland = smoothstep(0.25, 0.8, input.landform);
-    albedo.assign(mix(vec3(dot(albedo, LUMA)), albedo, mix(1.1, 0.95, highland)));
+    albedo.assign(mix(vec3(dot(albedo, LUMA)), albedo, !canopy ? mix(1.1, 0.95, highland) : mix(0.91, 0.8, highland)));
 
     const paved = float(0).toVar();
     const pond = input.realm ? float(0).toVar() : null;
@@ -472,31 +486,48 @@ const drifts = (point: Node<"vec2">): Node<"float"> =>
     .mul(0.5)
     .add(0.5);
 
-function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuftRelief: number): void {
+function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuftRelief: number, realm: boolean): void {
   const { at, drift, seen, tones, albedo } = brush;
-  const shape = tufts(at);
-  const height = mix(0.6, shape.height, seen.mul(TUFT_CONTRAST)).mul(0.5).add(drift.mul(0.2)).add(0.22);
+  const cold = biome.equal(B(BiomeType.Taiga));
+  const jungle = biome.equal(B(BiomeType.TemperateRainForest));
+  const setting = (north: number, tropics: number, other = 1) =>
+    realm ? cold.select(north, jungle.select(tropics, other)) : float(other);
+  const shape = tufts(realm ? at.mul(setting(2.1, 1.25)) : at);
+  const height = mix(0.6, shape.height, seen.mul(TUFT_CONTRAST).mul(realm ? setting(0.34, 0.18) : 0.72))
+    .mul(0.5)
+    .add(drift.mul(0.2))
+    .add(0.22);
   albedo.assign(ramp(tones, height));
+  if (realm)
+    If(jungle, () => {
+      const soil = groundFractalNoise(at.mul(1.05), 2).add(drift.mul(0.6));
+      const moss = smoothstep(-0.55, 0.47, soil.add(shape.height.mul(0.14)));
+      const loam = mix(tone("#24170f"), tone("#533522"), shape.height.mul(0.38).add(0.28));
+      albedo.assign(mix(loam, ramp(tones, moss.mul(0.65).add(0.22)), smoothstep(-0.98, -0.05, soil)));
+    });
   const parched = biome.equal(B(BiomeType.Shrubland)).select(0.4, kind.equal(G("grass")).select(0.2, 0));
   albedo.mulAssign(mix(vec3(1), DRY, smoothstep(0.05, 0.45, drift).mul(parched)));
   const leafy = biome
     .equal(B(BiomeType.TemperateDeciduousForest))
     .or(biome.equal(B(BiomeType.TropicalSeasonalForest)))
-    .select(0.45, 0);
+    .select(0.45, realm ? jungle.select(0.12, 0) : 0);
   If(leafy.greaterThan(0), () => {
-    const fallen = smoothstep(0.3, 0.42, groundNoise(at.mul(7).add(9.3))).mul(seen);
+    const fallen = smoothstep(0.3, 0.42, groundNoise(at.mul(setting(7, 11, 7)).add(9.3))).mul(seen);
     albedo.assign(mix(albedo, LITTER.mul(shape.height.mul(0.6).add(0.7)), fallen.mul(leafy)));
   });
-  const snowy = kind.equal(G("tundra")).select(0.85, biome.equal(B(BiomeType.Taiga)).select(0.6, 0));
+  const snowy = kind.equal(G("tundra")).select(0.85, cold.select(realm ? 0.84 : 0.38, 0));
   const lies = float(0).toVar();
   If(snowy.greaterThan(0), () => {
-    const patches = groundFractalNoise(at.mul(0.8).add(5.5), 3).add(shape.height.mul(0.25));
-    lies.assign(smoothstep(0.12, 0.4, patches).mul(snowy));
+    const patches = groundFractalNoise(at.mul(cold.select(0.46, 0.8)).add(5.5), 3).add(
+      shape.height.mul(cold.select(0.035, 0.15)),
+    );
+    lies.assign(smoothstep(cold.select(-0.12, 0.12), cold.select(0.31, 0.4), patches).mul(snowy));
     albedo.assign(mix(albedo, SNOW.mul(shape.height.mul(0.12).add(0.9)), lies));
   });
   brush.slope.assign(
     shape.slope
       .mul(tuftRelief * TUFT_CONTRAST)
+      .mul(setting(1.5, 0.64))
       .mul(seen)
       .mul(lies.mul(0.7).oneMinus()),
   );
@@ -547,11 +578,9 @@ const Ground = struct({
   kind: "float",
   other: "vec3",
   contest: "float",
-  inland: "float",
 });
 
 const REACHED_BY_NO_NEIGHBOUR = HEX_INRADIUS - BORDER.blend - BORDER_SWAYS_AT_MOST;
-const SHORE_FAR = SEA_SHELF;
 const LAND_HEARS_FROM = HEX_INRADIUS - WAVES_REACH_AT_MOST - BORDER_SWAYS_AT_MOST;
 const ANSWERS_WITHIN = HEX_INRADIUS * 2 - LAND_HEARS_FROM;
 const ANSWERS_FADE_UNDER = 0.02;
@@ -570,10 +599,10 @@ interface GroundChoice {
   biomeMap: Texture;
   at: Node<"vec2">;
   fromMiddle: Node<"vec2">;
-  hasSea: boolean;
+  drift: Node<"float">;
 }
 
-function chooseGround({ biomeMap, at, fromMiddle, hasSea }: GroundChoice) {
+function chooseGround({ biomeMap, at, fromMiddle, drift }: GroundChoice) {
   return Fn(() => {
     const middle = hexCellOfMiddle(at.sub(fromMiddle));
     const cell = { col: middle.col.toVar(), row: middle.row.toVar() };
@@ -588,12 +617,14 @@ function chooseGround({ biomeMap, at, fromMiddle, hasSea }: GroundChoice) {
     const other = ownPaint.toVar();
     const contest = float(0).toVar();
     const wobble = float(0).toVar();
-    const coast = hasSea ? shoreAround(ownSea, own.a.greaterThan(0.5)) : null;
-    const reachFrom = coast ? coast.reachFrom : float(REACHED_BY_NO_NEIGHBOUR);
-    If(own.b.greaterThan(0.5), () => {
-      If(hexReach(fromMiddle).greaterThan(reachFrom), () => {
-        wobble.assign(groundFractalNoise(at.mul(1.6).add(4.1), WOBBLE.octaves).mul(WOBBLE.strength));
-      });
+    const reachFrom = float(REACHED_BY_NO_NEIGHBOUR);
+    If(own.b.greaterThan(0.5).and(ownSea.not()).and(hexReach(fromMiddle).greaterThan(reachFrom)), () => {
+      wobble.assign(
+        groundFractalNoise(at.mul(1.6).add(4.1), WOBBLE.octaves)
+          .mul(WOBBLE.strength)
+          .add(drift.mul(0.65))
+          .clamp(-WOBBLE_LIMIT, WOBBLE_LIMIT),
+      );
       STEPS_FROM_EVEN_ROW.forEach((_, side) => {
         const reach = dot(fromMiddle, towardSide(side)).toVar();
         If(reach.greaterThan(reachFrom), () => {
@@ -601,12 +632,11 @@ function chooseGround({ biomeMap, at, fromMiddle, hasSea }: GroundChoice) {
           const besideBiome = beside.r.mul(255).round().toVar();
           const besideKind = beside.g.mul(255).round();
           const besideSea = besideKind.equal(G("water")).toVar();
-          const meets = besideBiome.greaterThan(0).and(besideBiome.notEqual(ownBiome)).and(ownSea.and(besideSea).not());
+          const meets = besideBiome.greaterThan(0).and(besideBiome.notEqual(ownBiome)).and(besideSea.not());
           const leaning = besideBiome.greaterThan(ownBiome).select(wobble, wobble.negate());
           const ours = float(HEX_INRADIUS).sub(reach).sub(leaning.mul(BORDER.sway)).toVar();
           const theirs = meets.select(step(ours, 0), 0).toVar();
           const besidePaint = PAINT.element(int(besideBiome)) as unknown as Node<"vec3">;
-          coast?.meet({ ours, biome: besideBiome, sea: besideSea });
           If(theirs.greaterThan(claim), () => {
             claim.assign(theirs);
             biome.assign(besideBiome);
@@ -615,43 +645,24 @@ function chooseGround({ biomeMap, at, fromMiddle, hasSea }: GroundChoice) {
           const close = meets.select(smoothstep(BORDER.blend, 0, abs(ours)), 0).toVar();
           If(close.greaterThan(contest), () => {
             contest.assign(close);
-            const drier = ownSea.select(besidePaint, ownPaint);
-            other.assign(mix(besideSea.select(ownPaint, besidePaint), drier, step(0.5, theirs)));
+            other.assign(mix(besidePaint, ownPaint, theirs));
           });
         });
       });
     });
-    return Ground(biome, kind, other, contest, coast ? coast.inland() : float(SHORE_FAR));
+    return Ground(biome, kind, other, contest);
   })();
 }
 
-interface CoastSide {
-  ours: Node<"float">;
-  biome: Node<"float">;
-  sea: Node<"bool">;
-}
-
-function shoreAround(ownSea: Node<"bool">, isCoast: Node<"bool">) {
-  const toShore = float(SHORE_FAR).toVar();
-  return {
-    reachFrom: isCoast
-      .select(ownSea.select(float(HEX_INRADIUS - SHORE_FAR), float(LAND_HEARS_FROM)), REACHED_BY_NO_NEIGHBOUR)
-      .toVar(),
-    meet: ({ ours, biome, sea }: CoastSide) => {
-      const isAcross = isCoast.and(ownSea.select(biome.greaterThan(0).and(sea.not()), sea));
-      toShore.assign(isAcross.select(toShore.min(ours), toShore));
-    },
-    inland: () => ownSea.select(toShore.negate(), toShore),
-  };
-}
-
-const LandHeard = struct({ answer: "vec4", soaked: "vec3", bed: "vec3" });
+const LandHeard = struct({ inland: "float", answer: "vec4", soaked: "vec3", bed: "vec3" });
 
 function landAround(biomeMap: Texture, at: Node<"vec2">) {
   const heard = Fn(() => {
     const fromMiddle = nearestHexLocalPosition(at).toVar();
     const middle = hexCellOfMiddle(at.sub(fromMiddle));
     const cell = { col: middle.col.toVar(), row: middle.row.toVar() };
+    const land = float(0).toVar();
+    const water = float(0).toVar();
     const shares = float(0).toVar();
     const answer = vec4(0).toVar();
     const soaked = vec3(0).toVar();
@@ -660,6 +671,9 @@ function landAround(biomeMap: Texture, at: Node<"vec2">) {
       const texel = biomeTexelOf(biomeMap, from).toVar();
       const biome = texel.r.mul(255).round().toVar();
       const isLand = biome.greaterThan(0).and(texel.g.mul(255).round().notEqual(G("water")));
+      const weight = smoothstep(HEX_INRADIUS * 2, 0, away);
+      land.addAssign(isLand.select(weight, 0));
+      water.addAssign(texel.g.mul(255).round().equal(G("water")).and(biome.greaterThan(0)).select(weight, 0));
       const near = float(ANSWERS_WITHIN).sub(away).max(0);
       const share = isLand.select(near.mul(near), 0).toVar();
       shares.addAssign(share);
@@ -672,9 +686,11 @@ function landAround(biomeMap: Texture, at: Node<"vec2">) {
       hear(cellBeside(cell, side), fromMiddle.sub(towardSide(side).mul(HEX_INRADIUS * 2)).length()),
     );
     const all = shares.max(ANSWERS_FADE_UNDER);
-    return LandHeard(answer.div(all), soaked.div(all), bed.div(all));
+    const inland = water.greaterThan(0).select(land.sub(water), 1);
+    return LandHeard(inland.mul(SEA_SHELF), answer.div(all), soaked.div(all), bed.div(all));
   })();
   return {
+    inland: { kind: "float", node: heard.get("inland") as Node<"float"> },
     answer: { kind: "vec4", node: heard.get("answer") as Node<"vec4"> },
     soaked: { kind: "vec3", node: heard.get("soaked") as Node<"vec3"> },
     bed: { kind: "vec3", node: heard.get("bed") as Node<"vec3"> },
