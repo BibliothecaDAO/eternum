@@ -991,7 +991,13 @@ export default class WorldmapScene extends WarpTravel {
     (hex, line) => this.placeLineAt(hex, line),
   );
   private readonly stopFollowingFights = [
-    useFoeBlockStore.subscribe(() => this.pointerOrderTip.refresh()),
+    useFoeBlockStore.subscribe(({ block }, previous) => {
+      this.pointerOrderTip.refresh();
+      if (!block || block === previous.block || hudLayoutNow() !== "phone") return;
+      const own = this.getArmyDisplayPosition(block.ownId);
+      const foe = this.getArmyDisplayPosition(block.foeId) ?? this.getStructureHexPosition(block.foeId);
+      if (own && foe) this.showPlaces({ places: [contractHexOf(own), contractHexOf(foe)], staysWhenInSight: false });
+    }),
     useFightHoldStore.subscribe(() => this.pointerOrderTip.refresh()),
   ];
   private readonly selectedArmyOrders = new SelectedArmyOrders({

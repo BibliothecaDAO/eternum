@@ -268,6 +268,14 @@ export const DEEP_TAKE_STEPS = [
 ];
 
 const FOE_FORECAST = elementAt('[data-fight-side="theirs"]');
+const VISIBLE_FIGHT_COUNTS = `(() => {
+  const sheet = document.querySelector("[data-kit-sheet]")?.getBoundingClientRect();
+  return [...document.querySelectorAll('${labelFaces("army")} [data-count]')].filter((count) => {
+    const box = count.getBoundingClientRect();
+    return sheet && box.width > 0 && box.top >= 0 && box.left >= 0 && box.right <= innerWidth &&
+      (box.bottom <= sheet.top || box.right <= sheet.left || box.left >= sheet.right);
+  }).map((count) => count.textContent);
+})()`;
 const MAP_DRAG = { from: [-120, 60], by: [90, -70] };
 
 async function dragTheMapWithAFoePicked({ browser, devTools, extraScreenshot }) {
@@ -275,8 +283,12 @@ async function dragTheMapWithAFoePicked({ browser, devTools, extraScreenshot }) 
   const picked = browser.observe().selection?.army?.id;
   const target = await findTheAttack(browser, armyOnScreen(browser, picked));
   if (onADesktop() && target.offset) browser.tap(target.offset);
-  const read = () => ({ tile: armyOnScreen(browser, picked), forecast: browser.read(FOE_FORECAST)?.offset });
-  const before = await readUntil(read, (view) => view.tile && view.forecast, SHEET_WAIT_MS);
+  const read = () => ({
+    tile: armyOnScreen(browser, picked),
+    forecast: browser.read(FOE_FORECAST)?.offset,
+    counts: browser.read(VISIBLE_FIGHT_COUNTS),
+  });
+  const before = await readUntil(read, (view) => view.tile && view.forecast && view.counts.length === 2, SHEET_WAIT_MS);
   extraScreenshot("foe-picked");
   if (onADesktop()) mouseDrag(browser, MAP_DRAG.from, MAP_DRAG.by);
   else await touchDrag(devTools, MAP_DRAG.from, MAP_DRAG.by);
@@ -308,9 +320,9 @@ export const DEEP_ARMY_BATTLE_STEPS = [
     play: dragTheMapWithAFoePicked,
     watchMs: 500,
     verify: ({ played }) =>
-      mapMovedUnderForecast(played.before, played.after)
+      played.before.counts.length === 2 && mapMovedUnderForecast(played.before, played.after)
         ? completed(played)
-        : failed("The map must follow a finger while a foe is picked, its forecast staying in place", played),
+        : failed("Both counts must clear the forecast and the map must pan under it", played),
   },
   ...DEEP_ARMY_FIGHT.slice(1),
 ];
