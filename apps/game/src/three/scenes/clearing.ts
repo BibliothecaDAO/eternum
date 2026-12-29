@@ -69,8 +69,9 @@ export function clearingView(
   let ready = false;
   return {
     view(camera) {
-      const target = new Vector3(0, mobile ? -1.27 : -0.94, 0);
-      const width = Math.max(mobile ? 5.65 : 12.15, camera.aspect * (mobile ? 11.2 : 7.55));
+      const stripRoom = mobile ? Math.max(0, 760 / window.innerHeight - 1) : 0;
+      const target = new Vector3(0, mobile ? -1.27 - 3 * stripRoom : -0.94, 0);
+      const width = Math.max(mobile ? 5.65 : 12.15, camera.aspect * (mobile ? 11.2 + 10 * stripRoom : 7.55));
       const distance = (width * camera.projectionMatrix.elements[5]) / (2 * camera.aspect);
       return { target, position: target.clone().addScaledVector(new Vector3(0, 0.8, 0.6), distance) };
     },
