@@ -1,3 +1,5 @@
+import { settledGraphics } from "../render-profile";
+import { ThunderBoltManager } from "../managers/thunderbolt-manager";
 import { RainEffect } from "@/three/effects/rain-effect";
 import { createWorldFxRuntime, type WorldFxRuntime } from "@/three/fx/world-fx-runtime";
 import { blowCue, type Blow } from "@/three/combat/blow";
@@ -16,7 +18,6 @@ import { HighlightHexManager } from "@/three/managers/highlight-hex-manager";
 import { InputManager } from "@/three/managers/input-manager";
 import { TouchCameraNavigation } from "@/three/managers/touch-camera-navigation";
 import { InteractiveHexManager } from "@/three/managers/interactive-hex-manager";
-import { ThunderBoltManager } from "@/three/managers/thunderbolt-manager";
 import { type SceneManager } from "@/three/scene-manager";
 import { AnimationVisibilityContext } from "@/three/types/animation";
 import { CentralizedVisibilityManager } from "@/three/utils/centralized-visibility-manager";
@@ -70,7 +71,6 @@ import {
   resolveCameraTransitionStart,
 } from "./hexagon-scene-camera-transition";
 import { destroyHexagonSceneOwnedManagers } from "./hexagon-scene-ownership-lifecycle";
-import { LightningEffectSystem } from "./lightning-effect-system";
 import { resolveWorldmapZoomBand } from "./worldmap-zoom/worldmap-zoom-band-policy";
 
 export { CameraView } from "./camera-view";
@@ -107,7 +107,6 @@ export abstract class HexagonScene {
   protected highlightHexManager!: HighlightHexManager;
   protected locationManager!: LocationManager;
   protected visibilityManager!: CentralizedVisibilityManager;
-  protected thunderBoltManager!: ThunderBoltManager;
   protected worldAtmosphereController!: WorldAtmosphereController;
   private lastCycleOverride: number | null = null;
   protected GUIFolder!: any;
@@ -118,9 +117,9 @@ export abstract class HexagonScene {
   protected hemisphereLight!: HemisphereLight;
   protected lightHelper?: DirectionalLightHelper;
   protected ambientPurpleLight!: AmbientLight;
-  protected lightningSystem!: LightningEffectSystem;
 
   private weatherAtmosphereState?: WeatherState;
+  private bolts?: ThunderBoltManager;
   private rainEffect!: RainEffect;
   private worldFx!: WorldFxRuntime;
 
@@ -231,13 +230,10 @@ export abstract class HexagonScene {
     this.interactiveHexManager = new InteractiveHexManager(this.scene, sceneTerrain, this.hexSpace);
     this.worldUpdateListener = new WorldUpdateListener(this.game);
     this.highlightHexManager = new HighlightHexManager(this.scene, sceneTerrain, this.hexSpace);
-    this.thunderBoltManager = new ThunderBoltManager(
-      this.scene,
-      this.controls,
-      (x, z) => this.getTerrainSurface().sampleHeight(x, z),
-      this.hexSpace,
-    );
-    this.rainEffect = new RainEffect(this.scene, (x, z) => this.getTerrainSurface().sampleHeight(x, z));
+
+    const sampleHeight = (x: number, z: number) => this.getTerrainSurface().sampleHeight(x, z);
+    this.rainEffect = new RainEffect(this.scene, sampleHeight);
+    if (settledGraphics()?.preferences.quality !== "low") this.bolts = new ThunderBoltManager(this.scene, sampleHeight);
     this.worldFx = createWorldFxRuntime({ camera: this.camera, scene: this.scene });
     this.scene.background = new Color(this.sceneName === SceneName.WorldMap ? TERRAIN_DEEP_FOG_COLOR : 0x2a1a3e);
     this.state = useUIStore.getState();
@@ -312,13 +308,8 @@ export abstract class HexagonScene {
   }
 
   private setupStormLighting(): void {
-    this.lightningSystem = new LightningEffectSystem({
-      scene: this.scene,
-      mainDirectionalLight: this.mainDirectionalLight,
-      thunderBoltManager: this.thunderBoltManager,
-    });
-    this.lightningSystem.setup();
-    this.ambientPurpleLight = this.lightningSystem.getAmbientPurpleLight();
+    this.ambientPurpleLight = new AmbientLight(0x3a1a3a, 0.1);
+    this.scene.add(this.ambientPurpleLight);
   }
 
   private setupLightHelper(): void {
@@ -483,7 +474,6 @@ export abstract class HexagonScene {
     this.setupShadowGUI();
     this.setupFogGUI();
     this.setupPerformanceGUI();
-    this.thunderBoltManager.setupGUI(this.GUIFolder);
     this.worldAtmosphereController.addGUIControls(this.GUIFolder);
   }
 
@@ -785,10 +775,6 @@ export abstract class HexagonScene {
     return null;
   }
 
-  public getThunderBoltManager(): ThunderBoltManager {
-    return this.thunderBoltManager;
-  }
-
   public setEnvironment(texture: Texture, intensity: number = 1) {
     this.scene.environment = texture;
     this.scene.environmentIntensity = intensity;
@@ -1086,6 +1072,7 @@ export abstract class HexagonScene {
     PerformanceMonitor.recordFrame();
     PerformanceMonitor.begin("scene.update");
     this.visibilityManager?.beginFrame();
+    this.bolts?.update(this.animationsPaused ? undefined : this.weatherAtmosphereState?.strike);
 
     if (this.animationsPaused) {
       this.worldAtmosphereController.update(this.frozenCycleProgress, this.controls.target, {
@@ -1103,7 +1090,6 @@ export abstract class HexagonScene {
     PerformanceMonitor.end("interactiveHexManager.update");
 
     this.updateLights();
-    this.thunderBoltManager.update();
     this.rainEffect.update(deltaTime, this.controls.target, this.weatherAtmosphereState);
     this.worldFx.update(deltaTime);
 
@@ -1196,8 +1182,6 @@ export abstract class HexagonScene {
         weatherState?.ambientBoost ?? 0,
       );
     }
-
-    this.lightningSystem.update(weatherState?.stormIntensity ?? 0);
   }
 
   protected shouldEnableStormEffects(): boolean {
@@ -1209,14 +1193,8 @@ export abstract class HexagonScene {
     return true;
   }
 
-  // Cleanup method for lightning sequence
-  protected cleanupLightning(): void {
-    this.lightningSystem?.cleanup();
-  }
-
   // Abstract methods
   public destroy(): void {
-    this.cleanupLightning();
     this.disposeStateSyncSubscription();
 
     // Dispose of ground mesh
@@ -1246,10 +1224,9 @@ export abstract class HexagonScene {
       this.highlightHexManager.dispose();
     }
     this.rainEffect?.dispose();
+    this.bolts?.destroy();
     this.worldFx?.dispose();
-    if (this.thunderBoltManager) {
-      this.thunderBoltManager.destroy();
-    }
+
     if (this.worldAtmosphereController) {
       this.worldAtmosphereController.dispose();
     }

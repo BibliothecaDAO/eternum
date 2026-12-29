@@ -1,4 +1,5 @@
 import { MAP_RINGS, ringLight, stepsToTheDark } from "./map-rings";
+import { depthAir, surfaceAir } from "./terrain-weather";
 import type { GroundLights } from "./ground-lights";
 import type { TerrainVillageMap } from "./terrain-village-map";
 import { mapAnimationTime as time } from "../effects/endgame/state";
@@ -256,7 +257,7 @@ function createTerrainGroundMaterial(
           drawHexGrid(stone.colour, grid, { edge: hex.edge, quiet: float(0) }),
         )
       : ground;
-  material.roughnessNode = surface.get("roughness") as Node<"float">;
+  const roughness = surface.get("roughness") as Node<"float">;
   material.emissiveNode = mesh === "land" ? withSpireStone(glow, inputs.stone, (stone) => stone.glow) : glow;
   let haze: Node<"float"> | undefined;
   if (mesh === "realmLand") {
@@ -265,7 +266,15 @@ function createTerrainGroundMaterial(
     material.positionNode = positionLocal.add(vec3(radial.x, 0, radial.y).mul(stretch));
     haze = smoothstep(16, 60, radial.length()).mul(0.65);
   }
-  layOnTheGround(material, groundLights, albedo, slope, haze);
+  layOnTheGround(
+    material,
+    groundLights,
+    albedo,
+    slope,
+    roughness,
+    haze,
+    isLayer ? (surface.get("shelter") as Node<"float">) : undefined,
+  );
   return material;
 }
 
@@ -295,9 +304,8 @@ function createOpenSeaMaterial(
     swell: atCorners(swellSlope(at, time)),
   });
   material.colorNode = drawHexGrid(water.albedo, grid, { edge: terrainHexEdgeDistance(at), quiet: float(0) });
-  material.roughnessNode = water.roughness;
   material.emissiveNode = water.glow;
-  layOnTheGround(material, groundLights, water.albedo, water.slope);
+  layOnTheGround(material, groundLights, water.albedo, water.slope, water.roughness);
   return material;
 }
 
@@ -306,9 +314,19 @@ function layOnTheGround(
   groundLights: GroundLights,
   albedo: Node<"vec3">,
   slope: Node<"vec2">,
+  roughness: Node<"float">,
   haze?: Node<"float">,
+  shelter?: Node<"float">,
 ): void {
-  const lit = output.add(vec4(groundLightPool(albedo, atCorners(groundLights.at(positionWorld))), 0));
+  material.roughnessNode = roughness;
+  let lit = output.add(vec4(groundLightPool(albedo, atCorners(groundLights.at(positionWorld))), 0));
+  if (shelter) {
+    lit = vec4(depthAir(lit.rgb, shelter), lit.a);
+  } else if (!haze) {
+    const air = surfaceAir();
+    lit = vec4(lit.rgb.mul(air.tint).add(air.glow), lit.a);
+    material.roughnessNode = mix(roughness, float(0.18), air.wet.mul(0.8));
+  }
   material.outputNode = haze ? mix(lit, vec4(0.72, 0.78, 0.71, 1), haze) : vec4(landInTheDark(lit.rgb), lit.a);
   material.normalNode = transformNormalToView(normalLocal.add(vec3(slope.x.negate(), 0, slope.y.negate())).normalize());
 }

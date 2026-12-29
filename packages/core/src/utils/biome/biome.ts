@@ -5,7 +5,7 @@ import { noiseFloat } from "./simplex-noise-float";
 import { surfaceFieldAt, surfaceLandAt, type SurfaceDay } from "./surface-land";
 import { Vec3 } from "./vec3";
 
-export { SURFACE_WARMTH_STEPS } from "./surface-land";
+export { surfaceKindOn, SURFACE_WARMTH_STEPS } from "./surface-land";
 
 const MAP_AMPLITUDE = FixedTrait.fromInt(24n);
 const MOISTURE_OCTAVE = FixedTrait.fromInt(5n);

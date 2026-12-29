@@ -1,5 +1,8 @@
 # Feature map — game client
 
+Follow a Frontier army through the spire to see the Veil’s pollen wave, Hollow frost and heat rising through the Deep.
+The day and region set the local weather for everyone on that map.
+
 Play's game doorways, in-game HUD and Guide link use the supported mode catalog (`packages/types/src/words/modes.ts`).
 Each supported mode has its own age; an unknown directory mode has no doorway.
 

@@ -115,6 +115,7 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
     setWeatherAtmosphereState: () => {},
     setAnimationsPaused: paused,
     update: () => {},
+    syncWeatherPlace: vi.fn(() => undefined),
     advanceGameEnd: advance,
   };
   const render = (delta = 0.1) =>
@@ -123,6 +124,7 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
       camera,
       captureStatsSample: () => {},
       currentScene: SceneName.WorldMap,
+      reducedMotion: false,
       currentTime: performance.now(),
       cycleProgress: 50,
       deltaTime: delta,
@@ -136,7 +138,19 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
         update,
       },
     });
-  return { store, registry, manager, render, paused, advance, update, compile, preparedCompiles, scene };
+  return {
+    syncWeatherPlace: controller.syncWeatherPlace,
+    store,
+    registry,
+    manager,
+    render,
+    paused,
+    advance,
+    update,
+    compile,
+    preparedCompiles,
+    scene,
+  };
 }
 it("the native settled fact starts the real renderer event, keeps Results skippable, then holds the map", async () => {
   const h = await harness();
@@ -169,6 +183,8 @@ it("an already-ended visit renders the final state and reuses a discovered spire
     mistDraws: 1,
     burstDraws: 0,
   });
+  expect(h.syncWeatherPlace).toHaveBeenCalledOnce();
+  expect(h.update).not.toHaveBeenCalled();
   expect(skipGameEnd()).toBe(false);
 });
 

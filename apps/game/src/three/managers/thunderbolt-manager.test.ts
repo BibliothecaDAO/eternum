@@ -1,32 +1,27 @@
-vi.mock("../utils/utils", () => {
-  return {
-    loadKtx2Texture: vi.fn(() => Promise.resolve(new Texture())),
-    // Strikes land where the test names their hex; the camera's hex comes from the real lattice.
-    WORLD_HEX_SPACE: {
-      positionForHex: ({ col, row }: { col: number; row: number }) => new Vector3(col, 0, row),
-      hexForPosition: (point: { x: number; z: number }) => latticeHexAt(point.x, point.z),
-    },
-  };
-});
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { Scene, Texture, Vector3 } from "three";
-vi.mock("../constants", () => ({ HEX_SIZE: 1 }));
-import { latticeHexAt } from "../utils/hex-lattice";
+import { expect, it, vi } from "vitest";
+import { Scene, Texture, Mesh } from "three";
 import { ThunderBoltManager } from "./thunderbolt-manager";
-beforeEach(() => {
-  vi.spyOn(Math, "random").mockReturnValue(0);
-});
-afterEach(() => vi.restoreAllMocks());
-it("bounds retained strike resources and destroys both idle and overflow materials once", () => {
-  const manager = new ThunderBoltManager(new Scene(), { target: new Vector3() });
-  for (let index = 0; index < 25; index++) manager.spawnThunderBoltAt({ col: index, row: 0 });
-  const disposals = manager["activeThunderBolts"].flatMap((strike) =>
-    strike.materials.map((material) => vi.spyOn(material, "dispose")),
+vi.mock("../utils/utils", () => ({ loadKtx2Texture: vi.fn(() => Promise.resolve(new Texture())) }));
+
+it("shows one strike at the shared position and time then releases both sheets' materials once", () => {
+  const scene = new Scene();
+  const manager = new ThunderBoltManager(scene, (x, z) => x + z);
+  const strike = { x: 3, z: -1, index: 2, ageMs: 0 };
+  manager.update(strike);
+  const group = scene.getObjectByName("Lightning strike")!;
+  expect(group.visible).toBe(true);
+  expect(group.position.toArray()).toEqual([3, 2.05, -1]);
+  expect(group.children).toHaveLength(2);
+  const disposals = group.children.map((child) =>
+    vi.spyOn((child as Mesh).material as import("three").Material, "dispose"),
   );
-  manager.cleanup();
-  expect(manager["idleThunderBolts"]).toHaveLength(20);
-  expect(disposals.filter((dispose) => dispose.mock.calls.length > 0)).toHaveLength(10);
+  manager.update({ ...strike, ageMs: 800 });
+  expect(group.visible).toBe(false);
+  manager.update(strike);
+  manager.update(undefined);
+  expect(group.visible).toBe(false);
   manager.destroy();
   manager.destroy();
-  for (const dispose of disposals) expect(dispose).toHaveBeenCalledTimes(1);
+  expect(scene.children).toHaveLength(0);
+  for (const dispose of disposals) expect(dispose).toHaveBeenCalledOnce();
 });

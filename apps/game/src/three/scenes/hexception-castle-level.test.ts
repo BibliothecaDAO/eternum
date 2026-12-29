@@ -73,7 +73,6 @@ const realmView = ({ store }: Fixture) => {
     bootstrapSceneOwnership: () => {},
     moveCameraToURLLocation: () => {},
     standCameraAtPreferredZoom: () => {},
-    getThunderBoltManager: () => ({ setConfig: () => {} }),
     localPresentation: Promise.resolve(),
     presentation: Promise.resolve(),
     reconcileAllBuildingInstances: () => {},
