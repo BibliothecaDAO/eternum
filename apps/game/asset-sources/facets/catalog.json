@@ -3636,7 +3636,7 @@
           "apps/game/src/three/terrain/terrain-palette.ts": "8865df69ee6137626529f7d64f8922e2f84a3c9894c4a181fe456a6fb406d0de",
           "apps/game/src/three/terrain/terrain-village-map.ts": "ac3faa0e55243c54882985e09dd108b36116581bcac825a8994531205fbec38d",
           "apps/game/src/three/terrain/terrain-ground-node.ts": "9d6ebde3eb2351ce31b6091fead4872585fd4569055c28811a49576522ce97e5",
-          "apps/game/src/three/terrain/terrain-water-node.ts": "f58140fd04d924db8a84b074b0560871d85be0d5642738d272486d1dc6438a47",
+          "apps/game/src/three/terrain/terrain-water-node.ts": "22bcde0eca2ff96a40e91b029f6d75ace28e988c09b985a25ce54e9722ec1e0b",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "4a45faa160761a91766797fd6c4c5d493d05b1ab60b306ccacfa4f98c92a1d98",
           "apps/game/src/three/terrain/terrain-material.ts": "8c3ff68fd52d948c0c2a950d479132010c741f6266234e6514452cf943fbdf00"
         },

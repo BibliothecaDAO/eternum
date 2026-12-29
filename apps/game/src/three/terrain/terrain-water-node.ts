@@ -63,7 +63,7 @@ const glints = (): boolean => settledGraphics()?.profile.shine !== false;
 const waveReach = (at: Node<"vec2">, wave: Node<"float">, reach: Node<"float">): Node<"float"> => {
   const strength = groundNoise(at.mul(0.9).add(vec2(wave.mul(3.71), wave.mul(-5.13)))).mul(0.55);
   const tongues = groundNoise(at.mul(3.1).add(vec2(wave.mul(-7.3), wave.mul(2.9)))).mul(0.24);
-  return reach.mul(strength.add(tongues).add(0.68).clamp(SHORTEST_TONGUE, FARTHEST_TONGUE)).toVar();
+  return reach.mul(strength.add(tongues).add(0.68).clamp(SHORTEST_TONGUE, FARTHEST_TONGUE));
 };
 
 const drawnBackAt = (inland: Node<"float">, reach: Node<"float">): Node<"float"> =>
@@ -88,7 +88,7 @@ export function wash(
   const waves = time.div(WAVE.seconds).add(lateness).toVar();
   const wave = waves.floor().toVar();
   const passed = waves.sub(wave).toVar();
-  const here = waveReach(at, wave, reach);
+  const here = waveReach(at, wave, reach).toVar();
   const isSeaward = inland.lessThan(0);
   const beside = waveReach(at, wave.add(select(isSeaward, float(1), float(-1))), reach);
 
@@ -121,8 +121,8 @@ export function wash(
       .mul(smoothstep(-0.5, 0, inland))
       .sub(inland)
       .toVar(),
-    wet: wetNow.max(wetBefore).toVar(),
-    drawnBack: smoothstep(WAVE.rises * 0.6, WAVE.rises + WAVE.drawsBack, passed).toVar(),
+    wet: wetNow.max(wetBefore),
+    drawnBack: smoothstep(WAVE.rises * 0.6, WAVE.rises + WAVE.drawsBack, passed),
     boreAt: pond ? mix(boreAt, -1, pond) : boreAt,
   };
 }
