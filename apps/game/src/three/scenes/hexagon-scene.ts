@@ -8,7 +8,7 @@ import { burstParticles, momentSpeed, type Intensity } from "@/ui/motion/motion-
 import { placeKeyLight } from "@/three/effects/key-light";
 import { configureWorldSunShadows, fitSunShadowToView } from "@/three/effects/world-sun-shadows";
 import type { GroundLights } from "@/three/terrain/ground-lights";
-import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
+import { HUD_QUERIES } from "@/tokens";
 import { framePlaces } from "@/three/game-ui/frame-places";
 import { useUIStore, type AppStore } from "@/hooks/store/use-ui-store";
 import { TERRAIN_DEEP_FOG_COLOR } from "@/three/terrain/terrain-fog-style";
@@ -95,7 +95,8 @@ export const sceneHexOf = (contractHex: HexPosition): HexPosition => {
 };
 
 const openSheetTile = (scene: SceneName): HexPosition | null => {
-  if (hudLayoutNow() !== "desktop" || !framePlaces.partIn("sheet") || framePlaces.partIn("page")) return null;
+  if (!framePlaces.partIn("sheet") || framePlaces.partIn("page")) return null;
+  if (!window.matchMedia?.(HUD_QUERIES.desktop).matches) return null;
   const { selectedBuildingHex, selectedHex } = useUIStore.getState();
   if (scene === SceneName.Hexception)
     return selectedBuildingHex && { col: selectedBuildingHex.innerCol, row: selectedBuildingHex.innerRow };
