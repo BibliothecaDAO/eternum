@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { completed, failed, contextLossErrors } from "../evidence.mjs";
 import { readUntil, watchFor } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
-import { DAY_SUMMARY_GO_ON } from "../player-entry.mjs";
+import { continuePastTheDaySummary, ENTRY_DAY_SUMMARY_WAIT_MS } from "../player-entry.mjs";
 import { POLL_MS, cameraAtRest, inScene, readInPage, setWindowState, tabShown } from "./shared.mjs";
 
 export const labDayTurn = (scenario) => ({
@@ -69,9 +69,10 @@ export function summaryShows(expected) {
   };
 }
 
-async function continueIntoTheNewDay({ browser }) {
+async function continueIntoTheNewDay({ browser, owner }) {
   const before = browser.read(DAY_END_STATE);
-  browser.run(["click", DAY_SUMMARY_GO_ON]);
+  if (!(await continuePastTheDaySummary(browser, owner, ENTRY_DAY_SUMMARY_WAIT_MS)))
+    throw new Error("the day's summary offered no button to go on");
   await readUntil(
     () => browser.read(DAY_END_STATE),
     (shown) => shown.phase === "day",

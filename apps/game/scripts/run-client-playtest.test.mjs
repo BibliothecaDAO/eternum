@@ -48,6 +48,13 @@ describe("allocateRunDirectory", () => {
 });
 
 describe("readPlaytestOptions", () => {
+  it("waits for no sign-in code inside a flow job, with or without the flag", () => {
+    const signedInOnly = (argv, env) => readPlaytestOptions(argv, "/", env).signedInOnly;
+    expect(signedInOnly([], { FLOW_JOB: "1" })).toBe(true);
+    expect(signedInOnly(["--signed-in-only"], {})).toBe(true);
+    expect(signedInOnly([], {})).toBe(false);
+  });
+
   it("shapes the page's link only when --network names its bandwidth and round trip", () => {
     expect(readPlaytestOptions([]).network).toBeNull();
     expect(readPlaytestOptions(["--network", "20,80"]).network).toEqual({ downMbps: 20, roundTripMs: 80 });

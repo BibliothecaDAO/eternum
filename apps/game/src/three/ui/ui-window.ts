@@ -1,3 +1,4 @@
+import { paintingSources, type Painting } from "@/ui/design-system/kit/paintings";
 import { MIST_HEX } from "@/tokens";
 
 import { closeButton } from "./parts/close-button";
@@ -19,6 +20,12 @@ import {
   type UiNode,
   withAlpha,
 } from "./ui-node";
+
+interface BannerArt {
+  eyebrow: string;
+  artUrl?: string;
+  painting?: Painting;
+}
 
 interface UiPage {
   width: number;
@@ -106,7 +113,53 @@ export const windowsOf = (look: UiLook) => {
   const { tone } = look;
   const { rim: RIM, corner: CORNER, inside: INSIDE } = look.skin.window;
 
+  const banner = ({
+    title,
+    eyebrow,
+    artUrl,
+    painting = "brooding-plains",
+    closing,
+    width,
+    height,
+  }: BannerArt & {
+    title: string;
+    closing?: Pick<UiClosing, "label" | "close">;
+    width: number;
+    height: number;
+  }): UiBox => {
+    const side = Math.min(height, Math.floor(width / 3));
+    const type = look.type;
+    const style = { ...type.heading, size: width < 400 ? 21 : 24, line: width < 400 ? 25 : 29 };
+    const inset = width < 400 ? 16 : 22;
+    const right = artUrl ? side + inset : closing ? 54 : inset;
+    const titleRoom = height - type.caps.line - 2 * inset;
+    const lines = titleRoom >= style.line * 2 ? 2 : 1;
+    return stack(
+      [
+        image(paintingSources(painting).src, width, { height, fill: true, focus: [0.5, 0.5] }),
+        column([], { width, height, paint: { fill: withAlpha(tone.ground, 0.3), fillTo: tone.ground } }),
+        artUrl && image(artUrl, side, { offset: [width - side - inset, height - side] }),
+        column(
+          [
+            text(eyebrow, type.caps, tone.gold, { lines: 1, shrink: true }),
+            text(title, style, tone.ink, { lines, shrink: true, leastSize: LEAST_TITLE, element: { tag: "h2" } }),
+          ],
+          {
+            width,
+            height,
+            justify: "end",
+            pad: [0, right, Math.min(inset, Math.max(4, (height - type.caps.line - style.line) / 2)), inset],
+          },
+        ),
+        closing && row([closeButton(look, closing.label, closing.close)], { width, justify: "end", pad: [4, 4, 0, 0] }),
+        row([], { width, height: 1, offset: [0, height - 1], paint: { fill: tone.line } }),
+      ],
+      { width, height, key: HEAD_KEY, element: { tag: "div", dragDown: closing?.close } },
+    );
+  };
+
   const frame = ({
+    banner: art,
     title,
     label = typeof title === "string" ? title : title.spoken,
     line: under,
@@ -123,6 +176,7 @@ export const windowsOf = (look: UiLook) => {
     reading = false,
     attributes,
   }: {
+    banner?: BannerArt;
     title: string | { spoken: string };
     label?: string;
     line?: string;
@@ -187,7 +241,15 @@ export const windowsOf = (look: UiLook) => {
     });
     return column(
       [
-        head,
+        art && typeof title === "string" && width !== undefined
+          ? banner({
+              ...art,
+              title,
+              closing,
+              width: width - 2 * air,
+              height: Math.max(56, Math.min("phone" in look && look.phone ? 104 : 134, Math.floor(maxHeight / 3))),
+            })
+          : head,
         isGiven(over) && column(over, { gap: 8, pad: [top, beside, reading ? PAPER.pad[0] : 0, beside] }),
         isGiven(body) &&
           column(body, {
@@ -232,7 +294,7 @@ export const windowsOf = (look: UiLook) => {
   const line = (): UiBox =>
     row([column([], { height: 1, grow: 1, paint: { fill: tone.divider } })], { pad: [0, INSIDE, 0, INSIDE] });
 
-  return { frame };
+  return { frame, banner };
 };
 
 const OPEN_SHEET_MARK = { "data-kit-sheet": "" };
