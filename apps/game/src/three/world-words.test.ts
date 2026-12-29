@@ -68,7 +68,11 @@ it("keeps Build over its plot and leaves the screen with it", () => {
   const press = vi.fn();
   const frame = () => (signs.follow(camera), drawInterfaceFrame());
   const button = `button[aria-label="${labels.build}"]`;
-  signs.say("plot", new Vector3(), buildFace(labels.build, press));
+  signs.say(
+    "plot",
+    new Vector3(),
+    buildFace(labels.build, press, () => false),
+  );
   frame();
   const first = placeOf(button);
   expect(first.x * gameLayers.scale).toBeCloseTo(696);
@@ -291,7 +295,11 @@ it("removes the whole Build target under a sheet and restores it without a camer
     drawInterfaceFrame();
     return said(button)!.parentElement!.style.display;
   };
-  signs.say("plot", new Vector3(), buildFace(labels.build, vi.fn()));
+  signs.say(
+    "plot",
+    new Vector3(),
+    buildFace(labels.build, vi.fn(), () => true),
+  );
   expect(frame()).not.toBe("none");
   markHudCovered(page.page, true);
   expect(frame()).toBe("none");
@@ -313,7 +321,11 @@ it("never moves Build off its plot to avoid a notice", () => {
     drawInterfaceFrame();
     return said(button)!.parentElement!.style.display;
   };
-  signs.say("plot", new Vector3(), buildFace(labels.build, vi.fn()));
+  signs.say(
+    "plot",
+    new Vector3(),
+    buildFace(labels.build, vi.fn(), () => true),
+  );
   expect(frame(0, 100)).not.toBe("none");
   expect(placeOf(button).y * gameLayers.scale).toBeCloseTo(426);
   expect(frame(0, 420)).not.toBe("none");

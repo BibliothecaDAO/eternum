@@ -1,5 +1,4 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiColor, type UiRing } from "@/three/ui/ui-node";
 import type { WordsFace } from "@/three/world-words";
@@ -88,8 +87,8 @@ const circle = (width: number, thickness: number, color: UiColor): UiRing => ({
   offset: [(size - width) / 2, (size - width) / 2],
 });
 export const buildFace =
-  (label: string, press: () => void): WordsFace =>
-  () => {
+  (label: string, press: () => void, wantsLessMotion: () => boolean): WordsFace =>
+  (look) => {
     const gold = [1, 0.84, 0.41, 1] as const;
     const dark = [0.18, 0.1, 0.04, 0.85] as const;
     const pulse = stack([circle(46, 3, dark), circle(45, 2, gold)], {
@@ -103,9 +102,17 @@ export const buildFace =
         return { x: shift, y: shift, scale, strength: (1 - t) ** 1.5 };
       },
     });
-    return stack([pulse, circle(34, 5, dark), circle(32, 3, gold), circle(31, 1, [1, 0.97, 0.79, 1])], {
-      width: size,
-      height: size,
-      element: { tag: "button", label, press, voice: "click", attributes: { "data-build-plot": "" } },
+    return kitOf(look).panel({
+      face: "bare",
+      label,
+      press,
+      voice: "click",
+      attributes: { "data-build-plot": "" },
+      body: [
+        stack([pulse, circle(34, 5, dark), circle(32, 3, gold), circle(31, 1, [1, 0.97, 0.79, 1])], {
+          width: size,
+          height: size,
+        }),
+      ],
     });
   };

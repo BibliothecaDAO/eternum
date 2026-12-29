@@ -1370,7 +1370,11 @@ export default class HexceptionScene extends HexagonScene {
     const plot = available && nearestPlot(this.highlights);
     if (!plot) return this.words.drop(BUILD_SIGN);
     const press = () => this.selectPlot(plot, this.canConstruct());
-    this.words.say(BUILD_SIGN, this.interactiveHexManager.surfacePosition(plot), buildFace(words.build, press));
+    this.words.say(
+      BUILD_SIGN,
+      this.interactiveHexManager.surfacePosition(plot),
+      buildFace(words.build, press, wantsLessMotion),
+    );
   }
 
   /**
