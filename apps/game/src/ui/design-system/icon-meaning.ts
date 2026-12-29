@@ -1,7 +1,7 @@
 import { ABOUT_PICTURE, INBOX_PICTURE } from "../../three/constants/kit-pictures";
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
-import type { AspectId, ResourcesIds } from "@bibliothecadao/types";
+import type { AspectId, ResourcesIds, TroopType } from "@bibliothecadao/types";
 
 /**
  * The brand's marks the app draws, each the Realms Brand Kit v3 drawing for the size it is shown at (the kit's README:
@@ -70,6 +70,15 @@ export const placePicture = (place: PlacePicture): string => {
   if (place === "inbox") return INBOX_PICTURE;
   return iconUrl(place === "season" ? "crown" : place, 128);
 };
+
+const HUD_PORTRAITS = {
+  Knight: "knights",
+  Archer: "archers",
+  Paladin: "scouts",
+  golem: "golem",
+} satisfies Record<TroopType | "golem", string>;
+
+export const hudPortraitUrl = (troop: keyof typeof HUD_PORTRAITS): string => `/images/hud/${HUD_PORTRAITS[troop]}.webp`;
 
 export const castlePictureUrl = (skin: string, rank: number): string => `/images/castles/${skin}-${rank}.webp`;
 
