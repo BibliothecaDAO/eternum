@@ -10,6 +10,7 @@ import type { RendererOverlayPass } from "./renderer-backend";
 import { SceneName } from "./types";
 
 interface RendererFrameSceneController {
+  weatherPlace(): WeatherPlace | undefined;
   getInteractionOverlayScene(): Scene;
   getScene(): Scene;
   onFrameRendered?(atMs: number): void;
@@ -25,11 +26,6 @@ interface RendererFrameHudController {
   getWeatherState(): unknown;
   update(deltaTime: number, cycleProgress: number, place?: WeatherPlace): void;
 }
-
-type RendererWeatherState = {
-  intensity: number;
-  stormIntensity: number;
-};
 
 interface ResolvedRendererFrame {
   overlayPasses: RendererOverlayPass[];
@@ -51,7 +47,6 @@ interface RunRendererFrameInput {
   hudScene: RendererFrameHudController;
   now?: () => number;
   worldmapScene: RendererFrameSceneController & {
-    weatherPlace(): WeatherPlace | undefined;
     advanceGameEnd(frame: ReturnType<typeof endgameFrame>, delta: number): void;
   };
 }
@@ -59,7 +54,6 @@ interface RunRendererFrameInput {
 export function runRendererFrame(input: RunRendererFrameInput): boolean {
   const endgame = advanceGameEnd(input.gameEnd.gameId, input.gameEnd.ended, input.deltaTime);
   input.worldmapScene.advanceGameEnd(endgame, input.deltaTime);
-  const weatherState = advanceHudAndResolveWeatherState({ ...input, animationsPaused: endgame.finished });
   const resolvedFrame = resolveRendererFrame({
     camera: input.camera,
     currentScene: input.currentScene,
@@ -71,6 +65,9 @@ export function runRendererFrame(input: RunRendererFrameInput): boolean {
     return false;
   }
 
+  if (!endgame.finished)
+    input.hudScene.update(input.deltaTime, input.cycleProgress, resolvedFrame.sceneController.weatherPlace());
+  const weatherState = input.hudScene.getWeatherState();
   resolvedFrame.sceneController.setAnimationsPaused?.(endgame.finished);
   resolvedFrame.sceneController.setWeatherAtmosphereState(weatherState);
   resolvedFrame.sceneController.update(input.deltaTime);
@@ -89,20 +86,6 @@ export function runRendererFrame(input: RunRendererFrameInput): boolean {
   input.captureStatsSample();
 
   return true;
-}
-
-function advanceHudAndResolveWeatherState(
-  input: Pick<RunRendererFrameInput, "cycleProgress" | "deltaTime" | "hudScene" | "worldmapScene" | "currentScene"> & {
-    animationsPaused: boolean;
-  },
-): RendererWeatherState {
-  if (!input.animationsPaused)
-    input.hudScene.update(
-      input.deltaTime,
-      input.cycleProgress,
-      input.currentScene === SceneName.WorldMap ? input.worldmapScene.weatherPlace() : undefined,
-    );
-  return input.hudScene.getWeatherState() as RendererWeatherState;
 }
 
 function resolveRendererFrame(input: {

@@ -1,6 +1,7 @@
 import type GUI from "lil-gui";
 import { frontAt, type WeatherPlace } from "./weather-front";
 import {
+  unbounded,
   weatherCentre,
   weatherTime,
   passage,
@@ -81,12 +82,13 @@ export class WeatherManager {
     windZ: 0,
     type: WeatherType.SUNNY,
   };
-  update(seconds: number, place?: WeatherPlace) {
+  update(seconds: number, place?: WeatherPlace, reducedMotion = false) {
     const { elapsed, progress, strength } =
       place && !this.forced ? frontAt(place, seconds) : { elapsed: 0, progress: 0, strength: 0 };
     const event = place?.event;
     weatherCentre.value.set(place?.x ?? 0, place?.z ?? 0);
     weatherTime.value = elapsed;
+    unbounded.value = Number(place?.unbounded === true);
     passage.value = progress - 0.5;
     pollen.value = event === "veil" ? strength : 0;
     frost.value = event === "hollow" ? strength : 0;
@@ -97,16 +99,25 @@ export class WeatherManager {
     rain.value = event === "rain" ? strength : 0;
     if (this.forced) return;
     const falling = Math.max(0, (rain.value - 0.26) / 0.74);
+    const storm = Math.max(0, (falling - 0.75) * 4);
+    const lightning = reducedMotion ? 0 : storm * Math.max(0, 1 - Math.abs((elapsed % 20) - 10)) ** 2;
     const wind = 0.15 + gust.value * 0.5 + shade.value * 0.45;
     Object.assign(this.state, {
-      type: falling > 0 ? WeatherType.RAIN : shade.value > 0 ? WeatherType.CLOUDY : WeatherType.SUNNY,
+      type:
+        storm > 0.3
+          ? WeatherType.STORM
+          : falling > 0
+            ? WeatherType.RAIN
+            : shade.value > 0
+              ? WeatherType.CLOUDY
+              : WeatherType.SUNNY,
       intensity: shade.value * 0.3,
       rainIntensity: falling,
-      stormIntensity: 0,
+      stormIntensity: storm,
       fogDensity: 0,
       skyDarkness: shade.value * 0.1,
       sunOcclusion: shade.value * 0.18,
-      ambientBoost: shade.value * 0.04,
+      ambientBoost: shade.value * 0.04 + lightning * 0.12,
       windX: -wind,
       windZ: wind * 0.15,
     });

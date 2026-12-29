@@ -337,7 +337,7 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
   >;
   scene.add(terrain.object3d);
   const { atmosphere, sun } = createGameLighting(scene);
-  const weather = new WeatherLabRuntime(scene, sun, controls, (x, z) => terrain.sampleHeight(x, z));
+  const weather = new WeatherLabRuntime(scene, controls, (x, z) => terrain.sampleHeight(x, z));
   atmosphere.update(50, controls.target, { snap: true });
   if (input.stage) {
     const compile = createPipelineCompiler({ getRenderer: () => renderer, getCamera: () => camera });

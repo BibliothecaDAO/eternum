@@ -1,20 +1,17 @@
-import { DirectionalLight, Scene, Vector3 } from "three";
+import { Scene, Vector3 } from "three";
 import { RainEffect } from "../effects/rain-effect";
 import { WorldAtmosphereController } from "../effects/world-atmosphere-controller";
 import { ThunderBoltManager } from "../managers/thunderbolt-manager";
 import { WeatherManager, WeatherType } from "../managers/weather-manager";
-import { LightningEffectSystem } from "../scenes/lightning-effect-system";
 
 /** The lab drives the game's effects, including evolving weather fronts. */
 export class WeatherLabRuntime {
   private readonly rain: RainEffect;
   private readonly weather: WeatherManager;
   private readonly bolts: ThunderBoltManager;
-  private readonly lightning: LightningEffectSystem;
 
   constructor(
     scene: Scene,
-    sun: DirectionalLight,
     private controls: { target: Vector3 },
     sampleHeight?: (x: number, z: number) => number,
   ) {
@@ -22,8 +19,6 @@ export class WeatherLabRuntime {
     this.weather = new WeatherManager();
     this.bolts = new ThunderBoltManager(scene, controls, sampleHeight);
     this.bolts.setConfig({ radius: 1, count: 1 });
-    this.lightning = new LightningEffectSystem({ scene, mainDirectionalLight: sun, thunderBoltManager: this.bolts });
-    this.lightning.setup();
   }
 
   setWeather(type: WeatherType): void {
@@ -39,12 +34,10 @@ export class WeatherLabRuntime {
     atmosphere.applyWeatherModulation(state.skyDarkness, state.fogDensity, state.sunOcclusion, state.ambientBoost);
     const target = this.controls.target;
     this.rain.update(delta, target, state);
-    this.lightning.update(state.stormIntensity);
     this.bolts.update();
   }
 
   dispose(): void {
-    this.lightning.dispose();
     this.bolts.destroy();
     this.rain.dispose();
   }

@@ -1,3 +1,4 @@
+import { surfaceKindOn, type BiomeClimateConfig } from "@bibliothecadao/eternum/biome";
 import type { LayerPlace } from "@bibliothecadao/types";
 
 const duration = {
@@ -12,6 +13,7 @@ const duration = {
 
 export type WeatherPlace = {
   event: keyof typeof duration;
+  unbounded?: boolean;
   day: number;
   col: number;
   row: number;
@@ -27,4 +29,14 @@ export function frontAt(place: WeatherPlace, seconds: number) {
   const progress = Math.min(1, elapsed / duration[event]);
   const strength = progress === 1 ? 0 : Math.sin(progress * Math.PI) ** 2;
   return { elapsed, progress, strength };
+}
+
+export function surfaceWeather(
+  day: BiomeClimateConfig["day"],
+  gameId: number,
+  at: { x: number; z: number },
+): WeatherPlace {
+  if (!day) return { event: "rain", day: 0, col: gameId, row: 0, unbounded: true, ...at };
+  const event = (["snow", "dust", "shade", "rain"] as const)[surfaceKindOn(day.number)]!;
+  return { event, day: day.number, ...day.centre, ...at };
 }

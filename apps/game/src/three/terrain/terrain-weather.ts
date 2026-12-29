@@ -1,7 +1,7 @@
 import { settledGraphics } from "../render-profile";
 import type Node from "three/src/nodes/core/Node.js";
 import { positionWorld, hash, float, mix, smoothstep, texture, vec2, vec3 } from "three/tsl";
-import { pollen, frost, wave, weatherTime, passage, rain, snow, shade } from "../effects/weather-nodes";
+import { unbounded, pollen, frost, wave, weatherTime, passage, rain, snow, shade } from "../effects/weather-nodes";
 import { groundNoise } from "./ground-noise";
 import { terrainDetailTile } from "./terrain-detail-tile";
 
@@ -61,7 +61,7 @@ export function cloudShadow() {
           .mul(1.42)
           .add(groundNoise(drift.mul(0.86)).mul(0.46));
   const edge = drift.x.add(drift.y.mul(0.42)).add(cloud);
-  return smoothstep(5.4, 6.65, edge.abs()).oneMinus().mul(safe);
+  return mix(smoothstep(5.4, 6.65, edge.abs()).oneMinus().mul(safe), 1, unbounded);
 }
 
 export function surfaceAir() {

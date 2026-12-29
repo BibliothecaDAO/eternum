@@ -1,3 +1,4 @@
+import { surfaceWeather } from "../managers/weather-front";
 import { realmDrawingRules, type RealmDrawingView, type PlotChange } from "./realm-drawing";
 import { BuildingPokes } from "../structures/building-pokes";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
@@ -142,6 +143,8 @@ import {
   configManager,
   DEFAULT_COORD_ALT,
   storedBiomeAt,
+  surfaceClimateAt,
+  readExpeditionRules,
 } from "@bibliothecadao/eternum";
 import { requireActiveGameSyncRuntime } from "@bibliothecadao/eternum/game-sync";
 import {
@@ -297,6 +300,18 @@ const isSamePlot = (one: HexPosition, other: HexPosition): boolean => one.col ==
 
 export default class HexceptionScene extends HexagonScene {
   /** A realm's buildings sit on their own local lattice, never moved by the world map's floating origin. */
+  weatherPlace() {
+    const gameId = configManager.getActiveGameId();
+    const [col, row] = this.centerColRow;
+    const day = surfaceClimateAt(this.game.store, gameId, { col, row })?.day;
+    if (!day && readExpeditionRules(this.game.store, gameId)) return;
+    return surfaceWeather(
+      day,
+      gameId,
+      LOCAL_HEX_SPACE.positionForHex({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }),
+    );
+  }
+
   protected override get hexSpace(): HexSpace {
     return LOCAL_HEX_SPACE;
   }
@@ -846,12 +861,6 @@ export default class HexceptionScene extends HexagonScene {
 
     this.moveCameraToURLLocation();
     this.standCameraAtPreferredZoom();
-
-    // Configure thunder bolts for hexception - focused storm effect
-    this.getThunderBoltManager().setConfig({
-      radius: 6, // Medium spread around the hex settlement
-      count: 4, // Moderate number of bolts for hex view
-    });
 
     this.isInitialized = true;
     this.lastRealmKey = realmKey;

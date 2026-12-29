@@ -3,6 +3,7 @@ import { uniform, positionWorld, smoothstep, vec2 } from "three/tsl";
 import { nativeRingConstants } from "@bibliothecadao/eternum/game-client";
 
 export const weatherCentre = uniform(new Vector2());
+export const unbounded = uniform(0);
 export const weatherTime = uniform(0);
 export const passage = uniform(0);
 export const pollen = uniform(0);

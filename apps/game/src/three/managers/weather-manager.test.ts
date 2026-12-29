@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { WeatherManager, WeatherType } from "./weather-manager";
 import { pollen, frost, heat, gust, snow, shade } from "../effects/weather-nodes";
-import { frontAt, type WeatherPlace } from "./weather-front";
+import { frontAt, surfaceWeather, type WeatherPlace } from "./weather-front";
 
 const site = { day: 0, col: 0, row: 0, x: 0, z: 0 };
 
@@ -34,7 +34,7 @@ it("uses the same moment on a coast regardless of arrival and changes with day a
   a.update(29, coast);
   b.update(29, coast);
   expect(a.getState()).toEqual(b.getState());
-  expect(a.getState()).toMatchObject({ type: WeatherType.RAIN, rainIntensity: 1 });
+  expect(a.getState()).toMatchObject({ type: WeatherType.STORM, rainIntensity: 1, stormIntensity: 1 });
   a.update(29);
   expect(a.getState()).toMatchObject({ type: WeatherType.SUNNY, rainIntensity: 0 });
 });
@@ -74,4 +74,25 @@ it("keeps passing dust off the three days with a cloud front", () => {
   }
   manager.update(120, { ...site, event: "snow" });
   expect([shade.value, gust.value, snow.value]).toEqual([0, 0, 0]);
+});
+
+it("keeps the same front when entering a Realm", () => {
+  const day = { number: 124877, centre: { col: 5, row: 10 } };
+  const coast = surfaceWeather(day, 1, { x: 10, z: 18 });
+  const realm = surfaceWeather(day, 1, { x: 0, z: 0 });
+  expect(coast.event).toBe("rain");
+  expect(frontAt(realm, 45)).toEqual(frontAt(coast, 45));
+});
+
+it("carries a Blitz storm through reduced motion without the light pulse", () => {
+  const manager = new WeatherManager();
+  const place = surfaceWeather(undefined, 1, { x: 0, z: 0 });
+  manager.update(39, place);
+  const { ambientBoost, stormIntensity } = manager.getState();
+  expect(stormIntensity).toBeGreaterThan(0);
+  manager.update(39, place, true);
+  expect(manager.getState().ambientBoost).toBeLessThan(ambientBoost);
+  expect(manager.getState().stormIntensity).toBe(stormIntensity);
+  manager.update(109, place);
+  expect(manager.getState().type).toBe(WeatherType.SUNNY);
 });
