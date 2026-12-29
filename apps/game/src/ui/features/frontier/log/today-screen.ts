@@ -36,7 +36,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
   kitOf(look).frame({
     title: titleOf(view),
     label: words.todayWord,
-    cue: [timeLeft(view.clock, look)],
+    banner: { eyebrow: words.todayWord, artUrl: iconUrl("calendar", 128), painting: "season-citadel" },
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
@@ -44,6 +44,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
     body: [
       column(
         [
+          timeLeft(view.clock, look),
           dayBar(view.clock, look),
           look.phone && view.quest && questPill(look, view.quest),
           look.phone && boonsOf(view.boons, look),

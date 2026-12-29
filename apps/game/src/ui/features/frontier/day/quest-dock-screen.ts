@@ -9,7 +9,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { ASPECT_EMISSARY_PORTRAITS } from "../tutorial/aspect-emissaries";
 import type { DayQuestFace, DayQuestReading } from "./quest-dock-view";
-import { questBodyWidth, questClose, questDone, questLine, questPanel } from "./quest-panel-screen";
+import { questBodyWidth, questDone, questLine, questPanel } from "./quest-panel-screen";
 import { type QuestStanding, standingColor } from "./quest-standing";
 
 export interface QuestReward {
@@ -54,7 +54,8 @@ export const questDockScreen = (card: QuestCard, look: HudLook, width: number): 
       kicker: words.dayBanner.questFrom(speaker),
       title: name,
       label: `${kicker}: ${name}`,
-      controls: [questClose(card.close, look)],
+      controls: [],
+      close: card.close,
       attributes: {
         "data-daily-quest": "",
         "data-quest-layout": look.phone ? "phone" : "desktop",

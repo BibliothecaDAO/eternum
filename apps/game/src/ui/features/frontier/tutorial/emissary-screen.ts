@@ -59,12 +59,12 @@ const emissaryCard = (lesson: EmissaryLesson, look: HudLook, width: number): UiB
     {
       tint: completed ? "good" : look.aspect[aspect],
       pictureUrl: iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], 256),
-      pictureWhole: picture !== undefined,
       mark: { url: iconUrl(aspectMeaning(aspect)), label: lesson.speaker },
       kicker: lesson.speaker,
       title: lesson.shownTitle,
       label: `${lesson.speaker}: ${lesson.title}`,
-      controls: [!look.phone && skips, !lesson.skipping?.asked && questClose(lesson.close, look)],
+      controls: [!look.phone && skips],
+      close: lesson.skipping?.asked ? undefined : lesson.close,
       attributes: lesson.attributes,
       body: [
         questLine(

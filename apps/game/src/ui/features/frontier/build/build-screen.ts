@@ -80,9 +80,8 @@ export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
     banner: {
       eyebrow: plots ? words.plotsUsed(plots.used, plots.total) : words.buildingPanel.openPlot,
       painting: "rising-roofs",
-      artUrl: chosen && iconUrl(chosen.icon, 128),
+      artUrl: iconUrl(chosen?.icon ?? "build", 128),
     },
-    cue: plots ? [plotsHeld(plots, look)] : undefined,
     label: words.build,
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
@@ -92,9 +91,6 @@ export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
     note: chosen && placement(chosen, view, look, unfold),
   });
 };
-
-const plotsHeld = ({ used, total }: NonNullable<BuildScreen["plots"]>, look: HudLook): UiBox =>
-  kitOf(look).chip(`${used} / ${total}`, { iconUrl: iconUrl("hexagon"), tip: words.plotsUsed(used, total) });
 
 const buildGroups = (view: BuildScreen, width: number, look: HudLook) => {
   const groups = GROUPS.map((group) => ({ group, tiles: tilesIn(view.tiles, group) })).filter(

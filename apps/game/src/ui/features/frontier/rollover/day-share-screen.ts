@@ -56,7 +56,7 @@ const shareSheet = (
   const { type, tone } = look;
   return frame({
     title: words.dayShare.share,
-    iconUrl: iconUrl("share"),
+    banner: { eyebrow: words.realm, artUrl: iconUrl("share", 128), painting: "season-citadel" },
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight,
