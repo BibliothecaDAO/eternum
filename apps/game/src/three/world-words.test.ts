@@ -10,7 +10,7 @@ import { hudLook } from "./ui/hud-look";
 import type { UiText } from "./ui/ui-node";
 import { words as labels } from "@/ui/design-system/kit/words";
 import { buildFace, hoveredBuildingFace, pausedFace } from "./utils/labels/hex-hover-label";
-import { placeSign, signRect } from "./utils/labels/sign-place";
+
 import { markHudCovered, HUD_NOTICE_MARK, tellHudRoomChanged } from "./utils/labels/hud-clearance";
 import { WorldWords } from "./world-words";
 
@@ -68,9 +68,15 @@ it("keeps Build over its plot and leaves the screen with it", () => {
   const press = vi.fn();
   const frame = () => (signs.follow(camera), drawInterfaceFrame());
   const button = `button[aria-label="${labels.build}"]`;
-  signs.say("plot", new Vector3(), buildFace(labels.build, press), 70);
+  signs.say(
+    "plot",
+    new Vector3(),
+    buildFace(labels.build, press, () => false),
+  );
   frame();
   const first = placeOf(button);
+  expect(first.x * gameLayers.scale).toBeCloseTo(696);
+  expect(first.y * gameLayers.scale).toBeCloseTo(426);
   expect(said(button)!.style.pointerEvents).not.toBe("none");
   said(button)!.click();
   expect(press).toHaveBeenCalledOnce();
@@ -79,8 +85,7 @@ it("keeps Build over its plot and leaves the screen with it", () => {
   expect(placeOf(button).x).toBeLessThan(first.x);
   camera.position.x = 10.4;
   frame();
-  expect(placeOf(button).x).toBe(8 / gameLayers.scale);
-  expect(said(button)!.parentElement!.style.display).not.toBe("none");
+  expect(said(button)!.parentElement!.style.display).toBe("none");
   camera.position.x = 30;
   frame();
   expect(said(button)!.parentElement!.style.display).toBe("none");
@@ -112,9 +117,7 @@ it("writes a loss as strongly on either side, and the player's own gain in green
   effects.playTroopDiffFx(2, -102, { mine: false, at: new Vector3() });
   effects.playTroopDiffFx(3, 102, { mine: true, at: new Vector3() });
   effects.update(0.5, camera);
-  const tints = say.mock.calls.map(
-    ([, , face]) => (face(look, { x: 0, y: 0, points: "down" }).children[0] as UiText).color,
-  );
+  const tints = say.mock.calls.map(([, , face]) => (face(look).children[0] as UiText).color);
   effects.destroy();
   expect(tints).toEqual([look.tone.ink, look.tone.ink, look.tone.good]);
 });
@@ -282,24 +285,6 @@ it("tells the troops a place stood with until the blow of each of its fights lan
   effects.destroy();
 });
 
-it("waits for the camera to settle before changing sides for a building", () => {
-  const signs = new WorldWords();
-  const button = `button[aria-label="${labels.build}"]`;
-  const at = new Vector3();
-  const farm = new Vector3(0, 0, -1.5);
-  const frame = (moving: boolean) => {
-    signs.follow(camera, moving);
-    drawInterfaceFrame();
-    return placeOf(button).y * gameLayers.scale;
-  };
-  signs.say("plot", at, buildFace(labels.build, vi.fn()), 72, [farm]);
-  expect(frame(false)).toBeGreaterThan(450);
-  camera.position.multiplyScalar(4);
-  expect(frame(true)).toBeGreaterThan(450);
-  expect(frame(false)).toBeLessThan(450);
-  signs.dispose();
-});
-
 it("removes the whole Build target under a sheet and restores it without a camera move", () => {
   const signs = new WorldWords();
   const button = `button[aria-label="${labels.build}"]`;
@@ -308,7 +293,11 @@ it("removes the whole Build target under a sheet and restores it without a camer
     drawInterfaceFrame();
     return said(button)!.parentElement!.style.display;
   };
-  signs.say("plot", new Vector3(), buildFace(labels.build, vi.fn()), 72);
+  signs.say(
+    "plot",
+    new Vector3(),
+    buildFace(labels.build, vi.fn(), () => true),
+  );
   expect(frame()).not.toBe("none");
   markHudCovered(page.page, true);
   expect(frame()).toBe("none");
@@ -317,22 +306,7 @@ it("removes the whole Build target under a sheet and restores it without a camer
   signs.dispose();
 });
 
-it("places Build beside the plot when a farm and the bottom bar fill the vertical choices", () => {
-  const anchor = { x: 180, y: 450 };
-  const page = { width: 360, top: 0, bottom: 591 };
-  const size = { width: 102, height: 44 };
-  const bar = { x: 0, y: 500, width: 360, height: 91 };
-  const farm = { x: 160, y: 380 };
-  const choice = (others: (typeof farm)[]) => placeSign(anchor, 72, size, page, [farm, ...others], [bar]);
-  const west = choice([]);
-  expect(signRect(anchor, west, size, page)).toEqual({ x: 28, y: 428, ...size });
-  expect(west.points).toBe("right");
-  const east = choice([{ x: 80, y: 450 }]);
-  expect(signRect(anchor, east, size, page)).toEqual({ x: 230, y: 428, ...size });
-  expect(east.points).toBe("left");
-});
-
-it("keeps Build beside a notice and hides it only where there is no way round the notice", () => {
+it("never moves Build off its plot to avoid a notice", () => {
   const signs = new WorldWords();
   const button = `button[aria-label="${labels.build}"]`;
   const notice = document.createElement("div");
@@ -345,51 +319,15 @@ it("keeps Build beside a notice and hides it only where there is no way round th
     drawInterfaceFrame();
     return said(button)!.parentElement!.style.display;
   };
-  signs.say("plot", new Vector3(), buildFace(labels.build, vi.fn()), 72);
+  signs.say(
+    "plot",
+    new Vector3(),
+    buildFace(labels.build, vi.fn(), () => true),
+  );
   expect(frame(0, 100)).not.toBe("none");
-  expect(placeOf(button).y * gameLayers.scale).toBeLessThan(450);
+  expect(placeOf(button).y * gameLayers.scale).toBeCloseTo(426);
   expect(frame(0, 420)).not.toBe("none");
-  expect(placeOf(button).y * gameLayers.scale).toBeGreaterThan(450);
+  expect(placeOf(button).y * gameLayers.scale).toBeCloseTo(426);
   expect(frame(0, 600)).toBe("none");
-  signs.dispose();
-});
-
-it("keeps the City workshop tappable after its open plot has moved under the lesson", () => {
-  const anchor = { x: 135, y: 122 };
-  const room = { width: 360, top: 160, bottom: 515 };
-  const size = { width: 102, height: 44 };
-  const workshop = { x: 144, y: 208 };
-  const place = placeSign(anchor, 72, size, room, [workshop], []);
-  const sign = signRect(anchor, place, size, room);
-  expect(sign.y).toBeGreaterThan(room.top);
-  expect(sign.x > workshop.x || sign.x + sign.width < workshop.x).toBe(true);
-});
-
-it("leaves all four building middles free unless the active opening lesson points to Build", () => {
-  const signs = new WorldWords();
-  const button = `button[aria-label="${labels.build}"]`;
-  const frame = (moving = false) => {
-    signs.follow(camera, moving);
-    drawInterfaceFrame();
-    return said(button)!.parentElement!.style.display;
-  };
-  camera.updateMatrixWorld();
-  const at = (x: number, y: number) => new Vector3(x / 720, -y / 450, 0).unproject(camera);
-  const buildings = [at(0, -72), at(0, 72), at(-100, 0), at(100, 0)];
-  signs.say("plot", at(0, 0), buildFace(labels.build, vi.fn()), 72, buildings);
-  expect(frame()).toBe("none");
-  const lesson = document.createElement("section");
-  lesson.dataset.tutorialDock = "barracks";
-  lesson.dataset.tutorialStatus = "showing";
-  page.page.append(lesson);
-  tellHudRoomChanged();
-  expect(frame()).not.toBe("none");
-  lesson.dataset.tutorialStatus = "completed";
-  tellHudRoomChanged();
-  expect(frame()).toBe("none");
-  camera.zoom = 2;
-  camera.updateProjectionMatrix();
-  expect(frame(true)).toBe("none");
-  expect(frame()).not.toBe("none");
   signs.dispose();
 });

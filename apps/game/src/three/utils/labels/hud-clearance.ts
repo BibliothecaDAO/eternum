@@ -116,18 +116,11 @@ const visibleRects = (selector: string) =>
 export const teachesBuild = (root: ParentNode = document) =>
   !!root.querySelector('[data-tutorial-dock="barracks"][data-tutorial-status="showing"]');
 
-export const signObstacles = (page: { width: number; height: number }) => {
+export const signObstacles = () => {
   if (document.querySelector(`[${COVERED}]`)) return null;
-  const notices = visibleRects(`[${NOTICE}]`);
-  const controls = visibleRects(
-    `[data-hud-part], [${HUD_TOP_ATTRIBUTE}], [${HUD_FOOT_ATTRIBUTE}], [${HUD_HUNG_ATTRIBUTE}], [${SHEET_ATTRIBUTE}], [role="dialog"]`,
+  return visibleRects(
+    `[${NOTICE}], [data-hud-part], [${HUD_TOP_ATTRIBUTE}], [${HUD_FOOT_ATTRIBUTE}], [${HUD_HUNG_ATTRIBUTE}], [${SHEET_ATTRIBUTE}], [role="dialog"]`,
   );
-  return {
-    lesson: teachesBuild(),
-    room: { width: page.width, ...openMapArea(page) },
-    notices,
-    controls: [...controls, ...notices],
-  };
 };
 
 const TOP_BAND_GAP = 4;

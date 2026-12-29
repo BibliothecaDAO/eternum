@@ -44,14 +44,13 @@ import {
   type RealmVillageInput,
 } from "./hexception-terrain";
 import type { VillageLife, WalkableVillage } from "@/three/terrain/village-lanes";
-import { builderOffset } from "@/three/structures/villager";
 import { VillageWalkers } from "@/three/terrain/village-walkers";
 import { visiting, type VisitView } from "./realm-visit";
 import { coverMap } from "../map-veil";
 import { claimCamera } from "./camera-moves";
 
 import { changesVillageLife, readVillageLife } from "@/three/scenes/realm-village-life";
-import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
+import { useWorldAppearanceStore, wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { getCurrentPlayRouteBootToken, usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
 import { actNowRefusal, canIssueOrders } from "@/utils/can-issue-orders";
@@ -293,8 +292,18 @@ const releaseGridMatrices = (terrainMatricesByBiome: Record<BiomeType | "Empty" 
 
 const HOVERED_BUILDING = "hovered-building";
 const BUILD_SIGN = "build-sign";
-const BUILD_LIFT = 72;
 const pausedKey = ({ col, row }: HexPosition): string => `paused:${col},${row}`;
+
+const buildRingPlot = (plots: readonly HexPosition[]) => {
+  const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
+  return plots.toSorted(
+    (one, other) =>
+      getHexDistance(castle, one) - getHexDistance(castle, other) ||
+      other.row - one.row ||
+      Math.abs(one.col - castle.col) - Math.abs(other.col - castle.col) ||
+      one.col - other.col,
+  )[0];
+};
 
 const isSamePlot = (one: HexPosition, other: HexPosition): boolean => one.col === other.col && one.row === other.row;
 
@@ -1369,16 +1378,14 @@ export default class HexceptionScene extends HexagonScene {
       !previewBuilding &&
       this.playerStructures.some(({ entityId }) => entityId === this.shownRealmId) &&
       canIssueOrders();
-    const plot = available && nearestPlot(this.highlights);
+    const plot = available && buildRingPlot(this.highlights);
     if (!plot) return this.words.drop(BUILD_SIGN);
     const press = () => this.selectPlot(plot, this.canConstruct());
-    const at = this.interactiveHexManager.surfacePosition(plot).clone();
-    at.x += builderOffset.x;
-    at.z += builderOffset.z;
-    const buildings = this.tileManager
-      .existingBuildings()
-      .map((building) => this.interactiveHexManager.surfacePosition(building));
-    this.words.say(BUILD_SIGN, at, buildFace(words.build, press), BUILD_LIFT, buildings);
+    this.words.say(
+      BUILD_SIGN,
+      this.interactiveHexManager.surfacePosition(plot),
+      buildFace(words.build, press, wantsLessMotion),
+    );
   }
 
   /**
@@ -2342,6 +2349,7 @@ export default class HexceptionScene extends HexagonScene {
     this.words.follow(
       this.camera,
       this.localZoomPersistTimeout !== null || this.cameraOwnedByFlight || this.isCameraTransitionInProgress(),
+      this.words.has(BUILD_SIGN) && !this.animationsPaused && !wantsLessMotion(),
     );
     if (this.animationsPaused) return;
     this.buildingPreview?.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);
