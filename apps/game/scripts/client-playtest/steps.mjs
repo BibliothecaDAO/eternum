@@ -156,6 +156,7 @@ import {
   attackFromTheSiteCard,
   battleTargetSteps,
   chooseLayerUnlessShown,
+  closeTheCardItOpened,
   dockArmyName,
   exploreBesideArmy,
   explored,
@@ -482,16 +483,13 @@ export const STEP_SETS = {
             hasArmies: Boolean(document.querySelector('[role="navigation"][aria-label="${wordAt("armies")}"]')),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
-          browser.press("Escape");
-          await readUntil(
-            () => browser.read(`!document.querySelector('section[aria-label="Realm"]')`),
-            Boolean,
-            SHEET_WAIT_MS,
-          );
+          await closeTheCardItOpened(browser);
+          const closed = browser.read(SHEET_NAME) === null;
           return {
             idleUnobstructed,
             realmHud,
             hasRealmPanel,
+            closed,
             shot,
           };
         },
@@ -499,6 +497,7 @@ export const STEP_SETS = {
           seen.scene === "hex" &&
           played.idleUnobstructed &&
           played.hasRealmPanel &&
+          played.closed &&
           !played.realmHud.hasArmies &&
           played.realmHud.hasCastleHead &&
           everyStock(played.realmHud.stocks)

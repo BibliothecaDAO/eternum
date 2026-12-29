@@ -1471,7 +1471,7 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
 
 const OPEN_CARD_CLOSE = `document.querySelector('[data-kit-sheet] button[aria-label="${HUD_WORDS.close}"]')`;
 
-async function closeTheCardItOpened(browser) {
+export async function closeTheCardItOpened(browser) {
   if (!browser.read(`(() => { const close = ${OPEN_CARD_CLOSE}; close?.click(); return Boolean(close); })()`)) return;
   await readUntil(
     () => browser.read(`Boolean(${OPEN_CARD_CLOSE})`),
