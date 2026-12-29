@@ -115,6 +115,7 @@ export function useOpening(
   lessonOwed: boolean;
 } {
   const owner = useOpeningOwner();
+  const questOpen = useQuestDockOpen();
   const isPromptOpen = useIsStandingPromptOpen();
   useEffect(() => {
     const retry = () => void flush();
@@ -172,7 +173,7 @@ export function useOpening(
 
   return {
     opened: parts,
-    line: isPromptOpen ? null : line,
+    line: isPromptOpen || questOpen || openedSurface === "today" ? null : line,
     dismiss,
     skipAll,
     offerDue:
@@ -237,7 +238,6 @@ type OpeningInputs = {
   stores: RealmStores;
   researchTree: ReturnType<typeof readRealmResearchTree>;
   playerAddress: string | null;
-  questOpen: boolean;
   wheat: WheatNeed | undefined;
 };
 
@@ -262,7 +262,6 @@ function useOpeningReading(
   progress: OpeningProgress,
 ): OpeningReading {
   const playerAddress = useAccountStore((state) => state.account?.address ?? null);
-  const questOpen = useQuestDockOpen();
   const pickedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const { reached, seen, showing, confirmed, canEvaluate } = progress;
   const select = useCallback(
@@ -285,7 +284,6 @@ function useOpeningReading(
         stores,
         researchTree: readRealmResearchTree(store, realm, defaultTick),
         playerAddress,
-        questOpen,
         wheat,
       });
       const lineRules = readOpeningRules(store, rules, realm, stores, now);
@@ -296,7 +294,7 @@ function useOpeningReading(
       };
       return readOpeningStep(ctx, lineRules && { ...lineRules, ...fight }, { seen, showing, confirmed, canEvaluate });
     },
-    [rules, realm, reached, openedSurface, playerAddress, questOpen, pickedId, seen, showing, confirmed, canEvaluate],
+    [rules, realm, reached, openedSurface, playerAddress, pickedId, seen, showing, confirmed, canEvaluate],
   );
   return useAsBeforeTheBlow(useTickSelection(OPENING_MODELS, select));
 }
@@ -336,7 +334,6 @@ function readOpeningContext(
     stores,
     researchTree,
     playerAddress,
-    questOpen,
     wheat,
   }: OpeningInputs,
 ): OpeningContext {
@@ -418,7 +415,6 @@ function readOpeningContext(
     hasRelic,
     canFillRelics,
     openedToday: openedSurface === "today",
-    openedQuest: questOpen,
     openedResearch: openedSurface === "research",
     openedSeason: openedSurface === "season",
     openedShop: openedSurface === "shop",

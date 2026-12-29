@@ -1184,6 +1184,8 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
   lit for the first line; once the realm has a Barracks, entering opens the map at the realm. The Deploy line follows as
   soon as the Barracks has trained its first troops. Lab: `/lab/game?scenario=settle` (Play founds a realm with none)
   and `/lab/game?scenario=from-home` (a realm with its Barracks, Play then Enter opens the map).
+- Today and the quest card pause the lesson until closed. In the Veil, the lesson names the boss and tells a weaker army
+  what it needs.
 - The first Deep line carries the offer **Alert me when a Deep site can be taken**; Turn on raises the notification
   level to Important and turns this device on.
 - **Season**: each Faction's place, height and worth in LORDS (shown only), every player's Glory on one board, and
