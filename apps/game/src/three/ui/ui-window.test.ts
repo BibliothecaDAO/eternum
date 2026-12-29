@@ -71,6 +71,23 @@ afterEach(async () => {
   await sheetsSteppedBack();
 });
 
+it.each([true, false])("holds a desktop window clear of the game centre and the top inset (modal %s)", (modal) => {
+  const panel = frame({ title: "Orders", width: 400, maxHeight: 500, body: [] });
+  const window = overPage({ ...PAGE, headInset: 84 }, panel, undefined, modal);
+  view.show(() => window);
+  const { left, top } = dialog("Orders")!.style;
+  expect([left, top, window.paint]).toEqual(["584px", "100px", undefined]);
+});
+
+it("keeps the phone sheet centred above its bottom inset with the page dimmed", () => {
+  const page = { ...PAGE, phone: true, width: 390, height: 844, footInset: 24 };
+  const window = overPage(page, frame({ title: "Orders", width: 330, maxHeight: 500, body: [] }));
+  view.show(() => window);
+  const { left, top, height } = dialog("Orders")!.style;
+  expect([left, parseFloat(top) + parseFloat(height)]).toEqual(["30px", 814]);
+  expect(window.paint?.fill).toBeDefined();
+});
+
 it("takes the page behind out of reach while a window stands, and gives the focus back once it closes", () => {
   const opener = buttonNamed("Open");
   opener.focus();
@@ -151,7 +168,7 @@ it("keeps a long window's head and foot in view, and scrolls its body, not the p
   expect(box.style.height).toBe("500px");
   const send = buttonNamed("Send Oath");
   expect(parseFloat(send.style.top) + parseFloat(send.style.height)).toBeLessThanOrEqual(500);
-  surface.dispatchEvent(new WheelEvent("wheel", { deltaY: 200, clientX: 500, clientY: 300, cancelable: true }));
+  surface.dispatchEvent(new WheelEvent("wheel", { deltaY: 200, clientX: 800, clientY: 300, cancelable: true }));
   view.advance(10);
   expect([...surface.querySelectorAll<HTMLElement>("[style*='translateY']")].map((one) => one.style.transform)).toEqual(
     ["translateY(0px)", "translateY(-200px)"],
