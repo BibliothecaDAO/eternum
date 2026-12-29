@@ -1,6 +1,6 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, frame, iconButton, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { appLook, button, frame, iconButton, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -15,7 +15,6 @@ import { counterBox } from "./pay-seat";
 import { shelfHeight, stallShelf, type StallState } from "./stall-shelf";
 import type { ShopTab, ShopView } from "./use-shop-view";
 
-const SHEET_SIDES = 48;
 const SHOP_TABS: Record<ShopTab, string> = words.shop.tabs;
 
 export interface ShopFrame {
@@ -195,6 +194,7 @@ const closedShop = (line: string, askCode: () => void): UiChildren => [
 export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, size: UiPageSize): UiBox =>
   frame({
     title: words.shop.title,
+    banner: { eyebrow: words.footer.realms, painting: "winter-fortress" },
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width: size.width,
     maxHeight: size.height,
@@ -203,7 +203,7 @@ export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, s
     body: [
       column(
         view.closedLine === null
-          ? sheetShelf(view, links, { width: size.width - SHEET_SIDES, phone: size.phone })
+          ? sheetShelf(view, links, { width: size.width - 2 * appLook().skin.window.inside, phone: size.phone })
           : closedShop(view.closedLine, links.askCode),
         { gap: SHELF_GAP },
       ),
