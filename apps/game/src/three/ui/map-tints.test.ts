@@ -40,6 +40,6 @@ it("paints the small map of the Deep ring by ring, from the heart to the edge", 
   const deep = { centre: { col: 50, row: 350 }, ringSpacing: 5, edge: 15, troopsLostByRing: [400, 300, 200, 100] };
   const tint = (col: number) => groundTint(3, { col, row: 350 }, { ...MAP, deep }, 1);
   expect([50, 55, 60, 65].map(tint)).toEqual(
-    (["glass", "cinder", "basalt", "ash"] as const).map((land) => colorOf(DEEP_LAND_TONES[land], 1)),
+    (["glass", "cinder", "basalt", "ash"] as const).map((land) => colorOf(DEEP_LAND_TONES[land].body, 1)),
   );
 });

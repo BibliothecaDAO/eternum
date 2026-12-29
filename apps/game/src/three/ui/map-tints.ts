@@ -26,7 +26,7 @@ interface GroundMap {
 
 const groundIn = (layer: MapLayer, { col, row, biome }: GroundTile, { rules, deep }: GroundMap): string => {
   if (layer === 0) return groundColor(biome);
-  if (layer === DEEP_DEPTH) return deep ? DEEP_LAND_TONES[deepLandAt({ col, row }, deep)] : UNKNOWN_GROUND;
+  if (layer === DEEP_DEPTH) return deep ? DEEP_LAND_TONES[deepLandAt({ col, row }, deep)].body : UNKNOWN_GROUND;
   const climate = { ...configManager.getBiomeClimateConfig(), layerCentre: expeditionCenter(rules, { col, row }) };
   return LAYER_BIOME_LOOKS[layerBiomeAt(layer, col, row, climate)].tones[1];
 };

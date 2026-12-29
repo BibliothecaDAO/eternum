@@ -8,12 +8,12 @@ import { distanceInSteps, landNoise, pointOf, stepsFrom } from "./layer-lands";
 
 const CINDER_STONE = "#504e4c";
 export const DEEP_LAND_TONES = {
-  coal: "#404244",
-  cinder: CINDER_STONE,
-  fissures: CINDER_STONE,
-  basalt: "#5b5f63",
-  ash: "#8badbc",
-  glass: "#2d3031",
+  coal: { body: "#404244", rim: "#38352f" },
+  cinder: { body: CINDER_STONE, rim: "#484541" },
+  fissures: { body: CINDER_STONE, rim: "#403b37" },
+  basalt: { body: "#5b5f63", rim: "#535658" },
+  ash: { body: "#8badbc", rim: "#adb9bc" },
+  glass: { body: "#2d3031", rim: "#292b2c" },
 } as const;
 
 export type DeepLand = keyof typeof DEEP_LAND_TONES;

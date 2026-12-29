@@ -1,3 +1,4 @@
+import { DEEP_FLOOR } from "@/three/terrain/deep-floor-material";
 import { layerBiomePaint, TerrainBiomeMap } from "@/three/terrain/terrain-biome-map";
 import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import { sharedWords, BiomeType, TROOP_TIERS, TroopType, deepSites } from "@bibliothecadao/types";
@@ -10,6 +11,7 @@ import { REALM_ASSETS } from "@/three/structures/realm-design";
 import { SPIRE_LAYER_VARIANTS } from "@/three/structures/spire-layer";
 import {
   biomesLabTerrainRequest,
+  placeBiomesLabFloor,
   readBiomesLabSettings,
   BIOMES_LAB_BEASTS,
   BIOMES_LAB_BIOMES,
@@ -52,6 +54,12 @@ describe("the biomes lab shows every member of each catalog", () => {
 it("paints the first board from the heart to the gate on the lab map", () => {
   const settings = readBiomesLabSettings(new URLSearchParams("layer=3"));
   const page = prepareTerrainPage(biomesLabTerrainRequest(settings));
+  placeBiomesLabFloor(page.request);
+  expect(DEEP_FLOOR.center.value.toArray()).toEqual([0, 0]);
+  expect(DEEP_FLOOR.ringSpacing.value).toBe(5);
+  expect(DEEP_FLOOR.ashShelf.value).toBe(12.5);
+  expect(DEEP_FLOOR.edgeRadius.value).toBe(50.5);
+  expect(DEEP_FLOOR.edgeFade.value).toBe(8);
   const { cells, halo, mapCenter, climate } = page.request;
   const map = new TerrainBiomeMap();
   map.writeLayers([...cells, ...halo], page.origin, mapCenter, climate);

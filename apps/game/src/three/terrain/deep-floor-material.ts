@@ -1,3 +1,4 @@
+import { type DeepGeometryRules, deepMapRadius, deepZoneBounds } from "@bibliothecadao/eternum/game-client";
 import { DEEP_LAND_TONES } from "./deep-lands";
 import { chooseGround } from "./terrain-ground-node";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
@@ -30,17 +31,28 @@ const SQRT3 = Math.sqrt(3);
 
 export const DEEP_PALETTE: Readonly<Record<keyof typeof palette, string>> = palette;
 
+const EDGE_FADE = 8;
+
 const deepFloorUniforms = () => ({
   center: uniform(new Vector2()),
   ringSpacing: uniform(1),
   ashShelf: uniform(0),
   edgeRadius: uniform(36.5),
-  edgeFade: uniform(8),
+  edgeFade: uniform(EDGE_FADE),
 });
 
 export type DeepFloorUniforms = ReturnType<typeof deepFloorUniforms>;
 
 export const DEEP_FLOOR = deepFloorUniforms();
+
+export function placeDeepFloor(center: { x: number; z: number }, rules: DeepGeometryRules, size: number) {
+  DEEP_FLOOR.center.value.set(center.x, center.z);
+  DEEP_FLOOR.ringSpacing.value = rules.ring_spacing;
+  const { ringRadii } = deepZoneBounds(rules, size);
+  DEEP_FLOOR.ashShelf.value = ringRadii.at(-1)! + rules.ring_spacing / 2;
+  DEEP_FLOOR.edgeRadius.value = deepMapRadius(rules, size) + 0.5;
+  DEEP_FLOOR.edgeFade.value = Math.min(EDGE_FADE, rules.ring_spacing * rules.edge_rings - 1);
+}
 
 export function createDeepFloorMaterial(floor: DeepFloorUniforms, biomeMap: Texture): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ roughness: 0.8, metalness: 0 });
@@ -80,7 +92,7 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms, biomeMap: Text
   const wind = texture(terrainWaveTile(), tilted.mul(vec2(0.06, 0.32))).level(float(0));
   const wake = wind.a.mul(smoothstep(0.37, 0.71, ash.b)).mul(scar.oneMinus());
   const ember = glowstone.select(flame.mul(0.63).add(cuts.mul(0.18)).mul(heat).mul(dense.select(1, 0.72)), 0);
-  const cracked = color(DEEP_LAND_TONES.cinder)
+  const cracked = color(DEEP_LAND_TONES.cinder.body)
     .rgb.mul(detail.g.mul(0.55).add(0.85))
     .mul(cuts.mul(0.65).oneMinus())
     .mul(scar.mul(0.38).oneMinus());
@@ -90,12 +102,12 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms, biomeMap: Text
   const shelfAt = hex.norm.sub(floor.ashShelf).add(plume.b.sub(0.5).mul(1.7)).add(detail.g.sub(0.5).mul(0.5));
   const drop = smoothstep(-1.3, -0.5, shelfAt).mul(smoothstep(-0.15, 0.24, shelfAt).oneMinus());
   const ledge = smoothstep(-0.12, 0.28, shelfAt).mul(smoothstep(0.28, 0.75, shelfAt).oneMinus());
-  const sand = color(DEEP_LAND_TONES.ash)
+  const sand = color(DEEP_LAND_TONES.ash.body)
     .rgb.mul(crest)
     .mul(wind.b.mul(0.4).add(0.78))
     .mul(cuts.mul(0.53).mul(drift.oneMinus()).oneMinus());
-  const obsidian = color(DEEP_LAND_TONES.glass).rgb.mul(plume.b.mul(0.93).add(0.52));
-  const shelf = color(DEEP_LAND_TONES.basalt).rgb.mul(scar.mul(0.49).add(0.44)).mul(cuts.mul(0.48).oneMinus());
+  const obsidian = color(DEEP_LAND_TONES.glass.body).rgb.mul(plume.b.mul(0.93).add(0.52));
+  const shelf = color(DEEP_LAND_TONES.basalt.body).rgb.mul(scar.mul(0.49).add(0.44)).mul(cuts.mul(0.48).oneMinus());
   const slab = mix(
     dune.select(
       sand,
@@ -103,7 +115,7 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms, biomeMap: Text
         obsidian,
         shale.select(
           shelf,
-          is("coal").select(color(DEEP_LAND_TONES.coal).rgb.mul(plume.b.mul(0.32).add(0.82)), cracked),
+          is("coal").select(color(DEEP_LAND_TONES.coal.body).rgb.mul(plume.b.mul(0.32).add(0.82)), cracked),
         ),
       ),
     ),

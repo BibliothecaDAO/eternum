@@ -30,22 +30,37 @@ type LayerBiomeLook = {
 };
 
 export const LAYER_BIOME_LOOKS = {
-  coal: { name: "Still cinders", ground: "ash", tones: ["#24221f", DEEP_LAND_TONES.coal, "#434141"], glow: "#000000" },
+  coal: {
+    name: "Still cinders",
+    ground: "ash",
+    tones: ["#24221f", DEEP_LAND_TONES.coal.rim, "#434141"],
+    glow: "#000000",
+  },
   fissures: {
     name: "Close cinders",
     ground: "ash",
-    tones: ["#24221f", DEEP_LAND_TONES.fissures, "#625e59"],
+    tones: ["#24221f", DEEP_LAND_TONES.fissures.rim, "#625e59"],
     glow: "#e25634",
   },
   cinder: {
     name: "Cinder beds",
     ground: "ash",
-    tones: ["#24221f", DEEP_LAND_TONES.cinder, "#625e59"],
+    tones: ["#24221f", DEEP_LAND_TONES.cinder.rim, "#625e59"],
     glow: "#e25634",
   },
-  basalt: { name: "Basalt", ground: "rock", tones: ["#363736", DEEP_LAND_TONES.basalt, "#888788"], glow: "#969798" },
-  ash: { name: "Ash dunes", ground: "sand", tones: ["#686b6d", DEEP_LAND_TONES.ash, "#b8bcbf"], glow: "#a9b0b3" },
-  glass: { name: "Obsidian", ground: "rock", tones: ["#151719", DEEP_LAND_TONES.glass, "#44484a"], glow: "#737678" },
+  basalt: {
+    name: "Basalt",
+    ground: "rock",
+    tones: ["#363736", DEEP_LAND_TONES.basalt.rim, "#888788"],
+    glow: "#969798",
+  },
+  ash: { name: "Ash dunes", ground: "sand", tones: ["#686b6d", DEEP_LAND_TONES.ash.rim, "#b8bcbf"], glow: "#a9b0b3" },
+  glass: {
+    name: "Obsidian",
+    ground: "rock",
+    tones: ["#151719", DEEP_LAND_TONES.glass.rim, "#44484a"],
+    glow: "#737678",
+  },
   "lantern-drift": {
     name: "Lantern drift",
     ground: "forest",
