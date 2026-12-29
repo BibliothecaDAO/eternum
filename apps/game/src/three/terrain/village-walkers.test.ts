@@ -234,7 +234,7 @@ it("draws more visits to a boosted plot without changing a walker's speed", () =
 });
 
 it.each([1, 2, 3, 4])(
-  "parks the waiting cart in the right lane one road width beyond the gate at radius %i",
+  "parks the waiting cart in the right lane clear of the opening desktop view at radius %i",
   (radius) => {
     const { village, plots } = town(radius);
     const scene = new Scene();
@@ -247,8 +247,8 @@ it.each([1, 2, 3, 4])(
     const { halfWidth } = VILLAGE_GATE_ROAD;
     expect(min.x).toBeGreaterThan(x);
     expect(max.x).toBeLessThan(x + halfWidth);
-    expect(min.z).toBeGreaterThan(z + 2 * halfWidth);
-    expect(max.z).toBeLessThan(z + 4 * halfWidth);
+    expect(min.z).toBeGreaterThan(z + 3 * halfWidth);
+    expect(max.z).toBeLessThan(z + 5 * halfWidth);
     people.dispose();
   },
 );
