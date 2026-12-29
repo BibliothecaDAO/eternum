@@ -12,7 +12,7 @@ const refused = (action: IdentityAction, code: string) => failureSentence(action
 // 10-27, F2: the recovery steps were cut as subtext; they are the way past the failure).
 it.each([
   ["code", "INVALID_OTP", "Wrong code. Check it and try again."],
-  ["code", "OTP_EXPIRED", "Code expired. Request a new one."],
+  ["code", "OTP_EXPIRED", words.signIn.codeExpired],
   ["code", "TOO_MANY_ATTEMPTS", "Too many tries. Request a new code."],
   ["send-code", "too_many_codes", words.signIn.tooManyCodes],
   ["send-code", "code_not_sent", words.signIn.codeNotSent([])],

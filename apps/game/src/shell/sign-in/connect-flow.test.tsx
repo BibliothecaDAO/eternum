@@ -454,7 +454,7 @@ describe("Connect", () => {
     }
   });
 
-  it("shows when the code expires from the Worker's answer, and only New code when it gives none", async () => {
+  it("shows when the code expires from the Worker's answer, says so once it has, and only New code when it gives none", async () => {
     useIdentitySessionStore.setState({ status: "anonymous", session: null });
     const send = vi.spyOn(identityClient, "sendSignInCode").mockResolvedValue(sentCode(300));
     const sendCodeTo = async (ui: Awaited<ReturnType<typeof mount>>) => {
@@ -472,6 +472,16 @@ describe("Connect", () => {
       expect(newCode(known)).toBe(false);
     } finally {
       await known.unmount();
+    }
+
+    send.mockResolvedValue(sentCode(-1));
+    const late = await mount("/results");
+    try {
+      await sendCodeTo(late);
+      expect(late.container.querySelector('[role="alert"]')?.textContent).toBe(words.signIn.codeExpired);
+      expect(newCode(late)).toBe(true);
+    } finally {
+      await late.unmount();
     }
 
     // A Worker that predates the expiry answers without it.

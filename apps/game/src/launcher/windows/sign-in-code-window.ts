@@ -67,7 +67,7 @@ export const CodeWindow = ({
           [
             boxes({ label: words.signIn.code, refused: error !== null, most: width, disabled: checking || expired }),
             standing(),
-            failureText(error),
+            failureText(error ?? (expired ? words.signIn.codeExpired : null)),
           ],
           { gap: 20, align: "center" },
         ),

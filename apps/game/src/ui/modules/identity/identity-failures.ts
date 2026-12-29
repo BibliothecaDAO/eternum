@@ -27,7 +27,7 @@ export class WrongNetworkError extends Error {}
  */
 const NAMED_REFUSALS: Record<string, string> = {
   INVALID_OTP: "Wrong code. Check it and try again.",
-  OTP_EXPIRED: "Code expired. Request a new one.",
+  OTP_EXPIRED: words.signIn.codeExpired,
   TOO_MANY_ATTEMPTS: "Too many tries. Request a new code.",
   too_many_codes: words.signIn.tooManyCodes,
   code_not_sent: words.signIn.codeNotSent([]),

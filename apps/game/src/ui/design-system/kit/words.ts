@@ -2090,6 +2090,7 @@ const SIGN_IN_WORDS = {
   sendCode: "Send code",
   sending: "Sending…",
   codeSent: "Code sent",
+  codeExpired: "Code expired. Request a new one.",
   code: "Sign-in code",
   checking: "Checking…",
   newCode: "New code",
