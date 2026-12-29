@@ -5,8 +5,6 @@ import { TERRAIN_FOG_CELL_CAPACITY, TerrainFogField } from "./terrain-fog-field"
 import { buildTerrainFogMask, type TerrainFogMask } from "./terrain-fog-mask";
 import type { TerrainShroudInstance } from "./terrain-types";
 
-const REVEAL_SECONDS = 0.12;
-
 describe("TerrainFogField", () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -112,10 +110,10 @@ describe("TerrainFogField", () => {
     fog.commit();
 
     expect(fog.getStats()).toMatchObject({ activeReveals: 1, instances: 1, triangles: 2 });
-    fog.updateAnimation(REVEAL_SECONDS / 2);
+    fog.updateAnimation(0.24);
     expect(fog.getStats().activeReveals).toBe(1);
     expect(fog.resolveIncomingFogCells([instance(1, 0, false)])).toHaveLength(1);
-    for (let frame = 0; frame < 20; frame += 1) fog.updateAnimation(0.05);
+    fog.updateAnimation(0.24);
     expect(fog.getStats()).toMatchObject({ activeReveals: 0, instances: 1, triangles: 2 });
     fog.removePage("fixture");
     fog.commit();

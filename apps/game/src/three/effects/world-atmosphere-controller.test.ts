@@ -1,7 +1,8 @@
 import { LAYER_PLACES } from "@bibliothecadao/types";
 import { AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
-import { MIST_LOOKS, mistColourOf } from "../terrain/terrain-mist-node";
+import { MIST_HEX } from "@/tokens";
+import { mistColourOf } from "../terrain/terrain-mist-node";
 import { WorldAtmosphereController } from "./world-atmosphere-controller";
 import { WORLD_ATMOSPHERE_PRESETS } from "./world-atmosphere-presets";
 
@@ -89,7 +90,7 @@ describe("WorldAtmosphereController", () => {
     },
   );
 
-  it("fades each underground place into its own mist, with 35% of the day's light through it", () => {
+  it("fades each underground place into the same purple mist, with 35% of the day's light through it", () => {
     const places = Object.values(LAYER_PLACES).filter((place) => place !== null);
     const fogs = places.map((place) => {
       const fixture = createFixture();
@@ -97,10 +98,10 @@ describe("WorldAtmosphereController", () => {
       const fog = fixture.fog.color.getHex();
       fixture.manager.dispose();
       const midday = new Color().setHex(WORLD_ATMOSPHERE_PRESETS.day.fogColor);
-      expect(fog).toBe(mistColourOf(MIST_LOOKS[place].top).lerp(midday, 0.35).getHex());
+      expect(fog).toBe(mistColourOf(MIST_HEX.top).lerp(midday, 0.35).getHex());
       return fog;
     });
-    expect(new Set(fogs).size).toBe(places.length);
+    expect(new Set(fogs).size).toBe(1);
   });
 
   it("darkens an underground place as the day turns to night", () => {
@@ -112,7 +113,7 @@ describe("WorldAtmosphereController", () => {
       return fog;
     };
     const night = new Color().setHex(WORLD_ATMOSPHERE_PRESETS.deepNight.fogColor);
-    expect(fogAt(0)).toBe(mistColourOf(MIST_LOOKS.deep.top).lerp(night, 0.35).getHex());
+    expect(fogAt(0)).toBe(mistColourOf(MIST_HEX.top).lerp(night, 0.35).getHex());
     expect(fogAt(0)).not.toBe(fogAt(50));
   });
 

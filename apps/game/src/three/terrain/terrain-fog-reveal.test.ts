@@ -16,16 +16,16 @@ describe("directional exploration reveal", () => {
     expect(resolveFogRevealDirection(target, undefined, [-1, 0])).toEqual([1, -0]);
   });
 
-  it("ends after its 120 ms without uploading a texture each animation frame or restarting duplicates", () => {
+  it("ends after its 480 ms without uploading a texture each animation frame or restarting duplicates", () => {
     const reveal = new TerrainFogReveal();
     reveal.start(-2, 3, [1, 0]);
     const map = (reveal as unknown as { map: DataTexture }).map;
     const version = map.version;
-    reveal.update(0.06);
+    reveal.update(0.24);
     reveal.start(-2, 3, [0, 1]);
     expect(reveal.size).toBe(1);
     expect(map.version).toBe(version);
-    reveal.update(0.06);
+    reveal.update(0.24);
     expect(reveal.size).toBe(0);
     expect(map.version).toBe(version);
     reveal.dispose();
@@ -37,7 +37,7 @@ describe("directional exploration reveal", () => {
     reveal.start(0, -3, [-1, 0]);
     const map = (reveal as unknown as { map: DataTexture }).map;
     expect(map.image.width).toBe(3);
-    expect(Array.from(map.image.data!)).toEqual(Array.from(Float32Array.of(0, 1, 0, 0.12, 0, 0, 0, 0, 0, -1, 0, 0.12)));
+    expect(Array.from(map.image.data!)).toEqual(Array.from(Float32Array.of(0, 1, 0, 0.48, 0, 0, 0, 0, 0, -1, 0, 0.48)));
     reveal.dispose();
   });
 
@@ -84,12 +84,12 @@ describe("directional exploration reveal", () => {
     reveal.start(4, 4, [1, 0]);
     reveal.whenHalfClear(4, 4, () => told.push("running"));
     reveal.whenHalfClear(9, 9, () => told.push("queued"));
-    reveal.update(0.05);
+    reveal.update(0.23);
     expect(told).toEqual([]);
     reveal.update(0.02);
     expect(told).toEqual(["running"]);
     reveal.start(9, 9, [0, 1]);
-    reveal.update(0.06);
+    reveal.update(0.24);
     expect(told).toEqual(["running", "queued"]);
 
     reveal.start(5, 5, [1, 0]);

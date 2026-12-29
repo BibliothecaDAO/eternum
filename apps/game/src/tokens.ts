@@ -14,7 +14,7 @@
  * - /lab/kit/tokens draws every value from this file; /lab/app and /lab/kit show it in place.
  */
 
-import type { ArmyRelicKind, AspectId, LayerPlace } from "@bibliothecadao/types";
+import type { ArmyRelicKind, AspectId } from "@bibliothecadao/types";
 import KIT from "./brand/palette.json";
 
 /** The brand kit's colours (Realms Brand Kit v3 `03-Colors/palette.json`), lower-cased as the rest of this file. */
@@ -891,11 +891,12 @@ export const RELIC_HEX = {
 export const BANE_HEX = "#ff2e5c";
 
 export const MIST_HEX = {
-  surface: { deep: "#222232", top: "#554b72", light: "#c47cff" },
-  veil: { deep: "#322216", top: "#6c5138", light: "#ffc25d" },
-  hollow: { deep: "#0d1c35", top: "#384f69", light: "#8bf8f6" },
-  deep: { deep: "#1c162e", top: "#403556", light: "#d15388" },
-} as const satisfies Record<"surface" | LayerPlace, Readonly<Record<"deep" | "top" | "light", string>>>;
+  deep: "#222232",
+  top: "#554b72",
+  light: "#c47cff",
+  rim: KIT.games.frontier.materials[1].light.hex,
+} as const;
+export const VEIL_GOLD = "#ffc25d";
 
 export const ASPECT_HEX = {
   1: KIT.aspects.prowess.gem.toLowerCase(),

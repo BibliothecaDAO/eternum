@@ -1,6 +1,7 @@
-import { MIST_LOOKS, mistColourOf, type MistPlace } from "../terrain/terrain-mist-node";
+import { MIST_HEX } from "@/tokens";
+import { mistColourOf } from "../terrain/terrain-mist-node";
 
-const mistAir = (place: MistPlace) => mistColourOf(MIST_LOOKS[place].top).getHex();
+const mistAir = mistColourOf(MIST_HEX.top).getHex();
 
 export interface TimeOfDayColors {
   skyColor: number;
@@ -22,7 +23,7 @@ export const WORLD_ATMOSPHERE_PRESETS: Record<string, TimeOfDayColors> = {
     groundColor: 0x3a2c3a,
     sunColor: 0xffc88a,
     ambientColor: 0x9a7a60,
-    fogColor: mistAir("veil"),
+    fogColor: mistAir,
     hemisphereIntensity: 1.5,
     sunIntensity: 2.8,
     ambientIntensity: 0.75,
@@ -34,7 +35,7 @@ export const WORLD_ATMOSPHERE_PRESETS: Record<string, TimeOfDayColors> = {
     groundColor: 0x2a2f3a,
     sunColor: 0xb8c6e0,
     ambientColor: 0x6a7484,
-    fogColor: mistAir("hollow"),
+    fogColor: mistAir,
     hemisphereIntensity: 1.4,
     sunIntensity: 2.4,
     ambientIntensity: 0.65,
@@ -46,7 +47,7 @@ export const WORLD_ATMOSPHERE_PRESETS: Record<string, TimeOfDayColors> = {
     groundColor: 0x2a2048,
     sunColor: 0xffd391,
     ambientColor: 0x4a3d80,
-    fogColor: mistAir("deep"),
+    fogColor: mistAir,
     hemisphereIntensity: 1.15,
     sunIntensity: 2.9,
     ambientIntensity: 0.6,
