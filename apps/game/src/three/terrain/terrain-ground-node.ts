@@ -614,12 +614,8 @@ function chooseGround({ biomeMap, at, fromMiddle, drift, inland }: GroundChoice)
     const ownBiome = own.r.mul(255).round();
     const ownKind = own.g.mul(255).round();
     const ownSea = ownKind.equal(G("water"));
-    const ownPaint = PAINT.element(int(ownBiome)) as unknown as Node<"vec3">;
-    const biome = ownBiome.toVar();
-    const kind = ownKind.toVar();
-    const claim = float(0.5).toVar();
-    const other = ownPaint.toVar();
-    const contest = float(0).toVar();
+    const first = vec3(ownSea.select(-1, HEX_INRADIUS), ownBiome, ownKind).toVar();
+    const second = vec3(-1, 0, 0).toVar();
     const wobble = float(0).toVar();
     const exposed = ownSea.and(inland.greaterThanEqual(0));
     const reachFrom = ownSea.select(0, REACHED_BY_NO_NEIGHBOUR).toVar();
@@ -636,29 +632,26 @@ function chooseGround({ biomeMap, at, fromMiddle, drift, inland }: GroundChoice)
           const beside = biomeTexelOf(biomeMap, cellBeside(cell, side)).toVar();
           const besideBiome = beside.r.mul(255).round().toVar();
           const besideKind = beside.g.mul(255).round();
-          const besideSea = besideKind.equal(G("water")).toVar();
-          const meets = besideBiome.greaterThan(0).and(besideBiome.notEqual(ownBiome)).and(besideSea.not());
-          const leaning = besideBiome.greaterThan(ownBiome).select(wobble, wobble.negate());
-          const ours = float(HEX_INRADIUS).sub(reach).sub(leaning.mul(BORDER.sway)).toVar();
-          const theirs = meets.select(ownSea.select(reach.add(1), step(ours, 0)), 0).toVar();
-          const besidePaint = PAINT.element(int(besideBiome)) as unknown as Node<"vec3">;
-          If(theirs.greaterThan(claim), () => {
-            claim.assign(theirs);
-            biome.assign(besideBiome);
-            kind.assign(besideKind);
-          });
-          const close = meets
-            .and(ownSea.not())
-            .select(smoothstep(BORDER.blend, 0, abs(ours)), 0)
-            .toVar();
-          If(close.greaterThan(contest), () => {
-            contest.assign(close);
-            other.assign(mix(besidePaint, ownPaint, theirs));
-          });
+          const rank = besideBiome
+            .greaterThan(0)
+            .and(besideKind.notEqual(G("water")))
+            .select(reach, -1);
+          const candidate = vec3(rank, besideBiome, besideKind).toVar();
+          const leads = candidate.x.greaterThan(first.x).toVar();
+          const distinct = candidate.y.notEqual(first.y);
+          const next = leads.select(first, candidate);
+          second.assign(distinct.and(next.x.greaterThan(second.x)).select(next, second));
+          first.assign(leads.select(candidate, first));
         });
       });
     });
-    return Ground(biome, kind, other, contest);
+    const sway = second.y.greaterThan(first.y).select(wobble, wobble.negate()).mul(BORDER.sway);
+    const gap = first.x.sub(second.x).sub(sway).toVar();
+    const blend = second.x.greaterThanEqual(0).select(smoothstep(BORDER.blend, 0, abs(gap)), 0);
+    const across = gap.lessThan(0).and(second.x.greaterThanEqual(0));
+    const winner = across.select(second, first).toVar();
+    const other = PAINT.element(int(across.select(first.y, second.y))) as unknown as Node<"vec3">;
+    return Ground(winner.y, winner.z, other, blend);
   })();
 }
 
