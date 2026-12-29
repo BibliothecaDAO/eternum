@@ -1,3 +1,4 @@
+import { underworldLight } from "../materials/figure-light";
 import { MAP_RING_EDGES } from "./ring-edges";
 import { FELT_CENTER } from "@bibliothecadao/eternum";
 import { expeditionCenter, expeditionDepth, type ExpeditionRules } from "@bibliothecadao/eternum/expeditions";
@@ -25,12 +26,14 @@ export const MAP_RINGS = {
 };
 
 export function placeMapRings(rings: typeof MAP_RINGS, lines: Mesh, rules: ExpeditionRules | null): void {
+  underworldLight.value = 0;
   rings.on.value = 0;
   lines.visible = false;
   if (!rules) return;
   const origin = worldOrigin();
   const centre = expeditionCenter(rules, { col: origin.col + FELT_CENTER(), row: origin.row + FELT_CENTER() });
   const place = LAYER_PLACES[expeditionDepth(rules, { y: centre.row }) as MapLayer] ?? "surface";
+  underworldLight.value = place === "surface" ? 0 : 1;
   if (place === "deep") return;
   const at = worldHexToWorld(centre.col - FELT_CENTER(), centre.row - FELT_CENTER());
 

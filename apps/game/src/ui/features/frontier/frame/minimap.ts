@@ -46,7 +46,7 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
                 ? DARK_GROUND
                 : DARK_MIST
               : tile
-                ? groundTint(layout.layer, tile, dark === "open" ? 0.6 : 0.95)
+                ? groundTint(layout.layer, tile, layout, dark === "open" ? 0.6 : 0.95)
                 : UNEXPLORED_GROUND,
           line: dark
             ? DARK_LINE

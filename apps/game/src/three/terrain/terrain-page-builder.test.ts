@@ -286,7 +286,7 @@ function unknownCell(col: number, row: number, previewBiome = BiomeType.Grasslan
 function createRequest(cells: TerrainCellInput[]): TerrainPageRequest {
   return {
     cells,
-    climate: NEUTRAL_BIOME_CLIMATE,
+    climate: { ...NEUTRAL_BIOME_CLIMATE, layerCentre: { col: 0, row: 0 } },
     halo: [],
     mapCenter: 0,
     pageKey: "builder-fixture",

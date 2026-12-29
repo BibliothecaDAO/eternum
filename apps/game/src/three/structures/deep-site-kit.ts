@@ -27,7 +27,7 @@ import { createHoveringCrystalMaterial, phasedShard } from "./procgen-vfx";
 import { bentHorn, DEEP_TRIM_GOLD, stoneBeam } from "./deep-kit-shapes";
 import { BANE_HEX } from "@/tokens";
 
-const GROUND_LIGHT_REACH = 1.3;
+const GROUND_LIGHT_REACH = 1.7;
 const HEX_TURN = Math.PI / 6;
 const EGG_STRETCH = 1.15;
 const SHELL_OPENING_AXIS = new Vector3(0, 0.6, 0.8);

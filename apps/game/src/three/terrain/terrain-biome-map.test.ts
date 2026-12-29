@@ -9,6 +9,7 @@ import { LAYER_BIOME_LOOKS, layerBiomeAt } from "./layer-biomes";
 import { prepareTerrainPage } from "./terrain-page-builder";
 
 const ZERO = { col: 0, row: 0 };
+const LAYER_CLIMATE = { ...NEUTRAL_BIOME_CLIMATE, layerCentre: ZERO };
 
 afterEach(() => setWorldOrigin(ZERO));
 
@@ -78,9 +79,29 @@ describe("the terrain's biome map", () => {
     }
   });
 
+  it("repaints the same Deep tiles when the board grows and leaves the heart rim cold", () => {
+    const map = new TerrainBiomeMap();
+    const cells = [0, 3, 5, 10, 15, 20].map((col) => ({ col, row: 0, surfacePresentation: "deep" }));
+    function paint(troopsLostByRing: number[]) {
+      const deepBoard = {
+        centre: { col: 100, row: 100 },
+        edge: (troopsLostByRing.length - 1) * 5,
+        ringSpacing: 5,
+        troopsLostByRing,
+      };
+      map.writeLayers(cells, ZERO, 100, { ...LAYER_CLIMATE, deepBoard });
+      return cells.map(({ col, row }) => map.read(col, row).biome);
+    }
+    expect(paint([400, 300, 200, 100])).toEqual(
+      (["glass", "coal", "cinder", "basalt", "ash", "coal"] as const).map(layerBiomePaint),
+    );
+    expect(paint([500, 400, 300, 200, 100])).toEqual(
+      (["glass", "coal", "fissures", "cinder", "basalt", "ash"] as const).map(layerBiomePaint),
+    );
+  });
   it("writes a layer cell as its layer biome's paint and ground, which surface writes leave alone", () => {
     const map = new TerrainBiomeMap();
-    map.writeLayers([{ col: 3, row: 2, surfacePresentation: 1 }], ZERO, 0, NEUTRAL_BIOME_CLIMATE);
+    map.writeLayers([{ col: 3, row: 2, surfacePresentation: 1 }], ZERO, 0, LAYER_CLIMATE);
     map.write(
       [
         { col: 3, row: 2, biome: BiomeType.Grassland, surfacePresentation: 1 },
@@ -89,7 +110,7 @@ describe("the terrain's biome map", () => {
       ZERO,
     );
 
-    const biome = layerBiomeAt(1, 3, 2, NEUTRAL_BIOME_CLIMATE);
+    const biome = layerBiomeAt(1, 3, 2, LAYER_CLIMATE);
     const layerCell = map.read(3, 2);
     expect(layerCell.biome).toBe(layerBiomePaint(biome));
     expect(layerCell.biome).toBeGreaterThanOrEqual(BIOMES_BY_ID.length);

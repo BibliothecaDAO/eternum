@@ -1,3 +1,5 @@
+import { deepBoardView } from "../terrain/deep-lands";
+import type { LayerClimate } from "../terrain/layer-biomes";
 import type { GroundContacts } from "../terrain/ground-contacts";
 import { DarkPassage } from "../terrain/dark-passage";
 import { darkShadow } from "../terrain/terrain-fog-field";
@@ -77,7 +79,7 @@ import { useFoeBlockStore } from "../map-plates/foe-block";
 import { ORDER_PREVIEW_SURFACE, OrderPreview } from "./worldmap-order-preview";
 import { StructureManager } from "@/three/managers/structure-manager";
 import { FrameBudgetWorkQueue, type FrameBudgetWorkLane } from "@/three/frame-budget-work-queue";
-import { SceneManager } from "@/three/scene-manager";
+import { reportSceneFailure, type SceneManager } from "@/three/scene-manager";
 import { CameraView } from "@/three/scenes/camera-view";
 import { CAMERA_CONFIG } from "@/three/constants";
 import { ARMY_PLATE_HEIGHT } from "@/three/constants/army-constants";
@@ -113,7 +115,6 @@ import {
   configManager,
   dayOf,
   expeditionDepth,
-  type BiomeClimateConfig,
   expeditionLandAt,
   surfaceClimateAt,
   type ExpeditionRules,
@@ -127,6 +128,8 @@ import {
   NEUTRAL_BIOME_CLIMATE,
   Position,
   readExpeditionRules,
+  expeditionCenter,
+  DEEP_DEPTH,
   spawnRing,
   spireEtherealView,
   structureMapPosition,
@@ -588,9 +591,6 @@ const contractHexOf = (sceneHex: HexPosition): HexPosition => {
   return { col: contract.x, row: contract.y };
 };
 
-/** How long a dive's veil waits for the map to draw the layer it cut to. */
-const SPIRE_CUT_DRAW_MS = 1_500;
-
 export default class WorldmapScene extends WarpTravel {
   private readonly interactionDebugInstanceId = allocateWorldmapInteractionDebugInstanceId();
   // Single source of truth for chunk geometry to avoid drift across fetch/render/visibility.
@@ -826,6 +826,7 @@ export default class WorldmapScene extends WarpTravel {
   };
   /** The dive under way, if any: the map's exit ends it, as does a newer writer of the camera (a newer view's dive too). */
   private spireDive: { dive: SpireDive; to: { col: number; row: number } } | null = null;
+  private arrival?: { ready: boolean; drawn: () => void; failed: (error: unknown) => void };
   private readonly spireVeil = createSpireVeil();
 
   /** Shown, the map takes the army selection asked while another view was showing, and an open deploy order. */
@@ -2579,8 +2580,15 @@ export default class WorldmapScene extends WarpTravel {
     this.spireDive = active;
     try {
       return await dive.done;
+    } catch (error) {
+      console.error("[WorldMap] Failed to draw the destination", error);
+      reportSceneFailure(SceneName.WorldMap);
+      return false;
     } finally {
-      if (this.spireDive === active) this.spireDive = null;
+      if (this.spireDive === active) {
+        this.spireDive = null;
+        this.arrival = undefined;
+      }
     }
   }
 
@@ -2588,10 +2596,15 @@ export default class WorldmapScene extends WarpTravel {
   private async cutToMapHex({ col, row }: { col: number; row: number }): Promise<void> {
     this.moveCameraToMapPosition(Position.fromContract({ x: col, y: row }), "spire");
     this.notifyControlsChanged();
-    await Promise.all([
-      this.refreshVisualTerrainWindowFromCamera(),
-      this.updateVisibleChunks(true, { reason: "default", triggerReason: "spire_crossing" }),
-    ]);
+    const terrain = this.refreshVisualTerrainWindowFromCamera();
+    const chunks = this.updateVisibleChunks(true, { reason: "default", triggerReason: "spire_crossing" });
+    await new Promise<void>((drawn, failed) => {
+      const arrival = { drawn, failed, ready: false };
+      this.arrival = arrival;
+      void Promise.all([terrain, chunks]).then(() => {
+        arrival.ready = true;
+      }, failed);
+    });
   }
 
   /** The dive's camera, written only through its claim: once a newer writer takes the camera, the dive writes nothing. */
@@ -2601,12 +2614,8 @@ export default class WorldmapScene extends WarpTravel {
       fly: (position, target, seconds, ease) =>
         new Promise((resolve) => claim.move(() => this.cameraAnimate(position, target, seconds, resolve, { ease }))),
       place: (position, target) => claim.move(() => this.placeCamera(position, target)),
-      // The map draws the cut as its own camera move, under the veil, which waits for it SPIRE_CUT_DRAW_MS at most.
       cutTo: (hex) =>
-        Promise.race([
-          new Promise<void>((resolve, reject) => claim.move(() => this.cutToMapHex(hex).then(resolve, reject))),
-          new Promise<void>((resolve) => setTimeout(resolve, SPIRE_CUT_DRAW_MS)),
-        ]),
+        new Promise<void>((resolve, reject) => claim.move(() => this.cutToMapHex(hex).then(resolve, reject))),
       pointOf: (hex) => this.hexSpace.positionForHex(cameraHexOf(Position.fromContract({ x: hex.col, y: hex.row }))),
       veil: this.spireVeil,
       hold: () => this.holdCamera(),
@@ -4238,11 +4247,21 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
-  private terrainClimate(shown: { col: number; row: number } | undefined): BiomeClimateConfig {
+  private terrainClimate(shown: { col: number; row: number } | undefined): LayerClimate {
     const base = configManager.getBiomeClimateConfig() ?? NEUTRAL_BIOME_CLIMATE;
     if (!shown || activeMapLayer()) return base;
     const center = FELT_CENTER();
     const hex = { col: shown.col + center, row: shown.row + center };
+    const rules = this.expeditionGrid();
+    if (rules) {
+      const depth = expeditionDepth(rules, { y: hex.row });
+      if (depth > 0)
+        return {
+          ...base,
+          layerCentre: expeditionCenter(rules, hex),
+          deepBoard: depth === DEEP_DEPTH ? deepBoardView.read(this.game.store, null) : null,
+        };
+    }
     return surfaceClimateAt(this.game.store, configManager.getActiveGameId(), hex) ?? base;
   }
 
@@ -5330,6 +5349,7 @@ export default class WorldmapScene extends WarpTravel {
       });
       void this.buildAndApplyVisualTerrainPage(request)
         .catch((error) => {
+          if (this.visualTerrainWindow?.centerPageKey === pageKey) this.arrival?.failed(error);
           console.error(`[WorldMap] Visual terrain page ${pageKey} failed`, error);
         })
         .finally(() => {
@@ -6120,6 +6140,7 @@ export default class WorldmapScene extends WarpTravel {
         markShadowCastersChanged();
       })
       .catch((error) => {
+        this.arrival?.failed(error);
         if (!this.isSwitchedOff) console.error("[WorldMap] Procedural terrain presentation failed", error);
         throw error;
       });
@@ -7597,6 +7618,15 @@ export default class WorldmapScene extends WarpTravel {
   public override onFrameRendered(): void {
     super.onFrameRendered();
     this.mapPlates.update(this.camera, window.innerWidth, window.innerHeight);
+    const { arrival, visualTerrainWindow } = this;
+    if (
+      arrival?.ready &&
+      visualTerrainWindow &&
+      this.proceduralTerrain.getPresentedPageKeys().includes(visualTerrainWindow.centerPageKey)
+    ) {
+      this.arrival = undefined;
+      arrival.drawn();
+    }
   }
 
   private readonly drawSiteContacts = (contacts: GroundContacts) => {

@@ -59,12 +59,12 @@ describe("prop footprints", () => {
     expect(isTerrainPropFootprintClear(tree, unexplored(toward))).toBe(true);
   });
 
-  it("keeps a low prop beside an occupied hex when it stays clear of the shared edge", () => {
+  it("clears grass beside an occupied hex even when its footprint misses the shared edge", () => {
     const ownerCol = 3,
       ownerRow = 3;
     const center = terrainHexToWorld(ownerCol, ownerRow);
     const [toward] = terrainNeighborCoordinates(ownerCol, ownerRow);
-    const stone = {
+    const grass = {
       archetype: "grass-tuft" as const,
       scale: 1,
       ownerCol,
@@ -72,6 +72,6 @@ describe("prop footprints", () => {
       worldX: center.x,
       worldZ: center.z,
     };
-    expect(isTerrainPropFootprintClear(stone, standing(toward))).toBe(true);
+    expect(isTerrainPropFootprintClear(grass, standing(toward))).toBe(false);
   });
 });

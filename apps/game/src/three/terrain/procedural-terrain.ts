@@ -770,7 +770,7 @@ export class ProceduralTerrain {
     if (code === 0) return this.etherealMaterial;
     if (layerOfSurface(code)) return this.materials.layer;
     if (!this.deepFloor) {
-      this.deepFloor = createDeepFloorMaterial(this.deepFloorUniforms);
+      this.deepFloor = createDeepFloorMaterial(this.deepFloorUniforms, this.biomeMap.texture);
       this.clearWithFog(this.deepFloor);
     }
     return this.deepFloor;

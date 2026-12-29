@@ -1,4 +1,4 @@
-import { dayOf, HOLLOW_DEPTH, readExpeditionRules, realmPlaceInLayer } from "@bibliothecadao/eternum";
+import { dayOf, expeditionCenter, HOLLOW_DEPTH, readExpeditionRules, realmPlaceInLayer } from "@bibliothecadao/eternum";
 import {
   BiomeType,
   getHexesWithinRadius,
@@ -134,7 +134,12 @@ export function layerSitesScenario(daySpent: number): LabScenario {
             .filter(({ col, row }) => !store.get("TileOpt", { game_id: 1, alt: false, col, row }))
             .map((hex, index) => revealedTile(`0xa0${index.toString(16).padStart(3, "0")}`, hex, BiomeType.Grassland))
         : [];
-    const tiles = openTilesOfOneBiome(store, at, biomeOn(depth, climate), SITES[depth].length + 1);
+    const tiles = openTilesOfOneBiome(
+      store,
+      at,
+      biomeOn(depth, { ...climate, layerCentre: expeditionCenter(rules, at) }),
+      SITES[depth].length + 1,
+    );
     const armyAt = tiles.at(-1)!;
     const sites = SITES[depth].flatMap((site, index) =>
       standingSite(BigInt(950 + depth * 10 + index), site, tiles[index]!, GUARD_COUNT, GUARD_COUNT),
