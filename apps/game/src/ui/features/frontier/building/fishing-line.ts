@@ -13,7 +13,7 @@ import {
   type CaughtFish,
   type StandingPlot,
 } from "@bibliothecadao/eternum";
-import { actionFailure } from "@/ui/features/event-feed/notify";
+import { type ActionFailure, actionFailure } from "@/ui/features/event-feed/notify";
 import { words } from "@/ui/design-system/kit/words";
 import type { FishingPhase, FishingScene } from "@/three/scenes/fishing-scene";
 
@@ -26,7 +26,7 @@ export class FishingLine implements FishingScene {
   elapsed = 0;
   fresh = false;
   busy = false;
-  failure?: string;
+  failure?: ActionFailure;
   early = false;
   private catch?: CaughtFish;
   get waiting() {
@@ -224,7 +224,7 @@ export class FishingLine implements FishingScene {
       this.tugs = fishTier(landed) === 0 ? 0 : 2;
       this.pull(reach);
     } catch (error) {
-      this.failure = actionFailure(error, words.fishing.failed).reason;
+      this.failure = actionFailure(error, words.fishing.failed);
       this.change({ kind: "ready" });
     } finally {
       this.busy = false;
@@ -252,7 +252,7 @@ export class FishingLine implements FishingScene {
       await keepFish(this.angler, pond, room);
       if (this.active) this.finish(true);
     } catch (error) {
-      this.failure = actionFailure(error, words.fishing.failed).reason;
+      this.failure = actionFailure(error, words.fishing.failed);
     } finally {
       this.busy = false;
       this.redraw();

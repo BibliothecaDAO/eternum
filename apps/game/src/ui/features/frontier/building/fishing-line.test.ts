@@ -1,4 +1,4 @@
-import { BuildingType } from "@bibliothecadao/types";
+import { ActionRefusedError, BuildingType } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 import { type Angler, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { realmBoard } from "@/ui/features/frontier/build/build-fixture";
@@ -151,4 +151,19 @@ it("leaves a drag inside the book to the kit without casting or interrupting a w
   } finally {
     book.remove();
   }
+});
+
+it("keeps a refused cast as news and clears it on the next attempt", async () => {
+  const { after, line, orders } = jetty();
+  const reason = "Pond closed";
+  orders.catch_fish.mockRejectedValueOnce(new ActionRefusedError(reason));
+  tap();
+  after(2000);
+  after(900);
+  tap();
+  await vi.waitFor(() => expect(line.failure).toEqual({ refused: true, reason }));
+  expect(line.phase.kind).toBe("ready");
+  tap();
+  expect(line.failure).toBeUndefined();
+  expect(line.phase.kind).toBe("waiting");
 });

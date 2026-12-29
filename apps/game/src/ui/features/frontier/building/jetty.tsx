@@ -35,14 +35,19 @@ export function Jetty({ angler, pond, fill, leave }: Visit) {
   const [, redraw] = useReducer((n) => n + 1, 0);
   const [line] = useState(() => new FishingLine(angler, pond, redraw, leave));
   const [book, setBook] = useState(false);
-  useLayoutEffect(() => line.mount(), [line]);
-  useLayoutEffect(() => enterJetty({ Cast, step: line.step, leave: line.leave }), [line]);
+  useLayoutEffect(() => {
+    const unmount = line.mount();
+    const exit = enterJetty({ Cast, step: line.step, leave: line.leave });
+    return () => {
+      exit();
+      unmount();
+    };
+  }, [line]);
   useFramePart("fishing", { build: (space) => jettyView(space, line, fill, book, () => setBook(!book)) });
   return null;
 }
 
 function cue(line: FishingLine) {
-  if (line.failure) return line.failure;
   switch (line.phase.kind) {
     case "ready":
       return say.cast;
@@ -69,9 +74,9 @@ function jettyView(
   book: boolean,
   toggle: () => void,
 ) {
-  const { button, panel } = kitOf(look);
+  const { button, panel, notice } = kitOf(look);
   const { type, tone } = look;
-  const { angler, phase } = line;
+  const { angler, phase, failure } = line;
   const rules = readPlaceRules(angler.store, angler.realm.game_id);
   const realmBoard = readRealmBoard(angler.store, angler.realm);
   const gain = (species: number) => formatBps(fishShare(rules, realmBoard, line.pond, { species }));
@@ -152,14 +157,16 @@ function jettyView(
           column(
             [
               catchLabel,
-              label &&
-                panel({
-                  face: "strip",
-                  body: [text(label, type.heading, phase.kind === "bite" ? tone.gold : tone.ink)],
-                  align: "center",
-                  gap: 6,
-                  pad: [12, 20, 12, 20],
-                }),
+              failure
+                ? notice({ tint: failure.refused ? "muted" : "bad", line: failure.reason, urgent: !failure.refused })
+                : label &&
+                  panel({
+                    face: "strip",
+                    body: [text(label, type.heading, phase.kind === "bite" ? tone.gold : tone.ink)],
+                    align: "center",
+                    gap: 6,
+                    pad: [12, 20, 12, 20],
+                  }),
             ],
             { align: "center", gap: 8 },
           ),
