@@ -141,6 +141,23 @@ describe("the Veil boss's card", () => {
     expect(outcome()).toBe(wordTable.fight.willLoseArmy);
   });
 
+  it("returns from help on Escape and only confirms the attack while the forecast is visible", () => {
+    const onAttack = vi.fn();
+    show({ army, fight: { troopsLost: 180, guardLeft: 0 }, verb: { kind: "attack", stamina: 30, onAttack } });
+    press(TARGET_MARKS.VeilBoss.word);
+    const key = (key: string) => {
+      act(() => {
+        document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+    };
+    key("Enter");
+    expect(onAttack).not.toHaveBeenCalled();
+    key("Escape");
+    expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
+    key("Enter");
+    expect(onAttack).toHaveBeenCalledOnce();
+  });
+
   it("opens the rest of its rules behind the question mark, and comes back to the card", () => {
     show({});
     press(TARGET_MARKS.VeilBoss.word);
