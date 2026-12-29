@@ -26,7 +26,13 @@ const shownStructure = ({ store, gameId, realmId }: View) =>
 const onBoard = ({ gameId, realmId }: View, row?: Pick<NativeRows["Building"], "game_id" | "structure_id">) =>
   row?.game_id === gameId && row.structure_id === realmId;
 
+const gameRulesChanged = ({ gameId }: View, current?: { game_id: number }, previous?: { game_id: number }) =>
+  (current ?? previous)?.game_id === gameId ? "grid" : undefined;
+
 export const realmDrawingRules: DrawingRules = {
+  SliceRules: gameRulesChanged,
+  SettlementRules: gameRulesChanged,
+  DeepRules: gameRulesChanged,
   Building(view, current, previous) {
     const row = current ?? previous;
     if (row && onBoard(view, row))

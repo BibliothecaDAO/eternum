@@ -1,3 +1,4 @@
+import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { deepTerrain } from "./deep";
 import { activeTileOccupancy } from "./ruins";
 import { BiomeIdToType, type BiomeType, type Tile } from "@bibliothecadao/types";
@@ -8,6 +9,9 @@ import { tileFactsToTile } from "./tile-facts";
 export { tileFactsToTile } from "./tile-facts";
 export const DEFAULT_COORD_ALT = false;
 
+const terrainAt = (store: NativeFactStore, key: Pick<NativeRows["TileOpt"], "alt" | "col" | "row" | "game_id">) =>
+  deepTerrain(store, key) ?? store.get("TileOpt", key);
+
 export function getTileAt(
   store: NativeFactStore,
   alt: boolean,
@@ -16,7 +20,7 @@ export function getTileAt(
   gameId = configManager.getActiveGameId(),
 ): Tile | undefined {
   const key = { game_id: gameId, alt, col, row };
-  return tileFactsToTile(key, deepTerrain(store, key) ?? store.get("TileOpt", key), activeTileOccupancy(store, key));
+  return tileFactsToTile(key, terrainAt(store, key), activeTileOccupancy(store, key));
 }
 
 export function entityMapOccupancy(
@@ -56,6 +60,7 @@ export function storedBiomeAt(
   row: number,
   gameId = configManager.getActiveGameId(),
 ): BiomeType | undefined {
-  const tile = getTileAt(store, alt, col, row, gameId);
+  const key = { game_id: gameId, alt, col, row };
+  const tile = tileFactsToTile(key, terrainAt(store, key), undefined);
   return tile && tile.biome !== 0 ? biomeTypeOf(tile.biome) : undefined;
 }

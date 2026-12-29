@@ -279,7 +279,7 @@ it("redraws a visited realm view when its Building rows enter scope with the vis
   expect(view.scene.tileManager.existingBuildings()).toHaveLength(2);
 });
 
-it("changes each Farm once on Fields II while the board stays in place", () => {
+const twoFarms = () => {
   const fixture = frontierDay();
   const { store } = fixture;
   const farm = BuildingType.ResourceWheat;
@@ -302,6 +302,12 @@ it("changes each Farm once on Fields II while the board stays in place", () => {
   );
   view = realmView(fixture);
   const { scene } = view;
+  scene.buildings = scene.tileManager.existingBuildings();
+  return { store, scene, west, row, builds: view.builds };
+};
+
+it("watches every fact read to choose building models and ground", () => {
+  const { scene, store } = twoFarms();
   const reads = vi.spyOn(store, "get");
   scene.buildings = scene.tileManager.existingBuildings();
   for (const building of scene.buildings) scene.selectBuildingModel(building, scene.tileManager.structureType());
@@ -310,6 +316,10 @@ it("changes each Farm once on Fields II while the board stays in place", () => {
     [],
   );
   reads.mockRestore();
+});
+
+it("changes each Farm once on Fields II while the board stays in place", () => {
+  const { scene, store, west, builds } = twoFarms();
   const draws: string[] = [];
   scene.reconcileBuildingInstance = ({ col }: { col: number }, building: { category: number }) => {
     const selection = scene.selectBuildingModel(building, scene.tileManager.structureType());
@@ -318,8 +328,41 @@ it("changes each Farm once on Fields II while the board stays in place", () => {
   store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 2, 8)] as never);
   expect(draws).toEqual([]);
   store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 2)] as never);
-  expect(draws).toEqual([west, west + 2].map((col) => col + " " + realmBuildingKitPath("farm", 2)));
-  expect(view.builds).toEqual([]);
+  expect(draws.sort()).toEqual([west, west + 2].map((col) => col + " " + realmBuildingKitPath("farm", 2)).sort());
+  expect(builds).toEqual([]);
+});
+
+it("keeps the new tier while away and leaves the last model alone when research goes higher", async () => {
+  const { scene, store, west, builds } = twoFarms();
+  scene.reconcileBuildingInstance = vi.fn();
+  scene.onSwitchOff();
+  store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 5)] as never);
+  expect(scene.reconcileBuildingInstance).not.toHaveBeenCalled();
+  await scene.setup();
+  const standing = scene.buildings.find(({ col }: { col: number }) => col === west);
+  expect(scene.selectBuildingModel(standing, scene.tileManager.structureType()).tierPath).toBe(
+    realmBuildingKitPath("farm", 5),
+  );
+  store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 6)] as never);
+  expect(scene.reconcileBuildingInstance).not.toHaveBeenCalled();
+  expect(builds).toEqual([]);
+});
+
+it("turns only the changed plot and updates its lane when facing arrives alone", () => {
+  const { scene, store, west, row, builds } = twoFarms();
+  scene.reconcileBuildingInstance = vi.fn();
+  scene.applyRealmGround = vi.fn();
+  store.applyFacts([
+    {
+      model: "BuildingFacing",
+      key: "0x11a",
+      value: { game_id: 1, structure_id: String(REALM), inner_col: west, inner_row: row, facing: 2 },
+    },
+  ] as never);
+  expect(scene.reconcileBuildingInstance).toHaveBeenCalledTimes(1);
+  expect(scene.reconcileBuildingInstance.mock.calls[0][1]).toMatchObject({ col: west, row, facing: 2 });
+  expect(scene.applyRealmGround).toHaveBeenCalledOnce();
+  expect(builds).toEqual([]);
 });
 
 it("reconciles two live buildings confirmed in the same block incrementally without a full grid redraw", () => {
