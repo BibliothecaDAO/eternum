@@ -2,6 +2,7 @@ import { PerspectiveCamera, Vector2, Raycaster, Vector3 } from "three";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { sizeWithin } from "@/three/ui/ui-layout";
 import { screen } from "@/testing/screen";
 import { measureWithServedLetters } from "@/testing/served-letters";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
@@ -52,9 +53,6 @@ interface Thing {
   plate: MapPlate;
 }
 
-const shapeOf = ({ width, height }: { width: number; height: number }) =>
-  width === height ? "dot" : height <= 16 ? "bare number" : "tag";
-
 const topOf = ({ plate }: Thing) => (plate.kind === "army" ? ARMY_MODEL_TOP : CAMP_TOP);
 
 const cameraAt = (distance: number, width: number, height: number) => {
@@ -89,11 +87,15 @@ beforeAll(() => {
   measureWithServedLetters();
 });
 
-const layerOnAPage = (width: number, height: number): MapPlateLayer => {
+const layerOnAPage = (width: number, height: number) => {
   screen(false);
   vi.stubGlobal("innerWidth", width);
   vi.stubGlobal("innerHeight", height);
-  return new MapPlateLayer(mapLabelDrawing("frontier"));
+  const drawing = mapLabelDrawing("frontier");
+  const tagHeight = sizeWithin(drawing.faceOf(camp(999), "token", false), Infinity).height;
+  const shapeOf = ({ width, height }: { width: number; height: number }) =>
+    width === height ? "dot" : height < tagHeight ? "bare number" : "tag";
+  return { layer: new MapPlateLayer(drawing), shapeOf };
 };
 
 const stand = (things: readonly Thing[], scope: ReturnType<MapPlateLayer["createScope"]>): void =>
@@ -108,13 +110,13 @@ describe.each([
   [390, 844],
   [360, 590],
 ])("a press on what tells an army or a camp, on a page of %i by %i", (width, height) => {
-  let layer: MapPlateLayer;
+  let page: ReturnType<typeof layerOnAPage>;
 
   beforeEach(() => {
-    layer = layerOnAPage(width, height);
+    page = layerOnAPage(width, height);
   });
   afterEach(() => {
-    layer.dispose();
+    page.layer.dispose();
     vi.unstubAllGlobals();
   });
 
@@ -122,6 +124,7 @@ describe.each([
     { name: "one neighbour", things: beside },
     { name: "six neighbours", things: crowded },
   ])("picks its own tile at every zoom step and leaves every face free, with $name", ({ things }) => {
+    const { layer, shapeOf } = page;
     const scope = layer.createScope("army");
     const faults: string[] = [];
     const shapes = new Set<string>();
@@ -148,13 +151,16 @@ describe.each([
       };
       const say = (fault: string) => faults.push(`${distance.toFixed(1)}: ${fault}`);
       const plates = layer.platesOnScreen();
-      plates.forEach((plate) => shapes.add(shapeOf(plate)));
-      const forms = new Set(plates.map(shapeOf));
-      if (things === beside && forms.size > 1) say(`an army beside a camp told as ${[...forms].join(" and ")}`);
+      const forms = plates.map(shapeOf);
+      forms.forEach((form) => shapes.add(form));
+      const [armyForm, neighbour] = forms;
+      if (things === beside && neighbour && armyForm !== (neighbour === "dot" ? "bare number" : neighbour))
+        say(`an army beside a camp told as ${armyForm} and ${neighbour}`);
       if (plates.length !== shown.length) say(`${plates.length} of ${shown.length} told`);
       shown.slice(0, plates.length).forEach((thing, at) => {
         const plate = plates[at]!;
         const own = `${thing.hex.col},${thing.hex.row}`;
+        if (thing.plate.kind === "army" && shapeOf(plate) === "dot") say(`${own} lost its count`);
         const [left, right] = [plate.x + ROUNDED_CORNER, plate.x + plate.width - ROUNDED_CORNER];
         const [top, foot] = [plate.y + ROUNDED_CORNER, plate.y + plate.height - ROUNDED_CORNER];
         for (const [x, y] of [
@@ -187,7 +193,7 @@ describe.each([
 
 it("changes a count at the edge once while the map is dragged, and back only with clear room", () => {
   const [width, height, step] = [844, 390, 0.02];
-  const layer = layerOnAPage(width, height);
+  const { layer, shapeOf } = layerOnAPage(width, height);
   stand(crowded, layer.createScope("army"));
   const camera = cameraAt(15, width, height);
   const formsAfter = (moved: number) => {

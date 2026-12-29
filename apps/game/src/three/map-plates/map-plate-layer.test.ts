@@ -72,7 +72,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   };
   const boxOf = (key: string): Box => ({ ...placeOf(key), ...sizeOf(key) });
   const numberOf = (key: string) => {
-    const number = label(key).querySelector<HTMLElement>("[data-count]") ?? faceIn(label(key));
+    const number = label(key).querySelector<HTMLElement>("[data-count]")!;
     const at = placeOf(key);
     for (let each = number; each !== movedPart(key); each = each.parentElement!) {
       at.x += parseFloat(each.style.left || "0");
@@ -327,6 +327,11 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       for (const relation of ["own", "enemy"] as const) {
         armies.setLabel({ entityId: 2, position: getWorldPositionForHex(hex), plate: { ...untiered, relation } });
         frame(seen);
+        const tag = label("army:2");
+        expect(tag.querySelector("[data-count]")?.textContent).toBe("1,321");
+        const stamina = tag.querySelector('[role="meter"]');
+        expect(stamina?.getAttribute("aria-valuenow")).toBe("60");
+        expect(stamina?.getAttribute("aria-valuemax")).toBe("120");
         const number = numberOf("army:2");
         for (const [dx, dy] of [
           [0, 0],
