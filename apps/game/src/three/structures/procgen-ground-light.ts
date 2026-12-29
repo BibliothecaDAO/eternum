@@ -1,6 +1,6 @@
 import { FLAT_EFFECT } from "../materials/effect-sides";
 import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Mesh } from "three";
-import { MeshStandardNodeMaterial } from "three/webgpu";
+import { MeshStandardNodeMaterial, type Node } from "three/webgpu";
 import {
   mx_noise_float,
   mx_worley_noise_vec2,
@@ -10,6 +10,7 @@ import {
   sin,
   smoothstep,
   uniform,
+  userData,
   vec3,
   vec4,
 } from "three/tsl";
@@ -25,7 +26,21 @@ const BLOOM_REACH = 0.4;
 const GROUND_LIGHT_PART = "ground-light";
 
 export function createGroundLight(color: string, reach: number): Mesh {
-  const mesh = new Mesh(createGroundLightDisc(reach), createGroundLightMaterial(color, reach));
+  return groundLightMesh(reach, createGroundLightMaterial(uniform(new Color(color)), reach));
+}
+
+export function createGateLights(reach: number) {
+  const tint = userData("gateTint", "color") as unknown as Node<"color">;
+  const material = createGroundLightMaterial(tint, reach);
+  return (color: string) => {
+    const mesh = groundLightMesh(reach, material);
+    mesh.userData.gateTint = new Color(color);
+    return mesh;
+  };
+}
+
+function groundLightMesh(reach: number, material: MeshStandardNodeMaterial): Mesh {
+  const mesh = new Mesh(createGroundLightDisc(reach), material);
   mesh.name = "GROUND / light";
   mesh.userData.spirePart = GROUND_LIGHT_PART;
   mesh.userData.groundLight = true;
@@ -59,7 +74,7 @@ function createGroundLightDisc(reach: number): BufferGeometry {
   return geometry;
 }
 
-function createGroundLightMaterial(color: string, reach: number): MeshStandardNodeMaterial {
+function createGroundLightMaterial(tint: Node<"color">, reach: number): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({
     ...FLAT_EFFECT,
     roughness: 1,
@@ -76,7 +91,6 @@ function createGroundLightMaterial(color: string, reach: number): MeshStandardNo
     .mul(0.3)
     .add(0.75);
   const spill = smoothstep(reach * 0.55, 0.12, distance).mul(0.22);
-  const tint = uniform(new Color(color));
   material.colorNode = vec3(0);
   const light = tint.mul(cracks.mul(fade).mul(wave).mul(2.4).add(spill.mul(wave)));
   const revealed = WORLD_FOG.revealedHexAt(positionWorld.xz);

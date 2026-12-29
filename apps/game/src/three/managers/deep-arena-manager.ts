@@ -20,8 +20,8 @@ import { aspects, type AspectId } from "@bibliothecadao/types";
 import { accountAddress } from "@/hooks/store/use-account-store";
 import { SIDE_HEX } from "@/tokens";
 import { FELT_CENTER } from "@/ui/config";
-import { Group, Mesh, Object3D, type Scene } from "three";
-import { createDeepGateKit, DEEP_GATE_HEIGHT, paintDeepGateSide } from "../structures/deep-gate-kit";
+import { Group, type Material, Mesh, Object3D, type Scene } from "three";
+import { createDeepGates, DEEP_GATE_HEIGHT, paintDeepGateSide } from "../structures/deep-gate-kit";
 import { DEEP_FLOOR, writeDeepFloorZones } from "../terrain/deep-floor-material";
 import { createRingLines, MAP_RINGS, placeMapRings } from "../terrain/map-rings";
 import { placeBlitzEdge, BLITZ_EDGE } from "../terrain/blitz-edge";
@@ -54,9 +54,7 @@ export class DeepArenaManager {
     this.gates = Object.fromEntries(aspects.map(({ id }) => [id, gateSlot(id)])) as Record<AspectId, Group>;
     this.group.add(...Object.values(this.gates));
     scene.add(this.group, this.ringLines);
-    for (const { id } of aspects) {
-      this.buildGate(id);
-    }
+    this.buildGates();
     this.unsubscribeStore = store.subscribe((changes) => {
       if (
         !changes.length ||
@@ -87,20 +85,23 @@ export class DeepArenaManager {
     disposeObjectTree(this.ringLines);
   }
 
-  private buildGate(aspect: AspectId): void {
-    const model = createDeepGateKit(aspect).scene;
-    void this.compilePipelines(model, this.scene)
+  private buildGates(): void {
+    const gates = createDeepGates();
+    const models = new Group().add(...gates.map(({ model }) => model));
+    void this.compilePipelines(models, this.scene)
       .then(() => {
         if (this.destroyed) {
-          disposeObjectTree(model);
+          disposeObjectTree(models);
           return;
         }
-        this.gates[aspect].add(model);
-        paintDeepGateSide(model, this.ownAspects.has(aspect) ? SIDE_HEX.own : null);
+        for (const { aspect, model } of gates) {
+          this.gates[aspect].add(model);
+          paintDeepGateSide(model, this.ownAspects.has(aspect) ? SIDE_HEX.own : null);
+        }
       })
       .catch((error) => {
-        disposeObjectTree(model);
-        if (!this.destroyed) console.error(`[DeepArenaManager] Failed to warm up gate ${aspect}`, error);
+        disposeObjectTree(models);
+        if (!this.destroyed) console.error("[DeepArenaManager] Failed to warm up gates", error);
       });
   }
 
@@ -170,12 +171,14 @@ function gateSlot(aspect: AspectId): Group {
 }
 
 function disposeObjectTree(root: Object3D): void {
+  const disposed = new Set<Material>();
   root.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     object.geometry.dispose();
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of materials) {
-      if (!material) continue;
+      if (!material || disposed.has(material)) continue;
+      disposed.add(material);
       if ("map" in material && material.map && typeof material.map.dispose === "function") {
         material.map.dispose();
       }

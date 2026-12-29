@@ -1,5 +1,5 @@
 import { FLAT_EFFECT } from "../materials/effect-sides";
-import { aspectName, type AspectId } from "@bibliothecadao/types";
+import { aspectName, aspects, type AspectId } from "@bibliothecadao/types";
 import {
   BufferGeometry,
   CircleGeometry,
@@ -8,7 +8,6 @@ import {
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
-  type Material,
   Mesh,
   type Object3D,
   OctahedronGeometry,
@@ -19,8 +18,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { MeshStandardNodeMaterial } from "three/webgpu";
+import { MeshStandardNodeMaterial, type Node } from "three/webgpu";
 import {
   cos,
   float,
@@ -31,13 +29,13 @@ import {
   positionLocal,
   sin,
   smoothstep,
-  uniform,
+  userData,
   vec2,
   vec3,
 } from "three/tsl";
 import { ASPECT_HEX } from "@/tokens";
 import { mapAnimationTime } from "../effects/endgame/state";
-import { createGroundLight } from "./procgen-ground-light";
+import { createGateLights } from "./procgen-ground-light";
 import { createStoneMaterial, createTrimMaterial, finishedMesh, wornStoneBlock } from "./procgen-finish";
 import { combineParts, type KitPart, piece } from "./realm-kit-primitives";
 import { seededRandom } from "../utils/seeded-random";
@@ -53,8 +51,10 @@ interface PortalLook {
 }
 
 interface PortalPaint {
-  readonly core: { value: Color };
-  readonly edge: { value: Color };
+  readonly core: Color;
+  readonly edge: Color;
+  readonly centre: Vector2;
+  readonly half: Vector2;
   readonly look: PortalLook;
 }
 
@@ -72,29 +72,46 @@ const GATE_BUILDERS = {
   4: buildInsightGate,
 } as const satisfies Record<AspectId, (parts: GateParts, gem: string) => void>;
 
-export function createDeepGateKit(aspect: AspectId): Pick<GLTF, "scene" | "animations"> {
+export function createDeepGates() {
+  const materials = {
+    light: createGateLights(GROUND_LIGHT_REACH),
+    stone: createStoneMaterial(),
+    trim: createTrimMaterial(),
+    portal: createPortalMaterial(),
+  };
+  return aspects.map(({ id }) => ({ aspect: id, model: createDeepGate(id, materials) }));
+}
+
+function createDeepGate(
+  aspect: AspectId,
+  materials: {
+    light: (color: string) => Mesh;
+    stone: MeshStandardNodeMaterial;
+    trim: MeshStandardNodeMaterial;
+    portal: MeshStandardNodeMaterial;
+  },
+): Group {
   const gem = ASPECT_HEX[aspect];
   const parts: GateParts = { stone: [], trim: [], portal: null, portalLook: { core: gem, rim: gem } };
   GATE_BUILDERS[aspect](parts, gem);
   const slug = aspectName(aspect).toLowerCase();
   const root = new Group();
   root.name = `deep-gate-kit-${slug}`;
-  root.add(finishedMesh(combineParts(parts.stone), createStoneMaterial(), `deep-gate-stone-${slug}`));
-  root.add(finishedMesh(combineParts(parts.trim), createTrimMaterial(), `deep-gate-aspect-${slug}`));
-  root.add(
-    finishedMesh(parts.portal!, createPortalMaterial(parts.portalLook, parts.portal!), `deep-gate-portal-${slug}`),
-  );
-  root.add(createGroundLight(gem, GROUND_LIGHT_REACH));
-  return { scene: root, animations: [] };
+  root.add(finishedMesh(combineParts(parts.stone), materials.stone, `deep-gate-stone-${slug}`));
+  root.add(finishedMesh(combineParts(parts.trim), materials.trim, `deep-gate-aspect-${slug}`));
+  const portal = finishedMesh(parts.portal!, materials.portal, `deep-gate-portal-${slug}`);
+  portal.userData.deepGatePortal = portalPaint(parts.portal!, parts.portalLook);
+  root.add(portal, materials.light(gem));
+  return root;
 }
 
 export function paintDeepGateSide(gate: Object3D, sideHex: string | null): void {
   gate.traverse((part) => {
     if (!(part instanceof Mesh)) return;
-    const paint = (part.material as Material).userData.deepGatePortal as PortalPaint | undefined;
+    const paint = part.userData.deepGatePortal as PortalPaint | undefined;
     if (!paint) return;
-    paint.core.value.set(sideHex ?? paint.look.core);
-    paint.edge.value.set(sideHex ?? paint.look.rim);
+    paint.core.set(sideHex ?? paint.look.core);
+    paint.edge.set(sideHex ?? paint.look.rim);
   });
 }
 
@@ -306,11 +323,21 @@ function ringSector(inner: number, outer: number, start: number, end: number): S
   return shape;
 }
 
-function createPortalMaterial(look: PortalLook, portal: BufferGeometry): MeshStandardNodeMaterial {
+function portalPaint(portal: BufferGeometry, look: PortalLook): PortalPaint {
   portal.computeBoundingBox();
-  const bounds = portal.boundingBox!;
-  const centre = uniform(new Vector2((bounds.min.x + bounds.max.x) / 2, (bounds.min.y + bounds.max.y) / 2));
-  const half = uniform(new Vector2((bounds.max.x - bounds.min.x) / 2, (bounds.max.y - bounds.min.y) / 2));
+  const { min, max } = portal.boundingBox!;
+  return {
+    centre: new Vector2((min.x + max.x) / 2, (min.y + max.y) / 2),
+    half: new Vector2((max.x - min.x) / 2, (max.y - min.y) / 2),
+    core: new Color(look.core),
+    edge: new Color(look.rim),
+    look,
+  };
+}
+
+function createPortalMaterial(): MeshStandardNodeMaterial {
+  const centre = userData("deepGatePortal.centre", "vec2") as unknown as Node<"vec2">;
+  const half = userData("deepGatePortal.half", "vec2") as unknown as Node<"vec2">;
   const material = new MeshStandardNodeMaterial({ ...FLAT_EFFECT, roughness: 1, metalness: 0 });
   material.name = "Gate portal";
   const offset = positionLocal.xy.sub(centre);
@@ -341,9 +368,8 @@ function createPortalMaterial(look: PortalLook, portal: BufferGeometry): MeshSta
   const shimmer = fract(at.y.mul(1.5).sub(mapAnimationTime.mul(0.25)))
     .mul(0.25)
     .add(0.85);
-  const core = uniform(new Color(look.core));
-  const edge = uniform(new Color(look.rim));
-  material.userData.deepGatePortal = { core, edge, look } satisfies PortalPaint;
+  const core = userData("deepGatePortal.core", "color") as unknown as Node<"color">;
+  const edge = userData("deepGatePortal.edge", "color") as unknown as Node<"color">;
   const heart = float(1).sub(rim).mul(0.35);
   const glow = mix(core, edge, rim).mul(flow.mul(0.7).add(0.55).add(heart)).mul(shimmer).add(core.mul(wisps).mul(0.4));
   material.colorNode = vec3(0);

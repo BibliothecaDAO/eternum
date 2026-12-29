@@ -1,4 +1,4 @@
-import { Color, Mesh, type Material, Scene } from "three";
+import { Color, Mesh, Scene } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nonEmpty } from "@/testing/non-empty";
 import { configManager, dayAtIndex, setBlockTimestampSource } from "@bibliothecadao/eternum";
@@ -6,6 +6,7 @@ import { deepGateTiles } from "@bibliothecadao/eternum/game-client";
 import { ASPECT_HEX, SIDE_HEX } from "@/tokens";
 import { DEEP_FLOOR } from "../terrain/deep-floor-material";
 import { FLAT_TERRAIN_SURFACE } from "../terrain/terrain-surface";
+import { isGroundLight } from "../structures/procgen-ground-light";
 import { DeepArenaManager } from "./deep-arena-manager";
 
 const { viewer } = vi.hoisted(() => ({
@@ -110,13 +111,24 @@ describe("the Deep arena", () => {
     const portalEdge = (aspect: number) => {
       let edge: Color | undefined;
       arena.getObjectByName(`deep-gateway-${aspect}`)!.traverse((node) => {
-        const paint = node instanceof Mesh ? (node.material as Material).userData.deepGatePortal : undefined;
-        if (paint) edge = paint.edge.value;
+        const paint = node instanceof Mesh ? node.userData.deepGatePortal : undefined;
+        if (paint) edge = paint.edge;
       });
       return edge;
     };
     const gates = deepGateTiles(rules, dayOne, spacing);
     await vi.waitFor(() => expect(nonEmpty(gates).every((gate) => portalEdge(gate.aspect))).toBe(true));
+    const lights = nonEmpty(gates).map(({ aspect }) => {
+      const light = arena
+        .getObjectByName(`deep-gateway-${aspect}`)!
+        .getObjectsByProperty("isMesh", true)
+        .find((part): part is Mesh => part instanceof Mesh && isGroundLight(part));
+      if (!light || Array.isArray(light.material)) throw new Error("Missing gate light");
+      expect(light.userData.gateTint).toEqual(new Color(ASPECT_HEX[aspect]));
+      return light.material;
+    });
+    expect(new Set(lights).size).toBe(1);
+    const dispose = vi.spyOn(lights[0]!, "dispose");
     for (const gate of nonEmpty(gates)) {
       expect(portalEdge(gate.aspect)!.getHex()).toBe(
         new Color(gate.aspect === 2 ? SIDE_HEX.own : ASPECT_HEX[gate.aspect]).getHex(),
@@ -130,5 +142,6 @@ describe("the Deep arena", () => {
       );
     }
     manager.destroy();
+    expect(dispose).toHaveBeenCalledTimes(1);
   });
 });
