@@ -665,7 +665,7 @@ export const HUD_DEVICE_STEPS = [
     name: "menu",
     play: async ({ browser }) => {
       const before = hudParts(browser.hudLayout());
-      browser.tapPlace(HUD_WORDS.menu);
+      browser.tapPlace(onADesktop() ? HUD_WORDS.feed : HUD_WORDS.menu);
       await hudWithANewPart(browser, before);
     },
     watchMs: 0,
@@ -1186,6 +1186,7 @@ function labelsDrawn({ seen, played }) {
 
 async function leaveByTheHud({ browser, owner }) {
   const [panel, way] = [HUD_WORDS.menu, wordAt("settings.leaveGame")];
+  if (onADesktop()) return leaveBy(way, () => browser.tapPlace(way), { browser, owner });
   browser.tapPlace(panel);
   const offered = await readUntil(() => browser.read(buttonNamed(way)), Boolean, SHEET_WAIT_MS);
   if (!offered) return { missing: `${panel} showed no ${way}` };

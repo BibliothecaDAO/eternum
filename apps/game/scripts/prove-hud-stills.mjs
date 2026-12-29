@@ -116,6 +116,7 @@ const QUEST_CARD = { name: "quest-card", act: press(QUEST_CHIP), or: [OPEN_TODAY
 
 const MENU_STEP = {
   name: "menu",
+  phoneOnly: true,
   act: OPEN_MENU,
   shows: [
     present(`${MENU} a[href][target="_blank"][rel~="noopener"][rel~="noreferrer"]`),
@@ -134,7 +135,7 @@ const PANELS = [
     or: [OPEN_MENU, inMenu(SHOP)],
   },
   MENU_STEP,
-  { name: "menu-closed", act: OPEN_MENU },
+  { name: "menu-closed", phoneOnly: true, act: OPEN_MENU },
   QUEST_CARD,
   {
     name: "army",
@@ -150,7 +151,7 @@ const SHOP_ENTRY = `(() => {
 
 const shopEntryCheck = (entry, phone) => ({
   check: phone ? "the Menu leads to the shop, and no place is the shop" : "the shop is a place",
-  ok: phone ? entry.menu && !entry.place : entry.place,
+  ok: phone ? entry.menu && !entry.place : entry.place && !entry.menu,
   entry,
 });
 
@@ -207,7 +208,7 @@ const OPEN_SEASON = {
 const MATCH_WINDOWS = [
   {
     name: "settings",
-    act: inMenu(SETTINGS),
+    act: pressNamed("[data-place-key]", SETTINGS),
     or: [OPEN_MENU, inMenu(SETTINGS)],
     shows: windowNamed(SETTINGS),
     side: `[role="dialog"][aria-label=${JSON.stringify(SETTINGS)}]`,
@@ -238,7 +239,8 @@ const FLOWS = {
     MENU_STEP,
     {
       name: "feed",
-      act: inMenu(wordAt("events.feed")),
+      act: pressNamed("[data-place-key]", wordAt("events.feed")),
+      or: [inMenu(wordAt("events.feed"))],
       shows: present('[data-feed-line][data-story="SkillPointSpent"]'),
       whole: true,
     },
@@ -342,6 +344,7 @@ const actOn = async (b, devTools, step, size) => {
 
 const playFlow = async (b, devTools, out, record, size) => {
   for (const [index, step] of FLOWS[record.scenario].entries()) {
+    if (step.phoneOnly && !size.phone) continue;
     let pressed = await actOn(b, devTools, step, size);
     for (const fallback of pressed ? [] : (step.or ?? [])) {
       pressed = b.evaluate(fallback);

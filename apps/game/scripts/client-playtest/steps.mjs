@@ -424,7 +424,9 @@ export const STEP_SETS = {
             ? h.places.includes(HUD_WORDS.research) &&
               h.places.includes(HUD_WORDS.season) &&
               h.places.includes(wordAt("shop.title")) &&
-              h.places.includes(HUD_WORDS.menu) &&
+              !h.places.includes(HUD_WORDS.menu) &&
+              h.places.includes(HUD_WORDS.feed) &&
+              h.places.includes(HUD_WORDS.settings) &&
               !h.places.includes(HUD_WORDS.chat) &&
               !h.places.includes("Relics") &&
               h.questChip &&
@@ -654,7 +656,7 @@ export const STEP_SETS = {
         name: "panel-menu",
         watchMs: 0,
         play: async ({ browser, extraScreenshot }) => {
-          browser.tapPlace(HUD_WORDS.menu);
+          if (!onADesktop()) browser.tapPlace(HUD_WORDS.menu);
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
@@ -662,19 +664,21 @@ export const STEP_SETS = {
                 rows: [...document.querySelectorAll('section[aria-label="Menu"] button[aria-label]')].map((row) => row.getAttribute('aria-label')),
                 places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label')),
               })`),
-            (state) => state.open && state.rows.length > 0,
+            (state) => (onADesktop() ? state.places.includes(HUD_WORDS.settings) : state.open && state.rows.length > 0),
             SHEET_WAIT_MS,
           );
           return { ...ready, shot: extraScreenshot("menu") };
         },
-        verify: ({ played }) =>
-          played.open &&
-          played.rows.includes(HUD_WORDS.feed) &&
-          played.rows.includes(HUD_WORDS.settings) &&
-          (onADesktop() ? played.places : played.rows).includes(HUD_WORDS.research) &&
-          played.places.includes(HUD_WORDS.chat) !== onADesktop()
+        verify: ({ played }) => {
+          const desktop = onADesktop();
+          const entries = desktop ? played.places : played.rows;
+          return played.open !== desktop &&
+            played.places.includes(HUD_WORDS.menu) !== desktop &&
+            [HUD_WORDS.feed, HUD_WORDS.settings, HUD_WORDS.research].every((word) => entries.includes(word)) &&
+            played.places.includes(HUD_WORDS.chat) !== desktop
             ? completed(played)
-            : failed("Menu must open from its place and list Feed and Settings", played),
+            : failed("Feed, Settings and Research must be on the desktop rail or the phone Menu", played);
+        },
       },
       {
         name: "panel-settings",
