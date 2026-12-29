@@ -73,10 +73,12 @@ fn land_is_what_the_shared_vectors_say() {
     let mut tiles = land.tiles.span();
     while let Some(x) = tiles.pop_front() {
         let at = Coord { alt: false, x: *x, y: *tiles.pop_front().unwrap() };
-        let climate = crate::expeditions::climate(
-            fixture_params('layers').biome_climate, at, season.start_main_at, season.day_unit_seconds, land.spacing,
-        );
-        let biome: u8 = crate::biome::get_biome_with_climate(at.alt, at.x.into(), at.y.into(), climate).into();
+        let context = crate::commands::BiomeContext {
+            climate: fixture_params('layers').biome_climate,
+            start_main_at: season.start_main_at,
+            day_unit_seconds: season.day_unit_seconds,
+        };
+        let biome = crate::logic::expedition_rules::land(at, context, land.spacing);
         assert_eq!(biome.into(), *tiles.pop_front().unwrap());
     }
 }

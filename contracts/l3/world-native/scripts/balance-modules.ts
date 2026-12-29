@@ -17,6 +17,7 @@ import {
 } from "../../../../config/source/blitz/balance";
 import { blitzMap, type BlitzPlace } from "../../../../config/source/blitz/map";
 import { frontierLandOfBiome, frontierLands } from "../../../../config/source/frontier/base";
+import { surfaceLand } from "../../../../config/source/frontier/surface-land";
 import { shopOffers, type OfferRepeat, type ShopOffer } from "../../../../config/source/frontier/offers";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
@@ -62,6 +63,7 @@ export function balanceModules(definition: PresetDefinition): Record<string, str
     structures: structuresModule(definition.structures),
     rules: rulesModule(definition.rules, assertSwitchesPlayable),
     land: landModule(frontierLands, frontierLandOfBiome),
+    surface_land: surfaceLandModule(surfaceLand),
     troops: troopsModule(definition.troops),
     expeditions: expeditionsModule(definition),
     quests: questsModule(present<QuestRules>(definition.economy.quests, "daily quests")),
@@ -286,6 +288,15 @@ function landModule(
       "u8",
       Object.values(lands).map(({ weak }) => troopTypeIndex(weak)),
     ),
+  ].join("\n\n");
+}
+
+function surfaceLandModule({ numbers: surface, kinds, steps }: typeof surfaceLand): string {
+  return [
+    "use crate::logic::expedition_rules::surface_land::{DayKind, LandStep, SurfaceNumbers};",
+    record("SURFACE", "SurfaceNumbers", surface),
+    table("DAY_KINDS", "DayKind", kinds),
+    table("LAND_STEPS", "LandStep", steps),
   ].join("\n\n");
 }
 

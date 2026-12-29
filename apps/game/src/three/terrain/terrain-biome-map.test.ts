@@ -9,6 +9,7 @@ import { LAYER_BIOME_LOOKS, layerBiomeAt } from "./layer-biomes";
 import { prepareTerrainPage } from "./terrain-page-builder";
 
 const ZERO = { col: 0, row: 0 };
+const LAYER_CLIMATE = { ...NEUTRAL_BIOME_CLIMATE, layerCentre: ZERO };
 
 afterEach(() => setWorldOrigin(ZERO));
 
@@ -80,7 +81,7 @@ describe("the terrain's biome map", () => {
 
   it("writes a layer cell as its layer biome's paint and ground, which surface writes leave alone", () => {
     const map = new TerrainBiomeMap();
-    map.writeLayers([{ col: 3, row: 2, surfacePresentation: 1 }], ZERO, 0, NEUTRAL_BIOME_CLIMATE);
+    map.writeLayers([{ col: 3, row: 2, surfacePresentation: 1 }], ZERO, 0, LAYER_CLIMATE);
     map.write(
       [
         { col: 3, row: 2, biome: BiomeType.Grassland, surfacePresentation: 1 },
@@ -89,7 +90,7 @@ describe("the terrain's biome map", () => {
       ZERO,
     );
 
-    const biome = layerBiomeAt(1, 3, 2, NEUTRAL_BIOME_CLIMATE);
+    const biome = layerBiomeAt(1, 3, 2, LAYER_CLIMATE);
     const layerCell = map.read(3, 2);
     expect(layerCell.biome).toBe(layerBiomePaint(biome));
     expect(layerCell.biome).toBeGreaterThanOrEqual(BIOMES_BY_ID.length);

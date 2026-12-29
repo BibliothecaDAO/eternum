@@ -1,10 +1,7 @@
-import { terrainCellKey } from "./terrain-coordinates";
-import { expeditionCenter } from "@bibliothecadao/eternum/expeditions";
-import { getHexDistance, getHexesWithinRadius, getNeighborHexes } from "@bibliothecadao/types";
-import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
-import { nativeRingConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import type { BiomeClimateConfig } from "@bibliothecadao/eternum";
-import { TerrainNoise } from "./terrain-noise";
+import type { HexPosition } from "@bibliothecadao/types";
+
+import { crackLands, gladeLands, landSeed, stepsFrom } from "./layer-lands";
 import type { TerrainGround } from "./terrain-palette";
 
 export type PersonalLayer = 1 | 2;
@@ -33,65 +30,42 @@ export const LAYER_BIOME_LOOKS = {
   "lantern-drift": {
     name: "Lantern drift",
     ground: "forest",
-    tones: ["#6d849e", "#819eb9", "#9fbcd0"],
-    glow: "#9ad3e6",
+    tones: ["#1f3346", "#2f4a63", "#4a6a86"],
+    glow: "#b9c8ff",
   },
-  "pearl-flats": { name: "Pearl flats", ground: "sand", tones: ["#7488a0", "#92abc0", "#a8bdcc"], glow: "#b2d7e4" },
-  frostfall: { name: "Frostfall", ground: "snow", tones: ["#a1bed0", "#bcd5de", "#d8e7eb"], glow: "#bcddeb" },
-  stillstone: { name: "Stillstone", ground: "rock", tones: ["#596382", "#727995", "#9299b4"], glow: "#b6b1db" },
-  rootweave: { name: "Rootweave", ground: "forest", tones: ["#484557", "#685d6b", "#8a7c87"], glow: "#c68a66" },
+  "pearl-flats": { name: "Pearl flats", ground: "sand", tones: ["#3e5c78", "#5f82a3", "#8cb0cf"], glow: "#c8d4ff" },
+  frostfall: { name: "Frostfall", ground: "snow", tones: ["#5d7fa6", "#86a7cc", "#b9d3ee"], glow: "#c8d4ff" },
+  stillstone: { name: "Stillstone", ground: "rock", tones: ["#26304a", "#3a4766", "#56658a"], glow: "#a9b4ff" },
+  rootweave: { name: "Rootweave", ground: "forest", tones: ["#3a2c1e", "#56412a", "#76603c"], glow: "#ffb84d" },
   "glowcap-grove": {
     name: "Glowcap grove",
     ground: "grass",
-    tones: ["#565568", "#7d7789", "#a19ca8"],
-    glow: "#e3bcac",
+    tones: ["#4f5a26", "#6f7c33", "#929f47"],
+    glow: "#ffb84d",
   },
-  bloomvault: { name: "Bloomvault", ground: "forest", tones: ["#625862", "#837681", "#a6989d"], glow: "#d6a29a" },
-  "amber-seep": { name: "Amber seep", ground: "ash", tones: ["#787079", "#9b8e8f", "#bdb0ac"], glow: "#e7b38c" },
+  bloomvault: { name: "Bloomvault", ground: "forest", tones: ["#4a2e52", "#6a4574", "#8d6597"], glow: "#c97fdc" },
+  "amber-seep": { name: "Amber seep", ground: "ash", tones: ["#4a3020", "#6e4a2e", "#93693f"], glow: "#ffc061" },
 } as const satisfies Record<LayerBiome, LayerBiomeLook>;
 
 export const EVERY_LAYER_BIOME: readonly LayerBiome[] = [...LAYER_BIOMES[1], ...LAYER_BIOMES[2]];
 
-const width = nativeRingConstants.RING_WIDTH_STEPS;
-const reach = nativeRingConstants.RING_COUNT * width;
-type Tile = { col: number; row: number };
-const fields = new Map<PersonalLayer, { key: string; land: Map<string, LayerBiome> }>();
+export type LayerClimate = BiomeClimateConfig & { layerCentre?: HexPosition };
 
-function growLayer(layer: PersonalLayer, centre: Tile, climate: BiomeClimateConfig) {
-  const noise = new TerrainNoise(climate.elevation_seed ?? 0, climate.moisture_seed ?? 0);
-  const family = LAYER_BIOMES[layer];
-  const tiles = [centre, ...getHexesWithinRadius(centre.col, centre.row, reach)];
-  const land = new Map<string, LayerBiome>();
-  for (const tile of tiles) {
-    const { col, row } = tile;
-    const radius = getHexDistance(tile, centre);
-    const growth = noise.sample(col / 5, row / 5, `layer-${layer}-growth`) - 0.5;
-    const heat = noise.sample(col / 10, row / 10, `layer-${layer}-heat`) - 0.5;
-    const drift = Math.min(2, radius / 2);
-    const inward = reach - radius + Math.max(-drift, Math.min(drift, growth * 4.5 + heat * 2.5));
-    const band = Math.floor((inward + width / 2) / width);
-    land.set(terrainCellKey(tile.col, tile.row), family[band]!);
-  }
-  for (const tile of tiles) {
-    const cell = terrainCellKey(tile.col, tile.row);
-    const around = getNeighborHexes(tile.col, tile.row).map((n) => land.get(terrainCellKey(n.col, n.row)) ?? family[0]);
-    if (!around.includes(land.get(cell)!)) {
-      const neighbour = around.find((b) => around.indexOf(b) !== around.lastIndexOf(b))!;
-      land.set(cell, neighbour);
-    }
-  }
-  return land;
+const LANDS_OF_LAYER = { 1: gladeLands, 2: crackLands } as const satisfies Record<PersonalLayer, unknown>;
+const drawnLands = new Map<PersonalLayer, { seed: number; landAt: ReturnType<typeof gladeLands> }>();
+
+export function layerBiomeAt(layer: PersonalLayer, col: number, row: number, climate: LayerClimate): LayerBiome {
+  const centre = climate.layerCentre;
+  if (!centre) throw new Error("The lands of the Veil and the Hollow need the centre of their map");
+  const land = landsOf(layer, centre, climate)(stepsFrom(centre, { col, row }));
+  return LAYER_BIOMES[layer][land];
 }
 
-export function layerBiomeAt(layer: PersonalLayer, col: number, row: number, climate: BiomeClimateConfig): LayerBiome {
-  const tile = { col, row };
-  const centre = expeditionCenter(release.definition.settlement, tile);
-  if (getHexDistance(tile, centre) >= reach) return LAYER_BIOMES[layer][0];
-  const key = [centre.col, centre.row, climate.elevation_seed, climate.moisture_seed].join("/");
-  let field = fields.get(layer);
-  if (field?.key !== key) {
-    field = { key, land: growLayer(layer, centre, climate) };
-    fields.set(layer, field);
-  }
-  return field.land.get(terrainCellKey(tile.col, tile.row))!;
+function landsOf(layer: PersonalLayer, centre: HexPosition, climate: BiomeClimateConfig) {
+  const seed = landSeed(centre.col, centre.row, climate.elevation_seed ?? 0, climate.moisture_seed ?? 0, layer);
+  const drawn = drawnLands.get(layer);
+  if (drawn?.seed === seed) return drawn.landAt;
+  const landAt = LANDS_OF_LAYER[layer](seed);
+  drawnLands.set(layer, { seed, landAt });
+  return landAt;
 }

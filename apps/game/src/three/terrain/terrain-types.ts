@@ -1,7 +1,7 @@
+import type { LayerClimate } from "./layer-biomes";
 import type { TerrainWorldCoordinate } from "./terrain-coordinates";
 import type { EtherealSurface } from "./ethereal-depths";
 import type { DeepZone } from "@bibliothecadao/eternum/game-client";
-import type { BiomeClimateConfig } from "@bibliothecadao/eternum";
 import type { BiomeType, HexPosition, StructureType } from "@bibliothecadao/types";
 import type { TerrainPropArchetypeId } from "./terrain-prop-catalog";
 
@@ -56,7 +56,7 @@ export interface TerrainPageRequest {
   village?: HexPosition & { radius: number; gate: { x: number; z: number; halfWidth: number } };
   surfacePresentation?: "world" | "ethereal";
   cells: readonly TerrainCellInput[];
-  climate: BiomeClimateConfig;
+  climate: LayerClimate;
   halo: readonly TerrainCellInput[];
   mapCenter: number;
   pageKey: string;

@@ -750,7 +750,7 @@ describe("ProceduralTerrain", () => {
 function request(biome: BiomeType, occupied: boolean) {
   return {
     cells: [{ biome, col: 0, occupied, previewBiome: biome, row: 0 }],
-    climate: NEUTRAL_BIOME_CLIMATE,
+    climate: { ...NEUTRAL_BIOME_CLIMATE, layerCentre: { col: 0, row: 0 } },
     halo: [],
     mapCenter: 0,
     pageKey: "page",

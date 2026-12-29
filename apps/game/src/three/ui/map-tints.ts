@@ -1,9 +1,8 @@
-import { configManager, DEEP_DEPTH, FELT_CENTER } from "@bibliothecadao/eternum";
-import { getHexDistance, type MapLayer } from "@bibliothecadao/types";
+import { configManager, DEEP_DEPTH, expeditionCenter, type ExpeditionRules } from "@bibliothecadao/eternum";
+import type { MapLayer } from "@bibliothecadao/types";
 
 import { groundColor } from "@/three/managers/biome-colors";
-import { deepFloorTint, DEEP_FLOOR } from "@/three/terrain/deep-floor-material";
-import { worldHexAt } from "@/three/world-origin";
+import { DEEP_LAND_TONES, type DeepBoard, deepLandAt } from "@/three/terrain/deep-lands";
 import { LAYER_BIOME_LOOKS, layerBiomeAt } from "@/three/terrain/layer-biomes";
 import { MAP_GROUND_LINE, MIST_HEX, seatSide, SIDE_HEX, type Side } from "@/tokens";
 
@@ -18,22 +17,25 @@ interface GroundTile {
   biome?: number;
 }
 
-const groundIn = (layer: MapLayer, { col, row, biome }: GroundTile): string => {
+const UNKNOWN_GROUND = "#30204d";
+
+interface GroundMap {
+  rules: Pick<ExpeditionRules, "spacing">;
+  deep: DeepBoard | null;
+}
+
+const groundIn = (layer: MapLayer, { col, row, biome }: GroundTile, { rules, deep }: GroundMap): string => {
   if (layer === 0) return groundColor(biome);
-  if (layer === DEEP_DEPTH) {
-    const { x, y } = DEEP_FLOOR.center.value;
-    const origin = worldHexAt(x, y);
-    const offset = FELT_CENTER();
-    return deepFloorTint(getHexDistance({ col: col - offset, row: row - offset }, origin), DEEP_FLOOR);
-  }
-  return LAYER_BIOME_LOOKS[layerBiomeAt(layer, col, row, configManager.getBiomeClimateConfig())].tones[1];
+  if (layer === DEEP_DEPTH) return deep ? DEEP_LAND_TONES[deepLandAt({ col, row }, deep)] : UNKNOWN_GROUND;
+  const climate = { ...configManager.getBiomeClimateConfig(), layerCentre: expeditionCenter(rules, { col, row }) };
+  return LAYER_BIOME_LOOKS[layerBiomeAt(layer, col, row, climate)].tones[1];
 };
 
-export const groundTint = (layer: MapLayer, tile: GroundTile, strength: number): UiColor =>
-  colorOf(groundIn(layer, tile), strength);
+export const groundTint = (layer: MapLayer, tile: GroundTile, map: GroundMap, strength: number): UiColor =>
+  colorOf(groundIn(layer, tile, map), strength);
 
 export const GROUND_LINE = colorOf(MAP_GROUND_LINE);
-export const UNEXPLORED_GROUND = colorOf("#30204d", 0.86);
+export const UNEXPLORED_GROUND = colorOf(UNKNOWN_GROUND, 0.86);
 export const UNEXPLORED_LINE = colorOf("#775796", 0.75);
 export const RING_LINE = colorOf(MIST_HEX.light);
 export const RING_FILL = colorOf(MIST_HEX.light, 0);

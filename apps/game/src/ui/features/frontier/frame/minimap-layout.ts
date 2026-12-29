@@ -1,3 +1,4 @@
+import type { DeepBoard } from "@/three/terrain/deep-lands";
 import { MAP_RING_EDGES } from "@/three/terrain/ring-edges";
 import { WORLDMAP_CAMERA_ZOOM } from "@/three/scenes/worldmap-camera-view-profile";
 import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
@@ -22,6 +23,7 @@ interface Point {
 }
 interface LayoutInput {
   rules: Pick<ExpeditionRules, "spacing">;
+  deep: DeepBoard | null;
   camera?: CameraView | null;
   tiles: readonly MinimapTile[];
   markerOf: (tile: MinimapTile) => MinimapMarker | null;
@@ -120,7 +122,7 @@ function ringBorders(
   });
 }
 
-export function minimapLayout({ rules, camera = readCameraView(), tiles, markerOf, layer, scale }: LayoutInput) {
+export function minimapLayout({ rules, deep, camera = readCameraView(), tiles, markerOf, layer, scale }: LayoutInput) {
   const origin = viewOrigin(camera);
   const offset = FELT_CENTER();
   const center = groundToPixel(camera?.target ?? { x: 0, z: 0 });
@@ -138,7 +140,7 @@ export function minimapLayout({ rules, camera = readCameraView(), tiles, markerO
   const signs = pack(marks, radius);
   const terrain = terrainCells(tiles, center, zoom, { x: origin.col + offset, y: origin.row + offset });
   const rings = layer !== DEEP_DEPTH ? ringBorders(rules, origin, center, zoom) : [];
-  return { signs, radius, terrain, rings, layer, zoom, center };
+  return { signs, radius, terrain, rings, layer, rules, deep, zoom, center };
 }
 
 export type MinimapLayout = ReturnType<typeof minimapLayout>;

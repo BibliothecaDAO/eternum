@@ -588,7 +588,12 @@ function block(size: number, biome: BiomeType): TerrainCellInput[] {
 function seededRequest(cells: TerrainCellInput[], pageKey: string, seed: number): TerrainPageRequest {
   return {
     ...request(cells, pageKey),
-    climate: { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: seed, moisture_seed: seed * 3 },
+    climate: {
+      ...NEUTRAL_BIOME_CLIMATE,
+      elevation_seed: seed,
+      moisture_seed: seed * 3,
+      layerCentre: { col: 0, row: 0 },
+    },
   };
 }
 function cell(col: number, row: number, biome: BiomeType, occupied = false): TerrainCellInput {
@@ -598,7 +603,7 @@ function cell(col: number, row: number, biome: BiomeType, occupied = false): Ter
 function request(cells: TerrainCellInput[], pageKey = "props", halo: TerrainCellInput[] = []): TerrainPageRequest {
   return {
     cells,
-    climate: NEUTRAL_BIOME_CLIMATE,
+    climate: { ...NEUTRAL_BIOME_CLIMATE, layerCentre: { col: 0, row: 0 } },
     halo,
     mapCenter: 0,
     pageKey,

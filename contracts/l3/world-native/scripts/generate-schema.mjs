@@ -6,16 +6,14 @@ import { BLITZ_BUILD, FRONTIER_BUILD, addType, readContractAbi, readLogicBuild }
 import { assignWireIds, renderWireSerde, wireIds } from "./wire-ids.mjs";
 import {
   balanceIdentity,
-  readBlitzFinds,
-  readLands,
+  readPublishedBalance,
   identifierConstants,
   readBalanceConstants,
-  readBlitzBuildingConstants,
-  readBlitzMapConstants,
   readRingRules,
   readLogicSlots,
   readReleaseConstants,
 } from "./rule-constants.mjs";
+import { surfaceLand } from "../../../../config/source/frontier/surface-land.ts";
 import { shopOffers } from "../../../../config/source/frontier/offers.ts";
 import { wireRoots, wireTypeNames } from "./wire-types.mjs";
 import { generateSitePreviews } from "./generate-site-previews.mjs";
@@ -421,19 +419,15 @@ await writeJson("schema/native-tables.json", {
   structureCategories: taxonomy.structureCategories,
   tileOccupiers: taxonomy.tileOccupiers,
 });
+const publishedBalance = await readPublishedBalance(root, { surfaceLand, shopOffers });
 await writeText(
   "schema/balance.gen.ts",
   [
     "// @generated from the Cairo balance constants, which a release may tune. Run the native schema generator to update.",
-    ...Object.entries({
-      ...balance,
-      nativeBlitzMapConstants: await readBlitzMapConstants(root),
-      nativeBlitzBuildingConstants: await readBlitzBuildingConstants(root),
-    }).map(([name, constants]) => `export const ${name} = ${JSON.stringify(constants, null, 2)} as const;`),
-    `export const nativeBlitzFinds = ${JSON.stringify(await readBlitzFinds(root), null, 2)} as const;`,
-    `export const nativeLands = ${JSON.stringify(await readLands(root), null, 2)} as const;`,
-    `export const nativeOffers = ${JSON.stringify(shopOffers, null, 2)} as const;`,
-    `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance, ringRules, shopOffers))};`,
+    ...Object.entries(publishedBalance).map(
+      ([name, table]) => `export const ${name} = ${JSON.stringify(table, null, 2)} as const;`,
+    ),
+    `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(publishedBalance, ringRules))};`,
   ].join("\n") + "\n",
 );
 

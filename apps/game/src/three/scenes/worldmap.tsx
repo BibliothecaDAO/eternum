@@ -1,3 +1,4 @@
+import type { LayerClimate } from "../terrain/layer-biomes";
 import { etherealSurfaceAt } from "../terrain/ethereal-depths";
 import type { EtherealSurface } from "../terrain/ethereal-depths";
 import { words, rankedText } from "@/ui/design-system/kit/words";
@@ -109,7 +110,9 @@ import {
   configManager,
   dayOf,
   expeditionDepth,
+  type BiomeClimateConfig,
   expeditionLandAt,
+  surfaceClimateAt,
   type ExpeditionRules,
   expeditionSpireAt,
   expeditionSpires,
@@ -121,6 +124,7 @@ import {
   NEUTRAL_BIOME_CLIMATE,
   Position,
   readExpeditionRules,
+  expeditionCenter,
   spawnRing,
   spireEtherealView,
   structureMapPosition,
@@ -4199,6 +4203,20 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
+  private terrainClimate(shown: { col: number; row: number } | undefined): LayerClimate {
+    const base = configManager.getBiomeClimateConfig() ?? NEUTRAL_BIOME_CLIMATE;
+    if (!shown) return base;
+    const center = FELT_CENTER();
+    const hex = { col: shown.col + center, row: shown.row + center };
+    if (activeMapLayer()) return { ...base, layerCentre: this.mapCentreAt(hex) };
+    return surfaceClimateAt(this.game.store, configManager.getActiveGameId(), hex) ?? base;
+  }
+
+  private mapCentreAt(hex: { col: number; row: number }): LayerClimate["layerCentre"] {
+    const rules = readExpeditionRules(this.game.store, configManager.getActiveGameId());
+    return rules ? expeditionCenter(rules, hex) : undefined;
+  }
+
   private landUnderMist(col: number, row: number): BiomeType | null {
     if (!this.landShown || activeMapLayer()) return null;
     const key = hexCellKey(col, row);
@@ -6031,7 +6049,7 @@ export default class WorldmapScene extends WarpTravel {
         {
           cells: content.cells,
           surfacePresentation: activeMapLayer() ? "ethereal" : "world",
-          climate: configManager.getBiomeClimateConfig() ?? NEUTRAL_BIOME_CLIMATE,
+          climate: this.terrainClimate(content.cells[0]),
           commitMode: content.commitMode,
           mapCenter: configManager.getMapCenter(),
           pageHeight: WORLDMAP_CHUNK_POLICY.visualPresentation.visualPageSize.height,
