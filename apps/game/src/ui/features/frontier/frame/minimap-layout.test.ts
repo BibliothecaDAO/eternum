@@ -1,3 +1,4 @@
+import { TileOccupier } from "@bibliothecadao/types";
 import { nonEmpty } from "@/testing/non-empty";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
@@ -125,4 +126,54 @@ it("draws lighter explored ground among dark hexes in the Deep even without a si
   const unexplored = layout.terrain.findIndex((cell) => !cell.tile);
   expect(fills).toHaveLength(37);
   for (const channel of [0, 1, 2] as const) expect(fills[known]![channel]).toBeGreaterThan(fills[unexplored]![channel]);
+});
+
+it("keeps the first unknown tile after the last ring black on the Surface", () => {
+  const layout = minimapLayout({
+    deep: null,
+    rules,
+    tiles: [],
+    layer: 0,
+    scale: 1,
+    markerOf,
+    camera: {
+      origin: { col: 50 - FELT_CENTER(), row: 50 - FELT_CENTER() },
+      target: { x: 16 * Math.sqrt(3), z: 0 },
+      distance: 17,
+    },
+  });
+  const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
+  const middle = layout.terrain.findIndex(({ at }) => Math.abs(at.x) < 0.01 && Math.abs(at.y) < 0.01);
+  const box = card.children[middle]!;
+  const hex = box.kind === "box" && box.children[0];
+  if (!hex || hex.kind !== "box" || !hex.paint?.fill) throw new Error("Missing ground");
+  const [r, g, b] = hex.paint.fill;
+  expect(g).toBe(r);
+  expect(b).toBe(r);
+  expect(r).toBeLessThan(0.05);
+  expect(layout.terrain.some(({ dark }) => !dark)).toBe(true);
+});
+
+it.each([0, 1, 2] as const)("uncovers all explored tiles in the Dark on layer %i", (layer) => {
+  const row = 50 + layer * 100;
+  const army = { col: 66, row, biome: 3, occupier_type: TileOccupier.ExplorerKnightT1 };
+  const beast = { col: 67, row, biome: 3, occupier_type: TileOccupier.Beasts };
+  const view = (tiles: MinimapTile[]) =>
+    minimapLayout({
+      deep: null,
+      rules,
+      tiles,
+      layer,
+      scale: 1,
+      markerOf,
+      camera: {
+        origin: { col: 50 - FELT_CENTER(), row: row - FELT_CENTER() },
+        target: { x: 16 * Math.sqrt(3), z: 0 },
+        distance: 17,
+      },
+    }).terrain;
+  const before = view([army, beast]);
+  expect(before.find((c) => c.tile === army)?.dark).toBe("open");
+  expect(before.find((c) => c.tile === beast)?.dark).toBe("open");
+  expect(view([beast]).find((c) => Math.hypot(c.at.x, c.at.y) < 0.01)?.dark).toBe("covered");
 });

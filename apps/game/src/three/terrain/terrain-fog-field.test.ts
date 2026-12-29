@@ -1,12 +1,41 @@
+import { nativeRingConstants } from "@bibliothecadao/eternum/game-client";
 import { BufferAttribute, DataTexture, Mesh, PerspectiveCamera, Scene, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { BACKEND_LOOKS } from "../backend-looks";
+import { settleGraphics } from "../render-profile";
+import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
+import { lightDarkCrossing, MAP_RINGS } from "./map-rings";
 import { TERRAIN_FOG_CELL_CAPACITY, TerrainFogField } from "./terrain-fog-field";
 import { buildTerrainFogMask, type TerrainFogMask } from "./terrain-fog-mask";
 import type { TerrainShroudInstance } from "./terrain-types";
 
 describe("TerrainFogField", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it("keeps the Dark on one background sheet with one noise read on Low", () => {
+    const device = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false };
+    settleGraphics({ ...device, isPhone: true, memoryGb: 2 });
+    const fog = new TerrainFogField();
+    const previous = MAP_RINGS.on.value;
+    try {
+      MAP_RINGS.on.value = 1;
+      fog.enableStreaming();
+      fog.updateAnimation(1);
+      expect(fog.object3d.children).toHaveLength(1);
+      const { fragmentShader, textures } = compileWebGLShaders(fog.object3d.children[0] as Mesh);
+      const samplers = Array.from(fragmentShader.matchAll(/uniform sampler2D (\w+);/g), (match) => match[1]);
+      const noise = samplers[textures.findIndex((texture) => texture.name === "ground-painted-noise")];
+      expect(noise).toBeDefined();
+      const reads = Array.from(fragmentShader.matchAll(/texture(?:Lod)?\(\s*(\w+),/g), (match) => match[1]);
+      expect(reads.filter((name) => name === noise)).toHaveLength(1);
+      expect(textures).toHaveLength(3);
+    } finally {
+      fog.dispose();
+      MAP_RINGS.on.value = previous;
+      settleGraphics(device);
+    }
+  });
 
   it("keeps the streaming backdrop inside a bounded camera neighbourhood while covering the far view", () => {
     const fog = new TerrainFogField();
@@ -300,3 +329,24 @@ function resolveWorldPositionAtUvY(mesh: Mesh, uvY: number): Vector3 {
   if (vertexIndex === undefined) throw new Error(`Fog sheet did not contain a vertex at UV y=${uvY}`);
   return new Vector3().fromBufferAttribute(positions, vertexIndex).applyMatrix4(mesh.matrixWorld);
 }
+
+it("keeps the light at a crossing while another army moves near home or far into the Dark", () => {
+  const { on, centre, traveller } = MAP_RINGS;
+  const previous = { on: on.value, centre: centre.value.clone(), traveller: traveller.value.clone() };
+  try {
+    on.value = 1;
+    centre.value.set(70, -40);
+    const rim = nativeRingConstants.RING_COUNT * nativeRingConstants.RING_WIDTH_STEPS + 0.5;
+    const x = 70 + rim * Math.sqrt(3);
+    lightDarkCrossing({ x, z: -40 });
+    lightDarkCrossing({ x: 71, z: -40 });
+    lightDarkCrossing({ x: 70, z: 0 });
+    expect([traveller.value.x, traveller.value.y]).toEqual([x, -40]);
+    lightDarkCrossing({ x: 70, z: -40 - rim * 1.5 });
+    expect([traveller.value.x, traveller.value.y]).toEqual([70, -40 - rim * 1.5]);
+  } finally {
+    on.value = previous.on;
+    centre.value.copy(previous.centre);
+    traveller.value.copy(previous.traveller);
+  }
+});

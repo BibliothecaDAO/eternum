@@ -3,6 +3,9 @@ import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
 import type { HudLook } from "@/three/ui/hud-look";
 import {
   GROUND_LINE,
+  DARK_GROUND,
+  DARK_MIST,
+  DARK_LINE,
   RING_LINE,
   RING_FILL,
   UNEXPLORED_GROUND,
@@ -31,14 +34,27 @@ const SIZE = CENTER * 2;
 export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: MinimapView): UiBox => {
   const { hexagon, mapMark } = kitOf(look);
   const { radius, signs, terrain, zoom } = layout;
-  const land = terrain.map(({ tile, at }) =>
+  const land = terrain.map(({ tile, at, dark }) =>
     stack(
       [
         hexagon({
           at: [CENTER + at.x, CENTER + at.y],
           radius: HEX_SIZE * zoom,
-          fill: tile ? groundTint(layout.layer, tile, layout, 0.95) : UNEXPLORED_GROUND,
-          line: tile ? (layout.layer === DEEP_DEPTH ? UNEXPLORED_GROUND : GROUND_LINE) : UNEXPLORED_LINE,
+          fill:
+            dark === "covered"
+              ? tile
+                ? DARK_GROUND
+                : DARK_MIST
+              : tile
+                ? groundTint(layout.layer, tile, layout, dark === "open" ? 0.6 : 0.95)
+                : UNEXPLORED_GROUND,
+          line: dark
+            ? DARK_LINE
+            : tile
+              ? layout.layer === DEEP_DEPTH
+                ? UNEXPLORED_GROUND
+                : GROUND_LINE
+              : UNEXPLORED_LINE,
           lineWidth: 0.65,
         }),
       ],

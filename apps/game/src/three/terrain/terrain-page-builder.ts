@@ -184,6 +184,7 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   let fogTerrainCells = 0;
 
   for (const cell of canonicalCells(request.cells)) {
+    if (cell.surfacePresentation === "dark") continue;
     if (isExploredCell(cell) && cell.biome) {
       if (request.surfacePresentation === "ethereal" || layerOfSurface(cell.surfacePresentation) !== null) {
         const center = terrainHexToWorld(cell.col, cell.row);

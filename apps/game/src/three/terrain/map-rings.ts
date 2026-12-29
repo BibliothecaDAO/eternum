@@ -4,41 +4,26 @@ import { FELT_CENTER } from "@bibliothecadao/eternum";
 import { expeditionCenter, expeditionDepth, type ExpeditionRules } from "@bibliothecadao/eternum/expeditions";
 import { nativeRingConstants } from "@bibliothecadao/eternum/game-client";
 import { LAYER_PLACES, type MapLayer } from "@bibliothecadao/types";
-import { BufferGeometry, Color, Float32BufferAttribute, MathUtils, Mesh, MeshBasicMaterial, Vector2 } from "three";
-import { Fn, If, max, uniform, vec2, vec3 } from "three/tsl";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, MathUtils, Mesh, Vector2, Vector3 } from "three";
+import { If, max, uniform, vec2, vec3 } from "three/tsl";
 import type Node from "three/src/nodes/core/Node.js";
-import { groundMaterial } from "../managers/path-renderer";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { mapAnimationTime } from "../effects/endgame/state";
+import { terrainDetailTile } from "./terrain-detail-tile";
+import { attribute, positionWorld, smoothstep, texture, mix } from "three/tsl";
+import { readCameraView } from "../scenes/worldmap-camera-view";
 import { worldHexToWorld, worldOrigin } from "../world-origin";
 import { TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
-import { MIST_HEX, VEIL_GOLD } from "@/tokens";
-import { mistColourOf, type MistPlace } from "./terrain-mist-node";
+import { settledGraphics } from "../render-profile";
 
 const { RING_COUNT, RING_WIDTH_STEPS } = nativeRingConstants;
 const SQRT3 = Math.sqrt(3);
-const HEX_INRADIUS = TERRAIN_HEX_HORIZONTAL_SPACING / 2;
 const HEX_RADIUS = TERRAIN_HEX_HORIZONTAL_SPACING / SQRT3;
-
-interface RingLook {
-  heart: string;
-  glow: string;
-  strength: number;
-}
-
-const RING_LINE = { strength: 0.5, width: 0.45 };
-const DARK_LINE = { strength: 0.75, width: 0.85 };
-
-const RING_LOOKS = {
-  surface: { heart: MIST_HEX.light, glow: MIST_HEX.light, strength: RING_LINE.strength },
-  veil: { heart: VEIL_GOLD, glow: VEIL_GOLD, strength: RING_LINE.strength },
-  hollow: { heart: "#b8bcff", glow: "#5a50f0", strength: 0.75 },
-} as const satisfies Record<Exclude<MistPlace, "deep">, RingLook>;
-
-const DARK_LOOK = { mistLeft: 0.13, floor: vec3(0.0022, 0.0018, 0.0036), grid: 0.035 };
 
 export const MAP_RINGS = {
   on: uniform(0, "float"),
   centre: uniform(new Vector2()),
-  glow: uniform(new Color()),
+  traveller: uniform(new Vector3(0, 0, -10)),
 };
 
 export function placeMapRings(rings: typeof MAP_RINGS, lines: Mesh, rules: ExpeditionRules | null): void {
@@ -52,11 +37,9 @@ export function placeMapRings(rings: typeof MAP_RINGS, lines: Mesh, rules: Exped
   underworldLight.value = place === "surface" ? 0 : 1;
   if (place === "deep") return;
   const at = worldHexToWorld(centre.col - FELT_CENTER(), centre.row - FELT_CENTER());
-  const look = RING_LOOKS[place];
+
   rings.on.value = 1;
   rings.centre.value.set(at.x, at.z);
-  rings.glow.value.copy(mistColourOf(look.glow));
-  paintRingLines(lines.geometry, look);
   lines.position.set(at.x, LINE_LIFT, at.z);
   lines.visible = true;
 }
@@ -64,96 +47,114 @@ export function placeMapRings(rings: typeof MAP_RINGS, lines: Mesh, rules: Exped
 const LINE_LIFT = 0.02;
 const LINE_RENDER_ORDER = 3;
 
-export function createRingLines(): Mesh<BufferGeometry, MeshBasicMaterial> {
-  const material = groundMaterial();
-  material.opacity = 1;
+export function createRingLines() {
+  const material = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    forceSinglePass: true,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+  const across = attribute("bank", "float");
+  const grain = texture(
+    terrainDetailTile(),
+    positionWorld.xz.mul(0.27).add(vec2(mapAnimationTime.mul(0.024), mapAnimationTime.mul(-0.035))),
+  ).g;
+  const { traveller } = MAP_RINGS;
+  const passing = smoothstep(1.45, 0, positionWorld.xz.sub(traveller.xy).length()).mul(
+    smoothstep(0.55, 0, mapAnimationTime.sub(traveller.z).abs()),
+  );
+  const edge = darkLimit(across, passing, grain);
+  material.colorNode = edge.tint;
+  material.opacityNode = edge.cover;
   const lines = new Mesh(ringLinesGeometry(), material);
   lines.name = "map-ring-lines";
   lines.renderOrder = LINE_RENDER_ORDER;
   lines.raycast = () => {};
+
   return lines;
 }
-
-function paintRingLines(geometry: BufferGeometry, look: RingLook): void {
-  if (geometry.userData.look === look) return;
-  geometry.userData.look = look;
-  const { heart, glow, strength } = look;
-  const light = geometry.getAttribute("ringLight");
-  const dark = geometry.getAttribute("ringDark");
-  const painted = geometry.getAttribute("color");
-  const [inner, outer, colour] = [mistColourOf(heart), mistColourOf(glow), new Color()];
-  for (let vertex = 0; vertex < painted.count; vertex++) {
-    const lit = light.getX(vertex);
-    const { r, g, b } = colour.lerpColors(outer, inner, lit ** 3);
-    painted.setXYZW(vertex, r, g, b, lit ** 1.8 * (dark.getX(vertex) ? DARK_LINE.strength : strength));
-  }
-  painted.needsUpdate = true;
+function darkLimit(across: Node<"float">, passing: Node<"float">, grain: Node<"float">) {
+  const offset = positionWorld.xz.sub(MAP_RINGS.centre);
+  const time = mapAnimationTime;
+  const low = settledGraphics()?.profile.paintedNoise;
+  const tide = low ? grain : texture(terrainDetailTile(), offset.mul(0.1).add(vec2(time.mul(0.022), 0))).g;
+  const strands = low ? grain : texture(terrainDetailTile(), offset.mul(0.23).sub(vec2(0, time.mul(0.045)))).g;
+  const torn = tide.sub(0.5).mul(0.64).add(strands.sub(0.5).mul(0.28));
+  const mouth = across.sub(torn).sub(passing.mul(0.38));
+  const width = tide.mul(0.42).add(0.08);
+  const brink = smoothstep(0.1, 0.015, mouth.add(width).abs());
+  const veins = smoothstep(0.11, 0.01, mouth.sub(strands.mul(0.65)).abs());
+  const gap = smoothstep(width.add(0.29), width.mul(0.55), mouth.abs());
+  const tips = smoothstep(0.52, 0.77, strands.add(passing.mul(0.32)));
+  const rim = brink.mul(tips.add(0.7)).add(veins.mul(tips)).add(gap.mul(tips).mul(0.36));
+  const glimmer = mix(vec3(0.15), vec3(0.55), passing);
+  const tint = mix(vec3(0.0004), glimmer, rim.mul(0.65).add(passing.mul(veins)).min(1));
+  const cover = gap
+    .mul(0.95)
+    .add(veins.mul(0.38))
+    .add(brink.mul(0.4))
+    .min(1)
+    .mul(smoothstep(1, 0.68, across.abs()));
+  return { tint, cover };
 }
 
-const FADE_STRIPS = 6;
-
-function ringLinesGeometry(): BufferGeometry {
-  const positions: number[] = [];
-  const light: number[] = [];
-  const dark: number[] = [];
-  for (const { from, to, dark: outer } of MAP_RING_EDGES) {
-    const reach = (outer ? DARK_LINE : RING_LINE).width / HEX_INRADIUS;
+function ringLinesGeometry() {
+  const positions: number[] = [],
+    bank: number[] = [];
+  for (const { from, to, dark } of MAP_RING_EDGES) {
+    if (!dark) continue;
     for (const face of [-1, 1]) {
-      for (let strip = 0; strip < FADE_STRIPS; strip++) {
-        const [near, far] = [strip / FADE_STRIPS, (strip + 1) / FADE_STRIPS];
-        for (const [corner, away] of [
-          [from, near],
-          [to, near],
-          [to, far],
-          [from, near],
-          [to, far],
-          [from, far],
-        ] as const) {
-          const { x, y } = corner.at(face * away * reach);
-          positions.push(x, 0, y);
-          light.push(1 - MathUtils.smoothstep(away, 0, 1));
-          dark.push(outer ? 1 : 0);
-        }
+      for (const [corner, away] of [
+        [from, 0],
+        [to, 0],
+        [to, face],
+        [from, 0],
+        [to, face],
+        [from, face],
+      ] as const) {
+        const { x, y } = corner.at(away * 0.78);
+        positions.push(x, 0, y);
+        bank.push(away);
       }
     }
   }
   return new BufferGeometry()
     .setAttribute("position", new Float32BufferAttribute(positions, 3))
-    .setAttribute("color", new Float32BufferAttribute(new Float32Array(light.length * 4), 4))
-    .setAttribute("ringLight", new Float32BufferAttribute(light, 1))
-    .setAttribute("ringDark", new Float32BufferAttribute(dark, 1));
+    .setAttribute("bank", new Float32BufferAttribute(bank, 1));
 }
 
-export const mistOfTheDark = (
-  shade: Node<"vec3">,
-  at: Node<"vec2">,
-  covered: Node<"float">,
-  tileLine: Node<"float">,
-): Node<"vec3"> =>
-  Fn(() => {
-    const shown = shade.toVar();
-    If(MAP_RINGS.on.greaterThan(0).and(covered.greaterThan(0.01)), () => {
-      If(stepsToTheDark(at).greaterThan(0), () => {
-        shown.assign(
-          shown.mul(DARK_LOOK.mistLeft).add(DARK_LOOK.floor).add(MAP_RINGS.glow.mul(tileLine).mul(DARK_LOOK.grid)),
-        );
-      });
-    });
-    return shown;
-  })();
-
 const LAST_RINGED_STEP = RING_COUNT * RING_WIDTH_STEPS + 0.5;
+export const darkInView = uniform(0).onFrameUpdate(() => {
+  const view = readCameraView();
+  if (!view || !MAP_RINGS.on.value) return 0;
+  const { x, y } = MAP_RINGS.centre.value;
+  const steps = Math.hypot(view.target.x - x, view.target.z - y) / TERRAIN_HEX_HORIZONTAL_SPACING;
+  return MathUtils.smoothstep(steps, LAST_RINGED_STEP - RING_WIDTH_STEPS * 2, LAST_RINGED_STEP - RING_WIDTH_STEPS);
+});
+
 const TILE_REACH_STEPS = 2 / 3;
+
+export function lightDarkCrossing({ x, z }: { x: number; z: number }) {
+  const { on, centre, traveller } = MAP_RINGS;
+  if (!on.value) return;
+  const across = Math.abs(x - centre.value.x) / TERRAIN_HEX_HORIZONTAL_SPACING;
+  const along = (Math.abs(z - centre.value.y) * TILE_REACH_STEPS) / HEX_RADIUS;
+  const steps = Math.max(along, across + along / 2);
+  if (Math.abs(steps - LAST_RINGED_STEP) <= 1) traveller.value.set(x, z, mapAnimationTime.value);
+}
 
 const stepsOut = (q: Node<"float">, r: Node<"float">) => max(q.abs(), r.abs(), q.add(r).abs());
 
-function stepsToTheDark(at: Node<"vec2">): Node<"float"> {
+export function stepsToTheDark(at: Node<"vec2">): Node<"float"> {
   const offset = at.sub(MAP_RINGS.centre).div(HEX_RADIUS).toVar();
   const exact = vec2(offset.x.mul(SQRT3 / 3).sub(offset.y.div(3)), offset.y.mul(2 / 3)).toVar();
   const steps = stepsOut(exact.x, exact.y).sub(LAST_RINGED_STEP).toVar();
   If(steps.abs().lessThan(TILE_REACH_STEPS), () => {
     const { q, r } = tileOf(exact);
-    steps.assign(stepsOut(q, r).sub(LAST_RINGED_STEP));
+    steps.assign(stepsOut(q, r).greaterThan(LAST_RINGED_STEP).select(steps.max(0.001), steps.min(-0.001)));
   });
   return steps;
 }

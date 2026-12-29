@@ -422,7 +422,7 @@ const prepared = <T extends Mesh>(mesh: T): T => {
  * A stock material, lit by nothing, writing no depth, held off the ground's surface. Flat on the ground, its marks are
  * seen from either face in one pass: a transparent double-sided material would otherwise draw twice, back then front.
  */
-export const groundMaterial = (map?: DataTexture): MeshBasicMaterial =>
+const groundMaterial = (map?: DataTexture): MeshBasicMaterial =>
   new MeshBasicMaterial({
     ...FLAT_EFFECT,
     map: map ?? null,

@@ -46,7 +46,7 @@ export class TerrainBiomeMap {
   ): void {
     const written: HexPosition[] = [];
     for (const { col, row, biome, surfacePresentation } of cells) {
-      if (biome === null || layerOfSurface(surfacePresentation) !== null) continue;
+      if (biome === null || surfacePresentation === "dark" || layerOfSurface(surfacePresentation) !== null) continue;
       const at = { col: col - origin.col, row: row - origin.row };
       this.writeCell(at, BiomeTypeToId[biome], TERRAIN_BIOME_GROUNDS[biome]);
       written.push(at);

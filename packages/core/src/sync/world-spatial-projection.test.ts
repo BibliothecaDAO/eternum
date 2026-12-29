@@ -378,6 +378,25 @@ describe("WorldSpatialProjection", () => {
     projection.dispose();
   });
 
+  it.each([50, 150, 250])("shows a Dark site only while its tile is explored at row %i", (row) => {
+    const { projection, writeTile, writeExpeditionRules } = createHarness();
+    writeExpeditionRules(100, 100, 100);
+    const hex = { col: 66, row, alt: false };
+    const reveal = (biome: number) =>
+      writeTile("site", { ...hex, biome, occupierId: 7, occupierType: TileOccupier.Beasts, occupierIsStructure: true });
+    reveal(0);
+    projection.start();
+    try {
+      expect(projection.getStructuresAtHex(hex)).toEqual([]);
+      reveal(4);
+      expect(projection.getStructuresAtHex(hex).map((site) => site.entityId)).toEqual([7]);
+      reveal(0);
+      expect(projection.getStructuresAtHex(hex)).toEqual([]);
+    } finally {
+      projection.dispose();
+    }
+  });
+
   it("indexes live surface tiles for map-wide spatial reads", () => {
     const { projection, writeTile } = createHarness();
     writeTile("surface", {

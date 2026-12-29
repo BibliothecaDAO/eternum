@@ -1,3 +1,4 @@
+import { darkGroundAt } from "@/three/terrain/ethereal-depths";
 import type { DeepBoard } from "@/three/terrain/deep-lands";
 import { MAP_RING_EDGES } from "@/three/terrain/ring-edges";
 import { WORLDMAP_CAMERA_ZOOM } from "@/three/scenes/worldmap-camera-view-profile";
@@ -37,6 +38,7 @@ interface Sign {
   at: Point;
 }
 interface Cell {
+  dark: ReturnType<typeof darkGroundAt>;
   at: Point;
   tile?: MinimapTile;
 }
@@ -82,7 +84,13 @@ function pack(signs: Sign[], radius: number) {
   return placed;
 }
 
-function terrainCells(tiles: readonly MinimapTile[], center: Point, zoom: number, origin: Point) {
+function terrainCells(
+  tiles: readonly MinimapTile[],
+  center: Point,
+  zoom: number,
+  origin: Point,
+  rules: LayoutInput["rules"] | null,
+) {
   const known = new Map(tiles.map((tile) => [hexKey(tile), tile]));
   const cells: Cell[] = [];
   const span = RADIUS / zoom;
@@ -98,8 +106,9 @@ function terrainCells(tiles: readonly MinimapTile[], center: Point, zoom: number
       const at = local(target, center, zoom);
       const edge = reach(at);
       if (edge > RADIUS - HEX_SIZE * zoom) continue;
-      const tile = known.get(hexKey({ col: col + origin.x, row: row + origin.y }));
-      cells.push({ tile, at });
+      const hex = { col: col + origin.x, row: row + origin.y };
+      const tile = known.get(hexKey(hex));
+      cells.push({ tile, at, dark: darkGroundAt(rules, hex, tile?.biome) });
     }
   return cells;
 }
@@ -138,8 +147,9 @@ export function minimapLayout({ rules, deep, camera = readCameraView(), tiles, m
     marks.push({ tile, target, marker, at });
   }
   const signs = pack(marks, radius);
-  const terrain = terrainCells(tiles, center, zoom, { x: origin.col + offset, y: origin.row + offset });
-  const rings = layer !== DEEP_DEPTH ? ringBorders(rules, origin, center, zoom) : [];
+  const ringRules = layer === DEEP_DEPTH ? null : rules;
+  const terrain = terrainCells(tiles, center, zoom, { x: origin.col + offset, y: origin.row + offset }, ringRules);
+  const rings = ringRules ? ringBorders(ringRules, origin, center, zoom) : [];
   return { signs, radius, terrain, rings, layer, rules, deep, zoom, center };
 }
 
