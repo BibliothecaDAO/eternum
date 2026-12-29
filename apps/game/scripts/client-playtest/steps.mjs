@@ -163,6 +163,7 @@ import {
   firstEntrySteps,
   frozenSunStillMapSteps,
   goTo,
+  holdStill,
   inScene,
   isIn,
   labSpireGame,
@@ -172,6 +173,7 @@ import {
   onADesktop,
   openPlace,
   openTheArmyPanel,
+  openTheBuildSheet,
   openThePlaceMenu,
   pickArmy,
   plateSteps,
@@ -466,6 +468,7 @@ export const STEP_SETS = {
         play: async ({ browser, extraScreenshot }) => {
           await pressPlace(browser, "Realm");
           await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
+          await holdStill();
           const idleUnobstructed = browser.read(`!document.querySelector('section[aria-label="Realm"]')`);
           const shot = extraScreenshot("realm");
           browser.openRealmCard();
@@ -511,26 +514,17 @@ export const STEP_SETS = {
         name: "realm-build-sheet",
         watchMs: 1_500,
         play: async ({ browser, extraScreenshot }) => {
-          let sheet = null;
-          for (const offset of [
+          const { tapped } = await openTheBuildSheet(browser, [
+            [0, -70],
             [0, -110],
             [-85, -55],
             [85, -55],
-            [0, -70],
             ...PLOT_CANDIDATES,
             [85, 55],
             [-85, 55],
             [0, 110],
-          ]) {
-            browser.tap(offset);
-            sheet = await readUntil(
-              () => browser.read(SHEET_NAME),
-              (name) => name !== null,
-              SHEET_WAIT_MS,
-            );
-            if (sheet === "Build") break;
-            if (sheet !== null) browser.press("Escape");
-          }
+          ]);
+          const sheet = tapped.at(-1)?.sheet;
           const placed = await readUntil(
             () => ({
               inRightRail: !onADesktop() || browser.read(sheetStandsRight("Build")),
@@ -539,7 +533,7 @@ export const STEP_SETS = {
             (shown) => shown.inRightRail && !shown.realmPanelShown,
             SHEET_WAIT_MS,
           );
-          return { sheet, ...placed, shot: extraScreenshot("realm-build") };
+          return { sheet, tapped, ...placed, shot: extraScreenshot("realm-build") };
         },
         verify: ({ played }) =>
           played.sheet === "Build" && played.inRightRail && !played.realmPanelShown
