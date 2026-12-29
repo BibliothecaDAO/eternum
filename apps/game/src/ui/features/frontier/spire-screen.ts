@@ -91,7 +91,7 @@ const armyAt = ({ art, label, stamina }: NonNullable<OwnSpireView["army"]>, { ty
 const enterButton = ({ depth }: SpireWay, { entering, enter }: OwnSpireView, look: HudLook): UiBox => {
   const label = words.spire.enterLayer(layerName(depth));
   return kitOf(look).button(label, () => enter(depth), {
-    kind: "primary",
+    kind: "crossing",
     iconUrl: iconUrl(reachMark(depth)),
     busy: entering ? words.onItsWay : undefined,
     spoken: label,

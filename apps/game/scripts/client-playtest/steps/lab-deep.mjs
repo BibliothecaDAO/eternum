@@ -267,7 +267,7 @@ export const DEEP_TAKE_STEPS = [
   },
 ];
 
-const FOE_FORECAST = elementAt('[data-foe-block="tag"]');
+const FOE_FORECAST = elementAt('[data-fight-side="theirs"]');
 const MAP_DRAG = { from: [-120, 60], by: [90, -70] };
 
 async function dragTheMapWithAFoePicked({ browser, devTools, extraScreenshot }) {
@@ -275,23 +275,23 @@ async function dragTheMapWithAFoePicked({ browser, devTools, extraScreenshot }) 
   const picked = browser.observe().selection?.army?.id;
   const target = await findTheAttack(browser, armyOnScreen(browser, picked));
   if (onADesktop() && target.offset) browser.tap(target.offset);
-  const before = await readUntil(() => browser.read(FOE_FORECAST), Boolean, SHEET_WAIT_MS);
+  const read = () => ({ tile: armyOnScreen(browser, picked), forecast: browser.read(FOE_FORECAST)?.offset });
+  const before = await readUntil(read, (view) => view.tile && view.forecast, SHEET_WAIT_MS);
   extraScreenshot("foe-picked");
   if (onADesktop()) mouseDrag(browser, MAP_DRAG.from, MAP_DRAG.by);
   else await touchDrag(devTools, MAP_DRAG.from, MAP_DRAG.by);
-  const after = await readUntil(
-    () => browser.read(FOE_FORECAST),
-    (forecast) => isDraggedAlong(before, forecast),
-    SHEET_WAIT_MS,
-  );
+  const after = await readUntil(read, (forecast) => mapMovedUnderForecast(before, forecast), SHEET_WAIT_MS);
   extraScreenshot("dragged");
   browser.press("Escape");
   await letThePickedArmyGo(browser);
   return { army, target, before, after };
 }
 
-const isDraggedAlong = (before, after) =>
-  Boolean(before && after) && MAP_DRAG.by.every((by, axis) => (after.offset[axis] - before.offset[axis]) / by >= 0.5);
+const mapMovedUnderForecast = (before, after) =>
+  Boolean(before?.tile && after?.tile && before.forecast && after.forecast) &&
+  MAP_DRAG.by.every(
+    (by, axis) => (after.tile[axis] - before.tile[axis]) / by >= 0.5 && after.forecast[axis] === before.forecast[axis],
+  );
 
 const DEEP_ARMY_FIGHT = battleTargetSteps(
   (context) => attackFromTheSiteCard(context, "Battle"),
@@ -308,9 +308,9 @@ export const DEEP_ARMY_BATTLE_STEPS = [
     play: dragTheMapWithAFoePicked,
     watchMs: 500,
     verify: ({ played }) =>
-      isDraggedAlong(played.before, played.after)
+      mapMovedUnderForecast(played.before, played.after)
         ? completed(played)
-        : failed("The map must follow a finger while a foe is picked, its forecast going with it", played),
+        : failed("The map must follow a finger while a foe is picked, its forecast staying in place", played),
   },
   ...DEEP_ARMY_FIGHT.slice(1),
 ];
