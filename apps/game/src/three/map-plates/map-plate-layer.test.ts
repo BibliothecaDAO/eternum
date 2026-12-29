@@ -13,7 +13,6 @@ import { nonEmpty } from "@/testing/non-empty";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { getHexForWorldPosition, getWorldPositionForHex } from "../utils";
 import { HUD_COLUMN_MARK } from "../utils/labels/hud-clearance";
-import { column } from "@/three/ui/ui-node";
 import { useFoeBlockStore } from "./foe-block";
 import { MapPlateLayer } from "./map-plate-layer";
 import type { ArmyPlate, StructurePlate } from "./map-plate-model";
@@ -342,27 +341,18 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     },
   );
 
-  it.each([0.5, 1, 2.5])(
-    "stands a fight's forecast at the height of the count it takes the place of, at zoom %f",
-    (zoom) => {
-      const seen = seenFrom(zoom);
-      const armies = layer.createScope("army");
-      armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...untiered, relation: "own" } });
-      armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: untiered });
-      frame(seen);
-      const { y, height } = boxOf("army:2");
-      const part = (name: string) =>
-        column([], { width: 60, height: 20, element: { tag: "div", attributes: { "data-part": name } } });
-      useFoeBlockStore
-        .getState()
-        .stand({ ownId: 2, foeId: 3, line: part("line"), key: part("key"), tag: part("tag"), ownTag: part("own") });
-      frame(seen);
-      const own = page.querySelector<HTMLElement>('[data-foe-block="ownTag"]')!;
-      const ownBottom = parseFloat(own.style.top) + 20;
-      useFoeBlockStore.getState().stand(null);
-      expect(Math.abs(ownBottom - (y + height))).toBeLessThanOrEqual(1);
-    },
-  );
+  it("keeps both counts on their tiles while the forecast is open", () => {
+    const armies = layer.createScope("army");
+    armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...untiered, relation: "own" } });
+    armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: untiered });
+    frame();
+    const counts = () => [boxOf("army:2"), boxOf("army:3")];
+    const before = counts();
+    useFoeBlockStore.getState().stand({ ownId: 2, foeId: 3 });
+    frame();
+    expect(counts()).toEqual(before);
+    useFoeBlockStore.getState().stand(null);
+  });
 
   it("opens the hovered thing's plate in its token's place; a selected one rests as its token, ringed", () => {
     const structures = layer.createScope("structure");
@@ -578,80 +568,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(labelSaying("77")).toBeUndefined();
     expect(labelSaying("1,321")).toBeDefined();
     expect(labels()).toHaveLength(2);
-  });
-
-  it("takes a fight's block down with the map, and once the foe leaves the screen", () => {
-    const armies = layer.createScope("army");
-    armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...army, relation: "own" } });
-    armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: army });
-    const part = () => column([], { width: 60, height: 20 });
-    useFoeBlockStore.getState().stand({ ownId: 2, foeId: 3, line: part(), key: part(), tag: part(), ownTag: part() });
-    frame();
-    const block = () => page.querySelector("[data-foe-block]");
-    expect(block()).not.toBeNull();
-    layer.setVisible(false);
-    expect(block()).toBeNull();
-    layer.setVisible(true);
-    frame();
-    expect(block()).not.toBeNull();
-    armies.setPosition(3, new Vector3(60, 0, 0));
-    frame();
-    expect(block()).toBeNull();
-    useFoeBlockStore.getState().stand(null);
-  });
-
-  describe.each([
-    {
-      does: "walks",
-      start: (walking: Set<number>) => void walking.add(2),
-      stop: (walking: Set<number>) => void walking.clear(),
-    },
-    {
-      does: "fights",
-      start: () => void holdFightFigures([2, 3]),
-      stop: () => letGoOfAllFights(),
-    },
-  ])("while the army $does", ({ start, stop }) => {
-    const walking = new Set<number>();
-    const attack = () => page.querySelector('[data-foe-block="key"]');
-
-    beforeEach(() => {
-      walking.clear();
-      layer.followMoves((id) => walking.has(Number(id)));
-      const armies = layer.createScope("army");
-      armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...army, relation: "own" } });
-      armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: army });
-    });
-
-    afterEach(() => useFoeBlockStore.getState().stand(null));
-
-    it("stands no Attack, keeps the army's count, and stands the key again by itself", () => {
-      const part = () => column([], { width: 60, height: 20 });
-      useFoeBlockStore.getState().stand({ ownId: 2, foeId: 3, line: part(), key: part(), tag: part(), ownTag: part() });
-      frame();
-      expect(attack()).not.toBeNull();
-      start(walking);
-      layer.placeOrderLine(null);
-      frame();
-      expect(attack()).toBeNull();
-      expect(isShown("army:2")).toBe(true);
-      stop(walking);
-      frame();
-      expect(attack()).not.toBeNull();
-    });
-  });
-
-  it("takes a finger on a fight's Attack, and lets one anywhere else through to the map", () => {
-    const armies = layer.createScope("army");
-    armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...army, relation: "own" } });
-    armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: army });
-    const words = () => column([mapLabelDrawing("frontier").faceOf(army, "token", false)], { width: 60, height: 20 });
-    const key = column([], { width: 116, height: 44, element: { tag: "button", press: () => {} } });
-    useFoeBlockStore.getState().stand({ ownId: 2, foeId: 3, line: words(), key, tag: words(), ownTag: words() });
-    frame();
-    const taking = [...page.querySelectorAll<HTMLElement>("*")].filter(({ style }) => style.pointerEvents === "auto");
-    useFoeBlockStore.getState().stand(null);
-    expect(taking.map(({ localName }) => localName)).toEqual(["button"]);
   });
 
   it("hides its labels while another scene is on screen", () => {

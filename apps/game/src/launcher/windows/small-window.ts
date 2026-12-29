@@ -1,6 +1,6 @@
 import type { WindowStand } from "../use-place-view";
 import type { UiPageSize } from "@/three/ui/parts/page";
-import { confirm, frame } from "@/three/ui/ui-kit";
+import { appLook, confirm, frame } from "@/three/ui/ui-kit";
 import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -8,7 +8,6 @@ import { words } from "@/ui/design-system/kit/words";
 const WINDOW_WIDTH = 480;
 const PAGE_MARGIN = 16;
 const PAGE_HEIGHT_MARGIN = 32;
-const WINDOW_SIDES = 48;
 const WINDOW_HEAD_AND_FOOT = 144;
 
 export interface SmallWindow extends WindowStand {
@@ -17,6 +16,7 @@ export interface SmallWindow extends WindowStand {
 }
 
 interface WindowOptions {
+  banner?: Parameters<typeof frame>[0]["banner"];
   title: string;
   line?: string;
   cue?: UiChildren;
@@ -55,16 +55,17 @@ export const smallWindow = (options: SmallWindowOptions): SmallWindow => ({
 });
 
 const windowWithin = (
-  { title, line, cue, close, over, body, gap = 12, actions, attributes, reading }: WindowOptions,
+  { title, banner, line, cue, close, over, body, gap = 12, actions, attributes, reading }: WindowOptions,
   { width, maxHeight }: { width: number; maxHeight: number },
 ): UiBox =>
   frame({
     title,
+    banner,
     line,
     cue,
     closing: close && { label: words.close, iconUrl: iconUrl("close"), close },
     over,
-    body: [column(body(width - WINDOW_SIDES, maxHeight - WINDOW_HEAD_AND_FOOT), { gap })],
+    body: [column(body(width - 2 * appLook().skin.window.inside, maxHeight - WINDOW_HEAD_AND_FOOT), { gap })],
     actions,
     width,
     maxHeight,

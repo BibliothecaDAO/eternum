@@ -274,7 +274,7 @@ function fillDiagonal(pen: Pen, size: Size, colours: Stops) {
   pen.restore();
 }
 
-function paintStone(pen: Pen, size: Size, { face, state }: TileDrawn) {
+function paintStone(pen: Pen, size: Size, face: TileFace, state: SkinState) {
   if (face === "clear" || face === "well") {
     pen.fillStyle = face === "clear" ? "rgba(7,20,32,.8)" : design.tone.well;
     pen.fill();
@@ -331,7 +331,7 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   if (face === "light") return drawLight(pen, size, scale);
   if (face === "lit") {
     drawLit(pen, size, cut);
-    paintStone(pen, size, tile);
+    paintStone(pen, size, face, state);
     return;
   }
   if (isLit && shorter(size) > GLOW.over) drawGlow(pen, size, scale, GLOWS[state] ?? 1);
@@ -344,6 +344,6 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   if (face === "clear") clearInside(pen, size, inset);
   tilePath(pen, size, inset, tile);
   if (face === "gold" || face === "red" || face === "blue" || face === "green") paintColour(pen, size, face, state);
-  else paintStone(pen, size, tile);
+  else paintStone(pen, size, face, state);
   if (crossed) drawCross(pen, size);
 }

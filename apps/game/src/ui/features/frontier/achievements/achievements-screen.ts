@@ -60,6 +60,7 @@ export const achievementsPage = (
   const columns = wide ? splitAt(standing.places, COLUMN_FOOTS) : [standing.places];
   return kitOf(look).frame({
     title: words.achievements.title,
+    banner: { eyebrow: words.aspectPage.glory, painting: "season-citadel" },
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
     maxHeight: height,
