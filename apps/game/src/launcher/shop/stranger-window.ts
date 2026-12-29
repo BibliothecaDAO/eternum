@@ -1,6 +1,6 @@
 import type { HallVisitor } from "@/launcher/hall/use-hall-visitor";
 import { button, loadingRows, read } from "@/three/ui/ui-kit";
-import { column, image, row, type UiChildren } from "@/three/ui/ui-node";
+import { column, type UiChildren } from "@/three/ui/ui-node";
 import { fragmentsArt, SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -8,10 +8,9 @@ import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
+import { shopBanner } from "./shop-banner";
 import { rewardRows } from "./reward-rows";
 import type { WantedPurchase } from "./wanted-purchase";
-
-const PICTURE = { phone: 140, desktop: 190 } as const;
 
 interface StrangerWindowProps {
   visitor: Exclude<HallVisitor, { state: "player" }>;
@@ -58,17 +57,13 @@ export const StrangerWindow = ({ visitor, wanted, questBonusPercent, onClose }: 
   const contents = contentsOf(wanted, questBonusPercent);
   useSmallWindow(
     smallWindow({
+      banner: shopBanner(pictureUrl),
       title,
       close: onClose,
-      body: (_width, _height, phone) =>
+      body: () =>
         visitor.state === "loading"
           ? [loadingRows(words.homeStep.loading, 1)]
-          : [
-              pictureUrl !== undefined &&
-                row([image(pictureUrl, PICTURE[phone ? "phone" : "desktop"])], { justify: "center" }),
-              contents.length > 0 && column(contents),
-              visitor.line !== null && read(visitor.line),
-            ],
+          : [contents.length > 0 && column(contents), visitor.line !== null && read(visitor.line)],
       actions:
         visitor.state === "loading"
           ? undefined

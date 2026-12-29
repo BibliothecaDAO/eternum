@@ -1052,11 +1052,12 @@ Ethereum, Solana), and one without a wallet starts there. Ethereum and Solana op
 tokens. A Realms wallet confirms with its passkey, another wallet in its own window; a payment declined says so with
 **Try again**. A payment sent stays followed in the same window (confirming, delivering, delivered, a gift's code to
 copy or share), is kept when the window closes and shows again when the shop reopens. Web checkout obeys
-`allowsWebCheckout()` (no dollar price in store shells). Every window as a still: `/lab/app/fragments/pay/<state>`
-(`wallets`, `pick`, `pick-every`, `pick-one`, `reading`, `nothing`, `declined`, `confirming`, `delivered`, `gift` and
-the rest of `src/shell/lab/lab-pay.tsx`); the shelf: `/lab/app/fragments/shop`. The in-game store and its first windows:
-`pnpm --dir apps/game prove:hud <base-url> <out-dir> shop,bag`; a real wallet's balances: `--steps s1-wallet-balances`
-above.
+`allowsWebCheckout()` (no dollar price in store shells). On desktop, Escape, the Shop shortcut or a press outside closes
+the panel. On a phone, use the close button in the illustrated header. Every window as a still:
+`/lab/app/fragments/pay/<state>` (`wallets`, `pick`, `pick-every`, `pick-one`, `reading`, `nothing`, `declined`,
+`confirming`, `delivered`, `gift` and the rest of `src/shell/lab/lab-pay.tsx`); the shelf: `/lab/app/fragments/shop`.
+The in-game store and its first windows: `pnpm --dir apps/game prove:hud <base-url> <out-dir> shop,bag`; a real wallet's
+balances: `--steps s1-wallet-balances` above.
 
 `pnpm --dir apps/game playtest --steps lab-no-lords --iterations 1 --out <evidence>` checks the army panel and HUD.
 

@@ -19,6 +19,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { failureText } from "../../windows/failure-text";
 import { smallWindow } from "../../windows/small-window";
 import { useSmallWindow } from "../../windows/window-slot";
+import { shopBanner } from "../shop-banner";
 import { RefusedWindow } from "./refused-window";
 import { payingFrom, tokenRow } from "./token-row";
 
@@ -69,6 +70,7 @@ const ConnectWindow = ({
 }) => {
   useSmallWindow(
     smallWindow({
+      banner: shopBanner(),
       title: words.fragmentsPage.connectWalletHeading,
       close: onClose,
       body: () => [
@@ -134,6 +136,7 @@ export const OtherTokensWindow = (props: OtherTokensWindowProps) => {
   const isSending = view.kind === "pick" && view.sending;
   useSmallWindow(
     smallWindow({
+      banner: shopBanner(),
       title: said.pick,
       close: onClose,
       body: () => [payingFrom(wallet.name, wallet.address, isSending ? null : onSwitch), ...viewNodes(props)],

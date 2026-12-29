@@ -107,6 +107,7 @@ const PayStep = ({ checkout, order, game, questBonusPercent, payer }: PayStepPro
                 order={order}
                 publishableKey={methods.stripe.publishableKey}
                 onPaid={recordPayment}
+                onClose={close}
                 onCancel={choose}
               />
             </CardLayer>

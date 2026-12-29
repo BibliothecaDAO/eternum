@@ -1,3 +1,4 @@
+import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -1195,6 +1196,10 @@ it("holds the Seal while the bank is still asked about a card whose window was c
   await act(async () => page.querySelector<HTMLElement>('[data-pay-wallet="stripe"]')!.click());
   const card = () => document.querySelector<HTMLFormElement>("[data-stripe-checkout]");
   await settled(() => expect(card()?.querySelector<HTMLButtonElement>('[type="submit"]')?.disabled).toBe(false));
+  const head = card()!.closest('[role="dialog"]')!.querySelector("header")!;
+  expect(head.textContent).toContain(words.shop.title);
+  expect(head.textContent).toContain(words.fragmentsPage.stripeHeading);
+  expect(head.querySelector("img")?.getAttribute("src")).toBe(SEAL_ART_URL);
   await act(async () => card()!.requestSubmit());
   expect(confirmPayment).toHaveBeenCalledOnce();
   expect(nonEmpty([...card()!.querySelectorAll("button")]).every(({ disabled }) => disabled)).toBe(true);

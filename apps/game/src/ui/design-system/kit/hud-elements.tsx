@@ -1,3 +1,4 @@
+import { type Painting, paintingSources } from "@/three/constants/paintings";
 import type { RelicKind } from "../domain-icon-meaning";
 import { aspectVariables, MEDAL_COLORS, RELIC_HEX, SIDE_COLOURS, type Side, STAMINA_SEGMENT } from "@/tokens";
 import {
@@ -1635,6 +1636,7 @@ const WindowFootContext = createContext<HTMLElement | null>(null);
  */
 export const HudWindow = ({
   title,
+  banner,
   icon,
   size,
   className,
@@ -1643,6 +1645,7 @@ export const HudWindow = ({
   ...rest
 }: {
   title: string;
+  banner?: { painting: Painting; eyebrow: string; artUrl: string };
   icon?: IconMeaning;
   size?: WindowSize;
   className?: string;
@@ -1652,9 +1655,23 @@ export const HudWindow = ({
   const [foot, setFoot] = useState<HTMLElement | null>(null);
   return (
     <section {...rest} className={cn("ui ui-window", className)} role="dialog" aria-label={title} data-size={size}>
-      <header className="ui-window__bar" data-popover-drag-handle={onClose ? "" : undefined}>
+      <header
+        className="ui-window__bar"
+        data-popover-drag-handle={onClose ? "" : undefined}
+        style={
+          banner && {
+            backgroundImage: `linear-gradient(90deg, var(--hud-surface-from), transparent), url("${paintingSources(banner.painting).src}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }
+        }
+      >
         {icon && <Icon name={icon} size={22} />}
-        <span className="ui-window__title">{title}</span>
+        <span className="ui-window__title">
+          {banner && <small className="block text-xs uppercase">{banner.eyebrow}</small>}
+          {title}
+        </span>
+        {banner && <img src={banner.artUrl} alt="" className="size-16 object-contain" />}
         {onClose && <HudIconButton icon="close" label={wordTable.close} kind="quiet" onClick={onClose} />}
       </header>
       <WindowFootContext.Provider value={foot}>

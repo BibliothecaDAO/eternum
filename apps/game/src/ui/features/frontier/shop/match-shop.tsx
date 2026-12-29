@@ -32,7 +32,7 @@ export const MatchShop = ({ onClose }: { onClose: () => void }) => {
     build: ({ width, height }) =>
       stepAside
         ? column([])
-        : shopSheet(view, { askSeal, askItem, askCode: enterCode }, onClose, { width, height, phone: true }),
+        : shopSheet(view, { askSeal, askItem, askCode: enterCode }, onClose, { width, height, phone: !isDesktop }),
   });
   return (
     <>

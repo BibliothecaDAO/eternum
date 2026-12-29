@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { StripePaymentIntent } from "@realms-world/identity";
 
+import { shopBanner } from "@/launcher/shop/shop-banner";
+import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { identityClient } from "@/hooks/context/identity-session";
 import { HudActions, HudButton, HudNotice, HudWindow } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
-import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
+import {
+  purchaseShowcase,
+  purchaseSummary,
+  shopRefusalOf,
+  type ShopGameRef,
+  cancelCheckoutLabel,
+} from "./fragment-payment";
 import type { PaymentInFlight } from "./payment-in-flight";
 import { useDollarsHold } from "./payments-waiting";
 import { orderFields, paidOrderOf, type ShopOrder } from "./fragments-route";
@@ -18,10 +26,12 @@ interface StripeCheckoutProps {
   readonly order: ShopOrder;
   readonly publishableKey: string;
   readonly onPaid: (payment: PaymentInFlight) => void;
+  readonly onClose: () => void;
   readonly onCancel: () => void;
 }
 
-const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel }: StripeCheckoutProps) => {
+const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel, onClose }: StripeCheckoutProps) => {
+  const phone = useHudLayout() !== "desktop";
   const mountRef = useRef<HTMLDivElement | null>(null);
   const stripeRef = useRef<StripeInstance | null>(null);
   const elementsRef = useRef<StripeElements | null>(null);
@@ -90,7 +100,12 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel }: Strip
   };
 
   return (
-    <HudWindow icon={summary.icon} title={words.fragmentsPage.stripeHeading} className="w-full max-w-md">
+    <HudWindow
+      banner={shopBanner(purchaseShowcase(order, null).art)}
+      onClose={phone ? onClose : undefined}
+      title={words.fragmentsPage.stripeHeading}
+      className="w-full max-w-md"
+    >
       <form className="flex flex-col gap-3" data-stripe-checkout onSubmit={(event) => void submit(event)}>
         <p className="flex flex-wrap items-baseline justify-between gap-2">
           <span>{summary.label}</span>

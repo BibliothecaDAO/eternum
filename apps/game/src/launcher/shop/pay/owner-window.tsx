@@ -13,6 +13,7 @@ import { failureText } from "../../windows/failure-text";
 import { PendingSend } from "../../windows/passkey-window";
 import { smallWindow } from "../../windows/small-window";
 import { useSmallWindow } from "../../windows/window-slot";
+import { shopBanner } from "../shop-banner";
 import { RefusedWindow } from "./refused-window";
 import { WaitingWindow } from "./waiting-window";
 
@@ -126,6 +127,6 @@ const OwnerPays = ({
 };
 
 const OwnerQuestion = ({ title, body, onClose }: { title: string; body: UiChildren; onClose: () => void }) => {
-  useSmallWindow(smallWindow({ title, close: onClose, body: () => body }));
+  useSmallWindow(smallWindow({ banner: shopBanner(), title, close: onClose, body: () => body }));
   return null;
 };

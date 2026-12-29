@@ -250,6 +250,7 @@ describe("Stripe Payment Element checkout", () => {
     const onPaid = vi.fn();
     const host = await render(
       <StripeCheckout
+        onClose={() => {}}
         game={GAME}
         order={1_000}
         publishableKey="pk_live_from_server"
@@ -287,6 +288,7 @@ describe("Stripe Payment Element checkout", () => {
 
     const stripeHost = await render(
       <StripeCheckout
+        onClose={() => {}}
         game={GAME}
         order={{ kind: "pack", packId: "Welcome" }}
         publishableKey="pk_live_from_server"
@@ -361,6 +363,7 @@ describe("rail-aware payment delivery polling", () => {
       vi.spyOn(identityClient, "createStripeIntent").mockRejectedValueOnce(new IdentityRequestError(409, code));
       const stripeHost = await render(
         <StripeCheckout
+          onClose={() => {}}
           game={GAME}
           order={500}
           publishableKey="pk_live_from_server"
