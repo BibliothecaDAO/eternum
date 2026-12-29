@@ -3,7 +3,8 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 import { mapAnimationTime } from "./endgame/state";
 import { ringLight, LAST_RINGED_STEP, MAP_RINGS } from "../terrain/map-rings";
 import { groundAtPoint } from "../terrain/terrain-ground-node";
-import { groundNumber } from "../terrain/terrain-biome-map";
+import { LAYER_BIOMES } from "../terrain/layer-biomes";
+import { groundNumber, layerBiomePaint } from "../terrain/terrain-biome-map";
 import { terrainDetailTile } from "../terrain/terrain-detail-tile";
 import { underworldLight } from "../materials/figure-light";
 import { TERRAIN_HEX_HORIZONTAL_SPACING } from "../terrain/terrain-coordinates";
@@ -49,9 +50,11 @@ export function windMaterial(map: Texture, high: boolean) {
   const body = stream.mul(strength);
 
   const fleck = texture(terrainDetailTile(), flow.mul(vec2(0.54, 0.91)).add(stream.mul(0.025))).g;
+  const carriesFlecks = biome.lessThan(layerBiomePaint(LAYER_BIOMES[2][0]));
   const carried = smoothstep(0.71, 0.81, fleck)
     .mul(smoothstep(0.07, 0.46, stream.add(pulse.mul(0.3))))
-    .mul(strength);
+    .mul(strength)
+    .mul(carriesFlecks.select(1, 0));
   const tint = snow.select(vec3(0.85, 0.96, 1), leaves.select(vec3(0.88, 0.46, 0.12), vec3(0.66, 0.49, 0.28)));
   const bare = snow.select(vec3(0.73, 0.85, 0.98), vec3(0.37, 0.45, 0.48));
   const dustSource = kind
