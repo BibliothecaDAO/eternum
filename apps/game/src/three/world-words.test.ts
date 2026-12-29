@@ -117,9 +117,7 @@ it("writes a loss as strongly on either side, and the player's own gain in green
   effects.playTroopDiffFx(2, -102, { mine: false, at: new Vector3() });
   effects.playTroopDiffFx(3, 102, { mine: true, at: new Vector3() });
   effects.update(0.5, camera);
-  const tints = say.mock.calls.map(
-    ([, , face]) => (face(look, { x: 0, y: 0, points: "down" }).children[0] as UiText).color,
-  );
+  const tints = say.mock.calls.map(([, , face]) => (face(look).children[0] as UiText).color);
   effects.destroy();
   expect(tints).toEqual([look.tone.ink, look.tone.ink, look.tone.good]);
 });
