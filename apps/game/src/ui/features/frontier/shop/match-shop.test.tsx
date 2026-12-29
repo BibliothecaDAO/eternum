@@ -100,7 +100,13 @@ const openShop = async (
     selling = true,
     systemCalls = {},
     width = 390,
-  }: { selling?: boolean | readonly FragmentSpendCommand[]; systemCalls?: object; width?: number } = {},
+    ownHistory = false,
+  }: {
+    selling?: boolean | readonly FragmentSpendCommand[];
+    systemCalls?: object;
+    width?: number;
+    ownHistory?: boolean;
+  } = {},
 ) => {
   const store = transferArmies();
   store.applyFacts([labQuestRulesFact(), ...facts, ...sellingFragments(store, selling)] as never);
@@ -113,7 +119,7 @@ const openShop = async (
         </GameProvider>
       ),
     },
-    { at: PLACE, width },
+    { at: PLACE, width, ownHistory },
   );
   return { page, store };
 };
@@ -245,8 +251,12 @@ it("shows a gift Seal's code in the open code window once it is made, without op
 });
 
 it("returns to the selected desktop shelf when checkout closes", async () => {
-  const { page } = await openShop([held(HELD)], { width: 1440 });
+  window.history.replaceState(null, "", PLACE);
+  const { page } = await openShop([held(HELD)], { width: 1440, ownHistory: true });
+  const sheets = window.history.state.kitSheets;
+  expect(sheets).toHaveLength(1);
   await press(shelf(page), words.shop.tabs.fragments);
+  expect(window.history.state.kitSheets).toEqual(sheets);
   const bundle = () => shelf(page)?.querySelector<HTMLButtonElement>("[data-fragment-bundle]");
   const offer = bundle()!;
   const amount = Number(offer.dataset.fragmentBundle);
