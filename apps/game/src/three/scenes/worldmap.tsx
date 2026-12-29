@@ -125,6 +125,7 @@ import {
   Position,
   readExpeditionRules,
   expeditionCenter,
+  DEEP_DEPTH,
   spawnRing,
   spireEtherealView,
   structureMapPosition,
@@ -4203,21 +4204,22 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
-  private terrainClimate(cells: readonly { col: number; row: number; surfacePresentation?: unknown }[]): LayerClimate {
-    const shown = cells[0];
+  private terrainClimate(shown: { col: number; row: number } | undefined): LayerClimate {
     const base = configManager.getBiomeClimateConfig() ?? NEUTRAL_BIOME_CLIMATE;
-    if (!shown) return base;
-    if (cells.some((cell) => cell.surfacePresentation === "deep"))
-      return { ...base, deepBoard: deepBoardView.read(this.game.store, null) };
+    if (!shown || activeMapLayer()) return base;
     const center = FELT_CENTER();
     const hex = { col: shown.col + center, row: shown.row + center };
-    if (activeMapLayer()) return { ...base, layerCentre: this.mapCentreAt(hex) };
+    const rules = this.expeditionGrid();
+    if (rules) {
+      const depth = expeditionDepth(rules, { y: hex.row });
+      if (depth > 0)
+        return {
+          ...base,
+          layerCentre: expeditionCenter(rules, hex),
+          deepBoard: depth === DEEP_DEPTH ? deepBoardView.read(this.game.store, null) : null,
+        };
+    }
     return surfaceClimateAt(this.game.store, configManager.getActiveGameId(), hex) ?? base;
-  }
-
-  private mapCentreAt(hex: { col: number; row: number }): LayerClimate["layerCentre"] {
-    const rules = readExpeditionRules(this.game.store, configManager.getActiveGameId());
-    return rules ? expeditionCenter(rules, hex) : undefined;
   }
 
   private landUnderMist(col: number, row: number): BiomeType | null {
@@ -6052,7 +6054,7 @@ export default class WorldmapScene extends WarpTravel {
         {
           cells: content.cells,
           surfacePresentation: activeMapLayer() ? "ethereal" : "world",
-          climate: this.terrainClimate(content.cells),
+          climate: this.terrainClimate(content.cells[0]),
           commitMode: content.commitMode,
           mapCenter: configManager.getMapCenter(),
           pageHeight: WORLDMAP_CHUNK_POLICY.visualPresentation.visualPageSize.height,
