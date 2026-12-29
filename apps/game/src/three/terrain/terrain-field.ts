@@ -42,6 +42,7 @@ interface CellFieldSample {
   elevation: number;
   groundWeights: TerrainGroundWeights;
   moisture: number;
+  warmth?: number;
   primary: readonly [number, number, number];
   row: number;
   sampledBiome: BiomeType;
@@ -71,6 +72,7 @@ export interface TerrainPropDensityContext extends TerrainVegetationField {
   clearance: number;
   elevation: number;
   moisture: number;
+  warmth?: number;
   patchiness: number;
   settlementEdgeStrength: number;
 }
@@ -371,6 +373,7 @@ export class TerrainField {
     | "clearance"
     | "elevation"
     | "moisture"
+    | "warmth"
     | "roadEdgeStrength"
     | "settlementEdgeStrength"
     | "waterEdgeStrength"
@@ -378,6 +381,7 @@ export class TerrainField {
     let totalWeight = 0;
     let elevation = 0;
     let moisture = 0;
+    let warmth: number | undefined;
     const settlement = this.sampleSettlementInfluence(worldX, worldZ);
     const biomeWeights = new Map<BiomeType, number>();
 
@@ -388,6 +392,7 @@ export class TerrainField {
       totalWeight += weight;
       elevation += candidate.elevation * weight;
       moisture += candidate.moisture * weight;
+      if (candidate.warmth !== undefined) warmth = (warmth ?? 0) + candidate.warmth * weight;
       biomeWeights.set(candidate.biome, (biomeWeights.get(candidate.biome) ?? 0) + weight);
     }
 
@@ -414,6 +419,7 @@ export class TerrainField {
       clearance,
       elevation: elevation * inverseWeight,
       moisture: moisture * inverseWeight,
+      warmth: warmth === undefined ? undefined : warmth * inverseWeight,
       roadEdgeStrength,
       settlementEdgeStrength: settlement.edgeStrength,
       waterEdgeStrength,
@@ -574,6 +580,7 @@ export class TerrainField {
       elevation: environment.elevation,
       groundWeights: resolveTerrainGroundRecipe(biome, environment),
       moisture: environment.moisture,
+      warmth: environment.warmth,
       primary: [primary.r, primary.g, primary.b] as const,
       row,
       sampledBiome: environment.biome,

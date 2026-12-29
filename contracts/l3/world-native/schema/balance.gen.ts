@@ -644,6 +644,141 @@ export const nativeLands = {
     ]
   }
 } as const;
+export const nativeSurfaceLand = {
+  "numbers": {
+    "first_day": 124871,
+    "ground": 800,
+    "shore_drop": 20000,
+    "shore_from": 18,
+    "realm_lift": 10000,
+    "realm_reach": 6,
+    "deep_ocean": 1700,
+    "ocean": 2600,
+    "beach": 3800
+  },
+  "kinds": [
+    {
+      "warmth": 3800,
+      "cooling": 4400,
+      "wetness": 4800,
+      "rain": 1600,
+      "sea": 1600
+    },
+    {
+      "warmth": 7600,
+      "cooling": 3000,
+      "wetness": 3200,
+      "rain": 2400,
+      "sea": 2000
+    },
+    {
+      "warmth": 5400,
+      "cooling": 2700,
+      "wetness": 5500,
+      "rain": 1600,
+      "sea": 1200
+    },
+    {
+      "warmth": 7500,
+      "cooling": 2600,
+      "wetness": 5600,
+      "rain": 2600,
+      "sea": 2000
+    }
+  ],
+  "steps": [
+    {
+      "cooler_than": 2000,
+      "drier_than": 4000,
+      "land": 6
+    },
+    {
+      "cooler_than": 2000,
+      "drier_than": 65535,
+      "land": 7
+    },
+    {
+      "cooler_than": 3200,
+      "drier_than": 3000,
+      "land": 5
+    },
+    {
+      "cooler_than": 3200,
+      "drier_than": 6200,
+      "land": 6
+    },
+    {
+      "cooler_than": 3200,
+      "drier_than": 65535,
+      "land": 10
+    },
+    {
+      "cooler_than": 4600,
+      "drier_than": 3000,
+      "land": 5
+    },
+    {
+      "cooler_than": 4600,
+      "drier_than": 4200,
+      "land": 9
+    },
+    {
+      "cooler_than": 4600,
+      "drier_than": 65535,
+      "land": 10
+    },
+    {
+      "cooler_than": 6600,
+      "drier_than": 2800,
+      "land": 8
+    },
+    {
+      "cooler_than": 6600,
+      "drier_than": 3800,
+      "land": 9
+    },
+    {
+      "cooler_than": 6600,
+      "drier_than": 4800,
+      "land": 11
+    },
+    {
+      "cooler_than": 6600,
+      "drier_than": 6200,
+      "land": 12
+    },
+    {
+      "cooler_than": 6600,
+      "drier_than": 65535,
+      "land": 13
+    },
+    {
+      "cooler_than": 65535,
+      "drier_than": 2000,
+      "land": 4
+    },
+    {
+      "cooler_than": 65535,
+      "drier_than": 3400,
+      "land": 14
+    },
+    {
+      "cooler_than": 65535,
+      "drier_than": 4600,
+      "land": 11
+    },
+    {
+      "cooler_than": 65535,
+      "drier_than": 6200,
+      "land": 15
+    },
+    {
+      "cooler_than": 65535,
+      "drier_than": 65535,
+      "land": 16
+    }
+  ]
+} as const;
 export const nativeOffers = {
   "Welcome": {
     "moment": "always",

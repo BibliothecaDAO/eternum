@@ -1,6 +1,6 @@
 {
   "frontier": {
-    "release": 60,
+    "release": 62,
     "logic": {
       "season": "0x2222ca7dea22ae422a99cc5de3c84a17551ebee8770b8cb319b9edda180954d",
       "map": "0x13718d09f0ae64a8eab16bed7bb3fe1d6b02133f9dfc483ceb65c7b705235fb",
@@ -9,7 +9,7 @@
       "production": "0x4f8cef6fb8936e121c0609b0a021e70a966f96e5beffc7a6ddf169d30b2877e",
       "structures": "0x2952c4871938e46cf2b27971a1a3541118739528d54ab764bab1cf85a5bf84a",
       "troops": "0x4d39177348304b53b7b5cb12251e90ba2f5f5af3e5bdb2eab155e663f710e0c",
-      "settlement": "0x3fdd4f990ad53aa4e5f1e02eaf5b3811970c4970bfcda627efbf2cedbac780b",
+      "settlement": "0x4314dd7b1fe3322e483ecf4c538070dd9ff6f64da6991803de10dfe9009afd9",
       "resources": "0x560c73e41e9f28242621c3167b9906541a19a76768494394951d59487e35017",
       "economy": "0x52224dbe41e0b85fee1ae5a85e62ef15e735955f11510937b8f2324edacf92f",
       "prizes": "0x3cb6a4eb57e5c8c272406e3e43e99c6f8a2758eaec6fdaf66d687c6d8e87228",
@@ -21,7 +21,7 @@
     }
   },
   "blitz": {
-    "release": 61,
+    "release": 63,
     "logic": {
       "season": "0x715c28e15760a6d8503ee96ce5491228b72ec9b098b8d5c03ee5af67749a7e2",
       "map": "0x1d63e121595283c5b80aa0e64e82acd2ecabfc3ea2ced6c7cc203412231e991",

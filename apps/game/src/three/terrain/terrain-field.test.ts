@@ -19,6 +19,45 @@ describe("TerrainField", () => {
     expect(field.getBiomeMismatchCount()).toBeGreaterThan(0);
   });
 
+  it("paints the day's field continuously across an odd-row page seam", () => {
+    const mapCenter = 100_000;
+    const climate = {
+      ...NEUTRAL_BIOME_CLIMATE,
+      elevation_seed: 1,
+      moisture_seed: 1,
+      day: { number: 1, centre: { col: mapCenter, row: mapCenter } },
+    };
+    const cells = [0, 1].map((row) => cell(0, row, Biome.sampleEnvironment(mapCenter, mapCenter + row, climate).biome));
+    const ends = cells.map(({ col, row }) => terrainHexToWorld(col, row));
+    const middle = Biome.sampleField(mapCenter, mapCenter + 0.5, climate);
+    const x = (ends[0].x + ends[1].x) / 2;
+    const z = (ends[0].z + ends[1].z) / 2;
+    for (const owner of cells) {
+      const field = new TerrainField(
+        structuredClone({
+          ...createRequest(
+            [owner],
+            cells.filter((c) => c !== owner),
+          ),
+          mapCenter,
+          climate,
+          strictBiomeParity: true,
+        }),
+      );
+      const centre = terrainHexToWorld(owner.col, owner.row);
+      const air = Biome.sampleEnvironment(mapCenter, mapCenter + owner.row, climate);
+      const single = new TerrainField({ ...createRequest([owner]), climate, mapCenter });
+      const density = single.samplePropDensityContext(centre.x, centre.z, owner);
+      expect(air.warmth).toBeDefined();
+      expect(density.warmth).toBeCloseTo(air.warmth!, 8);
+      expect(density.moisture).toBeCloseTo(air.moisture, 8);
+      const sample = field.sampleVisual(x, z, owner);
+      expect(sample.climate[0]).toBeCloseTo(middle.elevation, 6);
+      expect(sample.climate[1]).toBeCloseTo(middle.moisture, 6);
+      expect(sample.climate[2]).toBe(sample.climate[0]);
+    }
+  });
+
   it("stands everything at one height, on water as on every other biome", () => {
     const biomes = Object.values(BiomeType).filter((biome) => biome !== BiomeType.None);
     const field = new TerrainField(createRequest(biomes.map((biome, col) => cell(col, 0, biome))));

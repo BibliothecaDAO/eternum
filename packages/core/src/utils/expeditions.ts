@@ -6,12 +6,13 @@ import { entityHomeNamespace } from "./entity-home";
 import { reachableDepth } from "./realm-research";
 import { BiomeType, MAX_U32, ResourcesIds, type MapLayer } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
-import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { nativeReleaseConstants, type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { gameReleaseReached } from "./game-release";
 import { type ContractAddress, getNeighborHexes, StructureType } from "@bibliothecadao/types";
 import { getBlockTimestamp } from "./timestamp";
 import { journeyDistance } from "./travel";
 import { dayOf, mapDay } from "./days";
-import { nativeRingConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeRingConstants, nativeSurfaceLand } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { previewSiteReward } from "../../../../contracts/l3/world-native/schema/site-previews.gen";
 
 import type { SiteKind } from "./site-kind";
@@ -439,14 +440,46 @@ export const insideExpeditionRegion = (
   Math.floor(origin.col / spacing) === Math.floor(destination.col / spacing) &&
   Math.floor(origin.row / spacing) === Math.floor(destination.row / spacing);
 
-const climateOfDay = (climate: BiomeClimateConfig, rules: ExpeditionRules, row: number): BiomeClimateConfig => {
-  const shift = Math.floor(rules.startMainAt / rules.dayUnitSeconds) + Math.floor(row / rules.spacing / 4);
-  const moved = (seed = 0) => (seed + shift) % 2 ** 32;
+const climateOfDay = (climate: BiomeClimateConfig, number: number): BiomeClimateConfig => {
+  const moved = (seed = 0) => (seed + number) % 2 ** 32;
   return {
     ...climate,
     elevation_seed: moved(climate.elevation_seed),
     moisture_seed: moved(climate.moisture_seed),
   };
+};
+
+const hasKindOfDay = (
+  store: Pick<NativeFactStore, "get">,
+  gameId: number,
+  rules: ExpeditionRules,
+  hex: ExpeditionTile,
+  dayNumber: number,
+): boolean =>
+  gameReleaseReached(store, gameId, nativeReleaseConstants.SURFACE_LAND_RELEASE) === true &&
+  expeditionDepth(rules, { y: hex.row }) === 0 &&
+  dayNumber >= nativeSurfaceLand.numbers.first_day;
+
+const expeditionClimateAt = (
+  store: Pick<NativeFactStore, "get" | "require">,
+  gameId: number,
+  hex: ExpeditionTile,
+): BiomeClimateConfig | null => {
+  const rules = readExpeditionRules(store, gameId);
+  if (!rules) return null;
+  const number = Math.floor(rules.startMainAt / rules.dayUnitSeconds) + mapDayIndexOf(rules, hex.row);
+  const climate = climateOfDay(store.require("SliceRules", { game_id: gameId }).biome_climate_config, number);
+  if (!hasKindOfDay(store, gameId, rules, hex, number)) return climate;
+  return { ...climate, day: { number, centre: expeditionCenter(rules, hex) } };
+};
+
+export const surfaceClimateAt = (
+  store: Pick<NativeFactStore, "get" | "require">,
+  gameId: number,
+  hex: ExpeditionTile,
+): BiomeClimateConfig | null => {
+  const climate = expeditionClimateAt(store, gameId, hex);
+  return climate?.day ? climate : null;
 };
 
 export const expeditionLandAt = (
@@ -459,8 +492,7 @@ export const expeditionLandAt = (
   const deep = sharedDeepRules(store, gameId);
   if (deep && isDeepTile(rules.spacing, deep, hex)) return BiomeType.Underground;
   if (hex.alt) return null;
-  const { biome_climate_config } = store.require("SliceRules", { game_id: gameId });
-  return Biome.getBiome(hex.col, hex.row, climateOfDay(biome_climate_config, rules, hex.row));
+  return Biome.getBiome(hex.col, hex.row, expeditionClimateAt(store, gameId, hex)!);
 };
 
 /** Whether an army stands where enter_depth takes it: on its realm's spire or beside it. */

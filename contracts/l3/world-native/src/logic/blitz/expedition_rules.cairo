@@ -28,3 +28,7 @@ pub fn deep_shadow_rules() -> crate::deep::DeepShadowRules {
 pub fn stragglers_per_relic() -> u8 {
     panic!("Blitz has no depth rules")
 }
+
+pub fn biome(key: crate::map::TileKey, game_context: crate::commands::BiomeContext) -> u8 {
+    crate::biome::get_biome_with_climate(key.alt, key.col.into(), key.row.into(), game_context.climate).into()
+}

@@ -109,7 +109,9 @@ import {
   configManager,
   dayOf,
   expeditionDepth,
+  type BiomeClimateConfig,
   expeditionLandAt,
+  surfaceClimateAt,
   type ExpeditionRules,
   expeditionSpireAt,
   expeditionSpires,
@@ -4199,6 +4201,14 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
+  private terrainClimate(shown: { col: number; row: number } | undefined): BiomeClimateConfig {
+    const base = configManager.getBiomeClimateConfig() ?? NEUTRAL_BIOME_CLIMATE;
+    if (!shown || activeMapLayer()) return base;
+    const center = FELT_CENTER();
+    const hex = { col: shown.col + center, row: shown.row + center };
+    return surfaceClimateAt(this.game.store, configManager.getActiveGameId(), hex) ?? base;
+  }
+
   private landUnderMist(col: number, row: number): BiomeType | null {
     if (!this.landShown || activeMapLayer()) return null;
     const key = hexCellKey(col, row);
@@ -6031,7 +6041,7 @@ export default class WorldmapScene extends WarpTravel {
         {
           cells: content.cells,
           surfacePresentation: activeMapLayer() ? "ethereal" : "world",
-          climate: configManager.getBiomeClimateConfig() ?? NEUTRAL_BIOME_CLIMATE,
+          climate: this.terrainClimate(content.cells[0]),
           commitMode: content.commitMode,
           mapCenter: configManager.getMapCenter(),
           pageHeight: WORLDMAP_CHUNK_POLICY.visualPresentation.visualPageSize.height,

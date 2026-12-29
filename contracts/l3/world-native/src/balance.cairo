@@ -28,4 +28,6 @@ pub mod settlement;
 #[cfg(not(feature: "blitz"))]
 pub mod structures;
 #[cfg(not(feature: "blitz"))]
+pub mod surface_land;
+#[cfg(not(feature: "blitz"))]
 pub mod troops;
