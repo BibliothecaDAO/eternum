@@ -1,5 +1,5 @@
 import { sharedWords, type GameModeName } from "@bibliothecadao/types";
-import type { Painting } from "@/ui/design-system/kit/paintings";
+import type { Painting } from "@/three/constants/paintings";
 
 /** The modes as the lore's four ages, each with the lore's painting and words, for the app's paintings and labels. */
 export type AgeMode = GameModeName | "dominion";

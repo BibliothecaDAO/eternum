@@ -4,14 +4,13 @@ import { FELT_CENTER } from "@bibliothecadao/eternum";
 import { expeditionCenter, expeditionDepth, type ExpeditionRules } from "@bibliothecadao/eternum/expeditions";
 import { nativeRingConstants } from "@bibliothecadao/eternum/game-client";
 import { LAYER_PLACES, type MapLayer } from "@bibliothecadao/types";
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, MathUtils, Mesh, Vector2, Vector3 } from "three";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, Vector2, Vector3 } from "three";
 import { If, max, uniform, vec2, vec3 } from "three/tsl";
 import type Node from "three/src/nodes/core/Node.js";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { mapAnimationTime } from "../effects/endgame/state";
 import { terrainDetailTile } from "./terrain-detail-tile";
 import { attribute, positionWorld, smoothstep, texture, mix } from "three/tsl";
-import { readCameraView } from "../scenes/worldmap-camera-view";
 import { worldHexToWorld, worldOrigin } from "../world-origin";
 import { TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
 import { settledGraphics } from "../render-profile";
@@ -127,13 +126,6 @@ function ringLinesGeometry() {
 }
 
 const LAST_RINGED_STEP = RING_COUNT * RING_WIDTH_STEPS + 0.5;
-export const darkInView = uniform(0).onFrameUpdate(() => {
-  const view = readCameraView();
-  if (!view || !MAP_RINGS.on.value) return 0;
-  const { x, y } = MAP_RINGS.centre.value;
-  const steps = Math.hypot(view.target.x - x, view.target.z - y) / TERRAIN_HEX_HORIZONTAL_SPACING;
-  return MathUtils.smoothstep(steps, LAST_RINGED_STEP - RING_WIDTH_STEPS * 2, LAST_RINGED_STEP - RING_WIDTH_STEPS);
-});
 
 const TILE_REACH_STEPS = 2 / 3;
 

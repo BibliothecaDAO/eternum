@@ -1,4 +1,4 @@
-import { paintingSources, type Painting } from "@/ui/design-system/kit/paintings";
+import { paintingSources, type Painting } from "@/three/constants/paintings";
 import { MIST_HEX } from "@/tokens";
 
 import { closeButton } from "./parts/close-button";

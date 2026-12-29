@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 
-import { paintingSources } from "@/ui/design-system/kit/paintings";
+import { paintingSources } from "@/three/constants/paintings";
 import { FONTS, GUTTERS, HUD_COLORS, HUD_FINISH, RADII, SCREENS, SHELL_COLORS, SPACING, TYPE, WIDTHS } from "@/tokens";
 
 export const TokensLab = () => (

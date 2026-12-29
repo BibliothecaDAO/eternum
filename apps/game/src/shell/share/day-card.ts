@@ -13,7 +13,7 @@ import {
   iconUrl,
   orderMeaning,
 } from "@/ui/design-system/icon-meaning";
-import { paintingFile } from "@/ui/design-system/kit/paintings";
+import { paintingFile } from "@/three/constants/paintings";
 import { words } from "@/ui/design-system/kit/words";
 import { dayTotalCells, type DayTotals } from "@/ui/features/frontier/log/day-totals";
 import { dayBestMoment, type DayBest, type DayMark, rankMove } from "@/ui/features/frontier/rollover/day-share";

@@ -513,7 +513,7 @@ it("takes presses inside the eight edges of the painted tile", () => {
   const element = { tag: "button", label: "Shop", press: () => {} } as const;
   view.show(() => row([column([], { width: 120, height: 60, paint, element })], { align: "start" }));
   expect(surface.querySelector("button")!.style.clipPath.replaceAll(", ", ",")).toBe(
-    "polygon(8px 0px,112px 0px,120px 8px,120px 52px,112px 60px,8px 60px,0px 52px,0px 8px)",
+    "polygon(5px 0px,115px 0px,120px 5px,120px 55px,115px 60px,5px 60px,0px 55px,0px 5px)",
   );
 });
 

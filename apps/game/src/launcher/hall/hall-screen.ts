@@ -27,7 +27,7 @@ import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { paintingSources } from "@/ui/design-system/kit/paintings";
+import { paintingSources } from "@/three/constants/paintings";
 import { words } from "@/ui/design-system/kit/words";
 
 import { giftRow } from "../codes/gift-row";

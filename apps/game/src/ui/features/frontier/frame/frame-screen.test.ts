@@ -318,7 +318,7 @@ it.each(sharedWords.layerNames)("keeps %s clear of the full day stand at the nar
   clear = drawn.clear;
   const rect = (selector: string) => stoodAt(drawn.surface.querySelector<HTMLElement>(selector)!);
   const control = rect("[data-place-switch]");
-  expect(control.left).toBeGreaterThanOrEqual(rect(`[aria-label="${bar.name}"]`).right);
+  expect(control.top).toBeGreaterThanOrEqual(rect(`[aria-label="${bar.name}"]`).foot);
   expect(control.right).toBeLessThanOrEqual(rect('section[aria-label="dial"]').left);
 });
 
@@ -663,7 +663,7 @@ describe("a group's one line in the table of seats", () => {
     expect(placeOf(view, "sheet")).not.toBeNull();
     expect(placeOf(view, "visit")).toBeNull();
     expect(placeOf(view, "places")).not.toBeNull();
-    expect(placeOf(view, "armies")).not.toBeNull();
+    expect(placeOf(view, "armies")).toBeNull();
     expect(placeOf(view, "notice")).not.toBeNull();
     expect(placeOf(view, "stock")).not.toBeNull();
   });

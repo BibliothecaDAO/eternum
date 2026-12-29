@@ -1,6 +1,7 @@
 import { DOCKED_CHAT } from "@/launcher/windows/chat-size";
 import type { FramePart, FramePlaceName } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { HUD_MAP_LEAST_SHARE } from "@/tokens";
@@ -183,9 +184,18 @@ export const frameScreen = (
     });
   }
   const standing = standingOn(look, view, seats);
-  if (view.form === "desktop") return desktopFrame(view, standing, seats, width, height);
-  if (view.form === "sideways") return sidewaysFrame(view, standing, seats, width, height);
-  return uprightFrame(view, standing, seats, width, height);
+  const content =
+    view.form === "desktop"
+      ? desktopFrame(view, standing, seats, width, height)
+      : view.form === "sideways"
+        ? sidewaysFrame(view, standing, seats, width, height)
+        : uprightFrame(view, standing, seats, width, height);
+  const { shade } = kitOf(look);
+  const fade = Math.min(height / 2, look.phone ? 230 : 250);
+  return stack(
+    [shade(width, 110, "top", 0.65), { ...shade(width, fade, "foot", 0.95), offset: [0, height - fade] }, content],
+    { width, height },
+  );
 };
 
 const isMenuAtTheTop = (view: FrameView, seats: HudSeats): boolean => {
@@ -479,7 +489,8 @@ const desktopFrame = (
   const footHeight = Math.max(0, ...foot.map((node) => heightWithin(node, inner)));
   const liftOver = (side: number): number =>
     foot.length > 0 && widthOf(foot, COLUMN_GAP) / 2 + side + COLUMN_GAP > inner / 2 ? footHeight + COLUMN_GAP : 0;
-  const railHeight = height - top - EDGE - liftOver(railWidth);
+  const tools = stands("places") ? 64 + COLUMN_GAP : 0;
+  const railHeight = height - top - EDGE - liftOver(railWidth) - tools;
   const chat = standing.find(({ group }) => group === "chat");
   const chatLeast = (): number => {
     const width = DOCKED_CHAT.match;
@@ -503,7 +514,7 @@ const desktopFrame = (
     return OPENED.has(group) ? openedRoom : railHeight;
   };
   const widthOfGroup = ({ group, seat }: Standing): number => {
-    if (group === "armies") return inner;
+    if (group === "armies" || group === "stock") return inner;
     if (group !== "lesson") return ON_A_COMPUTER[group] ?? railWidth;
     if (sideOf(seat) !== "middle") return RAIL;
     return Math.min(620, inner - 2 * (DOCKED_CHAT.match + COLUMN_GAP));
@@ -525,18 +536,13 @@ const desktopFrame = (
     lineOf(standing.filter(({ seat }) => isAtTheTop(seat) && seat.line === 0 && sideOf(seat) === side));
   const left = onTheBar("left");
   const center = onTheBar("middle");
-  const stock = standing.find(({ group, seat }) => group === "stock" && seat.line > 0);
-  const roomBeforeDial = (inner - widthOf(center, 0)) / 2 - widthOf(left, 0) - 2 * COLUMN_GAP;
-  const plate = stock ? nodesOf(stock, { ...spaceOf(stock), width: roomBeforeDial }) : [];
-  if (stock) drawnOnce.set(stock.group, plate);
-  const beforeSwitch = stock ? widthOf(plate, 0) + COLUMN_GAP : 0;
-  const middle = row(center, { width, justify: "center" });
+  const middle = stack(center, { width, justify: "center" });
   const middleFoot = Math.max(top, heightWithin(middle, width) + UNDER_BAR_GAP);
   const bar = row([...left, column([], { grow: 1 }), ...onTheBar("right")], {
-    width: inner - beforeSwitch,
+    width: inner,
     height: BAR,
     align: "center",
-    offset: [EDGE + beforeSwitch, EDGE],
+    offset: [EDGE, EDGE],
   });
   const sheetAt = seatOf("desktop", "sheet", seats)?.at;
 
@@ -560,7 +566,7 @@ const desktopFrame = (
     if (atTop && side === "middle") {
       return row([held], { width, justify: "center", offset: [0, middleFoot] });
     }
-    const start = at === "topLeft" && stands("stock") ? EDGE : top;
+    const start = top;
     return stack([held], {
       width,
       height: atTop

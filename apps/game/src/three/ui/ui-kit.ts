@@ -481,7 +481,7 @@ export const kitOf = (look: UiLook) => {
     menu: menuOf(look),
     turnSign,
     ...fieldsOf(look),
-    ...windows,
+    frame: windows.frame,
     confirm: confirmOf(look, button, windows.frame),
     messageCard: messageCardOf(look, button, windows.frame),
   };
@@ -541,3 +541,5 @@ export const {
   outlined,
   bigTitle,
 } = APP_KIT;
+
+export { courtArt, courtMark } from "./parts/court";

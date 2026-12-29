@@ -115,7 +115,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number, roo
   });
 };
 
-export const crestMark = (
+const crestMark = (
   look: HudLook,
   { crest, aspect, name }: Pick<RealmCardView, "crest" | "aspect" | "name">,
   size: 32 | 46,
@@ -129,7 +129,7 @@ export const crestMark = (
     tip: aspect?.tip,
   });
 
-export const standingOf = ({ aspect, rank }: Pick<RealmCardView, "aspect" | "rank">): string =>
+const standingOf = ({ aspect, rank }: Pick<RealmCardView, "aspect" | "rank">): string =>
   aspect ? `${aspect.name} · ${rank}` : rank;
 
 const cardCell = (look: HudLook, cell: CardCell): UiBox => {

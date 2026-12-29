@@ -27,14 +27,14 @@ interface HudSeatRow {
 const seat = (at: HudCorner, line: number, when: HudSeat["when"] = "always"): HudSeat => ({ at, line, when });
 
 export const HUD_SEATS = {
-  stock: { phone: seat("topLeft", 0), computer: seat("topLeft", 1) },
+  stock: { phone: seat("topLeft", 0), computer: seat("top", 0) },
   clock: { phone: seat("topLeft", 0), computer: seat("top", 0) },
-  switch: { phone: null, computer: seat("topLeft", 0) },
+  switch: { phone: null, computer: seat("bottomLeft", 0) },
   visitors: { phone: seat("topLeft", 2), computer: seat("topLeft", 2) },
-  places: { phone: seat("bottom", 0), computer: seat("topRight", 0) },
+  places: { phone: seat("bottom", 0), computer: seat("bottomRight", 0) },
   boss: { phone: seat("top", 3, "nothingPicked"), tablet: seat("topLeft", 1), computer: seat("top", 1) },
   watching: { phone: seat("top", 4), computer: seat("top", 2) },
-  minimap: { phone: null, computer: seat("bottomLeft", 0) },
+  minimap: { phone: null, computer: seat("bottomLeft", 1) },
   armies: { phone: seat("bottom", 1), computer: seat("bottom", 0) },
   tray: { phone: seat("bottom", 2), tablet: seat("bottomRight", 2), computer: null },
   power: { phone: seat("bottom", 2, "noArmyPicked"), computer: seat("topLeft", 3) },
@@ -100,7 +100,5 @@ export const seated = (
   const covers = [...opened.map(({ seat }) => seat), ...(webSheet ? [webSheet] : [])];
   const isCovered = (at: HudSeat) =>
     at.line > 0 && covers.some((cover) => sharesRoom(form, cover, at) && at.line < cover.line);
-  return groups.filter((one) =>
-    OPENED.has(one.group) ? opened.includes(one) : one.group === "armies" || !isCovered(one.seat),
-  );
+  return groups.filter((one) => (OPENED.has(one.group) ? opened.includes(one) : !isCovered(one.seat)));
 };

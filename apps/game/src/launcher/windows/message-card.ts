@@ -1,7 +1,7 @@
 import type { MessageCardOptions } from "@/three/ui/parts/message-card";
 import { messageCard } from "@/three/ui/ui-kit";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
-import { type Painting, paintingFile } from "@/ui/design-system/kit/paintings";
+import { type Painting, paintingFile } from "@/three/constants/paintings";
 import { words } from "@/ui/design-system/kit/words";
 
 import { useSmallWindow } from "./window-slot";

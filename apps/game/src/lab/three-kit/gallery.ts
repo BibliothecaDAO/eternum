@@ -98,7 +98,6 @@ const GALLERY = {
   speech: speechSamples,
   paneLine: paneLineSamples,
   paneGroup: paneGroupSamples,
-  banner: ({ kit, width }) => [kit.banner({ title: "North", eyebrow: "East", width, height: 100 })],
   frame: frameSamples,
   confirm: confirmSamples,
   messageCard: messageCardSamples,
