@@ -64,7 +64,7 @@ export const PET_WIN_STEPS = [
       const pet = reward(ctx.browser);
       const result = await housed.play(ctx);
       const moved = ctx.browser.read(
-        `JSON.stringify(window.__labChain.sent.filter(r=>r.command.kind==="HousePet").map(r=>r.command.span[1]))`,
+        `JSON.stringify(window.__labChain.sent.filter(r=>r.command.kind==="HousePet").map(r=>r.answered.find(f=>f.model==="Pet").value.pet_id))`,
       );
       return { ...result, pet, moved };
     },
