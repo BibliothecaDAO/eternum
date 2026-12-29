@@ -100,9 +100,9 @@ export const seated = (
   const covers = [...opened.map(({ seat }) => seat), ...(webSheet ? [webSheet] : [])];
   const isCovered = (at: HudSeat) =>
     at.line > 0 && covers.some((cover) => sharesRoom(form, cover, at) && at.line < cover.line);
-  const menuOpen = form !== "desktop" && opened.some(({ group }) => group === "menu");
+  const replacesHand = form !== "desktop" && groups.some(({ group }) => group === "menu" || group === "tray");
   return groups.filter((one) => {
-    if (menuOpen && one.group === "armies") return false;
+    if (replacesHand && one.group === "armies") return false;
     return OPENED.has(one.group) ? opened.includes(one) : !isCovered(one.seat);
   });
 };

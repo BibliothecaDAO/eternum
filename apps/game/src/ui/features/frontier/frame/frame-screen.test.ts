@@ -479,31 +479,28 @@ it.each([
   ["phone", 360, 740],
   ["phone", 390, 844],
   ["sideways", 844, 390],
-] as const)(
-  "stands the order over the head and the poison of every army, by one gap (%s %ix%i)",
-  (form, width, height) => {
-    const phoneLook = hudLook("frontier", true);
-    const drain = drainOf(300);
-    const poisoned = { ...army(1), drain, icon: armyFaceMeaning(ARMY_FACES[0]!) };
-    const phone: FrameView = {
-      ...desktop,
-      form,
-      partIn: () => null,
-      groups: {
-        ...EMPTY,
-        places: () => standing("places", 62),
-        armies: (space) => armyRow(phoneLook, [poisoned], space.width),
-        tray: () => standing("order", 60),
-      },
-    };
-    const drawn = drawPart(phoneLook, frameScreen(phoneLook, phone, width, height));
-    clear = drawn.clear;
-    const order = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="order"]')!);
-    const tops = [...drawn.surface.querySelectorAll<HTMLElement>("[data-stands-out]")].map((each) => stoodAt(each).top);
-    expect(tops).toHaveLength(2);
-    expect(Math.min(...tops) - order.foot).toBe(6);
-  },
-);
+] as const)("replaces the hand with the order without covering the next tap (%s %ix%i)", (form, width, height) => {
+  const phoneLook = hudLook("frontier", true);
+  const drain = drainOf(300);
+  const poisoned = { ...army(1), drain, icon: armyFaceMeaning(ARMY_FACES[0]!) };
+  const phone: FrameView = {
+    ...desktop,
+    form,
+    partIn: () => null,
+    groups: {
+      ...EMPTY,
+      places: () => standing("places", 62),
+      armies: (space) => armyRow(phoneLook, [poisoned], space.width),
+      tray: () => standing("order", 60),
+    },
+  };
+  const drawn = drawPart(phoneLook, frameScreen(phoneLook, phone, width, height));
+  clear = drawn.clear;
+  const order = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="order"]')!);
+  expect(drawn.surface.querySelector(`[aria-label="${words.armies}"]`)).toBeNull();
+  expect(order.foot - order.top).toBe(60);
+  if (form === "phone") expect(order.top).toBe(height - 62 - 6 - 60);
+});
 
 describe("the Veil boss on the frame", () => {
   const phoneView: FrameView = {
@@ -617,7 +614,9 @@ describe("a group's one line in the table of seats", () => {
     const movable = GROUPS.filter((group) => !["sheet", "realmCard", "today", "menu"].includes(group));
 
     it.each(movable.flatMap((group) => CORNERS.map((at) => [group, at] as const)))("moves %s to %s", (group, at) => {
-      const place = placeOf(everythingOn(form), group, seatedAs(form, group, { at, line: 1, when: "always" }));
+      const view = everythingOn(form);
+      if (group === "armies") view.groups.tray = null;
+      const place = placeOf(view, group, seatedAs(form, group, { at, line: 1, when: "always" }));
       expect(place && standsAt(at, place)).toBe(true);
     });
 
