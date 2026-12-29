@@ -68,7 +68,8 @@ export function layerBiomeAt(layer: PersonalLayer, col: number, row: number, cli
   }
   const growth = field.sample(col / 5, row / 5, `layer-${layer}-growth`) - 0.5;
   const heat = field.sample(col / 10, row / 10, `layer-${layer}-heat`) - 0.5;
-  const shift = Math.max(-2, Math.min(2, growth * 4.5 + heat * 2.5));
+  const drift = Math.min(2, radius / 2);
+  const shift = Math.max(-drift, Math.min(drift, growth * 4.5 + heat * 2.5));
   const inward = reach - radius + shift;
   const band = Math.floor((inward + width / 2) / width);
   return family[Math.min(family.length - 1, band)]!;

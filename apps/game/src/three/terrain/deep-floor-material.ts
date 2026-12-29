@@ -190,9 +190,9 @@ function sunkenFloor(hex: ArenaHex, zone: ArenaZone, stone: Node<"vec3">) {
   const whirl = below.length().mul(3.2).add(atan(below.y, below.x).mul(5));
   const steps = smoothstep(0.62, 1, whirl.sin());
   const depth = texture(terrainDetailTile(), below.mul(0.32));
-  const gleam = vec3(color(DEEP_PALETTE.ember));
-  const bottom = vec3(color(DEEP_PALETTE.abyss))
-    .add(gleam.mul(steps.mul(depth.g).mul(0.44)))
+  const gleam = color(DEEP_PALETTE.ember).rgb;
+  const bottom = color(DEEP_PALETTE.abyss)
+    .rgb.add(gleam.mul(steps.mul(depth.g).mul(0.44)))
     .add(gleam.mul(smoothstep(0.66, 0.81, depth.g)));
   const rim = smoothstep(0.18, 0, crack.sub(0.27).abs());
   const paved = stone.mul(grain.mul(0.47).add(0.73));
