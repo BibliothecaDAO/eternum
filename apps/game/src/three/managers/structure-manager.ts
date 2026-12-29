@@ -49,7 +49,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { getGameModeConfig } from "@/config/game-modes";
 import type { GameModeConfig } from "@/config/game-modes";
-import InstancedModel, { LAND_NAME } from "@/three/managers/instanced-model";
+import InstancedModel from "@/three/managers/instanced-model";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { CameraView, HexagonScene } from "@/three/scenes/hexagon-scene";
 import { resolveWorldmapContentLadder, type WorldmapContentLadder } from "@/three/scenes/worldmap-content-ladder";
@@ -339,7 +339,6 @@ export class StructureManager {
     this.riggedBeasts = new RiggedBeastLayer(scene, {
       camera: hexagonScene.getCamera(),
       compilePipelines,
-      shadowsEnabled: hexagonScene.getShadowsEnabled(),
       onSinks: (position) => this.coverMistAroundTile(position),
     });
     if (compilePipelines && configManager.isFrontier()) {
@@ -730,12 +729,12 @@ export class StructureManager {
 
   private handleCameraViewChange = (view: CameraView) => {
     if (this.currentCameraView === view) {
-      this.updateShadowFlags();
+      this.updateRewardShadows();
       return;
     }
 
     this.currentCameraView = view;
-    this.updateShadowFlags();
+    this.updateRewardShadows();
     this.applyContentLadder();
   };
 
@@ -802,20 +801,11 @@ export class StructureManager {
     if (contacts.needsBases) this.forEachStructureModel((model) => model.drawContacts(contacts));
   }
 
-  private updateShadowFlags(): void {
-    const enableCasting = this.hexagonScene?.getShadowsEnabled() ?? true;
-
+  private updateRewardShadows(): void {
+    const enabled = this.hexagonScene?.getShadowsEnabled() ?? true;
     this.forEachStructureModel((model) => {
-      const meshes = model instanceof RewardTileModel ? model.renderMeshes : model.instancedMeshes;
-      meshes.forEach((mesh) => {
-        if (mesh.name === LAND_NAME) {
-          mesh.castShadow = false;
-          return;
-        }
-        mesh.castShadow = enableCasting;
-      });
+      if (model instanceof RewardTileModel) for (const mesh of model.renderMeshes) mesh.castShadow = enabled;
     });
-    this.riggedBeasts?.setShadowsEnabled(enableCasting);
   }
 
   public resetLayer(): void {

@@ -19,6 +19,8 @@ interface PendingTerrainFogMask {
   resolve(mask: TerrainFogMask | null): void;
 }
 
+export class TerrainPreparationCancelled extends Error {}
+
 export class TerrainPageWorkerClient {
   private readonly pending = new Map<number, PendingTerrainPage>();
   private readonly pendingFogMasks = new Map<number, PendingTerrainFogMask>();
@@ -62,7 +64,7 @@ export class TerrainPageWorkerClient {
     this.worker.removeEventListener("message", this.handleMessage);
     this.worker.removeEventListener("error", this.handleWorkerError);
     this.worker.terminate();
-    this.rejectAll(new Error("Terrain page worker was disposed before completing pending work"));
+    this.rejectAll(new TerrainPreparationCancelled());
   }
 
   private readonly handleMessage = (event: MessageEvent<TerrainPageWorkerResponse>) => {

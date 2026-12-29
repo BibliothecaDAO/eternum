@@ -46,7 +46,6 @@ export class GroundContacts {
     width: number,
     length: number,
     height: number,
-    casts: boolean,
     fade: number,
     ground?: TerrainSurfaceSample,
     forward = 0,
@@ -58,15 +57,29 @@ export class GroundContacts {
     const y = root.position.y;
     const scale = root.scale.x;
     if (!ground && this.view && !this.view.shows(x, y, z, length * scale)) return;
-    const lit = this.sun && casts;
-    const size = scale * (lit ? 0.8 : 1);
-
     const surface = ground ?? this.surface(x, z);
-    if (!lit && this.ray.y < -0.1 && Math.hypot(this.ray.x, this.ray.z) > 0.01) {
-      this.project(x, z, width * size, length * size, height * size, fade, surface);
+    if (this.canProject()) {
+      this.project(x, z, width * scale, length * scale, height * scale, fade, surface);
       return;
     }
-    this.draw(x, z, width * size, length * size, fade * (lit ? 0.45 : 1), surface);
+    this.draw(x, z, width * scale, length * scale, fade, surface);
+  }
+
+  troops(marks: InstancedMesh) {
+    if (!marks.visible || !this.canProject()) return;
+    for (let slot = 0; slot < marks.count; slot++) {
+      marks.getMatrixAt(slot, this.pose);
+      const e = this.pose.elements;
+      if (!e[0] || (this.view && !this.view.shows(e[12], e[13], e[14], 1))) continue;
+      const x = e[12],
+        z = e[14];
+      this.forward.set(0, 0, 1);
+      this.project(x, z, e[0], e[0], 1, 1, this.surface(x, z));
+    }
+  }
+
+  private canProject() {
+    return this.ray.y < -0.1 && Math.hypot(this.ray.x, this.ray.z) > 0.01;
   }
 
   private project(

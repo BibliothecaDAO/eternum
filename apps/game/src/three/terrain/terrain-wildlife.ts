@@ -1,17 +1,14 @@
+import { TERRAIN_BIOME_DESCRIPTORS } from "./terrain-palette";
+import { SnowTracks } from "./snow-tracks";
 import type { GroundContacts } from "./ground-contacts";
 import { Group, Matrix4, Vector3, type Scene } from "three";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { clone as cloneWithSkeleton } from "three/addons/utils/SkeletonUtils.js";
 import type UniformNode from "three/src/nodes/core/UniformNode.js";
 import { interleavedGradientNoise, screenCoordinate, uniform } from "three/tsl";
-import type { MeshStandardNodeMaterial } from "three/webgpu";
-import { createCreatureAnimator } from "./creatures/biome-creature-animator.js";
-import {
-  castsShadowAsItWalks,
-  disposeBiomeCreature,
-  loadBiomeCreature,
-  releaseBiomeCreatureBones,
-} from "./creatures/biome-creature-assets";
+import type { MeshStandardNodeMaterial, NodeMaterial } from "three/webgpu";
+import { createCreatureAnimator, type Foot } from "./creatures/biome-creature-animator.js";
+import { disposeBiomeCreature, loadBiomeCreature, releaseBiomeCreatureBones } from "./creatures/biome-creature-assets";
 import { creatureTraits, type CreatureSpecies, type CreatureTraits } from "./creatures/biome-creature-catalog";
 import {
   BiomeCreaturePopulation,
@@ -57,6 +54,9 @@ export class TerrainWildlife {
   private readonly threats: WildlifeThreat[] = [];
   private cells = new Map<string, TerrainCellInput>();
   private obstacles = new Map<string, TerrainPropInstance[]>();
+  private tracks?: SnowTracks;
+  private readonly foot = new Vector3();
+  private view: TerrainPropView | null = null;
   private time = 0;
   private readonly up = new Vector3();
   private readonly forward = new Vector3();
@@ -70,7 +70,7 @@ export class TerrainWildlife {
 
   constructor(
     private readonly sampleSurface: (x: number, z: number) => TerrainSurfaceSample,
-    private readonly reveal: (material: MeshStandardNodeMaterial) => void,
+    private readonly reveal: (material: NodeMaterial) => void,
     private readonly compilePipelines?: PipelineCompiler,
     private readonly targetScene?: Scene,
   ) {
@@ -79,6 +79,7 @@ export class TerrainWildlife {
 
   sync(cells: readonly TerrainCellInput[], props: readonly TerrainPropInstance[]): void {
     this.cells = new Map(cells.map((cell) => [terrainCellKey(cell.col, cell.row), cell]));
+    this.tracks?.retain((x, z) => this.snowAt(x, z));
     this.obstacles.clear();
     for (const prop of props) {
       if (getTerrainPropRole(prop.archetype) === "groundcover") continue;
@@ -128,6 +129,7 @@ export class TerrainWildlife {
   update(deltaSeconds: number, seenFrom: TerrainPropView | null = null, contacts?: GroundContacts): void {
     if (this.disposed || !this.object3d.visible || this.lateArrival?.isAway) return;
     const dt = Number.isFinite(deltaSeconds) ? Math.min(0.05, Math.max(0, deltaSeconds)) : 0;
+    this.view = seenFrom;
     this.time += dt;
     this.population.update(dt);
     this.removeReleasedViews();
@@ -141,17 +143,39 @@ export class TerrainWildlife {
       const { movement, size, sidles } = creatureTraits(creature.species);
       if (contacts && movement !== "water") {
         const fade = (this.lateArrival?.share.value ?? 1) * (1 - creature.lift);
-        contacts.walker(
-          view.root,
-          size * (sidles ? 1.2 : 0.65),
-          size * 1.1,
-          view.height,
-          castsShadowAsItWalks(creature.species),
-          fade,
-          view.ground!.surface,
-        );
+        contacts.walker(view.root, size * (sidles ? 1.2 : 0.65), size * 1.1, view.height, fade, view.ground!.surface);
       }
     }
+    this.tracks?.advance(deltaSeconds, seenFrom);
+  }
+
+  private snowAt(x: number, z: number) {
+    const hex = findNearestTerrainHex(x, z);
+    const cell = this.cells.get(terrainCellKey(hex.col, hex.row));
+    return isDiscoveredCell(cell) && !cell.occupied && TERRAIN_BIOME_DESCRIPTORS[cell.biome].snow > 0;
+  }
+
+  private footfall(root: Group, scale: number, size: number, foot: Foot, x: number, z: number) {
+    if (
+      !root.parent ||
+      !this.view ||
+      !SnowTracks.near(this.view, root.position.x, root.position.y, root.position.z) ||
+      (this.lateArrival && this.lateArrival.share.value < 1)
+    )
+      return;
+    const point = this.foot
+      .set(x * scale, 0, z * scale)
+      .applyQuaternion(root.quaternion)
+      .add(root.position);
+    if (!this.snowAt(point.x, point.z)) return;
+    const ground = this.sampleSurface(point.x, point.z);
+    if (ground.biome === null || isTerrainWaterBiome(ground.biome)) return;
+    if (!this.tracks) {
+      this.tracks = new SnowTracks();
+      this.reveal(this.tracks.mesh.material);
+      this.object3d.add(this.tracks.mesh);
+    }
+    this.tracks.land(foot, root, point.x, point.z, size, ground);
   }
 
   getStats() {
@@ -180,6 +204,7 @@ export class TerrainWildlife {
 
   dispose(): void {
     this.disposed = true;
+    this.tracks?.dispose();
     this.object3d.clear();
     for (const { root } of this.views.values()) {
       releaseDrawnObject(root);
@@ -251,11 +276,16 @@ export class TerrainWildlife {
       root.add(rig);
       const grown = 1 + SIZE_VARIATION * (((creature.id * 0.618034) % 1) - 0.5);
       root.scale.setScalar(creature.young ? YOUNG_SIZE : grown);
+      const rigScale = rig.scale.x * root.scale.x;
+      const printSize = creatureTraits(creature.species).size * root.scale.x * 0.16;
       const view = {
         root,
         height: rig.userData.standingHeight,
-        animator: createCreatureAnimator(rig, { seed: creature.id }),
-        rigScale: rig.scale.x * root.scale.x,
+        animator: createCreatureAnimator(rig, {
+          seed: creature.id,
+          footfall: (foot, x, z) => this.footfall(root, rigScale, printSize, foot, x, z),
+        }),
+        rigScale,
         ground: null,
       };
       this.poseView(view, creature);

@@ -1,10 +1,10 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { ARMY_RELIC_MODELS, readArmyRelics } from "@/ui/features/frontier/relics/army-relics";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { armyNumber, resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { projectionChangesForLayer } from "@bibliothecadao/eternum/game-sync";
-import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { activeMapLayer } from "@/three/map-layer";
 import { onSidesChanged, watchedSide } from "@/utils/entity-ownership";
 import { accountAddress, useAccountStore } from "@/hooks/store/use-account-store";
@@ -1084,6 +1084,10 @@ export class ArmyManager {
     }
   }
 
+  public drawContacts(contacts: GroundContacts): void {
+    this.armyModel.drawContacts(contacts);
+  }
+
   public getDebugState() {
     const terrain = this.hexagonScene?.getTerrainSurface() ?? FLAT_TERRAIN_SURFACE;
     return {
@@ -1159,7 +1163,6 @@ export class ArmyManager {
       army.entityId,
     );
     this.refreshArmyInstance(army, slot, modelType);
-    markShadowCastersChanged();
     if (army.isMine) presentResult(`army-shown:${numericId}`);
   }
 
@@ -1228,7 +1231,6 @@ export class ArmyManager {
     }
 
     this.visibleArmyIndices.delete(entityId);
-    markShadowCastersChanged();
     removeVisibleArmyOrderEntry(
       {
         order: this.visibleArmyOrder,
@@ -2227,7 +2229,6 @@ export class ArmyManager {
   private updateAnimatedArmyPresentation(deltaTime: number): void {
     // Update movements in ArmyModel
     this.armyModel.updateMovements(deltaTime, this.clipTroopArmyLayer.armiesHeldByFights());
-    this.requestMovingArmyShadowRefresh();
 
     this.pathRenderer.update(deltaTime);
   }
@@ -2448,14 +2449,6 @@ export class ArmyManager {
     }
   }
 
-  private requestMovingArmyShadowRefresh(): void {
-    if (!this.hasMovingArmies()) {
-      return;
-    }
-
-    markShadowCastersChanged();
-  }
-
   private syncArmyBoundsForMovementState() {
     const hasMovingArmies = this.hasMovingArmies();
 
@@ -2650,10 +2643,6 @@ export class ArmyManager {
   }
 
   private handleCameraViewChange = (view: CameraView) => {
-    const shadowsEnabled = this.hexagonScene?.getShadowsEnabled() ?? true;
-    this.armyModel.setShadowsEnabled(shadowsEnabled);
-    this.clipTroopArmyLayer.setShadowsEnabled(shadowsEnabled);
-
     if (this.currentCameraView === view) {
       return;
     }

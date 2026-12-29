@@ -48,7 +48,8 @@ const sameOptionalHex = (
 const looksTheSame = (drawn: ActionHighlightDescriptor | undefined, next: ActionHighlightDescriptor): boolean =>
   drawn !== undefined && drawn.actionType === next.actionType;
 
-const sendsTroops = ({ actionType }: ActionHighlightDescriptor): boolean => actionType === ActionType.Help;
+const fillsTile = ({ actionType }: ActionHighlightDescriptor): boolean =>
+  actionType !== ActionType.Help && actionType !== ActionType.Move;
 
 const isAlreadyDrawn = (
   descriptors: ActionHighlightDescriptor[],
@@ -230,12 +231,12 @@ export class HighlightHexManager {
     this.resetLayer(this.reachLayer);
     this.renderTeachHex();
 
-    if (descriptors.length === 0) {
+    const filled = descriptors.filter(fillsTile);
+    if (filled.length === 0) {
       return;
     }
 
     const timeline = gsap.timeline();
-    const filled = descriptors.filter((descriptor) => !sendsTroops(descriptor));
     this.populateLayer(this.reachLayer, filled, timeline, isEntering, {
       getColor: ({ actionType }) => new Color(resolveHighlightLayerPalette(actionType).routeColor),
       getScale: () => this.reachLayer.targetScale,

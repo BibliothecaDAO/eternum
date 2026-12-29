@@ -1,5 +1,7 @@
 import type { Object3D } from "three";
 
+export type Foot = "bird" | "paw" | "hoof";
+
 interface CreatureMotion {
   distance?: number;
   pace?: number;
@@ -17,4 +19,7 @@ interface CreatureAnimator {
 
 export const PERCH_DROP: number;
 
-export function createCreatureAnimator(root: Object3D, options?: { seed?: number }): CreatureAnimator;
+export function createCreatureAnimator(
+  root: Object3D,
+  options?: { seed?: number; footfall?: (foot: Foot, x: number, z: number) => void },
+): CreatureAnimator;

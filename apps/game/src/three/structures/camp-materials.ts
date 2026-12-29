@@ -22,7 +22,7 @@ import { mapAnimationTime } from "../effects/endgame/state";
 const CAMP_GLOW_KEY = "eternum-camp-glow-v1";
 const TAU = 6.2831853;
 
-class CampGlowNodeMaterial extends MeshStandardNodeMaterial {
+export class CampGlowNodeMaterial extends MeshStandardNodeMaterial {
   constructor() {
     super();
     this.name = "Camp freed hearth glow";
@@ -95,8 +95,4 @@ class CampGlowNodeMaterial extends MeshStandardNodeMaterial {
   override customProgramCacheKey(): string {
     return CAMP_GLOW_KEY;
   }
-}
-
-export function createCampGlowMaterial(): MeshStandardNodeMaterial {
-  return new CampGlowNodeMaterial();
 }

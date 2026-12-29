@@ -121,7 +121,6 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
     },
     fxManager: { update: vi.fn() },
     pathRenderer: { update: vi.fn() },
-    requestMovingArmyShadowRefresh: vi.fn(),
     labelPool: { flushBatch: vi.fn() },
     slotAuditFrameCounter: 0,
     platesAway: [],
