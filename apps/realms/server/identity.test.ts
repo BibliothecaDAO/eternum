@@ -524,14 +524,21 @@ const signInWithDiscord = async (
 const returnInAnotherBrowser = async (
   starter: ReturnType<typeof createBrowser>,
   finisher: ReturnType<typeof createBrowser>,
-  profile: { id: string; username: string; email: string; verified: boolean },
-) => {
+  profile: DiscordProfile,
+) => returnFromDiscord(finisher, await startDiscord(starter), profile);
+
+type DiscordProfile = { id: string; username: string; email: string; verified: boolean };
+
+const startDiscord = async (starter: ReturnType<typeof createBrowser>) => {
   const started = (await (
     await starter.request("/api/auth/sign-in/social", { body: { provider: "discord", callbackURL: "/" } })
   ).json()) as { url: string };
+  return new URL(started.url).searchParams.get("state")!;
+};
+
+const returnFromDiscord = (finisher: ReturnType<typeof createBrowser>, state: string, profile: DiscordProfile) => {
   const code = `code-${profile.id}`;
   discordProfiles.set(code, profile);
-  const state = new URL(started.url).searchParams.get("state");
   return finisher.request(`/api/auth/callback/discord?code=${code}&state=${state}`);
 };
 
@@ -961,6 +968,77 @@ describe("identity Worker", () => {
       expect((await app.session())?.user.email).toBe(profile.email);
       const spent = await app.request("/api/auth/social-handoff", { body: { code } });
       expect(await spent.json()).toEqual({ code: "HANDOFF_NOT_STARTED" });
+    } finally {
+      discord.mockRestore();
+    }
+  });
+
+  it("signs a browser in from each of two starts, whichever returns first, without a code", async () => {
+    const discord = fakeDiscord();
+    try {
+      const browser = createBrowser();
+      const profile = { id: "80351110224670011", username: "tabs", email: "tabs@discord.test", verified: true };
+      const states = [await startDiscord(browser), await startDiscord(browser)];
+      for (const state of states) {
+        const returned = await returnFromDiscord(browser, state, profile);
+        expect([returned.status, returned.headers.get("location")]).toEqual([302, "/"]);
+        expect((await browser.session())?.user.email).toBe(profile.email);
+        await browser.request("/api/auth/sign-out", { body: {} });
+        expect(await browser.session()).toBeNull();
+      }
+    } finally {
+      discord.mockRestore();
+    }
+  });
+
+  it("keeps a browser's last four starts: the oldest of five returns to a code, the next signs in", async () => {
+    const discord = fakeDiscord();
+    try {
+      const browser = createBrowser();
+      const profile = { id: "80351110224670012", username: "five", email: "five@discord.test", verified: true };
+      const states: string[] = [];
+      for (let start = 0; start < 5; start += 1) states.push(await startDiscord(browser));
+      const oldest = await returnFromDiscord(browser, states[0]!, profile);
+      expect(handoffCodeOf(await oldest.text())).toMatch(/^\d{6}$/);
+      expect(await browser.session()).toBeNull();
+      expect((await returnFromDiscord(browser, states[1]!, profile)).status).toBe(302);
+      expect((await browser.session())?.user.email).toBe(profile.email);
+    } finally {
+      discord.mockRestore();
+    }
+  });
+
+  it("takes the code of a first start finished in another browser after a second start", async () => {
+    const discord = fakeDiscord();
+    try {
+      const app = createBrowser();
+      const profile = { id: "80351110224670013", username: "early", email: "early@discord.test", verified: true };
+      const first = await startDiscord(app);
+      await startDiscord(app);
+      const code = handoffCodeOf(await (await returnFromDiscord(createBrowser(), first, profile)).text());
+      expect((await app.request("/api/auth/social-handoff", { body: { code } })).status).toBe(200);
+      expect((await app.session())?.user.email).toBe(profile.email);
+    } finally {
+      discord.mockRestore();
+    }
+  });
+
+  it("gives a browser that never started only the code, whichever of another browser's starts it finishes", async () => {
+    const discord = fakeDiscord();
+    try {
+      const starter = createBrowser();
+      const stranger = createBrowser();
+      const profile = { id: "80351110224670014", username: "stranger", email: "stranger@discord.test", verified: true };
+      const states = [await startDiscord(starter), await startDiscord(starter)];
+      for (const state of states) {
+        const shown = await returnFromDiscord(stranger, state, profile);
+        expect(shown.headers.getSetCookie()).toEqual([]);
+        const code = handoffCodeOf(await shown.text());
+        expect(code).toMatch(/^\d{6}$/);
+        const claim = await stranger.request("/api/auth/social-handoff", { body: { code } });
+        expect(await claim.json()).toEqual({ code: "HANDOFF_NOT_STARTED" });
+        expect(await stranger.session()).toBeNull();
+      }
     } finally {
       discord.mockRestore();
     }
