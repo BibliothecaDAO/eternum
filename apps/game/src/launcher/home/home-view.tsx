@@ -1,6 +1,7 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { useOnline } from "@/hooks/use-online";
+import type { ThingName } from "@/three/launcher/things";
 import { type PlaceScreen, placeScreen } from "@/three/launcher/place";
 
 import { useOwnLook } from "../skins/use-own-look";
@@ -18,7 +19,9 @@ export const HomeView = () => {
   const place = useBuiltPlace("home");
   const doors = thingDoorsOf(facts);
   useOwnLook(place);
-  usePressedThings(place, thingWaysOf(doors));
+  const [lit, setLit] = useState<ThingName>();
+  usePressedThings(place, thingWaysOf(doors), setLit);
+  const sign = lit === "army" ? "castle" : lit;
   const position: IslandPosition = useCallback(
     (thing, screen) => {
       if (!place?.things) return null;
@@ -30,8 +33,8 @@ export const HomeView = () => {
   );
   usePlaceView(
     useCallback(
-      (screen: PlaceScreen) => homeScreen(online ? facts : { ...facts, news: null }, screen, position, doors),
-      [facts, online, position, doors],
+      (screen: PlaceScreen) => homeScreen(online ? facts : { ...facts, news: null }, screen, position, doors, sign),
+      [facts, online, position, doors, sign],
     ),
   );
   return <HomePrompts />;
