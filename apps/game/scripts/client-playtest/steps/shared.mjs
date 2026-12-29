@@ -1712,7 +1712,7 @@ export const LAB_SPIRE_STEPS = [
 export const HUD_SHEETS = [
   ["research", (browser) => browser.tapPlace(HUD_WORDS.research)],
   ["season", (browser) => browser.tapPlace(HUD_WORDS.season)],
-  ["menu", (browser) => browser.tapPlace(HUD_WORDS.menu)],
+  ["menu", (browser) => browser.tapPlace(onADesktop() ? HUD_WORDS.feed : HUD_WORDS.menu)],
   ["today", (browser) => browser.click(HUD_WORDS.today)],
   [
     "quest",
