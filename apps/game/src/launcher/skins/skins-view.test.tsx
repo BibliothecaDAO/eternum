@@ -280,6 +280,7 @@ describe("the army skins beside the castle's", () => {
     shown = await openLauncherPage({ [COSMETICS_PATH]: beside }, { at: COSMETICS_PATH, width, height });
     const { page } = shown;
     await vi.waitFor(() => expect(page.querySelector("[data-skins]")).not.toBeNull());
+    expect(page.querySelector("[data-skins] [data-cut-words]")).toBeNull();
     await expectChatBeside(page, () => [
       page.querySelector<HTMLElement>('[role="navigation"]'),
       page.querySelector<HTMLElement>("[data-skins]"),

@@ -86,7 +86,7 @@ const signOf = (mode: GameModeName, game: OpenGame | undefined, { phone }: Place
   const line = game?.sign ?? words.launcherGames.closed;
   return panel({
     key: `sign-${mode}`,
-    face: "button",
+    face: "block",
     edge: "gold",
     pad,
     press,
@@ -116,7 +116,7 @@ const choiceSign = (
   const look = appLook();
   return panel({
     key: "sign-choice",
-    face: "button",
+    face: "block",
     edge: "gold",
     pad: [4, 4, 4, 4],
     width: CHOICE.width[phone ? "phone" : "desktop"],
