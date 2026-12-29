@@ -106,7 +106,7 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel, onClose
       <header
         className="ui-window__bar"
         style={{
-          backgroundImage: `linear-gradient(90deg, var(--hud-surface-from), transparent), url("${paintingSources(banner.painting).src}")`,
+          backgroundImage: `linear-gradient(90deg, var(--hud-surface-from), rgb(0 0 0 / 65%) 75%, transparent), url("${paintingSources(banner.painting).src}")`,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
