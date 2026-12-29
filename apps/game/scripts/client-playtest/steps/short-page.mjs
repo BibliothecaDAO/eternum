@@ -28,14 +28,20 @@ const PAGE = `JSON.stringify((() => {
   const controls = [...page.querySelectorAll('a[href], button:not([disabled]), input, [role="tab"]')];
   const inView = (control) => {
     const at = control.getBoundingClientRect();
-    const seen = { top: Math.max(0, at.top), bottom: Math.min(innerHeight, at.bottom), left: at.left, right: at.right };
+    const seen = { top: Math.max(0, at.top), bottom: Math.min(innerHeight, at.bottom), left: Math.max(0, at.left), right: Math.min(innerWidth, at.right) };
     for (let holder = control.parentElement; holder; holder = holder.parentElement) {
-      if (getComputedStyle(holder).overflowY === "visible") continue;
+      const { overflowX, overflowY } = getComputedStyle(holder);
       const edge = holder.getBoundingClientRect();
-      seen.top = Math.max(seen.top, edge.top);
-      seen.bottom = Math.min(seen.bottom, edge.bottom);
+      if (overflowX !== "visible") {
+        seen.left = Math.max(seen.left, edge.left);
+        seen.right = Math.min(seen.right, edge.right);
+      }
+      if (overflowY !== "visible") {
+        seen.top = Math.max(seen.top, edge.top);
+        seen.bottom = Math.min(seen.bottom, edge.bottom);
+      }
     }
-    return at.width > 0 && seen.bottom - seen.top > 6 ? seen : null;
+    return seen.right - seen.left > 6 && seen.bottom - seen.top > 6 ? seen : null;
   };
   const covered = controls.flatMap((control) => {
     const seen = inView(control);

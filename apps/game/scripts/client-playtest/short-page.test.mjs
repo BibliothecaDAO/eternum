@@ -1,3 +1,4 @@
+import { JSDOM } from "jsdom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { setViewport, VIEWPORT } from "./browser-session.mjs";
@@ -105,4 +106,44 @@ it("gives the page its own size back when a visit breaks", async () => {
   const browser = launcher({ breaksAt: "shop" });
   expect(await play(browser)).toEqual({ status: "threw", reason: "the page broke" });
   expect(browser.page.size).toEqual(PHONE);
+});
+
+it("checks only the exposed part of a sideways shelf and still reports a covered card", async () => {
+  const browser = launcher();
+  const { window } = new JSDOM(
+    '<div style="overflow-x:clip;overflow-y:visible"><button>Hidden</button><button>Edge</button></div>',
+    { runScripts: "outside-only" },
+  );
+  const { document } = window;
+  for (const node of [document.body, document.documentElement]) {
+    node.style.overflowX = "visible";
+    node.style.overflowY = "visible";
+  }
+  document.documentElement.dataset.landed = "skins";
+  window.innerWidth = SHORT.width;
+  window.innerHeight = SHORT.height;
+  const box = (left, right) => () => ({ left, right, top: 200, bottom: 300, width: right - left, height: 100 });
+  const shelf = document.querySelector("div");
+  shelf.getBoundingClientRect = box(20, 320);
+  const [hidden, edge] = document.querySelectorAll("button");
+  hidden.getBoundingClientRect = box(-80, 20);
+  edge.getBoundingClientRect = box(300, 400);
+  const hits = [];
+  document.elementFromPoint = (x, y) => {
+    hits.push([x, y]);
+    return shelf;
+  };
+  const read = browser.read;
+  browser.read = (script) =>
+    browser.page.path === "/cosmetics" && script.includes("elementFromPoint")
+      ? JSON.parse(window.eval(script))
+      : read(script);
+  try {
+    const verdict = await play(browser);
+    expect(verdict.reason).toBe("skins: Edge stand covered");
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.every(([x, y]) => x === 310 && y === 250)).toBe(true);
+  } finally {
+    window.close();
+  }
 });
