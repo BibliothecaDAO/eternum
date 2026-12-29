@@ -1,8 +1,9 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { HEX_SIZE } from "@/three/constants";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import { ActionType } from "@bibliothecadao/eternum";
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, type Scene } from "three";
+import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, type Scene } from "three";
 import { resolveHighlightLayerPalette } from "./worldmap-interaction-palette";
 
 export type PlotMark = "free_plot" | "helped_plot" | "picked_plot" | "lesson_plot";
@@ -110,15 +111,7 @@ export class ReachEdgeLayer {
     scene: Scene,
     private readonly terrain: TerrainSurface,
   ) {
-    const material = new MeshBasicMaterial({
-      transparent: true,
-      opacity: 0.9,
-      depthWrite: false,
-      toneMapped: false,
-      vertexColors: true,
-      side: DoubleSide,
-      forceSinglePass: true,
-    });
+    const material = new MeshBasicMaterial({ ...FLAT_EFFECT, opacity: 0.9, toneMapped: false, vertexColors: true });
     this.mesh = new Mesh(buildReachEdges([], terrain), material);
     this.mesh.name = "reach-edges";
     hideUntilPlay(this.mesh);

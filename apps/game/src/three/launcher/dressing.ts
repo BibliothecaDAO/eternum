@@ -1,3 +1,4 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import {
   AdditiveBlending,
   BufferGeometry,
@@ -265,13 +266,7 @@ export function castShafts(
 ) {
   const group = new Group();
   for (const [index, { from, to, wide }] of shafts.entries()) {
-    const material = new MeshBasicNodeMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: AdditiveBlending,
-      side: DoubleSide,
-      fog: false,
-    });
+    const material = new MeshBasicNodeMaterial({ ...FLAT_EFFECT, blending: AdditiveBlending, fog: false });
     const across = smoothstep(0, 0.5, uv().x).mul(smoothstep(1, 0.5, uv().x));
     const along = smoothstep(0, 0.18, uv().y).mul(smoothstep(1, 0.55, uv().y).mul(0.8).add(0.2));
     const dust = driftingNoise(

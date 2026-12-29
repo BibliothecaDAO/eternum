@@ -1,10 +1,10 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import {
   Box3,
   BufferGeometry,
   Color,
   DataTexture,
-  DoubleSide,
   Float32BufferAttribute,
   Group,
   InstancedBufferAttribute,
@@ -424,13 +424,10 @@ const prepared = <T extends Mesh>(mesh: T): T => {
  */
 export const groundMaterial = (map?: DataTexture): MeshBasicMaterial =>
   new MeshBasicMaterial({
+    ...FLAT_EFFECT,
     map: map ?? null,
     vertexColors: !map,
-    transparent: true,
     opacity: map ? 1 : 0.9,
-    depthWrite: false,
-    side: DoubleSide,
-    forceSinglePass: true,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,

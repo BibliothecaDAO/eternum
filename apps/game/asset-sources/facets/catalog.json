@@ -1950,7 +1950,7 @@
         "sha256": "c2a318b5a6c327fd0f62a30c46089d21aa9c05dd28af946d972c8b08256cc246",
         "model": "gate:4",
         "inputs": {
-          "apps/game/src/three/structures/deep-gate-kit.ts": "4c65d08794950aad43b7ed2830384caed24f9977bf7e1c89b3497041659ab250"
+          "apps/game/src/three/structures/deep-gate-kit.ts": "39015b91769a3cc3534f13132f024b7fe1bbc98484ec58b60d83f5cc978ca078"
         }
       }
     },
@@ -2037,7 +2037,7 @@
         "sha256": "a67f2bf13f10cea2bbe16975ce0e10fc9e23a37ad2e46a788e269a52c5174977",
         "model": "procedural:well-shrine:shrine",
         "inputs": {
-          "apps/game/src/three/structures/well-shrine-kit.ts": "1a4b38cc9b1201383aeaf5a93a8b7b4ced93fe2a3e647ed6c6ab77315feb0ed6"
+          "apps/game/src/three/structures/well-shrine-kit.ts": "7575f889aa90ee9500814395848fd5032cc820090f1f2c8f0653b0e170543ccc"
         }
       }
     },
@@ -2050,7 +2050,7 @@
         "sha256": "7b7a0aab52b2d7d9591c54bec66da6c2e0e6033877a90c326f07fe3c14b83e25",
         "model": "procedural:well-shrine:well",
         "inputs": {
-          "apps/game/src/three/structures/well-shrine-kit.ts": "1a4b38cc9b1201383aeaf5a93a8b7b4ced93fe2a3e647ed6c6ab77315feb0ed6"
+          "apps/game/src/three/structures/well-shrine-kit.ts": "7575f889aa90ee9500814395848fd5032cc820090f1f2c8f0653b0e170543ccc"
         }
       }
     },
@@ -2093,7 +2093,7 @@
         "kind": "painting",
         "model": "procedural:spire",
         "inputs": {
-          "apps/game/src/three/structures/spire-kit.ts": "ccd296b9c54a2c6b4afd371363bd0340b199f45cb4c746164464d69eefad3ad7"
+          "apps/game/src/three/structures/spire-kit.ts": "4cd917d5df51cd7db0139024c65c1558944b28d4f265bd6aff23a2ac9fc3319d"
         },
         "sha256": "4c38d5cd5323b6c0e18143efc6c7ffdf545f4851f238b7346910f3bfed489211"
       }

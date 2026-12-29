@@ -1,3 +1,4 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import { HOME_KINDS, homeIcon, type HomeKind } from "@/ui/design-system/home-icons";
 import { structureMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -6,7 +7,6 @@ import { createInstancedMesh } from "../utils/create-instanced-mesh";
 import { createPaintedTexture } from "../utils/painted-texture";
 import {
   Color,
-  DoubleSide,
   Group,
   InstancedMesh,
   Matrix4,
@@ -204,7 +204,7 @@ export class StrategicMarkerLayer {
   }
 
   private createPool(name: string, size: number, loadTexture: () => Promise<Texture>): MarkerPool {
-    const material = new MeshBasicMaterial({ transparent: true, alphaTest: 0.2, depthWrite: false, side: DoubleSide });
+    const material = new MeshBasicMaterial({ ...FLAT_EFFECT, alphaTest: 0.2 });
     material.name = name;
     const pool: MarkerPool = {
       dirty: createSlotDirtyRange(),

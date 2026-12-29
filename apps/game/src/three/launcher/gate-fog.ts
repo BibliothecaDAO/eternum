@@ -1,4 +1,5 @@
-import { DoubleSide, Mesh, PlaneGeometry, type Texture } from "three";
+import { FLAT_EFFECT } from "../materials/effect-sides";
+import { Mesh, PlaneGeometry, type Texture } from "three";
 import { abs, float, max, mix, positionGeometry, sin, smoothstep, texture, uniform, vec2, vec3 } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 
@@ -82,8 +83,7 @@ export const raiseFog = (
   const seen = dispelled({ at, cleared, cover, shade: crested, thick, noise: cloudNoise, seconds: fogSeconds });
   const insideTheSheet = smoothstep(0.5, 0.4, abs(at.x.div(wide))).mul(smoothstep(0.5, 0.42, abs(at.y.div(tall))));
   const tone = seen.shade.mul(vec3(1.1, 1, 0.8)).toVar();
-  const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: DoubleSide });
-  material.forceSinglePass = true;
+  const material = new MeshBasicNodeMaterial({ ...FLAT_EFFECT, fog: false });
   material.colorNode = max(mix(tone, vec3(tone.dot(vec3(0.3, 0.5, 0.2))), 0.16).mul(dim), 0)
     .min(1)
     .pow(2.2);

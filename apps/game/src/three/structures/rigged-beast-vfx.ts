@@ -1,10 +1,10 @@
+import { FLAT_EFFECT, VOLUME_EFFECT } from "../materials/effect-sides";
 import type Node from "three/src/nodes/core/Node.js";
 import {
   AdditiveBlending,
   BufferGeometry,
   CustomBlending,
   CylinderGeometry,
-  DoubleSide,
   DstColorFactor,
   Float32BufferAttribute,
   Group,
@@ -46,14 +46,8 @@ function createTubeGeometry(near: number, far: number): BufferGeometry {
   return geometry;
 }
 
-function createEffectMaterial(name: string, blending: Blending): MeshBasicNodeMaterial {
-  const material = new MeshBasicNodeMaterial();
-  material.name = name;
-  material.blending = blending;
-  material.transparent = true;
-  material.depthWrite = false;
-  material.side = DoubleSide;
-  return material;
+function createVolumeMaterial(name: string, blending: Blending): MeshBasicNodeMaterial {
+  return new MeshBasicNodeMaterial({ ...VOLUME_EFFECT, name, blending });
 }
 
 const along = positionGeometry.z;
@@ -116,7 +110,7 @@ export class FireJet {
     const lick = mx_noise_float(vec3(around.x.mul(1.4), around.y.mul(1.4), along.mul(2.4).sub(this.time.mul(2.1))));
     const licked = positionLocal.add(vec3(around.x, around.y, float(0)).mul(lick.mul(along).mul(0.07)));
 
-    const body = createEffectMaterial("rigged-fire-body", NormalBlending);
+    const body = createVolumeMaterial("rigged-fire-body", NormalBlending);
     const erosion = mix(float(0.2), float(0.7), along.pow(1.3));
     const density = smoothstep(erosion, erosion.add(0.2), field.add(along.oneMinus().mul(0.22)));
     const temperature = along.oneMinus().mul(0.62).add(field.mul(0.5));
@@ -128,7 +122,7 @@ export class FireJet {
       .mul(this.power.node)
       .clamp(0, 1);
 
-    const core = createEffectMaterial("rigged-fire-core", AdditiveBlending);
+    const core = createVolumeMaterial("rigged-fire-core", AdditiveBlending);
     core.positionNode = licked;
     core.colorNode = blackBody(along.oneMinus().mul(0.5).add(0.55));
     core.opacityNode = facing
@@ -186,10 +180,10 @@ export class GlowOrb {
 
   constructor(colours: SpellColours) {
     const geometry = new SphereGeometry(1, 24, 16);
-    const glow = createEffectMaterial("rigged-orb-glow", AdditiveBlending);
+    const glow = createVolumeMaterial("rigged-orb-glow", AdditiveBlending);
     glow.colorNode = tint(colours.halo);
     glow.opacityNode = facing.pow(2.4).mul(0.55).mul(this.power.node);
-    const heart = createEffectMaterial("rigged-orb-heart", AdditiveBlending);
+    const heart = createVolumeMaterial("rigged-orb-heart", AdditiveBlending);
     heart.colorNode = mix(tint(colours.body), tint(colours.core), facing.pow(2));
     heart.opacityNode = facing.pow(1.5).mul(this.power.node);
 
@@ -252,11 +246,11 @@ export class NovaBeam {
         .add(0.5),
     );
 
-    const halo = createEffectMaterial("rigged-beam-halo", AdditiveBlending);
+    const halo = createVolumeMaterial("rigged-beam-halo", AdditiveBlending);
     halo.colorNode = tint(colours.halo);
     halo.opacityNode = facing.pow(2.2).mul(0.32).mul(ends).mul(this.power.node);
 
-    const sheath = createEffectMaterial("rigged-beam-sheath", AdditiveBlending);
+    const sheath = createVolumeMaterial("rigged-beam-sheath", AdditiveBlending);
     sheath.colorNode = mix(mix(tint(colours.body), tint(colours.core), stream.pow(3)), tint(colours.halo), coils);
     sheath.opacityNode = facing
       .oneMinus()
@@ -267,11 +261,11 @@ export class NovaBeam {
       .mul(this.power.node)
       .clamp(0, 1);
 
-    const shock = createEffectMaterial("rigged-beam-shock", AdditiveBlending);
+    const shock = createVolumeMaterial("rigged-beam-shock", AdditiveBlending);
     shock.colorNode = mix(tint(colours.body), tint(colours.core), rings);
     shock.opacityNode = rings.mul(facing.oneMinus().pow(0.7)).mul(0.9).mul(ends).mul(this.power.node);
 
-    const rod = createEffectMaterial("rigged-beam-rod", AdditiveBlending);
+    const rod = createVolumeMaterial("rigged-beam-rod", AdditiveBlending);
     rod.colorNode = tint(colours.core);
     rod.opacityNode = facing.pow(2.6).mul(ends).mul(this.power.node);
 
@@ -349,7 +343,11 @@ export class LightningArc {
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", this.positions);
     geometry.setAttribute("uv", new Float32BufferAttribute(createArcCoordinates(), 2));
-    const material = createEffectMaterial("rigged-lightning", AdditiveBlending);
+    const material = new MeshBasicNodeMaterial({
+      ...FLAT_EFFECT,
+      name: "rigged-lightning",
+      blending: AdditiveBlending,
+    });
     const across = uv().x.mul(2).sub(1).abs().oneMinus();
     const core = uv().y;
     material.colorNode = mix(mix(tint(colours.halo), tint(colours.body), across.pow(2)), tint(colours.core), core);
@@ -483,7 +481,11 @@ export class GroundGlow {
   constructor(colours: SpellColours) {
     const geometry = new PlaneGeometry(2, 2);
     geometry.rotateX(-Math.PI / 2);
-    const material = createEffectMaterial("rigged-ground-glow", AdditiveBlending);
+    const material = new MeshBasicNodeMaterial({
+      ...FLAT_EFFECT,
+      name: "rigged-ground-glow",
+      blending: AdditiveBlending,
+    });
     const centred = uv().sub(0.5).mul(2);
     const radius = centred.length();
     const fingers = turbulence(vec3(centred.x.mul(2.6), centred.y.mul(2.6), this.time.mul(0.9)));
@@ -537,7 +539,11 @@ export class EffectLight {
   ) {
     const geometry = new PlaneGeometry(2, 2);
     geometry.rotateX(-Math.PI / 2);
-    const material = createEffectMaterial("rigged-ground-light", CustomBlending);
+    const material = new MeshBasicNodeMaterial({
+      ...FLAT_EFFECT,
+      name: "rigged-ground-light",
+      blending: CustomBlending,
+    });
     material.blendSrc = DstColorFactor;
     material.blendDst = OneFactor;
     const falloff = uv().sub(0.5).mul(2).length().oneMinus().clamp(0, 1).pow(3);

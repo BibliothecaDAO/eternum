@@ -1,3 +1,4 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { type TerrainSurface } from "@/three/terrain/terrain-surface";
 import { hexGeometryDebugger } from "@/three/utils/hex-geometry-debug";
@@ -6,7 +7,7 @@ import { ActionHighlightDescriptor, ActionType } from "@bibliothecadao/eternum";
 import type { GhostEffect } from "@/three/managers/building-ghost";
 import type { HexPosition } from "@bibliothecadao/types";
 import gsap from "gsap";
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, Scene, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, Scene, Vector3 } from "three";
 import { hexKey } from "../utils/hex-lattice";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { layOnGround, layCopyOnGround } from "./hex-ring";
@@ -136,14 +137,11 @@ export class HighlightHexManager {
     toneMapped?: boolean;
   }): HighlightRenderLayer {
     const material = new MeshBasicMaterial({
+      ...FLAT_EFFECT,
       color: config.color,
       opacity: config.opacity,
-      transparent: true,
-      depthWrite: false,
       toneMapped: config.toneMapped ?? false,
       vertexColors: true,
-      side: DoubleSide,
-      forceSinglePass: true,
     });
     hexGeometryDebugger.trackMaterialClone();
 
