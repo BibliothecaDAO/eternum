@@ -15,10 +15,20 @@ export function identifierConstants(balance) {
   );
 }
 
-export function balanceIdentity(balance, ringRules, offers = {}) {
-  const numbers = Object.entries(balance)
-    .flatMap(([, constants]) => Object.entries(constants).filter(([name]) => TUNABLE.test(name)))
-    .map(([, value]) => value);
+export async function readPublishedBalance(root, { surfaceLand, shopOffers }) {
+  return {
+    ...(await readBalanceConstants(root)),
+    nativeBlitzMapConstants: await readBlitzMapConstants(root),
+    nativeBlitzBuildingConstants: await readBlitzBuildingConstants(root),
+    nativeBlitzFinds: await readBlitzFinds(root),
+    nativeLands: await readLands(root),
+    nativeSurfaceLand: surfaceLand,
+    nativeOffers: shopOffers,
+  };
+}
+
+export function balanceIdentity(publishedBalance, ringRules) {
+  const numbers = Object.values(publishedBalance).flatMap((table) => Object.values(table));
   if (ringRules) {
     const ringNumbers = ringRules
       .flat()
@@ -27,9 +37,10 @@ export function balanceIdentity(balance, ringRules, offers = {}) {
       throw new Error("Each ring's rules must be whole numbers");
     numbers.push(...ringNumbers);
   }
-  for (const { moment: _shopMoment, ...sold } of Object.values(offers)) numbers.push(sold);
-  return createHash("sha256").update(JSON.stringify(numbers)).digest("hex");
+  return createHash("sha256").update(JSON.stringify(numbers, withoutShopMoment)).digest("hex");
 }
+
+const withoutShopMoment = (name, value) => (name === "moment" ? undefined : value);
 
 export async function readRingRules(root) {
   const release = JSON.parse(await readFile(new URL("schema/release-definition.json", root), "utf8"));

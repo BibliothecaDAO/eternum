@@ -992,4 +992,4 @@ export const nativeOffers = {
     "archerSkin": false
   }
 } as const;
-export const nativeBalanceIdentity = "fb19e3a9bd028e3c400ff53780dd3182f22aa52bbf71362bcabc9fc7ec59ccdb";
+export const nativeBalanceIdentity = "2d28fa9e0632e3c47bea84a9eab1e43a7886a6694164abfd3b38f3dfa4c54ffa";
