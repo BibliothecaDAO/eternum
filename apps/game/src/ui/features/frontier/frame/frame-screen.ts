@@ -1,5 +1,5 @@
 import { DOCKED_CHAT } from "@/launcher/windows/chat-size";
-import type { FramePart, FramePlaceName } from "@/three/game-ui/frame-places";
+import { DESKTOP_RAIL, type FramePart, type FramePlaceName } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
@@ -8,7 +8,6 @@ import { HUD_LAYOUT, HUD_MAP_LEAST_SHARE } from "@/tokens";
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
 
 import {
-  COMPUTER_EDGE,
   type HudCorner,
   type HudForm,
   type HudGroup,
@@ -28,10 +27,8 @@ import { barAcross } from "./top-bar";
 
 const GAP = 6;
 const UNDER_BAR_GAP = 8;
-const EDGE = COMPUTER_EDGE;
-const BAR = 68;
+const { edge: EDGE, bar: BAR } = DESKTOP_RAIL;
 const RAIL = 384;
-const WIDE_RAIL = 440;
 const SIDEWAYS_FOOT = 72;
 const CHAT_LEAST = 260;
 const COLUMN_GAP = 16;
@@ -483,15 +480,19 @@ const desktopFrame = (
   height: number,
 ): UiBox => {
   const inner = width - EDGE * 2;
-  const top = EDGE * 2 + BAR;
-  const railWidth = view.groups.menu ? MENU_LIST_WIDTH : view.partIn("page")?.size === "wide" ? WIDE_RAIL : RAIL;
+  const top = DESKTOP_RAIL.top;
+  const railWidth = view.groups.menu
+    ? MENU_LIST_WIDTH
+    : view.partIn("page")?.size === "wide"
+      ? DESKTOP_RAIL.wide
+      : RAIL;
   const stands = (group: HudGroup) => standing.some((each) => each.group === group);
   const footed = standing.filter(({ seat }) => seat.at === "bottom" && seat.line === 0);
   const foot = footed.flatMap((each) => nodesOf(each, spaceFor(view, each, inner, height)));
   const footHeight = Math.max(0, ...foot.map((node) => heightWithin(node, inner)));
   const liftOver = (side: number): number =>
     foot.length > 0 && widthOf(foot, COLUMN_GAP) / 2 + side + COLUMN_GAP > inner / 2 ? footHeight + COLUMN_GAP : 0;
-  const tools = stands("places") ? 64 + COLUMN_GAP : 0;
+  const tools = stands("places") ? DESKTOP_RAIL.tools + COLUMN_GAP : 0;
   const railHeight = height - top - EDGE - liftOver(railWidth) - tools;
   const chat = standing.find(({ group }) => group === "chat");
   const chatLeast = (): number => {
