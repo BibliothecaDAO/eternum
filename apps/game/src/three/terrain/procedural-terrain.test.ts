@@ -64,7 +64,8 @@ describe("ProceduralTerrain", () => {
       surfacePresentation,
     }));
     cells.push({ ...cells[0], col: 5, biome: null });
-    const frontier = prepareTerrainPage({ ...source, cells });
+    const deepBoard = { centre: { col: 0, row: 0 }, edge: 15, ringSpacing: 5, troopsLostByRing: [400, 300, 200, 100] };
+    const frontier = prepareTerrainPage({ ...source, cells, climate: { ...source.climate, deepBoard } });
     const eternum = prepareTerrainPage({ ...source, pageKey: "alt", surfacePresentation: "ethereal" });
     terrain.present([frontier, eternum]);
     const meshes: InstancedMesh[] = [];

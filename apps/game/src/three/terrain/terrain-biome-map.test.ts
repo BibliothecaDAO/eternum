@@ -79,6 +79,26 @@ describe("the terrain's biome map", () => {
     }
   });
 
+  it("repaints the same Deep tiles when the board grows and leaves the heart rim cold", () => {
+    const map = new TerrainBiomeMap();
+    const cells = [0, 3, 5, 10, 15, 20].map((col) => ({ col, row: 0, surfacePresentation: "deep" }));
+    function paint(troopsLostByRing: number[]) {
+      const deepBoard = {
+        centre: { col: 100, row: 100 },
+        edge: (troopsLostByRing.length - 1) * 5,
+        ringSpacing: 5,
+        troopsLostByRing,
+      };
+      map.writeLayers(cells, ZERO, 100, { ...LAYER_CLIMATE, deepBoard });
+      return cells.map(({ col, row }) => map.read(col, row).biome);
+    }
+    expect(paint([400, 300, 200, 100])).toEqual(
+      (["glass", "coal", "cinder", "basalt", "ash", "coal"] as const).map(layerBiomePaint),
+    );
+    expect(paint([500, 400, 300, 200, 100])).toEqual(
+      (["glass", "coal", "fissures", "cinder", "basalt", "ash"] as const).map(layerBiomePaint),
+    );
+  });
   it("writes a layer cell as its layer biome's paint and ground, which surface writes leave alone", () => {
     const map = new TerrainBiomeMap();
     map.writeLayers([{ col: 3, row: 2, surfacePresentation: 1 }], ZERO, 0, LAYER_CLIMATE);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { type DeepLand, deepLandAt } from "./deep-lands";
 import { distanceInSteps, stepsFrom } from "./layer-lands";
 
@@ -29,9 +30,10 @@ describe.each([
   const isInnermostLine = (hex: { col: number; row: number }) => distanceOf(hex) === ringOf(hex) * 5 - 2;
 
   it("follow the rings, one land for one loss, with plain stone round the heart", () => {
-    for (const hex of inside.filter((hex) => !isInnermostLine(hex)))
+    for (const hex of nonEmpty(inside.filter((hex) => !isInnermostLine(hex))))
       expect(deepLandAt(hex, deep), `${distanceOf(hex)}`).toBe(lands[ringOf(hex)]);
-    for (const hex of inside.filter((hex) => distanceOf(hex) === 3)) expect(deepLandAt(hex, deep)).toBe("coal");
+    for (const hex of nonEmpty(inside.filter((hex) => distanceOf(hex) === 3)))
+      expect(deepLandAt(hex, deep)).toBe("coal");
   });
 
   it("wear outward only, and only on a ring's innermost line", () => {
@@ -39,11 +41,11 @@ describe.each([
     const worn = line.filter((hex) => deepLandAt(hex, deep) !== lands[ringOf(hex)]);
     expect(worn.length).toBeGreaterThan(0);
     expect(worn.length).toBeLessThan(line.length);
-    for (const hex of worn) expect(deepLandAt(hex, deep)).toBe(lands[ringOf(hex) - 1]);
+    for (const hex of nonEmpty(worn)) expect(deepLandAt(hex, deep)).toBe(lands[ringOf(hex) - 1]);
   });
 
   it("end in plain stone past the edge", () => {
-    for (const hex of tiles.filter((hex) => distanceOf(hex) === deep.edge + 1))
+    for (const hex of nonEmpty(tiles.filter((hex) => distanceOf(hex) === deep.edge + 1)))
       expect(deepLandAt(hex, deep)).toBe("coal");
   });
 });

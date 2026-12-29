@@ -2,10 +2,9 @@ import { chooseGround } from "./terrain-ground-node";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
 import { layerBiomePaint } from "./terrain-biome-map";
 import { mapAnimationTime as time } from "../effects/endgame/state";
-import { type Texture } from "three";
 import { type LayerBiome } from "./layer-biomes";
 import type Node from "three/src/nodes/core/Node.js";
-import { Vector2, Vector4 } from "three";
+import { Vector2, type Texture } from "three";
 import {
   color,
   float,
@@ -32,7 +31,8 @@ export const DEEP_PALETTE: Readonly<Record<keyof typeof palette, string>> = pale
 
 const deepFloorUniforms = () => ({
   center: uniform(new Vector2()),
-  ringRadii: uniform(new Vector4(-1, -1, -1, -1)),
+  ringSpacing: uniform(1),
+  ashShelf: uniform(0),
   edgeRadius: uniform(36.5),
   edgeFade: uniform(8),
 });
@@ -41,18 +41,12 @@ export type DeepFloorUniforms = ReturnType<typeof deepFloorUniforms>;
 
 export const DEEP_FLOOR = deepFloorUniforms();
 
-export function writeDeepFloorZones(floor: DeepFloorUniforms, bounds: { ringRadii: number[] }): void {
-  const [first, second, third, fourth, ...beyond] = bounds.ringRadii;
-  if (beyond.length) throw new Error(`The floor draws four ring radii, not ${bounds.ringRadii.length}`);
-  floor.ringRadii.value.set(first ?? -1, second ?? -1, third ?? -1, fourth ?? -1);
-}
-
 export function createDeepFloorMaterial(floor: DeepFloorUniforms, biomeMap: Texture): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ roughness: 0.8, metalness: 0 });
   material.name = "terrain-deep-floor";
   const hex = arenaHex(positionWorld.xz.sub(floor.center));
   const top = smoothstep(0.5, 0.9, normalWorld.y);
-  const step = floor.ringRadii.x;
+  const step = floor.ringSpacing;
   const descent = smoothstep(0, max(1, step.mul(3)), hex.norm).oneMinus();
   const heat = smoothstep(3.55, 4.45, hex.norm);
   const tilted = vec2(hex.offset.x.add(hex.offset.y.mul(0.5)), hex.offset.y.sub(hex.offset.x.mul(0.5)));
@@ -92,10 +86,7 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms, biomeMap: Text
   const drift = smoothstep(0.25, 0.76, plume.b.add(wind.b.sub(0.5).mul(0.48)));
   const lip = smoothstep(0.45, 0.6, drift).mul(smoothstep(0.61, 0.87, drift).oneMinus());
   const crest = drift.mul(0.45).add(0.64).add(lip.mul(0.16));
-  const shelfAt = hex.norm
-    .sub(step.mul(1.5).add(floor.ringRadii.z.max(floor.ringRadii.y).sub(step)))
-    .add(plume.b.sub(0.5).mul(1.7))
-    .add(detail.g.sub(0.5).mul(0.5));
+  const shelfAt = hex.norm.sub(floor.ashShelf).add(plume.b.sub(0.5).mul(1.7)).add(detail.g.sub(0.5).mul(0.5));
   const drop = smoothstep(-1.3, -0.5, shelfAt).mul(smoothstep(-0.15, 0.24, shelfAt).oneMinus());
   const ledge = smoothstep(-0.12, 0.28, shelfAt).mul(smoothstep(0.28, 0.75, shelfAt).oneMinus());
   const sand = vec3(0.26, 0.42, 0.5)

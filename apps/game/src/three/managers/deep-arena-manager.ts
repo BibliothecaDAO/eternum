@@ -12,7 +12,7 @@ import {
   deepMapRadius,
   deepMapSize,
   deepGateTiles,
-  deepZoneBounds,
+  deepGateRadius,
   viewerAspects,
   type NativeFactStore,
 } from "@bibliothecadao/eternum/game-client";
@@ -22,7 +22,7 @@ import { SIDE_HEX } from "@/tokens";
 import { FELT_CENTER } from "@/ui/config";
 import { Group, Mesh, Object3D, type Scene } from "three";
 import { createDeepGateKit, DEEP_GATE_HEIGHT, paintDeepGateSide } from "../structures/deep-gate-kit";
-import { DEEP_FLOOR, writeDeepFloorZones } from "../terrain/deep-floor-material";
+import { DEEP_FLOOR } from "../terrain/deep-floor-material";
 import { createRingLines, MAP_RINGS, placeMapRings } from "../terrain/map-rings";
 import { placeBlitzEdge, BLITZ_EDGE } from "../terrain/blitz-edge";
 import { placePositionOnTerrain, type TerrainSurface } from "../terrain/terrain-surface";
@@ -125,7 +125,8 @@ export class DeepArenaManager {
     const { spacing } = active.calendar;
     const center = this.worldAt(deepCenter(spacing));
     DEEP_FLOOR.center.value.set(center.x, center.z);
-    writeDeepFloorZones(DEEP_FLOOR, deepZoneBounds(active.rules, active.size));
+    DEEP_FLOOR.ringSpacing.value = active.rules.ring_spacing;
+    DEEP_FLOOR.ashShelf.value = deepGateRadius(active.rules, active.size) - active.rules.ring_spacing / 2;
     DEEP_FLOOR.edgeRadius.value = deepMapRadius(active.rules, active.size) + 0.5;
     DEEP_FLOOR.edgeFade.value = Math.min(EDGE_FADE, active.rules.ring_spacing * active.rules.edge_rings - 1);
     const untilNextDay = (active.today.end - now) * 1000;

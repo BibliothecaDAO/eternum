@@ -111,7 +111,9 @@ it.each([0, 1, 2, 3] as const)("projects the same ring borders as the ground on 
 
 it("draws lighter explored ground among dark hexes in the Deep even without a site", () => {
   const ground = tile(0, 0);
-  const layout = minimapLayout({ deep: null, rules, tiles: [ground], layer: 3, scale: 1, markerOf: () => null });
+  const centre = { col: ground.col - 14, row: ground.row };
+  const deep = { centre, ringSpacing: 5, edge: 15, troopsLostByRing: [400, 300, 200, 100] };
+  const layout = minimapLayout({ deep, rules, tiles: [ground], layer: 3, scale: 1, markerOf: () => null });
   expect(layout.terrain.some(({ tile }) => tile === ground)).toBe(true);
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
   const fills = card.children.map((node) => {
@@ -122,8 +124,5 @@ it("draws lighter explored ground among dark hexes in the Deep even without a si
   const known = layout.terrain.findIndex((cell) => cell.tile === ground);
   const unexplored = layout.terrain.findIndex((cell) => !cell.tile);
   expect(fills).toHaveLength(37);
-  const [red, green, blue] = fills[known]!;
-  expect(blue).toBeGreaterThan(red);
-  expect(red).toBeGreaterThan(green);
-  expect(green).toBeGreaterThan(fills[unexplored]![1]);
+  for (const channel of [0, 1, 2] as const) expect(fills[known]![channel]).toBeGreaterThan(fills[unexplored]![channel]);
 });

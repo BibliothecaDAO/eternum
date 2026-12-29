@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { crackLands, distanceInSteps, gladeLands, HOLLOW_LAND, landSeed, stepsFrom, VEIL_LAND } from "./layer-lands";
 
 const NEIGHBOURS = [
@@ -27,7 +28,7 @@ describe.each([
   it.each(DAYS)("hold all four lands and leave no tile alone on day %i", (day) => {
     const { landAt, drawn } = mapOf(lands, day);
     expect([...new Set(drawn)].sort()).toEqual([0, 1, 2, 3]);
-    for (const [at, { q, r }] of tiles.entries())
+    for (const [at, { q, r }] of nonEmpty(tiles.entries()))
       expect(NEIGHBOURS.some(([dq, dr]) => landAt({ q: q + dq, r: r + dr }) === drawn[at])).toBe(true);
   });
 
@@ -43,8 +44,8 @@ describe.each([
   });
 });
 
-it("opens the Veil on wild roses and the Hollow on meltwater", () => {
-  for (const day of DAYS) {
+it("opens the Veil on open pink ground and the Hollow on meltwater", () => {
+  for (const day of nonEmpty(DAYS)) {
     expect(mapOf(gladeLands, day).landAt({ q: 0, r: 0 })).toBe(VEIL_LAND.blooms);
     expect(mapOf(crackLands, day).landAt({ q: 0, r: 0 })).toBe(HOLLOW_LAND.meltwater);
   }

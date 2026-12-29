@@ -1,6 +1,6 @@
 import type { HexPosition } from "@bibliothecadao/types";
 
-export type LandNumber = 0 | 1 | 2 | 3;
+type LandNumber = 0 | 1 | 2 | 3;
 type Steps = { q: number; r: number };
 type Point = { x: number; y: number };
 type Stroke = { from: Point; to: Point; startWidth: number; endWidth: number };

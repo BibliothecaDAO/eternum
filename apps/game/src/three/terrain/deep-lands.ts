@@ -58,7 +58,7 @@ export function deepLandAt(hex: HexPosition, board: DeepBoard): DeepLand {
 function landOfRing(ring: number, { troopsLostByRing }: DeepBoard): DeepLand {
   if (ring === 0) return "glass";
   const lost = troopsLostByRing[ring];
-  if (lost === undefined) throw new Error(`The Deep has no loss for ring ${ring}`);
+  if (lost === undefined) throw new Error(`No troop loss is known for ring ${ring}`);
   if (lost <= 100) return "ash";
   if (lost <= 200) return "basalt";
   return lost <= 300 ? "cinder" : "fissures";

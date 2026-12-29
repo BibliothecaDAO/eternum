@@ -111,7 +111,6 @@ import {
   configManager,
   dayOf,
   expeditionDepth,
-  type BiomeClimateConfig,
   expeditionLandAt,
   surfaceClimateAt,
   type ExpeditionRules,
@@ -4204,9 +4203,12 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
-  private terrainClimate(shown: { col: number; row: number } | undefined): LayerClimate {
+  private terrainClimate(cells: readonly { col: number; row: number; surfacePresentation?: unknown }[]): LayerClimate {
+    const shown = cells[0];
     const base = configManager.getBiomeClimateConfig() ?? NEUTRAL_BIOME_CLIMATE;
     if (!shown) return base;
+    if (cells.some((cell) => cell.surfacePresentation === "deep"))
+      return { ...base, deepBoard: deepBoardView.read(this.game.store, null) };
     const center = FELT_CENTER();
     const hex = { col: shown.col + center, row: shown.row + center };
     if (activeMapLayer()) return { ...base, layerCentre: this.mapCentreAt(hex) };
@@ -6050,9 +6052,7 @@ export default class WorldmapScene extends WarpTravel {
         {
           cells: content.cells,
           surfacePresentation: activeMapLayer() ? "ethereal" : "world",
-          climate: content.cells.some((cell) => cell.surfacePresentation === "deep")
-            ? { ...this.terrainClimate(content.cells[0]), deepBoard: deepBoardView.read(this.game.store, null) }
-            : this.terrainClimate(content.cells[0]),
+          climate: this.terrainClimate(content.cells),
           commitMode: content.commitMode,
           mapCenter: configManager.getMapCenter(),
           pageHeight: WORLDMAP_CHUNK_POLICY.visualPresentation.visualPageSize.height,
