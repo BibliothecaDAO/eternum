@@ -31,8 +31,7 @@ export const InstallCard = () => {
     <MessageCard
       name="install"
       title={onPhone ? words.addToHomeScreen : words.appState.addToDock}
-      painting="frontier-mist"
-      focus={[0.5, 0.62]}
+      painting="dawn-gate"
       medal="download"
       lines={[]}
       rows={(onPhone ? PHONE_STEPS : MAC_STEPS).map(stepRow)}

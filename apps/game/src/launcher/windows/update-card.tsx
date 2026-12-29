@@ -18,8 +18,7 @@ export const UpdateCard = () => {
     <MessageCard
       name="update"
       title={words.appState.updateReady}
-      painting="brooding-plains"
-      focus={[0.5, 0.4]}
+      painting="sealed-dispatch"
       medal="download"
       lines={[]}
       action={{
