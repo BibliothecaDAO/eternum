@@ -1,3 +1,4 @@
+import { settledGraphics } from "../render-profile";
 import { WindPlanes, windMaterial } from "../effects/wind-planes";
 import { MAP_RINGS, windyCell } from "./map-rings";
 import type { LayerClimate } from "./layer-biomes";
@@ -250,7 +251,7 @@ export class WorldmapProceduralTerrain {
       compilePipelines: options?.compilePipelines,
       scene: options?.scene,
     });
-    if (options?.scene)
+    if (options?.scene && settledGraphics()?.preferences.quality !== "low")
       this.wind = new WindPlanes(
         options.scene,
         (x, z) => this.sampleHeight(x, z),
