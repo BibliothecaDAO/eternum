@@ -1,4 +1,6 @@
-import { FIRST_LIGHT, FONT_FACES, FONTS, SHELL_COLORS } from "@/tokens";
+import design from "@/three/constants/kit/look.json";
+import { GOLD, GOLD_RIM, tileOutline, tileRim } from "@/three/ui/ui-tile-pen";
+import { FIRST_LIGHT, FONT_FACES, FONTS, HUD_PHONE, HUD_TYPE, SHELL_COLORS } from "@/tokens";
 import { AGE_LOCKUP, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 
 /**
@@ -70,13 +72,30 @@ const writeCssSurface = (surface: Extract<Surface, { kind: "css" }>, text: strin
   );
 };
 
+const retryButton = () => {
+  const size = { width: 176, height: parseFloat(HUD_PHONE.control) };
+  const shape = (inset: number) => `path("M${tileOutline(size, inset, { face: "gold" }).join(" ")}Z")`;
+  return {
+    "retry-width": `${size.width}px`,
+    "retry-height": HUD_PHONE.control,
+    "retry-edge": shape(0),
+    "retry-face": shape(tileRim(size, "gold")),
+    "retry-rim": GOLD_RIM,
+    "retry-gold": `linear-gradient(${GOLD.map(([, color]) => color).join(", ")})`,
+    "retry-ink": design.letters.onGold.ink,
+    "retry-type": `${HUD_TYPE.strong.weight} ${HUD_TYPE.title.size}/${HUD_PHONE.control} var(--face-body)`,
+  };
+};
+
 /** The palette as CSS variables named as the app names them (`--ground`), each face as `--face-<role>`, and the faces. */
 const cssBlock = (surface: Extract<Surface, { kind: "css" }>, indent: string) => {
   const lines = [
     START,
     ":root {",
     ...(surface.colors === "own" ? [] : Object.entries(SHELL_COLORS).map(([name, hex]) => `  --${name}: ${hex};`)),
-    ...(surface.loading ? Object.entries(FIRST_LIGHT).map(([name, value]) => `  --${name}: ${value};`) : []),
+    ...(surface.loading
+      ? Object.entries({ ...FIRST_LIGHT, ...retryButton() }).map(([name, value]) => `  --${name}: ${value};`)
+      : []),
     ...surface.faces.map((face) => `  --face-${face}: ${FONTS[face]};`),
     "}",
     ...surface.faces.flatMap((face) => fontFaceRules(face, surface.fonts ?? "/fonts/")),

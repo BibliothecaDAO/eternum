@@ -69,7 +69,8 @@ const PAPER: Stops = [
   [1, "#e4c28e"],
 ];
 const COLOURS = { red: "#892f30", green: "#0f5648", blue: "#27538a" } as const;
-const GOLD: Stops = [
+export const GOLD_RIM = "#fff2bd";
+export const GOLD: Stops = [
   [0, "#fff0b0"],
   [0.5, design.surface.primary.fill],
   [1, "#eea03e"],
@@ -216,7 +217,7 @@ const shadowed = (pen: Pen, scale: number, shadow: { down: number; blur: number;
 
 const drawRim = (pen: Pen, size: Size, scale: number, tile: TileDrawn): void => {
   const { face, state } = tile;
-  const edge = face === "gold" ? "#fff2bd" : face === "violet" ? "#e4befd" : EDGE;
+  const edge = face === "gold" ? GOLD_RIM : face === "violet" ? "#e4befd" : EDGE;
   const layers = [edge, state === "mask" ? undefined : RIM_OVER[state]];
   pen.save();
   if (state !== "pressed" && face !== "slate") shadowed(pen, scale, TILE_SHADOW);

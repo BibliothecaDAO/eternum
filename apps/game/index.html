@@ -100,6 +100,14 @@
         --boot-tick: #fff1c6;
         --boot-star: #ffffdf;
         --boot-diamond: #ffdc95;
+        --retry-width: 176px;
+        --retry-height: 44px;
+        --retry-edge: path("M0,22 11,0 165,0 176,22 165,44 11,44Z");
+        --retry-face: path("M2,22 13,2 163,2 174,22 163,42 13,42Z");
+        --retry-rim: #fff2bd;
+        --retry-gold: linear-gradient(#fff0b0, #ffcc68, #eea03e);
+        --retry-ink: #391f0c;
+        --retry-type: 700 16px/44px var(--face-body);
         --face-display: "Realms Letterpress SC", serif;
         --face-body: "Exo 2", system-ui, sans-serif;
       }
@@ -298,18 +306,40 @@
       }
 
       #boot-shell a {
+        isolation: isolate;
+        position: relative;
         margin: auto;
-        box-sizing: border-box;
-        width: 262px;
-        padding: 16px;
-        border: 3px solid var(--gold2);
-        border-radius: 12px;
-        background: linear-gradient(var(--gold2), var(--hot) 45%, var(--amber));
-        box-shadow: 0 5px 0 color-mix(in srgb, var(--amber) 45%, var(--shade));
-        color: var(--ink);
-        font: 700 24px/1.2 var(--face-display);
+        width: var(--retry-width);
+        height: var(--retry-height);
+        color: var(--retry-ink);
+        font: var(--retry-type);
         text-decoration: none;
-        text-transform: uppercase;
+        filter: drop-shadow(0 5px 5px rgb(0 0 0 / 0.6));
+      }
+
+      #boot-shell a::before,
+      #boot-shell a::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--retry-rim);
+        clip-path: var(--retry-edge);
+      }
+
+      #boot-shell a::after {
+        background: var(--retry-gold);
+        clip-path: var(--retry-face);
+      }
+
+      #boot-shell a:hover::after {
+        filter: brightness(1.1);
+      }
+      #boot-shell a:active {
+        transform: translateY(2px);
+      }
+      #boot-shell a:active::after {
+        filter: brightness(0.8);
       }
 
       #boot-shell [data-when],
