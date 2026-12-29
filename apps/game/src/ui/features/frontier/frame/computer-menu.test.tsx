@@ -1,8 +1,9 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it } from "vitest";
 
+import { HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { drawPart } from "@/testing/drawn-part";
 import { installLabGame } from "@/testing/frontier/fixture-game";
 import { InGame } from "@/testing/in-game";
@@ -26,7 +27,7 @@ const LOOK = hudLook("frontier", false);
 let clear: (() => void) | undefined;
 afterEach(() => clear?.());
 
-const drawMenuWith = (waiting: Waiting) => {
+const drawMenuWith = (waiting: Waiting, owner = true) => {
   giveTestPageAnInterfaceSurface();
   const opened: (string | null)[] = [];
   const state = {
@@ -34,33 +35,37 @@ const drawMenuWith = (waiting: Waiting) => {
     form: "desktop",
     desktop: true,
     openSurface: (key: string | null) => opened.push(key),
-    shop: true,
+    shop: owner,
   } as const;
   let drawn: ReturnType<typeof drawPart>;
+  let path: string;
   const Drawn = () => {
+    path = useLocation().pathname;
     const places = usePlaceViews({ ...state, surface: "menu", chatUnread: 0 });
-    const list = useMenuView({ ...state, achievements: true });
+    const list = useMenuView({ ...state, achievements: owner });
     drawn ??= drawPart(LOOK, column([placeDoors(LOOK, places), list(LOOK, 400, 600)]));
     return null;
   };
   const root = createRoot(document.createElement("div"));
   act(() =>
     root.render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/g/0x1ab9/1/map"]}>
         <InGame store={installLabGame("frontier", false)}>
           <Drawn />
         </InGame>
       </MemoryRouter>,
     ),
   );
-  act(() => root.unmount());
-  clear = drawn!.clear;
+  clear = () => {
+    act(() => root.unmount());
+    drawn.clear();
+  };
   const { surface } = drawn!;
   const row = (label: string) => surface.querySelector<HTMLButtonElement>(`section button[aria-label="${label}"]`)!;
   const place = surface.querySelector('[role="navigation"]')!;
   const has = (within: Element, label: string) => within.querySelector(`[aria-label="${label}"]`) !== null;
   const figure = (within: Element, label: string) => within.querySelector(`[aria-label="${label}"]`)?.textContent;
-  return { place, row, has, figure, opened };
+  return { surface, place, row, has, figure, opened, path: () => path };
 };
 
 it("counts on Menu the unread Feed and the new steps and the reminder its rows show", () => {
@@ -81,4 +86,22 @@ it("opens the Season from Menu even when it also has a shortcut", () => {
   const { row, opened } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind: false });
   row(words.seasonWord).click();
   expect(opened).toEqual(["season"]);
+});
+
+it("keeps the external guide and exit on the shortest menu", () => {
+  const { surface, row, path } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind: false }, false);
+  expect([...surface.querySelectorAll("[data-menu-tile]")].map((tile) => tile.getAttribute("aria-label"))).toEqual([
+    words.seasonWord,
+    words.events.feed,
+    words.settingsWord,
+  ]);
+  const guide = surface.querySelector<HTMLAnchorElement>(`a[aria-label="${words.profile.guide}"]`)!;
+  expect([guide.getAttribute("href"), guide.target, guide.rel]).toEqual([
+    HOW_TO_PLAY_BY_MODE.frontier,
+    "_blank",
+    "noopener noreferrer",
+  ]);
+  expect(path()).toBe("/g/0x1ab9/1/map");
+  act(() => row(words.settings.leaveGame).click());
+  expect(path()).toBe("/");
 });
