@@ -24,14 +24,16 @@ export const SiteCardView = (card: SiteCard) => {
 const SiteSheetView = (card: SiteCard) => {
   const bane = useBaneCut("Warrior");
   const [helping, setHelping] = useState(false);
-  useEnterConfirms(confirmedByEnter(card.verb, isArmyLost(fightOfCard(card))));
+  const help = helping && card.boss;
+  const close = help ? () => setHelping(false) : card.onClose;
+  useEnterConfirms(help ? undefined : confirmedByEnter(card.verb, isArmyLost(fightOfCard(card))));
   useFrameSheet({
     label: siteTitle(card),
     says: siteCardSays(card),
-    close: card.onClose,
+    close,
     build: (space) =>
-      helping && card.boss
-        ? bossHelp(() => setHelping(false), bossMovedToHelp(card, space.look), space)
+      help
+        ? bossHelp(close, bossMovedToHelp(card, space.look), space)
         : siteCard(card, bane, () => setHelping(true), space),
   });
   return null;
