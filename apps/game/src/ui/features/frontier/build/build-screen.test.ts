@@ -106,3 +106,17 @@ it("folds to the picked building alone while it is placed on a phone, and one pr
   expect(onUnfold).toHaveBeenCalledOnce();
   close();
 });
+
+it("keeps the only offered plot in view without a button back to the same choice", () => {
+  const close = open();
+  const tile = tileOf(1);
+  const onBuild = vi.fn();
+  choose(tile.key, 320, { tiles: [tile], folded: true, onUnfold: vi.fn(), onBuild });
+  const sheet = document.querySelector("[data-build-placing]")!;
+  expect(sheet.querySelector("h2")?.textContent).toBe(tile.name);
+  const controls = [...sheet.querySelectorAll("button")].filter((button) => button.textContent);
+  expect(controls.map((button) => button.textContent)).toEqual([words.build]);
+  controls[0]!.click();
+  expect(onBuild).toHaveBeenCalledOnce();
+  close();
+});

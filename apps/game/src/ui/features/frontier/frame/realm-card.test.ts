@@ -16,8 +16,9 @@ import { type StoreReading, storeLine } from "../hud/status-strip";
 import { FRONTIER_STORES, isTroopStore, STORE_KINDS } from "../stores";
 import { readRealmBag } from "../value/shop-items";
 import type { BaneCut } from "./bane-cut";
+import { storeCard } from "./store-card";
 import { stockStrip } from "./top-bar";
-import { realmCard } from "./realm-card";
+import { realmCard, realmCardInside } from "./realm-card";
 import { type RealmCardFacts, realmCardView } from "./realm-card-view";
 
 const look = hudLook("frontier", false);
@@ -262,4 +263,34 @@ it("leaves the labor the castle alone makes uncut on a bane day", () => {
   expect(cell.textContent).toContain("+10/min");
   expect(cell.dataset.baneSign).toBeUndefined();
   expect(cell.getAttribute("aria-label")).toBe(storeLine(labor));
+});
+
+it("opens production directly between the selected store and the next balance", () => {
+  const onStore = vi.fn();
+  const closed = draw({ onStore });
+  closed.cell("labor").click();
+  expect(onStore).toHaveBeenCalledWith("labor");
+  const detail = storeCard(
+    look,
+    {
+      line: {
+        kind: "labor",
+        held: 9_640,
+        limit: 18_000,
+        perHour: 600,
+        fullIn: undefined,
+        noBuilding: false,
+        tone: "calm",
+      },
+      spend: vi.fn(),
+      build: vi.fn(),
+    },
+    realmCardInside(look, CARD_WIDTH),
+  );
+  const { surface, cell } = draw({ onStore, openStore: "labor", storeCard: detail });
+  const panel = surface.querySelector<HTMLElement>('[data-store-card="labor"]')!;
+  expect(cell("labor").getAttribute("aria-expanded")).toBe("true");
+  expect(seenText(panel)).toContain("+10/min");
+  expect(stoodAt(panel).top).toBe(stoodAt(cell("labor")).foot);
+  expect(stoodAt(panel).foot).toBeLessThanOrEqual(stoodAt(cell("fragments")).top);
 });
