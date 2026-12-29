@@ -6,8 +6,10 @@ import fg from "fast-glob";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build, createServer, loadConfigFromFile } from "vite";
+import { build, loadConfigFromFile } from "vite";
 import { after, before, test } from "node:test";
+
+import { createModuleServer } from "../module-server.mjs";
 
 /** The export generator and the post-build check, as the build runs them. */
 const { renderLlmTxt } = await import(new URL("../vite-plugin-llm-txt.mjs", import.meta.url).href);
@@ -96,7 +98,7 @@ test("NaN and a u64 maximum in the export are forbidden values", () => {
 });
 
 test("the beasts page gives every layer its guard size in each ring and the Dark", async () => {
-  const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
+  const server = await createModuleServer();
   try {
     const { nativePresetForId, nativePresetIdFor } = await server.ssrLoadModule(
       fileURLToPath(new URL("../../../config/source/native.ts", import.meta.url)),

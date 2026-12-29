@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { createServer } from "vite";
+
+import { createModuleServer } from "../module-server.mjs";
 
 const app = fileURLToPath(new URL("..", import.meta.url));
-const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
+const server = await createModuleServer();
 const mod = await server.ssrLoadModule(join(app, "docs/utils/dashboard-data.ts"));
 const { ASPECT_HEX } = await server.ssrLoadModule(join(app, "../game/src/tokens.ts"));
 const { words } = await server.ssrLoadModule(join(app, "../game/src/ui/design-system/kit/words.ts"));
