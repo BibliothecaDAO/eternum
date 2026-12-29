@@ -795,13 +795,16 @@ export const deployOnTheKeptPlaceStep = {
 const awayFromView = (selector) => `JSON.stringify((() => {
   const element = document.querySelector(${JSON.stringify(selector)});
   if (!element) return null;
-  const { top, bottom } = element.getBoundingClientRect();
+  const card = element.getBoundingClientRect();
+  const gap = (overflow, start, end) => {
+    if (!["clip", "hidden", "auto", "scroll"].includes(overflow)) return 0;
+    return end > 1 ? Math.ceil(end) : start < -1 ? Math.floor(start) : 0;
+  };
   for (let holder = element.parentElement; holder; holder = holder.parentElement) {
-    if (!["clip", "hidden", "auto", "scroll"].includes(getComputedStyle(holder).overflowY)) continue;
     const room = holder.getBoundingClientRect();
-    const below = Math.ceil(bottom - room.bottom);
-    const above = Math.floor(top - room.top);
-    const distance = below > 1 ? below : above < -1 ? above : 0;
+    const style = getComputedStyle(holder);
+    const distance = gap(style.overflowY, card.top - room.top, card.bottom - room.bottom) ||
+      gap(style.overflowX, card.left - room.left, card.right - room.right);
     if (distance === 0) continue;
     const middle = [room.left + room.width / 2 - innerWidth / 2, room.top + room.height / 2 - innerHeight / 2];
     return { distance, from: middle.map(Math.round) };

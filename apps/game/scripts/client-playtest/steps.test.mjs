@@ -1762,7 +1762,7 @@ describe("the frame census", () => {
 });
 
 describe("a card below the fold of a drawn sheet", () => {
-  const pageWithCardAt = (top) => {
+  const pageWithCardAt = (top, left) => {
     const dom = new JSDOM('<div id="room" style="overflow-y: clip"><button id="card"></button></div>', {
       runScripts: "outside-only",
     });
@@ -1778,6 +1778,10 @@ describe("a card below the fold of a drawn sheet", () => {
     const find = (id) => dom.window.document.getElementById(id);
     find("room").getBoundingClientRect = boxOf(100, () => 100, 200, 400);
     find("card").getBoundingClientRect = boxOf(120, () => top - scrolled, 80, 90);
+    if (left !== undefined) {
+      find("room").style.overflowX = "clip";
+      find("card").getBoundingClientRect = () => boxOf(left - scrolled, () => top, 80, 90)();
+    }
     const wheel = vi.fn((_from, distance) => (scrolled += distance));
     return { wheel, read: (expression) => JSON.parse(dom.window.eval(expression)) };
   };
@@ -1787,6 +1791,13 @@ describe("a card below the fold of a drawn sheet", () => {
     const card = await wheelIntoView(browser, "#card");
     expect(browser.wheel.mock.calls).toEqual([[[200 - 512, 300 - 384], 290]]);
     expect(card.region).toEqual({ left: 120, top: 410, width: 80, height: 90 });
+  });
+
+  it("wheels back along a shelf to reach a card clipped on its left", async () => {
+    const browser = pageWithCardAt(200, -80);
+    const card = await wheelIntoView(browser, "#card");
+    expect(browser.wheel.mock.calls).toEqual([[[200 - 512, 300 - 384], -180]]);
+    expect(card.region.left).toBe(100);
   });
 
   it("is left alone when it already shows whole", async () => {
