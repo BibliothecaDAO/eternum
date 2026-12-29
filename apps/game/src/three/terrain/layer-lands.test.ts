@@ -1,7 +1,9 @@
+import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
+import { layerBiomeAt } from "./layer-biomes";
 import { describe, expect, it } from "vitest";
 
 import { nonEmpty } from "@/testing/non-empty";
-import { crackLands, distanceInSteps, gladeLands, HOLLOW_LAND, landSeed, stepsFrom, VEIL_LAND } from "./layer-lands";
+import { crackLands, distanceInSteps, gladeLands, landSeed, stepsFrom } from "./layer-lands";
 
 const NEIGHBOURS = [
   [1, 0],
@@ -46,8 +48,10 @@ describe.each([
 
 it("opens the Veil on open pink ground and the Hollow on meltwater", () => {
   for (const day of nonEmpty(DAYS)) {
-    expect(mapOf(gladeLands, day).landAt({ q: 0, r: 0 })).toBe(VEIL_LAND.blooms);
-    expect(mapOf(crackLands, day).landAt({ q: 0, r: 0 })).toBe(HOLLOW_LAND.meltwater);
+    const layerCentre = { col: 300_000, row: 100_000 + day * 800_000 };
+    const climate = { ...NEUTRAL_BIOME_CLIMATE, layerCentre };
+    expect(layerBiomeAt(1, layerCentre.col, layerCentre.row, climate)).toBe("bloomvault");
+    expect(layerBiomeAt(2, layerCentre.col, layerCentre.row, climate)).toBe("lantern-drift");
   }
 });
 

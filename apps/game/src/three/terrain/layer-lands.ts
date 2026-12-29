@@ -31,14 +31,8 @@ const CRACK_PATTERNS = [
   { count: 2, bend: 0.4, forks: 2, startWidth: 1.6, endWidth: 0.7 },
 ] as const satisfies readonly Branching[];
 
-export const VEIL_LAND = { mushrooms: 0, roots: 1, blooms: 2, springs: 3 } as const satisfies Record<
-  string,
-  LandNumber
->;
-export const HOLLOW_LAND = { flats: 0, brokenIce: 1, meltwater: 2, snow: 3 } as const satisfies Record<
-  string,
-  LandNumber
->;
+const VEIL_LAND = { mushrooms: 0, roots: 1, blooms: 2, springs: 3 } as const satisfies Record<string, LandNumber>;
+const HOLLOW_LAND = { flats: 0, brokenIce: 1, meltwater: 2, snow: 3 } as const satisfies Record<string, LandNumber>;
 
 export function stepsFrom(centre: HexPosition, hex: HexPosition): Steps {
   const column = ({ col, row }: HexPosition) => col - (row + Math.abs(row % 2)) / 2;
