@@ -1,3 +1,4 @@
+import { nonEmpty } from "@/testing/non-empty";
 import { type InstancedMesh, Matrix4, PerspectiveCamera, Scene, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
@@ -54,7 +55,7 @@ describe("WorldFxRuntime", () => {
     expect(runtime.getStats()).toMatchObject({ activeAdditiveParticles: 16, activeRings: 1, activeSmokeParticles: 0 });
     for (let frame = 0; frame < 10; frame++) runtime.update(0.05);
     expect(tips()).toHaveLength(16);
-    tips().forEach((tip, index) => {
+    nonEmpty(tips()).forEach((tip, index) => {
       expect(tip.y).toBeGreaterThan(start[index]!.y);
       expect(distance(tip)).toBeLessThan(distance(start[index]!));
     });

@@ -49,7 +49,6 @@ export class StudioArmies {
     compile: PipelineCompiler,
   ) {
     this.model = new ArmyModel(scene, (col, row) => studioBiomeAt({ col, row }), compile);
-    this.model.setShadowsEnabled(true);
     this.clipTroops = new ClipTroopArmyLayer(scene, compile);
     this.clipTroops.setShadowsEnabled(true);
   }

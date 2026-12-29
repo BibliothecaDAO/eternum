@@ -143,7 +143,7 @@ it("lights only the army that received an applied power-up, until the map closes
   const stop = followArmyPowerUps(play);
   waitForAction.mockResolvedValueOnce(REFUSED).mockResolvedValue(APPLIED);
   const empower = () => sendOnce("army", 7, { order: "empower" }, send());
-  await expect(empower()).rejects.toThrow(REFUSED.revertReason);
+  await expect(empower()).rejects.toThrow(sharedWords.revert.tileOccupied);
   await sendOnce("army", 11, { order: "use" }, send());
   expect(play).not.toHaveBeenCalled();
   await empower();

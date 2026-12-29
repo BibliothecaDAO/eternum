@@ -1,3 +1,4 @@
+import { ringExposure } from "./map-rings";
 import { GroundContacts } from "./ground-contacts";
 import { mistAnimationTime } from "../effects/endgame/state";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
@@ -48,7 +49,7 @@ import {
   type TerrainLook,
   type TerrainMaterials,
 } from "./terrain-material";
-import { TerrainPageWorkerClient } from "./terrain-page-worker-client";
+import { TerrainPageWorkerClient, TerrainPreparationCancelled } from "./terrain-page-worker-client";
 import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
 import { TerrainPropPools, type TerrainPropPoolStats } from "./terrain-prop-pools";
 import type { TerrainPropLod } from "./terrain-prop-catalog";
@@ -234,6 +235,10 @@ export class ProceduralTerrain {
     this.releaseAppearance = useWorldAppearanceStore.subscribe(() => this.applyAppearance());
   }
 
+  get windStrength() {
+    return this.materials.groundMotion.value;
+  }
+
   get biomeTexture() {
     return this.biomeMap.texture;
   }
@@ -250,8 +255,11 @@ export class ProceduralTerrain {
 
   async prepareGround(request: TerrainPageRequest): Promise<void> {
     if (!this.compilePipelines || !this.targetScene) return;
-    const page = await this.preparePageAsync(oneHexOfGround(request));
-    if (this.disposed) return;
+    const page = await this.preparePageAsync(oneHexOfGround(request)).catch((error) => {
+      if (error instanceof TerrainPreparationCancelled) return null;
+      throw error;
+    });
+    if (!page || this.disposed) return;
     const { group } = this.createPresentedPage(page);
     try {
       await this.compilePipelines(group, this.targetScene);
@@ -610,7 +618,7 @@ export class ProceduralTerrain {
       visible.every((instance, index) => instance === page.visiblePropInstances?.[index])
     )
       return;
-    this.propPools.writePage(pageKey, visible);
+    this.propPools.writePage(pageKey, visible, this.everHeldFog ? ringExposure : undefined);
     page.visiblePropInstances = visible;
   }
 

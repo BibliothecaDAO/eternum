@@ -10,7 +10,7 @@ import {
   Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { createCampGlowMaterial } from "./camp-materials";
+import { CampGlowNodeMaterial } from "./camp-materials";
 import {
   addBox,
   addCylinder as addKitCylinder,
@@ -94,7 +94,7 @@ function createFreedCamp(): GLTF {
   bodyMesh.name = `${scene.name}:body`;
   scene.add(bodyMesh);
 
-  const glowMesh = new Mesh(glowGeometry, createCampGlowMaterial());
+  const glowMesh = new Mesh(glowGeometry, new CampGlowNodeMaterial());
   glowMesh.name = `${scene.name}:glow`;
   scene.add(glowMesh);
 

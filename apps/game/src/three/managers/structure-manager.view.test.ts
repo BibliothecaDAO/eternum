@@ -20,6 +20,8 @@ import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { FELT_CENTER } from "@/ui/config";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 
+import { CAMP_KIT_PATHS, resolveProceduralCampKit } from "../structures/camp-kit";
+import InstancedModel from "./instanced-model";
 import type { MapPlateInput, MapPlateScope } from "../map-plates/map-plate-layer";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { CameraView } from "../scenes/camera-view";
@@ -207,3 +209,14 @@ it.each([true, false])(
     expect(gltfLoader.loadAsync).not.toHaveBeenCalledWith(expect.stringContaining("beast-"));
   },
 );
+
+it("casts the supply post’s solid walls but keeps moving flames out of the sun map", () => {
+  const camp = resolveProceduralCampKit(CAMP_KIT_PATHS.freed)!;
+  const model = new InstancedModel(camp, 1, false, "camp");
+  const casters = model.instancedMeshes.map((mesh) => [mesh.geometry.hasAttribute("campMotion"), mesh.castShadow]);
+  expect(casters).toEqual([
+    [false, true],
+    [true, false],
+  ]);
+  model.dispose();
+});

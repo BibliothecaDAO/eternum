@@ -404,6 +404,7 @@ const enterScenario = async (b, baseUrl, scenario) => {
 };
 
 const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
+  b.run("open", "about:blank");
   await holdSize(devTools, size);
   const record = { scenario, size: size.name, ready: false, presses: [], checks: [] };
   record.ready = await enterScenario(b, baseUrl, scenario);

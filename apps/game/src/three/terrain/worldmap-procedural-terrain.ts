@@ -1,3 +1,7 @@
+import { settledGraphics } from "../render-profile";
+import { WindPlanes, windMaterial } from "../effects/wind-planes";
+import { MAP_RINGS, windyCell } from "./map-rings";
+import { TerrainPreparationCancelled } from "./terrain-page-worker-client";
 import type { LayerClimate } from "./layer-biomes";
 import type { GroundContacts } from "./ground-contacts";
 import type { GroundLights } from "./ground-lights";
@@ -200,17 +204,11 @@ const PRESENT_STEP_METRIC: Record<TerrainPresentStep, TerrainPresentStepMetric> 
   "terrain:present:roads": "presentRequestsMaxMs",
 };
 
-class SupersededPresentationError extends Error {
-  constructor() {
-    super("Terrain presentation was superseded");
-    this.name = "SupersededPresentationError";
-  }
-}
-
 export class WorldmapProceduralTerrain {
   readonly object3d: Group;
   private readonly animalView = new TerrainPropView();
   private readonly terrain: ProceduralTerrain;
+  private readonly wind?: WindPlanes;
 
   get biomeTexture() {
     return this.terrain.biomeTexture;
@@ -247,6 +245,12 @@ export class WorldmapProceduralTerrain {
       compilePipelines: options?.compilePipelines,
       scene: options?.scene,
     });
+    if (options?.scene && settledGraphics()?.preferences.quality !== "low")
+      this.wind = new WindPlanes(
+        options.scene,
+        (x, z) => this.sampleHeight(x, z),
+        (high) => windMaterial(this.biomeTexture, high),
+      );
     this.terrain.setGridAtRest(MAP_MARKS.grid.surfaceAtRest);
     this.object3d = this.terrain.object3d;
     this.object3d.name = "worldmap-procedural-terrain";
@@ -268,7 +272,7 @@ export class WorldmapProceduralTerrain {
     try {
       return await this.runPresentation(run, input);
     } catch (error) {
-      if (error instanceof SupersededPresentationError) return null;
+      if (error instanceof TerrainPreparationCancelled) return null;
       throw error;
     }
   }
@@ -321,6 +325,8 @@ export class WorldmapProceduralTerrain {
     sun: DirectionalLight,
     sites?: (contacts: GroundContacts) => void,
   ): void {
+    if (this.presentedCellCount && MAP_RINGS.on.value && this.terrain.windStrength > 0) this.wind?.update(windyCell);
+    else this.wind?.hide();
     this.animalView.lookFrom(camera, sun);
     this.terrain.update(deltaSeconds, this.animalView, sun, sites);
   }
@@ -397,6 +403,7 @@ export class WorldmapProceduralTerrain {
     this.cancelPendingPages();
     this.presentedPages.clear();
     this.presentedCellCount = 0;
+    this.wind?.dispose();
     this.preparedByPageKey.clear();
     this.preparedCacheBytes = 0;
     this.terrain.dispose();
@@ -523,7 +530,7 @@ export class WorldmapProceduralTerrain {
     let cancelRun = () => undefined;
     const cancelled = new Promise<never>((_resolve, reject) => {
       cancelRun = () => {
-        reject(new SupersededPresentationError());
+        reject(new TerrainPreparationCancelled());
       };
     });
     this.cancelActiveRun = cancelRun;
@@ -591,7 +598,7 @@ export class WorldmapProceduralTerrain {
   }
 
   private requireCurrent(run: PresentationRun): void {
-    if (run.revision !== this.presentationRevision) throw new SupersededPresentationError();
+    if (run.revision !== this.presentationRevision) throw new TerrainPreparationCancelled();
   }
 
   private recordPresentStep(step: TerrainPresentStep, durationMs: number): void {
@@ -716,6 +723,7 @@ export class WorldmapProceduralTerrain {
   }
 
   private refreshPresentedCellCount(): void {
+    this.wind?.hide();
     this.presentedCellCount = Array.from(this.presentedPages.values()).reduce(
       (count, { page }) => count + page.request.cells.length,
       0,

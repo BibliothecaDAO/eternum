@@ -1,3 +1,4 @@
+import { CampGlowNodeMaterial } from "../structures/camp-materials";
 import type { GroundContacts } from "../terrain/ground-contacts";
 import { isProcgenMasonryMaterial } from "../structures/procgen-masonry-material";
 import { heldHeadingCorrection, poleAxisOf, yawOfPlacement } from "../structures/held-heading";
@@ -31,7 +32,7 @@ import { writeMorphWeightsIfChanged } from "./morph-texture-dirty-state";
 
 const BIG_DETAILS_NAME = "big_details";
 const BUILDING_NAME = "building";
-export const LAND_NAME = "land";
+const LAND_NAME = "land";
 export const SMALL_DETAILS_NAME = "small_details";
 
 const ANIMATION_INSTANCE_THRESHOLD_MEDIUM = 500;
@@ -174,7 +175,8 @@ export default class InstancedModel {
         const isGround = child.name.includes(LAND_NAME) || child.parent?.name.includes(LAND_NAME);
         // Current assets use names such as castle and knightlvl2, not the legacy building convention.
         // Blended glow cards remain non-casters; solid and alpha-cutout model surfaces cast normally.
-        tmp.castShadow = !isGround && (!material.transparent || material.alphaTest > 0);
+        tmp.castShadow =
+          !isGround && !(material instanceof CampGlowNodeMaterial) && (!material.transparent || material.alphaTest > 0);
         tmp.receiveShadow = !isTransparentOverlay;
         const biomeMesh = child;
         if (gltf.animations.length > 0) {

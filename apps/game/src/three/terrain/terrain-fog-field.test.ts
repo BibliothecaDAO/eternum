@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BACKEND_LOOKS } from "../backend-looks";
 import { settleGraphics } from "../render-profile";
 import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
-import { lightDarkCrossing, MAP_RINGS } from "./map-rings";
+import { crossRings, MAP_RINGS } from "./map-rings";
 import { TERRAIN_FOG_CELL_CAPACITY, TerrainFogField } from "./terrain-fog-field";
 import { buildTerrainFogMask, type TerrainFogMask } from "./terrain-fog-mask";
 import type { TerrainShroudInstance } from "./terrain-types";
@@ -338,11 +338,11 @@ it("keeps the light at a crossing while another army moves near home or far into
     centre.value.set(70, -40);
     const rim = nativeRingConstants.RING_COUNT * nativeRingConstants.RING_WIDTH_STEPS + 0.5;
     const x = 70 + rim * Math.sqrt(3);
-    lightDarkCrossing({ x, z: -40 });
-    lightDarkCrossing({ x: 71, z: -40 });
-    lightDarkCrossing({ x: 70, z: 0 });
+    crossRings(1, { x, z: -40 });
+    crossRings(1, { x: 71, z: -40 });
+    crossRings(1, { x: 70, z: 0 });
     expect([traveller.value.x, traveller.value.y]).toEqual([x, -40]);
-    lightDarkCrossing({ x: 70, z: -40 - rim * 1.5 });
+    crossRings(1, { x: 70, z: -40 - rim * 1.5 });
     expect([traveller.value.x, traveller.value.y]).toEqual([70, -40 - rim * 1.5]);
   } finally {
     on.value = previous.on;

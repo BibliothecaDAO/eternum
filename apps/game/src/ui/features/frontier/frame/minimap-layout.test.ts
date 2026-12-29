@@ -50,6 +50,33 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
   expect(Math.min(...nonEmpty(distances))).toBeGreaterThanOrEqual(21);
 });
 
+it.each([10, 17, 34])(
+  "keeps all six ground corners inside the drawn gold frame during a pan at distance %i",
+  (distance) => {
+    publishCameraView({ x: 0.4, z: -0.6 }, distance);
+    const layout = minimapLayout({ deep: null, rules, tiles: [], layer: 3, scale: 1, markerOf });
+    const card = minimapCard(hudLook("frontier", false), {
+      layout,
+      press: vi.fn(),
+      drag: () => vi.fn(),
+      wheel: vi.fn(),
+    });
+    const [frame, ...cells] = card.children;
+    if (frame?.kind !== "box") throw new Error("Missing frame");
+    const inside = frame.width! / 2 - frame.paint!.borderWidth!;
+    const edges = nonEmpty(cells).flatMap((cell, index) => {
+      const hex = cell.kind === "box" && cell.children[0];
+      if (!hex || hex.kind !== "box") throw new Error("Missing hex");
+      const { x, y } = layout.terrain[index]!.at;
+      return Array.from({ length: 6 }, (_, i) => {
+        const angle = (i * Math.PI) / 3;
+        return x * Math.cos(angle) + y * Math.sin(angle) + hex.width! / 2;
+      });
+    });
+    expect(Math.max(...edges)).toBeLessThan(inside);
+  },
+);
+
 it("tracks a camera move and sends a shifted press to its own tile", () => {
   const tiles = [tile(0, 0), tile(1, 0), tile(2, 0), tile(1, 1), tile(1, -1), tile(2, -1), tile(3, 0), tile(0, 1)];
   const frame = () => minimapLayout({ deep: null, rules, tiles, layer: 0, scale: 0.8, markerOf });

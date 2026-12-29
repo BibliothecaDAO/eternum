@@ -7,8 +7,9 @@ const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x) => x * x * (3 - 2 * x);
 
 const QUADRUPEDS = {
-  goat: { stride: 0.46, duty: 0.64, extension: 0.94, nod: 0.05, forage: 1.0, lie: 0.6, gallops: true },
+  goat: { print: "hoof", stride: 0.46, duty: 0.64, extension: 0.94, nod: 0.05, forage: 1.0, lie: 0.6, gallops: true },
   fox: {
+    print: "paw",
     stride: 0.5,
     duty: 0.58,
     extension: 0.92,
@@ -19,11 +20,39 @@ const QUADRUPEDS = {
     gallop: { stride: 0.7, duty: 0.22 },
     pounces: true,
   },
-  rabbit: { stride: 0.8, duty: 0.45, nod: 0, forage: 0.45, hop: 0.3, upright: 0.5, lie: 0.45, runStride: 1.8 },
-  moose: { stride: 0.44, duty: 0.64, extension: 0.95, nod: 0.06, forage: 0.95, lie: 0.62, gallops: true },
-  zebra: { stride: 0.46, duty: 0.64, extension: 0.95, nod: 0.06, forage: 1.15, lie: 0.62, gallops: true },
-  deer: { stride: 0.46, duty: 0.64, extension: 0.95, nod: 0.05, forage: 1.1, lie: 0.62, gallops: true },
-  tiger: { stride: 0.5, duty: 0.62, extension: 0.92, nod: 0.03, forage: 0.5, sit: 0.42, gallops: true },
+  rabbit: {
+    print: "paw",
+    stride: 0.8,
+    duty: 0.45,
+    nod: 0,
+    forage: 0.45,
+    hop: 0.3,
+    upright: 0.5,
+    lie: 0.45,
+    runStride: 1.8,
+  },
+  moose: {
+    print: "hoof",
+    stride: 0.44,
+    duty: 0.64,
+    extension: 0.95,
+    nod: 0.06,
+    forage: 0.95,
+    lie: 0.62,
+    gallops: true,
+  },
+  zebra: {
+    print: "hoof",
+    stride: 0.46,
+    duty: 0.64,
+    extension: 0.95,
+    nod: 0.06,
+    forage: 1.15,
+    lie: 0.62,
+    gallops: true,
+  },
+  deer: { print: "hoof", stride: 0.46, duty: 0.64, extension: 0.95, nod: 0.05, forage: 1.1, lie: 0.62, gallops: true },
+  tiger: { print: "paw", stride: 0.5, duty: 0.62, extension: 0.92, nod: 0.03, forage: 0.5, sit: 0.42, gallops: true },
   tortoise: { stride: 0.5, duty: 0.75, nod: 0, forage: 0.3, tuck: 0.55 },
   salamander: { stride: 0.9, duty: 0.6, nod: 0, forage: 0, undulation: 0.16 },
 };
@@ -41,7 +70,7 @@ const WINGBEATS = 3.2;
 export const PERCH_DROP = 0.44;
 const IDLE_ACTIONS = ["forage", "watch", "rest"];
 
-export function createCreatureAnimator(root, { seed = 0 } = {}) {
+export function createCreatureAnimator(root, { seed = 0, footfall } = {}) {
   const joints = [],
     hips = [];
   let rig;
@@ -108,7 +137,9 @@ export function createCreatureAnimator(root, { seed = 0 } = {}) {
     const strideNow = stance ? mix(walkStride, gallop.stride * stance.legLength, galloping) : 0;
     const dutyNow = quadruped ? mix(quadruped.duty, gallop.duty, galloping) : 0;
     const pounce = quadruped && quadruped.pounces ? pounceAt(time + phaseOffset) * forage : 0;
+    const previous = phase;
     phase += (TAU * (distance - lastDistance)) / (stance ? strideNow / dutyNow : cycleLength);
+    const stepping = footfall && phase > previous && phase - previous < Math.PI && !lift && !pounce;
     lastDistance = distance;
     const breath = Math.sin(time * 2.3 + phaseOffset);
     const idle = Math.sin(time * 0.7 + phaseOffset);
@@ -190,6 +221,10 @@ export function createCreatureAnimator(root, { seed = 0 } = {}) {
         footZ = stride * (-0.5 + travel);
         footLift = Math.sin(swing * Math.PI) ** 2 * length * 0.17 * move * (1 + 0.8 * galloping);
       }
+      if (stepping && quadruped.print && leg.swing && cycle < dutyNow && move > 0.1) {
+        footfall(quadruped.print, leg.rest.x, leg.rest.z + footZ);
+      }
+      leg.swing = cycle >= dutyNow;
       const hipY = offsetY + leg.rest.y * cos - leg.rest.z * sin;
       const hipZ = offsetZ + leg.rest.y * sin + leg.rest.z * cos;
       const gathered = pounce > 0 ? 0.6 * length * Math.sin(Math.PI * pounce) : 0;
@@ -287,7 +322,10 @@ export function createCreatureAnimator(root, { seed = 0 } = {}) {
         case "bird_foot":
           if (profile === "penguin") {
             turn(node, "x", 0.27 * move * Math.sin(phase + u.phase));
-            node.position.y += 0.07 * move * Math.max(0, Math.cos(phase + u.phase));
+            const raised = Math.cos(phase + u.phase);
+            node.position.y += 0.07 * move * Math.max(0, raised);
+            if (stepping && raised <= 0 && Math.cos(previous + u.phase) > 0)
+              footfall("bird", node.position.x, node.position.z);
           } else {
             turn(node, "x", 0.08 * Math.sin(time * 1.6 + side) * (1 - air) + 0.5 * air);
           }

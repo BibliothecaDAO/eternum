@@ -1,6 +1,5 @@
 import { Box3, Group, Mesh, MeshStandardMaterial, SkinnedMesh, Texture, Vector3 } from "three";
 import { MeshStandardNodeMaterial } from "three/webgpu";
-import { settledGraphics } from "../../render-profile";
 import { gltfLoader } from "../../utils/gltf-loader";
 import { qualityModelPath } from "../../utils/quality-model";
 import { creatureTraits, type CreatureSpecies } from "./biome-creature-catalog";
@@ -14,7 +13,7 @@ export async function loadBiomeCreature(
   const { scene } = await gltfLoader.loadAsync(qualityModelPath(`biome-creatures/${species}.glb`));
   try {
     createCreatureAnimator(scene).reset();
-    prepareCreatureMaterials(scene, castsShadowAsItWalks(species), reveal);
+    prepareCreatureMaterials(scene, reveal);
     fitCreatureToItsSize(scene, species);
     return scene;
   } catch (error) {
@@ -23,14 +22,7 @@ export async function loadBiomeCreature(
   }
 }
 
-export const castsShadowAsItWalks = (species: CreatureSpecies): boolean =>
-  creatureTraits(species).movement !== "water" && !settledGraphics()?.profile.keepsLandShadow;
-
-function prepareCreatureMaterials(
-  scene: Group,
-  castsShadow: boolean,
-  reveal: (material: MeshStandardNodeMaterial) => void,
-): void {
+function prepareCreatureMaterials(scene: Group, reveal: (material: MeshStandardNodeMaterial) => void): void {
   const materials = new Map<MeshStandardMaterial, MeshStandardNodeMaterial>();
   scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
@@ -45,7 +37,7 @@ function prepareCreatureMaterials(
       return material;
     };
     object.material = Array.isArray(object.material) ? object.material.map(convert) : convert(object.material);
-    object.castShadow = castsShadow;
+    object.castShadow = false;
     object.receiveShadow = true;
     object.raycast = () => {};
   });

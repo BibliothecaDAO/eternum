@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BACKEND_LOOKS } from "./backend-looks";
 import { LandRevealRing } from "./effects/endgame/land-reveal-ring";
-import { createCampGlowMaterial } from "./structures/camp-materials";
+import { CampGlowNodeMaterial } from "./structures/camp-materials";
 import { createRiggedBeastLayerMaterial } from "./structures/beast-layer-material";
 import { createDeepGates } from "./structures/deep-gate-kit";
 import { createHyperstructurePower } from "./structures/hyperstructure-power";
@@ -128,7 +128,7 @@ const SWEPT = {
   "terrain/deep-floor-material.ts": () => [onPlane(createDeepFloorMaterial(DEEP_FLOOR, new TerrainBiomeMap().texture))],
   "terrain/terrain-fog-field.ts": () => meshesOf(new TerrainFogField().object3d),
   "structures/procgen-ground-light.ts": () => [createGroundLight("#f2a65a", 1.2)],
-  "structures/camp-materials.ts": () => [onPlane(createCampGlowMaterial())],
+  "structures/camp-materials.ts": () => [onPlane(new CampGlowNodeMaterial())],
   "structures/procgen-finish.ts": () => [createStoneMaterial(), createTrimMaterial()].map(onPlane),
   "structures/procgen-glow-material.ts": () => [onPlane(createProcgenGlowMaterial(HYPERSTRUCTURE_CHANNEL_GLOW))],
   "structures/procgen-masonry-material.ts": () => [onPlane(createProcgenMasonryMaterial())],

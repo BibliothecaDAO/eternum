@@ -53,7 +53,7 @@ const gridSpace = {
   hexForPosition: (point: { x: number; z: number }) => ({ col: point.x, row: point.z }),
 };
 
-const step = (col: number, row: number, actionType = "Move") => ({
+const step = (col: number, row: number, actionType = "Explore") => ({
   hex: { col, row },
   actionType,
 });
@@ -127,13 +127,13 @@ describe("HighlightHexManager drawing a selection", () => {
     expect(drawnHexes(manager)).toEqual(["2,0@0.98", "3,0@0.98"]);
   });
 
-  it("marks the order to send troops, to an own army or an own realm, by its edge alone and leaves the ground unfilled", () => {
+  it("leaves movement and support clear inside their edges while exploration keeps its fill", () => {
     const alone = select([step(1, 0)]).manager.getDebugState().reachEdgeSides;
-    const { manager } = select([step(1, 0), step(9, 0, "Help")]);
+    const { manager } = select([step(1, 0), step(9, 0, "Help"), step(16, 0, "Move")]);
 
     expect(drawnHexes(manager)).toEqual(["1,0@0.98"]);
     expect(alone).toBeGreaterThan(0);
-    expect(manager.getDebugState().reachEdgeSides).toBe(alone * 2);
+    expect(manager.getDebugState().reachEdgeSides).toBe(alone * 3);
   });
 
   it("clears every hex when the selection ends", () => {

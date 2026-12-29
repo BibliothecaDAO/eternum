@@ -411,7 +411,7 @@ async function buildLand(
     if (!set.beasts?.length) return;
     for (const { species, yaw = 0, scale = 1, ...at } of set.beasts) {
       const template = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
-      const actor = new RiggedBeastActor(template, species, { castShadow: true });
+      const actor = new RiggedBeastActor(template, species);
       releases.push(() => {
         actor.dispose();
         releaseMeshes(template.scene);
@@ -419,7 +419,7 @@ async function buildLand(
       actor.setPlacement(spotOf(at), yaw, scale);
       await compile(actor.root, scene);
       scene.add(actor.root);
-      contactsFor.push((contacts) => actor.drawContact(contacts, true));
+      contactsFor.push((contacts) => actor.drawContact(contacts));
       updates.push((delta) => actor.update(delta, null));
     }
   };
