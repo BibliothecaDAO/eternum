@@ -146,7 +146,7 @@ it.each([
   expect(boxes.map((one) => one.left)).toEqual(keys.map(() => DESKTOP_RAIL.edge));
   const map = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.minimap}"]`)!;
   const next = [...boxes.slice(1), stoodAt(map)];
-  boxes.forEach((one, i) => expect(one.foot).toBeLessThanOrEqual(next[i]!.top));
+  nonEmpty(boxes).forEach((one, i) => expect(one.foot).toBeLessThanOrEqual(next[i]!.top));
 });
 
 const openSlot = (id: number): OpenSlotView => ({
