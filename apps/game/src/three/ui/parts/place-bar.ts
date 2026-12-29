@@ -116,7 +116,7 @@ export const placeBarOf = (look: UiLook) => {
 
   const homeBar = ({ label, middle, before, after, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
     const measures = measuresAt(screen);
-    const { width, rail } = measures;
+    const { width } = measures;
     const tile = (middle.leadsBack ? homeTile : startTile)(measures);
     const { width: across, proud: top } = tile;
     const side = (width - across) / 2;
