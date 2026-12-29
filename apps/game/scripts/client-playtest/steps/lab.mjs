@@ -316,8 +316,8 @@ export const ASPECT_SETTLE_STEPS = [
         returnByValue: true,
       });
       extraScreenshot("starting-home");
+      await goTo("Map", "map")({ browser });
       const deploy = await offeredDeploy(browser);
-      await waitFor(browser, (seen) => isIn(seen, "Map", "map"), SCENE_WAIT_MS);
       extraScreenshot("deploy-offered");
       return { choices, sent, choosing, order, opensOnRealm, founded, deploy };
     },

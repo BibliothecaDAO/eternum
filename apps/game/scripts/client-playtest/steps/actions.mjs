@@ -497,7 +497,7 @@ async function getThePass({ browser, extraScreenshot }) {
   browser.tap(pass.offset);
   return {
     watching: true,
-    region: browser.read(sheetRegion("[data-shop-seal]")),
+    locate: () => browser.read(elementAt("[data-shop-seal][data-owned]"))?.region,
   };
 }
 
