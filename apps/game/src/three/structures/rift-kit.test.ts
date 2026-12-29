@@ -1,7 +1,10 @@
-import { Mesh } from "three";
+import { Mesh, PlaneGeometry } from "three";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { positionWorld, vec3 } from "three/tsl";
+import { groundAtPoint } from "../terrain/terrain-ground-node";
 import { describe, expect, it } from "vitest";
 import { TerrainBiomeMap } from "../terrain/terrain-biome-map";
-import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "../terrain/terrain-ground-node";
+import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "./structure-ground";
 import { compileWebGLShaders, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
 import { createEssenceRiftKit } from "./rift-kit";
 
@@ -46,4 +49,25 @@ describe("the rift kit standing on its carved tile", () => {
       first.dispose();
     }
   });
+});
+
+it("samples the supplied terrain even while another map tints structures", () => {
+  const surface = new TerrainBiomeMap();
+  const other = new TerrainBiomeMap();
+  const material = new MeshBasicNodeMaterial();
+  const plane = new PlaneGeometry();
+  setActiveTerrainBiomeMap(other.texture);
+  try {
+    const { biome, kind, border } = groundAtPoint(surface.texture, positionWorld.xz);
+    material.colorNode = vec3(biome, kind, border);
+    const { textures } = compileWebGLShaders(new Mesh(plane, material));
+    expect(textures).toContain(surface.texture);
+    expect(textures).not.toContain(other.texture);
+  } finally {
+    clearActiveTerrainBiomeMap(other.texture);
+    plane.dispose();
+    material.dispose();
+    surface.dispose();
+    other.dispose();
+  }
 });
