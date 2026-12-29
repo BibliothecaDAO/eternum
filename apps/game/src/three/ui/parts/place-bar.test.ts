@@ -78,37 +78,18 @@ const lettersOf = (bar: UiBox, word: string) =>
   partsOf(bar).flatMap((part) => (part.kind === "text" && part.text === word ? [part.style] : []))[0]!;
 const picturesIn = (bar: UiBox) => partsOf(bar).filter(({ kind }) => kind === "image");
 
-it.each(SCREENS)(
-  "leads home by a smaller word alone, in a tile as wide as the one that starts and lower, its doors in place, at $width wide",
-  (screen) => {
-    const stands = (leadsBack: boolean) => {
-      const press = vi.fn();
-      const middle = { word: "Back", press, leadsBack };
-      const bar = placeBar({ label: "Ways", middle, before: BEFORE, after: AFTER, open: vi.fn() }, screen);
-      const { surface, clear } = drawPart(LOOK, bar);
-      const tile = surface.querySelector("button")!;
-      tile.click();
-      expect(press).toHaveBeenCalledOnce();
-      expect(tile.textContent).toBe("Back");
-      expect(picturesIn(bar)).toHaveLength(BEFORE.length + AFTER.length);
-      const fromBarFoot = (part: HTMLElement) => {
-        const { left, right, top, foot } = stoodAt(part);
-        return { left, right, top: top - bar.height!, foot: foot - bar.height! };
-      };
-      const doors = nonEmpty([...surface.querySelectorAll<HTMLElement>("a")]).map(fromBarFoot);
-      const stood = { doors, tile: fromBarFoot(tile), letters: lettersOf(bar, "Back") };
-      clear();
-      return stood;
-    };
-    const [home, start] = [stands(true), stands(false)];
-    expect(home.doors).toEqual(start.doors);
-    expect([home.letters.family, start.letters.family]).toEqual([BIG_BUTTON_FACE, BIG_BUTTON_FACE]);
-    expect(home.letters.size).toBeLessThan(start.letters.size);
-    expect([home.tile.left, home.tile.right]).toEqual([start.tile.left, start.tile.right]);
-    expect(home.tile.top).toBeGreaterThan(start.tile.top);
-    expect(home.tile.foot).toBeLessThan(start.tile.foot);
-  },
-);
+it.each(SCREENS)("centres the way home between the four destinations at $width wide", (screen) => {
+  const { bar, press, surface, clear, links } = drawBar(screen);
+  const tile = surface.querySelector("button")!;
+  tile.click();
+  expect(press).toHaveBeenCalledOnce();
+  expect(picturesIn(bar)).toHaveLength(BEFORE.length + AFTER.length);
+  const { left, right } = stoodAt(tile);
+  expect(stoodAt(links[1]!).right).toBe(left);
+  expect(stoodAt(links[2]!).left).toBe(right);
+  expect((left + right) / 2).toBe(bar.width! / 2);
+  clear();
+});
 
 it("marks the place the player stands in, and none at Home", () => {
   const standing = (after?: typeof LIT) => {
@@ -122,18 +103,14 @@ it("marks the place the player stands in, and none at Home", () => {
   expect([standing(LIT), standing()]).toEqual([["/up"], []]);
 });
 
-it.each(SCREENS)(
-  "breaks a long middle word at its hyphen rather than write it too small to read, at $width wide",
-  (screen) => {
-    const middle = { word: "Farther-shorelines", press: () => {} };
-    const { surface, clear } = drawPart(
-      LOOK,
-      placeBar({ label: "Ways", middle, before: BEFORE, after: AFTER, open: () => {} }, screen),
-    );
-    const button = surface.querySelector("button")!;
-    const lines = [...button.querySelectorAll("span")].map((line) => line.textContent);
-    expect(lines).toEqual(screen.phone ? ["Farther-", "shorelines"] : ["Farther-shorelines"]);
-    expect(button.getAttribute("aria-label")).toBe("Farther-shorelines");
-    clear();
-  },
-);
+it.each(SCREENS)("keeps the return label readable across a hyphen at $width wide", (screen) => {
+  const middle = { word: "Farther-shorelines", press: () => {} };
+  const bar = placeBar({ label: "Ways", middle, before: BEFORE, after: AFTER, open: () => {} }, screen);
+  const { surface, clear } = drawPart(LOOK, bar);
+  const button = surface.querySelector("button")!;
+  const lines = [...button.querySelectorAll("span")].map((line) => line.textContent);
+  expect(lines).toEqual(screen.phone ? ["Farther-", "shorelines"] : ["Farther-shorelines"]);
+  expect(button.getAttribute("aria-label")).toBe("Farther-shorelines");
+  expect(lettersOf(bar, lines[0]!).family).toBe(BIG_BUTTON_FACE);
+  clear();
+});
