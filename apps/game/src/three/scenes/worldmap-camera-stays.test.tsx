@@ -21,6 +21,7 @@ const { usePopoverStore } = await import("@/hooks/store/use-popover-store");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { HexagonScene } = await import("./hexagon-scene");
 const { default: WorldmapScene } = await import("./worldmap");
+const { diveThroughSpire } = await import("./worldmap-spire-dive");
 const { MAP_CENTER } = await import("./worldmap-camera.test-support");
 const { WORLD_HEX_SPACE } = await import("@/three/utils/utils");
 const { SceneName } = await import("../types/common");
@@ -359,4 +360,56 @@ describe("a Spire's card opened on a phone", () => {
   it("brings a Spire out of sight back into the open map", () => {
     expect(cardOpensOver(ARMY_HEX, cameraLookingAway())).toEqual(["centerOnOpenMap"]);
   });
+});
+
+it("holds the veil through the destination's first frame of ground and armies", async () => {
+  vi.useFakeTimers();
+  try {
+    const pages = ["arrival"];
+    let showArmies!: () => void;
+    const armies = new Promise<void>((resolve) => {
+      showArmies = resolve;
+    });
+    const veil = vi.fn(async (_opacity: number, _ms: number) => {});
+    const scene = Object.assign(Object.create(WorldmapScene.prototype), {
+      holdCamera: () => () => {},
+      spireVeil: veil,
+      moveCameraToMapPosition: () => {},
+      notifyControlsChanged: () => {},
+      refreshVisualTerrainWindowFromCamera: async () => {},
+      visualTerrainWindow: { centerPageKey: "arrival" },
+      proceduralTerrain: { getPresentedPageKeys: () => pages },
+      updateVisibleChunks: async () => {
+        await armies;
+        return true;
+      },
+      mapPlates: { update: () => {} },
+    });
+    const dive = diveThroughSpire(
+      {},
+      (claim) => scene.spireDiveStage(claim),
+      {
+        spire: contract(ARMY_HEX),
+        arrival: contract(EXPLORED),
+        down: true,
+      },
+      true,
+    );
+    await vi.runAllTimersAsync();
+    scene.onFrameRendered();
+    await vi.runAllTimersAsync();
+    expect(veil.mock.calls.map(([opacity]) => opacity)).toEqual([1]);
+    scene.visualTerrainWindow = { centerPageKey: "panned" };
+    showArmies();
+    await vi.runAllTimersAsync();
+    scene.onFrameRendered();
+    pages.splice(0, 1, "panned");
+    await vi.runAllTimersAsync();
+    expect(veil.mock.calls.map(([opacity]) => opacity)).toEqual([1]);
+    scene.onFrameRendered();
+    expect(await dive.done).toBe(true);
+    expect(veil.mock.calls.map(([opacity]) => opacity)).toEqual([1, 0]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
