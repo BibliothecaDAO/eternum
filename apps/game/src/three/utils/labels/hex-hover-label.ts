@@ -107,7 +107,6 @@ export const buildFace =
       label,
       press,
       voice: "click",
-      attributes: { "data-build-plot": "" },
       body: [
         stack([pulse, circle(34, 5, dark), circle(32, 3, gold), circle(31, 1, [1, 0.97, 0.79, 1])], {
           width: size,
