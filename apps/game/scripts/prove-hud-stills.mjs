@@ -13,7 +13,7 @@ import { PAGE_AT_REST, settle, waitFor, GAME_PLAYABLE } from "./proof-wait.mjs";
 import { holdSize, PROOF_SIZES, shootPage } from "./proof-sizes.mjs";
 import { runProof } from "./prove-run.mjs";
 import { shopButton } from "./shop-button.mjs";
-import { CHOOSE_WALLET, enabledNamed, walletRow } from "./client-playtest/wallet-sheet.mjs";
+import { CHOOSE_WALLET, enabledNamed, PICKER, walletRow } from "./client-playtest/wallet-sheet.mjs";
 import { wordAt, wordTemplateAt } from "./words-table.mjs";
 
 const SCENARIOS = ["spire", "hud-crowded", "hud-deploy"];
@@ -272,7 +272,7 @@ const FLOWS = {
     {
       name: "another-wallet",
       act: press(ETHEREUM),
-      shows: pressable('[role="dialog"] button', CHOOSE_WALLET),
+      shows: `${present(PICKER)} || ${pressable('[role="dialog"] button', CHOOSE_WALLET)}`,
       whole: true,
     },
   ],
