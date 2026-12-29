@@ -647,6 +647,9 @@ paintings (optional painting IDs export only those masters). `pnpm icons:measure
 comparison-atlas byte counts after the client build. `pnpm icons:review <new-dir> <baseline-evidence-dir>` makes contact
 sheets.
 
+From a Watch link, if the map stops loading for a minute, restore the connection and press **Try again**. The same match
+opens in spectator mode. Back returns to Home.
+
 Device-limit recovery: game entry on a ninth device says the account is on eight devices after a refused join and a
 chain-local device count, with a **Remove a device** link. The link opens `/profile#devices` in its own tab, on that
 same ninth device: **This device** reads "Not added yet" above the eight, each with **Remove**. Remove one, confirm,
