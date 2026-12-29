@@ -256,10 +256,10 @@ export class UiView {
   }
 
   showWhenDrawn(build: UiScreen, shown: () => void): void {
+    if (this.touchedSinceDrawn && !this.awaitsDrawing) queueMicrotask(() => this.layOutPendingScreen());
     this.build = build;
     this.awaitsDrawing = shown;
     this.stale = true;
-    if (this.touchedSinceDrawn) this.layOut();
   }
 
   private layOutPendingScreen(): void {

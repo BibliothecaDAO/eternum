@@ -700,6 +700,41 @@ it("lays out only the last of the screens it is given before it is drawn", () =>
   expect(built).toEqual(["Victory"]);
 });
 
+it("lays out the result of a press once and uses the latest action before the next picture", async () => {
+  const built: string[] = [];
+  const pressed: string[] = [];
+  const show = (name: string) =>
+    view.showWhenDrawn(
+      () => {
+        built.push(name);
+        return column([
+          button(name, () => {
+            pressed.push(name);
+          }),
+        ]);
+      },
+      () => {},
+    );
+  view.show(() =>
+    column([
+      button("Pick", () => {
+        show("Picking");
+        show("Picked");
+      }),
+    ]),
+  );
+  const press = () => surface.querySelector("button")!.click();
+  press();
+  await Promise.resolve();
+  expect(built).toEqual(["Picked"]);
+  expect(surface.textContent).toBe("Picked");
+  show("Latest");
+  press();
+  expect(pressed).toEqual(["Latest"]);
+  await Promise.resolve();
+  expect(built).toEqual(["Picked", "Latest"]);
+});
+
 it("keeps every key and press that comes before the next picture", async () => {
   let amount = 1;
   const laidOut: number[] = [];
