@@ -2,7 +2,6 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from "three";
 import { weldVertices } from "../structures/procgen-geometry";
 import {
   addFrond,
-  addFluffyCrown,
   addFrustum,
   addLump,
   addTriangle,
@@ -60,17 +59,13 @@ const FROST_DARK = linearColour("#a8b6ca");
 const FROST_GLOW = 0.2;
 
 const GLOWCAP_STEM = linearColour("#d8ccae");
-const GLOWCAP_CAP = linearColour("#a87a44");
-const GLOWCAP_CROWN = linearColour("#c4965a");
-const GLOWCAP_MOSS_LIGHT = linearColour("#604458");
-const GLOWCAP_MOSS_DARK = linearColour("#392839");
+const GLOWCAP_CAP = linearColour("#cfae92");
+const GLOWCAP_CROWN = linearColour("#fff2d6");
+const GLOWCAP_MOSS_LIGHT = linearColour("#795447");
+const GLOWCAP_MOSS_DARK = linearColour("#513736");
 
 const GRASS_LIGHT = linearColour("#9ab65a");
 const GRASS_DARK = linearColour("#56783a");
-
-const HOLLOW_FERN_LIGHT = linearColour("#bd8e80");
-const HOLLOW_FERN_DARK = linearColour("#795163");
-const HOLLOW_FERN_CURL = linearColour("#d2a77e");
 
 const MUSHROOM_STEM = linearColour("#e6dcc4");
 const MUSHROOM_CAP = linearColour("#b4442e");
@@ -85,9 +80,6 @@ const ROOT_LIGHT = linearColour("#6a4a30");
 const ROOT_KNOT = linearColour("#c08a46");
 
 const [, ICE_BODY, ICE_TIP] = LAYER_BIOME_LOOKS.frostfall.tones.map(linearColour);
-
-const [MOSS_CORE, MOSS_DARK, MOSS_LIGHT] = LAYER_BIOME_LOOKS["glowcap-grove"].tones.map(linearColour);
-const SPORE = linearColour(LAYER_BIOME_LOOKS["glowcap-grove"].glow);
 
 const WILDFLOWER_STEM = linearColour("#5f8a3c");
 const WILDFLOWER_PETALS: readonly Vec3[] = ["#e8c84a", "#f2f0e4", "#c86ab0"].map(linearColour);
@@ -485,6 +477,83 @@ const FLORA_SPECIES = {
       return mesh;
     },
   },
+  "charred-slab": {
+    id: "charred-slab",
+    height: 0.31,
+    variants: 3,
+    build(seed: number) {
+      const rng = createRandom(seed * 3719 + 634);
+      const mesh = createFloraMesh();
+      const turn = rng() * Math.PI * 2;
+      for (let i = 0; i < 3; i++) {
+        const a = turn + i * 2.35;
+        const spread = i === 0 ? 0 : 0.45;
+        const x = spread * Math.cos(a),
+          z = spread * Math.sin(a);
+        const r = i === 0 ? 0.27 + rng() * 0.09 : 0.1 + rng() * 0.1;
+        const top: Vec3 = [x + 0.07, r * 0.39, z - 0.04];
+        addFrustum(mesh, {
+          from: [x, -0.13, z],
+          to: top,
+          fromRadius: r * 1.1,
+          toRadius: r,
+          sides: 5,
+          colour: linearColour("#55595b"),
+          rng,
+        });
+        addFrustum(mesh, {
+          from: top,
+          to: [top[0], top[1] + 0.04, top[2]],
+          fromRadius: r,
+          toRadius: r * 0.9,
+          sides: 5,
+          colour: linearColour("#a4a9ab"),
+          rng,
+        });
+      }
+      return mesh;
+    },
+  },
+  "honey-pod": {
+    id: "honey-pod",
+    height: 0.57,
+    variants: 3,
+    build(seed: number) {
+      const rng = createRandom(seed * 379 + 237);
+      const mesh = createFloraMesh();
+      const turn = rng() * Math.PI * 2;
+      for (let i = 0; i < 5; i++) {
+        const angle = turn + i * 2.4;
+        const spread = i === 0 ? 0 : 0.14 + rng() * 0.14;
+        const h = i === 0 ? 0.41 : 0.17 + rng() * 0.18;
+        const x = Math.cos(angle) * spread,
+          z = Math.sin(angle) * spread;
+        const centre: Vec3 = [x, h, z];
+        addFrustum(mesh, {
+          from: [x * 0.45, 0, z * 0.45],
+          to: centre,
+          fromRadius: 0.034,
+          toRadius: 0.021,
+          sides: 4,
+          colour: linearColour("#a35c38"),
+          rng,
+        });
+        addLump(
+          mesh,
+          { centre, radius: 0.087, squash: 1.75, coarse: true },
+          {
+            rng,
+            roughness: 0.06,
+            light: linearColour("#ffda8b"),
+            dark: linearColour("#c06935"),
+            flat: true,
+            glow: 0.09,
+          },
+        );
+      }
+      return mesh;
+    },
+  },
   glowcap: {
     id: "glowcap",
     height: 0.42,
@@ -572,38 +641,6 @@ const FLORA_SPECIES = {
       return mesh;
     },
   },
-  "hollow-fern": {
-    id: "hollow-fern",
-    height: 0.3,
-    variants: 3,
-    build(seed: number): FloraMeshData {
-      const rng = createRandom(seed * 15485863 + 7);
-      const mesh = createFloraMesh();
-      const height = this.height;
-      const fronds = 4 + (seed % 2);
-      const turn = rng() * Math.PI * 2;
-      for (let frond = 0; frond < fronds; frond++) {
-        addFrond(mesh, {
-          base: [0, height * 0.12, 0],
-          angle: turn + ((frond + (rng() - 0.5) * 0.4) / fronds) * Math.PI * 2,
-          length: height * (1.1 + rng() * 0.3),
-          width: height * 0.26,
-          rng,
-          light: HOLLOW_FERN_LIGHT,
-          dark: HOLLOW_FERN_DARK,
-          steps: 2,
-          floor: height * 0.02,
-          rise: height * 0.5,
-          lift: 1.9,
-          droop: 0.5,
-        });
-      }
-      for (let curl = 0; curl < 1 + (seed % 2); curl++) {
-        addFiddlehead(mesh, rng, height, turn + Math.PI * (curl + 0.5));
-      }
-      return mesh;
-    },
-  },
   "ice-crystal": {
     id: "ice-crystal",
     height: 0.75,
@@ -613,49 +650,6 @@ const FLORA_SPECIES = {
       const mesh = createFloraMesh();
       for (const { share, at } of CRYSTAL_CLUSTERS[seed % CRYSTAL_CLUSTERS.length]) {
         addIceCrystal(mesh, rng, { foot: [at[0], 0, at[1]], tall: this.height * share });
-      }
-      return mesh;
-    },
-  },
-  "moss-bush": {
-    id: "moss-bush",
-    height: 0.65,
-    variants: 3,
-    build(seed: number): FloraMeshData {
-      const rng = createRandom(seed * 92821 + 41);
-      const mesh = createFloraMesh();
-      const height = this.height;
-      const lumps = Array.from({ length: 2 + (seed % 2) }, (_, index) => {
-        const angle = rng() * Math.PI * 2;
-        const out = index === 0 ? 0 : height * (0.28 + rng() * 0.12);
-        const radius = height * (index === 0 ? 0.5 : 0.36 + rng() * 0.08);
-        return { centre: [Math.cos(angle) * out, radius * 0.75, Math.sin(angle) * out] as Vec3, radius, squash: 0.75 };
-      });
-      addFluffyCrown(mesh, lumps, {
-        rng,
-        leaves: 140,
-        leafSize: 0.26,
-        pointed: 1.4,
-        light: MOSS_LIGHT,
-        dark: MOSS_DARK,
-        core: MOSS_CORE,
-        attach: [0, 0, 0],
-        reach: height,
-        rise: height * 0.4,
-      });
-      for (let pod = 0; pod < 2 + (seed % 2); pod++) {
-        const lump = lumps[pod % lumps.length];
-        const angle = rng() * Math.PI * 2;
-        const centre: Vec3 = [
-          lump.centre[0] + Math.cos(angle) * lump.radius * 0.6,
-          lump.centre[1] + lump.radius * lump.squash * 0.75,
-          lump.centre[2] + Math.sin(angle) * lump.radius * 0.6,
-        ];
-        addLump(
-          mesh,
-          { centre, radius: height * 0.055, coarse: true },
-          { rng, roughness: 0.1, light: SPORE, dark: SPORE, foliage: false, glow: 0.8 },
-        );
       }
       return mesh;
     },
@@ -880,32 +874,6 @@ function addCoralBranch(
       radius: radius * 0.7,
       depth: depth + 1,
     });
-  }
-}
-
-function addFiddlehead(mesh: FloraMeshData, rng: () => number, height: number, angle: number): void {
-  const out: readonly [number, number] = [Math.cos(angle), Math.sin(angle)];
-  let point: Vec3 = [out[0] * height * 0.05, 0, out[1] * height * 0.05];
-  let heading = 0.15;
-  for (let step = 0; step < 4; step++) {
-    const segLength = height * (step === 0 ? 0.5 : 0.14);
-    const next: Vec3 = [
-      point[0] + out[0] * Math.sin(heading) * segLength,
-      point[1] + Math.cos(heading) * segLength,
-      point[2] + out[1] * Math.sin(heading) * segLength,
-    ];
-    addFrustum(mesh, {
-      from: point,
-      to: next,
-      fromRadius: height * (0.035 - step * 0.004),
-      toRadius: height * (0.03 - step * 0.004),
-      sides: 4,
-      colour: HOLLOW_FERN_CURL,
-      rng,
-      glow: step === 0 ? 0.2 : 0.8,
-    });
-    point = next;
-    heading += step === 0 ? 1.2 : 1.1 + rng() * 0.2;
   }
 }
 

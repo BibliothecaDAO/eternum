@@ -1,10 +1,1 @@
-{
- "gold":"#ffc8a1",
- "ivory":"#ffe8b7",
- "hearth":"#dfaf85",
- "worn":"#81645c",
- "smooth":"#705959",
- "rough":"#5f5055",
- "weathered":"#51474f",
- "rubble":"#443f48"
-}
+{ "gold":"#ffc8a1" }

@@ -1,3 +1,4 @@
+import { deepBoardView } from "../terrain/deep-lands";
 import type { LayerClimate } from "../terrain/layer-biomes";
 import { etherealSurfaceAt } from "../terrain/ethereal-depths";
 import type { EtherealSurface } from "../terrain/ethereal-depths";
@@ -6049,7 +6050,9 @@ export default class WorldmapScene extends WarpTravel {
         {
           cells: content.cells,
           surfacePresentation: activeMapLayer() ? "ethereal" : "world",
-          climate: this.terrainClimate(content.cells[0]),
+          climate: content.cells.some((cell) => cell.surfacePresentation === "deep")
+            ? { ...this.terrainClimate(content.cells[0]), deepBoard: deepBoardView.read(this.game.store, null) }
+            : this.terrainClimate(content.cells[0]),
           commitMode: content.commitMode,
           mapCenter: configManager.getMapCenter(),
           pageHeight: WORLDMAP_CHUNK_POLICY.visualPresentation.visualPageSize.height,

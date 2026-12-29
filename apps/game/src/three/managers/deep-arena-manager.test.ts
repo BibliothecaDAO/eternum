@@ -1,12 +1,10 @@
 import { Color, Mesh, type Material, Scene } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nonEmpty } from "@/testing/non-empty";
-import { DEEP_DEPTH, configManager, dayAtIndex, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { deepCenter, deepGateTiles } from "@bibliothecadao/eternum/game-client";
+import { configManager, dayAtIndex, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { deepGateTiles } from "@bibliothecadao/eternum/game-client";
 import { ASPECT_HEX, SIDE_HEX } from "@/tokens";
-import { groundTint } from "../ui/map-tints";
-import { colorOf } from "../ui/ui-node";
-import { DEEP_PALETTE, DEEP_FLOOR } from "../terrain/deep-floor-material";
+import { DEEP_FLOOR } from "../terrain/deep-floor-material";
 import { FLAT_TERRAIN_SURFACE } from "../terrain/terrain-surface";
 import { DeepArenaManager } from "./deep-arena-manager";
 
@@ -76,18 +74,11 @@ describe("the Deep arena", () => {
     vi.advanceTimersByTime((dayAtIndex(timetable, 0).end - firstTime) * 1000);
     expect(arena.visible).toBe(false);
     expect(DEEP_FLOOR.edgeRadius.value).toBe(24.5);
-    const center = deepCenter(spacing);
-    const tint = (east: number) => groundTint(DEEP_DEPTH, { ...center, col: center.col + east }, 1);
-    expect(tint(0)).toEqual(colorOf(DEEP_PALETTE.worn));
-    expect(tint(3)).toEqual(colorOf(DEEP_PALETTE.worn));
-    expect(tint(geometry.ring_spacing)).toEqual(colorOf(DEEP_PALETTE.worn));
-    expect(tint(geometry.ring_spacing * 3)).toEqual(colorOf(DEEP_PALETTE.rough));
     days.push({ ...dayOne, day: 1n, size: 3, points: [2, 0, 3, 1] });
     onChange([{ model: "DeepDay" }]);
     expect(arena.visible).toBe(true);
     expect(gate.position.toArray()).not.toEqual(previous.toArray());
     expect(DEEP_FLOOR.edgeRadius.value).toBe(36.5);
-    expect(tint(geometry.ring_spacing * 3)).toEqual(colorOf(DEEP_PALETTE.rough));
     manager.destroy();
     expect(vi.getTimerCount()).toBe(0);
   });

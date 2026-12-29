@@ -136,7 +136,7 @@ const SWEPT = {
   "terrain/terrain-rift-node.ts": terrainMeshes,
   "effects/endgame/field.ts": terrainMeshes,
   "effects/endgame/land-reveal-ring.ts": () => [new LandRevealRing().mesh],
-  "terrain/deep-floor-material.ts": () => [onPlane(createDeepFloorMaterial(DEEP_FLOOR))],
+  "terrain/deep-floor-material.ts": () => [onPlane(createDeepFloorMaterial(DEEP_FLOOR, new TerrainBiomeMap().texture))],
   "terrain/terrain-fog-field.ts": () => meshesOf(new TerrainFogField().object3d),
   "structures/procgen-ground-light.ts": () => [createGroundLight("#f2a65a", 1.2)],
   "structures/camp-materials.ts": () => [onPlane(createCampGlowMaterial())],

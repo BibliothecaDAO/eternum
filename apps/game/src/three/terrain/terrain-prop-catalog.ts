@@ -25,12 +25,12 @@ export const SURFACE_PROP_IDS = Object.freeze([
 ] as const);
 
 export const LAYER_PROP_IDS = Object.freeze([
+  "charred-slab",
+  "honey-pod",
   "glowcap",
   "root-arch",
   "bloom-coral",
-  "hollow-fern",
   "ice-crystal",
-  "moss-bush",
   "frost-tuft",
 ] as const);
 
@@ -327,6 +327,20 @@ const FLORA_KINDS = Object.freeze({
     disturbance: 1,
     wetland: 0.5,
   },
+  "charred-slab": {
+    family: "layer",
+    role: "groundcover",
+    layer: "groundcover",
+    measuredDensestPage: 288,
+    anchor: "scatter",
+  },
+  "honey-pod": {
+    family: "layer",
+    role: "groundcover",
+    layer: "groundcover",
+    measuredDensestPage: 288,
+    anchor: "scatter",
+  },
   glowcap: {
     family: "layer",
     role: "rigid",
@@ -348,26 +362,12 @@ const FLORA_KINDS = Object.freeze({
     measuredDensestPage: 128,
     anchor: "scatter",
   },
-  "hollow-fern": {
-    family: "layer",
-    role: "groundcover",
-    layer: "groundcover",
-    measuredDensestPage: 288,
-    anchor: "scatter",
-  },
   "ice-crystal": {
     family: "layer",
     role: "rigid",
     layer: "debris",
     measuredDensestPage: 214,
     anchor: "corner",
-  },
-  "moss-bush": {
-    family: "layer",
-    role: "understory",
-    layer: "canopy",
-    measuredDensestPage: 91,
-    anchor: "scatter",
   },
   "frost-tuft": {
     family: "layer",
