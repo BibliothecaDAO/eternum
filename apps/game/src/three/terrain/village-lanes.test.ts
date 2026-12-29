@@ -12,7 +12,7 @@ import { expect, it, vi } from "vitest";
 import { createHexceptionVillage, getLocalHexDisk } from "../scenes/hexception-terrain";
 import { TERRAIN_HEX_CORNER_OFFSETS } from "./terrain-coordinates";
 import { TerrainVillageMap } from "./terrain-village-map";
-import { cornerKey } from "./village-lanes";
+import { cornerKey, FOOT_WIDTH } from "./village-lanes";
 import { latticeToWorld } from "../utils/hex-lattice";
 
 it("connects the gate and each door once without circling the plots", () => {
@@ -161,18 +161,38 @@ it.each([1, 2, 3, 4])("reaches every door and crosses only walkable ground at ra
       radius,
     );
     const traffic = people["traffic"];
+    for (let frame = 0; frame < 1000 && people["planning"]; frame++) people.step(0);
+    if (people["planning"]) throw new Error("Unfinished village departures");
+    for (let i = 0; i < 100; i++) people.step(0.25);
     const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
     const pose = new Matrix4();
     if (village.gateDoor.links.length) expect(traffic.walkers.length).toBeGreaterThan(0);
     const visits = traffic.walkers.map(() => new Set<string>());
     const last = traffic.walkers.map(() => ({ x: 0, z: 0, time: -1 }));
-    for (let frame = 0; frame < 240; frame++) {
-      people.step(0.25);
-      traffic.walkers.forEach(({ path, wait, distance }, i) => {
-        shadows.getMatrixAt(i, pose);
+    const feet = traffic.walkers.map(() => ({ x: 0, z: 0, waiting: false, yaw: 0 }));
+    const close = new Uint8Array(feet.length ** 2);
+    for (let frame = 0; frame < 600; frame++) {
+      people.step(0.1);
+      traffic.walkers.forEach(({ path, wait, distance, line, slot }, i) => {
+        shadows.getMatrixAt(slot, pose);
         const x = pose.elements[12],
           z = pose.elements[14],
-          time = frame / 4;
+          time = frame / 10;
+        const foot = feet[i]!;
+        foot.x = x;
+        foot.z = z;
+        foot.waiting = wait > 0;
+        const edge = Math.min(line.length - 2, Math.floor(distance));
+        foot.yaw = Math.atan2(line[edge + 1]!.x - line[edge]!.x, line[edge + 1]!.z - line[edge]!.z);
+        for (let j = 0; j < i; j++) {
+          const other = feet[j]!;
+          const gap = (other.x - x) ** 2 + (other.z - z) ** 2;
+          const slot = i * feet.length + j;
+          close[slot] = gap < FOOT_WIDTH ** 2 - 1e-6 ? close[slot]! + 1 : 0;
+          const headOn = !foot.waiting && !other.waiting && close[slot] && Math.cos(foot.yaw - other.yaw) < -0.9;
+          if (headOn || close[slot]! >= 4 || (wait > 0 && other.waiting && close[slot]))
+            throw new Error(JSON.stringify({ trial, time, i, j, foot, other, frames: close[slot] }));
+        }
         const anchor = last[i]!;
         if (wait > 0 || distance === 0) {
           const end = distance === 0 ? path[0]! : path.at(-1)!;
