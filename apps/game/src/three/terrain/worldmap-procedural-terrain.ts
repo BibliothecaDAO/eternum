@@ -1,3 +1,5 @@
+import { WindPlanes, windMaterial } from "../effects/wind-planes";
+import { MAP_RINGS, windyCell } from "./map-rings";
 import type { LayerClimate } from "./layer-biomes";
 import type { GroundContacts } from "./ground-contacts";
 import type { GroundLights } from "./ground-lights";
@@ -209,6 +211,7 @@ export class WorldmapProceduralTerrain {
   readonly object3d: Group;
   private readonly animalView = new TerrainPropView();
   private readonly terrain: ProceduralTerrain;
+  private readonly wind?: WindPlanes;
 
   get biomeTexture() {
     return this.terrain.biomeTexture;
@@ -245,6 +248,12 @@ export class WorldmapProceduralTerrain {
       compilePipelines: options?.compilePipelines,
       scene: options?.scene,
     });
+    if (options?.scene)
+      this.wind = new WindPlanes(
+        options.scene,
+        (x, z) => this.sampleHeight(x, z),
+        (high) => windMaterial(this.biomeTexture, high),
+      );
     this.terrain.setGridAtRest(MAP_MARKS.grid.surfaceAtRest);
     this.object3d = this.terrain.object3d;
     this.object3d.name = "worldmap-procedural-terrain";
@@ -319,6 +328,8 @@ export class WorldmapProceduralTerrain {
     sun: DirectionalLight,
     sites?: (contacts: GroundContacts) => void,
   ): void {
+    if (this.presentedCellCount && MAP_RINGS.on.value && this.terrain.windStrength > 0) this.wind?.update(windyCell);
+    else this.wind?.hide();
     this.animalView.lookFrom(camera, sun);
     this.terrain.update(deltaSeconds, this.animalView, sun, sites);
   }
@@ -395,6 +406,7 @@ export class WorldmapProceduralTerrain {
     this.clearPreparedWork();
     this.presentedPages.clear();
     this.presentedCellCount = 0;
+    this.wind?.dispose();
     this.terrain.dispose();
   }
 
@@ -712,6 +724,7 @@ export class WorldmapProceduralTerrain {
   }
 
   private refreshPresentedCellCount(): void {
+    this.wind?.hide();
     this.presentedCellCount = Array.from(this.presentedPages.values()).reduce(
       (count, { page }) => count + page.request.cells.length,
       0,

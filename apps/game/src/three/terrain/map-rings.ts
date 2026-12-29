@@ -23,6 +23,7 @@ const HEX_RADIUS = TERRAIN_HEX_HORIZONTAL_SPACING / SQRT3;
 export const MAP_RINGS = {
   on: uniform(0, "float"),
   centre: uniform(new Vector2()),
+  gust: uniform(new Vector3(0, 0, -10)),
   traveller: uniform(new Vector3(0, 0, -10)),
 };
 
@@ -126,7 +127,7 @@ function ringLinesGeometry() {
     .setAttribute("bank", new Float32BufferAttribute(bank, 1));
 }
 
-const LAST_RINGED_STEP = RING_COUNT * RING_WIDTH_STEPS + 0.5;
+export const LAST_RINGED_STEP = RING_COUNT * RING_WIDTH_STEPS + 0.5;
 export const darkInView = uniform(0).onFrameUpdate(() => {
   const view = readCameraView();
   if (!view || !MAP_RINGS.on.value) return 0;
@@ -136,15 +137,6 @@ export const darkInView = uniform(0).onFrameUpdate(() => {
 });
 
 const TILE_REACH_STEPS = 2 / 3;
-
-export function lightDarkCrossing({ x, z }: { x: number; z: number }) {
-  const { on, centre, traveller } = MAP_RINGS;
-  if (!on.value) return;
-  const across = Math.abs(x - centre.value.x) / TERRAIN_HEX_HORIZONTAL_SPACING;
-  const along = (Math.abs(z - centre.value.y) * TILE_REACH_STEPS) / HEX_RADIUS;
-  const steps = Math.max(along, across + along / 2);
-  if (Math.abs(steps - LAST_RINGED_STEP) <= 1) traveller.value.set(x, z, mapAnimationTime.value);
-}
 
 const stepsOut = (q: Node<"float">, r: Node<"float">) => max(q.abs(), r.abs(), q.add(r).abs());
 
@@ -168,4 +160,52 @@ function tileOf(at: Node<"vec2">) {
   const q = fixQ.select(whole.y.add(whole.z).negate(), whole.x).toVar();
   const r = fixR.select(whole.x.add(whole.z).negate(), whole.y).toVar();
   return { q, r };
+}
+
+function distanceInSteps(x: number, z: number) {
+  const centre = MAP_RINGS.centre.value;
+  const dx = Math.abs(x - centre.x) / HEX_RADIUS;
+  const dz = Math.abs(z - centre.y) / HEX_RADIUS;
+  return Math.max(dx / SQRT3 + dz / 3, (dz * 2) / 3);
+}
+
+export function ringExposure(x: number, z: number) {
+  if (!MAP_RINGS.on.value) return 0;
+  return exposureAtStep(distanceInSteps(x, z));
+}
+
+function exposureAtStep(steps: number) {
+  const ring = MathUtils.clamp(Math.floor((steps - 0.5) / RING_WIDTH_STEPS), 0, RING_COUNT - 1);
+  const outward = ring / (RING_COUNT - 1);
+  return underworldLight.value ? 1 - outward : outward;
+}
+
+export function crossRings(before: number, position: { x: number; z: number }) {
+  const { on, traveller, gust } = MAP_RINGS;
+  if (!on.value) return;
+  const { x, z } = position;
+  const steps = distanceInSteps(x, z);
+  if (Math.abs(steps - LAST_RINGED_STEP) <= 1) traveller.value.set(x, z, mapAnimationTime.value);
+  if (exposureAtStep(steps) > before) gust.value.set(x, z, mapAnimationTime.value);
+}
+
+export function windyCell(x: number, z: number, radius: number) {
+  const steps = distanceInSteps(x, z);
+  const margin = (radius * TILE_REACH_STEPS) / HEX_RADIUS;
+  const near = steps - margin;
+  const far = steps + margin;
+  return (
+    near < LAST_RINGED_STEP &&
+    (underworldLight.value ? near < LAST_RINGED_STEP - RING_WIDTH_STEPS + 1 : far > RING_WIDTH_STEPS - 1)
+  );
+}
+
+export function ringLight(atWorld: Node<"vec2">) {
+  const at = atWorld.sub(MAP_RINGS.centre).div(HEX_RADIUS);
+  const steps = stepsOut(at.x.div(SQRT3).sub(at.y.div(3)), at.y.mul(2 / 3));
+  const line = at.y.add(at.x.mul(0.18));
+  const reach = steps.add(line.mul(1.3).sin().mul(0.21));
+  const band = (n: number) => smoothstep(n * RING_WIDTH_STEPS - 0.22, n * RING_WIDTH_STEPS + 1.22, reach);
+  const outward = band(1).add(band(2)).mul(0.5);
+  return { steps, danger: mix(outward, outward.oneMinus(), underworldLight).mul(MAP_RINGS.on) };
 }

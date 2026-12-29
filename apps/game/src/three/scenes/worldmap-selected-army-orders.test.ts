@@ -63,7 +63,13 @@ const finishRollIn = () => gsap.updateRoot((animationClock += 10));
 
 describe("SelectedArmyOrders on a selected army", () => {
   it("adds the hexes a stamina refill pays for, in place, at the head that crosses the cost", () => {
-    const highlights = new HighlightHexManager(new THREE.Scene(), FLAT_TERRAIN_SURFACE, gridSpace);
+    const scene = new THREE.Scene();
+    const highlights = new HighlightHexManager(scene, FLAT_TERRAIN_SURFACE, gridSpace);
+    const east = () => {
+      const { geometry } = scene.getObjectByName("reach-edges") as THREE.Mesh;
+      geometry.computeBoundingBox();
+      return geometry.boundingBox!.max.x;
+    };
     const army = createRefillingArmy(22);
     const orders = new SelectedArmyOrders({
       reach: army.reach,
@@ -77,16 +83,20 @@ describe("SelectedArmyOrders on a selected army", () => {
 
     orders.offer(ARMY, PLAYER);
     finishRollIn();
-    expect(drawnHexes(highlights)).toEqual(["1,0@0.98", "2,0@0.98"]);
+    const limit = east();
+    expect(limit).toBeGreaterThan(2);
+    expect(drawnHexes(highlights)).toEqual([]);
 
     for (let head = 0; head < 959; head++) confirmedHead();
-    expect(drawnHexes(highlights)).toEqual(["1,0@0.98", "2,0@0.98"]);
+    expect(east()).toBe(limit);
+    expect(drawnHexes(highlights)).toEqual([]);
 
     confirmedHead();
-    expect(drawnHexes(highlights)).toEqual(["0,-1@0.01", "0,1@0.01", "1,0@0.98", "2,0@0.98", "3,0@0.01"]);
+    expect(east()).toBeCloseTo(limit + 1);
+    expect(drawnHexes(highlights)).toEqual(["0,-1@0.01", "0,1@0.01"]);
 
     finishRollIn();
-    expect(drawnHexes(highlights)).toEqual(["0,-1@0.98", "0,1@0.98", "1,0@0.98", "2,0@0.98", "3,0@0.98"]);
+    expect(drawnHexes(highlights)).toEqual(["0,-1@0.98", "0,1@0.98"]);
   });
 
   it("keeps its orders drawn while an action it sent lands, then changes only the hex the action changed, in place", () => {
@@ -103,19 +113,19 @@ describe("SelectedArmyOrders on a selected army", () => {
 
     orders.offer(ARMY, PLAYER);
     finishRollIn();
-    expect(drawnHexes(highlights)).toEqual(["0,1@0.98", "1,0@0.98", "2,0@0.98"]);
+    expect(drawnHexes(highlights)).toEqual(["0,1@0.98"]);
     expect(lightColours(scene)).toEqual(["move", "use"]);
 
     busy = true;
     army.useTheWell();
     orders.followMapChange(ARMY, PLAYER);
     orders.followConfirmedHead(ARMY, PLAYER);
-    expect(drawnHexes(highlights)).toEqual(["0,1@0.98", "1,0@0.98", "2,0@0.98"]);
+    expect(drawnHexes(highlights)).toEqual(["0,1@0.98"]);
     expect(lightColours(scene)).toEqual(["move", "use"]);
 
     busy = false;
     orders.offer(ARMY, PLAYER);
-    expect(drawnHexes(highlights)).toEqual(["0,1@0.98", "1,0@0.98", "2,0@0.98"]);
+    expect(drawnHexes(highlights)).toEqual([]);
     expect(lightColours(scene)).toEqual(["move"]);
   });
 });

@@ -82,6 +82,8 @@ export interface TerrainPropPoolMetrics {
   paddingInstances: number;
 }
 
+type Planted = TerrainPropInstance & { exposure?: number };
+
 interface PropPoolSlot {
   bounds: Box3;
   count: number;
@@ -153,9 +155,19 @@ export class TerrainPropPools {
   }
 
   /** Updates one page and shifts any following live ranges; unused capacity never enters a draw. */
-  writePage(pageKey: string, instances: readonly TerrainPropInstance[]): void {
-    const instancesByPool = new Map<PoolKey, TerrainPropInstance[]>();
-    for (const instance of instances) {
+  writePage(
+    pageKey: string,
+    instances: readonly TerrainPropInstance[],
+    windAt?: (x: number, z: number) => number,
+  ): void {
+    const instancesByPool = new Map<PoolKey, Planted[]>();
+    let bareSlots = TERRAIN_PROP_PAGE_SLOT_CAPACITY["dead-tree"];
+    if (windAt) for (const tree of instances) if (tree.archetype === "dead-tree") bareSlots--;
+    for (const original of instances) {
+      const wind = windAt?.(original.worldX, original.worldZ) ?? 0;
+      const instance = wind ? weatheredPlant(original, wind, bareSlots > 0) : original;
+      if (!instance) continue;
+      if (instance.archetype === "dead-tree" && instance.archetype !== original.archetype) bareSlots--;
       for (const shape of this.shapesOf(instance)) {
         const key: PoolKey = `${instance.archetype}/${shape}`;
         const held = instancesByPool.get(key);
@@ -303,12 +315,7 @@ export class TerrainPropPools {
   }
 
   /** Writes only live instances after the surrounding ranges have been packed. */
-  private writeSlotInstances(
-    pool: PropPool,
-    start: number,
-    slot: PropPoolSlot,
-    instances: readonly TerrainPropInstance[],
-  ): number {
+  private writeSlotInstances(pool: PropPool, start: number, slot: PropPoolSlot, instances: readonly Planted[]): number {
     const { mesh, source } = pool;
     source.updateMatrix();
     slot.bounds.makeEmpty();
@@ -320,19 +327,22 @@ export class TerrainPropPools {
       this.quaternion.setFromAxisAngle(this.up, instance.yaw);
       this.scale.setScalar(instance.scale);
       this.matrix.compose(this.position, this.quaternion, this.scale);
+      const exposure = instance.exposure ?? 0;
+      this.matrix.elements[4] += instance.scale * exposure * 0.54;
+      this.matrix.elements[5] *= 1 + exposure * 0.22;
       this.matrix.multiply(source.matrix);
       mesh.setMatrixAt(index, this.matrix);
       this.tint.setRGB(...instance.appearance.tint);
-      mesh.setColorAt(index, this.tint);
+      mesh.setColorAt(index, this.tint.multiplyScalar(1 - exposure * 0.43));
       pool.ecology.setXYZW(
         index,
-        instance.appearance.windAmplitude,
+        instance.appearance.windAmplitude * (1 + exposure * 1.8),
         instance.appearance.moss,
         instance.appearance.snow,
         resolveWindPhase(instance.worldX, instance.worldZ),
       );
       pool.glow.setXYZ(index, ...instance.appearance.glow);
-      slot.radius = Math.max(slot.radius, pool.catalogRadius * instance.scale);
+      slot.radius = Math.max(slot.radius, pool.catalogRadius * instance.scale * (1 + exposure * 0.6));
     });
     const written = instances.length;
     if (written === 0) return 0;
@@ -470,6 +480,17 @@ function packBakedPlant(source: BufferGeometry, height: number): Float32BufferAt
     plant.set([bend.getX(index), height, foliage.getX(index), glow.getX(index)], index * 4);
   }
   return new Float32BufferAttribute(plant, 4);
+}
+
+function weatheredPlant(plant: TerrainPropInstance, exposure: number, roomForBareTree: boolean): Planted | null {
+  const { archetype, worldX, worldZ } = plant;
+  if (getTerrainPropRole(archetype) === "rigid") return archetype === "dead-tree" ? { ...plant, exposure } : plant;
+  if (exposure === 1) {
+    const phase = resolveWindPhase(worldX, worldZ);
+    if (phase < 0.25) return null;
+    if (phase < 0.6 && roomForBareTree && castsShadow(archetype)) return { ...plant, archetype: "dead-tree", exposure };
+  }
+  return { ...plant, exposure };
 }
 
 function resolveWindPhase(worldX: number, worldZ: number): number {

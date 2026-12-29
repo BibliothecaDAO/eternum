@@ -1,3 +1,4 @@
+import { ringExposure } from "./map-rings";
 import { GroundContacts } from "./ground-contacts";
 import { mistAnimationTime } from "../effects/endgame/state";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
@@ -232,6 +233,10 @@ export class ProceduralTerrain {
     this.clearWithFog(this.etherealBorders.material);
     this.setQuality(this.quality);
     this.releaseAppearance = useWorldAppearanceStore.subscribe(() => this.applyAppearance());
+  }
+
+  get windStrength() {
+    return this.materials.groundMotion.value;
   }
 
   get biomeTexture() {
@@ -610,7 +615,7 @@ export class ProceduralTerrain {
       visible.every((instance, index) => instance === page.visiblePropInstances?.[index])
     )
       return;
-    this.propPools.writePage(pageKey, visible);
+    this.propPools.writePage(pageKey, visible, this.everHeldFog ? ringExposure : undefined);
     page.visiblePropInstances = visible;
   }
 

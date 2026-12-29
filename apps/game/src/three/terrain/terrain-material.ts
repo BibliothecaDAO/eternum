@@ -1,4 +1,4 @@
-import { MAP_RINGS, stepsToTheDark } from "./map-rings";
+import { MAP_RINGS, ringLight, stepsToTheDark } from "./map-rings";
 import type { GroundLights } from "./ground-lights";
 import type { TerrainVillageMap } from "./terrain-village-map";
 import { mapAnimationTime as time } from "../effects/endgame/state";
@@ -208,6 +208,16 @@ const landInTheDark = Fn(([lit]: [Node<"vec3">]) => {
   return shade;
 });
 
+function lightAcrossRings(land: Node<"vec3">) {
+  const { danger } = ringLight(positionWorld.xz);
+  const warm = vec3(1.17, 1.08, 0.93);
+  const first = mix(warm, vec3(0.44, 0.62, 0.86), danger.mul(2).min(1));
+  const light = mix(first, vec3(0.14, 0.26, 0.38), danger.mul(2).sub(1).max(0));
+  const dry = land.dot(vec3(0.25, 0.62, 0.13)).mul(vec3(0.32, 0.23, 0.19));
+  const grass = smoothstep(0.01, 0.13, land.g.sub(land.r.max(land.b)));
+  return mix(land, mix(land.mul(light), dry, danger.mul(2).sub(1).max(0).mul(grass).mul(0.33)), MAP_RINGS.on);
+}
+
 function createTerrainGroundMaterial(
   biomeMap: Texture,
   villageMap: TerrainVillageMap,
@@ -241,6 +251,7 @@ function createTerrainGroundMaterial(
     sea,
   });
   const painted = { albedo: surface.get("albedo") as Node<"vec3">, glow: surface.get("glow") as Node<"vec3"> };
+  if (mesh === "land" || isLayer) painted.albedo = lightAcrossRings(painted.albedo);
   const { albedo, glow } = inputs.rift ? overRift(painted, inputs.rift, at, motion) : painted;
   const slope = (surface.get("slope") as Node<"vec2">).mul(inputs.stone.oneMinus());
   const hex = {

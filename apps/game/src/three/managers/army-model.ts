@@ -1,4 +1,4 @@
-import { lightDarkCrossing } from "../terrain/map-rings";
+import { crossRings, ringExposure } from "../terrain/map-rings";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
 import { gltfLoader } from "@/three/utils/utils";
 import { FELT_CENTER } from "@/ui/config";
@@ -1191,9 +1191,10 @@ export class ArmyModel {
 
       // Use spline movement if available
       const splineData = this.splineMovingInstances.get(entityId);
+      const before = ringExposure(instanceData.position.x, instanceData.position.z);
       if (splineData) this.updateSplineMovement(splineData, entityId, instanceData, matrixIndex, deltaTime);
       else this.updateMovingInstance(movement, entityId, instanceData, matrixIndex, deltaTime);
-      lightDarkCrossing(instanceData.position);
+      crossRings(before, instanceData.position);
     });
   }
 
