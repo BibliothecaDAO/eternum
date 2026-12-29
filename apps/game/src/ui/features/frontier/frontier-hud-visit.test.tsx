@@ -159,7 +159,7 @@ it.each([
   expect(buildingName(BuildingType.ResourceKnightT1)).not.toBe(buildingName(BuildingType.SupplyYard));
   expect(await tapOnVisit(width, { innerCol: 11, innerRow: 10 })).toEqual({
     title: buildingName(BuildingType.ResourceKnightT1),
-    controls: ["Close"],
+    controls: [],
   });
 });
 
@@ -169,7 +169,7 @@ it.each([
 ])("opens the visited realm's castle on a %s's tap with no Upgrade and no research", async (_, width) => {
   const { title, controls } = await tapOnVisit(width, { innerCol: 10, innerRow: 10 });
   expect(title).toBe("Castle");
-  expect(controls).toEqual(["Close"]);
+  expect(controls).toEqual([]);
 });
 
 it("lights a plot on the player's own board for its first build, the Barracks, and none on a realm they visit", async () => {
