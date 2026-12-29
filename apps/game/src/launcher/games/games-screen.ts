@@ -51,7 +51,7 @@ export const GAMES_IN_ORDER = ["frontier", "blitz", "eternum"] as const satisfie
 const SIDE_GAMES = ["blitz", "eternum"] as const satisfies readonly GameModeName[];
 
 const EDGE = 8;
-const ENTER_GAP = 8;
+const ENTER_GAP = 4;
 const FAILURE_WIDTH = 350;
 const SIGN = {
   lead: { phone: { size: 19 }, desktop: { size: 21 }, pad: [6, 20, 8, 20] },

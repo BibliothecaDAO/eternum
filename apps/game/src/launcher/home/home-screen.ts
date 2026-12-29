@@ -106,9 +106,9 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
 };
 
 const gamesPennant = (games: readonly GameModeName[], screen: PlaceScreen): UiBox => {
-  const width = screen.phone ? 116 : 134;
+  const width = 114;
   const modes = [...new Set(games)].map((mode) => sharedWords.gameModeNames[mode]);
-  const height = 62 + modes.length * TYPE.label.line;
+  const height = 117;
   const title = words.launcherHome.liveGames(games.length);
   return stack(
     [
@@ -148,7 +148,7 @@ const islandSigns = (
       chosen: lit === thing,
       attributes: { "data-island": thing },
       disabled: !press,
-      tip: press ? undefined : words.doorway.signInToPlay,
+      tip: press || phone ? undefined : words.doorway.signInToPlay,
       height: 44,
       align: "center",
       justify: "center",

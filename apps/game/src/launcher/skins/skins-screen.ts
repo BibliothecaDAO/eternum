@@ -313,7 +313,7 @@ const wardrobe = (
     attributes: { "data-skins": view.shown.id },
     width,
     pad: layout.pad,
-    gap: ROW_GAP,
+    gap: layout.gap,
     body: [
       screen.height >= 700 &&
         banner({

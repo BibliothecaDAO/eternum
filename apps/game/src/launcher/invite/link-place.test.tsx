@@ -206,7 +206,8 @@ it("says a link is not valid over the usual home, and asks identity nothing for 
   vi.mocked(identityClient.openShare).mockRejectedValue(new IdentityRequestError(404, "share_unknown"));
   const unknown = await follow("/s/ABCD2345", 390);
   await unknown.says(words.sharedLink.unknown);
-  expect(buttonSaying(unknown.page, words.app.shop)?.getAttribute("href")).toMatch(/^\/shop/);
+  expect(buttonSaying(unknown.page, words.app.shop)?.disabled).toBe(true);
+  expect(buttonSaying(unknown.page, words.app.signIn)?.disabled).toBe(false);
   await leaveLauncherPages();
 
   vi.mocked(identityClient.openShare).mockClear();
