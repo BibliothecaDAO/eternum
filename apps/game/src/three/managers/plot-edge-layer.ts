@@ -1,8 +1,9 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { HEX_SIZE } from "@/three/constants";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import { LAND_EDGE_HEX } from "@/tokens";
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, type Scene } from "three";
+import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, type Scene } from "three";
 
 interface GroundPoint {
   x: number;
@@ -87,14 +88,7 @@ export class PlotEdgeLayer {
     scene: Scene,
     private readonly terrain: TerrainSurface,
   ) {
-    const material = new MeshBasicMaterial({
-      transparent: true,
-      depthWrite: false,
-      toneMapped: false,
-      vertexColors: true,
-      side: DoubleSide,
-      forceSinglePass: true,
-    });
+    const material = new MeshBasicMaterial({ ...FLAT_EFFECT, toneMapped: false, vertexColors: true });
     this.mesh = new Mesh(buildPlotEdges([], terrain), material);
     this.mesh.name = "plot-edges";
     hideUntilPlay(this.mesh);

@@ -1,13 +1,5 @@
-import {
-  DoubleSide,
-  Material,
-  Matrix4,
-  Mesh,
-  MeshStandardMaterial,
-  Vector3,
-  type BufferGeometry,
-  type Group,
-} from "three";
+import { FLAT_EFFECT } from "../../materials/effect-sides";
+import { Material, Matrix4, Mesh, MeshStandardMaterial, Vector3, type BufferGeometry, type Group } from "three";
 import {
   color,
   float,
@@ -58,9 +50,8 @@ export class SpireEndEvent {
   ) {
     const rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(0.7);
     const smoke = mx_noise_float(positionWorld.mul(3.7)).mul(0.5).add(0.5);
-    const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide });
+    const material = new MeshBasicNodeMaterial(FLAT_EFFECT);
     material.name = "Spire orb mist burst";
-    material.forceSinglePass = true;
     material.toneMapped = false;
     material.positionNode = positionLocal.add(normalLocal.mul(mx_noise_float(positionLocal.mul(13)).mul(0.1)));
     material.colorNode = mix(mix(color(MIST.deep), color(MIST.top), smoke), color("#f5e9ff"), this.flash.mul(0.25));

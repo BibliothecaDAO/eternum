@@ -1,4 +1,5 @@
-import { AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh } from "three";
+import { FLAT_EFFECT } from "../materials/effect-sides";
+import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Mesh } from "three";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import {
   mx_noise_float,
@@ -60,12 +61,10 @@ function createGroundLightDisc(reach: number): BufferGeometry {
 
 function createGroundLightMaterial(color: string, reach: number): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({
+    ...FLAT_EFFECT,
     roughness: 1,
     metalness: 0,
-    transparent: true,
-    depthWrite: false,
     blending: AdditiveBlending,
-    side: DoubleSide,
   });
   material.name = "Ground light";
   const at = positionLocal.xz;

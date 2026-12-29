@@ -1,6 +1,7 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import { type HexPosition, getNeighborHexes } from "@bibliothecadao/types";
 import type GUI from "lil-gui";
-import { AdditiveBlending, DoubleSide, Group, Mesh, PlaneGeometry, Scene, Vector2, Vector3 } from "three";
+import { AdditiveBlending, Group, Mesh, PlaneGeometry, Scene, Vector2, Vector3 } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { uniform, uv, vec2 } from "three/tsl";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
@@ -132,10 +133,7 @@ export class ThunderBoltManager {
         .add(uniform(frameOffset)),
     );
     const material = new MeshBasicNodeMaterial({
-      side: DoubleSide,
-      forceSinglePass: true,
-      transparent: true,
-      depthWrite: false,
+      ...FLAT_EFFECT,
       depthTest: true,
       blending: AdditiveBlending,
       toneMapped: false,

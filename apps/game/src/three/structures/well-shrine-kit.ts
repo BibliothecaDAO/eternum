@@ -1,3 +1,4 @@
+import { VOLUME_EFFECT } from "../materials/effect-sides";
 import type { MapSiteKind } from "@/config/map-sites";
 import {
   AdditiveBlending,
@@ -6,7 +7,6 @@ import {
   CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
-  DoubleSide,
   ExtrudeGeometry,
   Group,
   LatheGeometry,
@@ -130,9 +130,7 @@ class ShrineBeamNodeMaterial extends MeshStandardNodeMaterial {
     this.roughness = 0.4;
     this.metalness = 0.0;
     this.flatShading = false;
-    this.transparent = true;
-    this.depthWrite = false;
-    this.side = DoubleSide;
+    this.setValues(VOLUME_EFFECT);
     this.blending = AdditiveBlending;
 
     const ndv = normalView.dot(positionViewDirection).abs().clamp(0, 1);

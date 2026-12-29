@@ -1,7 +1,7 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import {
   AdditiveBlending,
   BufferGeometry,
-  DoubleSide,
   Float32BufferAttribute,
   InstancedMesh,
   Mesh,
@@ -170,13 +170,7 @@ export class SettlementAtmosphere {
   }
 
   private createSmokeMaterial(instanced: boolean): MeshBasicNodeMaterial {
-    const material = new MeshBasicNodeMaterial({
-      color: 0xefe9dd,
-      transparent: true,
-      depthWrite: false,
-      side: DoubleSide,
-      forceSinglePass: true,
-    });
+    const material = new MeshBasicNodeMaterial({ ...FLAT_EFFECT, color: 0xefe9dd });
     const seed = attribute<"float">("settlementSeed", "float");
     const basePhase = mapAnimationTime.mul(0.24).add(seed);
     const phase = (instanced ? basePhase.add(hash(instanceIndex)) : basePhase).fract();
@@ -212,14 +206,7 @@ function readSmokeAnchors(source: Object3D): Array<readonly [number, number, num
 }
 
 function glowMaterial(): MeshBasicNodeMaterial {
-  return new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: DoubleSide,
-    forceSinglePass: true,
-    blending: AdditiveBlending,
-    toneMapped: false,
-  });
+  return new MeshBasicNodeMaterial({ ...FLAT_EFFECT, blending: AdditiveBlending, toneMapped: false });
 }
 
 function buildEmitterGeometry(emitters: readonly Emitter[], effect: "motes" | "glow" | "smoke"): BufferGeometry {

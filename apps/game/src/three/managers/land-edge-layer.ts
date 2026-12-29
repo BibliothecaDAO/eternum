@@ -1,9 +1,10 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { HEX_SIZE } from "@/three/constants";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import { LAND_EDGE_HEX } from "@/tokens";
 import type { LandEdge } from "@bibliothecadao/eternum";
-import { DoubleSide, Mesh, MeshBasicMaterial, type Scene } from "three";
+import { Mesh, MeshBasicMaterial, type Scene } from "three";
 import type { HexSpace } from "../utils/utils";
 import { createArrowGeometry, layOnGround } from "./hex-ring";
 
@@ -80,14 +81,7 @@ export class LandEdgeLayer {
   }
 
   private createMesh(edge: LandEdge): Mesh {
-    const material = new MeshBasicMaterial({
-      color: LOOKS[edge].color,
-      transparent: true,
-      depthWrite: false,
-      toneMapped: false,
-      side: DoubleSide,
-      forceSinglePass: true,
-    });
+    const material = new MeshBasicMaterial({ ...FLAT_EFFECT, color: LOOKS[edge].color, toneMapped: false });
     const mesh = new Mesh(layOnGround(this.shapes[edge], [], this.terrain, EDGE_LIFT), material);
     hideUntilPlay(mesh);
     mesh.frustumCulled = false;
