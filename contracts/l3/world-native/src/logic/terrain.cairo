@@ -1,24 +1,8 @@
 use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
 use crate::geometry::tile_key;
+pub use crate::logic::expedition_rules::biome;
 use crate::map::TileKey;
 use crate::troops::Coord;
-
-#[cfg(feature: "blitz")]
-pub fn biome(key: TileKey, game_context: crate::commands::BiomeContext) -> u8 {
-    crate::biome::get_biome_with_climate(key.alt, key.col.into(), key.row.into(), game_context.climate).into()
-}
-
-#[cfg(not(feature: "blitz"))]
-pub fn biome(key: TileKey, game_context: crate::commands::BiomeContext) -> u8 {
-    let climate = crate::expeditions::climate(
-        game_context.climate,
-        crate::troops::Coord { alt: key.alt, x: key.col, y: key.row },
-        game_context.start_main_at,
-        game_context.day_unit_seconds,
-        crate::logic::settlement::spacing(),
-    );
-    crate::biome::get_biome_with_climate(key.alt, key.col.into(), key.row.into(), climate).into()
-}
 
 // A view outside any play: it reads the facts a ring is drawn from, not the whole rule set.
 pub fn expedition_home_ring(game_id: u32, region_id: u32, timestamp: u64) -> Span<(Coord, u8)> {

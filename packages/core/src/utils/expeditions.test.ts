@@ -1,4 +1,6 @@
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
+import { nativeSurfaceLand } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeReleaseConstants } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   aspects,
@@ -34,6 +36,8 @@ import {
   realmPlaceInLayer,
   LOCAL_VIEW_REACH,
   expeditionLandAt,
+  readExpeditionRules,
+  surfaceClimateAt,
   darkGrowthPercent,
   isInTheDark,
   isNearHome,
@@ -254,6 +258,7 @@ describe("the places and the land shared with the contract", () => {
       SliceRules: { ...release.definition.rules, day_unit_seconds: season.day_unit_seconds },
       GameRegistry: season,
       SettlementRules: { spacing: land.spacing },
+      GameRelease: { release_id: nativeReleaseConstants.SURFACE_LAND_RELEASE },
     });
     const drawn = land.tiles.map(([col, row]) => [
       col,
@@ -603,6 +608,24 @@ describe("the land under a region's mist", () => {
     expect(explored.map(([col, row]) => expeditionLandAt(store, 1, { col, row, alt: false }))).toEqual(
       explored.map(([, , biomeId]) => BiomeIdToType[biomeId]),
     );
+  });
+
+  it("has a kind of day only on the Surface, from its first day and on the release that brings it", () => {
+    const { startMainAt, dayUnitSeconds } = readExpeditionRules(storeWith(season), 1)!;
+    const firstDay = nativeSurfaceLand.numbers.first_day - Math.floor(startMainAt / dayUnitSeconds);
+    const landRelease = nativeReleaseConstants.SURFACE_LAND_RELEASE;
+    const kindAt = (releaseId: number, mapDay: number, layer: number) =>
+      surfaceClimateAt(storeWith({ ...season, GameRelease: { release_id: releaseId } }), 1, {
+        col: 1_050,
+        row: (mapDay * 4 + layer) * spacing + 57,
+      })?.day;
+    expect(kindAt(landRelease, firstDay, 0)).toEqual({
+      number: nativeSurfaceLand.numbers.first_day,
+      centre: { col: 1_050, row: firstDay * 4 * spacing + 50 },
+    });
+    expect(kindAt(landRelease - 1, firstDay, 0)).toBeUndefined();
+    expect(kindAt(landRelease, firstDay - 1, 0)).toBeUndefined();
+    expect([1, 2, 3].map((layer) => kindAt(landRelease, firstDay, layer))).toEqual([undefined, undefined, undefined]);
   });
 
   it("goes on to the region's last tile, is nothing on the other plane, and bare rock in the shared Deep", () => {

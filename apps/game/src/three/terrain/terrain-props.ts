@@ -24,6 +24,7 @@ import { standsOnLand } from "./terrain-shore";
 import { isTerrainWaterBiome } from "./terrain-water";
 import { TERRAIN_BIOME_ART_DIRECTIONS } from "./terrain-biome-art-direction";
 import { TerrainField, type TerrainPropDensityContext } from "./terrain-field";
+import { snowCover } from "./terrain-ground-profile";
 import { hashTerrainCoordinates, terrainHashToUnitFloat } from "./terrain-hash";
 import { linearColour } from "./flora-geometry";
 import { TERRAIN_BIOME_DESCRIPTORS } from "./terrain-palette";
@@ -909,7 +910,8 @@ function resolveTerrainPropAppearance(
   context: TerrainPropDensityContext,
 ): TerrainPropAppearance {
   const climate = resolveTerrainPropClimate(context.biomeInfluences);
-  const snow = clampUnit(climate.snow * (0.75 + context.elevation * 0.25));
+  const cold = context.warmth === undefined ? context.elevation : snowCover(context.warmth);
+  const snow = clampUnit(climate.snow * (0.75 + cold * 0.25));
   const mossSupport =
     smoothstep(0.3, 0.8, context.moisture) * (0.3 + context.canopyCover * 0.6 + context.debrisCover * 0.25);
 

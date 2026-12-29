@@ -1,3 +1,4 @@
+pub mod surface_land;
 use crate::boss_powers::BossPowerRules;
 use crate::deep::DeepShadowRules;
 use crate::expeditions::{DARK, DepthRules, RingRules};
@@ -52,4 +53,19 @@ pub fn deep_shadow_rules() -> DeepShadowRules {
 
 pub fn stragglers_per_relic() -> u8 {
     crate::balance::expeditions::STRAGGLERS_PER_RELIC
+}
+
+pub fn biome(key: crate::map::TileKey, game_context: crate::commands::BiomeContext) -> u8 {
+    land(Coord { alt: key.alt, x: key.col, y: key.row }, game_context, crate::logic::settlement::spacing())
+}
+
+pub fn land(coord: Coord, context: crate::commands::BiomeContext, spacing: u32) -> u8 {
+    let (start, unit) = (context.start_main_at, context.day_unit_seconds);
+    let climate = crate::expeditions::climate(context.climate, coord, start, unit, spacing);
+    let day = crate::expeditions::day_number(coord, start, unit, spacing);
+    if surface_land::covers(coord, day, spacing) {
+        let seeds = surface_land::Seeds { height: climate.elevation_seed, rain: climate.moisture_seed };
+        return surface_land::land(coord, crate::expeditions::region_center(coord, spacing), day, seeds);
+    }
+    crate::biome::get_biome_with_climate(coord.alt, coord.x.into(), coord.y.into(), climate).into()
 }

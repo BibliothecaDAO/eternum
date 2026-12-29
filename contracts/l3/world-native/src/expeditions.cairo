@@ -168,6 +168,10 @@ pub fn inside_region(origin: Coord, destination: Coord, spacing: u32) -> bool {
     !destination.alt && origin.x / spacing == destination.x / spacing && origin.y / spacing == destination.y / spacing
 }
 
+pub fn day_number(coord: Coord, start: u64, unit_seconds: u32, spacing: u32) -> u64 {
+    start / unit_seconds.into() + region_day(coord, spacing)
+}
+
 // Each day's map draws its own terrain: the climate seeds move by the day, counted in units from absolute time so
 // two seasons' days differ too.
 pub fn climate(

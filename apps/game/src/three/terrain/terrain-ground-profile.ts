@@ -1,3 +1,4 @@
+import { SURFACE_WARMTH_STEPS } from "@bibliothecadao/eternum/biome";
 import { BiomeType } from "@bibliothecadao/types/terrain";
 
 import type { TerrainVegetationField } from "./terrain-field";
@@ -33,9 +34,14 @@ const BIOME_GROUND_RECIPES: Readonly<Record<BiomeType, TerrainGroundWeights>> = 
   [BiomeType.TropicalRainForest]: weights(0, 0, 0.55, 0.1, 0.3, 0.05, 0, 0),
 });
 
+export function snowCover(warmth: number): number {
+  const [snow, tundra] = SURFACE_WARMTH_STEPS;
+  return 1 - smoothstep(snow, tundra, warmth);
+}
+
 export function resolveTerrainGroundRecipe(
   biome: BiomeType,
-  environment: { elevation: number; moisture: number },
+  environment: { elevation: number; moisture: number; warmth?: number },
 ): TerrainGroundWeights {
   const result = [...BIOME_GROUND_RECIPES[biome]];
   const moisture = clampUnit(environment.moisture);
@@ -44,7 +50,8 @@ export function resolveTerrainGroundRecipe(
   result[SOIL] *= 0.88 + moisture * 0.24;
   result[GRASS] *= 0.72 + moisture * 0.55;
   result[LITTER] *= 0.74 + moisture * 0.48;
-  const snowline = smoothstep(0.56, 0.82, environment.elevation);
+  const snowline =
+    environment.warmth === undefined ? smoothstep(0.56, 0.82, environment.elevation) : snowCover(environment.warmth);
   result[SNOW] *= 0.82 + snowline * 0.36;
   return normalizeWeights(result);
 }
