@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
@@ -7,11 +8,12 @@ import {
   veilBossOfDay,
   VEIL_BOSS_KINDS,
 } from "@bibliothecadao/eternum";
-import { PET_KINDS, petHaunts, VEIL_BOSSES } from "@bibliothecadao/types";
+import { PET_KINDS, petHaunts, siteBeastOf, VEIL_BOSSES } from "@bibliothecadao/types";
 import { spireScenario } from "@/lab/game/spire-scenario";
 import { freedPets } from "@/lab/game/meadow-answers";
 import { petPortrait } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
+import { ringRulesFacts } from "../sites/ring-rules-fixture";
 import { realmBoard } from "../build/build-fixture";
 import { collectionCount, collectionPets, petHint } from "./pet-collection";
 
@@ -40,13 +42,26 @@ it("shows every kind, counts a pair just once and uses the freed pet's looks and
 });
 
 it("points every silhouette to a haunt and matches Hollow and Veil encounters", () => {
-  const contract = readFileSync(
-    new URL("../../../../../../../contracts/l3/world-native/src/pets.cairo", import.meta.url),
-    "utf8",
-  );
+  const contract = readFileSync(resolve("../../contracts/l3/world-native/src/pets.cairo"), "utf8");
   const stragglers = contract.split("pub fn straggler_pet")[1]!.split("}")[0]!;
   const hollow = Array.from(stragglers.matchAll(/=> ([A-Z]+),/g), (m) => m[1]).sort();
-  const haunts = PET_KINDS.map(({ model }, i) => ({ model, at: petHaunts(i + 1) }));
+  const surface = ringRulesFacts().filter((f) => f.value.layer === 0);
+  const haunts = PET_KINDS.map(({ model }, i) => ({
+    model,
+    at: petHaunts(i + 1, (ring) => surface[ring - 1]!.value.discovery),
+  }));
+  for (const { model, at } of haunts) {
+    const rings = at.find((h) => h.layer === 0)?.rings ?? [];
+    const found = surface.filter(({ value: { ring, discovery } }) =>
+      PET_KINDS.some(
+        (beast) =>
+          "family" in beast &&
+          discovery[`${beast.family}_bps`] > 0 &&
+          siteBeastOf(beast.family, 0, { gameHasDeep: true, ring }).model === model,
+      ),
+    );
+    expect(rings).toEqual(found.map((f) => f.value.ring));
+  }
   for (const { at } of haunts) expect(at.length).toBeGreaterThan(0);
   const on = (layer: number) =>
     haunts

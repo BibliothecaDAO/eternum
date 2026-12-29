@@ -306,14 +306,18 @@ interface PetHaunt {
   rings: readonly number[];
 }
 
-const standsOnSurface = (family: BeastFamily, ring: number): boolean => family !== "band" || ring < 4;
+type SurfaceFamily = (typeof SURFACE_FAMILIES)[number];
 
-export const petHaunts = (kind: number): PetHaunt[] => {
+export const petHaunts = (
+  kind: number,
+  discovery: (ring: number) => Record<`${SurfaceFamily}_bps`, number>,
+): PetHaunt[] => {
   const { model } = beastOfPetKind(kind);
   const isThisPet = (beast: BeastLook) => beast.model === model;
   const surfaceRings = MAP_RINGS.filter((ring) =>
     SURFACE_FAMILIES.some(
-      (family) => standsOnSurface(family, ring) && isThisPet(siteBeastOf(family, 0, { gameHasDeep: true, ring })),
+      (family) =>
+        discovery(ring)[`${family}_bps`] > 0 && isThisPet(siteBeastOf(family, 0, { gameHasDeep: true, ring })),
     ),
   );
   const haunts: PetHaunt[] = [

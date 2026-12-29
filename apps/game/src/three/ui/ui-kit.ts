@@ -134,7 +134,7 @@ const PRICE_LETTERS = { size: 17, line: 21 } as const;
 
 export const icon = (url: string, size: number, opacity = 1): UiNode => image(url, size, { opacity });
 
-export const sceneTarget = (label: string, press: UiPress, x: number, y: number, size: number): UiBox =>
+export const sceneTarget = (label: string, press: () => void, x: number, y: number, size: number): UiBox =>
   row([], {
     width: size,
     height: size,

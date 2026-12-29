@@ -46,7 +46,7 @@ export type CollectionPet = ReturnType<typeof collectionPets>[number];
 
 export function petHint(store: NativeFactStore, realm: Realm, pet: CollectionPet, now: number) {
   if (pet.freed) return say.freed;
-  return petHaunts(pet.kind)
+  return petHaunts(pet.kind, (ring) => store.require("RingRules", { game_id: realm.game_id, layer: 0, ring }).discovery)
     .map((h) => {
       if (h.layer !== 1) return say.rings(h.layer === 2, h.rings);
       const calendar = readExpeditionRules(store, realm.game_id);

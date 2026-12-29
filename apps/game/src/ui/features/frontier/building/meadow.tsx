@@ -33,11 +33,14 @@ type PaddockProps = PetVisitProps & { from: Exclude<PetVisitProps["from"], strin
 function Paddock({ realm, from: { plot, fill, strength, housing }, leave, open }: PaddockProps) {
   const exit = useLatest(leave);
   useSheetCloses(leave);
-  const { tiles, waiting, count } = useNativeSelection(["Building", "Pet", "PetsFreed"], (store) => {
+  const tiles = useNativeSelection(["Building"], (store) => {
     const board = readRealmBoard(store, realm);
     const joined = joinedTo(readPlaceRules(store, realm.game_id), board, plot);
+    return joined.map(localHexPosition);
+  });
+  const { waiting, count } = useNativeSelection(["Pet", "PetsFreed"], (store) => {
     const freed = store.get("PetsFreed", { game_id: realm.game_id, entity_id: realm.entity_id })?.kinds ?? 0n;
-    return { tiles: joined.map(localHexPosition), waiting: waitingPets(board).length, count: collectionCount(freed) };
+    return { waiting: waitingPets(readRealmBoard(store, realm)).length, count: collectionCount(freed) };
   });
   useLayoutEffect(() => {
     return visitRealm({
@@ -118,6 +121,9 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
   const [selected, select] = useState(0);
 
   const [layout, show] = useState<ClearingLayout>();
+  useLayoutEffect(() => {
+    if (selected) layout?.focus(selected);
+  }, [layout, selected]);
   const now = useCurrentBlockTimestamp();
   const rules = store.require("PetRules", { game_id: realm.game_id });
   const count = collectionCount(
@@ -180,16 +186,7 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
       const size = mobile ? Math.max(40, width / 9) : Math.min(80, width / 20);
       const spots =
         layout?.pets.map(({ x, y, kind }) =>
-          sceneTarget(
-            rows[kind - 1]!.name,
-            () => {
-              select(kind);
-              layout.focus(kind);
-            },
-            x * width,
-            y * height,
-            size,
-          ),
+          sceneTarget(rows[kind - 1]!.name, () => select(kind), x * width, y * height, size),
         ) ?? [];
       return stack(
         [
