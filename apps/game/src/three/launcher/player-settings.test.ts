@@ -1,5 +1,15 @@
 import { aspects } from "@bibliothecadao/types";
-import { DirectionalLight, ImageLoader, InstancedMesh, Matrix4, Mesh, Object3D, Scene } from "three";
+import {
+  DirectionalLight,
+  ImageLoader,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  Object3D,
+  PerspectiveCamera,
+  Scene,
+  Vector3,
+} from "three";
 import type { NodeMaterial } from "three/webgpu";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -22,6 +32,9 @@ import { nonEmpty } from "@/testing/non-empty";
 import { inLowFolder } from "@/three/utils/quality-model";
 
 import { growthFile, landFile, packGrowth, packLand } from "./ground-file";
+import { CameraFlight, OUTSIDE } from "./camera-flight";
+import { setCameraToPose } from "./camera-pose";
+import { HOME_ISLES, SPIRE_STOP } from "./home-isles";
 import { groundRequest } from "./grounds";
 import { homePlace } from "./home";
 import { landPlace } from "./land";
@@ -102,7 +115,7 @@ const MEADOW: LandSet = {
 
 const REST = { target: [0, 0, 0], distance: 12, tilt: 78, turn: 0, fov: 49 } as const;
 
-const serveGround = async (ground: "first-stones" | "home-phone") => {
+const serveGround = async (ground: "first-stones" | "home-phone" | "home-desktop") => {
   const page = prepareTerrainPage(groundRequest(ground));
   const land = await packLand(page);
   const served = new Map([
@@ -281,4 +294,35 @@ it("stands a land without its stops, then raises one unseen and shows it only th
   land.advance(0.016, REST);
   expect([isSeen(statue), turns.mock.calls.length]).toEqual([true, 1]);
   land.dispose();
+});
+
+it.each([
+  { width: 390, height: 844, phone: true },
+  { width: 1440, height: 900, phone: false },
+])("keeps the Games portal in view throughout the flight from Home at $width px", async (screen) => {
+  vi.spyOn(ClipTroopArmyLayer.prototype, "prewarmTemplates").mockResolvedValue();
+  onWebGL2();
+  const size = screen.phone ? "phone" : "desktop";
+  await serveGround(`home-${size}`);
+  growFixtures();
+  drawNowhere();
+  const home = await homePlace.build({ ...building, screen: () => screen });
+  try {
+    const camera = new PerspectiveCamera(45, screen.width / screen.height);
+    const flight = CameraFlight.from(OUTSIDE, SPIRE_STOP, home.stops!);
+    const [x, z] = HOME_ISLES[size].spire;
+    const target = new Vector3(x, home.stops!.view(SPIRE_STOP).rest.target[1], z);
+    let furthest = 0;
+    for (let frame = 0; frame < 150 && !flight.hasLanded; frame++) {
+      flight.advance(1 / 60);
+      setCameraToPose(camera, flight.pose);
+      camera.updateMatrixWorld();
+      const projected = target.clone().project(camera);
+      furthest = Math.max(furthest, Math.abs(projected.x), Math.abs(projected.y));
+    }
+    expect(flight.hasLanded).toBe(true);
+    expect(furthest).toBeLessThan(1);
+  } finally {
+    home.dispose();
+  }
 });
