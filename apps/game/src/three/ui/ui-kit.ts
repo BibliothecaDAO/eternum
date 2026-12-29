@@ -486,7 +486,7 @@ export const kitOf = (look: UiLook) => {
 };
 
 export { cssOf } from "./parts/drawn";
-export { COMPUTER_BAR, homeBarHeight, PHONE_BAR_HEIGHT, placeBarHang, type PlaceDoor } from "./parts/place-bar";
+export { COMPUTER_BAR, PHONE_BAR_HEIGHT, type PlaceDoor } from "./parts/place-bar";
 export { PANE_LEAD } from "./parts/pane";
 export { COMPUTER_CORNER } from "./parts/place-corner";
 export { landmarkHeight, MAP_DISC_SIZE } from "./parts/map-label";

@@ -17,7 +17,7 @@ export const SINGLE_USES = {
   speech: { comparedWith: "listRow", reason: "A player's words hold buttons of their own; a list's row is one press" },
   tree: { comparedWith: "list", reason: "Research alone draws lines from a card to the cards it opens" },
   shelf: { comparedWith: "list", reason: "Skins' row of cards slides sideways; a list's rows stand downward" },
-  placeBar: { comparedWith: "tabs", reason: "The launcher links to other pages around a central Play button" },
+  placeBar: { comparedWith: "tabs", reason: "The launcher links to other pages around a central Home button" },
 };
 
 const nodesOf = function* (node) {

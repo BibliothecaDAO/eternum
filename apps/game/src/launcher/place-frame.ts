@@ -8,11 +8,11 @@ import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import type { PriceHolding } from "@/three/ui/parts/price";
 import {
   button,
-  homeBarHeight,
+  COMPUTER_BAR,
+  PHONE_BAR_HEIGHT,
   name,
   panel,
   placeBar,
-  placeBarHang,
   type PlaceDoor,
   price,
   shade,
@@ -50,8 +50,6 @@ const BESIDE_GEAR = 4;
 const HEAD_GAP = { phone: 6, desktop: 10 } as const;
 
 export const placeMeasures = (phone: boolean) => MEASURES[phone ? "phone" : "desktop"];
-
-export const barFoot = (phone: boolean): number => placeMeasures(phone).foot - placeBarHang(phone);
 
 export const underHead = (phone: boolean): { side: number; top: number } => {
   const { side, top, headHeight } = placeMeasures(phone);
@@ -210,7 +208,7 @@ export interface PlaceRoom {
 
 export const roomOnBar = ({ height, phone }: Pick<PlaceScreen, "height" | "phone">): PlaceRoom => ({
   top: underHead(phone).top,
-  foot: height - barFoot(phone) - homeBarHeight(phone) - STACK_GAP,
+  foot: height - placeMeasures(phone).foot - (phone ? PHONE_BAR_HEIGHT : COMPUTER_BAR.height) - STACK_GAP,
 });
 
 export const inTheMiddle = (node: UiBox, { width, phone }: PlaceScreen, { top, foot }: PlaceRoom): UiBox => {
@@ -255,7 +253,6 @@ const homeOf = (follow: Open): BarMiddle => ({
   word: words.launcherVictory.home,
   href: HOME_PATH,
   press: () => follow(HOME_PATH),
-  leadsBack: true,
 });
 
 export const placeOnBar = ({ body, chosen, inHall, ways, ...rest }: PlaceOnBar, screen: PlaceScreen): UiBox => {

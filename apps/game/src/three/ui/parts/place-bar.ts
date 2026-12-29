@@ -18,10 +18,8 @@ export interface PlaceDoor {
 
 interface PlaceMiddle {
   word: string;
-  spoken?: string;
   href?: string;
   press: () => void;
-  leadsBack?: boolean;
 }
 
 interface PlaceBarOptions {
@@ -40,23 +38,20 @@ interface PlaceBarScreen {
 const DESKTOP = {
   width: 570,
   rail: 68,
-  middle: { width: 202, height: 82, letters: 29, sidePad: 18 },
-  hang: 6,
+  middle: { width: 202, height: 76, letters: 26, sidePad: 18 },
   door: { icon: 28, letters: 16, gap: 4, inset: 5 },
 } as const;
 const PHONE = {
   width: 374,
   rail: 66,
-  middle: { width: 106, height: 80, letters: 23, sidePad: 10 },
-  hang: 6,
+  middle: { width: 106, height: 74, letters: 20, sidePad: 10 },
   door: { icon: 24, letters: 14, gap: 4, inset: 4 },
 } as const;
-const NARROW_PHONE = { ...PHONE, width: 348, middle: { ...PHONE.middle, width: 102, letters: 22 } } as const;
+const NARROW_PHONE = { ...PHONE, width: 348, middle: { ...PHONE.middle, width: 102, letters: 19 } } as const;
 const NARROW_UNDER = 376;
 const LEAST_LETTERS = 12;
 const LINE_SHARE = 1.2;
 const MIDDLE_ROOM = 8;
-const HOME = { letters: 0.9, proud: 4 } as const;
 
 const NEWS_SIGN = "!";
 const BREAKS = /(?<=[-\s])/;
@@ -67,25 +62,10 @@ const measuresAt = ({ width, phone }: PlaceBarScreen) => {
 };
 type Measures = ReturnType<typeof measuresAt>;
 
-const homeTile = ({ middle, rail }: Measures) => ({
-  ...middle,
-  height: rail + HOME.proud * 2,
-  letters: Math.floor(middle.letters * HOME.letters),
-  proud: HOME.proud,
-});
+type MiddleTile = Measures["middle"];
 
-const startTile = ({ middle, rail, hang }: Measures) => ({ ...middle, proud: middle.height - hang - rail });
-type MiddleTile = ReturnType<typeof homeTile> | ReturnType<typeof startTile>;
-
-const barHeight = ({ proud }: MiddleTile, { rail, hang }: Measures): number => proud + rail + hang;
-
-export const COMPUTER_BAR = { width: DESKTOP.width, height: DESKTOP.middle.height - DESKTOP.hang };
-export const PHONE_BAR_HEIGHT = PHONE.middle.height - PHONE.hang;
-export const placeBarHang = (phone: boolean): number => (phone ? PHONE : DESKTOP).hang;
-export const homeBarHeight = (phone: boolean): number => {
-  const measures = phone ? PHONE : DESKTOP;
-  return barHeight(homeTile(measures), measures);
-};
+export const COMPUTER_BAR = { width: DESKTOP.width, height: DESKTOP.middle.height };
+export const PHONE_BAR_HEIGHT = PHONE.middle.height;
 
 const doorElement = (
   { word, href, count, news }: Omit<PlaceDoor, "iconUrl">,
@@ -116,9 +96,9 @@ export const placeBarOf = (look: UiLook) => {
 
   const homeBar = ({ label, middle, before, after, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
     const measures = measuresAt(screen);
-    const { width } = measures;
-    const tile = (middle.leadsBack ? homeTile : startTile)(measures);
-    const { width: across, proud: top } = tile;
+    const { width, middle: tile, rail } = measures;
+    const across = tile.width;
+    const top = (tile.height - rail) / 2;
     const side = (width - across) / 2;
     const doorWidth = side / before.length;
     const doorsFrom = (doors: readonly PlaceDoor[], start: number) =>
@@ -142,7 +122,7 @@ export const placeBarOf = (look: UiLook) => {
         ...marksOf(before, 0),
         ...marksOf(after, side + across),
       ],
-      { width, height: barHeight(tile, measures), element: { tag: "div", label, attributes: { role: "navigation" } } },
+      { width, height: tile.height, element: { tag: "div", label, attributes: { role: "navigation" } } },
     );
   };
 
@@ -176,7 +156,7 @@ export const placeBarOf = (look: UiLook) => {
   };
 
   const middleTile = (
-    { word, spoken = word, href, press, leadsBack = false }: PlaceMiddle,
+    { word, href, press }: PlaceMiddle,
     { width, height, letters, sidePad }: MiddleTile,
     x: number,
   ): UiBox => {
@@ -193,7 +173,7 @@ export const placeBarOf = (look: UiLook) => {
     const style = { ...usual, size, line: Math.round(size * LINE_SHARE) };
     const centredByItsInk = (part: string): UiBox => {
       const { left, right } = textOverhang(part, style);
-      return row([text(part, style, leadsBack ? tone.ink : tone.dark, { lines: 1 })], { pad: [0, right, 0, left] });
+      return row([text(part, style, tone.ink, { lines: 1 })], { pad: [0, right, 0, left] });
     };
     return plate(
       column(
@@ -208,13 +188,13 @@ export const placeBarOf = (look: UiLook) => {
           element: {
             tag: href === undefined ? "button" : "a",
             href,
-            label: spoken,
-            voice: leadsBack ? "tab" : "play",
+            label: word,
+            voice: "tab",
             press,
           },
         },
       ),
-      { face: leadsBack ? "block" : "play" },
+      { face: "block" },
     );
   };
 

@@ -10,7 +10,6 @@ import { inviteCard, unknownLinkNotice } from "../invite/invite-card";
 import type { InviteFacts } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import {
-  barFoot,
   type PlaceDoors,
   placeDoorsBar,
   placeHead,
@@ -84,8 +83,7 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const { doors, play, follow } = facts;
   const { width, height, phone } = screen;
   const chat = phone && doors?.chat.isOpen;
-  const middle = doors &&
-    chat && { word: words.launcherVictory.home, leadsBack: true, press: () => follow(doors.chat.href) };
+  const middle = doors && chat && { word: words.launcherVictory.home, press: () => follow(doors.chat.href) };
   const action = bigButton({ ...play, width: phone ? Math.min(240, width - 148) : 292 }, screen);
   const about = doors && placeShortcut(doors.about, follow, screen);
   const talk = doors && phone && placeShortcut(doors.chat, follow, screen);
@@ -100,7 +98,7 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   return stack([shown], {
     width,
     height,
-    pad: [0, 0, chat ? barFoot(phone) : FOOT_ALONE, 0],
+    pad: [0, 0, chat ? placeMeasures(phone).foot : FOOT_ALONE, 0],
     align: "end",
     justify: "center",
   });
