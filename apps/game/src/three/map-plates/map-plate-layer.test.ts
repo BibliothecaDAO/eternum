@@ -101,25 +101,24 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows strength on hover with no selection in Frontier and leaves the models accessible", () => {
+  it("shows troops at rest and opens their details on hover in Frontier", () => {
     layer.dispose();
     layer = new MapPlateLayer(mapLabelDrawing("frontier"));
     const armies = layer.createScope("army");
     armies.setLabel({ entityId: 2, position: new Vector3(1, 1, 0), plate: army });
     layer.createScope("structure").setLabel({ entityId: 1, position: new Vector3(-2, 1, 0), plate: realm });
     frame();
-    expect(layer.platesOnScreen()).toEqual([]);
+    expect(layer.platesOnScreen()).toHaveLength(2);
     expect(layer.unitsOnScreen()).toHaveLength(2);
     expect(faceIn(label("army:2")).getAttribute("aria-label")).toContain("1,321");
-    expect(label("army:2").textContent).toBe("");
-    expect(label("structure:1").textContent).toBe("");
+    expect(label("army:2").textContent).toContain("1,321");
+    expect(label("structure:1").textContent).toContain("900");
     armies.setHover(2);
     frame();
-    expect(label("army:2").textContent).toContain("1,321");
+    expect(label("army:2").textContent).toContain(army.homeName);
     armies.clearHover();
     frame();
-    expect(layer.platesOnScreen()).toEqual([]);
-    expect(label("army:2").textContent).toBe("");
+    expect(viewOf("army:2")).toBe("token");
   });
 
   it("tells where a plate stands in the page's own pixels, as it is drawn, whatever the interface's scale", () => {
@@ -341,7 +340,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     },
   );
 
-  it("marks the selected Frontier army and its targets until the forecast and selection clear", () => {
+  it("keeps Frontier counts visible through selection, forecast and dismissal", () => {
     layer.dispose();
     layer = new MapPlateLayer(mapLabelDrawing("frontier"));
     const armies = layer.createScope("army");
@@ -352,7 +351,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     layer.setSelected(2);
     layer.setAttackTargets(new Set([3]));
     frame();
-    expect(counts()).toEqual(["1,321", "1,321", undefined]);
+    expect(counts()).toEqual(["1,321", "1,321", "1,321"]);
     const [unit] = nonEmpty(layer.unitsOnScreen());
     const marker = boxOf("army:2");
     expect(Math.round(unit.y + unit.height)).toBe(marker.y + marker.height);
@@ -360,10 +359,10 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     layer.setAttackTargets(new Set());
     layer.setSelected(null);
     frame();
-    expect(counts()).toEqual(["1,321", "1,321", undefined]);
+    expect(counts()).toEqual(["1,321", "1,321", "1,321"]);
     useFoeBlockStore.getState().stand(null);
     frame();
-    expect(layer.platesOnScreen()).toEqual([]);
+    expect(counts()).toEqual(["1,321", "1,321", "1,321"]);
   });
 
   it("keeps both counts on their tiles while the forecast is open", () => {

@@ -76,6 +76,7 @@ interface MapTagOptions {
 }
 
 interface MapCountOptions {
+  above?: UiNode | null;
   tint: UiTint;
   under?: UiNode | false | null;
 }
@@ -178,12 +179,15 @@ export const mapLabelOf = (look: UiLook) => {
     });
   };
 
-  const count = (figures: readonly (UiNode | false | null | undefined)[], { tint, under }: MapCountOptions): UiBox => {
+  const count = (
+    figures: readonly (UiNode | false | null | undefined)[],
+    { tint, above, under }: MapCountOptions,
+  ): UiBox => {
     const { radius, rim, side, height } = COUNT_PLATE;
-    return column([row(figures, { gap: 4, align: "center", justify: "center" }), under], {
-      height: under ? undefined : height,
+    return column([above, row(figures, { gap: 4, align: "center", justify: "center" }), under], {
+      height: under || above ? undefined : height,
       justify: "center",
-      pad: under ? [2, side, 4, side] : [0, side, 0, side],
+      pad: under || above ? [2, side, 4, side] : [0, side, 0, side],
       paint: { fill: tone.raised, fillTo: tone.well, border: tintOf(look, tint), borderWidth: rim, radius },
     });
   };

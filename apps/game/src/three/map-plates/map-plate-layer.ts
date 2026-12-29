@@ -52,12 +52,12 @@ export interface MapPlateScope {
   dispose(): void;
 }
 
-export type LabelView = "model" | "token" | "number" | "dot" | "open";
+export type LabelView = "model" | "named" | "token" | "number" | "dot" | "open";
 
 export interface MapLabelDrawing {
   rest: "model" | "token";
   style: UiViewStyle;
-  faceOf(plate: MapPlate, view: LabelView, selected: boolean): UiBox;
+  faceOf(plate: MapPlate, view: LabelView, selected: boolean, attackable?: boolean): UiBox;
   isHidden(): boolean;
   hasDetailsOpen(): boolean;
 }
@@ -91,6 +91,7 @@ const UNIT_REACH = 0.42;
 const UNIT_HALF_WIDTH = { army: 0.42, structure: 0.84 } as const;
 type CountView = Exclude<LabelView, "open" | "model">;
 const COUNT_VIEWS: readonly { view: CountView; fromTileWidth: number }[] = [
+  { view: "named", fromTileWidth: 104 },
   { view: "token", fromTileWidth: 104 },
   { view: "number", fromTileWidth: 50 },
   { view: "dot", fromTileWidth: 0 },
@@ -441,11 +442,9 @@ export class MapPlateLayer {
   }
 
   private restViewOf(entry: PlateEntry): LabelView {
-    if (this.drawing.rest === "model") {
-      const own = entry.entityId === this.selected && entry.plate.kind === "army" && entry.plate.relation === "own";
-      return own || this.attackTargets.has(entry.entityId) || this.isInTheFight(entry.entityId) ? "token" : "model";
-    }
-    return this.countViews.get(entry.key) ?? this.drawing.rest;
+    const { plate } = entry;
+    if (plate.kind === "structure" && !plate.guards?.length) return this.drawing.rest;
+    return this.countViews.get(entry.key) ?? "token";
   }
 
   private stepCountsBack(width: number, height: number): void {
@@ -471,6 +470,7 @@ export class MapPlateLayer {
     const from = COUNT_VIEWS.findIndex(({ view }) => view === this.countView);
     const current = COUNT_VIEWS.findIndex(({ view }) => view === this.countViews.get(entry.key));
     const fitting = COUNT_VIEWS.find(({ view }, at) => {
+      if (view === "named" && (entry.plate.kind !== "army" || !entry.plate.owner)) return false;
       const spare = at < current ? ROOM_TO_COME_BACK : 0;
       return at >= from && this.fitsItsTile(entry, view, spare, width, height);
     });
@@ -493,10 +493,11 @@ export class MapPlateLayer {
 
   private faceOf(entry: PlateEntry, view: LabelView): LabelFace {
     const selected = entry.entityId === this.selected;
-    const known = `${view}|${selected}`;
+    const attackable = this.attackTargets.has(entry.entityId);
+    const known = `${view}|${selected}|${attackable}`;
     let drawn = entry.faces.get(known);
     if (!drawn) {
-      const face = this.drawing.faceOf(entry.plate, view, selected);
+      const face = this.drawing.faceOf(entry.plate, view, selected, attackable);
       const size = sizeWithin(face, Infinity);
       entry.faces.set(known, (drawn = { face: { ...face, width: size.width }, size }));
     }
@@ -680,10 +681,7 @@ export class MapPlateLayer {
       const x = ((this.point.x + 1) / 2) * width;
       const inFront = this.point.z < 1;
       const top = ((1 - this.point.y) / 2) * height;
-      const at =
-        this.restViewOf(entry) !== "model" && standsAtFeet(entry.plate)
-          ? this.countFootOf(entry, width, height)
-          : { x, y: top };
+      const at = standsAtFeet(entry.plate) ? this.countFootOf(entry, width, height) : { x, y: top };
       if (inFront && at.x > -60 && at.x < width + 60 && at.y > -60 && at.y < height + 60)
         placed.push({ entry, ...at, top });
     }
@@ -691,7 +689,7 @@ export class MapPlateLayer {
   }
 
   private layout(width: number, height: number): void {
-    if (this.drawing.rest !== "model") this.stepCountsBack(width, height);
+    this.stepCountsBack(width, height);
     if (this.contentDirty) {
       this.contentDirty = false;
       this.show();
@@ -720,6 +718,8 @@ export class MapPlateLayer {
         priority: RELATION_PRIORITY[entry.plate.relation] + KIND_PRIORITY[entry.plate.kind],
         // In view however crowded (the owner, 2026-10-20): the selected thing, the player's own armies, what is in battle.
         keep:
+          this.attackTargets.has(entry.entityId) ||
+          this.isInTheFight(entry.entityId) ||
           entry.entityId === this.selected ||
           (entry.plate.kind === "army" && entry.plate.relation === "own") ||
           entry.plate.inBattle === true,
