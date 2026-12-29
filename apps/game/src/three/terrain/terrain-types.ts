@@ -1,4 +1,4 @@
-import type { LayerClimate } from "./layer-biomes";
+import type { LayerBiome, LayerClimate } from "./layer-biomes";
 import type { TerrainWorldCoordinate } from "./terrain-coordinates";
 import type { EtherealSurface } from "./ethereal-depths";
 import type { DeepZone } from "@bibliothecadao/eternum/game-client";
@@ -137,7 +137,10 @@ export interface TerrainPageDiagnostics {
   vertices: number;
 }
 
+export type LayerPaint = HexPosition & { biome: LayerBiome };
+
 export interface PreparedTerrainPage {
+  layerPaint: readonly LayerPaint[];
   origin: HexPosition;
   /** Three floats per explored ethereal-layer tile: world X, world Z, depth (0 is Eternum’s original surface). */
   basaltInstances?: Float32Array | null;

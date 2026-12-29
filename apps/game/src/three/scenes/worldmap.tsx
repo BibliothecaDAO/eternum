@@ -8331,11 +8331,9 @@ export default class WorldmapScene extends WarpTravel {
    * changes, and when the floating origin moves under what was drawn.
    */
   private redrawWorld(triggerReason: "map_layer_changed" | "world_origin_moved"): void {
-    const alt = activeMapLayer();
     this.resetLayerStreamingState();
     this.resetLayerPresentations();
     this.seedStrategicMarkers();
-    this.syncExploredTilesFromProjection(this.worldSpatialProjection.getTiles(alt));
     this.refreshTerrainPropOccupancy();
     this.updateEntityActionPaths(new Map());
     this.highlightHexManager.highlightHexes([]);
@@ -8343,7 +8341,7 @@ export default class WorldmapScene extends WarpTravel {
     this.lightLessonTarget(lessonShownOnMap());
     this.hoverLabelManager.onHexLeave();
     this.hoverMapSite(null);
-    this.clearTileEntityCache();
+    this.interactiveHexManager.clearHexes();
     this.interactiveHexWindowKey = null;
     if (!this.isSwitchedOff) {
       void Promise.all([
