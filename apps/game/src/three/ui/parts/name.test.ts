@@ -105,8 +105,10 @@ it("writes a long name in one line on a plate that grows as far as it may, and o
   };
   const least = drawnAt("Ivo", 1_000);
   expect(least.lines).toEqual(["Ivo"]);
-  const whole = drawnAt(LONG, 1_000);
-  expect(whole.lines).toEqual([LONG]);
+  expect(drawnAt(LONG, 180)).toMatchObject({ width: least.width, lines: [LONG] });
+  const longer = "AldricOfTheLongShoreKeep";
+  const whole = drawnAt(longer, 1_000);
+  expect(whole.lines).toEqual([longer]);
   expect(whole.width).toBeGreaterThan(least.width);
-  expect(drawnAt(LONG, 180)).toMatchObject({ width: 180, lines: ["AldricOfTheLongSho…"], size: 12 });
+  expect(drawnAt(longer, 180)).toMatchObject({ width: 180, lines: ["AldricOfTheLongShoreK…"], size: 12 });
 });
