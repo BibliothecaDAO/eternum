@@ -220,6 +220,7 @@ export class ProceduralTerrain {
     this.object3d.add(this.movementEffects.object3d);
     this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap, this.groundLights, look);
     this.tintWhatStandsOnIt();
+    this.fogField.focus.value = this.materials.grid.focus.value;
     this.clearWithFog(this.materials.land);
     this.clearWithFog(this.materials.openSea);
     this.clearWithFog(this.materials.layer);

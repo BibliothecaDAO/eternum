@@ -1,3 +1,4 @@
+import { MAP_MARKS } from "../map-marks";
 import { BASALT_BLOCK_RADIUS } from "./terrain-basalt";
 import { mistAnimationTime as time } from "../effects/endgame/state";
 import {
@@ -31,6 +32,7 @@ import {
   uniform,
   vec2,
   vec3,
+  vec4,
 } from "three/tsl";
 
 import type { LayerPlace } from "@bibliothecadao/types";
@@ -38,7 +40,7 @@ import { terrainCellKey } from "./terrain-coordinates";
 import { deepBeyondEdge, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
 import { beyondBlitzEdge, BLITZ_EDGE_DARKEN, blitzEdgeUniforms, type BlitzEdgeUniforms } from "./blitz-edge";
 import { mistOfTheDark } from "./map-rings";
-import { mistColour, mistTileLine, setMistMotion, showMistOf } from "./terrain-mist-node";
+import { mistColour, driftingBanks, shoreBank, mistTileLine, setMistMotion, showMistOf } from "./terrain-mist-node";
 import { terrainHexEdgeDistance } from "./terrain-hex-node";
 import {
   buildTerrainFogMask,
@@ -117,8 +119,9 @@ export class TerrainFogField {
   private frontierInstances = 0;
   private landLifted = false;
 
+  readonly focus = uniform(new Vector4());
   constructor(deepFloor: DeepFloorUniforms = DEEP_FLOOR, blitzEdge: BlitzEdgeUniforms = blitzEdgeUniforms()) {
-    this.materials = createFogMaterial(this.maskTexture, deepFloor, blitzEdge);
+    this.materials = createFogMaterial(this.focus, this.reveal, this.maskTexture, deepFloor, blitzEdge);
     this.fogMesh = createFogMesh(this.materials.material);
     this.object3d.name = "terrain-exploration-fog-field";
     this.object3d.add(this.fogMesh);
@@ -238,6 +241,11 @@ export class TerrainFogField {
 
   applyRevealToMaterial(material: NodeMaterial): void {
     this.reveal.applyToMaterial(material);
+    if (!material.outputNode) return;
+    const { bounds, maskTexture, beyond, ethereal } = this.materials;
+    const uv = positionWorld.xz.sub(bounds.xy).div(bounds.zw);
+    const cover = maskTexture.sample(vec2(uv.x, uv.y.oneMinus())).r.mul(beyond.max(ethereal).oneMinus());
+    material.outputNode = sinkingShore(material.outputNode as Node<"vec4">, cover);
   }
 
   updateAnimation(deltaSeconds: number): void {
@@ -383,7 +391,22 @@ function createFogBounds() {
   return uniform(new Vector4(0, 0, 1, 1));
 }
 
+function sinkingShore(lit: Node<"vec4">, cover: Node<"float">) {
+  return Fn(() => {
+    const ground = lit.toVar();
+    If(cover.greaterThan(0.01), () => {
+      const { curl, colour } = shoreBank(positionWorld.xz, cover);
+      const tide = smoothstep(0.12, 0.96, cover.add(curl.sub(0.5).mul(0.85)));
+      const edge = mistOfTheDark(colour, positionWorld.xz, cover, float(0));
+      ground.assign(mix(ground, vec4(edge, ground.a), tide));
+    });
+    return ground;
+  })();
+}
+
 function createFogMaterial(
+  focus: UniformNode<"vec4", Vector4>,
+  reveal: TerrainFogReveal,
   maskTexture: DataTexture,
   deepFloor: DeepFloorUniforms,
   blitzEdge: BlitzEdgeUniforms,
@@ -455,14 +478,28 @@ function createFogMaterial(
   })();
   const beyondTheMap = mapEnd.x;
   material.colorNode = Fn(() => {
-    const covered = mask.max(beyondTheMap).toVar();
+    const flame = reveal.burn(positionWorld.xz).toVar();
+    const covered = mask.max(beyondTheMap).max(flame.y).toVar();
     const tileLine = mistTileLine().toVar();
     const shade = vec3(0).toVar();
     If(ethereal.greaterThan(0.5), () => {
       shade.assign(shadeFogHexBoundary(basaltFog, fogGround.xz));
-    }).Else(() => {
-      shade.assign(mistColour(covered, tileLine));
-    });
+    })
+      .ElseIf(beyond.greaterThan(0), () => {
+        shade.assign(mistColour(covered, tileLine));
+      })
+      .Else(() => {
+        shade.assign(driftingBanks(covered, tileLine));
+        const rim = flame.x;
+        const reach = positionWorld.xz.distance(focus.zw);
+        const nearby = smoothstep(MAP_MARKS.grid.focusOuter, MAP_MARKS.grid.focusInner, reach);
+        shade.addAssign(vec3(0.32, 0.2, 0.45).mul(tileLine).mul(nearby).mul(covered));
+        shade.addAssign(
+          vec3(0.62, 0.38, 1)
+            .mul(rim.mul(0.85))
+            .add(vec3(1, 0.82, 0.5).mul(rim.pow(5).mul(0.35))),
+        );
+      });
     return mistOfTheDark(shade.mul(mapEnd.y.mul(BLITZ_EDGE_DARKEN).oneMinus()), positionWorld.xz, covered, tileLine);
   })();
   material.opacityNode = mix(surfaceOpacity.max(beyondTheMap), float(1), streaming);

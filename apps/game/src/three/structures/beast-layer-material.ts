@@ -19,7 +19,7 @@ import {
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { DEEP_PALETTE } from "../terrain/deep-floor-material";
 import { formInKeyLight } from "../materials/figure-light";
-import { MIST_LOOKS } from "../terrain/terrain-mist-node";
+import { VEIL_GOLD } from "@/tokens";
 
 export type BeastLayer = 0 | 1 | 2 | 3;
 export const beastProgram = (depth: BeastLayer) => (depth === 0 ? "surface" : "deep");
@@ -36,8 +36,8 @@ interface LayerRamp extends GlowRamp {
 }
 
 const BEAST_LAYER_RAMPS = {
-  1: { low: MIST_LOOKS.veil.top, mid: MIST_LOOKS.veil.light, hot: MIST_LOOKS.veil.rim, rim: 0.9 },
-  2: { low: MIST_LOOKS.hollow.top, mid: MIST_LOOKS.hollow.light, hot: MIST_LOOKS.hollow.rim, rim: 1.05 },
+  1: { low: "#6c5138", mid: VEIL_GOLD, hot: "#ffdbad", rim: 0.9 },
+  2: { low: "#384f69", mid: "#8bf8f6", hot: "#c5d4ff", rim: 1.05 },
   3: { low: "#8f5414", mid: DEEP_PALETTE.gold, hot: "#fff6d6", rim: 1.15 },
 } as const satisfies Record<DepthLayer, LayerRamp>;
 

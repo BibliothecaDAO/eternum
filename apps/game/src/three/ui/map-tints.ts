@@ -29,5 +29,5 @@ export const groundTint = (layer: MapLayer, tile: GroundTile, strength: number):
 export const GROUND_LINE = colorOf(MAP_GROUND_LINE);
 export const UNEXPLORED_GROUND = colorOf("#30204d", 0.86);
 export const UNEXPLORED_LINE = colorOf("#775796", 0.75);
-export const RING_LINE = colorOf(MIST_HEX.surface.light);
-export const RING_FILL = colorOf(MIST_HEX.surface.light, 0);
+export const RING_LINE = colorOf(MIST_HEX.light);
+export const RING_FILL = colorOf(MIST_HEX.light, 0);

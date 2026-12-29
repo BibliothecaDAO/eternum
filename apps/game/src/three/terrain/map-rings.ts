@@ -9,7 +9,8 @@ import type Node from "three/src/nodes/core/Node.js";
 import { groundMaterial } from "../managers/path-renderer";
 import { worldHexToWorld, worldOrigin } from "../world-origin";
 import { TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
-import { MIST_LOOKS, mistColourOf, type MistPlace } from "./terrain-mist-node";
+import { MIST_HEX, VEIL_GOLD } from "@/tokens";
+import { mistColourOf, type MistPlace } from "./terrain-mist-node";
 
 const { RING_COUNT, RING_WIDTH_STEPS } = nativeRingConstants;
 const SQRT3 = Math.sqrt(3);
@@ -26,8 +27,8 @@ const RING_LINE = { strength: 0.5, width: 0.45 };
 const DARK_LINE = { strength: 0.75, width: 0.85 };
 
 const RING_LOOKS = {
-  surface: { heart: MIST_LOOKS.surface.light, glow: MIST_LOOKS.surface.light, strength: RING_LINE.strength },
-  veil: { heart: MIST_LOOKS.veil.light, glow: MIST_LOOKS.veil.light, strength: RING_LINE.strength },
+  surface: { heart: MIST_HEX.light, glow: MIST_HEX.light, strength: RING_LINE.strength },
+  veil: { heart: VEIL_GOLD, glow: VEIL_GOLD, strength: RING_LINE.strength },
   hollow: { heart: "#b8bcff", glow: "#5a50f0", strength: 0.75 },
 } as const satisfies Record<Exclude<MistPlace, "deep">, RingLook>;
 

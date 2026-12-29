@@ -26,9 +26,7 @@ import MeshBasicNodeMaterial from "three/src/materials/nodes/MeshBasicNodeMateri
 import type NodeMaterial from "three/src/materials/nodes/NodeMaterial.js";
 import type Node from "three/src/nodes/core/Node.js";
 import { ENDGAME_SEQUENCE, type endgameFrame } from "./sequence";
-import { MIST_LOOKS } from "@/three/terrain/terrain-mist-node";
-
-const MIST = MIST_LOOKS.surface;
+import { MIST_HEX as MIST } from "@/tokens";
 
 export interface EndgameSpireSource {
   readonly group: Group;

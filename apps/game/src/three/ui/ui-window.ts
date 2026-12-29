@@ -28,7 +28,7 @@ interface UiPage {
   footInset: number;
 }
 
-const DIM: UiColor = withAlpha(colorOf(MIST_HEX.surface.deep), 0.6);
+const DIM: UiColor = withAlpha(colorOf(MIST_HEX.deep), 0.6);
 const TALL_TITLE_ROOM = 6;
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];

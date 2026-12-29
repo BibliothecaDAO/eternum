@@ -6,6 +6,7 @@ import {
   bool,
   float,
   mx_noise_float,
+  smoothstep,
   normalWorldGeometry,
   positionWorld,
   texture,
@@ -19,12 +20,7 @@ import type NodeMaterial from "three/src/materials/nodes/NodeMaterial.js";
 import { terrainCellKey, terrainHexToWorld, type TerrainWorldCoordinate } from "./terrain-coordinates";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
 
-/**
- * How long an explored tile's fog takes to clear (owner, 2026-10-29: "I quite like the fog animation so we can def
- * shorten it"): the shortest that still reads as the fog's sweep, for the player's own explore and every other reveal
- * alike, as a tile turning explored looks the same whoever explored it.
- */
-const TERRAIN_FOG_REVEAL_DURATION_SECONDS = 0.12;
+const TERRAIN_FOG_REVEAL_DURATION_SECONDS = 0.48;
 
 interface Reveal {
   col: number;
@@ -136,6 +132,24 @@ export class TerrainFogReveal {
     this.reveals.clear();
     this.clearAllWaiting();
     this.upload();
+  }
+
+  burn(at: Node<"vec2">) {
+    return Fn(() => {
+      const heat = vec2(0).toVar();
+      If(this.count.greaterThan(0), () => {
+        const local = nearestHexLocalPosition(at);
+        const { inside, cell } = fogRevealCellAt(this.bounds, at.sub(local), (uv) => texture(this.map, uv));
+        If(inside.and(cell.w.greaterThan(0)), () => {
+          const progress = this.clock.sub(cell.x).div(cell.w);
+          const front = createFogDissolveThreshold(at, local, cell.yz);
+          const ahead = front.sub(progress);
+          const fire = smoothstep(0.24, 0, ahead.abs()).mul(smoothstep(0, 0.12, progress));
+          heat.assign(vec2(fire, smoothstep(-0.02, 0.04, ahead)));
+        });
+      });
+      return heat;
+    })();
   }
 
   applyToMaterial(material: NodeMaterial): void {

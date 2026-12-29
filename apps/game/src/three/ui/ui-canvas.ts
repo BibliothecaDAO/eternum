@@ -104,7 +104,7 @@ interface Mark {
 }
 
 type UiArea = Pick<Mark, "x" | "y" | "width" | "height">;
-const BURST_LIGHT = colorOf(MIST_HEX.surface.light);
+const BURST_LIGHT = colorOf(MIST_HEX.light);
 
 const SPRITE = { grey: 1, rim: 2 } as const;
 const PICTURE_SILENCE_LIMIT_MS = 5_000;

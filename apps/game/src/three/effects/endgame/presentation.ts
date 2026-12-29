@@ -30,9 +30,7 @@ import {
   endgameShadow,
 } from "./field";
 import { type EndgameSpireSource, SpireEndEvent } from "./spire-event";
-import { MIST_LOOKS } from "@/three/terrain/terrain-mist-node";
-
-const MIST = MIST_LOOKS.surface;
+import { MIST_HEX as MIST } from "@/tokens";
 
 /** The live map and the smoke lab render this same event; terrain and native facts are never rewritten. */
 export class MapEndPresentation {
