@@ -6,7 +6,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { isPicture, storyFace, toldLine } from "../../event-feed/feed-screen";
@@ -17,7 +17,7 @@ import type { DayHistory } from "../log/player-day";
 
 export interface DayBestLine {
   best: "castle" | "quest" | "armies";
-  icon: IconMeaning;
+  pictureUrl: string;
   parts: readonly ToldPart[];
 }
 
@@ -124,7 +124,7 @@ const unknownTotals = ({ history, onRetry }: DaySummaryView, look: HudLook): UiB
 
 const bestFace = (line: DayBestLine, look: HudLook) => ({
   key: line.best,
-  pictureUrl: iconUrl(line.icon),
+  pictureUrl: line.pictureUrl,
   title: toldLine(line, look),
   attributes: { "data-day-best": line.best },
 });

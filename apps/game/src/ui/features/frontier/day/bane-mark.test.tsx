@@ -85,7 +85,7 @@ const everyFigure = (
       name="Farm"
       icon="farm"
       standing={1}
-      makes={{ icon: "wheat", rate: "+5/min" }}
+      makes={{ iconUrl: dayMark("Worker", "boon"), rate: "+5/min" }}
       node={undefined}
       onClose={() => undefined}
     />
@@ -187,7 +187,7 @@ describe("a bane day on the figures it cuts", () => {
       {
         effect: "boon",
         kind: "Worker",
-        icon: "wheat",
+        iconUrl: dayMark("Worker", "boon"),
         name: sharedWords.boons.Worker.boon,
         line: lineOf("Worker", "boon", 125),
         onItsDay,
