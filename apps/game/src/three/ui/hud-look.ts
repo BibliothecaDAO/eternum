@@ -104,6 +104,7 @@ const buildHudLook = (mode: HudMode, phone: boolean, leastLetter: number): HudLo
       iconSize: 20,
       type: {
         primary: type.control,
+        crossing: type.control,
         send: type.control,
         secondary: type.control,
         quiet: type.strong,

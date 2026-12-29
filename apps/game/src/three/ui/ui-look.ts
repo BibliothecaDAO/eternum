@@ -44,7 +44,7 @@ type UiTone =
   | "well";
 export type UiTint = UiTone | UiColor;
 type UiRarity = 1 | 2 | 3 | 4 | 5;
-export type UiButtonKind = "primary" | "send" | "secondary" | "quiet" | "bare" | "danger";
+export type UiButtonKind = "primary" | "crossing" | "send" | "secondary" | "quiet" | "bare" | "danger";
 
 export interface UiLook extends UiFaces {
   skin: UiSkin;
@@ -302,6 +302,7 @@ const appLookIn = (worn: typeof SKIN_LOOK): UiLook => ({
     iconSize: 22,
     type: {
       primary: type.control,
+      crossing: type.control,
       send: type.control,
       secondary: type.control,
       quiet: type.control,
