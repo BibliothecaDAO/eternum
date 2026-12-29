@@ -1,5 +1,6 @@
 import {
   armyOaths,
+  isInTheDark,
   dayOf,
   entityHomeNamespace,
   expeditionRealmSite,
@@ -74,11 +75,19 @@ const walk = (from: Hex, directions: number[]): Hex =>
     return { col: hex.col + offset.i, row: hex.row + offset.j };
   }, from);
 
+const tileClosed = (chain: NativeFactStore, { col, row }: Hex): LabFact => {
+  const tile = { game_id: 1, alt: false, col, row };
+  return { model: "TileOpt", key: chain.wireKeyOf("TileOpt", tile)!, value: wire({ ...tile, data: 0n }) };
+};
+
 /** The army's occupancy moved to `to`: its old row gone, the same row on its new tile. */
 const occupancyMoved = (chain: NativeFactStore, explorerId: bigint, to: Hex): LabFact[] => {
   const [key, occupancy] = [...chain.entries("TileOccupancy")].find(([, row]) => row.entity_id === explorerId)!;
+  const rules = readExpeditionRules(chain, 1);
+  const close = rules && !occupancy.alt && isInTheDark(rules, occupancy);
   return [
     { model: "TileOccupancy", key, value: null },
+    ...(close ? [tileClosed(chain, occupancy)] : []),
     { model: "TileOccupancy", key: `0x1ad${to.col}${to.row}`, value: wire({ ...occupancy, ...to }) },
   ];
 };

@@ -205,3 +205,14 @@ describe("a page's biomes", () => {
     expect(map.read(3, 2)).toMatchObject({ biome: BiomeTypeToId[BiomeType.TemperateDesert], written: true });
   });
 });
+it("clears the pollen shelter when an army moves across the render origin", () => {
+  const map = new TerrainBiomeMap();
+  const origin = { col: 30, row: 25 };
+  const cells = [origin, { col: 29, row: 25 }];
+  const sample = () => [map.texture.image.data![3], map.texture.image.data![4 * BIOME_MAP_SIZE - 1]];
+  map.writeOccupancy(cells, origin, (col) => col === 30);
+  expect(sample()).toEqual([255, 0]);
+  map.writeOccupancy(cells, origin, (col) => col === 29);
+  expect(sample()).toEqual([0, 255]);
+  map.dispose();
+});

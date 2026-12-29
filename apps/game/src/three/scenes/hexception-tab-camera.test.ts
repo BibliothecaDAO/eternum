@@ -65,7 +65,6 @@ const realmView = (onMap?: () => void) => {
       position: { col: 5, row: 5 },
     }),
     bootstrapSceneOwnership: () => {},
-    getThunderBoltManager: () => ({ setConfig: () => {} }),
     tileManager: TileManager.forStructure(frontierDay(RealmLevels.Empire).store, {} as never, REALM.entityId),
     reconcileAllBuildingInstances: () => {},
     notifyControlsChanged: () => {},

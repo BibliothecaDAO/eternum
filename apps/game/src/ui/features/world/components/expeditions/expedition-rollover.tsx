@@ -1,4 +1,7 @@
-import { useAccountStore } from "@/hooks/store/use-account-store";
+import { useLatest } from "@/hooks/use-latest";
+import { useRealmVisit } from "@/sync/active-game-client";
+import { useUIStore } from "@/hooks/store/use-ui-store";
+import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { mistRolls, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { openOnMap } from "@/play/navigation/open-place";
@@ -23,6 +26,7 @@ export interface DayTurnWorld {
   store: Pick<NativeFactStore, "get" | "require" | "structuresOwnedBy">;
   gameId: number;
   player: string | null;
+  watchedStructure?(): number;
   /** Chain time: the day turns on it. */
   chainNow(): number;
   /** The last block's time: the map's sites are read on it. */
@@ -58,7 +62,7 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
   let chainDay: number | null | undefined;
   let blockDay: number | null | undefined;
   let reprojectDue = false;
-  let siteDue: Position | null = null;
+  let cameraDue = false;
   /** A day's end is waiting to hear that its new land is in. */
   let landDue = false;
   let endWaitsSince: number | null = null;
@@ -75,25 +79,31 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
       world.reproject();
     }
     // The site is on the chain clock's day; the camera goes once the map stands on that day too.
-    if (siteDue && blockDay === chainDay) {
-      world.navigate(siteDue);
-      siteDue = null;
+    if (cameraDue && blockDay === chainDay) {
+      const site = realmSite();
+      cameraDue = false;
+      if (site) world.navigate(site);
     }
-    if (landDue && !reprojectDue && !siteDue) {
+    if (landDue && !reprojectDue && !cameraDue) {
       landDue = false;
       moment.markLandReady();
     }
   };
 
-  /** The player's realm's site on the chain clock's day; null for a viewer with no realm. */
+  const followedRealm = () => {
+    if (world.player)
+      return [...world.store.structuresOwnedBy(world.gameId, BigInt(world.player))].find((structure) =>
+        isExpeditionRealm(world.store, structure),
+      );
+    const id = world.watchedStructure?.();
+    if (!id) return;
+    const watched = world.store.get("Structure", { game_id: world.gameId, entity_id: id });
+    return watched && isExpeditionRealm(world.store, watched) ? watched : undefined;
+  };
+
   const realmSite = (): Position | null => {
     const rules = readExpeditionRules(world.store, world.gameId);
-    const realm =
-      rules && world.player
-        ? [...world.store.structuresOwnedBy(world.gameId, BigInt(world.player))].find((structure) =>
-            isExpeditionRealm(world.store, structure),
-          )
-        : undefined;
+    const realm = followedRealm();
     // Chain time runs ahead of the last block's timestamp, so the site is computed for the day that is beginning
     // rather than read through structureMapPosition's block clock.
     const site = rules && realm && expeditionRealmSite(rules, entityHomeNamespace(realm.entity_id), world.chainNow());
@@ -121,7 +131,10 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
     // re-projection is let through.
     if (chain !== chainDay) {
       chainDay = chain;
-      if (chain !== null && realmSite()) endWaitsSince = Date.now();
+      if (chain !== null) {
+        if (!world.player) cameraDue = true;
+        else if (realmSite()) endWaitsSince = Date.now();
+      }
     }
     if (block !== blockDay) {
       blockDay = block;
@@ -136,7 +149,7 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
   const unsubscribe = useDayEndStore.subscribe((moment, before) => {
     if (moment.phase === before.phase) return;
     if (moment.phase === "black") {
-      siteDue = realmSite();
+      cameraDue = true;
       landDue = true;
     }
     bringInTheNewLand();
@@ -153,19 +166,21 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
  */
 export const ExpeditionRollover = () => {
   const { setup } = useGame();
-  const player = useAccountStore((state) => state.account?.address ?? null);
+  const player = useAccountAddress()?.toString() ?? null;
+  const visit = useLatest(useRealmVisit());
   useEffect(() => {
     return watchDayTurn({
       store: setup.store,
       gameId: configManager.getActiveGameId(),
       player,
+      watchedStructure: () => visit.current?.structureId ?? useUIStore.getState().structureEntityId,
       chainNow: () => useChainTimeStore.getState().getNowSeconds(),
       blockNow: () => getBlockTimestamp().currentBlockTimestamp,
       reproject: () => getActiveGameSyncRuntime()?.getWorldSpatialProjection()?.rebuild(),
       navigate: (position) => openOnMap(position, null),
       isCalm: isMatchCalm,
     });
-  }, [player, setup.store]);
+  }, [player, setup.store, visit]);
 
   return null;
 };

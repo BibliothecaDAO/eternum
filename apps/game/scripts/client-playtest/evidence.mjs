@@ -45,9 +45,10 @@ export function buildPlaytestUrl({ baseUrl, chainId, gameId, rendererMode, devOv
  * A lab game (`/lab/game?scenario=…`): the game's own route on a fixture held in the tab, which seats its own player,
  * so the run opens it directly, with the same renderer and dev-overlay options as a live game's link.
  */
-export function buildLabGameUrl({ baseUrl, scenario, rendererMode, devOverlays = false }) {
+export function buildLabGameUrl({ baseUrl, scenario, rendererMode, devOverlays = false, spectate = false }) {
   const url = new URL(baseUrl);
   url.pathname = "/lab/game";
+  if (spectate) url.searchParams.set("spectate", "true");
   url.searchParams.set("scenario", scenario);
   url.searchParams.set("rendererMode", rendererMode);
   url.searchParams.set("dev", devOverlays ? "1" : "0");

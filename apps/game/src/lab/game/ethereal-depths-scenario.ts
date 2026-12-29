@@ -10,7 +10,7 @@ import { BiomeType, getHexesWithinRadius, getNeighborHexes } from "@bibliothecad
 import { landingThrough, SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { moveArmy } from "./actions-scenario";
 import { deepScenario } from "./deep-scenario";
-import { enterDepth, raisedSpire, revealedTile, spireTile } from "./spire-scenario";
+import { enterDepth, raisedSpire, revealedLand, revealedTile, spireTile } from "./spire-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
 
 type Hex = { col: number; row: number };
@@ -61,7 +61,7 @@ export function etherealDepthsScenario(): LabScenario {
     ...raisedSpire(store, veil.spire, 1, startsAt),
     ...raisedSpire(store, hollow.spire, 2, startsAt),
     ...seen.flatMap((hexes, layer) =>
-      hexes.map((hex, index) =>
+      revealedLand(store, hexes).map((hex, index) =>
         revealedTile(`0xe${layer + 1}${index.toString(16).padStart(3, "0")}`, hex, BiomeType.Grassland),
       ),
     ),

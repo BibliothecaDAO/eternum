@@ -43,6 +43,8 @@ export const LANDING_PLAYS = [
 
 const VIEWPORTS = [DESKTOP, PHONE];
 const SCENARIO_VIEWPORTS = {
+  "lab-day-watch": [LAPTOP, PHONE],
+  "lab-day-turn": [LAPTOP, PHONE],
   ...Object.fromEntries(Object.keys(FIRST_WIN_SETS).map((scenario) => [scenario, [LAPTOP, PHONE]])),
   "lab-first-ten": [LAPTOP, PHONE],
   "lab-beasts": [LAPTOP, PHONE],

@@ -15,6 +15,7 @@ import {
   DAYS_PER_BAG,
   entityHomeNamespace,
   expeditionRealmSite,
+  isInTheDark,
   readExpeditionRules,
   seasonSeconds,
 } from "@bibliothecadao/eternum";
@@ -259,6 +260,11 @@ export const armyProgress = (store: NativeFactStore, explorerId: number): LabFac
 
 type LabHex = { col: number; row: number };
 
+export function revealedLand(store: NativeFactStore, hexes: LabHex[]) {
+  const rules = readExpeditionRules(store, 1)!;
+  return hexes.filter((hex) => !isInTheDark(rules, hex));
+}
+
 /** A discovered Ethereal I portal opens only Ethereal II, using the same card and movement answer. */
 export const discoveredSpireScenario = (
   revealedRound: (spire: LabHex) => LabHex[] = ({ col, row }) => getHexesWithinRadius(col, row, 4),
@@ -266,7 +272,7 @@ export const discoveredSpireScenario = (
   const scenario = spireScenario();
   const { spire } = applySpireDiscovery(scenario.store, 1);
   scenario.store.applyFacts(
-    [spire, ...revealedRound(spire)].map((hex, index) =>
+    revealedLand(scenario.store, [spire, ...revealedRound(spire)]).map((hex, index) =>
       revealedTile(`0x5ff${index.toString(16)}`, hex, BiomeType.Underground),
     ) as never,
   );

@@ -1,10 +1,13 @@
+import { nonEmpty } from "@/testing/non-empty";
 import { BUILDINGS_CENTER, orderAspect, ordersOfAspect } from "@bibliothecadao/types";
 import { expect, it, vi } from "vitest";
 
-import { readExpeditionRules, TileManager } from "@bibliothecadao/eternum";
+import { isInTheDark, readExpeditionRules, TileManager } from "@bibliothecadao/eternum";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
+import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+import { layerArrivals } from "./ethereal-depths-scenario";
 import { chainOf } from "@/testing/frontier/facts";
 import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS } from "./lab-games";
@@ -60,4 +63,42 @@ it("leaves the Starknet Bunker ask unseen only in the lab game whose scenario as
   const { seen } = await identityClient.addOpeningProgress({}, null);
   expect(seen).toContain(NEWEST_NOTE_LINE);
   expect(seen).not.toContain("starknet-bunker-ask");
+});
+
+it("uncovers the arrivals down the Spire but leaves unoccupied ground in the Dark covered", () => {
+  const scenario = LAB_SCENARIOS["ethereal-depths"]!();
+  const chain = chainOf(scenario);
+  const rules = readExpeditionRules(chain, 1)!;
+  for (const at of nonEmpty(layerArrivals(chain, scenario.startsAt))) {
+    expect(chain.require("TileOpt", { game_id: 1, alt: false, ...at }).data).not.toBe(0n);
+  }
+  const orphaned = [...chain.entries("TileOpt")].filter(
+    ([, at]) => !at.alt && at.data !== 0n && isInTheDark(rules, at) && !chain.get("TileOccupancy", at),
+  );
+  expect(orphaned).toEqual([]);
+});
+
+it("covers the Dark when the army walks off its tile", () => {
+  const scenario = LAB_SCENARIOS["rings-veil"]!();
+  const chain = chainOf(scenario);
+  const from = chain.entityOccupancy(1, SPIRE_ARMY)!;
+  expect(chain.require("TileOpt", from).data).not.toBe(0n);
+  chain.applyFacts(
+    scenario.answer(
+      { kind: "Move", fields: {}, span: ["0", String(SPIRE_ARMY), "1", "0"] },
+      chain,
+      scenario.startsAt,
+    ) as never,
+  );
+  expect(chain.get("TileOccupancy", from)).toBeUndefined();
+  expect(chain.require("TileOpt", from).data).toBe(0n);
+});
+
+it("reveals occupied tiles in the Dark in the layer sites view", () => {
+  const chain = chainOf(LAB_SCENARIOS["layer-sites"]!());
+  const rules = readExpeditionRules(chain, 1)!;
+  const occupied = [...chain.entries("TileOccupancy")]
+    .map(([, row]) => row)
+    .filter((at) => !at.alt && isInTheDark(rules, at));
+  for (const tile of nonEmpty(occupied)) expect(chain.require("TileOpt", tile).data).not.toBe(0n);
 });

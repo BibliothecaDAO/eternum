@@ -17,7 +17,7 @@ it("modulates day and night lighting through the same weather state while keepin
     hemi = new HemisphereLight(),
     ambient = new AmbientLight();
   const atmosphere = new WorldAtmosphereController(scene, sun, hemi, ambient, new Fog(0));
-  const runtime = new WeatherLabRuntime(scene, sun, { target: new Vector3() });
+  const runtime = new WeatherLabRuntime(scene, { target: new Vector3() });
   for (const phase of [0, 50]) {
     atmosphere.update(phase, undefined, { snap: true });
     runtime.setWeather(WeatherType.SUNNY);

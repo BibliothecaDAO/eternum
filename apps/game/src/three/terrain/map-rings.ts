@@ -181,14 +181,14 @@ export function crossRings(before: number, position: { x: number; z: number }) {
   if (exposureAtStep(steps) > before) gust.value.set(x, z, mapAnimationTime.value);
 }
 
-export function windyCell(x: number, z: number, radius: number) {
+export function windyCell(x: number, z: number, radius: number, gust = false) {
   const steps = distanceInSteps(x, z);
   const margin = (radius * TILE_REACH_STEPS) / HEX_RADIUS;
   const near = steps - margin;
   const far = steps + margin;
   return (
     near < LAST_RINGED_STEP &&
-    (underworldLight.value ? near < LAST_RINGED_STEP - RING_WIDTH_STEPS + 1 : far > RING_WIDTH_STEPS - 1)
+    (underworldLight.value ? near < LAST_RINGED_STEP - RING_WIDTH_STEPS + 1 : gust || far > RING_WIDTH_STEPS - 1)
   );
 }
 

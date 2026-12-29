@@ -232,7 +232,8 @@ export function buildRunUrl({ baseUrl, channel = "web", game, player, rendererMo
 function buildStepsUrl({ baseUrl, game, player, rendererMode, stepSet }) {
   const { devOverlays = false } = STEP_SETS[stepSet];
   if (game.page) return buildLabPageUrl({ baseUrl, path: game.page, rendererMode });
-  if (game.lab) return buildLabGameUrl({ baseUrl, scenario: game.lab, rendererMode, devOverlays });
+  if (game.lab)
+    return buildLabGameUrl({ baseUrl, scenario: game.lab, rendererMode, devOverlays, spectate: game.spectate });
   if (player || game.home) return buildPlayerHomeUrl({ baseUrl, rendererMode, devOverlays });
   return buildPlaytestUrl({ baseUrl, chainId: game.chainId, gameId: game.gameId, rendererMode, devOverlays });
 }
@@ -281,7 +282,7 @@ async function main(argv) {
     output.game = stepsGame.home
       ? { home: true }
       : stepsGame.lab
-        ? { chainId: stepsGame.chainId, gameId: stepsGame.gameId, mode: stepsGame.mode, lab: stepsGame.lab }
+        ? stepsGame
         : stepsGame.page
           ? { page: stepsGame.page }
           : await resolvePlaytestGame({ ...options, baseUrl: client.baseUrl, mode: stepsGame.mode });
