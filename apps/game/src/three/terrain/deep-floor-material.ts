@@ -126,7 +126,7 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms, biomeMap: Text
   );
   const pool = hex.offset.dot(hex.offset).mul(-0.09).exp();
   const light = color(0xc3bdb3)
-    .rgb.mul(pool.mul(0.14))
+    .rgb.mul(pool.mul(0.015))
     .add(vec3(0.65, 0.066, 0.016).mul(ember))
     .add(
       vec3(0.022, 0.026, 0.028)
