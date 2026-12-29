@@ -8,6 +8,7 @@ import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/ico
 import { words } from "@/ui/design-system/kit/words";
 import { POOL_SIGNS, wholeLords, wholePrizeOf } from "@/ui/features/frontier/achievements/prizes-screen";
 
+import { placeBanner } from "../place-frame";
 import { playersOf, wornRaceParts } from "./race-parts";
 import type { RaceAtRest, RaceDoors, SeasonFold } from "./season-race-screen";
 import { resultInside } from "./season-result";
@@ -67,6 +68,9 @@ const pastLines = (past: readonly PastSeasonRow[]): UiBox[] =>
     }),
   );
 
+export const seasonBanner = (title: string, width: number, phone: boolean) =>
+  placeBanner(title, "season-citadel", "crown", width, phone);
+
 export const linesAtRest = (width: number): number =>
   sizeWithin(
     paneGroup(
@@ -74,6 +78,7 @@ export const linesAtRest = (width: number): number =>
       ["board", "prizes", "past"].map((key) =>
         paneLine({ key, lead: LORDS_PICTURE, title: words.prizes.title, detail: words.prizes.paid }),
       ),
+      { heading: seasonBanner(words.app.season, width, true) },
     )!,
     width,
   ).height;
