@@ -83,6 +83,7 @@ export const raiseFog = (
   const insideTheSheet = smoothstep(0.5, 0.4, abs(at.x.div(wide))).mul(smoothstep(0.5, 0.42, abs(at.y.div(tall))));
   const tone = seen.shade.mul(vec3(1.1, 1, 0.8)).toVar();
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: DoubleSide });
+  material.forceSinglePass = true;
   material.colorNode = max(mix(tone, vec3(tone.dot(vec3(0.3, 0.5, 0.2))), 0.16).mul(dim), 0)
     .min(1)
     .pow(2.2);

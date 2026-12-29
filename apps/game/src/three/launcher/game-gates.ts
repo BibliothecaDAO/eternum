@@ -3,7 +3,7 @@ import { Group, Mesh, PerspectiveCamera, type Texture, Vector3 } from "three";
 import { uniform } from "three/tsl";
 
 import { type Pose, setCameraToPose, wideEnough } from "./camera-pose";
-import { raiseClosedGate } from "./closed-gate";
+import { closedGateMaker } from "./closed-gate";
 import { fogSeconds, raiseFog } from "./gate-fog";
 import { fogBank } from "./fog-shapes";
 import { GAME_TITLES } from "./game-marks/drawn-marks";
@@ -111,16 +111,16 @@ export function gateSignAt(size: GatesSize, game: GameModeName, screen: PlaceScr
   return [((x + 1) / 2) * width, ((1 - y) / 2) * height];
 }
 
-const raiseName = (game: GameModeName, { at, wide }: Spot["name"]): Mesh => {
-  const name = new Mesh(facetedGeometry(GAME_TITLES[game].pieces), markMetal(uniform(0)).material);
+const raiseName = (game: GameModeName, { at, wide }: Spot["name"], metal: Mesh["material"]): Mesh => {
+  const name = new Mesh(facetedGeometry(GAME_TITLES[game].pieces), metal);
   name.position.set(...at);
   name.scale.setScalar(wide);
   name.rotation.x = -0.1;
   return name;
 };
 
-const raiseBankUnder = ({ name, sign }: Spot): Mesh => {
-  const { mesh } = raiseFog(fogBank(BANK), { ...BANK, scale: 1.1, glow: 0.2 });
+const raiseBankUnder = ({ name, sign }: Spot, bank: Mesh): Mesh => {
+  const mesh = bank.clone();
   mesh.position.set(name.at[0], (name.at[1] + sign[1]) / 2 + 0.12, 5.5);
   return mesh;
 };
@@ -135,15 +135,20 @@ export class GameGates {
     const spots = SPOTS[size];
     this.star = new StarGate(spots.frontier.size);
     this.star.group.position.set(...spots.frontier.at);
+    const raiseClosedGate = closedGateMaker(CLOSED_REACH[size]);
     this.closed = GAME_MODES.filter((game) => game !== "frontier").map((game) => {
       const { at, size: markSize } = spots[game];
-      const gate = raiseClosedGate(game, CLOSED_REACH[size], markSize);
+      const gate = raiseClosedGate(game, markSize);
       gate.group.position.set(...at);
       return { game, gate };
     });
     this.group.add(this.star.group, ...this.closed.map(({ gate }) => gate.group));
-    this.group.add(...GAME_MODES.map((game) => raiseName(game, spots[game].name)));
-    if (size === "phone") this.group.add(...this.closed.map(({ game }) => raiseBankUnder(spots[game])));
+    const metal = markMetal(uniform(0)).material;
+    this.group.add(...GAME_MODES.map((game) => raiseName(game, spots[game].name, metal)));
+    if (size === "phone") {
+      const bank = raiseFog(fogBank(BANK), { ...BANK, scale: 1.1, glow: 0.2 }).mesh;
+      this.group.add(...this.closed.map(({ game }) => raiseBankUnder(spots[game], bank)));
+    }
   }
 
   get shownWhole(): number {

@@ -10,7 +10,7 @@ import {
   HYPERSTRUCTURE_SHAFT_HEIGHT,
   resolveHyperstructureDesign,
   resolveHyperstructureCourse,
-  HYPERSTRUCTURE_CROWNS,
+  belongsToCrown,
   type HyperstructureConstruction,
   type HyperstructureCrown,
 } from "./hyperstructure-design";
@@ -389,13 +389,8 @@ function isCrownPartVisible(part: string, placement: TowerPlacement, seconds: nu
   const { crown } = placement.design;
   if (part === "activation") return completed && crownPulseAge(placement, seconds) < 2.5;
   if (part === "channels") return completed;
-  if (part === "core" || part === "orb") {
-    const usesOrb = crown === "astrolabe" || crown === "petals";
-    return (completed || progress >= 98) && (part === "orb" ? usesOrb : !usesOrb);
-  }
-  if (!completed && progress <= 90) return false;
-  const family = part.split(":")[0] as HyperstructureCrown;
-  return !HYPERSTRUCTURE_CROWNS.includes(family) || family === crown;
+  if (!belongsToCrown(part, crown)) return false;
+  return completed || (part === "core" || part === "orb" ? progress >= 98 : progress > 90);
 }
 
 function constructionProgress(construction: HyperstructureConstruction): number {

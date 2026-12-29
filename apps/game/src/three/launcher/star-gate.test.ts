@@ -1,9 +1,10 @@
 import { PerspectiveCamera, Texture } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { GameGates } from "./game-gates";
 import { StarGate } from "./star-gate";
 
-const strokes = ["translate", "scale", "beginPath", "moveTo", "lineTo", "closePath", "fill"];
+const strokes = ["translate", "scale", "beginPath", "moveTo", "lineTo", "closePath", "fill", "ellipse"];
 const pen = {
   ...Object.fromEntries(strokes.map((stroke) => [stroke, () => {}])),
   getImageData: (_x: number, _y: number, width: number, height: number) => ({
@@ -59,4 +60,12 @@ it("changes the picture of the game it already shows at once", () => {
   gate.turnTo("a");
   gate.show(SECOND);
   expect([gate.isTurning, gate.isPictured]).toEqual([false, true]);
+});
+
+it("paints each distinct fog shape once, in two blur passes, even with both closed gates", () => {
+  const paint = vi.spyOn(pen, "getImageData");
+  new GameGates("phone");
+  const widths = paint.mock.calls.map(([, , width]) => width);
+  expect(widths.filter((width) => width === 256)).toHaveLength(6);
+  expect(widths.filter((width) => width === 512)).toHaveLength(4);
 });

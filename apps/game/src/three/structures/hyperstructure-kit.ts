@@ -21,6 +21,8 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { weldVertices } from "./procgen-geometry";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import {
+  belongsToCrown,
+  resolveHyperstructureDesign,
   HYPERSTRUCTURE_BASE_HEIGHT,
   HYPERSTRUCTURE_COURSES,
   HYPERSTRUCTURE_FAMILIES,
@@ -40,10 +42,10 @@ type KitPart = readonly [name: string, build: () => BufferGeometry, material: Ma
 export type HyperstructureKit = Pick<GLTF, "scene" | "animations">;
 
 /** Shared foundation, family masonry, and independent crown mechanisms. */
-function hyperstructureParts(): readonly KitPart[] {
+function hyperstructureParts(families: readonly HyperstructureFamily[] = HYPERSTRUCTURE_FAMILIES): readonly KitPart[] {
   const masonry = createProcgenMasonryMaterial();
   const { core, channels } = createPowerMaterials();
-  const courses = HYPERSTRUCTURE_FAMILIES.flatMap((family) =>
+  const courses = families.flatMap((family) =>
     Array.from(
       { length: HYPERSTRUCTURE_COURSES },
       (_, course): KitPart => [`course:${family}:${course}`, () => shaftCourse(family, course), masonry],
@@ -78,9 +80,14 @@ export function createHyperstructureKit(): HyperstructureKit {
   return { scene, animations: [] };
 }
 
-export async function createHyperstructureKitInPieces(breathe: () => Promise<void>): Promise<HyperstructureKit> {
+export async function createHyperstructureKitInPieces(
+  entityId: number,
+  breathe: () => Promise<void>,
+): Promise<HyperstructureKit> {
   const scene = new Group();
-  for (const part of hyperstructureParts()) {
+  const { family, crown } = resolveHyperstructureDesign(entityId);
+  for (const part of hyperstructureParts([family])) {
+    if (!belongsToCrown(part[0], crown)) continue;
     addPart(scene, ...part);
     await breathe();
   }

@@ -34,9 +34,9 @@ const STRIPE_STEPS = 6;
 const DOWN_STEPS = 12;
 const HEAP = 26;
 
+const GOODS = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, flatShading: true });
 const goods = (parts: KitPart[]): Mesh => {
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, flatShading: true });
-  const mesh = new Mesh(combineParts(parts), material);
+  const mesh = new Mesh(combineParts(parts), GOODS);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 };

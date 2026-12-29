@@ -266,7 +266,7 @@ async function buildLand(
     await standModel(model, piece);
   };
   const standTower = async ({ progress, design = 17, ...at }: LandSet["towers"][number]) => {
-    const kit = await createHyperstructureKitInPieces(breathe);
+    const kit = await createHyperstructureKitInPieces(design, breathe);
     const model = new StandingTower(kit, { entityId: design, matrix: placeOf(at) });
     return standModel(model, at, () =>
       model.setConstructionAt(0, { entityId: design, progress, completed: progress === 100 }),

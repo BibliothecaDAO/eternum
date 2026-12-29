@@ -43,34 +43,35 @@ const raiseFrame = (reach: number): Mesh[] => {
   return [dark, ring];
 };
 
-const raisePools = (reach: number): Fog[] =>
-  POOLS.map(({ level, near }) => {
-    const fog = raiseFog(fogPooledTo(POOL_BOX, level), { ...POOL_BOX, scale: 0.85, glow: 0.7, dim: 1.5 });
-    fog.mesh.position.z = near;
-    fog.mesh.scale.setScalar(reach);
-    return fog;
-  });
-
-export const raiseClosedGate = (game: GameModeName, reach: number, markSize: number): GameGate => {
-  const group = new Group();
-  const asleep = uniform(ASLEEP);
-  const mark = new Mesh(facetedGeometry(GAME_MARKS[game].pieces), markMetal(asleep).material);
-  mark.scale.setScalar(markSize);
-  mark.position.set(0, markSize * 0.05, 0.2);
-  const pools = raisePools(reach);
-  group.add(...raiseFrame(reach), mark, ...pools.map(({ mesh }) => mesh));
-  let [isWantedOpen, opened] = [false, 0];
-  return {
-    group,
-    open: (isOpen) => void (isWantedOpen = isOpen),
-    advance(seconds) {
-      const step = seconds / OPENS_IN_SECONDS;
-      opened = Math.min(1, Math.max(0, opened + (isWantedOpen ? step : -step)));
-      asleep.value = ASLEEP * (1 - opened);
-      for (const { mesh, returned } of pools) {
-        returned.value = 1 - opened;
-        mesh.visible = opened < 1;
-      }
-    },
+export const closedGateMaker = (reach: number) => {
+  const frame = raiseFrame(reach);
+  const poolsAt = POOLS.map(({ level, near }) => ({ shape: fogPooledTo(POOL_BOX, level), near }));
+  return (game: GameModeName, markSize: number): GameGate => {
+    const group = new Group();
+    const asleep = uniform(ASLEEP);
+    const mark = new Mesh(facetedGeometry(GAME_MARKS[game].pieces), markMetal(asleep).material);
+    mark.scale.setScalar(markSize);
+    mark.position.set(0, markSize * 0.05, 0.2);
+    const pools = poolsAt.map(({ shape, near }): Fog => {
+      const fog = raiseFog(shape, { ...POOL_BOX, scale: 0.85, glow: 0.7, dim: 1.5 });
+      fog.mesh.position.z = near;
+      fog.mesh.scale.setScalar(reach);
+      return fog;
+    });
+    group.add(...frame.map((part) => part.clone()), mark, ...pools.map(({ mesh }) => mesh));
+    let [isWantedOpen, opened] = [false, 0];
+    return {
+      group,
+      open: (isOpen) => void (isWantedOpen = isOpen),
+      advance(seconds) {
+        const step = seconds / OPENS_IN_SECONDS;
+        opened = Math.min(1, Math.max(0, opened + (isWantedOpen ? step : -step)));
+        asleep.value = ASLEEP * (1 - opened);
+        for (const { mesh, returned } of pools) {
+          returned.value = 1 - opened;
+          mesh.visible = opened < 1;
+        }
+      },
+    };
   };
 };

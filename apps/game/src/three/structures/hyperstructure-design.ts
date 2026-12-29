@@ -37,6 +37,15 @@ export const HYPERSTRUCTURE_CROWNS = [
 ] as const;
 export type HyperstructureFamily = (typeof HYPERSTRUCTURE_FAMILIES)[number];
 export type HyperstructureCrown = (typeof HYPERSTRUCTURE_CROWNS)[number];
+export function belongsToCrown(part: string, crown: HyperstructureCrown): boolean {
+  if (part === "core" || part === "orb") {
+    const usesOrb = crown === "astrolabe" || crown === "petals";
+    return (part === "orb") === usesOrb;
+  }
+  const family = part.split(":")[0] as HyperstructureCrown;
+  return !HYPERSTRUCTURE_CROWNS.includes(family) || family === crown;
+}
+
 export interface HyperstructureConstruction {
   entityId: number;
   progress: number;

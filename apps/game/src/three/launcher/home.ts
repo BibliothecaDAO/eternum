@@ -106,10 +106,11 @@ const placedOn =
 const shopIsle = (stage: Stage, shop: Spot): void => {
   const put = placedOn(stage);
   const at = (right: number, near: number) => beside(shop, [right, near]);
+  const barrel = marketBarrel();
   const wares = [
     put(marketStall(2.9), at(0, -0.1), { yaw: 0.25, scale: 0.52, thing: "shop" }),
-    put(marketBarrel(), at(-0.95, 0.4), { scale: 0.55, thing: "shop" }),
-    put(marketBarrel(), at(-1.05, 0.75), { scale: 0.48, thing: "shop" }),
+    put(barrel.clone(), at(-0.95, 0.4), { scale: 0.55, thing: "shop" }),
+    put(barrel, at(-1.05, 0.75), { scale: 0.48, thing: "shop" }),
     put(marketCrate(), at(0.95, 0.35), { scale: 0.52, thing: "shop" }),
     put(fragmentSack(), at(0.6, 0.75), { scale: 0.45, thing: "shop" }),
     put(openChest(), at(0.15, 0.95), { yaw: 0.2, lift: 0.02, thing: "shop" }),
@@ -143,7 +144,10 @@ const castleIsle = (stage: Stage, castle: Spot, name: SizeName): void => {
   stage.add(
     wornCourt({ at: beside(castle, [0, 2.7]), reach, heightAt: stage.heightAt, distanceToSea: stage.distanceToSea }),
   );
-  for (const side of [-1, 1]) put(standBrazier(0.75), beside(castle, [side * size * BRAZIERS_CLEAR_OF_THE_FLAG, -0.2]));
+  const fire = standBrazier(0.75);
+  const reach = size * BRAZIERS_CLEAR_OF_THE_FLAG;
+  put(fire.clone(), beside(castle, [-reach, -0.2]));
+  put(fire, beside(castle, [reach, -0.2]));
 };
 
 interface HomeStands {

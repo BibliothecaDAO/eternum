@@ -27,7 +27,7 @@ import { createRiggedBeastLayerMaterial } from "./structures/beast-layer-materia
 import { createDeepGateKit } from "./structures/deep-gate-kit";
 import { createHyperstructurePower } from "./structures/hyperstructure-power";
 import { castShafts, growMeadow, lightFire } from "./launcher/dressing";
-import { raiseClosedGate } from "./launcher/closed-gate";
+import { closedGateMaker } from "./launcher/closed-gate";
 import { layCarpet, stainedGlass } from "./launcher/hall-dressing";
 import { createTrophyMetal } from "./launcher/hall-trophies";
 import { StarGate } from "./launcher/star-gate";
@@ -101,7 +101,7 @@ const nodeMeshesOf = (root: Object3D): Mesh[] =>
 
 const gatesOfTheGames = (): Mesh[] => [
   ...nodeMeshesOf(new StarGate(1).group),
-  ...nodeMeshesOf(raiseClosedGate("blitz", 1, 1).group),
+  ...nodeMeshesOf(closedGateMaker(1)("blitz", 1).group),
 ];
 
 const launcherSky = (): Mesh[] => {

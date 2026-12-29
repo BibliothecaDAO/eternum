@@ -83,7 +83,7 @@ async function buildRace(stage: Stage, name: SizeName): Promise<Race> {
   };
   if (movesAtRest) stage.each(moveTowers);
   const buildTower = async (entityId: number, spot: { x: number; z: number }) => {
-    const kit = await createHyperstructureKitInPieces(stage.breathe);
+    const kit = await createHyperstructureKitInPieces(entityId, stage.breathe);
     const model = new StandingTower(kit, { entityId, matrix: matrixAt(spot) });
     const { from, ...light } = TOWER_FRONT;
     lightFromTheFront([model.group], new Vector3(spot.x, ground, spot.z).add(new Vector3(...from)), light);
