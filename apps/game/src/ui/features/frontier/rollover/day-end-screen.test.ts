@@ -1,11 +1,14 @@
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 
 import type { ToldStory } from "../../event-feed/told-stories";
 import { type DayLine, dayEndScreen } from "./day-end-screen";
+
+beforeEach(giveTestPageAnInterfaceSurface);
 
 const PAGE = { width: 360, height: 740, headInset: 0, footInset: 0 };
 const NOTHING = () => undefined;

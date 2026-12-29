@@ -1,5 +1,6 @@
 import { drawPart } from "@/testing/drawn-part";
 import { nonEmpty } from "@/testing/non-empty";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import {
@@ -9,9 +10,11 @@ import {
   RACE_POOL_LORDS,
   sharedWords,
 } from "@bibliothecadao/types";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { prizesPage } from "./prizes-screen";
+
+beforeEach(giveTestPageAnInterfaceSurface);
 
 const LORDS = 10n ** 18n;
 const NAMES = nonEmpty(Object.keys(RACE_POOL_LORDS) as PrizePoolName[]);

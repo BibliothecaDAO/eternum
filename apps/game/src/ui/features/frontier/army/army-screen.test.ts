@@ -1,9 +1,10 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { formatDuration, layerName, sharedWords, TroopType } from "@bibliothecadao/types";
 
 import { nonEmpty } from "@/testing/non-empty";
 import { drawPart } from "@/testing/drawn-part";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -12,6 +13,8 @@ import { VETERAN_ARMY } from "../research/progression-fixture";
 import { combatMarkOf } from "../sites/combat-mark";
 import type { ArmyView } from "./army-detail";
 import { armyPanel } from "./army-screen";
+
+beforeEach(giveTestPageAnInterfaceSurface);
 
 const LOOK = hudLook("frontier", true);
 const SECONDS = 4 * 3_600 + 28 * 60;
