@@ -9,6 +9,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { formatAmount, REALM_LEVELS, ResourcesIds } from "@bibliothecadao/types";
 
 import { compareTable } from "../compare-table";
+import { madeRate } from "../production/made-rate";
 import type { NodeState, TreeNode } from "../research/research-tree";
 import { verbFoot } from "../verb-foot";
 
@@ -57,8 +58,7 @@ export const castleScreen = (view: CastleScreen, { look, width, height }: FrameS
   const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: words.castle,
-    iconUrl: iconUrl(now.art),
-    cue: [laborMade(view.laborRate, look)],
+    banner: { eyebrow: words.realm, artUrl: iconUrl(now.art), painting: "season-citadel" },
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
     maxHeight: height,
@@ -66,6 +66,7 @@ export const castleScreen = (view: CastleScreen, { look, width, height }: FrameS
     body: [
       column(
         [
+          laborMade(view.laborRate, look),
           compareTable(
             {
               now: levelHead(now, look, look.tone.gold),
@@ -111,12 +112,18 @@ const upgradeFoot = ({ prices, refusal, sending, onUpgrade }: CastleUpgradeOrder
   );
 };
 
-const laborMade = (rate: string, { type, tone }: HudLook): UiBox =>
-  row([image(iconUrl("labor"), LEVEL_ART), text(rate, type.strong, tone.good, { lines: 1 })], {
-    gap: 6,
-    align: "center",
-    element: { tag: "span", tip: words.buildingFigures.castleMakes(words.labor) },
-  });
+const laborMade = (rate: string, look: HudLook): UiBox =>
+  row(
+    [
+      text(words.buildingFigures.castleMakes(words.labor), look.type.body, look.tone.muted, { shrink: true }),
+      madeRate({ icon: "labor", rate }, null, look.type.strong, look),
+    ],
+    {
+      gap: 6,
+      justify: "between",
+      align: "center",
+    },
+  );
 
 const levelHead = ({ art, level }: CastleSide, { type }: HudLook, ink: UiColor): UiBox =>
   column([image(iconUrl(art), LEVEL_ART), text(REALM_LEVELS[level]!, type.labelStrong, ink, { lines: 1 })], {

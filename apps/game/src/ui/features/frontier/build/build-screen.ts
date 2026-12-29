@@ -3,7 +3,7 @@ import type { PlotFigure } from "./plot-effect";
 import { heightWithin } from "@/three/ui/ui-layout";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiNode, type UiTextStyle } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Wait } from "@/ui/design-system/kit/reasons";
@@ -12,6 +12,7 @@ import { type RankedWords, rankedText, words } from "@/ui/design-system/kit/word
 import { formatShortDuration, rankName } from "@bibliothecadao/types";
 
 import { type BaneCut, cutFigure } from "../frame/bane-cut";
+import { madeRate } from "../production/made-rate";
 import { pricesOf } from "../sites/site-card-screen";
 import { verbFoot } from "../verb-foot";
 import type { BuildGroup } from "./build-options";
@@ -199,20 +200,6 @@ const waitFor = (seconds: number, { type, tone }: HudLook): UiBox =>
     gap: 2,
     align: "center",
   });
-
-const madeRate = (
-  { icon, rate }: NonNullable<BuildTile["makes"]>,
-  bane: BaneCut | null,
-  style: UiTextStyle,
-  look: HudLook,
-): UiBox =>
-  row(
-    [
-      bane ? cutFigure(look, rate, style, bane) : text(rate, style, look.tone.good, { lines: 1 }),
-      image(iconUrl(icon), SMALL_ICON),
-    ],
-    { gap: 2, align: "center" },
-  );
 
 const placement = (tile: BuildTile, view: BuildScreen, look: HudLook, unfold?: UiBox): UiBox => {
   const { note, actions } = buildFoot(tile, view, look);
