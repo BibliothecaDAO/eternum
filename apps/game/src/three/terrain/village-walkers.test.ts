@@ -805,6 +805,58 @@ it("submits only the figures on screen when panning and changing detail with mot
   people.dispose();
 });
 
+it("keeps every wing, tool and load until the last vertex is a full stride beyond the screen", () => {
+  const { shops, plots } = openShops();
+  const pets = PET_KINDS.map((kind, i) => ({ id: BigInt(i + 1), kind: petKindOf(kind), looks: 0xffffffffffffffffn }));
+  const wild = [-1, 0, 1, 2].map((dx, i) => ({
+    ...plots[0]!,
+    col: castle.col + dx,
+    row: castle.row + 2,
+    pets: pets.slice(i * 4, i * 4 + 4),
+  }));
+  const village = createHexceptionVillage({ castle, boardRadius: 3, built: shops, paved: [castle], wild, paving: 2 });
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  people.update(village, { plots: [...shops, ...wild], ...identity, cart: false }, 3);
+  const mesh = scene.getObjectByName("Townsfolk") as Mesh;
+  const poses = [
+    ...people["places"],
+    ...people.pets.poses,
+    ...people["carts"].flatMap(({ wagon, goods }) => [wagon, goods]),
+  ];
+  expect(people.pets.poses).toHaveLength(pets.length);
+  expect(people["carts"].length).toBeGreaterThan(0);
+  const camera = new OrthographicCamera(0, 1, 40, -40, 0.1, 10);
+  camera.position.y = 5;
+  const vertex = new Vector3();
+  for (const zoom of [0, 150]) {
+    for (let i = 0; i <= poses.length; i++) people.step(0.05, zoom);
+    const geometry = mesh.geometry;
+    const positions = geometry.getAttribute("position");
+    const slots = geometry.getAttribute("walker");
+    const indices = geometry.index!.array;
+    for (let turn = 0; turn < 6; turn++) {
+      camera.rotation.set(-Math.PI / 2, (turn * Math.PI) / 3, 0, "YXZ");
+      camera.updateMatrixWorld();
+      const last = poses.map(() => -Infinity);
+      for (let i = 0; i < positions.count; i++) {
+        const slot = slots.getX(i);
+        vertex.fromBufferAttribute(positions, i).applyMatrix4(poses[slot]!).applyMatrix4(camera.matrixWorldInverse);
+        last[slot] = Math.max(last[slot]!, vertex.x);
+      }
+      for (const [slot, x] of last.entries()) {
+        if (poses[slot]!.elements[13] < 0) continue;
+        camera.left = x + 0.04;
+        camera.right = camera.left + 1;
+        camera.updateProjectionMatrix();
+        mesh.onBeforeRender(null!, scene, camera, geometry, mesh.material as never, null!);
+        expect(indices.subarray(0, geometry.drawRange.count).some((i) => slots.getX(i) === slot)).toBe(true);
+      }
+    }
+  }
+  people.dispose();
+});
+
 it("keeps the same neighbours in one cached draw at both zooms in a Realm without pets", () => {
   const scene = new Scene();
   const locals = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
