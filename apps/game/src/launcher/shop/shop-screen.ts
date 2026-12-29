@@ -1,7 +1,6 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { appLook, button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
-import { windowsOf } from "@/three/ui/ui-window";
+import { appLook, banner, button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
@@ -123,9 +122,9 @@ const counter = (
       : firstPack
         ? shopPackArt(firstPack)
         : SEAL_ART_URL;
-  const title = windowsOf(appLook()).banner({
+  const title = banner({
     title: words.app.shop,
-    eyebrow: words.footer.realms,
+    eyebrow: view.tab === "packs" && firstPack ? words.shop.packs[firstPack] : words.footer.realms,
     painting: "season-citadel",
     artUrl,
     closing: { label: words.close, close: leave },

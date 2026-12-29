@@ -1,5 +1,5 @@
 import type { PlaceScreen } from "@/three/launcher/place";
-import { loadingRows, panel, tabs } from "@/three/ui/ui-kit";
+import { banner, loadingRows, panel, tabs } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -32,11 +32,12 @@ export interface HallFrame {
 
 export interface HallPane {
   shown: string;
+  title?: string;
   rows: UiChildren;
   foot?: UiNode | null;
 }
 
-const lightPane = ({ shown, rows, foot }: HallPane, width: number, tallest: number): UiBox => ({
+const lightPane = ({ shown, title, rows, foot }: HallPane, width: number, tallest: number): UiBox => ({
   ...panel({
     face: "pane",
     key: `pane-${shown}`,
@@ -45,6 +46,9 @@ const lightPane = ({ shown, rows, foot }: HallPane, width: number, tallest: numb
     attributes: { role: "region", "data-hall": shown },
     width,
     body: [
+      title &&
+        tallest >= 320 &&
+        banner({ title, eyebrow: words.hall.title, painting: "winter-fortress", width, height: 80 }),
       column(rows, { gap: ROW_GAP, pad: [INSIDE.end, INSIDE.side, foot ? 0 : INSIDE.end, INSIDE.side], scroll: {} }),
       foot && row([foot], { pad: [INSIDE.foot, INSIDE.side, INSIDE.end, INSIDE.side], justify: "center" }),
     ],

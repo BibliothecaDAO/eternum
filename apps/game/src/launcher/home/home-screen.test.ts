@@ -1,5 +1,6 @@
 import { formatExact, formatPurse } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { directoryDay } from "@/shell/season";
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
 
 import { lordsTextOf } from "@/shell/value/ledger";
@@ -156,6 +157,15 @@ it.each(SIZES)("keeps island signs readable and opens the gates at $width wide",
   expect(surface.querySelectorAll("[data-cut-words], [data-over-frame]")).toHaveLength(0);
 });
 
+it.each(SIZES)("tells the current day until an attack needs its space at $width wide", (screen) => {
+  const clock = directoryDay({ day_index: 3, day_ends_at: 4600, next_day_length: 86400 }, 1000);
+  stand({ clock }, screen);
+  const timer = () => surface.querySelector('[role="timer"]');
+  expect(timer()?.textContent).toBe(words.dayName(4) + words.dayLeft(3600).reading);
+  stand({ clock, news: homeNewsOf({ attack: ATTACK }) }, screen);
+  expect(timer()).toBeNull();
+  expect(surface.textContent).toContain(ATTACK.siteName);
+});
 it("gives a visitor Sign in, with no purse, no place in the race and no news", () => {
   const signIn = vi.fn();
   stand({ player: null, purse: null, signIn });

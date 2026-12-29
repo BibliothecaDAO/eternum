@@ -82,16 +82,21 @@ const signOf = (mode: GameModeName, game: OpenGame | undefined, { phone }: Place
   const size = phone ? "phone" : "desktop";
   const isLead = mode === "frontier" && game !== undefined;
   const { pad, [size]: letters } = isLead ? SIGN.lead : SIGN.beside;
-  const style = isLead ? look.type.value : look.type.labelStrong;
+  const style = isLead ? look.type.heading : look.type.labelStrong;
   const line = game?.sign ?? words.launcherGames.closed;
   return panel({
     key: `sign-${mode}`,
-    face: "strip",
+    face: "button",
+    edge: "gold",
     pad,
     press,
     voice: "click",
     label: `${sharedWords.gameModeNames[mode]}, ${line}`,
-    body: [text(line, { ...style, ...letters }, game ? look.tone.ink : look.tone.muted, { lines: 1 })],
+    body: [
+      text(line, { ...style, ...letters }, isLead ? look.tone.gold : game ? look.tone.ink : look.tone.muted, {
+        lines: 1,
+      }),
+    ],
   });
 };
 
@@ -111,12 +116,13 @@ const choiceSign = (
   const look = appLook();
   return panel({
     key: "sign-choice",
-    face: "strip",
+    face: "button",
+    edge: "gold",
     pad: [4, 4, 4, 4],
     width: CHOICE.width[phone ? "phone" : "desktop"],
     steps: { left: stepBy(-1), right: stepBy(1) },
     body: [
-      text(picked.name, { ...look.type.value, ...CHOICE.name }, look.tone.ink, { lines: 1 }),
+      text(picked.name, { ...look.type.heading, ...CHOICE.name }, look.tone.ink, { lines: 1 }),
       picked.state && text(picked.state, look.type.label, look.tone.ink, { lines: 1 }),
     ],
   });
