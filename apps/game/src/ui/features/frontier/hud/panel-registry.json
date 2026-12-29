@@ -763,7 +763,7 @@
     "selector": "[role='dialog']",
     "local": {
       "kind": "route",
-      "path": "/lab/app/wallet-ready/window/send"
+      "path": "/lab/app/wallet-realms/window/send"
     },
     "dev": {
       "action": "lab-only"
@@ -789,7 +789,7 @@
     "selector": "[role='dialog']",
     "local": {
       "kind": "route",
-      "path": "/lab/app/wallet-ready/window/recovery"
+      "path": "/lab/app/wallet-realms/window/recovery"
     },
     "dev": {
       "action": "lab-only"
@@ -802,7 +802,7 @@
     "selector": "[role='dialog']",
     "local": {
       "kind": "route",
-      "path": "/lab/app/wallet-ready/window/backup"
+      "path": "/lab/app/wallet-realms/window/backup"
     },
     "dev": {
       "action": "lab-only"

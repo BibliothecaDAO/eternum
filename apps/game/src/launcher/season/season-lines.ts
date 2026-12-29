@@ -84,7 +84,7 @@ const marked = (attribute: string, value: string, body: UiChildren): UiBox =>
 export const seasonLines = (
   { race, place, pools, past, opened, next }: Omit<RaceAtRest, "past"> & { past: readonly PastSeasonRow[] },
   doors: RaceDoors,
-  { width, height, inner, phone }: Room,
+  { width, height, inner, phone, heading }: Room & { heading: UiBox },
 ): UiChildren => {
   const inside = width - INSIDE_FOLD;
   const fold = (name: SeasonFold, body: () => UiChildren) => ({
@@ -121,9 +121,10 @@ export const seasonLines = (
     doors.backToCurrent &&
     button(words.season.backTo(doors.backToCurrent.season), doors.backToCurrent.open, { size: "small" });
   const group = (lines: UiChildren) =>
-    phone && opened !== null && !race.over
-      ? column(lines, { key: race.title, element: { tag: "section", label: race.title } })
-      : paneGroup(race.title, lines, { end: back || undefined, maxHeight: race.over ? inner : undefined });
+    paneGroup(race.title, lines, {
+      heading: back ? column([heading, back], { gap: BETWEEN_LINES }) : heading,
+      maxHeight: race.over ? inner : undefined,
+    });
   const parts = [
     next &&
       isBesideFolds &&

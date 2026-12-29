@@ -446,9 +446,7 @@ it("draws a desktop's day card in the wide cut, the one its link unfurls as, the
     expect(document.querySelector(SUMMARY)).toBeNull();
     const card = document.querySelector("[data-shared-card]")!;
     expect(card.getAttribute("aria-label")).toBe(wordsDrawn(cardFile.mock.lastCall![0]).join(" "));
-    act(() =>
-      card.closest("section")!.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)!.click(),
-    );
+    act(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     expect(continueButton()).toBeInstanceOf(HTMLButtonElement);
     expect(shares.uploadShareCard).not.toHaveBeenCalled();
   } finally {
