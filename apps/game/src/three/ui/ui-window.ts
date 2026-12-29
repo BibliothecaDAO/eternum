@@ -65,9 +65,9 @@ export const overPage = (page: UiPage, dialog: UiBox, close?: () => void, modal 
     width,
     height,
     pad: edgesOf(page),
-    align: phone ? "end" : "center",
-    justify: "center",
-    paint: modal ? { fill: DIM } : undefined,
+    align: phone ? "end" : "start",
+    justify: phone ? "center" : "end",
+    paint: phone && modal ? { fill: DIM } : undefined,
     element: modal ? { tag: "div", layer } : undefined,
   });
 };
