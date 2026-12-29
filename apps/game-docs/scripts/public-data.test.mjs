@@ -3,14 +3,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { createServer } from "vite";
 import { RESOURCE_PRECISION, aspects } from "@bibliothecadao/types";
+
+import { createModuleServer } from "../module-server.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const heraldTypesSource = readFileSync(join(here, "../../../packages/core/src/sync/herald-http-types.ts"), "utf8");
 
 const loadPublicData = async () => {
-  const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
+  const server = await createModuleServer();
   try {
     const publicData = await server.ssrLoadModule(join(here, "../docs/utils/public-data.ts"));
     const limits = await server.ssrLoadModule(join(here, "../../../packages/core/src/sync/herald-http-limits.ts"));
