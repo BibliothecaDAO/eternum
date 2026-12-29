@@ -57,6 +57,7 @@ const rowNamed = (label: string) =>
 const press = (element: Element) =>
   act(async () => {
     element.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    element.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
     (element as HTMLElement).click();
   });
 const markedNew = () =>
@@ -71,7 +72,7 @@ it("marks the new steps in Achievements, and counts them as seen once it is clos
   await press(rowNamed(words.achievements.title));
   expect(markedNew()).toEqual(["FIGHTER"]);
   expect(useOpeningStore.getState().seen.has(FIGHTER)).toBe(false);
-  await press(surfaceNamed(words.achievements.title)!.querySelector(`button[aria-label="${words.close}"]`)!);
+  await press(menuPlace());
   expect(useOpeningStore.getState().seen.has(FIGHTER)).toBe(true);
   expect(marked(words.unreadUpdates(1))).toBeNull();
 });

@@ -103,7 +103,7 @@ const pickOnMap = async (entityId: number) => {
   await act(afterFrameIsDrawn);
 };
 const closePanel = () =>
-  act(async () => host.querySelector<HTMLButtonElement>("[data-kit-sheet] button[aria-label='Close']")!.click());
+  act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
 /** The signed-in owner entered this game to spectate it (`?spectate=true`), as spectator-session latches it. */
 const spectate = async () => {
   window.history.replaceState({}, "", "/g/0x1ab/1/map?spectate=true");

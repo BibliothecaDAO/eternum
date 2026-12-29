@@ -186,7 +186,7 @@ describe("the Deep site's live native binding", () => {
       expect(seenText(hud.host)).toContain(words.deep.tag.ring(site.ring));
       expect(seenText(hud.host)).toContain(words.deep.siteAdvice);
       const amount = hud.typeTransfer(words.deep.guardShort, 25);
-      expect(seenText(hud.host)).not.toContain(words.deep.tag.ring(site.ring));
+      expect(seenText(hud.host)).not.toContain(words.deep.siteAdvice);
       expect(amount.value).toBe("25");
       expect(hud.button(words.deep.guardAmount(25))).toBeDefined();
 

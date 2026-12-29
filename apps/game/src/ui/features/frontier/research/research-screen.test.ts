@@ -98,11 +98,10 @@ it.each(["phone", "tablet", "desktop"] as const)("draws every row once with its 
   expect([...new Set(nodes!.map(({ row }) => row))].toSorted()).toEqual(RESEARCH_ROWS.toSorted());
 });
 
-it("picks the card pressed, and closes from its head", () => {
-  const { pick, close } = show(MID_REALM);
+it("picks the card pressed, and closes from its phone header", () => {
+  const { pick, close } = show(MID_REALM, {}, "phone");
   card(STAMINA).click();
   expect(pick).toHaveBeenCalledWith(STAMINA);
-  buttonSeen(surface, words.close)?.click();
   one(`button[aria-label="${words.close}"]`)?.click();
   expect(close).toHaveBeenCalled();
 });

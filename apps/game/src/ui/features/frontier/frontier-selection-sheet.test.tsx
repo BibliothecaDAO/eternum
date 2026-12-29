@@ -162,7 +162,7 @@ describe("Frontier's selection sheet", () => {
         );
         const sheet = host.querySelector("[data-kit-sheet]")!;
         expect(sheet.getAttribute("aria-label")).toBe(words.supplyPost.title);
-        expect(seenText(sheet).startsWith(`${words.supplyPost.title}${siteName(SITE)}`)).toBe(true);
+        expect(seenText(sheet).startsWith(`${siteName(SITE)}${words.supplyPost.title}`)).toBe(true);
         expect(sheet.textContent!.split(siteName(SITE)).length - 1).toBe(1);
         expect(sheet.textContent).toContain(words.supplyPost.drawsFrom);
         expect(sheet.textContent).toContain(words.supplyPost.beside(1));
@@ -259,7 +259,7 @@ describe("Frontier's selection sheet", () => {
         );
         const sheet = host.querySelector("[data-kit-sheet]")!;
         expect(sheet.getAttribute("aria-label")).toBe(foreign ? "1,498 Knights" : words.supplyPost.title);
-        if (!foreign) expect(seenText(sheet).startsWith(`${words.supplyPost.title}${expectedName}`)).toBe(true);
+        if (!foreign) expect(seenText(sheet).startsWith(`${expectedName}${words.supplyPost.title}`)).toBe(true);
         expect(sheet.textContent!.split(expectedName).length - 1).toBe(1);
         expect(host.textContent!.includes(words.siteCleared.cleared(BEASTS.golem.name))).toBe(foreign);
         expect(host.textContent!.includes(words.supplyPost.drawsFrom)).toBe(!foreign);
