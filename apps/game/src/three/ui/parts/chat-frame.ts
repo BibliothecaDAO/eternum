@@ -5,6 +5,7 @@ import { windowsOf } from "../ui-window";
 import { closeButton } from "./close-button";
 
 interface ChatFrameOptions {
+  phone: boolean;
   label: string;
   eyebrow: string;
   head: UiChildren;
@@ -22,7 +23,17 @@ const BANNER = 84;
 
 export const chatFrameOf = (look: UiLook) => {
   const { banner } = windowsOf(look);
-  const chatFrame = ({ label, eyebrow, head, closing, body, width, height, attributes }: ChatFrameOptions): UiBox => {
+  const chatFrame = ({
+    phone,
+    label,
+    eyebrow,
+    head,
+    closing,
+    body,
+    width,
+    height,
+    attributes,
+  }: ChatFrameOptions): UiBox => {
     const hasTabs = head.some(Boolean);
     const compact = hasTabs && height < READING_ROOM + BANNER;
     const title = compact ? 0 : BANNER;
@@ -31,7 +42,7 @@ export const chatFrameOf = (look: UiLook) => {
     const inside = { width: width - left - right, height: height - title - top - foot - (hasTabs ? TABS + GAP : 0) };
     const tabs =
       hasTabs &&
-      row([...head, compact && closing && closeButton(look, closing.label, closing.close)], {
+      row([...head, compact && phone && closing && closeButton(look, closing.label, closing.close)], {
         height: TABS,
         gap: GAP,
         align: "center",
@@ -39,7 +50,7 @@ export const chatFrameOf = (look: UiLook) => {
       });
     return column(
       [
-        !compact && banner({ title: label, eyebrow, closing, width, height: title }),
+        !compact && banner({ phone, painting: "frontier-mist", title: label, eyebrow, closing, width, height: title }),
         column([tabs, ...body(inside)], { gap: GAP, pad }),
       ],
       {
