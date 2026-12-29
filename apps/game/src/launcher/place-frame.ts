@@ -227,13 +227,28 @@ interface PlaceOnBar extends Omit<PlaceUnderHead, "body"> {
   ways: PlaceDoors;
   body: (room: PlaceRoom, middleOfHead: number) => UiChildren;
   chosen?: string;
+  leaveOnGround?: boolean;
 }
+
+const emptyGround = ({ width, height, phone }: PlaceScreen, ways: PlaceDoors) =>
+  !phone &&
+  !ways.doors.chat.isOpen &&
+  stack([], {
+    width,
+    height,
+    element: { tag: "div", press: () => ways.follow(HOME_PATH) },
+  });
 
 export const placeUnderHead = ({ body, ...head }: PlaceUnderHead, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { top } = underHead(phone);
   return stack(
-    [...placeShade(screen), ...body({ top, foot: height - placeMeasures(phone).foot }), placeHead(head, screen)],
+    [
+      ...placeShade(screen),
+      emptyGround(screen, head.ways),
+      ...body({ top, foot: height - placeMeasures(phone).foot }),
+      placeHead(head, screen),
+    ],
     {
       width,
       height,
@@ -251,7 +266,10 @@ const homeOf = (follow: Open): BarMiddle => ({
   press: () => follow(HOME_PATH),
 });
 
-export const placeOnBar = ({ body, chosen, inHall, ways, ...rest }: PlaceOnBar, screen: PlaceScreen): UiBox => {
+export const placeOnBar = (
+  { body, chosen, inHall, ways, leaveOnGround, ...rest }: PlaceOnBar,
+  screen: PlaceScreen,
+): UiBox => {
   const { width, height, phone } = screen;
   const isPlaceLit = !hasOpenDoor(ways, phone);
   const head = { ...rest, ways, inHall: inHall && isPlaceLit };
@@ -261,6 +279,7 @@ export const placeOnBar = ({ body, chosen, inHall, ways, ...rest }: PlaceOnBar, 
   return stack(
     [
       ...placeShade(screen),
+      leaveOnGround && emptyGround(screen, ways),
       ...(givesWayToChat ? [] : body(room, middleOfHead(head, screen))),
       placeHead(head, screen),
       { ...bar, offset: [(width - sizeWithin(bar, width).width) / 2, room.foot + STACK_GAP] },

@@ -5,20 +5,24 @@ import { placeScreen } from "@/three/launcher/place";
 import type { HomePlace } from "@/three/launcher/skins";
 import type { SkinsSight } from "@/three/launcher/skins-stand";
 
+import { isOnLand } from "../use-pressed-things";
 import { useIsWindowOpen } from "../windows/open-windows";
 
 const FINGER_SLIPS = 6;
 const CURSORS = { castle: "grab", army: "pointer" } as const satisfies Record<SkinsSight, string>;
 
-const isOnLand = ({ target }: Event): boolean =>
-  target instanceof Element && target.closest("a, button, input, textarea, select, [role]") === null;
-
-export const useTurnedCastle = (place: HomePlace | null, open: ((section: SkinsSight) => void) | null): void => {
+export const useTurnedCastle = (
+  place: HomePlace | null,
+  open: ((section: SkinsSight) => void) | null,
+  onGround: () => void,
+): void => {
   const isCovered = useIsWindowOpen();
   const opens = useRef(open);
+  const ground = useRef(onGround);
   useLayoutEffect(() => {
     opens.current = open;
-  }, [open]);
+    ground.current = onGround;
+  }, [open, onGround]);
   useEffect(() => {
     if (!place || isCovered) return;
     let held: { x: number; from: number; sight: SkinsSight | null; hasTurned: boolean } | null = null;
@@ -45,7 +49,11 @@ export const useTurnedCastle = (place: HomePlace | null, open: ((section: SkinsS
         const pressed = held;
         held = null;
         show(event.pointerType === "mouse" ? under(event) : null);
-        if (!pressed?.sight || pressed.hasTurned) return;
+        if (!pressed || pressed.hasTurned) return;
+        if (!pressed.sight) {
+          if (isOnLand(event) && !placeScreen().phone && !under(event)) ground.current();
+          return;
+        }
         playLauncherSound("ui.click");
         opens.current?.(pressed.sight);
       },

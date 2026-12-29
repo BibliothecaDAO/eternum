@@ -6,7 +6,7 @@ import { usePlayFacts } from "@/shell/play/play-facts";
 import { useSeasonPrizes } from "@/shell/value/season-prizes";
 import { words } from "@/ui/design-system/kit/words";
 
-import { GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
+import { HOME_PATH, GAMES_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { useBuiltPlace, useHasLanded } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
@@ -73,12 +73,17 @@ export const SeasonView = () => {
     if (fold === "board" && view.state === "race") return openBoard(view.race.board);
     setOpened(fold);
   };
-  usePressedThings(place, {
-    "tower-1": () => openBoard(1),
-    "tower-2": () => openBoard(2),
-    "tower-3": () => openBoard(3),
-    "tower-4": () => openBoard(4),
-  });
+  usePressedThings(
+    place,
+    {
+      "tower-1": () => openBoard(1),
+      "tower-2": () => openBoard(2),
+      "tower-3": () => openBoard(3),
+      "tower-4": () => openBoard(4),
+    },
+    undefined,
+    () => ways.follow(HOME_PATH),
+  );
   usePlaceView((screen) =>
     seasonScreen(
       {

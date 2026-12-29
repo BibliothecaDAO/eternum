@@ -4,7 +4,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 
 import { CodeWindow } from "../codes/code-window";
-import { GAMES_PATH } from "../places-route";
+import { GAMES_PATH, HOME_PATH } from "../places-route";
 import { useBuiltPlace, useHasLanded } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
@@ -47,6 +47,8 @@ export const BeforeView = () => {
       "tower-3": () => pick(3),
       "tower-4": () => pick(4),
     },
+    undefined,
+    () => ways.follow(HOME_PATH),
   );
   const togglePrizes = () => {
     if (!arePrizesOpen) closeChat();
