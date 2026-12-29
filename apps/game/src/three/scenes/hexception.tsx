@@ -300,7 +300,7 @@ const isSamePlot = (one: HexPosition, other: HexPosition): boolean => one.col ==
 
 export default class HexceptionScene extends HexagonScene {
   /** A realm's buildings sit on their own local lattice, never moved by the world map's floating origin. */
-  weatherPlace() {
+  syncWeatherPlace() {
     const gameId = configManager.getActiveGameId();
     const [col, row] = this.centerColRow;
     const day = surfaceClimateAt(this.game.store, gameId, { col, row })?.day;

@@ -1,3 +1,5 @@
+import { settledGraphics } from "../render-profile";
+import { ThunderBoltManager } from "../managers/thunderbolt-manager";
 import { RainEffect } from "@/three/effects/rain-effect";
 import { createWorldFxRuntime, type WorldFxRuntime } from "@/three/fx/world-fx-runtime";
 import { blowCue, type Blow } from "@/three/combat/blow";
@@ -117,6 +119,7 @@ export abstract class HexagonScene {
   protected ambientPurpleLight!: AmbientLight;
 
   private weatherAtmosphereState?: WeatherState;
+  private bolts?: ThunderBoltManager;
   private rainEffect!: RainEffect;
   private worldFx!: WorldFxRuntime;
 
@@ -228,7 +231,9 @@ export abstract class HexagonScene {
     this.worldUpdateListener = new WorldUpdateListener(this.game);
     this.highlightHexManager = new HighlightHexManager(this.scene, sceneTerrain, this.hexSpace);
 
-    this.rainEffect = new RainEffect(this.scene, (x, z) => this.getTerrainSurface().sampleHeight(x, z));
+    const sampleHeight = (x: number, z: number) => this.getTerrainSurface().sampleHeight(x, z);
+    this.rainEffect = new RainEffect(this.scene, sampleHeight);
+    if (settledGraphics()?.preferences.quality !== "low") this.bolts = new ThunderBoltManager(this.scene, sampleHeight);
     this.worldFx = createWorldFxRuntime({ camera: this.camera, scene: this.scene });
     this.scene.background = new Color(this.sceneName === SceneName.WorldMap ? TERRAIN_DEEP_FOG_COLOR : 0x2a1a3e);
     this.state = useUIStore.getState();
@@ -1084,6 +1089,7 @@ export abstract class HexagonScene {
     PerformanceMonitor.end("interactiveHexManager.update");
 
     this.updateLights();
+    this.bolts?.update(this.animationsPaused ? undefined : this.weatherAtmosphereState?.strike);
     this.rainEffect.update(deltaTime, this.controls.target, this.weatherAtmosphereState);
     this.worldFx.update(deltaTime);
 
@@ -1218,6 +1224,7 @@ export abstract class HexagonScene {
       this.highlightHexManager.dispose();
     }
     this.rainEffect?.dispose();
+    this.bolts?.destroy();
     this.worldFx?.dispose();
 
     if (this.worldAtmosphereController) {

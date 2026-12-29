@@ -4324,7 +4324,7 @@ export default class WorldmapScene extends WarpTravel {
     return LAYER_PLACES[this.currentCameraLayer] ?? "world";
   }
 
-  weatherPlace(): WeatherPlace | undefined {
+  syncWeatherPlace(): WeatherPlace | undefined {
     const rules = this.expeditionGrid();
     const gameId = configManager.getActiveGameId();
     const hex = { ...contractHexOf(this.getCameraTargetHex()), alt: activeMapLayer() };

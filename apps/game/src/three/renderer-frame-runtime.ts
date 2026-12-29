@@ -10,7 +10,7 @@ import type { RendererOverlayPass } from "./renderer-backend";
 import { SceneName } from "./types";
 
 interface RendererFrameSceneController {
-  weatherPlace(): WeatherPlace | undefined;
+  syncWeatherPlace(): WeatherPlace | undefined;
   getInteractionOverlayScene(): Scene;
   getScene(): Scene;
   onFrameRendered?(atMs: number): void;
@@ -65,8 +65,8 @@ export function runRendererFrame(input: RunRendererFrameInput): boolean {
     return false;
   }
 
-  if (!endgame.finished)
-    input.hudScene.update(input.deltaTime, input.cycleProgress, resolvedFrame.sceneController.weatherPlace());
+  const place = resolvedFrame.sceneController.syncWeatherPlace();
+  if (!endgame.finished) input.hudScene.update(input.deltaTime, input.cycleProgress, place);
   const weatherState = input.hudScene.getWeatherState();
   resolvedFrame.sceneController.setAnimationsPaused?.(endgame.finished);
   resolvedFrame.sceneController.setWeatherAtmosphereState(weatherState);

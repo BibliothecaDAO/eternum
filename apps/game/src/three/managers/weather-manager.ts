@@ -31,6 +31,7 @@ interface WeatherLighting {
   ambientBoost: number;
 }
 export interface WeatherState extends WeatherLighting {
+  strike?: { x: number; z: number; ageMs: number; index: number };
   windX: number;
   windZ: number;
   type: WeatherType;
@@ -100,7 +101,13 @@ export class WeatherManager {
     if (this.forced) return;
     const falling = Math.max(0, (rain.value - 0.26) / 0.74);
     const storm = Math.max(0, (falling - 0.75) * 4);
-    const lightning = reducedMotion ? 0 : storm * Math.max(0, 1 - Math.abs((elapsed % 20) - 10)) ** 2;
+    const offset = (elapsed % 20) - 10;
+    const lightning = reducedMotion ? 0 : storm * Math.max(0, 1 - Math.abs(offset)) ** 2;
+    const index = Math.floor(elapsed / 20);
+    const strike =
+      place && lightning > 0 && offset >= 0
+        ? { x: place.x + (index % 2 ? 3 : -3), z: place.z - 1, ageMs: offset * 1000, index }
+        : undefined;
     const wind = 0.15 + gust.value * 0.5 + shade.value * 0.45;
     Object.assign(this.state, {
       type:
@@ -114,6 +121,7 @@ export class WeatherManager {
       intensity: shade.value * 0.3,
       rainIntensity: falling,
       stormIntensity: storm,
+      strike,
       fogDensity: 0,
       skyDarkness: shade.value * 0.1,
       sunOcclusion: shade.value * 0.18,
@@ -124,7 +132,7 @@ export class WeatherManager {
   }
   setWeather(type: WeatherType) {
     this.forced = type;
-    Object.assign(this.state, lighting[type], { type });
+    Object.assign(this.state, lighting[type], { type, strike: undefined });
   }
   getState() {
     return this.state;
