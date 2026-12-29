@@ -167,7 +167,7 @@ const strip = (view: Wardrobe, width: number, screen: PlaceScreen): UiBox => {
     label: view.section === "army" ? words.armySkins.army : words.cosmetics.castle,
     width,
     gap,
-    inSight: screen.phone ? 3 : 5,
+    inSight: screen.phone ? 3 : 4,
     count: skins.length,
     chosen: skins.findIndex(({ picked }) => picked),
     cards: (cardWidth) => skins.map((skin) => skinCard(skin, view.section, cardWidth, screen)),
@@ -301,7 +301,7 @@ const wardrobe = (
         row(
           [
             row([sections(view, false)], { width: layout.tabs }),
-            isCastle && row([ranks(view, false)], { width: inside - layout.tabs - 60 }),
+            isCastle && row([ranks(view, false)], { width: inside - layout.tabs - 12 }),
           ],
           { width: inside, justify: "between", align: "center" },
         ),
