@@ -2,7 +2,7 @@ import { getContactShadowResources } from "../utils/contact-shadow";
 import { trianglesOf } from "../test-utils/triangles";
 import { nonEmpty } from "@/testing/non-empty";
 import { BUILDINGS_CENTER, BuildingType, PET_KINDS, petKindOf } from "@bibliothecadao/types";
-import { InstancedMesh, Line3, Matrix4, Mesh, Scene, Ray, Vector3 } from "three";
+import { InstancedMesh, Line3, Matrix4, Mesh, OrthographicCamera, Scene, Ray, Vector3 } from "three";
 import { expect, it } from "vitest";
 import { createHexceptionVillage, getLocalHexDisk } from "../scenes/hexception-terrain";
 import { latticeToWorld } from "../utils/hex-lattice";
@@ -750,6 +750,58 @@ it("leaves room for each wagon and puller all the way to the Castle", () => {
   }
   expect(closest).toBeGreaterThanOrEqual(VILLAGE_GATE_ROAD.halfWidth - FOOT_WIDTH / 2 - 0.01);
   expect(arrived).toEqual(new Set([0, 1]));
+  people.dispose();
+});
+
+it("submits only the figures on screen when panning and changing detail with motion off", () => {
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  const free = { col: castle.col + 3, row: castle.row };
+  const pasture = {
+    ...town(3).plots[0]!,
+    col: castle.col - 3,
+    row: castle.row,
+    pets: [{ id: 1n, kind: petKindOf(PET_KINDS[0]!), looks: 0n }],
+  };
+  const village = createHexceptionVillage({
+    castle,
+    boardRadius: 3,
+    built: [pasture],
+    paved: [castle],
+    wild: [pasture],
+    paving: 2,
+  });
+  people.setReducedMotion(true);
+  people.update(village, { plots: [pasture], ...identity, cart: false }, 3, free);
+  const mesh = scene.getObjectByName("Townsfolk") as Mesh;
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  camera.rotation.x = -Math.PI / 2;
+  for (const zoom of [0, 150]) {
+    for (let i = 0; i < 30; i++) people.step(0, zoom);
+    const geometry = mesh.geometry;
+    const index = geometry.index!;
+    const slots = geometry.getAttribute("walker");
+    const all = Array.from(index.array);
+    const builder = slots.getX(slots.count - 1);
+    const view = (col: number) => {
+      const { x, z } = latticeToWorld(col, castle.row);
+      camera.position.set(x, 5, z);
+      camera.updateMatrixWorld();
+      mesh.onBeforeRender(null!, scene, camera, geometry, mesh.material as never, null!);
+      return Array.from(index.array.subarray(0, geometry.drawRange.count));
+    };
+    const worker = all.filter((vertex) => slots.getX(vertex) === builder);
+    const pet = all.filter((vertex) => slots.getX(vertex) === builder - 1);
+    expect(worker.length).toBeGreaterThan(0);
+    expect(pet.length).toBeGreaterThan(0);
+    expect(view(free.col)).toEqual(worker);
+    const version = index.version;
+    expect(view(free.col)).toEqual(worker);
+    expect(index.version).toBe(version);
+    expect(view(pasture.col)).toEqual(pet);
+    expect(view(free.col + 3)).toEqual([]);
+    expect(view(free.col)).toEqual(worker);
+  }
   people.dispose();
 });
 
