@@ -171,7 +171,7 @@
         "kind": "painting",
         "model": "procedural:hyperstructure",
         "inputs": {
-          "apps/game/src/three/structures/hyperstructure-kit.ts": "c5087793528d9c9d7369d2308732aed1b98f967266d61399bb714538e4f7d315"
+          "apps/game/src/three/structures/hyperstructure-kit.ts": "8b713659326f6e1342f15c727870e3b43be04762652d34a1303100b149fe688b"
         },
         "sha256": "61a286dd0e27575394d04bf4cc54eda18bacf10aee55cb6f95282b499e1eaed7"
       }
