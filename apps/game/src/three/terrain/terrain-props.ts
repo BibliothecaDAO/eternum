@@ -264,6 +264,9 @@ function villageForest(request: TerrainPageRequest, field: TerrainField) {
     const at = findNearestTerrainHex(worldX, worldZ);
     const owner = field.getCell(at.col, at.row);
     if (owner?.biome !== biome) return;
+    const { gate } = centre;
+    const radius = getTerrainPropFootprintRadius(archetype) * scale;
+    if (worldZ + radius >= gate.z && Math.abs(worldX - gate.x) < gate.halfWidth + radius) return;
     if (!canGrowAt(archetype, scale, { owner, worldX, worldZ }, field)) return;
     forest.push({
       ownerKey: terrainCellKey(at.col, at.row),

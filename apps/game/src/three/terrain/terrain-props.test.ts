@@ -22,9 +22,23 @@ import { getLayerPropBiomes, prepareTerrainPropInstances, resolveEffectiveTerrai
 import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 
+import { realmGateOffset } from "../structures/realm-view-kit";
+import { VILLAGE_GATE_ROAD } from "./village-lanes";
+
+function villageAt(col: number, row: number, radius: number) {
+  const centre = terrainHexToWorld(col, row);
+  const gate = realmGateOffset(radius);
+  return {
+    col,
+    row,
+    radius,
+    gate: { x: centre.x + gate.x, z: centre.z + gate.z, halfWidth: VILLAGE_GATE_ROAD.halfWidth },
+  };
+}
+
 describe("terrain prop placement", () => {
   it.each([1, 2, 3, 4])("leaves the approach and plots clear of snow-covered firs at radius %i", (radius) => {
-    const village = { col: 7, row: 3, radius };
+    const village = villageAt(7, 3, radius);
     const board = getHexesWithinRadius(village.col, village.row, radius + 1);
     const surrounding = getHexesWithinRadius(village.col, village.row, 8).map(({ col, row }) =>
       cell(
@@ -49,7 +63,7 @@ describe("terrain prop placement", () => {
   });
 
   it("keeps the neighbouring scrub when the snow ends at the wall", () => {
-    const village = { col: 0, row: 0, radius: 4 };
+    const village = villageAt(0, 0, 4);
     const cells = getHexesWithinRadius(0, 0, 9).map(({ col, row }) =>
       cell(col, row, row < 0 ? BiomeType.Ocean : BiomeType.Shrubland),
     );
@@ -64,7 +78,7 @@ describe("terrain prop placement", () => {
   });
 
   it("keeps the largest palms and ferns and flowers on the rain forest edge", () => {
-    const village = { col: 0, row: 0, radius: 1 };
+    const village = villageAt(0, 0, 1);
     const cells = getHexesWithinRadius(0, 0, 6).map(({ col, row }) =>
       cell(col, row, BiomeType.TemperateRainForest, Math.hypot(col, row) < 3),
     );
@@ -75,6 +89,9 @@ describe("terrain prop placement", () => {
     expect(new Set(props.map((p) => p.archetype))).toEqual(new Set(["palm", "fern", "wildflower"]));
     for (const prop of props) {
       expect(Math.hypot(prop.worldX, prop.worldZ)).toBeGreaterThan(2);
+      const reach = getTerrainPropFootprintRadius(prop.archetype) * prop.scale;
+      if (prop.worldZ + reach >= village.gate.z)
+        expect(Math.abs(prop.worldX - village.gate.x) - reach).toBeGreaterThanOrEqual(village.gate.halfWidth);
       if (prop.archetype === "palm") expect(prop.scale).toBeGreaterThan(0.87);
       if (prop.archetype === "fern") expect(prop.scale).toBeGreaterThan(1.5);
     }
@@ -417,7 +434,7 @@ describe("terrain prop placement", () => {
     expect(counts.filter((n) => n > 1).length).toBeGreaterThan(2);
   });
 
-  it.each([undefined, { col: 0, row: 3, radius: 1 }])(
+  it.each([undefined, villageAt(0, 3, 1)])(
     "keeps the first belt beside snow clear of tropical plants with village %j",
     (village) => {
       const cells = block(14, BiomeType.TemperateRainForest).map((c) =>

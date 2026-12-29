@@ -4,7 +4,7 @@ import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terra
 import { resolveSettlementLandCell } from "@/three/terrain/terrain-settlement-ground";
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER } from "@/three/terrain/terrain-props";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
-import { villageLanes, type WalkableVillage } from "@/three/terrain/village-lanes";
+import { VILLAGE_GATE_ROAD, villageLanes, type WalkableVillage } from "@/three/terrain/village-lanes";
 import type { StandingBuilding } from "../structures/nature-joins";
 import { realmGateOffset } from "@/three/structures/realm-view-kit";
 import { worldOrigin } from "@/three/world-origin";
@@ -97,9 +97,9 @@ export function createHexceptionTerrainRequest(
     .map((cell) => resolveSettlementLandCell({ ...cell, col: cell.col + origin.col, row: cell.row + origin.row }))
     .sort((left, right) => left.row - right.row || left.col - right.col);
   const settled = settledCells(village, ordered, onMap);
-  if (settled) for (const cell of ordered) cell.occupied ||= settled.has(`${cell.col}:${cell.row}`);
+  if (settled) for (const cell of ordered) cell.occupied ||= settled.occupied.has(`${cell.col}:${cell.row}`);
   return {
-    village: village ? { ...onMap(village.castle), radius: village.boardRadius } : undefined,
+    village: settled?.forest,
     cells: ordered,
     climate,
     halo: [],
@@ -125,7 +125,7 @@ function settledCells(
   village: RealmVillageInput | undefined,
   cells: readonly HexCell[],
   onMap: (hex: HexCell) => HexCell,
-): Set<string> | null {
+) {
   if (!village) return null;
   const board = getLocalHexDisk(village.castle, village.boardRadius + 1).map(onMap);
   const castle = onMap(village.castle);
@@ -136,7 +136,10 @@ function settledCells(
     const at = terrainHexToWorld(cell.col, cell.row);
     return at.z >= from.z && Math.abs(at.x - from.x) < TERRAIN_HEX_HORIZONTAL_SPACING;
   });
-  return new Set([...board, ...onGateLane].map((cell) => `${cell.col}:${cell.row}`));
+  return {
+    occupied: new Set([...board, ...onGateLane].map((cell) => `${cell.col}:${cell.row}`)),
+    forest: { ...castle, radius: village.boardRadius, gate: { ...from, halfWidth: VILLAGE_GATE_ROAD.halfWidth } },
+  };
 }
 
 export function createHexceptionVillage(village: RealmVillageInput): WalkableVillage {
