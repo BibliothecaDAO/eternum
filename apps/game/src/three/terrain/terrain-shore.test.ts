@@ -9,7 +9,7 @@ import { TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
 import { prepareTerrainPage } from "./terrain-page-builder";
 import { BORDER_SWAYS_AT_MOST, distanceToSea, SHORE_ANSWERS } from "./terrain-shore";
 import { isTerrainWaterBiome } from "./terrain-water";
-import { waveLateness, wash } from "./terrain-water-node";
+import { farthestWave, foamOf, waveLateness, wash } from "./terrain-water-node";
 
 const COAST_BIOMES = Object.values(BiomeType).filter(
   (biome) => biome !== BiomeType.None && biome !== BiomeType.Underground && !isTerrainWaterBiome(biome),
@@ -37,6 +37,32 @@ describe("the water on a shore", () => {
     expect(Math.max(...fronts)).toBeGreaterThan(0.05);
     expect(Math.max(...fronts)).toBeLessThan(HALF_A_HEX / 2);
     expect(Math.min(...fronts)).toBeCloseTo(0, 5);
+  });
+
+  it("skips only dry ground or a fully soaked bed without foam", () => {
+    const at = vec2(...PLACES[0]);
+    const pixel = { across: vec2(0.01, 0), down: vec2(0, 0.01) };
+    for (const pond of [false, true]) {
+      const reach = float(pond ? 0.008 : SHORE_ANSWERS[BiomeType.Grassland].reach);
+      const limit = evaluateTsl(farthestWave(reach))[0]!;
+      const skipped = new Set<number>();
+      for (const inland of [limit, -0.02, -0.06, -0.3, -0.59]) {
+        const shore = { inland: float(inland), reach, driesIn: float(1), foam: float(1), pond: float(Number(pond)) };
+        for (const seconds of MOMENTS.slice(0, 26)) {
+          const time = float(seconds);
+          const run = wash(at, shore, time, float(0));
+          if (inland === limit) {
+            expect(evaluateTsl(run.wet)).toEqual([0]);
+            expect(evaluateTsl(run.depth)[0]).toBeLessThanOrEqual(0);
+          } else if (evaluateTsl(run.submerged)[0]) {
+            skipped.add(inland);
+            expect(evaluateTsl(run.wet)).toEqual([1]);
+            expect(evaluateTsl(foamOf({ at, time, shore, run, pixel }))).toEqual([0]);
+          }
+        }
+      }
+      expect([...skipped]).toEqual(pond ? [-0.06, -0.3, -0.59] : [-0.3, -0.59]);
+    }
   });
 
   it("flows without a jump", () => {

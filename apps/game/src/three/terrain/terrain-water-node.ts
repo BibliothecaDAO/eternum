@@ -29,6 +29,7 @@ export interface WaterAir {
 }
 
 export interface Shore {
+  pond?: Node<"float">;
   inland: Node<"float">;
   reach: Node<"float">;
   foam: Node<"float">;
@@ -44,7 +45,16 @@ export const SEA_SHELF = 0.8;
 
 const WAVE = { seconds: 6.5, rises: 0.3, drawsBack: 0.52, driesIn: 1.1 } as const;
 export const BORE_SEEN_FROM = 0.6;
+const SHORTEST_TONGUE = 0.2;
 const FARTHEST_TONGUE = 1.1;
+const MIN_REACH = 1e-4;
+const WET_EDGE = 0.03;
+const LIP_WIDTH = 0.06;
+const BORE_WIDTH = 0.09;
+const BORE_TRAVEL = 2 / WAVE.rises;
+
+export const farthestWave = (reach: Node<"float">) => reach.mul(FARTHEST_TONGUE);
+
 export const WAVES_REACH_AT_MOST =
   Math.max(...Object.values(SHORE_ANSWERS).map(({ reach }) => reach)) * FARTHEST_TONGUE;
 
@@ -53,16 +63,16 @@ const glints = (): boolean => settledGraphics()?.profile.shine !== false;
 const waveReach = (at: Node<"vec2">, wave: Node<"float">, reach: Node<"float">): Node<"float"> => {
   const strength = groundNoise(at.mul(0.9).add(vec2(wave.mul(3.71), wave.mul(-5.13)))).mul(0.55);
   const tongues = groundNoise(at.mul(3.1).add(vec2(wave.mul(-7.3), wave.mul(2.9)))).mul(0.24);
-  return reach.mul(strength.add(tongues).add(0.68).clamp(0.2, FARTHEST_TONGUE)).toVar();
+  return reach.mul(strength.add(tongues).add(0.68).clamp(SHORTEST_TONGUE, FARTHEST_TONGUE)).toVar();
 };
 
 const drawnBackAt = (inland: Node<"float">, reach: Node<"float">): Node<"float"> =>
-  sqrt(inland.div(reach.max(1e-4)).oneMinus().max(0))
+  sqrt(inland.div(reach.max(MIN_REACH)).oneMinus().max(0))
     .mul(WAVE.drawsBack)
     .add(WAVE.rises);
 
 const reachedBy = (inland: Node<"float">, reach: Node<"float">): Node<"float"> =>
-  smoothstep(reach, reach.sub(0.03), inland).mul(step(1e-4, reach));
+  smoothstep(reach, reach.sub(WET_EDGE), inland).mul(step(MIN_REACH, reach));
 
 export const waveLateness = (at: Node<"vec2">): Node<"float"> =>
   groundNoise(at.mul(0.21))
@@ -71,7 +81,7 @@ export const waveLateness = (at: Node<"vec2">): Node<"float"> =>
 
 export function wash(
   at: Node<"vec2">,
-  { inland, reach, driesIn }: Shore,
+  { inland, reach, driesIn, pond }: Shore,
   time: Node<"float">,
   lateness: Node<"float">,
 ) {
@@ -96,17 +106,24 @@ export function wash(
     .mul(arrived);
   const wetBefore = stillWet(passed.add(1).sub(drawnBackAt(inland, beside))).mul(reachedBy(inland, beside));
 
+  const travel = (distance: Node<"float">) => distance.mul(BORE_TRAVEL).mul(passed.oneMinus());
+  const boreAt = travel(beside).negate();
+  const farthest = farthestWave(reach);
+  const boreEnd = travel(farthest).add(BORE_WIDTH);
+  const beyondFoam = farthest.max(Math.max(LIP_WIDTH, WET_EDGE)).max(pond ? boreEnd.mul(pond.oneMinus()) : boreEnd);
+
   return {
+    submerged: inland
+      .negate()
+      .greaterThanEqual(beyondFoam)
+      .and(reach.greaterThanEqual(MIN_REACH / SHORTEST_TONGUE)),
     depth: front
       .mul(smoothstep(-0.5, 0, inland))
       .sub(inland)
       .toVar(),
     wet: wetNow.max(wetBefore).toVar(),
     drawnBack: smoothstep(WAVE.rises * 0.6, WAVE.rises + WAVE.drawsBack, passed).toVar(),
-    boreAt: beside
-      .mul(2 / WAVE.rises)
-      .mul(passed.oneMinus())
-      .negate(),
+    boreAt: pond ? mix(boreAt, -1, pond) : boreAt,
   };
 }
 
@@ -128,7 +145,7 @@ interface FoamOver {
 export function foamOf({ at, time, shore, run, pixel }: FoamOver): Node<"float"> {
   const { depth, drawnBack, boreAt } = run;
   const ragged = tileAt(at, 1.9, drifting(time, 0.006, -0.004), pixel).toVar();
-  const width = mix(0.06, 0.022, drawnBack);
+  const width = mix(LIP_WIDTH, 0.022, drawnBack);
   const lip = smoothstep(width, 0, depth).mul(smoothstep(0, 0.006, depth));
   const broken = smoothstep(drawnBack.mul(0.55), drawnBack.mul(0.55).add(0.25), ragged.b);
   const lace = smoothstep(0.05, 0.6, ragged.a)
@@ -137,7 +154,7 @@ export function foamOf({ at, time, shore, run, pixel }: FoamOver): Node<"float">
     .mul(drawnBack.oneMinus())
     .mul(0.4);
   const fromBore = shore.inland.sub(boreAt).abs();
-  const bore = smoothstep(0.09, 0, fromBore)
+  const bore = smoothstep(BORE_WIDTH, 0, fromBore)
     .mul(smoothstep(BORE_SEEN_FROM, 0.1, boreAt.negate()))
     .mul(smoothstep(0.3, 0.75, ragged.b))
     .mul(step(shore.inland, 0));

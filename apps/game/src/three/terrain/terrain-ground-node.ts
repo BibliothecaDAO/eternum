@@ -36,6 +36,7 @@ import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS, type LayerBiome } from "./layer-b
 import { BIOMES_BY_ID, BIOME_MAP_SIZE, groundNumber } from "./terrain-biome-map";
 import { BORDER, BORDER_SWAYS_AT_MOST, NEVER_SOAKED, SHORE_ANSWERS, WOBBLE } from "./terrain-shore";
 import {
+  farthestWave,
   foamOf,
   BORE_SEEN_FROM,
   type Pixel,
@@ -324,24 +325,29 @@ function washOver({
   }
   const depth = inland.negate().toVar();
   const foam = float(0).toVar();
-  If(inland.greaterThan(-BORE_SEEN_FROM).and(inland.lessThan(WAVES_REACH_AT_MOST)), () => {
-    const { answer } = strokes;
-    const shore: Shore = {
-      inland,
-      reach: fresh ? mix(answer.x, 0.008, fresh) : answer.x,
-      foam: fresh ? mix(answer.y, 0.85, fresh) : answer.y,
-      driesIn: answer.w,
-    };
+  const { answer } = strokes;
+  const shore: Shore = {
+    pond: fresh,
+    inland,
+    reach: fresh ? mix(answer.x, 0.008, fresh) : answer.x,
+    foam: fresh ? mix(answer.y, 0.85, fresh) : answer.y,
+    driesIn: answer.w,
+  };
+  If(inland.greaterThan(-BORE_SEEN_FROM).and(inland.lessThan(farthestWave(shore.reach))), () => {
     const run = wash(at, shore, time, strokes.lateness);
     depth.assign(run.depth);
-    foam.assign(foamOf({ at, time, shore, run: fresh ? { ...run, boreAt: mix(run.boreAt, -1, fresh) } : run, pixel }));
-    const damp = smoothstep(shore.reach.mul(0.6), 0, inland).mul(0.6);
-    const soaked = run.wet.mul(run.wet.oneMinus().mul(0.5).add(1)).max(damp).clamp(0, 1).toVar();
-    const shines = smoothstep(0.35, 1, run.wet).mul(answer.z).toVar();
-    albedo.mulAssign(mix(vec3(1), strokes.soaked, soaked));
-    glow.mulAssign(soaked.oneMinus());
-    slope.mulAssign(shines.mul(0.7).oneMinus());
-    roughness.assign(mix(roughness, 0.16, shines));
+    If(run.submerged, () => {
+      albedo.mulAssign(strokes.soaked);
+    }).Else(() => {
+      foam.assign(foamOf({ at, time, shore, run, pixel }));
+      const damp = smoothstep(shore.reach.mul(0.6), 0, inland).mul(0.6);
+      const soaked = run.wet.mul(run.wet.oneMinus().mul(0.5).add(1)).max(damp).clamp(0, 1).toVar();
+      const shines = smoothstep(0.35, 1, run.wet).mul(answer.z).toVar();
+      albedo.mulAssign(mix(vec3(1), strokes.soaked, soaked));
+      glow.mulAssign(soaked.oneMinus());
+      slope.mulAssign(shines.mul(0.7).oneMinus());
+      roughness.assign(mix(roughness, 0.16, shines));
+    });
   });
   If(depth.greaterThan(0), () => {
     const water = waterOver({
