@@ -9,10 +9,12 @@ import { appQueryClient } from "@/runtime/query-client";
 import { LAB_GUARDIAN, LAB_PLAYER, LAB_SCREENS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
-import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
+import { leaveLauncherPages, openLauncherPage, press, pressEscape, settled } from "@/testing/launcher-page";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import sweptPanels from "@/ui/features/frontier/hud/panel-registry.json";
 
+import { InboxOverPlaces } from "../windows/inbox-window";
 import { INBOX_PATH } from "../windows/place-dock";
 import { useStandingPlace } from "../standing";
 import { PlacePage } from "../place-page";
@@ -69,6 +71,35 @@ it("keeps Inbox without an unread count for a visitor", async () => {
   const { page, says } = await stand();
   await says(words.app.signIn);
   expect(page.querySelector(`a[href="${INBOX_PATH}"]`)?.getAttribute("aria-label")).toBe(words.inbox.title);
+});
+
+it("restores the directory retry after the Inbox closes", async () => {
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  const fetch = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) =>
+    String(input instanceof Request ? input.url : input).includes("/api/directory")
+      ? Promise.resolve(Response.json({}, { status: 503 }))
+      : fetch(input, init),
+  );
+  const { page } = await openLauncherPage(
+    {
+      "/": (
+        <>
+          <PlacePage name="home" />
+          <InboxOverPlaces />
+        </>
+      ),
+    },
+    { at: "/", land: false },
+  );
+  const unavailable = failureLine("directory");
+  await settled(() => expect(page.textContent).toContain(unavailable));
+  await act(async () => page.querySelector<HTMLAnchorElement>(`a[href="${INBOX_PATH}"]`)!.click());
+  await settled(() => expect(cardsShown()).toEqual([words.inbox.title]));
+  expect(page.textContent).not.toContain(unavailable);
+  await pressEscape();
+  await settled(() => expect(page.textContent).toContain(unavailable));
+  expect(page.textContent).toContain(words.tryAgain);
 });
 
 it("tells What's new on Home, then asks for a friend, one window at a time and once each", async () => {
