@@ -1,3 +1,4 @@
+import { nonEmpty } from "@/testing/non-empty";
 import { BUILDINGS_CENTER, orderAspect, ordersOfAspect } from "@bibliothecadao/types";
 import { expect, it, vi } from "vitest";
 
@@ -68,7 +69,7 @@ it("uncovers the arrivals down the Spire but leaves unoccupied ground in the Dar
   const scenario = LAB_SCENARIOS["ethereal-depths"]!();
   const chain = chainOf(scenario);
   const rules = readExpeditionRules(chain, 1)!;
-  for (const at of layerArrivals(chain, scenario.startsAt)) {
+  for (const at of nonEmpty(layerArrivals(chain, scenario.startsAt))) {
     expect(chain.require("TileOpt", { game_id: 1, alt: false, ...at }).data).not.toBe(0n);
   }
   const orphaned = [...chain.entries("TileOpt")].filter(
@@ -99,6 +100,5 @@ it("reveals occupied tiles in the Dark in the layer sites view", () => {
   const occupied = [...chain.entries("TileOccupancy")]
     .map(([, row]) => row)
     .filter((at) => !at.alt && isInTheDark(rules, at));
-  expect(occupied.length).toBeGreaterThan(0);
-  for (const tile of occupied) expect(chain.require("TileOpt", tile).data).not.toBe(0n);
+  for (const tile of nonEmpty(occupied)) expect(chain.require("TileOpt", tile).data).not.toBe(0n);
 });
