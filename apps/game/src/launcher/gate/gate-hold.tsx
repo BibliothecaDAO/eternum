@@ -57,7 +57,7 @@ const gateHold = (
 ): SmallWindow | null => {
   const hold = (title: string, line: string | null, ...actions: UiBox[]) =>
     smallWindow({
-      banner: windowBanner("dawn-gate", "realm"),
+      banner: blocker ? windowBanner("dawn-gate", "realm") : windowBanner("eternum-restoration", "victory"),
       title,
       close: ways.leave,
       body: () => [line !== null && read(line)],
