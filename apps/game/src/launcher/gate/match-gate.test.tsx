@@ -1,7 +1,7 @@
 import { act, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { loadingPlace, mountBootShell } from "@/testing/boot-shell";
+import { loadingPlace, mountBootShell, unmountBootShell } from "@/testing/boot-shell";
 import { leaveLauncherPages, openLauncherPage, pressEscape, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -46,8 +46,7 @@ const standGateWhile = async (gateStands: boolean, inFront: ReactNode = null, ow
 
 afterEach(async () => {
   await leaveLauncherPages();
-  document.getElementById("boot-shell")!.remove();
-  document.documentElement.style.removeProperty("--boot-share");
+  unmountBootShell();
   standing.useStandingPlace.setState(standing.useStandingPlace.getInitialState());
   letGoOfTheGate();
   useCrossing.setState(useCrossing.getInitialState());

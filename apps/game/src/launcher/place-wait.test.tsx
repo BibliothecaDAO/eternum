@@ -2,7 +2,7 @@ import { act, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { loadingPlace, mountBootShell } from "@/testing/boot-shell";
+import { loadingPlace, mountBootShell, unmountBootShell } from "@/testing/boot-shell";
 import { leaveLauncherPages, openLauncherPage, press, pressEscape } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -41,8 +41,7 @@ beforeEach(() => {
 afterEach(async () => {
   await leaveLauncherPages();
   standing.useStandingPlace.setState(standing.useStandingPlace.getInitialState());
-  document.getElementById("boot-shell")!.remove();
-  document.documentElement.style.removeProperty("--boot-share");
+  unmountBootShell();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });

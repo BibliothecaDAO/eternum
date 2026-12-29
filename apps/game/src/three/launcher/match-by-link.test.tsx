@@ -6,6 +6,7 @@ import { openMatchGate } from "@/launcher/gate/crossing";
 import { MatchGate } from "@/launcher/gate/match-gate";
 import { PlacePage } from "@/launcher/place-page";
 import { useStandingPlace } from "@/launcher/standing";
+import { loadingPlace, mountBootShell, unmountBootShell } from "@/testing/boot-shell";
 import { appScreen } from "@/testing/app-screen";
 import { leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
 import * as appScreens from "@/three/app-screen";
@@ -31,11 +32,13 @@ const Match = () => {
 
 afterEach(async () => {
   await leaveLauncherPages();
+  unmountBootShell();
   useStandingPlace.setState(useStandingPlace.getInitialState());
   vi.restoreAllMocks();
 });
 
 it("keeps the first screen of a phone's link until the match stands, draws and builds nothing meanwhile, and waits for Home on the mist after it", async () => {
+  mountBootShell();
   const standPlace = vi.fn<(stands: boolean) => void>();
   const covered = vi.fn<() => void>();
   const opensScreen = vi.spyOn(appScreens, "openAppScreen").mockImplementation(async () => {
@@ -47,7 +50,7 @@ it("keeps the first screen of a phone's link until the match stands, draws and b
   const loadsGate = vi.spyOn(gamesPlace, "load").mockImplementation(neverLoaded);
   const loadsHome = vi.spyOn(homePlace, "load").mockImplementation(neverLoaded);
   const places = { [GATE]: <Match />, "/": <PlacePage name="home" /> };
-  const { page } = await openLauncherPage(places, { at: GATE, width: 390, gates: true });
+  await openLauncherPage(places, { at: GATE, width: 390, gates: true });
   await vi.waitFor(() => expect(opensScreen).toHaveBeenCalled());
   await act(nextFrameOrTimeout);
   expect(document.documentElement.dataset.bootCover).toBe("opening");
@@ -58,8 +61,5 @@ it("keeps the first screen of a phone's link until the match stands, draws and b
   await vi.waitFor(() => expect(loadsHome).toHaveBeenCalled());
   await vi.waitFor(() => expect(covered).toHaveBeenCalled());
   expect(standPlace.mock.lastCall).toEqual([true]);
-  expect(document.documentElement.dataset.bootCover).toBeUndefined();
-  await vi.waitFor(() =>
-    expect(page.querySelector('[role="meter"]')?.getAttribute("aria-label")).toBe(words.launcherVictory.home),
-  );
+  await vi.waitFor(() => expect(loadingPlace()).toBe(words.launcherVictory.home));
 });
