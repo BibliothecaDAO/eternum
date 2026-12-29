@@ -12,6 +12,7 @@ import { hudLook } from "@/three/ui/hud-look";
 import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
+import { MENU_LIST_WIDTH } from "./menu-page";
 import { placeDoors } from "./places";
 import { useMenuView } from "./use-menu-view";
 import { usePlaceViews } from "./use-place-views";
@@ -43,7 +44,7 @@ const drawMenuWith = (waiting: Waiting, owner = true) => {
     path = useLocation().pathname;
     const places = usePlaceViews({ ...state, surface: "menu", chatUnread: 0 });
     const list = useMenuView({ ...state, achievements: owner });
-    drawn ??= drawPart(LOOK, column([placeDoors(LOOK, places), list(LOOK, 400, 600)]));
+    drawn ??= drawPart(LOOK, column([placeDoors(LOOK, places), list(LOOK, MENU_LIST_WIDTH, 600)]));
     return null;
   };
   const root = createRoot(document.createElement("div"));
@@ -101,7 +102,12 @@ it("keeps the external guide and exit on the shortest menu", () => {
     "_blank",
     "noopener noreferrer",
   ]);
+  const leave = row(words.settings.leaveGame);
+  expect(guide.style.top).toBe(leave.style.top);
+  expect(Math.round(parseFloat(guide.style.width) + parseFloat(leave.style.width))).toBe(
+    MENU_LIST_WIDTH - 2 * LOOK.skin.window.corner - 8,
+  );
   expect(path()).toBe("/g/0x1ab9/1/map");
-  act(() => row(words.settings.leaveGame).click());
+  act(() => leave.click());
   expect(path()).toBe("/");
 });

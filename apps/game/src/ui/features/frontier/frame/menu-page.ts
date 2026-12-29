@@ -68,21 +68,26 @@ export const menuPage = (
     layer: { modal: false, close, closesOutside: desktop },
     body: [first, ...ruled(rest)],
     actions: [
-      panel({
-        face: "quiet",
-        grow: 1,
-        label: guide.title,
-        href: guide.href,
-        attributes: { target: "_blank", rel: "noopener noreferrer" },
-        body: [foot(guide.title, "external-link")],
-      }),
-      panel({
-        face: "quiet",
-        grow: 1,
-        label: words.settings.leaveGame,
-        press: leave,
-        body: [foot(words.settings.leaveGame, "exit")],
-      }),
+      row(
+        [
+          panel({
+            face: "quiet",
+            grow: 4,
+            label: guide.title,
+            href: guide.href,
+            attributes: { target: "_blank", rel: "noopener noreferrer" },
+            body: [foot(guide.title, "external-link")],
+          }),
+          panel({
+            face: "quiet",
+            grow: 5,
+            label: words.settings.leaveGame,
+            press: leave,
+            body: [foot(words.settings.leaveGame, "exit")],
+          }),
+        ],
+        { gap: 8 },
+      ),
     ],
   });
 };
