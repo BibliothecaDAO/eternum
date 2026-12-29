@@ -40,7 +40,7 @@ import { terrainCellKey } from "./terrain-coordinates";
 import { deepBeyondEdge, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
 import { beyondBlitzEdge, BLITZ_EDGE_DARKEN, blitzEdgeUniforms, type BlitzEdgeUniforms } from "./blitz-edge";
 import { mistOfTheDark } from "./map-rings";
-import { mistColour, driftingBanks, shoreBank, mistTileLine, setMistMotion, showMistOf } from "./terrain-mist-node";
+import { mistColour, shoreBank, mistTileLine, setMistMotion, showMistOf } from "./terrain-mist-node";
 import { terrainHexEdgeDistance } from "./terrain-hex-node";
 import {
   buildTerrainFogMask,
@@ -484,22 +484,18 @@ function createFogMaterial(
     const shade = vec3(0).toVar();
     If(ethereal.greaterThan(0.5), () => {
       shade.assign(shadeFogHexBoundary(basaltFog, fogGround.xz));
-    })
-      .ElseIf(beyond.greaterThan(0), () => {
-        shade.assign(mistColour(covered, tileLine));
-      })
-      .Else(() => {
-        shade.assign(driftingBanks(covered, tileLine));
-        const rim = flame.x;
-        const reach = positionWorld.xz.distance(focus.zw);
-        const nearby = smoothstep(MAP_MARKS.grid.focusOuter, MAP_MARKS.grid.focusInner, reach);
-        shade.addAssign(vec3(0.32, 0.2, 0.45).mul(tileLine).mul(nearby).mul(covered));
-        shade.addAssign(
-          vec3(0.62, 0.38, 1)
-            .mul(rim.mul(0.85))
-            .add(vec3(1, 0.82, 0.5).mul(rim.pow(5).mul(0.35))),
-        );
-      });
+    }).Else(() => {
+      shade.assign(mistColour(covered, tileLine));
+      const rim = flame.x;
+      const reach = positionWorld.xz.distance(focus.zw);
+      const nearby = smoothstep(MAP_MARKS.grid.focusOuter, MAP_MARKS.grid.focusInner, reach);
+      shade.addAssign(vec3(0.32, 0.2, 0.45).mul(tileLine).mul(nearby).mul(covered));
+      shade.addAssign(
+        vec3(0.62, 0.38, 1)
+          .mul(rim.mul(0.85))
+          .add(vec3(1, 0.82, 0.5).mul(rim.pow(5).mul(0.35))),
+      );
+    });
     return mistOfTheDark(shade.mul(mapEnd.y.mul(BLITZ_EDGE_DARKEN).oneMinus()), positionWorld.xz, covered, tileLine);
   })();
   material.opacityNode = mix(surfaceOpacity.max(beyondTheMap), float(1), streaming);

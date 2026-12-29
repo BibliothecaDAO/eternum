@@ -153,50 +153,6 @@ export function mistTileLine(): Node<"float"> {
   return band(reach, 1, fwidth(reach).mul(1.6).max(0.02));
 }
 
-const LOW_LAYER = 0.45;
-const HIGH_LAYER = 1.1;
-const LIGHT_FROM = vec2(-0.6, 0.8);
-
-export function mistColour(
-  covered: Node<"float">,
-  tileLine: Node<"float">,
-  mist: MistUniforms = PLACE_MIST,
-): Node<"vec3"> {
-  return Fn(() => {
-    const colour = vec3(0).toVar();
-    const ground = positionWorld.xz;
-    If(covered.greaterThan(0.01), () => {
-      const time = mistTime(mist);
-      const ray = positionWorld.sub(cameraPosition).normalize();
-      const seenAt = (height: number) => ground.sub(ray.xz.mul(float(height).div(ray.y.negate().max(0.05))));
-      const low = seenAt(LOW_LAYER);
-      const high = seenAt(HIGH_LAYER);
-      const deep = smoothstep(0.9, 0.985, covered);
-      const cloud = (at: Node<"vec2">, size: number, drift: Node<"vec2">) =>
-        texture(terrainDetailTile(), at.mul(mist.scale.mul(size)).add(drift)).level(float(0)).g;
-      const lowDrift = vec2(time.mul(0.015), time.mul(-0.01));
-      const billowLow = cloud(low, 0.05, lowDrift);
-      const towardLight = cloud(low.add(LIGHT_FROM.mul(1.6)), 0.05, lowDrift);
-      const billowHigh = cloud(high, 0.14, vec2(time.mul(-0.02), time.mul(0.009)));
-      const vein = cloud(low.yx, 0.03, vec2(time.mul(-0.006), time.mul(0.005)));
-      const lit = smoothstep(-0.12, 0.12, billowLow.sub(towardLight));
-      const rise = smoothstep(0.3, 0.9, billowLow).mul(deep.oneMinus().mul(0.4).add(0.35));
-      const lowBody = mix(mist.deep, mist.top, rise).mul(lit.mul(0.6).add(0.7));
-      const highVeil = smoothstep(0.5, 0.9, billowHigh).mul(0.25);
-      const body = mix(lowBody, mist.top.mul(1.15), highVeil);
-      const breathe = time.mul(0.5).add(vein.mul(14)).sin().mul(0.3).add(0.7);
-      const inner = mist.light
-        .mul(smoothstep(0.45, 0.95, vein).pow(2))
-        .mul(deep.mul(0.65).add(0.35))
-        .mul(breathe)
-        .mul(0.6);
-      const edge = smoothstep(0.08, 0.45, covered).mul(smoothstep(0.85, 0.5, covered));
-      colour.assign(body.add(inner).add(mist.rim.mul(edge).mul(0.45)).add(mist.top.mul(tileLine).mul(0.5)));
-    });
-    return colour;
-  })();
-}
-
 function grain(point: Node<"vec2">) {
   return texture(terrainDetailTile(), point.mul(0.125)).level(float(0)).g;
 }
@@ -220,8 +176,7 @@ const BANKS = {
   warmth: [0.54, 0.82],
   fold: [0.36, 0.66, 0.64],
 };
-function paintedBank(at: Node<"vec2">, tileLine: Node<"float">) {
-  const mist = PLACE_MIST;
+function paintedBank(at: Node<"vec2">, tileLine: Node<"float">, mist: MistUniforms) {
   const seconds = mistTime(mist);
   const drift = vec2(seconds.mul(0.08), seconds.mul(-0.1));
   const { height, lean } = groundNoiseWithLean(at.mul(mist.scale.mul(0.2).add(0.24)).add(drift));
@@ -234,17 +189,20 @@ function paintedBank(at: Node<"vec2">, tileLine: Node<"float">) {
 }
 
 export function shoreBank(at: Node<"vec2">, cover: Node<"float">) {
-  if (settledGraphics()?.profile.paintedNoise) return paintedBank(at, float(0));
-  return { colour: driftingBanks(cover, float(0)), curl: mistFringe(at) };
+  if (settledGraphics()?.profile.paintedNoise) return paintedBank(at, float(0), PLACE_MIST);
+  return { colour: mistColour(cover, float(0)), curl: mistFringe(at) };
 }
 
-export function driftingBanks(covered: Node<"float">, tileLine: Node<"float">): Node<"vec3"> {
-  const mist = PLACE_MIST;
+export function mistColour(
+  covered: Node<"float">,
+  tileLine: Node<"float">,
+  mist: MistUniforms = PLACE_MIST,
+): Node<"vec3"> {
   return Fn(() => {
     const result = vec3(0).toVar();
     If(covered.greaterThan(0.01), () => {
       if (settledGraphics()?.profile.paintedNoise) {
-        result.assign(paintedBank(positionWorld.xz, tileLine).colour);
+        result.assign(paintedBank(positionWorld.xz, tileLine, mist).colour);
         return;
       }
       const ray = positionWorld.sub(cameraPosition).normalize();
