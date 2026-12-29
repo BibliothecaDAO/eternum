@@ -162,6 +162,7 @@ export const homeScreen = (
   position?: IslandPosition,
   doors = thingDoorsOf(facts),
   lit?: ThingName,
+  underWindow = false,
 ): UiBox => {
   return stack(
     [
@@ -171,7 +172,7 @@ export const homeScreen = (
         {
           ways: { ...facts, signIn: null },
           purse: facts.purse,
-          under: underTheHead(facts, screen),
+          under: underWindow ? [] : underTheHead(facts, screen),
         },
         screen,
       ),

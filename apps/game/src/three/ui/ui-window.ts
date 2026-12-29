@@ -195,18 +195,17 @@ export const windowsOf = (look: UiLook) => {
     attributes?: UiElement["attributes"];
   }): UiBox => {
     if ("phone" in look && look.phone) ({ body, actions } = keepActionsOutsideScroll(body, actions));
-    const air = reading ? PAPER.air : 0;
-    const beside = INSIDE - air;
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
     const toEdge = isGiven(over) && !hasFoot;
     const height = Math.max(56, Math.min(phone ? 104 : 134, Math.floor(maxHeight / 3)));
     return column(
       [
-        banner({ ...art, title, closing, phone, width: width - 2 * air, height }),
-        isGiven(over) && column(over, { gap: 8, pad: [top, beside, reading ? PAPER.pad[0] : 0, beside] }),
+        banner({ ...art, title, closing, phone, width, height }),
+        isGiven(over) && column(over, { width, gap: 8, pad: [top, INSIDE, reading ? PAPER.pad[0] : 0, INSIDE] }),
         isGiven(body) &&
           column(body, {
+            width: reading ? width - 2 * PAPER.air : undefined,
             paint: reading ? look.surface.paper.rest : undefined,
             pad: reading ? PAPER.pad : [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : toEdge ? bottom : 0, INSIDE],
             scroll: {},
@@ -218,7 +217,12 @@ export const windowsOf = (look: UiLook) => {
         width,
         maxHeight,
         comesWhole: label,
-        pad: reading ? [0, air, air, air] : hasFoot || toEdge ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
+        align: reading ? "center" : "stretch",
+        pad: reading
+          ? [0, 0, PAPER.air, 0]
+          : hasFoot || toEdge
+            ? undefined
+            : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
         paint: look.surface.pane.rest,
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },

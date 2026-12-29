@@ -575,6 +575,7 @@ it.each([
     () => column([]),
   ).place(panel, 0, 0, 340, tall);
   const paper = placed.children.find(({ node }) => node.kind === "box" && node.paint?.rendered?.tile.face === "paper")!;
+  expect(placed.children[0]).toMatchObject({ x: 0, width: placed.width });
   const { rim } = APP_LOOK.skin.window;
   expect(paper.x).toBeGreaterThan(rim);
   expect(340 - paper.x - paper.width).toBe(paper.x);
