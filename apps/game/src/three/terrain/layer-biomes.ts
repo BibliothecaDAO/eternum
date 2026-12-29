@@ -1,12 +1,14 @@
 import type { BiomeClimateConfig } from "@bibliothecadao/eternum";
-import { TerrainNoise } from "./terrain-noise";
+import type { HexPosition } from "@bibliothecadao/types";
+
+import { crackLands, gladeLands, landSeed, stepsFrom } from "./layer-lands";
 import type { TerrainGround } from "./terrain-palette";
 
 export type PersonalLayer = 1 | 2;
 
 export const LAYER_BIOMES = {
-  1: ["rootweave", "glowcap-grove", "bloomvault", "amber-seep"],
-  2: ["lantern-drift", "pearl-flats", "frostfall", "stillstone"],
+  1: ["glowcap-grove", "rootweave", "bloomvault", "amber-seep"],
+  2: ["pearl-flats", "stillstone", "lantern-drift", "frostfall"],
 } as const satisfies Record<PersonalLayer, readonly string[]>;
 
 export function layerOfSurface(surface: unknown): PersonalLayer | null {
@@ -47,17 +49,23 @@ export const LAYER_BIOME_LOOKS = {
 
 export const EVERY_LAYER_BIOME: readonly LayerBiome[] = [...LAYER_BIOMES[1], ...LAYER_BIOMES[2]];
 
-const ZONE_HEXES = 5;
-const fields = new Map<string, TerrainNoise>();
+export type LayerClimate = BiomeClimateConfig & { layerCentre?: HexPosition };
 
-export function layerBiomeAt(layer: PersonalLayer, col: number, row: number, climate: BiomeClimateConfig): LayerBiome {
-  const seeds = `${climate.elevation_seed ?? 0}:${climate.moisture_seed ?? 0}`;
-  let field = fields.get(seeds);
-  if (!field) {
-    field = new TerrainNoise(climate.elevation_seed ?? 0, climate.moisture_seed ?? 0);
-    fields.set(seeds, field);
-  }
-  const drift = field.sample(col / ZONE_HEXES, row / ZONE_HEXES, `layer-${layer}-drift`);
-  const chill = field.sample(col / ZONE_HEXES, row / ZONE_HEXES, `layer-${layer}-chill`);
-  return LAYER_BIOMES[layer][(drift > 0.5 ? 1 : 0) + (chill > 0.5 ? 2 : 0)];
+const LANDS_OF_LAYER = { 1: gladeLands, 2: crackLands } as const satisfies Record<PersonalLayer, unknown>;
+const drawnLands = new Map<PersonalLayer, { seed: number; landAt: ReturnType<typeof gladeLands> }>();
+
+export function layerBiomeAt(layer: PersonalLayer, col: number, row: number, climate: LayerClimate): LayerBiome {
+  const centre = climate.layerCentre;
+  if (!centre) throw new Error("The lands of the Veil and the Hollow need the centre of their map");
+  const land = landsOf(layer, centre, climate)(stepsFrom(centre, { col, row }));
+  return LAYER_BIOMES[layer][land];
+}
+
+function landsOf(layer: PersonalLayer, centre: HexPosition, climate: BiomeClimateConfig) {
+  const seed = landSeed(centre.col, centre.row, climate.elevation_seed ?? 0, climate.moisture_seed ?? 0, layer);
+  const drawn = drawnLands.get(layer);
+  if (drawn?.seed === seed) return drawn.landAt;
+  const landAt = LANDS_OF_LAYER[layer](seed);
+  drawnLands.set(layer, { seed, landAt });
+  return landAt;
 }

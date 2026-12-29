@@ -1,4 +1,4 @@
-import { configManager, DEEP_DEPTH } from "@bibliothecadao/eternum";
+import { configManager, DEEP_DEPTH, expeditionCenter, type ExpeditionRules } from "@bibliothecadao/eternum";
 import type { MapLayer } from "@bibliothecadao/types";
 
 import { groundColor } from "@/three/managers/biome-colors";
@@ -17,14 +17,17 @@ interface GroundTile {
   biome?: number;
 }
 
-const groundIn = (layer: MapLayer, { col, row, biome }: GroundTile): string => {
+type MapRules = Pick<ExpeditionRules, "spacing">;
+
+const groundIn = (layer: MapLayer, { col, row, biome }: GroundTile, rules: MapRules): string => {
   if (layer === 0) return groundColor(biome);
   if (layer === DEEP_DEPTH) return DEEP_PALETTE.road;
-  return LAYER_BIOME_LOOKS[layerBiomeAt(layer, col, row, configManager.getBiomeClimateConfig())].tones[1];
+  const climate = { ...configManager.getBiomeClimateConfig(), layerCentre: expeditionCenter(rules, { col, row }) };
+  return LAYER_BIOME_LOOKS[layerBiomeAt(layer, col, row, climate)].tones[1];
 };
 
-export const groundTint = (layer: MapLayer, tile: GroundTile, strength: number): UiColor =>
-  colorOf(groundIn(layer, tile), strength);
+export const groundTint = (layer: MapLayer, tile: GroundTile, rules: MapRules, strength: number): UiColor =>
+  colorOf(groundIn(layer, tile, rules), strength);
 
 export const GROUND_LINE = colorOf(MAP_GROUND_LINE);
 export const UNEXPLORED_GROUND = colorOf("#30204d", 0.86);

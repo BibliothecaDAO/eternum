@@ -1,10 +1,16 @@
-import type { BiomeClimateConfig } from "@bibliothecadao/eternum";
 import { BiomeType, BiomeTypeToId, getNeighborHexes } from "@bibliothecadao/types/terrain";
 import { DataTexture, NearestFilter, RGBAFormat, UnsignedByteType } from "three";
 
 import type { HexPosition } from "@bibliothecadao/types";
 
-import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS, layerBiomeAt, layerOfSurface, type LayerBiome } from "./layer-biomes";
+import {
+  EVERY_LAYER_BIOME,
+  LAYER_BIOME_LOOKS,
+  layerBiomeAt,
+  layerOfSurface,
+  type LayerBiome,
+  type LayerClimate,
+} from "./layer-biomes";
 import { TERRAIN_BIOME_GROUNDS, TERRAIN_GROUNDS, type TerrainGround } from "./terrain-palette";
 
 export const BIOME_MAP_SIZE = 256;
@@ -52,7 +58,7 @@ export class TerrainBiomeMap {
     cells: Iterable<{ col: number; row: number; surfacePresentation?: unknown }>,
     origin: HexPosition,
     mapCenter: number,
-    climate: BiomeClimateConfig,
+    climate: LayerClimate,
   ): void {
     const written: HexPosition[] = [];
     for (const { col, row, surfacePresentation } of cells) {

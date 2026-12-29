@@ -220,7 +220,7 @@ export function biomesLabTerrainRequest(settings: BiomesLabSettings): TerrainPag
   return {
     cells,
     halo,
-    climate: { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 },
+    climate: { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991, layerCentre: { col: 0, row: 0 } },
     mapCenter: 0,
     pageKey: `biomes-lab:${settings.layer}:${settings.biome}:${settings.mist}`,
     roadSegments: [],

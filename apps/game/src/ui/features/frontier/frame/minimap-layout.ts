@@ -138,7 +138,7 @@ export function minimapLayout({ rules, camera = readCameraView(), tiles, markerO
   const signs = pack(marks, radius);
   const terrain = terrainCells(tiles, center, zoom, { x: origin.col + offset, y: origin.row + offset });
   const rings = layer !== DEEP_DEPTH ? ringBorders(rules, origin, center, zoom) : [];
-  return { signs, radius, terrain, rings, layer, zoom, center };
+  return { signs, radius, terrain, rings, layer, rules, zoom, center };
 }
 
 export type MinimapLayout = ReturnType<typeof minimapLayout>;
