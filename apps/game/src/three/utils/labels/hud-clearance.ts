@@ -97,6 +97,39 @@ export const hudRectsLabelsClear = (root: ParentNode = document): DOMRect[] =>
     part.getBoundingClientRect(),
   );
 
+const COVERED = "data-hud-covered";
+
+export const markHudCovered = (surface: HTMLElement, covered: boolean): void => {
+  if (surface.hasAttribute(COVERED) === covered) return;
+  surface.toggleAttribute(COVERED, covered);
+  tellHudRoomChanged();
+};
+
+const NOTICE = "data-hud-notice";
+export const HUD_NOTICE_MARK = { [NOTICE]: "" };
+
+const visibleRects = (selector: string) =>
+  [...document.querySelectorAll(selector)]
+    .map((part) => part.getBoundingClientRect())
+    .filter((rect) => rect.width && rect.height);
+
+export const teachesBuild = (root: ParentNode = document) =>
+  !!root.querySelector('[data-tutorial-dock="barracks"][data-tutorial-status="showing"]');
+
+export const signObstacles = (page: { width: number; height: number }) => {
+  if (document.querySelector(`[${COVERED}]`)) return null;
+  const notices = visibleRects(`[${NOTICE}]`);
+  const controls = visibleRects(
+    `[data-hud-part], [${HUD_TOP_ATTRIBUTE}], [${HUD_FOOT_ATTRIBUTE}], [${HUD_HUNG_ATTRIBUTE}], [${SHEET_ATTRIBUTE}], [role="dialog"]`,
+  );
+  return {
+    lesson: teachesBuild(),
+    room: { width: page.width, ...openMapArea(page) },
+    notices,
+    controls: [...controls, ...notices],
+  };
+};
+
 const TOP_BAND_GAP = 4;
 
 export const hudBandFoot = (root: ParentNode = document): number => {

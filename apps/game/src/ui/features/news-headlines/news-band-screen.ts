@@ -1,3 +1,4 @@
+import { HUD_NOTICE_MARK } from "@/three/utils/labels/hud-clearance";
 import type { PlayerNames } from "@/hooks/use-player-profile";
 import { alertsStillOn } from "@/pwa/alerts-attention";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -66,7 +67,18 @@ export const newsBandScreen = (
     news.length > 0 && column(news, { gap: GAP, untouched: true }),
   ];
   const top = topOf(look);
-  const node = column(cards, { width, gap: GAP, align: "center", pad: [top, SIDE, 0, SIDE] });
+  const marked = cards.map(
+    (card) =>
+      card && {
+        ...card,
+        element: {
+          tag: "div" as const,
+          ...card.element,
+          attributes: { ...card.element?.attributes, ...HUD_NOTICE_MARK },
+        },
+      },
+  );
+  const node = column(marked, { width, gap: GAP, align: "center", pad: [top, SIDE, 0, SIDE] });
   return { node, top, foot: cards.some(Boolean) ? heightWithin(node, width) + GAP : 0 };
 };
 

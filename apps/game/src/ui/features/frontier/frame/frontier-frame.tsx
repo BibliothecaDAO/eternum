@@ -270,6 +270,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       };
     },
     roll,
+    isCardOpen || surface !== null,
     setTipOpen,
   );
   return desktop && isMapView ? <FrameMinimap layer={layers?.shown ?? 0} rules={rules} /> : null;

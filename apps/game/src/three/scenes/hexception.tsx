@@ -1380,7 +1380,10 @@ export default class HexceptionScene extends HexagonScene {
     const at = this.interactiveHexManager.surfacePosition(plot).clone();
     at.x += builderOffset.x;
     at.z += builderOffset.z;
-    this.words.say(BUILD_SIGN, at, buildFace(words.build, press), BUILD_LIFT);
+    const buildings = this.tileManager
+      .existingBuildings()
+      .map((building) => this.interactiveHexManager.surfacePosition(building));
+    this.words.say(BUILD_SIGN, at, buildFace(words.build, press), BUILD_LIFT, buildings);
   }
 
   /**
@@ -2336,7 +2339,10 @@ export default class HexceptionScene extends HexagonScene {
     this.drawPlantsSeen();
     super.update(deltaTime);
     this.getGroundLights().setStrength(groundLightStrength(true, this.worldAtmosphereController.shownProgress));
-    this.words.follow(this.camera);
+    this.words.follow(
+      this.camera,
+      this.localZoomPersistTimeout !== null || this.cameraOwnedByFlight || this.isCameraTransitionInProgress(),
+    );
     if (this.animationsPaused) return;
     this.buildingPreview?.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);
     this.stepVillage(deltaTime);

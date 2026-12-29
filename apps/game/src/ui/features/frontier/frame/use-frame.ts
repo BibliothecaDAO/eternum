@@ -1,3 +1,4 @@
+import { markHudCovered, tellHudRoomChanged } from "@/three/utils/labels/hud-clearance";
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useLayoutEffect, useMemo, useRef } from "react";
 
@@ -42,6 +43,7 @@ export const useFrame = (
   look: HudLook,
   draw: FrameDrawing,
   roll: FigureRoll,
+  sheetOpen: boolean,
   tipTurned?: (isOpen: boolean) => void,
 ): void => {
   const opened = useRef<OpenedFrame | null>(null);
@@ -49,6 +51,7 @@ export const useFrame = (
   const keyboard = useKeyboardHeight();
   const noticeFoot = useNoticeBandStore((state) => state.foot);
 
+  useLayoutEffect(tellHudRoomChanged, [noticeFoot]);
   useLayoutEffect(() => {
     const frame = openGameView("frame", style);
     const room = followFrameRoom(frame.surface);
@@ -62,7 +65,8 @@ export const useFrame = (
   }, [style]);
 
   useLayoutEffect(() => {
-    const { view, room, safeAreaAt } = opened.current!;
+    const { view, room, surface, safeAreaAt } = opened.current!;
+    markHudCovered(surface, sheetOpen);
     const partIn: FrameView["partIn"] = (name) => framePlaces.partIn(name);
     const show = () =>
       view.showWhenDrawn((width, height) => {
@@ -90,5 +94,5 @@ export const useFrame = (
       stopPlaces();
       stopCamera();
     };
-  }, [style, look, draw, keyboard, noticeFoot, roll]);
+  }, [style, look, draw, keyboard, noticeFoot, roll, sheetOpen]);
 };
