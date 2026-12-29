@@ -1544,18 +1544,13 @@ export default class HexceptionScene extends HexagonScene {
     if (useUIStore.getState().previewBuilding !== null) this.walkers.showBuilder(false);
   }
 
-  private readShownVillageLife(): VillageLife | undefined {
+  private readShownVillageLife(realmId = this.shownRealmId, tiles = this.tileManager): VillageLife | undefined {
     const realm = this.game.store.get("Structure", {
       game_id: configManager.getActiveGameId(),
-      entity_id: BigInt(this.shownRealmId),
+      entity_id: BigInt(realmId),
     });
     if (!realm) return undefined;
-    return readVillageLife(
-      this.game.store,
-      realm,
-      this.tileManager.existingBuildings(),
-      getBlockTimestamp().currentDefaultTick,
-    );
+    return readVillageLife(this.game.store, realm, tiles.existingBuildings(), getBlockTimestamp().currentDefaultTick);
   }
 
   private diveToJetty(cast: import("../terrain/pond-fishing").Cast, reduced: boolean) {
@@ -1863,7 +1858,11 @@ export default class HexceptionScene extends HexagonScene {
     return { tiles, realmId, center: { col: site.x, row: site.y }, stage: structureStage(tiles, realmId) };
   }
 
+  private preparingPets?: Promise<void>;
+
   private loadRealmModels({ tiles, realmId, stage }: RealmBinding): void {
+    const life = this.readShownVillageLife(realmId, tiles);
+    this.preparingPets = life && this.walkers.pets.prepare(life);
     const board = this.boardBuildings(tiles, realmId);
     const paddocks = board.some((b) => b.category === BuildingType.Pasture)
       ? paddockModels(board, createHexceptionVillage(realmGroundOf(board, stage)))
@@ -1924,7 +1923,7 @@ export default class HexceptionScene extends HexagonScene {
       const selection = this.selectBuildingModel(building, mainStructureType);
       for (const path of [this.modelPath(selection), this.fortificationPath(selection)]) if (path) paths.add(path);
     }
-    return Promise.allSettled([...paths].map((path) => this.models.request(path)));
+    return Promise.allSettled([this.preparingPets, ...[...paths].map((path) => this.models.request(path))]);
   }
 
   /** Loads one model once, then lets every building waiting on it draw it. */

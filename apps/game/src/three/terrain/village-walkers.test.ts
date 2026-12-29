@@ -11,7 +11,7 @@ import { FLAT_TERRAIN_SURFACE } from "./terrain-surface";
 import { cornerKey, FOOT_WIDTH, VILLAGE_GATE_ROAD, type VillagePlot } from "./village-lanes";
 import { along, VillageTraffic } from "./village-traffic";
 import { VillageWalkers } from "./village-walkers";
-import { petGeometry } from "../structures/freed-pet";
+import { DistantPets, petGeometry } from "../structures/freed-pet";
 import { FENCE, paddocks, SHELTER, TROUGH } from "../structures/paddock";
 import { onSide } from "../structures/plot-rim";
 import { PET_RADIUS } from "./pasture-run";
@@ -415,6 +415,65 @@ it("lets pets cross the whole paddock without crossing its rail or each other", 
   pasture.step(10, true);
   expect(positions()).toEqual(still);
   pasture.dispose();
+});
+
+it("presents every current pet together on the first frame even if the last one changed during flight", async () => {
+  const { village, plots } = town(2);
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  const pets = Array.from({ length: 36 }, (_, i) => ({
+    id: BigInt(i + 1),
+    kind: petKindOf(PET_KINDS[i % PET_KINDS.length]!),
+    looks: BigInt(i),
+  }));
+  const life = () => ({
+    ...identity,
+    cart: false,
+    plots: plots.map((plot, i) => ({ ...plot, pets: pets.slice(i * 4, i * 4 + 4) })),
+  });
+  const preparing = people.pets.prepare(life());
+  pets[35] = { ...pets[35]!, looks: 0xffffffffn };
+  await preparing;
+  people.update(village, life(), 2);
+  const batch = scene.getObjectByName("Townsfolk") as Mesh;
+  const slots = batch.geometry.getAttribute("walker");
+  const petStart = people["places"].length;
+  const counts = Array<number>(36).fill(0);
+  for (const index of batch.geometry.index!.array) {
+    const slot = slots.getX(index) - petStart;
+    if (slot >= 0) counts[slot] = counts[slot]! + 1;
+  }
+  expect(people.pets.poses).toHaveLength(36);
+  expect(counts).toEqual(
+    pets.map((pet) => {
+      const model = petGeometry(pet, true);
+      const count = model.index!.count;
+      model.dispose();
+      return count;
+    }),
+  );
+  people.dispose();
+});
+
+it("shares distant bodies without changing an individual coat, crest, markings or size", () => {
+  const bodies = new DistantPets();
+  for (const kind of nonEmpty(PET_KINDS)) {
+    for (const looks of [0n, 0x00ff00ffn, 0xffff80ffn, 0xff008000n, 0xffffffffn]) {
+      const pet = { id: 1n, kind: petKindOf(kind), looks };
+      const expected = petGeometry(pet, true);
+      const copy = bodies.copy(pet);
+      expect(copy.index!.array).toEqual(expected.index!.array);
+      for (const attribute of ["position", "color", "normal", "uv"]) {
+        const original = expected.getAttribute(attribute).array;
+        const actual = copy.getAttribute(attribute).array;
+        expect(actual.length).toBe(original.length);
+        expect(nonEmpty(actual).every((value, i) => Math.abs(value - original[i]!) < 0.000001)).toBe(true);
+      }
+      copy.dispose();
+      expected.dispose();
+    }
+  }
+  bodies.dispose();
 });
 
 it("keeps the four widest pets clear of each other, the rails, shelter and trough at both zoom levels", () => {

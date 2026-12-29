@@ -1,3 +1,4 @@
+import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { beastOfPetKind } from "@bibliothecadao/types";
 import {
   Color,
@@ -38,16 +39,102 @@ const coats = {
   basilisk: ["#c89454", "#67347b", "#ffe0a1"],
 } satisfies Record<Species, [string, string, string]>;
 
-export function petGeometry(pet: VillagePet, distant: boolean) {
+function appearance(pet: VillagePet) {
   const kind = beastOfPetKind(pet.kind).model;
-  const [fur, mane, belly] = coats[kind];
   const gene = (index: number) => Number((pet.looks >> BigInt(index * 8)) & 255n) / 255;
-  const coat = "#" + new Color(fur).offsetHSL((gene(0) - 0.5) * 0.18, 0, 0).getHexString();
+  const coat = "#" + new Color(coats[kind][0]).offsetHSL((gene(0) - 0.5) * 0.18, 0, 0).getHexString();
+  const mark = kind === "ettin" || kind === "hydra" || gene(1) <= 0.33 ? "plain" : gene(1) > 0.66 ? "stripe" : "spot";
+  const gold = gene(3) > 0.75;
+  return { kind, coat, mark, gold, size: 0.85 + 0.3 * gene(2) };
+}
+
+type Appearance = ReturnType<typeof appearance>;
+
+export function petGeometry(pet: VillagePet, distant: boolean) {
+  const look = appearance(pet);
+  return combineParts(petParts(look, distant)).scale(look.size, look.size, look.size);
+}
+
+function distantBody(look: Appearance) {
+  const parts = petParts(look, true);
+  const body = combineParts(parts);
+  const indices = body.index!;
+  const colors = body.getAttribute("color");
+  const tint = new Color();
+  const lightness = (color: Color) => color.getHSL({ h: 0, s: 0, l: 0 }).l;
+  const base = lightness(new Color(look.coat));
+  const coat = new Map<number, number>();
+  let start = 0;
+  for (const part of parts) {
+    const end = start + (part.geometry.index?.count ?? part.geometry.getAttribute("position").count);
+    if (part.color === look.coat) {
+      for (let i = start; i < end; i++) {
+        const vertex = indices.getX(i);
+        if (!coat.has(vertex)) coat.set(vertex, lightness(tint.fromBufferAttribute(colors, vertex)) - base);
+      }
+    }
+    start = end;
+  }
+  return { body, coat, color: look.coat };
+}
+
+export class DistantPets {
+  private bodies = new Map<string, ReturnType<typeof distantBody>>();
+
+  private key(look: Appearance) {
+    return [look.kind, look.mark, look.gold].join(":");
+  }
+
+  async prepare(pets: VillagePet[]) {
+    const bodies = this.bodies;
+    for (const pet of pets) {
+      const look = appearance(pet);
+      if (bodies.has(this.key(look))) continue;
+      await nextFrameOrTimeout();
+      if (bodies !== this.bodies) return;
+      this.body(look);
+    }
+  }
+
+  private body(look: Appearance) {
+    const key = this.key(look);
+    let source = this.bodies.get(key);
+    if (!source) {
+      source = distantBody(look);
+      this.bodies.set(key, source);
+    }
+    return source;
+  }
+
+  copy(pet: VillagePet) {
+    const look = appearance(pet);
+    const source = this.body(look);
+    const shape = source.body.clone();
+    if (look.coat !== source.color) {
+      const colors = shape.getAttribute("color");
+      const tint = new Color(look.coat);
+      const { h, s, l } = tint.getHSL({ h: 0, s: 0, l: 0 });
+      for (const [vertex, wear] of source.coat) {
+        tint.setHSL(h, s, l + wear);
+        colors.setXYZ(vertex, tint.r, tint.g, tint.b);
+      }
+    }
+    return shape.scale(look.size, look.size, look.size);
+  }
+
+  dispose() {
+    for (const { body } of this.bodies.values()) body.dispose();
+    this.bodies = new Map();
+  }
+}
+
+function petParts({ kind, coat, mark, gold }: Appearance, distant: boolean) {
+  const [, mane, belly] = coats[kind];
   const parts: KitPart[] = [];
   const dragon = kind === "wyvern";
   const fox = kind === "kitsune";
   const spirit = kind === "banshee" || kind === "wraith";
-  const crest = gene(3) > 0.75 ? "#ffec73" : mane;
+  const crest = gold ? "#ffec73" : mane;
   function oval(at: Point, radii: Point, tint: string, roll = 0, detail = 0) {
     const geometry = (
       distant && detail < 2 ? new OctahedronGeometry(1) : new IcosahedronGeometry(1, distant ? 0 : detail)
@@ -167,11 +254,11 @@ export function petGeometry(pet: VillagePet, distant: boolean) {
       head(x, y, side === 0 ? 0.76 : 0.61);
     }
   } else head(0, 0.63, 1);
-  if (gene(1) > 0.33 && kind !== "ettin" && kind !== "hydra") {
-    const stripe = gene(1) > 0.66;
+  if (mark !== "plain") {
+    const stripe = mark === "stripe";
     oval([stone ? -0.34 : -0.41, 0.64, -0.02], [0.04, stripe ? 0.13 : 0.065, stripe ? 0.055 : 0.1], crest);
   }
-  if (gene(3) > 0.75) oval([0, 0.28, 0.31], [0.055, 0.075, 0.03], crest);
+  if (gold) oval([0, 0.28, 0.31], [0.055, 0.075, 0.03], crest);
   for (const s of [-1, 1]) {
     if (stone) {
       block([s * 0.165, 0.09, 0.04], [0.26, 0.17, 0.37], coat);
@@ -331,6 +418,5 @@ export function petGeometry(pet: VillagePet, distant: boolean) {
     block([0, 0.792, 0.37], [0.057, 0.057, 0.02], mane, Math.PI / 4);
     block([0, 0.698, 0.352], [0.03, 0.104, 0.026], belly);
   }
-  const size = 0.85 + 0.3 * gene(2);
-  return combineParts(parts).scale(size, size, size);
+  return parts;
 }
