@@ -6,6 +6,7 @@ import { pageLeft, pageTop, stoodAt } from "@/testing/stood-at";
 import { hudLook } from "@/three/ui/hud-look";
 import { sizeWithin, UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
+import { DESKTOP_RAIL } from "@/three/game-ui/frame-places";
 import { hudScaleFor } from "@/three/game-ui/hud-scale";
 import { DESKTOP_MIN_PX, HUD_LAYOUT, HUD_MAP_LEAST_SHARE } from "@/tokens";
 import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
@@ -21,15 +22,7 @@ import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { dayStand } from "./day-stand";
 import { placePlate } from "./places";
 import { dayPlate, stockStrip } from "./top-bar";
-import {
-  COMPUTER_EDGE,
-  HUD_SEATS,
-  REALM_HUD_SEATS,
-  type HudCorner,
-  type HudGroup,
-  type HudSeat,
-  type HudSeats,
-} from "./hud-seats";
+import { HUD_SEATS, REALM_HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
 const look = hudLook("frontier", false);
 const PLATE = "plate";
@@ -221,8 +214,8 @@ it.each([
     const lesson = box("lesson");
     expect(lesson.right).toBeLessThan(box("chat").left);
     if (seats === REALM_HUD_SEATS) {
-      expect(lesson.left).toBe(COMPUTER_EDGE);
-      expect(lesson.foot).toBe(height - COMPUTER_EDGE);
+      expect(lesson.left).toBe(DESKTOP_RAIL.edge);
+      expect(lesson.foot).toBe(height - DESKTOP_RAIL.edge);
       expect(lesson.right).toBeLessThan(width / 3);
     } else {
       expect(lesson.left).toBeGreaterThan(box(words.hud.minimap).right);
