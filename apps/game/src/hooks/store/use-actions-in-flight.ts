@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 
 /** The order an army has in flight. */
-export type OrderInFlight = "explore" | "move" | "attack" | "use" | "empower";
+export type OrderInFlight = "explore" | "move" | "attack" | "use" | "empower" | "enter";
 
 /** An army's order in flight and, for one that takes it to a tile, that tile (a scene hex). */
 type ArmyOrderInFlight = { to?: { col: number; row: number }; keepCardOnFailure?: boolean } & (

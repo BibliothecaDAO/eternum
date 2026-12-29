@@ -135,7 +135,7 @@ export const useEnterSpire = (armyId: number | null, spire: Spire | null) => {
   const context = `${armyId ?? ""}:${spire?.col},${spire?.row}:${spire?.targetDepth}`;
   const enter = (explorerId: number, depth: number) => {
     setFailed(null);
-    return sendOnce("army", explorerId, { order: "move", keepCardOnFailure: true }, () =>
+    return sendOnce("army", explorerId, { order: "enter", keepCardOnFailure: true }, () =>
       setup.systemCalls.enter_depth({ signer: account.account as unknown as Account, explorerId, depth }),
     )
       .then(playOnApplied("spire.enter"))
@@ -145,7 +145,7 @@ export const useEnterSpire = (armyId: number | null, spire: Spire | null) => {
   };
   return {
     enter,
-    entering: useInFlight("army", armyId) !== undefined,
+    order: useInFlight("army", armyId)?.order,
     failure: failed?.context === context ? failed.failure : null,
   };
 };
@@ -208,7 +208,7 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
   };
 
   useSpireSeenAboveTheCard(spire, beside ? position : undefined);
-  const { enter, entering, failure } = useEnterSpire(actor?.explorerId ?? null, spire);
+  const { enter, order, failure } = useEnterSpire(actor?.explorerId ?? null, spire);
 
   const answers = useAnswersSoon(layerName(spire.targetDepth));
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
@@ -227,7 +227,7 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
     approach: approach ? moveActionOf(approach) : undefined,
     leadsTo,
     way: leadsTo !== undefined && depthNow === sourceDepth ? wayDown(leadsTo) : undefined,
-    entering,
+    order,
     failure,
     isBeside: beside,
     answers,

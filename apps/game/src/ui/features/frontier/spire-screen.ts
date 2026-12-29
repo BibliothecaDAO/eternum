@@ -1,3 +1,4 @@
+import type { OrderInFlight } from "@/hooks/store/use-actions-in-flight";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -23,7 +24,7 @@ export interface OwnSpireView {
   approach: MoveAction | undefined;
   leadsTo: SpireWay["depth"] | undefined;
   way: SpireWay | undefined;
-  entering: boolean;
+  order: OrderInFlight | undefined;
   failure: ActionFailure | null;
   isBeside: boolean;
   answers: boolean;
@@ -54,7 +55,7 @@ export const spireScreen = (own: OwnSpireView | null, close: () => void, space: 
     actions: own?.approach
       ? [moveButton(own.approach, look)]
       : crossing && own
-        ? [enterButton(crossing, own, look)]
+        ? [enterButton(look, crossing.depth, own.order, () => own.enter(crossing.depth))]
         : undefined,
   });
 };
@@ -97,12 +98,18 @@ const armyAt = ({ art, label, stamina }: NonNullable<OwnSpireView["army"]>, { ty
     { gap: 6, align: "center" },
   );
 
-const enterButton = ({ depth }: SpireWay, { entering, enter }: OwnSpireView, look: HudLook): UiBox => {
+export const enterButton = (
+  look: HudLook,
+  depth: SpireWay["depth"],
+  order: OwnSpireView["order"],
+  press: () => void,
+): UiBox => {
   const label = words.spire.enterLayer(layerName(depth));
-  return kitOf(look).button(label, () => enter(depth), {
+  return kitOf(look).button(label, press, {
     kind: "crossing",
     iconUrl: iconUrl(reachMark(depth)),
-    busy: entering ? words.onItsWay : undefined,
+    disabled: order !== undefined,
+    busy: order === "enter" ? words.onItsWay : undefined,
     spoken: label,
   });
 };
