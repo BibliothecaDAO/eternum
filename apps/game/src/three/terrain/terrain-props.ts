@@ -29,6 +29,7 @@ import { linearColour } from "./flora-geometry";
 import { TERRAIN_BIOME_DESCRIPTORS } from "./terrain-palette";
 import {
   getLayerPropAnchor,
+  needsWarmGround,
   getTerrainPropFootprintRadius,
   getTerrainPropSpacingRadius,
   getTerrainPropDisturbanceAffinity,
@@ -263,7 +264,7 @@ function villageForest(request: TerrainPageRequest, field: TerrainField) {
     const at = findNearestTerrainHex(worldX, worldZ);
     const owner = field.getCell(at.col, at.row);
     if (owner?.biome !== biome) return;
-    if (!standsAshore(archetype, scale, { owner, worldX, worldZ }, field)) return;
+    if (!canGrowAt(archetype, scale, { owner, worldX, worldZ }, field)) return;
     forest.push({
       ownerKey: terrainCellKey(at.col, at.row),
       latticeX: at.col,
@@ -284,8 +285,8 @@ function villageForest(request: TerrainPageRequest, field: TerrainField) {
   };
   if (biome === BiomeType.Taiga) {
     const { x, z } = terrainHexToWorld(centre.col, centre.row);
-    const rear = z - TERRAIN_HEX_VERTICAL_SPACING * centre.radius - 2.1;
-    const flank = x + TERRAIN_HEX_HORIZONTAL_SPACING * centre.radius + 2;
+    const rear = z - TERRAIN_HEX_VERTICAL_SPACING * centre.radius - 2.5;
+    const flank = x + TERRAIN_HEX_HORIZONTAL_SPACING * centre.radius + 2.8;
     const fir = (east: number, south: number, scale: number) =>
       place("conifer", east, south, scale, scale * 10, [0.76, 0.89, 1.1], 1.3);
     fir(x - 1.6, rear, 0.82);
@@ -308,8 +309,8 @@ function villageForest(request: TerrainPageRequest, field: TerrainField) {
       scale: number,
       n: number,
       tint: TerrainPropAppearance["tint"],
-      lean = 0,
     ) => {
+      const lean = kind === "palm" ? 0 : 0.2;
       const angle = random(n + 30) * Math.PI * 2;
       place(
         kind,
@@ -321,10 +322,10 @@ function villageForest(request: TerrainPageRequest, field: TerrainField) {
       );
     };
     if (random(1) < 0.56 && random(2) > 0.33) plant("palm", 0.7 + random(2) * 0.53, 1, [1.02, 1.14, 0.64]);
-    if (random(4) > 0.33) plant("fern", 1.7 + random(4) * 1.3, 3, [0.65, 1.36, 0.61], 0.33);
+    if (random(4) > 0.33) plant("fern", 1.7 + random(4) * 1.3, 3, [0.65, 1.36, 0.61]);
     if (near) {
-      if (random(5) > 0.33) plant("fern", 1.2 + random(5), 4, [1.45, 1.37, 0.55], 0.52);
-      plant("wildflower", 1.6, 5, [2.5, 0.74, 0.22], 0.48);
+      if (random(5) > 0.33) plant("fern", 1.2 + random(5), 4, [1.45, 1.37, 0.55]);
+      plant("wildflower", 1.6, 5, [2.5, 0.74, 0.22]);
     }
   }
   return { biome, trees: forest };
@@ -792,16 +793,6 @@ function resolveAcceptedTerrainPropSite(
   return site.acceptance < effectiveDensity ? { densityContext, surface } : null;
 }
 
-function needsWarmGround(archetype: SurfacePropId): boolean {
-  return (
-    archetype === "fern" ||
-    archetype === "palm" ||
-    archetype === "cycad" ||
-    archetype === "rainforest-canopy" ||
-    archetype === "cactus"
-  );
-}
-
 function touchesFrost({ col, row, biome }: TerrainPropCandidateSite["owner"], field: TerrainField): boolean {
   return (
     TERRAIN_BIOME_DESCRIPTORS[biome].snow > 0 ||
@@ -832,7 +823,6 @@ function buildTerrainPropCandidate(
     context.moistureSeed,
     `prop-${layer}-scale-v2`,
   );
-  if (needsWarmGround(archetype) && touchesFrost(site.owner, context.field)) return null;
   if (layer === "canopy" && scaleValue < 0.7) {
     const { worldX: x, worldZ: z } = site;
     if (Math.sin(x * 0.68 + z * 0.4) + Math.sin(z * 1.1 - x * 0.46) < 0.2) return null;
@@ -843,7 +833,7 @@ function buildTerrainPropCandidate(
       ? Math.min(grown, (2 - TERRAIN_HEX_HORIZONTAL_SPACING / 2) / getTerrainPropFootprintRadius(archetype))
       : grown;
   if (!isClearOfUnits(archetype, scale, site.owner, site.worldX, site.worldZ, context.eligibleByKey)) return null;
-  if (!standsAshore(archetype, scale, site, context.field)) return null;
+  if (!canGrowAt(archetype, scale, site, context.field)) return null;
   const tintValue = hashUnit(latticeX, latticeZ, context.elevationSeed, context.moistureSeed, `prop-${layer}-tint-v2`);
   return {
     appearance: resolveTerrainPropAppearance(archetype, tintValue, accepted.densityContext),
@@ -888,12 +878,13 @@ function isClearOfUnits(
   );
 }
 
-function standsAshore(
+function canGrowAt(
   archetype: TerrainPropArchetypeId,
   scale: number,
   { owner, worldX, worldZ }: { owner: TerrainCellInput; worldX: number; worldZ: number },
   field: TerrainField,
 ): boolean {
+  if (owner.occupied || (needsWarmGround(archetype) && touchesFrost(owner, field))) return false;
   const footprint =
     getTerrainPropPlacementLayer(archetype) === "canopy"
       ? TRUNK_CLEARANCE_RADIUS

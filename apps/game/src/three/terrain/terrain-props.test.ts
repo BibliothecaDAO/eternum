@@ -6,6 +6,7 @@ import { nonEmpty } from "@/testing/non-empty";
 import { TerrainField, type TerrainPropDensityContext } from "./terrain-field";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, terrainHexToWorld, terrainNeighborCoordinates } from "./terrain-coordinates";
 import {
+  needsWarmGround,
   getTerrainPropFootprintRadius,
   getTerrainPropSpacingRadius,
   getTerrainPropDisturbanceAffinity,
@@ -24,8 +25,14 @@ import { isExploredCell } from "@/three/terrain/terrain-cell";
 describe("terrain prop placement", () => {
   it.each([1, 2, 3, 4])("leaves the approach and plots clear of snow-covered firs at radius %i", (radius) => {
     const village = { col: 7, row: 3, radius };
-    const surrounding = getHexesWithinRadius(village.col, village.row, 7).map(({ col, row }) =>
-      cell(col, row, BiomeType.Taiga),
+    const board = getHexesWithinRadius(village.col, village.row, radius + 1);
+    const surrounding = getHexesWithinRadius(village.col, village.row, 8).map(({ col, row }) =>
+      cell(
+        col,
+        row,
+        BiomeType.Taiga,
+        board.some((h) => h.col === col && h.row === row),
+      ),
     );
     const page = { ...request([...surrounding, cell(7, 3, BiomeType.Taiga, true)]), village };
     const centre = terrainHexToWorld(village.col, village.row);
@@ -62,7 +69,9 @@ describe("terrain prop placement", () => {
       cell(col, row, BiomeType.TemperateRainForest, Math.hypot(col, row) < 3),
     );
     const page = { ...request([cell(0, 0, BiomeType.TemperateRainForest, true), ...cells]), village };
-    const props = prepareTerrainPropInstances(page, new TerrainField(page));
+    const field = new TerrainField(page);
+    const props = prepareTerrainPropInstances(page, field);
+    for (const prop of props) expect(field.getCell(prop.ownerCol, prop.ownerRow)?.occupied).toBe(false);
     expect(new Set(props.map((p) => p.archetype))).toEqual(new Set(["palm", "fern", "wildflower"]));
     for (const prop of props) {
       expect(Math.hypot(prop.worldX, prop.worldZ)).toBeGreaterThan(2);
@@ -408,17 +417,20 @@ describe("terrain prop placement", () => {
     expect(counts.filter((n) => n > 1).length).toBeGreaterThan(2);
   });
 
-  it("keeps the first belt beside snow clear of tropical plants", () => {
-    const cells = block(14, BiomeType.TemperateRainForest).map((c) =>
-      c.row === 0 ? cell(c.col, c.row, BiomeType.Snow) : c,
-    );
-    const page = request(cells);
-    const plants = prepareTerrainPropInstances(page, new TerrainField(page)).filter((p) =>
-      ["palm", "fern", "rainforest-canopy"].includes(p.archetype),
-    );
-    expect(plants.length).toBeGreaterThan(10);
-    expect(Math.min(...plants.map((p) => Math.abs(p.ownerRow)))).toBeGreaterThan(1);
-  });
+  it.each([undefined, { col: 0, row: 3, radius: 1 }])(
+    "keeps the first belt beside snow clear of tropical plants with village %j",
+    (village) => {
+      const cells = block(14, BiomeType.TemperateRainForest).map((c) =>
+        c.row === 0 ? cell(c.col, c.row, BiomeType.Snow) : c,
+      );
+      const page = { ...request(cells), village };
+      const plants = prepareTerrainPropInstances(page, new TerrainField(page)).filter((p) =>
+        needsWarmGround(p.archetype),
+      );
+      expect(plants.length).toBeGreaterThan(10);
+      expect(Math.min(...plants.map((p) => Math.abs(p.ownerRow)))).toBeGreaterThan(1);
+    },
+  );
 
   it("grows larger mature crowns and biases regenerating gaps toward pioneer trees", () => {
     // Standing/travel clearance reduces the eligible area; sample enough cells to compare ecological populations.
