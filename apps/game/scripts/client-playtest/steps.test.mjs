@@ -1126,6 +1126,15 @@ it("delete-rehearsal-army refuses to act before the rehearsal army is identified
   expect(browser.click).not.toHaveBeenCalled();
 });
 
+it("requires the first army choice to use programs prepared before the press", () => {
+  const step = STEP_SETS["lab-way-down"].steps.find(({ name }) => name === "pick-army");
+  const check = (at) =>
+    step.verify({ played: { army: "1" }, window: { from: 10, to: 20 }, probe: { pipelineLabels: [[at, "mesh"]] } });
+  expect(check(9).status).toBe("completed");
+  expect(check(10).status).toBe("failed");
+  expect(check(20).status).toBe("completed");
+});
+
 describe("lab-hud-devices", () => {
   const steps = STEP_SETS["lab-hud-devices"].steps;
   const share = (map) => ({ played: {}, mapShare: () => ({ canvas: true, map }) });

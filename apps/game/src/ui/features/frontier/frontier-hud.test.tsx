@@ -224,6 +224,7 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from M
     ]).toEqual([false, true, true, false]);
     await press(words.research);
     expect(open(words.research)).toBe(true);
+    expect(host.querySelector('[data-frame-realm] [data-store="essence"]')).not.toBeNull();
     await press(words.research);
     expect(open(words.research)).toBe(false);
   } finally {
@@ -680,6 +681,24 @@ it("offers the four layers, the Realm a place beside them, from a computer's map
   );
   expect(views).toEqual(["Surface", "Veil", "Hollow", "Deep"]);
   expect(host.querySelector(`[aria-label="Places"] button[aria-label="${wordTable.realm}"]`)).not.toBeNull();
+});
+
+it("puts away the phone hover when a Realm plot opens and restores it on close", async () => {
+  viewport.set(390);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
+  await renderHud();
+  const ui = useUIStore.getState();
+  expect(ui.detailsOpen).toBe(false);
+  try {
+    await act(async () =>
+      ui.setSelectedBuildingHex({ structureId: 7, innerCol: BUILDINGS_CENTER[0], innerRow: BUILDINGS_CENTER[1] }),
+    );
+    expect(document.querySelector("[data-castle-card]")).not.toBeNull();
+    expect(useUIStore.getState().detailsOpen).toBe(true);
+  } finally {
+    await act(async () => ui.setSelectedBuildingHex(null));
+  }
+  expect(useUIStore.getState().detailsOpen).toBe(false);
 });
 
 it("opens nothing in the desktop rail as the player enters the Realm: Build waits for a plot pressed", async () => {

@@ -47,7 +47,7 @@ export const priceOf = (look: UiLook) => {
         row(
           [
             image(iconUrl, ICON_SIZE),
-            text(value, type.strong, short === undefined ? tone.ink : tone.bad, { lines: 1 }),
+            text(value, type.strong, short === undefined ? tone.gold : tone.bad, { lines: 1 }),
           ],
           {
             key: spoken,

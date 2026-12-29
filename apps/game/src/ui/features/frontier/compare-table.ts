@@ -12,9 +12,8 @@ interface CompareRow {
 }
 
 interface Compare {
-  now: UiNode;
+  now?: UiNode;
   next?: UiNode;
-  corner?: UiNode;
   rows: readonly CompareRow[];
 }
 
@@ -22,18 +21,18 @@ const FIGURE = 64;
 const ARROW = 14;
 const ICON = 20;
 
-export const compareTable = ({ now, next, corner, rows }: Compare, look: HudLook): UiBox =>
+export const compareTable = ({ now, next, rows }: Compare, look: HudLook): UiBox =>
   column(
     [
-      acrossRow(corner, now, next && { arrow: undefined, figure: next }, { "data-compare-head": "" }),
-      ...rows.map((each) => compareRow(each, next !== undefined, look)),
+      now && acrossRow(undefined, now, next && { arrow: undefined, figure: next }, { "data-compare-head": "" }),
+      ...rows.map((each) => compareRow(each, next !== undefined || each.next !== undefined, look)),
     ],
-    { gap: 2, element: { tag: "div", attributes: { "data-compare": "" } } },
+    { gap: 6, element: { tag: "div", attributes: { "data-compare": "" } } },
   );
 
 const compareRow = ({ icon, word, line, now, next, grows }: CompareRow, compares: boolean, look: HudLook): UiBox => {
   const { type, tone } = look;
-  const figure = (value: string, color: UiColor): UiNode => text(value, type.body, color, { lines: 1 });
+  const figure = (value: string, color: UiColor): UiNode => text(value, type.strong, color, { lines: 1 });
   const named = row(
     [
       image(iconUrl(icon), ICON),

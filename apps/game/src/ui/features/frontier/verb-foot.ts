@@ -1,6 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import type { UiBox } from "@/three/ui/ui-node";
+import { row, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import { reasonLine } from "@/ui/design-system/kit/reasons";
@@ -10,7 +10,7 @@ import { pricesOf } from "./sites/site-card-screen";
 
 interface Verb {
   word: string;
-  prices: readonly Price[];
+  prices: readonly (Price & { short?: boolean })[];
   refusal: Refusal | undefined;
   busy: string | undefined;
   press: () => void;
@@ -27,12 +27,16 @@ export const verbFoot = (
   const { button } = kitOf(look);
   const fix = refusal?.fix;
   return {
-    note: refusal ? refusalLine(refusal, look) : pricesOf(prices, look),
+    note: refusal ? refusalLine(refusal, look) : row([pricesOf(prices, look)], { justify: "end" }),
     actions: [
       ...(beside ? [button(beside.word, beside.press, { iconUrl: iconUrl(beside.icon) })] : []),
       fix
         ? button(fix.word, fix.onFix, { iconUrl: fix.icon && iconUrl(fix.icon) })
-        : button(word, press, { kind: "primary", disabled: refusal !== undefined, busy }),
+        : button(word, press, {
+            kind: "primary",
+            disabled: refusal !== undefined || prices.some(({ short }) => short),
+            busy,
+          }),
     ],
   };
 };

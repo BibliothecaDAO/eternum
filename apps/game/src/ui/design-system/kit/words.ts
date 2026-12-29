@@ -2773,7 +2773,6 @@ const RESEARCH_TREE = {
   /** Said while the realm's knowledge, balances, prices or board rules have not all arrived. */
   onItsWay: "Loading research…",
   currentEra: "Current",
-  promptPick: "Pick a research to see its price",
   states: { short: "Short", done: "Researched" },
   names: {
     fields: "Fields",

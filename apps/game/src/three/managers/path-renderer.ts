@@ -1,3 +1,4 @@
+import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import {
   Box3,
   BufferGeometry,
@@ -119,7 +120,7 @@ export class PathRenderer {
     if (!this.mesh) {
       this.mesh = new Group();
       this.mesh.name = "army-paths";
-      this.mesh.visible = false;
+      hideUntilPlay(this.mesh);
       this.trail = trailMesh();
       this.marks = marksMesh();
       this.mesh.add(this.trail, this.marks);
@@ -262,7 +263,7 @@ export class PathRenderer {
 
   private updateFrustumCulling(): void {
     if (!this.mesh || this.nothingDrawn()) return;
-    this.mesh.visible = !this.visibilityManager || this.visibilityManager.isBoxVisible(this.bounds);
+    setLayerVisible(this.mesh, !this.visibilityManager || this.visibilityManager.isBoxVisible(this.bounds));
   }
 
   private nothingDrawn(): boolean {
@@ -303,9 +304,9 @@ export class PathRenderer {
     for (const aim of this.aims) write(aim, aim.isStriking ? "striking" : "aim");
     chevrons.finish();
     flat.finish();
-    this.mesh.visible = !this.nothingDrawn();
-    this.trail.visible = chevrons.count > 0;
-    this.marks.visible = flat.vertices > 0;
+    setLayerVisible(this.mesh, !this.nothingDrawn());
+    setLayerVisible(this.trail, chevrons.count > 0);
+    setLayerVisible(this.marks, flat.vertices > 0);
   }
 }
 
@@ -413,7 +414,7 @@ const marksMesh = (): Mesh => {
 const prepared = <T extends Mesh>(mesh: T): T => {
   mesh.frustumCulled = false;
   mesh.renderOrder = 10;
-  mesh.visible = false;
+  hideUntilPlay(mesh);
   return mesh;
 };
 

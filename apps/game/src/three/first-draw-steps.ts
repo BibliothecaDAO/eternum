@@ -3,6 +3,36 @@ import type { NodeMaterial } from "three/webgpu";
 
 const drawnPrograms = new WeakMap<Object3D, Set<string>>();
 
+const waiting = new WeakSet<Object3D>();
+
+export function hideUntilPlay(object: Object3D): void {
+  object.visible = false;
+  waiting.add(object);
+}
+
+export function setLayerVisible(object: Object3D, visible: boolean): void {
+  if (visible) waiting.delete(object);
+  object.visible = visible;
+}
+
+async function drawWithEmptyLayers(scene: Object3D, draw: () => Promise<boolean>): Promise<boolean> {
+  const hidden: Object3D[] = [];
+  scene.traverse((object) => {
+    if (waiting.has(object) && !object.visible) hidden.push(object);
+  });
+  for (const object of hidden) object.visible = true;
+  let drawn = false;
+  try {
+    drawn = await draw();
+    return drawn;
+  } finally {
+    for (const object of hidden) {
+      if (waiting.has(object)) object.visible = false;
+      if (drawn) waiting.delete(object);
+    }
+  }
+}
+
 export async function drawFirstTimeInSteps(
   scene: Object3D,
   drawFrame: (share: number) => Promise<boolean>,
@@ -14,7 +44,7 @@ export async function drawFirstTimeInSteps(
   const cullAgain = steps.length > 0 ? drawOutOfViewToo(scene) : () => {};
   try {
     const frames = steps.length + 1;
-    let wasDrawn = await drawFrame(1 / frames);
+    let wasDrawn = await drawWithEmptyLayers(scene, () => drawFrame(1 / frames));
     for (const [index, { program, show }] of steps.entries()) {
       if (!wasDrawn) return;
       show();

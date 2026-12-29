@@ -76,6 +76,9 @@ export const cardsOf = (look: UiLook) => {
   const faceOf = ({ state, chosen, press }: UiCardOptions): UiPaint => {
     const face = groundOf(look, press !== undefined);
     if (chosen) return face.chosen;
+    if (state === "own") {
+      return { fill: withAlpha(tone.good, 0.22), border: tone.good, borderWidth: 1, radius: FACE_RADIUS };
+    }
     if (state === "locked") return face.off;
     return face.rest;
   };

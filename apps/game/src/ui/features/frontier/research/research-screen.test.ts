@@ -1,7 +1,15 @@
 import { RESEARCH_ROWS } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { researchStamina } from "@bibliothecadao/eternum/troop-stamina";
-import { formatFigure, frontierTroopName, rankName, RealmLevels, TROOP_TYPES, TroopType } from "@bibliothecadao/types";
+import {
+  formatCharge,
+  formatFigure,
+  frontierTroopName,
+  rankName,
+  RealmLevels,
+  TROOP_TYPES,
+  TroopType,
+} from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { buttonSeen, seenText } from "@/testing/frontier/drawn-sheet";
@@ -98,9 +106,16 @@ it("picks the card pressed, and closes from its head", () => {
   expect(close).toHaveBeenCalled();
 });
 
-it("says how to pick while nothing is picked", () => {
-  show(MID_REALM);
-  expect(seenText(one('[data-lab="node-prompt"]')!)).toBe(tree.promptPick);
+it("shows each available price on the tree before a choice", () => {
+  const { nodes } = show(MID_REALM);
+  for (const node of nonEmpty(nodes!)) {
+    const prices = pricesIn(card(node.key)).filter((label) => label.includes(words.essence));
+    const price = node.state === "ready" || node.state === "short";
+    const short = node.state === "short" ? tree.states.short : undefined;
+    expect(prices).toEqual(
+      price ? [[formatCharge(node.essence!), words.essence, short].filter(Boolean).join(" ")] : [],
+    );
+  }
   expect(one('[data-lab="node-choice"]')).toBeNull();
 });
 
@@ -110,9 +125,7 @@ it("researches the picked row from the one button at the foot, outside the tree'
   expect(one("[data-research-tree]")!.contains(footer())).toBe(false);
   verb(fields)!.click();
   expect(order).toHaveBeenCalledWith(expect.objectContaining({ key: FIELDS, row: research.FIELDS_RESEARCH }), null);
-  expect(seenText(one("[data-choice-summary]")!)).toBe(
-    `${tree.names.fields} · ${tree.level(fields.level)} · ${researchEffectLine(fields)}`,
-  );
+  expect(seenText(one("[data-choice-summary]")!)).toBe(`${tree.names.fields} · ${researchEffectLine(fields)}`);
   expect(seenText(one("[data-choice-description]")!)).toBe(fields.gives.line);
 });
 
@@ -176,13 +189,13 @@ it.each([0, 6])("shows the exact stamina bar the next level gives at level %s", 
   };
   show(realm, { picked: STAMINA });
   expect(seenText(one("[data-choice-summary]")!)).toBe(
-    `${tree.names.stamina} · ${tree.level(level)} · ${tree.step(bar(level), bar(level + 1))}`,
+    `${tree.names.stamina} · ${tree.step(bar(level), bar(level + 1))}`,
   );
 });
 
 it.each(["phone", "desktop"] as const)("gives a card its name and its short effect on a %s", (form) => {
   const { nodes } = show(MID_REALM, {}, form);
-  for (const node of nonEmpty(nodes!)) expect(seenText(card(node.key))).toBe(`${node.name}${node.shortEffect}`);
+  for (const node of nonEmpty(nodes!)) expect(seenText(card(node.key))).toContain(`${node.name}${node.shortEffect}`);
 });
 
 it("heads the ranks in order, the realm's own marked and the ones past it locked", () => {
@@ -259,7 +272,7 @@ it.each([
     };
     show(realm, { picked: HOMECOMING });
     expect(summary().endsWith(long)).toBe(true);
-    expect(seenText(card(HOMECOMING)).endsWith(short)).toBe(true);
+    expect(seenText(card(HOMECOMING))).toContain(short);
   },
 );
 

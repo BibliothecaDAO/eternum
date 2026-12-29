@@ -2,11 +2,15 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
+import { formatCharge } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 
 import { MID_REALM } from "../research/progression-fixture";
 import { readResearchTree } from "../research/research-tree";
 import { CastleView } from "./castle-view";
+
+const side = { level: 1, art: "realm-1", plots: 18, wheatStore: 1, laborStore: 1, slots: 4, maxArmySize: 1 } as const;
 
 it("names each of the castle's lore cards on the card itself, and opens the one pressed", () => {
   const castle = readResearchTree(MID_REALM).filter(({ branch }) => branch === "castle");
@@ -14,7 +18,6 @@ it("names each of the castle's lore cards on the card itself, and opens the one 
   document.body.append(host);
   const root = createRoot(host);
   const onLore = vi.fn();
-  const side = { level: 1, art: "realm-1", plots: 18, wheatStore: 1, laborStore: 1, slots: 4, maxArmySize: 1 } as const;
   act(() =>
     root.render(
       <>
@@ -34,6 +37,38 @@ it("names each of the castle's lore cards on the card itself, and opens the one 
   expect(cards.map(seenText)).toEqual(castle.map(({ name }) => name));
   act(() => cards.find(({ dataset }) => dataset.node === "shrine")!.click());
   expect(onLore).toHaveBeenCalledWith("shrine");
+  act(() => root.unmount());
+  host.remove();
+});
+
+it("explains when a full store would still fall short", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const amount = 3000;
+
+  act(() =>
+    root.render(
+      <>
+        <DrawnSheet />
+        <CastleView
+          now={side}
+          laborRate="+1/min"
+          lore={[]}
+          onLore={vi.fn()}
+          onClose={vi.fn()}
+          upgrade={{
+            next: { ...side, level: 2, art: "realm-2" },
+            prices: [{ of: "labor", amount, short: true }],
+            refusal: { reason: { kind: "short", of: "labor", held: 1, need: amount, counted: "limit" } },
+            sending: false,
+            onUpgrade: vi.fn(),
+          }}
+        />
+      </>,
+    ),
+  );
+  expect(host.textContent).toContain(words.needsOverLimit(formatCharge(amount), words.labor, "1"));
   act(() => root.unmount());
   host.remove();
 });

@@ -11,7 +11,7 @@ import { rankName } from "@bibliothecadao/types";
 import { useCallback } from "react";
 
 import { REALM_STORE_MODELS } from "../realm-stores";
-import { castleUpgradeRefusal } from "../upgrade/castle-upgrade";
+import { castleUpgradeCost } from "../upgrade/castle-upgrade";
 import { ACCOUNT_ITEM_MODELS, readRealmBag, type RealmBag } from "../value/shop-items";
 import type { RealmCardFacts, RealmRankUp } from "./realm-card-view";
 
@@ -56,7 +56,7 @@ export const useRealmCardFacts = (
 const useRankUp = (own: NativeRows["Structure"] | null): RealmRankUp | undefined => {
   const levelUp = useRealmLevelUp(own ? safeInteger(own.entity_id) : null);
   const refusal = useTickSelection(REALM_STORE_MODELS, (store: NativeFactStore, { defaultTick }: ChainTick) => {
-    const refused = own && levelUp && castleUpgradeRefusal(store, own, levelUp, defaultTick);
+    const refused = own && levelUp && castleUpgradeCost(store, own, levelUp, defaultTick).refusal;
     if (!refused) return undefined;
     const { reason } = refused;
     return {
