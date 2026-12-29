@@ -177,7 +177,10 @@ export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
     { element: NAVIGATION },
   );
 
-export const placeDoors = (look: HudLook, places: readonly PlaceView[]): UiBox => {
+export const placeDoors = (look: HudLook, places: readonly PlaceView[], room: number): UiBox => {
+  const columns = Math.ceil(places.length / Math.max(1, Math.floor(room / 32)));
+  const rows = Math.ceil(places.length / columns);
+  const height = Math.min(44, Math.floor(room / rows));
   const kit = kitOf(look);
   const doors = places.map(({ key, label, spoken, press, href, current, count, expanded }) =>
     kit.panel({
@@ -203,12 +206,15 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[]): UiBox =
             }),
             count && kit.badge({ word: count.value, label: count.label }),
           ],
-          { height: 44, align: "center", gap: 8 },
+          { height, align: "center", gap: 8 },
         ),
       ],
     }),
   );
-  return column(doors, { width: 190, element: NAVIGATION });
+  const groups = Array.from({ length: columns }, (_, i) =>
+    column(doors.slice(i * rows, (i + 1) * rows), { width: 190 }),
+  );
+  return row(groups, { element: NAVIGATION });
 };
 
 export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: number, close: () => void): UiBox => {

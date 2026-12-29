@@ -94,6 +94,7 @@ it("keeps all computer shortcuts in one column with their own actions and counts
   const doors = placeDoors(
     look,
     placesFor(true, (key) => pressed.push(key)),
+    600,
   );
   expect(sizeWithin(doors, 340)).toEqual({ width: 190, height: 352 });
   expect(sizeWithin(placePlate(look, switcher), 220)).toEqual({ width: 200, height: 64 });

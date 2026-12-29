@@ -102,7 +102,6 @@ const armyRow = (look: typeof phoneLook, slots: Parameters<typeof armiesAtTheFoo
 const HEAD_HALF = 0.17;
 
 it.each([
-  [1024, 600],
   [1024, 768],
   [1280, 720],
   [1440, 900],
@@ -126,6 +125,9 @@ it.each([
 });
 
 it.each([
+  [1024, 600],
+  [1366, 600],
+  [1366, 625],
   [1024, 768],
   [1280, 720],
   [1440, 900],
@@ -133,21 +135,29 @@ it.each([
 ])("places desktop shortcuts down the left above the minimap at %ix%i", (width, height) => {
   const scale = hudScaleFor(width, height);
   const keys = ["research", "season", "feed", "achievements", "shop", "settings", "guide", "leave"] as const;
-  const places = () =>
+  const places = ({ room }: { room: number }) =>
     placeDoors(
       look,
       keys.map((key) => ({ key, label: key, spoken: key, current: false, press: vi.fn() })),
+      room,
     );
-  const view = { ...desktop, groups: { ...desktop.groups, places } };
+  const view = {
+    ...desktop,
+    groups: { ...desktop.groups, places, power: () => standing("power", 46), visitors: () => standing("visitors", 44) },
+  };
   const drawn = drawPart(look, frameScreen(look, view, Math.floor(width / scale), Math.floor(height / scale)));
   clear = drawn.clear;
   const shortcuts = [...drawn.surface.querySelectorAll<HTMLElement>("[data-place-key]")];
   expect(shortcuts.map((one) => one.dataset.placeKey)).toEqual(keys);
   const boxes = shortcuts.map((one) => stoodAt(one));
-  expect(boxes.map((one) => one.left)).toEqual(keys.map(() => DESKTOP_RAIL.edge));
+  expect(boxes[0]!.left).toBe(DESKTOP_RAIL.edge);
   const map = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.minimap}"]`)!;
-  const next = [...boxes.slice(1), stoodAt(map)];
-  nonEmpty(boxes).forEach((one, i) => expect(one.foot).toBeLessThanOrEqual(next[i]!.top));
+  const power = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="power"]')!);
+  for (const box of nonEmpty(boxes)) {
+    expect(box.top).toBeGreaterThanOrEqual(power.foot);
+    expect(box.foot - box.top).toBeGreaterThanOrEqual(32);
+    expect(box.foot).toBeLessThanOrEqual(stoodAt(map).top);
+  }
 });
 
 const openSlot = (id: number): OpenSlotView => ({

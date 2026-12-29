@@ -39,7 +39,7 @@ const drawMenuWith = (waiting: Waiting, owner = true) => {
   const Drawn = () => {
     path = useLocation().pathname;
     const { places } = usePlaceViews({ ...state, surface: null, achievements: owner, chatUnread: 0 });
-    drawn ??= drawPart(LOOK, placeDoors(LOOK, places));
+    drawn ??= drawPart(LOOK, placeDoors(LOOK, places, 600));
     return null;
   };
   const root = createRoot(document.createElement("div"));

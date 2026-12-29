@@ -543,16 +543,28 @@ const desktopFrame = (
   });
   const sheetAt = seatOf("desktop", "sheet", seats)?.at;
 
+  const cornerRows = (at: HudCorner, room?: number) => {
+    const lines = linesOf(standing.filter(({ seat }) => seat.at === at && !(at.startsWith("top") && seat.line === 0)));
+    const rows: UiNode[] = [];
+    for (const line of lines) {
+      const nodes = line.flatMap((each) => {
+        if (each.group !== "places" || room === undefined) return lineOf([each]);
+        const used = rows.reduce((sum, node) => sum + heightWithin(node, inner) + COLUMN_GAP, 0);
+        return nodesOf(each, { ...spaceOf(each), room: room - used });
+      });
+      rows.push(nodes.length === 1 ? nodes[0]! : row(nodes, { gap: COLUMN_GAP, align: "center" }));
+    }
+    return rows;
+  };
+  const lowerLeft = cornerRows("bottomLeft");
+  const lowerSize = sizeWithin(column(lowerLeft, { gap: COLUMN_GAP }), Infinity);
+  const leftLimit = height - EDGE - liftOver(lowerSize.width) - lowerSize.height - COLUMN_GAP;
   const cornerOf = (at: HudCorner): UiBox | false => {
     const atTop = at.startsWith("top");
-    const lines = linesOf(standing.filter(({ seat }) => seat.at === at && !(atTop && seat.line === 0)));
+    const rows = at === "bottomLeft" ? lowerLeft : cornerRows(at, at === "topLeft" ? leftLimit - top : undefined);
     const keepsRail = at === sheetAt;
-    if (lines.length === 0 && !keepsRail) return false;
+    if (rows.length === 0 && !keepsRail) return false;
     const side = sideOf({ at, line: 0, when: "always" });
-    const rows = lines.map((line) => {
-      const nodes = lineOf(line);
-      return nodes.length === 1 ? nodes[0]! : row(nodes, { gap: COLUMN_GAP, align: "center" });
-    });
     const marks = side === "middle" ? (atTop ? {} : HUD_FOOT_MARK) : atTop ? HUD_COLUMN_MARK : {};
     const held = column(fromTop(rows, atTop), {
       gap: side !== "middle" ? COLUMN_GAP : UNDER_BAR_GAP,
@@ -563,10 +575,11 @@ const desktopFrame = (
     if (atTop && side === "middle") {
       return row([held], { width, justify: "center", offset: [0, middleFoot] });
     }
-    const start =
-      at === "topLeft" && view.groups.places
-        ? Math.max(top, Math.round(height / 3 - heightWithin(held, inner) / 2))
-        : top;
+    let start = top;
+    if (at === "topLeft" && view.groups.places) {
+      const taken = heightWithin(held, inner);
+      start = Math.max(top, Math.min(leftLimit - taken, Math.round(height / 3 - taken / 2)));
+    }
     return stack([held], {
       width,
       height: atTop

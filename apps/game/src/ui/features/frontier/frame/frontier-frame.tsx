@@ -219,7 +219,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           visitors: visitors.length > 0 ? () => visitors : null,
           switch: desktop ? () => placePlate(look, switchViews.switcher) : null,
           places: desktop
-            ? () => placeDoors(look, places)
+            ? ({ room }) => placeDoors(look, places, room)
             : ({ width, upright }) => footBar(look, { places, switcher: switchViews.switcher }, { width, upright }),
           boss: bossStands && (({ width }) => bossBar(bossStands, look, width)),
           watching: viewer?.panel ? ({ room }) => viewerPanel(look, viewer.panel!, room) : null,
