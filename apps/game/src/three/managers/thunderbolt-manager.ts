@@ -16,7 +16,7 @@ export class ThunderBoltManager {
   private readonly boltOffset = new Vector2();
   private readonly flashOffset = new Vector2();
   private readonly bolt = new Mesh(
-    new PlaneGeometry(10, 10).translate(0, 3.6, 0),
+    new PlaneGeometry(13, 10).translate(0, 3.6, 0),
     this.createSheetMaterial(WEATHER_SPRITE_SHEETS.lightning, this.boltOffset),
   );
   private readonly flash = new Mesh(
@@ -81,8 +81,8 @@ export class ThunderBoltManager {
       toneMapped: false,
       fog: false,
     });
-    material.colorNode = sample.rgb;
-    material.opacityNode = sample.a.mul(0.16);
+    material.colorNode = sample.rgb.mul(1.6);
+    material.opacityNode = sample.a.mul(0.86);
     return material;
   }
 }

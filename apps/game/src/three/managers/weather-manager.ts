@@ -106,7 +106,7 @@ export class WeatherManager {
     const index = Math.floor(elapsed / 20);
     const strike =
       place && lightning > 0 && offset >= 0
-        ? { x: place.x + (index % 2 ? 3 : -3), z: place.z - 1, ageMs: offset * 1000, index }
+        ? { x: place.x + (index % 2 ? 1.6 : -1.6), z: place.z - 0.5, ageMs: offset * 1000, index }
         : undefined;
     const wind = 0.15 + gust.value * 0.5 + shade.value * 0.45;
     Object.assign(this.state, {

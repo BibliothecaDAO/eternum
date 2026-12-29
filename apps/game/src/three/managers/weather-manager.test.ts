@@ -90,7 +90,7 @@ it("carries a Blitz storm through reduced motion without the light pulse", () =>
   manager.update(39, place);
   const { ambientBoost, stormIntensity } = manager.getState();
   expect(stormIntensity).toBeGreaterThan(0);
-  expect(manager.getState().strike).toEqual({ x: -3, z: -1, index: 2, ageMs: 0 });
+  expect(manager.getState().strike).toEqual({ x: -1.6, z: -0.5, index: 2, ageMs: 0 });
   manager.update(39, place, true);
   expect(manager.getState().ambientBoost).toBeLessThan(ambientBoost);
   expect(manager.getState().stormIntensity).toBe(stormIntensity);
