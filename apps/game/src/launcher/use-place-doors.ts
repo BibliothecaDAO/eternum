@@ -32,7 +32,6 @@ const DOORS = {
   season: { iconUrl: placePicture("season"), word: words.placeBar.season, href: "/season" },
   shop: { iconUrl: placePicture("shop"), word: words.placeBar.shop, href: FRAGMENTS_PATH },
   chat: { iconUrl: placePicture("chat"), word: words.placeBar.chat, href: CHAT_PATH },
-  about: { iconUrl: placePicture("about"), word: words.placeBar.about, href: ABOUT_PATH },
 } as const satisfies PlaceDoors["doors"];
 const SETTINGS: PlaceDoor = {
   iconUrl: placePicture("settings"),
@@ -73,8 +72,8 @@ export const usePlaceDoors = (): PlaceDoors => {
       ...DOORS,
       shop: { ...DOORS.shop, news: hasNewOffer ? words.launcherHome.newOffer : undefined },
       chat: { ...DOORS.chat, count: signedIn ? unread : 0, isOpen: isChatOpen },
-      about: { ...DOORS.about, isOpen: isAboutOpen },
     },
+    about: { iconUrl: placePicture("about"), word: words.placeBar.about, href: ABOUT_PATH, isOpen: isAboutOpen },
     settings: SETTINGS,
     inbox: { ...INBOX, count: waiting.gifts + waiting.news, isOpen: isInboxOpen },
     rank: rank ? formatOrdinal(rank) : null,

@@ -35,7 +35,6 @@ const DOORS = {
   season: { iconUrl: placePicture("season"), word: words.app.season, href: "/season" },
   shop: { iconUrl: placePicture("shop"), word: words.app.shop, href: "/shop" },
   chat: { iconUrl: placePicture("chat"), word: words.chat.chat, href: "/chat", count: 3 },
-  about: { iconUrl: placePicture("about"), word: home.about, href: "#about" },
 };
 const FACTS: HomeFacts = {
   player: { name: "Maelis", portraitUrl: "/maelis.png", tier: undefined },
@@ -53,6 +52,7 @@ const FACTS: HomeFacts = {
     press: () => follow("/play"),
   },
   doors: DOORS,
+  about: { iconUrl: placePicture("about"), word: home.about, href: "#about" },
   settings: { iconUrl: placePicture("settings"), word: words.profile.settings, href: "/profile#settings" },
   inbox: { iconUrl: placePicture("settings"), word: words.inbox.title, href: "#inbox", count: 2 },
   follow,
@@ -140,7 +140,7 @@ it.each(SIZES)("opens every place from its own tile at $width wide, and the Grea
   const { chat, ...always } = DOORS;
   const pressed = Object.values(always).map(({ href }) => href);
   expect(links().includes(chat.href)).toBe(screen.phone);
-  for (const href of [...nonEmpty(pressed), PROFILE_PATH, "/play"]) {
+  for (const href of [...nonEmpty(pressed), FACTS.about.href, PROFILE_PATH, "/play"]) {
     surface.querySelector<HTMLElement>(`a[href="${href}"]`)!.click();
     expect(follow).toHaveBeenLastCalledWith(href);
   }
@@ -159,12 +159,17 @@ it.each(SIZES)("keeps island signs readable and opens the gates at $width wide",
 it.each(SIZES)("places About after Settings on desktop and before Play on phones at $width wide", (screen) => {
   stand({}, screen);
   const shortcuts = links().filter((href) =>
-    [FACTS.inbox.href, FACTS.settings.href, DOORS.about.href, FACTS.play.href].includes(href!),
+    [FACTS.inbox.href, FACTS.settings.href, FACTS.about.href, FACTS.play.href].includes(href!),
   );
-  expect(shortcuts).toEqual([FACTS.inbox.href, FACTS.settings.href, DOORS.about.href, FACTS.play.href]);
-  const aboutAtFoot = surface.querySelector(`[role="navigation"] a[href="${DOORS.about.href}"]`);
+  expect(shortcuts).toEqual([FACTS.inbox.href, FACTS.settings.href, FACTS.about.href, FACTS.play.href]);
+  const aboutAtFoot = surface.querySelector(`[role="navigation"] a[href="${FACTS.about.href}"]`);
   expect(aboutAtFoot !== null).toBe(screen.phone);
 });
+it("keeps the desktop shortcuts when a shared invitation replaces the islands", () => {
+  stand({ doors: null, player: null, purse: null }, SIZES[2]);
+  expect(links()).toEqual([FACTS.inbox.href, FACTS.settings.href, FACTS.about.href, FACTS.play.href]);
+});
+
 it.each(SIZES)("offers one Sign in and disables the islands for a visitor at $width wide", (screen) => {
   const signIn = vi.fn();
   stand({ player: null, purse: null, signIn }, screen);
