@@ -128,9 +128,9 @@ it("checks only the exposed part of a sideways shelf and still reports a covered
   const [hidden, edge] = document.querySelectorAll("button");
   hidden.getBoundingClientRect = box(-80, 20);
   edge.getBoundingClientRect = box(300, 400);
-  const hits = [];
+  const hits = new Set();
   document.elementFromPoint = (x, y) => {
-    hits.push([x, y]);
+    hits.add(`${x},${y}`);
     return shelf;
   };
   const read = browser.read;
@@ -141,8 +141,7 @@ it("checks only the exposed part of a sideways shelf and still reports a covered
   try {
     const verdict = await play(browser);
     expect(verdict.reason).toBe("skins: Edge stand covered");
-    expect(hits.length).toBeGreaterThan(0);
-    expect(hits.every(([x, y]) => x === 310 && y === 250)).toBe(true);
+    expect([...hits]).toEqual(["310,250"]);
   } finally {
     window.close();
   }
