@@ -153,7 +153,7 @@ it("draws lighter explored ground among dark hexes in the Deep even without a si
   });
   const known = layout.terrain.findIndex((cell) => cell.tile === ground);
   const unexplored = layout.terrain.findIndex((cell) => !cell.tile);
-  expect(fills).toHaveLength(37);
+  expect(fills).toHaveLength(43);
   for (const channel of [0, 1, 2] as const) expect(fills[known]![channel]).toBeGreaterThan(fills[unexplored]![channel]);
 });
 
