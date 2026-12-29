@@ -853,9 +853,10 @@ green. Press Leave or Escape to return to the Realm. Set `FISHING_GAME` in `buil
 everyone.
 
 Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection. In a Pasture card press
-Meadow, then Clearing and a silhouette to find a missing pet. The Castle card and a freed pet's victory notice open the
-same Clearing before any Pasture stands. Return to the card or map, build a Pasture and press Fill best in its Meadow to
-move the strongest waiting pets into free rooms. Each tap uses the current joined Pastures.
+Meadow, then Clearing and a silhouette to find a missing pet. Press Clearing beside the Castle level headings or on a
+freed pet's victory notice to see the same collection before any Pasture stands. Return to the card or map, build a
+Pasture and press Fill best in its Meadow to move the strongest waiting pets into free rooms. Each tap uses the current
+joined Pastures.
 
 Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Gardens, Pastures and a Tavern.
 `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond beside the lone one and demolishes it, and fails
