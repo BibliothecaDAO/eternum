@@ -19,7 +19,7 @@ import { lazyComponent } from "@/utils/lazy-component";
 
 import { failureText } from "./failure-text";
 import { walletUnread } from "./passkey-window";
-import { smallWindow } from "./small-window";
+import { windowBanner, smallWindow } from "./small-window";
 import { type SignedInPlayer, useWalletCreation, type WalletChange } from "./use-wallet-change";
 import { WalletAlert } from "./wallet-alert";
 import { WalletCodeWindow } from "./wallet-code-window";
@@ -113,6 +113,7 @@ const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps
 const OpeningWallets = ({ onClose }: { onClose: () => void }) => {
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("season-citadel", "backpack"),
       title: words.wallet.chooseWallet,
       close: onClose,
       body: () => [loadingRows(words.wallet.opening, 3)],
@@ -161,6 +162,7 @@ const ChooseWindow = ({
   const recoveryButton = useRecoveryButton(recovery);
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("season-citadel", "backpack"),
       title: words.profile.walletTab,
       close: onClose,
       gap: 16,
@@ -235,6 +237,7 @@ const LinkedWindow = ({
   const recoveryButton = useRecoveryButton(recovery);
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("season-citadel", "backpack"),
       title,
       close: onClose,
       body: () => [

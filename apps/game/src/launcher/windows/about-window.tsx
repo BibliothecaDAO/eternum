@@ -4,7 +4,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { toggleAbout, useIsAboutOpen } from "./about-open";
 import { linkLines } from "./link-lines";
 import { useReadingOver } from "./reading-over";
-import { smallWindow } from "./small-window";
+import { windowBanner, smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
 const ABOUT_WIDTH = 580;
@@ -15,6 +15,7 @@ const AboutWindow = () => {
   const { open, reading } = useReadingOver();
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("realms-atlas", "info"),
       title: words.launcherHome.about,
       close: toggleAbout,
       computerWidth: ABOUT_WIDTH,

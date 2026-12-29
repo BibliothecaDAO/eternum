@@ -9,7 +9,7 @@ import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { type SmallWindow, smallWindow } from "../windows/small-window";
+import { windowBanner, type SmallWindow, smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 
 const queueWords = words.blitzQueue;
@@ -36,11 +36,13 @@ const seats = (taken: number): UiBox =>
 const queueWindow = ({ place, match }: BlitzQueue, leave: () => void): SmallWindow | null => {
   if (match)
     return smallWindow({
+      banner: windowBanner("brooding-plains", "flag"),
       title: queueWords.matchFound,
       body: () => [seats(BLITZ_SEATS), read(queueWords.startsWhenAllIn)],
     });
   if (place?.noMatch)
     return smallWindow({
+      banner: windowBanner("brooding-plains", "flag"),
       title: queueWords.noMatch,
       close: leave,
       body: () => [read(queueWords.noMatchLine(BLITZ_SEATS))],
@@ -49,6 +51,7 @@ const queueWindow = ({ place, match }: BlitzQueue, leave: () => void): SmallWind
   return (
     place &&
     smallWindow({
+      banner: windowBanner("brooding-plains", "flag"),
       title: queueWords.finding(place.found, BLITZ_SEATS),
       close: leave,
       body: () => [seats(place.found)],

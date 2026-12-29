@@ -1,3 +1,4 @@
+import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { aspectName } from "@bibliothecadao/types";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 
@@ -7,7 +8,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { aspectOfOrder } from "@/ui/features/game-entry/aspect-offer";
 import { type SeasonSide, sideAspect } from "@/ui/features/game-entry/season-side";
 
-import { smallWindow } from "../windows/small-window";
+import { windowBanner, smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 
 const sideLine = (side: SeasonSide, aspect: string, realms: string): string => {
@@ -31,6 +32,7 @@ export const SideWindow = ({ side, realmId, onPlayRealm, onJoinFree }: SideWindo
   const apart = side.kind === "invited" ? ` ${words.realmSide.apart(side.offer.sender)}` : "";
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("season-citadel", aspectMeaning(sideAspect(side))),
       title: words.aspectStep.title,
       close: onPlayRealm,
       gap: 16,

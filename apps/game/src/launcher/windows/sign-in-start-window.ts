@@ -8,7 +8,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "./failure-text";
-import { smallWindow } from "./small-window";
+import { windowBanner, smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
 interface StartWindowProps {
@@ -27,6 +27,7 @@ export const StartWindow = (props: StartWindowProps) => {
   const email = useTypedEmail(sending, onEmail);
   useSmallWindow(
     smallWindow({
+      banner: windowBanner("dawn-gate", "person"),
       title: words.app.signIn,
       close: onClose,
       body: () =>
