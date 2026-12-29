@@ -1345,16 +1345,8 @@ export default class WorldmapScene extends WarpTravel {
       this.followSelectedArmyLayer(published);
       const changes = projectionChangesForLayer(published, activeMapLayer());
       if (changes.length === 0) return;
-      this.syncProjectedArmyPathfinding(changes);
+      this.syncProjectedArmyTiles(changes);
       this.handleProjectedArmyChanges(changes);
-      if (
-        this.hasLayerFlora() &&
-        changes.some(
-          ({ previous, current }) =>
-            previous?.hexCoords.col !== current?.hexCoords.col || previous?.hexCoords.row !== current?.hexCoords.row,
-        )
-      )
-        this.refreshTerrainPropOccupancy();
       this.syncArmyMarkers(changes);
     });
     const unsubscribeSelectedArmyMap = this.worldSpatialProjection.subscribe((published) => {
@@ -1483,16 +1475,18 @@ export default class WorldmapScene extends WarpTravel {
     return this.invalidateVisualTerrainPageForLiveTile(col, row);
   }
 
-  private syncProjectedArmyPathfinding(changes: readonly ArmySpatialProjectionChange[]): void {
+  private syncProjectedArmyTiles(changes: readonly ArmySpatialProjectionChange[]): void {
+    let occupancyChanged = false;
     changes.forEach(({ previous, current }) => {
-      if (previous) {
+      const moved =
+        previous?.hexCoords.col !== current?.hexCoords.col || previous?.hexCoords.row !== current?.hexCoords.row;
+      if (previous && moved) {
         const previousHex = Position.fromContract({
           x: previous.hexCoords.col,
           y: previous.hexCoords.row,
         }).getNormalized();
-        const stayedAtPreviousHex =
-          current?.hexCoords.col === previous.hexCoords.col && current.hexCoords.row === previous.hexCoords.row;
-        if (!stayedAtPreviousHex && this.isHexInRetainedRenderArea(previousHex.x, previousHex.y)) {
+        if (this.isHexInRetainedRenderArea(previousHex.x, previousHex.y)) {
+          occupancyChanged = true;
           gameWorkerManager.updateArmyHex(previousHex.x, previousHex.y, null);
         }
       }
@@ -1503,6 +1497,7 @@ export default class WorldmapScene extends WarpTravel {
           y: current.hexCoords.row,
         }).getNormalized();
         if (this.isHexInRetainedRenderArea(currentHex.x, currentHex.y)) {
+          occupancyChanged ||= moved;
           gameWorkerManager.updateArmyHex(currentHex.x, currentHex.y, {
             id: current.entityId,
             owner: this.getArmyOwnerAddress(current.entityId),
@@ -1510,6 +1505,7 @@ export default class WorldmapScene extends WarpTravel {
         }
       }
     });
+    if (occupancyChanged && this.hasLayerFlora()) this.refreshTerrainPropOccupancy();
   }
 
   private followSelectedArmyLayer(changes: readonly ArmySpatialProjectionChange[]): void {
