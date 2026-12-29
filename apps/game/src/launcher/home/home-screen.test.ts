@@ -162,8 +162,8 @@ it.each(SIZES)("places About after Settings on desktop and before Play on phones
     [FACTS.inbox.href, FACTS.settings.href, DOORS.about.href, FACTS.play.href].includes(href!),
   );
   expect(shortcuts).toEqual([FACTS.inbox.href, FACTS.settings.href, DOORS.about.href, FACTS.play.href]);
-  const foot = surface.querySelector('[role="navigation"]');
-  expect(foot?.querySelector(`a[href="${DOORS.about.href}"]`) !== null).toBe(screen.phone);
+  const aboutAtFoot = surface.querySelector(`[role="navigation"] a[href="${DOORS.about.href}"]`);
+  expect(aboutAtFoot !== null).toBe(screen.phone);
 });
 it.each(SIZES)("offers one Sign in and disables the islands for a visitor at $width wide", (screen) => {
   const signIn = vi.fn();

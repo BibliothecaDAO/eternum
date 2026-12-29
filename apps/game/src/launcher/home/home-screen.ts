@@ -5,7 +5,7 @@ import type { ThingName } from "@/three/launcher/things";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { bigButton, button, notice, panel, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 
 import { inviteCard, unknownLinkNotice } from "../invite/invite-card";
 import type { InviteFacts } from "../invite/invite-facts";
