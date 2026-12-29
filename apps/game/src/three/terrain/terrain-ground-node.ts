@@ -1,3 +1,4 @@
+import { terrainDetailTile } from "./terrain-detail-tile";
 import { BiomeType, BiomeTypeToId, getNeighborHexes } from "@bibliothecadao/types/terrain";
 import { Color, DataTexture, NearestFilter, RGBAFormat, UnsignedByteType, Vector3, Vector4, type Texture } from "three";
 import type Node from "three/src/nodes/core/Node.js";
@@ -33,7 +34,7 @@ import { atCorners, handedFromCorners, nodesOf, shadesAtCorners } from "../corne
 import { groundFractalNoise, groundNoise } from "./ground-noise";
 import { tufts, type Relief } from "./ground-tufts";
 import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS, type LayerBiome } from "./layer-biomes";
-import { BIOMES_BY_ID, BIOME_MAP_SIZE, groundNumber } from "./terrain-biome-map";
+import { layerBiomePaint, BIOMES_BY_ID, BIOME_MAP_SIZE, groundNumber } from "./terrain-biome-map";
 import { BORDER, BORDER_SWAYS_AT_MOST, NEVER_SOAKED, SHORE_ANSWERS, WOBBLE } from "./terrain-shore";
 import {
   farthestWave,
@@ -66,6 +67,7 @@ const GroundSurface = struct({
 });
 
 export interface GroundSurfaceInput {
+  layer?: boolean;
   realm: boolean;
   biomeAt: Node<"vec2">;
   biomeMap: Texture;
@@ -240,21 +242,23 @@ export function groundSurface(input: GroundSurfaceInput) {
     };
     const { albedo, slope, gloss, glow } = brush;
 
-    If(inland.lessThan(0), () => {
-      if (shore) albedo.assign(shore.bed);
-    })
-      .ElseIf(biome.equal(B(BiomeType.Beach)).or(biome.equal(B(BiomeType.SubtropicalDesert))), () =>
-        paintDunes(brush, biome.equal(B(BiomeType.Beach)).select(0.3, 1)),
-      )
-      .ElseIf(
-        kind
-          .equal(G("sand"))
-          .or(kind.equal(G("rock")))
-          .or(kind.equal(G("ash"))),
-        () => paintPlates(brush, kind.equal(G("ash")).select(1, 0)),
-      )
-      .ElseIf(kind.equal(G("snow")), () => paintSnow(brush))
-      .Else(() => paintTufts(brush, biome, kind, input.tuftRelief));
+    if (input.layer) paintDepth(brush, biome);
+    else
+      If(inland.lessThan(0), () => {
+        if (shore) albedo.assign(shore.bed);
+      })
+        .ElseIf(biome.equal(B(BiomeType.Beach)).or(biome.equal(B(BiomeType.SubtropicalDesert))), () =>
+          paintDunes(brush, biome.equal(B(BiomeType.Beach)).select(0.3, 1)),
+        )
+        .ElseIf(
+          kind
+            .equal(G("sand"))
+            .or(kind.equal(G("rock")))
+            .or(kind.equal(G("ash"))),
+          () => paintPlates(brush, kind.equal(G("ash")).select(1, 0)),
+        )
+        .ElseIf(kind.equal(G("snow")), () => paintSnow(brush))
+        .Else(() => paintTufts(brush, biome, kind, input.tuftRelief));
 
     const contest = (ground.get("contest") as Node<"float">).mul(0.5);
     albedo.assign(mix(albedo, ground.get("other") as Node<"vec3">, contest));
@@ -504,6 +508,67 @@ function paintDunes(brush: Brush, strength: Node<"float">): void {
   const height = mix(0.6, shape.height, strength.mul(seen.mul(0.5).add(0.5)));
   brush.albedo.assign(ramp(tones, height.mul(0.8).add(drift.mul(0.12)).add(0.1)));
   brush.slope.assign(shape.slope.mul(0.07).mul(strength));
+}
+
+function paintDepth(brush: Brush, biome: Node<"float">) {
+  const { at, drift, tones, albedo, glow, time, slope, gloss } = brush;
+  const on = (key: LayerBiome) => biome.equal(layerBiomePaint(key));
+  const noise = (p: Node<"vec2">) => texture(terrainDetailTile(), p).level(float(0)).g;
+  const grain = noise(at.mul(0.55)).toVar();
+  const rise = noise(at.mul(0.095)).toVar();
+  const bend = rise.mul(4).add(drift.mul(1.7)).toVar();
+  const fleck = smoothstep(0.68, 0.78, grain).toVar();
+  const paint = (height: Node<"float">, relief: number, shine: number) => {
+    albedo.assign(ramp(tones, height.clamp(0, 1)));
+    gloss.assign(shine);
+    slope.assign(vec2(grain.sub(0.5), rise.sub(0.5)).mul(relief));
+  };
+  If(on("glowcap-grove"), () => {
+    paintTufts(brush, biome, G("grass"), 0.95);
+    albedo.mulAssign(rise.mul(0.62).add(0.76));
+    glow.assign(tones.light.mul(fleck.mul(0.21)));
+  })
+    .ElseIf(on("rootweave"), () => {
+      const trail = at.x.mul(4.5).add(at.y.mul(0.7)).add(bend.mul(2));
+      const grainLine = trail.mul(3).add(grain.mul(2)).sin();
+      const ridge = smoothstep(-0.4, 0.62, trail.sin());
+      paint(ridge.mul(0.38).add(grain.mul(0.33)).add(grainLine.mul(0.08)).add(0.12), 0.7, 0.05);
+      slope.x.addAssign(trail.cos().mul(0.25));
+    })
+    .ElseIf(on("bloomvault"), () => {
+      const puff = noise(at.mul(0.34).add(rise.mul(0.21)));
+      const petals = smoothstep(0.6, 0.78, puff.add(grain.mul(0.16)));
+      paint(puff.mul(0.71).add(rise.mul(0.21)).add(petals.mul(0.21)), 0.85, 0.12);
+      glow.assign(tones.light.mul(fleck.mul(petals).mul(0.42)));
+    })
+    .ElseIf(on("amber-seep"), () => {
+      const bands = rise.mul(26).add(at.y.mul(2.1)).add(bend);
+      const resin = smoothstep(0.65, 0.98, bands.sin());
+      const flow = noise(at.mul(0.22).add(vec2(time.mul(-0.012), time.mul(0.014))));
+      paint(resin.mul(0.26).add(rise.mul(0.58)).add(grain.mul(0.22)), 0.37, 0.45);
+      glow.assign(tones.light.mul(resin.mul(flow).mul(0.33)));
+    })
+    .ElseIf(on("pearl-flats"), () => {
+      const shell = at.x.mul(1.8).add(at.y.mul(4.4)).add(bend.mul(1.7));
+      const pearl = smoothstep(-0.72, 0.97, shell.sin());
+      paint(pearl.mul(0.27).add(rise.mul(0.52)).add(grain.mul(0.36)), 0.28, 0.32);
+      slope.y.addAssign(shell.cos().mul(0.19));
+    })
+    .ElseIf(on("stillstone"), () => {
+      const facets = at.x.add(at.y.mul(0.65)).mul(3).add(rise.mul(3));
+      const strata = facets.sin().mul(0.34).add(at.y.mul(5).sub(bend).cos().mul(0.17)).add(0.5);
+      paint(strata.mul(5).floor().mul(0.089).add(grain.mul(0.5)).add(0.11), 0.98, 0.16);
+    })
+    .ElseIf(on("lantern-drift"), () => {
+      const plume = noise(at.mul(vec2(0.22, 0.055)).add(vec2(rise.mul(0.18), time.mul(0.007))));
+      const dust = smoothstep(0.69, 0.75, grain).mul(smoothstep(0.36, 0.62, plume));
+      paint(plume.mul(0.7).add(grain.mul(0.24)), 0.36, 0.35);
+      glow.assign(vec3(0.12, 0.62, 0.71).mul(dust.mul(0.54).add(smoothstep(0.62, 0.81, plume).mul(0.16))));
+    })
+    .Else(() => {
+      paintSnow(brush);
+      glow.assign(tones.light.mul(fleck.mul(0.28)));
+    });
 }
 
 function paintPlates(brush: Brush, molten: Node<"float">): void {

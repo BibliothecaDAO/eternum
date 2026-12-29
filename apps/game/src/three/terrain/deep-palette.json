@@ -1,12 +1,14 @@
 {
-  "marble": "#5b4a7a",
-  "road": "#6d5d8a",
-  "fissure": "#ff3f6c",
-  "gold": "#f2bc4e",
-  "ivory": "#efe6d0",
-  "amethyst": "#6a44a8",
-  "crystal": "#a874ff",
-  "rubble": "#5f5966",
-  "sapphire": "#2f4a9a",
-  "rose": "#8a3a5e"
+  "ember": "#f49158",
+  "abyss": "#08071c",
+  "marble": "#ae8065",
+  "road": "#897080",
+  "fissure": "#ddab6e",
+  "gold": "#ffc8a1",
+  "ivory": "#ffe8b7",
+  "amethyst": "#875278",
+  "crystal": "#9e73dc",
+  "rubble": "#466a73",
+  "sapphire": "#586898",
+  "rose": "#47667a"
 }

@@ -1,3 +1,4 @@
+import { landscapeHeart } from "../terrain/landscape-heart";
 import {
   blitzMapBounds,
   configManager,
@@ -35,6 +36,7 @@ export const DEEP_GATEWAY_HEIGHT = DEEP_GATE_HEIGHT + 0.25;
 
 export class DeepArenaManager {
   private readonly group = new Group();
+  private readonly ruins = landscapeHeart("deep");
   private readonly ringLines = createRingLines();
   private readonly gates: Record<AspectId, Group>;
   private readonly unsubscribeStore: () => void;
@@ -52,7 +54,7 @@ export class DeepArenaManager {
     this.group.name = "deep-arena";
     this.group.visible = false;
     this.gates = Object.fromEntries(aspects.map(({ id }) => [id, gateSlot(id)])) as Record<AspectId, Group>;
-    this.group.add(...Object.values(this.gates));
+    this.group.add(this.ruins, ...Object.values(this.gates));
     scene.add(this.group, this.ringLines);
     for (const { id } of aspects) {
       this.buildGate(id);
@@ -124,6 +126,7 @@ export class DeepArenaManager {
     }
     const { spacing } = active.calendar;
     const center = this.worldAt(deepCenter(spacing));
+    this.ruins.position.set(center.x, 0, center.z);
     DEEP_FLOOR.center.value.set(center.x, center.z);
     writeDeepFloorZones(DEEP_FLOOR, deepZoneBounds(active.rules, active.size));
     DEEP_FLOOR.edgeRadius.value = deepMapRadius(active.rules, active.size) + 0.5;

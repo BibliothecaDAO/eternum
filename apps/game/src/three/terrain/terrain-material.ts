@@ -1,3 +1,5 @@
+import { MAP_RINGS } from "./map-rings";
+import { atan } from "three/tsl";
 import type { GroundLights } from "./ground-lights";
 import type { TerrainVillageMap } from "./terrain-village-map";
 import { mapAnimationTime as time } from "../effects/endgame/state";
@@ -175,6 +177,22 @@ const GROUND_MESH_INPUTS = {
   layerRift: () => layerInputs(riftWithinTile(attribute<"vec3">("terrainRift", "vec3"))),
 } satisfies Record<GroundMesh, () => GroundMeshInputs>;
 
+function drawInward(albedo: Node<"vec3">) {
+  const at = positionWorld.xz.sub(MAP_RINGS.centre);
+  const r = at.length();
+  const heading = atan(at.y, at.x);
+  const swing = heading
+    .mul(9)
+    .add(r.mul(-0.64))
+    .add(r.mul(1.7).add(heading.mul(4)).sin().mul(0.57));
+  const grooves = swing.sin().mul(0.5).add(0.5);
+  const roots = smoothstep(0.74, 0.96, grooves);
+  const light = smoothstep(0.95, 1, grooves).mul(smoothstep(0.2, 0.9, heading.mul(3).add(r.mul(1.35)).sin()));
+  const body = albedo.mul(roots.mul(0.22).oneMinus());
+  const glint = mix(color("#ffa972"), color("#75e8ff"), MAP_RINGS.frost);
+  return body.add(glint.mul(light.mul(smoothstep(30, 0, r).mul(0.18).add(0.04))));
+}
+
 function createTerrainGroundMaterial(
   biomeMap: Texture,
   villageMap: TerrainVillageMap,
@@ -193,6 +211,7 @@ function createTerrainGroundMaterial(
   const at = positionLocal.xz;
   const motion = time.mul(groundMotion);
   const surface = groundSurface({
+    layer: isLayer,
     biomeMap,
     villageMap: mesh === "wildLand" ? null : villageMap,
     at,
@@ -213,7 +232,7 @@ function createTerrainGroundMaterial(
     edge: hexEdgeDistanceFrom(surface.get("fromMiddle") as Node<"vec2">),
     quiet: surface.get("paved") as Node<"float">,
   };
-  const ground = drawHexGrid(isLayer ? underLayerAir(albedo, inputs.top) : albedo, grid, hex);
+  const ground = drawHexGrid(isLayer ? underLayerAir(drawInward(albedo), inputs.top) : albedo, grid, hex);
   material.colorNode =
     mesh === "land"
       ? withSpireStone(ground, inputs.stone, (stone) =>

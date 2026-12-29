@@ -1,3 +1,4 @@
+import { landscapeHeart } from "./landscape-heart";
 import { MAP_RING_EDGES } from "./ring-edges";
 import { FELT_CENTER } from "@bibliothecadao/eternum";
 import { expeditionCenter, expeditionDepth, type ExpeditionRules } from "@bibliothecadao/eternum/expeditions";
@@ -34,6 +35,7 @@ const RING_LOOKS = {
 const DARK_LOOK = { mistLeft: 0.13, floor: vec3(0.0022, 0.0018, 0.0036), grid: 0.035 };
 
 export const MAP_RINGS = {
+  frost: uniform(0),
   on: uniform(0, "float"),
   centre: uniform(new Vector2()),
   glow: uniform(new Color()),
@@ -54,6 +56,8 @@ export function placeMapRings(rings: typeof MAP_RINGS, lines: Mesh, rules: Exped
   rings.glow.value.copy(mistColourOf(look.glow));
   paintRingLines(lines.geometry, look);
   lines.position.set(at.x, LINE_LIFT, at.z);
+  rings.frost.value = place === "hollow" ? 1 : 0;
+  for (const child of lines.children) child.visible = child.name === "Landscape relief " + place;
   lines.visible = true;
 }
 
@@ -67,6 +71,7 @@ export function createRingLines(): Mesh<BufferGeometry, MeshBasicMaterial> {
   lines.name = "map-ring-lines";
   lines.renderOrder = LINE_RENDER_ORDER;
   lines.raycast = () => {};
+  lines.add(landscapeHeart("veil"), landscapeHeart("hollow"));
   return lines;
 }
 

@@ -1,0 +1,131 @@
+import {
+  Quaternion,
+  BoxGeometry,
+  BufferGeometry,
+  CylinderGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  Mesh,
+  OctahedronGeometry,
+  Vector3,
+} from "three";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { positionWorld } from "three/tsl";
+import { combineParts, piece, type KitPart } from "../structures/realm-kit-primitives";
+import { WORLD_FOG } from "./terrain-world-fog";
+
+const turn = Math.PI * 2;
+const at = (r: number, a: number, y: number) => new Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+function petal(parts: KitPart[], a: number, r: number, h: number, breadth: number, shades: string[], lean: number) {
+  const rows = 6;
+  function point(i: number, side: number) {
+    const u = i / rows,
+      curve = a + u * lean;
+    const spread = breadth * Math.sin(Math.PI * u) ** 0.8 * side;
+    return at(
+      0.35 + r * u,
+      curve,
+      0.08 + h * (u * u * 0.68 + 0.32 * Math.sin(Math.PI * u)) + Math.abs(spread) * 0.46,
+    ).add(at(spread, curve + Math.PI / 2, 0));
+  }
+  for (let i = 0; i < rows; i++) {
+    const coordinates: number[] = [];
+    for (const side of [-1, 1]) {
+      const root = point(i, 0),
+        tip = point(i + 1, 0),
+        l = point(i, side),
+        k = point(i + 1, side);
+      for (const p of [root, tip, k, k, l, root]) coordinates.push(p.x, p.y, p.z);
+    }
+    const shape = new BufferGeometry();
+    shape.setAttribute("position", new Float32BufferAttribute(coordinates, 3));
+    shape.computeVertexNormals();
+    parts.push(piece(shape, shades[Math.floor(i / 2)]!));
+  }
+}
+function bloom(parts: KitPart[]) {
+  const colour = ["#942d53", "#ee7453", "#ffe2a1"];
+  for (let i = 0; i < 13; i++) {
+    const a = (turn * i) / 13;
+    const raised = Math.max(0, -Math.sin(a));
+    petal(parts, a, 2.1 + raised * 0.65 + 0.28 * Math.sin(i * 9), 0.25 + raised * 1.95, 0.54, colour, 0.34);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (turn * i) / 8 + 0.28;
+    petal(parts, a, 1.14, 0.35 + Math.max(0, -Math.sin(a)) * 2.15, 0.42, [colour[1]!, colour[2]!, "#fff4ce"], -0.18);
+  }
+  for (let i = 0; i < 19; i++) {
+    const p = at(0.63 + 0.13 * Math.sin(i * 73), (turn * i) / 19, 0.3 + Math.sin(54 * i) * 0.2);
+    parts.push(
+      piece(new OctahedronGeometry(0.12).scale(0.72, 1.35, 0.72), i % 3 ? "#ffbd50" : "#fff6cb", p.x, p.y, p.z),
+    );
+  }
+}
+function glacier(parts: KitPart[]) {
+  for (const side of [-1, 1])
+    for (let i = 0; i < 10; i++) {
+      const x = side * (1.45 + i * 0.29),
+        z = -0.65 - 1.6 * Math.sin(i * 0.32);
+      const h = (0.5 + 2.55 * Math.sin(i * 0.39 + 0.35) ** 2) * (i % 2 ? 0.72 : 1);
+      const tilt = side * -0.46;
+      const base = ["#34527a", "#5aa1cb", "#b7e5f4", "#ebffff"];
+      for (let k = 0; k < 4; k++) {
+        const rad = [0.35, 0.44, 0.31, 0.21, 0.01];
+        const g = new CylinderGeometry(rad[k + 1], rad[k], h / 4, 5, 1, true)
+          .translate(0, (h * (k + 0.5)) / 4, 0)
+          .rotateZ(tilt);
+        parts.push(piece(g, base[k]!, x, 0, z, 0.14 * Math.sin(i)));
+      }
+    }
+}
+function ruin(parts: KitPart[]) {
+  const wall = "#463650",
+    edge = "#a77562",
+    stone = "#76536a";
+  for (let tier = 1; tier <= 3; tier++) {
+    for (let j = 0; j < 6 * tier; j++) {
+      const a = ((j + 0.5) * turn) / (6 * tier);
+      const R = 7.5 * tier - 1.4;
+      const radius = R / Math.max(...[0, 1, 2].map((n) => Math.abs(Math.sin(a + (n * Math.PI) / 3))));
+      const p = at(radius, a, 0);
+      const tall = 0.46 + Math.pow(Math.cos(j * 2.7 + tier), 2) * 1.85;
+      const g = new CylinderGeometry(0.26, 0.4, tall, 6).rotateZ(0.13 * Math.sin(j + 1));
+      parts.push(piece(g, wall, p.x, tall / 2, p.z));
+      for (const [y, w] of [
+        [0.11, 0.5],
+        [tall * 0.84, 0.34],
+        [tall, 0.41],
+      ]) {
+        parts.push(piece(new CylinderGeometry(w, w, 0.14, 6), y === tall ? edge : stone, p.x, y, p.z));
+      }
+    }
+  }
+  for (const s of [-1, 1]) {
+    const points = Array.from({ length: 11 }, (_, i) => {
+      const u = i / 10;
+      return new Vector3(s * (3.25 - 1.55 * u * u), 0.1 + 3.1 * Math.sin(u * 1.4), -0.5 - u * 1.4);
+    });
+    for (let i = 0; i < 10; i++) {
+      const a = points[i]!,
+        b = points[i + 1]!,
+        mid = a.clone().lerp(b, 0.5);
+      const delta = b.clone().sub(a);
+      const w = i % 4 ? 0.43 : 0.61;
+      const block = new BoxGeometry(w, delta.length() * 0.94, w * 1.25);
+      block.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), delta.normalize()));
+      parts.push(piece(block, i % 4 ? wall : edge, mid.x, mid.y, mid.z));
+    }
+  }
+}
+export function landscapeHeart(place: "veil" | "hollow" | "deep") {
+  const parts: KitPart[] = [];
+  if (place === "veil") bloom(parts);
+  if (place === "hollow") glacier(parts);
+  if (place === "deep") ruin(parts);
+  const material = new MeshBasicNodeMaterial({ vertexColors: true, side: DoubleSide });
+  if (place !== "deep") material.maskNode = WORLD_FOG.revealedHexAt(positionWorld.xz).greaterThan(0.7);
+  const mesh = new Mesh(combineParts(parts), material);
+  mesh.raycast = () => {};
+  mesh.name = "Landscape relief " + place;
+  return mesh;
+}

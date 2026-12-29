@@ -1,3 +1,4 @@
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, StructureType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
@@ -300,7 +301,10 @@ describe("terrain prop placement", () => {
     let arches = 0;
     for (const seed of [11, 23, 37]) {
       const cells = block(16, BiomeType.Grassland).map((entry) => ({ ...entry, surfacePresentation: ROOT_ARCH_LAYER }));
-      const page = seededRequest(cells, `root-arches-${seed}`, seed);
+      const page = {
+        ...seededRequest(cells, `root-arches-${seed}`, seed),
+        mapCenter: release.definition.settlement.spacing / 2,
+      };
       for (const prop of prepareTerrainPropInstances(page, new TerrainField(page))) {
         if (prop.archetype !== "root-arch") continue;
         arches += 1;
