@@ -10,6 +10,7 @@ import { HOME_PATH } from "../places-route";
 import { inTheMiddle, type PlaceDoors, placeOnBar, type PlaceRoom, STACK_GAP } from "../place-frame";
 import type { Purse } from "../use-purse";
 import { serviceFailure } from "../windows/service-failure";
+import { shopBanner } from "./shop-banner";
 import { SHELF_GAP, shelfRows, type ShopLinks } from "./shop-shelf";
 import { counterBox } from "./pay-seat";
 import { shelfHeight, stallShelf, type StallState } from "./stall-shelf";
@@ -194,7 +195,7 @@ const closedShop = (line: string, askCode: () => void): UiChildren => [
 export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, size: UiPageSize): UiBox =>
   frame({
     title: words.shop.title,
-    banner: { eyebrow: words.footer.realms, painting: "winter-fortress" },
+    banner: shopBanner(),
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width: size.width,
     maxHeight: size.height,
