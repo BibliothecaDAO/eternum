@@ -128,18 +128,18 @@ export function layerSitesScenario(daySpent: number): LabScenario {
   };
   const facts: LabFact[] = DEPTHS.flatMap((depth) => {
     const at = arrivals[depth];
-    const ground =
-      depth === 0
-        ? getHexesWithinRadius(at.col, at.row, OPEN_RADIUS + 1)
-            .filter(({ col, row }) => !store.get("TileOpt", { game_id: 1, alt: false, col, row }))
-            .map((hex, index) => revealedTile(`0xa0${index.toString(16).padStart(3, "0")}`, hex, BiomeType.Grassland))
-        : [];
     const tiles = openTilesOfOneBiome(
       store,
       at,
       biomeOn(depth, { ...climate, layerCentre: expeditionCenter(rules, at) }),
       SITES[depth].length + 1,
     );
+    const revealed = depth === 0 ? getHexesWithinRadius(at.col, at.row, OPEN_RADIUS + 1) : tiles;
+    const ground = revealed
+      .filter(({ col, row }) => !store.get("TileOpt", { game_id: 1, alt: false, col, row }))
+      .map((hex, index) =>
+        revealedTile(`0xa${depth}0${index.toString(16).padStart(3, "0")}`, hex, BiomeType.Grassland),
+      );
     const armyAt = tiles.at(-1)!;
     const sites = SITES[depth].flatMap((site, index) =>
       standingSite(BigInt(950 + depth * 10 + index), site, tiles[index]!, GUARD_COUNT, GUARD_COUNT),

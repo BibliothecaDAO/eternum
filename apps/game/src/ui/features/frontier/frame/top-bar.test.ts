@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { drawPart } from "@/testing/drawn-part";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
@@ -81,7 +82,7 @@ it.each([81, 84, 85])("counts the last %ih day down in its last hour and names n
 });
 
 const QUEST: QuestView = {
-  icon: "hourglass",
+  iconUrl: iconUrl("hourglass"),
   label: "Build 1 / 1",
   open: false,
   standing: "completed",

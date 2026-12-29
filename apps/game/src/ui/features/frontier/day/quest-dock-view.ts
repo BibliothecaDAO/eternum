@@ -11,7 +11,7 @@ import { type QuestCard, type QuestReward, questDockScreen } from "./quest-dock-
 import type { QuestStanding } from "./quest-standing";
 
 export interface DayQuestFace extends QuestLine {
-  icon: IconMeaning;
+  iconUrl: string;
   name: string;
   detail?: string;
 }

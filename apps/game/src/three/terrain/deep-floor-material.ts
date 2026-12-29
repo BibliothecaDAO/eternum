@@ -1,3 +1,4 @@
+import { heat as risingHeat, weatherTime } from "../effects/weather-nodes";
 import { type DeepGeometryRules, deepMapRadius, deepZoneBounds } from "@bibliothecadao/eternum/game-client";
 import { DEEP_LAND_TONES } from "./deep-lands";
 import { chooseGround } from "./terrain-ground-node";
@@ -150,7 +151,25 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms, biomeMap: Text
         .add(vec3(0.1, 0.11, 0.13).mul(wake).mul(glass.select(1, 0))),
     )
     .mul(top);
-  material.emissiveNode = mix(light, mistColour(edge.greaterThan(0).select(1, 0), mistTileLine(), DEEP_MIST), edge);
+  const wave = hex.norm
+    .div(step.max(1))
+    .mul(Math.PI * 2)
+    .sub(weatherTime.mul(0.32))
+    .sin()
+    .mul(0.36)
+    .add(0.64);
+  const heatFront = vec3(1, 0.17, 0.018)
+    .mul(high.oneMinus().mul(1.34).add(0.043))
+    .mul(wave)
+    .mul(scar.mul(0.79).add(0.28))
+    .mul(glowstone.select(1, 0.21))
+    .mul(smoothstep(2.5, 5.5, hex.norm));
+  const flare = heatFront.mul(risingHeat).mul(top).mul(edge.oneMinus());
+  material.emissiveNode = mix(
+    light.add(flare),
+    mistColour(edge.greaterThan(0).select(1, 0), mistTileLine(), DEEP_MIST),
+    edge,
+  );
   return material;
 }
 

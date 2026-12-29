@@ -564,6 +564,7 @@ export class ProceduralTerrain {
 
   refreshPropOccupancy(isOccupied: (col: number, row: number) => boolean): void {
     this.isPropTileOccupied = isOccupied;
+    this.pages.forEach(({ prepared }) => this.writePollenMask(prepared));
     this.pages.forEach((page, key) => this.writeVisibleProps(key, page));
     this.syncWildlifeInNextPicture();
   }
@@ -691,6 +692,11 @@ export class ProceduralTerrain {
     }
   }
 
+  private writePollenMask({ request, origin }: PreparedTerrainPage) {
+    if (request.cells.some((cell) => cell.surfacePresentation === 1))
+      this.biomeMap.writeOccupancy(request.cells, origin, this.isPropTileOccupied);
+  }
+
   private writePageState(preparedPage: PreparedTerrainPage, presented: PresentedTerrainPage): void {
     const pageKey = preparedPage.request.pageKey;
     this.writeVisibleProps(pageKey, presented);
@@ -698,6 +704,7 @@ export class ProceduralTerrain {
     const { cells, halo } = preparedPage.request;
     const allCells = [...cells, ...halo];
     this.biomeMap.write(allCells, preparedPage.origin);
+    this.writePollenMask(preparedPage);
     this.biomeMap.writeLayers(preparedPage.layerPaint, preparedPage.origin);
     this.villageMap.write(undefined);
   }

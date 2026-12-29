@@ -175,10 +175,10 @@ export const racePartsOf = (look: UiLook) => {
       },
     });
 
-  const effectMark = ({ effect, name, icon: meaning }: BoonFace, size: 24 | 32): UiBox =>
+  const effectMark = ({ effect, name, iconUrl }: BoonFace, size: 24 | 32): UiBox =>
     mark({
       size,
-      iconUrl: art(meaning),
+      iconUrl,
       label: name,
       tint: effect === "bane" ? "bad" : "gold",
       state: "lit",

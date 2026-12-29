@@ -58,6 +58,16 @@ export class TerrainBiomeMap {
     this.markWhereGroundsMeet(written);
   }
 
+  writeOccupancy(cells: Iterable<HexPosition>, origin: HexPosition, occupied: (col: number, row: number) => boolean) {
+    for (const { col, row } of cells) {
+      const index = biomeMapTexel(col - origin.col, row - origin.row) * 4 + 3;
+      const value = occupied(col, row) ? 255 : 0;
+      if (this.texels[index] === value) continue;
+      this.texels[index] = value;
+      this.texture.needsUpdate = true;
+    }
+  }
+
   private writeCell({ col, row }: HexPosition, biome: number, ground: TerrainGround): void {
     const at = biomeMapTexel(col, row) * 4;
     this.texels[at] = biome;

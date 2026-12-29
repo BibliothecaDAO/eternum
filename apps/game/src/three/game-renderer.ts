@@ -281,6 +281,7 @@ export default class GameRenderer {
           camera: this.camera,
           captureStatsSample: () => this.sessionRuntime.captureStatsSample(),
           currentScene: sceneName,
+          reducedMotion: this.wantsLessMotion(),
           gameEnd: {
             gameId: configManager.getActiveGameId(),
             // The game end's veil also rolls at a Frontier day's end, from the turn until the screen is black.

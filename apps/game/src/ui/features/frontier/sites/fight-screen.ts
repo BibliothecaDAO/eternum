@@ -68,7 +68,7 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
   const letters = look.phone ? type.strong : type.title;
   const heading =
     "name" in view
-      ? text(view.name, type.labelStrong, tone.ink, { align: "center", lines: 1, shrink: true })
+      ? text(view.name, type.labelStrong, own ? tone.own : tone.enemy, { align: "center", lines: 1, shrink: true })
       : row([fightPortrait(view, look.phone ? 40 : 56, look, own ? "own" : "foe")], { justify: "center" });
   return column(
     [

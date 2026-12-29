@@ -11,7 +11,7 @@ import { buttonSeen } from "@/testing/frontier/drawn-sheet";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { wordsDrawn } from "@/testing/drawn-words";
+import { wordsDrawn } from "@/three/ui/drawn-words";
 import { readsSettled, stateSettles } from "@/testing/settles";
 import { Position } from "@bibliothecadao/eternum";
 import { formatExact, resourceName, ResourcesIds, sharedWords } from "@bibliothecadao/types";
@@ -443,6 +443,13 @@ it("draws a desktop's day card in the wide cut, the one its link unfurls as, the
       expect(cardFile).toHaveBeenLastCalledWith(expect.anything(), CARD_CUTS.wide, words.dayShare.fileName(2)),
     );
     expect(cardJpeg).toHaveBeenLastCalledWith(cardFile.mock.lastCall![0], CARD_CUTS.wide);
+    expect(document.querySelector(SUMMARY)).toBeNull();
+    const card = document.querySelector("[data-shared-card]")!;
+    expect(card.getAttribute("aria-label")).toBe(wordsDrawn(cardFile.mock.lastCall![0]).join(" "));
+    act(() =>
+      card.closest("section")!.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)!.click(),
+    );
+    expect(continueButton()).toBeInstanceOf(HTMLButtonElement);
     expect(shares.uploadShareCard).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();

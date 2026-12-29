@@ -12,20 +12,20 @@ import { FRAME_BAR_MARK } from "./frame-room";
 import { type CardCell, type RealmCardView } from "./realm-card";
 import type { StoreKind } from "../stores";
 const STOCK_MARKS = {
-  essence: courtMark("M16 1l4 10 8 4-2 9-10 7-10-7-2-9 8-4zm0 9-6 9 6 7 6-7z", "#8bdfff"),
-  labor: courtMark("M4 8l7-6 17 10-4 8-8-5-8 15-5-3 10-14z", "#ffa274"),
+  essence: courtMark("M16 1l4 10 8 4-2 9-10 7-10-7-2-9 8-4zm0 9-6 9 6 7 6-7z", "#93e5ff"),
+  labor: courtMark("M4 8l7-6 17 10-4 8-8-5-8 15-5-3 10-14z", "#ffa779"),
   wheat: courtMark(
     "M16 0q7 8 0 12-7-4 0-12M5 6q10 3 10 11Q6 16 5 6m22 0q-10 3-10 11Q26 16 27 6M5 15q10 3 10 10Q6 24 5 15m22 0q-10 3-10 10Q26 24 27 15M15 26h2v6h-2z",
-    "#ffd06a",
+    "#ffd35f",
   ),
-  fragments: courtMark("M16 0l6 9-6 22-6-22zM2 11l7 3 4 15-9-7zm28 0-7 3-4 15 9-7z", "#d7adff"),
+  fragments: courtMark("M16 0l6 9-6 22-6-22zM2 11l7 3 4 15-9-7zm28 0-7 3-4 15 9-7z", "#dcabff"),
   troops: courtMark("M4 5l12-4 12 4-2 15-10 11L6 20zM16 5v21l7-8 1-10z"),
   archers: courtMark("M2 25Q3 3 18 7L27 3l-2 9-2-3-14 15 4 3-11 3 2-10 3 2 13-14Q8 7 2 25M27 6q7 22-20 23Q28 24 27 6"),
   scouts: courtMark("M3 20l5-6 2-7 8-2 3-4 1 6q10 6 6 22H9l8-12-10 7zM12 11l4 1v-3z"),
 } satisfies Record<StoreKind | "fragments", string>;
 const stockMarks = new Map<string, string>(Object.entries(STOCK_MARKS));
 const BAR = { height: 98, plate: 86, gap: 0 } as const;
-const DAY_WIDTH = 80;
+const DAY_WIDTH = 114;
 
 export interface DayView {
   clock: DayClock;
@@ -58,35 +58,42 @@ export const barAcross = ({ left, middle, right }: BarSides, width: number): UiB
 
 export const stockStrip = (look: HudLook, view: RealmCardView, room: number, press: () => void): UiBox => {
   const { phone } = look;
-  const stores = phone ? view.stores.filter((cell) => cell.key !== "lords") : view.stores;
-  const width = phone ? Math.min(room, 440) : Math.min((room - DAY_WIDTH) / 2, 480);
-  const band = (cells: readonly CardCell[], height: number) => {
-    const share = width / Math.max(1, cells.length);
-    const named = !phone && share >= 66;
-    const reading = cells.some((cell) => cell.reading);
-    return row(
-      cells.map((cell) => stockChip(look, cell, share, named, reading)),
-      { width, height, align: "center", justify: "center" },
+  const stores = view.stores.filter((cell) => cell.key !== "lords");
+  const width = phone ? Math.min(room, 440) : Math.min((room - DAY_WIDTH) / 2, 398);
+  const band = (cells: readonly CardCell[], height: number, troops = false) => {
+    const inset = phone ? 0 : 22;
+    const art = phone ? courtArt.BAND : troops ? courtArt.TROOPS : courtArt.STORES;
+    const space = () => column([], { grow: 1 });
+    const compact = (width - inset) / cells.length < (phone ? 70 : 88);
+    return stack(
+      [
+        image(art, width, { height }),
+        row([space(), ...cells.flatMap((cell) => [stockChip(look, cell, compact), space()])], {
+          width,
+          height,
+          align: "center",
+          pad: troops ? [0, inset, 0, 0] : [0, 0, 0, inset],
+        }),
+      ],
+      { width, height },
     );
   };
   const plate = (body: UiBox[], troops = false) =>
     kitOf(look).panel({
-      face: "strip",
+      face: "hung",
       width,
-      height: phone ? BAR.plate : 68,
-      align: "center",
-      justify: "center",
+      height: phone ? BAR.plate : 64,
       press,
       label: troops ? words.troops : view.name,
       attributes: troops ? HUD_PART : { "data-frame-realm": "" },
       body,
     });
   if (!phone)
-    return row([plate([band(stores, 68)]), view.troops.length > 0 && plate([band(view.troops, 68)], true)], {
+    return row([plate([band(stores, 64)]), view.troops.length > 0 && plate([band(view.troops, 64, true)], true)], {
       gap: DAY_WIDTH,
     });
   if (!view.troops.length) return plate([band(stores, BAR.plate)]);
-  return plate([band(stores, 43), kitOf(look).rule({ width, height: 1 }), band(view.troops, 42)]);
+  return plate([band(stores, 44), band(view.troops, 42, true)]);
 };
 
 const JOLT_REACH = 0.34;
@@ -111,33 +118,25 @@ const joltedSign = ({ key, icon, jolt = 1, flyTarget }: CardCell, size: number):
   );
 };
 
-const stockChip = (look: HudLook, cell: CardCell, width: number, named: boolean, reading: boolean): UiBox => {
-  const { tone, type, phone } = look;
-  const caption = cell.reading ?? (named ? cell.caption : undefined);
+const stockChip = ({ tone, type, phone }: HudLook, cell: CardCell, compact: boolean): UiBox => {
+  const size = phone ? (compact ? 16 : 19) : compact ? 19 : 24;
+  const style = phone ? (compact ? type.strong : type.control) : compact ? type.control : type.value;
   const amount = text(
     cell.value ?? "",
-    phone ? type.labelStrong : type.strong,
+    style,
     cell.valueColor === tone.warn ? tone.bad : (cell.valueColor ?? tone.ink),
-    { lines: 1, shrink: true },
+    {
+      lines: 1,
+      shrink: true,
+    },
   );
-  const icon = joltedSign(cell, width < 70 ? 16 : phone ? 19 : 22);
-  const line = row([icon, amount], { width, align: "center", justify: "center", gap: 4 });
-  const element = {
-    tag: "span",
-    label: cell.label,
-    tip: cell.label,
-    attributes: { role: "img", ...cell.attributes },
-  } as const;
-  const subtitle = phone ? type.label : type.labelLight;
-  return column(
-    [
-      line,
-      caption
-        ? text(caption.text, subtitle, caption.color, { lines: 1, shrink: true })
-        : reading && column([], { height: subtitle.line }),
-    ],
-    { width, element, align: "center", justify: "center" },
-  );
+  return row([joltedSign(cell, size), amount], {
+    align: "center",
+    gap: phone ? 4 : 8,
+    untouched: true,
+    shrink: true,
+    element: { tag: "span", label: cell.label, tip: cell.label, attributes: { role: "img", ...cell.attributes } },
+  });
 };
 
 const timeLeftShort = ({ secondsLeft }: DayClock): string | undefined => {
@@ -169,24 +168,29 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
   const day = words.dayName(clock.day);
   const { panel, badge } = kitOf(look);
   const news = newsOfTheDay(giftWaits, quest);
-  const width = DAY_WIDTH,
-    height = BAR.height;
+  const width = look.phone ? 80 : DAY_WIDTH;
+  const height = look.phone ? BAR.height : 117;
   const told = column(
     [
-      image(courtArt.SUN, 29),
-      text(day, look.type.heading, look.tone.ink, { lines: 1, shrink: true }),
+      image(courtArt.SUN, look.phone ? 30 : 38),
+      text(day, look.type.day, look.tone.ink, { lines: 1, shrink: true }),
       left &&
-        text(left, look.type.labelStrong, clock.tone === "calm" ? look.tone.gold : toneColor(look, clock.tone), {
-          lines: 1,
-          shrink: true,
-          element: {
-            tag: "span",
-            label: `${day} · ${words.phraseText(words.dayLeft(clock.secondsLeft))}`,
-            attributes: { role: "timer", "data-tone": clock.tone },
+        text(
+          left,
+          look.phone ? look.type.strong : look.type.control,
+          clock.tone === "calm" ? look.tone.gold : toneColor(look, clock.tone),
+          {
+            lines: 1,
+            shrink: true,
+            element: {
+              tag: "span",
+              label: `${day} · ${words.phraseText(words.dayLeft(clock.secondsLeft))}`,
+              attributes: { role: "timer", "data-tone": clock.tone },
+            },
           },
-        }),
+        ),
     ],
-    { width, height: BAR.plate, align: "center", justify: "center", gap: 2 },
+    { width, pad: [look.phone ? 6 : 8, 0, 0, 0], align: "center" },
   );
   return panel({
     key: "day",
@@ -204,16 +208,24 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
       ...(quest && { "data-quest-standing": quest.standing }),
     },
     body: [
-      stack([image(courtArt.PENNANT, width, { height }), told, news && { ...badge(news), offset: [width - 24, 3] }], {
-        width,
-        height,
-      }),
+      stack(
+        [
+          image(look.phone ? courtArt.PHONE_PENNANT : courtArt.PENNANT, width, { height }),
+          told,
+          news && { ...badge(news), offset: [width - 24, 3] },
+        ],
+        {
+          width,
+          height,
+          untouched: true,
+        },
+      ),
     ],
   });
 };
 
 export interface QuestView {
-  icon: IconMeaning;
+  iconUrl: string;
   label: string;
   open: boolean;
   standing: string;
@@ -250,7 +262,7 @@ export const questPill = (look: HudLook, view: QuestView): UiBox => {
     edge: running ? undefined : color,
     start: shownMark(look, {
       size: 32,
-      iconUrl: iconUrl(view.icon),
+      iconUrl: view.iconUrl,
       label: view.label,
       ring: { share: view.ringShare ?? 0, tint: running ? "gold" : color },
       tint: view.open ? "gold" : running ? "lineStrong" : color,

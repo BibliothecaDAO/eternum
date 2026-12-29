@@ -540,4 +540,5 @@ export const {
   bigTitle,
 } = APP_KIT;
 
+export { dayMark } from "./parts/day-marks";
 export { courtArt, courtMark, placePicture } from "./parts/court";

@@ -1,3 +1,4 @@
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,13 +16,16 @@ const world = vi.hoisted(() => ({
   navigate: vi.fn(),
   rebuild: vi.fn(),
   /** The game's store is one object for the game's life, as `setup.store` is; its registry sets no season end. */
-  store: { structuresOwnedBy: () => [{ entity_id: 12 }], get: () => undefined },
+  store: {
+    structuresOwnedBy: () => [{ entity_id: 12 }],
+    get: (model: string, { entity_id }: { entity_id: number }) =>
+      model === "Structure" && entity_id ? { entity_id } : undefined,
+  },
 }));
 
 vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: world.store } }) }));
 vi.mock("@/hooks/store/use-account-store", () => ({
-  useAccountStore: (select: (state: unknown) => unknown) =>
-    select({ account: world.player ? { address: world.player } : null }),
+  useAccountAddress: () => (world.player ? BigInt(world.player) : null),
 }));
 vi.mock("@/hooks/store/use-chain-time-store", () => ({
   useChainTimeStore: { getState: () => ({ getNowSeconds: () => world.chainDay }) },
@@ -37,9 +41,9 @@ vi.mock("@bibliothecadao/eternum", () => ({
   readExpeditionRules: () => ({}),
   mapDay: (_rules: unknown, day: number) => ({ index: Math.min(day, world.lastDay) }),
   getBlockTimestamp: () => ({ currentBlockTimestamp: world.blockDay }),
-  entityHomeNamespace: () => 12,
+  entityHomeNamespace: (id: number) => id,
   isExpeditionRealm: () => true,
-  expeditionRealmSite: (_rules: unknown, _home: unknown, day: number) => ({ col: day * 100, row: 50 }),
+  expeditionRealmSite: (_rules: unknown, home: number, day: number) => ({ col: day * 100, row: home + 38 }),
   Position: { fromContract: (position: unknown) => position },
 }));
 
@@ -78,6 +82,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => root.unmount());
+  useUIStore.setState({ structureEntityId: 0 });
   host.remove();
   useDayEndStore.setState(RESTING);
   vi.useRealTimers();
@@ -196,4 +201,22 @@ describe("a viewer with no realm", () => {
     expect(world.rebuild).toHaveBeenCalledTimes(1);
     expect(world.navigate).not.toHaveBeenCalled();
   });
+});
+
+it("follows the current watch once the block arrives without a summary or a second trip", () => {
+  world.player = null;
+  useUIStore.setState({ structureEntityId: 24 });
+  mount();
+  world.chainDay = 2;
+  seconds(1);
+  expect(phase()).toBe("day");
+  expect(world.navigate).not.toHaveBeenCalled();
+  useUIStore.setState({ structureEntityId: 25 });
+  act(() => root.render(<ExpeditionRollover />));
+  world.blockDay = 2;
+  seconds(3);
+  expect(world.rebuild).toHaveBeenCalledTimes(1);
+  expect(world.navigate.mock.calls).toEqual([[{ x: 200, y: 63 }, null]]);
+  expect(world.rebuild.mock.invocationCallOrder[0]).toBeLessThan(world.navigate.mock.invocationCallOrder[0]!);
+  expect(phase()).toBe("day");
 });

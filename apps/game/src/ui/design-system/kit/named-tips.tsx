@@ -22,7 +22,7 @@ const LINGER_MS = 1_600;
 /** Within this much of the screen's top a name has no room above its thing. */
 const TOP_EDGE_PX = 96;
 
-type BaneNote = { line: string; icon: IconMeaning };
+type BaneNote = { line: string; icon: string };
 type Named = { anchor: HTMLElement; line: RankedWords | string | null; icon: IconMeaning | null; bane: BaneNote[] };
 
 /** A name on the tooltip, in the HUD sheet's tip line (the tooltip wraps it inside a phone's width), its ranks as gems. */
@@ -35,7 +35,7 @@ export const TipLine = ({ line, icon = null }: { line: RankedWords | string; ico
 
 const BaneTipLine = ({ note }: { note: BaneNote }) => (
   <span className="ui-tip__line" data-tone="bane">
-    <Icon name={note.icon} size={16} />
+    <img src={note.icon} alt="" width={16} height={16} />
     {note.line}
   </span>
 );
@@ -91,7 +91,7 @@ const ownWords = (anchor: HTMLElement): RankedWords | string | null => {
 const baneNotes = (anchor: HTMLElement): BaneNote[] => {
   const around = anchor.closest<HTMLElement>(BANE_CUT);
   const cut = [...(around ? [around] : []), ...anchor.querySelectorAll<HTMLElement>(BANE_CUT)];
-  const notes = new Map(cut.map((figure) => [figure.dataset.tipBane!, figure.dataset.tipBaneIcon as IconMeaning]));
+  const notes = new Map(cut.map((figure) => [figure.dataset.tipBane!, figure.dataset.tipBaneIcon!]));
   return [...notes].map(([line, icon]) => ({ line, icon }));
 };
 

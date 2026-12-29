@@ -23,6 +23,7 @@ import {
 
 interface BannerArt {
   eyebrow: string;
+  titleTint?: UiColor;
   artUrl?: string;
   painting?: Painting;
 }
@@ -113,6 +114,7 @@ export const windowsOf = (look: UiLook) => {
   const banner = ({
     title,
     eyebrow,
+    titleTint = tone.ink,
     artUrl,
     painting = "brooding-plains",
     closing,
@@ -139,7 +141,7 @@ export const windowsOf = (look: UiLook) => {
         column(
           [
             text(eyebrow, type.caps, tone.gold, { lines: 1, shrink: true }),
-            text(title, style, tone.ink, { lines, shrink: true, leastSize: LEAST_TITLE, element: { tag: "h2" } }),
+            text(title, style, titleTint, { lines, shrink: true, leastSize: LEAST_TITLE, element: { tag: "h2" } }),
           ],
           {
             width,

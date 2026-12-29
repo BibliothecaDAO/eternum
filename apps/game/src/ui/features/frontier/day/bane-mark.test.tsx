@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { sharedWords } from "@bibliothecadao/types";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { useNamedTips } from "@/ui/design-system/kit/named-tips";
@@ -45,7 +46,16 @@ const LINES: Record<BoonKind, { mark: "▾" | "▲"; line: string }> = {
 
 const onBaneDay = (kind: BoonKind | null) => {
   day.today = kind
-    ? [{ effect: "bane", kind, ...LINES[kind], onItsDay, icon: "bane-ash-fall", name: sharedWords.boons[kind].bane }]
+    ? [
+        {
+          effect: "bane",
+          kind,
+          ...LINES[kind],
+          onItsDay,
+          iconUrl: iconUrl("bane-ash-fall"),
+          name: sharedWords.boons[kind].bane,
+        },
+      ]
     : [];
 };
 

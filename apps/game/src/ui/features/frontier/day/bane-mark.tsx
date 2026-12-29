@@ -30,7 +30,7 @@ export const BaneFigure = ({
   const cut = useBaneCut(figure);
   if (!cut || !altered) return <>{children}</>;
   return (
-    <span className="bane-figure" data-bane-figure={figure} data-tip-bane={cut.line} data-tip-bane-icon={cut.icon}>
+    <span className="bane-figure" data-bane-figure={figure} data-tip-bane={cut.line} data-tip-bane-icon={cut.iconUrl}>
       {children}
       <span aria-hidden="true" className="bane-figure__mark">
         {cut.mark}

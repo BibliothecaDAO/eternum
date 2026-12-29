@@ -1,4 +1,5 @@
 import { MAP_RINGS, ringLight, stepsToTheDark } from "./map-rings";
+import { depthAir, surfaceAir } from "./terrain-weather";
 import type { GroundLights } from "./ground-lights";
 import type { TerrainVillageMap } from "./terrain-village-map";
 import { mapAnimationTime as time } from "../effects/endgame/state";
@@ -181,7 +182,7 @@ const landInTheDark = Fn(([lit]: [Node<"vec3">]) => {
   const shade = lit.toVar();
   If(MAP_RINGS.on.greaterThan(0), () => {
     const beyond = stepsToTheDark(positionWorld.xz);
-    If(beyond.greaterThan(-1.8), () => {
+    If(beyond.greaterThan(-0.4), () => {
       const at = positionWorld.xz.sub(MAP_RINGS.centre);
       const billow = rollingMist(at.mul(beyond.greaterThan(0).select(5, 1))).toVar();
       const grey = vec3(billow.mul(billow).mul(0.038).add(0.001));
@@ -191,17 +192,8 @@ const landInTheDark = Fn(([lit]: [Node<"vec3">]) => {
         const cold = lit.mul(vec3(0.92, 0.96, 1));
         shade.assign(mix(grey.mul(0.35), cold, opening));
       }).Else(() => {
-        const fade = smoothstep(-1.8, -0.16, beyond);
-        const shear = at.x.mul(4).add(at.y.mul(2).sin()).add(at.length().mul(6));
-        const cuts = smoothstep(0.55, 1, shear.add(shear.mul(2).sin().mul(0.7)).sin());
-        const ash = lit.dot(vec3(0.25, 0.6, 0.15)).mul(0.23);
-        const bed = vec3(ash.mul(cuts.mul(0.65).oneMinus()).add(0.004));
-        const wall = smoothstep(-1.5, 0.15, beyond.add(billow.mul(0.76)));
-        const tongues = smoothstep(0.4, 0.86, billow)
-          .mul(smoothstep(-1.6, -0.45, beyond))
-          .mul(smoothstep(0.65, 0, beyond));
-        const dim = mix(lit, bed.mul(0.54), fade);
-        shade.assign(mix(dim, grey, wall.mul(0.46).add(tongues.mul(0.53))));
+        const rim = smoothstep(-0.4, 0, beyond);
+        shade.assign(mix(lit, grey, rim.mul(billow.mul(0.35).add(0.6))));
       });
     });
   });
@@ -265,7 +257,7 @@ function createTerrainGroundMaterial(
           drawHexGrid(stone.colour, grid, { edge: hex.edge, quiet: float(0) }),
         )
       : ground;
-  material.roughnessNode = surface.get("roughness") as Node<"float">;
+  const roughness = surface.get("roughness") as Node<"float">;
   material.emissiveNode = mesh === "land" ? withSpireStone(glow, inputs.stone, (stone) => stone.glow) : glow;
   let haze: Node<"float"> | undefined;
   if (mesh === "realmLand") {
@@ -274,7 +266,15 @@ function createTerrainGroundMaterial(
     material.positionNode = positionLocal.add(vec3(radial.x, 0, radial.y).mul(stretch));
     haze = smoothstep(16, 60, radial.length()).mul(0.65);
   }
-  layOnTheGround(material, groundLights, albedo, slope, haze);
+  layOnTheGround(
+    material,
+    groundLights,
+    albedo,
+    slope,
+    roughness,
+    haze,
+    isLayer ? (surface.get("shelter") as Node<"float">) : undefined,
+  );
   return material;
 }
 
@@ -304,9 +304,8 @@ function createOpenSeaMaterial(
     swell: atCorners(swellSlope(at, time)),
   });
   material.colorNode = drawHexGrid(water.albedo, grid, { edge: terrainHexEdgeDistance(at), quiet: float(0) });
-  material.roughnessNode = water.roughness;
   material.emissiveNode = water.glow;
-  layOnTheGround(material, groundLights, water.albedo, water.slope);
+  layOnTheGround(material, groundLights, water.albedo, water.slope, water.roughness);
   return material;
 }
 
@@ -315,9 +314,19 @@ function layOnTheGround(
   groundLights: GroundLights,
   albedo: Node<"vec3">,
   slope: Node<"vec2">,
+  roughness: Node<"float">,
   haze?: Node<"float">,
+  shelter?: Node<"float">,
 ): void {
-  const lit = output.add(vec4(groundLightPool(albedo, atCorners(groundLights.at(positionWorld))), 0));
+  material.roughnessNode = roughness;
+  let lit = output.add(vec4(groundLightPool(albedo, atCorners(groundLights.at(positionWorld))), 0));
+  if (shelter) {
+    lit = vec4(depthAir(lit.rgb, shelter), lit.a);
+  } else if (!haze) {
+    const air = surfaceAir();
+    lit = vec4(lit.rgb.mul(air.tint).add(air.glow), lit.a);
+    material.roughnessNode = mix(roughness, float(0.18), air.wet.mul(0.8));
+  }
   material.outputNode = haze ? mix(lit, vec4(0.72, 0.78, 0.71, 1), haze) : vec4(landInTheDark(lit.rgb), lit.a);
   material.normalNode = transformNormalToView(normalLocal.add(vec3(slope.x.negate(), 0, slope.y.negate())).normalize());
 }
