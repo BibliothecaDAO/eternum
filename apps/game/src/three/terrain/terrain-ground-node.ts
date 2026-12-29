@@ -229,14 +229,18 @@ export function groundSurface(input: GroundSurfaceInput) {
   const { at, biomeMap, time, villageMap } = input;
   const strokes = broadStrokes(input);
   const canopy =
-    input.realm || !input.sea ? null : atCorners(groundNoise(at.mul(vec2(0.23, 0.38)).sub(WIND.mul(time.mul(0.19)))));
+    input.realm || !input.sea
+      ? null
+      : handedFromCorners({
+          sun: { kind: "float", node: groundNoise(at.mul(vec2(0.23, 0.38)).sub(WIND.mul(time.mul(0.19)))) },
+        }).sun;
   const { shore } = strokes;
   return Fn(() => {
     const drift = strokes.drift.toVar();
     const pixel = { across: dFdx(at).toVar(), down: dFdy(at).toVar() };
     const fromMiddle = nearestHexLocalPosition(input.biomeAt).toVar();
-    const ground = chooseGround({ biomeMap, at: input.biomeAt, fromMiddle, drift });
     const inland = shore ? shore.inland.add(drift.clamp(-1, 1).mul(SHORE_DRIFT * SEA_SHELF)).toVar() : float(SEA_SHELF);
+    const ground = chooseGround({ biomeMap, at: input.biomeAt, fromMiddle, drift, inland });
     const biome = ground.get("biome") as Node<"float">;
     const kind = ground.get("kind") as Node<"float">;
     const brush: Brush = {
@@ -471,8 +475,7 @@ function relief(at: Node<"vec2">, heightAt: (point: Node<"vec2">) => Node<"float
 const dunes = (point: Node<"vec2">): Node<"float"> => {
   const sway = groundNoise(point.mul(0.7)).mul(2.2);
   const wave = dot(point, DUNE_ACROSS).mul(3.2).add(sway).sin().mul(0.5).add(0.5);
-  const ripple = dot(point, WIND).mul(34).add(sway.mul(5)).sin().mul(0.5).add(0.5);
-  return smoothstep(0, 1, wave).mul(0.86).add(ripple.mul(0.14));
+  return wave;
 };
 
 export const plates = (point: Node<"vec2">): Node<"float"> => {
@@ -554,12 +557,12 @@ function paintPlates(brush: Brush, molten: Node<"float">): void {
   const { at, time, drift, seen, tones, albedo } = brush;
   const shape = relief(at, plates);
   const split = smoothstep(0.32, 0.08, shape.height).mul(seen);
-  albedo.assign(ramp(tones, mix(0.55, shape.height, seen).mul(0.75).add(drift.mul(0.15)).add(0.12)));
-  albedo.mulAssign(mix(1, 0.4, split));
-  brush.slope.assign(shape.slope.mul(0.035).mul(seen));
+  albedo.assign(ramp(tones, mix(0.55, shape.height, seen.mul(0.35)).mul(0.75).add(drift.mul(0.15)).add(0.12)));
+  albedo.mulAssign(mix(1, 0.88, split));
+  brush.slope.assign(shape.slope.mul(0.012).mul(seen));
   const breathe = time.mul(0.9).add(drift.mul(9)).sin().mul(0.3).add(0.7);
   brush.glow.assign(
-    EMBER.mul(split)
+    EMBER.mul(split.mul(0.35))
       .mul(smoothstep(-0.1, 0.3, drift))
       .mul(breathe)
       .mul(molten),
@@ -600,9 +603,10 @@ interface GroundChoice {
   at: Node<"vec2">;
   fromMiddle: Node<"vec2">;
   drift: Node<"float">;
+  inland: Node<"float">;
 }
 
-function chooseGround({ biomeMap, at, fromMiddle, drift }: GroundChoice) {
+function chooseGround({ biomeMap, at, fromMiddle, drift, inland }: GroundChoice) {
   return Fn(() => {
     const middle = hexCellOfMiddle(at.sub(fromMiddle));
     const cell = { col: middle.col.toVar(), row: middle.row.toVar() };
@@ -617,8 +621,9 @@ function chooseGround({ biomeMap, at, fromMiddle, drift }: GroundChoice) {
     const other = ownPaint.toVar();
     const contest = float(0).toVar();
     const wobble = float(0).toVar();
-    const reachFrom = float(REACHED_BY_NO_NEIGHBOUR);
-    If(own.b.greaterThan(0.5).and(ownSea.not()).and(hexReach(fromMiddle).greaterThan(reachFrom)), () => {
+    const exposed = ownSea.and(inland.greaterThanEqual(0));
+    const reachFrom = ownSea.select(0, REACHED_BY_NO_NEIGHBOUR).toVar();
+    If(exposed.or(own.b.greaterThan(0.5).and(hexReach(fromMiddle).greaterThan(reachFrom))), () => {
       wobble.assign(
         groundFractalNoise(at.mul(1.6).add(4.1), WOBBLE.octaves)
           .mul(WOBBLE.strength)
@@ -635,14 +640,17 @@ function chooseGround({ biomeMap, at, fromMiddle, drift }: GroundChoice) {
           const meets = besideBiome.greaterThan(0).and(besideBiome.notEqual(ownBiome)).and(besideSea.not());
           const leaning = besideBiome.greaterThan(ownBiome).select(wobble, wobble.negate());
           const ours = float(HEX_INRADIUS).sub(reach).sub(leaning.mul(BORDER.sway)).toVar();
-          const theirs = meets.select(step(ours, 0), 0).toVar();
+          const theirs = meets.select(ownSea.select(reach.add(1), step(ours, 0)), 0).toVar();
           const besidePaint = PAINT.element(int(besideBiome)) as unknown as Node<"vec3">;
           If(theirs.greaterThan(claim), () => {
             claim.assign(theirs);
             biome.assign(besideBiome);
             kind.assign(besideKind);
           });
-          const close = meets.select(smoothstep(BORDER.blend, 0, abs(ours)), 0).toVar();
+          const close = meets
+            .and(ownSea.not())
+            .select(smoothstep(BORDER.blend, 0, abs(ours)), 0)
+            .toVar();
           If(close.greaterThan(contest), () => {
             contest.assign(close);
             other.assign(mix(besidePaint, ownPaint, theirs));
