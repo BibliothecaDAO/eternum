@@ -1,3 +1,4 @@
+import { castleAtTheCentre } from "@/testing/frontier/starting-home-facts";
 import { placeRulesFacts } from "@/ui/features/frontier/build/nature-rules-fixture";
 import { installLabGame } from "@/testing/frontier/fixture-game";
 import {
@@ -84,6 +85,7 @@ export const spireScenario = (ground: LabGround = GRASSLAND): LabScenario => {
   const seasonBags = frontierPreset.race.seasonDays / DAYS_PER_BAG;
   const endsAt = Number(registry.start_main_at) + seasonSeconds(seasonBags, sliceRules.day_unit_seconds);
   store.applyFacts([
+    castleAtTheCentre(realm.entity_id),
     { model: "SliceRules", key: "0x100", value: sliceRules },
     {
       model: "GameRegistry",

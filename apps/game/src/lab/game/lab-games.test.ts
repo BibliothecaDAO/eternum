@@ -1,7 +1,7 @@
-import { orderAspect, ordersOfAspect } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, orderAspect, ordersOfAspect } from "@bibliothecadao/types";
 import { expect, it, vi } from "vitest";
 
-import { readExpeditionRules } from "@bibliothecadao/eternum";
+import { readExpeditionRules, TileManager } from "@bibliothecadao/eternum";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
@@ -33,6 +33,8 @@ it.each(Object.keys(LAB_SCENARIOS))("builds the %s lab game", (name) => {
     expect(chain.require("AspectMembers", { game_id: 1, aspect: 3 }).members).toBe(1);
   }
   expect(chain.require("Structure", { game_id: 1, entity_id: 7 }).entity_id).toBe(7n);
+  const tiles = TileManager.forStructure(chain, {} as never, 7);
+  expect(tiles.isHexOccupied({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] })).toBe(true);
   if (readExpeditionRules(chain, 1))
     for (const [, army] of chain.entries("ExplorerTroops"))
       if (army.troops.count > 0n)

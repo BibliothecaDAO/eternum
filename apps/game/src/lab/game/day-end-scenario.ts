@@ -94,7 +94,6 @@ const realmProducing = (store: NativeFactStore): LabFact[] => {
       key: store.wireKeyOf("Structure", realm)!,
       value: { ...wire(realm), base: { ...wire(realm.base), level: CITY } },
     },
-    building("0x1ac00", BUILDINGS_CENTER[0], BUILDINGS_CENTER[1], BuildingType.ResourceLabor),
     ...STANDING.map((category, index) => building(`0x1ac1${index}`, plots[index]!.col, plots[index]!.row, category)),
     ...Array.from({ length: BARRACKS }, (_, index) =>
       building(`0x1ac2${index}`, BUILDINGS_CENTER[0] + 2, BUILDINGS_CENTER[1] + index, BuildingType.ResourceKnightT1),

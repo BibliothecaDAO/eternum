@@ -15,7 +15,7 @@ import { deployLike, exploreTile, moveArmy, placeBuilding } from "./actions-scen
 import { siteAt } from "./after-battle-scenario";
 import { armyFought, clearTheSite } from "./camp-fight-scenario";
 import { spireScenario } from "./spire-scenario";
-import { castleAtTheCentre, startingBalances } from "@/testing/frontier/starting-home-facts";
+import { startingBalances } from "@/testing/frontier/starting-home-facts";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 
 const HOME = 7n;
@@ -86,7 +86,6 @@ const aNewRealm = (store: NativeFactStore): LabFact[] => [
     }),
   },
   ofAnOrder(store),
-  castleAtTheCentre(HOME),
   ...startingBalances(HOME),
 ];
 

@@ -1,10 +1,4 @@
-import {
-  BUILDINGS_CENTER,
-  BuildingType,
-  RealmLevels,
-  RESOURCE_PRECISION_BIGINT,
-  ResourcesIds,
-} from "@bibliothecadao/types";
+import { BuildingType, RealmLevels, RESOURCE_PRECISION_BIGINT, ResourcesIds } from "@bibliothecadao/types";
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { type Answer, placeBuilding } from "./actions-scenario";
 import { freedPets, housePet } from "./meadow-answers";
@@ -43,16 +37,15 @@ const BOARD: readonly { readonly row: number; readonly from: number; readonly st
 export const naturePlacesScenario = (): LabScenario => {
   const game = spireScenario();
   const realm = game.store.require("Structure", REALM);
-  const keep = { col: BUILDINGS_CENTER[0]!, row: BUILDINGS_CENTER[1]!, category: BuildingType.ResourceLabor };
   const placed = BOARD.flatMap(({ row, from, standing }) =>
     standing.map((category, index) => ({ col: from + index, row, category })),
   );
-  const standing = [keep, ...placed].map(({ category }) => category);
+  const standing = [BuildingType.ResourceLabor, ...placed.map(({ category }) => category)];
   const facts: LabFact[] = [
     { model: "Structure", key: "0x7", value: wire({ ...realm, base: { ...realm.base, level: RealmLevels.Empire } }) },
-    ...[keep, ...placed].map(({ col, row, category }, index) => ({
+    ...placed.map(({ col, row, category }, index) => ({
       model: "Building",
-      key: `0x1abc${index.toString(16)}`,
+      key: `0x1abc${(index + 1).toString(16)}`,
       value: {
         game_id: REALM.game_id,
         structure_id: String(REALM.entity_id),

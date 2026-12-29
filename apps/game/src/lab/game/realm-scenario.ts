@@ -92,19 +92,6 @@ const castleRecipes = (): LabFact[] =>
   }));
 
 const firstRingBuilt = (): LabFact[] => [
-  {
-    model: "Building",
-    key: "0x1ab86",
-    value: {
-      game_id: 1,
-      structure_id: "7",
-      inner_col: BUILDINGS_CENTER[0],
-      inner_row: BUILDINGS_CENTER[1],
-      category: BuildingType.ResourceLabor,
-      paused: false,
-      labor_paid: "0",
-    },
-  },
   ...getNeighborHexes(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]).map(({ col, row }, index) => ({
     model: "Building",
     key: `0x1ab8${index}`,

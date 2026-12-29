@@ -83,13 +83,13 @@ const releaseRules = (): LabFact[] => [
 const cityStanding = (store: NativeFactStore): LabFact[] => {
   const realm = store.require("Structure", HOME);
   const [col, innerRow] = BUILDINGS_CENTER;
-  const plots = [{ col, row: innerRow }, ...getNeighborHexes(col, innerRow)];
+  const plots = getNeighborHexes(col, innerRow);
   const standing = [BuildingType.ResourceLabor, ...STANDING];
   return [
     row("Structure", { ...realm, base: { ...realm.base, level: RealmLevels.City } }),
     row("ResourceWeight", { ...HOME, capacity: UNLIMITED_OUTPUT, weight: 0n }),
     row("StructureBuildings", { ...store.require("StructureBuildings", HOME), ...packedCounts(standing) }),
-    ...standing.map((category, index) =>
+    ...STANDING.map((category, index) =>
       row("Building", {
         game_id: 1,
         structure_id: 7,
