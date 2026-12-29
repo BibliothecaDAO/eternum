@@ -1238,8 +1238,8 @@ function onTheAppPage({ played }) {
   return completed({ by: played.by, path: played.path });
 }
 
-const KIT_PICTURES_LOADED = `JSON.stringify(JSON.parse(window.__playtest.read(performance.now())).resources
-  .filter(({ url }) => url.startsWith("/images/kit/"))
+const SCREEN_PICTURES_LOADED = `JSON.stringify(JSON.parse(window.__playtest.read(performance.now())).resources
+  .filter(({ url, initiator }) => initiator === "img" && url.startsWith("/images/"))
   .map(({ url, start, end }) => ({ url, start, end })))`;
 
 const FIRST_SCREEN_LIFTED = `JSON.stringify(performance.getEntriesByType("mark")
@@ -1247,7 +1247,7 @@ const FIRST_SCREEN_LIFTED = `JSON.stringify(performance.getEntriesByType("mark")
 
 export function faultAsTheScreenLifted(liftedAt, pictures) {
   if (liftedAt === null) return "the client did not report when the first screen lifted";
-  if (!pictures.length) return "the page loaded no picture of the kit";
+  if (!pictures.length) return "the page loaded no interface picture";
   const late = pictures.filter(({ start, end }) => start < liftedAt && end > liftedAt);
   return late.length
     ? `the first screen lifted before ${late.length} of the pictures it asked for were there: ${late[0].url}`
@@ -1335,7 +1335,7 @@ async function resumeFromHome(context) {
     faultOnTheWayIn(browser.read(PLACES_ENTERED)) ??
     faultInWhatAPhoneHolds("as the first screen lifts", atTheLift) ??
     faultInWhatAPhoneHolds("in the match", browser.read(HELD_IN_THE_MATCH)) ??
-    faultAsTheScreenLifted(browser.read(FIRST_SCREEN_LIFTED), browser.read(KIT_PICTURES_LOADED));
+    faultAsTheScreenLifted(browser.read(FIRST_SCREEN_LIFTED), browser.read(SCREEN_PICTURES_LOADED));
   if (fault) throw new Error(fault);
   return { entry, onMap, labels };
 }
