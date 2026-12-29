@@ -85,7 +85,7 @@ const everyFigure = (
       name="Farm"
       icon="farm"
       standing={1}
-      makes={{ iconUrl: dayMark("Worker", "boon"), rate: "+5/min" }}
+      makes={{ icon: "wheat", rate: "+5/min" }}
       node={undefined}
       onClose={() => undefined}
     />
