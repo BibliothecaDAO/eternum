@@ -465,6 +465,11 @@ export class MapPlateLayer {
   }
 
   private countViewIn(entry: PlateEntry, width: number, height: number): CountView {
+    if (entry.plate.kind === "army" && entry.entityId !== this.selected && !this.attackTargets.has(entry.entityId)) {
+      if (this.countView === "number" || this.countView === "dot")
+        return this.fitArmyCount(entry, "number", width, height);
+      return this.fitArmyCount(entry, "token", width, height);
+    }
     const from = COUNT_VIEWS.findIndex(({ view }) => view === this.countView);
     const current = COUNT_VIEWS.findIndex(({ view }) => view === this.countViews.get(entry.key));
     const fitting = COUNT_VIEWS.find(({ view }, at) => {
@@ -475,11 +480,15 @@ export class MapPlateLayer {
     });
     if (fitting) return fitting.view;
     if (entry.plate.kind !== "army") return "dot";
-    const count = this.faceOf(entry, "number");
+    return this.fitArmyCount(entry, "number", width, height);
+  }
+
+  private fitArmyCount(entry: PlateEntry, view: "token" | "number", width: number, height: number): CountView {
+    const count = this.faceOf(entry, view);
     const room = this.placeInItsTile(entry, count.face, width, height);
     const fit = Math.max(room.fit, MIN_COUNT_HEIGHT / count.face.height);
     count.size = { width: count.face.width * fit, height: count.face.height * fit };
-    return "number";
+    return view;
   }
 
   private isInTheFight(id: ID): boolean {
