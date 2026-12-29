@@ -190,6 +190,8 @@ interface TerrainPageReuse {
 // ocean and 0.66 MiB of ethereal basalt, so the budget keeps four 4x4 camera windows of land and still holds a full
 // window of open sea.
 const PREPARED_PAGE_CACHE_BYTES_LIMIT = 128 * 1024 * 1024;
+const preparedPageBytes = (page: PreparedTerrainPage, signature: string) =>
+  page.diagnostics.geometryBytes + signature.length * Uint16Array.BYTES_PER_ELEMENT;
 const PRESENT_STEP_METRIC: Record<TerrainPresentStep, TerrainPresentStepMetric> = {
   "terrain:present:page": "presentPageTaskMaxMs",
   "terrain:present:release": "presentPageTaskMaxMs",
@@ -383,7 +385,7 @@ export class WorldmapProceduralTerrain {
     this.presentationRevision += 1;
     this.terrain.present([]);
     this.presentedPages.clear();
-    this.clearPreparedWork();
+    this.cancelPendingPages();
     this.presentedCellCount = 0;
   }
 
@@ -392,9 +394,11 @@ export class WorldmapProceduralTerrain {
     this.cancelActiveRun?.();
     this.cancelActiveRun = null;
     this.presentationRevision += 1;
-    this.clearPreparedWork();
+    this.cancelPendingPages();
     this.presentedPages.clear();
     this.presentedCellCount = 0;
+    this.preparedByPageKey.clear();
+    this.preparedCacheBytes = 0;
     this.terrain.dispose();
   }
 
@@ -871,7 +875,7 @@ export class WorldmapProceduralTerrain {
     const pageKey = prepared.request.pageKey;
     this.removePreparedPage(pageKey);
     this.preparedByPageKey.set(pageKey, { signature, page: prepared });
-    this.preparedCacheBytes += prepared.diagnostics.geometryBytes;
+    this.preparedCacheBytes += preparedPageBytes(prepared, signature);
     this.prunePreparedCache();
   }
 
@@ -886,14 +890,12 @@ export class WorldmapProceduralTerrain {
   private removePreparedPage(pageKey: string): void {
     const cached = this.preparedByPageKey.get(pageKey);
     if (!cached) return;
-    this.preparedCacheBytes -= cached.page.diagnostics.geometryBytes;
+    this.preparedCacheBytes -= preparedPageBytes(cached.page, cached.signature);
     this.preparedByPageKey.delete(pageKey);
   }
 
-  private clearPreparedWork(): void {
+  private cancelPendingPages(): void {
     this.preparedCacheRevision += 1;
-    this.preparedByPageKey.clear();
-    this.preparedCacheBytes = 0;
     this.pendingBySignature.clear();
   }
 }

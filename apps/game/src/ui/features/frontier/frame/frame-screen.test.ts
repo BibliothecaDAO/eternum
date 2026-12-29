@@ -7,7 +7,7 @@ import { hudLook } from "@/three/ui/hud-look";
 import { sizeWithin, UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
 import { hudScaleFor } from "@/three/game-ui/hud-scale";
-import { DESKTOP_MIN_PX, HUD_MAP_LEAST_SHARE } from "@/tokens";
+import { DESKTOP_MIN_PX, HUD_LAYOUT, HUD_MAP_LEAST_SHARE } from "@/tokens";
 import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
 import { layerName, sharedWords } from "@bibliothecadao/types";
@@ -667,6 +667,23 @@ describe("a group's one line in the table of seats", () => {
     expect(placeOf(view, "notice")).not.toBeNull();
     expect(placeOf(view, "stock")).not.toBeNull();
   });
+});
+
+it.each([740, 832])("keeps the order above the keyboard and leaves map space on a %i phone", (height) => {
+  const keyboard = 336;
+  const view: FrameView = {
+    ...desktop,
+    form: "phone",
+    keyboard,
+    groups: { ...EMPTY, armies: () => standing("slots", 90) },
+    partIn: (name) => (name === "sheet" ? { build: (space) => standing("order", space.height) } : null),
+  };
+  const drawn = drawPart(phoneLook, frameScreen(phoneLook, view, 360, height));
+  clear = drawn.clear;
+  const order = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="order"]')!);
+  expect(order.top).toBe(parseFloat(HUD_LAYOUT["keyboard-min-map"]));
+  expect(order.foot).toBe(height - keyboard);
+  expect(drawn.surface.querySelector('section[aria-label="slots"]')).toBeNull();
 });
 
 it("leaves at least a quarter of a short phone for the map and returns the lesson when the sheet closes", () => {

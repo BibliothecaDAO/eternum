@@ -1,3 +1,4 @@
+import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { BadgeOptions } from "@/three/ui/parts/badge";
 import { courtArt, courtMark, kitOf } from "@/three/ui/ui-kit";
@@ -196,7 +197,12 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
     tip: dayTip(clock),
     press,
     voice: "tab",
-    attributes: { ...HUD_PART, "aria-expanded": String(open), ...(quest && { "data-quest-standing": quest.standing }) },
+    attributes: {
+      ...HUD_PART,
+      ...HUD_HUNG_MARK,
+      "aria-expanded": String(open),
+      ...(quest && { "data-quest-standing": quest.standing }),
+    },
     body: [
       stack([image(courtArt.PENNANT, width, { height }), told, news && { ...badge(news), offset: [width - 24, 3] }], {
         width,

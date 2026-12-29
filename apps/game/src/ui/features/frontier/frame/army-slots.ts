@@ -119,7 +119,7 @@ const company = (look: HudLook, slot: ArmyView, width: number): UiBox => {
   return stack(
     [
       image(slot.selected ? courtArt.CHOSEN : courtArt.CLOTH, width),
-      stack([image(url, width, { grey: tired, bright: tired ? 0.75 : 1 })], {
+      stack([image(url, width - 6, { offset: [3, 0], grey: tired, bright: tired ? 0.75 : 1 })], {
         width,
         height: width,
         untouched: true,

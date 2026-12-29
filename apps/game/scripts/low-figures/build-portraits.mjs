@@ -3,11 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  CLIP_TROOP_MODELS,
-  TROOP_CLIPS,
-  portraitOf,
-} from "../../src/three/characters/clip-troops/clip-troop-models.ts";
+import { CLIP_TROOP_MODELS, TROOP_CLIPS } from "../../src/three/characters/clip-troops/clip-troop-models.ts";
 import { stillChannels } from "../shipped-model-rules.mjs";
 import { createModelIO } from "../lib/model-io.mjs";
 import { dropGeometryCompression } from "../lib/troop-paint.mjs";
@@ -70,4 +66,12 @@ async function build(model) {
   await io.write(source, doc);
   execFileSync("gltf-transform", ["prune", source, pruned]);
   execFileSync("gltf-transform", ["meshopt", pruned, file, "--level", "medium"]);
+}
+function portraitOf(model) {
+  return {
+    file: model.file.replace(/([^/]+)$/, "portraits/$1"),
+    scale: model.worldScale * (model.mount ? 292 : 242),
+    y: model.mount ? -182 : -140,
+    yaw: model.mount ? 0.55 : 0.12,
+  };
 }

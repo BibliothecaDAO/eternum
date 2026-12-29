@@ -241,7 +241,7 @@ export const windowsOf = (look: UiLook) => {
     });
     return column(
       [
-        art && typeof title === "string" && width !== undefined
+        art && maxHeight >= 320 && typeof title === "string" && width !== undefined
           ? banner({
               ...art,
               title,
