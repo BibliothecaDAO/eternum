@@ -25,7 +25,7 @@ export const builtHeight = (progress: number): number => {
 };
 
 export const HYPERSTRUCTURE_FAMILIES = ["citadel", "needle", "helix", "trident", "obelisk", "reliquary"] as const;
-export const HYPERSTRUCTURE_CROWNS = [
+const HYPERSTRUCTURE_CROWNS = [
   "prongs",
   "astrolabe",
   "petals",
