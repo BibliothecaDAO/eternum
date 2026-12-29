@@ -6,7 +6,8 @@ import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import { inLowFolder } from "@/three/utils/quality-model";
 import { setWorldOrigin } from "@/three/world-origin";
 
-import { landFile, packGrowth, packLand, pageOf, unpackGrowth, unpackLand } from "./ground-file";
+import { cloudPixels } from "./cloud-maker";
+import { NOISE, unpackCloud, landFile, packGrowth, packLand, pageOf, unpackGrowth, unpackLand } from "./ground-file";
 import { makeGroundFiles } from "./ground-maker";
 import { type GroundName, groundRequest } from "./grounds";
 
@@ -62,6 +63,10 @@ it("ships Low a coarser cut of a land, over the same ground and sea", async () =
 
 it("keeps Home's islands small enough to open fast", async () => {
   const files = await makeGroundFiles(["home-desktop", "home-phone"]);
+  const image = files.get(NOISE.file)!;
+  const pixels = await unpackCloud(image.slice().buffer);
+  expect(Buffer.from(pixels.buffer).equals(Buffer.from(cloudPixels().buffer))).toBe(true);
+  expect(image.length).toBeLessThan(260_000);
   expect(files.get(landFile("home-desktop"))!.length).toBeLessThan(66_000);
   expect(files.get(inLowFolder(landFile("home-phone")))!.length).toBeLessThan(54_000);
 });

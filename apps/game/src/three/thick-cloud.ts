@@ -1,7 +1,9 @@
-import { DataTexture, DataUtils, HalfFloatType, LinearFilter, MirroredRepeatWrapping, RedFormat } from "three";
+import { DataTexture, HalfFloatType, LinearFilter, MirroredRepeatWrapping, RedFormat } from "three";
 import type Node from "three/src/nodes/core/Node.js";
 import { mix, normalize, smoothstep, texture, vec2, vec3 } from "three/tsl";
 
+import { NOISE, unpackCloud } from "./launcher/ground-file";
+import { fetchModel, modelPath } from "./utils/model-url";
 import { MIST_COLORS } from "@/tokens";
 
 interface CloudLight {
@@ -16,62 +18,20 @@ interface Cloud {
   behind: Node<"float">;
 }
 
-const NOISE = { pixels: 512, span: 16 } as const;
 const { deep, body, lit, warm, heart } = MIST_COLORS.cloud;
 
-let noisePicture: DataTexture | null = null;
+const noisePicture = new DataTexture(null, NOISE.pixels, NOISE.pixels, RedFormat, HalfFloatType);
+noisePicture.wrapS = noisePicture.wrapT = MirroredRepeatWrapping;
+noisePicture.minFilter = noisePicture.magFilter = LinearFilter;
 
-const fraction = (value: number): number => value - Math.floor(value);
-const quintic = (share: number): number => share ** 3 * (share * (share * 6 - 15) + 10);
-
-const latticeValue = (() => {
-  const known = new Map<number, number>();
-  return (column: number, line: number): number => {
-    const key = column * 4096 + line;
-    const held = known.get(key);
-    if (held !== undefined) return held;
-    const x = fraction(column * 123.34);
-    const y = fraction(line * 456.21);
-    const mixed = x * (x + 45.32) + y * (y + 45.32);
-    const value = fraction((x + mixed) * (y + mixed));
-    known.set(key, value);
-    return value;
-  };
-})();
-
-const smoothNoise = (x: number, y: number): number => {
-  const [column, line] = [Math.floor(x), Math.floor(y)];
-  const [across, down] = [quintic(x - column), quintic(y - line)];
-  const above = latticeValue(column, line) * (1 - across) + latticeValue(column + 1, line) * across;
-  const below = latticeValue(column, line + 1) * (1 - across) + latticeValue(column + 1, line + 1) * across;
-  return above * (1 - down) + below * down;
-};
-
-const cloudyNoise = (atX: number, atY: number): number => {
-  let [x, y, strength, sum] = [atX, atY, 0.5, 0];
-  for (let octave = 0; octave < 5; octave += 1) {
-    sum += strength * smoothNoise(x, y);
-    [x, y] = [(0.8 * x - 0.6 * y) * 2.03 + 7.1, (0.6 * x + 0.8 * y) * 2.03 + 7.1];
-    strength *= 0.46;
-  }
-  return sum;
-};
-
-const paintedNoise = (): DataTexture => {
-  if (noisePicture) return noisePicture;
-  const { pixels, span } = NOISE;
-  const spotOf = (pixel: number) => ((pixel + 0.5) * span) / pixels - 1;
-  const values = Uint16Array.from({ length: pixels * pixels }, (_, at) =>
-    DataUtils.toHalfFloat(cloudyNoise(spotOf(at % pixels), spotOf(Math.floor(at / pixels)))),
-  );
-  noisePicture = new DataTexture(values, pixels, pixels, RedFormat, HalfFloatType);
-  noisePicture.wrapS = noisePicture.wrapT = MirroredRepeatWrapping;
-  noisePicture.minFilter = noisePicture.magFilter = LinearFilter;
+export async function loadCloudPicture(): Promise<void> {
+  const response = await fetchModel(modelPath(NOISE.file));
+  if (!response.ok) throw new Error(`The cloud picture did not load: ${response.status}`);
+  noisePicture.image.data = await unpackCloud(await response.arrayBuffer());
   noisePicture.needsUpdate = true;
-  return noisePicture;
-};
+}
 
-export const cloudNoise = (at: Node<"vec2">): Node<"float"> => texture(paintedNoise(), at.add(1).div(NOISE.span)).r;
+export const cloudNoise = (at: Node<"vec2">): Node<"float"> => texture(noisePicture, at.add(1).div(NOISE.span)).r;
 
 const foldedAt = (at: Node<"vec2">, seconds: Node<"float">): Omit<Cloud, "behind"> => {
   const bend = vec2(

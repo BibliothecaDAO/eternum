@@ -32,6 +32,18 @@ interface LandHead {
   bounds: TerrainGeometryBuffers["bounds"];
 }
 
+export const NOISE = { pixels: 512, span: 16, file: "grounds/cloud.noise" } as const;
+
+export const packCloud = (pixels: Uint16Array) => pressed([bytePlanes(pixels, 1, 1)]);
+
+export async function unpackCloud(file: ArrayBuffer) {
+  const pixels = new Uint16Array(NOISE.pixels ** 2);
+  const bytes = new Uint8Array(await released(file));
+  if (bytes.length !== pixels.length * 4) throw new Error("Incomplete cloud picture");
+  fromBytePlanes(bytes, pixels, 1, 1);
+  return pixels;
+}
+
 export const landFile = (shape: ShapeName) => `grounds/${shape}.land`;
 export const growthFile = (ground: GroundName) => `grounds/${ground}.growth`;
 
@@ -104,7 +116,11 @@ const ownerAt = ({ col, row }: HexPosition) => ({ ownerCol: col, ownerRow: row }
 
 const rounded = (value: number) => Math.round(value * 10_000) / 10_000;
 
-function bytePlanes(values: Float32Array | Uint32Array, size: number, steps: number): Uint8Array<ArrayBuffer> {
+function bytePlanes(
+  values: Float32Array | Uint32Array | Uint16Array,
+  size: number,
+  steps: number,
+): Uint8Array<ArrayBuffer> {
   const { length } = values;
   const planes = new Uint8Array(length * 4);
   for (let index = 0; index < length; index += 1) {
@@ -117,7 +133,12 @@ function bytePlanes(values: Float32Array | Uint32Array, size: number, steps: num
   return planes;
 }
 
-function fromBytePlanes(planes: Uint8Array, into: Float32Array | Uint32Array, size: number, steps: number): void {
+function fromBytePlanes(
+  planes: Uint8Array,
+  into: Float32Array | Uint32Array | Uint16Array,
+  size: number,
+  steps: number,
+): void {
   const { length } = into;
   const last = new Int32Array(size);
   for (let index = 0; index < length; index += 1) {

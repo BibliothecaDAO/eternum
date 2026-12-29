@@ -12,6 +12,7 @@ import { hashKey, type QueryClient, skipToken, useQueries, useQuery, useQueryCli
 import { useCallback, useMemo } from "react";
 
 import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { useStandingPlace } from "@/launcher/standing";
 import { appQueryClient } from "@/runtime/query-client";
 
 import { fetchDirectory, fetchDirectoryHistory, type DirectoryEntry } from "@/runtime/world/directory";
@@ -179,6 +180,7 @@ const keepGamesUntilSettled = async (
 };
 
 export const useDirectory = () => {
+  const opening = useStandingPlace(({ wanted, opened }) => wanted !== null && !opened);
   const identity = useIdentitySession();
   const client = useQueryClient();
   const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
@@ -194,7 +196,11 @@ export const useDirectory = () => {
       );
     },
     enabled: identity.status !== "loading",
-    refetchInterval: (query) => (isCatchingUp(query.state.data) ? DIRECTORY_CATCH_UP_MS : DIRECTORY_POLL_MS),
+    staleTime: opening ? Infinity : DIRECTORY_POLL_MS,
+    refetchInterval: (query) => {
+      if (isCatchingUp(query.state.data)) return DIRECTORY_CATCH_UP_MS;
+      return opening ? false : DIRECTORY_POLL_MS;
+    },
   });
 };
 

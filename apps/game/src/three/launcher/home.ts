@@ -1,5 +1,7 @@
 import { CylinderGeometry, Group, type Object3D, Vector3 } from "three";
 
+import { holdTroopModel } from "@/three/characters/clip-troops/clip-troop-actor";
+import { CLIP_TROOP_MODELS } from "@/three/characters/clip-troops/clip-troop-models";
 import { finishedMesh } from "@/three/structures/procgen-finish";
 import { createProcgenMasonryMaterial } from "@/three/structures/procgen-masonry-material";
 import { combineParts } from "@/three/structures/realm-kit-primitives";
@@ -239,18 +241,39 @@ const homeOf = (name: SizeName): PlaceFiles<HomeWithHall & SeasonPlace> => {
     ),
     homeStand(name),
   );
+  const wardrobe = wardrobeStand(name);
+  let models: ReturnType<typeof holdTroopModel>[] = [];
+  const release = () => {
+    for (const model of models) model.release();
+    models = [];
+  };
   return {
-    load: files.load,
-    forget: files.forget,
+    load: async () => {
+      if (!models.length) models = wardrobe.soldierStands.map(({ troop }) => holdTroopModel(CLIP_TROOP_MODELS[troop]));
+      try {
+        await Promise.all([files.load(), ...models.map((model) => model.asset)]);
+      } catch (error) {
+        release();
+        throw error;
+      }
+    },
+    forget: () => {
+      release();
+      files.forget();
+    },
     build: async (building) => {
       stands = emptyStands(name);
       season = seasonStop(name);
       const [standsHere, seasonHere] = [stands, season];
-      const place = await files.build(building);
-      const home = await standWardrobe(place, building, { ...wardrobeStand(name), ...standsHere });
-      standsHere.skins = home.skinsPose;
-      await home.wear(null);
-      return { ...seasonHere.standIn(home), hall };
+      try {
+        const place = await files.build(building);
+        const home = await standWardrobe(place, building, { ...wardrobe, ...standsHere });
+        standsHere.skins = home.skinsPose;
+        await home.wear(null);
+        return { ...seasonHere.standIn(home), hall };
+      } finally {
+        release();
+      }
     },
   };
 };
