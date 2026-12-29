@@ -190,7 +190,11 @@ const BASILISK = {
   model: "basilisk",
 } as const satisfies DeepBeastRow;
 
-export const PET_KINDS = [...Object.values(BEASTS), BASILISK] as const;
+const beastKeys = Object.keys(BEASTS) as (keyof typeof BEASTS)[];
+export const PET_KINDS = [
+  ...beastKeys.map((key) => ({ ...BEASTS[key], name: sharedWords.petNames[key] })),
+  BASILISK,
+] as const;
 export type PetModel = (typeof PET_KINDS)[number]["model"];
 export const beastOfPetKind = (kind: number) => {
   const beast = PET_KINDS[kind - 1];

@@ -88,23 +88,30 @@ const FRONTIER_BUILDING_NAMES = {
 const LAYER_NAMES = ["Surface", "Veil", "Hollow", "Deep"] as const;
 const ETERNUM_MAP_NAMES = [LAYER_NAMES[0], "Ethereal Layer"] as const;
 
-const BEAST_NAMES = {
-  cyclops: "Grain Raiders",
+const PET_NAMES = {
+  cyclops: "Grain Raider",
   hydra: "Hydra",
   tarrasque: "Tarrasque",
   wraith: "Oathsworn",
   banshee: "Banshee",
   basilisk: "Basilisk",
   lich: "Lich",
-  troll: "Forge Brutes",
+  troll: "Forge Brute",
   golem: "Golem",
   ettin: "Ettin",
-  fairy: "Essence Weavers",
+  fairy: "Essence Weaver",
   kappa: "Kappa",
   kitsune: "Kitsune",
   wyvern: "Wyvern",
   ammit: "Ammit",
   minotaur: "Minotaur",
+} as const;
+
+const BEAST_NAMES = {
+  ...PET_NAMES,
+  cyclops: `${PET_NAMES.cyclops}s`,
+  troll: `${PET_NAMES.troll}s`,
+  fairy: `${PET_NAMES.fairy}s`,
   darkFey: "Dark fey",
 } as const;
 
@@ -430,6 +437,7 @@ const en = {
   blitzBuildingNames: BLITZ_BUILDING_NAMES,
   layerNames: LAYER_NAMES,
   eternumMapNames: ETERNUM_MAP_NAMES,
+  petNames: PET_NAMES,
   beastNames: BEAST_NAMES,
   fishNames: FISH_NAMES,
   deepBeastNames: DEEP_BEAST_NAMES,
