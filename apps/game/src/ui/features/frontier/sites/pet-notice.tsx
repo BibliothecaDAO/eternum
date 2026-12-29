@@ -20,6 +20,7 @@ export function PetNotice({ pet, dismiss }: { pet: NonNullable<SiteClear["freedP
   const [opened, open] = useState(false);
   const close = useLatest(dismiss);
   const beast = beastOfPetKind(pet.kind);
+  const portrait = petPortrait(beast.model);
   const own = realm && realm.entity_id === BigInt(pet.home);
   useEffect(() => {
     if (opened) return;
@@ -43,7 +44,7 @@ export function PetNotice({ pet, dismiss }: { pet: NonNullable<SiteClear["freedP
                   body: [
                     row(
                       [
-                        image(petPortrait(beast.model), 64),
+                        image(portrait, 64),
                         text(sharedWords.petFreedLine(beast.name), look.type.strong, look.tone.ink, {
                           lines: 2,
                           grow: 1,
@@ -63,7 +64,7 @@ export function PetNotice({ pet, dismiss }: { pet: NonNullable<SiteClear["freedP
                   pad: [6, 10, 6, 10],
                 }),
               ],
-              { width },
+              { width, comesWhole: portrait },
             );
           },
         }

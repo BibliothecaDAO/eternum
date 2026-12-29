@@ -1,3 +1,4 @@
+import { beastOfPetKind } from "@bibliothecadao/types";
 import type { BufferGeometry, DataTexture, PerspectiveCamera, Scene } from "three";
 import type { KitPart } from "../structures/realm-kit-primitives";
 import type { VisitView } from "./realm-visit";
@@ -235,6 +236,7 @@ function furnishStones(stones: Stone[]) {
 }
 
 function petOnStone(row: CollectionPet, single: boolean, j: number, u: number, v: number) {
+  const stone = !row.freed && beastOfPetKind(row.kind).model === "golem";
   const pet = petGeometry(row, false);
   pet.computeBoundingBox();
   const box = pet.boundingBox!,
@@ -244,8 +246,8 @@ function petOnStone(row: CollectionPet, single: boolean, j: number, u: number, v
   pet
     .translate(-centre.x, -centre.y, -centre.z)
     .scale(k, k, k)
-    .rotateX(-0.37)
-    .rotateY(row.freed ? -u * 0.063 + 0.04 : j === 1 ? 0.79 : -0.74);
+    .rotateX(stone ? -0.8 : -0.37)
+    .rotateY(row.freed || stone ? -u * 0.063 + 0.04 : j === 1 ? 0.79 : -0.74);
   pet.computeBoundingBox();
   pet.translate(u, 0.264 - pet.boundingBox!.min.y, v);
   if (!row.freed) shadeOutline(pet);

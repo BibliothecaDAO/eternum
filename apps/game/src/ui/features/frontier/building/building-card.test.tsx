@@ -32,6 +32,8 @@ import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-g
 import type { GameClient } from "@bibliothecadao/eternum";
 import { realmBoard } from "../build/build-fixture";
 import { formatBps } from "../build/place-gain";
+import { visiting } from "@/three/scenes/realm-visit";
+import { Meadow } from "./meadow";
 import { useFishing } from "./use-fishing";
 
 let host: HTMLDivElement;
@@ -417,4 +419,28 @@ it("tells why the game refused a cast, and offers the Pond again", async () => {
   expect(catch_fish).toHaveBeenCalledTimes(1);
   expect(useEventFeedStore.getState().notices.map(({ title }) => title)).toEqual([sharedWords.revert.waterSettling]);
   expect(catchSeen()).toBe("");
+});
+
+it("keeps the Meadow camera on the pasture through Fill best and releases it on close", () => {
+  const { store, realm } = realmBoard();
+  const plot = { category: BuildingType.Pasture, col: 9, row: 10 };
+  const show = (taken: number) =>
+    act(() =>
+      root.render(
+        <GameProvider value={{ store } as never} account={{ address: "0x111" } as never}>
+          <Meadow
+            realm={realm}
+            leave={vi.fn()}
+            from={{ plot, strength: 0, fill: { of: "pets", taken, rooms: 4 }, housing: undefined }}
+          />
+        </GameProvider>,
+      ),
+    );
+  show(0);
+  const camera = visiting;
+  expect(camera).not.toBeNull();
+  show(1);
+  expect(visiting).toBe(camera);
+  act(() => root.render(null));
+  expect(visiting).toBeNull();
 });
