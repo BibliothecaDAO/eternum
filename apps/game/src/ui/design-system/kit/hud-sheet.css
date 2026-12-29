@@ -1213,9 +1213,8 @@ span.ui-row__choose {
     -webkit-backdrop-filter: none;
   }
 
-  #privy-dialog-backdrop + div {
-    justify-content: flex-end;
-    padding-inline: theme(spacing.4);
+  #privy-dialog-backdrop + div > div {
+    margin-right: theme(spacing.4);
   }
 
   .ui-sheet {
