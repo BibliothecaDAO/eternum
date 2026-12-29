@@ -79,7 +79,7 @@ const retryButton = () => {
     "retry-width": `${size.width}px`,
     "retry-height": HUD_PHONE.control,
     "retry-edge": shape(0),
-    "retry-face": shape(tileRim(size, "gold")),
+    "retry-face": shape(Math.round(tileRim(size, "gold"))),
     "retry-rim": GOLD_RIM,
     "retry-gold": `linear-gradient(${GOLD.map(([, color]) => color).join(", ")})`,
     "retry-ink": design.letters.onGold.ink,

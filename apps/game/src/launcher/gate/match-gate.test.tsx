@@ -137,7 +137,7 @@ it("goes Home on Escape from a held match", async () => {
 it("waits for Enter again when Back returns to a gate that was left", async () => {
   window.history.pushState(null, "", GATE);
   holdAtTheGate("0xa:5");
-  await standGateWhile(true, null, true);
+  const page = await standGateWhile(true, null, true);
   await pressEscape();
   await settled(() => expect(page.querySelector("[data-where]")?.textContent).toBe(HOME_PATH));
   await act(async () => window.history.back());
