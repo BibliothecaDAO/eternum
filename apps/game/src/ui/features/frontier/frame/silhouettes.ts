@@ -1,4 +1,4 @@
-import { courtMark } from "@/three/ui/parts/court";
+import { courtMark } from "@/three/ui/ui-kit";
 import homes from "@/ui/design-system/home-icons.json";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { RealmLevels } from "@bibliothecadao/types";
