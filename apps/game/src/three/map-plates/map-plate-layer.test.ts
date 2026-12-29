@@ -353,6 +353,9 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     layer.setAttackTargets(new Set([3]));
     frame();
     expect(counts()).toEqual(["1,321", "1,321", undefined]);
+    const [unit] = nonEmpty(layer.unitsOnScreen());
+    const marker = boxOf("army:2");
+    expect(Math.round(unit.y + unit.height)).toBe(marker.y + marker.height);
     useFoeBlockStore.getState().stand({ ownId: 2, foeId: 3 });
     layer.setAttackTargets(new Set());
     layer.setSelected(null);
