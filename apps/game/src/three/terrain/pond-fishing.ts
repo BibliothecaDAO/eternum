@@ -32,8 +32,8 @@ function centre(pond: HexPosition) {
   const { x, z } = latticeToWorld(pond.col, pond.row);
   return new Vector3(x, POND_WATER_Y, z);
 }
-function jetty(pond: HexPosition) {
-  return new Vector3(POND_JETTY.x, 0, POND_JETTY.z)
+function jetty(pond: HexPosition, offset = 0, height = 0) {
+  return new Vector3(POND_JETTY.x + offset, height, POND_JETTY.z)
     .applyAxisAngle(new Vector3(0, 1, 0), BUILDING_TEMPLATE_YAW)
     .add(centre(pond));
 }
@@ -154,6 +154,7 @@ export class Cast {
   private caught?: CaughtFish;
   private readonly path;
   private readonly start;
+  private readonly post;
 
   constructor(
     private readonly scene: Scene,
@@ -163,6 +164,7 @@ export class Cast {
   ) {
     this.path = waterPath(ponds, pond);
     this.start = jetty(pond);
+    this.post = jetty(pond, POND_JETTY.postOffset, POND_JETTY.postHeight);
     const { x, z } = centre(pond);
     this.root.position.y = surface.sampleHeight(x, z);
     this.tip.position.y = 0.024;
@@ -187,7 +189,7 @@ export class Cast {
   }
 
   frameJetty(camera: PerspectiveCamera) {
-    this.float.scale.setScalar(camera.aspect < 1 ? 1 : 0.5);
+    this.float.scale.setScalar(camera.aspect < 1 ? 1 : 0.7);
     camera.updateWorldMatrix(true, false);
     this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     if (this.framed.equals(this.projection)) return;
@@ -212,9 +214,9 @@ export class Cast {
 
   step({ phase, elapsed }: FishingScene, reduced: boolean) {
     const kind = phase.kind;
-    this.arc.visible = kind === "aiming";
     this.shadow.visible = kind === "nibble" || kind === "missed" || (kind === "waiting" && elapsed > 1.5);
     this.float.visible = kind === "waiting" || kind === "nibble";
+    this.arc.visible = kind === "aiming" || this.float.visible || kind === "bite" || kind === "tug";
     this.ring.visible =
       kind === "bite" ||
       kind === "nibble" ||
@@ -227,32 +229,18 @@ export class Cast {
     if (this.catch) this.catch.visible = false;
     if (kind === "ready") return;
     const target = along(this.path, "reach" in phase ? phase.reach : 0.2);
-    if (this.arc.visible || (kind === "waiting" && elapsed < 0.35)) {
-      this.points.forEach((point, i) => {
-        const f = i / (this.points.length - 1);
-        point.copy(this.start).lerp(target, f);
-        point.y += 0.1 * (1 - f) + Math.sin(f * Math.PI) * 0.35;
-      });
-      if (this.arc.visible) {
-        const distances = this.arc.geometry.getAttribute("lineDistance");
-        let length = 0;
-        for (let i = 1; i < this.points.length; i++) {
-          length += this.points[i]!.distanceTo(this.points[i - 1]!);
-          distances.setX(i, length);
-        }
-        distances.needsUpdate = true;
-        this.arc.geometry.setFromPoints(this.points);
-      }
-    }
+    if (kind === "aiming") this.aim(target);
     if (this.float.visible) {
       const flying = kind === "waiting" && !reduced && elapsed < 0.35;
-      this.float.position.copy(flying ? this.points[Math.floor((elapsed / 0.35) * (this.points.length - 1))]! : target);
+      if (flying) this.castPoint(this.float.position, target, elapsed / 0.35);
+      else this.float.position.copy(target);
       if (!reduced) {
         const bob =
           kind === "nibble" ? -0.018 * Math.sin(Math.min(1, elapsed / 0.45) * Math.PI) : 0.005 * Math.sin(elapsed * 5);
         this.float.position.y += bob * this.float.scale.y;
       }
     }
+    if (this.arc.visible && kind !== "aiming") this.stretchLine(this.float.visible ? this.float.position : target);
     if (this.shadow.visible) {
       this.shadow.position.copy(target);
       this.shadow.position.y += 0.005;
@@ -278,6 +266,37 @@ export class Cast {
       this.ring.scale.setScalar(0.05 + pulse * (kind === "nibble" ? 0.06 : 0.18));
     }
     if ("fish" in phase) this.land(phase.fish, target, kind === "landed", elapsed, reduced);
+  }
+
+  private castPoint(point: Vector3, target: Vector3, fraction: number) {
+    point.copy(this.post).lerp(target, fraction);
+    point.y += Math.sin(fraction * Math.PI) * 0.35;
+  }
+
+  private aim(target: Vector3) {
+    const geometry = this.arc.geometry;
+    const distances = geometry.getAttribute("lineDistance");
+    let length = 0;
+    this.points.forEach((point, i) => {
+      this.castPoint(point, target, i / (this.points.length - 1));
+      if (i) length += point.distanceTo(this.points[i - 1]!);
+      distances.setX(i, length);
+    });
+    distances.needsUpdate = true;
+    geometry.setFromPoints(this.points);
+    geometry.setDrawRange(0, this.points.length);
+  }
+
+  private stretchLine(end: Vector3) {
+    const geometry = this.arc.geometry;
+    const positions = geometry.getAttribute("position");
+    positions.setXYZ(0, this.post.x, this.post.y, this.post.z);
+    positions.setXYZ(1, end.x, end.y, end.z);
+    positions.needsUpdate = true;
+    const distances = geometry.getAttribute("lineDistance");
+    distances.setX(1, 0);
+    distances.needsUpdate = true;
+    geometry.setDrawRange(0, 2);
   }
 
   private splash(target: Vector3, t: number, tint: number) {

@@ -96,32 +96,32 @@
   },
   "/images/buildings/construction/garden.png": {
     "model": "procedural:nature:garden",
-    "modelSha256": "79286c681bf8c1de93086e3a00b6294d6f52e5db9c8aeb5675fb68ab748680c6",
+    "modelSha256": "eee7f297a5afb8d459c7f91c09a09ae9d2d67041255ebfc15b4528ca918c195e",
     "imageSha256": "48faf6d33e11defa4d7afd4dd5e667ced7e2b72c7bdba04c087b7bf529af276f"
   },
   "/images/buildings/construction/grove.png": {
     "model": "procedural:nature:grove",
-    "modelSha256": "79286c681bf8c1de93086e3a00b6294d6f52e5db9c8aeb5675fb68ab748680c6",
+    "modelSha256": "eee7f297a5afb8d459c7f91c09a09ae9d2d67041255ebfc15b4528ca918c195e",
     "imageSha256": "4a1420decaed77a24ae12b319103b7585f0c013a377e3e3f45467304462b8bdc"
   },
   "/images/buildings/construction/meadow.png": {
     "model": "procedural:nature:meadow",
-    "modelSha256": "79286c681bf8c1de93086e3a00b6294d6f52e5db9c8aeb5675fb68ab748680c6",
+    "modelSha256": "eee7f297a5afb8d459c7f91c09a09ae9d2d67041255ebfc15b4528ca918c195e",
     "imageSha256": "3956c54789518572d9891e6d06f17343c785ca5833587bca0c1fdad465a9d0fe"
   },
   "/images/buildings/construction/orchard.png": {
     "model": "procedural:nature:orchard",
-    "modelSha256": "79286c681bf8c1de93086e3a00b6294d6f52e5db9c8aeb5675fb68ab748680c6",
+    "modelSha256": "eee7f297a5afb8d459c7f91c09a09ae9d2d67041255ebfc15b4528ca918c195e",
     "imageSha256": "5272df2c33387bfa81098d67c1b73b1fcb08ab8d6f5fe0a41c976196a24df08c"
   },
   "/images/buildings/construction/pasture.png": {
     "model": "procedural:nature:pasture",
-    "modelSha256": "17feb6eac7e3005b2ac0c4c7c742f467e8287f2bd68f63be72c09b2a932b6e2f",
+    "modelSha256": "5e0c30bd36990c11b21bbec222cb3f7bbd47498c0240c94c860eab291ec2b1c6",
     "imageSha256": "c8dd9c0da29f5b6d9520f2316c04c3483644e47aa3a4c71717c95596eb8e9971"
   },
   "/images/buildings/construction/pond.png": {
     "model": "procedural:nature:pond",
-    "modelSha256": "2f6069037e4a913ee011381e75b9d0f54ebf5916c2cca0d1abc752ef10503d76",
+    "modelSha256": "a56d4fc444844c9dd4dccc402c79e8735493ac9cab51380a00dc9b7ccb0af460",
     "imageSha256": "fce35edf45bceb6edaac8b9cabd4216b7ae310604181a937a0fbc1d8480fc310"
   },
   "/images/buildings/construction/tavern.png": {

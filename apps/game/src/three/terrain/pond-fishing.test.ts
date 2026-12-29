@@ -4,7 +4,7 @@ import { Box3, BoxGeometry, InstancedMesh, Line, Mesh, MeshBasicMaterial, Perspe
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { it, expect } from "vitest";
 import { fishGeometry, fishScale } from "../structures/pond-fish";
-import { POND_WATER_Y } from "../structures/nature-kit";
+import { POND_JETTY, POND_WATER_Y } from "../structures/nature-kit";
 import { realmWallKitPath } from "../structures/realm-view-kit";
 import { latticeToWorld } from "../utils/hex-lattice";
 import { Cast } from "./pond-fishing";
@@ -52,10 +52,19 @@ it("ends the arc at the bobber, splashes only with motion, and clears the cast o
   const group = scene.children[0]!;
   const arc = group.children.find((c) => c instanceof Line) as Line;
   const path = arc.geometry.getAttribute("position");
+  const end = { x: path.getX(path.count - 1), z: path.getZ(path.count - 1) };
+  expect(path.getY(0)).toBeCloseTo(POND_JETTY.postHeight);
+  expect(arc.geometry.drawRange.count).toBe(path.count);
   fishing.step({ pond, phase: { kind: "waiting", reach }, elapsed: 12 }, false);
   const float = group.children.find((c) => c.visible && c.children.length)!;
-  expect(float.position.x).toBeCloseTo(path.getX(path.count - 1));
-  expect(float.position.z).toBeCloseTo(path.getZ(path.count - 1));
+  expect(float.position.x).toBeCloseTo(end.x);
+  expect(float.position.z).toBeCloseTo(end.z);
+  expect(arc.visible).toBe(true);
+  expect(arc.geometry.drawRange.count).toBe(2);
+  expect(path.getX(1)).toBeCloseTo(float.position.x);
+  expect(path.getY(1)).toBeCloseTo(float.position.y);
+  expect(path.getZ(1)).toBeCloseTo(float.position.z);
+  expect(arc.geometry.getAttribute("lineDistance").getX(1)).toBe(0);
   const splash = group.children.find((c) => c instanceof InstancedMesh)!;
   for (const reduced of [false, true]) {
     fishing.step({ pond, phase: { kind: "bite", reach }, elapsed: 0.2 }, reduced);
@@ -63,18 +72,19 @@ it("ends the arc at the bobber, splashes only with motion, and clears the cast o
     expect(float.visible).toBe(false);
   }
   fishing.step({ pond, phase: { kind: "landed", reach, fish: fish[0]! }, elapsed: 1 }, false);
+  expect(arc.visible).toBe(false);
   expect(group.children.at(-1)?.scale.x).toBeCloseTo(0.45 * fishScale(fish[0]!.size));
   fishing.dispose();
   expect(scene.children).toEqual([]);
 });
 
-it("keeps the portrait float legible and halves its width and dip on a wide screen", () => {
+it("keeps the portrait float legible and reduces its width and dip on a wide screen", () => {
   const scene = new Scene();
   const fishing = new Cast(scene, FLAT_TERRAIN_SURFACE, [pond], pond);
   const camera = new PerspectiveCamera();
   for (const [width, height, scale] of [
     [390, 844, 1],
-    [1440, 900, 0.5],
+    [1440, 900, 0.7],
   ] as const) {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
