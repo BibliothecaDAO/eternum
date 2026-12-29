@@ -1,6 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtArt, kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
+import { image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";

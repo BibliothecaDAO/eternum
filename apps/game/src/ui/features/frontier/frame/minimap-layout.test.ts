@@ -36,8 +36,10 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
   expect(layout.signs).toHaveLength(15);
   expect(layout.signs.map((sign) => sign.tile)).not.toContain(tiles[15]);
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
-  expect(card.children).toHaveLength(layout.terrain.length + 15);
-  for (const badge of nonEmpty(card.children.slice(layout.terrain.length))) {
+  const [frame, ...tilesAfterFrame] = card.children;
+  expect(frame?.kind === "box" && frame.paint?.hexagon).toBe(true);
+  expect(tilesAfterFrame).toHaveLength(layout.terrain.length + 15);
+  for (const badge of nonEmpty(tilesAfterFrame.slice(layout.terrain.length))) {
     const mark = badge.kind === "box" && badge.children[0];
     const icon = mark && mark.kind === "box" && mark.children.find((child) => child.kind === "image");
     expect(icon && icon.width * scale).toBeGreaterThanOrEqual(14);
@@ -117,7 +119,7 @@ it("draws lighter explored ground among dark hexes in the Deep even without a si
   const layout = minimapLayout({ deep, rules, tiles: [ground], layer: 3, scale: 1, markerOf: () => null });
   expect(layout.terrain.some(({ tile }) => tile === ground)).toBe(true);
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
-  const fills = card.children.map((node) => {
+  const fills = card.children.slice(1).map((node) => {
     const hex = node.kind === "box" && node.children[0];
     if (!hex || hex.kind !== "box" || !hex.paint?.hexagon || !hex.paint.fill) throw new Error("Missing ground");
     return hex.paint.fill;
@@ -144,7 +146,7 @@ it("keeps the first unknown tile after the last ring black on the Surface", () =
   });
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
   const middle = layout.terrain.findIndex(({ at }) => Math.abs(at.x) < 0.01 && Math.abs(at.y) < 0.01);
-  const box = card.children[middle]!;
+  const box = card.children[middle + 1]!;
   const hex = box.kind === "box" && box.children[0];
   if (!hex || hex.kind !== "box" || !hex.paint?.fill) throw new Error("Missing ground");
   const [r, g, b] = hex.paint.fill;

@@ -1,14 +1,15 @@
 import { drawnUrl } from "./drawn";
-const banner = (lit: boolean) =>
+
+const banner = (top: string, edge: string, rim: number) =>
   drawnUrl(
     100,
     100,
     `
-<defs><linearGradient id="cloth" x2="0" y2="1"><stop stop-color="${lit ? "#e59b3e" : "#287774"}"/><stop offset="1" stop-color="#081622"/></linearGradient></defs>
-<path d="M2 24L50 7L98 24V89L90 98H10L2 89Z" fill="url(#cloth)" stroke="${lit ? "#ffcd72" : "#779292"}" stroke-width="${lit ? 4 : 2}"/>`,
+<defs><linearGradient id="cloth" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="#081622"/></linearGradient></defs>
+<path d="M2 24L50 7L98 24V89L90 98H10L2 89Z" fill="url(#cloth)" stroke="${edge}" stroke-width="${rim}"/>`,
   );
-const CLOTH = banner(false);
-const CHOSEN = banner(true);
+const CLOTH = banner("#287774", "#779292", 2);
+const CHOSEN = banner("#e59b3e", "#ffcd72", 4);
 const SHADE = drawnUrl(
   100,
   100,

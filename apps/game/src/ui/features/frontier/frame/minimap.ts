@@ -107,10 +107,9 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
     line: look.tone.gold,
     lineWidth: 2,
   });
-  return stack([...land, ...rings, ...badges], {
+  return stack([backing, ...land, ...rings, ...badges], {
     width: SIZE,
     height: SIZE,
-    paint: backing.paint,
     element: { tag: "section", label: words.hud.minimap, attributes: HUD_PART, drag, wheel },
   });
 };
