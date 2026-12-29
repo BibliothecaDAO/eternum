@@ -458,3 +458,24 @@ it.each([
   expect(tall - paper.y - paper.height).toBe(paper.x);
   expect(tall).toBeLessThanOrEqual(400);
 });
+
+it.each([true, false])(
+  "keeps a painted banner's heading and close action above scrolling orders (phone %s)",
+  (phone) => {
+    const closeOrder = vi.fn();
+    const order = kitOf(hudLook("frontier", phone)).frame({
+      title: "North",
+      banner: { eyebrow: "East" },
+      width: 330,
+      maxHeight: 350,
+      body: [column([], { height: 900 })],
+      closing: { label: "Back", iconUrl: "/close.png", close: closeOrder },
+    });
+    view.show(() => overPage(PAGE, order));
+    expect(dialog("North")!.querySelector("h2")!.textContent).toEqual("North");
+    expect(dialog("North")!.textContent).toContain("East");
+    expect(surface.querySelector("[data-cut-words]")).toBeNull();
+    buttonNamed("Back").click();
+    expect(closeOrder).toHaveBeenCalledOnce();
+  },
+);

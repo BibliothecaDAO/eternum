@@ -7,7 +7,6 @@ import {
   RARITY_TINTS,
   overRule,
   SKIN_LOOK,
-  titled,
   type UiLook,
   underTitle,
 } from "./ui-look";
@@ -39,7 +38,7 @@ const typeOf = (phone: boolean, leastLetter: number) => {
     figure: style("hero"),
     title: style("title"),
     value: style("display"),
-    heading: spaced(titled(style("title")), TITLE_SPACING),
+    heading: spaced({ ...style("title"), family: FONTS.ui }, TITLE_SPACING),
     body: style("body"),
     strong: style("strong"),
     control: { ...style("title"), weight: HUD_TYPE.strong.weight },
