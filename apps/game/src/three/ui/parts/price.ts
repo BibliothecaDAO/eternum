@@ -1,6 +1,7 @@
 import type { UiLook } from "../ui-look";
 import { image, row, text, type UiBox, type UiTextStyle } from "../ui-node";
 import { textWidth } from "../ui-type";
+import { outlinedIn } from "./outlined";
 
 interface PriceAmount {
   iconUrl: string;
@@ -74,7 +75,7 @@ export const priceOf = (look: UiLook) => {
     const { height, icon, letters, gap, side, between } = HELD[phone ? "phone" : "desktop"];
     const figures: UiTextStyle = { ...type.strong, size: letters, line: Math.round(letters * 1.25) };
     const holding = ({ iconUrl, value, label, link }: PriceHolding): UiBox =>
-      row([image(iconUrl, icon), text(value, figures, tone.ink, { lines: 1 })], {
+      row([image(iconUrl, icon), text(value, outlinedIn(look)(figures), tone.ink, { lines: 1 })], {
         key: label,
         height,
         gap,
@@ -89,7 +90,6 @@ export const priceOf = (look: UiLook) => {
       gap: between,
       align: "center",
       pad: [0, side, 0, side],
-      paint: surface.card.rest,
     });
   };
 

@@ -1,6 +1,7 @@
+import { sharedWords, type GameModeName } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import type { HomeIsles } from "@/three/launcher/home-isles";
-import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
+import type { ThingName } from "@/three/launcher/things";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { bigButton, button, notice, courtArt, panel, TONE, TYPE } from "@/three/ui/ui-kit";
@@ -23,7 +24,7 @@ import { thingDoorsOf } from "./thing-ways";
 import type { HomeNews } from "./home-news";
 
 export interface HomeFacts extends Omit<PlaceDoors, "doors"> {
-  clock?: DayClock;
+  liveGames?: readonly GameModeName[];
   purse: Purse | null;
   news: HomeNews | null;
   invite: InviteFacts | null;
@@ -84,16 +85,16 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const chat = phone && doors?.chat.isOpen;
   const middle = doors && chat && { word: words.launcherVictory.home, press: () => follow(doors.chat.href) };
-  const action = bigButton({ ...play, width: phone ? Math.min(240, width - 148) : 292 }, screen);
-  const about = doors && placeShortcut(doors.about, follow, screen);
-  const talk = doors && phone && placeShortcut(doors.chat, follow, screen);
+  const primary = facts.signIn && doors ? { word: words.app.signIn, press: facts.signIn } : play;
+  const action = bigButton({ ...primary, width: phone ? Math.min(240, width - 148) : 292 }, screen);
+  const talk = doors && !facts.signIn && phone && placeShortcut(doors.chat, follow, screen);
   const shown =
     doors && middle
       ? placeDoorsBar({ ...facts, doors }, { middle }, screen)
-      : row([about, action, talk || (about && row([], { width: about.width }))], {
+      : row([talk && row([], { width: talk.width }), action, talk], {
           gap: 12,
           align: "center",
-          element: { tag: "div", label: words.app.play, attributes: { role: "navigation" } },
+          element: { tag: "div", label: primary.word, attributes: { role: "navigation" } },
         });
   return stack([shown], {
     width,
@@ -104,31 +105,26 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   });
 };
 
-const dayPennant = ({ day, secondsLeft }: DayClock, screen: PlaceScreen): UiBox | null => {
-  if (day === undefined || secondsLeft === undefined) return null;
-  const width = screen.phone ? 80 : 96;
-  const height = screen.phone ? 90 : 108;
-  const left = words.dayLeft(secondsLeft);
+const gamesPennant = (games: readonly GameModeName[], screen: PlaceScreen): UiBox => {
+  const width = screen.phone ? 116 : 134;
+  const modes = [...new Set(games)].map((mode) => sharedWords.gameModeNames[mode]);
+  const height = 62 + modes.length * TYPE.label.line;
+  const title = words.launcherHome.liveGames(games.length);
   return stack(
     [
       image(courtArt.PENNANT, width, { height }),
       column(
         [
-          image(courtArt.SUN, screen.phone ? 20 : 26),
-          text(words.dayName(day), TYPE.strong, TONE.ink, { lines: 1, shrink: true }),
-          text(left.reading, TYPE.labelStrong, TONE.gold, { lines: 1, shrink: true }),
+          text(title, TYPE.labelStrong, TONE.gold, { lines: 1 }),
+          ...modes.map((name) => text(name, TYPE.label, TONE.ink, { lines: 1 })),
         ],
         {
           width,
           height,
           align: "center",
           justify: "center",
-          pad: [0, 4, 16, 4],
-          element: {
-            tag: "span",
-            label: [words.dayName(day), words.phraseText(left)].join(", "),
-            attributes: { role: "timer" },
-          },
+          pad: [0, 0, 16, 0],
+          element: { tag: "span", label: [title, ...modes].join(", "), attributes: { role: "status" } },
         },
       ),
     ],
@@ -140,6 +136,7 @@ const islandSigns = (
   doors: NonNullable<ReturnType<typeof thingDoorsOf>>,
   screen: PlaceScreen,
   position?: IslandPosition,
+  lit?: ThingName,
 ): UiChildren => {
   const { width, height, phone } = screen;
   const sign = (thing: keyof HomeIsles, x: number, y: number) => {
@@ -147,7 +144,11 @@ const islandSigns = (
     const above = thing === "castle" && !phone;
     const tile = panel({
       face: "button",
-      edge: "gold",
+      edge: press ? "gold" : undefined,
+      chosen: lit === thing,
+      attributes: { "data-island": thing },
+      disabled: !press,
+      tip: press ? undefined : words.doorway.signInToPlay,
       height: 44,
       align: "center",
       justify: "center",
@@ -160,7 +161,7 @@ const islandSigns = (
         row(
           [
             image(iconUrl, 20),
-            text(word, TYPE.strong, TONE.ink, { lines: 1 }),
+            text(word, TYPE.strong, press ? TONE.ink : TONE.muted, { lines: 1 }),
             news && text(news, TYPE.labelStrong, TONE.gold, { lines: 1 }),
           ],
           { gap: 6, align: "center" },
@@ -172,16 +173,7 @@ const islandSigns = (
     const left = Math.max(4, Math.min(width - size.width - 4, (anchor?.[0] ?? x * width) - size.width / 2));
     const top = above && anchor ? anchor[1] - size.height - 12 : y * height;
     const at = Math.max(underHead(phone).top, Math.min(top, height - 160));
-    return stack(
-      [
-        tile,
-        image(above ? courtArt.PICKED : courtArt.POINTER, 16, {
-          height: 8,
-          offset: [size.width / 2 - 8, above ? size.height : -8],
-        }),
-      ],
-      { key: thing, width: size.width, height: size.height, offset: [left, at] },
-    );
+    return { ...tile, key: thing, offset: [left, at] as const };
   };
   return [
     sign("spire", 0.25, phone ? 0.42 : 0.45),
@@ -196,14 +188,21 @@ export const homeScreen = (
   screen: PlaceScreen,
   position?: IslandPosition,
   doors = thingDoorsOf(facts),
+  lit?: ThingName,
 ): UiBox => {
   const under = underTheHead(facts, screen);
+  const about = facts.doors?.about;
+  const corner = screen.phone && facts.player && about && placeShortcut(about, facts.follow, screen);
   return stack(
     [
       ...placeShade(screen),
-      ...(doors && !(screen.phone && facts.doors?.chat.isOpen) ? islandSigns(doors, screen, position) : []),
-      facts.clock && !under.some(Boolean) && dayPennant(facts.clock, screen),
-      placeHead({ ways: facts, purse: facts.purse, under }, screen),
+      ...(doors && !(screen.phone && facts.doors?.chat.isOpen) ? islandSigns(doors, screen, position, lit) : []),
+      facts.liveGames?.length && !under.some(Boolean) ? gamesPennant(facts.liveGames, screen) : null,
+      corner && { ...corner, offset: [screen.width - placeMeasures(true).side - corner.width!, underHead(true).top] },
+      placeHead(
+        { ways: { ...facts, signIn: null }, about: corner ? undefined : about, purse: facts.purse, under },
+        screen,
+      ),
       atTheFoot(facts, screen),
     ],
     { width: screen.width, height: screen.height },
