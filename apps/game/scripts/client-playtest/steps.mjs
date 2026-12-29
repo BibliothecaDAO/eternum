@@ -48,6 +48,7 @@ import {
   labDayTurn,
   labDayTurnAsleepSteps,
   labDayTurnSteps,
+  watchedDayTurnSteps,
 } from "./steps/day-turn.mjs";
 import { STORES_GAME } from "./steps/stores.mjs";
 import { FIRST_TEN_SETS, FIRST_WIN_SETS } from "./steps/first-win.mjs";
@@ -819,6 +820,7 @@ export const STEP_SETS = {
   "lab-hover-zoom": { game: labSpireGame("after-battle"), steps: LAB_HOVER_ZOOM_STEPS, devOverlays: true },
   "lab-hover-zoom-pair": { game: labSpireGame("merge-loses-training"), steps: LAB_HOVER_ZOOM_STEPS, devOverlays: true },
   "lab-high-ground": { game: labSpireGame("high-ground"), steps: LAB_HIGH_GROUND_STEPS, devOverlays: true },
+  "lab-day-watch": { game: { ...labDayTurn("day-turn"), spectate: true }, steps: watchedDayTurnSteps },
   "lab-day-turn": { game: labDayTurn("day-turn"), steps: labDayTurnSteps(RECORDED_DAY_2) },
   "lab-day-later": { game: labDayTurn("day-later"), steps: labDayTurnSteps(RECORDED_DAY_2) },
   "lab-day-turn-slow": { game: labDayTurn("day-turn-slow"), steps: labDayTurnSteps(RECORDED_DAY_2) },

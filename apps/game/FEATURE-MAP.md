@@ -937,6 +937,7 @@ in the background, or WebGPU's device) boots the page again on its route once it
 10 s is dropped and resumed (`three/renderer-device-loss-recovery.ts`, `herald-game-sync-transport.ts`); a day that
 turned meanwhile then plays its end as above.
 
+`/lab/game?scenario=day-turn&spectate=true` follows the watched Realm into day 3 without a summary (`lab-day-watch`).
 `/lab/game?scenario=day-turn` plays the game itself (its route, HUD, rollover and map) as day 2 ends 20 s after opening,
 and `scenario=day-later` opens it 8h40m into day 3; both over prod's recorded history of game 1's day 2
 (`rollover/recorded-day-history.ts`), the map opened on the realm's day-2 site. `day-turn-slow` holds history's answers

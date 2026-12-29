@@ -33,6 +33,7 @@ const { spacing: REALM_SPACING } = release.definition.settlement;
 
 const labSiteOnRow = (row) => ({ col: REALM_SPACING * 6.5, row: REALM_SPACING * row });
 
+const LAB_DAY_2_SITE = labSiteOnRow(4.5);
 const LAB_DAY_3_SITE = labSiteOnRow(8.5);
 
 const DAY_SUMMARY_WAIT_MS = 90_000;
@@ -82,13 +83,14 @@ async function continueIntoTheNewDay({ browser, owner }) {
   return { before, after: browser.read(DAY_END_STATE) };
 }
 
+const onSite = (on, site) => on && Math.abs(on.col - site.col) <= 1 && Math.abs(on.row - site.row) <= 1;
 const cameraOnSite =
   (site, day) =>
   ({ played }) => {
     const { before, after } = played;
     if (after.phase !== "day") return failed(`the screen is still on the day's end (${after.phase})`, played);
     const on = after.camera;
-    if (!on || Math.abs(on.col - site.col) > 1 || Math.abs(on.row - site.row) > 1)
+    if (!onSite(on, site))
       return failed(
         `the camera looks at ${JSON.stringify(on)}, not the realm's ${day} site ${JSON.stringify(site)}`,
         played,
@@ -294,3 +296,30 @@ function dayOneTurnedOntoTheRealm({ played }) {
   const camera = cameraOnTheFirstSite({ played });
   return camera.status === "completed" ? completed({ ...camera, phases: played.phases }) : camera;
 }
+
+export const watchedDayTurnSteps = [
+  { name: "enter-on-map", watchMs: 3000, verify: inScene("map") },
+  {
+    name: "follow-realm",
+    watchMs: 1000,
+    play: async ({ browser }) => {
+      const before = browser.read(DAY_END_STATE);
+      const after = await readUntil(
+        () => browser.read(DAY_END_STATE),
+        (shown) => shown.phase !== "day" || shown.card !== null || onSite(shown.camera, LAB_DAY_3_SITE),
+        SEASON_OPENS_WAIT_MS,
+      );
+      await cameraAtRest(browser);
+      return { before, after, rest: browser.read(DAY_END_STATE) };
+    },
+    verify: ({ played }) => {
+      if (!onSite(played.before.camera, LAB_DAY_2_SITE))
+        return failed("Watch opened away from its day-2 Realm", played);
+      if (played.after.phase !== "day" || played.after.card !== null)
+        return failed("Spectator saw the player's summary", played);
+      return cameraOnTheNewSiteWithNoSummary({
+        played: { before: played.before, after: played.rest, phases: [played.after.phase] },
+      });
+    },
+  },
+];
