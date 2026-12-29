@@ -1072,6 +1072,7 @@ export abstract class HexagonScene {
     PerformanceMonitor.recordFrame();
     PerformanceMonitor.begin("scene.update");
     this.visibilityManager?.beginFrame();
+    this.bolts?.update(this.animationsPaused ? undefined : this.weatherAtmosphereState?.strike);
 
     if (this.animationsPaused) {
       this.worldAtmosphereController.update(this.frozenCycleProgress, this.controls.target, {
@@ -1089,7 +1090,6 @@ export abstract class HexagonScene {
     PerformanceMonitor.end("interactiveHexManager.update");
 
     this.updateLights();
-    this.bolts?.update(this.animationsPaused ? undefined : this.weatherAtmosphereState?.strike);
     this.rainEffect.update(deltaTime, this.controls.target, this.weatherAtmosphereState);
     this.worldFx.update(deltaTime);
 
