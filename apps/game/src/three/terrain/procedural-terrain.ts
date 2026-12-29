@@ -40,7 +40,7 @@ import type { TerrainFogMask } from "./terrain-fog-mask";
 import { TerrainVillageMap } from "./terrain-village-map";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { GroundLights } from "./ground-lights";
-import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "./terrain-ground-node";
+import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "../structures/structure-ground";
 import {
   createTerrainMaterials,
   TERRAIN_GRID_NO_FOCUS,

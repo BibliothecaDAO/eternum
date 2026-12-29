@@ -32,7 +32,7 @@ import {
 } from "three/tsl";
 import { settledGraphics } from "../render-profile";
 import { groundNoise } from "../terrain/ground-noise";
-import { sampleActiveBiomeGroundColor } from "../terrain/terrain-ground-node";
+import { tintAtStructureFoot } from "./structure-ground";
 
 const PROCGEN_MASONRY_KEY = "eternum-procgen-masonry-v2";
 const PROCGEN_GILT_KEY = "eternum-procgen-gilt-v1";
@@ -199,7 +199,7 @@ function applyMasonryWeathering(
   const coolUnder = mix(vec3(1, 1, 1), COOL_SHADOW_TINT, shared.downMask.mul(0.65));
   const shaded = baseRgb.mul(stoneMod).mul(creviceShade).mul(baseContact).mul(coolUnder);
   const grime = smoothstep(GRIME_HEIGHT, 0, positionGeometry.y).mul(nonMetal).mul(0.6);
-  const grounded = mix(shaded, sampleActiveBiomeGroundColor(positionWorld.xz, shaded).mul(0.7), grime);
+  const grounded = mix(shaded, tintAtStructureFoot(shaded).mul(0.7), grime);
   const sunCatch = grounded.add(WARM_SUN_TINT.mul(shared.topMask.mul(0.85).add(shared.slopeMask.mul(0.35))));
   const fresnel = pow(normalView.dot(positionViewDirection).abs().clamp(0, 1).oneMinus(), float(3.0));
   const rimStrength = mix(float(0.065), float(0.18), metalMask);

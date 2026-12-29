@@ -2,7 +2,8 @@ import { MAP_RINGS } from "./map-rings";
 import { positionWorld } from "three/tsl";
 import { terrainDetailTile, terrainWaveTile } from "./terrain-detail-tile";
 import { BiomeType, BiomeTypeToId, getNeighborHexes } from "@bibliothecadao/types/terrain";
-import { Color, DataTexture, NearestFilter, RGBAFormat, UnsignedByteType, Vector3, Vector4, type Texture } from "three";
+import { Color, Vector3, Vector4, type Texture } from "three";
+import type TextureNode from "three/src/nodes/accessors/TextureNode.js";
 import type Node from "three/src/nodes/core/Node.js";
 import {
   Fn,
@@ -19,13 +20,11 @@ import {
   max,
   mix,
   mx_worley_noise_vec2,
-  select,
   smoothstep,
   step,
   struct,
   texture,
   textureLoad,
-  uniform,
   uniformArray,
   vec2,
   vec3,
@@ -136,40 +135,6 @@ const SOAKED = uniformArray(
 
 const TUFT_CONTRAST = 0.6;
 
-const FALLBACK_BIOME_MAP = createFallbackBiomeMap();
-const activeBiomeMap = textureLoad(FALLBACK_BIOME_MAP, ivec2(0, 0));
-const activeBiomeMapReady = uniform(0, "float");
-const activeBiomeMapStack: Texture[] = [];
-
-function createFallbackBiomeMap(): DataTexture {
-  const map = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
-  map.name = "terrain-biome-map-fallback";
-  map.magFilter = NearestFilter;
-  map.minFilter = NearestFilter;
-  map.generateMipmaps = false;
-  map.needsUpdate = true;
-  return map;
-}
-
-function syncActiveBiomeMap(): void {
-  activeBiomeMap.value = activeBiomeMapStack.at(-1) ?? FALLBACK_BIOME_MAP;
-  activeBiomeMapReady.value = activeBiomeMapStack.length > 0 ? 1 : 0;
-}
-
-export function setActiveTerrainBiomeMap(biomeMap: Texture): void {
-  const existing = activeBiomeMapStack.indexOf(biomeMap);
-  if (existing !== -1) activeBiomeMapStack.splice(existing, 1);
-  activeBiomeMapStack.push(biomeMap);
-  syncActiveBiomeMap();
-}
-
-export function clearActiveTerrainBiomeMap(biomeMap: Texture): void {
-  const existing = activeBiomeMapStack.indexOf(biomeMap);
-  if (existing === -1) return;
-  activeBiomeMapStack.splice(existing, 1);
-  syncActiveBiomeMap();
-}
-
 interface HexCell {
   col: Node<"float">;
   row: Node<"float">;
@@ -193,12 +158,8 @@ function biomeMapCoordOf({ col, row }: HexCell) {
 
 const cellAtPoint = (point: Node<"vec2">) => hexCellOfMiddle(point.sub(nearestHexLocalPosition(point)));
 
-export function sampleActiveBiomeGroundColor(worldXZ: Node<"vec2">, fallbackColor: Node<"vec3">): Node<"vec3"> {
-  const coord = select(activeBiomeMapReady.greaterThan(0.5), biomeMapCoordOf(cellAtPoint(worldXZ)), ivec2(0, 0));
-  const raw = activeBiomeMap.load(coord).r.mul(255).round();
-  const hasBiome = activeBiomeMapReady.greaterThan(0.5).and(raw.greaterThan(0.5));
-  const paint = PAINT.element(int(clamp(raw, float(0), float(BIOME_TONES.length - 1)))) as unknown as Node<"vec3">;
-  return select(hasBiome, paint, fallbackColor);
+export function groundPaint(biome: Node<"float">) {
+  return PAINT.element(int(clamp(biome, float(0), float(BIOME_TONES.length - 1)))) as unknown as Node<"vec3">;
 }
 
 export const hexReach = (fromMiddle: Node<"vec2">): Node<"float"> => {
@@ -206,12 +167,12 @@ export const hexReach = (fromMiddle: Node<"vec2">): Node<"float"> => {
   return max(local.x, dot(local, vec2(0.5, Math.sqrt(3) / 2)));
 };
 
-function groundInCell(map: Texture, cell: HexCell) {
+function groundInCell(map: Texture | TextureNode, cell: HexCell) {
   const raw = textureLoad(map, biomeMapCoordOf(cell)).toVar();
   return { biome: raw.r.mul(255).round(), kind: raw.g.mul(255).round(), border: raw.b };
 }
 
-export function groundAtPoint(map: Texture, point: Node<"vec2">) {
+export function groundAtPoint(map: Texture | TextureNode, point: Node<"vec2">) {
   return groundInCell(map, cellAtPoint(point));
 }
 

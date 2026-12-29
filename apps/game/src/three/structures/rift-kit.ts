@@ -27,7 +27,7 @@ import {
   vec3,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
-import { sampleActiveBiomeGroundColor } from "../terrain/terrain-ground-node";
+import { tintAtStructureFoot } from "./structure-ground";
 import { RIFT_DEPTH, riftPoint, riftStation, sampleRiftGround } from "../terrain/terrain-rift";
 import { riftGroundLook } from "../terrain/terrain-rift-node";
 import { createRiftShell } from "../terrain/terrain-rift-shell";
@@ -118,7 +118,7 @@ function createRockMaterial(): MeshStandardNodeMaterial {
   material.flatShading = true;
   const grain = mx_noise_float(positionWorld.mul(9)).mul(0.5).add(0.5);
   const dust = smoothstep(0.55, 0.9, normalLocal.y);
-  const ground = sampleActiveBiomeGroundColor(positionWorld.xz, vec3(...new Color(BASALT_LIGHT_HEX).toArray()));
+  const ground = tintAtStructureFoot(vec3(...new Color(BASALT_LIGHT_HEX).toArray()));
   material.colorNode = mix(mix(BASALT, BASALT_LIGHT, grain), ground.mul(0.45), dust.mul(0.3));
   const facingCrack = smoothstep(0.6, -0.2, normalLocal.y);
   const breath = mapAnimationTime.mul(0.9).sin().mul(0.25).add(0.75);
@@ -208,7 +208,7 @@ function createRiftTileGround(): Mesh {
   const material = new MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: DoubleSide });
   const look = riftGroundLook({
     rift: attribute<"vec3">("terrainRift", "vec3"),
-    albedo: sampleActiveBiomeGroundColor(positionWorld.xz, vec3(...new Color(TILE_FALLBACK_GROUND_HEX).toArray())),
+    albedo: tintAtStructureFoot(vec3(...new Color(TILE_FALLBACK_GROUND_HEX).toArray())),
     at: positionLocal.xz,
     time: mapAnimationTime,
   });
