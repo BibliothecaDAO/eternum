@@ -42,6 +42,7 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
   for (const badge of nonEmpty(tilesAfterFrame.slice(layout.terrain.length))) {
     const mark = badge.kind === "box" && badge.children[0];
     const icon = mark && mark.kind === "box" && mark.children.find((child) => child.kind === "image");
+    expect(icon && icon.url).toMatch(/^data:image\/svg\+xml,/);
     expect(icon && icon.width * scale).toBeGreaterThanOrEqual(14);
   }
   const distances = layout.signs.flatMap(({ at }, index) =>
