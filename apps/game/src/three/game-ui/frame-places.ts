@@ -2,6 +2,16 @@ import type { UiNode } from "@/three/ui/ui-node";
 
 import type { HudLook } from "@/three/ui/hud-look";
 
+const EDGE = 16;
+const BAR = 68;
+export const DESKTOP_RAIL = {
+  edge: EDGE,
+  bar: BAR,
+  top: EDGE * 2 + BAR,
+  wide: 440,
+  tools: 64,
+} as const;
+
 export type FramePlaceName =
   | "visit"
   | "notice"

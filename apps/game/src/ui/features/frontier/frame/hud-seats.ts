@@ -1,8 +1,6 @@
 export type HudCorner = "topLeft" | "top" | "topRight" | "bottomLeft" | "bottom" | "bottomRight";
 export type Picked = "nothing" | "place" | "army" | "foe";
 
-export const COMPUTER_EDGE = 16;
-
 const SHOWS = {
   always: () => true,
   picked: (picked: Picked) => picked !== "nothing",
