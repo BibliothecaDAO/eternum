@@ -235,9 +235,9 @@ export const LAB_CHAIN_LENGTH = `JSON.stringify(window.__labChain ? window.__lab
 const sentAsDeclared = (verdict, played, actionLatency, sends) => {
   if (verdict.status !== "completed" || played.chainFrom == null) return verdict;
   const sent = (actionLatency.chainAnswers ?? []).slice(played.chainFrom).map(({ kind }) => kind);
-  return sent.includes(sends)
+  return sent.filter((kind) => kind === sends).length === 1
     ? verdict
-    : failed(`the press sent ${sent.join(", ") || "nothing"}, not ${sends}`, played);
+    : failed(`expected one ${sends}, received ${sent.join(", ") || "nothing"}`, played);
 };
 
 const RESULT_WATCH_MS = 6_000;

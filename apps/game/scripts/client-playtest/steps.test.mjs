@@ -595,6 +595,33 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
 });
 
 describe("an order beside the army whose plate is open", () => {
+  it("counts the move once even when the previous step also moved an army", async () => {
+    const move = STEP_SETS["lab-actions"].steps.find((step) => step.name === "move");
+    const verify = (sent) =>
+      move.verify({
+        played: { armyId: 201, chainFrom: 1 },
+        window: { from: 0 },
+        probe: { inputs: [{ t: 1 }], frames: [0, 10], marks: [{ name: "presented:walk:201", t: 9 }] },
+        actionLatency: {
+          chainAnswers: ["Move", ...sent].map((kind) => ({ kind })),
+          clientActions: [
+            {
+              send: {
+                stages: [
+                  { stage: "command", at: 2 },
+                  { stage: "answered", at: 3 },
+                ],
+              },
+              phases: { diff_received: 4, store_applied: 5 },
+            },
+          ],
+        },
+      });
+    expect((await verify(["Move"])).status).toBe("completed");
+    expect((await verify([])).reason).toBe("expected one Move, received nothing");
+    expect((await verify(["Move", "Move"])).reason).toBe("expected one Move, received Move, Move");
+  });
+
   it("aims from the selected army's tile when its plate stands in place of its token", async () => {
     const move = STEP_SETS["lab-actions"].steps.find((step) => step.name === "move");
     const army = "1,498 Knights";
