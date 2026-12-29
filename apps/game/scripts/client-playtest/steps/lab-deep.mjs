@@ -270,11 +270,15 @@ export const DEEP_TAKE_STEPS = [
 const FOE_FORECAST = elementAt('[data-fight-side="theirs"]');
 const VISIBLE_FIGHT_COUNTS = `(() => {
   const sheet = document.querySelector("[data-kit-sheet]")?.getBoundingClientRect();
-  return [...document.querySelectorAll('${labelFaces("army")} [data-count]')].filter((count) => {
-    const box = count.getBoundingClientRect();
-    return sheet && box.width > 0 && box.top >= 0 && box.left >= 0 && box.right <= innerWidth &&
+  return ["own", "enemy"].flatMap((side) => {
+    const count = document.querySelector('[data-map-label^="army:"][data-relation="' + side + '"] [data-count]');
+    const box = count?.getBoundingClientRect();
+    const forecast = document.querySelector('[data-fight-side="' + (side === "own" ? "ours" : "theirs") + '"]');
+    if (!box || !sheet || !forecast?.getAttribute("aria-label")?.includes(" " + count.textContent + " → ")) return [];
+    const visible = box.width > 0 && box.top >= 0 && box.left >= 0 && box.right <= innerWidth &&
       (box.bottom <= sheet.top || box.right <= sheet.left || box.left >= sheet.right);
-  }).map((count) => count.textContent);
+    return visible ? [count.textContent] : [];
+  });
 })()`;
 const MAP_DRAG = { from: [-120, 60], by: [90, -70] };
 
