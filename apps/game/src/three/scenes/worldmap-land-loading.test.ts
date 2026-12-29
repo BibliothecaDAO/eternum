@@ -88,7 +88,7 @@ function openMap() {
     isSwitchedOff: false,
     landUnderMist: () => null,
     liveTilePageRebuilds: new Map(),
-    mapPlates: { setVisible: () => {} },
+    mapPlates: { update: () => {}, setVisible: () => {} },
     pendingArmyMovementVisualLifecycleDisposers: new Map(),
     pendingExploreLatencyActions: new Map(),
     pinnedChunkKeys: new Set(),
@@ -131,6 +131,13 @@ function openMap() {
   };
   return {
     lookAt,
+    beginArrival: () => {
+      scene.arrival = { ready: true, drawn: vi.fn() };
+    },
+    frame: () => scene.onFrameRendered(),
+    cancel: () => scene.releaseArrival(),
+    discover: ({ col, row }: Hex, biome: BiomeType) => scene.writeExploredTileFromProjection(col, row, biome),
+
     leave: () => scene.onSwitchOff(),
     holdWork: () => {
       holding = true;
@@ -180,4 +187,19 @@ it("draws nothing of a map the player left while it was loading", async () => {
   map.leave();
   await map.finishHeldWork();
   expect(map.drawnPages()).toEqual([]);
+});
+
+it.each(["frame", "cancel"] as const)("replays changes once after arrival ends by %s", async (end) => {
+  const present = vi.spyOn(WorldmapProceduralTerrain.prototype, "presentAsync");
+  const map = openMap();
+  map.beginArrival();
+  await map.lookAt(HOME);
+  await vi.waitFor(() => expect(map.landAt(HOME)).toBe(BiomeType.Grassland));
+  await map.discover(HOME, BiomeType.Beach);
+  await map.discover(HOME, BiomeType.Taiga);
+  expect(present).toHaveBeenCalledTimes(1);
+  expect(map.landAt(HOME)).toBe(BiomeType.Grassland);
+  map[end]();
+  await vi.waitFor(() => expect(map.landAt(HOME)).toBe(BiomeType.Taiga));
+  expect(present).toHaveBeenCalledTimes(2);
 });
