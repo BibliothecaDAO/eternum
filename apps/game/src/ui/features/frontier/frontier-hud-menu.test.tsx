@@ -56,8 +56,8 @@ const rowNamed = (label: string) =>
   surfaceNamed(words.menu)!.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 const press = (element: Element) =>
   act(async () => {
-    element.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
-    element.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    for (const type of ["pointerdown", "pointerup"])
+      element.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1 }));
     (element as HTMLElement).click();
   });
 const markedNew = () =>
