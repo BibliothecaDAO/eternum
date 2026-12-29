@@ -97,7 +97,7 @@ function jettyView(
   const waiting = phase.kind === "landed" && line.waiting;
   const board = column(
     [
-      row([text(words.places[fill.of](fill), type.strong, tone.ink)], { justify: "center" }),
+      row([text(words.places[fill.of](fill), type.strong, tone.gold)], { justify: "center" }),
       button(say.book(found.filter(Boolean).length, FISH.length), toggle, { size: "small" }),
       book &&
         !("fish" in phase) &&
@@ -108,7 +108,7 @@ function jettyView(
                 text(name ?? "?", type.label, name ? tone.ink : tone.muted),
                 text(gain(i + 1), type.labelStrong, tone.gold),
               ],
-              { justify: "between", gap: 12 },
+              { justify: "between", gap: 12, pad: [4, 0, 4, 0] },
             ),
           ),
           { gap: 2, element: list, scroll: { maxHeight: height * 0.4 } },
@@ -123,7 +123,8 @@ function jettyView(
       face: "strip",
       pad: [10, 16, 10, 16],
       body: [
-        text([line.fresh && say.landed, fishName(caught)].filter(Boolean).join("  "), type.heading, tone.gold),
+        line.fresh && text(say.landed, type.caps, tone.gold),
+        text(fishName(caught), type.heading, tone.ink),
         text(fishTraits(caught), type.labelStrong, tone.ink),
       ],
       align: "center",
@@ -134,7 +135,7 @@ function jettyView(
     waiting &&
     column(
       [
-        text(say.choose, type.strong, tone.ink),
+        text(say.choose, type.strong, tone.gold),
         fishButtons(
           lakeChoices(rules, realmBoard, line.pond, (pond, room) => void line.swap(pond, room)),
           line.busy,
@@ -173,7 +174,8 @@ function jettyView(
                 : label &&
                   panel({
                     face: "strip",
-                    body: [text(label, type.heading, phase.kind === "bite" ? tone.gold : tone.ink)],
+                    edge: phase.kind === "bite" ? "gold" : undefined,
+                    body: [text(label, type.control, phase.kind === "bite" ? tone.gold : tone.ink)],
                     align: "center",
                     gap: 6,
                     pad: [12, 20, 12, 20],
@@ -185,7 +187,7 @@ function jettyView(
         { gap: 8, grow: sideways && swap ? 1 : undefined },
       ),
       swap &&
-        row([panel({ face: "strip", body: [swap], pad: [10, 12, 10, 12] })], {
+        row([panel({ face: "pane", body: [swap], pad: [10, 12, 10, 12] })], {
           justify: "center",
           grow: sideways ? 1 : undefined,
         }),
