@@ -160,7 +160,7 @@ it("restores Build on returning to the same Realm and opens its plot", async () 
   }
 });
 
-it("keeps the Farm west of the Castle open to a tap on the Settlement board", async () => {
+it("keeps the ring on the front plot when an equally close side plot is off the phone", async () => {
   const { openMatchPage } = await import("@/testing/match-page");
   const { drawInterfaceFrame } = await import("@/testing/drawn-frame");
   const { WorldWords } = await import("../world-words");
@@ -179,7 +179,7 @@ it("keeps the Farm west of the Castle open to a tap on the Settlement board", as
   const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
   const farm = { ...castle, col: castle.col - 1 };
   const workshop = { ...castle, col: castle.col + 1 };
-  const plot = { ...castle, row: castle.row + 1 };
+  const plot = { ...castle, row: castle.row + 2 };
   const surfacePosition = LOCAL_HEX_SPACE.positionForHex;
   const { CAMERA_CONFIG, LOCAL_CAMERA_ZOOM } = await import("@/three/constants");
   const { defaultDistance, pitchRadians } = LOCAL_CAMERA_ZOOM;
@@ -193,7 +193,7 @@ it("keeps the Farm west of the Castle open to a tap on the Settlement board", as
     Object.assign(scene, {
       isEntered: true,
       words: signs,
-      highlights: [plot],
+      highlights: [{ ...castle, col: castle.col - 2 }, plot],
       interactiveHexManager: { surfacePosition },
       tileManager: { existingBuildings: () => [farm, castle, workshop] },
     });

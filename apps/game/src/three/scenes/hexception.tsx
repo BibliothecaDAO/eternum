@@ -294,6 +294,17 @@ const HOVERED_BUILDING = "hovered-building";
 const BUILD_SIGN = "build-sign";
 const pausedKey = ({ col, row }: HexPosition): string => `paused:${col},${row}`;
 
+const buildRingPlot = (plots: readonly HexPosition[]) => {
+  const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
+  return plots.toSorted(
+    (one, other) =>
+      getHexDistance(castle, one) - getHexDistance(castle, other) ||
+      other.row - one.row ||
+      Math.abs(one.col - castle.col) - Math.abs(other.col - castle.col) ||
+      one.col - other.col,
+  )[0];
+};
+
 const isSamePlot = (one: HexPosition, other: HexPosition): boolean => one.col === other.col && one.row === other.row;
 
 export default class HexceptionScene extends HexagonScene {
@@ -1367,7 +1378,7 @@ export default class HexceptionScene extends HexagonScene {
       !previewBuilding &&
       this.playerStructures.some(({ entityId }) => entityId === this.shownRealmId) &&
       canIssueOrders();
-    const plot = available && nearestPlot(this.highlights);
+    const plot = available && buildRingPlot(this.highlights);
     if (!plot) return this.words.drop(BUILD_SIGN);
     const press = () => this.selectPlot(plot, this.canConstruct());
     this.words.say(
