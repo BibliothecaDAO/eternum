@@ -17,12 +17,14 @@ import {
 import type Node from "three/src/nodes/core/Node.js";
 import { createPooledInstancedMaterial, releasePooledInstancedMaterial } from "../managers/army-model-materials";
 import InstancedModel from "../managers/instanced-model";
+import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
 import { MaterialPool } from "../utils/material-pool";
 import {
   createTripoModelMaterial,
   isTripoModelMaterial,
   isTripoModelMesh,
   isTripoTroopMaterial,
+  repaintTroopMaterial,
 } from "./tripo-model-material";
 import spec from "./tripo-model-material.json";
 import { resolveTripoPbr } from "./tripo-pbr-rules.mjs";
@@ -132,6 +134,30 @@ describe("Tripo unified model material setup", () => {
     expect(authored.roughnessNode).toBeNull();
     expect(authored.metalnessNode).toBeNull();
     authored.dispose();
+  });
+
+  it("shares shading across maps and keeps each troop's relief under its own paint", () => {
+    const troop = (map: Texture) => {
+      const source = new MeshStandardMaterial({ map });
+      source.userData.ownershipCloth = true;
+      return createTripoModelMaterial(source);
+    };
+    const first = troop(new Texture());
+    const second = troop(new Texture());
+    expect(first.customProgramCacheKey()).toBe(second.customProgramCacheKey());
+    const paint = new Texture();
+    const painted = repaintTroopMaterial(first, paint, { dyed: false });
+    const mesh = new Mesh(new PlaneGeometry(), painted);
+    const { textures } = compileWebGLShaders(mesh);
+    expect(painted.map).toBe(paint);
+    expect(painted.bumpMap).toBe(first.map);
+    expect(textures).toContain(paint);
+    expect(textures).toContain(first.map);
+    mesh.material = second;
+    const next = compileWebGLShaders(mesh);
+    expect(next.textures).toContain(second.map);
+    expect(next.textures).not.toContain(first.map);
+    expect(next.textures).not.toContain(paint);
   });
 
   it("shades from the base texture as the material colour already holds it, never from a second sample of it", () => {
