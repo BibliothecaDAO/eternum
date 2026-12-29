@@ -118,7 +118,7 @@ function walkingGeometry(figures: BufferGeometry[]) {
   const index = geometry.index!;
   let offset = 0;
   const slots = figures.map((figure) => {
-    figure.computeBoundingSphere();
+    if (!figure.boundingSphere) figure.computeBoundingSphere();
     const bounds = figure.boundingSphere!;
     bounds.radius += 0.05;
     const end = offset + figure.index!.count;

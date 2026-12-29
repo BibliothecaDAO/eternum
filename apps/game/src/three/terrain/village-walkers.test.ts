@@ -774,7 +774,7 @@ it("submits only the figures on screen when panning and changing detail with mot
   people.setReducedMotion(true);
   people.update(village, { plots: [pasture], ...identity, cart: false }, 3, free);
   const mesh = scene.getObjectByName("Townsfolk") as Mesh;
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  const camera = new OrthographicCamera(-0.4, 0.4, 0.4, -0.4, 0.1, 10);
   camera.rotation.x = -Math.PI / 2;
   for (const zoom of [0, 150]) {
     for (let i = 0; i < 30; i++) people.step(0, zoom);
