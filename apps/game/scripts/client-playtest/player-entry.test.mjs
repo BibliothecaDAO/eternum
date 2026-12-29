@@ -152,7 +152,7 @@ describe("the home page's answer to who is signed in", () => {
   });
 });
 
-it("refuses an expired saved state without sending another email code", async () => {
+it("ends at once on a signed-out page that may ask for no code, naming who is signed out", async () => {
   const browser = { run: vi.fn(), read: () => "signed-out", click: vi.fn() };
   await expect(
     signInIfSignedOut({
@@ -162,7 +162,7 @@ it("refuses an expired saved state without sending another email code", async ()
       baseUrl: "https://dev.test",
       requireExisting: true,
     }),
-  ).rejects.toThrow("no sign-in code was sent");
+  ).rejects.toThrow("signed out as saved@test");
   expect(browser.run.mock.calls).toEqual([[["open", "https://dev.test/"]]]);
   expect(browser.click).not.toHaveBeenCalled();
 });

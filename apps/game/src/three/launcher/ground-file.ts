@@ -106,6 +106,7 @@ export const pageOf = (request: TerrainPageRequest, land: Land, growth: Growth):
   ...growth,
   request,
   origin: worldOrigin(),
+  layerPaint: [],
   propInstances: growth.propInstances.map((prop) => ({ ...prop, ...mapOwner(prop) })),
   shroudInstances: growth.shroudInstances.map((shroud) => ({ ...shroud, ...fromRenderHex(shroud.col, shroud.row) })),
 });

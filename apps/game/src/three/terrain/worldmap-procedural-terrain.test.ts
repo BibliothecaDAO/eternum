@@ -545,7 +545,7 @@ describe("WorldmapProceduralTerrain", () => {
   });
 
   it("bounds the prepared-page LRU while retaining recently visited pages", async () => {
-    stubCachePageSizes(2 * 1024 * 1024);
+    stubCachePageSizes(2 * 1024 * 1024 - 4096);
     const terrain = new WorldmapProceduralTerrain();
 
     for (let page = 0; page < 65; page += 1) {
@@ -843,8 +843,18 @@ describe("WorldmapProceduralTerrain", () => {
     terrain.dispose();
   });
 
-  it("evicts by retained geometry bytes in LRU order without charging repeated cache hits again", async () => {
+  it("charges the signature in addition to geometry when two pages alone fill the budget", async () => {
     stubCachePageSizes(64 * 1024 * 1024);
+    const terrain = new WorldmapProceduralTerrain();
+    await terrain.presentAsync(singlePageInput(0));
+    terrain.clear();
+    await expect(terrain.presentAsync(singlePageInput(2))).resolves.toMatchObject({ preparedCachePages: 1 });
+    await expect(terrain.presentAsync(singlePageInput(0))).resolves.toMatchObject({ builtPages: 1 });
+    terrain.dispose();
+  });
+
+  it("evicts by retained geometry bytes in LRU order without charging repeated cache hits again", async () => {
+    stubCachePageSizes(60 * 1024 * 1024);
     const terrain = new WorldmapProceduralTerrain();
     await terrain.presentAsync(singlePageInput(0));
     await expect(terrain.presentAsync(singlePageInput(2))).resolves.toMatchObject({ preparedCachePages: 2 });
@@ -863,8 +873,8 @@ describe("WorldmapProceduralTerrain", () => {
     terrain.dispose();
   });
 
-  it("accounts for replaced content signatures and releases its byte budget on clear", async () => {
-    stubCachePageSizes(64 * 1024 * 1024);
+  it("retains only the last matching page across crossings and rebuilds changed ground", async () => {
+    stubCachePageSizes(60 * 1024 * 1024);
     const terrain = new WorldmapProceduralTerrain();
     const first = singlePageInput(0);
     const replacement = { ...first, cells: [{ ...first.cells[0], occupied: true }] };
@@ -875,9 +885,16 @@ describe("WorldmapProceduralTerrain", () => {
     await expect(terrain.presentAsync(first)).resolves.toMatchObject({ builtPages: 1 });
 
     terrain.clear();
-    await expect(terrain.presentAsync(first)).resolves.toMatchObject({ builtPages: 1, preparedCachePages: 1 });
-    await expect(terrain.presentAsync(singlePageInput(2))).resolves.toMatchObject({ preparedCachePages: 2 });
+    expect(terrain.getPresentedCellCount()).toBe(0);
+    await expect(terrain.presentAsync(singlePageInput(2))).resolves.toMatchObject({
+      builtPages: 0,
+      preparedCachePages: 2,
+    });
+    terrain.clear();
     await expect(terrain.presentAsync(first)).resolves.toMatchObject({ builtPages: 0, preparedCachePages: 2 });
+    expect(terrain.getPresentedCellCount()).toBe(1);
+    terrain.clear();
+    await expect(terrain.presentAsync(replacement)).resolves.toMatchObject({ builtPages: 1, preparedCachePages: 2 });
     terrain.dispose();
   });
 });

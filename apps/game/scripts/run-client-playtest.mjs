@@ -191,7 +191,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd(), env = proce
     player,
     ally,
     otherDevice,
-    signedInOnly: argv.includes("--signed-in-only"),
+    signedInOnly: argv.includes("--signed-in-only") || Boolean(env.FLOW_JOB),
     allyStorageState: allyStorageState ? resolve(callerDir, allyStorageState) : null,
     storageState: storageState ? resolve(callerDir, storageState) : null,
     passkeys: passkeys ? resolve(callerDir, passkeys) : null,
