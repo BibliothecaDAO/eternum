@@ -187,6 +187,7 @@ export class VillageWalkers {
   private otherDetail?: BufferGeometry;
   private preparing?: { figures: Generator<BufferGeometry>; ready: BufferGeometry[] };
   private resting = 0;
+  private planning?: ReturnType<VillageTraffic["update"]>;
   private cast?: string;
   private time = 0;
   private timber?: ReturnType<typeof latticeToWorld>;
@@ -215,13 +216,16 @@ export class VillageWalkers {
     const previousPets = this.pets.poses;
     this.pets.update(life, village, this.reducedMotion);
     const previous = this.traffic.deliveries;
-    this.traffic.update(village, life, boardRadius);
+    this.planning = this.traffic.update(village, life, boardRadius);
+    const capacity = this.planning.next().value;
+    if (typeof capacity !== "number") throw new Error("Missing village capacity");
+    if (!capacity) this.planning = undefined;
     this.reserveCartStops();
     this.updateCarts(previous);
     release(this.goods);
     this.goods = waitingGoods(village, life, this.surface);
     if (this.goods) this.scene.add(this.goods);
-    this.placeWalkers(village, life, previousPets !== this.pets.poses, free);
+    this.placeWalkers(village, life, previousPets !== this.pets.poses, capacity, free);
   }
 
   private updateCarts(previous: VillageTraffic["deliveries"]) {
@@ -284,10 +288,16 @@ export class VillageWalkers {
     if (this.reducedMotion) this.shadows?.update();
   }
 
-  private placeWalkers(village: WalkableVillage, life: VillageLife, petsChanged: boolean, free?: HexPosition) {
+  private placeWalkers(
+    village: WalkableVillage,
+    life: VillageLife,
+    petsChanged: boolean,
+    capacity: number,
+    free?: HexPosition,
+  ) {
     const seats = this.seats(village);
     const resting = seats.length;
-    const count = resting + this.traffic.walkers.length;
+    const count = resting + capacity;
     this.timber = free && latticeToWorld(free.col, free.row);
     this.showBuilder(true);
     const cast = [
@@ -388,6 +398,19 @@ export class VillageWalkers {
 
   step(seconds: number, pixelsPerUnit = 0) {
     if (!this.mesh) return;
+    if (this.planning) {
+      const start = performance.now(),
+        count = this.traffic.walkers.length;
+      do {
+        const next = this.planning.next(this.reducedMotion);
+        if (next.value === "arrival") break;
+        if (next.done) {
+          this.planning = undefined;
+          break;
+        }
+      } while (this.traffic.walkers.length === count && performance.now() - start < 1);
+      if (this.reducedMotion) this.pose();
+    }
     this.prepareNextFigure();
     if (this.otherDetail && this.pets.detail(pixelsPerUnit)) {
       const current = this.mesh.geometry;
@@ -420,21 +443,7 @@ export class VillageWalkers {
       if (cart.loaded) this.delivery = (this.delivery + 1) % this.carts.length;
       return;
     }
-    const { x, z, yaw } = along(path, cart.distance);
-    const crossing = along(path, advance(path, cart.distance, 0.45));
-    let speed = 0.36;
-    for (const walker of this.traffic.walkers) {
-      const foot = along(walker.line, walker.distance);
-      const dx = foot.x - x,
-        dz = foot.z - z;
-      if (dx * dx + dz * dz > 2.5 ** 2) continue;
-      if (dx * dx + dz * dz < 0.7 ** 2 && dx * Math.sin(yaw) + dz * Math.cos(yaw) > 0) speed = 0.24;
-      const end = advance(walker.line, walker.distance, walker.speed * 3);
-      for (let i = Math.floor(walker.distance); i <= Math.ceil(end); i++) {
-        const point = walker.line[i]!;
-        if ((point.x - crossing.x) ** 2 + (point.z - crossing.z) ** 2 < 0.28 ** 2) return;
-      }
-    }
+    const speed = this.traffic.cartSpeed(path, cart.distance);
     cart.distance = advance(path, cart.distance, seconds * speed);
     if (cart.distance === path.length - 1) cart.wait = 1;
   }
@@ -453,8 +462,12 @@ export class VillageWalkers {
       const speaking = !this.reducedMotion && Math.sin(this.time * 2 + (i % 2) * Math.PI) > 0.3;
       this.strides[i] = speaking ? 0.35 * Math.sin(this.time * 9) : 0;
     }
-    this.traffic.walkers.forEach(({ line, distance, wait }, walker) => {
-      const index = this.resting + walker;
+    for (let i = this.resting; i < this.places.length; i++) this.places[i]!.makeTranslation(0, -100, 0);
+    this.traffic.walkers.forEach((walker) => {
+      const { line, distance, wait, slot } = walker;
+      if (wait > 0 || distance === 0 || this.reducedMotion) walker.inside = false;
+      if (walker.inside) return;
+      const index = this.resting + slot;
       const { x, z, yaw } = along(line, distance);
       const y = this.surface.sampleHeight(x, z);
       const glance = wait > 0 && !this.reducedMotion ? Math.sin(this.time * 2 + index) * 0.6 : 0;
@@ -481,6 +494,7 @@ export class VillageWalkers {
     release(this.goods);
     this.goods = undefined;
 
+    this.planning = undefined;
     this.carts = [];
     this.traffic.deliveries = [];
     this.traffic.walkers = [];

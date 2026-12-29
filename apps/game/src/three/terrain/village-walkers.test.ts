@@ -9,7 +9,7 @@ import { latticeToWorld } from "../utils/hex-lattice";
 import { setWorldOrigin, worldOrigin } from "../world-origin";
 import { FLAT_TERRAIN_SURFACE } from "./terrain-surface";
 import { cornerKey, FOOT_WIDTH, VILLAGE_GATE_ROAD, type VillagePlot } from "./village-lanes";
-import { VillageTraffic } from "./village-traffic";
+import { along, VillageTraffic } from "./village-traffic";
 import { VillageWalkers } from "./village-walkers";
 import { petGeometry } from "../structures/freed-pet";
 import { FENCE, paddocks, SHELTER, TROUGH } from "../structures/paddock";
@@ -78,7 +78,7 @@ it("walks paved lanes between the gate, Castle and working doors, stops, then de
       plots: plots.map((plot, i) => ({ ...plot, paused: i % 2 === 1, full: i > 0 && i % 2 === 0 })),
     };
     const townLife = new VillageTraffic();
-    townLife.update(village, life, 3);
+    Array.from(townLife.update(village, life, 3));
     const centre = latticeToWorld(castle.col, castle.row);
     const door = latticeToWorld(open.col, open.row);
     const stops = new Set<string>();
@@ -110,25 +110,111 @@ it("walks paved lanes between the gate, Castle and working doors, stops, then de
   }
 });
 
+it("keeps the distant gate in use when a second shop opens north of the Castle", () => {
+  const plots = town(4)
+    .plots.filter((p) => p.row === castle.row - 1 && [castle.col, castle.col - 1].includes(p.col))
+    .map((p) => ({ ...p, category: BuildingType.ResourceLabor }));
+  expect(plots).toHaveLength(2);
+  const village = createHexceptionVillage({
+    castle,
+    boardRadius: 4,
+    built: plots,
+    paved: [castle, ...plots],
+    wild: [],
+    paving: 3,
+  });
+  const traffic = new VillageTraffic();
+  Array.from(traffic.update(village, { plots, ...identity, cart: false }, 4));
+  const visited = new Set();
+  for (let i = 0; i < 600; i++) {
+    traffic.step(0.1);
+    for (const walker of traffic.walkers) if (walker.wait > 0) visited.add(walker.path.at(-1));
+  }
+  expect(visited).toEqual(
+    new Set([village.gateDoor, village.castleDoor, ...plots.map((p) => village.doorAt(latticeToWorld(p.col, p.row)))]),
+  );
+});
+
+it("keeps the first departures when the supply cart arrives during planning", () => {
+  const { village, plots } = town(3);
+  const traffic = new VillageTraffic();
+  const life = { ...identity, plots, cart: false };
+  const plan = traffic.update(village, life, 3);
+  while (traffic.walkers.length < 6 && !plan.next().done) traffic.step(0.01);
+  expect(traffic.walkers).toHaveLength(6);
+  const first = traffic.walkers.slice();
+  const next = traffic.update(village, { ...life, cart: true }, 3);
+  next.next();
+  expect(traffic.walkers).toEqual(first);
+  Array.from(next);
+  expect(traffic.walkers).toHaveLength(18);
+  for (const walker of nonEmpty(first)) expect(traffic.walkers[walker.slot]).toBe(walker);
+});
+
 it("keeps each walker on the same step when the board refreshes", () => {
   const { village, plots } = town(3);
   const traffic = new VillageTraffic();
-  traffic.update(village, { plots, ...identity, cart: false }, 3);
+  Array.from(traffic.update(village, { plots, ...identity, cart: false }, 3));
   traffic.step(0.5);
   const progress = () =>
-    traffic.walkers.map(({ distance, path }) => ({ distance, path: path.map(({ x, z }) => [x, z]) }));
+    traffic.walkers
+      .slice()
+      .sort((a, b) => a.slot - b.slot)
+      .map(({ distance, path }) => ({ distance, path: path.map(({ x, z }) => [x, z]) }));
   const before = progress();
-  traffic.update(town(3).village, { plots, ...identity, cart: true }, 3);
+  Array.from(traffic.update(town(3).village, { plots, ...identity, cart: true }, 3));
   expect(progress()).toEqual(before);
+  const closed = village.doorAt(latticeToWorld(plots[0]!.col, plots[0]!.row));
+  const continuing = before.filter(({ path }) =>
+    [path[0]!, path.at(-1)!].every(([x, z]) => x !== closed.x || z !== closed.z),
+  );
+  Array.from(
+    traffic.update(
+      village,
+      { plots: plots.map((plot, i) => ({ ...plot, full: i === 0 })), ...identity, cart: true },
+      3,
+    ),
+  );
+  const after = progress();
+  expect(after.length).toBe(before.length);
+  for (const trip of nonEmpty(continuing)) expect(after[before.indexOf(trip)]).toEqual(trip);
+});
+
+it.each([true, false])("finishes a street before switching trips when a store changes to full %s", (full) => {
+  const { village, plots } = town(3);
+  const people = new VillageWalkers(new Scene(), FLAT_TERRAIN_SURFACE);
+  const life = { ...identity, plots, cart: false };
+  const closed = { ...life, plots: plots.map((p, i) => ({ ...p, full: i === 0 })) };
+  people.update(village, full ? life : closed, 3);
+  for (let i = 0; i < 300; i++) people.step(0.1);
+  const moving = people["traffic"].walkers.filter((w) => !w.inside && !w.wait);
+  const before = moving.map((w) => people["places"][w.slot]!.clone());
+  people.update(village, full ? closed : life, 3);
+  for (const [i, w] of nonEmpty([...moving.entries()])) expect(people["places"][w.slot]).toEqual(before[i]);
+  for (let i = 0; i < 300; i++) people.step(0.1);
+  expect(people["planning"]).toBeUndefined();
+  people.dispose();
 });
 
 it("draws more visits to a boosted plot without changing a walker's speed", () => {
   const { village, plots } = town(3);
   const plot = plots[0]!;
   const door = latticeToWorld(plot.col, plot.row);
+  const traffic = new VillageTraffic();
   function visits(boost: number) {
-    const traffic = new VillageTraffic();
-    traffic.update(village, { plots: [{ ...plot, boost }], ...identity, cart: false }, 3);
+    const life = { plots: [{ ...plot, boost }], ...identity, cart: false };
+    traffic.update(village, life, 3).next();
+    Array.from(traffic.update(village, { ...life, cart: true }, 3));
+    let speed = 0;
+    for (let frame = 0; frame < 100; frame++) {
+      const feet = traffic.walkers.map((w) => along(w.line, w.distance));
+      traffic.step(0.01);
+      traffic.walkers.forEach((w, i) => {
+        const now = along(w.line, w.distance);
+        const before = feet[i]!;
+        if (now.yaw === before.yaw) speed = Math.max(speed, Math.hypot(now.x - before.x, now.z - before.z) / 0.01);
+      });
+    }
     let count = 0;
     for (let second = 0; second < 1000; second++) {
       const moving = traffic.walkers.filter((walker) => walker.wait <= 0);
@@ -137,12 +223,14 @@ it("draws more visits to a boosted plot without changing a walker's speed", () =
         if (wait > 0 && path.at(-1) === village.doorAt(door)) count++;
       }
     }
-    return { count, speeds: traffic.walkers.map((walker) => walker.speed) };
+    return { count, speed };
   }
   const ordinary = visits(0);
   const boosted = visits(7500);
-  expect(boosted.speeds).toEqual(ordinary.speeds);
+  expect(ordinary.speed).toBeCloseTo(0.55);
+  expect(boosted.speed).toBeCloseTo(ordinary.speed);
   expect(boosted.count).toBeGreaterThan(ordinary.count);
+  expect(visits(0).count).toBeLessThan(boosted.count);
 });
 
 it("combines crates and a waiting cart in one extra draw only while they are present", () => {
@@ -172,7 +260,7 @@ it("seats company at a liked place and leaves an unpopular place empty within th
   const liked = { ...plots[0]!, affinity: 2 };
   const disliked = { ...plots[1]!, affinity: -1 };
   const life = { plots: [liked, disliked, ...plots.slice(2)], ...identity, cart: false };
-  traffic.update(village, life, 3);
+  Array.from(traffic.update(village, life, 3));
   expect(traffic.gatherings).toEqual([liked]);
   expect(traffic.walkers).toHaveLength(16);
   const scene = new Scene();
@@ -195,12 +283,16 @@ it("keeps all occupied Pastures in one batch and removes it when empty", () => {
     }),
   }));
   const life = { plots: occupied, ...identity, cart: false };
-  people.update(village, life, 2);
   const batch = () => scene.getObjectByName("Townsfolk") as Mesh;
+  const indices = () => new Set(batch().geometry.getAttribute("walker").array);
+  people.update(village, { ...life, plots: plots.slice(0, 4) }, 2);
+  const walkers = indices();
+  expect(walkers.size).toBeGreaterThan(0);
+  people.update(village, life, 2);
   const pets = batch();
   expect(scene.children).toHaveLength(1);
-  const indices = () => new Set(batch().geometry.getAttribute("walker").array);
-  expect(indices()).toEqual(new Set(Array.from({ length: 28 }, (_, i) => i)));
+  expect(people.pets.poses).toHaveLength(16);
+  expect(indices()).toEqual(new Set([...walkers, ...Array.from({ length: 16 }, (_, i) => walkers.size + i)]));
   expect(pets.geometry.groups).toEqual([]);
   people.step(0.3);
   people.update(village, life, 2);
@@ -215,12 +307,14 @@ it("starts a visit at each open landmark and lets people leave after looking aro
   const { village, plots } = town(3);
   const stops = [BuildingType.Pond, BuildingType.Garden, BuildingType.ResourceWheat];
   const traffic = new VillageTraffic();
-  traffic.update(
-    village,
-    { plots: plots.map((plot, i) => ({ ...plot, category: stops[i] ?? plot.category })), ...identity, cart: false },
-    3,
+  Array.from(
+    traffic.update(
+      village,
+      { plots: plots.map((plot, i) => ({ ...plot, category: stops[i] ?? plot.category })), ...identity, cart: false },
+      3,
+    ),
   );
-  const visiting = traffic.walkers.filter(({ wait }) => wait > 0);
+  const visiting = traffic.walkers.slice(0, stops.length).filter(({ wait }) => wait > 0);
   expect(visiting).toHaveLength(stops.length);
   for (const [index, walker] of nonEmpty([...visiting.entries()])) {
     const door = latticeToWorld(plots[index]!.col, plots[index]!.row);
@@ -432,7 +526,7 @@ it("sends a delivery from the active producer sharing a stop with a liked neighb
     [liked, producing],
     [producing, liked],
   ])) {
-    traffic.update({ ...village, doorAt: () => door }, { ...identity, plots, cart: false }, 2);
+    Array.from(traffic.update({ ...village, doorAt: () => door }, { ...identity, plots, cart: false }, 2));
     expect(traffic.gatherings).toEqual([liked]);
     expect(traffic.deliveries.map(({ path, wheat }) => [path[0] === door, wheat])).toEqual([[true, true]]);
   }
@@ -442,7 +536,7 @@ it("delivers from working doors to the Castle with a worker, two carts and their
   const { village, shops, plots } = openShops();
   const life = { ...identity, plots: shops, cart: false };
   const traffic = new VillageTraffic();
-  traffic.update(village, life, 2);
+  Array.from(traffic.update(village, life, 2));
   const starts = traffic.deliveries.map(({ path }) => path[0]);
   for (const [index, plot] of nonEmpty([...[shops[0]!, shops[3]!].entries()])) {
     const at = latticeToWorld(plot.col, plot.row);
@@ -456,9 +550,11 @@ it("delivers from working doors to the Castle with a worker, two carts and their
   people.step(4);
   expect(scene.children).toHaveLength(1);
   const count = () => new Set((scene.children[0] as Mesh).geometry.getAttribute("walker").array).size;
-  expect(count()).toBe(traffic.walkers.length + 5);
+  const capacity = people["places"].length;
+  expect(capacity).toBeGreaterThanOrEqual(traffic.walkers.length);
+  expect(count()).toBe(capacity + 5);
   people.update(village, life, 2);
-  expect(count()).toBe(traffic.walkers.length + 4);
+  expect(count()).toBe(capacity + 4);
   people.dispose();
 });
 
@@ -504,6 +600,9 @@ it("crosses a packed town without cutting through a wall or jumping at a turn", 
     },
   });
   people.update(village, { plots, ...identity, cart: false }, 3);
+  for (let i = 0; i < 300; i++) people.step(0.1);
+  feet.length = 0;
+  people.step(0);
   let largest = 0;
   let previous = feet.splice(0);
   const first = previous;
@@ -565,7 +664,7 @@ it("shares one pair of seats across a joined paddock and keeps passers moving pa
   const village = createHexceptionVillage({ castle, boardRadius: 2, built: [], paved: [castle], wild, paving: 1 });
   const crowd = new VillageTraffic();
   const life = { plots: wild, ...identity, cart: false };
-  crowd.update(village, life, 2);
+  Array.from(crowd.update(village, life, 2));
   expect(crowd.gatherings).toHaveLength(1);
   const gate = village.doorAt(latticeToWorld(wild[0]!.col, wild[0]!.row));
   expect(nonEmpty(wild).every((plot) => village.doorAt(latticeToWorld(plot.col, plot.row)) === gate)).toBe(true);
@@ -578,6 +677,9 @@ it("shares one pair of seats across a joined paddock and keeps passers moving pa
     },
   });
   people.update(village, life, 2);
+  for (let i = 0; i < 300; i++) people.step(0.1);
+  distances.length = 2;
+  people.step(0);
   expect(distances).toHaveLength(2 + crowd.walkers.length);
   const visitors = () =>
     distances.filter((distance, j) => distance < 0.45 && (j < 2 || people["traffic"].walkers[j - 2]!.wait > 0)).length;
@@ -611,6 +713,10 @@ it("leaves room for each wagon and puller all the way to the Castle", () => {
     },
   });
   people.update(village, { plots: shops, ...identity, cart: false }, 2);
+  for (let frame = 0; frame < 1000 && people["planning"]; frame++) people.step(0);
+  if (people["planning"]) throw new Error("Unfinished village departures");
+  feet.length = 0;
+  people.step(0);
   const arrived = new Set<number>();
   let closest = Infinity;
   for (let i = 0; i < 1200; i++) {
@@ -752,13 +858,13 @@ it("keeps carts out of the narrow street between the mill and joined Gardens", (
   const wild = [-3, -2, -1].map((col) => ({ ...at(col, 2), category: BuildingType.Garden }));
   const village = createHexceptionVillage({ castle, boardRadius: 4, built, paved: [castle], wild, paving: 3 });
   const traffic = new VillageTraffic();
-  traffic.update(village, { plots: [...built, ...wild], ...identity, cart: false }, 4);
+  Array.from(traffic.update(village, { plots: [...built, ...wild], ...identity, cart: false }, 4));
   expect(village.doorAt(latticeToWorld(built[0]!.col, built[0]!.row)).links.length).toBeGreaterThan(0);
   expect(traffic.deliveries.map(({ path }) => path[0])).not.toContain(
     village.doorAt(latticeToWorld(built[0]!.col, built[0]!.row)),
   );
   const open = openShops();
-  traffic.update(open.village, { ...identity, plots: open.shops, cart: false }, 2);
+  Array.from(traffic.update(open.village, { ...identity, plots: open.shops, cart: false }, 2));
   expect(traffic.deliveries).toHaveLength(2);
 });
 
