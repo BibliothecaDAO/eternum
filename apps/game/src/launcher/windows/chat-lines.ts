@@ -21,8 +21,7 @@ import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-const FACE = 32;
-const FACE_GAP = 12;
+const FACE = 24;
 
 export interface ChatPlayer {
   id: string;
@@ -86,20 +85,14 @@ const chatLine = (line: ChatLine, view: LinesView): UiBox => {
   const actions = view.actionsOf(line);
   const isOpened = view.opened === line.id;
   const { reply } = actions;
-  const said = row(
+  const said = column(
     [
-      from ? portrait(from.portraitUrl, false, FACE, { press, label: from.name }) : column([], { width: FACE }),
-      column(
-        [
-          from && senderLine(from),
-          quoted && quoteLine(quoted, () => view.showQuoted(quoted.id)),
-          ...saidIn(line, parts, view, press),
-          isOpened && actionButtons(actions, view.readPlace),
-        ],
-        { gap: 4, grow: 1 },
-      ),
+      from && senderLine(from, press),
+      quoted && quoteLine(quoted, () => view.showQuoted(quoted.id)),
+      ...saidIn(line, parts, view, press),
+      isOpened && actionButtons(actions, view.readPlace),
     ],
-    { gap: FACE_GAP, grow: 1 },
+    { gap: 4, grow: 1 },
   );
   return speech({
     key: line.id,
@@ -114,8 +107,15 @@ const chatLine = (line: ChatLine, view: LinesView): UiBox => {
 
 const isPlaceAlone = ({ place, content }: ChatLine): boolean => place?.name === content.trim();
 
-const senderLine = ({ name, aspect, sealed, time }: ChatPlayer & { time: string }): UiBox =>
-  row([playerName({ name, aspect, sealed }), text(time, TYPE.label, TONE.muted)], { gap: 8, align: "center" });
+const senderLine = (from: ChatPlayer & { time: string }, press: () => void): UiBox =>
+  row(
+    [
+      portrait(from.portraitUrl, false, FACE, { press, label: from.name }),
+      playerName(from),
+      text(from.time, TYPE.label, TONE.muted),
+    ],
+    { gap: 6, align: "center" },
+  );
 
 export const playerName = ({ name, aspect, sealed }: Pick<ChatPlayer, "name" | "aspect" | "sealed">): UiBox =>
   nameMark({

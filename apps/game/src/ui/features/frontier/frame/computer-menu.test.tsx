@@ -28,7 +28,14 @@ afterEach(() => clear?.());
 
 const drawMenuWith = (waiting: Waiting) => {
   giveTestPageAnInterfaceSurface();
-  const state = { ...waiting, form: "desktop", desktop: true, openSurface: () => {}, shop: true } as const;
+  const opened: (string | null)[] = [];
+  const state = {
+    ...waiting,
+    form: "desktop",
+    desktop: true,
+    openSurface: (key: string | null) => opened.push(key),
+    shop: true,
+  } as const;
   let drawn: ReturnType<typeof drawPart>;
   const Drawn = () => {
     const places = usePlaceViews({ ...state, surface: "menu", chatUnread: 0 });
@@ -49,11 +56,11 @@ const drawMenuWith = (waiting: Waiting) => {
   act(() => root.unmount());
   clear = drawn!.clear;
   const { surface } = drawn!;
-  const row = (label: string) => surface.querySelector(`section button[aria-label="${label}"]`)!;
+  const row = (label: string) => surface.querySelector<HTMLButtonElement>(`section button[aria-label="${label}"]`)!;
   const place = surface.querySelector('[role="navigation"]')!;
   const has = (within: Element, label: string) => within.querySelector(`[aria-label="${label}"]`) !== null;
   const figure = (within: Element, label: string) => within.querySelector(`[aria-label="${label}"]`)?.textContent;
-  return { place, row, has, figure };
+  return { place, row, has, figure, opened };
 };
 
 it("counts on Menu the unread Feed and the new steps and the reminder its rows show", () => {
@@ -68,4 +75,10 @@ it.each([true, false])("counts one on Menu and on Settings for the reminder alon
   const { place, row, figure } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind });
   expect(figure(place, words.unreadUpdates(1))).toBe(remind ? "1" : undefined);
   expect(figure(row(words.settingsWord), words.alertSettings.reminder)).toBe(remind ? "1" : undefined);
+});
+
+it("opens the Season from Menu even when it also has a shortcut", () => {
+  const { row, opened } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind: false });
+  row(words.seasonWord).click();
+  expect(opened).toEqual(["season"]);
 });
