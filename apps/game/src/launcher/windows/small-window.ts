@@ -12,7 +12,7 @@ const PAGE_HEIGHT_MARGIN = 32;
 const WINDOW_HEAD_AND_FOOT = 144;
 
 export interface SmallWindow extends WindowStand {
-  dialog: (size: UiPageSize & { seated?: boolean; banner?: WindowOptions["banner"] }) => UiBox;
+  dialog: (size: UiPageSize & { seated?: boolean; banner?: (title: string) => WindowOptions["banner"] }) => UiBox;
   close?: () => void;
 }
 
@@ -56,7 +56,7 @@ export const smallWindow = ({
     return frame({
       ...options,
       phone,
-      banner: size.banner ?? banner,
+      banner: size.banner?.(options.title) ?? banner,
       closing: close && { label: words.close, iconUrl: iconUrl("close"), close },
       over: over?.(phone) || undefined,
       body: [column(body(inside, maxHeight - WINDOW_HEAD_AND_FOOT, phone), { gap })],
