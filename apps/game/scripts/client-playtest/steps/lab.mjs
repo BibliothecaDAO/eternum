@@ -1516,8 +1516,6 @@ const boardPoints = () => {
   );
 };
 
-const READ_ONLY = ["Close"];
-
 function aVisitReadsEachBuilding({ played }) {
   const buildings = played.taps.filter(({ hover }) => hover);
   if (buildings.length < BUILDINGS_FOUND)
@@ -1525,7 +1523,8 @@ function aVisitReadsEachBuilding({ played }) {
   const wrong = buildings.find(({ hover, card }) => card?.title !== hover);
   if (wrong)
     return failed(`a tap at ${wrong.offset} on ${wrong.hover} opened ${wrong.card?.title ?? "no card"}`, played);
-  const ordering = buildings.find(({ card }) => card.controls.join() !== READ_ONLY.join());
+  const allowed = onADesktop() ? [] : [HUD_WORDS.close];
+  const ordering = buildings.find(({ card }) => card.controls.join() !== allowed.join());
   if (ordering)
     return failed(`the visit's ${ordering.card.title} card offers ${ordering.card.controls.join(", ")}`, played);
   const plot = played.taps.find(({ hover, card }) => !hover && card);

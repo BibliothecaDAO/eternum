@@ -75,7 +75,7 @@ const newsOf = ({ unread, waiting, notice: line }: ShopView): UiBox[] => [
   ...(line === null ? [] : [notice({ tint: "muted", line })]),
 ];
 
-const codeButton = (ask: () => void): UiBox => button(words.sealCode.haveCode, ask);
+const codeButton = (ask: () => void): UiBox => button(words.sealCode.haveCode, ask, { inline: true });
 
 const COUNTER_PAD = { phone: [10, 14, 14, 14], desktop: [12, 20, 20, 20] } as const;
 const SCROLL_ROOM = 12;

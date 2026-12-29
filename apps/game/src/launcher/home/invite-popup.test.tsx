@@ -141,7 +141,7 @@ const press = async (label: string) => {
 
 const INVITE_CARD = {
   title: words.invitePopupTitle,
-  says: `${words.invitePopupTitle}${words.referrals.reward}${words.referrals.invite}`,
+  says: `${words.footer.realms}${words.invitePopupTitle}${words.referrals.reward}${words.referrals.invite}`,
 };
 
 it("opens on the last counted game open, saying what a friend earns, with Invite friends", async () => {

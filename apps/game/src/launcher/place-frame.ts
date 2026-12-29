@@ -232,11 +232,11 @@ export const inTheMiddle = (node: UiBox, { width, phone }: PlaceScreen, { top, f
 };
 
 interface PlaceUnderHead extends Omit<PlaceHead, "under"> {
+  ways: PlaceDoors;
   body: (room: PlaceRoom) => UiChildren;
 }
 
 interface PlaceOnBar extends Omit<PlaceUnderHead, "body"> {
-  ways: PlaceDoors;
   body: (room: PlaceRoom, middleOfHead: number) => UiChildren;
   chosen?: string;
   leaveOnGround?: boolean;

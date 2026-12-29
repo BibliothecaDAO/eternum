@@ -247,6 +247,14 @@ it("goes from one part of the hall to the next by its tabs", async () => {
   expect(shown).toEqual([words.hall.tabs.wins, words.hall.tabs.wallet, words.hall.tabs.friends, words.hall.tabs.you]);
 });
 
+it("returns to the trophies when the open Hall tab is pressed again", async () => {
+  const { page } = await openHall(PROFILE_PATH, 1440);
+  await press(page, words.hall.tabs.you);
+  expect(shownTab(page)).toBe(words.hall.tabs.you);
+  await press(page, words.hall.tabs.you);
+  await settled(() => expect(shownTab(page)).toBe(words.hall.tabs.achievements));
+});
+
 it("sends the old address of the skins to their own place", async () => {
   const { page } = await openHall(`${PROFILE_PATH}${COSMETICS_HASH}`);
   expect(whereIs(page)).toBe(COSMETICS_PATH);

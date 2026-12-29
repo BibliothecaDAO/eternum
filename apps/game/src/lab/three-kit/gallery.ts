@@ -98,7 +98,9 @@ const GALLERY = {
   paneLine: paneLineSamples,
   paneGroup: paneGroupSamples,
   frame: frameSamples,
-  banner: ({ kit, width }) => [kit.banner({ title: "North", eyebrow: "East", width, height: 100 })],
+  banner: ({ kit, width, iconUrl }) => [
+    kit.banner({ artUrl: iconUrl, title: "North", eyebrow: "East", width, height: 100 }),
+  ],
   confirm: confirmSamples,
   messageCard: messageCardSamples,
   tip: tipSamples,

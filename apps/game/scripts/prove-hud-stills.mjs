@@ -98,7 +98,7 @@ const inWindow = (name) => pressNamed('[role="dialog"] button', name);
 const windowNamed = (name) =>
   `[...document.querySelectorAll('[role="dialog"]')].at(-1)?.getAttribute("aria-label") === ${JSON.stringify(name)}`;
 const present = (selector) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
-const CLOSE_WINDOW = inWindow(wordAt("close"));
+
 const ABOUT_REALMS = wordAt("settings.aboutRealms");
 const aboutFold = (expanded) => enabledNamed(`[role="dialog"] button[aria-expanded="${expanded}"]`, ABOUT_REALMS);
 const toggleAbout = (expanded) => ({
@@ -219,7 +219,7 @@ const MATCH_WINDOWS = [
     act: press('[role="dialog"] [role="tab"][aria-selected="false"]'),
     shows: pressable('[role="dialog"] button', wordAt("settings.reload")),
   },
-  { name: "settings-closed", act: CLOSE_WINDOW, shows: `!(${present('[role="dialog"]')})` },
+  { name: "settings-closed", dismiss: true, shows: `!(${present('[role="dialog"]')})` },
   { name: "chat", act: OPEN_CHAT, shows: present(LONG_MESSAGE) },
   {
     name: "message-pressed",
@@ -327,6 +327,11 @@ const wholeChecks = (b, step, shown) => {
 };
 
 const actOn = async (b, devTools, step, size) => {
+  if (step.dismiss) {
+    if (size.phone) return b.evaluate(inWindow(wordAt("close")));
+    b.run("press", "Escape");
+    return true;
+  }
   if (step.until) return waitFor(b, step.until, DAY_END_MS);
   if (step.types) return typeInto(b, devTools, step, size);
   return b.evaluate(step.act);
