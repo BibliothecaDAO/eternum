@@ -1571,7 +1571,6 @@ export default class HexceptionScene extends HexagonScene {
     const veil = createSpireVeil();
     this.deactivateInputSurface();
     const restore = () => {
-      if (this.isEntered) this.activateInputSurface();
       controls.enabled = saved.enabled;
       controls.minDistance = saved.minDistance;
       if (reduced) void veil(0, 0);
@@ -1579,6 +1578,7 @@ export default class HexceptionScene extends HexagonScene {
       this.cast = undefined;
       this.leaveJetty = undefined;
       release();
+      if (this.isEntered && !this.cameraOwnedByFlight) this.activateInputSurface();
     };
     const claim = claimCamera(controls, () => {
       restore();
@@ -1604,7 +1604,7 @@ export default class HexceptionScene extends HexagonScene {
 
   private stepVillage(deltaTime: number): void {
     const reduced = useWorldAppearanceStore.getState().reducedMotion;
-    if (atJetty) {
+    if (atJetty && (this.cast || !this.cameraOwnedByFlight)) {
       const line = atJetty.step(performance.now());
       if (!this.cast) {
         const ponds = this.buildings.filter((b) => b.category === BuildingType.Pond).map(plotOf);

@@ -31,7 +31,7 @@ const MAP_PITCH = (42 * Math.PI) / 180;
  * world map and standing where the map left it, and an address change answered by the renderer setting the view up
  * again (the route runtime's switch to the realm view). Its presentation and drawing are already prepared.
  */
-const realmView = () => {
+const realmView = (onMap?: () => void) => {
   const structure = { entity_id: REALM.entityId, base: { category: REALM.category } };
   const camera = new PerspectiveCamera();
   const target = new Vector3(3, 0, 4);
@@ -77,7 +77,8 @@ const realmView = () => {
     getCurrentScene: () => SceneName.Hexception,
     moveCameraForScene: () => {},
     ownPage: () => {},
-    switchScene: () => {
+    switchScene: (name) => {
+      if (name === SceneName.WorldMap && onMap) return onMap();
       settingUp = scene.setup();
     },
   });
@@ -292,4 +293,47 @@ it("reserves a drag from the ghost for placing, leaving the rest of the board fr
   expect(scene.controls.enablePan).toBe(false);
   scene.endTouchNavigation();
   expect(scene.controls.enablePan).toBe(true);
+});
+
+it.each(["Back", "V", "Leave"])("returns touch input to the right scene after %s at the jetty", async (exit) => {
+  const realm = window.location.href;
+  window.history.replaceState(null, "", realm.replace("/hex", "/map"));
+  window.history.pushState(null, "", realm);
+  const transitions = new TransitionManager();
+  const manager = new SceneManager(transitions);
+  view = realmView(() => manager.switchScene(SceneName.WorldMap));
+  await view.setUp();
+  const { scene } = view;
+  const motion = useWorldAppearanceStore.getState().reducedMotion;
+  useWorldAppearanceStore.setState({ reducedMotion: false });
+  const input = { activate: vi.fn(), deactivate: vi.fn() };
+  const cast = {
+    viewFromJetty: () => ({ position: new Vector3(1, 1, 1), target: new Vector3() }),
+    dispose: vi.fn(),
+  };
+  Object.assign(scene, {
+    inputManager: input,
+    cameraHolds: 0,
+    openPlotMark: { resetPosition: vi.fn() },
+    getLocationCoordinates: () => null,
+    state: { ...scene.state, setSelectedBuildingHex: vi.fn() },
+    sceneManager: manager,
+  });
+  manager.addScene(SceneName.Hexception, scene);
+  manager.addScene(SceneName.WorldMap, { prepareWhileFlying: vi.fn(), setup: vi.fn() } as never);
+  manager._updateCurrentScene(SceneName.Hexception);
+  try {
+    scene.diveToJetty(cast, false);
+    finishCameraMoves();
+    expect(input.deactivate).toHaveBeenCalledOnce();
+    if (exit === "Leave") scene.leaveJetty();
+    else if (exit === "Back") window.history.back();
+    else window.dispatchEvent(new KeyboardEvent("keydown", { key: "v", bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(cast.dispose).toHaveBeenCalledOnce());
+    expect(input.activate).toHaveBeenCalledTimes(exit === "Leave" ? 1 : 0);
+    expect(window.location.pathname).toBe(exit === "Leave" ? "/g/0x1/1/hex" : "/g/0x1/1/map");
+  } finally {
+    transitions.destroy();
+    useWorldAppearanceStore.setState({ reducedMotion: motion });
+  }
 });
