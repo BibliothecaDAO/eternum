@@ -1,7 +1,7 @@
 import { Matrix4, Vector3, type Ray } from "three";
 import { paddocks } from "../structures/paddock";
 import { GRAZE_ANGLE, PET_RADIUS, Roamer } from "./pasture-run";
-import { petGeometry } from "../structures/freed-pet";
+import { DistantPets, petGeometry } from "../structures/freed-pet";
 import { hexKey, latticeToWorld } from "../utils/hex-lattice";
 import type { TerrainSurface } from "./terrain-surface";
 import { streetRoute } from "./village-traffic";
@@ -127,6 +127,8 @@ export class PasturePets {
 
   constructor(private readonly surface: TerrainSurface) {}
 
+  private readonly distant = new DistantPets();
+  private realm?: number;
   private close = false;
 
   detail(pixelsPerUnit: number) {
@@ -138,7 +140,7 @@ export class PasturePets {
 
   *geometries(close = this.close) {
     for (const { pet, waiting } of this.animals) {
-      const shape = petGeometry(pet, !close);
+      const shape = close ? petGeometry(pet, false) : this.distant.copy(pet);
       if (close) {
         shape.translate(0, -0.5, 0).rotateX(-0.55).translate(0, 0.5, 0);
         const colors = shape.getAttribute("color");
@@ -211,7 +213,9 @@ export class PasturePets {
     const previous = this.animals[0];
     const housed = previous?.waiting && next.find((animal) => !animal.waiting && animal.pet.id === previous.pet.id);
     const start = housed && new Vector3().setFromMatrixPosition(this.poses[0]!);
-    this.dispose();
+    this.clearResidents();
+    if (this.realm !== life.realmId) this.distant.dispose();
+    this.realm = life.realmId;
     this.village = village;
     if (!next.length) return;
     for (const area of paddocks(life.plots, village)) {
@@ -300,6 +304,11 @@ export class PasturePets {
   }
 
   dispose() {
+    this.distant.dispose();
+    this.clearResidents();
+  }
+
+  private clearResidents() {
     this.porch = [];
     this.run = undefined;
     this.near = false;
