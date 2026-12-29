@@ -2,14 +2,13 @@ import { type GameModeName, sharedWords } from "@bibliothecadao/types";
 
 import type { GamesPlace } from "@/three/launcher/games";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { appLook, bigButton, loadingRows, outlined, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { appLook, bigButton, loadingRows, panel } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { type PlaceDoors, placeOnBar } from "../place-frame";
-import { shareBar } from "../share-bar";
 import type { Purse } from "../use-purse";
 
 export interface GameDoor {
@@ -34,7 +33,6 @@ export interface GamesFacts {
   games: GamesByMode | null;
   picked: OpenGame | null;
   pick: (key: string) => void;
-  percentEntered: number | null;
   failure: PlaceFailure | null;
   purse: Purse | null;
   ways: PlaceDoors;
@@ -141,18 +139,7 @@ const sideSign = (mode: GameModeName, games: GamesByMode, { pick }: GamesFacts, 
   return signOf(mode, game, screen, game && (() => pick(game.key)));
 };
 
-const underTheSign = ({ picked, percentEntered }: GamesFacts, screen: PlaceScreen): UiBox | null => {
-  if (percentEntered !== null)
-    return column(
-      [
-        text(words.doorway.entering, outlined(screen.phone ? TYPE.label : TYPE.strong), TONE.gold, {
-          lines: 1,
-          element: { tag: "span", attributes: { role: "status" } },
-        }),
-        shareBar(words.doorway.entering, percentEntered),
-      ],
-      { key: "entering", gap: ENTER_GAP, align: "center" },
-    );
+const underTheSign = ({ picked }: GamesFacts, screen: PlaceScreen): UiBox | null => {
   if (!picked) return null;
   const { entry } = picked;
   return { ...bigButton(entry ?? { word: words.app.enter, press: null, disabled: true }, screen), key: "enter" };
@@ -168,13 +155,12 @@ const middleOf = (facts: GamesFacts, screen: PlaceScreen, signAt: SignAt, room: 
 };
 
 const atTheGates = (facts: GamesFacts, screen: PlaceScreen, signAt: SignAt, room: Room): UiChildren => {
-  const { games, failure, percentEntered } = facts;
+  const { games, failure } = facts;
   const middle = [room.width / 2, (room.top + room.foot) / 2] as const;
   const failed =
     failure &&
     column([failurePlate(failure)], { key: "failure", width: Math.min(FAILURE_WIDTH, room.width - 2 * EDGE) });
-  if (games === null && percentEntered === null)
-    return [standAt(failed ?? loadingRows(words.launcherHome.games, "ring"), middle, room)];
+  if (games === null) return [standAt(failed ?? loadingRows(words.launcherHome.games, "ring"), middle, room)];
   const sides =
     games && SIDE_GAMES.map((mode) => standAt(sideSign(mode, games, facts, screen), signAt(mode, screen), room));
   return [

@@ -26,7 +26,6 @@ const factsOf = (frontier: readonly OpenGame[]): GamesAtTheGates => ({
   games: { frontier, blitz: [], eternum: [] },
   picked: ONE,
   pick: () => {},
-  percentEntered: null,
   failure: null,
   purse: null,
   ways: WAYS,

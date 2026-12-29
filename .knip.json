@@ -225,13 +225,11 @@
         "src/three/launcher/ground-maker.ts!",
         "src/opening-mist/mist-page.ts!",
         "src/opening-mist/mist-worker.ts!",
-        "src/opening-mist/mark-worker.ts!",
         "scripts/optimize-structure-models.mjs!",
         "scripts/lib/page-touch-worker.mjs!",
         "scripts/file-budget-fixtures/vitest.config.mjs",
         "src/sw.ts!",
-        "scripts/build-brand-surfaces.ts!",
-        "scripts/build-opening-mark.mjs"
+        "scripts/build-brand-surfaces.ts!"
       ],
       "ignoreDependencies": [
         "@gltf-transform/cli",

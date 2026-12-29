@@ -1,16 +1,13 @@
-import type { MarkNews, MarkOrder } from "./mark-worker";
 import type { MistNews, MistOrder } from "./mist-worker";
 
 declare const MIST_WORKER: string;
-declare const MARK_WORKER: string;
 
 const root = document.documentElement;
 const shell = document.getElementById("boot-shell")!;
 const mistCanvas = shell.querySelector<HTMLCanvasElement>(".boot-shell__mist")!;
-const markCanvas = shell.querySelector<HTMLCanvasElement>(".boot-shell__mark canvas")!;
+const meter = shell.querySelector('[role="meter"]')!;
 const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const drawsApart = "transferControlToOffscreen" in mistCanvas;
-const SHARPEST_MARK = 2;
 
 const isOpen = (): boolean => {
   const { bootState, bootCover } = root.dataset;
@@ -22,72 +19,46 @@ const mistSize = () => ({
   width: Math.round(innerWidth * devicePixelRatio),
   height: Math.round(innerHeight * devicePixelRatio),
 });
-const markSize = () => ({ pixels: Math.round(markCanvas.clientHeight * Math.min(devicePixelRatio, SHARPEST_MARK)) });
-
-const startWorker = <Order, News>(script: string, hear: (news: News) => void) => {
-  const worker = new Worker(URL.createObjectURL(new Blob([script], { type: "text/javascript" })));
-  worker.onmessage = ({ data }: MessageEvent<News>) => hear(data);
-  return {
-    order: (asked: Order, given: Transferable[] = []) => worker.postMessage(asked, given),
-    stop: () => worker.terminate(),
-  };
-};
 
 const startMist = () => {
   if (!drawsApart) return null;
-  const drawing = startWorker<MistOrder, MistNews>(MIST_WORKER, (news) => {
-    if (news === "slow") return mark?.order({ rests: true });
-    const isLate = news === "drawn" && isLeaving();
-    if (isLate || news === "cleared") stopMist();
-    if (news === "cleared") shell.dataset.mist = "gone";
-    else if (!isLate && !isStill) shell.dataset.mist = "";
-  });
+  const url = URL.createObjectURL(new Blob([MIST_WORKER], { type: "text/javascript" }));
+  const worker = new Worker(url);
+  URL.revokeObjectURL(url);
+  worker.onerror = stopMist;
+  worker.onmessage = ({ data }: MessageEvent<MistNews>) => {
+    if (data === "cleared") {
+      shell.dataset.mist = "gone";
+      stopMist();
+    } else if (isLeaving()) stopMist();
+    else if (!isStill) shell.dataset.mist = "";
+  };
   const canvas = mistCanvas.transferControlToOffscreen();
-  drawing.order({ canvas, isStill, ...mistSize() }, [canvas]);
-  return drawing;
+  const order = (asked: MistOrder, given: Transferable[] = []) => worker.postMessage(asked, given);
+  order({ canvas, isStill, ...mistSize() }, [canvas]);
+  return { order, stop: () => worker.terminate() };
 };
 
-const startMark = () => {
-  if (!drawsApart || isStill) return null;
-  const drawing = startWorker<MarkOrder, MarkNews>(MARK_WORKER, (news) => {
-    if (news === "gone" || isLeaving()) stopMark();
-    else shell.dataset.mark = "drawn";
-  });
-  const canvas = markCanvas.transferControlToOffscreen();
-  const box = markCanvas.clientHeight / markCanvas.parentElement!.clientHeight;
-  const mark = new URL(markCanvas.dataset.drawnFrom!, location.href).href;
-  drawing.order({ canvas, mark, box, ...markSize() }, [canvas]);
-  shell.dataset.mark = "unlit";
-  return drawing;
-};
-
-let mist = startMist();
-let mark = startMark();
-
-const stopMist = (): void => {
+function stopMist(): void {
   mist?.stop();
   mist = null;
   mistCanvas.remove();
-};
+}
 
-const stopMark = (): void => {
-  mark?.stop();
-  mark = null;
-  markCanvas.remove();
-  delete shell.dataset.mark;
-};
+let mist = startMist();
 
 const follow = (): void => {
   const opens = isOpen();
   const share = shareLoaded();
+  meter.setAttribute("aria-valuenow", String(Math.round(share * 100)));
   mist?.order({ share });
-  mark?.order({ share });
   if (opens === isLeaving()) return;
-  if (opens) shell.dataset.opens = "";
-  else delete shell.dataset.opens;
+  if (opens) {
+    shell.dataset.opens = "";
+    if (isStill) stopMist();
+  } else delete shell.dataset.opens;
   if (!opens && !mistCanvas.isConnected) delete shell.dataset.mist;
   mist?.order({ opens });
-  mark?.order({ opens });
 };
 
 follow();
@@ -97,5 +68,4 @@ new MutationObserver(follow).observe(root, {
 });
 addEventListener("resize", () => {
   mist?.order(mistSize());
-  mark?.order(markSize());
 });

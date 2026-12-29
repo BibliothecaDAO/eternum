@@ -10,7 +10,6 @@ interface CrossingState {
   crossing: Crossing;
   asking: boolean;
   heldFor: string | null;
-  waitsToEnter: boolean;
 }
 
 export const useCrossing = create<CrossingState>()(() => ({
@@ -18,7 +17,6 @@ export const useCrossing = create<CrossingState>()(() => ({
   crossing: "waiting",
   asking: false,
   heldFor: null,
-  waitsToEnter: true,
 }));
 
 export const useGameAtTheGate = (): string | null => {
@@ -35,7 +33,7 @@ export const isHeldFor = (game: string): boolean => useCrossing.getState().heldF
 
 export const letGoOfTheGate = (): void => {
   noteEntryWaitsForEnter(false);
-  useCrossing.setState(({ crossing }) => ({ heldFor: null, waitsToEnter: crossing === "waiting" }));
+  useCrossing.setState({ heldFor: null });
 };
 
 export const leaveTheGate = (game: string | null): void =>
@@ -46,12 +44,12 @@ export const leaveTheGate = (game: string | null): void =>
 
 export const standAtTheGate = (game: string | null): void => {
   const heldFor = isEntryWaitingForEnter() ? game : null;
-  useCrossing.setState({ at: game, crossing: "waiting", heldFor, waitsToEnter: heldFor === null });
+  useCrossing.setState({ at: game, crossing: "waiting", heldFor });
 };
 
 export const useWaitsToEnter = (): boolean => {
   const isHeld = useIsHeldAtTheGate();
-  return useCrossing((state) => state.waitsToEnter) && !isHeld;
+  return useCrossing((state) => state.crossing === "waiting") && !isHeld;
 };
 
 export const useIsHeldAtTheGate = (): boolean => {
