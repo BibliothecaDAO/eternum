@@ -18,6 +18,8 @@ import { useLocation } from "react-router-dom";
 import { opensRealmFirst, resolveHexHandoff } from "./scene-handoff-target";
 import { markWorldInteractive } from "./world-interactive";
 
+const addressChanged = () => window.dispatchEvent(new Event("urlChanged"));
+
 export const PlaySceneHandoff = () => {
   const snapshot = usePlayRouteBootSnapshot();
   const readiness = usePlayRouteReadinessStore();
@@ -29,7 +31,7 @@ export const PlaySceneHandoff = () => {
   const { setup } = useGame();
   const buildingsRevision = useNativeRevision(FIRST_BUILD_MODELS);
   const destination = useEntryDestination();
-  const replaceBootAddress = useReplaceBootAddress();
+  const replaceBootAddress = useReplaceBootAddress(addressChanged);
   const { pathname, search } = useLocation();
   const worldmapReadyMilestoneRef = useRef(false);
   const handoffStartedRef = useRef(false);
@@ -58,7 +60,6 @@ export const PlaySceneHandoff = () => {
         row: site.y,
       }),
     );
-    window.dispatchEvent(new Event("urlChanged"));
   }, [replaceBootAddress, playRoute, playerStructures, snapshot.resolvedRequest, setup.store, buildingsRevision]);
 
   useEffect(() => {
@@ -96,7 +97,6 @@ export const PlaySceneHandoff = () => {
     handoffStartedRef.current = true;
     if (handoff.kind === "stay-on-map") {
       replaceBootAddress(buildPlayHref({ ...playRoute, bootMode: "direct", resumeScene: null }));
-      window.dispatchEvent(new Event("urlChanged"));
       return;
     }
     markGameEntryMilestone("worldmap-navigation-started");
@@ -109,7 +109,6 @@ export const PlaySceneHandoff = () => {
         resumeScene: "hex",
       }),
     );
-    window.dispatchEvent(new Event("urlChanged"));
   }, [
     readiness.worldmapConverged,
     readiness.mapSkipped,
@@ -137,7 +136,7 @@ export const PlaySceneHandoff = () => {
         bootMode: "direct",
         resumeScene: null,
       }),
-      () => window.dispatchEvent(new Event("urlChanged")),
+      addressChanged,
     );
   }, [readiness.sceneFailure, snapshot.phase]);
 

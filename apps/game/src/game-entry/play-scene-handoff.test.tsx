@@ -1,6 +1,6 @@
-import { act } from "react";
+import { act, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Link } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 const boot = vi.hoisted(() => ({
@@ -41,11 +41,6 @@ import { PlaySceneHandoff } from "./play-scene-handoff";
 const GAME = "/g/0x5245414c4d53/1";
 const ENTRY = `${GAME}/map?col=-1882578126&row=-1882626526&boot=map-first&resumeScene=hex`;
 
-const Where = () => {
-  const { pathname, search } = useLocation();
-  return <p data-testid="where">{`${pathname}${search}`}</p>;
-};
-
 afterEach(() => {
   useUIStore.setState({ structureEntityId: 0, isSpectating: false, worldMapReturnPosition: null });
   facts.own = [];
@@ -66,21 +61,26 @@ const convergedMap = () => {
   usePlayRouteReadinessStore.getState().markWorldmapConverged(token);
 };
 
-const mountHandoff = async (entry = ENTRY) => {
+const HomePress = () => {
+  const home = useRef<HTMLAnchorElement>(null);
+  useEffect(() => home.current!.click(), []);
+  return <Link ref={home} to="/" />;
+};
+
+const mountHandoff = async (entry = ENTRY, leave = false) => {
+  window.history.replaceState(window.history.state, "", entry);
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () =>
     root.render(
-      <MemoryRouter initialEntries={[entry]}>
+      <BrowserRouter>
+        {leave && <HomePress />}
         <PlaySceneHandoff />
-        <Routes>
-          <Route path="*" element={<Where />} />
-        </Routes>
-      </MemoryRouter>,
+      </BrowserRouter>,
     ),
   );
   return {
-    where: () => new URL(container.querySelector("[data-testid='where']")!.textContent!, "https://realms.invalid"),
+    where: () => new URL(window.location.href),
     unmount: () => act(async () => root.unmount()),
   };
 };
@@ -155,14 +155,23 @@ const realmStanding = (barracks: number) => {
   game.rows = { StructureBuildings: { packed_counts_1, packed_counts_2, packed_counts_3 } };
 };
 
-const enterFromPlay = async () => {
+const enterFromPlay = async (leave = false) => {
   vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   overrideSpectateIntent(false);
   usePlayRouteReadinessStore.getState().startBoot();
   facts.own = [OWN_REALM];
-  return mountHandoff(`${GAME}/map`);
+  return mountHandoff(`${GAME}/map`, leave);
 };
+
+it("keeps Home when pressed as the first player structure supplies the map coordinates", async () => {
+  const ui = await enterFromPlay(true);
+  try {
+    expect(ui.where().pathname).toBe("/");
+  } finally {
+    await ui.unmount();
+  }
+});
 
 it("opens a new Frontier player's realm first, where its Barracks plot is lit, through the map's hand-off", async () => {
   const ui = await enterFromPlay();
@@ -246,13 +255,13 @@ it("waits on the map's address while the store cannot yet say whether the realm 
 });
 
 it("keeps what the entry's history holds for Back when the match opens on the Realm and when a scene fails", async () => {
-  const held = { pageBehind: true, kitSheets: ["realm"] };
+  const held = { idx: 0, pageBehind: true, kitSheets: ["realm"] };
   window.history.pushState(held, "", ENTRY.replace("/map?", "/hex?"));
   overrideSpectateIntent(false);
   const token = usePlayRouteReadinessStore.getState().startBoot();
   const entering = boot.snapshot;
   boot.snapshot = { ...entering, phase: "ready" };
-  const ui = await mountHandoff();
+  const ui = await mountHandoff(window.location.href);
   try {
     expect([window.location.pathname, new URLSearchParams(window.location.search).get("boot")]).toEqual([
       `${GAME}/hex`,
