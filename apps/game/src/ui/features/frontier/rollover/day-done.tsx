@@ -1,4 +1,5 @@
 import { useGame } from "@/hooks/context/game-context";
+import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
@@ -59,6 +60,7 @@ export const DayDone = ({
   const glory = useGloryHeld(realm);
   const openedAt = useOpenedAt(now);
   const { phase, summaryMissed, landReady, begin, continueDay, showSummary } = useDayEndStore();
+  const desktop = useHudLayout() === "desktop";
   const { onShare, sheet } = useDayShare(realm, recap?.day, played);
   // A day that ended before this realm was founded is none of its player's: a new realm starts on the day it was made.
   const realmsDay = ended !== null && ended.end > Number(realm.base.created_at);
@@ -129,7 +131,7 @@ export const DayDone = ({
   useClearPlace("match", clear && (isCalm || isGiftOpen));
   return (
     <>
-      <DayEnd summary={summary} />
+      <DayEnd summary={desktop && sheet ? null : summary} />
       {summary && sheet}
       <GiftReveal player={player} waitsForCalm={clear && !isCalm} />
     </>

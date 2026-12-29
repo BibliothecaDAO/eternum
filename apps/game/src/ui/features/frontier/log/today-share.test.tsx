@@ -8,7 +8,7 @@ import { dayBounds } from "../hud/day-clock";
 import { RECORDED_DAY } from "../rollover/recorded-day-history";
 import { words } from "@/ui/design-system/kit/words";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
-import { wordsDrawn } from "@/testing/drawn-words";
+import { wordsDrawn } from "@/three/ui/drawn-words";
 import { readsSettled } from "@/testing/settles";
 import { InGame } from "@/testing/in-game";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
