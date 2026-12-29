@@ -29,7 +29,7 @@ interface Size {
   height: number;
 }
 type Pen = CanvasRenderingContext2D;
-export type Stops = readonly (readonly [at: number, color: string])[];
+type Stops = readonly (readonly [at: number, color: string])[];
 
 const CORNER = { share: 0.08, least: 3, most: 5 } as const;
 const RIM = { share: 0.04, least: 1.5, most: 3 } as const;
@@ -37,7 +37,7 @@ const THIN_RIM = 1;
 const DEEP: readonly TileFace[] = ["violet", "red", "green", "blue", "gold"];
 
 const CUT_BY_INSET = 0.586;
-export const TILE_SHADOW = { down: 5, blur: 10, color: "rgba(4, 2, 12, 0.75)" } as const;
+const TILE_SHADOW = { down: 5, blur: 10, color: "rgba(4, 2, 12, 0.75)" } as const;
 const GLOW = { over: 40, out: 3, blur: 20, color: "rgb(122,53,255)" } as const;
 const MARGIN = { usual: 16, lit: 28 } as const;
 const SLICED_MOST = 240;
@@ -54,11 +54,11 @@ const VIOLET: Stops = [
   [0, "#a77be6"],
   [1, "#6433a1"],
 ];
-export const EDGE: Stops = [
+const EDGE: Stops = [
   [0, design.tone.gold],
   [1, "#967647"],
 ];
-export const STONE: Stops = [
+const STONE: Stops = [
   [0, design.tone.raised],
   [1, design.tone.surface],
 ];

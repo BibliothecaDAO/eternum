@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { MistNews, MistOrder } from "../src/opening-mist/mist-worker";
+import { mountBootShell } from "../src/testing/boot-shell";
 import { openingMistScript } from "./opening-mist";
 
 const root = document.documentElement;
@@ -34,7 +35,7 @@ const openPage = async ({ drawsApart = true, isStill = false } = {}) => {
   root.dataset.bootState = "booting";
   root.dataset.bootCover = "opening";
   root.style.setProperty("--boot-share", "0.1");
-  document.body.innerHTML = `<div id="boot-shell"><canvas class="boot-shell__mist"></canvas><div role="meter"></div></div>`;
+  mountBootShell();
   if (drawsApart)
     for (const canvas of document.querySelectorAll("canvas"))
       Object.assign(canvas, { transferControlToOffscreen: () => ({}) });

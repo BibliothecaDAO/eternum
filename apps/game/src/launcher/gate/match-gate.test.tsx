@@ -1,6 +1,7 @@
 import { act, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { loadingPlace, mountBootShell } from "@/testing/boot-shell";
 import { leaveLauncherPages, openLauncherPage, pressEscape, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -12,6 +13,7 @@ import { MatchGate, useGateAsks } from "./match-gate";
 const GATE = "/g/0xa/5/map";
 
 const standGateWhile = async (gateStands: boolean, inFront: ReactNode = null, ownHistory = false) => {
+  mountBootShell();
   vi.spyOn(standing, "prepareNeighbours").mockReturnValue();
   vi.spyOn(standing, "enterPlace").mockImplementation(async (name) => {
     const place = {
@@ -42,6 +44,8 @@ const standGateWhile = async (gateStands: boolean, inFront: ReactNode = null, ow
 
 afterEach(async () => {
   await leaveLauncherPages();
+  document.getElementById("boot-shell")!.remove();
+  document.documentElement.style.removeProperty("--boot-share");
   standing.useStandingPlace.setState(standing.useStandingPlace.getInitialState());
   letGoOfTheGate();
   useCrossing.setState(useCrossing.getInitialState());
@@ -49,7 +53,7 @@ afterEach(async () => {
 });
 
 const saysEntering = (page: Element) =>
-  [page.textContent!, page.querySelector('[role="meter"]')?.getAttribute("aria-label") ?? ""].some((said) =>
+  [page.textContent!, loadingPlace() ?? ""].some((said) =>
     said.toLowerCase().includes(words.doorway.entering.toLowerCase()),
   );
 

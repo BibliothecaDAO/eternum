@@ -97,6 +97,11 @@
       }
 
       body {
+        --mist-sky:
+          radial-gradient(ellipse at 50% 50%, #150827 8%, transparent 52%),
+          radial-gradient(ellipse at 36% 24%, #532985, transparent 37%),
+          radial-gradient(ellipse at 65% 62%, #452476, transparent 36%),
+          radial-gradient(ellipse at 25% 80%, #321455, transparent 32%), #10091c;
         background: var(--ground);
       }
 
@@ -105,7 +110,7 @@
         inset: 0;
         z-index: 2147483647;
         overflow: hidden;
-        background: radial-gradient(ellipse at 42% 38%, #462071, #24103e 50%, #10091c 90%);
+        background: var(--mist-sky);
         color: var(--cream);
         font: 700 16px/1.3 var(--face-body);
         text-align: center;
@@ -119,6 +124,8 @@
       }
 
       .boot-shell__seal {
+        --boot-shown: var(--boot-share);
+        transition: --boot-shown 250ms ease-out;
         width: min(46dvh, 77vw, 500px);
         aspect-ratio: 1;
         position: absolute;
@@ -140,6 +147,7 @@
       }
       .boot-shell__mark::before,
       .boot-shell__mark::after {
+        content: "";
         mask: center/contain no-repeat url("%BOOT_LOCKUP_SRC%");
       }
       .boot-shell__mark::before {
@@ -157,6 +165,7 @@
         box-shadow: inset 0 0 3px #fff;
       }
       .boot-shell__mark img {
+        z-index: -1;
         transform: translateY(1px);
         filter: brightness(0.58);
       }
@@ -172,11 +181,12 @@
         background-size: 380% 100%;
         background-position: 100% 0;
       }
-      #boot-progress,
-      #boot-spark {
+      #boot-progress {
+        stroke-dashoffset: calc(100 - 100 * var(--boot-shown));
         filter: drop-shadow(0 0 4px #ffae46aa);
       }
       #boot-spark {
+        transform: rotate(calc(-155deg + 310deg * var(--boot-shown)));
         filter: drop-shadow(0 0 3px #fffead) drop-shadow(0 0 9px #ff9300);
       }
       .boot-shell__count {
@@ -206,10 +216,6 @@
         text-wrap: balance;
       }
 
-      .boot-shell__seal {
-        --boot-shown: var(--boot-share);
-        transition: --boot-shown 250ms ease-out;
-      }
       .boot-shell__seal svg,
       .boot-shell__mark img,
       .boot-shell__mark::before,
@@ -219,27 +225,13 @@
         width: 100%;
         height: 100%;
       }
-      .boot-shell__mark::before,
-      .boot-shell__mark::after {
-        content: "";
-      }
-      .boot-shell__mark img {
-        z-index: -1;
-      }
-      #boot-progress {
-        stroke-dashoffset: calc(100 - 100 * var(--boot-shown));
-      }
-      #boot-spark {
-        transform: rotate(calc(-155deg + 310deg * var(--boot-shown)));
-      }
+
       .boot-shell__count::after {
         --boot-percent: calc(var(--boot-shown) * 100);
         counter-reset: percent var(--boot-percent);
         content: counter(percent) "%";
       }
-      #boot-shell a {
-        margin: auto;
-      }
+
       @media (max-height: 500px) {
         html:is([data-boot-cover="failed"], [data-boot-cover="blocked"]) .boot-shell__seal {
           top: -20%;
@@ -251,7 +243,7 @@
         }
       }
       @media (prefers-reduced-motion: no-preference) {
-        #boot-shell:not([data-opens]) .boot-shell__mark::after {
+        html:not([data-boot-cover="blocked"]) #boot-shell:not([data-opens]) .boot-shell__mark::after {
           animation: boot-shine 4.3s ease-in-out infinite;
         }
         @keyframes boot-shine {
@@ -272,6 +264,7 @@
       }
 
       #boot-shell a {
+        margin: auto;
         box-sizing: border-box;
         width: 262px;
         padding: 16px;

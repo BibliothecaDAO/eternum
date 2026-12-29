@@ -2,6 +2,7 @@ import { act, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { loadingPlace, mountBootShell } from "@/testing/boot-shell";
 import { leaveLauncherPages, openLauncherPage, press, pressEscape } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -26,11 +27,6 @@ const PLACES = {
 };
 
 const presses = (page: HTMLElement) => [...page.querySelectorAll("button, a")].map((button) => button.textContent);
-const shell = document.createElement("div");
-const loads = () =>
-  document.documentElement.dataset.bootCover === "opening"
-    ? shell.querySelector('[role="meter"]')?.getAttribute("aria-label")
-    : undefined;
 const waitForShop = async () => {
   const { page } = await openLauncherPage(PLACES, { at: GAMES, width: 390, land: false });
   await press(page, words.app.shop);
@@ -39,14 +35,14 @@ const waitForShop = async () => {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  shell.id = "boot-shell";
-  shell.innerHTML = '<div role="meter"></div>';
-  document.body.append(shell);
+  mountBootShell();
+  standing.useStandingPlace.setState({ opened: true });
 });
 afterEach(async () => {
   await leaveLauncherPages();
   standing.useStandingPlace.setState(standing.useStandingPlace.getInitialState());
-  shell.remove();
+  document.getElementById("boot-shell")!.remove();
+  document.documentElement.style.removeProperty("--boot-share");
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -55,9 +51,11 @@ const waitLong = () => act(async () => vi.advanceTimersByTime(300));
 
 it("shows nothing between two places that both stand, then the progress of the one that is long to load, with nothing to press", async () => {
   const page = await waitForShop();
-  expect([loads(), presses(page)]).toEqual([undefined, []]);
+  expect([loadingPlace(), presses(page)]).toEqual([undefined, []]);
   await waitLong();
-  expect(loads()).toBe(words.app.shop);
+  expect(loadingPlace()).toBe(words.app.shop);
+  await act(async () => standing.useStandingPlace.setState({ share: 0.53 }));
+  expect(document.documentElement.style.getPropertyValue("--boot-share")).toBe("0.53");
   expect(presses(page)).toEqual([]);
   await act(async () => vi.advanceTimersByTime(1_000));
   expect(presses(page)).toEqual([]);
@@ -126,10 +124,10 @@ it.each([
     await press(page, words.app.shop);
     await waitLong();
     expect(page.textContent).toContain(words.aspectStep.title);
-    expect(loads()).toBeUndefined();
+    expect(loadingPlace()).toBeUndefined();
     await pressEscape();
     expect(page.textContent).not.toContain(words.aspectStep.title);
-    expect(loads()).toBe(PLACE_TITLES.founding);
+    expect(loadingPlace()).toBe(PLACE_TITLES.founding);
     await pressEscape();
     expect(presses(page)).toEqual([words.app.shop]);
   },
