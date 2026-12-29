@@ -43,7 +43,7 @@ function* ringEdges() {
         if (!outside(beside(tile, side))) continue;
         const from = lineCorner(tile, side, side - 1, outside);
         const to = lineCorner(tile, side, side + 1, outside);
-        yield { ring, center: middleOfTile(tile), from, to, dark: ring === RING_COUNT };
+        yield { center: middleOfTile(tile), from, to, dark: ring === RING_COUNT };
       }
     }
   }

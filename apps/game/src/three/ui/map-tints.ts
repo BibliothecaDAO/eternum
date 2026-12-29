@@ -26,6 +26,9 @@ const groundIn = (layer: MapLayer, { col, row, biome }: GroundTile): string => {
 export const groundTint = (layer: MapLayer, tile: GroundTile, strength: number): UiColor =>
   colorOf(groundIn(layer, tile), strength);
 
+export const DARK_GROUND = colorOf("#141414");
+export const DARK_MIST = colorOf("#080808");
+export const DARK_LINE = colorOf("#393939");
 export const GROUND_LINE = colorOf(MAP_GROUND_LINE);
 export const UNEXPLORED_GROUND = colorOf("#30204d", 0.86);
 export const UNEXPLORED_LINE = colorOf("#775796", 0.75);

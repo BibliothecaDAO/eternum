@@ -3,6 +3,9 @@ import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
 import type { HudLook } from "@/three/ui/hud-look";
 import {
   GROUND_LINE,
+  DARK_GROUND,
+  DARK_MIST,
+  DARK_LINE,
   RING_LINE,
   RING_FILL,
   UNEXPLORED_GROUND,
@@ -11,7 +14,7 @@ import {
   ownerTint,
 } from "@/three/ui/map-tints";
 import { kitOf } from "@/three/ui/ui-kit";
-import { colorOf, stack, type UiBox, type UiElement } from "@/three/ui/ui-node";
+import { stack, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { markerShape, markerSide } from "@/ui/design-system/marker-owner";
@@ -39,12 +42,14 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
           radius: HEX_SIZE * zoom,
           fill:
             dark === "covered"
-              ? colorOf(tile ? "#141414" : "#080808")
+              ? tile
+                ? DARK_GROUND
+                : DARK_MIST
               : tile
                 ? groundTint(layout.layer, tile, dark === "open" ? 0.6 : 0.95)
                 : UNEXPLORED_GROUND,
           line: dark
-            ? colorOf("#393939")
+            ? DARK_LINE
             : tile
               ? layout.layer === DEEP_DEPTH
                 ? UNEXPLORED_GROUND

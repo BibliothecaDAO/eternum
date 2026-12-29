@@ -27,7 +27,7 @@ describe("crossing the last ring", () => {
     passage.move(grid, 7, rim, { ...dark, row: 150 }, 0);
     passage.move(grid, 7, { ...rim, row: 350 }, { ...dark, row: 350 }, 0);
     passage.move(grid, 7, dark, { ...dark, col: 67 }, 0);
-    expect(random).not.toHaveBeenCalled();
+    expect(random).toHaveBeenCalledTimes(0);
     expect(passage.visible(4)).toBeUndefined();
   });
 
