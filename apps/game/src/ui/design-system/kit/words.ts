@@ -3168,6 +3168,7 @@ const BUILDING_PANEL_WORDS = {
   noBuildingSelected: "No building selected",
   openPlot: "Open building plot",
   produces: "Produces",
+  cost: "Cost",
   confirmDelete: "Confirm delete",
   delete: "Delete",
   refund: (labor: string) => `You get ${labor} ${LABOR} back.`,

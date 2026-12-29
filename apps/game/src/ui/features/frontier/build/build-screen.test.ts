@@ -100,6 +100,7 @@ it("folds to the picked building alone while it is placed on a phone, and one pr
     [...document.querySelectorAll("button")].find(({ textContent }) => textContent === name);
   expect(document.querySelectorAll("[data-build-card]")).toHaveLength(0);
   expect(button(words.build)).toBeDefined();
+  expect(document.querySelector("[data-build-chosen]")?.textContent).toContain(words.buildingPanel.cost + words.free);
   expect(button(words.turn)).toBeDefined();
   button(words.places.allBuildings)!.click();
   expect(onUnfold).toHaveBeenCalledOnce();
