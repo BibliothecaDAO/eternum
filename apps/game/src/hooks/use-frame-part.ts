@@ -8,6 +8,6 @@ export const useFramePart = (place: FramePlaceName, part: FramePart | null): voi
     const previous = leave.current;
     leave.current = part ? framePlaces.stand(place, part) : undefined;
     previous?.();
-  });
+  }, [place, part]);
   useLayoutEffect(() => () => leave.current?.(), []);
 };
