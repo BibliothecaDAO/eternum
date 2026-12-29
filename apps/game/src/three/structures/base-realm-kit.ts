@@ -203,13 +203,13 @@ export function createBaseRealmKit(level: RealmLevels): GLTF {
 }
 
 export function baseRealmKitBlueprintAt(path: string): RealmKitBlueprint | null {
-  if (path === HOME_KINGDOM_KIT_PATH) return blueprintOf("base-realm-home", underItsStandard(buildKingdom), false);
+  if (path === HOME_KINGDOM_KIT_PATH) return blueprintOf("base-realm-home", underItsStandard(buildKingdom));
   const level = parseBaseRealmKitPath(path);
   return level === null ? null : baseRealmKitBlueprint(level);
 }
 
 function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
-  return blueprintOf(`base-realm-${BASE_REALM_META[level].id}`, underItsStandard(BASE_REALM_BUILDERS[level]), true);
+  return blueprintOf(`base-realm-${BASE_REALM_META[level].id}`, underItsStandard(BASE_REALM_BUILDERS[level]));
 }
 
 function underItsStandard(build: (kit: RealmKitSides) => void): (kit: RealmKitSides) => void {
@@ -219,20 +219,19 @@ function underItsStandard(build: (kit: RealmKitSides) => void): (kit: RealmKitSi
   };
 }
 
-function blueprintOf(name: string, build: (kit: RealmKitSides) => void, standsOnItsFloor: boolean): RealmKitBlueprint {
+function blueprintOf(name: string, build: (kit: RealmKitSides) => void): RealmKitBlueprint {
   const kit = emptyRealmKit();
   build(kit);
   for (const { geometry } of kit.whole.masonry) if (!geometry.getAttribute(MATTE)) markMatte(geometry, 0);
   return {
     ...kit,
     perimeter: BASE_REALM_PERIMETER,
-    dress: (geometry) => dressBaseRealmKit(name, geometry, standsOnItsFloor),
+    dress: (geometry) => dressBaseRealmKit(name, geometry),
   };
 }
 
-function dressBaseRealmKit(name: string, geometry: RealmKitGeometry, standsOnItsFloor: boolean): GLTF {
+function dressBaseRealmKit(name: string, geometry: RealmKitGeometry): GLTF {
   const gltf = dressKitGltf(name, geometry);
-  gltf.scene.userData.standsOnItsFloor = standsOnItsFloor;
   if (geometry.smokeAnchors.length > 0) {
     gltf.scene.userData.smokeAnchors = geometry.smokeAnchors;
   }

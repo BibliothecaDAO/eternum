@@ -18,6 +18,7 @@ describe("contact-shadow resource lifecycle", () => {
     const alphaAt = (col: number, row: number) => data[(row * width + col) * 4 + 3];
     expect(alphaAt(0, 0)).toBe(0);
     expect(alphaAt(width / 2, height / 2)).toBeGreaterThan(245);
+    expect(alphaAt((3 * width) / 4, height / 2)).toBeGreaterThan(150);
     let previousAlpha = 255;
     for (let col = width / 2; col < width; col += 1) {
       const alpha = alphaAt(col, height / 2);

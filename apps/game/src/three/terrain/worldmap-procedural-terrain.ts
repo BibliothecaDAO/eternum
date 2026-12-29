@@ -1,4 +1,5 @@
 import type { LayerClimate } from "./layer-biomes";
+import type { GroundContacts } from "./ground-contacts";
 import type { GroundLights } from "./ground-lights";
 import { MAP_MARKS } from "../map-marks";
 import type { EtherealSurface } from "./ethereal-depths";
@@ -308,9 +309,14 @@ export class WorldmapProceduralTerrain {
     this.terrain.whenShroudRevealed(col, row, shown);
   }
 
-  update(deltaSeconds: number, camera: PerspectiveCamera, sun: DirectionalLight): void {
+  update(
+    deltaSeconds: number,
+    camera: PerspectiveCamera,
+    sun: DirectionalLight,
+    sites?: (contacts: GroundContacts) => void,
+  ): void {
     this.animalView.lookFrom(camera, sun);
-    this.terrain.update(deltaSeconds, this.animalView);
+    this.terrain.update(deltaSeconds, this.animalView, sun, sites);
   }
 
   getShroudStats(): TerrainFogFieldStats {
