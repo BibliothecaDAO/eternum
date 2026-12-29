@@ -198,14 +198,11 @@ it("keeps a full count between two armies in front at the closest zoom", () => {
   const camera = cameraAt(minDistance, width, height);
   const scope = layer.createScope("army");
   const rear = { hex: { col: 0, row: -1 }, plate: army(8400, "own") };
-  stand([rear], scope);
-  layer.update(camera, width, height);
-  const [alone] = layer.platesOnScreen();
-  scope.clear();
   stand([rear, { hex: MIDDLE, plate: army(9850, "own") }, { hex: AROUND[1]!, plate: army(5300, "own") }], scope);
   layer.update(camera, width, height);
   const [among] = layer.platesOnScreen();
-  expect(among!.height).toBeGreaterThanOrEqual(alone!.height);
+  const count = mapLabelDrawing("frontier").faceOf(rear.plate, "token", false);
+  expect(among).toMatchObject(sizeWithin(count, Infinity));
   layer.dispose();
   vi.unstubAllGlobals();
 });
