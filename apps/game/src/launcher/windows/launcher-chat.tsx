@@ -1,6 +1,7 @@
 import { placePicture } from "@/three/ui/ui-kit";
 import { useEffect, useRef } from "react";
 
+import { onceOffClosedSheets } from "@/utils/page-layers";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAppChatRooms } from "@/shell/chat/app-chat-place";
 import type { UiBox } from "@/three/ui/ui-node";
@@ -14,7 +15,7 @@ import { useStandingPlace, waitsForAPlace } from "../standing";
 import { ChatStand, useAtLowerRight } from "./chat-frame";
 import { AppChatWindow } from "./chat-window";
 import { usePageBeneath } from "./page-beneath";
-import { closeChat, dockLinkedChat, openChat, toggleChat, useIsChatOpen } from "./place-dock";
+import { closeChat, openChat, toggleChat, useIsChatOpen } from "./place-dock";
 
 export const useChatWith = (): ((player: string) => void) => {
   const { openConversation } = useRealtimeChatActions();
@@ -74,11 +75,20 @@ const ClosedChat = ({ strip }: { strip: (width: number) => UiBox }) => {
 
 export const OpensChat = ({ leave }: { leave: () => void }) => {
   const docked = useDocksChat();
+  const open = useIsChatOpen();
+  const wasOpen = useRef(false);
   const leaveOnce = useRef(leave);
   useEffect(() => {
-    if (docked) return dockLinkedChat(leaveOnce.current);
-    leaveOnce.current();
-    return openChat;
+    if (!docked) {
+      leaveOnce.current();
+      return openChat;
+    }
+    openChat();
+    return closeChat;
   }, [docked]);
+  useEffect(() => {
+    if (docked && wasOpen.current && !open) onceOffClosedSheets(leaveOnce.current);
+    wasOpen.current = open;
+  }, [docked, open]);
   return null;
 };

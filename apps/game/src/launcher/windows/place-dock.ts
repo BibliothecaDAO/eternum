@@ -26,17 +26,6 @@ export const closeChat = (): void => {
   if (useDock.getState().shown === "chat") useDock.setState({ shown: null });
 };
 
-export const dockLinkedChat = (leave: () => void): (() => void) => {
-  openChat();
-  const unsubscribe = useDock.subscribe(({ shown }) => {
-    if (shown !== "chat") leave();
-  });
-  return () => {
-    unsubscribe();
-    closeChat();
-  };
-};
-
 export const readNewestNote = (): void => useDock.setState({ shown: { tab: "news", isReading: true } });
 export const toggleInbox = (tab: InboxTab): void =>
   useDock.setState(({ shown }) => ({ shown: shown === null || shown === "chat" ? { tab } : null }));
