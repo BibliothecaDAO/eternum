@@ -249,7 +249,9 @@ describe("the tutorial's lesson", () => {
     );
     expect(dock()!.textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
     expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
-    press(words.close);
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
     expect(dismiss).toHaveBeenCalledTimes(1);
 
     press(words.opening.skipTutorial);

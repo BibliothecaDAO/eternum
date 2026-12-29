@@ -192,7 +192,7 @@ export const windowsOf = (look: UiLook) => {
     reading?: boolean;
     attributes?: UiElement["attributes"];
   }): UiBox => {
-    if (phone) ({ body, actions } = keepActionsOutsideScroll(body, actions));
+    if ("phone" in look && look.phone) ({ body, actions } = keepActionsOutsideScroll(body, actions));
     const air = reading ? PAPER.air : 0;
     const beside = INSIDE - air;
     const hasFoot = note !== undefined || isGiven(actions);

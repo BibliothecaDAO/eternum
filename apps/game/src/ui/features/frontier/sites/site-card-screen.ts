@@ -143,7 +143,7 @@ export const siteCard = (
     title,
     banner: {
       eyebrow: low ? VEIL_BOSSES[low.boss.kind].name : title.includes(mark.word) ? words.mapView : mark.word,
-      artUrl: iconUrl(card.beast ? guardIconOf(card) : mark.icon, 128),
+      artUrl: iconUrl(mark.icon, 128),
       painting: card.boss ? "frontier-mist" : "brooding-plains",
     },
     over: low ? [bossHelpButton(openHelp, look)] : undefined,

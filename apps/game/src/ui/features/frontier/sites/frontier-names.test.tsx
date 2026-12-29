@@ -20,7 +20,7 @@ const FRONTIER_LOOK = hudLook("frontier", false);
 const drawnText = (node: UiNode) => {
   const { surface, clear } = drawPart(FRONTIER_LOOK, node);
   const spoken = [...surface.querySelectorAll("[aria-label]")].map((each) => each.getAttribute("aria-label"));
-  const text = [surface.textContent, ...spoken].join(" ");
+  const text = [surface.textContent, ...spoken].join("\n");
   clear();
   return text;
 };

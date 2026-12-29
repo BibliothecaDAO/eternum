@@ -199,13 +199,9 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from M
     expect(host.querySelector(SEASON_PAGE)).toBeNull();
     await fromMenu("Feed");
     await press(words.menu);
-    expect([open("Feed"), open(words.menu)]).toEqual([false, true]);
-    await press(words.menu);
-    expect(open(words.menu)).toBe(false);
+    expect([open("Feed"), open(words.menu)]).toEqual([false, false]);
     await fromMenu("Feed");
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('[aria-label="Feed"][data-kit-sheet] button[aria-label="Close"]')!.click(),
-    );
+    await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     expect(open("Feed")).toBe(false);
     await fromMenu("Feed");
     await historySettles();
@@ -268,7 +264,8 @@ it.each([360, 390, 1440])(
     expect(host.querySelector("[data-frame-realm]")).not.toBeNull();
     expect(host.querySelector('[aria-label="Places"]')).not.toBeNull();
     expect(host.querySelector(".ui-sheet__backdrop")).toBeNull();
-    await act(async () => sheet!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
+    if (width === 1440) await pressSun();
+    else await act(async () => sheet!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
     expect(host.querySelector('section[aria-label="Today"]')).toBeNull();
   },
 );
@@ -457,7 +454,6 @@ it("keeps the desktop shortcuts in Menu and leaves by Menu alone", async () => {
   await pressPlace("Menu");
   const rows = [...surfaceNamed("Menu")!.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"));
   expect(rows.filter((row) => row !== wordTable.achievements.title)).toEqual([
-    words.close,
     words.research,
     words.seasonWord,
     words.events.feed,
