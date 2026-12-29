@@ -54,7 +54,7 @@ describe("WebGL fallback terrain fragment shaders", () => {
     const biomeMap = new TerrainBiomeMap();
     const lights = new GroundLights();
     const surface = createTerrainMaterials(biomeMap.texture, new TerrainVillageMap(), lights);
-    const deep = createDeepFloorMaterial(DEEP_FLOOR);
+    const deep = createDeepFloorMaterial(DEEP_FLOOR, biomeMap.texture);
 
     try {
       const surfaceGlsl = compileWebGLFragmentShader(surface.land);

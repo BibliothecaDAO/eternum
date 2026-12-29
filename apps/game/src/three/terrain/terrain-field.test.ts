@@ -2,7 +2,7 @@ import { Biome, NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, StructureType } from "@bibliothecadao/types";
 import { describe, expect, it, vi } from "vitest";
 
-import { findNearestTerrainHex, terrainHexToWorld } from "./terrain-coordinates";
+import { findNearestTerrainHex, TERRAIN_HEX_HORIZONTAL_SPACING, terrainHexToWorld } from "./terrain-coordinates";
 import { TerrainField } from "./terrain-field";
 import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
@@ -239,9 +239,9 @@ describe("TerrainField", () => {
     const occupiedField = new TerrainField(createRequest(occupiedCells));
     const openField = new TerrainField(createRequest(openCells));
     const settlement = terrainHexToWorld(0, 0);
-    const ringPoint = { x: settlement.x + 1.45, z: settlement.z };
-    const regrowth = occupiedField.samplePropDensityContext(ringPoint.x, ringPoint.z, occupiedCells[1]);
-    const undisturbed = openField.samplePropDensityContext(ringPoint.x, ringPoint.z, openCells[1]);
+    const ringPoint = { x: settlement.x + TERRAIN_HEX_HORIZONTAL_SPACING + 1.45, z: settlement.z };
+    const regrowth = occupiedField.samplePropDensityContext(ringPoint.x, ringPoint.z, occupiedCells[2]);
+    const undisturbed = openField.samplePropDensityContext(ringPoint.x, ringPoint.z, openCells[2]);
     const regrowthGround = occupiedField.sampleVertex(ringPoint.x, ringPoint.z).groundWeights;
     const openGround = openField.sampleVertex(ringPoint.x, ringPoint.z).groundWeights;
     const regrowthTint = occupiedField.sampleVertex(ringPoint.x, ringPoint.z).tint;
@@ -264,9 +264,9 @@ describe("TerrainField", () => {
       settlementAnchors: placed.settlementAnchors.map((anchor) => ({ ...anchor, structureType: 98 as StructureType })),
     };
     const open = { ...placed, settlementAnchors: [] };
-    const beside = terrainHexToWorld(1, 0);
+    const beside = terrainHexToWorld(2, 0);
     const sample = (request: TerrainPageRequest) =>
-      new TerrainField(request).samplePropDensityContext(beside.x, beside.z, cells[1]);
+      new TerrainField(request).samplePropDensityContext(beside.x, beside.z, cells[2]);
 
     expect(sample(unplaceable).settlementEdgeStrength).toBe(sample(open).settlementEdgeStrength);
     expect(sample(placed).settlementEdgeStrength).toBeGreaterThan(sample(open).settlementEdgeStrength);
@@ -282,13 +282,13 @@ describe("TerrainField", () => {
       settlementAnchors: settlementRequest.settlementAnchors.map((anchor) => ({ ...anchor, level: 4 })),
     };
     const center = terrainHexToWorld(0, 0);
-    const samplePoint = { x: center.x + 2.05, z: center.z };
+    const samplePoint = { x: center.x + TERRAIN_HEX_HORIZONTAL_SPACING + 2.05, z: center.z };
     const settlement = new TerrainField(settlementRequest).samplePropDensityContext(
       samplePoint.x,
       samplePoint.z,
-      cells[1],
+      cells[2],
     );
-    const empire = new TerrainField(empireRequest).samplePropDensityContext(samplePoint.x, samplePoint.z, cells[1]);
+    const empire = new TerrainField(empireRequest).samplePropDensityContext(samplePoint.x, samplePoint.z, cells[2]);
 
     expect(empire.settlementEdgeStrength).toBeGreaterThan(settlement.settlementEdgeStrength);
     expect(empire.disturbanceStrength).toBeGreaterThan(settlement.disturbanceStrength);

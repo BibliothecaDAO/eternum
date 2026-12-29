@@ -1,9 +1,9 @@
+import type { LayerClimate } from "./layer-biomes";
 import type { GroundContacts } from "./ground-contacts";
 import type { GroundLights } from "./ground-lights";
 import { MAP_MARKS } from "../map-marks";
 import type { EtherealSurface } from "./ethereal-depths";
 import type { DeepZone } from "@bibliothecadao/eternum/game-client";
-import { type BiomeClimateConfig } from "@bibliothecadao/eternum";
 import { type LayerPlace } from "@bibliothecadao/types";
 import type { DirectionalLight, Group, PerspectiveCamera, Scene } from "three";
 import type { PipelineCompiler } from "../pipeline-compiler";
@@ -47,7 +47,7 @@ interface WorldmapProceduralCell {
 export interface WorldmapProceduralPresentationInput {
   surfacePresentation?: "world" | "ethereal";
   cells: readonly WorldmapProceduralCell[];
-  climate?: BiomeClimateConfig;
+  climate?: LayerClimate;
   /** Authoritative content changes commit together; camera coverage can stream as ambient pages become ready. */
   commitMode?: "atomic" | "ambient";
   mapCenter: number;

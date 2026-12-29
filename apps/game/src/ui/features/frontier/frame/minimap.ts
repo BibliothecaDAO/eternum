@@ -37,7 +37,7 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
         hexagon({
           at: [CENTER + at.x, CENTER + at.y],
           radius: HEX_SIZE * zoom,
-          fill: tile ? groundTint(layout.layer, tile, 0.95) : UNEXPLORED_GROUND,
+          fill: tile ? groundTint(layout.layer, tile, layout, 0.95) : UNEXPLORED_GROUND,
           line: tile ? (layout.layer === DEEP_DEPTH ? UNEXPLORED_GROUND : GROUND_LINE) : UNEXPLORED_LINE,
           lineWidth: 0.65,
         }),

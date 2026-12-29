@@ -1,3 +1,5 @@
+import { deepBoardView } from "../terrain/deep-lands";
+import type { LayerClimate } from "../terrain/layer-biomes";
 import type { GroundContacts } from "../terrain/ground-contacts";
 import { etherealSurfaceAt } from "../terrain/ethereal-depths";
 import type { EtherealSurface } from "../terrain/ethereal-depths";
@@ -110,7 +112,6 @@ import {
   configManager,
   dayOf,
   expeditionDepth,
-  type BiomeClimateConfig,
   expeditionLandAt,
   surfaceClimateAt,
   type ExpeditionRules,
@@ -124,6 +125,8 @@ import {
   NEUTRAL_BIOME_CLIMATE,
   Position,
   readExpeditionRules,
+  expeditionCenter,
+  DEEP_DEPTH,
   spawnRing,
   spireEtherealView,
   structureMapPosition,
@@ -4208,11 +4211,21 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
-  private terrainClimate(shown: { col: number; row: number } | undefined): BiomeClimateConfig {
+  private terrainClimate(shown: { col: number; row: number } | undefined): LayerClimate {
     const base = configManager.getBiomeClimateConfig() ?? NEUTRAL_BIOME_CLIMATE;
     if (!shown || activeMapLayer()) return base;
     const center = FELT_CENTER();
     const hex = { col: shown.col + center, row: shown.row + center };
+    const rules = this.expeditionGrid();
+    if (rules) {
+      const depth = expeditionDepth(rules, { y: hex.row });
+      if (depth > 0)
+        return {
+          ...base,
+          layerCentre: expeditionCenter(rules, hex),
+          deepBoard: depth === DEEP_DEPTH ? deepBoardView.read(this.game.store, null) : null,
+        };
+    }
     return surfaceClimateAt(this.game.store, configManager.getActiveGameId(), hex) ?? base;
   }
 

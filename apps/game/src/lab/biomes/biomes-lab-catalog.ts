@@ -1,3 +1,7 @@
+import { placeDeepFloor } from "@/three/terrain/deep-floor-material";
+import { getWorldPositionForHex } from "@/three/utils";
+import { DEEP_RULES, deepRingRates } from "../../../../../packages/core/src/test-support/deep-rules";
+import { deepBoard } from "@/three/terrain/deep-lands";
 import {
   sharedWords,
   BiomeType,
@@ -203,10 +207,23 @@ function surfaceOfLayer(layer: MapLayer): Pick<TerrainCellInput, "surfacePresent
   return { surfacePresentation: layer };
 }
 
+const LAB_DEEP_SIZE = 1;
+
+export function placeBiomesLabFloor(request: TerrainPageRequest) {
+  const board = request.climate.deepBoard;
+  if (board) placeDeepFloor(getWorldPositionForHex(board.centre), DEEP_RULES, LAB_DEEP_SIZE);
+}
+
 export function biomesLabTerrainRequest(settings: BiomesLabSettings): TerrainPageRequest {
   const cells: TerrainCellInput[] = [];
   const halo: TerrainCellInput[] = [];
   const surface = surfaceOfLayer(settings.layer);
+  const layerCentre = { col: 0, row: 0 };
+  const size = LAB_DEEP_SIZE;
+  const board =
+    surface.surfacePresentation === "deep"
+      ? deepBoard(layerCentre, DEEP_RULES, size, (ring) => BigInt(deepRingRates(size, ring).poison))
+      : null;
   for (let row = -GRID.rows - 1; row <= GRID.rows + 1; row++) {
     for (let col = -GRID.cols - 1; col <= GRID.cols + 1; col++) {
       const biome = biomesLabBiomeAt(settings.biome, col, row);
@@ -220,7 +237,7 @@ export function biomesLabTerrainRequest(settings: BiomesLabSettings): TerrainPag
   return {
     cells,
     halo,
-    climate: { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 },
+    climate: { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991, layerCentre, deepBoard: board },
     mapCenter: 0,
     pageKey: `biomes-lab:${settings.layer}:${settings.biome}:${settings.mist}`,
     roadSegments: [],

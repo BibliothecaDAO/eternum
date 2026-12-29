@@ -15,6 +15,7 @@ import {
   LAYER_BIOMES,
   LAYER_BIOME_LOOKS,
   layerBiomeAt,
+  layerOfSurface,
   type LayerBiome,
   type PersonalLayer,
 } from "./layer-biomes";
@@ -212,16 +213,22 @@ const BIOME_PROP_PROFILES: Readonly<Record<BiomeType, BiomePropProfile>> = {
   ),
 };
 const LAYER_BIOME_PROP_PROFILES: Readonly<Record<LayerBiome, PropProfile<LayerPropId>>> = {
-  rootweave: profile(0.6, ["root-arch", 6], ["glowcap", 1], ["moss-bush", 2], ["hollow-fern", 4]),
-  "glowcap-grove": profile(0.6, ["glowcap", 10], ["moss-bush", 3], ["hollow-fern", 3]),
-  bloomvault: profile(0.5, ["bloom-coral", 6], ["glowcap", 1]),
-  "amber-seep": profile(0.36, ["glowcap", 2], ["root-arch", 1], ["moss-bush", 1]),
-  "lantern-drift": profile(0.2, ["ice-crystal", 1], ["frost-tuft", 1]),
-  "pearl-flats": profile(0.5, ["frost-tuft", 1]),
+  coal: profile(0),
+  fissures: profile(0.35, ["glowcap", 1]),
+  cinder: profile(0.5, ["glowcap", 1]),
+  basalt: profile(0.18, ["charred-slab", 1]),
+  ash: profile(0.22, ["charred-slab", 1]),
+  glass: profile(0.48, ["bloom-coral", 1]),
+  rootweave: profile(0.22, ["root-arch", 1]),
+  "glowcap-grove": profile(0.83, ["glowcap", 1]),
+  bloomvault: profile(0),
+  "amber-seep": profile(0.63, ["honey-pod", 1]),
+  "lantern-drift": profile(0.58, ["ice-crystal", 1], ["frost-tuft", 2]),
+  "pearl-flats": profile(0.85, ["frost-tuft", 1]),
   frostfall: profile(2.4, ["frost-tuft", 1]),
-  stillstone: profile(0.3, ["ice-crystal", 1]),
+  stillstone: profile(0.86, ["ice-crystal", 1]),
 };
-const LAYER_WIND_AMPLITUDE: Readonly<Record<PersonalLayer, number>> = { 1: 0.12, 2: 0 };
+const LAYER_WIND_AMPLITUDE: Readonly<Record<PersonalLayer, number>> = { 1: 0.12, 2: 0, 3: 0 };
 const NO_GLOW = [0, 0, 0] as const;
 const LAYER_BIOME_GLOW = Object.fromEntries(
   EVERY_LAYER_BIOME.map((biome) => [biome, linearColour(LAYER_BIOME_LOOKS[biome].glow)]),
@@ -431,8 +438,8 @@ function indexLayerFloraCells(
 ): Map<string, LayerFloraCell> {
   const byKey = new Map<string, LayerFloraCell>();
   for (const cell of cells) {
-    const layer = cell.surfacePresentation;
-    if (!isExploredCell(cell) || (layer !== 1 && layer !== 2)) continue;
+    const layer = layerOfSurface(cell.surfacePresentation);
+    if (!isExploredCell(cell) || !layer) continue;
     const layerBiome = layerBiomeAt(layer, cell.col + request.mapCenter, cell.row + request.mapCenter, request.climate);
     byKey.set(terrainCellKey(cell.col, cell.row), { ...cell, layer, layerBiome });
   }
@@ -490,7 +497,7 @@ function buildLayerFloraCandidate(
   if (weights.length === 0 || hash("acceptance") >= density * context.densityMultiplier) return null;
   const archetype = chooseArchetype(weights, hash("archetype"));
   if (!archetype) return null;
-  const scale = 0.75 + hash("scale") * 0.5;
+  const scale = 0.5 + hash("scale") * 0.6;
   if (!isClearOfUnits(archetype, scale, owner, worldX, worldZ, context.eligibleByKey)) return null;
   return {
     appearance: resolveLayerFloraAppearance(owner.layerBiome, hash("tint")),
@@ -608,17 +615,16 @@ function buildLayerCornerCandidate(
   const propProfile = LAYER_BIOME_PROP_PROFILES[owner.layerBiome];
   const atCorners = ({ archetype }: WeightedArchetype<LayerPropId>) => getLayerPropAnchor(archetype) === "corner";
   const weights = propProfile.weights.filter(atCorners);
-  if (
-    weights.length === 0 ||
-    hash("acceptance") >= resolveProfileShare(propProfile, atCorners) * context.densityMultiplier
-  )
-    return null;
+  if (!weights.length) return null;
+  const cluster = context.field.noise.sample(owner.col / 3, owner.row / 3, "ice-crystals");
+  const chance = resolveProfileShare(propProfile, atCorners) * context.densityMultiplier;
+  if (cluster < 0.5 || hash("acceptance") >= chance * 1.35) return null;
   const archetype = chooseArchetype(weights, hash("archetype"));
   if (!archetype) return null;
   const centres = [owner, ...neighbours].map(({ col, row }) => terrainHexToWorld(col, row));
   const worldX = centres.reduce((sum, { x }) => sum + x, 0) / centres.length;
   const worldZ = centres.reduce((sum, { z }) => sum + z, 0) / centres.length;
-  const scale = 0.8 + hash("scale") * 0.4;
+  const scale = 0.5 + hash("scale") * 0.54;
   if (!isClearOfUnits(archetype, scale, owner, worldX, worldZ, context.eligibleByKey)) return null;
   return {
     appearance: resolveLayerFloraAppearance(owner.layerBiome, hash("tint")),
@@ -662,12 +668,13 @@ function resolveHalfEdgePlacement(
 
 function resolveLayerFloraAppearance(biome: LayerBiome, tintVariation: number): TerrainPropAppearance {
   const shade = 0.9 + tintVariation * 0.1;
+  const layer = layerOfBiome(biome);
   return {
     glow: LAYER_BIOME_GLOW[biome],
     moss: 0,
     snow: 0,
-    tint: [shade, shade, shade],
-    windAmplitude: LAYER_WIND_AMPLITUDE[layerOfBiome(biome)],
+    tint: layer === 3 ? [shade * 0.34, shade * 0.46, shade * 0.47] : [shade, shade, shade],
+    windAmplitude: LAYER_WIND_AMPLITUDE[layer],
   };
 }
 
@@ -678,6 +685,7 @@ export function getLayerPropBiomes(archetype: LayerPropId): LayerBiome[] {
 }
 
 function layerOfBiome(biome: LayerBiome): PersonalLayer {
+  if (LAYER_BIOMES[3].some((b) => b === biome)) return 3;
   return LAYER_BIOMES[1].some((veil) => veil === biome) ? 1 : 2;
 }
 

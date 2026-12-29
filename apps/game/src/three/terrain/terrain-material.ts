@@ -193,6 +193,7 @@ function createTerrainGroundMaterial(
   const at = positionLocal.xz;
   const motion = time.mul(groundMotion);
   const surface = groundSurface({
+    layer: isLayer,
     biomeMap,
     villageMap: mesh === "wildLand" ? null : villageMap,
     at,

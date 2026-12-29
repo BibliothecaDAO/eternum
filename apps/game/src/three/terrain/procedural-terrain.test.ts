@@ -1,6 +1,6 @@
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
-import { BiomeType, StructureType } from "@bibliothecadao/types";
+import { BiomeType, getHexDistance, StructureType } from "@bibliothecadao/types";
 import {
   BoxGeometry,
   EventDispatcher,
@@ -64,7 +64,8 @@ describe("ProceduralTerrain", () => {
       surfacePresentation,
     }));
     cells.push({ ...cells[0], col: 5, biome: null });
-    const frontier = prepareTerrainPage({ ...source, cells });
+    const deepBoard = { centre: { col: 0, row: 0 }, edge: 15, ringSpacing: 5, troopsLostByRing: [400, 300, 200, 100] };
+    const frontier = prepareTerrainPage({ ...source, cells, climate: { ...source.climate, deepBoard } });
     const eternum = prepareTerrainPage({ ...source, pageKey: "alt", surfacePresentation: "ethereal" });
     terrain.present([frontier, eternum]);
     const meshes: InstancedMesh[] = [];
@@ -299,6 +300,26 @@ describe("ProceduralTerrain", () => {
     expect(terrain.getPropStats().instances).toBe(page.propInstances.length);
     terrain.dispose();
   });
+
+  it.each([undefined, 1, 2] as const)(
+    "moves the clear space around a traveller on surface %s",
+    async (surfacePresentation) => {
+      const terrain = new ProceduralTerrain();
+      await terrain.loadProps();
+      const source = blockRequest("traveller", 0);
+      const cells = source.cells.map((cell) => ({ ...cell, surfacePresentation }));
+      const page = prepareTerrainPage({ ...source, cells });
+      terrain.present([page]);
+      const plants = page.propInstances.map(({ ownerCol: col, ownerRow: row }) => ({ col, row }));
+      expect(plants.length).toBeGreaterThan(0);
+      const start = plants[0]!;
+      for (const tile of [start, { col: start.col + 1, row: start.row }, { col: start.col + 8, row: start.row }]) {
+        terrain.refreshPropOccupancy((col, row) => col === tile.col && row === tile.row);
+        expect(terrain.getPropStats().instances).toBe(plants.filter((plant) => getHexDistance(plant, tile) > 1).length);
+      }
+      terrain.dispose();
+    },
+  );
 
   it("tells the animals of a tile taken in the next picture, once for all the changes of this one", () => {
     const terrain = new ProceduralTerrain();
@@ -730,7 +751,7 @@ describe("ProceduralTerrain", () => {
 function request(biome: BiomeType, occupied: boolean) {
   return {
     cells: [{ biome, col: 0, occupied, previewBiome: biome, row: 0 }],
-    climate: NEUTRAL_BIOME_CLIMATE,
+    climate: { ...NEUTRAL_BIOME_CLIMATE, layerCentre: { col: 0, row: 0 } },
     halo: [],
     mapCenter: 0,
     pageKey: "page",

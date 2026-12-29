@@ -345,8 +345,7 @@ describe("terrain prop placement", () => {
         let firstIntrusion: object | null = null;
         for (const prop of nonEmpty(prepareTerrainPropInstances(page, new TerrainField(page)))) {
           const isTree = getTerrainPropPlacementLayer(prop.archetype) === "canopy";
-          if (isTree && besideOccupied.has(`${prop.ownerCol}:${prop.ownerRow}`))
-            firstIntrusion ??= { biome, seed, prop };
+          if (besideOccupied.has(`${prop.ownerCol}:${prop.ownerRow}`)) firstIntrusion ??= { biome, seed, prop };
           for (const centre of occupied) {
             const distance = Math.hypot(prop.worldX - centre.x, prop.worldZ - centre.z);
             const reach =
@@ -441,6 +440,8 @@ describe("terrain prop placement", () => {
       expect(props.length).toBeGreaterThan(0);
       for (const prop of props) {
         for (const centre of occupied) {
+          const owner = terrainHexToWorld(prop.ownerCol, prop.ownerRow);
+          expect(Math.hypot(owner.x - centre.x, owner.z - centre.z)).toBeGreaterThan(neighbourSpacing + 0.01);
           const distance = Math.hypot(prop.worldX - centre.x, prop.worldZ - centre.z);
           const reach = getTerrainPropSpacingRadius(prop.archetype) * prop.scale;
           expect(distance - reach).toBeGreaterThanOrEqual(neighbourSpacing / 2 - 1e-9);
@@ -583,7 +584,12 @@ function block(size: number, biome: BiomeType): TerrainCellInput[] {
 function seededRequest(cells: TerrainCellInput[], pageKey: string, seed: number): TerrainPageRequest {
   return {
     ...request(cells, pageKey),
-    climate: { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: seed, moisture_seed: seed * 3 },
+    climate: {
+      ...NEUTRAL_BIOME_CLIMATE,
+      elevation_seed: seed,
+      moisture_seed: seed * 3,
+      layerCentre: { col: 0, row: 0 },
+    },
   };
 }
 function cell(col: number, row: number, biome: BiomeType, occupied = false): TerrainCellInput {
@@ -593,7 +599,7 @@ function cell(col: number, row: number, biome: BiomeType, occupied = false): Ter
 function request(cells: TerrainCellInput[], pageKey = "props", halo: TerrainCellInput[] = []): TerrainPageRequest {
   return {
     cells,
-    climate: NEUTRAL_BIOME_CLIMATE,
+    climate: { ...NEUTRAL_BIOME_CLIMATE, layerCentre: { col: 0, row: 0 } },
     halo,
     mapCenter: 0,
     pageKey,

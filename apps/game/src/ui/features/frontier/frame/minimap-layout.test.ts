@@ -21,6 +21,7 @@ const markerOf = (): MinimapMarker => ({ name: "map-army", owner: "enemy" });
 it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gates at scale %s", (scale) => {
   const tiles = Array.from({ length: 16 }, (_, i) => tile(i % 4, Math.floor(i / 4)));
   const layout = minimapLayout({
+    deep: null,
     rules,
     tiles,
     layer: 3,
@@ -48,7 +49,7 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
 
 it("tracks a camera move and sends a shifted press to its own tile", () => {
   const tiles = [tile(0, 0), tile(1, 0), tile(2, 0), tile(1, 1), tile(1, -1), tile(2, -1), tile(3, 0), tile(0, 1)];
-  const frame = () => minimapLayout({ rules, tiles, layer: 0, scale: 0.8, markerOf });
+  const frame = () => minimapLayout({ deep: null, rules, tiles, layer: 0, scale: 0.8, markerOf });
   publishCameraView({ x: 0, z: 0 }, 17);
   const layout = frame();
   expect(layout.signs).toHaveLength(tiles.length);
@@ -66,7 +67,7 @@ it("tracks a camera move and sends a shifted press to its own tile", () => {
 
 it("follows the camera to distant land", () => {
   const tiles = [tile(0, 0), tile(90, 0)];
-  const frame = () => minimapLayout({ rules, tiles, layer: 0, scale: 1, markerOf });
+  const frame = () => minimapLayout({ deep: null, rules, tiles, layer: 0, scale: 1, markerOf });
   publishCameraView({ x: 0, z: 0 }, 17);
   expect(frame().signs.map((sign) => sign.tile)).toEqual([tiles[0]]);
   publishCameraView({ x: 90 * Math.sqrt(3), z: 0 }, 17);
@@ -74,7 +75,7 @@ it("follows the camera to distant land", () => {
 });
 
 it.each([0, 1, 2, 3] as const)("zooms the ground but keeps sign size on layer %i", (layer) => {
-  const frame = () => minimapLayout({ rules, tiles: [tile(0, 0)], layer, scale: 1, markerOf });
+  const frame = () => minimapLayout({ deep: null, rules, tiles: [tile(0, 0)], layer, scale: 1, markerOf });
   publishCameraView({ x: 0, z: 0 }, 17);
   const near = frame();
   publishCameraView({ x: 0, z: 0 }, 34);
@@ -88,6 +89,7 @@ it.each([0, 1, 2, 3] as const)("zooms the ground but keeps sign size on layer %i
 it.each([0, 1, 2, 3] as const)("projects the same ring borders as the ground on layer %i", (layer) => {
   const frame = (distance: number, x: number) =>
     minimapLayout({
+      deep: null,
       rules,
       layer,
       tiles: [],
@@ -109,7 +111,9 @@ it.each([0, 1, 2, 3] as const)("projects the same ring borders as the ground on 
 
 it("draws lighter explored ground among dark hexes in the Deep even without a site", () => {
   const ground = tile(0, 0);
-  const layout = minimapLayout({ rules, tiles: [ground], layer: 3, scale: 1, markerOf: () => null });
+  const centre = { col: ground.col - 14, row: ground.row };
+  const deep = { centre, ringSpacing: 5, edge: 15, troopsLostByRing: [400, 300, 200, 100] };
+  const layout = minimapLayout({ deep, rules, tiles: [ground], layer: 3, scale: 1, markerOf: () => null });
   expect(layout.terrain.some(({ tile }) => tile === ground)).toBe(true);
   const card = minimapCard(hudLook("frontier", false), { layout, press: vi.fn(), drag: () => vi.fn(), wheel: vi.fn() });
   const fills = card.children.map((node) => {
@@ -120,8 +124,5 @@ it("draws lighter explored ground among dark hexes in the Deep even without a si
   const known = layout.terrain.findIndex((cell) => cell.tile === ground);
   const unexplored = layout.terrain.findIndex((cell) => !cell.tile);
   expect(fills).toHaveLength(37);
-  const [red, green, blue] = fills[known]!;
-  expect(blue).toBeGreaterThan(red);
-  expect(red).toBeGreaterThan(green);
-  expect(green).toBeGreaterThan(fills[unexplored]![1]);
+  for (const channel of [0, 1, 2] as const) expect(fills[known]![channel]).toBeGreaterThan(fills[unexplored]![channel]);
 });
