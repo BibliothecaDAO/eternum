@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 
 import { useOnline } from "@/hooks/use-online";
 import type { ThingName } from "@/three/launcher/things";
-import { type PlaceScreen, placeScreen } from "@/three/launcher/place";
+import { type PlaceScreen, placeScreen, wholeScreenOf } from "@/three/launcher/place";
 
 import { useOwnLook } from "../skins/use-own-look";
 import { useBuiltPlace } from "../standing";
@@ -26,7 +26,7 @@ export const HomeView = () => {
     (thing, screen) => {
       if (!place?.things) return null;
       const page = placeScreen();
-      const top = place.things.topOf(thing, place.stand(page), page);
+      const top = place.things.topOf(thing, place.stand(page), wholeScreenOf(screen));
       return top ? [top[0], top[1] - (screen.headInset ?? 0)] : null;
     },
     [place],
