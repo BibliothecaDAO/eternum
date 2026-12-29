@@ -7,7 +7,6 @@ import { placePicture, button, chatFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
-import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
 import { words } from "@/ui/design-system/kit/words";
 import {
   useRealtimeChatActions,
@@ -75,7 +74,7 @@ const StandingWindow = ({ window }: { window: SmallWindow }) => {
 const openChatHeight = (room: number): number => Math.min(DOCKED_CHAT.height, room - DOCKED_CHAT.strip - GAP);
 
 const useDockedChat = (content: ChatContent): ((width: number, room: number) => UiBox) => {
-  const { strip, place } = useContext(ChatStand);
+  const { strip } = useContext(ChatStand);
   const online = useOnlineCount();
   return (width, room) => {
     const under = strip!(width);
@@ -86,10 +85,7 @@ const useDockedChat = (content: ChatContent): ((width: number, room: number) => 
       : chatPanel(content, size, { inPlaceOfClose: online });
     return column([panel, under], {
       gap: GAP,
-      element:
-        place === "launcher"
-          ? { tag: "div", layer: { modal: false, close: content.close, closesOutside: true } }
-          : undefined,
+      element: { tag: "div", layer: { modal: false, close: content.close, closesOutside: true } },
     });
   };
 };
@@ -139,7 +135,6 @@ const MatchDockedChat = ({ content }: { content: ChatContent }) => {
   const draw = useDockedChat(content);
   useFramePart("chat", { build: ({ width, height }) => draw(width, height) });
   useMarkFrameOpen(content.title, undefined, true);
-  useSheetCloses(content.close);
   return null;
 };
 
