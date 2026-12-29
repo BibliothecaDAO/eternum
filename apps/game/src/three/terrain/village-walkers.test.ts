@@ -233,6 +233,26 @@ it("draws more visits to a boosted plot without changing a walker's speed", () =
   expect(visits(0).count).toBeLessThan(boosted.count);
 });
 
+it.each([1, 2, 3, 4])(
+  "parks the waiting cart in the right lane one road width beyond the gate at radius %i",
+  (radius) => {
+    const { village, plots } = town(radius);
+    const scene = new Scene();
+    const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+    people.update(village, { plots, ...identity, cart: true }, radius);
+    const { geometry } = scene.getObjectByName("Waiting goods") as Mesh;
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox!;
+    const { x, z } = village.gateDoor;
+    const { halfWidth } = VILLAGE_GATE_ROAD;
+    expect(min.x).toBeGreaterThan(x);
+    expect(max.x).toBeLessThan(x + halfWidth);
+    expect(min.z).toBeGreaterThan(z + 2 * halfWidth);
+    expect(max.z).toBeLessThan(z + 4 * halfWidth);
+    people.dispose();
+  },
+);
+
 it("combines crates and a waiting cart in one extra draw only while they are present", () => {
   const { village, plots } = town(4);
   const scene = new Scene();
