@@ -3541,10 +3541,10 @@ const en = {
     meadow: "Meadow",
     fill: "Fill best",
     freed: "Freed this season",
-    next: (pet: string, day: number) => `Defeat ${pet} in the Veil on Day ${day}.`,
-    ended: "No more visits to this Veil this season.",
+    next: (pet: string, day: number) => `Defeat ${pet} in the ${layerName(1)} on Day ${day}.`,
+    ended: `No more visits to this ${layerName(1)} this season.`,
     rings: (hollow: boolean, rings: readonly number[]) =>
-      `${hollow ? "Hollow" : "Surface"} · ${rings.map((r) => (r === 4 ? "Dark" : r)).join(", ")}`,
+      `${layerName(hollow ? 2 : 0)} · ${rings.map((r) => (r === 4 ? "Dark" : r)).join(", ")}`,
     family: (name: string) => name.charAt(0).toUpperCase() + name.slice(1),
     complete: (count: number, family: string, gain: string) =>
       `Free all ${count} in ${family} for ${gain} to all buildings.`,

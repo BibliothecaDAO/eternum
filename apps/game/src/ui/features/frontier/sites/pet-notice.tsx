@@ -28,7 +28,7 @@ export function PetNotice({ pet, dismiss }: { pet: NonNullable<SiteClear["freedP
   }, [opened, close]);
   useEffect(() => {
     if (!opened || !isRealmView) return;
-    return () => close.current();
+    return close.current;
   }, [opened, isRealmView, close]);
   useFramePart(
     "notice",

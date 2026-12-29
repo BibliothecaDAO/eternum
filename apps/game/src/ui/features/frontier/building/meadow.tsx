@@ -8,7 +8,8 @@ import { useFramePart } from "@/hooks/use-frame-part";
 import { useLatest } from "@/hooks/use-latest";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
 import { words } from "@/ui/design-system/kit/words";
-import { kitOf } from "@/three/ui/ui-kit";
+import { mistPicture } from "@/three/ui/ui-mist-picture";
+import { kitOf, sceneTarget } from "@/three/ui/ui-kit";
 import { column, row, text, stack } from "@/three/ui/ui-node";
 import { visitRealm } from "@/three/scenes/realm-visit";
 import { localHexPosition } from "@/three/scenes/hexception-layout";
@@ -22,8 +23,8 @@ const say = words.clearing;
 export function Meadow({ realm, from, leave }: PetVisitProps) {
   const [inside, enter] = useState(false);
   if (typeof from === "string")
-    return <Clearing realm={realm} back={from === "castle" ? words.castle : words.hud.map} leave={leave} />;
-  if (inside) return <Clearing realm={realm} back={say.meadow} leave={() => enter(false)} />;
+    return <Clearing realm={realm} origin={from === "castle" ? words.castle : words.hud.map} leave={leave} />;
+  if (inside) return <Clearing realm={realm} origin={say.meadow} leave={() => enter(false)} />;
   return <Paddock realm={realm} from={from} leave={leave} open={() => enter(true)} />;
 }
 
@@ -90,7 +91,7 @@ function Paddock({ realm, from: { plot, fill, strength, housing }, leave, open }
             { align: "center", gap: 16 },
           ),
         ],
-        gap: 7,
+        gap: 8,
         pad: [12, 16, 12, 16],
       });
       return column(
@@ -100,14 +101,14 @@ function Paddock({ realm, from: { plot, fill, strength, housing }, leave, open }
           }),
           row([bottom], { justify: "center" }),
         ],
-        { justify: "between", width, height, pad: [12, 12, 26, 12], element: { tag: "section", label: say.meadow } },
+        { justify: "between", width, height, pad: [12, 12, 24, 12], element: { tag: "section", label: say.meadow } },
       );
     },
   });
   return null;
 }
 
-function Clearing({ realm, back, leave }: Omit<PetVisitProps, "from"> & { back: string }) {
+function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { origin: string }) {
   const {
     setup: { store },
   } = useGame();
@@ -131,7 +132,7 @@ function Clearing({ realm, back, leave }: Omit<PetVisitProps, "from"> & { back: 
     const mount = () =>
       visitRealm({
         leave: () => exit.current(),
-        start: (scene) => clearingView(scene, rows, window.innerWidth < window.innerHeight, show),
+        start: (scene) => clearingView(scene, rows, window.innerWidth < window.innerHeight, mistPicture().image, show),
       });
     let stop = mount();
     const resize = () => {
@@ -149,16 +150,12 @@ function Clearing({ realm, back, leave }: Omit<PetVisitProps, "from"> & { back: 
       const { button, panel } = kitOf(look),
         { type, tone } = look;
       const mobile = width < height;
-      const body = mobile ? type.strong : { ...type.strong, size: 18, line: 24 };
+      const body = mobile ? type.strong : type.control;
       const bottom = panel({
         face: "strip",
         body: pet
           ? [
-              text(
-                say.strength(pet.name, formatBps(pet.strength)),
-                mobile ? { ...body, size: 17, line: 22 } : type.value,
-                tone.gold,
-              ),
+              text(say.strength(pet.name, formatBps(pet.strength)), mobile ? type.control : type.value, tone.gold),
               text(hint!, body, tone.ink, { lines: 2 }),
               family && text(family, body, tone.ink, { lines: 2 }),
             ]
@@ -183,29 +180,26 @@ function Clearing({ realm, back, leave }: Omit<PetVisitProps, "from"> & { back: 
       const size = mobile ? Math.max(40, width / 9) : Math.min(80, width / 20);
       const spots =
         layout?.pets.map(({ x, y, kind }) =>
-          row([], {
-            width: size,
-            height: size,
-            offset: [x * width - size / 2, y * height - size / 2],
-            element: {
-              tag: "button",
-              label: rows[kind - 1]!.name,
-              press: () => {
-                select(kind);
-                layout.focus(kind);
-              },
+          sceneTarget(
+            rows[kind - 1]!.name,
+            () => {
+              select(kind);
+              layout.focus(kind);
             },
-          }),
+            x * width,
+            y * height,
+            size,
+          ),
         ) ?? [];
       return stack(
         [
           ...labels,
           ...spots,
-          column([row([button(back, leave)]), row([bottom], { justify: "center" })], {
+          column([row([button(origin, leave)]), row([bottom], { justify: "center" })], {
             justify: "between",
             width,
             height,
-            pad: [12, 12, 26, 12],
+            pad: [12, 12, 24, 12],
             element: { tag: "section", label: say.title },
           }),
         ],

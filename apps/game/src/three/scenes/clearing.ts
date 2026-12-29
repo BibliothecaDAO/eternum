@@ -1,10 +1,10 @@
-import type { BufferGeometry, PerspectiveCamera, Scene } from "three";
+import type { BufferGeometry, DataTexture, PerspectiveCamera, Scene } from "three";
 import type { KitPart } from "../structures/realm-kit-primitives";
 import type { VisitView } from "./realm-visit";
-import type { CollectionPet } from "@/ui/features/frontier/building/pet-collection";
+import type { VillagePet } from "../terrain/village-lanes";
 import { petGeometry } from "@/three/structures/freed-pet";
 import { combineParts, piece } from "@/three/structures/realm-kit-primitives";
-import { mistPicture } from "@/three/ui/ui-mist-picture";
+
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   Mesh,
@@ -20,6 +20,10 @@ import {
   Float32BufferAttribute,
 } from "three";
 
+interface CollectionPet extends VillagePet {
+  family: string;
+  freed: boolean;
+}
 interface Spot {
   row: CollectionPet;
   point: Vector3;
@@ -43,10 +47,11 @@ export function clearingView(
   scene: Scene,
   rows: CollectionPet[],
   mobile: boolean,
+  mist: DataTexture["image"],
   show: (layout: ClearingLayout) => void,
 ): VisitView {
   const hidden = scene.children.filter((o) => o.visible && !("isLight" in o) && !("isCamera" in o));
-  const { earth, lights, spots, stones } = glade(rows, mobile);
+  const { earth, lights, spots, stones } = glade(rows, mobile, mist);
   const focus = new Mesh(
     new RingGeometry(0.43, 0.46, 48).rotateX(-Math.PI / 2),
     new MeshBasicMaterial({ color: "#fff3ad" }),
@@ -100,9 +105,9 @@ function layout(camera: PerspectiveCamera, spots: Spot[], stones: Stone[]) {
   };
 }
 
-function glade(rows: CollectionPet[], mobile: boolean) {
+function glade(rows: CollectionPet[], mobile: boolean, mist: DataTexture["image"]) {
   const stones = familyStones(rows, mobile);
-  const ground = mistGround(stones);
+  const ground = mistGround(stones, mist);
   const { stone, fire, pets, spots } = furnishStones(stones);
   const blend = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   const earth = new Mesh(mergeGeometries([ground, combineParts(stone), ...pets]), blend);
@@ -122,10 +127,9 @@ function familyStones(rows: CollectionPet[], mobile: boolean) {
   }));
 }
 
-function mistGround(stones: Stone[]) {
+function mistGround(stones: Stone[], mist: DataTexture["image"]) {
   const ground = new PlaneGeometry(17, 16, 58, 56).rotateX(-Math.PI / 2);
-  const mist = mistPicture().image,
-    points = ground.getAttribute("position"),
+  const points = ground.getAttribute("position"),
     colors: number[] = [];
   const noise = (x: number, z: number) =>
     mist.data![

@@ -1,4 +1,4 @@
-import { BuildingType, PET_KINDS, sharedWords } from "@bibliothecadao/types";
+import { BuildingType, layerName, PET_KINDS, sharedWords } from "@bibliothecadao/types";
 import { completed, failed } from "../evidence.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
@@ -65,6 +65,6 @@ export const MEADOW_STEPS = [
   ),
   ready("meadow", press(meadow), [fill, clearing]),
   ready("clearing", press(clearing), [meadow, missing], 4000),
-  ready("in-the-mist", press(missing), [wordTemplateAt("clearing.next", [missing, "5"])]),
+  ready("in-the-mist", press(missing), [wordTemplateAt("clearing.next", [missing, layerName(1), "5"])]),
   ready("back-in-meadow", press(meadow), [fill, clearing]),
 ];
