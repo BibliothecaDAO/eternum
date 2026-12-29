@@ -9,7 +9,7 @@ import { nearFullShare } from "../realm-stores";
 import { FRONTIER_STORES, type MadeStore, type SpentAt } from "../stores";
 import type { Tone } from "@/ui/design-system/kit/tone";
 import { type BaneCut, cutFigure, cutLine } from "./bane-cut";
-import { art, toneColor } from "./frame-marks";
+import { toneColor } from "./frame-marks";
 
 export interface StoreMaker {
   line: string;
@@ -39,73 +39,58 @@ export interface StoreCardView {
 
 export const storeCard = (look: HudLook, { line, spend, build, cut }: StoreCardView, width: number): UiBox => {
   const { type, tone } = look;
-  const { icon, word } = FRONTIER_STORES[line.kind];
+  const { word } = FRONTIER_STORES[line.kind];
   const filled = line.filled ?? line.held;
   const full = line.limit !== undefined && filled !== undefined && filled >= line.limit;
   const rateCut = full || line.castleOnly ? undefined : cut;
   const rate = full ? 0 : line.perHour === undefined ? undefined : line.perHour / 3600;
   return column(
     [
-      kitOf(look).rule(),
       row(
         [
-          art(icon, 28),
           column(
             [
-              row(
-                [text(word, type.label, tone.muted), row([], { grow: 1 }), ...storeAsk(look, line, full, spend, build)],
-                {
-                  gap: 8,
-                  align: "center",
-                },
-              ),
-              row(
-                [
-                  rateCut
-                    ? cutFigure(look, formatRate(rate), type.body, rateCut)
-                    : text(formatRate(rate), type.body, full ? tone.warn : tone.ink),
-                  line.level !== undefined &&
-                    line.level > 0 &&
-                    text(words.researchTree.level(line.level), type.label, tone.muted),
-                ],
-                { gap: 8, align: "center" },
-              ),
+              rateCut
+                ? cutFigure(look, formatRate(rate), type.strong, rateCut)
+                : text(formatRate(rate), type.strong, full ? tone.warn : tone.good),
+              line.level !== undefined &&
+                line.level > 0 &&
+                text(words.researchTree.level(line.level), type.label, tone.muted),
             ],
-            { gap: 2, grow: 1 },
+            { grow: 1 },
           ),
+          ...storeAsk(look, line, full, spend, build),
         ],
         { gap: 8, align: "center" },
       ),
+      line.limit !== undefined && storeMeter(look, { ...line, limit: line.limit }, filled, word),
       ...(line.makers ?? []).map((maker) =>
         cut && !maker.castle
           ? cutFigure(look, maker.line, type.label, cut)
           : text(maker.line, type.label, tone.muted, { lines: 1 }),
       ),
       rateCut && cutLine(look, rateCut),
-      line.limit !== undefined && storeMeter(look, { ...line, limit: line.limit }, filled, word, width),
     ],
     {
       width,
+      pad: [4, 0, 10, 0],
       gap: 6,
       element: { tag: "section", label: word, showWhen: line.kind, attributes: { "data-store-card": line.kind } },
     },
   );
 };
 
-const FIGURE_WIDTH = 110;
-
 const storeMeter = (
   look: HudLook,
   line: StoreLine & { limit: number },
   filled: number | undefined,
   label: string,
-  width: number,
 ): UiBox => {
   const held = formatAmount(line.held);
   return row(
     [
       kitOf(look).bar({
-        width: width - FIGURE_WIDTH,
+        grow: 1,
         value: filled ?? null,
         max: line.limit,
         tint: toneColor(look, line.tone),
