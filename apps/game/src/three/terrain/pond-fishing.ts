@@ -1,7 +1,9 @@
 import type { CaughtFish } from "@bibliothecadao/eternum";
 import { getNeighborHexes, type HexPosition } from "@bibliothecadao/types";
 import {
+  Box3,
   BufferGeometry,
+  Frustum,
   Group,
   InstancedMesh,
   Line,
@@ -11,15 +13,18 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
+  type PerspectiveCamera,
   RingGeometry,
   type Scene,
   SphereGeometry,
   Vector3,
 } from "three";
+import { KEY_LIGHT_STANDS_FROM_AIM } from "../effects/key-light";
 import type { FishingScene } from "../scenes/fishing-scene";
 import { BUILDING_TEMPLATE_YAW } from "../scenes/hexception-models";
 import { POND_JETTY, POND_WATER_Y } from "../structures/nature-kit";
 import { fishGeometry, fishScale } from "../structures/pond-fish";
+import { isRealmWallKitPath } from "../structures/realm-view-kit";
 import { hexKey, latticeToWorld } from "../utils/hex-lattice";
 import type { TerrainSurface } from "./terrain-surface";
 
@@ -70,7 +75,59 @@ function along(path: Vector3[], reach: number) {
   return path.at(-1)!.clone();
 }
 
+function visibleWallIndices(mesh: Mesh, view: Frustum, base: number) {
+  const full = mesh.geometry;
+  const index = full.index;
+  if (!index) return;
+  mesh.updateWorldMatrix(true, false);
+  const position = full.getAttribute("position");
+  const point = new Vector3();
+  const bounds = new Box3();
+  const visible: number[] = [];
+  const block = 64 * 3;
+  const shadow = KEY_LIGHT_STANDS_FROM_AIM.clone().divideScalar(-KEY_LIGHT_STANDS_FROM_AIM.y);
+  for (let start = 0; start < index.count; start += block) {
+    const end = Math.min(start + block, index.count);
+    bounds.makeEmpty();
+    for (let i = start; i < end; i++) bounds.expandByPoint(point.fromBufferAttribute(position, index.getX(i)));
+    bounds.applyMatrix4(mesh.matrixWorld);
+    const shadowReach = Math.max(0, bounds.max.y - base);
+    bounds.expandByPoint(point.copy(bounds.min).setY(bounds.max.y).addScaledVector(shadow, shadowReach));
+    bounds.expandByPoint(point.copy(bounds.max).addScaledVector(shadow, shadowReach));
+    if (view.intersectsBox(bounds)) {
+      for (let i = start; i < end; i++) visible.push(index.getX(i));
+    }
+  }
+  if (visible.length !== index.count) return visible;
+}
+
+function frameWall(mesh: Mesh, view: Frustum, base: number) {
+  const visible = visibleWallIndices(mesh, view, base);
+  if (!visible) return;
+  const full = mesh.geometry;
+  if (!visible.length) {
+    const wasVisible = mesh.visible;
+    mesh.visible = false;
+    return () => {
+      mesh.visible = wasVisible;
+    };
+  }
+  const clipped = new BufferGeometry();
+  clipped.attributes = { ...full.attributes };
+  clipped.boundingSphere = full.boundingSphere;
+  clipped.setIndex(visible);
+  mesh.geometry = clipped;
+  return () => {
+    mesh.geometry = full;
+    clipped.attributes = {};
+    clipped.dispose();
+  };
+}
+
 export class Cast {
+  private readonly projection = new Matrix4();
+  private readonly framed = new Matrix4();
+  private readonly restoreWalls: (() => void)[] = [];
   private readonly root = new Group();
   private readonly points = Array.from({ length: 25 }, () => new Vector3());
   private readonly arc = new Line(
@@ -99,7 +156,7 @@ export class Cast {
   private readonly start;
 
   constructor(
-    scene: Scene,
+    private readonly scene: Scene,
     surface: TerrainSurface,
     ponds: readonly HexPosition[],
     readonly pond: HexPosition,
@@ -115,7 +172,7 @@ export class Cast {
     this.arc.frustumCulled = false;
     this.drops.frustumCulled = false;
     this.root.add(this.arc, this.float, this.shadow, this.ring, this.drops);
-    scene.add(this.root);
+    this.scene.add(this.root);
   }
   viewFromJetty(aspect: number) {
     const end = this.path.at(-1)!;
@@ -127,6 +184,30 @@ export class Cast {
     position.y += distance * 0.65;
     if (aspect < 1) position.y += 0.1;
     return { position, target };
+  }
+
+  frameJetty(camera: PerspectiveCamera) {
+    this.float.scale.setScalar(camera.aspect < 1 ? 1 : 0.5);
+    camera.updateWorldMatrix(true, false);
+    this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    if (this.framed.equals(this.projection)) return;
+    this.framed.copy(this.projection);
+    this.resetWalls();
+    const view = new Frustum().setFromProjectionMatrix(this.projection, camera.coordinateSystem, camera.reversedDepth);
+    this.scene.traverse((object) => {
+      if (!isRealmWallKitPath(object.userData.settlementModelPath)) return;
+      object.updateWorldMatrix(true, false);
+      object.traverse((part) => {
+        if (!(part instanceof Mesh)) return;
+        const restore = frameWall(part, view, object.matrixWorld.elements[13]);
+        if (restore) this.restoreWalls.push(restore);
+      });
+    });
+  }
+
+  private resetWalls() {
+    for (const restore of this.restoreWalls) restore();
+    this.restoreWalls.length = 0;
   }
 
   step({ phase, elapsed }: FishingScene, reduced: boolean) {
@@ -166,9 +247,11 @@ export class Cast {
     if (this.float.visible) {
       const flying = kind === "waiting" && !reduced && elapsed < 0.35;
       this.float.position.copy(flying ? this.points[Math.floor((elapsed / 0.35) * (this.points.length - 1))]! : target);
-      if (!reduced)
-        this.float.position.y +=
+      if (!reduced) {
+        const bob =
           kind === "nibble" ? -0.018 * Math.sin(Math.min(1, elapsed / 0.45) * Math.PI) : 0.005 * Math.sin(elapsed * 5);
+        this.float.position.y += bob * this.float.scale.y;
+      }
     }
     if (this.shadow.visible) {
       this.shadow.position.copy(target);
@@ -238,6 +321,7 @@ export class Cast {
     this.caught = undefined;
   }
   dispose() {
+    this.resetWalls();
     this.dropCatch();
     this.root.removeFromParent();
     this.drops.dispose();
