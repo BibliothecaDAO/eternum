@@ -2,7 +2,7 @@ import { beastOfPetKind, BuildingType, layerName, PET_KINDS, sharedWords } from 
 import { completed, failed } from "../evidence.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
-import { buildOnAnOpenPlot, goTo, holdStill, inScene, onADesktop, zoomTheMap } from "./shared.mjs";
+import { buildOnAnOpenPlot, goTo, holdStill, inScene, onADesktop, wheelIntoView, zoomTheMap } from "./shared.mjs";
 
 const clearing = wordAt("clearing.name");
 const meadow = wordAt("clearing.meadow");
@@ -37,6 +37,20 @@ const press =
     browser.click(word);
 const openRealm = { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3000, verify: inScene("hex") };
 
+async function openClearingFromCastle({ browser, extraScreenshot }) {
+  const selector = `[data-castle-card] button[aria-label="${clearing}"]`;
+  const button = await wheelIntoView(browser, selector);
+  if (!button) throw new Error("The castle has no collection button");
+  extraScreenshot("collection-button");
+  const reached = browser.read(`Boolean((() => {
+    const button = document.querySelector(${JSON.stringify(selector)});
+    const { left, top, width, height } = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  })())`);
+  if (!reached) throw new Error("The collection button is still covered after scrolling the castle card");
+  browser.tap(button.offset);
+}
+
 const reward = (browser) =>
   browser.read(
     `JSON.stringify(window.__labChain.sent.find(row=>row.command.kind==="BattleGuard").answered.find(f=>f.model==="Pet").value)`,
@@ -54,7 +68,7 @@ export const PET_WIN_STEPS = [
   { name: "back-on-map", play: press(map), watchMs: 3000, verify: inScene("map") },
   openRealm,
   ready("castle-card", ({ browser }) => browser.tap([0, 0]), [castle, clearing, count]),
-  ready("from-castle", press(clearing), [castle, count, missing]),
+  ready("from-castle", openClearingFromCastle, [castle, count, missing]),
   ready("back-at-castle", press(castle), [castle, wordAt("upgrade"), count]),
   ready("first-pasture", (ctx) => buildOnAnOpenPlot(ctx, pasture), [meadow, wordTemplateAt("places.pets", ["0", "4"])]),
   ready("first-meadow", press(meadow), [fill, wordTemplateAt("clearing.waiting", ["1"])]),
