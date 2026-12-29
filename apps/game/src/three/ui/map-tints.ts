@@ -1,10 +1,9 @@
-import { configManager, DEEP_DEPTH } from "@bibliothecadao/eternum";
+import { configManager, DEEP_DEPTH, FELT_CENTER } from "@bibliothecadao/eternum";
 import { getHexDistance, type MapLayer } from "@bibliothecadao/types";
 
 import { groundColor } from "@/three/managers/biome-colors";
 import { deepFloorTint, DEEP_FLOOR } from "@/three/terrain/deep-floor-material";
 import { worldHexAt } from "@/three/world-origin";
-import { FELT_CENTER } from "@/ui/config";
 import { LAYER_BIOME_LOOKS, layerBiomeAt } from "@/three/terrain/layer-biomes";
 import { MAP_GROUND_LINE, MIST_HEX, seatSide, SIDE_HEX, type Side } from "@/tokens";
 
