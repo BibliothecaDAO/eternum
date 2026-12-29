@@ -34,7 +34,7 @@ export interface BoardBuilding {
 }
 
 /** Labor is shared by Workshops and the board's keep; position identifies the keep. */
-function isCentralKeep(building: BoardBuilding): boolean {
+export function isCentralKeep(building: BoardBuilding): boolean {
   return building.col === BUILDINGS_CENTER[0] && building.row === BUILDINGS_CENTER[1];
 }
 

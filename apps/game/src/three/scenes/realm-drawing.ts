@@ -1,0 +1,88 @@
+import type { NativeFactChange, NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
+
+interface View {
+  gameId: number;
+  realmId: bigint;
+  store: NativeFactStore;
+  hexes: ReadonlySet<string>;
+}
+
+type DrawingChange =
+  | "grid"
+  | "looks"
+  | { level: number }
+  | { innerCol: number; innerRow: number; buildingType?: number };
+type DrawingRules = {
+  [M in NativeFactChange["model"]]?: (
+    view: View,
+    current?: NativeRows[M],
+    previous?: NativeRows[M],
+  ) => DrawingChange | undefined;
+};
+
+const shownStructure = ({ store, gameId, realmId }: View) =>
+  store.get("Structure", { game_id: gameId, entity_id: realmId });
+
+const onBoard = ({ gameId, realmId }: View, row?: Pick<NativeRows["Building"], "game_id" | "structure_id">) =>
+  row?.game_id === gameId && row.structure_id === realmId;
+
+export const realmDrawingRules: DrawingRules = {
+  Building(view, current, previous) {
+    const row = current ?? previous;
+    if (row && onBoard(view, row))
+      return { innerCol: row.inner_col, innerRow: row.inner_row, buildingType: current?.category };
+  },
+  BuildingFacing(view, current, previous) {
+    if (onBoard(view, current ?? previous) && current?.facing !== previous?.facing) return "looks";
+  },
+  RealmResearch(view, current, previous) {
+    if (onBoard(view, current ?? previous) && current?.level !== previous?.level) return "looks";
+  },
+  Structure({ gameId, realmId }, current, previous) {
+    if (current?.game_id !== gameId || current.entity_id !== realmId) return;
+    if (current.base.level !== previous?.base.level) return { level: current.base.level };
+    if (
+      current.owner !== previous.owner ||
+      current.metadata.order !== previous.metadata.order ||
+      current.metadata.has_wonder !== previous.metadata.has_wonder ||
+      current.metadata.mine_kind !== previous.metadata.mine_kind
+    )
+      return "grid";
+  },
+  RealmSkin({ gameId, realmId }, current, previous) {
+    const row = current ?? previous;
+    if (row?.game_id === gameId && row.entity_id === realmId && current?.family !== previous?.family) return "grid";
+  },
+  HomeAspect({ gameId, realmId }, current, previous) {
+    const row = current ?? previous;
+    if (row?.game_id === gameId && row.home === realmId && current?.aspect !== previous?.aspect) return "grid";
+  },
+  AccountSkin(view, current, previous) {
+    const row = current ?? previous;
+    if (row && current?.held !== previous?.held && shownStructure(view)?.owner === row.account) return "grid";
+  },
+  GameRegistry({ gameId }, current, previous) {
+    if ((current ?? previous)?.game_id === gameId && current?.dev_mode_on !== previous?.dev_mode_on) return "grid";
+  },
+  MineKindConfig(view, current, previous) {
+    const row = current ?? previous;
+    if (
+      row?.game_id === view.gameId &&
+      row.kind === shownStructure(view)?.metadata.mine_kind &&
+      current?.building_category !== previous?.building_category
+    )
+      return "grid";
+  },
+  TileOpt({ hexes, gameId }, current, previous) {
+    const row = current ?? previous;
+    if (row?.game_id === gameId && !row.alt && current?.data !== previous?.data && hexes.has(`${row.col},${row.row}`))
+      return "grid";
+  },
+};
+
+export function drawingChange<M extends NativeFactChange["model"]>(
+  view: View,
+  change: { model: M; current?: NativeRows[M]; previous?: NativeRows[M] },
+) {
+  return realmDrawingRules[change.model]?.(view, change.current, change.previous);
+}

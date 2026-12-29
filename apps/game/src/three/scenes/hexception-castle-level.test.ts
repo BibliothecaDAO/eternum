@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
+import { realmDrawingRules } from "./realm-drawing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { BUILDINGS_CENTER, BuildingType } from "@bibliothecadao/types";
+import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
+import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
+import { realmBuildingKitPath } from "../structures/realm-building-kit";
 import type { GameClient } from "@bibliothecadao/eternum";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 
-const { TileManager, WorldUpdateListener, structureMapPosition } = await import("@bibliothecadao/eternum");
+const { TileManager, structureMapPosition } = await import("@bibliothecadao/eternum");
 const { frontierDay } = await import("@/ui/features/frontier/deploy/deploy-fixture");
 const { default: HexceptionScene } = await import("./hexception");
 const { localCameraMaxDistance } = await import("./local-camera-reach");
@@ -275,6 +279,49 @@ it("redraws a visited realm view when its Building rows enter scope with the vis
   expect(view.scene.tileManager.existingBuildings()).toHaveLength(2);
 });
 
+it("changes each Farm once on Fields II while the board stays in place", () => {
+  const fixture = frontierDay();
+  const { store } = fixture;
+  const farm = BuildingType.ResourceWheat;
+  const west = BUILDINGS_CENTER[0] - 1;
+  const row = BUILDINGS_CENTER[1];
+  store.applyFacts(
+    [farm, BuildingType.ResourceLabor, farm].map((category, index) => ({
+      model: "Building",
+      key: "0x71" + index,
+      value: {
+        game_id: 1,
+        structure_id: String(REALM),
+        inner_col: west + index,
+        inner_row: row,
+        category,
+        paused: false,
+        labor_paid: "0",
+      },
+    })) as never,
+  );
+  view = realmView(fixture);
+  const { scene } = view;
+  const reads = vi.spyOn(store, "get");
+  scene.buildings = scene.tileManager.existingBuildings();
+  for (const building of scene.buildings) scene.selectBuildingModel(building, scene.tileManager.structureType());
+  scene.localBiomeAround(REALM_TILE, REALM_TILE.col, REALM_TILE.row);
+  expect([...new Set(reads.mock.calls.map(([model]) => model))].filter((model) => !realmDrawingRules[model])).toEqual(
+    [],
+  );
+  reads.mockRestore();
+  const draws: string[] = [];
+  scene.reconcileBuildingInstance = ({ col }: { col: number }, building: { category: number }) => {
+    const selection = scene.selectBuildingModel(building, scene.tileManager.structureType());
+    draws.push(col + " " + selection.tierPath);
+  };
+  store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 2, 8)] as never);
+  expect(draws).toEqual([]);
+  store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 2)] as never);
+  expect(draws).toEqual([west, west + 2].map((col) => col + " " + realmBuildingKitPath("farm", 2)));
+  expect(view.builds).toEqual([]);
+});
+
 it("reconciles two live buildings confirmed in the same block incrementally without a full grid redraw", () => {
   const fixture = frontierDay();
   view = realmView(fixture);
@@ -282,42 +329,34 @@ it("reconciles two live buildings confirmed in the same block incrementally with
   view.scene.applyTargetedBuildingReconciliation = (reconciliation: { position: { col: number; row: number } }) => {
     targeted.push(reconciliation.position);
   };
-  const listener = new WorldUpdateListener({ store: fixture.store } as never);
-  const stopBuildings = listener.Buildings.onBuildingUpdate(REALM, (update) =>
-    view!.scene.handleBuildingUpdate(update, 0),
-  );
-  try {
-    fixture.store.applyFacts([
-      {
-        model: "Building",
-        key: "0x701",
-        value: {
-          game_id: 1,
-          structure_id: String(REALM),
-          inner_col: BUILDINGS_CENTER[0] + 1,
-          inner_row: BUILDINGS_CENTER[1],
-          category: BuildingType.ResourceWheat,
-          paused: false,
-          labor_paid: "0",
-        },
+  fixture.store.applyFacts([
+    {
+      model: "Building",
+      key: "0x701",
+      value: {
+        game_id: 1,
+        structure_id: String(REALM),
+        inner_col: BUILDINGS_CENTER[0] + 1,
+        inner_row: BUILDINGS_CENTER[1],
+        category: BuildingType.ResourceWheat,
+        paused: false,
+        labor_paid: "0",
       },
-      {
-        model: "Building",
-        key: "0x702",
-        value: {
-          game_id: 1,
-          structure_id: String(REALM),
-          inner_col: BUILDINGS_CENTER[0] - 1,
-          inner_row: BUILDINGS_CENTER[1],
-          category: BuildingType.ResourceWheat,
-          paused: false,
-          labor_paid: "0",
-        },
+    },
+    {
+      model: "Building",
+      key: "0x702",
+      value: {
+        game_id: 1,
+        structure_id: String(REALM),
+        inner_col: BUILDINGS_CENTER[0] - 1,
+        inner_row: BUILDINGS_CENTER[1],
+        category: BuildingType.ResourceWheat,
+        paused: false,
+        labor_paid: "0",
       },
-    ] as never);
-  } finally {
-    stopBuildings();
-  }
+    },
+  ] as never);
   expect(view.builds).toEqual([]);
   expect(targeted).toEqual([
     { col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] },

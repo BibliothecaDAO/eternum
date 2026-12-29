@@ -521,28 +521,6 @@ describe("native scene updates", () => {
     }
   });
 
-  it("reads building additions and removals from committed facts and unsubscribes", () => {
-    const { store, listener } = fixture();
-    const changed = vi.fn();
-    const stop = listener.Buildings.onBuildingUpdate(7, changed);
-    const building = {
-      game_id: 1,
-      structure_id: 7,
-      inner_col: 11,
-      inner_row: 10,
-      category: 3,
-      paused: false,
-      labor_paid: 0n,
-    };
-    store.applyFacts([{ model: "Building", key: "0x1", value: building }]);
-    expect(changed).toHaveBeenLastCalledWith({ buildingType: 3, innerCol: 11, innerRow: 10, paused: false });
-    store.applyFacts([{ model: "Building", key: "0x1", value: null }]);
-    expect(changed).toHaveBeenLastCalledWith({ buildingType: 0, innerCol: 11, innerRow: 10, paused: false });
-    stop();
-    store.applyFacts([{ model: "Building", key: "0x1", value: building }]);
-    expect(changed).toHaveBeenCalledTimes(2);
-  });
-
   it("reports a reveal's pay exactly, so a flourish rounds it as the Log does", () => {
     const { store, listener } = fixture();
     const reward = vi.fn();

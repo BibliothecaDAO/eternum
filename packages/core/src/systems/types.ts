@@ -1,4 +1,4 @@
-import { BuildingType, ContractAddress, ID, ResourcesIds, type TroopType } from "@bibliothecadao/types";
+import { ContractAddress, ID, ResourcesIds, type TroopType } from "@bibliothecadao/types";
 import type { SiteKind } from "../utils/expeditions";
 
 export interface GuardArmy {
@@ -7,13 +7,6 @@ export interface GuardArmy {
   tier: number;
   count: number;
 }
-
-export type BuildingSystemUpdate = {
-  buildingType: BuildingType;
-  innerCol: number;
-  innerRow: number;
-  paused: boolean;
-};
 
 export type ExplorerRewardSystemUpdate = {
   explorerId: ID;
