@@ -51,6 +51,6 @@ export const confirmOf =
         ...said,
         row(verbs, { gap: 8, justify: "end", wrap: true, pad: [4, 0, 0, 0] }),
       ],
-      { gap: 8, element: { tag: "section", label: title, attributes: ASKS } },
+      { action: true, gap: 8, element: { tag: "section", label: title, attributes: ASKS } },
     );
   };

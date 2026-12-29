@@ -1,3 +1,4 @@
+import { kitOf } from "@/three/ui/ui-kit";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
@@ -10,7 +11,7 @@ import { DESKTOP_MIN_PX, HUD_MAP_LEAST_SHARE } from "@/tokens";
 import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
 import { layerName, sharedWords } from "@bibliothecadao/types";
-import { describe, afterEach, beforeAll, expect, it } from "vitest";
+import { describe, afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { cartChip } from "../cart/cart-screen";
 import { dayClock } from "../hud/day-clock";
@@ -771,3 +772,63 @@ it.each([
   expect(chat!.foot).toBe(floor);
   expect([chat!.left, chat!.width]).toEqual([card!.left, card!.width]);
 });
+
+it.each(["primary", "secondary", "danger"] as const)(
+  "holds the title and %s action outside a long list on a 360 by 591 phone",
+  (kind) => {
+    const press = vi.fn();
+    const view: FrameView = {
+      ...desktop,
+      form: "phone",
+      partIn: (name) =>
+        name === "sheet"
+          ? {
+              build: ({ width, height, look }) => {
+                const kit = kitOf(look);
+                return kit.frame({
+                  title: words.spire.leadsTo(layerName(3)),
+                  width,
+                  maxHeight: height,
+                  body: [
+                    column([
+                      standing("list", 1200),
+                      row([kit.button(words.cancel, vi.fn(), { inline: true })]),
+                      row([kit.button(words.move, press, { kind })]),
+                    ]),
+                  ],
+                });
+              },
+            }
+          : null,
+      groups: {
+        ...EMPTY,
+        stock: () => standing("bar", 68),
+        places: () => standing("places", 70),
+        armies: () => standing("slots", 90),
+      },
+    };
+    const drawn = drawPart(phoneLook, frameScreen(phoneLook, view, 360, 591));
+    try {
+      const sheet = drawn.surface.querySelector<HTMLElement>("[data-kit-sheet]")!;
+      const [choice, button] = Array.from(sheet.querySelectorAll("button"));
+      expect(stoodAt(choice!).top).toBeGreaterThan(stoodAt(sheet).foot);
+      if (!button) throw new Error("Missing fixed action");
+      const box = stoodAt(button);
+      const bounds = stoodAt(sheet);
+      const title = stoodAt(sheet.querySelector("h2")!);
+      const list = stoodAt(sheet.querySelector<HTMLElement>('[aria-label="list"]')!);
+      expect(title.top).toBeGreaterThanOrEqual(bounds.top);
+      expect(title.foot).toBeLessThanOrEqual(list.top);
+      expect(list.foot).toBeGreaterThan(bounds.foot);
+      expect(box.top).toBeGreaterThan(list.top);
+      expect(box.foot).toBeLessThanOrEqual(bounds.foot);
+      expect(box.left).toBeGreaterThanOrEqual(bounds.left);
+      expect(box.right).toBeLessThanOrEqual(bounds.right);
+      expect(box.foot).toBeGreaterThan(box.top);
+      button.click();
+      expect(press).toHaveBeenCalledOnce();
+    } finally {
+      drawn.clear();
+    }
+  },
+);

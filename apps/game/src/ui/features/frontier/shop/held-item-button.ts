@@ -12,6 +12,7 @@ export const heldItemButton = (
   gain?: string,
 ): UiNode => {
   const button = kitOf(look).button(uses && gain ? `${label} ${gain}` : label, press, {
+    inline: true,
     size: "small",
     iconUrl: iconUrl(shopItemMeaning(item)),
     busy,

@@ -8,7 +8,6 @@ import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { requestCoveredPlacesView } from "@/three/scenes/worldmap-place-request";
 import { words } from "@/ui/design-system/kit/words";
 import { type ActionFailure, actionFailure } from "@/ui/features/event-feed/notify";
@@ -31,6 +30,7 @@ import { readDeepOrderBlock } from "./deep/deep-order-block";
 import { useFrameForm } from "./frame/use-frame";
 import { useOrderAt } from "./hud/army-order";
 import { type DockArmy, useDockArmies } from "./hud/dock-armies";
+import { moveActionOf } from "./sites/move-action";
 import { useApproachTile } from "./sites/approach";
 import { type OwnSpireView, spireName, spireScreen, type SpireWay } from "./spire-screen";
 import { useFrameSheet } from "./use-frame-sheet";
@@ -224,15 +224,7 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
       stamina: stamina ? `${stamina.held} / ${stamina.need}` : undefined,
     },
     awayLine: actor && awayLine(actor),
-    approach: approach
-      ? {
-          prices: [
-            { of: "stamina", amount: approach.stamina.cost },
-            { of: "wheat", amount: approach.wheat.cost },
-          ],
-          go: () => requestOrderAt(approach.target),
-        }
-      : undefined,
+    approach: approach ? moveActionOf(approach) : undefined,
     leadsTo,
     way: leadsTo !== undefined && depthNow === sourceDepth ? wayDown(leadsTo) : undefined,
     entering,

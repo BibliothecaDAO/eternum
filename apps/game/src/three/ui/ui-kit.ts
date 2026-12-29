@@ -67,6 +67,7 @@ const HUD_PART_MARK = { "data-hud-part": "" };
 type UiButtonSize = "price" | "small" | "regular" | "large" | "largeOnPhone";
 
 interface UiButtonOptions {
+  inline?: boolean;
   size?: UiButtonSize;
   kind?: UiButtonKind;
   iconUrl?: string;
@@ -314,6 +315,7 @@ export const kitOf = (look: UiLook) => {
       ...(busy === undefined ? resting : waiting(busy)),
       pad: [0, sidePad, 0, sidePad],
       grow,
+      action: !options.inline,
       sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
       height,
       leastSidePad: 8,

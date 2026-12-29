@@ -82,6 +82,25 @@ export const hungUnder = (
 
 export const onItsSeat = (dialog: UiBox): UiBox => ({ ...dialog, paint: undefined });
 
+const isAction = (node: UiNode) => node.kind === "box" && node.action;
+function keepActionsOutsideScroll(body: UiChildren, actions: UiChildren | undefined) {
+  const fixed: UiNode[] = [];
+  const middle = (node: UiNode): UiNode | null => {
+    if (node.kind !== "box") return node;
+    if (node.action || (node.axis === "row" && node.children.some(isAction))) {
+      fixed.push(node);
+      return null;
+    }
+    const before = fixed.length;
+    const children = node.children.map(middle);
+    if (before === fixed.length) return node;
+    const kept = children.filter((child) => child !== null);
+    return kept.length ? { ...node, children: kept } : null;
+  };
+  const content = body.map((node) => node && middle(node));
+  return { body: content, actions: fixed.length ? [...fixed, ...(actions ?? [])] : actions };
+}
+
 export const windowsOf = (look: UiLook) => {
   const { tone } = look;
   const { rim: RIM, corner: CORNER, inside: INSIDE } = look.skin.window;
@@ -119,6 +138,7 @@ export const windowsOf = (look: UiLook) => {
     reading?: boolean;
     attributes?: UiElement["attributes"];
   }): UiBox => {
+    if ("phone" in look && look.phone) ({ body, actions } = keepActionsOutsideScroll(body, actions));
     const air = reading ? PAPER.air : 0;
     const beside = INSIDE - air;
     const hasFoot = note !== undefined || isGiven(actions);

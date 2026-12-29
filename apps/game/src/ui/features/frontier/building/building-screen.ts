@@ -184,7 +184,7 @@ export const fishButtons = (choice: NonNullable<CardFishing["choice"]>, busy: bo
   const { button } = kitOf(look);
   const buttons = choice.map(({ fish, keep }) => {
     const label = fish ? [fishName(fish), fishTraits(fish)].join(" · ") : words.fishing.empty;
-    const control = button(label, keep, { size: "small", spoken: label, grow: 1, disabled: busy });
+    const control = button(label, keep, { inline: true, size: "small", spoken: label, grow: 1, disabled: busy });
     if (!fish) return control;
     return {
       ...control,

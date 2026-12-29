@@ -122,6 +122,7 @@ export interface UiBox extends UiPlacement {
   untouched?: boolean;
   comesWhole?: string;
   runsOut?: number;
+  action?: boolean;
   sent?: UiBox;
   leastPress?: number;
   lifts?: boolean;

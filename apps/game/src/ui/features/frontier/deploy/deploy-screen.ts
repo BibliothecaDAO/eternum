@@ -1,7 +1,7 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { shortfallLine, type Wait } from "@/ui/design-system/kit/reasons";
@@ -71,7 +71,7 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
-    actions: offersDeploy(view) ? [deployButton(view, look)] : undefined,
+    actions: deployActions(view, look),
     body: [
       column(
         [
@@ -82,9 +82,15 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
             openSlots(slots.open, start?.slot, slots.onPick, width - left - right, look),
           start !== undefined && start.oaths !== 0 && keptOaths(start.oaths, look),
           view.atCap && kitOf(look).notice({ tint: "bad", line: sharedWords.revert.armyLimit }),
-          ...(view.troopsAtHome === 0
-            ? noTroops(view, look)
-            : [view.tile === "none" && kitOf(look).notice({ tint: "warn", line: words.noOpenTile })]),
+          view.troopsAtHome === 0
+            ? kitOf(look).notice({
+                tint: "bad",
+                line:
+                  view.troopsWait === undefined
+                    ? words.noTroopsAtHome
+                    : words.noTroopsUntil(formatWait(view.troopsWait)),
+              })
+            : view.tile === "none" && kitOf(look).notice({ tint: "warn", line: words.noOpenTile }),
           view.wheatLimit?.troops === 0 && wheatShort(view.wheatLimit, view.onGoToRealm, look),
           offersDeploy(view) && view.wheat && view.count ? wheatSpent(view.wheat, look) : null,
         ],
@@ -302,13 +308,11 @@ const keptOaths = (oaths: number, look: HudLook): UiBox => {
   );
 };
 
-const noTroops = ({ troopsWait, onGoToRealm }: DeployScreen, look: HudLook): UiNode[] => {
-  const kit = kitOf(look);
-  if (troopsWait !== undefined) return [kit.notice({ tint: "bad", line: words.noTroopsUntil(formatWait(troopsWait)) })];
-  return [
-    kit.notice({ tint: "bad", line: words.noTroopsAtHome }),
-    kit.button(words.build, onGoToRealm, { kind: "primary", iconUrl: iconUrl("barracks") }),
-  ];
+const deployActions = (view: DeployScreen, look: HudLook): UiBox[] | undefined => {
+  if (offersDeploy(view)) return [deployButton(view, look)];
+  if (view.troopsAtHome === 0 && view.troopsWait === undefined)
+    return [kitOf(look).button(words.build, view.onGoToRealm, { kind: "primary", iconUrl: iconUrl("barracks") })];
+  return undefined;
 };
 
 const wheatShort = (

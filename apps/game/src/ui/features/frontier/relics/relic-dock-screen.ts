@@ -118,7 +118,7 @@ const activateButton = (
   { label, busy, disabled, press }: NonNullable<NonNullable<RelicDockView["selected"]>["activate"]>,
   look: HudLook,
 ): UiBox => {
-  const button = kitOf(look).button(busy ?? words.relic.switchOn, press, { size: "small", disabled });
+  const button = kitOf(look).button(busy ?? words.relic.switchOn, press, { inline: true, size: "small", disabled });
   return { ...button, element: button.element && { ...button.element, label } };
 };
 
