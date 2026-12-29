@@ -71,17 +71,23 @@ export const useWantedPurchase = () => {
     [navigate, step],
   );
   useEffect(() => {
-    const answered = wantedIn(step.search);
-    if (step.key !== answeredStep || answered === null) return;
-    readdress(
-      (params) => [PARAM, CODE_PARAM].forEach((param) => params.delete(param)),
-      answered.kind === "item" ? ITEMS_SHELF : step.hash,
-    );
-  }, [step, answeredStep, readdress]);
+    if (step.key !== answeredStep || !inAddress) return;
+    let current = true;
+    onceOffClosedSheets(() => {
+      if (!current) return;
+      readdress(
+        (params) => [PARAM, CODE_PARAM].forEach((param) => params.delete(param)),
+        inAddress.kind === "item" ? ITEMS_SHELF : step.hash,
+      );
+    });
+    return () => {
+      current = false;
+    };
+  }, [step, answeredStep, inAddress, readdress]);
   const forget = useCallback(() => setAnsweredStep(step.key), [step.key]);
   const take = useCallback(() => {
     forget();
-    onceOffClosedSheets(() => setTaken(wanted));
+    setTaken(wanted);
   }, [forget, wanted]);
   return {
     wanted,
