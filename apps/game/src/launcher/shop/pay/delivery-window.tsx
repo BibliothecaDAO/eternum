@@ -20,7 +20,7 @@ import { smallWindow } from "../../windows/small-window";
 import { WalletBackupWindow } from "../../windows/wallet-backup-window";
 import { useSmallWindow } from "../../windows/window-slot";
 import { PaySeat } from "../pay-seat";
-import { insideLines } from "../stall-shelf";
+import { rewardRows } from "../reward-rows";
 import { shopBanner } from "../shop-banner";
 import { RefusedWindow } from "./refused-window";
 
@@ -150,7 +150,7 @@ const DeliveredWindow = ({ order, questBonusPercent, onDone }: DeliveredWindowPr
       banner: shopBanner(art),
       close: onDone,
       body: () => [
-        column(insideLines(rewards), {
+        column(rewardRows(rewards), {
           element: { tag: "div", attributes: { "data-fragments-delivered": deliveredAs(order) } },
         }),
       ],
