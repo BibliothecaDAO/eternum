@@ -418,6 +418,7 @@ export const STEP_SETS = {
           const realm = wordAt("realm");
           const PHONE_BAR = [realm, `${wordAt("mapView")}, ${layerName(3)}`, HUD_WORDS.chat, HUD_WORDS.menu];
           const hasAllLayers = sharedWords.layerNames.every((name) => h.realmWorld.includes(name));
+          const hasStockStrip = h.stocks.includes("fragments") && !h.stocks.includes("lords") && h.stocks.length > 2;
           const ok = onADesktop()
             ? h.places.includes(HUD_WORDS.research) &&
               h.places.includes(HUD_WORDS.season) &&
@@ -426,15 +427,14 @@ export const STEP_SETS = {
               !h.places.includes(HUD_WORDS.chat) &&
               !h.places.includes("Relics") &&
               h.questChip &&
-              everyStock(h.stocks) &&
+              hasStockStrip &&
               !h.places.some((name) => name.startsWith(wordAt("armies"))) &&
               h.depthSwitch &&
               h.places.includes(realm) &&
               hasAllLayers &&
               !h.realmWorld.includes("World") &&
               h.armies > 0
-            : h.stocks.includes("fragments") &&
-              !h.stocks.includes("lords") &&
+            : hasStockStrip &&
               h.placePill &&
               h.questChip &&
               h.depthSwitch &&

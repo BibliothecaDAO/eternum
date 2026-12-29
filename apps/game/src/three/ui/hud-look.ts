@@ -39,6 +39,7 @@ const typeOf = (phone: boolean, leastLetter: number) => {
     title: style("title"),
     value: style("display"),
     heading: spaced({ ...style("title"), family: FONTS.ui }, TITLE_SPACING),
+    day: spaced({ ...style("title"), family: FONTS.ui, size: phone ? 18 : 23, line: phone ? 24 : 30 }, TITLE_SPACING),
     body: style("body"),
     strong: style("strong"),
     control: { ...style("title"), weight: HUD_TYPE.strong.weight },
