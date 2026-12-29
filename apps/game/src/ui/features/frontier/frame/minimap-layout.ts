@@ -1,10 +1,11 @@
+import { darkGroundAt } from "@/three/terrain/ethereal-depths";
 import { MAP_RING_EDGES } from "@/three/terrain/ring-edges";
 import { WORLDMAP_CAMERA_ZOOM } from "@/three/scenes/worldmap-camera-view-profile";
 import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
 import { type CameraView, readCameraView } from "@/three/scenes/worldmap-camera-view";
 import { hexKey, latticeHexBoundsForWorldRect, latticeToWorld } from "@/three/utils/hex-lattice";
 import { FELT_CENTER } from "@/ui/config";
-import { DEEP_DEPTH, isInTheDark, expeditionCenter, type ExpeditionRules } from "@bibliothecadao/eternum";
+import { DEEP_DEPTH, expeditionCenter, type ExpeditionRules } from "@bibliothecadao/eternum";
 import type { MapLayer } from "@bibliothecadao/types";
 import type { MinimapMarker } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
 import {
@@ -35,7 +36,7 @@ interface Sign {
   at: Point;
 }
 interface Cell {
-  dark: boolean;
+  dark: ReturnType<typeof darkGroundAt>;
   at: Point;
   tile?: MinimapTile;
 }
@@ -104,7 +105,8 @@ function terrainCells(
       const edge = reach(at);
       if (edge > RADIUS - HEX_SIZE * zoom) continue;
       const hex = { col: col + origin.x, row: row + origin.y };
-      cells.push({ tile: known.get(hexKey(hex)), at, dark: rules !== null && isInTheDark(rules, hex) });
+      const tile = known.get(hexKey(hex));
+      cells.push({ tile, at, dark: darkGroundAt(rules, hex, tile?.occupier_type) });
     }
   return cells;
 }

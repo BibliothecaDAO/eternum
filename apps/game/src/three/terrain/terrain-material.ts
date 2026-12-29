@@ -181,20 +181,27 @@ const landInTheDark = Fn(([lit]: [Node<"vec3">]) => {
   If(MAP_RINGS.on.greaterThan(0), () => {
     const beyond = stepsToTheDark(positionWorld.xz);
     If(beyond.greaterThan(-1.8), () => {
-      const fade = smoothstep(-1.8, -0.16, beyond);
       const at = positionWorld.xz.sub(MAP_RINGS.centre);
-      const shear = at.x.mul(4).add(at.y.mul(2).sin()).add(at.length().mul(6));
-      const cuts = smoothstep(0.55, 1, shear.add(shear.mul(2).sin().mul(0.7)).sin());
-      const ash = lit.dot(vec3(0.25, 0.6, 0.15)).mul(0.23);
-      const bed = vec3(ash.mul(cuts.mul(0.65).oneMinus()).add(0.004));
       const billow = rollingMist(at).toVar();
-      const wall = smoothstep(-1.5, 0.15, beyond.add(billow.mul(0.76)));
       const grey = vec3(billow.mul(billow).mul(0.038).add(0.001));
-      const tongues = smoothstep(0.4, 0.86, billow)
-        .mul(smoothstep(-1.6, -0.45, beyond))
-        .mul(smoothstep(0.65, 0, beyond));
-      const dim = mix(lit, bed.mul(0.54), fade);
-      shade.assign(mix(dim, grey, wall.mul(0.46).add(tongues.mul(0.53))));
+      If(beyond.greaterThan(0), () => {
+        const edge = terrainHexEdgeDistance(positionWorld.xz);
+        const opening = smoothstep(0.02, 0.27, edge.sub(billow.mul(0.12)));
+        const cold = lit.mul(vec3(0.35, 0.45, 0.5)).add(vec3(0.004, 0.007, 0.009));
+        shade.assign(mix(grey, cold, opening.mul(billow.mul(0.22).oneMinus())));
+      }).Else(() => {
+        const fade = smoothstep(-1.8, -0.16, beyond);
+        const shear = at.x.mul(4).add(at.y.mul(2).sin()).add(at.length().mul(6));
+        const cuts = smoothstep(0.55, 1, shear.add(shear.mul(2).sin().mul(0.7)).sin());
+        const ash = lit.dot(vec3(0.25, 0.6, 0.15)).mul(0.23);
+        const bed = vec3(ash.mul(cuts.mul(0.65).oneMinus()).add(0.004));
+        const wall = smoothstep(-1.5, 0.15, beyond.add(billow.mul(0.76)));
+        const tongues = smoothstep(0.4, 0.86, billow)
+          .mul(smoothstep(-1.6, -0.45, beyond))
+          .mul(smoothstep(0.65, 0, beyond));
+        const dim = mix(lit, bed.mul(0.54), fade);
+        shade.assign(mix(dim, grey, wall.mul(0.46).add(tongues.mul(0.53))));
+      });
     });
   });
   return shade;
