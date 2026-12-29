@@ -14,6 +14,7 @@ it.each([200, 460])("keeps the room, composer and dismissal reachable in %i pixe
   const choose = vi.fn();
   const send = vi.fn();
   const pane = chatFrame({
+    phone: true,
     label: "Camp",
     eyebrow: "East",
     head: [button("West", choose)],

@@ -1,19 +1,7 @@
 import type { UiLook } from "../ui-look";
-import {
-  column,
-  image,
-  row,
-  stack,
-  text,
-  type UiBox,
-  type UiClosing,
-  type UiElement,
-  type UiImage,
-  type UiNode,
-} from "../ui-node";
+import { column, text, type UiBox, type UiClosing, type UiElement, type UiImage, type UiNode } from "../ui-node";
 import type { UiPageSize } from "./page";
 import type { windowsOf } from "../ui-window";
-import { plateOf } from "./plate";
 
 type DrawButton = (
   label: string,
@@ -30,6 +18,7 @@ interface MessageLine {
 
 export interface MessageCardOptions extends Pick<UiImage, "focus"> {
   title: string;
+  eyebrow: string;
   pictureUrl: string;
   signUrl: string;
   lines: readonly MessageLine[];
@@ -42,31 +31,8 @@ export interface MessageCardOptions extends Pick<UiImage, "focus"> {
 const WIDTH = 420;
 const PAGE_EDGE = 10;
 const PAGE_HEIGHT_EDGE = 32;
-const PICTURE_HEIGHT = 132;
-const PICTURE_CUT = 10;
-const SIGN = { disc: 76, picture: 48 };
-
 export const messageCardOf = (look: UiLook, button: DrawButton, frame: DrawFrame) => {
   const { type, tone } = look;
-  const plate = plateOf(look);
-
-  const pictureOf = ({ pictureUrl, focus, signUrl }: MessageCardOptions, width: number): UiBox => {
-    const sign = row([image(signUrl, SIGN.picture)], {
-      width: SIGN.disc,
-      height: SIGN.disc,
-      align: "center",
-      justify: "center",
-      offset: [(width - SIGN.disc) / 2, PICTURE_HEIGHT - SIGN.disc / 2],
-    });
-    return stack(
-      [
-        image(pictureUrl, width, { height: PICTURE_HEIGHT, focus, fill: true, cut: PICTURE_CUT }),
-        plate(sign, { face: "round" }),
-      ],
-      { width, height: PICTURE_HEIGHT + SIGN.disc / 2 },
-    );
-  };
-
   const saidIn = ({ lines, rows = [] }: MessageCardOptions): UiBox =>
     column(
       [
@@ -87,11 +53,18 @@ export const messageCardOf = (look: UiLook, button: DrawButton, frame: DrawFrame
     const { label, press, busy } = action;
     return frame({
       title,
+      phone: page.phone,
+      banner: {
+        eyebrow: options.eyebrow,
+        pictureUrl: options.pictureUrl,
+        artUrl: options.signUrl,
+        focus: options.focus,
+      },
       closing,
       width,
       maxHeight: page.seated ? page.height : page.height - PAGE_HEIGHT_EDGE,
       attributes: { "aria-modal": "true", ...attributes },
-      body: [column([pictureOf(options, width - 2 * look.skin.window.inside), saidIn(options)], { gap: 10 })],
+      body: [saidIn(options)],
       actions: [button(label, press, { kind: "primary", busy, grow: 1 })],
     });
   };

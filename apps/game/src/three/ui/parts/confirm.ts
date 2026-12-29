@@ -1,3 +1,4 @@
+import type { windowsOf } from "../ui-window";
 import type { UiLook } from "../ui-look";
 import { column, row, text, type UiBox, type UiChildren, type UiNode, type UiPress } from "../ui-node";
 
@@ -7,15 +8,7 @@ type DrawButton = (
   press: UiPress,
   options: { kind: VerbKind | "quiet"; disabled?: boolean; busy?: string; focusWhen?: string },
 ) => UiBox;
-type DrawWindow = (window: {
-  title: string;
-  body: UiChildren;
-  actions: UiChildren;
-  width: number;
-  maxHeight: number;
-  attributes: Readonly<Record<string, string>>;
-}) => UiBox;
-
+type DrawWindow = ReturnType<typeof windowsOf>["frame"];
 interface ConfirmOptions {
   title: string;
   lines?: readonly string[];
@@ -26,7 +19,7 @@ interface ConfirmOptions {
   keep: () => void;
   act: () => void;
   busy?: string;
-  window?: { width: number; maxHeight: number };
+  window?: Pick<Parameters<DrawWindow>[0], "width" | "maxHeight" | "banner" | "phone">;
 }
 
 const ASKS = { role: "alertdialog" };
