@@ -127,7 +127,7 @@ it.each([
     "a phone's bar",
     (look: HudLook, places: PlaceView[]) => footBar(look, { places, switcher }, { width: 390, upright: true }),
   ],
-  ["feed", "a computer's doors", placeDoors],
+  ["feed", "a computer's doors", (look: HudLook, places: PlaceView[]) => placeDoors(look, places, 600)],
 ])("shows the playtest that %s is lit in %s", (lit, _, build) => {
   const look = hudLook("frontier", lit === "chat");
   const places = placesFor(lit === "feed", () => undefined).map((place) => ({ ...place, current: place.key === lit }));
