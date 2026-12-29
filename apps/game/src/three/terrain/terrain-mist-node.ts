@@ -188,9 +188,9 @@ function paintedBank(at: Node<"vec2">, tileLine: Node<"float">, mist: MistUnifor
   return { colour, curl: height.mul(0.32).add(0.5) };
 }
 
-export function shoreBank(at: Node<"vec2">, cover: Node<"float">) {
-  if (settledGraphics()?.profile.paintedNoise) return paintedBank(at, float(0), PLACE_MIST);
-  return { colour: mistColour(cover, float(0)), curl: mistFringe(at) };
+export function mistBankAt(at: Node<"vec2">, cover: Node<"float">, tileLine: Node<"float">) {
+  if (settledGraphics()?.profile.paintedNoise) return paintedBank(at, tileLine, PLACE_MIST);
+  return { colour: mistColour(cover, tileLine), curl: mistFringe(at) };
 }
 
 export function mistColour(
@@ -227,6 +227,65 @@ export function mistColour(
     return result;
   })();
 }
+export function mistOpening(at: Node<"vec2">, cloud: Node<"float">) {
+  const radius = nearestHexLocalPosition(at).length();
+  const torn = radius.add(cloud.sub(0.5).mul(0.18));
+  return smoothstep(0.9, 0.64, torn).mul(smoothstep(0.88, 0.8, radius));
+}
+
+export function rollingMist(at: Node<"vec2">) {
+  const time = mistAnimationTime.mul(MIST_MOTION);
+  const billow = grain(at.mul(0.35).add(vec2(time.mul(0.14), time.mul(-0.06)))).toVar();
+  if (settledGraphics()?.profile.paintedNoise) return smoothstep(0.3, 0.7, billow);
+  const under = grain(
+    at
+      .mul(0.66)
+      .add(billow.mul(0.85))
+      .sub(vec2(time.mul(0.08), time.mul(0.14))),
+  );
+  return smoothstep(0.32, 0.68, billow.mul(0.48).add(under.mul(0.52)));
+}
+
+export function shadowInMist(at: Node<"vec2">, steps: Node<"float">, bank: Node<"vec3">, curl: Node<"float">) {
+  const time = mistAnimationTime.mul(MIST_MOTION);
+  const low = settledGraphics()?.profile.paintedNoise;
+  const mist = low ? curl.toVar() : grain(at.mul(0.55).add(time.mul(0.09))).toVar();
+  const folds = bank.dot(vec3(0.25, 0.6, 0.15)).mul(0.09);
+  const curtain = (low ? smoothstep(0.33, 0.67, mist) : rollingMist(at)).toVar();
+  const smoke = folds
+    .add(mist.mul(mist).mul(0.02))
+    .add(curtain.mul(curtain).mul(0.024))
+    .mul(smoothstep(0, 2.4, steps).mul(0.62).add(0.38));
+  const darkness = smoke.add(0.0004).toVar();
+  const spacing = vec2(TERRAIN_HEX_HORIZONTAL_SPACING * 9, 12);
+  const cell = at.add(vec2(0, 1)).div(spacing).round().toVar();
+  const stagger = cell.y.add(2).mod(3).mul(TERRAIN_HEX_HORIZONTAL_SPACING);
+  const local = at.add(vec2(stagger.negate(), 1)).sub(cell.mul(spacing)).toVar();
+  If(local.dot(local).lessThan(0.85), () => {
+    const iron = buriedJaw(local);
+    const exposed = smoothstep(0.32, 0.65, mist).mul(0.7).add(0.3);
+    darkness.addAssign(iron.mul(exposed).mul(0.082));
+  });
+  return { shade: vec3(darkness), cloud: curtain };
+}
+
+function buriedJaw(local: Node<"vec2">) {
+  const x = local.x.add(local.y.mul(0.36));
+  const y = local.y.sub(local.x.mul(0.36));
+  const arc = y.sub(0.27).add(x.mul(x).mul(1.05)).negate();
+  const lip = smoothstep(0.066, 0.025, arc.abs());
+  const tooth = x.mul(5).fract().sub(0.5).abs();
+  const tips = smoothstep(0.015, -0.015, tooth.mul(0.53).add(arc).sub(0.18)).mul(smoothstep(-0.01, 0.03, arc));
+  const ends = smoothstep(0.65, 0.48, x.abs());
+  const face = lip.mul(0.56).add(tips.mul(0.8)).mul(ends);
+  const link = y.add(0.16).add(x.mul(0.1));
+  const loop = vec2(x.mul(4.5).fract().sub(0.5).mul(0.22), link.mul(1.65)).length();
+  const chain = smoothstep(0.038, 0.012, loop.sub(0.09).abs())
+    .mul(smoothstep(0.41, 0.58, x))
+    .mul(smoothstep(0.9, 0.56, x));
+  return face.add(chain.mul(0.65));
+}
+
 export function layerFloorAir(at: Node<"vec2">, mist: MistUniforms = PLACE_MIST) {
   const flowing = mistAnimationTime.mul(mist.drift);
   const slow = softMist(at.mul(mist.scale.mul(0.18)).add(vec2(flowing.mul(0.05), flowing.mul(0.02))));

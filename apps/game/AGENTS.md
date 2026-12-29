@@ -540,8 +540,10 @@ by `--cdp`, a phone's, that fallback is a warning once it gives its reason. The 
 only keeps a loaded run's timings out of the summary's medians. A step blocked in a lab game fails too, since its scene
 offers every step; blocked in a live game it is a warning, and so is a page reload during a step, with its cost.
 
-The Surface, the Veil and the Hollow are three rings and the Dark, with no edge. Their whole look (the mist along each
-ring's line, the Dark, each layer's colour) is `src/three/terrain/map-rings.ts`; the ring's width is the release's.
+The Surface, Veil and Hollow each have three rings and the Dark. The release sets the ring width. Only the minimap draws
+the inner lines. In `src/three/terrain/`, `map-rings.ts` draws the moving outer edge, `terrain-fog-field.ts` and
+`terrain-mist-node.ts` shade the Dark, and `terrain-material.ts` lights the revealed ground.
+`src/three/structures/beast-layer-material.ts` blends the feet of discovered beasts into the mist.
 `/lab/game?scenario=rings-surface`, `rings-veil` and `rings-hollow` stand an army and beasts in the Dark:
 `pnpm --dir apps/game playtest:landing lab-rings-surface lab-rings-veil lab-rings-hollow` explores twice there, checks
 that the tile left behind closes and that the second order says how much larger the guards are, then zooms out.
