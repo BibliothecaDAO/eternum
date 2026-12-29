@@ -1,26 +1,29 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { column, row, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
-import { type FootPlace, footButton, kitOf } from "@/three/ui/ui-kit";
-import { iconUrl, type IconMeaning, placePicture } from "@/ui/design-system/icon-meaning";
+import { cornerBadgeOf } from "@/three/ui/parts/badge";
+import { turnSign } from "@/three/ui/parts/chevron";
+import { cssOf, drawnUrl } from "@/three/ui/parts/drawn";
+import { outlinedIn } from "@/three/ui/parts/outlined";
+import { footButton, kitOf } from "@/three/ui/ui-kit";
+import { column, image, row, stack, text, withAlpha, type UiBox, type UiElement } from "@/three/ui/ui-node";
+import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { layerMark } from "../hud/map-layers";
 import { art, HUD_PART } from "./frame-marks";
+import type { PlaceView } from "./use-place-views";
 
-const FOOT = { side: 6, under: 10 } as const;
-
-const PLATE_HEIGHT = 54;
-const DOORS = { height: 68, door: 96 } as const;
-
-export interface PlaceView {
-  key: string;
-  label: string;
-  spoken: string;
-  icon: IconMeaning;
-  count?: { value: string; label?: string };
-  current: boolean;
-  expanded?: boolean;
-  press: () => void;
-}
+const HEIGHT = 64;
+const MARKS = {
+  realm: "M2 26V9l3 2 3-2v6h3V8l5-7 5 7v7h3V9l3 2 3-2v17l-11 4V20a3 3 0 0 0-6 0v10zM15 10v5h2v-5z",
+  surface: "M1 22l10-15 4 6 6-10 10 19-9-6-4 3-6-6zM3 24l13 3 13-3-13 7z",
+  chat: "M2 5h28v17h-9l-10 7v-7H2zM7 12v3h3v-3zm7 0v3h3v-3zm7 0v3h3v-3z",
+  menu: "M4 5h24v4H4zm0 9h24v4H4zm0 9h24v4H4z",
+  season: "M2 7l8 6 6-11 6 11 8-6-4 15H6zm4 18h20v4H6zm10-13-3 5 3 3 3-3z",
+  shop: "M4 3h24l3 10q-3 6-7 1-4 5-8 0-4 5-8 0-4 5-7-1zM4 18h4v7h6v-7h14v11H4zm14 2v5h6v-5z",
+  research:
+    "M2 5Q9 2 15 7V29Q9 24 2 26ZM30 5Q23 2 17 7V29Q23 24 30 26ZM5 9V11L12 13V11ZM5 15V17L12 19V17ZM20 11V13L27 11V9ZM20 17V19L27 17V15Z",
+  depth: "M16 1Q36 14 19 31Q25 16 16 8Q7 16 13 31Q-4 14 16 1M16 14l3 8-3 8-3-8z",
+} satisfies Record<PlaceView["key"] | "realm" | "surface" | "depth", string>;
 
 export interface LayerView {
   key: string;
@@ -56,49 +59,97 @@ const layerAttributes = ({ single, open }: PlaceSwitchView["layer"]): Record<str
   ...(!single && { "aria-haspopup": "true", "aria-expanded": String(open) }),
 });
 
-const newsOf = ({ count }: Pick<PlaceView, "count">): FootPlace["count"] =>
-  count && { word: count.value, label: count.label };
-
-const placeOf = (
-  place: Pick<PlaceView, "key" | "icon" | "label" | "spoken" | "current" | "count"> & {
-    press?: () => void;
-  },
-  attributes: Readonly<Record<string, string>>,
-): FootPlace => {
-  const { key, icon, label, spoken, current, press } = place;
-  return {
-    key,
-    word: label,
-    iconUrl: iconUrl(icon),
-    count: newsOf(place),
-    chosen: current,
-    spoken,
-    press,
-    attributes,
-  };
-};
-
-const seatedPlace = (place: PlaceView): FootPlace =>
-  placeOf(place, {
-    "data-place-key": place.key,
-    ...(place.expanded !== undefined && { "aria-expanded": String(place.expanded) }),
-  });
-
-const switchPlaces = ({ realm, layer }: PlaceSwitchView, opens: "up" | "down"): FootPlace[] => [
-  placeOf(
-    { ...realm, key: "realm", label: words.realm, spoken: words.realm, press: realm.open },
-    realmAttributes(realm),
-  ),
-  {
-    ...placeOf({ ...layer, key: "layer", spoken: `${words.mapView}, ${layer.label}` }, layerAttributes(layer)),
-    arrowUrl: layer.single ? undefined : iconUrl(layer.open === (opens === "up") ? "chevron-down" : "chevron-up"),
-  },
-];
-
 const NAVIGATION: UiElement = {
   tag: "div",
   label: words.hud.places,
   attributes: { ...HUD_PART, role: "navigation" },
+};
+
+interface Destination {
+  key: keyof typeof MARKS;
+  label: string;
+  spoken: string;
+  press?: () => void;
+  current: boolean;
+  count?: PlaceView["count"];
+  attributes: Readonly<Record<string, string>>;
+  arrow?: "▲" | "▾";
+}
+
+const switches = ({ realm, layer }: PlaceSwitchView): Destination[] => [
+  {
+    key: "realm",
+    label: words.realm,
+    spoken: words.realm,
+    current: realm.current,
+    count: realm.count,
+    press: realm.open,
+    attributes: realmAttributes(realm),
+  },
+  {
+    key: layer.icon === layerMark(0) ? "surface" : "depth",
+    label: layer.label,
+    spoken: `${words.mapView}, ${layer.label}`,
+    current: layer.current,
+    press: layer.press,
+    attributes: layerAttributes(layer),
+    arrow: layer.single ? undefined : layer.open ? "▾" : "▲",
+  },
+];
+
+const tool = (place: PlaceView): Destination => ({
+  ...place,
+  attributes: {
+    "data-place-key": place.key,
+    ...(place.expanded !== undefined && { "aria-expanded": String(place.expanded) }),
+  },
+});
+
+const destination = (look: HudLook, place: Destination, width: number): UiBox => {
+  const { phone, tone, type } = look;
+  const { key, label, press, current, arrow, count } = place;
+  const side = phone ? 25 : 32;
+  const mark = drawnUrl(
+    32,
+    32,
+    `<path fill="${cssOf(tone.gold)}" fill-rule="evenodd" stroke="${cssOf(tone.dark)}" stroke-width="2" paint-order="stroke" d="${MARKS[key]}"/>`,
+  );
+  const caption = outlinedIn(look)({ ...type.labelStrong, size: phone ? 14 : 16, line: phone ? 17 : 20 });
+  const icon = stack(
+    [
+      image(mark, side, { opacity: press ? 1 : 0.5 }),
+      arrow && { ...turnSign(arrow, tone.gold), offset: [side + 3, (side - 10) / 2] },
+    ],
+    { width: side, height: side },
+  );
+  const content = column(
+    [icon, text(label, caption, current ? tone.gold : press ? tone.ink : tone.muted, { lines: 1, leastSize: 12 })],
+    {
+      width,
+      height: HEIGHT,
+      align: "center",
+      justify: "center",
+      gap: phone ? 2 : 5,
+      hover: { fill: withAlpha(tone.gold, 0.16) },
+      element: footButton({ ...place, chosen: current }),
+    },
+  );
+  return stack(
+    [
+      content,
+      current &&
+        row([], {
+          width: side,
+          height: 2,
+          offset: [(width - side) / 2, HEIGHT - 2],
+          paint: { fill: tone.gold },
+          untouched: true,
+        }),
+      count &&
+        cornerBadgeOf(look)({ word: count.value, label: count.label }, { right: width, top: 11, stands: "joined" }),
+    ],
+    { key, width, height: HEIGHT },
+  );
 };
 
 export const footBar = (
@@ -106,55 +157,31 @@ export const footBar = (
   { places, switcher }: { places: readonly PlaceView[]; switcher: PlaceSwitchView },
   { width, upright }: { width: number; upright: boolean },
 ): UiBox => {
-  const side = upright ? FOOT.side : 0;
-  const bar = kitOf(look).placeBar(
-    {
-      switching: { places: switchPlaces(switcher, "up"), element: switchElement(switcher)! },
-      places: places.map(seatedPlace),
-      stacked: !upright,
-      element: NAVIGATION,
-    },
-    { width: width - 2 * side, phone: look.phone },
+  const line = upright ? row : column;
+  const pair = switches(switcher);
+  const side = upright ? width / (pair.length + places.length) : width;
+  const draw = (place: Destination) => destination(look, place, side);
+  return line(
+    [line(pair.map(draw), { element: switchElement(switcher) }), ...places.map((place) => draw(tool(place)))],
+    { width, element: NAVIGATION },
   );
-  return row([bar], { width, pad: [0, side, upright ? FOOT.under : 0, side] });
 };
 
 export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
   row(
     [
-      kitOf(look).stoneBar(
-        switchPlaces(switcher, "down").map((place) => ({
-          key: place.key,
-          word: place.word,
-          arrowUrl: place.arrowUrl,
-          chosen: place.chosen,
-          badge: place.count,
-          element: footButton(place),
-        })),
-        { height: PLATE_HEIGHT, element: switchElement(switcher) },
+      row(
+        switches(switcher).map((place) => destination(look, place, 100)),
+        { element: switchElement(switcher) },
       ),
     ],
-    { element: NAVIGATION, gap: 8 },
+    { element: NAVIGATION },
   );
 
-const doorPicture = ({ key, icon }: PlaceView): string =>
-  key === "season" || key === "shop" ? placePicture(key) : iconUrl(icon);
-
 export const placeDoors = (look: HudLook, places: readonly PlaceView[]): UiBox =>
-  kitOf(look).stoneBar(
-    places.map((view) => {
-      const place = seatedPlace(view);
-      return {
-        key: place.key,
-        word: place.word,
-        iconUrl: doorPicture(view),
-        width: DOORS.door,
-        chosen: place.chosen,
-        badge: place.count,
-        element: footButton(place),
-      };
-    }),
-    { height: DOORS.height, element: NAVIGATION },
+  row(
+    places.map((place) => destination(look, tool(place), 84)),
+    { element: NAVIGATION },
   );
 
 export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: number, close: () => void): UiBox => {

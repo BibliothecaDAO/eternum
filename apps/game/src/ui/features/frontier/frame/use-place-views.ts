@@ -3,11 +3,20 @@ import { formatAmount } from "@bibliothecadao/types";
 
 import type { HudSurface } from "../hud/frontier-nav";
 import { useHudPlaces } from "../hud/hud-places";
-import type { PlaceView } from "./places";
 
 const DESKTOP_ORDER = ["research", "season", "shop", "menu"] as const satisfies readonly HudSurface[];
-const HANDHELD_ORDER = ["menu", "chat"] as const satisfies readonly HudSurface[];
+const HANDHELD_ORDER = ["chat", "menu"] as const satisfies readonly HudSurface[];
 const IN_THE_MENU: readonly (HudSurface | null)[] = ["menu", "feed", "achievements", "settings"];
+
+export interface PlaceView {
+  key: (typeof DESKTOP_ORDER | typeof HANDHELD_ORDER)[number];
+  label: string;
+  spoken: string;
+  count?: { value: string; label?: string };
+  current: boolean;
+  expanded?: boolean;
+  press: () => void;
+}
 
 interface PlacesInput {
   desktop: boolean;
@@ -24,37 +33,35 @@ interface PlacesInput {
 export const usePlaceViews = (input: PlacesInput): PlaceView[] => {
   const { desktop, surface, openSurface, researchReady, feedUnread, chatUnread, shop, newSteps, remind } = input;
   const places = useHudPlaces({ researchReady, feedUnread, chatUnread, chatOpen: surface === "chat" });
-  const standing = (key: HudSurface) => ({
-    key,
-    current: desktop && surface === key,
-    press: () => openSurface(surface === key ? null : key),
-  });
-  const views = places.map(
-    ({ key, label, ariaLabel, icon, count, countLabel }): PlaceView => ({
-      ...standing(key),
-      label,
-      spoken: ariaLabel,
-      icon,
-      count: count === undefined ? undefined : { value: String(count), label: countLabel },
-    }),
-  );
-  const standingPlaces = new Map<string, PlaceView>(views.map((view) => [view.key, view]));
-  if (shop)
-    standingPlaces.set("shop", {
-      ...standing("shop"),
-      label: words.shop.title,
-      spoken: words.shop.title,
-      icon: "shop",
-    });
   const news = feedUnread + newSteps + (researchReady && !desktop ? 1 : 0) + (remind ? 1 : 0);
-  standingPlaces.set("menu", {
-    ...standing("menu"),
-    current: desktop && IN_THE_MENU.includes(surface),
-    expanded: surface === "menu",
-    label: words.menu,
-    spoken: words.menu,
-    icon: "settings",
-    count: news > 0 ? { value: formatAmount(news), label: words.unreadUpdates(news) } : undefined,
+  const order = desktop ? DESKTOP_ORDER : HANDHELD_ORDER;
+  return order.flatMap((key): PlaceView[] => {
+    const standing = {
+      key,
+      current: desktop && (key === "menu" ? IN_THE_MENU.includes(surface) : surface === key),
+      press: () => openSurface(surface === key ? null : key),
+    };
+    if (key === "menu")
+      return [
+        {
+          ...standing,
+          expanded: surface === key,
+          label: words.menu,
+          spoken: words.menu,
+          count: news > 0 ? { value: formatAmount(news), label: words.unreadUpdates(news) } : undefined,
+        },
+      ];
+    if (key === "shop") return shop ? [{ ...standing, label: words.shop.title, spoken: words.shop.title }] : [];
+    const place = places.find((item) => item.key === key);
+    if (!place) return [];
+    const { label, ariaLabel, count, countLabel } = place;
+    return [
+      {
+        ...standing,
+        label,
+        spoken: ariaLabel,
+        count: count === undefined ? undefined : { value: String(count), label: countLabel },
+      },
+    ];
   });
-  return (desktop ? DESKTOP_ORDER : HANDHELD_ORDER).flatMap((key) => standingPlaces.get(key) ?? []);
 };
