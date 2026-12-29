@@ -2331,7 +2331,7 @@ export const readArmyStep = (number, { slots, stamina }) => ({
         SHEET_WAIT_MS,
       ));
     if (!army?.region.width) return { close, name, army };
-    if (browser.read(PICKED_IN_ROW) !== name) {
+    if (!onADesktop() && browser.read(PICKED_IN_ROW) !== name) {
       browser.tap(army.offset);
       await readUntil(
         () => browser.read(PICKED_IN_ROW),
