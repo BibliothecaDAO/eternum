@@ -3638,7 +3638,7 @@
           "apps/game/src/three/terrain/terrain-ground-node.ts": "279c85ba82122491b9a3a8018686bd1b01002210ac94227cc49683da6a10c030",
           "apps/game/src/three/terrain/terrain-water-node.ts": "22bcde0eca2ff96a40e91b029f6d75ace28e988c09b985a25ce54e9722ec1e0b",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "4a45faa160761a91766797fd6c4c5d493d05b1ab60b306ccacfa4f98c92a1d98",
-          "apps/game/src/three/terrain/terrain-material.ts": "9fe7ee03253f1d1b17a188aab8872c890d2b2b08311832c60b51b399dc2f1ca4"
+          "apps/game/src/three/terrain/terrain-material.ts": "45176ff63267246e33ae01ab2b7a209730bdcd7705ef1597f214e1abbb0a4ff5"
         },
         "sha256": "8285810b6e0984818c981e25fb1143719b068a8e71bcf4cf8b4b0214e3adb1a4"
       }

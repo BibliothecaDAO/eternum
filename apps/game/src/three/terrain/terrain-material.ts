@@ -6,6 +6,7 @@ import { Vector4, type Texture } from "three";
 import type Node from "three/src/nodes/core/Node.js";
 import type UniformNode from "three/src/nodes/core/UniformNode.js";
 import {
+  Discard,
   Fn,
   If,
   attribute,
@@ -185,7 +186,8 @@ const landInTheDark = Fn(([lit]: [Node<"vec3">]) => {
       const billow = rollingMist(at.mul(beyond.greaterThan(0).select(5, 1))).toVar();
       const grey = vec3(billow.mul(billow).mul(0.038).add(0.001));
       If(beyond.greaterThan(0), () => {
-        const opening = mistOpening(positionWorld.xz, billow);
+        const opening = mistOpening(positionWorld.xz, billow).toVar();
+        Discard(opening.lessThan(0.01));
         const cold = lit.mul(vec3(0.92, 0.96, 1));
         shade.assign(mix(grey.mul(0.35), cold, opening));
       }).Else(() => {
