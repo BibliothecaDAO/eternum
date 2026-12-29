@@ -48,7 +48,7 @@ import {
   type TerrainLook,
   type TerrainMaterials,
 } from "./terrain-material";
-import { TerrainPageWorkerClient } from "./terrain-page-worker-client";
+import { TerrainPageWorkerClient, TerrainPreparationCancelled } from "./terrain-page-worker-client";
 import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
 import { TerrainPropPools, type TerrainPropPoolStats } from "./terrain-prop-pools";
 import type { TerrainPropLod } from "./terrain-prop-catalog";
@@ -250,8 +250,11 @@ export class ProceduralTerrain {
 
   async prepareGround(request: TerrainPageRequest): Promise<void> {
     if (!this.compilePipelines || !this.targetScene) return;
-    const page = await this.preparePageAsync(oneHexOfGround(request));
-    if (this.disposed) return;
+    const page = await this.preparePageAsync(oneHexOfGround(request)).catch((error) => {
+      if (error instanceof TerrainPreparationCancelled) return null;
+      throw error;
+    });
+    if (!page || this.disposed) return;
     const { group } = this.createPresentedPage(page);
     try {
       await this.compilePipelines(group, this.targetScene);

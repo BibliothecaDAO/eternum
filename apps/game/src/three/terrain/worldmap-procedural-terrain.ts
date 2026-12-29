@@ -1,3 +1,4 @@
+import { TerrainPreparationCancelled } from "./terrain-page-worker-client";
 import type { LayerClimate } from "./layer-biomes";
 import type { GroundContacts } from "./ground-contacts";
 import type { GroundLights } from "./ground-lights";
@@ -200,13 +201,6 @@ const PRESENT_STEP_METRIC: Record<TerrainPresentStep, TerrainPresentStepMetric> 
   "terrain:present:roads": "presentRequestsMaxMs",
 };
 
-class SupersededPresentationError extends Error {
-  constructor() {
-    super("Terrain presentation was superseded");
-    this.name = "SupersededPresentationError";
-  }
-}
-
 export class WorldmapProceduralTerrain {
   readonly object3d: Group;
   private readonly animalView = new TerrainPropView();
@@ -268,7 +262,7 @@ export class WorldmapProceduralTerrain {
     try {
       return await this.runPresentation(run, input);
     } catch (error) {
-      if (error instanceof SupersededPresentationError) return null;
+      if (error instanceof TerrainPreparationCancelled) return null;
       throw error;
     }
   }
@@ -523,7 +517,7 @@ export class WorldmapProceduralTerrain {
     let cancelRun = () => undefined;
     const cancelled = new Promise<never>((_resolve, reject) => {
       cancelRun = () => {
-        reject(new SupersededPresentationError());
+        reject(new TerrainPreparationCancelled());
       };
     });
     this.cancelActiveRun = cancelRun;
@@ -591,7 +585,7 @@ export class WorldmapProceduralTerrain {
   }
 
   private requireCurrent(run: PresentationRun): void {
-    if (run.revision !== this.presentationRevision) throw new SupersededPresentationError();
+    if (run.revision !== this.presentationRevision) throw new TerrainPreparationCancelled();
   }
 
   private recordPresentStep(step: TerrainPresentStep, durationMs: number): void {
