@@ -9,11 +9,10 @@ export const useFramePart = (place: FramePlaceName, part: FramePart | null): voi
     leave.current = part ? framePlaces.stand(place, part) : undefined;
     previous?.();
   }, [place, part]);
-  useLayoutEffect(
-    () => () => {
+  useLayoutEffect(() => {
+    return () => {
       leave.current?.();
       leave.current = undefined;
-    },
-    [],
-  );
+    };
+  }, []);
 };
