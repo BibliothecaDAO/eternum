@@ -145,9 +145,9 @@ const castleIsle = (stage: Stage, castle: Spot, name: SizeName): void => {
     wornCourt({ at: beside(castle, [0, 2.7]), reach, heightAt: stage.heightAt, distanceToSea: stage.distanceToSea }),
   );
   const fire = standBrazier(0.75);
-  const reach = size * BRAZIERS_CLEAR_OF_THE_FLAG;
-  put(fire.clone(), beside(castle, [-reach, -0.2]));
-  put(fire, beside(castle, [reach, -0.2]));
+  const offset = size * BRAZIERS_CLEAR_OF_THE_FLAG;
+  put(fire.clone(), beside(castle, [-offset, -0.2]));
+  put(fire, beside(castle, [offset, -0.2]));
 };
 
 interface HomeStands {
