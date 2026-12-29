@@ -363,6 +363,7 @@ it.each(["Back", "V", "Leave"])("returns touch input to the right scene after %s
     inputManager: input,
     cameraHolds: 0,
     openPlotMark: { resetPosition: vi.fn() },
+    interactiveHexManager: { clearHover: vi.fn() },
     getLocationCoordinates: () => null,
     state: { ...scene.state, setSelectedBuildingHex: vi.fn() },
     sceneManager: manager,
@@ -372,6 +373,7 @@ it.each(["Back", "V", "Leave"])("returns touch input to the right scene after %s
   manager._updateCurrentScene(SceneName.Hexception);
   try {
     scene.enterVisit(cast, false);
+    expect(scene.interactiveHexManager.clearHover).toHaveBeenCalledOnce();
     finishCameraMoves();
     expect(input.deactivate).toHaveBeenCalledOnce();
     if (exit === "Leave") scene.leaveVisit();
