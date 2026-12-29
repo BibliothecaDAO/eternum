@@ -612,7 +612,7 @@ export class UiView {
         y,
         node.fill ? { ...node, width, height } : node,
         clip,
-        node.sign ? this.ink?.paper : undefined,
+        this.ink?.icons ?? (node.sign ? this.ink?.paper : undefined),
       );
     if (node.kind === "ring") return painter.ring(x, y, { ...node, color: inkedOn(node.color, this.ink) }, clip);
     if (node.kind === "rows") {

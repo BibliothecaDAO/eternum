@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { button, frame, paragraph, list, panel, TYPE, appViewStyle } from "./ui-kit";
+import { button, frame, paragraph, list, panel, price, TYPE, appViewStyle } from "./ui-kit";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import {
@@ -183,10 +183,12 @@ it("draws a title in the smaller letters its room asks for", async () => {
   expect(lines[0]!.line).toBe("Seven wide words here");
 });
 
-it("writes the main button in its own letters and draws it pressed only while it is held", async () => {
+it("prints the main action, icons and price in dark ink on gold and draws it pressed only while held", async () => {
   const { rest, hover } = APP_LOOK.surface.primary;
-  view.show(() => row([button("Play", () => {}, { kind: "primary" })], { align: "start" }));
-  const inks: UiColor[] = [];
+  const end = price({ amounts: [{ value: "840", label: "Grain", iconUrl: "/grain.webp" }] });
+  const action = button("Play", () => {}, { kind: "primary", iconUrl: "/sword.webp", end });
+  view.show(() => column([action, end], { align: "start" }));
+  const inks: (UiColor | undefined)[] = [];
   const plates: (string | undefined)[] = [];
   const draw = () => {
     inks.length = plates.length = 0;
@@ -194,11 +196,13 @@ it("writes the main button in its own letters and draws it pressed only while it
       ...NOTHING_DRAWN,
       plate: (_x, _y, _width, _height, { rendered }) => void plates.push(rendered?.url),
       line: (_x, _y, _line, { color }) => void inks.push(color),
+      image: (_x, _y, _node, _clip, ink) => void inks.push(ink),
     });
   };
   await vi.waitFor(() => {
     draw();
-    expect(inks).toEqual([rest.letters!.swaps[0]![1]]);
+    const dark = colorOf(APP_LOOK.skin.letters.onGold!.ink);
+    expect(inks).toEqual([dark, dark, dark, dark, undefined, APP_LOOK.tone.gold]);
   });
   const face = surface.querySelector("button")!;
   const point = (type: string) =>
