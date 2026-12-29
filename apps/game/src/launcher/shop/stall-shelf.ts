@@ -1,4 +1,4 @@
-import { formatCharge, formatExact, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { formatCharge, formatExact } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   SEAL_PRICE_CENTS,
@@ -26,13 +26,13 @@ import {
 } from "@/three/ui/ui-kit";
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiChildren, type UiStanding } from "@/three/ui/ui-node";
-import { fragmentBundleArt, SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
+import { SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
 import { rewardRows } from "./reward-rows";
-import { giftLine, packOffer, passBenefit } from "./offers";
+import { bundleOffers, giftLine, packOffer, passBenefit, spokenPrice } from "./offers";
 import { isSealSold, type PackId, type ShopTab, type ShopView } from "./use-shop-view";
 import type { WantedPurchase } from "./wanted-purchase";
 
@@ -74,7 +74,6 @@ const BUNDLE = {
 } as const;
 const LATER = { phone: { across: 3, picture: 60 }, desktop: { across: 5, picture: 68 } } as const;
 const LATER_STRENGTH = 0.75;
-const PRODUCTS = Object.keys(STORE_PRODUCTS) as (keyof typeof STORE_PRODUCTS)[];
 
 const layoutOf = ({ phone }: Room) => (phone ? "phone" : "desktop");
 
@@ -88,7 +87,7 @@ const priceButton = (
     disabled: buy === null,
     busy: waits ?? undefined,
     iconUrl: inFragments ? iconUrl("fragment") : undefined,
-    spoken: `${name}, ${price}`,
+    spoken: spokenPrice(name, price, inFragments),
   }),
   width,
 });
@@ -242,32 +241,26 @@ const laterPacks = ({ closedPacks, questBonusPercent }: ShopView, room: Room, st
 
 const bundleCards = (view: ShopView, room: Room): UiBox => {
   const { gap, picture, price, letters } = BUNDLE[layoutOf(room)];
-  const width = (room.width - gap * (PRODUCTS.length - 1)) / PRODUCTS.length;
+  const offers = bundleOffers(view);
+  const width = (room.width - gap * (offers.length - 1)) / offers.length;
   return row(
-    PRODUCTS.map((product) => {
-      const { fragments, cents } = STORE_PRODUCTS[product];
-      const ware = {
-        name: words.fragmentsPage.pack(fragments),
-        price: words.fragmentsPage.price(cents),
-        buy: view.inDollars(fragments),
-        waits: view.waitingFor(`fragments-${fragments}`),
-      };
-      return column(
+    offers.map(({ key, pictureUrl, name, spoken, attributes, ...payment }) =>
+      column(
         [
-          image(fragmentBundleArt(product), Math.min(picture, width)),
-          text(formatExact(fragments), letters, TONE.ink, { lines: 1 }),
-          priceButton(ware, Math.min(price, width)),
+          image(pictureUrl, Math.min(picture, width)),
+          text(name, letters, TONE.ink, { lines: 1 }),
+          priceButton({ ...payment, name: spoken }, Math.min(price, width)),
         ],
         {
-          key: product,
+          key,
           width,
           gap: 6,
           align: "center",
           pad: [4, 0, 8, 0],
-          element: { tag: "div", attributes: { "data-fragment-bundle": String(fragments) } },
+          element: { tag: "div", attributes },
         },
-      );
-    }),
+      ),
+    ),
     { key: "bundles", gap },
   );
 };

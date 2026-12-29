@@ -202,6 +202,7 @@ it("buys the Seal for the player, then sells it only as a gift once the game hol
   const owned = () => page.querySelector("[data-shop-seal][data-owned]")?.textContent;
   await settled(() => expect(owned()).toContain(words.shop.owned));
   expect(owned()).toContain(words.shop.giftNote);
+  expect(page.querySelector(shopButton(words.shop.pass))?.getAttribute("aria-label")).toContain(words.shop.giftNote);
   expect(owned()).toContain(words.fragmentsPage.price(SEAL_PRICE_CENTS));
   await press(shelf(page), words.shop.pass);
   await press(page, payFragments);
