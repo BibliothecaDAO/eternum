@@ -1,3 +1,4 @@
+import { DEEP_LAND_TONES } from "./deep-lands";
 import { chooseGround } from "./terrain-ground-node";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
 import { layerBiomePaint } from "./terrain-biome-map";
@@ -79,8 +80,8 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms, biomeMap: Text
   const wind = texture(terrainWaveTile(), tilted.mul(vec2(0.06, 0.32))).level(float(0));
   const wake = wind.a.mul(smoothstep(0.37, 0.71, ash.b)).mul(scar.oneMinus());
   const ember = glowstone.select(flame.mul(0.63).add(cuts.mul(0.18)).mul(heat).mul(dense.select(1, 0.72)), 0);
-  const cracked = vec3(0.081, 0.077, 0.072)
-    .mul(detail.g.mul(0.55).add(0.85))
+  const cracked = color(DEEP_LAND_TONES.cinder)
+    .rgb.mul(detail.g.mul(0.55).add(0.85))
     .mul(cuts.mul(0.65).oneMinus())
     .mul(scar.mul(0.38).oneMinus());
   const drift = smoothstep(0.25, 0.76, plume.b.add(wind.b.sub(0.5).mul(0.48)));
@@ -89,18 +90,21 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms, biomeMap: Text
   const shelfAt = hex.norm.sub(floor.ashShelf).add(plume.b.sub(0.5).mul(1.7)).add(detail.g.sub(0.5).mul(0.5));
   const drop = smoothstep(-1.3, -0.5, shelfAt).mul(smoothstep(-0.15, 0.24, shelfAt).oneMinus());
   const ledge = smoothstep(-0.12, 0.28, shelfAt).mul(smoothstep(0.28, 0.75, shelfAt).oneMinus());
-  const sand = vec3(0.26, 0.42, 0.5)
-    .mul(crest)
+  const sand = color(DEEP_LAND_TONES.ash)
+    .rgb.mul(crest)
     .mul(wind.b.mul(0.4).add(0.78))
     .mul(cuts.mul(0.53).mul(drift.oneMinus()).oneMinus());
-  const obsidian = vec3(0.026, 0.029, 0.031).mul(plume.b.mul(0.93).add(0.52));
-  const shelf = vec3(0.105, 0.115, 0.125).mul(scar.mul(0.49).add(0.44)).mul(cuts.mul(0.48).oneMinus());
+  const obsidian = color(DEEP_LAND_TONES.glass).rgb.mul(plume.b.mul(0.93).add(0.52));
+  const shelf = color(DEEP_LAND_TONES.basalt).rgb.mul(scar.mul(0.49).add(0.44)).mul(cuts.mul(0.48).oneMinus());
   const slab = mix(
     dune.select(
       sand,
       glass.select(
         obsidian,
-        shale.select(shelf, is("coal").select(vec3(0.052, 0.055, 0.057).mul(plume.b.mul(0.32).add(0.82)), cracked)),
+        shale.select(
+          shelf,
+          is("coal").select(color(DEEP_LAND_TONES.coal).rgb.mul(plume.b.mul(0.32).add(0.82)), cracked),
+        ),
       ),
     ),
     land.get("other") as Node<"vec3">,

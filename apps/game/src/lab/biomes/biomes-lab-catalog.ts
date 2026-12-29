@@ -1,3 +1,5 @@
+import { DEEP_RULES, deepRingRates } from "../../../../../packages/core/src/test-support/deep-rules";
+import { deepBoard } from "@/three/terrain/deep-lands";
 import {
   sharedWords,
   BiomeType,
@@ -207,6 +209,12 @@ export function biomesLabTerrainRequest(settings: BiomesLabSettings): TerrainPag
   const cells: TerrainCellInput[] = [];
   const halo: TerrainCellInput[] = [];
   const surface = surfaceOfLayer(settings.layer);
+  const layerCentre = { col: 0, row: 0 };
+  const size = 1;
+  const board =
+    surface.surfacePresentation === "deep"
+      ? deepBoard(layerCentre, DEEP_RULES, size, (ring) => BigInt(deepRingRates(size, ring).poison))
+      : null;
   for (let row = -GRID.rows - 1; row <= GRID.rows + 1; row++) {
     for (let col = -GRID.cols - 1; col <= GRID.cols + 1; col++) {
       const biome = biomesLabBiomeAt(settings.biome, col, row);
@@ -220,7 +228,7 @@ export function biomesLabTerrainRequest(settings: BiomesLabSettings): TerrainPag
   return {
     cells,
     halo,
-    climate: { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991, layerCentre: { col: 0, row: 0 } },
+    climate: { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991, layerCentre, deepBoard: board },
     mapCenter: 0,
     pageKey: `biomes-lab:${settings.layer}:${settings.biome}:${settings.mist}`,
     roadSegments: [],

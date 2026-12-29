@@ -1,18 +1,19 @@
 import type { HexPosition } from "@bibliothecadao/types";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { configManager } from "@bibliothecadao/eternum";
-import { deepCenter, deepGateRadius, deepMapSize } from "@bibliothecadao/eternum/game-client";
+import { type DeepGeometryRules, deepCenter, deepGateRadius, deepMapSize } from "@bibliothecadao/eternum/game-client";
 
 import type { FactView } from "@/sync/fact-views";
 import { distanceInSteps, landNoise, pointOf, stepsFrom } from "./layer-lands";
 
+const CINDER_STONE = "#504e4c";
 export const DEEP_LAND_TONES = {
-  coal: "#38352f",
-  cinder: "#484541",
-  fissures: "#403b37",
-  basalt: "#535658",
-  ash: "#adb9bc",
-  glass: "#292b2c",
+  coal: "#404244",
+  cinder: CINDER_STONE,
+  fissures: CINDER_STONE,
+  basalt: "#5b5f63",
+  ash: "#8badbc",
+  glass: "#2d3031",
 } as const;
 
 export type DeepLand = keyof typeof DEEP_LAND_TONES;
@@ -32,15 +33,28 @@ export const deepBoardView: FactView<DeepBoard | null> = {
     const settlement = store.get("SettlementRules", { game_id });
     const size = deepMapSize(store, game_id);
     if (!rules || !settlement || size === undefined) return null;
-    const rings = Array.from({ length: size + 3 }, (_, ring) => store.require("DeepRing", { game_id, size, ring }));
-    return {
-      centre: deepCenter(settlement.spacing),
-      ringSpacing: rules.ring_spacing,
-      edge: deepGateRadius(rules, size),
-      troopsLostByRing: rings.map(({ poison }) => Number(poison / RESOURCE_PRECISION_BIGINT)),
-    };
+    return deepBoard(
+      deepCenter(settlement.spacing),
+      rules,
+      size,
+      (ring) => store.require("DeepRing", { game_id, size, ring }).poison,
+    );
   },
 };
+
+export function deepBoard(
+  centre: HexPosition,
+  rules: DeepGeometryRules,
+  size: number,
+  poisonAt: (ring: number) => bigint,
+): DeepBoard {
+  return {
+    centre,
+    ringSpacing: rules.ring_spacing,
+    edge: deepGateRadius(rules, size),
+    troopsLostByRing: Array.from({ length: size + 3 }, (_, ring) => Number(poisonAt(ring) / RESOURCE_PRECISION_BIGINT)),
+  };
+}
 
 export function deepLandAt(hex: HexPosition, board: DeepBoard): DeepLand {
   const steps = stepsFrom(board.centre, hex);
