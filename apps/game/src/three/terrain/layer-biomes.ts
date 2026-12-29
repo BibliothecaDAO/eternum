@@ -1,5 +1,6 @@
+import { terrainCellKey } from "./terrain-coordinates";
 import { expeditionCenter } from "@bibliothecadao/eternum/expeditions";
-import { getHexDistance } from "@bibliothecadao/types";
+import { getHexDistance, getHexesWithinRadius, getNeighborHexes } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { nativeRingConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import type { BiomeClimateConfig } from "@bibliothecadao/eternum";
@@ -53,24 +54,44 @@ export const EVERY_LAYER_BIOME: readonly LayerBiome[] = [...LAYER_BIOMES[1], ...
 
 const width = nativeRingConstants.RING_WIDTH_STEPS;
 const reach = nativeRingConstants.RING_COUNT * width;
-const fields = new Map<string, TerrainNoise>();
+type Tile = { col: number; row: number };
+const fields = new Map<PersonalLayer, { key: string; land: Map<string, LayerBiome> }>();
+
+function growLayer(layer: PersonalLayer, centre: Tile, climate: BiomeClimateConfig) {
+  const noise = new TerrainNoise(climate.elevation_seed ?? 0, climate.moisture_seed ?? 0);
+  const family = LAYER_BIOMES[layer];
+  const tiles = [centre, ...getHexesWithinRadius(centre.col, centre.row, reach)];
+  const land = new Map<string, LayerBiome>();
+  for (const tile of tiles) {
+    const { col, row } = tile;
+    const radius = getHexDistance(tile, centre);
+    const growth = noise.sample(col / 5, row / 5, `layer-${layer}-growth`) - 0.5;
+    const heat = noise.sample(col / 10, row / 10, `layer-${layer}-heat`) - 0.5;
+    const drift = Math.min(2, radius / 2);
+    const inward = reach - radius + Math.max(-drift, Math.min(drift, growth * 4.5 + heat * 2.5));
+    const band = Math.floor((inward + width / 2) / width);
+    land.set(terrainCellKey(tile.col, tile.row), family[band]!);
+  }
+  for (const tile of tiles) {
+    const cell = terrainCellKey(tile.col, tile.row);
+    const around = getNeighborHexes(tile.col, tile.row).map((n) => land.get(terrainCellKey(n.col, n.row)) ?? family[0]);
+    if (!around.includes(land.get(cell)!)) {
+      const neighbour = around.find((b) => around.indexOf(b) !== around.lastIndexOf(b))!;
+      land.set(cell, neighbour);
+    }
+  }
+  return land;
+}
 
 export function layerBiomeAt(layer: PersonalLayer, col: number, row: number, climate: BiomeClimateConfig): LayerBiome {
-  const centre = expeditionCenter(release.definition.settlement, { col, row });
-  const radius = getHexDistance({ col, row }, centre);
-  const family = LAYER_BIOMES[layer];
-  if (radius >= reach) return family[0];
-  const seeds = `${climate.elevation_seed ?? 0}:${climate.moisture_seed ?? 0}`;
-  let field = fields.get(seeds);
-  if (!field) {
-    field = new TerrainNoise(climate.elevation_seed ?? 0, climate.moisture_seed ?? 0);
-    fields.set(seeds, field);
+  const tile = { col, row };
+  const centre = expeditionCenter(release.definition.settlement, tile);
+  if (getHexDistance(tile, centre) >= reach) return LAYER_BIOMES[layer][0];
+  const key = [centre.col, centre.row, climate.elevation_seed, climate.moisture_seed].join("/");
+  let field = fields.get(layer);
+  if (field?.key !== key) {
+    field = { key, land: growLayer(layer, centre, climate) };
+    fields.set(layer, field);
   }
-  const growth = field.sample(col / 5, row / 5, `layer-${layer}-growth`) - 0.5;
-  const heat = field.sample(col / 10, row / 10, `layer-${layer}-heat`) - 0.5;
-  const drift = Math.min(2, radius / 2);
-  const shift = Math.max(-drift, Math.min(drift, growth * 4.5 + heat * 2.5));
-  const inward = reach - radius + shift;
-  const band = Math.floor((inward + width / 2) / width);
-  return family[Math.min(family.length - 1, band)]!;
+  return field.land.get(terrainCellKey(tile.col, tile.row))!;
 }
