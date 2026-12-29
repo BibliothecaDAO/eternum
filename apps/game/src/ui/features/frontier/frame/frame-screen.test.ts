@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { kitOf } from "@/three/ui/ui-kit";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -803,6 +804,7 @@ it.each(["primary", "secondary", "danger"] as const)(
                 const kit = kitOf(look);
                 return kit.frame({
                   title: words.spire.leadsTo(layerName(3)),
+                  banner: { eyebrow: words.spire.title, artUrl: iconUrl("spire", 128) },
                   width,
                   maxHeight: height,
                   body: [
