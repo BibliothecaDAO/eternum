@@ -39,15 +39,15 @@ export const LAYER_BIOME_LOOKS = {
   "pearl-flats": { name: "Pearl flats", ground: "sand", tones: ["#7488a0", "#92abc0", "#a8bdcc"], glow: "#b2d7e4" },
   frostfall: { name: "Frostfall", ground: "snow", tones: ["#a1bed0", "#bcd5de", "#d8e7eb"], glow: "#bcddeb" },
   stillstone: { name: "Stillstone", ground: "rock", tones: ["#596382", "#727995", "#9299b4"], glow: "#b6b1db" },
-  rootweave: { name: "Rootweave", ground: "forest", tones: ["#694752", "#805458", "#9d7170"], glow: "#c68a66" },
+  rootweave: { name: "Rootweave", ground: "forest", tones: ["#484557", "#685d6b", "#8a7c87"], glow: "#c68a66" },
   "glowcap-grove": {
     name: "Glowcap grove",
     ground: "grass",
-    tones: ["#735565", "#946e79", "#ab8990"],
+    tones: ["#565568", "#7d7789", "#a19ca8"],
     glow: "#e3bcac",
   },
-  bloomvault: { name: "Bloomvault", ground: "forest", tones: ["#805052", "#9e6462", "#b27b73"], glow: "#d6a29a" },
-  "amber-seep": { name: "Amber seep", ground: "ash", tones: ["#9f685c", "#b77d67", "#c79277"], glow: "#e7b38c" },
+  bloomvault: { name: "Bloomvault", ground: "forest", tones: ["#625862", "#837681", "#a6989d"], glow: "#d6a29a" },
+  "amber-seep": { name: "Amber seep", ground: "ash", tones: ["#787079", "#9b8e8f", "#bdb0ac"], glow: "#e7b38c" },
 } as const satisfies Record<LayerBiome, LayerBiomeLook>;
 
 export const EVERY_LAYER_BIOME: readonly LayerBiome[] = [...LAYER_BIOMES[1], ...LAYER_BIOMES[2]];

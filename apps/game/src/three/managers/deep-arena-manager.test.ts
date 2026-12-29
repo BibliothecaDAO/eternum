@@ -80,14 +80,14 @@ describe("the Deep arena", () => {
     const tint = (east: number) => groundTint(DEEP_DEPTH, { ...center, col: center.col + east }, 1);
     expect(tint(0)).toEqual(colorOf(DEEP_PALETTE.worn));
     expect(tint(3)).toEqual(colorOf(DEEP_PALETTE.worn));
-    expect(tint(geometry.ring_spacing)).toEqual(colorOf(DEEP_PALETTE.gold));
+    expect(tint(geometry.ring_spacing)).toEqual(colorOf(DEEP_PALETTE.worn));
     expect(tint(geometry.ring_spacing * 3)).toEqual(colorOf(DEEP_PALETTE.rough));
     days.push({ ...dayOne, day: 1n, size: 3, points: [2, 0, 3, 1] });
     onChange([{ model: "DeepDay" }]);
     expect(arena.visible).toBe(true);
     expect(gate.position.toArray()).not.toEqual(previous.toArray());
     expect(DEEP_FLOOR.edgeRadius.value).toBe(36.5);
-    expect(tint(geometry.ring_spacing * 3)).toEqual(colorOf(DEEP_PALETTE.gold));
+    expect(tint(geometry.ring_spacing * 3)).toEqual(colorOf(DEEP_PALETTE.rough));
     manager.destroy();
     expect(vi.getTimerCount()).toBe(0);
   });

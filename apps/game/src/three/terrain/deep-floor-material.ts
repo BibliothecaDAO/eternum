@@ -61,7 +61,6 @@ export function deepFloorTint(distance: number, floor: DeepFloorUniforms): strin
   let band = 0;
   for (let i = 0; i < 4; i++) {
     const radius = radii.getComponent(i);
-    if (radius === distance) return DEEP_PALETTE.gold;
     if (radius > 0 && distance > radius) band++;
   }
   return STONE[band]!;
