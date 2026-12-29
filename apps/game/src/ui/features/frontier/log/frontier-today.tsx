@@ -14,9 +14,10 @@ import { useCallback } from "react";
 import { dayBounds, dayClock, seasonDay } from "../hud/day-clock";
 
 import { useDayShare } from "../rollover/day-share-sheet";
-import { useMatchLook } from "@/hooks/helpers/use-match-look";
+import { useDailyQuest } from "../day/quest-dock";
 import { useBoonsToday } from "../day/boon-face";
-import { useQuestView } from "../frame/use-quest-view";
+import { useQuestCard } from "../day/quest-dock-view";
+import { useHudNavForm } from "../hud/hud-places";
 import { usePartShown } from "../opening/opening-context";
 import { questStanding, type QuestStanding } from "../day/quest-standing";
 import { useFrameSheet } from "../use-frame-sheet";
@@ -80,14 +81,11 @@ export const FrontierToday = ({
   const recap = useDayShare(realm, yesterday, playedYesterday);
   const glory = useGloryHeld(realm);
   const { week, questFragments } = useQuestFacts(mine, today, now);
-  const quest = useQuestView(mine, useMatchLook("frontier", true));
+  const desktop = useHudNavForm() === "desktop";
+  const quest = useQuestCard(useDailyQuest(desktop ? null : mine, onClose));
   const boons = useBoonsToday(mine);
-  const openQuest = () => {
-    onClose();
-    quest?.press();
-  };
   const view: TodayView = {
-    quest: quest && { ...quest, press: openQuest },
+    quest,
     boons,
     day: today,
     lastDay: season?.lastDay,

@@ -47,23 +47,20 @@ export interface QuestDockProps {
 
 export const QuestDockView = (props: QuestDockProps) => {
   const card = useQuestCard(props);
-  useFramePart("quest", { build: ({ look, width }) => questDockScreen(card, look, width) });
+  useFramePart("quest", card && { build: ({ look, width }) => questDockScreen(card, look, width) });
   return null;
 };
 
-export const useQuestCard = ({
-  speaker,
-  quest,
-  reading,
-  standing,
-  collecting,
-  onCollect,
-  onClose,
-}: QuestDockProps): QuestCard => {
+export const useQuestCard = (props: QuestDockProps | null): QuestCard | null => {
+  const [askedOver, setAskedOver] = useState<string | null>(null);
+  if (!props) {
+    if (askedOver !== null) setAskedOver(null);
+    return null;
+  }
+  const { speaker, quest, reading, standing, collecting, onCollect, onClose } = props;
   const collectable = reading?.state === "done";
   const overflow = collectable && reading.overflow && hasStorageOverflow(reading.overflow) ? reading.overflow : null;
   const overflowLine = overflow && lossLine(overflow, reading?.upgradeFirst);
-  const [askedOver, setAskedOver] = useState<string | null>(null);
   if (askedOver !== null && (askedOver !== overflowLine || collecting)) setAskedOver(null);
   return {
     speaker,

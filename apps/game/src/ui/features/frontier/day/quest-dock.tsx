@@ -18,7 +18,7 @@ import { create } from "zustand";
 
 import { teacherAspectOf } from "../opening/opening";
 import { dayQuestFace } from "./day-quest-face";
-import { QuestDockView } from "./quest-dock-view";
+import { type QuestDockProps, QuestDockView } from "./quest-dock-view";
 import { useAsBeforeTheBlow } from "@/hooks/use-as-before-the-blow";
 import { questStanding } from "./quest-standing";
 import { playOnApplied } from "@/audio/sound-cues";
@@ -38,15 +38,22 @@ const questSpeaker = (ownAspect?: AspectId | null): AspectId => {
 };
 
 export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
+  const props = useDailyQuest(realm, closeQuestDock);
+  return props && <QuestDockView {...props} />;
+};
+
+export const useDailyQuest = (realm: NativeRows["Structure"] | null, onClose: () => void): QuestDockProps | null => {
   const { setup, account } = useGame();
   const now = useNowSeconds();
   useNativeRevision(QUEST_DOCK_MODELS);
-  const home = safeInteger(realm.entity_id);
+  const home = realm && safeInteger(realm.entity_id);
   const levelUp = useRealmLevelUp(home);
-  const today = useAsBeforeTheBlow(readDailyQuest(setup.store, realm.game_id, home, now));
-  const key = today ? `${realm.game_id}:${realm.entity_id}:${today.day}` : null;
+  const today = useAsBeforeTheBlow(
+    realm && home !== null ? readDailyQuest(setup.store, realm.game_id, home, now) : null,
+  );
+  const key = today && realm ? `${realm.game_id}:${realm.entity_id}:${today.day}` : null;
   const collecting = useInFlight("quest", key) !== undefined;
-  if (!today) return null;
+  if (!today || !realm || home === null) return null;
   const reading = today.reading.known;
   const ownAspect = realmAspect(setup.store, realm);
   const overflow =
@@ -66,17 +73,15 @@ export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
       .then(playOnApplied("quest.collect"))
       .catch((error: unknown) => toast.failed(error, "The quest reward could not be collected."));
   };
-  return (
-    <QuestDockView
-      speaker={questSpeaker(ownAspect)}
-      quest={reading ? dayQuestFace(reading.quest.id) : null}
-      reading={reading ? { ...questReading(reading, overflow), upgradeFirst } : null}
-      standing={reading ? questStanding(reading) : "running"}
-      collecting={collecting}
-      onCollect={collect}
-      onClose={closeQuestDock}
-    />
-  );
+  return {
+    speaker: questSpeaker(ownAspect),
+    quest: reading ? dayQuestFace(reading.quest.id) : null,
+    reading: reading ? { ...questReading(reading, overflow), upgradeFirst } : null,
+    standing: reading ? questStanding(reading) : "running",
+    collecting,
+    onCollect: collect,
+    onClose,
+  };
 };
 
 const questReading = (reading: QuestReading, overflow: ReturnType<typeof questRewardOverflow> | undefined) => ({

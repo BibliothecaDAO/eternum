@@ -112,7 +112,12 @@ const toggleAbout = (expanded) => ({
 const PAY_WELCOME = wordTemplateAt("fragmentsPage.pay", [formatDollars(SHOP_PACKS.Welcome.cents)]);
 const ETHEREUM = walletRow("ethereum");
 const QUEST_CHIP = "[data-daily-quest-chip]";
-const QUEST_CARD = { name: "quest-card", act: press(QUEST_CHIP), or: [OPEN_TODAY, press(QUEST_CHIP)] };
+const QUEST_CARD = {
+  name: "quest-card",
+  act: press(QUEST_CHIP),
+  or: [OPEN_TODAY],
+  shows: present("[data-daily-quest]"),
+};
 
 const MENU_STEP = {
   name: "menu",
