@@ -2357,7 +2357,7 @@ function fightCardOpenedCameraStill({ played }) {
   return completed({ camera: after.camera, sheet: after.sheet, buttons: after.buttons });
 }
 
-const forecastLeft = ({ fight }) => /→ ([\d,]+)/.exec(fight.sides[0] ?? "")?.[1];
+const forecastLeft = ({ fight }) => /→ (\d+(?:,\d{3})*)/.exec(fight.sides[0] ?? "")?.[1];
 
 async function attackTheCamp({ browser, extraScreenshot }) {
   const before = browser.read(FIGHT_STATE);
