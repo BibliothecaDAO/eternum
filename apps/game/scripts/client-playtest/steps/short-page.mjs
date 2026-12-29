@@ -62,8 +62,8 @@ const hasArrived = (page, { name, landsOn = name, opensWindow = false }) =>
   page.size.join("x") === `${SHORT_PAGE.width}x${SHORT_PAGE.height}`;
 
 async function visit(browser, place) {
-  await goHome(browser);
-  if (place.door !== null) await follow(browser, place.door);
+  const landed = await goHome(browser);
+  if (landed && place.door !== null) await follow(browser, place.door);
   await readUntil(
     () => browser.read(PAGE),
     (page) => hasArrived(page, place),
