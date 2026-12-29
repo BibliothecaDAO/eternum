@@ -1,3 +1,4 @@
+import { mapCover } from "./map-veil";
 import { HudStage } from "./game-ui/hud-stage";
 import type { Texture } from "three";
 
@@ -94,7 +95,7 @@ export class AppScreen {
   private openMatch(): void {
     if (this.travel.isCovered || this.travel.goesIn) this.travel.arrive();
     else this.travel.cut();
-    this.interface.showTravel(this.travel.look);
+    this.interface.showTravel(this.travel.withCover(mapCover()));
   }
 
   private advanceMatch(seconds: number): void {
@@ -110,7 +111,7 @@ export class AppScreen {
     gameLayers.hud?.advance(seconds);
     if (this.holder !== "match") return;
     this.travel.advanceOver(seconds);
-    this.interface.showTravel(this.travel.look);
+    this.interface.showTravel(this.travel.withCover(mapCover()));
   }
 
   private get holder(): ScreenHolder | null {

@@ -1,3 +1,5 @@
+import { setActiveTerrainBiomeMap } from "../structures/structure-ground";
+import { coverMap, mapIsClear } from "../map-veil";
 import { deepBoardView } from "../terrain/deep-lands";
 import type { LayerClimate } from "../terrain/layer-biomes";
 import type { GroundContacts } from "../terrain/ground-contacts";
@@ -95,7 +97,6 @@ import { SEASON_ENDING_TIMING } from "@/hooks/store/use-season-ending-store";
 import { WorldmapPerfSimulation } from "@/three/scenes/worldmap-perf-simulation";
 import type { CameraClaim } from "@/three/scenes/camera-moves";
 import {
-  createSpireVeil,
   diveThroughSpire,
   isCrossLayerExpeditionMove,
   resolveSpireCrossingPortal,
@@ -618,7 +619,7 @@ export default class WorldmapScene extends WarpTravel {
   private visualTerrainWindowPageKeys: Set<string> = new Set();
   private terrainPresentationPromise: Promise<void> = Promise.resolve();
   private readonly chunkWorkQueue = new FrameBudgetWorkQueue({
-    isLoading: () => !this.hasInitialized,
+    isLoading: () => !this.hasInitialized || !!this.arrival,
   });
   private queuedVisualTerrainBuildPageKeys: Map<string, number> = new Map();
   private activeVisualTerrainBuildPageKeys: Map<string, WorldmapVisualTerrainPageBuildRequest> = new Map();
@@ -826,8 +827,13 @@ export default class WorldmapScene extends WarpTravel {
   };
   /** The dive under way, if any: the map's exit ends it, as does a newer writer of the camera (a newer view's dive too). */
   private spireDive: { dive: SpireDive; to: { col: number; row: number } } | null = null;
-  private arrival?: { ready: boolean; drawn: () => void; failed: (error: unknown) => void };
-  private readonly spireVeil = createSpireVeil();
+  private arrival?: {
+    painting?: string;
+    refresh?: boolean;
+    ready: boolean;
+    drawn: () => void;
+    failed: (error: unknown) => void;
+  };
 
   /** Shown, the map takes the army selection asked while another view was showing, and an open deploy order. */
   public override activateInputSurface(): void {
@@ -2562,6 +2568,7 @@ export default class WorldmapScene extends WarpTravel {
     if (this.isDivingTo(to)) {
       return this.spireDive!.dive.done;
     }
+    this.releaseArrival();
     const rules = readExpeditionRules(this.game.store, configManager.getActiveGameId());
     if (!rules) {
       await this.cutToMapHex(to);
@@ -2587,7 +2594,7 @@ export default class WorldmapScene extends WarpTravel {
     } finally {
       if (this.spireDive === active) {
         this.spireDive = null;
-        this.arrival = undefined;
+        this.releaseArrival();
       }
     }
   }
@@ -2598,7 +2605,11 @@ export default class WorldmapScene extends WarpTravel {
     this.notifyControlsChanged();
     const terrain = this.refreshVisualTerrainWindowFromCamera();
     const chunks = this.updateVisibleChunks(true, { reason: "default", triggerReason: "spire_crossing" });
-    await new Promise<void>((drawn, failed) => {
+    await new Promise<void>((drawn, reject) => {
+      const failed = (error: unknown) => {
+        if (this.arrival === arrival) this.releaseArrival();
+        reject(error);
+      };
       const arrival = { drawn, failed, ready: false };
       this.arrival = arrival;
       void Promise.all([terrain, chunks]).then(() => {
@@ -2617,7 +2628,11 @@ export default class WorldmapScene extends WarpTravel {
       cutTo: (hex) =>
         new Promise<void>((resolve, reject) => claim.move(() => this.cutToMapHex(hex).then(resolve, reject))),
       pointOf: (hex) => this.hexSpace.positionForHex(cameraHexOf(Position.fromContract({ x: hex.col, y: hex.row }))),
-      veil: this.spireVeil,
+      veil: async (opacity, ms) => {
+        if (opacity) this.mapPlates.setVisible(false);
+        await coverMap(opacity, ms);
+        if (mapIsClear() && !this.isSwitchedOff) this.mapPlates.setVisible(true);
+      },
       hold: () => this.holdCamera(),
     };
   }
@@ -4434,6 +4449,7 @@ export default class WorldmapScene extends WarpTravel {
    * the first, so the camera stands there before anything is placed, never on the way after it.
    */
   public override async setup(setupContext?: SceneSetupContext): Promise<void> {
+    setActiveTerrainBiomeMap(this.proceduralTerrain.biomeTexture);
     if (!this.hasInitialized) await this.openOnEntryDestination();
     await super.setup(setupContext);
     this.mapPlates.setVisible(true);
@@ -4448,7 +4464,8 @@ export default class WorldmapScene extends WarpTravel {
   /** A flight holds the camera: no chunk work (terrain pages, composites, refreshes) draws on its way. */
   protected override onCameraHeld(held: boolean): void {
     this.chunkWorkQueue.setHeld(held);
-    if (!held) this.tellCameraView();
+    if (held) this.updateCameraTargetHexThrottled?.flush();
+    else this.tellCameraView();
   }
 
   private reportAmbientConvergenceError(error: unknown): void {
@@ -6063,7 +6080,13 @@ export default class WorldmapScene extends WarpTravel {
     return commit;
   }
 
-  private commitVisualTerrainComposite(): WorldmapTerrainPresentationComposite {
+  private commitVisualTerrainComposite(): WorldmapTerrainPresentationComposite | null {
+    const center = this.visualTerrainWindow?.centerPageKey;
+    if (this.arrival && (!center || this.arrival.painting === center || !this.hasVisualTerrainCoverage(center))) {
+      this.arrival.refresh = true;
+      return null;
+    }
+
     const transitionToken = this.chunkTransitionToken;
     const composite = composeWorldmapTerrainPresentations({
       authoritativeChunkKey: this.currentChunk === "null" ? null : this.currentChunk,
@@ -6087,6 +6110,12 @@ export default class WorldmapScene extends WarpTravel {
     transitionToken: number,
   ): void {
     if (this.isSwitchedOff || transitionToken !== this.chunkTransitionToken) return;
+    if (this.arrival) {
+      const center = this.visualTerrainWindow?.centerPageKey;
+      if (!center || !composite.cells.some((cell) => cell.coverageKey === center)) return;
+      this.arrival.painting = center;
+      this.arrival.refresh = false;
+    }
     let onCriticalPagesReady!: () => void;
     const criticalReady = new Promise<void>((resolve) => {
       onCriticalPagesReady = resolve;
@@ -6261,6 +6290,7 @@ export default class WorldmapScene extends WarpTravel {
     this.visualTerrainWindow = null;
     this.visualTerrainWindowPageKeys.clear();
     this.visualTerrainPresentationState.presentations = [];
+    if (this.arrival) this.arrival.painting = undefined;
     this.proceduralTerrain.clear();
   }
 
@@ -7624,9 +7654,16 @@ export default class WorldmapScene extends WarpTravel {
       visualTerrainWindow &&
       this.proceduralTerrain.getPresentedPageKeys().includes(visualTerrainWindow.centerPageKey)
     ) {
-      this.arrival = undefined;
+      this.releaseArrival();
       arrival.drawn();
     }
+  }
+
+  private releaseArrival(): void {
+    const arrival = this.arrival;
+    if (!arrival) return;
+    this.arrival = undefined;
+    if (arrival.refresh) void this.requestVisualTerrainCompositeCommit();
   }
 
   private readonly drawSiteContacts = (contacts: GroundContacts) => {
@@ -7660,7 +7697,7 @@ export default class WorldmapScene extends WarpTravel {
       this.selectedHexManager.update(deltaTime);
       this.orderTargetRing.update(deltaTime);
     }
-    this.updateCameraTargetHexThrottled?.();
+    if (!this.cameraOwnedByFlight) this.updateCameraTargetHexThrottled?.();
     this.runPendingHoverLabelRecoveryFrame();
     this.terrainVisibilityHealthMonitor.tick({
       isWorldmapScene: this.sceneManager.getCurrentScene() === SceneName.WorldMap,

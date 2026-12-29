@@ -1,5 +1,6 @@
+import { paintPondGround, pictureSubject } from "./picture-subject";
 import { NATURE_PATHS } from "@/three/structures/nature-kit";
-import { BiomeType, TROOP_SKINS } from "@bibliothecadao/types";
+import { TROOP_SKINS } from "@bibliothecadao/types";
 import * as T from "three";
 import { SIDE_HEX } from "@/tokens";
 import { carryTroopColors, loadClipTroopTemplate } from "@/three/characters/clip-troops/clip-troop-actor";
@@ -10,8 +11,6 @@ import type { RendererSurfaceLike } from "@/three/renderer-backend";
 import { isRealmModelPath } from "@/three/constants/scene-constants";
 import { SPIRE_MODEL_PATH } from "@/three/structures/spire-kit";
 import { gltfLoader, configureGltfTextureSupport } from "@/three/utils/gltf-loader";
-import { PROCEDURAL_CHEST_PATH } from "@/three/structures/reward-tile-kit";
-import { isGroundLight } from "@/three/structures/procgen-ground-light";
 
 const TROOP_SKIN_MODEL = "troop-skin:";
 
@@ -61,28 +60,7 @@ export async function renderModel(model: string, pixels = 384) {
       poseAtIdle(gltf.scene, gltf.animations);
       object = gltf.scene;
     }
-    if (model === PROCEDURAL_CHEST_PATH) {
-      const { ChestPresentation } = await import("@/three/rewards/chest-presentation");
-      new ChestPresentation(object).faceCamera(new T.Vector3(-1.8, 1.55, 2.1));
-      const body = object.getObjectByName("ChestBody");
-      if (!body) throw new Error("Chest model must contain ChestBody for its icon.");
-      object.updateMatrixWorld(true);
-      const subject = new T.Group();
-      subject.attach(body);
-      object.traverse((part) => {
-        if (!(part instanceof T.Mesh)) return;
-        part.geometry.dispose();
-        for (const material of Array.isArray(part.material) ? part.material : [part.material]) material.dispose();
-      });
-      object = subject;
-    }
-    const terrain: T.Object3D[] = [];
-    object.traverse((part) => {
-      if (!(part instanceof T.Mesh)) return;
-      const materials = Array.isArray(part.material) ? part.material : [part.material];
-      if (materials.every((material) => material.name === "Earth") || isGroundLight(part)) terrain.push(part);
-    });
-    for (const part of terrain) part.removeFromParent();
+    object = pictureSubject(model, object);
     if (model === NATURE_PATHS.pond) object.add(await pondGround());
     const bounds = new T.Box3().setFromObject(object);
     const size = bounds.getSize(new T.Vector3());
@@ -173,10 +151,7 @@ async function pondGround() {
   const biomes = new TerrainBiomeMap();
   const village = new TerrainVillageMap();
   const lights = new GroundLights();
-  const centre = { col: 0, row: 0 };
-  const pond = { x: 0, z: 0 };
-  biomes.write([{ ...centre, biome: BiomeType.Grassland }], centre);
-  village.write({ centre, gate: pond, paving: 0, roads: [], yards: [], fields: [], ponds: [pond] });
+  paintPondGround(biomes, village);
   const { land, layer, layerRift, openSea } = createTerrainMaterials(
     biomes.texture,
     village,

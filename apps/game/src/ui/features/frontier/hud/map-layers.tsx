@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { words } from "@/ui/design-system/kit/words";
 import { useQuery } from "@/hooks/helpers/use-query";
@@ -6,7 +7,12 @@ import { openPlace } from "@/play/navigation/open-place";
 import { requestLayerView } from "@/three/scenes/worldmap-layer-request";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import {
+  armyInLayer,
+  DEEP_DEPTH,
   ETHEREAL_LAYERS,
+  insideExpeditionRegion,
+  journeyDistance,
+  tileFactsToTile,
   type EtherealLayer,
   type ExpeditionRules,
   Position,
@@ -15,9 +21,8 @@ import {
   getBlockTimestamp,
   reachableDepth,
   realmPlaceInLayer,
-  structureMapPosition,
 } from "@bibliothecadao/eternum";
-import { deepViewFor, isDeepTile, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { deepViewFor, isDeepTile, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 
 import { layerName } from "@bibliothecadao/types";
 
@@ -58,6 +63,38 @@ export const realmLayers = (
   ];
 };
 
+type MapHex = { col: number; row: number };
+
+function layerDestination(
+  store: NativeFactStore,
+  rules: ExpeditionRules,
+  realm: NativeRows["Structure"],
+  player: NativeRows["Structure"] | null,
+  layer: MapLayer,
+  last: MapHex | undefined,
+): MapHex | null {
+  const army = player && armyInLayer(store, player, rules, layer === "deep" ? DEEP_DEPTH : layer);
+  if (army) return army;
+  const site =
+    layer === "deep"
+      ? deepViewFor(store, realm.game_id, player?.entity_id ?? null, rules.spacing)
+      : realmPlaceInLayer(store, realm, layer, getBlockTimestamp().currentBlockTimestamp);
+  if (!site) return null;
+  if (last && insideExpeditionRegion(rules, site, { ...last, alt: false })) return last;
+  let nearest = site;
+  let distance = Infinity;
+  for (const tile of store.inGame("TileOpt", realm.game_id)) {
+    if (!insideExpeditionRegion(rules, site, tile) || !tileFactsToTile(tile, tile, undefined)?.biome) continue;
+    const steps = journeyDistance({ x: site.col, y: site.row }, { x: tile.col, y: tile.row });
+    if (steps < distance) {
+      nearest = { col: tile.col, row: tile.row };
+      distance = steps;
+      if (!steps) break;
+    }
+  }
+  return nearest;
+}
+
 export const useMapLayers = (
   rules: ExpeditionRules,
   realm: NativeRows["Structure"] | null,
@@ -66,33 +103,31 @@ export const useMapLayers = (
   const facts = useNativeFacts(LAYER_MODELS);
   const camera = useUIStore((state) => state.cameraTargetHex);
   const { isMapView } = useQuery();
+  const looks = useRef(new Map<MapLayer, MapHex>());
+  useEffect(() => {
+    looks.current.clear();
+  }, [facts.store, realm?.entity_id]);
+  const deep = realm && facts.store.get("DeepRules", { game_id: realm.game_id });
+  const shown =
+    isMapView && camera
+      ? deep && isDeepTile(rules.spacing, deep, { ...camera, alt: false })
+        ? "deep"
+        : (expeditionDepth(rules, { y: camera.row }) as MapLayer)
+      : 0;
+  useEffect(() => {
+    if (isMapView && camera) looks.current.set(shown, camera);
+  }, [camera, isMapView, facts.store, realm?.entity_id, shown]);
   if (!realm) return null;
-  const site = realmSite(facts.store, realm);
-  const from = isMapView ? (camera ?? site) : site;
-  const deep = facts.store.get("DeepRules", { game_id: realm.game_id });
   return {
     layers: realmLayers(facts.store, realm),
-    shown:
-      isMapView && from
-        ? deep && isDeepTile(rules.spacing, deep, { ...from, alt: false })
-          ? "deep"
-          : (expeditionDepth(rules, { y: from.row }) as MapLayer)
-        : 0,
+    shown,
     go: (layer) => {
-      const to =
-        layer === "deep"
-          ? deepViewFor(facts.store, realm.game_id, player?.entity_id ?? null, rules.spacing)
-          : realmPlaceInLayer(facts.store, realm, layer, getBlockTimestamp().currentBlockTimestamp);
+      const to = layerDestination(facts.store, rules, realm, player, layer, looks.current.get(layer));
       if (!to) return;
       if (isMapView) requestLayerView(to);
       else openPlace("map", Position.fromContract({ x: to.col, y: to.row }));
     },
   };
-};
-
-const realmSite = (store: Parameters<typeof structureMapPosition>[0], realm: NativeRows["Structure"]) => {
-  const site = structureMapPosition(store, realm);
-  return site && { col: site.x, row: site.y };
 };
 
 export const layerWord = (layer: MapLayer): string => layerName(layer === "deep" ? 3 : layer);

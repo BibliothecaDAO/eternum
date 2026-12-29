@@ -19,7 +19,7 @@ import { GroundLights } from "./ground-lights";
 import { groundNoise, groundNoiseWithLean } from "./ground-noise";
 import { tufts } from "./ground-tufts";
 import { TerrainBiomeMap } from "./terrain-biome-map";
-import { sampleActiveBiomeGroundColor } from "./terrain-ground-node";
+import { tintAtStructureFoot } from "../structures/structure-ground";
 import { createTerrainMaterials } from "./terrain-material";
 
 const COMPUTER = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false };
@@ -33,8 +33,8 @@ const collectGarbage = () => {
 };
 
 const placeColoured = () => {
-  const place = vec2(0, 0);
-  sampleActiveBiomeGroundColor(place, vec3(1, 1, 1));
+  const place = vec3(1, 1, 1);
+  tintAtStructureFoot(place);
   return new WeakRef(place);
 };
 

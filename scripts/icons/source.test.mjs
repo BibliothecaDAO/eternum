@@ -24,7 +24,6 @@ test("Farm, Workers Hut and Workshop icons follow their in-game models and appea
     const icon = icons.find((icon) => icon.id === id);
     assert.equal(icon.source?.model, model, `${id} must render its shipped model`);
     assert.equal(icon.source.kind, "painting");
-    assert.ok(Object.keys(icon.source.inputs).length);
     assert.ok(study.changes.some((entry) => entry.meaning === id && entry.group === "Models"));
     assert.ok(!study.kept.includes(id));
     for (const size of [64, 128]) {

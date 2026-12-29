@@ -92,10 +92,15 @@ export class Travel {
   }
 
   get look(): TravelLook {
+    return this.withCover(0);
+  }
+
+  withCover(share: number): TravelLook {
     const { closed, drift, words, fades, stage } = this;
+    const cover = Math.max(smooth(closed), share);
     return {
-      mist: fades ? 0 : smooth(closed),
-      fade: fades ? smooth(closed) : 0,
+      mist: fades ? 0 : cover,
+      fade: fades ? cover : 0,
       words,
       wordsStay: stage === "leaves" || stage === "goesIn",
       drift,
