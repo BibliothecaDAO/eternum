@@ -17,6 +17,7 @@ import { RealmLevels } from "@bibliothecadao/types";
 import { fragmentGiftEventId } from "@realms-world/identity";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
 import { GameProvider } from "@/hooks/context/game-context";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { realmsPlayerOf } from "@/shell/herald";
@@ -103,7 +104,7 @@ const openShop = async (
     {
       "/g/:chain/:game/:scene": (
         <GameProvider value={{ store, systemCalls } as never} account={{ address: PLAYER } as never}>
-          <DrawnSheet place="page" pageWidth={width} />
+          <DrawnSheet place={hudLayoutNow() === "desktop" ? "sheet" : "page"} pageWidth={width} />
           <MatchShop onClose={() => {}} />
         </GameProvider>
       ),
@@ -237,6 +238,19 @@ it("shows a gift Seal's code in the open code window once it is made, without op
   };
   list.mockResolvedValue({ gifts: [made] });
   await settled(() => expect(page.querySelectorAll('[data-gifted-code="GAME2345"]')).toHaveLength(1));
+});
+
+it("returns to the selected desktop shelf when checkout closes", async () => {
+  const { page } = await openShop([held(HELD)], { width: 1440 });
+  await press(shelf(page), words.shop.tabs.fragments);
+  const bundle = () => shelf(page)?.querySelector<HTMLButtonElement>("[data-fragment-bundle]");
+  const offer = bundle()!;
+  const amount = Number(offer.dataset.fragmentBundle);
+  await act(async () => offer.click());
+  expect(askedOf()?.selection).toBe(amount);
+  expect(shelf(page)).toBeNull();
+  await act(async () => useInGameShopCheckoutStore.getState().close());
+  expect(bundle()?.dataset.fragmentBundle).toBe(String(amount));
 });
 
 it("asks this match's own checkout for a pack and for the Seal in dollars", async () => {

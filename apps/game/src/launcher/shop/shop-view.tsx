@@ -11,7 +11,7 @@ import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { useIsChatOpenBeside } from "../windows/launcher-chat";
 import { closeChat } from "../windows/place-dock";
-import { useIsSeatTaken } from "../windows/open-windows";
+import { useIsSeatTaken, useIsWindowOpen } from "../windows/open-windows";
 import { useReportedFailure } from "../windows/service-failure";
 import { BesideTheCounter, PaySeat } from "./pay-seat";
 import { PayWindow } from "./pay/pay-window";
@@ -87,7 +87,15 @@ const PlayerShop = ({ account, owner, wanted, taken, take, putDown, forget }: Pl
   useReportedFailure("season", view.unread?.error ?? unreadMoments);
   const stall = useStallState(view);
   const stepsAside = useStepsAside(view);
-  useShopFrame((facts, screen) => shopScreen(view, { askCode, stall, stepsAside }, facts, screen));
+  const windowOpen = useIsWindowOpen();
+  useShopFrame((facts, screen) =>
+    shopScreen(
+      view,
+      { askCode, stall, stepsAside: stepsAside || (!screen.phone && (windowOpen || payment.checkout.isOpen)) },
+      facts,
+      screen,
+    ),
+  );
   useEffect(() => {
     if (wanted && view.state === "ready") take();
   }, [wanted, view.state, take]);
