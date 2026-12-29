@@ -31,11 +31,11 @@ const useLandBehindTheGate = (isShown: boolean, isEntering: boolean, hasLanded: 
   }, [isShown, isEntering, hasLanded]);
 
 export const GamesView = () => {
-  const { screen: facts, behind, foundsBehind, queue, leaveQueue } = useGamesFacts();
+  const hasLanded = useHasLanded();
+  const { screen: facts, behind, foundsBehind, queue, leaveQueue } = useGamesFacts(hasLanded);
   const isAtTheGate = useStandingPlace(({ standing }) => standing?.name === "gate");
   const { signAt, tell, turnTo } = useBuiltPlace(isAtTheGate ? "gate" : "games")!;
   const { games } = facts;
-  const hasLanded = useHasLanded();
   useEffect(() => {
     tell(openGates(games));
   }, [tell, games]);
