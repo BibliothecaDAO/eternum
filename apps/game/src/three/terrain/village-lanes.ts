@@ -33,7 +33,7 @@ export interface VillagePlot extends HexCell {
 
 export interface VillageLife {
   readonly realmId: number;
-  readonly waiting?: VillagePet;
+
   readonly plots: readonly VillagePlot[];
   readonly cart: boolean;
 }

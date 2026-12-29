@@ -654,8 +654,8 @@ export const missingIcons = (dist, pages) =>
  * chest presets, and the co-signer's payout-wallet hold, read from their TypeScript sources through Vite.
  */
 export const loadBalanceSources = async () => {
-  const { createServer } = await import("vite");
-  const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
+  const { createModuleServer } = await import("../module-server.mjs");
+  const server = await createModuleServer();
   try {
     const { nativePresetForId, nativePresetIdFor } = await server.ssrLoadModule(
       join(here, "../../../config/source/native.ts"),

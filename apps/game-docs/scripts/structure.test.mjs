@@ -3,9 +3,9 @@ import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createServer } from "vite";
 
 import { labelledTables } from "../labelled-tables.ts";
+import { createModuleServer } from "../module-server.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const docsRoot = resolve(dirname(here));
@@ -14,7 +14,7 @@ const vocs = dirname(fileURLToPath(import.meta.resolve("vocs")));
 const { resolveVocsConfig } = await import(pathToFileURL(join(vocs, "vite/utils/resolveVocsConfig.js")).href);
 
 const loadSidebarTree = async () => {
-  const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
+  const server = await createModuleServer();
   try {
     return await server.ssrLoadModule(join(here, "../docs/utils/sidebar-tree.ts"));
   } finally {

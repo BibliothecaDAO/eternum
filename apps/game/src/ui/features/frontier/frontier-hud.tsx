@@ -147,7 +147,7 @@ function FrontierHudBodyView({
   const chatOpen = desktop ? chatBeside : surface === "chat";
   const turnChat = (open: boolean) => (desktop ? setChatBeside(open) : setSurface(open ? "chat" : null));
   const setDetailsOpen = useUIStore((state) => state.setDetailsOpen);
-  const detailsOpen = desktop && (surface !== null || showsCard);
+  const detailsOpen = (desktop || isRealmView) && (surface !== null || showsCard);
   useEffect(() => {
     setDetailsOpen(detailsOpen);
     return () => setDetailsOpen(false);

@@ -530,45 +530,6 @@ it("keeps the four widest pets clear of each other, the rails, shelter and troug
   pasture.dispose();
 });
 
-it("picks the waiting pet by its visible pose and walks it home only after its row moves", () => {
-  const { village, plots } = town(2);
-  const position = new Vector3();
-  const pasture = new PasturePets({
-    ...FLAT_TERRAIN_SURFACE,
-    sampleHeight(x, z) {
-      position.set(x, 0, z);
-      return 0;
-    },
-  });
-  const waiting = { id: 81n, kind: 12, looks: 0n };
-  const home = { ...plots.at(-1)!, category: BuildingType.Pasture, pets: [waiting] };
-  const centre = latticeToWorld(home.col, home.row);
-  const porch = { ...identity, waiting, plots: [], cart: false };
-  pasture.update(porch, village, false);
-  pasture.step(4, false);
-  const first = position.clone();
-  const ray = new Ray(first.clone().setY(2), new Vector3(0, -1, 0));
-  expect(pasture.underPointer(ray)).toBe(waiting.id);
-  expect(pasture.underPointer(new Ray(first.clone().setY(2), new Vector3(0, 1, 0)))).toBeUndefined();
-  pasture.approach(true);
-  pasture.refused(home);
-  pasture.step(1, false);
-  expect(position).toEqual(first);
-  pasture.update({ ...identity, plots: [home], cart: false }, village, false);
-  expect(pasture.underPointer(ray)).toBeUndefined();
-  expect(position).toEqual(first);
-  pasture.step(0.1, false);
-  const door = new Vector3(village.castleDoor.x, 0, village.castleDoor.z);
-  const towards = door.clone().sub(first);
-  const moved = position.clone().sub(first);
-  expect(moved.length()).toBeGreaterThan(0);
-  expect(moved.length()).toBeLessThan(towards.length());
-  expect(moved.normalize().dot(towards.normalize())).toBeCloseTo(1);
-  pasture.step(3, true);
-  expect(Math.hypot(position.x - centre.x, position.z - centre.z)).toBeCloseTo(0.44);
-  pasture.dispose();
-});
-
 function openShops() {
   const { plots } = town(2);
   const shops = [
@@ -941,17 +902,13 @@ it("keeps the same neighbours in one cached draw at both zooms in a Realm withou
   locals.dispose();
 });
 
-it("grounds the townspeople, pasture and waiting pets in a single shared contact shadow batch", () => {
+it("grounds the townspeople and pasture pets in a single shared contact shadow batch", () => {
   const { village, plots } = town(2);
   const scene = new Scene();
   const locals = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
   const pet = { id: 1n, kind: 1, looks: 0x80808080n };
-  const occupied = { ...plots[0]!, category: BuildingType.Pasture, pets: [pet] };
-  locals.update(
-    village,
-    { plots: [occupied, ...plots.slice(1)], ...identity, waiting: { ...pet, id: 2n }, cart: false },
-    2,
-  );
+  const occupied = { ...plots[0]!, category: BuildingType.Pasture, pets: [pet, { ...pet, id: 2n }] };
+  locals.update(village, { plots: [occupied, ...plots.slice(1)], ...identity, cart: false }, 2);
   locals.step(0.3);
   const batch = scene.getObjectByName("Townsfolk") as Mesh;
   const shadows = batch.children[0] as InstancedMesh;
@@ -971,27 +928,12 @@ it("grounds the townspeople, pasture and waiting pets in a single shared contact
   locals.dispose();
 });
 
-it("keeps the whole Castle greeting clear of walkers and deliveries", () => {
+it("leaves the Castle clear when no Pasture stands", () => {
   const { village, shops } = openShops();
-  const scene = new Scene();
-  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
-  const waiting = { id: 81n, kind: 12, looks: 0n };
-  people.update(village, { plots: shops, ...identity, waiting, cart: false }, 3);
-  const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
-  const pose = new Matrix4();
-  let nearest = Infinity;
-  for (let i = 0; i < 400; i++) {
-    people.step(0.05, 150);
-    const guest = people.pets.poses[0]!.elements;
-    for (let j = 0; j < shadows.count; j++) {
-      if (j === 10) continue;
-      shadows.getMatrixAt(j, pose);
-      nearest = Math.min(nearest, Math.hypot(pose.elements[12] - guest[12], pose.elements[14] - guest[14]));
-    }
-  }
-  expect(shadows.count).toBeGreaterThan(11);
-  expect(nearest).toBeGreaterThan(0.48);
-  people.dispose();
+  const pasture = new PasturePets(FLAT_TERRAIN_SURFACE);
+  pasture.update({ ...identity, plots: shops, cart: false }, village, false);
+  expect(pasture.poses).toEqual([]);
+  pasture.dispose();
 });
 
 it("keeps the active wagon moving through a Realm redraw", () => {
@@ -1015,12 +957,12 @@ it("keeps the active wagon moving through a Realm redraw", () => {
   people.dispose();
 });
 
-it("keeps the full delivery routes while a pet walks home", () => {
+it("keeps the full delivery routes when a pet moves in", () => {
   const { village, shops } = openShops();
   const people = new VillageWalkers(new Scene(), FLAT_TERRAIN_SURFACE);
   const waiting = { id: 81n, kind: 12, looks: 0n };
   const life = { plots: shops, ...identity, cart: false };
-  people.update(village, { ...life, waiting }, 3);
+  people.update(village, life, 3);
   const home = { ...shops[1]!, category: BuildingType.Pasture, pets: [waiting] };
   const housed = { ...life, plots: [shops[0]!, home, ...shops.slice(2)] };
   people.update(village, housed, 3);

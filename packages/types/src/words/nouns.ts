@@ -190,7 +190,11 @@ const BASILISK = {
   model: "basilisk",
 } as const satisfies DeepBeastRow;
 
-export const PET_KINDS = [...Object.values(BEASTS), BASILISK] as const;
+const beastKeys = Object.keys(BEASTS) as (keyof typeof BEASTS)[];
+export const PET_KINDS = [
+  ...beastKeys.map((key) => ({ ...BEASTS[key], name: sharedWords.petNames[key] })),
+  BASILISK,
+] as const;
 export type PetModel = (typeof PET_KINDS)[number]["model"];
 export const beastOfPetKind = (kind: number) => {
   const beast = PET_KINDS[kind - 1];
@@ -290,6 +294,42 @@ export const siteBeastOf = (
 ): BeastRow => {
   if (!gameHasDeep && depth === DEEPLESS_FOURTH_LAYER) return DEEPLESS_FOURTH_LAYER_BEASTS[family];
   return (depth === 0 && SURFACE_RING_BEASTS[ring]?.[family]) || beastOf(family, depth);
+};
+
+const STRAGGLER_PETS = {
+  [TroopType.Knight]: BEASTS.tarrasque,
+  [TroopType.Paladin]: BEASTS.ettin,
+  [TroopType.Archer]: BEASTS.banshee,
+} as const satisfies Record<TroopType, BeastLook>;
+const MAP_RINGS = [1, 2, 3, 4] as const;
+const HOLLOW_PET_RINGS = MAP_RINGS.filter((ring) => ring >= 3);
+const SURFACE_FAMILIES = ["herd", "band", "camp", "rift"] as const satisfies readonly BeastFamily[];
+
+interface PetHaunt {
+  layer: 0 | 1 | 2;
+  rings: readonly number[];
+}
+
+type SurfaceFamily = (typeof SURFACE_FAMILIES)[number];
+
+export const petHaunts = (
+  kind: number,
+  discovery: (ring: number) => Record<`${SurfaceFamily}_bps`, number>,
+): PetHaunt[] => {
+  const { model } = beastOfPetKind(kind);
+  const isThisPet = (beast: BeastLook) => beast.model === model;
+  const surfaceRings = MAP_RINGS.filter((ring) =>
+    SURFACE_FAMILIES.some(
+      (family) =>
+        discovery(ring)[`${family}_bps`] > 0 && isThisPet(siteBeastOf(family, 0, { gameHasDeep: true, ring })),
+    ),
+  );
+  const haunts: PetHaunt[] = [
+    { layer: 0, rings: surfaceRings },
+    { layer: 1, rings: Object.values(VEIL_BOSSES).some(isThisPet) ? MAP_RINGS : [] },
+    { layer: 2, rings: Object.values(STRAGGLER_PETS).some(isThisPet) ? HOLLOW_PET_RINGS : [] },
+  ];
+  return haunts.filter(({ rings }) => rings.length > 0);
 };
 
 export const beastsOfFamily = (family: BeastFamily): BeastRow[] =>

@@ -1674,10 +1674,19 @@ export const sameHex = (left, right) => left?.col === right?.col && left?.row ==
 
 export const LAB_SPIRE = { mode: "frontier", lab: "spire", chainId: "0x1ab9", gameId: 1 };
 
+const withoutNewPrograms = (verify) => (context) => {
+  const {
+    probe,
+    window: { from, to },
+  } = context;
+  const built = probe.pipelineLabels.filter(([at]) => at >= from && at < to);
+  return built.length ? failed("a match press built a new graphics pipeline", { built }) : verify(context);
+};
+
 export const LAB_SPIRE_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  { name: "pick-army", play: pickTheSpireArmy, watchMs: 1_500, verify: spireArmyPicked },
-  { name: "army-panel", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(VEIL) },
+  { name: "pick-army", play: pickTheSpireArmy, watchMs: 1_500, verify: withoutNewPrograms(spireArmyPicked) },
+  { name: "army-panel", play: readTheArmysWayDown, watchMs: 0, verify: withoutNewPrograms(armyOffers(VEIL)) },
   { name: "enter-depth", play: enterLayer(VEIL), watchMs: 0, verify: armyEntered(1) },
 ];
 

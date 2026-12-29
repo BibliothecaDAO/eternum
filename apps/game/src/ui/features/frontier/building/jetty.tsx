@@ -1,5 +1,5 @@
 import { Cast } from "@/three/terrain/pond-fishing";
-import { enterJetty } from "@/three/scenes/fishing-scene";
+import { visitRealm } from "@/three/scenes/realm-visit";
 import { useLayoutEffect, useReducer, useState } from "react";
 import { useFramePart } from "@/hooks/use-frame-part";
 import { fishName, fishTraits, fishButtons } from "./building-screen";
@@ -37,13 +37,24 @@ export function Jetty({ angler, pond, fill, leave }: Visit) {
   const [book, setBook] = useState(false);
   useLayoutEffect(() => {
     const unmount = line.mount();
-    const exit = enterJetty({ Cast, step: line.step, leave: line.leave });
+    const exit = visitRealm({
+      start(scene, surface, ponds) {
+        const cast = new Cast(scene, surface, ponds, pond);
+        return {
+          view: (camera) => cast.viewFromJetty(camera.aspect),
+          frame: (camera) => cast.frameJetty(camera),
+          step: (reduced) => cast.step(line.step(performance.now()), reduced),
+          dispose: () => cast.dispose(),
+        };
+      },
+      leave: line.leave,
+    });
     return () => {
       exit();
       unmount();
     };
-  }, [line]);
-  useFramePart("fishing", { build: (space) => jettyView(space, line, fill, book, () => setBook(!book)) });
+  }, [line, pond]);
+  useFramePart("visit", { build: (space) => jettyView(space, line, fill, book, () => setBook(!book)) });
   return null;
 }
 

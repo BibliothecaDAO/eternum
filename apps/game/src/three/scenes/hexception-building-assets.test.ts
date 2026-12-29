@@ -13,7 +13,7 @@ import { resolveProceduralModel } from "../structures/procedural-model-resolver"
 import { prepareBuildingModel } from "./hexception-models";
 import { resolveBuildingModelSelection } from "./hexception-building-model";
 
-it("grounds every buildable kind and tier in each mode, including keeps", async () => {
+it("grounds each building and preserves its tap motion and mesh budget across Research tiers", async () => {
   const io = await createModelIO();
   const paths = new Set(FRONTIER_PAINTED_BUILDINGS.map(({ path }) => path));
   const kinds = Object.values(BuildingType).filter(
@@ -55,9 +55,29 @@ it("grounds every buildable kind and tier in each mode, including keeps", async 
       model.scale.setScalar(scale);
       expect(new Box3().setFromObject(model, true).min.y, path).toBeCloseTo(0.47, 6);
     }
+    const tier = FRONTIER_PAINTED_BUILDINGS.find((entry) => entry.path === path);
+    const motion = new Set<number>();
+    let triangles = 0;
+    let meshes = 0;
     model.traverse((part) => {
-      if (part instanceof Mesh) part.geometry.dispose();
+      if (!(part instanceof Mesh)) return;
+      meshes++;
+      const tags = part.geometry.getAttribute("aMotion");
+      if (tags) {
+        for (let i = 0; i < tags.count; i++) motion.add(Math.floor(tags.getW(i)));
+      }
+      triangles += (part.geometry.index?.count ?? part.geometry.getAttribute("position").count) / 3;
+      part.geometry.dispose();
     });
+    if (tier) {
+      const rotor = 1;
+      const pennant = 3;
+      const smoke = 4;
+      expect(motion, path).toContain(tier.group === "farm" ? rotor : tier.group === "workshop" ? smoke : pennant);
+      expect(meshes, path).toBe(2);
+      expect(triangles, path).toBeGreaterThan(0);
+      expect(triangles, path).toBeLessThanOrEqual(tier.architectureTriangles);
+    }
   }
 });
 

@@ -1,9 +1,11 @@
 import {
   BoxGeometry,
   BufferGeometry,
+  CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
   OctahedronGeometry,
+  RingGeometry,
   SphereGeometry,
   TorusGeometry,
   Vector3,
@@ -550,20 +552,57 @@ interface FarmLook {
   readonly trim?: string;
   readonly speed: number;
   readonly seed: number;
+  readonly outbuilding?: "stall" | "granary";
 }
 
 function addFarm(parts: AnimatedKitParts, look: FarmLook): void {
   const mill = addPostMill(parts, look);
-  addWheatField(parts, mill, look.seed);
+  addWheatField(parts, mill, look);
+  if (look.outbuilding === "stall") addGrainStall(parts);
+  if (look.outbuilding === "granary") addGranary(parts);
+}
+
+function addGrainStall(parts: AnimatedKitParts): void {
+  for (const x of [0.14, 0.54]) {
+    parts.masonry.push(
+      piece(new BoxGeometry(0.035, 0.42, 0.035), PALETTE.timberDark, x, 0.21, -0.22),
+      piece(new BoxGeometry(0.035, 0.33, 0.035), PALETTE.timberDark, x, 0.165, 0.08),
+    );
+  }
+  parts.masonry.push(
+    piece(new BoxGeometry(0.44, 0.16, 0.16), PALETTE.timber, 0.34, 0.08, 0.08),
+    piece(new BoxGeometry(0.46, 0.025, 0.2), PALETTE.timberDark, 0.34, 0.17, 0.08),
+  );
+  for (let stripe = 0; stripe < 5; stripe++) {
+    const x = 0.14 + stripe * 0.1;
+    const cloth = stripe % 2 === 0 ? PALETTE.crimson : PALETTE.canvas;
+    parts.masonry.push(
+      piece(new BoxGeometry(0.1, 0.025, 0.4).rotateX(0.3), cloth, x, 0.38, -0.07),
+      piece(new BoxGeometry(0.1, 0.07, 0.025), cloth, x, 0.29, 0.12),
+      piece(new BoxGeometry(0.08, 0.045, 0.075), PALETTE.wheatGold, x, 0.2, 0.13),
+    );
+  }
+}
+
+function addGranary(parts: AnimatedKitParts): void {
+  const x = 0.32,
+    z = -0.16;
+  parts.masonry.push(
+    piece(new CylinderGeometry(0.13, 0.16, 0.48, 10), PALETTE.travertine, x, 0.24, z),
+    piece(new CylinderGeometry(0.16, 0.16, 0.035, 10), PALETTE.timberDark, x, 0.46, z),
+    piece(new ConeGeometry(0.19, 0.25, 10), PALETTE.terracotta, x, 0.6, z),
+    piece(new OctahedronGeometry(0.035, 0), PALETTE.gold, x, 0.73, z),
+    piece(new BoxGeometry(0.07, 0.1, 0.025), PALETTE.timberDark, x, 0.33, z + 0.14),
+  );
 }
 
 function addWheatField(
   parts: AnimatedKitParts,
   mill: { x: number; z: number; reach: number; front: number; back: number },
-  seed: number,
+  look: FarmLook,
 ): void {
   const sway = wheatMotion(0.024, 0.016);
-  const random = seededRandom(seed);
+  const random = seededRandom(look.seed);
 
   const apothem = WHEAT_FIELD_APOTHEM - WHEAT_TUFT_RADIUS;
   const rowStep = WHEAT_SPACING * (Math.sqrt(3) / 2);
@@ -579,8 +618,14 @@ function addWheatField(
       if (limit < 0) continue;
       const tx = Math.max(-limit, Math.min(limit, x + jitter));
       if (Math.abs(tx - mill.x) < mill.reach && tz > mill.back && tz < mill.front) continue;
+      if (look.outbuilding === "stall" && Math.abs(tx - 0.34) < 0.24 && Math.abs(tz + 0.05) < 0.24) continue;
+      if (look.outbuilding === "granary" && Math.hypot(tx - 0.32, tz + 0.16) < 0.16) continue;
       const height = 0.09 + random() * 0.04;
-      const tuft = new ConeGeometry(WHEAT_TUFT_RADIUS, height, 4, 1, true)
+      const tuft = (
+        look.outbuilding
+          ? new ConeGeometry(0.05, height, 3, 1, true)
+          : new ConeGeometry(WHEAT_TUFT_RADIUS, height, 4, 1, true)
+      )
         .translate(0, 0.02 + height / 2, 0)
         .rotateY(random() * Math.PI);
       parts.masonry.push({
@@ -747,8 +792,9 @@ function addLatticeSails(
       addMotionPiece(parts.masonry, geometry.rotateZ(angle), color, rotor, hub.x, hub.y, hub.z);
     add(new BoxGeometry(hub.reach, 0.022 * s, 0.02 * s).translate(hub.reach / 2, 0, 0), frame);
     add(new BoxGeometry(span, 0.012 * s, 0.014 * s).translate(start + span / 2, breadth, 0), frame);
-    for (let bar = 0; bar < 6; bar++) {
-      add(new BoxGeometry(0.012 * s, breadth, 0.014 * s).translate(start + (bar * span) / 5, breadth / 2, 0), frame);
+    const gaps = look.outbuilding ? 2 : 5;
+    for (let bar = 0; bar <= gaps; bar++) {
+      add(new BoxGeometry(0.012 * s, breadth, 0.014 * s).translate(start + (bar * span) / gaps, breadth / 2, 0), frame);
     }
     add(
       new BoxGeometry(span * 0.55, breadth * 0.92, 0.006).translate(
@@ -851,24 +897,41 @@ function addCraneArm(parts: AnimatedKitParts, x: number, z: number, mastHeight: 
   addLocal(cutStoneBlock(0.095, 0.09, 0.095).translate(0.27, mastHeight - 0.2, 0), PALETTE.timberLight, true);
 }
 
+function addBrickKiln(parts: AnimatedKitParts): void {
+  const x = -0.31;
+  const z = -0.07;
+  parts.masonry.push(
+    piece(new CylinderGeometry(0.24, 0.26, 0.35, 8, 1, true), PALETTE.terracottaShade, x, 0.175, z),
+    piece(new CylinderGeometry(0.14, 0.24, 0.26, 8, 1, true), PALETTE.terracotta, x, 0.48, z),
+    piece(new CylinderGeometry(0.15, 0.15, 0.1, 8, 1, true), PALETTE.terracottaLight, x, 0.66, z),
+    piece(new RingGeometry(0.11, 0.15, 8).rotateX(-Math.PI / 2), PALETTE.terracottaLight, x, 0.71, z),
+    piece(new RingGeometry(0.07, 0.11, 8).rotateX(-Math.PI / 2), PALETTE.timberDark, x, 0.71, z),
+    piece(new CylinderGeometry(0.25, 0.25, 0.04, 8, 1, true), PALETTE.iron, x, 0.34, z),
+    piece(new BoxGeometry(0.18, 0.2, 0.04), PALETTE.iron, x, 0.1, z + 0.24),
+  );
+  parts.glow.push(
+    piece(new CircleGeometry(0.07, 8).rotateX(-Math.PI / 2), PALETTE.forgeEmber, x, 0.71, z),
+    piece(new BoxGeometry(0.12, 0.12, 0.035), PALETTE.forgeCore, x, 0.06, z + 0.25),
+  );
+  addChimneySmoke(parts.masonry, x, 0.76, z);
+}
+
 function addWaterwheel(parts: AnimatedKitParts, x: number, y: number, z: number, radius: number): void {
   parts.masonry.push(
-    piece(new BoxGeometry(0.12, 0.055, radius * 2.05), PALETTE.rubbleDark, x, 0.0275, z),
-    piece(new BoxGeometry(0.08, 0.022, radius * 1.96), PALETTE.water, x, 0.06, z),
-    piece(new TorusGeometry(radius, 0.022, 6, 14).rotateY(Math.PI / 2), PALETTE.timberDark, x, y, z),
-    piece(new CylinderGeometry(0.046, 0.046, 0.09, 8).rotateZ(Math.PI / 2), PALETTE.iron, x, y, z),
+    piece(new BoxGeometry(radius * 2.15, 0.05, 0.16), PALETTE.rubbleDark, x, 0.025, z),
+    piece(new BoxGeometry(radius * 2.1, 0.02, 0.125), PALETTE.water, x, 0.06, z),
+    piece(new BoxGeometry(0.12, y, 0.12), PALETTE.timberDark, x, y / 2, z - 0.1),
+    piece(new CylinderGeometry(0.05, 0.05, 0.35, 6).rotateX(Math.PI / 2), PALETTE.iron, x, y, z - 0.085),
+    piece(new TorusGeometry(radius, 0.034, 4, 16), PALETTE.timberDark, x, y, z),
+    piece(new RingGeometry(radius - 0.027, radius - 0.003, 16), PALETTE.bronze, x, y, z + 0.03),
+    piece(new CylinderGeometry(0.075, 0.075, 0.04, 8).rotateX(Math.PI / 2), PALETTE.gold, x, y, z + 0.07),
   );
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
+  for (let i = 0; i < 10; i++) {
+    const angle = (i * Math.PI) / 5;
+    if (i < 5)
+      parts.masonry.push(piece(new BoxGeometry(0.035, radius * 2, 0.04).rotateZ(angle), PALETTE.timberLight, x, y, z));
     parts.masonry.push(
-      piece(new BoxGeometry(0.022, radius * 2, 0.022).rotateX(a), PALETTE.timber, x, y, z),
-      piece(
-        new BoxGeometry(0.072, 0.046, 0.02).translate(0, radius + 0.01, 0).rotateX(a),
-        PALETTE.timberLight,
-        x,
-        y,
-        z,
-      ),
+      piece(new BoxGeometry(0.1, 0.045, 0.105).translate(0, radius + 0.015, 0).rotateZ(angle), PALETTE.timber, x, y, z),
     );
   }
 }
@@ -911,7 +974,8 @@ function buildFarmTier2(parts: AnimatedKitParts): void {
   addFarm(parts, {
     x: -0.27,
     z: -0.28,
-    scale: 0.9,
+    scale: 1,
+    outbuilding: "stall",
     body: PALETTE.timber,
     roof: PALETTE.thatch,
     roofShade: PALETTE.thatchShade,
@@ -938,6 +1002,7 @@ function buildFarmTier4(parts: AnimatedKitParts): void {
     x: -0.28,
     z: -0.28,
     scale: 1.1,
+    outbuilding: "granary",
     body: PALETTE.timber,
     roof: PALETTE.slate,
     roofShade: PALETTE.slateShade,
@@ -1006,11 +1071,7 @@ function buildWorkshopTier2(parts: AnimatedKitParts, level: RealmBuildingTier): 
     roofHighlight: PALETTE.slateLight,
     glowWindows: true,
   });
-  addChimneyStack(parts, { x: -0.24, z: -0.24, width: 0.16, height: 0.76, glowHearth: true });
-  parts.masonry.push(
-    piece(new BoxGeometry(0.3, 0.036, 0.32).rotateZ(0.24), PALETTE.timberDark, -0.26, 0.26, 0.02),
-    piece(new BoxGeometry(0.16, 0.075, 0.14), PALETTE.iron, -0.32, 0.0375, 0.26),
-  );
+  addBrickKiln(parts);
   addAnvilStation(parts, 0.2, 0.26);
   addWeaponRack(parts.masonry, -0.12, 0.36, 0.12);
   addFlutteringPennant(parts.masonry, {
@@ -1108,10 +1169,10 @@ function buildWorkshopTier4(parts: AnimatedKitParts): void {
     bandColor: PALETTE.gold,
     glowHearth: false,
   });
-  addWaterwheel(parts, 0.36, 0.28, 0.06, 0.22);
+  addWaterwheel(parts, 0.31, 0.38, 0.23, 0.29);
   addCraneArm(parts, -0.28, 0.28, 0.62, -0.4);
-  addAnvilStation(parts, 0.06, 0.34);
-  addCornerFieldstones(parts.masonry, 0, -0.04, 0.64, 0.58, 7);
+  addAnvilStation(parts, -0.1, 0.4);
+  addCornerFieldstones(parts.masonry, 0, -0.04, 0.64, 0.58, 3);
 }
 
 function buildWorkshopTier5(parts: AnimatedKitParts): void {
@@ -1228,15 +1289,15 @@ function buildBarracksTier2(parts: AnimatedKitParts, level: RealmBuildingTier): 
     glowWindows: true,
   });
   addSquareTower(parts, {
-    x: 0.3,
-    z: -0.16,
-    size: 0.25,
-    height: 0.56,
+    x: 0.37,
+    z: -0.14,
+    size: 0.35,
+    height: 0.72,
     wallColor: PALETTE.rubble,
     trimColor: PALETTE.timberDark,
     roofColor: PALETTE.slate,
-    roofHeight: 0.22,
-    crenelated: true,
+    roofHeight: 0.39,
+    crenelated: false,
     glowSlits: true,
   });
   addFlutteringPennant(parts.masonry, {

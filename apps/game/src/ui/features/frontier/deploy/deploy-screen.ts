@@ -71,6 +71,7 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
+    over: [deployRefusal(view, look)],
     actions: deployActions(view, look),
     body: [
       column(
@@ -81,17 +82,6 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
             slots.open.length > 0 &&
             openSlots(slots.open, start?.slot, slots.onPick, width - left - right, look),
           start !== undefined && start.oaths !== 0 && keptOaths(start.oaths, look),
-          view.atCap && kitOf(look).notice({ tint: "bad", line: sharedWords.revert.armyLimit }),
-          view.troopsAtHome === 0
-            ? kitOf(look).notice({
-                tint: "bad",
-                line:
-                  view.troopsWait === undefined
-                    ? words.noTroopsAtHome
-                    : words.noTroopsUntil(formatWait(view.troopsWait)),
-              })
-            : view.tile === "none" && kitOf(look).notice({ tint: "warn", line: words.noOpenTile }),
-          view.wheatLimit?.troops === 0 && wheatShort(view.wheatLimit, view.onGoToRealm, look),
           offersDeploy(view) && view.wheat && view.count ? wheatSpent(view.wheat, look) : null,
         ],
         { gap: 8 },
@@ -315,14 +305,22 @@ const deployActions = (view: DeployScreen, look: HudLook): UiBox[] | undefined =
   return undefined;
 };
 
-const wheatShort = (
-  { held, perTroop, wait }: NonNullable<DeployScreen["wheatLimit"]>,
-  onGoToRealm: () => void,
-  look: HudLook,
-): UiBox =>
-  kitOf(look).notice({
+const deployRefusal = (view: DeployScreen, look: HudLook): UiBox | undefined => {
+  const { notice } = kitOf(look);
+  if (view.atCap) return notice({ tint: "bad", line: sharedWords.revert.armyLimit });
+  if (view.troopsAtHome === 0) {
+    const line =
+      view.troopsWait === undefined ? words.noTroopsAtHome : words.noTroopsUntil(formatWait(view.troopsWait));
+    return notice({ tint: "bad", line });
+  }
+  if (view.tile === "none") return notice({ tint: "warn", line: words.noOpenTile });
+  if (view.wheatLimit?.troops !== 0) return undefined;
+  const { held, perTroop, wait } = view.wheatLimit;
+  return notice({
     tint: "bad",
+    face: "plain",
     iconUrl: iconUrl("wheat"),
     line: shortfallLine({ kind: "short", of: "wheat", held, need: perTroop, wait }),
-    action: kitOf(look).button(words.getWheat, onGoToRealm, { size: "small" }),
+    action: kitOf(look).button(words.getWheat, view.onGoToRealm, { size: "small" }),
   });
+};

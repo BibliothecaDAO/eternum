@@ -4,7 +4,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
-import type { Fix, Refusal } from "@/ui/design-system/kit/refusal";
+import type { Fix } from "@/ui/design-system/kit/refusal";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
 import type { PlaceFill } from "@bibliothecadao/eternum";
 import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
@@ -15,8 +15,8 @@ import { type PlaceTastes, tastesRow } from "../build/place-lines";
 import { deleteAsk } from "../delete-ask";
 import { troopTraits } from "../deploy/troop-figures";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
-import { isPrice, type PerHour, researchReason } from "../research/research-reason";
-import { firstMissing, type Need, type TreeNode } from "../research/research-tree";
+import { isPrice, researchPrices } from "../research/research-reason";
+import { firstMissing, type Need, needLine, type TreeNode } from "../research/research-tree";
 import { combatMarkOf } from "../sites/combat-mark";
 import { verbFoot } from "../verb-foot";
 
@@ -43,7 +43,6 @@ export interface CardFishing {
 export interface BuildingOrders {
   sending: boolean;
   fix: (need: Need) => Fix | undefined;
-  perHour: PerHour;
   onResearch: () => void;
   fishing?: CardFishing;
   housing?: { pets: number; busy: boolean; house: () => void };
@@ -61,6 +60,7 @@ export interface PlaceNow {
   strengthBps: number;
   fill?: PlaceFill;
   wantsPets?: boolean;
+  meadow?: () => void;
   tastes: PlaceTastes;
 }
 
@@ -78,13 +78,17 @@ export interface BuildingScreen {
   onClose: () => void;
 }
 
-const PORTRAIT = 46;
+const PORTRAIT = 52;
 const MADE_ICON = 20;
 const GAP = 12;
 
+const upgradeOffered = ({ orders, node }: Pick<BuildingScreen, "orders" | "node">): TreeNode | undefined =>
+  orders && node && node.state !== "done" ? node : undefined;
+
 export const buildingScreen = (view: BuildingScreen, { look, width, height }: FrameSpace): UiBox => {
   const { name, makes, place, nearby, troop, node, bane, orders } = view;
-  const next = orders && node && node.state !== "done" ? node : undefined;
+  const next = upgradeOffered(view);
+  const foot = orders && buildingFoot(next, orders, look, width);
   return kitOf(look).frame({
     title: { spoken: name },
     cue: [buildingHead(view, width, look)],
@@ -98,7 +102,7 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
           makes && bane && cutLine(look, bane),
           nearby !== undefined && text(words.places.nearby(nearby), look.type.label, look.tone.good, { shrink: true }),
           ...kitOf(look).ruled([
-            place && !orders?.fishing?.choice && placeCard(place, look),
+            place && !orders?.fishing?.choice && placeCard(place, look, foot?.inline),
             orders?.fishing?.caught && catchCard(orders.fishing.caught, orders.fishing, look),
             troop && troopTraitsCard(troop.category, troop.figures, look),
             node && outputTable(node, next, orders !== undefined, look),
@@ -107,7 +111,8 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
         { gap: GAP },
       ),
     ],
-    ...(orders && buildingFoot(next, orders, look, width)),
+    note: foot?.inline && !place ? row([foot.inline]) : foot?.note,
+    actions: foot?.actions,
   });
 };
 
@@ -126,7 +131,7 @@ const buildingHead = ({ name, icon, standing, makes, bane }: BuildingScreen, wid
                 (bane
                   ? cutFigure(look, makes.rate, type.strong, bane)
                   : text(makes.rate, type.strong, tone.good, { lines: 1 })),
-              text(words.buildingFigures.standing(standing), type.label, tone.muted, { lines: 1 }),
+              text(words.buildingFigures.standing(standing), type.labelStrong, tone.gold, { lines: 1 }),
             ],
             { gap: 6, align: "center" },
           ),
@@ -139,6 +144,7 @@ const buildingHead = ({ name, icon, standing, makes, bane }: BuildingScreen, wid
 };
 
 interface Foot {
+  inline?: UiBox;
   note?: UiBox;
   actions?: UiBox[];
 }
@@ -149,7 +155,7 @@ const buildingFoot = (next: TreeNode | undefined, orders: BuildingOrders, look: 
   const upgrade = next && researchFoot(next, orders, look);
   const removal = deleteAsk(look, words.buildingPanel.delete, ask, busy);
   if (orders.fishing) return fishingFoot(orders.fishing, removal, look);
-  if (!upgrade) return orders.housing ? housingFoot(orders.housing, removal, look) : { note: row([removal]) };
+  if (!upgrade) return orders.housing ? housingFoot(orders.housing, removal, look) : { inline: removal };
   const { note, actions } = upgrade;
   const doors = row([removal, column([], { grow: 1 }), ...actions], { gap: GAP, align: "center" });
   const beside = width - 2 * look.skin.window.inside - sizeWithin(doors, Infinity).width;
@@ -257,23 +263,27 @@ const refundLine = (
 ): UiNode =>
   column(
     [
-      text(words.buildingPanel.refund(formatAmount(back)), type.label, tone.ink),
+      text(words.buildingPanel.refund(formatAmount(back)), type.labelStrong, tone.gold),
       storageFull && text(words.buildingPanel.refundStorageFull, type.label, tone.bad),
     ],
     { element: { tag: "p", attributes: { role: "status", "data-removal-refund": "" } } },
   );
 
-const placeCard = ({ strengthBps, fill, wantsPets, tastes }: PlaceNow, look: HudLook): UiBox => {
+const placeCard = (
+  { strengthBps, fill, wantsPets, tastes, meadow }: PlaceNow,
+  look: HudLook,
+  removal?: UiBox,
+): UiBox => {
   const { type, tone } = look;
   return kitOf(look).panel({
     face: "bare",
-    gap: 4,
+    gap: 8,
     attributes: { "data-place-now": "" },
     body: [
       row(
         [
-          text(words.places.strength, type.label, tone.muted, { lines: 1 }),
-          text(formatBps(strengthBps), type.strong, tone.good, {
+          text(words.places.strength, type.labelStrong, tone.ink, { lines: 1 }),
+          text(formatBps(strengthBps), type.strongLarge, tone.good, {
             lines: 1,
             element: { tag: "span", attributes: { "data-place-strength": "" } },
           }),
@@ -286,7 +296,8 @@ const placeCard = ({ strengthBps, fill, wantsPets, tastes }: PlaceNow, look: Hud
           element: { tag: "span", attributes: { "data-place-fill": "" } },
         }),
       wantsPets && text(words.places.freePets, type.label, tone.muted, { shrink: true }),
-      tastesRow(tastes, look),
+      row([column([tastesRow(tastes, look)], { grow: 1 }), removal], { align: "center", gap: 6 }),
+      meadow && kitOf(look).button(words.clearing.meadow, meadow, { size: "small", iconUrl: iconUrl("pasture") }),
     ],
   });
 };
@@ -310,11 +321,8 @@ const troopTraitsCard = (category: TroopType, figures: TroopFigures, look: HudLo
 };
 
 const outputTable = (node: TreeNode, next: TreeNode | undefined, ordered: boolean, look: HudLook): UiBox => {
-  const level = (value: number) => text(words.researchTree.level(value), look.type.label, look.tone.muted);
   return compareTable(
     {
-      now: level(node.level),
-      next: next?.nextLevel === undefined ? undefined : level(next.nextLevel),
       rows: [
         {
           icon: node.icon,
@@ -335,16 +343,14 @@ const researchFoot = (node: TreeNode, orders: BuildingOrders, look: HudLook) => 
   return verbFoot(
     {
       word: words.researchTree.upgrade,
-      prices: node.needs.filter(isPrice).map((need) => ({ of: need.kind, amount: need.need })),
-      refusal: missing && refusalOf(missing, orders),
+      prices: researchPrices(node),
+      refusal:
+        missing && !isPrice(missing)
+          ? { reason: { kind: "failed", line: needLine(missing) }, fix: orders.fix(missing) }
+          : undefined,
       busy: orders.sending ? words.researching : undefined,
       press: orders.onResearch,
     },
     look,
   );
 };
-
-const refusalOf = (need: Need, { fix, perHour }: BuildingOrders): Refusal => ({
-  reason: researchReason(need, perHour),
-  fix: fix(need),
-});

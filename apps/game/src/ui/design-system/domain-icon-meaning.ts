@@ -216,6 +216,8 @@ export function relicMeaning(kind: RelicKind): IconMeaning {
 }
 
 /** Species identity selects the painting, independent of combat tier and remaining strength. */
+export const petPortrait = (model: import("@bibliothecadao/types").PetModel) => `/images/pets/${model}.webp`;
+
 export function beastMeaning(species: FrontierSpecies): IconMeaning {
   return isStraggler(species) ? STRAGGLER_MEANINGS[species] : `beast-${species}`;
 }

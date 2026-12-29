@@ -158,11 +158,12 @@ it("keeps a long window's head and foot in view, and scrolls its body, not the p
   );
 });
 
-it("cuts a long text above its bottom frame where no button stands at its foot", () => {
+it.each([false, true])("keeps the bottom inset inside the scroll only under pinned headings (%s)", (pinned) => {
   const long = frame({
     title: "Rules",
     width: 330,
     maxHeight: 500,
+    over: pinned ? [column([], { height: 32 })] : undefined,
     body: [column([], { height: 2000 })],
   });
   const placed = new UiLayout(
@@ -170,7 +171,7 @@ it("cuts a long text above its bottom frame where no button stands at its foot",
     () => column([]),
   ).place(long, 0, 0, 330, 500);
   const scroller = placed.children.find(({ node }) => node.kind === "box" && node.scroll)!;
-  expect([placed.height, scroller.y + scroller.height]).toEqual([500, 500 - APP_LOOK.window.bodyPad[2]]);
+  expect([placed.height, scroller.y + scroller.height]).toEqual([500, pinned ? 500 : 500 - APP_LOOK.window.bodyPad[2]]);
 });
 
 it("gives a lone button the whole foot, and two buttons, or one beside a note, their own width", () => {

@@ -1,3 +1,4 @@
+import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { HEX_SIZE } from "@/three/constants";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import { LAND_EDGE_HEX } from "@/tokens";
@@ -92,10 +93,11 @@ export class PlotEdgeLayer {
       toneMapped: false,
       vertexColors: true,
       side: DoubleSide,
+      forceSinglePass: true,
     });
     this.mesh = new Mesh(buildPlotEdges([], terrain), material);
     this.mesh.name = "plot-edges";
-    this.mesh.visible = false;
+    hideUntilPlay(this.mesh);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = EDGE_RENDER_ORDER;
     this.mesh.raycast = () => {};
@@ -106,7 +108,7 @@ export class PlotEdgeLayer {
     this.edges = edges.length;
     this.mesh.geometry.dispose();
     this.mesh.geometry = buildPlotEdges(edges, this.terrain);
-    this.mesh.visible = edges.length > 0;
+    setLayerVisible(this.mesh, edges.length > 0);
   }
 
   edgeCount(): number {

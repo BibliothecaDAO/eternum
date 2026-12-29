@@ -42,6 +42,7 @@ import { farPlaceScenario } from "./far-place-scenario";
 import { matchChatScenario } from "./match-chat-scenario";
 import { LAB_LINKED_WALLET, type LabScenario, wire } from "@/testing/frontier/facts";
 import { mergeScenario } from "./merge-scenario";
+import { petWinScenario } from "./pet-win-scenario";
 import { naturePlacesScenario } from "./nature-places-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
@@ -220,6 +221,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "ambush-archers": () => ambushScenario(TroopType.Archer, TroopType.Knight),
   "painted-buildings": () => paintedBuildingsScenario(),
   "kingdom-from-home": () => ({ ...paintedBuildingsScenario(), entersFromHome: true }),
+  "pet-win": petWinScenario,
   "nature-places": naturePlacesScenario,
   visit: visitScenario,
   watching: watchingScenario,

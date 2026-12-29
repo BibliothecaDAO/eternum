@@ -2,6 +2,7 @@ import {
   isSamePlot,
   placeFill,
   type PlaceFill,
+  type PlaceRules,
   plotEdges,
   raisedOn,
   readPlaceRules,
@@ -67,6 +68,11 @@ export const readPlotEffect = (
   };
 };
 
+export const placeStrength = (rules: PlaceRules, board: RealmBoard, plot: StandingPlot): number => {
+  const building = rules.gains.find(({ place }) => place === plot.category)?.building;
+  return building === undefined ? 0 : strengthNow(rules, board, plot, building);
+};
+
 export const readStanding = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],
@@ -75,12 +81,11 @@ export const readStanding = (
 ): StandingNow => {
   const rules = readPlaceRules(store, realm.game_id);
   const board = readRealmBoard(store, realm);
-  const building = rules.gains.find(({ place }) => place === plot.category)?.building;
   const makes = makesHere(store, realm, board, plot, now);
   const alone = makes ? makes.perSecond - makes.fromPlaces : 0;
   return {
     placesShare: makes && alone > 0 ? makes.fromPlaces / alone : 0,
-    strengthBps: building === undefined ? 0 : strengthNow(rules, board, plot, building),
+    strengthBps: placeStrength(rules, board, plot),
     fill: placeFill(rules, board, plot),
   };
 };

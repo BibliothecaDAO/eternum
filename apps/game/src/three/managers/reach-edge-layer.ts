@@ -1,3 +1,4 @@
+import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { HEX_SIZE } from "@/three/constants";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import { ActionType } from "@bibliothecadao/eternum";
@@ -116,10 +117,11 @@ export class ReachEdgeLayer {
       toneMapped: false,
       vertexColors: true,
       side: DoubleSide,
+      forceSinglePass: true,
     });
     this.mesh = new Mesh(buildReachEdges([], terrain), material);
     this.mesh.name = "reach-edges";
-    this.mesh.visible = false;
+    hideUntilPlay(this.mesh);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = EDGE_RENDER_ORDER;
     this.mesh.raycast = () => {};
@@ -129,7 +131,7 @@ export class ReachEdgeLayer {
   draw(tiles: readonly ReachTile[]): void {
     this.mesh.geometry.dispose();
     this.mesh.geometry = buildReachEdges(tiles, this.terrain);
-    this.mesh.visible = this.sideCount() > 0;
+    setLayerVisible(this.mesh, this.sideCount() > 0);
   }
 
   sideCount(): number {

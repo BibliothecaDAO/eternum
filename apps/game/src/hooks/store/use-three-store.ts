@@ -52,7 +52,6 @@ export interface SelectedBuildingHex {
   structureId: number;
   innerCol: number;
   innerRow: number;
-  build?: BuildingType;
 }
 
 /** The tile a player tapped for an army whose last order is still in flight: that army's next order. */
@@ -98,8 +97,7 @@ const areBuildingHexesEqual = (left: SelectedBuildingHex | null, right: Selected
     right !== null &&
     left.structureId === right.structureId &&
     left.innerCol === right.innerCol &&
-    left.innerRow === right.innerRow &&
-    left.build === right.build);
+    left.innerRow === right.innerRow);
 
 export const createThreeStoreSlice = (
   set: (partial: Partial<ThreeStore> | ((state: ThreeStore) => Partial<ThreeStore>)) => void,

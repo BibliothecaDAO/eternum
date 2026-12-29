@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { PetVisit } from "../building/pet-visit";
+import { collectionCount } from "../building/pet-collection";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { FRONTIER_TROOP_TIER } from "../deploy/frontier-troops";
 import { realmSkinPainting } from "@/ui/design-system/home-icons";
@@ -9,7 +13,6 @@ import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliotheca
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
-import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { buildablePlotCount, configManager, ResourceManager } from "@bibliothecadao/eternum";
 import { castleArmies } from "@bibliothecadao/eternum/troop-stamina";
 import { BUILDINGS_CENTER, ResourcesIds, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
@@ -53,9 +56,18 @@ export const CastleUpgrade = ({
   const ordersAllowed = useUIStore(canIssueOrders);
   const levelUp = useRealmLevelUp(safeInteger(realm.entity_id));
   const tree = useResearchTree(realm);
+  const [inside, open] = useState(false);
+  const count = useNativeSelection(
+    ["PetsFreed", "PetRules"],
+    (store) =>
+      store.get("PetRules", { game_id: realm.game_id }) &&
+      collectionCount(store.get("PetsFreed", { game_id: realm.game_id, entity_id: realm.entity_id })?.kinds ?? 0n),
+  );
   if (!levelUp) return null;
+  if (ordersAllowed && inside && count) return <PetVisit realm={realm} from="castle" leave={() => open(false)} />;
   return (
     <CastleView
+      clearing={ordersAllowed && count ? { count, open: () => open(true) } : undefined}
       now={castleSide(setup.store, realm, levelUp.currentLevel)}
       laborRate={formatRate(castleLabor(setup.store, realm))}
       lore={ordersAllowed && tree ? tree.nodes.filter(({ branch }) => branch === "castle") : []}
@@ -75,27 +87,29 @@ const upgradeOrder = (
 ): CastleUpgradeOrder => {
   return {
     next: castleSide(store, realm, levelUp.nextLevel),
-    prices: levelUp.requirements.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount })),
-    refusal: castleUpgradeRefusal(store, realm, levelUp, tick),
+    ...castleUpgradeCost(store, realm, levelUp, tick),
     sending: levelUp.loading,
     onUpgrade: levelUp.run,
   };
 };
 
-export const castleUpgradeRefusal = (
+export const castleUpgradeCost = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],
   levelUp: RealmLevelUp,
   tick: number,
-): Refusal | undefined => {
+): Pick<CastleUpgradeOrder, "prices" | "refusal"> => {
   const realmId = safeInteger(realm.entity_id);
-  const stockOf = (resource: number) => realmStock(store, realmId, resource, tick);
-  const short = levelUp.requirements.find(({ resource, amount }) => (stockOf(resource).held ?? 0) < amount);
-  if (short)
-    return {
-      reason: realmShortfall(resourcePriceKind(short.resource), stockOf(short.resource), short.amount),
-    };
-  return levelUp.refusal ? { reason: { kind: "failed", line: `${levelUp.refusal}.` } } : undefined;
+  const costs = levelUp.requirements.map(({ resource, amount }) => {
+    const of = resourcePriceKind(resource);
+    const stock = realmStock(store, realmId, resource, tick);
+    const short = (stock.held ?? 0) < amount;
+    return { price: { of, amount, short }, reason: short ? realmShortfall(of, stock, amount) : undefined };
+  });
+  const missing = costs.find(({ reason }) => reason?.counted === "limit") ?? costs.find(({ price }) => price.short);
+  const reason =
+    missing?.reason ?? (levelUp.refusal ? { kind: "failed" as const, line: `${levelUp.refusal}.` } : undefined);
+  return { prices: costs.map(({ price }) => price), refusal: reason && { reason } };
 };
 
 const castleSide = (store: NativeFactStore, realm: NativeRows["Structure"], level: number): CastleSide => {

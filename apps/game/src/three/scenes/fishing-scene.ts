@@ -13,18 +13,3 @@ export interface FishingScene {
   phase: FishingPhase;
   elapsed: number;
 }
-
-interface Jetty {
-  Cast: typeof import("../terrain/pond-fishing").Cast;
-  step: (now: number) => FishingScene;
-  leave: () => void;
-}
-
-export let atJetty: Jetty | null = null;
-
-export function enterJetty(jetty: Jetty) {
-  atJetty = jetty;
-  return () => {
-    if (atJetty === jetty) atJetty = null;
-  };
-}

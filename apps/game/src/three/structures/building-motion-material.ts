@@ -335,8 +335,9 @@ function buildBuildingMotionPositionNode(): Node<"vec3"> {
 
   const clothDist = vec2(p.x.sub(m.x), p.z.sub(m.y)).length();
   const clothWave = sin(mapAnimationTime.mul(5.1).sub(clothDist.mul(14.0)).add(phase))
-    .mul(clothDist)
-    .mul(m.z);
+    .mul(m.z)
+    .add(pulse.mul(0.3))
+    .mul(clothDist);
   const clothPos = p.add(vec3(clothWave.mul(CLOTH_SWAY.x), clothWave.mul(CLOTH_SWAY.y), clothWave.mul(CLOTH_SWAY.z)));
 
   const smokeOffset = mode.sub(4.0);

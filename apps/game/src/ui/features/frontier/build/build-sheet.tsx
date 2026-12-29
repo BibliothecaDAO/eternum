@@ -15,7 +15,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { buildRefusal, type StockOf } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/construction/send-building";
-import { DEEP_PAYOUT_MODELS, getRealmInfo, readPlaceRules } from "@bibliothecadao/eternum";
+import { DEEP_PAYOUT_MODELS, getRealmInfo, raisedOn, readPlaceRules, readRealmBoard } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, formatAmount, formatRate, getNeighborHexes, type HexPosition } from "@bibliothecadao/types";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -29,9 +29,9 @@ import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
 import type { BuildTile } from "./build-screen";
-import { facesASide } from "./place-gain";
+import { facesASide, formatBps } from "./place-gain";
 import { placeTastes } from "./place-lines";
-import { readPlotEffect } from "./plot-effect";
+import { placeStrength, readPlotEffect } from "./plot-effect";
 import { BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
 import { useTurnKey } from "./turn-key";
@@ -51,6 +51,8 @@ const BUILD_MODELS = [
   "BoardRules",
   "NatureRules",
   "PlaceRules",
+  "Pet",
+  "PondFish",
 ] as const;
 
 export const BuildSheet = ({
@@ -74,10 +76,9 @@ export const BuildSheet = ({
     [realm, facts, tick, listOpen],
   );
   const [picked, setPicked] = useState<BuildingType | null>(null);
-  const askedBuild = useUIStore((state) => state.selectedBuildingHex?.build);
   const wantedBuild = useUIStore((state) => state.wantedBuild);
   const sent = useInFlight("plot", plotKey(realmId, plot));
-  const wanted = picked ?? sent?.type ?? askedBuild ?? wantedBuild;
+  const wanted = picked ?? sent?.type ?? wantedBuild;
   const option = options?.find((candidate) => candidate.category === wanted);
   const sending = sent !== undefined;
   const [turned, setTurned] = useState(0);
@@ -147,9 +148,16 @@ export const BuildSheet = ({
       stockOf,
     });
   };
+  const board = readRealmBoard(facts.store, realm);
+  const addsOf = ({ category, effect }: BuildOption): string | undefined => {
+    if (effect.kind === "stores" && effect.adds !== undefined) return words.storeAdds(effect.adds);
+    if (effect.kind !== "raises") return undefined;
+    const raised = { col: plot.col, row: plot.row, category };
+    return formatBps(placeStrength(rules, raisedOn(board, raised), raised));
+  };
   return (
     <BuildView
-      tiles={options.map((candidate) => buildTile(candidate, stockOf))}
+      tiles={options.map((candidate) => buildTile(candidate, stockOf, addsOf(candidate)))}
       chosen={option && String(option.category)}
       plots={plotsHeld(facts.store, realm)}
       onChoose={(key) => {
@@ -171,7 +179,7 @@ export const BuildSheet = ({
 const optionPrices = (option: BuildOption): Price[] =>
   option.cost.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount }));
 
-const buildTile = (option: BuildOption, stockOf: StockOf): BuildTile => ({
+const buildTile = (option: BuildOption, stockOf: StockOf, adds: string | undefined): BuildTile => ({
   key: String(option.category),
   group: option.group,
   opensAt: option.opensAt,
@@ -179,7 +187,7 @@ const buildTile = (option: BuildOption, stockOf: StockOf): BuildTile => ({
   name: buildingName(option.category),
   does: buildingDoes(option),
   makes: makesOf(option),
-  adds: addsOf(option),
+  adds,
   standing: standingOf(option, stockOf),
 });
 
@@ -218,9 +226,6 @@ const buildingDoes = ({ effect }: BuildOption): RankedWords => {
 /** Why a price is above its first: the copies standing raise it. None when no copy stands yet. */
 const riseLine = (option: BuildOption): string | undefined =>
   option.rise.times > 1 ? words.priceRaised(formatAmount(option.rise.standing)) : undefined;
-
-const addsOf = ({ effect }: BuildOption): string | undefined =>
-  effect.kind === "stores" && effect.adds !== undefined ? words.storeAdds(effect.adds) : undefined;
 
 const makesOf = ({ effect }: BuildOption): BuildTile["makes"] =>
   effect.kind === "produces"

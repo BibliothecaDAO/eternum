@@ -1,7 +1,7 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
@@ -24,13 +24,14 @@ export interface CastleSide {
 
 export interface CastleUpgradeOrder {
   next: CastleSide;
-  prices: readonly Price[];
+  prices: readonly (Price & { short: boolean })[];
   refusal: Refusal | undefined;
   sending: boolean;
   onUpgrade: () => void;
 }
 
 export interface CastleScreen {
+  clearing?: { count: string; open: () => void };
   now: CastleSide;
   laborRate: string;
   lore: readonly TreeNode[];
@@ -40,9 +41,9 @@ export interface CastleScreen {
 }
 
 const LEVEL_ART = 24;
-const LORE_ART = 24;
+const LORE_ART = 32;
 const LORE_MARK = 12;
-const GAP = 6;
+const GAP = 10;
 
 const LORE_MARKS: Record<NodeState, IconMeaning | undefined> = {
   done: "check",
@@ -56,6 +57,8 @@ export const castleScreen = (view: CastleScreen, { look, width, height }: FrameS
   const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: words.castle,
+    iconUrl: iconUrl(now.art),
+    cue: [laborMade(view.laborRate, look)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
     maxHeight: height,
@@ -65,41 +68,58 @@ export const castleScreen = (view: CastleScreen, { look, width, height }: FrameS
         [
           compareTable(
             {
-              corner: laborMade(view.laborRate, look),
-              now: levelHead(now, look),
-              next: upgrade && levelHead(upgrade.next, look),
+              now: levelHead(now, look, look.tone.gold),
+              next: upgrade && levelHead(upgrade.next, look, look.tone.good),
               rows: castleRows(now, upgrade?.next),
             },
             look,
           ),
+          view.clearing &&
+            kitOf(look).button(words.clearing.name, view.clearing.open, {
+              inline: true,
+              size: "small",
+              iconUrl: iconUrl("pasture"),
+              end: row(
+                [
+                  text(view.clearing.count, look.type.strong, look.tone.gold),
+                  text("›", look.type.value, look.tone.ink),
+                ],
+                { gap: 10, align: "center" },
+              ),
+            }),
           lore.length > 0 && loreCards(view, width - left - right, look),
         ],
         { gap: GAP },
       ),
     ],
-    ...(upgrade &&
-      verbFoot(
-        {
-          word: words.upgrade,
-          prices: upgrade.prices,
-          refusal: upgrade.refusal,
-          busy: upgrade.sending ? words.upgrading : undefined,
-          press: upgrade.onUpgrade,
-        },
-        look,
-      )),
+    ...(upgrade && upgradeFoot(upgrade, look)),
   });
 };
 
+const upgradeFoot = ({ prices, refusal, sending, onUpgrade }: CastleUpgradeOrder, look: HudLook) => {
+  const reason = refusal?.reason;
+  const priced = reason?.kind === "short" && reason.counted !== "limit";
+  return verbFoot(
+    {
+      word: words.upgrade,
+      prices,
+      refusal: priced ? undefined : refusal,
+      busy: sending ? words.upgrading : undefined,
+      press: onUpgrade,
+    },
+    look,
+  );
+};
+
 const laborMade = (rate: string, { type, tone }: HudLook): UiBox =>
-  row([image(iconUrl("labor"), LEVEL_ART), text(rate, type.title, tone.ink, { lines: 1 })], {
+  row([image(iconUrl("labor"), LEVEL_ART), text(rate, type.strong, tone.good, { lines: 1 })], {
     gap: 6,
     align: "center",
     element: { tag: "span", tip: words.buildingFigures.castleMakes(words.labor) },
   });
 
-const levelHead = ({ art, level }: CastleSide, { type, tone }: HudLook): UiBox =>
-  column([image(iconUrl(art), LEVEL_ART), text(REALM_LEVELS[level]!, type.label, tone.muted, { lines: 1 })], {
+const levelHead = ({ art, level }: CastleSide, { type }: HudLook, ink: UiColor): UiBox =>
+  column([image(iconUrl(art), LEVEL_ART), text(REALM_LEVELS[level]!, type.labelStrong, ink, { lines: 1 })], {
     align: "center",
   });
 

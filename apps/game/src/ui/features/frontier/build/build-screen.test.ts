@@ -69,8 +69,12 @@ it("brings the building picked into sight on a phone, over the foot that names i
   };
   choose("tile-0", 460);
   await vi.waitFor(() => expectInSight(0));
+  const family = () => heightsOf(words.buildGroups.economy.toLowerCase());
+  const top = family();
+  expect(top).toHaveLength(1);
   choose("tile-7", 460);
   expectInSight(7);
+  expect(family()).toEqual(top);
   choose("tile-0", 460);
   expectInSight(0);
   close();

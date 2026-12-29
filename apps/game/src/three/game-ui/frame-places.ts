@@ -3,7 +3,7 @@ import type { UiNode } from "@/three/ui/ui-node";
 import type { HudLook } from "@/three/ui/hud-look";
 
 export type FramePlaceName =
-  | "fishing"
+  | "visit"
   | "notice"
   | "lesson"
   | "minimap"

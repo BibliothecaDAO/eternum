@@ -2,7 +2,7 @@ import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, type
 import { positionLocal } from "three/tsl";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import { expect, it } from "vitest";
-import { drawFirstTimeInSteps } from "./first-draw-steps";
+import { drawFirstTimeInSteps, hideUntilPlay, setLayerVisible } from "./first-draw-steps";
 
 const EVERYTHING = ["ground", "wall", "tower", "roof", "tree"];
 
@@ -83,4 +83,47 @@ it("takes one frame for a view whose every kind of shadow was drawn before, and 
   scene.add(meshOf("gate", new MeshStandardMaterial({ alphaTest: 0.5 }), true));
   await drawFirstTimeInSteps(scene, draw);
   expect(frames).toEqual([EVERYTHING, [...EVERYTHING, "gate"]]);
+});
+
+it("draws the empty order layers once behind the doorway and restores them on a missed frame", async () => {
+  const scene = new Group();
+  const routes = new Group();
+  const trail = meshOf("trail", new MeshStandardMaterial(), false);
+  const other = meshOf("other", new MeshStandardMaterial(), false);
+  other.visible = false;
+  scene.add(routes.add(trail), other);
+  hideUntilPlay(routes);
+  hideUntilPlay(trail);
+  const shots: string[][] = [];
+  const draw = async (ready: boolean) =>
+    drawFirstTimeInSteps(scene, async () => {
+      const seen: string[] = [];
+      scene.traverseVisible((node) => {
+        if (node instanceof Mesh) seen.push(node.name);
+      });
+      shots.push(seen);
+      return ready;
+    });
+  await draw(false);
+  expect(routes.visible).toBe(false);
+  expect(trail.visible).toBe(false);
+  await draw(true);
+  expect(trail.visible).toBe(false);
+  await draw(true);
+  expect(shots).toEqual([["trail"], ["trail"], []]);
+});
+
+it.each([true, false])("keeps a path ordered during the covered frame when it draws = %s", async (drawn) => {
+  const scene = new Group();
+  const routes = new Group();
+  const mark = meshOf("mark", new MeshStandardMaterial(), false);
+  const trail = meshOf("trail", new MeshStandardMaterial(), false);
+  scene.add(routes.add(mark, trail));
+  for (const layer of [routes, mark, trail]) hideUntilPlay(layer);
+  await drawFirstTimeInSteps(scene, async () => {
+    setLayerVisible(routes, true);
+    setLayerVisible(mark, true);
+    return drawn;
+  });
+  expect([routes.visible, mark.visible, trail.visible]).toEqual([true, true, false]);
 });
