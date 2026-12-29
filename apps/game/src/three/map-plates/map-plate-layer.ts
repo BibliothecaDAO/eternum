@@ -100,6 +100,7 @@ const TILE_WIDTH_TO_COME_BACK = 2;
 const NEXT_ROW = 1.5;
 const TILE_SIDE_END = 0.5;
 const ROOM_IN_TILE = 2;
+const MIN_COUNT_HEIGHT = 8;
 const ROOM_TO_COME_BACK = 4;
 const FREE_FROM = { army: 0.3, structure: 0.55 } as const satisfies Record<MapPlate["kind"], number>;
 const LEAST_TOP_WITH_A_FACE = 1;
@@ -477,7 +478,8 @@ export class MapPlateLayer {
     if (fitting) return fitting.view;
     if (entry.plate.kind !== "army") return "dot";
     const count = this.faceOf(entry, "number");
-    const { fit } = this.placeInItsTile(entry, count.face, width, height);
+    const room = this.placeInItsTile(entry, count.face, width, height);
+    const fit = Math.max(room.fit, MIN_COUNT_HEIGHT / count.face.height);
     count.size = { width: count.face.width * fit, height: count.face.height * fit };
     return "number";
   }
@@ -673,11 +675,10 @@ export class MapPlateLayer {
     const edge = at(0, reach).y;
     const highest = Math.max(at(0, -reach).y, ownFace.y);
     const roomAcross = radius * Math.sqrt(3) - 2 * ROOM_IN_TILE;
-    const between = roomAcross - 2 * radius * UNIT_HALF_WIDTH.army;
-    const above = (lowest - highest) / size.height;
-    const pastFront = plate.kind === "army" ? Math.max(above, between / size.width) : above;
-    const fit = Math.max(0, Math.min(1, pastFront, (edge - highest) / size.height, roomAcross / size.width));
-    const foot = { x: middle.x, y: Math.min(edge, Math.max(lowest, highest + size.height * fit)) };
+    const roomAbove = Math.min(edge, lowest) - highest;
+    const fit = Math.min(1, roomAbove / size.height, roomAcross / size.width);
+    const foot = { x: middle.x, y: Math.min(edge, lowest) };
+    if (plate.kind === "army") foot.y = Math.max(foot.y, Math.ceil(highest) + size.height);
     return { foot, fit };
   }
 
