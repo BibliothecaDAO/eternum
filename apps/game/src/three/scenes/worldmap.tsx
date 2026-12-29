@@ -1,3 +1,4 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { etherealSurfaceAt } from "../terrain/ethereal-depths";
 import type { EtherealSurface } from "../terrain/ethereal-depths";
 import { words, rankedText } from "@/ui/design-system/kit/words";
@@ -7561,6 +7562,12 @@ export default class WorldmapScene extends WarpTravel {
     this.mapPlates.update(this.camera, window.innerWidth, window.innerHeight);
   }
 
+  private readonly drawSiteContacts = (contacts: GroundContacts) => {
+    this.structureManager.drawContacts(contacts);
+    this.mapSiteManager.drawContacts(contacts);
+    this.spireManager.drawContacts(contacts);
+  };
+
   update(deltaTime: number) {
     const animationContext = this.getAnimationVisibilityContext();
     this.syncWorldmapZoomSnapshot(deltaTime);
@@ -7578,7 +7585,7 @@ export default class WorldmapScene extends WarpTravel {
       this.proceduralTerrain.setGroundLightStrength(
         groundLightStrength(this.currentCameraLayer === 0, this.worldAtmosphereController.shownProgress),
       );
-      this.proceduralTerrain.update(deltaTime, this.camera, this.mainDirectionalLight);
+      this.proceduralTerrain.update(deltaTime, this.camera, this.mainDirectionalLight, this.drawSiteContacts);
       this.combatPresentationRuntime.update(deltaTime);
       this.armyManager.showAims(this.ownAttacks());
       this.fxManager.update(deltaTime, this.camera);

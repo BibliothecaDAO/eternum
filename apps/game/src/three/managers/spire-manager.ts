@@ -1,3 +1,4 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { isWithinWorldOriginReach, subscribeWorldOrigin, worldOrigin } from "../world-origin";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { activeMapLayer } from "@/three/map-layer";
@@ -259,6 +260,10 @@ export class SpireManager {
     this.modelVisible = visible;
     for (const model of this.models.values()) model.group.visible = visible;
     this.refreshPlates();
+  }
+
+  public drawContacts(contacts: GroundContacts): void {
+    if (contacts.needsBases) for (const model of this.models.values()) model.drawContacts(contacts);
   }
 
   public update(delta: number, camera?: Camera): void {

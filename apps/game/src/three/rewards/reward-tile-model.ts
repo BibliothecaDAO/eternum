@@ -1,3 +1,4 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import {
   AnimationMixer,
   Box3,
@@ -39,6 +40,7 @@ export class RewardTileModel {
   private readonly rift: RiftPresentation;
   /** How high the tile's model stands over its origin: its plate clears this. */
   readonly height: number;
+  private readonly footprint: number;
 
   constructor(
     gltf: GLTF,
@@ -46,7 +48,9 @@ export class RewardTileModel {
   ) {
     this.template = gltf;
     gltf.scene.updateMatrixWorld(true);
-    this.height = Math.max(0, new Box3().setFromObject(gltf.scene).max.y);
+    const bounds = new Box3().setFromObject(gltf.scene);
+    this.height = Math.max(0, bounds.max.y);
+    this.footprint = Math.max(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) * 1.25;
     this.pose = gltf.scene.clone(true);
     this.rift = new RiftPresentation(this.pose);
     this.mixer = new AnimationMixer(this.pose);
@@ -99,8 +103,8 @@ export class RewardTileModel {
     }
   }
 
-  setContactShadowsEnabled(_enabled: boolean): void {
-    // The solid stone basin/altar is already grounded; no floating contact plane is needed.
+  drawContacts(contacts: GroundContacts): void {
+    if (this.group.visible) for (const placement of this.placements.values()) contacts.base(placement, this.footprint);
   }
 
   updateAnimations(delta: number, visibility?: AnimationVisibilityContext): void {

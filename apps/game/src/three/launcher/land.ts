@@ -1,3 +1,4 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { type HexPosition, TroopTier } from "@bibliothecadao/types";
 import {
   AmbientLight,
@@ -153,6 +154,7 @@ interface Dressing extends Pick<PlaceBuilding, "breathe" | "isWanted"> {
 }
 
 type StandingModel = {
+  drawContacts(contacts: GroundContacts): void;
   group: Group;
   setCount(count: number): void;
   setMatrixAt(index: number, matrix: Matrix4): void;
@@ -186,6 +188,10 @@ async function buildLand(
   };
   const sky = new MoodSky(scene, mood);
   let wornMood: Mood = mood;
+  const contactsFor: ((contacts: GroundContacts) => void)[] = [];
+  const drawContacts = (contacts: GroundContacts) => {
+    for (const draw of contactsFor) draw(contacts);
+  };
   const updates: ((delta: number) => void)[] = [];
   const looks: ((view: TerrainPropView) => void)[] = [];
   const releases = [...models.values()].map((gltf) => () => releaseMeshes(gltf.scene));
@@ -243,6 +249,9 @@ async function buildLand(
     await compile(model.group, scene);
     scene.add(model.group);
     nameIn(named, at.thing, [model.group]);
+    contactsFor.push((contacts) => {
+      if (contacts.needsBases) model.drawContacts(contacts);
+    });
     updates.push((delta) => model.updateAnimations(delta));
   };
   const standBuilding = async (source: Group, at: Piece) => {
@@ -251,6 +260,9 @@ async function buildLand(
       if (part instanceof Mesh) part.castShadow = part.receiveShadow = true;
     });
     model.applyMatrix4(placeOf(at));
+    contactsFor.push((contacts) => {
+      if (contacts.needsBases && model.visible) contacts.base(model.matrix, 1.5);
+    });
     await compile(model, scene);
     scene.add(model);
   };
@@ -407,6 +419,7 @@ async function buildLand(
       actor.setPlacement(spotOf(at), yaw, scale);
       await compile(actor.root, scene);
       scene.add(actor.root);
+      contactsFor.push((contacts) => actor.drawContact(contacts, true));
       updates.push((delta) => actor.update(delta, null));
     }
   };
@@ -521,7 +534,7 @@ async function buildLand(
       const view = terrain.drawPropsSeenFrom(eye, lights.sun);
       if (view) for (const look of looks) look(view);
       for (const update of updates) update(delta);
-      terrain.update(delta);
+      terrain.update(delta, undefined, lights.sun, drawContacts);
       things?.advance(delta, pose);
     },
     lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: wornMood.grade }),

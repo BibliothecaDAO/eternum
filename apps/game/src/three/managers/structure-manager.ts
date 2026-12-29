@@ -1,3 +1,4 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { publishMapSelection } from "@/observability/map-selection";
 import type { BeastLayer } from "../structures/beast-layer-material";
@@ -796,9 +797,13 @@ export class StructureManager {
     return this.hexagonScene?.getTerrainSurface() ?? FLAT_TERRAIN_SURFACE;
   }
 
+  public drawContacts(contacts: GroundContacts): void {
+    this.riggedBeasts.drawContacts(contacts);
+    if (contacts.needsBases) this.forEachStructureModel((model) => model.drawContacts(contacts));
+  }
+
   private updateShadowFlags(): void {
     const enableCasting = this.hexagonScene?.getShadowsEnabled() ?? true;
-    const enableContactShadows = !enableCasting;
 
     this.forEachStructureModel((model) => {
       const meshes = model instanceof RewardTileModel ? model.renderMeshes : model.instancedMeshes;
@@ -809,7 +814,6 @@ export class StructureManager {
         }
         mesh.castShadow = enableCasting;
       });
-      model.setContactShadowsEnabled(enableContactShadows);
     });
     this.riggedBeasts?.setShadowsEnabled(enableCasting);
   }

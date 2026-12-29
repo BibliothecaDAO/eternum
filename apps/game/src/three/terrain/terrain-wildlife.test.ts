@@ -1,5 +1,15 @@
+import { GroundContacts } from "./ground-contacts";
 import { BiomeType } from "@bibliothecadao/types";
-import { DirectionalLight, Mesh, PerspectiveCamera, type MeshStandardMaterial } from "three";
+import {
+  DirectionalLight,
+  Group,
+  type InstancedMesh,
+  Matrix4,
+  Vector3,
+  Mesh,
+  PerspectiveCamera,
+  type MeshStandardMaterial,
+} from "three";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { nonEmpty } from "@/testing/non-empty";
@@ -21,10 +31,12 @@ const MEADOW = Array.from({ length: 400 }, (_, index) => ({
 })) as unknown as TerrainCellInput[];
 const LEVEL = { biome: BiomeType.Grassland, height: 0.2, normal: [0, 1, 0] } as unknown as TerrainSurfaceSample;
 
-const meadowAnimals = () => {
-  const asked = vi
+const loadShippedAnimals = () =>
+  vi
     .spyOn(gltfLoader, "loadAsync")
     .mockImplementation((path) => shippedShape(`public/${path.replace(/^.*?(?=models\/)/, "").replace(/\?.*$/, "")}`));
+const meadowAnimals = () => {
+  const asked = loadShippedAnimals();
   const wildlife = new TerrainWildlife(
     () => LEVEL,
     () => {},
@@ -106,4 +118,108 @@ it("moves and draws only the animals in the picture, and has the others stand wh
   wildlife.update(FRAME);
   expect(wildlife.object3d.children).toHaveLength(count);
   wildlife.dispose();
+});
+
+it("puts one soft mark on the slope under each visible moose through its walk, even with no sun", async () => {
+  loadShippedAnimals();
+  const slope = new Vector3(0, 1, 0.2).normalize();
+  const ground = (_x: number, z: number): TerrainSurfaceSample => ({
+    height: 0.2 - z * 0.2,
+    normal: [slope.x, slope.y, slope.z],
+    biome: BiomeType.Taiga,
+  });
+  const animals = new TerrainWildlife(ground, () => {});
+  const parent = new Group();
+  const contacts = new GroundContacts(parent, ground);
+  animals.sync(
+    MEADOW.map((cell) => ({ ...cell, biome: BiomeType.Taiga })),
+    [],
+  );
+  await animals.load();
+  const batch = parent.children[0] as InstancedMesh;
+  const sun = new DirectionalLight();
+  const pose = new Matrix4();
+  const position = new Vector3();
+  const animalsAtStart = animals.getStats().creatures;
+  expect(animalsAtStart.length).toBeGreaterThan(1);
+  for (const light of [false, true]) {
+    sun.castShadow = light;
+    for (let i = 0; i < 60; i++) {
+      contacts.begin(null, sun);
+      animals.update(FRAME, null, contacts);
+      contacts.finish();
+    }
+    const shown = animals.object3d.children;
+    expect(batch.count).toBe(shown.length);
+    expect(batch.visible).toBe(true);
+    expect(batch.castShadow).toBe(false);
+    expect(batch.instanceColor!.getX(0)).toBeCloseTo(light ? 0.45 : 1);
+    for (const [index, root] of nonEmpty(shown.entries())) {
+      expect(root.name).toMatch(/^biome-creature:moose:/);
+      batch.getMatrixAt(index, pose);
+      position.setFromMatrixPosition(pose);
+      expect(position.x).toBeCloseTo(root.position.x, 4);
+      expect(position.z).toBeCloseTo(root.position.z, 4);
+      expect(position.y).toBeCloseTo(ground(position.x, position.z).height + 0.01, 4);
+      const long = new Vector3().setFromMatrixColumn(pose, 2);
+      expect(long.length()).toBeGreaterThan(new Vector3().setFromMatrixColumn(pose, 0).length());
+      expect(long.normalize().dot(root.getWorldDirection(position))).toBeCloseTo(1);
+      expect(long.dot(slope)).toBeCloseTo(0);
+    }
+  }
+  expect(animals.getStats().creatures.some(({ x }, i) => x !== animalsAtStart[i]?.x)).toBe(true);
+  animals.sync([], []);
+  contacts.begin(null);
+  animals.update(FRAME, null, contacts);
+  contacts.finish();
+  expect(batch.visible).toBe(false);
+  contacts.dispose();
+  animals.dispose();
+});
+
+it("projects an unlit walker from the feet away from the sun, doubling its reach with height", () => {
+  const parent = new Group();
+  const contacts = new GroundContacts(parent, () => LEVEL);
+  const sun = new DirectionalLight();
+  sun.position.set(-1, 1, 0);
+  sun.castShadow = true;
+  const root = new Group();
+  const batch = parent.children[0] as InstancedMesh;
+  const pose = new Matrix4();
+  contacts.begin(null, sun);
+  for (const height of [1, 2]) contacts.walker(root, 0.5, 1, height, false, 1);
+  contacts.walker(root, 0.5, 1, 2, true, 1);
+  contacts.finish();
+  expect(batch.count).toBe(3);
+  for (const i of [0, 1]) {
+    batch.getMatrixAt(i, pose);
+    const x = pose.elements[12],
+      radius = pose.elements[8] / 2;
+    expect(x - radius).toBeCloseTo(-0.1);
+    expect(x + radius).toBeCloseTo(i + 1);
+    expect(pose.elements[14]).toBe(0);
+    expect(batch.instanceColor!.getY(i)).toBe(1);
+  }
+  batch.getMatrixAt(2, pose);
+  expect(pose.elements[12]).toBe(0);
+  expect(batch.instanceColor!.getY(2)).toBe(0);
+  contacts.dispose();
+});
+
+it("keeps the entire projected mark on a downhill slope even when a low sun caps its length", () => {
+  const parent = new Group();
+  const slope = new Vector3(0.3, 1, 0).normalize();
+  const contacts = new GroundContacts(parent, () => ({ ...LEVEL, normal: [slope.x, slope.y, 0] }));
+  const sun = new DirectionalLight();
+  sun.position.set(-1, 0.4, 0);
+  contacts.begin(null, sun);
+  contacts.walker(new Group(), 0.5, 1, 0.9, false, 1);
+  contacts.finish();
+  const pose = new Matrix4();
+  (parent.children[0] as InstancedMesh).getMatrixAt(0, pose);
+  for (const z of [-0.5, 0.5]) {
+    const edge = new Vector3(0, 0, z).applyMatrix4(pose);
+    expect(edge.y).toBeCloseTo(LEVEL.height - 0.3 * edge.x + 0.01, 5);
+  }
+  contacts.dispose();
 });
