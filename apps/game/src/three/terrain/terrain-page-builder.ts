@@ -1,6 +1,6 @@
 import { BiomeType } from "@bibliothecadao/types";
 import { worldOrigin } from "@/three/world-origin";
-import { surfaceCode, type EtherealSurface } from "./ethereal-depths";
+import { surfaceCode } from "./ethereal-depths";
 import { layerOfSurface } from "./layer-biomes";
 
 import { BASALT_SHELL_TRIANGLES, BASALT_SHELL_VERTICES } from "./terrain-basalt";
@@ -185,7 +185,7 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
 
   for (const cell of canonicalCells(request.cells)) {
     if (isExploredCell(cell) && cell.biome) {
-      if (request.surfacePresentation === "ethereal" || isLayerSurface(cell.surfacePresentation)) {
+      if (request.surfacePresentation === "ethereal" || layerOfSurface(cell.surfacePresentation) !== null) {
         const center = terrainHexToWorld(cell.col, cell.row);
         const tiles = carvesLayerRift(rifts, cell) ? layerRifts : basalt;
         tiles.push(center.x, center.z, surfaceCode(cell.surfacePresentation));
@@ -309,9 +309,6 @@ type StoneAt = (point: TerrainWorldCoordinate) => number;
 const NO_STONE = (): number => 0;
 const NO_RIFT_AT = (): null => null;
 
-const isLayerSurface = (surface: EtherealSurface | undefined): boolean =>
-  typeof surface === "number" || surface === "deep";
-
 function spireStoneAt(transition: SurfaceBasaltTransition, cell: TerrainCellInput): StoneAt {
   return transition.affects(cell) ? (point) => transition.stoneWeight(point.x, point.z, cell) : NO_STONE;
 }
@@ -345,7 +342,7 @@ function isRiftCell(rifts: ReadonlyMap<number, unknown>, cell: TerrainCellInput)
 }
 
 function carvesLayerRift(rifts: ReadonlyMap<number, unknown>, cell: TerrainCellInput): boolean {
-  return layerOfSurface(cell.surfacePresentation) !== null && rifts.has(hexCellKey(cell.col, cell.row));
+  return typeof cell.surfacePresentation === "number" && rifts.has(hexCellKey(cell.col, cell.row));
 }
 
 function riftGlowNear(rifts: Rifts, cell: HexAt): (point: TerrainWorldCoordinate) => RiftGround | null {

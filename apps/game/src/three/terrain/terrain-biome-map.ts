@@ -62,7 +62,7 @@ export class TerrainBiomeMap {
   ): void {
     const written: HexPosition[] = [];
     for (const { col, row, surfacePresentation } of cells) {
-      const layer = surfacePresentation === "deep" ? 3 : layerOfSurface(surfacePresentation);
+      const layer = layerOfSurface(surfacePresentation);
       if (!layer) continue;
       const biome = layerBiomeAt(layer, col + mapCenter, row + mapCenter, climate);
       const at = { col: col - origin.col, row: row - origin.row };

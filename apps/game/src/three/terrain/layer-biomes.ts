@@ -14,6 +14,7 @@ export const LAYER_BIOMES = {
 } as const satisfies Record<PersonalLayer, readonly string[]>;
 
 export function layerOfSurface(surface: unknown): PersonalLayer | null {
+  if (surface === "deep") return 3;
   if (surface === 1) return 1;
   if (surface === 2 || surface === 3) return 2;
   return null;

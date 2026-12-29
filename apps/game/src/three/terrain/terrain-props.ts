@@ -438,7 +438,7 @@ function indexLayerFloraCells(
 ): Map<string, LayerFloraCell> {
   const byKey = new Map<string, LayerFloraCell>();
   for (const cell of cells) {
-    const layer = cell.surfacePresentation === "deep" ? 3 : layerOfSurface(cell.surfacePresentation);
+    const layer = layerOfSurface(cell.surfacePresentation);
     if (!isExploredCell(cell) || !layer) continue;
     const layerBiome = layerBiomeAt(layer, cell.col + request.mapCenter, cell.row + request.mapCenter, request.climate);
     byKey.set(terrainCellKey(cell.col, cell.row), { ...cell, layer, layerBiome });

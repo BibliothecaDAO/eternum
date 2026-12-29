@@ -331,14 +331,14 @@ const FLORA_KINDS = Object.freeze({
     family: "layer",
     role: "groundcover",
     layer: "groundcover",
-    measuredDensestPage: 288,
+    measuredDensestPage: 34,
     anchor: "scatter",
   },
   "honey-pod": {
     family: "layer",
     role: "groundcover",
     layer: "groundcover",
-    measuredDensestPage: 288,
+    measuredDensestPage: 131,
     anchor: "scatter",
   },
   glowcap: {
