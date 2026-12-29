@@ -186,9 +186,9 @@ const landInTheDark = Fn(([lit]: [Node<"vec3">]) => {
       const grey = vec3(billow.mul(billow).mul(0.038).add(0.001));
       If(beyond.greaterThan(0), () => {
         const edge = terrainHexEdgeDistance(positionWorld.xz);
-        const opening = smoothstep(0.02, 0.27, edge.sub(billow.mul(0.12)));
-        const cold = lit.mul(vec3(0.35, 0.45, 0.5)).add(vec3(0.004, 0.007, 0.009));
-        shade.assign(mix(grey, cold, opening.mul(billow.mul(0.22).oneMinus())));
+        const opening = smoothstep(-0.02, 0.12, edge.sub(billow.mul(0.04)));
+        const cold = lit.mul(vec3(0.92, 0.96, 1));
+        shade.assign(mix(grey, cold, opening));
       }).Else(() => {
         const fade = smoothstep(-1.8, -0.16, beyond);
         const shear = at.x.mul(4).add(at.y.mul(2).sin()).add(at.length().mul(6));

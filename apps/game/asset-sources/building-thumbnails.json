@@ -121,7 +121,7 @@
   },
   "/images/buildings/construction/pond.png": {
     "model": "procedural:nature:pond",
-    "modelSha256": "9aded4978c16c42b8e901803fa1faeb7e7ef45f51018119e31fe5b81e67cf368",
+    "modelSha256": "f52badd3464e524d259d393b7d9a01359bdce060ea2be12d2ae899fec63d2458",
     "imageSha256": "fce35edf45bceb6edaac8b9cabd4216b7ae310604181a937a0fbc1d8480fc310"
   },
   "/images/buildings/construction/tavern.png": {

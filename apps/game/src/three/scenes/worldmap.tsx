@@ -2,7 +2,7 @@ import type { GroundContacts } from "../terrain/ground-contacts";
 import { DarkPassage } from "../terrain/dark-passage";
 import { darkShadow } from "../terrain/terrain-fog-field";
 import { mistAnimationTime } from "../effects/endgame/state";
-import { etherealSurfaceAt } from "../terrain/ethereal-depths";
+import { darkGroundAt, etherealSurfaceAt } from "../terrain/ethereal-depths";
 import type { EtherealSurface } from "../terrain/ethereal-depths";
 import { words, rankedText } from "@/ui/design-system/kit/words";
 import { veilIsNear, type endgameFrame } from "../effects/endgame/sequence";
@@ -4230,8 +4230,11 @@ export default class WorldmapScene extends WarpTravel {
     this.proceduralTerrain.refreshPropOccupancy((col, row) => {
       const contract = Position.fromNormalized({ x: col, y: row }).getContract();
       const hex = { col: contract.x, row: contract.y, alt: activeMapLayer() };
+      const occupant = this.worldSpatialProjection.getTileAtHex(hex)?.occupierType;
+      if (!hex.alt && hasTileOccupier(occupant) && darkGroundAt(this.expeditionGrid(), hex, occupant) === "open")
+        return false;
       return (
-        hasTileOccupier(this.worldSpatialProjection.getTileAtHex(hex)?.occupierType) ||
+        hasTileOccupier(occupant) ||
         this.worldSpatialProjection.getArmiesAtHex(hex).length > 0 ||
         this.worldSpatialProjection.getStructuresAtHex(hex).length > 0
       );

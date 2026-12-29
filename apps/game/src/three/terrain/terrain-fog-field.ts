@@ -21,6 +21,7 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
   Fn,
   If,
+  cameraPosition,
   color,
   float,
   fwidth,
@@ -407,10 +408,15 @@ function sinkingShore(lit: Node<"vec4">, cover: Node<"float">) {
   return Fn(() => {
     const ground = lit.toVar();
     If(cover.greaterThan(0.01), () => {
-      const { curl, colour } = mistBankAt(positionWorld.xz, cover, float(0));
-      const tide = smoothstep(0.12, 0.96, cover.add(curl.sub(0.5).mul(0.85)));
-      const edge = mistOfTheDark(colour, curl, cover, float(0));
-      ground.assign(mix(ground, vec4(edge, ground.a), tide));
+      const exposed = float(1).toVar();
+      If(MAP_RINGS.on.greaterThan(0), () => {
+        exposed.assign(stepsToTheDark(positionWorld.xz).greaterThan(0).select(0, 1));
+      });
+      If(exposed.greaterThan(0), () => {
+        const { curl, colour } = mistBankAt(positionWorld.xz, cover, float(0));
+        const tide = smoothstep(0.12, 0.96, cover.add(curl.sub(0.5).mul(0.85)));
+        ground.assign(mix(ground, vec4(colour, ground.a), tide));
+      });
     });
     return ground;
   })();
@@ -538,7 +544,9 @@ export const darkShadow = uniform(new Vector4(0, 0, 0, 0));
 
 function lanternLight() {
   const away = positionWorld.xz.sub(lantern.xy);
-  return smoothstep(4.5, 0, away.length()).mul(smoothstep(26, 18, time.sub(lantern.z)));
+  return smoothstep(3, 0, away.length())
+    .mul(smoothstep(26, 18, time.sub(lantern.z)))
+    .mul(0.24);
 }
 
 function mistOfTheDark(
@@ -546,7 +554,7 @@ function mistOfTheDark(
   curl: Node<"float">,
   covered: Node<"float">,
   tileLine: Node<"float">,
-  mask?: Node<"float">,
+  mask: Node<"float">,
 ) {
   const shown = base.toVar();
   If(MAP_RINGS.on.greaterThan(0), () => {
@@ -555,7 +563,6 @@ function mistOfTheDark(
       const { shade, cloud } = shadowInMist(positionWorld.xz.sub(MAP_RINGS.centre), steps, shown, curl);
       const ground = vec3(0.002).add(shade.mul(0.28));
       shown.assign(mix(ground, shade, covered).add(tileLine.mul(0.001)));
-      if (!mask) return;
       if (settledGraphics()?.profile.paintedNoise) shown.addAssign(vec3(0.04, 0.044, 0.048).mul(lanternLight()));
       If(darkShadow.w.notEqual(0).and(mask.greaterThan(0.99)), () => {
         If(WORLD_FOG.revealedHexAt(positionWorld.xz).lessThan(0.01), () => {
@@ -605,7 +612,10 @@ function mistBank(height: number) {
           layer.rgb.addAssign(vec3(0.06).mul(halo));
           layer.a.addAssign(halo.mul(0.26));
         });
-        layer.a.mulAssign(wall);
+        const ray = positionWorld.sub(cameraPosition);
+        const ground = positionWorld.xz.add(ray.xz.mul(positionWorld.y.div(ray.y.negate().max(0.1)))).toVar();
+        const open = WORLD_FOG.revealedHexAt(ground).mul(smoothstep(0, 0.12, terrainHexEdgeDistance(ground)));
+        layer.a.mulAssign(wall.mul(open.oneMinus()));
       });
     });
     return layer;
