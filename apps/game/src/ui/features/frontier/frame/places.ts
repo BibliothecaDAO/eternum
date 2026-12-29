@@ -1,5 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtMark, footButton, kitOf } from "@/three/ui/ui-kit";
+import { courtMark, kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -108,6 +108,7 @@ const destination = (look: HudLook, place: Destination, width: number): UiBox =>
   const side = phone ? 25 : 32;
   const kit = kitOf(look);
   const caption = kit.outlined(phone ? type.strong : type.control);
+  const color = current ? tone.gold : press ? tone.ink : tone.muted;
   const news = count && kit.badge({ word: count.value, label: count.label });
   const icon = stack(
     [
@@ -116,17 +117,20 @@ const destination = (look: HudLook, place: Destination, width: number): UiBox =>
     ],
     { width: side, height: side },
   );
-  const content = column(
-    [icon, text(label, caption, current ? tone.gold : press ? tone.ink : tone.muted, { lines: 1, leastSize: 12 })],
-    {
-      width,
-      height: HEIGHT,
-      align: "center",
-      justify: "center",
-      gap: phone ? 2 : 4,
-      element: footButton({ ...place, chosen: current }),
-    },
-  );
+  const content = kit.panel({
+    face: "bare",
+    label: place.spoken,
+    press,
+    disabled: !press,
+    voice: "tab",
+    attributes: { ...place.attributes, ...(current && { "aria-current": "page" }) },
+    body: [icon, text(label, caption, color, { lines: 1, leastSize: 12 })],
+    width,
+    height: HEIGHT,
+    align: "center",
+    justify: "center",
+    gap: phone ? 2 : 4,
+  });
   return stack(
     [
       content,
