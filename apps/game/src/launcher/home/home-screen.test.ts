@@ -150,11 +150,11 @@ it.each(SIZES)("opens every place from its own tile at $width wide, and the Grea
   expect(surface.querySelector(`a[href="/profile"]`)!.getAttribute("aria-label")).toBe(`Maelis, ${words.hall.title}`);
 });
 
-it.each(SIZES)("keeps island signs readable and opens the gates at $width wide", (screen) => {
+it.each(SIZES)("keeps island signs readable and opens Games at $width wide", (screen) => {
   view.show(() => homeScreen(FACTS, screen, (name) => [name === "shop" ? 0 : screen.width, 400]));
   const shores = nonEmpty([...surface.querySelectorAll<HTMLElement>('[data-island]:not([data-island="castle"])')]);
   expect(shores.map((sign) => stoodAt(sign).top)).toEqual([400, 400, 400]);
-  press(home.gates);
+  press(home.games);
   expect(follow).toHaveBeenLastCalledWith("/play");
   expect(surface.querySelectorAll("[data-cut-words], [data-over-frame]")).toHaveLength(0);
 });

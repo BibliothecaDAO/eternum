@@ -3373,7 +3373,6 @@ const HOLDINGS_WORDS = {
 } as const;
 
 const LAUNCHER_HOME_WORDS = {
-  gates: "Gates",
   tryAgain: TRY_AGAIN,
   games: "Games",
   skins: "Skins",

@@ -151,15 +151,26 @@ it.each([390, 1440])("waits for the islands before offering Home actions at %i p
   useStandingPlace.setState({ flies: true });
   try {
     const { page, says } = await stand(width);
-    expect(page.textContent).not.toContain(words.launcherHome.gates);
+    expect(page.textContent).not.toContain(words.launcherHome.games);
     expect(page.querySelector(`a[href="${GAMES_PATH}"]`)).toBeNull();
     await act(async () => useStandingPlace.setState({ flies: false }));
-    await says(words.launcherHome.gates);
+    await says(words.launcherHome.games);
     await says(words.app.play);
   } finally {
     useStandingPlace.setState({ flies: false });
   }
 });
+
+it.each([390, 1440])(
+  "flies to Games from the island while the main action offers registration at %i px",
+  async (width) => {
+    served.phases = [{ phase: "frontier", season: 3, startsAt: inDays(12.5), endsAt: inDays(60) }];
+    const { page, says, address } = await stand(width);
+    await says(words.preseason.register);
+    await press(page, words.launcherHome.games);
+    expect(address()).toBe(GAMES_PATH);
+  },
+);
 
 it("leads to Games by Play while a season runs", async () => {
   served.games = LAB_SCREENS["season-running"].games;

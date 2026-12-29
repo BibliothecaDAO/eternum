@@ -3,6 +3,7 @@ import type { HomeIsles } from "@/three/launcher/home-isles";
 import { placePicture, type PlaceDoor } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
 
+import { GAMES_PATH } from "../places-route";
 import type { HomeFacts } from "./home-screen";
 
 interface ThingDoor extends Pick<PlaceDoor, "word" | "iconUrl" | "news"> {
@@ -12,7 +13,7 @@ interface ThingDoor extends Pick<PlaceDoor, "word" | "iconUrl" | "news"> {
 
 type ThingDoors = Record<keyof HomeIsles | "army", ThingDoor>;
 
-export const thingDoorsOf = ({ doors, play, follow, signIn }: HomeFacts): ThingDoors | null => {
+export const thingDoorsOf = ({ doors, follow, signIn }: HomeFacts): ThingDoors | null => {
   if (!doors) return null;
   const { skins, shop, season } = doors;
   const leadingTo = ({ word, iconUrl, href, news }: PlaceDoor): ThingDoor =>
@@ -20,7 +21,11 @@ export const thingDoorsOf = ({ doors, play, follow, signIn }: HomeFacts): ThingD
   return {
     castle: leadingTo(skins),
     army: leadingTo({ ...skins, href: ARMY_SKINS_PATH }),
-    spire: { word: words.launcherHome.gates, iconUrl: placePicture("veil"), press: signIn ? undefined : play.press },
+    spire: {
+      word: words.launcherHome.games,
+      iconUrl: placePicture("veil"),
+      press: signIn ? undefined : () => follow(GAMES_PATH),
+    },
     shop: leadingTo(shop),
     season: leadingTo(season),
   };
