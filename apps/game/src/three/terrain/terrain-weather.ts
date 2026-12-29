@@ -1,7 +1,8 @@
 import { settledGraphics } from "../render-profile";
 import type Node from "three/src/nodes/core/Node.js";
-import { Fn, If, hash, float, mix, smoothstep, texture, vec2, vec3 } from "three/tsl";
+import { Fn, If, positionWorld, hash, float, mix, smoothstep, texture, vec2, vec3 } from "three/tsl";
 import { unbounded, pollen, frost, wave, weatherTime, passage, rain, snow, shade } from "../effects/weather-nodes";
+import { stepsToTheDark } from "./map-rings";
 import { groundNoise } from "./ground-noise";
 import { terrainDetailTile } from "./terrain-detail-tile";
 
@@ -27,8 +28,10 @@ function pollenGlow(at: Node<"vec2">, eddy: Node<"float">) {
 export const depthAir = Fn(([lit, quiet]: [Node<"vec3">, Node<"float">]) => {
   const color = lit.toVar();
   If(pollen.add(frost).greaterThan(0), () => {
-    const air = layerWeather(quiet);
-    color.assign(lit.mul(air.tint).add(air.glow));
+    If(stepsToTheDark(positionWorld.xz).lessThan(0), () => {
+      const air = layerWeather(quiet);
+      color.assign(lit.mul(air.tint).add(air.glow));
+    });
   });
   return color;
 });

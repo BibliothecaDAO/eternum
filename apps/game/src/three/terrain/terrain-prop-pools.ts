@@ -521,7 +521,8 @@ function createTerrainPropMaterial(
   material.colorNode = mix(rimmedColor, color("#d8e0df"), snowMask.mul(0.78).clamp(0, 1));
   const baseGlow = attribute<"vec3">(TERRAIN_PROP_GLOW_ATTRIBUTE, "vec3").mul(plant.w.clamp(0, 1)).mul(GLOW_INTENSITY);
   const cap = smoothstep(-0.28, 0.6, normalGeometry.y).mul(plant.x.clamp(0.12, 1));
-  material.emissiveNode = baseGlow.add(vec3(1, 0.52, 0.08).mul(wave().front).mul(pollen).mul(cap).mul(0.86));
+  const { front, safe } = wave();
+  material.emissiveNode = baseGlow.add(vec3(1, 0.52, 0.08).mul(front).mul(safe).mul(pollen).mul(cap).mul(0.86));
   if (picture) {
     material.opacityNode = texture(picture).a;
     material.alphaTest = 0.5;
