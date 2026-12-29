@@ -216,7 +216,7 @@ const laterPack = (packId: MomentPack, room: Room, { open, toggle }: StallState)
     attributes: { "aria-expanded": String(isOpen), "data-later": packId },
     body: [
       image(shopPackArt(packId), LATER[layout].picture, { opacity: LATER_STRENGTH }),
-      text(words.shop.packs[packId], name, TONE.ink, { lines: 1, align: "center", shrink: true }),
+      text(words.shop.packs[packId], name, TONE.ink, { align: "center" }),
       text(words.fragmentsPage.price(SHOP_PACKS[packId].cents), line, TONE.gold, { lines: 1 }),
       text(words.shop.packOpensWhen[packId], line, TONE.muted, { lines: 2, align: "center" }),
     ],
