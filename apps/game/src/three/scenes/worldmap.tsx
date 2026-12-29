@@ -1,4 +1,7 @@
 import type { GroundContacts } from "../terrain/ground-contacts";
+import { DarkPassage } from "../terrain/dark-passage";
+import { darkShadow } from "../terrain/terrain-fog-field";
+import { mistAnimationTime } from "../effects/endgame/state";
 import { etherealSurfaceAt } from "../terrain/ethereal-depths";
 import type { EtherealSurface } from "../terrain/ethereal-depths";
 import { words, rankedText } from "@/ui/design-system/kit/words";
@@ -1532,8 +1535,41 @@ export default class WorldmapScene extends WarpTravel {
     }).catch((error) => console.error("[WorldmapScene] Failed to follow army crossing", error));
   }
 
+  private readonly darkPassage = new DarkPassage();
+
+  private followDarkPassage({ entityId, previous, current }: ArmySpatialProjectionChange): void {
+    if (this.isSwitchedOff || !previous || useWorldAppearanceStore.getState().reducedMotion) return;
+    const from = previous.hexCoords;
+    const to = current?.hexCoords;
+    if (to && from.col === to.col && from.row === to.row && from.alt === to.alt) return;
+    const rules = this.expeditionGrid();
+    if (!rules) return;
+    if (current) {
+      const owner = this.getArmyOwnerAddress(entityId);
+      if (owner === undefined || !isAddressEqualToAccount(owner)) return;
+    }
+    this.darkPassage.move(rules, entityId, from, to, mistAnimationTime.value);
+  }
+
+  private showDarkPassage(): void {
+    const now = mistAnimationTime.value;
+    const event = this.darkPassage.visible(now);
+    darkShadow.value.w = 0;
+    if (!event) return;
+    const army = this.worldSpatialProjection.getArmy(event.army);
+    if (!army || useWorldAppearanceStore.getState().reducedMotion) {
+      this.darkPassage.cancel(now);
+      return;
+    }
+    const { x, z } = this.resolveMarkerWorldPosition(army.hexCoords);
+    const half = (event.end - event.start) / 2;
+    darkShadow.value.set(x, z, now - event.start - half, event.kind === "back" ? half : -half);
+  }
+
   private handleProjectedArmyChanges(changes: readonly ArmySpatialProjectionChange[]): void {
-    changes.forEach(({ entityId, current }) => {
+    changes.forEach((change) => {
+      this.followDarkPassage(change);
+      const { entityId, current } = change;
       if (!current) {
         this.disposePendingMovementVisualLifecycle(entityId);
         this.battleDirectionManager.removeEntityFromTracking(entityId);
@@ -4614,6 +4650,7 @@ export default class WorldmapScene extends WarpTravel {
 
   private invalidateWorldmapSwitchOffTransitions(): void {
     this.isSwitchedOff = true;
+    this.darkPassage.cancel(mistAnimationTime.value);
     this.skipNextInitialSetupUrlRefresh = false;
     const switchOffTransitionState = invalidateWorldmapSwitchOffTransitionState({
       chunkTransitionToken: this.chunkTransitionToken,
@@ -7572,6 +7609,7 @@ export default class WorldmapScene extends WarpTravel {
     const animationContext = this.getAnimationVisibilityContext();
     this.syncWorldmapZoomSnapshot(deltaTime);
     this.syncCameraLayerState();
+    this.showDarkPassage();
     super.update(deltaTime);
     runWithFrameWorkOwner("armies:update", () =>
       this.armyManager.update(deltaTime, animationContext, this.animationsPaused),

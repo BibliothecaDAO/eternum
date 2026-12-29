@@ -4,7 +4,7 @@ import { expeditionCenter, expeditionDepth, type ExpeditionRules } from "@biblio
 import { nativeRingConstants } from "@bibliothecadao/eternum/game-client";
 import { LAYER_PLACES, type MapLayer } from "@bibliothecadao/types";
 import { BufferGeometry, Float32BufferAttribute, Mesh, Vector2 } from "three";
-import { Fn, If, max, uniform, vec2, vec3 } from "three/tsl";
+import { If, max, uniform, vec2, vec3 } from "three/tsl";
 import type Node from "three/src/nodes/core/Node.js";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { mapAnimationTime, crossingLight } from "../effects/endgame/state";
@@ -13,7 +13,7 @@ import { attribute, float, positionWorld, smoothstep, texture, mix } from "three
 import { DoubleSide } from "three";
 import { worldHexToWorld, worldOrigin } from "../world-origin";
 import { TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
-import { shadowInMist } from "./terrain-mist-node";
+import { settledGraphics } from "../render-profile";
 
 const { RING_COUNT, RING_WIDTH_STEPS } = nativeRingConstants;
 const SQRT3 = Math.sqrt(3);
@@ -93,7 +93,7 @@ export function createRingLines() {
     .add(cross)
     .mul(smoothstep(1, 0.6, d))
     .clamp(0, 1);
-  const hunger = darkLimit(across, cross);
+  const hunger = darkLimit(across, cross, grain);
   material.colorNode = edge.select(hunger.tint, material.colorNode);
   material.opacityNode = edge.select(hunger.cover, material.opacityNode);
   const lines = new Mesh(ringLinesGeometry(), material);
@@ -103,11 +103,12 @@ export function createRingLines() {
 
   return lines;
 }
-function darkLimit(across: Node<"float">, passing: Node<"float">) {
+function darkLimit(across: Node<"float">, passing: Node<"float">, grain: Node<"float">) {
   const offset = positionWorld.xz.sub(MAP_RINGS.centre);
   const time = mapAnimationTime;
-  const tide = texture(terrainDetailTile(), offset.mul(0.1).add(vec2(time.mul(0.022), 0))).g;
-  const strands = texture(terrainDetailTile(), offset.mul(0.23).sub(vec2(0, time.mul(0.045)))).g;
+  const low = settledGraphics()?.profile.paintedNoise;
+  const tide = low ? grain : texture(terrainDetailTile(), offset.mul(0.1).add(vec2(time.mul(0.022), 0))).g;
+  const strands = low ? grain : texture(terrainDetailTile(), offset.mul(0.23).sub(vec2(0, time.mul(0.045)))).g;
   const torn = tide.sub(0.5).mul(0.64).add(strands.sub(0.5).mul(0.28));
   const mouth = across.sub(torn).sub(passing.mul(0.38));
   const width = tide.mul(0.42).add(0.08);
@@ -153,25 +154,6 @@ function ringLinesGeometry() {
     .setAttribute("bank", new Float32BufferAttribute(bank, 1))
     .setAttribute("boundary", new Float32BufferAttribute(boundary, 1));
 }
-
-export const mistOfTheDark = (
-  shade: Node<"vec3">,
-  at: Node<"vec2">,
-  covered: Node<"float">,
-  tileLine: Node<"float">,
-): Node<"vec3"> =>
-  Fn(() => {
-    const shown = shade.toVar();
-    If(MAP_RINGS.on.greaterThan(0), () => {
-      const steps = stepsToTheDark(at);
-      If(steps.greaterThan(0), () => {
-        const shadow = shadowInMist(at.sub(MAP_RINGS.centre), steps, shown);
-        const ground = vec3(0.002).add(shadow.mul(0.28));
-        shown.assign(mix(ground, shadow, covered).add(tileLine.mul(0.001)));
-      });
-    });
-    return shown;
-  })();
 
 const LAST_RINGED_STEP = RING_COUNT * RING_WIDTH_STEPS + 0.5;
 const TILE_REACH_STEPS = 2 / 3;

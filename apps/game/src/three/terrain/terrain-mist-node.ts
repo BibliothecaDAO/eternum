@@ -188,9 +188,9 @@ function paintedBank(at: Node<"vec2">, tileLine: Node<"float">, mist: MistUnifor
   return { colour, curl: height.mul(0.32).add(0.5) };
 }
 
-export function shoreBank(at: Node<"vec2">, cover: Node<"float">) {
-  if (settledGraphics()?.profile.paintedNoise) return paintedBank(at, float(0), PLACE_MIST);
-  return { colour: mistColour(cover, float(0)), curl: mistFringe(at) };
+export function mistBankAt(at: Node<"vec2">, cover: Node<"float">, tileLine: Node<"float">) {
+  if (settledGraphics()?.profile.paintedNoise) return paintedBank(at, tileLine, PLACE_MIST);
+  return { colour: mistColour(cover, tileLine), curl: mistFringe(at) };
 }
 
 export function mistColour(
@@ -230,6 +230,7 @@ export function mistColour(
 export function rollingMist(at: Node<"vec2">) {
   const time = mistAnimationTime.mul(MIST_MOTION);
   const billow = grain(at.mul(0.35).add(vec2(time.mul(0.14), time.mul(-0.06)))).toVar();
+  if (settledGraphics()?.profile.paintedNoise) return smoothstep(0.3, 0.7, billow);
   const under = grain(
     at
       .mul(0.66)
@@ -239,11 +240,12 @@ export function rollingMist(at: Node<"vec2">) {
   return smoothstep(0.32, 0.68, billow.mul(0.48).add(under.mul(0.52)));
 }
 
-export function shadowInMist(at: Node<"vec2">, steps: Node<"float">, bank: Node<"vec3">) {
+export function shadowInMist(at: Node<"vec2">, steps: Node<"float">, bank: Node<"vec3">, curl: Node<"float">) {
   const time = mistAnimationTime.mul(MIST_MOTION);
-  const mist = grain(at.mul(0.55).add(time.mul(0.09))).toVar();
+  const low = settledGraphics()?.profile.paintedNoise;
+  const mist = low ? curl.toVar() : grain(at.mul(0.55).add(time.mul(0.09))).toVar();
   const folds = bank.dot(vec3(0.25, 0.6, 0.15)).mul(0.09);
-  const curtain = rollingMist(at).toVar();
+  const curtain = (low ? smoothstep(0.33, 0.67, mist) : rollingMist(at)).toVar();
   const smoke = folds
     .add(mist.mul(mist).mul(0.02))
     .add(curtain.mul(curtain).mul(0.024))
@@ -258,7 +260,7 @@ export function shadowInMist(at: Node<"vec2">, steps: Node<"float">, bank: Node<
     const exposed = smoothstep(0.32, 0.65, mist).mul(0.7).add(0.3);
     darkness.addAssign(iron.mul(exposed).mul(0.082));
   });
-  return vec3(darkness);
+  return { shade: vec3(darkness), cloud: curtain };
 }
 
 function buriedJaw(local: Node<"vec2">) {

@@ -39,8 +39,9 @@ import type { LayerPlace } from "@bibliothecadao/types";
 import { terrainCellKey } from "./terrain-coordinates";
 import { deepBeyondEdge, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
 import { beyondBlitzEdge, BLITZ_EDGE_DARKEN, blitzEdgeUniforms, type BlitzEdgeUniforms } from "./blitz-edge";
-import { MAP_RINGS, stepsToTheDark, mistOfTheDark } from "./map-rings";
-import { rollingMist, mistColour, shoreBank, mistTileLine, setMistMotion, showMistOf } from "./terrain-mist-node";
+import { settledGraphics } from "../render-profile";
+import { MAP_RINGS, stepsToTheDark } from "./map-rings";
+import { rollingMist, shadowInMist, mistBankAt, mistTileLine, setMistMotion, showMistOf } from "./terrain-mist-node";
 import { nearestHexLocalPosition, terrainHexEdgeDistance } from "./terrain-hex-node";
 import {
   buildTerrainFogMask,
@@ -108,7 +109,7 @@ export class TerrainFogField {
   private maskTextureWidth = 1;
   private readonly materials: FogMaterialSet;
   private streaming = false;
-  private readonly banks = [mistBank(0.45), mistBank(1.25)];
+  private readonly banks = settledGraphics()?.profile.paintedNoise ? [] : [mistBank(0.45), mistBank(1.25)];
   private readonly fogMesh: ReturnType<typeof createFogMesh>;
   private readonly pages = new Map<string, readonly TerrainShroudInstance[]>();
   private readonly renderedInstances = new Map<string, TerrainShroudInstance>();
@@ -406,9 +407,9 @@ function sinkingShore(lit: Node<"vec4">, cover: Node<"float">) {
   return Fn(() => {
     const ground = lit.toVar();
     If(cover.greaterThan(0.01), () => {
-      const { curl, colour } = shoreBank(positionWorld.xz, cover);
+      const { curl, colour } = mistBankAt(positionWorld.xz, cover, float(0));
       const tide = smoothstep(0.12, 0.96, cover.add(curl.sub(0.5).mul(0.85)));
-      const edge = mistOfTheDark(colour, positionWorld.xz, cover, float(0));
+      const edge = mistOfTheDark(colour, curl, cover, float(0));
       ground.assign(mix(ground, vec4(edge, ground.a), tide));
     });
     return ground;
@@ -493,10 +494,11 @@ function createFogMaterial(
     const covered = mask.max(beyondTheMap).max(flame.y).toVar();
     const tileLine = mistTileLine().toVar();
     const shade = vec3(0).toVar();
+    const bank = mistBankAt(positionWorld.xz, covered, tileLine);
     If(ethereal.greaterThan(0.5), () => {
       shade.assign(shadeFogHexBoundary(basaltFog, fogGround.xz));
     }).Else(() => {
-      shade.assign(mistColour(covered, tileLine));
+      shade.assign(bank.colour);
       const rim = flame.x;
       const reach = positionWorld.xz.distance(focus.zw);
       const nearby = smoothstep(MAP_MARKS.grid.focusOuter, MAP_MARKS.grid.focusInner, reach);
@@ -507,7 +509,7 @@ function createFogMaterial(
           .add(vec3(1, 0.82, 0.5).mul(rim.pow(5).mul(0.35))),
       );
     });
-    return mistOfTheDark(shade.mul(mapEnd.y.mul(BLITZ_EDGE_DARKEN).oneMinus()), positionWorld.xz, covered, tileLine);
+    return mistOfTheDark(shade.mul(mapEnd.y.mul(BLITZ_EDGE_DARKEN).oneMinus()), bank.curl, covered, tileLine, mask);
   })();
   material.opacityNode = mix(surfaceOpacity.max(beyondTheMap), float(1), streaming);
   return {
@@ -532,6 +534,46 @@ function shadeFogHexBoundary(surfaceColor: Node<"vec3">, ground: Node<"vec2">): 
 
 export const lantern = uniform(new Vector3(0, 0, -100));
 
+export const darkShadow = uniform(new Vector4(0, 0, 0, 0));
+
+function lanternLight() {
+  const away = positionWorld.xz.sub(lantern.xy);
+  return smoothstep(4.5, 0, away.length()).mul(smoothstep(26, 18, time.sub(lantern.z)));
+}
+
+function mistOfTheDark(
+  base: Node<"vec3">,
+  curl: Node<"float">,
+  covered: Node<"float">,
+  tileLine: Node<"float">,
+  mask?: Node<"float">,
+) {
+  const shown = base.toVar();
+  If(MAP_RINGS.on.greaterThan(0), () => {
+    const steps = stepsToTheDark(positionWorld.xz);
+    If(steps.greaterThan(0), () => {
+      const { shade, cloud } = shadowInMist(positionWorld.xz.sub(MAP_RINGS.centre), steps, shown, curl);
+      const ground = vec3(0.002).add(shade.mul(0.28));
+      shown.assign(mix(ground, shade, covered).add(tileLine.mul(0.001)));
+      if (!mask) return;
+      if (settledGraphics()?.profile.paintedNoise) shown.addAssign(vec3(0.04, 0.044, 0.048).mul(lanternLight()));
+      If(darkShadow.w.notEqual(0).and(mask.greaterThan(0.99)), () => {
+        If(WORLD_FOG.revealedHexAt(positionWorld.xz).lessThan(0.01), () => {
+          const p = positionWorld.xz.sub(darkShadow.xy);
+          const shadow = vec4(0).toVar();
+          If(darkShadow.w.greaterThan(0), () => {
+            shadow.assign(passingBack(p, darkShadow.z, cloud));
+          }).Else(() => {
+            shadow.assign(reachingLimb(p, darkShadow.z, cloud));
+          });
+          shown.assign(mix(shown, shadow.rgb, shadow.a));
+        });
+      });
+    });
+  });
+  return shown;
+}
+
 function mistBank(height: number) {
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   const sheet = createFogMesh(material);
@@ -553,9 +595,7 @@ function mistBank(height: number) {
         const wind = high.select(vec2(0.18, -0.15), vec2(-0.15, 0.07));
         const cloud = rollingMist(at.mul(high.select(0.78, 1.3)).add(wind.mul(time))).toVar();
         const wall = smoothstep(-1.25, 0.65, steps);
-        const away = positionWorld.xz.sub(lantern.xy).toVar();
-        const age = time.sub(lantern.z).toVar();
-        const light = smoothstep(4.5, 0, away.length()).mul(smoothstep(26, 18, age));
+        const light = lanternLight();
         const mist = cloud.mul(cloud).toVar();
         const grey = mist.mul(0.06).add(0.005);
         layer.rgb.assign(vec3(grey).add(vec3(0.12, 0.13, 0.14).mul(light)));
@@ -564,9 +604,6 @@ function mistBank(height: number) {
           const halo = visibleSiteGlow(positionWorld.xz.add(vec2(0, 0.28)));
           layer.rgb.addAssign(vec3(0.06).mul(halo));
           layer.a.addAssign(halo.mul(0.26));
-          const passing = passingShadow(away, age, cloud);
-          layer.rgb.assign(mix(layer.rgb, passing.rgb, passing.a));
-          layer.a.assign(layer.a.max(passing.a));
         });
         layer.a.mulAssign(wall);
       });
@@ -583,8 +620,7 @@ function visibleSiteGlow(at: Node<"vec2">) {
   return WORLD_FOG.revealedHexAt(at).mul(smoothstep(0.86, 0, center.length()));
 }
 
-function passingShadow(p: Node<"vec2">, age: Node<"float">, cloud: Node<"float">) {
-  const t = age.sub(7);
+function passingBack(p: Node<"vec2">, t: Node<"float">, cloud: Node<"float">) {
   const x = p.x.sub(t.mul(1.15)).add(0.8);
   const y = p.y.add(2.7).sub(x.mul(0.24).sin().mul(0.7)).add(cloud.sub(0.5).mul(0.24));
   const fins = x
@@ -599,20 +635,21 @@ function passingShadow(p: Node<"vec2">, age: Node<"float">, cloud: Node<"float">
     .length()
     .sub(1)
     .sub(fins.mul(smoothstep(4, 2, x.abs())));
-  const back = edgedShadow(body, smoothstep(2.7, 1.45, t.abs()), cloud);
-  const phase = age.sub(12.5).abs();
-  const reach = smoothstep(2.1, 0.5, phase);
+  return edgedShadow(body, smoothstep(darkShadow.w, 1.45, t.abs()), cloud);
+}
+
+function reachingLimb(p: Node<"vec2">, t: Node<"float">, cloud: Node<"float">) {
+  const reach = smoothstep(darkShadow.w.abs(), 0.5, t.abs());
   const along = p.x.mul(-0.72).sub(p.y.mul(0.7));
   const curve = p.x
     .mul(0.7)
     .sub(p.y.mul(0.72))
-    .add(along.mul(2).add(age.mul(0.8)).sin().mul(0.28));
+    .add(along.mul(2).add(t.mul(0.8)).sin().mul(0.28));
   const limb = curve
     .abs()
     .sub(along.mul(0.04).add(0.025))
     .max(float(4.8).sub(reach.mul(3.85)).sub(along));
-  const tip = edgedShadow(limb.mul(2.8), smoothstep(5.5, 3.8, along).mul(smoothstep(0, 0.38, reach)), cloud);
-  return age.lessThan(10).select(back, tip);
+  return edgedShadow(limb.mul(2.8), smoothstep(5.5, 3.8, along).mul(smoothstep(0, 0.38, reach)), cloud);
 }
 
 function edgedShadow(distance: Node<"float">, weight: Node<"float">, cloud: Node<"float">) {
