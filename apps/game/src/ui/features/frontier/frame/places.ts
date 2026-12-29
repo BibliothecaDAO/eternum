@@ -1,5 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtMark, kitOf } from "@/three/ui/ui-kit";
+import { courtMark, kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -12,14 +12,14 @@ const HEIGHT = 64;
 const MARKS = {
   realm: courtMark("M2 26V9l3 2 3-2v6h3V8l5-7 5 7v7h3V9l3 2 3-2v17l-11 4V20a3 3 0 0 0-6 0v10zM15 10v5h2v-5z"),
   surface: courtMark("M1 22l10-15 4 6 6-10 10 19-9-6-4 3-6-6zM3 24l13 3 13-3-13 7z"),
-  chat: courtMark("M2 5h28v17h-9l-10 7v-7H2zM7 12v3h3v-3zm7 0v3h3v-3zm7 0v3h3v-3z"),
+  chat: placePicture("chat"),
   menu: courtMark("M4 5h24v4H4zm0 9h24v4H4zm0 9h24v4H4z"),
-  season: courtMark("M2 7l8 6 6-11 6 11 8-6-4 15H6zm4 18h20v4H6zm10-13-3 5 3 3 3-3z"),
-  shop: courtMark("M4 3h24l3 10q-3 6-7 1-4 5-8 0-4 5-8 0-4 5-7-1zM4 18h4v7h6v-7h14v11H4zm14 2v5h6v-5z"),
+  season: placePicture("season"),
+  shop: placePicture("shop"),
   research: courtMark(
     "M2 5Q9 2 15 7V29Q9 24 2 26ZM30 5Q23 2 17 7V29Q23 24 30 26ZM5 9V11L12 13V11ZM5 15V17L12 19V17ZM20 11V13L27 11V9ZM20 17V19L27 17V15Z",
   ),
-  depth: courtMark("M16 1Q36 14 19 31Q25 16 16 8Q7 16 13 31Q-4 14 16 1M16 14l3 8-3 8-3-8z"),
+  depth: placePicture("veil"),
 } satisfies Record<PlaceView["key"] | "realm" | "surface" | "depth", string>;
 
 export interface LayerView {

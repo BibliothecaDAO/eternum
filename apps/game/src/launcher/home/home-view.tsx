@@ -8,7 +8,7 @@ import { useBuiltPlace } from "../standing";
 import { usePlaceView } from "../use-place-view";
 import { usePressedThings } from "../use-pressed-things";
 import { HomePrompts } from "./home-prompts";
-import { homeScreen, type ThingSign } from "./home-screen";
+import { homeScreen, type IslandPosition } from "./home-screen";
 import { useHomeFacts } from "./use-home-facts";
 import { type ThingDoors, thingDoorsOf, thingWaysOf } from "./thing-ways";
 
@@ -18,21 +18,20 @@ export const HomeView = () => {
   const place = useBuiltPlace("home");
   const doors: ThingDoors | null = thingDoorsOf(facts);
   useOwnLook(place);
-  const pointed = usePressedThings(place, thingWaysOf(doors));
-  const word = pointed && doors?.[pointed]?.word;
-  const signOver = useCallback(
-    ({ headInset = 0 }: PlaceScreen): ThingSign | null => {
-      if (!place || !pointed || !word) return null;
+  usePressedThings(place, thingWaysOf(doors));
+  const position: IslandPosition = useCallback(
+    (thing, screen) => {
+      if (!place?.things) return null;
       const page = placeScreen();
-      const top = place.things?.topOf(pointed, place.stand(page), page);
-      return top ? { word, at: [top[0], top[1] - headInset] } : null;
+      const top = place.things.topOf(thing, place.stand(page), page);
+      return top ? [top[0], top[1] - (screen.headInset ?? 0)] : null;
     },
-    [place, pointed, word],
+    [place],
   );
   usePlaceView(
     useCallback(
-      (screen: PlaceScreen) => homeScreen(online ? facts : { ...facts, news: null }, screen, signOver(screen)),
-      [facts, online, signOver],
+      (screen: PlaceScreen) => homeScreen(online ? facts : { ...facts, news: null }, screen, position),
+      [facts, online, position],
     ),
   );
   return <HomePrompts />;

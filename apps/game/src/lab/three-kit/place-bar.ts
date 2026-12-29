@@ -1,4 +1,4 @@
-import { placePicture } from "@/ui/design-system/icon-meaning";
+import { placePicture } from "@/three/ui/ui-kit";
 
 import type { PartSamples } from "./gallery";
 

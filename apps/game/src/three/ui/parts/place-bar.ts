@@ -1,7 +1,7 @@
 import { onBigButton, type UiLook } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiTextStyle } from "../ui-node";
 import { textOverhang, textWidth } from "../ui-type";
-import { barDivider } from "./bar-divider";
+import { outlinedIn } from "./outlined";
 import { cornerBadgeOf } from "./badge";
 import { placeCornerOf, type PlaceCornerOptions } from "./place-corner";
 import { LIT_ICON, litPartOf } from "./lit-part";
@@ -38,18 +38,18 @@ interface PlaceBarScreen {
 }
 
 const DESKTOP = {
-  width: 710,
+  width: 570,
   rail: 68,
   middle: { width: 202, height: 82, letters: 29, sidePad: 18 },
   hang: 6,
-  door: { icon: 36, letters: 16, gap: 7, inset: 5 },
+  door: { icon: 28, letters: 16, gap: 4, inset: 5 },
 } as const;
 const PHONE = {
   width: 374,
   rail: 66,
   middle: { width: 106, height: 80, letters: 23, sidePad: 10 },
   hang: 6,
-  door: { icon: 31, letters: 14, gap: 0, inset: 4 },
+  door: { icon: 24, letters: 14, gap: 4, inset: 4 },
 } as const;
 const NARROW_PHONE = { ...PHONE, width: 348, middle: { ...PHONE.middle, width: 102, letters: 22 } } as const;
 const NARROW_UNDER = 376;
@@ -116,7 +116,7 @@ export const placeBarOf = (look: UiLook) => {
 
   const homeBar = ({ label, middle, before, after, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
     const measures = measuresAt(screen);
-    const { width, rail } = measures;
+    const { width } = measures;
     const tile = (middle.leadsBack ? homeTile : startTile)(measures);
     const { width: across, proud: top } = tile;
     const side = (width - across) / 2;
@@ -125,9 +125,8 @@ export const placeBarOf = (look: UiLook) => {
       doors.map((each, index) => {
         const left = start + index * doorWidth;
         const cut = left === 0 ? "left" : left + doorWidth === width ? "right" : undefined;
-        return doorOn(each, measures, { at: [left, top], width: doorWidth, cut, phone: screen.phone }, open);
+        return doorOn(each, measures, { at: [left, top], width: doorWidth, cut }, open);
       });
-    const lineAt = (x: number) => barDivider(tone.gold, x, top + rail / 2, 24);
     const marksOf = (doors: readonly PlaceDoor[], start: number) =>
       doors.map(({ word, count, news }, index) => {
         const said = count ? String(count) : news && NEWS_SIGN;
@@ -137,13 +136,8 @@ export const placeBarOf = (look: UiLook) => {
       });
     return stack(
       [
-        plate(stack([], { key: "rail", width, height: rail, offset: [0, top], element: { tag: "div" } }), {
-          face: "panel",
-        }),
         ...doorsFrom(before, 0),
         ...doorsFrom(after, side + across),
-        lineAt(doorWidth),
-        lineAt(width - doorWidth),
         middleTile(middle, tile, side),
         ...marksOf(before, 0),
         ...marksOf(after, side + across),
@@ -155,23 +149,18 @@ export const placeBarOf = (look: UiLook) => {
   const doorOn = (
     { word, iconUrl, count, news, href, isOpen = false }: PlaceDoor,
     { rail, door }: Measures,
-    {
-      at,
-      width,
-      cut,
-      phone,
-    }: { at: readonly [number, number]; width: number; cut: "left" | "right" | undefined; phone: boolean },
+    { at, width, cut }: { at: readonly [number, number]; width: number; cut: "left" | "right" | undefined },
     open: (href: string) => void,
   ): UiBox => {
     const { icon, letters, gap, inset } = door;
     const style: UiTextStyle = { ...type.labelStrong, size: letters, line: Math.round(letters + 2) };
     const inside = [
       stack([image(iconUrl, icon, { bright: isOpen ? LIT_ICON : 1 })], { width: icon, height: icon, lifts: true }),
-      text(word, style, isOpen ? tone.gold : tone.ink, { lines: 1 }),
+      text(word, outlinedIn(look)(style), isOpen ? tone.gold : tone.ink, { lines: 1 }),
     ];
     const seat = { gap, align: "center", justify: "center", grow: 1 } as const;
     const size = { width: width - (cut ? inset : 0), height: rail - inset * 2 };
-    const face = stack([(phone ? column : row)(inside, { ...seat, ...size })], {
+    const face = stack([column(inside, { ...seat, ...size })], {
       ...size,
       offset: [cut === "left" ? inset : 0, inset],
     });
@@ -204,7 +193,7 @@ export const placeBarOf = (look: UiLook) => {
     const style = { ...usual, size, line: Math.round(size * LINE_SHARE) };
     const centredByItsInk = (part: string): UiBox => {
       const { left, right } = textOverhang(part, style);
-      return row([text(part, style, tone.ink, { lines: 1 })], { pad: [0, right, 0, left] });
+      return row([text(part, style, leadsBack ? tone.ink : tone.dark, { lines: 1 })], { pad: [0, right, 0, left] });
     };
     return plate(
       column(

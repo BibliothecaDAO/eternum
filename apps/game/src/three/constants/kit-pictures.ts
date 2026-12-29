@@ -2,8 +2,6 @@ import type { GloryTier } from "@bibliothecadao/types";
 
 const picture = (name: string): string => `/images/kit/${name}.webp`;
 
-export const ABOUT_PICTURE = picture("place-about");
-export const INBOX_PICTURE = picture("place-inbox");
 export const COINS_PICTURE = picture("coins");
 export const LORDS_PICTURE = picture("lords");
 export const STONE_PICTURE = picture("stone");

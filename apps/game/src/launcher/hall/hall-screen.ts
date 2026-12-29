@@ -132,7 +132,12 @@ export const recordRead = (view: HallRecordView): HallRecord | null => (view.sta
 const paneOf = (page: HallPage, links: HallLinks, screen: PlaceScreen): HallPane | null =>
   page.tab === "achievements" && page.chosen === null && page.record.state !== "failed"
     ? null
-    : { shown: page.tab, rows: pageBody(page, links, screen), foot: pageAction(page, links) };
+    : {
+        shown: page.tab,
+        title: words.hall.tabs[page.tab],
+        rows: pageBody(page, links, screen),
+        foot: pageAction(page, links),
+      };
 
 interface GuestLinks {
   message: () => void;

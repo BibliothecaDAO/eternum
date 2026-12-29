@@ -1,4 +1,3 @@
-import { ABOUT_PICTURE, INBOX_PICTURE } from "../../three/constants/kit-pictures";
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
 import type { AspectId, ResourcesIds, TroopType } from "@bibliothecadao/types";
@@ -63,13 +62,6 @@ export function iconUrl(name: IconMeaning, pixels: IconPixels = 64): string {
   if (definition.army) return `/images/armies/${definition.army}.webp`;
   return definition.token ? `/tokens/${definition.token}.svg` : `/icons/facets/${pixels}/${definition.art}.webp`;
 }
-
-type PlacePicture = "about" | "chat" | "inbox" | "season" | "settings" | "shop" | "skins";
-export const placePicture = (place: PlacePicture): string => {
-  if (place === "about") return ABOUT_PICTURE;
-  if (place === "inbox") return INBOX_PICTURE;
-  return iconUrl(place === "season" ? "crown" : place, 128);
-};
 
 const HUD_PORTRAITS = {
   Knight: "knights",

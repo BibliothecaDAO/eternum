@@ -1,20 +1,20 @@
-import { formatExact } from "@bibliothecadao/types";
+import { formatExact, formatPurse } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { directoryDay } from "@/shell/season";
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
 
 import { lordsTextOf } from "@/shell/value/ledger";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
-import { placePicture } from "@/ui/design-system/icon-meaning";
-import { appViewStyle } from "@/three/ui/ui-kit";
+import { placePicture, appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
 
 import { NEXT_SEASON_PATH } from "../places-route";
 import { type HomeHappenings, homeNewsOf } from "./home-news";
 import { preregistrationPlay } from "./home-play";
-import { type HomeFacts, homeScreen, type ThingSign } from "./home-screen";
+import { type HomeFacts, homeScreen } from "./home-screen";
 
 const SIZES = [
   { width: 360, height: 740, phone: true },
@@ -124,11 +124,11 @@ it.each([360, 375, 384, 390])(
   },
 );
 
-it("shows LORDS and Fragments on a computer alone, and the inbox with its count and Settings at every size", () => {
+it("shows Fragments everywhere and LORDS on a computer, and the inbox with its count and Settings at every size", () => {
   for (const screen of nonEmpty(SIZES)) {
     stand({}, screen);
     expect(surface.textContent?.includes(lordsTextOf(320n * LORDS))).toBe(!screen.phone);
-    expect(surface.textContent?.includes(formatExact(1_250))).toBe(!screen.phone);
+    expect(surface.textContent).toContain(screen.phone ? formatPurse("1250") : formatExact(1250));
     surface.querySelector<HTMLElement>(`a[aria-label="${words.inbox.title}, 2"]`)!.click();
     expect(follow).toHaveBeenLastCalledWith(FACTS.inbox.href);
     [...surface.querySelectorAll("a")].find((link) => link.getAttribute("href") === FACTS.settings.href)!.click();
@@ -138,10 +138,9 @@ it("shows LORDS and Fragments on a computer alone, and the inbox with its count 
 
 it.each(SIZES)("opens every place from its own tile at $width wide, and the Great Hall from the name", (screen) => {
   stand({}, screen);
-  const { chat, about, ...always } = DOORS;
-  const last = screen.phone ? chat : about;
-  const pressed = [...Object.values(always), last].map(({ href }) => href);
-  expect(links().includes((screen.phone ? about : chat).href)).toBe(false);
+  const { chat, ...always } = DOORS;
+  const pressed = Object.values(always).map(({ href }) => href);
+  expect(links().includes(chat.href)).toBe(screen.phone);
   for (const href of [...nonEmpty(pressed), PROFILE_PATH, "/play"]) {
     surface.querySelector<HTMLElement>(`a[href="${href}"]`)!.click();
     expect(follow).toHaveBeenLastCalledWith(href);
@@ -151,20 +150,22 @@ it.each(SIZES)("opens every place from its own tile at $width wide, and the Grea
   expect(surface.querySelector(`a[href="/profile"]`)!.getAttribute("aria-label")).toBe(`Maelis, ${words.hall.title}`);
 });
 
-it.each(SIZES)("writes the word of the thing pointed at over it, whole inside a page $width wide", (screen) => {
-  const word = "Over the thing";
-  const timesWritten = (sign: ThingSign | null) => {
-    view.show(() => homeScreen(FACTS, screen, sign));
-    const written = laidOutLines(homeScreen(FACTS, screen, sign), screen.width).filter(
-      ({ lines }) => lines[0] === word,
-    );
-    return written.length;
-  };
-  const over = (x: number): ThingSign => ({ word, at: [x, 400] });
-  const signs = [null, over(0), over(screen.width / 2), over(screen.width)];
-  expect(signs.map(timesWritten)).toEqual([0, 1, 1, 1]);
+it.each(SIZES)("keeps island signs readable and opens the gates at $width wide", (screen) => {
+  view.show(() => homeScreen(FACTS, screen, (name) => [name === "shop" ? 0 : screen.width, 400]));
+  press(home.gates);
+  expect(follow).toHaveBeenLastCalledWith("/play");
+  expect(surface.querySelectorAll("[data-cut-words], [data-over-frame]")).toHaveLength(0);
 });
 
+it.each(SIZES)("tells the current day until an attack needs its space at $width wide", (screen) => {
+  const clock = directoryDay({ day_index: 3, day_ends_at: 4600, next_day_length: 86400 }, 1000);
+  stand({ clock }, screen);
+  const timer = () => surface.querySelector('[role="timer"]');
+  expect(timer()?.textContent).toBe(words.dayName(4) + words.dayLeft(3600).reading);
+  stand({ clock, news: homeNewsOf({ attack: ATTACK }) }, screen);
+  expect(timer()).toBeNull();
+  expect(surface.textContent).toContain(ATTACK.siteName);
+});
 it("gives a visitor Sign in, with no purse, no place in the race and no news", () => {
   const signIn = vi.fn();
   stand({ player: null, purse: null, signIn });
