@@ -4426,7 +4426,8 @@ export default class WorldmapScene extends WarpTravel {
   /** A flight holds the camera: no chunk work (terrain pages, composites, refreshes) draws on its way. */
   protected override onCameraHeld(held: boolean): void {
     this.chunkWorkQueue.setHeld(held);
-    if (!held) this.tellCameraView();
+    if (held) this.updateCameraTargetHexThrottled?.flush();
+    else this.tellCameraView();
   }
 
   private reportAmbientConvergenceError(error: unknown): void {
@@ -7656,7 +7657,7 @@ export default class WorldmapScene extends WarpTravel {
       this.selectedHexManager.update(deltaTime);
       this.orderTargetRing.update(deltaTime);
     }
-    this.updateCameraTargetHexThrottled?.();
+    if (!this.cameraOwnedByFlight) this.updateCameraTargetHexThrottled?.();
     this.runPendingHoverLabelRecoveryFrame();
     this.terrainVisibilityHealthMonitor.tick({
       isWorldmapScene: this.sceneManager.getCurrentScene() === SceneName.WorldMap,

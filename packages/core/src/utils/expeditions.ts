@@ -323,12 +323,23 @@ export const spireEtherealView = (
   if (!rules) throw new Error("A spire lights only in an expedition game");
   if (targetDepth === DEEP_DEPTH && hasSharedDeep(store, gameId))
     return deepViewFor(store, gameId, realm.entity_id, rules.spacing);
-  const inEthereal = liveHomeArmies(store, Number(realm.entity_id), gameId)
-    .map((army) => entityMapPosition(store, gameId, army.explorer_id))
-    .find((at) => expeditionDepth(rules, at) === targetDepth);
-  return inEthereal
-    ? { col: inEthereal.x, row: inEthereal.y }
-    : realmPlaceInLayer(store, realm, targetDepth, getBlockTimestamp().currentBlockTimestamp);
+  return (
+    armyInLayer(store, realm, rules, targetDepth) ??
+    realmPlaceInLayer(store, realm, targetDepth, getBlockTimestamp().currentBlockTimestamp)
+  );
+};
+
+export const armyInLayer = (
+  store: Pick<NativeFactStore, "get" | "require" | "armiesAtHome" | "entityOccupancy">,
+  realm: NativeRows["Structure"],
+  rules: ExpeditionRules,
+  layer: 0 | EtherealLayer,
+): ExpeditionTile | null => {
+  for (const army of liveHomeArmies(store, Number(realm.entity_id), realm.game_id)) {
+    const at = entityMapPosition(store, realm.game_id, army.explorer_id);
+    if (expeditionDepth(rules, at) === layer) return { col: at.x, row: at.y };
+  }
+  return null;
 };
 
 export { entityHomeNamespace } from "./entity-home";
