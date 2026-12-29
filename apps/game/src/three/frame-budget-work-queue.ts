@@ -4,7 +4,7 @@ import { getCurrentFrameWorkOwner, runWithFrameWorkOwner } from "./frame-work-ow
 export type FrameBudgetWorkLane = "critical" | "visible" | "prefetch";
 
 export interface FrameBudgetWorkScheduler {
-  schedule<T>(lane: FrameBudgetWorkLane, work: () => T | Promise<T>, owner?: string): Promise<T>;
+  schedule<T>(lane: FrameBudgetWorkLane, work: () => T | Promise<T>, owner?: string): Promise<T | undefined>;
 }
 
 export function scheduleFrameBudgetWork<T>(
@@ -12,7 +12,7 @@ export function scheduleFrameBudgetWork<T>(
   lane: FrameBudgetWorkLane,
   work: () => T | Promise<T>,
   owner?: string,
-): Promise<T> {
+): Promise<T | undefined> {
   if (scheduler) {
     return scheduler.schedule(lane, work, owner);
   }
@@ -35,6 +35,7 @@ interface FrameBudgetWorkQueueOptions {
 
 interface QueuedWork {
   owner: string;
+  cancel: () => void;
   run: () => Promise<void>;
 }
 
@@ -43,18 +44,6 @@ const LOADING_FRAME_BUDGET_MS = 24;
 const CRITICAL_BURST_LIMIT = 8;
 const VISIBLE_BURST_LIMIT = 4;
 
-/** Work handed to a disposed queue, or dropped by one: it is never run, and its promise never settles. */
-const DROPPED = new Promise<never>(() => {});
-
-/**
- * One browser-frame queue for worldmap work that can be split into small units.
- * Priority is strict within normal bursts; bounded bursts guarantee that a
- * continuously busy critical lane cannot strand visible or prefetch work.
- *
- * Disposing the queue drops its work: nothing queued runs, and no caller is told. The queue is disposed with the
- * scene that owns it, so whoever waits on that work is being torn down too; a rejection would only be an error every
- * caller had to remember to swallow.
- */
 export class FrameBudgetWorkQueue implements FrameBudgetWorkScheduler {
   private readonly queues: Record<FrameBudgetWorkLane, QueuedWork[]> = {
     critical: [],
@@ -81,13 +70,14 @@ export class FrameBudgetWorkQueue implements FrameBudgetWorkScheduler {
     this.requestDrainCallback = options.requestDrain ?? ((drain) => requestFrameOrTimeout(drain));
   }
 
-  schedule<T>(lane: FrameBudgetWorkLane, work: () => T | Promise<T>, requestedOwner?: string): Promise<T> {
-    if (this.isDisposed) return DROPPED;
+  schedule<T>(lane: FrameBudgetWorkLane, work: () => T | Promise<T>, requestedOwner?: string): Promise<T | undefined> {
+    if (this.isDisposed) return Promise.resolve(undefined);
 
     const owner = requestedOwner ?? getCurrentFrameWorkOwner() ?? `chunk-work:${lane}`;
-    const result = new Promise<T>((resolve, reject) => {
+    const result = new Promise<T | undefined>((resolve, reject) => {
       this.queues[lane].push({
         owner,
+        cancel: () => resolve(undefined),
         run: async () => {
           try {
             resolve(await runWithFrameWorkOwner(owner, work, this.now));
@@ -119,7 +109,9 @@ export class FrameBudgetWorkQueue implements FrameBudgetWorkScheduler {
       this.cancelDrainRequest = null;
     }
 
-    for (const lane of ["critical", "visible", "prefetch"] as const) this.queues[lane].length = 0;
+    for (const queue of Object.values(this.queues)) {
+      for (const work of queue.splice(0)) work.cancel();
+    }
   }
 
   private requestDrain(): void {

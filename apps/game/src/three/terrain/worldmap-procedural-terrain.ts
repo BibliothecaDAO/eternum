@@ -565,7 +565,7 @@ export class WorldmapProceduralTerrain {
     return this.runTimedStep(run, step, work).then(({ value }) => value);
   }
 
-  private runTimedStep<T>(
+  private async runTimedStep<T>(
     run: PresentationRun,
     step: TerrainPresentStep,
     work: () => T,
@@ -585,7 +585,9 @@ export class WorldmapProceduralTerrain {
       },
       step,
     );
-    return Promise.race([scheduled, run.cancelled]);
+    const result = await Promise.race([scheduled, run.cancelled]);
+    if (!result) throw new TerrainPreparationCancelled();
+    return result;
   }
 
   private runCurrentStep<T>(run: PresentationRun, step: TerrainPresentStep, work: () => T): T {

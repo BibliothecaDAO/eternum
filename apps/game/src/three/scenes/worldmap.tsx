@@ -5418,7 +5418,7 @@ export default class WorldmapScene extends WarpTravel {
 
     try {
       const preparedTerrain = await this.prepareVisualTerrainPage(request.pageKey, request.priority);
-      if (!this.shouldApplyVisualTerrainPageBuild(request)) {
+      if (!preparedTerrain || !this.shouldApplyVisualTerrainPageBuild(request)) {
         this.traceVisualTerrainPageStaleDrop(request, "stale_after_prepare");
         return;
       }
@@ -5509,7 +5509,7 @@ export default class WorldmapScene extends WarpTravel {
   private async prepareVisualTerrainPage(
     pageKey: string,
     workLane: FrameBudgetWorkLane,
-  ): Promise<PreparedTerrainChunk> {
+  ): Promise<PreparedTerrainChunk | undefined> {
     const { startRow, startCol } = parseChunkKey(pageKey);
 
     return this.chunkWorkQueue.schedule(
@@ -5577,7 +5577,7 @@ export default class WorldmapScene extends WarpTravel {
   private schedulePreparedTerrainCommit<TResult>(
     workLane: FrameBudgetWorkLane,
     commit: () => TResult,
-  ): Promise<TResult> {
+  ): Promise<TResult | undefined> {
     return this.chunkWorkQueue.schedule(workLane, commit, `terrain:${workLane}-commit`);
   }
 
@@ -5656,6 +5656,7 @@ export default class WorldmapScene extends WarpTravel {
         this.renderChunkSize.height,
         this.renderChunkSize.width,
       ));
+    if (!preparedTerrain) return;
     const kind: WorldmapTerrainPresentationKind = cachedTerrain ? "exact" : "provisional";
     await this.schedulePreparedTerrainCommit("critical", () =>
       this.applyChunkSwitchTerrainShell(input, preparedTerrain, kind),
@@ -5935,16 +5936,18 @@ export default class WorldmapScene extends WarpTravel {
     rows: number,
     cols: number,
     workLane: FrameBudgetWorkLane = "critical",
-  ): Promise<PreparedTerrainChunk> {
+  ): Promise<PreparedTerrainChunk | null> {
     const cachedChunk = this.createPreparedTerrainChunkFromCache(startRow, startCol);
     if (cachedChunk) {
       return cachedChunk;
     }
 
-    return this.chunkWorkQueue.schedule(
-      workLane,
-      () => this.buildPreparedTerrainArea(startRow, startCol, rows, cols),
-      `terrain:${workLane}-prepare`,
+    return (
+      (await this.chunkWorkQueue.schedule(
+        workLane,
+        () => this.buildPreparedTerrainArea(startRow, startCol, rows, cols),
+        `terrain:${workLane}-prepare`,
+      )) ?? null
     );
   }
 
@@ -6104,6 +6107,7 @@ export default class WorldmapScene extends WarpTravel {
     }
     const commit = this.chunkWorkQueue
       .schedule("critical", () => this.commitVisualTerrainComposite(), "terrain:composite")
+      .then((composite) => composite ?? null)
       .finally(() => {
         if (this.pendingVisualTerrainCompositeCommit === commit) this.pendingVisualTerrainCompositeCommit = null;
       });
@@ -7178,7 +7182,7 @@ export default class WorldmapScene extends WarpTravel {
     startRow: number;
     surroundingChunks: string[];
   }) {
-    return prepareWarpTravelChunk<PreparedTerrainChunk>({
+    return prepareWarpTravelChunk<PreparedTerrainChunk | null>({
       chunkKey: input.chunkKey,
       syncProjectionTiles: (targetChunkKey) => this.syncProjectionTilesForChunk(targetChunkKey),
       onChunkPrepared: (preparedChunkKey) => {
@@ -7214,7 +7218,7 @@ export default class WorldmapScene extends WarpTravel {
           : null;
       },
       isSwitchedOff: () => this.isSwitchedOff,
-      scheduleCommit: (commit) => this.schedulePreparedTerrainCommit("critical", commit),
+      scheduleCommit: async (commit) => (await this.schedulePreparedTerrainCommit("critical", commit)) ?? null,
       commitChunkAuthority: (targetChunkKey) => this.commitCurrentChunkAuthority(targetChunkKey),
       applyPreparedTerrain: (preparedTerrain) =>
         this.applyPreparedTerrainChunk(preparedTerrain as PreparedTerrainChunk),

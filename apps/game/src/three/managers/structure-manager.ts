@@ -1356,7 +1356,7 @@ export class StructureManager {
 
   // A full refresh rebuilds the whole window and is sliced; a targeted or chunk diff is one
   // player-visible step and stays one task.
-  private scheduleVisibleStructureCommit(
+  private async scheduleVisibleStructureCommit(
     snapshot: VisibleStructurePassSnapshot,
     visibilityDiff: ManagerVisibilityDiff<StructureInfo, ID>,
     options: VisibleStructureRefreshOptions,
@@ -1365,11 +1365,13 @@ export class StructureManager {
     if (options.refreshExisting) {
       return this.commitVisibleStructureDiffSliced(snapshot, visibilityDiff, lane);
     }
-    return scheduleFrameBudgetWork(
-      this.chunkWorkScheduler,
-      lane,
-      () => this.commitVisibleStructureDiff(snapshot, visibilityDiff),
-      this.resolveVisibleStructureCommitOwner(options),
+    return (
+      (await scheduleFrameBudgetWork(
+        this.chunkWorkScheduler,
+        lane,
+        () => this.commitVisibleStructureDiff(snapshot, visibilityDiff),
+        this.resolveVisibleStructureCommitOwner(options),
+      )) ?? false
     );
   }
 

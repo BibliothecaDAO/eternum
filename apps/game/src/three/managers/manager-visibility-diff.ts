@@ -27,7 +27,7 @@ interface CommitManagerVisibilityDiffSlicedInput<TEntity, TEntityId> extends Com
 > {
   getEntityId: (entity: TEntity) => TEntityId;
   /** Runs one slice as its own queue task; the frame-budget queue never splits a task. */
-  schedule: <T>(work: () => T, owner: string) => Promise<T>;
+  schedule: <T>(work: () => T, owner: string) => Promise<T | undefined>;
   owner: string;
   sliceBudgetMs: number;
   now?: () => number;
