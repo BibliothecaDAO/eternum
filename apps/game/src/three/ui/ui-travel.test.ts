@@ -1,5 +1,7 @@
+import { Travel } from "../launcher/travel";
+import { coverMap, mapCover } from "../map-veil";
 import type { Mesh, RenderTarget } from "three";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { UiTravel } from "./ui-travel";
 
@@ -46,4 +48,34 @@ it("lays the picture that was left over the new one while it goes, with no mist"
   expect([travel.leftBehind.visible, travel.mist.visible, drawn]).toEqual([true, false, []]);
   show({ leftBehind: 0 });
   expect(travel.leftBehind.visible).toBe(false);
+});
+
+it("covers the map with the travel mist while the HUD stays visible", async () => {
+  vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
+  const { travel, show, drawn } = drawnBy();
+  try {
+    const flight = new Travel(() => false);
+    const reduced = new Travel(() => true);
+    flight.cut();
+    reduced.cut();
+    const closing = coverMap(1, 350);
+    await vi.advanceTimersByTimeAsync(175);
+    expect(flight.withCover(mapCover())).toEqual({ ...REST, mist: 0.5 });
+    await vi.advanceTimersByTimeAsync(175);
+    await closing;
+    expect(reduced.withCover(mapCover())).toEqual({ ...REST, fade: 1 });
+    const closed = flight.withCover(mapCover());
+    expect(closed).toEqual({ ...REST, mist: 1 });
+    show(closed);
+    expect([travel.mist.visible, drawn]).toEqual([true, [[180, 390]]]);
+    const opening = coverMap(0, 450);
+    await vi.advanceTimersByTimeAsync(450);
+    await opening;
+    show(flight.withCover(mapCover()));
+    expect(travel.mist.visible).toBe(false);
+  } finally {
+    void coverMap(0, 0);
+    travel.dispose();
+    vi.useRealTimers();
+  }
 });

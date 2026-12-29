@@ -1,3 +1,4 @@
+import { coverMap, mapIsClear } from "../map-veil";
 import { deepBoardView } from "../terrain/deep-lands";
 import type { LayerClimate } from "../terrain/layer-biomes";
 import type { GroundContacts } from "../terrain/ground-contacts";
@@ -92,7 +93,6 @@ import { SEASON_ENDING_TIMING } from "@/hooks/store/use-season-ending-store";
 import { WorldmapPerfSimulation } from "@/three/scenes/worldmap-perf-simulation";
 import type { CameraClaim } from "@/three/scenes/camera-moves";
 import {
-  createSpireVeil,
   diveThroughSpire,
   isCrossLayerExpeditionMove,
   resolveSpireCrossingPortal,
@@ -830,7 +830,6 @@ export default class WorldmapScene extends WarpTravel {
     drawn: () => void;
     failed: (error: unknown) => void;
   };
-  private readonly spireVeil = createSpireVeil();
 
   /** Shown, the map takes the army selection asked while another view was showing, and an open deploy order. */
   public override activateInputSurface(): void {
@@ -2592,7 +2591,11 @@ export default class WorldmapScene extends WarpTravel {
       cutTo: (hex) =>
         new Promise<void>((resolve, reject) => claim.move(() => this.cutToMapHex(hex).then(resolve, reject))),
       pointOf: (hex) => this.hexSpace.positionForHex(cameraHexOf(Position.fromContract({ x: hex.col, y: hex.row }))),
-      veil: this.spireVeil,
+      veil: async (opacity, ms) => {
+        if (opacity) this.mapPlates.setVisible(false);
+        await coverMap(opacity, ms);
+        if (mapIsClear() && !this.isSwitchedOff) this.mapPlates.setVisible(true);
+      },
       hold: () => this.holdCamera(),
     };
   }
