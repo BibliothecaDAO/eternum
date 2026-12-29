@@ -70,15 +70,19 @@ export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
   const { frame, button } = kitOf(look);
   const placing = view.folded && chosen;
   const [, right, , left] = look.window.bodyPad;
-  const head = placing
-    ? { title: placing.name, banner: { eyebrow: words.buildingPanel.openPlot, artUrl: iconUrl(placing.icon, 128) } }
-    : { title: words.build, iconUrl: iconUrl("build"), cue: view.plots && [plotsHeld(view.plots, look)] };
+  const plots = !placing && view.plots;
   const unfold =
     placing && view.tiles.length > 1 && view.onUnfold
       ? button(words.places.allBuildings, view.onUnfold, { size: "small" })
       : undefined;
   return frame({
-    ...head,
+    title: chosen?.name ?? words.build,
+    banner: {
+      eyebrow: plots ? words.plotsUsed(plots.used, plots.total) : words.buildingPanel.openPlot,
+      painting: "rising-roofs",
+      artUrl: chosen && iconUrl(chosen.icon, 128),
+    },
+    cue: plots ? [plotsHeld(plots, look)] : undefined,
     label: words.build,
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
@@ -206,17 +210,14 @@ const placement = (tile: BuildTile, view: BuildScreen, look: HudLook, unfold?: U
   const { type, tone } = look;
   const gain = gainOf(tile, view, look);
   const product = tile.makes && words.buildingPanel.produces;
-  const label = view.folded ? product : tile.name;
+
   return column(
     [
-      row(
-        [
-          label &&
-            text(label, view.folded ? type.body : type.strong, view.folded ? tone.muted : tone.gold, { shrink: true }),
-          { ...gain, shrink: true },
-        ],
-        { gap: 8, justify: "between", align: "center" },
-      ),
+      row([product && text(product, type.body, tone.muted, { shrink: true }), { ...gain, shrink: true }], {
+        gap: 8,
+        justify: "between",
+        align: "center",
+      }),
       view.here?.tastes && tastesRow(view.here.tastes, look),
       view.folded && kitOf(look).rule(),
       view.refusal

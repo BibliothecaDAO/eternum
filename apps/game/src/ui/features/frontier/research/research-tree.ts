@@ -366,9 +366,11 @@ export const needLine = (need: Need): string => {
   }
 };
 
-/** Whether the realm can research anything now: the nav's Research dot. */
+export const readyResearchCount = (nodes: readonly TreeNode[]): number =>
+  nodes.filter(({ state }) => state === "ready").length;
+
 export const canResearchNow = (nodes: readonly TreeNode[] | undefined): boolean =>
-  nodes?.some(({ state }) => state === "ready") ?? false;
+  nodes !== undefined && readyResearchCount(nodes) > 0;
 
 export const researchActionName = (node: Pick<TreeNode, "name">): string =>
   `${words.researchTree.upgrade} ${node.name}`;

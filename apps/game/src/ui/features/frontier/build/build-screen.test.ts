@@ -59,16 +59,19 @@ const open = (): (() => void) => {
   return () => surface.remove();
 };
 
-it("brings the building picked into sight on a phone, over the foot that names it, wherever the list stood", async () => {
+it("brings the building picked into sight on a phone, between its heading and its gain, wherever the list stood", async () => {
   const close = open();
   const expectInSight = (index: number) => {
-    const [title] = heightsOf(words.build.toLowerCase());
+    const [title] = heightsOf(`mill ${index}`);
     const [card] = heightsOf(`adds ${index}`);
     expect(card).toBeGreaterThan(title);
-    expect(card).toBeLessThan(heightsOf(`mill ${index}`).at(-1)!);
+    expect(card).toBeLessThan(heightsOf(`gives ${index}`)[0]!);
+    expect(document.querySelector("h2")?.textContent).toBe(TILES[index]!.name);
+    expect(document.querySelector("[data-build-chosen]")?.textContent).not.toContain(TILES[index]!.name);
   };
-  choose("tile-0", 460);
+  choose("tile-0", 460, { plots: { used: 4, total: 9 } });
   await vi.waitFor(() => expectInSight(0));
+  expect(heightsOf(words.plotsUsed(4, 9))).toHaveLength(1);
   const family = () => heightsOf(words.buildGroups.economy.toLowerCase());
   const top = family();
   expect(top).toHaveLength(1);
