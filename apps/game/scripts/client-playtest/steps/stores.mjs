@@ -23,6 +23,8 @@ import {
   goTo,
   inScene,
   labSpireGame,
+  onADesktop,
+  returnToCastle,
   sheetButton,
 } from "./shared.mjs";
 
@@ -94,9 +96,14 @@ const outOf = (limit) => `/ ${formatAmount(limit)}`;
 
 const letTheStoresFill = (browser) => browser.run(["eval", `window.__labChain.passHours(${HOURS_TO_FILL})`]);
 
+async function faceBoard(browser) {
+  await closeEverything(browser);
+  if (!onADesktop()) await returnToCastle(browser);
+}
+
 const openTheCastle = async (browser) => {
   for (let taps = 0; taps < TAP_PASSES; taps += 1) {
-    await closeEverything(browser);
+    await faceBoard(browser);
     browser.tap([0, 0]);
     const sheet = await readUntil(
       () => browser.read(SHEET_NAME),
@@ -110,7 +117,7 @@ const openTheCastle = async (browser) => {
 };
 
 const buildTheLaborStore = async ({ browser, extraScreenshot }) => {
-  await closeEverything(browser);
+  await faceBoard(browser);
   const built = await buildOnAnOpenPlot({ browser }, LABOR_STORE);
   await readUntil(() => browser.read(`Boolean(window.__labChain.sent.length)`), Boolean, PLAYABLE_WAIT_MS);
   await closeEverything(browser);
@@ -140,7 +147,7 @@ const demolishTheLaborStore = async ({ browser, extraScreenshot }) => {
   await closeEverything(browser);
   const before = await openTheStore(browser, "labor");
   const shots = [extraScreenshot("before")];
-  await closeEverything(browser);
+  await faceBoard(browser);
   const tapped = [];
   for (const offset of [...PLOT_CANDIDATES, ...PLOT_CANDIDATES.map(([dx, dy]) => [dx, Math.round(dy * 0.7)])]) {
     browser.tap(offset);
