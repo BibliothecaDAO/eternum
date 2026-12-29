@@ -308,7 +308,6 @@ const wardrobe = (
     action.kind === "account"
       ? accountNotice(action.prompt, links.open, inside)
       : nameLine(view, facts, links, inside, screen),
-    strip(view, inside, screen),
   ];
   const most = room.foot - room.top - placeMeasures(screen.phone).leastInSight - OVER_PANEL;
   const whole = panel({
@@ -319,7 +318,8 @@ const wardrobe = (
     width,
     pad: layout.pad,
     maxHeight: most,
-    body: [column(contents, { gap: layout.gap, scroll: {} })],
+    gap: layout.gap,
+    body: [column(contents, { gap: layout.gap, scroll: {} }), strip(view, inside, screen)],
   });
   const top = room.foot - heightWithin(whole, width);
   links.keepClear(screen.height - top + OVER_PANEL);
