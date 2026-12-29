@@ -23,6 +23,7 @@ import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import { applySettlementIslands } from "./terrain-settlement-ground";
 import { VERTEX_FLOATS } from "./terrain-vertex";
 import type {
+  LayerPaint,
   PreparedTerrainPage,
   TerrainBorderBuffers,
   TerrainCellInput,
@@ -246,10 +247,22 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
     },
     fingerprint,
     origin: worldOrigin(),
+    layerPaint: prepareLayerPaint(request, field),
     propInstances,
     request,
     shroudInstances,
   };
+}
+
+function prepareLayerPaint(request: TerrainPageRequest, field: TerrainField): LayerPaint[] {
+  const paint: LayerPaint[] = [];
+  for (const cells of [request.cells, request.halo]) {
+    for (const cell of cells) {
+      const land = field.layerLand(cell);
+      if (land) paint.push({ col: cell.col, row: cell.row, biome: land.layerBiome });
+    }
+  }
+  return paint;
 }
 
 type Rifts = ReadonlyMap<number, { col: number; row: number }>;

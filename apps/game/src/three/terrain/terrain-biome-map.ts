@@ -1,16 +1,10 @@
 import { BiomeType, BiomeTypeToId, getNeighborHexes } from "@bibliothecadao/types/terrain";
 import { DataTexture, NearestFilter, RGBAFormat, UnsignedByteType } from "three";
 
+import type { LayerPaint } from "./terrain-types";
 import type { HexPosition } from "@bibliothecadao/types";
 
-import {
-  EVERY_LAYER_BIOME,
-  LAYER_BIOME_LOOKS,
-  layerBiomeAt,
-  layerOfSurface,
-  type LayerBiome,
-  type LayerClimate,
-} from "./layer-biomes";
+import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS, layerOfSurface, type LayerBiome } from "./layer-biomes";
 import { TERRAIN_BIOME_GROUNDS, TERRAIN_GROUNDS, type TerrainGround } from "./terrain-palette";
 
 export const BIOME_MAP_SIZE = 256;
@@ -54,17 +48,9 @@ export class TerrainBiomeMap {
     this.markWhereGroundsMeet(written);
   }
 
-  writeLayers(
-    cells: Iterable<{ col: number; row: number; surfacePresentation?: unknown }>,
-    origin: HexPosition,
-    mapCenter: number,
-    climate: LayerClimate,
-  ): void {
+  writeLayers(cells: readonly LayerPaint[], origin: HexPosition): void {
     const written: HexPosition[] = [];
-    for (const { col, row, surfacePresentation } of cells) {
-      const layer = layerOfSurface(surfacePresentation);
-      if (!layer) continue;
-      const biome = layerBiomeAt(layer, col + mapCenter, row + mapCenter, climate);
+    for (const { col, row, biome } of cells) {
       const at = { col: col - origin.col, row: row - origin.row };
       this.writeCell(at, layerBiomePaint(biome), LAYER_BIOME_LOOKS[biome].ground);
       written.push(at);

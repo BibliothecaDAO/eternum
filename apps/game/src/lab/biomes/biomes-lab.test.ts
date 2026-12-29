@@ -60,9 +60,8 @@ it("paints the first board from the heart to the gate on the lab map", () => {
   expect(DEEP_FLOOR.ashShelf.value).toBe(12.5);
   expect(DEEP_FLOOR.edgeRadius.value).toBe(50.5);
   expect(DEEP_FLOOR.edgeFade.value).toBe(8);
-  const { cells, halo, mapCenter, climate } = page.request;
   const map = new TerrainBiomeMap();
-  map.writeLayers([...cells, ...halo], page.origin, mapCenter, climate);
+  map.writeLayers(page.layerPaint, page.origin);
   expect([0, 3, 5, 10, 15].map((col) => map.read(col - page.origin.col, -page.origin.row).biome)).toEqual(
     (["glass", "coal", "cinder", "basalt", "ash"] as const).map(layerBiomePaint),
   );
