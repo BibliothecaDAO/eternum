@@ -674,7 +674,7 @@ async function turnAndBuild(context) {
   const picked = await wheelIntoView(context.browser, `[data-build-card="${WORKSHOP}"][aria-pressed="true"]`);
   if (!picked) throw new Error(`Lost the selected ${WORKSHOP} in the Build sheet`);
   await holdStill();
-  context.extraScreenshot("buildings");
+  context.extraScreenshot("plot-choices");
   context.browser.tap(picked.offset);
   for (let turn = 0; turn < TURNS; turn += 1) context.browser.click(wordAt("turn"));
   await holdStill();
