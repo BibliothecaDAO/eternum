@@ -8,8 +8,8 @@ import { distanceInSteps, landNoise, pointOf, stepsFrom } from "./layer-lands";
 
 export const DEEP_LAND_TONES = {
   coal: "#38352f",
-  cinder: "#9b4938",
-  fissures: "#94382d",
+  cinder: "#484541",
+  fissures: "#403b37",
   basalt: "#535658",
   ash: "#adb9bc",
   glass: "#292b2c",
