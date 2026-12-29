@@ -1,10 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { cornerBadgeOf } from "@/three/ui/parts/badge";
-import { turnSign } from "@/three/ui/parts/chevron";
-import { cssOf, drawnUrl } from "@/three/ui/parts/drawn";
-import { outlinedIn } from "@/three/ui/parts/outlined";
-import { footButton, kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, withAlpha, type UiBox, type UiElement } from "@/three/ui/ui-node";
+import { courtMark, footButton, kitOf } from "@/three/ui/ui-kit";
+import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -14,15 +10,16 @@ import type { PlaceView } from "./use-place-views";
 
 const HEIGHT = 64;
 const MARKS = {
-  realm: "M2 26V9l3 2 3-2v6h3V8l5-7 5 7v7h3V9l3 2 3-2v17l-11 4V20a3 3 0 0 0-6 0v10zM15 10v5h2v-5z",
-  surface: "M1 22l10-15 4 6 6-10 10 19-9-6-4 3-6-6zM3 24l13 3 13-3-13 7z",
-  chat: "M2 5h28v17h-9l-10 7v-7H2zM7 12v3h3v-3zm7 0v3h3v-3zm7 0v3h3v-3z",
-  menu: "M4 5h24v4H4zm0 9h24v4H4zm0 9h24v4H4z",
-  season: "M2 7l8 6 6-11 6 11 8-6-4 15H6zm4 18h20v4H6zm10-13-3 5 3 3 3-3z",
-  shop: "M4 3h24l3 10q-3 6-7 1-4 5-8 0-4 5-8 0-4 5-7-1zM4 18h4v7h6v-7h14v11H4zm14 2v5h6v-5z",
-  research:
+  realm: courtMark("M2 26V9l3 2 3-2v6h3V8l5-7 5 7v7h3V9l3 2 3-2v17l-11 4V20a3 3 0 0 0-6 0v10zM15 10v5h2v-5z"),
+  surface: courtMark("M1 22l10-15 4 6 6-10 10 19-9-6-4 3-6-6zM3 24l13 3 13-3-13 7z"),
+  chat: courtMark("M2 5h28v17h-9l-10 7v-7H2zM7 12v3h3v-3zm7 0v3h3v-3zm7 0v3h3v-3z"),
+  menu: courtMark("M4 5h24v4H4zm0 9h24v4H4zm0 9h24v4H4z"),
+  season: courtMark("M2 7l8 6 6-11 6 11 8-6-4 15H6zm4 18h20v4H6zm10-13-3 5 3 3 3-3z"),
+  shop: courtMark("M4 3h24l3 10q-3 6-7 1-4 5-8 0-4 5-8 0-4 5-7-1zM4 18h4v7h6v-7h14v11H4zm14 2v5h6v-5z"),
+  research: courtMark(
     "M2 5Q9 2 15 7V29Q9 24 2 26ZM30 5Q23 2 17 7V29Q23 24 30 26ZM5 9V11L12 13V11ZM5 15V17L12 19V17ZM20 11V13L27 11V9ZM20 17V19L27 17V15Z",
-  depth: "M16 1Q36 14 19 31Q25 16 16 8Q7 16 13 31Q-4 14 16 1M16 14l3 8-3 8-3-8z",
+  ),
+  depth: courtMark("M16 1Q36 14 19 31Q25 16 16 8Q7 16 13 31Q-4 14 16 1M16 14l3 8-3 8-3-8z"),
 } satisfies Record<PlaceView["key"] | "realm" | "surface" | "depth", string>;
 
 export interface LayerView {
@@ -109,16 +106,13 @@ const destination = (look: HudLook, place: Destination, width: number): UiBox =>
   const { phone, tone, type } = look;
   const { key, label, press, current, arrow, count } = place;
   const side = phone ? 25 : 32;
-  const mark = drawnUrl(
-    32,
-    32,
-    `<path fill="${cssOf(tone.gold)}" fill-rule="evenodd" stroke="${cssOf(tone.dark)}" stroke-width="2" paint-order="stroke" d="${MARKS[key]}"/>`,
-  );
-  const caption = outlinedIn(look)({ ...type.labelStrong, size: phone ? 14 : 16, line: phone ? 17 : 20 });
+  const kit = kitOf(look);
+  const caption = kit.outlined(phone ? type.strong : type.control);
+  const news = count && kit.badge({ word: count.value, label: count.label });
   const icon = stack(
     [
-      image(mark, side, { opacity: press ? 1 : 0.5 }),
-      arrow && { ...turnSign(arrow, tone.gold), offset: [side + 3, (side - 10) / 2] },
+      image(MARKS[key], side, { opacity: press ? 1 : 0.5 }),
+      arrow && { ...kit.turnSign(arrow, tone.gold), offset: [side + 3, (side - 10) / 2] },
     ],
     { width: side, height: side },
   );
@@ -129,24 +123,19 @@ const destination = (look: HudLook, place: Destination, width: number): UiBox =>
       height: HEIGHT,
       align: "center",
       justify: "center",
-      gap: phone ? 2 : 5,
-      hover: { fill: withAlpha(tone.gold, 0.16) },
+      gap: phone ? 2 : 4,
       element: footButton({ ...place, chosen: current }),
     },
   );
   return stack(
     [
       content,
-      current &&
-        row([], {
-          width: side,
-          height: 2,
-          offset: [(width - side) / 2, HEIGHT - 2],
-          paint: { fill: tone.gold },
-          untouched: true,
-        }),
-      count &&
-        cornerBadgeOf(look)({ word: count.value, label: count.label }, { right: width, top: 11, stands: "joined" }),
+      current && {
+        ...kit.rule({ width: side, height: 2, tint: "gold" }),
+        offset: [(width - side) / 2, HEIGHT - 2],
+        untouched: true,
+      },
+      news && { ...news, offset: [width - news.width! - 3, 1], untouched: true },
     ],
     { key, width, height: HEIGHT },
   );
