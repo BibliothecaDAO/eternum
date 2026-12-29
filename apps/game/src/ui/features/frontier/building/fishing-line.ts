@@ -1,6 +1,6 @@
 import type { HexPosition } from "@bibliothecadao/types";
 import { playSound } from "@/audio/sound-cues";
-import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
+import { playHaptic } from "@/ui/motion/motion-settings";
 import {
   catchFish,
   getBlockTimestamp,
@@ -16,10 +16,6 @@ import {
 import { type ActionFailure, actionFailure } from "@/ui/features/event-feed/notify";
 import { words } from "@/ui/design-system/kit/words";
 import type { FishingPhase, FishingScene } from "@/three/scenes/fishing-scene";
-
-const buzz = (ms: number) => {
-  if (useWorldAppearanceStore.getState().haptics) navigator.vibrate?.(ms);
-};
 
 export class FishingLine implements FishingScene {
   phase: FishingPhase = { kind: "ready" };
@@ -90,7 +86,7 @@ export class FishingLine implements FishingScene {
     window.addEventListener(
       "keydown",
       (e) => {
-        if (e.code !== "Space" && e.key !== "Escape") return;
+        if (e.key !== "Escape" && (e.code !== "Space" || onControls(e))) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         if (e.repeat) return;
@@ -204,11 +200,11 @@ export class FishingLine implements FishingScene {
       this.wait = 0.9 + Math.random() * 0.7;
       this.change({ kind: "nibble", reach });
       playSound("ui.point");
-      buzz(12);
+      playHaptic(0);
     } else if (this.remaining() === 0) {
       this.change({ kind: "bite", reach });
       playSound("ui.msg_receive");
-      buzz(40);
+      playHaptic(2);
     }
   }
 
@@ -262,7 +258,7 @@ export class FishingLine implements FishingScene {
   finish(kept: boolean) {
     this.failure = undefined;
     playSound("resource.collect.fish");
-    if (kept) buzz(20);
+    if (kept) playHaptic(1);
     this.change({ kind: kept ? "kept" : "released", fish: this.catch! });
   }
 }

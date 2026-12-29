@@ -167,3 +167,17 @@ it("keeps a refused cast as news and clears it on the next attempt", async () =>
   expect(line.failure).toBeUndefined();
   expect(line.phase.kind).toBe("waiting");
 });
+
+it("leaves Space on a focused kit button to the button", () => {
+  const { line } = jetty();
+  const button = document.body.appendChild(document.createElement("button"));
+  try {
+    button.focus();
+    expect(button.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", bubbles: true, cancelable: true }))).toBe(
+      true,
+    );
+    expect(line.phase.kind).toBe("ready");
+  } finally {
+    button.remove();
+  }
+});
