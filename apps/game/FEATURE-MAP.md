@@ -13,10 +13,10 @@ Frontier armies live for their recorded allocation day, including after entering
 army of any troop kind. When its army falls, is deleted or moves all its troops away, the slot drops to 0 stamina and
 keeps the army's Oaths for the next one deployed there that day; the next day every slot starts full, with none.
 
-In Frontier, army labels show the owner, troop icon, strength and stamina. Zoom out to see compact counts and then side
-colours. Hover on desktop or tap a model on a phone for details. Select an army to mark attack targets. Pick a rival to
-see the enemy owner in red and compare both troop types and their expected survivors. Drag the map under the forecast or
-close it to return to the army.
+In Frontier, army labels show strength and stamina at every zoom. Zoom in to see the owner and troop icon. Hover on
+desktop or tap a model on a phone for details. Select an army to mark attack targets. Pick a rival to see the enemy
+owner in red and compare both troop types and their expected survivors. Drag the map under the forecast or close it to
+return to the army.
 
 `--steps lab-deep-army-battle` checks the drag and two exchanges. With an army beside the gate, **Enter the Veil**
 appears at the army with the warning that it cannot return.
