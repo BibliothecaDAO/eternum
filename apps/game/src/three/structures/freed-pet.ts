@@ -1,3 +1,4 @@
+import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { beastOfPetKind } from "@bibliothecadao/types";
 import {
   Color,
@@ -78,10 +79,25 @@ function distantBody(look: Appearance) {
 }
 
 export class DistantPets {
-  private readonly bodies = new Map<string, ReturnType<typeof distantBody>>();
+  private bodies = new Map<string, ReturnType<typeof distantBody>>();
+
+  private key(look: Appearance) {
+    return [look.kind, look.mark, look.gold].join(":");
+  }
+
+  async prepare(pets: VillagePet[]) {
+    const bodies = this.bodies;
+    for (const pet of pets) {
+      const look = appearance(pet);
+      if (bodies.has(this.key(look))) continue;
+      await nextFrameOrTimeout();
+      if (bodies !== this.bodies) return;
+      this.body(look);
+    }
+  }
 
   private body(look: Appearance) {
-    const key = [look.kind, look.mark, look.gold].join(":");
+    const key = this.key(look);
     let source = this.bodies.get(key);
     if (!source) {
       source = distantBody(look);
@@ -108,7 +124,7 @@ export class DistantPets {
 
   dispose() {
     for (const { body } of this.bodies.values()) body.dispose();
-    this.bodies.clear();
+    this.bodies = new Map();
   }
 }
 

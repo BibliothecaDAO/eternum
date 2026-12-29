@@ -131,6 +131,19 @@ export class PasturePets {
   private realm?: number;
   private close = false;
 
+  private visit(realm: number) {
+    if (this.realm === realm) return;
+    this.distant.dispose();
+    this.realm = realm;
+  }
+
+  prepare(life: VillageLife) {
+    this.visit(life.realmId);
+    const pets = life.plots.flatMap((plot) => plot.pets);
+    if (life.waiting) pets.unshift(life.waiting);
+    return this.distant.prepare(pets);
+  }
+
   detail(pixelsPerUnit: number) {
     const close = pixelsPerUnit * 0.4 >= 40;
     if (this.close === close) return false;
@@ -214,8 +227,7 @@ export class PasturePets {
     const housed = previous?.waiting && next.find((animal) => !animal.waiting && animal.pet.id === previous.pet.id);
     const start = housed && new Vector3().setFromMatrixPosition(this.poses[0]!);
     this.clearResidents();
-    if (this.realm !== life.realmId) this.distant.dispose();
-    this.realm = life.realmId;
+    this.visit(life.realmId);
     this.village = village;
     if (!next.length) return;
     for (const area of paddocks(life.plots, village)) {
