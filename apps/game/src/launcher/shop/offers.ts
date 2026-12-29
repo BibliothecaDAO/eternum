@@ -1,12 +1,32 @@
 import { packSavingsPercent, SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
-import { GIFT_ARCHER_SKIN } from "@bibliothecadao/types";
+import { formatExact, GIFT_ARCHER_SKIN, STORE_PRODUCTS } from "@bibliothecadao/types";
 import { notice, TONE, TYPE } from "@/three/ui/ui-kit";
 import { text, type UiBox } from "@/three/ui/ui-node";
-import { shopPackArt, troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { fragmentBundleArt, shopPackArt, troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { packOrder, type ShopView, type PackId } from "./use-shop-view";
+
+const PRODUCTS = Object.keys(STORE_PRODUCTS) as (keyof typeof STORE_PRODUCTS)[];
+
+export const bundleOffers = (view: ShopView) =>
+  PRODUCTS.map((key) => {
+    const { fragments, cents } = STORE_PRODUCTS[key];
+    return {
+      key,
+      pictureUrl: fragmentBundleArt(key),
+      name: formatExact(fragments),
+      spoken: words.fragmentsPage.pack(fragments),
+      price: words.fragmentsPage.price(cents),
+      buy: view.inDollars(fragments),
+      waits: view.waitingFor(`fragments-${fragments}`),
+      attributes: { "data-fragment-bundle": String(fragments) },
+    };
+  });
+
+export const spokenPrice = (name: string, price: string, inFragments = false) =>
+  words.shop.listed([name, inFragments ? `${price} ${words.shop.tabs.fragments}` : price]);
 
 const holdsOf = (packId: PackId): string => {
   const { fragments, items, questBoostDays } = SHOP_PACKS[packId];
