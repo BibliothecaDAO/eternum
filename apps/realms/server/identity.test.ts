@@ -1160,6 +1160,20 @@ describe("identity Worker", () => {
     expect(await claim.json()).toEqual({ code: "OTP_EXPIRED" });
   });
 
+  it("signs a browser in from a first provider after it started a second one", async () => {
+    const discord = fakeDiscord();
+    try {
+      const browser = createBrowser();
+      const profile = { id: "80351110224670015", username: "both", email: "both@discord.test", verified: true };
+      const first = await startDiscord(browser);
+      await browser.request("/api/auth/sign-in/social", { body: { provider: "google", callbackURL: "/" } });
+      expect((await returnFromDiscord(browser, first, profile)).status).toBe(302);
+      expect((await browser.session())?.user.email).toBe(profile.email);
+    } finally {
+      discord.mockRestore();
+    }
+  });
+
   it("offers every configured provider, in the sign-in sheet's order", async () => {
     expect(await (await createBrowser().request("/api/auth/providers")).json()).toEqual({
       providers: ["discord", "google", "apple", "twitter"],
