@@ -59,6 +59,7 @@ function fitCreatureToItsSize(scene: Group, species: CreatureSpecies): void {
   const scale = traits.size / Math.max(size.x, size.y, size.z);
   if (!Number.isFinite(scale) || scale <= 0) throw new Error(`Invalid creature bounds: ${species}`);
   scene.scale.setScalar(scale);
+  scene.userData.standingHeight = size.y * scale;
   if (traits.movement === "land") scene.position.y = -0.01;
   if (traits.movement === "water") {
     // Aquatic assets have raised display pivots; center their bodies on the swimming depth.

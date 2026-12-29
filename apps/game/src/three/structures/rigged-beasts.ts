@@ -500,6 +500,7 @@ export class RiggedBeastActor {
       this.root,
       this.spec.idleHeight * 0.8,
       this.spec.idleHeight * 0.9,
+      this.spec.idleHeight,
       casts,
       this.standing,
       undefined,

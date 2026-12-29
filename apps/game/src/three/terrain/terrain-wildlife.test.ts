@@ -176,3 +176,32 @@ it("puts one soft mark on the slope under each visible moose through its walk, e
   contacts.dispose();
   animals.dispose();
 });
+
+it("projects an unlit walker from the feet away from the sun, doubling its reach with height", () => {
+  const parent = new Group();
+  const contacts = new GroundContacts(parent, () => LEVEL);
+  const sun = new DirectionalLight();
+  sun.position.set(-1, 1, 0);
+  sun.castShadow = true;
+  const root = new Group();
+  const batch = parent.children[0] as InstancedMesh;
+  const pose = new Matrix4();
+  contacts.begin(null, sun);
+  for (const height of [1, 2]) contacts.walker(root, 0.5, 1, height, false, 1);
+  contacts.walker(root, 0.5, 1, 2, true, 1);
+  contacts.finish();
+  expect(batch.count).toBe(3);
+  for (const i of [0, 1]) {
+    batch.getMatrixAt(i, pose);
+    const x = pose.elements[12],
+      radius = pose.elements[8] / 2;
+    expect(x - radius).toBeCloseTo(-0.2);
+    expect(x + radius).toBeCloseTo(i + 1);
+    expect(pose.elements[14]).toBe(0);
+    expect(batch.instanceColor!.getY(i)).toBe(1);
+  }
+  batch.getMatrixAt(2, pose);
+  expect(pose.elements[12]).toBe(0);
+  expect(batch.instanceColor!.getY(2)).toBe(0);
+  contacts.dispose();
+});

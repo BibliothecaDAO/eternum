@@ -35,6 +35,7 @@ interface WildlifeView {
   root: Group;
   animator: Animator;
   rigScale: number;
+  height: number;
   ground: (Point & { surface: TerrainSurfaceSample }) | null;
 }
 interface Point {
@@ -144,6 +145,7 @@ export class TerrainWildlife {
           view.root,
           size * (sidles ? 1.2 : 0.65),
           size * 1.1,
+          view.height,
           castsShadowAsItWalks(creature.species),
           fade,
           view.ground!.surface,
@@ -251,6 +253,7 @@ export class TerrainWildlife {
       root.scale.setScalar(creature.young ? YOUNG_SIZE : grown);
       const view = {
         root,
+        height: rig.userData.standingHeight,
         animator: createCreatureAnimator(rig, { seed: creature.id }),
         rigScale: rig.scale.x * root.scale.x,
         ground: null,

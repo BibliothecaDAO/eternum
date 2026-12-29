@@ -23,6 +23,7 @@ export class GroundContacts {
   private readonly right = new Vector3();
   private readonly forward = new Vector3();
   private view: TerrainPropView | null = null;
+  private readonly ray = new Vector3();
   private sun = false;
 
   constructor(
@@ -34,6 +35,8 @@ export class GroundContacts {
 
   begin(view: TerrainPropView | null, light?: DirectionalLight) {
     this.sun = Boolean(light?.castShadow && light.shadow.intensity > 0);
+    this.ray.set(0, 0, 0);
+    if (light) this.ray.subVectors(light.target.position, light.position).normalize();
     this.view = view;
     this.mesh.count = 0;
   }
@@ -42,6 +45,7 @@ export class GroundContacts {
     root: Object3D,
     width: number,
     length: number,
+    height: number,
     casts: boolean,
     fade: number,
     ground?: TerrainSurfaceSample,
@@ -57,7 +61,34 @@ export class GroundContacts {
     const lit = this.sun && casts;
     const size = scale * (lit ? 0.8 : 1);
 
-    this.draw(x, z, width * size, length * size, fade * (lit ? 0.45 : 1), ground ?? this.surface(x, z));
+    const surface = ground ?? this.surface(x, z);
+    if (!lit && this.ray.y < -0.1 && Math.hypot(this.ray.x, this.ray.z) > 0.01) {
+      this.project(x, z, width * size, length * size, height * size, fade, surface);
+      return;
+    }
+    this.draw(x, z, width * size, length * size, fade * (lit ? 0.45 : 1), surface);
+  }
+
+  private project(
+    x: number,
+    z: number,
+    width: number,
+    length: number,
+    height: number,
+    fade: number,
+    ground: TerrainSurfaceSample,
+  ) {
+    this.normal.set(...ground.normal);
+    const reach = (height * this.normal.y) / Math.max(0.35, -this.normal.dot(this.ray));
+    const dx = this.ray.x * reach,
+      dz = this.ray.z * reach;
+    const run = Math.hypot(dx, dz);
+    const along = Math.abs((dx * this.forward.x + dz * this.forward.z) / run);
+    const breadth = width * 0.8 + (length - width) * (1 - along);
+    const feet = length * (0.2 + 0.15 * along);
+    this.forward.set(dx, height + this.ray.y * reach, dz);
+    const offset = (run - feet) / (2 * run);
+    this.draw(x, z, breadth, run + feet, fade, ground, offset);
   }
 
   get needsBases() {
@@ -79,16 +110,29 @@ export class GroundContacts {
     this.draw(e[12], e[14], size, size, 0.8, this.surface(e[12], e[14]));
   }
 
-  private draw(x: number, z: number, width: number, length: number, opacity: number, ground: TerrainSurfaceSample) {
+  private draw(
+    x: number,
+    z: number,
+    width: number,
+    length: number,
+    opacity: number,
+    ground: TerrainSurfaceSample,
+    offset?: number,
+  ) {
     if (this.mesh.count === this.mesh.instanceMatrix.count) this.grow();
     this.normal.set(...ground.normal);
+    if (offset !== undefined) {
+      x += this.forward.x * offset;
+      z += this.forward.z * offset;
+    }
+    const lift = (offset ?? 0) * this.forward.y;
     this.forward.projectOnPlane(this.normal).normalize();
     this.right.crossVectors(this.normal, this.forward).multiplyScalar(width);
     this.pose.makeBasis(this.right, this.normal, this.forward.multiplyScalar(length));
-    this.pose.setPosition(x, ground.height + 0.01, z);
+    this.pose.setPosition(x, ground.height + lift + 0.01, z);
     const slot = this.mesh.count++;
     this.mesh.setMatrixAt(slot, this.pose);
-    this.mesh.instanceColor!.setX(slot, opacity);
+    this.mesh.instanceColor!.setXYZ(slot, opacity, offset === undefined ? 0 : 1, 1);
   }
 
   private grow() {
