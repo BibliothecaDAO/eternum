@@ -299,7 +299,7 @@ AREAS = {
         "apps/game/src/ui/design-system/home-icons.json",
         "apps/game/src/ui/design-system/icon-meaning.ts",
         "apps/game/src/three/constants/kit-pictures.ts",
-        "apps/game/src/ui/design-system/kit/paintings.ts",
+        "apps/game/src/three/constants/paintings.ts",
         "apps/game/src/ui/design-system/kit/words.ts",
         "apps/game/src/ui/features/frontier/army/oath-details.ts",
         "apps/game/src/ui/features/frontier/build/place-gain.ts",
