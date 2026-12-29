@@ -862,6 +862,12 @@ export async function openDailyQuestIfChip(browser) {
 
 const QUEST_OBJECTIVE = `JSON.stringify(document.querySelector("[data-daily-quest] [data-quest-objective]")?.textContent ?? null)`;
 
+export function closeDailyQuest(browser) {
+  if (!browser.read('Boolean(document.querySelector("[data-daily-quest]"))')) return;
+  if (onADesktop()) browser.press("Escape");
+  else browser.run(["click", `[data-daily-quest] button[aria-label="${HUD_WORDS.close}"]`]);
+}
+
 export async function readTheQuestObjective(browser) {
   await openDailyQuestIfChip(browser);
   const objective = await readUntil(() => browser.read(QUEST_OBJECTIVE), Boolean, SHEET_WAIT_MS);

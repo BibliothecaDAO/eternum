@@ -47,6 +47,7 @@ import {
   cameraAtRest,
   chooseLayer,
   chooseLayerUnlessShown,
+  closeDailyQuest,
   clickToResultStep,
   letThePickedArmyGo,
   deployFromTheDock,
@@ -634,9 +635,7 @@ export function raceBoardSteps() {
     {
       name: "read-aspect-race",
       play: async ({ browser, extraScreenshot }) => {
-        browser.read(
-          `(() => { document.querySelector('[data-daily-quest] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
-        );
+        closeDailyQuest(browser);
         await openPlace(browser, HUD_WORDS.season);
         const race = await readUntil(
           () => browser.read(RACE_BOARD_STATE),
