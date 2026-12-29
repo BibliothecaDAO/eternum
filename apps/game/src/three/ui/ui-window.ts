@@ -2,7 +2,7 @@ import { paintingSources, type Painting } from "@/three/constants/paintings";
 import { DESKTOP_WINDOW_EDGE, MIST_HEX } from "@/tokens";
 
 import { closeButton } from "./parts/close-button";
-import { LEAST_TITLE, type UiLook } from "./ui-look";
+import { FINGER_PRESS, LEAST_TITLE, type UiLook } from "./ui-look";
 import { sizeWithin } from "./ui-layout";
 import {
   colorOf,
@@ -129,19 +129,21 @@ export const windowsOf = (look: UiLook) => {
     width: number;
     height: number;
   }): UiBox => {
-    const side = Math.min(height, Math.floor(width / 3));
     const shut = phone && closing;
+    const edge = shut ? FINGER_PRESS : 0;
+    const side = Math.min(height, Math.floor((width - edge) / 3));
     const type = look.type;
     const style = { ...type.heading, size: width < 400 ? 21 : 24, line: width < 400 ? 25 : 29 };
     const inset = Math.min(width < 400 ? 16 : 22, Math.floor(height / 6));
-    const right = side + inset;
+    const artLeft = width - side - (edge || inset);
+    const right = width - artLeft + 8;
     const titleRoom = height - type.caps.line - 2 * inset;
     const lines = titleRoom >= style.line * 2 ? 2 : 1;
     return stack(
       [
         image(pictureUrl ?? paintingSources(painting).src, width, { height, fill: true, focus }),
         column([], { width, height, paint: { fill: withAlpha(tone.ground, 0.3), fillTo: tone.ground } }),
-        image(artUrl, side, { offset: [width - side - inset, height - side] }),
+        image(artUrl, side, { offset: [artLeft, height - side] }),
         column(
           [
             text(eyebrow, type.caps, tone.gold, { lines: 1, shrink: true }),
