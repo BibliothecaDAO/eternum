@@ -1,3 +1,4 @@
+import { DESKTOP_RAIL } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtMark, kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
@@ -8,7 +9,7 @@ import { layerMark } from "../hud/map-layers";
 import { art, HUD_PART } from "./frame-marks";
 import type { PlaceView } from "./use-place-views";
 
-const HEIGHT = 64;
+const HEIGHT = DESKTOP_RAIL.tools;
 const MARKS = {
   realm: courtMark("M2 26V9l3 2 3-2v6h3V8l5-7 5 7v7h3V9l3 2 3-2v17l-11 4V20a3 3 0 0 0-6 0v10zM15 10v5h2v-5z"),
   surface: courtMark("M1 22l10-15 4 6 6-10 10 19-9-6-4 3-6-6zM3 24l13 3 13-3-13 7z"),
