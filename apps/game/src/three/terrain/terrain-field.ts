@@ -639,7 +639,8 @@ export class TerrainField {
       clearance = Math.min(clearance, 1 - (1 - candidateClearance) * influence.disturbanceStrength);
       edgeStrength = Math.max(
         edgeStrength,
-        resolveSettlementRegrowthWeight(scaledDistance) * influence.disturbanceStrength,
+        resolveSettlementRegrowthWeight((distance - TERRAIN_HEX_HORIZONTAL_SPACING) / influence.radiusScale) *
+          influence.disturbanceStrength,
       );
     }
     return { clearance, edgeStrength };
