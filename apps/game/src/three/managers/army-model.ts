@@ -1,4 +1,4 @@
-import { ringTraveller, mapAnimationTime } from "../effects/endgame/state";
+import { lightDarkCrossing } from "../terrain/map-rings";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
 import { gltfLoader } from "@/three/utils/utils";
 import { FELT_CENTER } from "@/ui/config";
@@ -1193,7 +1193,7 @@ export class ArmyModel {
       const splineData = this.splineMovingInstances.get(entityId);
       if (splineData) this.updateSplineMovement(splineData, entityId, instanceData, matrixIndex, deltaTime);
       else this.updateMovingInstance(movement, entityId, instanceData, matrixIndex, deltaTime);
-      ringTraveller.value.set(instanceData.position.x, instanceData.position.z, mapAnimationTime.value);
+      lightDarkCrossing(instanceData.position);
     });
   }
 

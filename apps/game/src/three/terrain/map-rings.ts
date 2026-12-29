@@ -4,11 +4,11 @@ import { FELT_CENTER } from "@bibliothecadao/eternum";
 import { expeditionCenter, expeditionDepth, type ExpeditionRules } from "@bibliothecadao/eternum/expeditions";
 import { nativeRingConstants } from "@bibliothecadao/eternum/game-client";
 import { LAYER_PLACES, type MapLayer } from "@bibliothecadao/types";
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, MathUtils, Mesh, Vector2 } from "three";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, MathUtils, Mesh, Vector2, Vector3 } from "three";
 import { If, max, uniform, vec2, vec3 } from "three/tsl";
 import type Node from "three/src/nodes/core/Node.js";
 import { MeshBasicNodeMaterial } from "three/webgpu";
-import { mapAnimationTime, crossingLight } from "../effects/endgame/state";
+import { mapAnimationTime } from "../effects/endgame/state";
 import { terrainDetailTile } from "./terrain-detail-tile";
 import { attribute, positionWorld, smoothstep, texture, mix } from "three/tsl";
 import { readCameraView } from "../scenes/worldmap-camera-view";
@@ -23,6 +23,7 @@ const HEX_RADIUS = TERRAIN_HEX_HORIZONTAL_SPACING / SQRT3;
 export const MAP_RINGS = {
   on: uniform(0, "float"),
   centre: uniform(new Vector2()),
+  traveller: uniform(new Vector3(0, 0, -10)),
 };
 
 export function placeMapRings(rings: typeof MAP_RINGS, lines: Mesh, rules: ExpeditionRules | null): void {
@@ -61,7 +62,11 @@ export function createRingLines() {
     terrainDetailTile(),
     positionWorld.xz.mul(0.27).add(vec2(mapAnimationTime.mul(0.024), mapAnimationTime.mul(-0.035))),
   ).g;
-  const edge = darkLimit(across, crossingLight(), grain);
+  const { traveller } = MAP_RINGS;
+  const passing = smoothstep(1.45, 0, positionWorld.xz.sub(traveller.xy).length()).mul(
+    smoothstep(0.55, 0, mapAnimationTime.sub(traveller.z).abs()),
+  );
+  const edge = darkLimit(across, passing, grain);
   material.colorNode = edge.tint;
   material.opacityNode = edge.cover;
   const lines = new Mesh(ringLinesGeometry(), material);
@@ -131,6 +136,15 @@ export const darkInView = uniform(0).onFrameUpdate(() => {
 });
 
 const TILE_REACH_STEPS = 2 / 3;
+
+export function lightDarkCrossing({ x, z }: { x: number; z: number }) {
+  const { on, centre, traveller } = MAP_RINGS;
+  if (!on.value) return;
+  const across = Math.abs(x - centre.value.x) / TERRAIN_HEX_HORIZONTAL_SPACING;
+  const along = (Math.abs(z - centre.value.y) * TILE_REACH_STEPS) / HEX_RADIUS;
+  const steps = Math.max(along, across + along / 2);
+  if (Math.abs(steps - LAST_RINGED_STEP) <= 1) traveller.value.set(x, z, mapAnimationTime.value);
+}
 
 const stepsOut = (q: Node<"float">, r: Node<"float">) => max(q.abs(), r.abs(), q.add(r).abs());
 
