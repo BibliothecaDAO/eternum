@@ -236,12 +236,12 @@ it.each([390, 1440])(
     served.games = RUNNING;
     standing.useStandingPlace.setState({ flies: true });
     try {
-      const { address } = await stand(width, GATE);
+      await standOnTheBrowsersHistory(width);
       await settled(() => expect(gameEntry.primeGameEntry).toHaveBeenCalled());
-      expect(address()).toBe(GAMES_PATH);
+      expect(window.location.pathname).toBe(GAMES_PATH);
       expect(useCrossing.getState().heldFor).toBeNull();
       await act(async () => standing.useStandingPlace.setState({ flies: false }));
-      await settled(() => expect(address()).toMatch(linkTo(1)));
+      await settled(() => expect(window.location.pathname).toMatch(linkTo(1)));
       expect(useCrossing.getState().heldFor).toMatch(/:1$/);
     } finally {
       standing.useStandingPlace.setState({ flies: false });
