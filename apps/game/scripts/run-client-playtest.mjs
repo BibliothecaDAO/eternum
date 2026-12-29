@@ -282,7 +282,7 @@ async function main(argv) {
     output.game = stepsGame.home
       ? { home: true }
       : stepsGame.lab
-        ? { chainId: stepsGame.chainId, gameId: stepsGame.gameId, mode: stepsGame.mode, lab: stepsGame.lab }
+        ? stepsGame
         : stepsGame.page
           ? { page: stepsGame.page }
           : await resolvePlaytestGame({ ...options, baseUrl: client.baseUrl, mode: stepsGame.mode });
