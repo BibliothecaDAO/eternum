@@ -1,5 +1,5 @@
 import { paintingSources, type Painting } from "@/three/constants/paintings";
-import { MIST_HEX } from "@/tokens";
+import { DESKTOP_WINDOW_EDGE, MIST_HEX } from "@/tokens";
 
 import { closeButton } from "./parts/close-button";
 import { LEAST_TITLE, type UiLook } from "./ui-look";
@@ -37,9 +37,6 @@ interface UiPage {
 
 const DIM: UiColor = withAlpha(colorOf(MIST_HEX.deep), 0.6);
 const TALL_TITLE_ROOM = 6;
-const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
-const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
-
 const NOTE_ROOM = 4;
 const LEAST_NOTE = 96;
 const FOOT_GAP = 8;
@@ -52,8 +49,8 @@ const PAPER = { air: 14, pad: [8, 12, 8, 12] } as const;
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
 
 const edgesOf = ({ phone, headInset, footInset }: UiPage): UiInsets => {
-  const [top, right, bottom, left] = phone ? PHONE_EDGES : PAGE_EDGES;
-  return [top + headInset, right, bottom + footInset, left];
+  const edge = phone ? 6 : DESKTOP_WINDOW_EDGE;
+  return [edge + headInset, edge, edge + footInset, edge];
 };
 
 export const overPage = (page: UiPage, dialog: UiBox, close?: () => void, modal = true): UiBox => {

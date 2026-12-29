@@ -71,20 +71,24 @@ afterEach(async () => {
   await sheetsSteppedBack();
 });
 
+const placeWindow = (window: UiNode, page: typeof PAGE) =>
+  new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(window, 0, 0, page.width, page.height).children[0]!;
+
 it.each([true, false])("holds a desktop window clear of the game centre and the top inset (modal %s)", (modal) => {
   const panel = frame({ title: "Orders", width: 400, maxHeight: 500, body: [] });
   const window = overPage({ ...PAGE, headInset: 84 }, panel, undefined, modal);
-  view.show(() => window);
-  const { left, top } = dialog("Orders")!.style;
-  expect([left, top, window.paint]).toEqual(["584px", "100px", undefined]);
+  const placed = placeWindow(window, PAGE);
+  expect([placed.x, placed.y, window.paint]).toEqual([584, 100, undefined]);
 });
 
 it("keeps the phone sheet centred above its bottom inset with the page dimmed", () => {
   const page = { ...PAGE, phone: true, width: 390, height: 844, footInset: 24 };
   const window = overPage(page, frame({ title: "Orders", width: 330, maxHeight: 500, body: [] }));
-  view.show(() => window);
-  const { left, top, height } = dialog("Orders")!.style;
-  expect([left, parseFloat(top) + parseFloat(height)]).toEqual(["30px", 814]);
+  const placed = placeWindow(window, page);
+  expect([placed.x, placed.y + placed.height]).toEqual([30, 814]);
   expect(window.paint?.fill).toBeDefined();
 });
 
