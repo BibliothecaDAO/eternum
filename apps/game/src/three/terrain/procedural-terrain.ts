@@ -1,3 +1,4 @@
+import { GroundContacts } from "./ground-contacts";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import type { LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
@@ -146,6 +147,7 @@ export class ProceduralTerrain {
   readonly object3d = new Group();
   private readonly materials: TerrainMaterials;
   private readonly wildlife: TerrainWildlife;
+  private readonly contacts = new GroundContacts(this.object3d, (x, z) => this.sampleSurface(x, z));
   private readonly pages = new Map<string, PresentedTerrainPage>();
   private readonly retiredPageGroups = new Map<string, Group>();
   private readonly presentationGroup = new Group();
@@ -419,10 +421,18 @@ export class ProceduralTerrain {
     this.fogField.whenRevealed(col, row, shown);
   }
 
-  update(deltaSeconds: number, animalsSeenFrom = this.propView): void {
+  update(
+    deltaSeconds: number,
+    animalsSeenFrom = this.propView,
+    sun?: DirectionalLight,
+    sites?: (contacts: GroundContacts) => void,
+  ): void {
     this.fogField.updateAnimation(deltaSeconds);
     this.movementEffects.update(deltaSeconds);
-    this.wildlife.update(deltaSeconds, animalsSeenFrom);
+    this.contacts.begin(animalsSeenFrom, sun);
+    this.wildlife.update(deltaSeconds, animalsSeenFrom, this.contacts);
+    sites?.(this.contacts);
+    this.contacts.finish();
   }
 
   keepAnimalsAway(): void {
@@ -637,6 +647,7 @@ export class ProceduralTerrain {
     this.propPools = null;
     this.fogField.dispose();
     this.movementEffects.dispose();
+    this.contacts.dispose();
     this.wildlife.dispose();
     new Set([
       this.materials.land,

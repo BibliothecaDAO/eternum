@@ -1,3 +1,4 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { SIDE_HEX, type Side } from "@/tokens";
 import { DEEP_SITE_FACES, deepSitePlatePay } from "@/ui/features/frontier/deep/deep-site-faces";
 import { words } from "@/ui/design-system/kit/words";
@@ -445,6 +446,11 @@ export class MapSiteManager {
       .catch((error) => console.error(`[MapSiteManager] Failed to load the ${site.name} model`, error))
       .finally(() => this.loading.delete(site.key));
     this.loading.set(site.key, loading);
+  }
+
+  public drawContacts(contacts: GroundContacts): void {
+    this.beasts.drawContacts(contacts);
+    if (contacts.needsBases) for (const model of this.models.values()) model.drawContacts(contacts);
   }
 
   public updateAnimations(deltaSeconds: number, visibility?: AnimationVisibilityContext, paused = false): void {

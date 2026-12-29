@@ -86,7 +86,6 @@ export class HyperstructureModel extends InstancedModel {
       mesh.geometry.computeBoundingBox();
       return mesh.geometry.boundingBox!.max.y;
     });
-    this.setContactShadowsEnabled(false);
   }
 
   override setMatrixAt(index: number, matrix: Matrix4): void {

@@ -1,3 +1,4 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { PetFreeing } from "./pet-freeing";
 import type { VillagePet } from "../terrain/village-lanes";
 import { beastOfModel, type StructureType, TroopType, type ID } from "@bibliothecadao/types";
@@ -494,6 +495,18 @@ export class RiggedBeastActor {
     this.root.scale.setScalar(scale);
   }
 
+  public drawContact(contacts: GroundContacts, casts: boolean): void {
+    contacts.walker(
+      this.root,
+      this.spec.idleHeight * 0.8,
+      this.spec.idleHeight * 0.9,
+      casts,
+      this.standing,
+      undefined,
+      this.motion.forward,
+    );
+  }
+
   public setCastShadow(castShadow: boolean): void {
     this.root.traverse((node) => {
       if (node instanceof Mesh) node.castShadow = castShadow;
@@ -908,6 +921,13 @@ export class RiggedBeastLayer {
     if (!visible) for (const actor of [...this.actors.values(), ...this.dying]) actor.abandonFight();
     this.effects?.setVisible(visible);
     if (!visible) this.clearDying();
+  }
+
+  public drawContacts(contacts: GroundContacts): void {
+    if (!this.visible) return;
+    for (const actor of this.actors.values()) actor.drawContact(contacts, this.shadowsEnabled);
+    for (const actor of this.dying) actor.drawContact(contacts, this.shadowsEnabled);
+    for (const actor of this.sinking) actor.drawContact(contacts, this.shadowsEnabled);
   }
 
   public setShadowsEnabled(enabled: boolean): void {

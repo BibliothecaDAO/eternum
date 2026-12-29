@@ -1,8 +1,10 @@
-import { DataTexture, LinearFilter, MeshBasicMaterial, PlaneGeometry } from "three";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { materialOpacity, instanceColor } from "three/tsl";
+import { DataTexture, LinearFilter, PlaneGeometry, MathUtils } from "three";
 
 interface ContactShadowResources {
   geometry: PlaneGeometry;
-  material: MeshBasicMaterial;
+  material: MeshBasicNodeMaterial;
 }
 
 let cachedResources: ContactShadowResources | null = null;
@@ -14,10 +16,10 @@ function createContactShadowTexture(size: number): DataTexture {
   for (let row = 0; row < size; row += 1) {
     for (let col = 0; col < size; col += 1) {
       const distance = Math.hypot(col + 0.5 - radius, row + 0.5 - radius) / radius;
-      const alpha = distance < 0.35 ? 1 - (distance / 0.35) * 0.65 : ((1 - distance) / 0.65) * 0.35;
+      const alpha = 1 - MathUtils.smoothstep(distance, 0.2, 1);
       const offset = (row * size + col) * 4;
       pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = 255;
-      pixels[offset + 3] = Math.round(Math.max(0, alpha) * 255);
+      pixels[offset + 3] = Math.round(alpha * 255);
     }
   }
   const texture = new DataTexture(pixels, size, size);
@@ -37,14 +39,16 @@ export function getContactShadowResources(): ContactShadowResources {
   const geometry = new PlaneGeometry(1, 1);
   geometry.rotateX(-Math.PI / 2);
 
-  const material = new MeshBasicMaterial({
+  const material = new MeshBasicNodeMaterial({
     map: texture,
     color: 0x000000,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.55,
     depthWrite: false,
     toneMapped: false,
   });
+
+  material.opacityNode = materialOpacity.mul(instanceColor.r);
 
   // Reduce z-fighting with the terrain without relying purely on y-offset.
   material.polygonOffset = true;

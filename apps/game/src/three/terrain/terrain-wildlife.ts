@@ -1,3 +1,4 @@
+import type { GroundContacts } from "./ground-contacts";
 import { Group, Matrix4, Vector3, type Scene } from "three";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { clone as cloneWithSkeleton } from "three/addons/utils/SkeletonUtils.js";
@@ -5,7 +6,12 @@ import type UniformNode from "three/src/nodes/core/UniformNode.js";
 import { interleavedGradientNoise, screenCoordinate, uniform } from "three/tsl";
 import type { MeshStandardNodeMaterial } from "three/webgpu";
 import { createCreatureAnimator } from "./creatures/biome-creature-animator.js";
-import { disposeBiomeCreature, loadBiomeCreature, releaseBiomeCreatureBones } from "./creatures/biome-creature-assets";
+import {
+  castsShadowAsItWalks,
+  disposeBiomeCreature,
+  loadBiomeCreature,
+  releaseBiomeCreatureBones,
+} from "./creatures/biome-creature-assets";
 import { creatureTraits, type CreatureSpecies, type CreatureTraits } from "./creatures/biome-creature-catalog";
 import {
   BiomeCreaturePopulation,
@@ -118,7 +124,7 @@ export class TerrainWildlife {
     if (!this.disposed) await this.attachMissingViews();
   }
 
-  update(deltaSeconds: number, seenFrom: TerrainPropView | null = null): void {
+  update(deltaSeconds: number, seenFrom: TerrainPropView | null = null, contacts?: GroundContacts): void {
     if (this.disposed || !this.object3d.visible || this.lateArrival?.isAway) return;
     const dt = Number.isFinite(deltaSeconds) ? Math.min(0.05, Math.max(0, deltaSeconds)) : 0;
     this.time += dt;
@@ -129,7 +135,20 @@ export class TerrainWildlife {
     this.fadeInOnceAllStand();
     for (const creature of this.population.creatures.values()) {
       const view = this.views.get(creature.id);
-      if (view && this.bringIntoPicture(view, creature, seenFrom)) this.poseView(view, creature);
+      if (!view || !this.bringIntoPicture(view, creature, seenFrom)) continue;
+      this.poseView(view, creature);
+      const { movement, size, sidles } = creatureTraits(creature.species);
+      if (contacts && movement !== "water") {
+        const fade = (this.lateArrival?.share.value ?? 1) * (1 - creature.lift);
+        contacts.walker(
+          view.root,
+          size * (sidles ? 1.2 : 0.65),
+          size * 1.1,
+          castsShadowAsItWalks(creature.species),
+          fade,
+          view.ground!.surface,
+        );
+      }
     }
   }
 

@@ -1,3 +1,4 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { isProcgenMasonryMaterial } from "../structures/procgen-masonry-material";
 import { heldHeadingCorrection, poleAxisOf, yawOfPlacement } from "../structures/held-heading";
 import { markShadowCastersChanged } from "../shadow-refresh-policy";
@@ -23,7 +24,7 @@ import {
   Vector3,
 } from "three";
 import { AnimationVisibilityContext } from "../types/animation";
-import { getContactShadowResources } from "../utils/contact-shadow";
+
 import { InstancedMatrixAttributePool } from "../utils/instanced-matrix-attribute-pool";
 import { MaterialPool } from "../utils/material-pool";
 import { writeMorphWeightsIfChanged } from "./morph-texture-dirty-state";
@@ -32,7 +33,7 @@ const BIG_DETAILS_NAME = "big_details";
 const BUILDING_NAME = "building";
 export const LAND_NAME = "land";
 export const SMALL_DETAILS_NAME = "small_details";
-const CONTACT_SHADOW_Y_OFFSET = 0.02;
+
 const ANIMATION_INSTANCE_THRESHOLD_MEDIUM = 500;
 const ANIMATION_INSTANCE_THRESHOLD_LARGE = 1000;
 const ANIMATION_BUCKET_STRIDE_MEDIUM = 2;
@@ -112,13 +113,8 @@ export default class InstancedModel {
   private boundCompanionMeshes: InstancedMesh[] = [];
   /** How high the model stands over its origin: whatever is placed above it (its plate) clears this. */
   readonly height: number;
-  readonly standsOnItsFloor: boolean;
+  readonly footprint: number;
   timeOffsets: Float32Array;
-  private contactShadowMesh?: InstancedMesh;
-  private contactShadowScale = 1;
-  private readonly contactShadowMatrix = new Matrix4();
-  private readonly contactShadowPosition = new Vector3();
-
   // Animation optimization
   private lastAnimationUpdate = 0;
   private animationUpdateInterval = 1000 / 20; // 20 FPS for animations
@@ -228,41 +224,15 @@ export default class InstancedModel {
       this.animation = gltf.animations[0];
     }
 
-    this.standsOnItsFloor = Boolean(gltf.scene.userData.standsOnItsFloor);
-    if (!this.standsOnItsFloor) this.createContactShadowMesh(gltf);
     this.height = measureModelHeight(this.instancedMeshes);
+    const size = new Box3().setFromObject(gltf.scene).getSize(new Vector3());
+    this.footprint = Math.max(0.75, Math.max(size.x, size.z) * 1.25);
   }
 
-  private createContactShadowMesh(gltf: any): void {
-    const { geometry, material } = getContactShadowResources();
-    this.contactShadowMesh = createInstancedMesh(geometry, material, this.capacity);
-    this.contactShadowMesh.renderOrder = 9;
-    this.contactShadowMesh.castShadow = false;
-    this.contactShadowMesh.receiveShadow = false;
-    this.contactShadowMesh.count = 0;
-    this.contactShadowMesh.raycast = () => {};
-    this.contactShadowMesh.instanceMatrix.needsUpdate = true;
-    this.group.add(this.contactShadowMesh);
-    this.applyWorldBounds(this.contactShadowMesh);
-
-    try {
-      gltf.scene.updateMatrixWorld(true);
-      const bounds = new Box3().setFromObject(gltf.scene);
-      const size = new Vector3();
-      bounds.getSize(size);
-      const footprint = Math.max(size.x, size.z);
-      this.contactShadowScale = Math.max(0.75, footprint * 1.1);
-    } catch (error) {
-      console.warn(`[InstancedModel "${this.name}"] Failed to compute contact shadow bounds`, error);
-      this.contactShadowScale = 1;
-    }
-  }
-
-  public setContactShadowsEnabled(enabled: boolean): void {
-    if (!this.contactShadowMesh) {
-      return;
-    }
-    this.contactShadowMesh.visible = enabled;
+  drawContacts(contacts: GroundContacts): void {
+    const mesh = this.instancedMeshes[0];
+    if (!mesh || !this.group.visible || !mesh.visible) return;
+    contacts.instances(mesh, this.footprint);
   }
 
   getCount(): number {
@@ -310,7 +280,7 @@ export default class InstancedModel {
     this.count = resolvedCount;
   }
 
-  setMatrixAt(index: number, matrix: Matrix4, groundHeight: number = matrix.elements[13]) {
+  setMatrixAt(index: number, matrix: Matrix4) {
     if (!this.isWithinCapacity(index + 1)) {
       return;
     }
@@ -318,22 +288,6 @@ export default class InstancedModel {
       child.setMatrixAt(index, this.resolvePartPlacement(child, matrix));
       child.instanceMatrix.needsUpdate = true;
     });
-
-    if (this.contactShadowMesh) {
-      if (matrix === zeroMatrix) {
-        this.contactShadowMesh.setMatrixAt(index, zeroMatrix);
-      } else {
-        this.contactShadowPosition.setFromMatrixPosition(matrix);
-        this.contactShadowMatrix.makeScale(this.contactShadowScale, this.contactShadowScale, this.contactShadowScale);
-        this.contactShadowMatrix.setPosition(
-          this.contactShadowPosition.x,
-          groundHeight + CONTACT_SHADOW_Y_OFFSET,
-          this.contactShadowPosition.z,
-        );
-        this.contactShadowMesh.setMatrixAt(index, this.contactShadowMatrix);
-      }
-      this.contactShadowMesh.instanceMatrix.needsUpdate = true;
-    }
   }
 
   setColorAt(index: number, color: Color) {
@@ -364,9 +318,6 @@ export default class InstancedModel {
     this.instancedMeshes.forEach((mesh) => {
       mesh.count = drawCount;
     });
-    if (this.contactShadowMesh) {
-      this.contactShadowMesh.count = drawCount;
-    }
     this.needsUpdate();
   }
 
@@ -381,10 +332,6 @@ export default class InstancedModel {
     });
     markShadowCastersChanged();
 
-    if (this.contactShadowMesh) {
-      this.contactShadowMesh.instanceMatrix.needsUpdate = true;
-    }
-
     this.refreshBounds();
   }
 
@@ -397,15 +344,6 @@ export default class InstancedModel {
       mesh.computeBoundingSphere();
       this.applyWorldBounds(mesh);
     });
-
-    if (this.contactShadowMesh) {
-      if (this.worldBounds) {
-        this.applyWorldBounds(this.contactShadowMesh);
-        return;
-      }
-      this.contactShadowMesh.computeBoundingSphere();
-      this.applyWorldBounds(this.contactShadowMesh);
-    }
   }
 
   clone() {
@@ -654,9 +592,6 @@ export default class InstancedModel {
         }
       : undefined;
     this.instancedMeshes.forEach((mesh) => this.applyWorldBounds(mesh));
-    if (this.contactShadowMesh) {
-      this.applyWorldBounds(this.contactShadowMesh);
-    }
     this.boundCompanionMeshes.forEach((mesh) => this.applyWorldBounds(mesh));
   }
 
@@ -707,13 +642,6 @@ export default class InstancedModel {
     });
     this.instancedMeshes = [];
     this.boundCompanionMeshes = [];
-
-    // Phase 2.5: free the contact-shadow instance buffers. Its geometry/material are
-    // shared via getContactShadowResources, so dispose only the mesh, not those.
-    if (this.contactShadowMesh) {
-      this.contactShadowMesh.dispose();
-      this.contactShadowMesh = undefined;
-    }
 
     // Clear biome meshes array
     this.biomeMeshes = [];

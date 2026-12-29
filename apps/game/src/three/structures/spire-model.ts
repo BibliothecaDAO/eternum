@@ -1,3 +1,4 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { AnimationMixer, Box3, Camera, Group, InstancedBufferAttribute, Matrix4, Mesh, Sphere, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import InstancedModel from "../managers/instanced-model";
@@ -53,7 +54,6 @@ export class SpireModel extends InstancedModel {
     const prepared = prepareSpire(gltf);
     super({ scene: prepared.flat, animations: [] }, placementCapacity, false, "Spire", "consumer");
     this.prepared = prepared;
-    this.setContactShadowsEnabled(false);
     this.clipMixer = new AnimationMixer(prepared.evaluator);
     this.clipMixer.clipAction(gltf.animations[0]).play();
     this.clipDuration = gltf.animations[0].duration;
@@ -70,6 +70,11 @@ export class SpireModel extends InstancedModel {
       }
       mesh.frustumCulled = true;
     });
+  }
+
+  override drawContacts(contacts: GroundContacts): void {
+    if (this.group.visible)
+      for (const placement of this.placements.values()) contacts.base(placement.matrix, this.footprint);
   }
 
   override setMatrixAt(index: number, matrix: Matrix4): void {
