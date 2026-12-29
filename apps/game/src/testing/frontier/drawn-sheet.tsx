@@ -14,15 +14,16 @@ const PHONE = { width: 390, height: 844 };
 const ONLY_SAID = '[role="tooltip"], [data-unit-details-popover]';
 
 const tellAtOnce = (show: () => void): (() => void) => {
-  const stop = framePlaces.follow(show);
   const stand = framePlaces.stand.bind(framePlaces);
   framePlaces.stand = (name, part) => {
     const leave = stand(name, part);
     show();
-    return leave;
+    return () => {
+      leave();
+      show();
+    };
   };
   return () => {
-    stop();
     framePlaces.stand = stand;
   };
 };

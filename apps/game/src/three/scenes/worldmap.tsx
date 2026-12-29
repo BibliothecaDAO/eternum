@@ -87,7 +87,7 @@ import { reportSceneFailure, type SceneManager } from "@/three/scene-manager";
 import { CameraView } from "@/three/scenes/camera-view";
 import { CAMERA_CONFIG } from "@/three/constants";
 import { ARMY_PLATE_HEIGHT } from "@/three/constants/army-constants";
-import { type LabelOver, type SceneSetupContext } from "@/three/scenes/hexagon-scene";
+import { type LabelOver, type SceneSetupContext, sceneHexOf } from "@/three/scenes/hexagon-scene";
 import { placePositionOnTerrain, TERRAIN_GROUND_HEIGHT } from "@/three/terrain/terrain-surface";
 import { settledGraphics, type RenderVisualProfile } from "@/three/render-profile";
 import { compilesSlowlyOnAPhone } from "@/three/graphics-preferences";
@@ -585,12 +585,6 @@ function resolveExploreClientLatencyPhase(stage: string | undefined): ClientActi
   if (stage === "explore_sign_send_started") return "sign_send_started";
   return undefined;
 }
-
-/** An action path's contract hex, as the scene hex its helpers work in. */
-const sceneHexOf = (contractHex: HexPosition): HexPosition => {
-  const normalized = Position.fromContract({ x: contractHex.col, y: contractHex.row }).getNormalized();
-  return { col: normalized.x, row: normalized.y };
-};
 
 /** A scene hex as the contract hex action paths and selections name. */
 const contractHexOf = (sceneHex: HexPosition): HexPosition => {

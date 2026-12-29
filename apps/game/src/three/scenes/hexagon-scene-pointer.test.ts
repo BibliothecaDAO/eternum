@@ -2,6 +2,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { Raycaster, Vector3 } from "three";
 
+import { useUIStore } from "@/hooks/store/use-ui-store";
+import { setViewportWidth } from "@/shell/frame/test-viewport";
+import { framePlaces } from "../game-ui/frame-places";
+import { SceneName } from "../types";
+import { column } from "../ui/ui-node";
 import { HexagonScene } from "./hexagon-scene";
 
 type HexPosition = { col: number; row: number };
@@ -9,6 +14,8 @@ type HexPosition = { col: number; row: number };
 /** A scene whose pointer meets `standing` (a thing's tile, or none) before the ground at `ground` (or none). */
 function createScene({ standing, ground }: { standing: HexPosition | null; ground: HexPosition | null }) {
   const scene = Object.create(HexagonScene.prototype) as {
+    sceneName: SceneName;
+    handlePress: (event: MouseEvent, raycaster: Raycaster) => void;
     handleMouseMove: (event: MouseEvent, raycaster: Raycaster) => void;
     handleClick: (event: MouseEvent, raycaster: Raycaster) => void;
     handleRightClick: (event: MouseEvent, raycaster: Raycaster) => void;
@@ -41,6 +48,33 @@ const ARMY_TILE = { col: 4, row: 7 };
 const TILE_BEHIND = { col: 4, row: 6 };
 
 describe("the tile under the pointer", () => {
+  it("lets a desktop press close a plot without reopening it on click, then accepts another pick", () => {
+    const scene = createScene({ standing: null, ground: TILE_BEHIND });
+    scene.sceneName = SceneName.Hexception;
+    setViewportWidth(1440);
+    const store = useUIStore.getState();
+    const leave = framePlaces.stand("sheet", { build: () => column([]) });
+    const press = () => scene.handlePress(new MouseEvent("mousedown"), raycaster());
+    const click = () => scene.handleClick(new MouseEvent("click"), raycaster());
+    try {
+      store.setSelectedBuildingHex({ structureId: 7, innerCol: TILE_BEHIND.col, innerRow: TILE_BEHIND.row });
+      press();
+    } finally {
+      leave();
+      store.setSelectedBuildingHex(store.selectedBuildingHex);
+    }
+    try {
+      click();
+      expect(scene.onHexagonClick).not.toHaveBeenCalled();
+      press();
+      click();
+      expect(scene.onHexagonClick).toHaveBeenCalledOnce();
+      expect(scene.onHexagonClick).toHaveBeenCalledWith(TILE_BEHIND);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each([1, 2, 4])("is none during a camera gesture (buttons=%i), and picked again after it", (buttons) => {
     const scene = createScene({ standing: null, ground: TILE_BEHIND });
     scene.handleMouseMove(new MouseEvent("mousemove", { buttons }), raycaster());
