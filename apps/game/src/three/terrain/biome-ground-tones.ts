@@ -13,7 +13,7 @@ export const BIOME_GROUND_TONES = {
   [BiomeType.TemperateDesert]: ["#934629", "#c87845", "#ecab6d"],
   [BiomeType.Shrubland]: ["#797838", "#a79f55", "#c4be65"],
   [BiomeType.Taiga]: ["#393541", "#505e52", "#909f91"],
-  [BiomeType.Grassland]: ["#62823c", "#9dc04b", "#d0d966"],
+  [BiomeType.Grassland]: ["#4c8436", "#7bb449", "#bdd95a"],
   [BiomeType.TemperateDeciduousForest]: ["#385c25", "#639431", "#a1b53f"],
   [BiomeType.TemperateRainForest]: ["#152f17", "#18652c", "#68b725"],
   [BiomeType.SubtropicalDesert]: ["#bd7538", "#e4b05d", "#f5d382"],
