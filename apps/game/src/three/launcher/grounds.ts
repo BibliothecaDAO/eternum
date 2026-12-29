@@ -2,7 +2,7 @@ import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType } from "@bibliothecadao/types";
 
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
-import { latticeToWorld } from "@/three/utils/hex-lattice";
+import { latticeHexAt, latticeToWorld } from "@/three/utils/hex-lattice";
 import { fromRenderHex } from "@/three/world-origin";
 
 import { HOME_ISLES, type HomeIsles, isIsleClear, outOfIsle, outOfLongIsle, RACE_ISLES } from "./home-isles";
@@ -40,23 +40,27 @@ const coast = (meadow: number): Shape => ({
   },
 });
 
-const homeIsles = (
-  { castle, spire, shop, season }: HomeIsles,
-  race: Parameters<typeof outOfLongIsle>[2],
-  bounds: Shape["bounds"],
-): Shape => ({
-  bounds,
-  biomeAt(x, z) {
-    const out = (isle: HomeIsles[keyof HomeIsles]) => outOfIsle(x, z, isle) + wobble(x, z) * 0.35;
-    const outOfRace = outOfLongIsle(x, z, race) + wobble(x, z) * 0.2;
-    const nearest = Math.min(outOfRace, ...[castle, spire, shop, season].map(out));
-    if (nearest >= 0) return nearest > 4 ? BiomeType.DeepOcean : BiomeType.Ocean;
-    if (out(spire) < 0) return BiomeType.Scorched;
-    if (out(shop) < 0) return out(shop) > -0.7 ? BiomeType.Beach : BiomeType.SubtropicalDesert;
-    if (out(season) < 0 || outOfRace < 0) return BiomeType.Snow;
-    return out(castle) > -0.9 ? BiomeType.Beach : BiomeType.Grassland;
-  },
-});
+const homeIsles = (isles: HomeIsles, race: Parameters<typeof outOfLongIsle>[2], bounds: Shape["bounds"]) => {
+  const names = Object.keys(isles) as (keyof HomeIsles)[];
+  const out = (x: number, z: number, name: keyof HomeIsles) => outOfIsle(x, z, isles[name]) + wobble(x, z) * 0.35;
+  return {
+    bounds,
+    isleAt(worldX: number, worldZ: number) {
+      const { col, row } = latticeHexAt(worldX, worldZ);
+      const { x, z } = latticeToWorld(col, row);
+      return names.find((name) => out(x, z, name) < 0) ?? null;
+    },
+    biomeAt(x: number, z: number) {
+      const outOfRace = outOfLongIsle(x, z, race) + wobble(x, z) * 0.2;
+      const nearest = Math.min(outOfRace, ...names.map((name) => out(x, z, name)));
+      if (nearest >= 0) return nearest > 4 ? BiomeType.DeepOcean : BiomeType.Ocean;
+      if (out(x, z, "spire") < 0) return BiomeType.Scorched;
+      if (out(x, z, "shop") < 0) return nearest > -0.7 ? BiomeType.Beach : BiomeType.SubtropicalDesert;
+      if (out(x, z, "season") < 0 || outOfRace < 0) return BiomeType.Snow;
+      return nearest > -0.9 ? BiomeType.Beach : BiomeType.Grassland;
+    },
+  };
+};
 
 const SHAPES = {
   "home-desktop": homeIsles(HOME_ISLES.desktop, RACE_ISLES.desktop, { col: [-44, 44], row: [-44, 26] }),
@@ -88,6 +92,11 @@ export const GROUNDS = {
 } satisfies Record<string, Ground>;
 
 export type GroundName = keyof typeof GROUNDS;
+
+export const islePickerFor = (ground: GroundName) => {
+  const shape = SHAPES[GROUNDS[ground].shape];
+  return "isleAt" in shape ? shape.isleAt : undefined;
+};
 
 const CLIMATE = { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 };
 

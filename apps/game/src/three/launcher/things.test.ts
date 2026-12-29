@@ -12,6 +12,11 @@ import {
 import type { NodeFrame } from "three/webgpu";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { isTerrainWaterBiome } from "@/three/terrain/terrain-water";
+import { worldHexToWorld } from "@/three/world-origin";
+
+import { groundRequest, islePickerFor } from "./grounds";
+import { HOME_ISLES, type HomeIsles, outOfIsle, RACE_ISLES, outOfLongIsle } from "./home-isles";
 import { standThings } from "./things";
 
 const soundPoint = vi.fn();
@@ -44,6 +49,25 @@ it("answers a point with the nearest place under it, and open sea with none", ()
   expect(at(500, 500)).toBe("shop");
   expect(at(820, 500)).toBe("season");
   expect(at(100, 100)).toBeNull();
+  things.dispose();
+});
+
+it.each(["desktop", "phone"] as const)("picks every shore of the %s Home islands and leaves the sea clear", (size) => {
+  const ground = `home-${size}` as const;
+  const isles = HOME_ISLES[size];
+  const names = Object.keys(isles) as (keyof HomeIsles)[];
+  const objects = new Map(names.map((name) => [name, [new Group()]] as const));
+  const things = standThings(new Scene(), objects, soundPoint, islePickerFor(ground));
+  const picked = new Set();
+  for (const { col, row, biome } of groundRequest(ground).cells) {
+    const { x, z } = worldHexToWorld(col, row);
+    if (outOfLongIsle(x, z, RACE_ISLES[size]) < 1) continue;
+    const nearest = names.toSorted((a, b) => outOfIsle(x, z, isles[a]) - outOfIsle(x, z, isles[b]))[0];
+    const hit = things.at(500, 500, { ...POSE, tilt: 55, target: [x, 0, z] }, SCREEN);
+    expect(hit).toBe(isTerrainWaterBiome(biome) ? null : nearest);
+    if (hit) picked.add(hit);
+  }
+  expect(picked).toEqual(new Set(names));
   things.dispose();
 });
 
