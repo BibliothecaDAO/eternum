@@ -178,9 +178,10 @@ export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
   );
 
 export const placeDoors = (look: HudLook, places: readonly PlaceView[], room: number): UiBox => {
-  const columns = Math.ceil(places.length / Math.max(1, Math.floor(room / 32)));
+  const least = 32;
+  const columns = places.length * least <= room ? 1 : 2;
   const rows = Math.ceil(places.length / columns);
-  const height = Math.min(44, Math.floor(room / rows));
+  const height = Math.max(least, Math.min(44, Math.floor(room / rows)));
   const kit = kitOf(look);
   const doors = places.map(({ key, label, spoken, press, href, current, count, expanded }) =>
     kit.panel({

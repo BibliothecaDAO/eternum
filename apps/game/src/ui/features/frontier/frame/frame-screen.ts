@@ -576,9 +576,11 @@ const desktopFrame = (
       return row([held], { width, justify: "center", offset: [0, middleFoot] });
     }
     let start = top;
+    let inset = EDGE;
     if (at === "topLeft" && view.groups.places) {
       const taken = heightWithin(held, inner);
-      start = Math.max(top, Math.min(leftLimit - taken, Math.round(height / 3 - taken / 2)));
+      if (top + taken > leftLimit) inset += lowerSize.width + COLUMN_GAP;
+      else start = Math.max(top, Math.min(leftLimit - taken, Math.round(height / 3 - taken / 2)));
     }
     return stack([held], {
       width,
@@ -589,7 +591,7 @@ const desktopFrame = (
       offset: [0, atTop ? start - BADGE_RISE : 0],
       justify: side === "middle" ? "center" : side === "right" ? "end" : "start",
       align: atTop ? "start" : "end",
-      pad: [atTop ? BADGE_RISE : 0, EDGE, 0, EDGE],
+      pad: [atTop ? BADGE_RISE : 0, EDGE, 0, inset],
     });
   };
 

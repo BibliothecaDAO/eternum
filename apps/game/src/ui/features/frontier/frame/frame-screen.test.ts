@@ -22,6 +22,7 @@ import type { ArmyView, OpenSlotView, SlotView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { dayStand } from "./day-stand";
 import { placeDoors, placePlate } from "./places";
+import { RADIUS } from "./minimap-layout";
 import { dayPlate, stockStrip } from "./top-bar";
 import { HUD_SEATS, REALM_HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
@@ -126,13 +127,14 @@ it.each([
 
 it.each([
   [1024, 600],
+  [1366, 480],
   [1366, 600],
   [1366, 625],
   [1024, 768],
   [1280, 720],
   [1440, 900],
   [1920, 1080],
-])("places desktop shortcuts down the left above the minimap at %ix%i", (width, height) => {
+])("keeps desktop shortcuts clear of the minimap and badges at %ix%i", (width, height) => {
   const scale = hudScaleFor(width, height);
   const keys = ["research", "season", "feed", "achievements", "shop", "settings", "guide", "leave"] as const;
   const places = ({ room }: { room: number }) =>
@@ -143,20 +145,29 @@ it.each([
     );
   const view = {
     ...desktop,
-    groups: { ...desktop.groups, places, power: () => standing("power", 46), visitors: () => standing("visitors", 44) },
+    partIn: (name) =>
+      name === "minimap" ? { build: () => ({ ...standing(words.hud.minimap, RADIUS * 2), width: RADIUS * 2 }) } : null,
+    groups: {
+      ...desktop.groups,
+      switch: () => standing(PLATE, DESKTOP_RAIL.tools),
+      places,
+      power: () => standing("power", 46),
+      visitors: () => standing("visitors", 44),
+    },
   };
   const drawn = drawPart(look, frameScreen(look, view, Math.floor(width / scale), Math.floor(height / scale)));
   clear = drawn.clear;
   const shortcuts = [...drawn.surface.querySelectorAll<HTMLElement>("[data-place-key]")];
   expect(shortcuts.map((one) => one.dataset.placeKey)).toEqual(keys);
   const boxes = shortcuts.map((one) => stoodAt(one));
-  expect(boxes[0]!.left).toBe(DESKTOP_RAIL.edge);
+  if (height >= 600) expect(boxes[0]!.left).toBe(DESKTOP_RAIL.edge);
   const map = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.minimap}"]`)!;
   const power = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="power"]')!);
   for (const box of nonEmpty(boxes)) {
     expect(box.top).toBeGreaterThanOrEqual(power.foot);
     expect(box.foot - box.top).toBeGreaterThanOrEqual(32);
-    expect(box.foot).toBeLessThanOrEqual(stoodAt(map).top);
+    expect(box.foot <= stoodAt(map).top || box.left >= stoodAt(map).right).toBe(true);
+    expect(box.foot).toBeLessThanOrEqual(Math.floor(height / scale));
   }
 });
 
