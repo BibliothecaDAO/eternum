@@ -14,8 +14,6 @@ import {
   EVERY_LAYER_BIOME,
   LAYER_BIOMES,
   LAYER_BIOME_LOOKS,
-  layerBiomeAt,
-  layerOfSurface,
   type LayerBiome,
   type PersonalLayer,
 } from "./layer-biomes";
@@ -411,12 +409,12 @@ function prepareSurfaceCandidates(
 }
 
 function prepareLayerFloraCandidates(request: TerrainPageRequest, field: TerrainField): PreparedCandidates {
-  const ownedByKey = indexLayerFloraCells(request.cells, request);
+  const ownedByKey = indexLayerFloraCells(request.cells, field);
   if (ownedByKey.size === 0) return { candidates: [], ownedKeys: new Set() };
   const context: LayerFloraContext = {
     densityMultiplier: resolveDensityMultiplier(request.propDensityMultiplier),
     elevationSeed: resolveSeed(request.climate.elevation_seed),
-    eligibleByKey: indexLayerFloraCells([...request.halo, ...request.cells], request),
+    eligibleByKey: indexLayerFloraCells([...request.halo, ...request.cells], field),
     field,
     moistureSeed: resolveSeed(request.climate.moisture_seed),
     ownedByKey,
@@ -432,16 +430,12 @@ function prepareLayerFloraCandidates(request: TerrainPageRequest, field: Terrain
   };
 }
 
-function indexLayerFloraCells(
-  cells: readonly TerrainCellInput[],
-  request: Pick<TerrainPageRequest, "climate" | "mapCenter">,
-): Map<string, LayerFloraCell> {
+function indexLayerFloraCells(cells: readonly TerrainCellInput[], field: TerrainField): Map<string, LayerFloraCell> {
   const byKey = new Map<string, LayerFloraCell>();
   for (const cell of cells) {
-    const layer = layerOfSurface(cell.surfacePresentation);
-    if (!isExploredCell(cell) || !layer) continue;
-    const layerBiome = layerBiomeAt(layer, cell.col + request.mapCenter, cell.row + request.mapCenter, request.climate);
-    byKey.set(terrainCellKey(cell.col, cell.row), { ...cell, layer, layerBiome });
+    if (!isExploredCell(cell)) continue;
+    const land = field.layerLand(cell);
+    if (land) byKey.set(terrainCellKey(cell.col, cell.row), { ...cell, ...land });
   }
   return byKey;
 }

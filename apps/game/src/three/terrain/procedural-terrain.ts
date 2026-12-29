@@ -692,10 +692,10 @@ export class ProceduralTerrain {
     const pageKey = preparedPage.request.pageKey;
     this.writeVisibleProps(pageKey, presented);
     this.fogField.setPage(pageKey, preparedPage.shroudInstances);
-    const { cells, climate, halo, mapCenter } = preparedPage.request;
+    const { cells, halo } = preparedPage.request;
     const allCells = [...cells, ...halo];
     this.biomeMap.write(allCells, preparedPage.origin);
-    this.biomeMap.writeLayers(allCells, preparedPage.origin, mapCenter, climate);
+    this.biomeMap.writeLayers(preparedPage.layerPaint, preparedPage.origin);
     this.villageMap.write(undefined);
   }
 

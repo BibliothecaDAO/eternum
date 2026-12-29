@@ -2,6 +2,7 @@ import { Biome } from "@bibliothecadao/eternum/biome";
 import { BiomeType } from "@bibliothecadao/types/terrain";
 import { Color } from "three/src/math/Color.js";
 
+import { layerBiomeAt, layerOfSurface, type LayerBiome, type PersonalLayer } from "./layer-biomes";
 import { SurfaceBasaltTransition } from "./terrain-basalt-transition";
 import { isEtherealTerrainCell } from "./terrain-surface-presentation";
 import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
@@ -101,6 +102,7 @@ const SETTLEMENT_REGROWTH_PEAK_RADIUS = 1.18;
 const SETTLEMENT_REGROWTH_OUTER_RADIUS = 1.9;
 
 export class TerrainField {
+  private readonly layerBiomes = new Map<TerrainCellInput, { layer: PersonalLayer; layerBiome: LayerBiome }>();
   private readonly ownedCellKeys = new Set<string>();
   private readonly cellByKey = new Map<string, TerrainCellInput>();
   private readonly sampleByKey = new Map<string, CellFieldSample>();
@@ -143,6 +145,17 @@ export class TerrainField {
         `${request.pageKey} has ${this.getBiomeMismatchCount()} projected biome/environment mismatch(es)`,
       );
     }
+  }
+
+  layerLand(cell: TerrainCellInput) {
+    const layer = layerOfSurface(cell.surfacePresentation);
+    if (!layer) return null;
+    const known = this.layerBiomes.get(cell);
+    if (known) return known;
+    const { mapCenter, climate } = this.request;
+    const land = { layer, layerBiome: layerBiomeAt(layer, cell.col + mapCenter, cell.row + mapCenter, climate) };
+    this.layerBiomes.set(cell, land);
+    return land;
   }
 
   getBiomeMismatchCount(): number {
