@@ -467,8 +467,7 @@ function relief(at: Node<"vec2">, heightAt: (point: Node<"vec2">) => Node<"float
 const dunes = (point: Node<"vec2">): Node<"float"> => {
   const sway = groundNoise(point.mul(0.7)).mul(2.2);
   const wave = dot(point, DUNE_ACROSS).mul(3.2).add(sway).sin().mul(0.5).add(0.5);
-  const ripple = dot(point, WIND).mul(34).add(sway.mul(5)).sin().mul(0.5).add(0.5);
-  return smoothstep(0, 1, wave).mul(0.86).add(ripple.mul(0.14));
+  return wave;
 };
 
 export const plates = (point: Node<"vec2">): Node<"float"> => {
@@ -541,12 +540,12 @@ function paintPlates(brush: Brush, molten: Node<"float">): void {
   const { at, time, drift, seen, tones, albedo } = brush;
   const shape = relief(at, plates);
   const split = smoothstep(0.32, 0.08, shape.height).mul(seen);
-  albedo.assign(ramp(tones, mix(0.55, shape.height, seen).mul(0.75).add(drift.mul(0.15)).add(0.12)));
-  albedo.mulAssign(mix(1, 0.4, split));
-  brush.slope.assign(shape.slope.mul(0.035).mul(seen));
+  albedo.assign(ramp(tones, mix(0.55, shape.height, seen.mul(0.35)).mul(0.75).add(drift.mul(0.15)).add(0.12)));
+  albedo.mulAssign(mix(1, 0.88, split));
+  brush.slope.assign(shape.slope.mul(0.012).mul(seen));
   const breathe = time.mul(0.9).add(drift.mul(9)).sin().mul(0.3).add(0.7);
   brush.glow.assign(
-    EMBER.mul(split)
+    EMBER.mul(split.mul(0.35))
       .mul(smoothstep(-0.1, 0.3, drift))
       .mul(breathe)
       .mul(molten),

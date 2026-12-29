@@ -3635,7 +3635,7 @@
           "apps/game/src/three/structures/procgen-masonry-material.ts": "075218c2b1d992e671e35ba24e2dd00efc4342c604a5d29aa5fcb5e034344400",
           "apps/game/src/three/terrain/terrain-palette.ts": "8865df69ee6137626529f7d64f8922e2f84a3c9894c4a181fe456a6fb406d0de",
           "apps/game/src/three/terrain/terrain-village-map.ts": "ac3faa0e55243c54882985e09dd108b36116581bcac825a8994531205fbec38d",
-          "apps/game/src/three/terrain/terrain-ground-node.ts": "4e87ef075a77141a4415e4b6b04186c7137b34ac78bd0ff630000d6d94597971",
+          "apps/game/src/three/terrain/terrain-ground-node.ts": "c5b590e7a293e3bdf71c344038af96ff9694ecd7d69a0689ef055f62f7935800",
           "apps/game/src/three/terrain/terrain-water-node.ts": "22bcde0eca2ff96a40e91b029f6d75ace28e988c09b985a25ce54e9722ec1e0b",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "4a45faa160761a91766797fd6c4c5d493d05b1ab60b306ccacfa4f98c92a1d98",
           "apps/game/src/three/terrain/terrain-material.ts": "8c3ff68fd52d948c0c2a950d479132010c741f6266234e6514452cf943fbdf00"
