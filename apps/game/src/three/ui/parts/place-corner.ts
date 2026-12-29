@@ -2,10 +2,10 @@ import type { UiLook } from "../ui-look";
 import { image, stack, row, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
 import { cornerBadgeOf } from "./badge";
 import type { PlaceDoor } from "./place-bar";
-import { plateOf } from "./plate";
+import { outlinedIn } from "./outlined";
 
-const PHONE = { width: 74, height: 58, icon: 28, iconTop: 4, letters: 14, wordFoot: 6 } as const;
-export const COMPUTER_CORNER = { ...PHONE, width: 94, height: 60, letters: 15 } as const;
+const PHONE = { width: 54, height: 58, icon: 23, iconTop: 4, letters: 12, wordFoot: 6 } as const;
+export const COMPUTER_CORNER = { ...PHONE, width: 74, height: 60, icon: 28, letters: 15 } as const;
 
 export interface PlaceCornerOptions {
   corner: Pick<PlaceDoor, "word" | "iconUrl" | "href" | "count" | "isOpen"> & { press: () => void };
@@ -18,7 +18,7 @@ export const placeCornerOf =
     phone: boolean,
   ): UiBox => {
     const { type, tone } = look;
-    const plate = plateOf(look);
+
     const cornerBadge = cornerBadgeOf(look);
     const element: UiElement = {
       tag: "a",
@@ -31,14 +31,14 @@ export const placeCornerOf =
     const piece = (inside: readonly UiNode[], width: number, height: number): UiBox =>
       stack(
         [
-          plate(stack(inside, { width, height, element }), { face: "button", chosen: isOpen }),
+          stack(inside, { width, height, element, hover: look.bare.hover }),
           count > 0 && cornerBadge({ word: String(count) }, { right: width }),
         ],
         { key: word, width, height },
       );
     const { width, height, icon, iconTop, letters, wordFoot } = phone ? PHONE : COMPUTER_CORNER;
     const style = { ...type.labelStrong, size: letters, line: letters + 3 };
-    const written = text(word, style, isOpen ? tone.gold : tone.ink, { lines: 1 });
+    const written = text(word, outlinedIn(look)(style), isOpen ? tone.gold : tone.ink, { lines: 1 });
     const centred = (node: UiNode, top: number) => row([node], { width, justify: "center", offset: [0, top] });
     const inside = [centred(image(iconUrl, icon), iconTop), centred(written, height - wordFoot - written.style.line)];
     return piece(inside, width, height);

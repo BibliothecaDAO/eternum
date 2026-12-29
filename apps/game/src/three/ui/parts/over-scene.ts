@@ -98,7 +98,7 @@ export const overSceneOf = (look: UiLook) => {
 
   const bigButton = (options: BigButtonOptions, page: { phone: boolean; width: number }): UiBox => {
     const { note, width, press, disabled = false } = options;
-    const ink = disabled ? tone.muted : tone.ink;
+    const ink = disabled ? tone.muted : tone.dark;
     const { word } = options;
     const full = onBigButton(type.title);
     const most = page.width - BIG_BUTTON.edge * 2;

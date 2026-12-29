@@ -36,7 +36,7 @@ const MEASURES = {
   desktop: { side: 22, top: 18, headHeight: 76, foot: 20, leastInSight: 0 },
 } as const;
 export const STACK_GAP = 8;
-const BESIDE_GEAR = 10;
+const BESIDE_GEAR = 4;
 const HEAD_GAP = { phone: 6, desktop: 10 } as const;
 
 export const placeMeasures = (phone: boolean) => MEASURES[phone ? "phone" : "desktop"];
@@ -136,6 +136,12 @@ interface PlaceHead {
   under?: UiChildren;
 }
 
+export const placeShortcut = (
+  door: PlaceDoor,
+  follow: Open,
+  { width, phone }: Pick<PlaceScreen, "width" | "phone">,
+): UiBox => placeBar({ corner: { ...door, press: () => follow(door.href) } }, { width, phone });
+
 const headEnds = (
   { ways, purse, inHall = false, isSpending = false }: PlaceHead,
   { width, phone }: PlaceScreen,
@@ -145,13 +151,8 @@ const headEnds = (
   const inside = width - side * 2;
   const isInboxShown = !phone || !isSpending || purse?.fragments == null;
   const held =
-    purse &&
-    purseStrip(
-      [!phone && heldLords(purse, phone), (!phone || isSpending) && heldFragments(purse, ways.follow, phone)],
-      phone,
-    );
-  const corner = (door: PlaceDoor) =>
-    placeBar({ corner: { ...door, press: () => ways.follow(door.href) } }, { width, phone });
+    purse && purseStrip([!phone && heldLords(purse, phone), heldFragments(purse, ways.follow, phone)], phone);
+  const corner = (door: PlaceDoor) => placeShortcut(door, ways.follow, { width, phone });
   const atRight = row([held, isInboxShown && corner(ways.inbox), corner(ways.settings)], {
     gap: BESIDE_GEAR,
     align: "center",

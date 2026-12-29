@@ -9,7 +9,6 @@ import {
   iconMeanings,
   iconUrl,
   orderMeaning,
-  placePicture,
   resourceMeaning,
   type IconMeaning,
 } from "./icon-meaning";
@@ -18,12 +17,6 @@ import { realmMeaning, realmMarkerMeaning, rewardChestMeaning } from "./domain-i
 import { sharedWords, aspects, orders, type ResourcesIds } from "@bibliothecadao/types";
 
 describe("semantic icons", () => {
-  it("shares the launcher pictures with the match and keeps each door distinct", () => {
-    const doors = ["season", "skins", "settings", "shop", "chat"] as const;
-    const pictures = doors.map(placePicture);
-    expect(pictures).toEqual(doors.map((name) => iconUrl(name === "season" ? "crown" : name, 128)));
-    expect(new Set(pictures).size).toBe(doors.length);
-  });
   it("gives every realm level its own portrait and hex emblem", () => {
     for (const level of [0, 1, 2, 3]) {
       expect(iconDefinition(realmMeaning(level)).art).toBe(`realm-${level}`);

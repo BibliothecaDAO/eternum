@@ -34,7 +34,7 @@ interface TagOptions {
 const ICON_SIZE = 20;
 const TAG = { icon: 18, gap: 5, side: 10, largeFrom: 46 } as const;
 const HELD = {
-  phone: { height: 48, icon: 20, letters: 14, gap: 4, side: 10, between: 12 },
+  phone: { height: 44, icon: 18, letters: 14, gap: 4, side: 4, between: 12 },
   desktop: { height: 50, icon: 22, letters: 15, gap: 6, side: 12, between: 18 },
 } as const;
 

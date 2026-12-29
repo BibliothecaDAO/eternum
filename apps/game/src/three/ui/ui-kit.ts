@@ -539,4 +539,4 @@ export const {
   bigTitle,
 } = APP_KIT;
 
-export { courtArt, courtMark } from "./parts/court";
+export { courtArt, courtMark, placePicture } from "./parts/court";
