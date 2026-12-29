@@ -26,7 +26,7 @@ export const MessageCard = ({ name, painting, medal, action, dismiss = words.not
           pictureUrl: paintingFile(painting),
           signUrl: iconUrl(medal, 128),
           action: action ?? { label: words.ok, press: close },
-          closing: { label: dismiss, iconUrl: iconUrl("close"), close },
+          closing: { label: dismiss, close },
           attributes: { "data-message": name },
         },
         page,

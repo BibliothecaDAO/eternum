@@ -95,7 +95,7 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
       artUrl: iconUrl(view.icon, 128),
       painting: "rising-roofs",
     },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
+    closing: { label: words.close, close: view.onClose },
     width,
     maxHeight: height,
     attributes: { "data-building-card": "" },

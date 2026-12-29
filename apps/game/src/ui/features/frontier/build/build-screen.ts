@@ -83,7 +83,7 @@ export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
       artUrl: iconUrl(chosen?.icon ?? "build", 128),
     },
     label: words.build,
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
+    closing: { label: words.close, close: view.onClose },
     width,
     maxHeight: height,
     attributes: { "data-build-sheet": "", ...(placing && { "data-build-placing": "" }) },

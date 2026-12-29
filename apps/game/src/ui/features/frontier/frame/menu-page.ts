@@ -62,7 +62,7 @@ export const menuPage = (
   return frame({
     title: words.menu,
     banner: { eyebrow: sharedWords.gameModeNames[look.mode], artUrl: menuCompassUrl },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    closing: { label: words.close, close },
     width,
     maxHeight: height,
     layer: { modal: false, close, closesOutside: desktop },

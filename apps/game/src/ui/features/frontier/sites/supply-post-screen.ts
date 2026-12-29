@@ -38,7 +38,7 @@ export const supplyPostSheet = (view: SupplyPostView, { look, width, height }: F
   kitOf(look).frame({
     title: words.supplyPost.title,
     banner: { eyebrow: view.site, artUrl: iconUrl(TARGET_MARKS.VeilBoss.icon, 128), painting: "frontier-mist" },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

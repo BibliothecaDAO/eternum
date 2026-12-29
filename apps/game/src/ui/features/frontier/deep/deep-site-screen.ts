@@ -61,7 +61,7 @@ export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: Fram
       artUrl: iconUrl(faceOf(site).icon, 128),
       painting: "frontier-mist",
     },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
+    closing: { label: words.close, close: view.onClose },
     width,
     maxHeight: height,
     body: [

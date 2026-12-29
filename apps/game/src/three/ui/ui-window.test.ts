@@ -37,7 +37,7 @@ const windowNamed = (name: string, bodyHeight = 100): UiNode =>
     frame({
       banner: BANNER,
       title: name,
-      closing: { label: `Close ${name}`, iconUrl: "/close.png", close: () => close(name) },
+      closing: { label: `Close ${name}`, close: () => close(name) },
       width: 400,
       maxHeight: 500,
       body: [column([text(`${name} body`, TYPE.body, INK)], { height: bodyHeight })],
@@ -494,7 +494,7 @@ it.each([true, false])("keeps a two-line title clear of the top rim (phone %s)",
   const node = kit.frame({
     banner: BANNER,
     title: "Hyperstructure Archive of the North",
-    closing: { label: "Close", iconUrl: "/close.png", close: () => {} },
+    closing: { label: "Close", close: () => {} },
     width: 300,
     maxHeight: 400,
     body: [column([], { height: 40 })],
@@ -592,7 +592,7 @@ it.each([true, false])(
       width: 330,
       maxHeight: 350,
       body: [column([], { height: 900 })],
-      closing: { label: "Back", iconUrl: "/close.png", close: closeOrder },
+      closing: { label: "Back", close: closeOrder },
     });
     view.show(() => overPage(PAGE, order));
     expect(dialog("North")!.querySelector("h2")!.textContent).toEqual("North");

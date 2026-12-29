@@ -54,7 +54,7 @@ const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: re
       painting: "frontier-mist",
       artUrl: iconUrl(lens === "all" ? FEED_PLACE.icon : aspectMeaning(lens), 256),
     },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

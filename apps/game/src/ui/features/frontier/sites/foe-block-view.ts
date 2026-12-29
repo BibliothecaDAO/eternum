@@ -105,7 +105,7 @@ const ForecastSheet = (drawn: FoeDuel) => {
         width,
         maxHeight: height,
         banner: { eyebrow: words.fight.forecast, artUrl, titleTint: site ? undefined : look.tone.enemy },
-        closing: { label: words.close, iconUrl: iconUrl("close"), close },
+        closing: { label: words.close, close },
         attributes: { "data-kit-sheet": "" },
         body: [exchange(drawn, look), foot.line],
         note: column(

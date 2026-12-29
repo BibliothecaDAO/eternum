@@ -61,7 +61,7 @@ export const achievementsPage = (
   return kitOf(look).frame({
     title: words.achievements.title,
     banner: { eyebrow: words.aspectPage.glory, painting: "season-citadel", artUrl: iconUrl("star", 128) },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    closing: { label: words.close, close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

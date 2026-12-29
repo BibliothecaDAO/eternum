@@ -79,7 +79,7 @@ export const viewerPanel = (look: HudLook, { title, lines, action, close }: View
     maxHeight: room,
     attributes: HUD_PART,
     layer: { modal: false, close, closesOutside: true },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    closing: { label: words.close, close },
     body: lines.map((line) => text(line.text, look.type.body, line.tint ? look.tone[line.tint] : look.tone.ink)),
     actions: action && [
       kit.button(action.label, action.press ?? null, {

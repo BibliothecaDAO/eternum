@@ -64,7 +64,7 @@ export const researchScreen = (view: ResearchView, { look, width, height }: Fram
       painting: "research-desk",
       artUrl: iconUrl("research", 128),
     },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

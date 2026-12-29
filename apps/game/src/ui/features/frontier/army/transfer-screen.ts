@@ -60,7 +60,7 @@ const transferFrame = (
   kitOf(look).frame({
     title: words.transferTroops.title,
     banner: { eyebrow: words.army, artUrl: iconUrl("transfer", 128), painting: "brooding-plains" },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    closing: { label: words.close, close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

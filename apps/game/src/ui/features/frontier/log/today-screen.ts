@@ -37,7 +37,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
     title: titleOf(view),
     label: words.todayWord,
     banner: { eyebrow: words.todayWord, artUrl: iconUrl("calendar", 128), painting: "season-citadel" },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "", "data-today": "" },

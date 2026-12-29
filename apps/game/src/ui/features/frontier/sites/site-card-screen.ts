@@ -147,7 +147,7 @@ export const siteCard = (
       painting: card.boss ? "frontier-mist" : "brooding-plains",
     },
     over: low ? [bossHelpButton(openHelp, look)] : undefined,
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: card.onClose },
+    closing: { label: words.close, close: card.onClose },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

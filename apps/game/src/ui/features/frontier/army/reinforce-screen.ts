@@ -45,7 +45,7 @@ export const reinforceScreen = (view: ReinforceView, { look, width, height }: Fr
     title: view.title,
     banner: { eyebrow: post?.name ?? words.army, artUrl: iconUrl(order?.army.art ?? "troops", 128) },
     over: order && [armyGain(order, width, look)],
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
+    closing: { label: words.close, close: view.onClose },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

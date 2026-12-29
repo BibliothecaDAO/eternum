@@ -44,7 +44,7 @@ export const spireScreen = (own: OwnSpireView | null, close: () => void, space: 
       artUrl: iconUrl(crossing ? reachMark(crossing.depth) : own?.leadsTo ? reachMark(own.leadsTo) : "spire", 128),
       painting: "frontier-mist",
     },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    closing: { label: words.close, close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "", ...(own && { "data-answers": String(own.answers) }) },

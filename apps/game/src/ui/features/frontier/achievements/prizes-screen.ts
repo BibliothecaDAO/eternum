@@ -40,7 +40,7 @@ export const prizesPage = (
   return kitOf(look).frame({
     title: words.prizes.title,
     banner: { eyebrow: words.achievements.title, painting: "season-citadel", artUrl: iconUrl("reward-chest", 128) },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    closing: { label: words.close, close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

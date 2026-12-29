@@ -35,7 +35,7 @@ export const finishedCard = (
     maxHeight: height,
     attributes: HUD_PART,
     layer: { modal: false, close, closesOutside: true },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    closing: { label: words.close, close },
     body: [],
     actions: [kit.button(words.topBar.seeResults, seeResults, { kind: "primary" })],
   });

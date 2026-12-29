@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { frontierNotes, markNewestNoteRead, useNewestNoteRead } from "@/shell/news/newest-note";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { COMPUTER_BAR, COMPUTER_CORNER, frame, tabs } from "@/three/ui/ui-kit";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { placeMeasures } from "../place-frame";
@@ -103,7 +102,7 @@ const hungWindow = (
       reading: true,
       title: words.inbox.title,
       over: [head(phone)],
-      closing: { label: words.close, iconUrl: iconUrl("close"), close },
+      closing: { label: words.close, close },
       body: body(),
       width: phone ? width - side * 2 : COMPUTER.width,
       maxHeight: Math.min(most, height - top - foot - COMPUTER_BAR.height - AIR),

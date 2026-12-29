@@ -125,7 +125,7 @@ export const windowsOf = (look: UiLook) => {
   }: BannerArt & {
     title: string;
     phone?: boolean;
-    closing?: Pick<UiClosing, "label" | "close">;
+    closing?: UiClosing;
     width: number;
     height: number;
   }): UiBox => {

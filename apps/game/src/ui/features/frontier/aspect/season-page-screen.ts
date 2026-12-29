@@ -48,7 +48,7 @@ export const seasonPage = (view: SeasonPageView, actions: SeasonPageActions, spa
       painting: "season-citadel",
       artUrl: iconUrl(leader ? aspectMeaning(leader.aspectId) : "crown", 256),
     },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: actions.close },
+    closing: { label: words.close, close: actions.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "", "data-season-board": view.state },

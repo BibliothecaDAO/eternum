@@ -33,7 +33,7 @@ export const SpireCard = ({ onClose }: { onClose: () => void }) => {
       kitOf(look).frame({
         title: words.spireWord,
         banner: { eyebrow: layerName(mapLayer ? 1 : 0), artUrl: iconUrl(reachMark(1), 128), painting: "frontier-mist" },
-        closing: { label: words.close, iconUrl: iconUrl("close"), close: onClose },
+        closing: { label: words.close, close: onClose },
         width,
         maxHeight: height,
         attributes: { "data-kit-sheet": "" },

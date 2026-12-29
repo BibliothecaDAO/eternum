@@ -3,7 +3,6 @@ import type { PlaceScreen } from "@/three/launcher/place";
 import { appLook, banner, button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { HOME_PATH } from "../places-route";
@@ -187,7 +186,7 @@ export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, s
     phone: size.phone,
     title: words.shop.title,
     banner: shopBanner(),
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    closing: { label: words.close, close },
     width: size.width,
     maxHeight: size.height,
     attributes: { "data-shop-page": "" },

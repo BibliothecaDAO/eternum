@@ -72,7 +72,6 @@ export interface UiElement {
 
 export interface UiClosing {
   label: string;
-  iconUrl: string;
   close: () => void;
 }
 

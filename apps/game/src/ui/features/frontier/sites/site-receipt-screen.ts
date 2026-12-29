@@ -23,7 +23,7 @@ export const receiptSheet = (
   kitOf(look).frame({
     title: receipt.name,
     banner: { eyebrow: words.siteCleared.reward, artUrl: iconUrl("flag", 128), painting: "brooding-plains" },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    closing: { label: words.close, close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

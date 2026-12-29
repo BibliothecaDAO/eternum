@@ -66,7 +66,7 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
   return kitOf(look).frame({
     title: words.deployWord,
     banner: { eyebrow: words.newArmy, artUrl: selected ? hudPortraitUrl(selected) : iconUrl("deploy", 128) },
-    closing: { label: words.close, iconUrl: iconUrl("close"), close: onClose },
+    closing: { label: words.close, close: onClose },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },

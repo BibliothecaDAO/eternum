@@ -782,7 +782,7 @@ it("prints the reading body and its links in dark ink while keeping the title, c
         banner: { eyebrow: "Realm", artUrl: "/mark.webp", pictureUrl: "/paper.webp" },
         reading: true,
         title: "Ledger",
-        closing: { label: "Shut", iconUrl: "/shut.webp", close: () => {} },
+        closing: { label: "Shut", close: () => {} },
         width: 300,
         maxHeight: 240,
         body: [
