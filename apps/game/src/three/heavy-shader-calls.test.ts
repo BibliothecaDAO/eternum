@@ -1,5 +1,4 @@
 import { HudStage } from "./game-ui/hud-stage";
-import { aspects } from "@bibliothecadao/types";
 import {
   AmbientLight,
   BoxGeometry,
@@ -24,7 +23,7 @@ import { BACKEND_LOOKS } from "./backend-looks";
 import { LandRevealRing } from "./effects/endgame/land-reveal-ring";
 import { createCampGlowMaterial } from "./structures/camp-materials";
 import { createRiggedBeastLayerMaterial } from "./structures/beast-layer-material";
-import { createDeepGateKit } from "./structures/deep-gate-kit";
+import { createDeepGates } from "./structures/deep-gate-kit";
 import { createHyperstructurePower } from "./structures/hyperstructure-power";
 import { castShafts, growMeadow, lightFire } from "./launcher/dressing";
 import { closedGateMaker } from "./launcher/closed-gate";
@@ -145,7 +144,7 @@ const SWEPT = {
   "structures/procgen-masonry-material.ts": () => [onPlane(createProcgenMasonryMaterial())],
   "structures/hyperstructure-power.ts": () => [onPlane(createHyperstructurePower(2).material)],
   "structures/well-shrine-kit.ts": () => [...meshesOf(createWellKit().scene), ...meshesOf(createShrineKit().scene)],
-  "structures/deep-gate-kit.ts": () => aspects.flatMap(({ id }) => meshesOf(createDeepGateKit(id).scene)),
+  "structures/deep-gate-kit.ts": () => createDeepGates().flatMap(({ model }) => meshesOf(model)),
   "structures/rift-kit.ts": () => [
     ...meshesOf(createEssenceRiftKit().scene),
     ...meshesOf(createEssenceRiftTileKit().scene),

@@ -1,5 +1,5 @@
 import { safeInteger } from "../utils/safe-integer";
-import { BuildingType, type ID, type ResourcesIds, type TroopType } from "@bibliothecadao/types";
+import { type ResourcesIds, type TroopType } from "@bibliothecadao/types";
 import type { GameClientSetup } from "../client/game-client";
 import { configManager } from "../managers/config-manager";
 import { isSharedChestStory } from "../sync/model-manifest";
@@ -8,7 +8,6 @@ import { siteKindOf } from "../utils/expeditions";
 import type {
   BattleEventSystemUpdate,
   BattleTroops,
-  BuildingSystemUpdate,
   ExplorerRewardSystemUpdate,
   PlacedFighter,
   SitePayoutSystemUpdate,
@@ -29,26 +28,6 @@ const integer = (value: unknown): number => {
 /** Current facts drive scene updates; deduplicated runtime events drive transient effects. */
 export class WorldUpdateListener {
   constructor(private readonly setup: GameClientSetup) {}
-
-  get Buildings() {
-    return {
-      onBuildingUpdate: (structureId: ID, callback: (value: BuildingSystemUpdate) => void): (() => void) =>
-        this.setup.store.subscribe((changes) => {
-          for (const change of changes) {
-            if (change.model !== "Building") continue;
-            const row = change.current ?? change.previous;
-            if (!row || row.game_id !== configManager.getActiveGameId() || row.structure_id !== BigInt(structureId))
-              continue;
-            callback({
-              buildingType: change.current?.category ?? BuildingType.None,
-              innerCol: row.inner_col,
-              innerRow: row.inner_row,
-              paused: change.current?.paused ?? false,
-            });
-          }
-        }),
-    };
-  }
 
   private onStory(name: string, callback: (payload: Fields, event: Fields) => void): () => void {
     return this.setup.store.subscribeEvents((event) => {

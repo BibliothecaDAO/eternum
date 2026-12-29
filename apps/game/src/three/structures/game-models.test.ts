@@ -1,10 +1,9 @@
-import { aspects } from "@bibliothecadao/types";
 import { Mesh, type Object3D } from "three";
 import { expect, it } from "vitest";
 
 import { nonEmpty } from "@/testing/non-empty";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
-import { createDeepGateKit } from "./deep-gate-kit";
+import { createDeepGates } from "./deep-gate-kit";
 import { createDeepAltarKit, createDeepArchiveKit, createDeepCoreKit, createDeepMineKit } from "./deep-site-kit";
 import { createHyperstructureKit } from "./hyperstructure-kit";
 import { NATURE_PATHS } from "./nature-kit";
@@ -36,7 +35,7 @@ const models: [string, () => Object3D | undefined][] = [
     path,
     () => resolveProceduralModel(path)?.scene,
   ]),
-  ...aspects.map(({ id, name }): [string, () => Object3D] => [`the ${name} gate`, () => createDeepGateKit(id).scene]),
+  ...createDeepGates().map(({ model }): [string, () => Object3D] => [model.name, () => model]),
   ["the Altar", () => createDeepAltarKit().scene],
   ["the Archive", () => createDeepArchiveKit().scene],
   ["the Core", () => createDeepCoreKit().scene],

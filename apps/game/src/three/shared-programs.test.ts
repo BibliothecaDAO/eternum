@@ -1,4 +1,3 @@
-import { aspects } from "@bibliothecadao/types";
 import { DoubleSide, Mesh, type Object3D, Scene, Vector3 } from "three";
 import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
 import { describe, expect, it } from "vitest";
@@ -8,7 +7,7 @@ import { castShafts, floatMotes, lightFire } from "./launcher/dressing";
 import { castGlow } from "./launcher/glow";
 import { MOODS, type MoodName } from "./launcher/moods";
 import { MoodSky } from "./launcher/mood-sky";
-import { createDeepGateKit } from "./structures/deep-gate-kit";
+import { createDeepGates } from "./structures/deep-gate-kit";
 import { createGroundLight } from "./structures/procgen-ground-light";
 import { EffectLight, GlowOrb, GroundGlow, NovaBeam } from "./structures/rigged-beast-vfx";
 import { compileWebGLFragmentShader, compileWebGLShaders } from "./test-utils/compile-webgl-shader";
@@ -53,7 +52,7 @@ const poolOf = (colour: string, poolStrength: number) =>
 describe("materials that differ only by their look", () => {
   it("show both faces of each flat light in one pass and keep both passes on volumes", () => {
     const lights = [
-      ...aspects.map(({ id }) => portalOf(createDeepGateKit(id).scene)),
+      ...createDeepGates().map(({ model }) => portalOf(model)),
       createGroundLight(WARM.body, 1.2),
       new GroundGlow(WARM).mesh,
       poolOf(COLD.body, 1),
@@ -73,10 +72,22 @@ describe("materials that differ only by their look", () => {
     }
   });
 
-  it("compile every Aspect's gate portal to one program, its size and place held in uniforms", () => {
-    const programs = nonEmpty(aspects).map(({ id }) => programOf(portalOf(createDeepGateKit(id).scene)));
-
-    expect(new Set(programs).size).toBe(1);
+  it("share the material for each part across gates within one arena only", () => {
+    const gates = nonEmpty(createDeepGates());
+    const materials = (root: Object3D) =>
+      new Set(
+        nonEmpty(root.children).map((child) => {
+          if (!(child instanceof Mesh)) throw new Error("Gate part missing");
+          return child.material;
+        }),
+      );
+    const first = materials(gates[0]!.model);
+    for (const { model } of nonEmpty(gates)) {
+      expect(materials(model).size).toBe(first.size);
+      for (const material of nonEmpty(materials(model))) expect(first.has(material)).toBe(true);
+    }
+    for (const material of nonEmpty(materials(createDeepGates()[0]!.model))) expect(first.has(material)).toBe(false);
+    expect(new Set(gates.map(({ model }) => programOf(portalOf(model)))).size).toBe(1);
   });
 
   it("compile ground lights of any colour to one program", () => {

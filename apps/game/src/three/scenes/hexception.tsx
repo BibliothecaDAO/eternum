@@ -1,7 +1,9 @@
+import { realmDrawingRules, type RealmDrawingView, type PlotChange } from "./realm-drawing";
 import { BuildingPokes } from "../structures/building-pokes";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import {
   getBuildingDisplayName,
+  isCentralKeep,
   resolveBuildingModelSelection,
   type BoardBuilding,
   type BuildingModelSelection,
@@ -112,7 +114,6 @@ import { gltfLoader } from "@/three/utils/utils";
 import { LeftView } from "@/types";
 import {
   buildableRadius,
-  BuildingSystemUpdate,
   NEUTRAL_BIOME_CLIMATE,
   nearestPlot,
   StructureProgress,
@@ -192,6 +193,13 @@ const BUILDING_RENDER_SIGNATURE = "eternumBuildingRenderSignature";
 const NEW_RING_LIT_MS = 2_400;
 
 const VILLAGE_READ_SECONDS = 5;
+
+function drawingChange<M extends NativeFactChange["model"]>(
+  view: RealmDrawingView,
+  change: { model: M; current?: NativeRows[M]; previous?: NativeRows[M] },
+) {
+  return realmDrawingRules[change.model]?.(view, change.current, change.previous);
+}
 
 interface HexceptionBuilding {
   category: BUILDINGS_CATEGORIES_TYPES;
@@ -356,7 +364,7 @@ export default class HexceptionScene extends HexagonScene {
   private mode: GameModeConfig;
   private ambienceSystem: HexceptionAmbienceSystem | null = null;
   private readonly proceduralTerrain: ProceduralTerrain;
-  private buildingUpdateUnsubscribe: (() => void) | null = null;
+
   private isInitialized = false;
   private localAssetsStarted = false;
   private lastRealmKey?: string;
@@ -791,7 +799,7 @@ export default class HexceptionScene extends HexagonScene {
     if (realmChanged) this.words.clear();
 
     if (realmChanged) {
-      const realmGeneration = this.advanceRealmGeneration();
+      this.advanceRealmGeneration();
       this.centerColRow = [realmPosition.col, realmPosition.row];
       this.shownRealmId = safeInteger(structure.entity_id);
       this.tileManager = requireActiveGameClient().views.buildingTiles(this.shownRealmId);
@@ -810,15 +818,6 @@ export default class HexceptionScene extends HexagonScene {
 
       // clear all animation mixers
       this.buildingMixers.clear();
-
-      // Unsubscribe previous building update listener before re-registering
-      this.buildingUpdateUnsubscribe?.();
-
-      // subscribe to building updates (create and destroy)
-      this.buildingUpdateUnsubscribe = this.worldUpdateListener.Buildings.onBuildingUpdate(
-        safeInteger(structure.entity_id),
-        (update: BuildingSystemUpdate) => this.handleBuildingUpdate(update, realmGeneration),
-      );
 
       this.removeCastleFromScene();
       this.updateHexceptionGrid(this.hexceptionRadius);
@@ -891,8 +890,6 @@ export default class HexceptionScene extends HexagonScene {
     this.cancelPendingLocalZoomPersist();
 
     // Clean up building update subscription
-    this.buildingUpdateUnsubscribe?.();
-    this.buildingUpdateUnsubscribe = null;
 
     // CRITICAL: Clean up all Zustand store subscriptions to prevent memory leaks
     this.storeUnsubscribes.forEach((unsubscribe) => unsubscribe());
@@ -1218,20 +1215,20 @@ export default class HexceptionScene extends HexagonScene {
     });
   }
 
-  private handleBuildingUpdate(update: BuildingSystemUpdate, realmGeneration: number): void {
-    if (!this.ownsRealmGeneration(realmGeneration) || !this.shownRealmBuildingsScoped) return;
+  private handleBuildingUpdate(update: PlotChange): void {
+    if (!this.shownRealmBuildingsScoped) return;
     if (!this.isEntered) {
       this.gridIsStale = true;
       return;
     }
 
-    if (update.buildingType !== BuildingType.None) {
+    if (update.buildingType !== undefined && update.buildingType !== BuildingType.None) {
       playBuildingSound(update.buildingType);
     }
 
     reconcileBuildingUpdate({
       applyFullFallback: () => this.updateHexceptionGrid(this.hexceptionRadius),
-      applyTargeted: (reconciliation) => this.applyTargetedBuildingReconciliation(reconciliation, realmGeneration),
+      applyTargeted: (reconciliation) => this.applyTargetedBuildingReconciliation(reconciliation),
       buildings: this.buildings,
       reportMissingIdentity: () => {
         console.warn("[Hexception] Building update lacked inner coordinates; running full grid reconciliation.");
@@ -1243,10 +1240,7 @@ export default class HexceptionScene extends HexagonScene {
 
   private applyTargetedBuildingReconciliation(
     reconciliation: TargetedBuildingReconciliation<HexceptionBuilding>,
-    realmGeneration: number,
   ): void {
-    if (!this.ownsRealmGeneration(realmGeneration)) return;
-
     this.planVillage(reconciliation.buildings);
 
     const key = buildingKey(reconciliation.position);
@@ -1300,10 +1294,9 @@ export default class HexceptionScene extends HexagonScene {
     );
   }
 
-  private advanceRealmGeneration(): number {
+  private advanceRealmGeneration(): void {
     this.gridBuilds.supersede();
     this.activeRealmGeneration += 1;
-    return this.activeRealmGeneration;
   }
 
   private ownsRealmGeneration(realmGeneration: number): boolean {
@@ -1956,6 +1949,11 @@ export default class HexceptionScene extends HexagonScene {
       duration: 0.12,
       ease: "power2.in",
       onComplete: () => {
+        if (
+          this.buildingInstances.get(buildingKey(building)) !== current ||
+          current.userData[BUILDING_RENDER_SIGNATURE] !== signature
+        )
+          return;
         this.removeBuilding(building.col, building.row);
         this.addBuildingInstance(building, selection, signature, "overshoot");
       },
@@ -2158,17 +2156,52 @@ export default class HexceptionScene extends HexagonScene {
     const realmId = BigInt(this.shownRealmId);
     if (changes.some((change) => changesVillageLife(change, gameId, realmId)))
       this.sinceVillageRead = VILLAGE_READ_SECONDS;
-    const level = changes.map((change) => this.changedCastleLevel(change)).find((value) => value !== undefined);
-    const castleChanged = level !== undefined || changes.some((change) => this.changesShownRealmSkin(change));
-    if (level !== undefined) {
-      if (level > this.structureStage) this.newRingRadius = buildableRadius(level);
-      this.removeCastleFromScene();
-    }
+    const view = { gameId, realmId, store: this.game.store, hexes: this.shownMapHexes };
     const buildingsScoped = this.areShownBuildingsInScope();
-    const buildingsEnteredScope = buildingsScoped && !this.shownRealmBuildingsScoped;
+    let redraw = buildingsScoped && !this.shownRealmBuildingsScoped;
     this.shownRealmBuildingsScoped = buildingsScoped;
-    if (castleChanged || buildingsEnteredScope || changes.some((change) => this.changesShownGround(change)))
-      this.redrawStaleGrid();
+    let looks = false;
+    const plots = [];
+    for (const change of changes) {
+      const effect = drawingChange(view, change);
+      if (!effect) continue;
+      if (effect === "grid") redraw = true;
+      else if (effect === "looks") looks = true;
+      else if ("level" in effect) {
+        if (effect.level > this.structureStage) this.newRingRadius = buildableRadius(effect.level);
+        this.removeCastleFromScene();
+        redraw = true;
+      } else plots.push(effect);
+    }
+    for (const plot of plots) this.handleBuildingUpdate(plot);
+    if (redraw) return this.redrawStaleGrid();
+    if (looks && buildingsScoped) this.refreshBuildingLooks();
+  }
+
+  private refreshBuildingLooks(): void {
+    if (!this.buildings.length) return;
+    const rows = new Map(this.tileManager.existingBuildings().map((row) => [buildingKey(row), row]));
+    const changed = [];
+    let turned = false;
+    for (const building of this.buildings) {
+      const row = rows.get(buildingKey(building));
+      if (!row || isCentralKeep(building) || (row.tier === building.tier && row.facing === building.facing)) continue;
+      if (row.facing !== building.facing) {
+        turned = true;
+        building.facing = row.facing;
+        building.matrix = this.createBuildingMatrix(building);
+      }
+      building.tier = row.tier;
+      changed.push(building);
+    }
+    if (turned) {
+      this.planVillage(this.buildings);
+      if (this.isEntered) this.applyRealmGround();
+      else this.gridIsStale = true;
+    }
+    if (this.isEntered)
+      for (const building of changed)
+        this.reconcileBuildingInstance(building, building, this.tileManager.structureType());
   }
 
   private areShownBuildingsInScope(): boolean {
@@ -2177,49 +2210,6 @@ export default class HexceptionScene extends HexagonScene {
         game_id: configManager.getActiveGameId(),
         structure_id: this.shownRealmId,
       }).known,
-    );
-  }
-
-  private changesShownRealmSkin(change: NativeFactChange): boolean {
-    const gameId = configManager.getActiveGameId();
-    if (change.model === "RealmSkin") {
-      if (change.previous?.family === change.current?.family) return false;
-      const row = change.current ?? change.previous;
-      return row?.game_id === gameId && row.entity_id === BigInt(this.shownRealmId);
-    }
-    if (change.model === "HomeAspect") {
-      if (change.previous?.aspect === change.current?.aspect) return false;
-      const row = change.current ?? change.previous;
-      return row?.game_id === gameId && row.home === BigInt(this.shownRealmId);
-    }
-    if (change.model === "AccountSkin") {
-      if (change.previous?.held === change.current?.held) return false;
-      const row = change.current ?? change.previous;
-      const shown = this.game.store.get("Structure", { game_id: gameId, entity_id: BigInt(this.shownRealmId) });
-      return row !== undefined && shown?.owner === row.account;
-    }
-    return false;
-  }
-
-  /** The shown structure's new level, when the change is one to its level. */
-  private changedCastleLevel(change: NativeFactChange): number | undefined {
-    if (change.model !== "Structure" || !change.current) return undefined;
-    const { current, previous } = change;
-    const shown =
-      current.game_id === configManager.getActiveGameId() && current.entity_id === BigInt(this.shownRealmId);
-    return shown && previous?.base.level !== current.base.level ? current.base.level : undefined;
-  }
-
-  /** A tile under the local view was revealed or rewritten: its neighbour explored, or its row arriving after the view. */
-  private changesShownGround(change: NativeFactChange): boolean {
-    if (change.model !== "TileOpt") return false;
-    const tile = change.current ?? change.previous;
-    return (
-      tile !== undefined &&
-      !tile.alt &&
-      tile.game_id === configManager.getActiveGameId() &&
-      change.current?.data !== change.previous?.data &&
-      this.shownMapHexes.has(`${tile.col},${tile.row}`)
     );
   }
 

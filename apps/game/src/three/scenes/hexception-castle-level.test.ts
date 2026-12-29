@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
+import { realmDrawingRules } from "./realm-drawing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { BUILDINGS_CENTER, BuildingType } from "@bibliothecadao/types";
+import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
+import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
+import { realmBuildingKitPath } from "../structures/realm-building-kit";
 import type { GameClient } from "@bibliothecadao/eternum";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 
-const { TileManager, WorldUpdateListener, structureMapPosition } = await import("@bibliothecadao/eternum");
+const { TileManager, structureMapPosition } = await import("@bibliothecadao/eternum");
 const { frontierDay } = await import("@/ui/features/frontier/deploy/deploy-fixture");
 const { default: HexceptionScene } = await import("./hexception");
 const { localCameraMaxDistance } = await import("./local-camera-reach");
@@ -275,6 +279,124 @@ it("redraws a visited realm view when its Building rows enter scope with the vis
   expect(view.scene.tileManager.existingBuildings()).toHaveLength(2);
 });
 
+const twoFarms = () => {
+  const fixture = frontierDay();
+  const { store } = fixture;
+  const farm = BuildingType.ResourceWheat;
+  const west = BUILDINGS_CENTER[0] - 1;
+  const row = BUILDINGS_CENTER[1];
+  store.applyFacts(
+    [farm, BuildingType.ResourceLabor, farm].map((category, index) => ({
+      model: "Building",
+      key: "0x71" + index,
+      value: {
+        game_id: 1,
+        structure_id: String(REALM),
+        inner_col: west + index,
+        inner_row: row,
+        category,
+        paused: false,
+        labor_paid: "0",
+      },
+    })) as never,
+  );
+  view = realmView(fixture);
+  const { scene } = view;
+  scene.buildings = scene.tileManager.existingBuildings();
+  return { store, scene, west, row, builds: view.builds };
+};
+
+it("watches every fact read to choose building models and ground", () => {
+  const { scene, store } = twoFarms();
+  const reads = vi.spyOn(store, "get");
+  scene.buildings = scene.tileManager.existingBuildings();
+  for (const building of scene.buildings) scene.selectBuildingModel(building, scene.tileManager.structureType());
+  scene.localBiomeAround(REALM_TILE, REALM_TILE.col, REALM_TILE.row);
+  expect([...new Set(reads.mock.calls.map(([model]) => model))].filter((model) => !realmDrawingRules[model])).toEqual(
+    [],
+  );
+  reads.mockRestore();
+});
+
+it("changes each Farm once on Fields II while the board stays in place", () => {
+  const { scene, store, west, builds } = twoFarms();
+  const draws: string[] = [];
+  scene.reconcileBuildingInstance = ({ col }: { col: number }, building: { category: number }) => {
+    const selection = scene.selectBuildingModel(building, scene.tileManager.structureType());
+    draws.push(col + " " + selection.tierPath);
+  };
+  store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 2, 8)] as never);
+  expect(draws).toEqual([]);
+  store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 2)] as never);
+  expect(draws.sort()).toEqual([west, west + 2].map((col) => col + " " + realmBuildingKitPath("farm", 2)).sort());
+  expect(builds).toEqual([]);
+});
+
+it("keeps the new tier while away and leaves the last model alone when research goes higher", async () => {
+  const { scene, store, west, builds } = twoFarms();
+  scene.reconcileBuildingInstance = vi.fn();
+  scene.onSwitchOff();
+  store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 5)] as never);
+  expect(scene.reconcileBuildingInstance).not.toHaveBeenCalled();
+  await scene.setup();
+  const standing = scene.buildings.find(({ col }: { col: number }) => col === west);
+  expect(scene.selectBuildingModel(standing, scene.tileManager.structureType()).tierPath).toBe(
+    realmBuildingKitPath("farm", 5),
+  );
+  store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 6)] as never);
+  expect(scene.reconcileBuildingInstance).not.toHaveBeenCalled();
+  expect(builds).toEqual([]);
+});
+
+it("turns only the changed plot and updates its lane when facing arrives alone", () => {
+  const { scene, store, west, row, builds } = twoFarms();
+  scene.reconcileBuildingInstance = vi.fn();
+  scene.applyRealmGround = vi.fn();
+  store.applyFacts([
+    {
+      model: "BuildingFacing",
+      key: "0x11a",
+      value: { game_id: 1, structure_id: String(REALM), inner_col: west, inner_row: row, facing: 2 },
+    },
+  ] as never);
+  expect(scene.reconcileBuildingInstance).toHaveBeenCalledTimes(1);
+  expect(scene.reconcileBuildingInstance.mock.calls[0][1]).toMatchObject({ col: west, row, facing: 2 });
+  expect(scene.applyRealmGround).toHaveBeenCalledOnce();
+  expect(builds).toEqual([]);
+});
+
+it("celebrates a completed Farm even when a Castle upgrade opens a ring in the same write", () => {
+  const fixture = frontierDay();
+  const { store } = fixture;
+  view = realmView(fixture);
+  const { scene } = view;
+  const realm = store.require("Structure", { game_id: 1, entity_id: REALM });
+  const col = BUILDINGS_CENTER[0] + 1;
+  const row = BUILDINGS_CENTER[1];
+  scene.updateBuildingHighlight = vi.fn();
+  scene.applyRealmGround = vi.fn();
+  scene.reconcileBuildingInstance = vi.fn(() => "create");
+  scene.playBuildingCompleteBurst = vi.fn();
+  store.applyFacts([
+    { model: "Structure", key: "0x7", value: { ...realm, base: { ...realm.base, level: realm.base.level + 1 } } },
+    {
+      model: "Building",
+      key: "0x710",
+      value: {
+        game_id: 1,
+        structure_id: String(REALM),
+        inner_col: col,
+        inner_row: row,
+        category: BuildingType.ResourceWheat,
+        paused: false,
+        labor_paid: "0",
+      },
+    },
+  ] as never);
+  expect(scene.playBuildingCompleteBurst.mock.calls).toEqual([[{ col, row }]]);
+  expect(view.builds).toEqual([{ level: 1, ringToLight: 2 }]);
+});
+
 it("reconciles two live buildings confirmed in the same block incrementally without a full grid redraw", () => {
   const fixture = frontierDay();
   view = realmView(fixture);
@@ -282,47 +404,44 @@ it("reconciles two live buildings confirmed in the same block incrementally with
   view.scene.applyTargetedBuildingReconciliation = (reconciliation: { position: { col: number; row: number } }) => {
     targeted.push(reconciliation.position);
   };
-  const listener = new WorldUpdateListener({ store: fixture.store } as never);
-  const stopBuildings = listener.Buildings.onBuildingUpdate(REALM, (update) =>
-    view!.scene.handleBuildingUpdate(update, 0),
-  );
-  try {
-    fixture.store.applyFacts([
-      {
-        model: "Building",
-        key: "0x701",
-        value: {
-          game_id: 1,
-          structure_id: String(REALM),
-          inner_col: BUILDINGS_CENTER[0] + 1,
-          inner_row: BUILDINGS_CENTER[1],
-          category: BuildingType.ResourceWheat,
-          paused: false,
-          labor_paid: "0",
-        },
+  fixture.store.applyFacts([
+    {
+      model: "Building",
+      key: "0x701",
+      value: {
+        game_id: 1,
+        structure_id: String(REALM),
+        inner_col: BUILDINGS_CENTER[0] + 1,
+        inner_row: BUILDINGS_CENTER[1],
+        category: BuildingType.ResourceWheat,
+        paused: false,
+        labor_paid: "0",
       },
-      {
-        model: "Building",
-        key: "0x702",
-        value: {
-          game_id: 1,
-          structure_id: String(REALM),
-          inner_col: BUILDINGS_CENTER[0] - 1,
-          inner_row: BUILDINGS_CENTER[1],
-          category: BuildingType.ResourceWheat,
-          paused: false,
-          labor_paid: "0",
-        },
+    },
+    {
+      model: "Building",
+      key: "0x702",
+      value: {
+        game_id: 1,
+        structure_id: String(REALM),
+        inner_col: BUILDINGS_CENTER[0] - 1,
+        inner_row: BUILDINGS_CENTER[1],
+        category: BuildingType.ResourceWheat,
+        paused: false,
+        labor_paid: "0",
       },
-    ] as never);
-  } finally {
-    stopBuildings();
-  }
+    },
+  ] as never);
   expect(view.builds).toEqual([]);
   expect(targeted).toEqual([
     { col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] },
     { col: BUILDINGS_CENTER[0] - 1, row: BUILDINGS_CENTER[1] },
   ]);
+  fixture.store.applyFacts([{ model: "Building", key: "0x701", value: null }]);
+  expect(targeted[2]).toEqual({ col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] });
+  view.stop();
+  fixture.store.applyFacts([{ model: "Building", key: "0x702", value: null }]);
+  expect(targeted).toHaveLength(3);
 });
 
 it("starts a realm visit when opening an unowned realm on a hex route and leaves it when returning to an owned realm", () => {
