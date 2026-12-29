@@ -26,9 +26,10 @@ export const compareTable = ({ now, next, rows }: Compare, look: HudLook): UiBox
   column(
     [
       now && acrossRow(undefined, now, next && { arrow: undefined, figure: next }, { "data-compare-head": "" }),
-      ...kitOf(look)
-        .ruled(rows.map((each) => compareRow(each, next !== undefined || each.next !== undefined, look)))
-        .slice(now ? 0 : 1),
+      ...rows.flatMap((each, index) => [
+        (now !== undefined || index > 0) && kitOf(look).rule(),
+        compareRow(each, next !== undefined || each.next !== undefined, look),
+      ]),
     ],
     { gap: 6, element: { tag: "div", attributes: { "data-compare": "" } } },
   );

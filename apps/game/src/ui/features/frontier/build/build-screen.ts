@@ -71,7 +71,7 @@ export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
   const placing = view.folded && chosen;
   const [, right, , left] = look.window.bodyPad;
   const head = placing
-    ? { title: placing.name, banner: { eyebrow: words.buildingPanel.openPlot, artUrl: iconUrl(placing.icon) } }
+    ? { title: placing.name, banner: { eyebrow: words.buildingPanel.openPlot, artUrl: iconUrl(placing.icon, 128) } }
     : { title: words.build, iconUrl: iconUrl("build"), cue: view.plots && [plotsHeld(view.plots, look)] };
   const unfold =
     placing && view.tiles.length > 1 && view.onUnfold
@@ -149,7 +149,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
   const card = kitOf(look).card({
     key,
     title: name,
-    pictureUrl: iconUrl(icon),
+    pictureUrl: iconUrl(icon, alone ? 128 : 64),
     pictureSize: alone ? 80 : PICTURE,
     pictureAt: alone ? "side" : "top",
     pictureWhole: true,

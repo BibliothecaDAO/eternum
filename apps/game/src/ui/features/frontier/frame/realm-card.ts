@@ -87,7 +87,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number, roo
   const stores = [...view.stores, ...view.troops];
   return frame({
     title: view.name,
-    banner: { eyebrow: words.realmCard.stores, artUrl: iconUrl(view.home), painting: "season-citadel" },
+    banner: { eyebrow: words.realmCard.stores, artUrl: iconUrl(view.home, 128), painting: "season-citadel" },
     label: words.realm,
     closing: view.close && { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
