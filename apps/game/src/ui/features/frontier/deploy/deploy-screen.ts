@@ -71,6 +71,7 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
+    over: [view.wheatLimit?.troops === 0 && wheatShort(view.wheatLimit, view.onGoToRealm, look)],
     actions: deployActions(view, look),
     body: [
       column(
@@ -91,7 +92,6 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
                     : words.noTroopsUntil(formatWait(view.troopsWait)),
               })
             : view.tile === "none" && kitOf(look).notice({ tint: "warn", line: words.noOpenTile }),
-          view.wheatLimit?.troops === 0 && wheatShort(view.wheatLimit, view.onGoToRealm, look),
           offersDeploy(view) && view.wheat && view.count ? wheatSpent(view.wheat, look) : null,
         ],
         { gap: 8 },
@@ -322,6 +322,7 @@ const wheatShort = (
 ): UiBox =>
   kitOf(look).notice({
     tint: "bad",
+    face: "plain",
     iconUrl: iconUrl("wheat"),
     line: shortfallLine({ kind: "short", of: "wheat", held, need: perTroop, wait }),
     action: kitOf(look).button(words.getWheat, onGoToRealm, { size: "small" }),
