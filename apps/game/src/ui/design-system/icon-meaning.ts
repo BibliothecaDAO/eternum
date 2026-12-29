@@ -72,6 +72,8 @@ const HUD_PORTRAITS = {
 
 export const hudPortraitUrl = (troop: keyof typeof HUD_PORTRAITS): string => `/images/hud/${HUD_PORTRAITS[troop]}.webp`;
 
+export const menuCompassUrl = "/images/hud/menu-compass.webp";
+
 export const castlePictureUrl = (skin: string, rank: number): string => `/images/castles/${skin}-${rank}.webp`;
 
 /** A resource's artwork, by its id: the one way to name a resource's icon (a display name is not a key). */
