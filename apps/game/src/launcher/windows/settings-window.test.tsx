@@ -18,7 +18,7 @@ import { COMMUNITY, HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { LEGAL_TEXTS } from "@/shell/legal";
 import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
-import { settled } from "@/testing/launcher-page";
+import { pressEscape, settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import { stoodAt } from "@/testing/stood-at";
 import { openWindowInTestPage } from "@/testing/small-window";
@@ -112,7 +112,8 @@ it.each([
   ] as const) {
     await page.press(word);
     await settled(() => expect(page.title()).toBe(read));
-    await page.press(words.close);
+    if (width === 390) await page.press(words.close);
+    else await pressEscape();
     expect(page.title()).toBe(title);
   }
   expect(opened).toHaveBeenCalledTimes(pressed.length);
