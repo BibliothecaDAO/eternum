@@ -2770,6 +2770,7 @@ const figureStepPieces = (from: string, to: string): [string, string] => [from, 
  */
 const LESS_WORD = "less";
 const RESEARCH_TREE = {
+  ready: (count: number) => `${formatExact(count)} ready`,
   sendFailed: "The research could not be sent.",
   /** Said while the realm's knowledge, balances, prices or board rules have not all arrived. */
   onItsWay: "Loading research…",
