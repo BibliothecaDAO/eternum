@@ -51,6 +51,7 @@ const WalletChoices = ({ onProof, onClose }: StarknetWalletWindowProps) => {
               lead: [icon(iconUrl(choice.icon), WALLET_ICON)],
               title: choice.name,
               detail: choice.note || undefined,
+              wraps: true,
               end: [wallet.pending === choice.id && text(words.wallet.opening, TYPE.label, TONE.muted)],
               press: () => void wallet.open(connector),
               disabled: wallet.signing,
@@ -73,5 +74,6 @@ const walletToGet = (): UiBox =>
     lead: [icon(iconUrl(WALLET_TO_GET.icon), WALLET_ICON)],
     title: words.wallet.getWallet(WALLET_TO_GET.name),
     detail: words.wallet.brambleLine,
+    wraps: true,
     press: () => window.open(WALLET_TO_GET.site, "_blank", "noopener,noreferrer"),
   });
