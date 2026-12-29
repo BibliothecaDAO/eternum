@@ -51,7 +51,7 @@ export class GroundContacts {
     ground?: TerrainSurfaceSample,
     forward = 0,
   ) {
-    if (fade <= 0 || !root.visible) return;
+    if (fade <= 0 || !root.visible || root.scale.x <= 0) return;
     this.forward.set(0, 0, 1).applyQuaternion(root.quaternion);
     const x = root.position.x + forward * this.forward.x;
     const z = root.position.z + forward * this.forward.z;
@@ -86,9 +86,9 @@ export class GroundContacts {
     const along = Math.abs((dx * this.forward.x + dz * this.forward.z) / run);
     const breadth = width * 0.8 + (length - width) * (1 - along);
     const feet = length * (0.2 + 0.15 * along);
-    this.forward.set(dx, height + this.ray.y * reach, dz);
+    this.forward.set(dx, -(dx * this.normal.x + dz * this.normal.z) / this.normal.y, dz);
     const offset = (run - feet) / (2 * run);
-    this.draw(x, z, breadth, run + feet, fade, ground, offset);
+    this.draw(x, z, breadth, ((run + feet) * this.forward.length()) / run, fade, ground, offset);
   }
 
   get needsBases() {

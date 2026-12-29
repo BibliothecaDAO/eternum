@@ -205,3 +205,21 @@ it("projects an unlit walker from the feet away from the sun, doubling its reach
   expect(batch.instanceColor!.getY(2)).toBe(0);
   contacts.dispose();
 });
+
+it("keeps the entire projected mark on a downhill slope even when a low sun caps its length", () => {
+  const parent = new Group();
+  const slope = new Vector3(0.3, 1, 0).normalize();
+  const contacts = new GroundContacts(parent, () => ({ ...LEVEL, normal: [slope.x, slope.y, 0] }));
+  const sun = new DirectionalLight();
+  sun.position.set(-1, 0.4, 0);
+  contacts.begin(null, sun);
+  contacts.walker(new Group(), 0.5, 1, 0.9, false, 1);
+  contacts.finish();
+  const pose = new Matrix4();
+  (parent.children[0] as InstancedMesh).getMatrixAt(0, pose);
+  for (const z of [-0.5, 0.5]) {
+    const edge = new Vector3(0, 0, z).applyMatrix4(pose);
+    expect(edge.y).toBeCloseTo(LEVEL.height - 0.3 * edge.x + 0.01, 5);
+  }
+  contacts.dispose();
+});
