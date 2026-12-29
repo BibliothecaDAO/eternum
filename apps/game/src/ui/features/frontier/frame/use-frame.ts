@@ -7,8 +7,7 @@ import { useMatchLook } from "@/hooks/helpers/use-match-look";
 import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { framePlaces } from "@/three/game-ui/frame-places";
-import type { HudStageView } from "@/three/game-ui/hud-stage-view";
-import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
+import { openGameView } from "@/three/game-ui/game-layers";
 import { subscribeCameraView } from "@/three/scenes/worldmap-camera-view";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -37,7 +36,7 @@ type OpenedFrame = ReturnType<typeof openGameView> & {
   safeAreaAt: ReturnType<typeof readSafeArea>;
 };
 type FrameContent = Omit<FrameView, "safe" | "keyboard" | "noticeFoot" | "partIn">;
-type FrameDrawing = (roll: FigureRoll) => FrameContent & { stage?: HudStageView };
+type FrameDrawing = (roll: FigureRoll) => FrameContent & { onMap: boolean };
 
 export const useFrame = (
   look: HudLook,
@@ -57,7 +56,6 @@ export const useFrame = (
     const room = followFrameRoom(frame.surface);
     opened.current = { ...frame, room, safeAreaAt: readSafeArea(frame.surface) };
     return () => {
-      gameLayers.closeHud();
       room.stop();
       frame.close();
       opened.current = null;
@@ -71,16 +69,13 @@ export const useFrame = (
     const show = () =>
       view.showWhenDrawn((width, height) => {
         const safe = safeAreaAt(width, height);
-        const { stage, ...content } = draw(roll);
-        if (content.form === "desktop" && stage && !partIn("visit"))
-          gameLayers.hudFrame = { view: stage, width, height };
-        else gameLayers.closeHud();
+        const { onMap, ...content } = draw(roll);
         return frameScreen(
           look,
           { ...content, keyboard, noticeFoot, safe, partIn },
           width,
           height,
-          stage?.onMap === false ? REALM_HUD_SEATS : undefined,
+          !onMap ? REALM_HUD_SEATS : undefined,
         );
       }, room.frameShown);
     show();

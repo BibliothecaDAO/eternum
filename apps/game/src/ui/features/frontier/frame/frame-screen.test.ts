@@ -15,7 +15,7 @@ import { describe, afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { cartChip } from "../cart/cart-screen";
 import { dayClock } from "../hud/day-clock";
-import { armiesAtTheFoot, armyShields, shieldsRise } from "./army-slots";
+import { armiesAtTheFoot } from "./army-slots";
 import type { ArmyView, OpenSlotView, SlotView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { dayStand } from "./day-stand";
@@ -43,6 +43,8 @@ const army = (id: number): ArmyView => ({
   id,
   label: `${id},000`,
   number: id,
+  portrait: "test.webp",
+  name: words.troops,
   icon: undefined,
   stamina: undefined,
   troops: `${id},000`,
@@ -87,11 +89,10 @@ const desktop: FrameView = {
   partIn: (name) => (name === "minimap" ? { build: () => standing(words.hud.minimap, MINIMAP_HEIGHT) } : null),
   coveredByWeb: false,
   picked: "nothing",
-  shieldsRise: shieldsRise([]),
   groups: {
     ...EMPTY,
     switch: () => standing(PLATE, PLATE_HEIGHT),
-    armies: () => armyShields(look, [1, 2, 3, 4, 5, 6].map(army)),
+    armies: ({ width }) => armiesAtTheFoot(look, [1, 2, 3, 4, 5, 6].map(army), width),
   },
   layers: null,
 };
@@ -146,7 +147,9 @@ it.each(["phone", "desktop"])("shows full and half stamina before deploying on %
     stamina: { current, max: 150, perExplore: 30 },
   }));
   const drawn =
-    form === "phone" ? drawPart(phoneLook, armyRow(phoneLook, slots, 360)) : drawPart(look, armyShields(look, slots));
+    form === "phone"
+      ? drawPart(phoneLook, armyRow(phoneLook, slots, 360))
+      : drawPart(look, armiesAtTheFoot(look, slots, 720));
   clear = drawn.clear;
   const bars = [...drawn.surface.querySelectorAll("button [aria-valuenow]")];
   expect(bars.map((bar) => [bar.getAttribute("aria-valuenow"), bar.getAttribute("aria-valuemax")])).toEqual([

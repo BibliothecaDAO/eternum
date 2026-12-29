@@ -25,7 +25,6 @@ import { useVeilBoss } from "../use-veil-boss";
 import { useRealmCardFacts } from "./use-realm-facts";
 import { baneOn } from "../day/bane-on";
 import { useBoonsToday } from "../day/boon-face";
-import { dayElapsedShare } from "../hud/day-clock";
 import { useDockArmies } from "../hud/dock-armies";
 import type { HudSurface } from "../hud/frontier-nav";
 import { useStoreReadings } from "../hud/frontier-strip";
@@ -33,7 +32,7 @@ import type { HudNavForm } from "../hud/hud-places";
 import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
-import { armiesAtTheFoot, armyShields, shieldsRise } from "./army-slots";
+import { armiesAtTheFoot } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
 import { footBar, layerMenu, placeDoors, placePlate } from "./places";
@@ -44,7 +43,7 @@ import { dayPlate, stockStrip } from "./top-bar";
 import { FrameMinimap } from "./frame-minimap";
 import { finishedPill } from "./game-finished";
 import { useGameFinishedView } from "./use-game-finished-view";
-import { stagedArmies, useArmiesBeforeBlow, useArmySlots, useRolledStamina } from "./use-army-views";
+import { useArmiesBeforeBlow, useArmySlots, useRolledStamina } from "./use-army-views";
 import { dayStand } from "./day-stand";
 import { useDayView } from "./use-day-view";
 import { useFrame, useFrameForm, useFrameLook } from "./use-frame";
@@ -210,20 +209,9 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       ].filter((node): node is UiBox => Boolean(node));
       return {
         form,
-        stage: desktop
-          ? {
-              slots: armySlots ? stagedArmies(armySlots, armies) : [],
-              aspect: realm?.aspect ?? null,
-              order: shown?.metadata.order,
-              dayShare: dayElapsedShare(day.clock) ?? 0,
-              finished: finished !== null,
-              quest: quest !== null && finished === null,
-              onMap: isMapView,
-            }
-          : undefined,
+        onMap: isMapView,
         coveredByWeb,
         picked,
-        shieldsRise: shieldsRise(armySlots || []),
         groups: {
           stock: realmView ? ({ width }) => stockStrip(look, realmView, width, toggle("realm")) : null,
           clock: () => {
@@ -239,9 +227,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
             : ({ width, upright }) => footBar(look, { places, switcher: switchViews.switcher }, { width, upright }),
           boss: bossStands && (({ width }) => bossBar(bossStands, look, width)),
           watching: viewer?.panel ? () => viewerPanel(look, viewer.panel!) : null,
-          armies: armySlots
-            ? ({ width }) => (desktop ? armyShields(look, armySlots) : armiesAtTheFoot(look, armySlots, width))
-            : null,
+          armies: armySlots ? ({ width }) => armiesAtTheFoot(look, armySlots, width) : null,
           tray: tray ? ({ width }) => tray(look, width) : null,
           power: power ? () => powerBadge(power, day.clock.secondsLeft, look) : null,
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,

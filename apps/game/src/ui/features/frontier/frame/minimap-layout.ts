@@ -2,7 +2,6 @@ import { darkGroundAt } from "@/three/terrain/ethereal-depths";
 import type { DeepBoard } from "@/three/terrain/deep-lands";
 import { MAP_RING_EDGES } from "@/three/terrain/ring-edges";
 import { WORLDMAP_CAMERA_ZOOM } from "@/three/scenes/worldmap-camera-view-profile";
-import { HUD_SEATS } from "@/three/game-ui/hud-stage-view";
 import { type CameraView, readCameraView } from "@/three/scenes/worldmap-camera-view";
 import { hexKey, latticeHexBoundsForWorldRect, latticeToWorld } from "@/three/utils/hex-lattice";
 import { FELT_CENTER } from "@/ui/config";
@@ -43,7 +42,7 @@ interface Cell {
   tile?: MinimapTile;
 }
 
-const RADIUS = HUD_SEATS.hex.radius;
+export const RADIUS = 124;
 const ROOT = Math.sqrt(3);
 const reach = ({ x, y }: Point) => Math.max((Math.abs(y) * 2) / ROOT, Math.abs(x) + Math.abs(y) / ROOT);
 const local = ({ x, y }: Point, center: Point, zoom: number) => ({

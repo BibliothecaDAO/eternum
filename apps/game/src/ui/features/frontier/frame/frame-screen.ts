@@ -107,7 +107,7 @@ export interface FrameView {
   partIn: (name: FramePlaceName) => FramePart | null;
   coveredByWeb: boolean;
   picked: Picked;
-  shieldsRise: number;
+
   groups: FrameGroups;
   layers: { middle: number; draw: (width: number) => UiNode } | null;
 }
@@ -503,6 +503,7 @@ const desktopFrame = (
     return OPENED.has(group) ? openedRoom : railHeight;
   };
   const widthOfGroup = ({ group, seat }: Standing): number => {
+    if (group === "armies") return inner;
     if (group !== "lesson") return ON_A_COMPUTER[group] ?? railWidth;
     if (sideOf(seat) !== "middle") return RAIL;
     return Math.min(620, inner - 2 * (DOCKED_CHAT.match + COLUMN_GAP));
@@ -551,7 +552,7 @@ const desktopFrame = (
     });
     const marks = side === "middle" ? (atTop ? {} : HUD_FOOT_MARK) : atTop ? HUD_COLUMN_MARK : {};
     const held = column(fromTop(rows, atTop), {
-      gap: side !== "middle" ? COLUMN_GAP : !atTop && stands("armies") ? view.shieldsRise + GAP : UNDER_BAR_GAP,
+      gap: side !== "middle" ? COLUMN_GAP : UNDER_BAR_GAP,
       align: side === "middle" ? "center" : side === "right" ? "end" : "start",
       ...(keepsRail && { width: railWidth, height: railHeight }),
       element: { tag: "div", attributes: { ...marks, ...(keepsRail && { "data-frontier-rail": "" }) } },

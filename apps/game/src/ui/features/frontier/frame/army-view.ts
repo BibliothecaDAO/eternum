@@ -19,7 +19,9 @@ export interface ArmyView {
   kind: "army";
   id: number;
   label: string;
-  number: number | undefined;
+  number: number;
+  name: string;
+  portrait: string;
   icon: IconMeaning | undefined;
   stamina: StaminaBar | undefined;
   troops: string;

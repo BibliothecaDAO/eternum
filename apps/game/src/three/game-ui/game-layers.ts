@@ -1,4 +1,3 @@
-import type { HudStageView } from "./hud-stage-view";
 import { type LauncherSound, playLauncherSound } from "@/audio/launcher-sounds";
 import { playSound } from "@/audio/sound-cues";
 import { HUD_QUERIES } from "@/tokens";
@@ -8,7 +7,6 @@ import { UiView, type UiViewStyle } from "@/three/ui/ui-view";
 import { WindowMove } from "@/three/ui/window-move";
 
 import { hudScaleFor } from "./hud-scale";
-import type { HudStage } from "./hud-stage";
 import { scaledPainter } from "./scaled-painter";
 
 const VOICES: Record<UiVoice, LauncherSound> = {
@@ -74,16 +72,6 @@ const scaleOf = ({ width, height }: Size): number =>
   window.matchMedia(HUD_QUERIES.desktop).matches ? hudScaleFor(width, height) : 1;
 
 export class GameLayers {
-  hud: HudStage | null = null;
-  hudFrame: (Size & { view: HudStageView }) | null = null;
-
-  closeHud() {
-    this.hudFrame = null;
-    const current = this.hud;
-    this.hud = null;
-    void current?.dispose();
-  }
-
   private open: readonly { name: GameLayerName; layer: GameLayer }[] = [];
   private kept: HTMLElement | null = null;
   private size: Size = { width: 0, height: 0 };
