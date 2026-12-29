@@ -44,7 +44,7 @@ function petal(parts: KitPart[], a: number, r: number, h: number, breadth: numbe
   }
 }
 function bloom(parts: KitPart[]) {
-  const colour = ["#942d53", "#ee7453", "#fac077"];
+  const colour = ["#7b4051", "#b46152", "#d79468"];
   for (let i = 0; i < 13; i++) {
     const a = (turn * i) / 13;
     const raised = Math.max(0, -Math.sin(a));
@@ -52,12 +52,12 @@ function bloom(parts: KitPart[]) {
   }
   for (let i = 0; i < 8; i++) {
     const a = (turn * i) / 8 + 0.28;
-    petal(parts, a, 1.14, 0.35 + Math.max(0, -Math.sin(a)) * 2.15, 0.42, [colour[1]!, colour[2]!, "#ffde99"], -0.18);
+    petal(parts, a, 1.14, 0.35 + Math.max(0, -Math.sin(a)) * 2.15, 0.42, [colour[1]!, colour[2]!, "#deaa7c"], -0.18);
   }
   for (let i = 0; i < 19; i++) {
     const p = at(0.63 + 0.13 * Math.sin(i * 73), (turn * i) / 19, 0.3 + Math.sin(54 * i) * 0.2);
     parts.push(
-      piece(new OctahedronGeometry(0.12).scale(0.72, 1.35, 0.72), i % 3 ? "#ffbd50" : "#fff6cb", p.x, p.y, p.z),
+      piece(new OctahedronGeometry(0.12).scale(0.72, 1.35, 0.72), i % 3 ? "#d68e52" : "#e0b086", p.x, p.y, p.z),
     );
   }
 }

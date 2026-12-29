@@ -5,7 +5,6 @@ import {
   cameraPosition,
   color,
   float,
-  fwidth,
   max,
   mix,
   normalLocal,
@@ -19,7 +18,6 @@ import {
   vec3,
 } from "three/tsl";
 import { MeshStandardNodeMaterial } from "three/webgpu";
-import { mapAnimationTime } from "../effects/endgame/state";
 import palette from "./deep-palette.json";
 import { terrainDetailTile } from "./terrain-detail-tile";
 import { DEEP_MIST, layerFloorAir, mistColour, mistTileLine } from "./terrain-mist-node";
@@ -64,9 +62,7 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms): MeshStandardN
   const top = smoothstep(0.5, 0.9, normalWorld.y);
   const zone = arenaZone(hex, floor);
   const stone = arenaStone(hex, zone);
-  const inlay = ringInlays(hex, floor);
-  const inlaid = mix(stone.colour, color(DEEP_PALETTE.ivory), inlay.mul(0.6));
-  const bed = sunkenFloor(hex, zone, inlaid);
+  const bed = sunkenFloor(hex, zone, stone.colour);
   const ground = mix(stone.colour.mul(0.5), bed, top);
   const air = layerFloorAir(positionWorld.xz, DEEP_MIST);
   const clinging = air.sheets.add(zone.raw.mul(0.2)).add(air.haze.mul(0.85)).min(0.9);
@@ -77,7 +73,7 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms): MeshStandardN
   material.normalNode = transformNormalToView(
     normalLocal.add(vec3(stone.slope.x.negate(), 0, stone.slope.y.negate()).mul(top)).normalize(),
   );
-  const light = ringLight(hex, floor, inlay).add(stone.glow).mul(top);
+  const light = stone.glow.mul(top);
   material.emissiveNode = mix(light, mistColour(edge.greaterThan(0).select(1, 0), mistTileLine(), DEEP_MIST), edge);
   return material;
 }
@@ -102,9 +98,12 @@ type BandLook = { colour: Node<"vec3">; glow: Node<"vec3">; roughness: Node<"flo
 
 function arenaZone(hex: ArenaHex, floor: DeepFloorUniforms): ArenaZone {
   const last = anyRing(floor, (radius) => radius);
+  const crossings = ringRadii(floor).map((radius) =>
+    radius.greaterThan(0).select(smoothstep(radius.sub(0.55), radius.add(0.55), hex.norm), 0),
+  );
   return {
-    wave: hex.norm.div(last.max(1)),
-    raw: smoothstep(last.sub(6.5), last.sub(2.5), hex.norm),
+    wave: crossings.reduce((sum, crossing) => sum.add(crossing)).div(SPECTRUM.length - 1),
+    raw: smoothstep(last.sub(0.55), last.add(0.55), hex.norm),
     road: anyRing(floor, (radius) => smoothstep(0.72, 0.08, hex.norm.sub(radius).abs())),
   };
 }
@@ -136,16 +135,16 @@ const SPECTRUM = [DEEP_PALETTE.marble, DEEP_PALETTE.amethyst, DEEP_PALETTE.sapph
 
 export function deepFloorTint(distance: number, floor: DeepFloorUniforms): string {
   const { x, y, z, w } = floor.ringRadii.value;
-  const last = Math.max(x, y, z, w);
-  if (distance === x || distance === y || distance === z || distance === w) return DEEP_PALETTE.gold;
+  const rings = [x, y, z, w].filter((r) => r > 0);
+  if (rings.includes(distance)) return DEEP_PALETTE.gold;
   if (distance <= WELL.island) return DEEP_PALETTE.marble;
   if (distance >= WELL.inner && distance <= WELL.outer) return DEEP_PALETTE.abyss;
-  if (distance > last) return DEEP_PALETTE.rubble;
-  return SPECTRUM[Math.round((distance / last) * (SPECTRUM.length - 1))]!;
+  const band = rings.findIndex((radius) => radius > distance);
+  return band < 0 ? DEEP_PALETTE.rubble : SPECTRUM[band]!;
 }
 
 function spectrumLook(wave: Node<"float">, crack: Node<"float">, vein: Node<"float">): BandLook {
-  const heart = smoothstep(0.46, 0.24, wave);
+  const heart = smoothstep(0.28, 0.08, wave);
   const heartStone = mix(color(DEEP_PALETTE.marble), color(DEEP_PALETTE.gold), vein.mul(0.85));
   const glints = color(DEEP_PALETTE.crystal).mul(crack.pow(2).mul(0.25));
   return {
@@ -197,35 +196,6 @@ function sunkenFloor(hex: ArenaHex, zone: ArenaZone, stone: Node<"vec3">) {
   const rim = smoothstep(0.18, 0, crack.sub(0.27).abs());
   const paved = stone.mul(grain.mul(0.47).add(0.73));
   return mix(paved, bottom, crack).add(gleam.mul(rim.mul(0.48)));
-}
-
-function ringLight(hex: ArenaHex, floor: DeepFloorUniforms, inlay: Node<"float">): Node<"vec3"> {
-  const around = atan(hex.offset.y, hex.offset.x);
-  const travel = smoothstep(0.75, 1, around.mul(3).sub(mapAnimationTime.mul(0.8)).add(hex.norm.mul(0.9)).sin());
-  const newest = smoothstep(1.5, 0, hex.norm.sub(anyRing(floor, (radius) => radius)).abs());
-  const flicker = mapAnimationTime.mul(7).add(around.mul(11)).sin().mul(0.5).add(0.5);
-  const kindled = mix(float(1), flicker.mul(0.3).add(0.4), newest);
-  const near = ringGlow(hex, floor);
-  const heart = smoothstep(floor.ringRadii.x, 0, hex.norm);
-  return color(DEEP_PALETTE.gold).mul(
-    inlay.mul(travel.mul(1.4).add(0.9)).mul(kindled).add(near.mul(0.06)).add(heart.pow(2).mul(0.14)),
-  ) as unknown as Node<"vec3">;
-}
-
-function inlayLine(distance: Node<"float">, width: number): Node<"float"> {
-  const pixel = fwidth(distance);
-  const half = max(float(width / 2), pixel.mul(0.75));
-  return smoothstep(half.add(pixel), half, distance.abs());
-}
-
-function ringInlays(hex: ArenaHex, floor: DeepFloorUniforms): Node<"float"> {
-  const line = (radius: Node<"float">) => inlayLine(hex.norm.sub(radius), 0.03);
-  return anyRing(floor, line);
-}
-
-function ringGlow(hex: ArenaHex, floor: DeepFloorUniforms): Node<"float"> {
-  const near = (radius: Node<"float">) => smoothstep(0.5, 0, hex.norm.sub(radius).abs());
-  return anyRing(floor, near);
 }
 
 export function deepBeyondEdge(at: Node<"vec2">, floor: DeepFloorUniforms): Node<"float"> {

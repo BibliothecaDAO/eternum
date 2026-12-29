@@ -188,9 +188,9 @@ function drawInward(albedo: Node<"vec3">) {
   const grooves = swing.sin().mul(0.5).add(0.5);
   const roots = smoothstep(0.74, 0.96, grooves);
   const light = smoothstep(0.95, 1, grooves).mul(smoothstep(0.2, 0.9, heading.mul(3).add(r.mul(1.35)).sin()));
-  const body = albedo.mul(roots.mul(0.22).oneMinus());
+  const body = albedo.mul(roots.mul(0.13).oneMinus());
   const glint = mix(color("#ffa972"), color("#75e8ff"), MAP_RINGS.frost);
-  return body.add(glint.mul(light.mul(smoothstep(30, 0, r).mul(0.18).add(0.04))));
+  return body.add(glint.mul(light.mul(smoothstep(30, 0, r).mul(0.09).add(0.02))));
 }
 
 function createTerrainGroundMaterial(

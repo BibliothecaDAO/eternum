@@ -33,21 +33,21 @@ export const LAYER_BIOME_LOOKS = {
   "lantern-drift": {
     name: "Lantern drift",
     ground: "forest",
-    tones: ["#12203a", "#183875", "#357fa4"],
-    glow: "#7effff",
+    tones: ["#375575", "#537fa9", "#76acc3"],
+    glow: "#9ad3e6",
   },
-  "pearl-flats": { name: "Pearl flats", ground: "sand", tones: ["#27425d", "#5d95a6", "#a6e3de"], glow: "#98fff7" },
-  frostfall: { name: "Frostfall", ground: "snow", tones: ["#77acd6", "#c1e5ef", "#f8ffff"], glow: "#b6ffff" },
-  stillstone: { name: "Stillstone", ground: "rock", tones: ["#211d37", "#42325f", "#795491"], glow: "#b595ff" },
-  rootweave: { name: "Rootweave", ground: "forest", tones: ["#272226", "#60402d", "#b4733b"], glow: "#ff9b41" },
+  "pearl-flats": { name: "Pearl flats", ground: "sand", tones: ["#7295ac", "#98bece", "#bcdcdc"], glow: "#b2d7e4" },
+  frostfall: { name: "Frostfall", ground: "snow", tones: ["#94b9d1", "#c3deeb", "#e2f0f3"], glow: "#bcddeb" },
+  stillstone: { name: "Stillstone", ground: "rock", tones: ["#605e84", "#877fa5", "#a295b8"], glow: "#b6b1db" },
+  rootweave: { name: "Rootweave", ground: "forest", tones: ["#503c38", "#735345", "#906e55"], glow: "#c68a66" },
   "glowcap-grove": {
     name: "Glowcap grove",
     ground: "grass",
-    tones: ["#133739", "#357c60", "#9bc654"],
-    glow: "#ceff70",
+    tones: ["#644f66", "#92768b", "#b496a7"],
+    glow: "#e3bcac",
   },
-  bloomvault: { name: "Bloomvault", ground: "forest", tones: ["#54203e", "#944878", "#f59ab5"], glow: "#ffc19c" },
-  "amber-seep": { name: "Amber seep", ground: "ash", tones: ["#633323", "#bb6030", "#ffc39c"], glow: "#fff18d" },
+  bloomvault: { name: "Bloomvault", ground: "forest", tones: ["#754555", "#985b69", "#b88085"], glow: "#d6a29a" },
+  "amber-seep": { name: "Amber seep", ground: "ash", tones: ["#88503f", "#ac7150", "#c89372"], glow: "#e7b38c" },
 } as const satisfies Record<LayerBiome, LayerBiomeLook>;
 
 export const EVERY_LAYER_BIOME: readonly LayerBiome[] = [...LAYER_BIOMES[1], ...LAYER_BIOMES[2]];

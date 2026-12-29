@@ -517,16 +517,16 @@ function paintDepth(brush: Brush, biome: Node<"float">) {
   const grain = noise(at.mul(0.55)).toVar();
   const rise = noise(at.mul(0.095)).toVar();
   const bend = rise.mul(4).add(drift.mul(1.7)).toVar();
-  const fleck = smoothstep(0.68, 0.78, grain).toVar();
+  const fleck = smoothstep(0.73, 0.83, grain).toVar();
   const paint = (height: Node<"float">, relief: number, shine: number) => {
     albedo.assign(ramp(tones, height.clamp(0, 1)));
     gloss.assign(shine);
     slope.assign(vec2(grain.sub(0.5), rise.sub(0.5)).mul(relief));
   };
   If(on("glowcap-grove"), () => {
-    paintTufts(brush, biome, G("grass"), 0.95);
-    albedo.mulAssign(rise.mul(0.62).add(0.76));
-    glow.assign(tones.light.mul(fleck.mul(0.21)));
+    paintTufts(brush, biome, G("grass"), 0.44);
+    albedo.mulAssign(rise.mul(0.32).add(0.86));
+    glow.assign(tones.light.mul(fleck.mul(0.06)));
   })
     .ElseIf(on("rootweave"), () => {
       const trail = at.x.mul(4.5).add(at.y.mul(0.7)).add(bend.mul(2));
@@ -538,15 +538,15 @@ function paintDepth(brush: Brush, biome: Node<"float">) {
     .ElseIf(on("bloomvault"), () => {
       const puff = noise(at.mul(0.34).add(rise.mul(0.21)));
       const petals = smoothstep(0.6, 0.78, puff.add(grain.mul(0.16)));
-      paint(puff.mul(0.71).add(rise.mul(0.21)).add(petals.mul(0.21)), 0.85, 0.12);
-      glow.assign(tones.light.mul(fleck.mul(petals).mul(0.42)));
+      paint(puff.mul(0.71).add(rise.mul(0.21)).add(petals.mul(0.21)), 0.52, 0.12);
+      glow.assign(tones.light.mul(fleck.mul(petals).mul(0.12)));
     })
     .ElseIf(on("amber-seep"), () => {
       const bands = rise.mul(26).add(at.y.mul(2.1)).add(bend);
       const resin = smoothstep(0.65, 0.98, bands.sin());
       const flow = noise(at.mul(0.22).add(vec2(time.mul(-0.012), time.mul(0.014))));
       paint(resin.mul(0.26).add(rise.mul(0.58)).add(grain.mul(0.22)), 0.37, 0.45);
-      glow.assign(tones.light.mul(resin.mul(flow).mul(0.33)));
+      glow.assign(tones.light.mul(resin.mul(flow).mul(0.1)));
     })
     .ElseIf(on("pearl-flats"), () => {
       const shell = at.x.mul(1.8).add(at.y.mul(4.4)).add(bend.mul(1.7));
@@ -557,17 +557,17 @@ function paintDepth(brush: Brush, biome: Node<"float">) {
     .ElseIf(on("stillstone"), () => {
       const facets = at.x.add(at.y.mul(0.65)).mul(3).add(rise.mul(3));
       const strata = facets.sin().mul(0.34).add(at.y.mul(5).sub(bend).cos().mul(0.17)).add(0.5);
-      paint(strata.mul(5).floor().mul(0.089).add(grain.mul(0.5)).add(0.11), 0.98, 0.16);
+      paint(strata.mul(5).floor().mul(0.089).add(grain.mul(0.5)).add(0.11), 0.56, 0.16);
     })
     .ElseIf(on("lantern-drift"), () => {
       const plume = noise(at.mul(vec2(0.22, 0.055)).add(vec2(rise.mul(0.18), time.mul(0.007))));
       const dust = smoothstep(0.69, 0.75, grain).mul(smoothstep(0.36, 0.62, plume));
       paint(plume.mul(0.7).add(grain.mul(0.24)), 0.36, 0.35);
-      glow.assign(vec3(0.12, 0.62, 0.71).mul(dust.mul(0.54).add(smoothstep(0.62, 0.81, plume).mul(0.16))));
+      glow.assign(vec3(0.12, 0.62, 0.71).mul(dust.mul(0.18).add(smoothstep(0.62, 0.81, plume).mul(0.16))));
     })
     .Else(() => {
       paintSnow(brush);
-      glow.assign(tones.light.mul(fleck.mul(0.28)));
+      glow.assign(tones.light.mul(fleck.mul(0.08)));
     });
 }
 
