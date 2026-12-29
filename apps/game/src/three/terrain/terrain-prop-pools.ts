@@ -485,12 +485,9 @@ function createTerrainPropMaterial(
   const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 1 });
   const plant = attribute<"vec4">(TERRAIN_PROP_PLANT_ATTRIBUTE, "vec4");
   const foliageWeight = plant.z.clamp(0, 1);
-  const ecology = attribute<"vec4">("terrainPropEcology", "vec4").clamp(0, 1);
+  const ecology = attribute<"vec4">("terrainPropEcology", "vec4");
   const verticality = normalGeometry.y.mul(normalGeometry.y).oneMinus().clamp(0, 1);
-  const snowMask = ecology.z
-    .mul(smoothstep(0.05, 0.85, normalGeometry.y))
-    .mul(foliageWeight.mul(0.45).add(0.55))
-    .clamp(0, 1);
+  const snowMask = ecology.z.mul(smoothstep(0.05, 0.85, normalGeometry.y)).mul(foliageWeight.mul(0.45).add(0.55));
   const mossMask = ecology.y.mul(verticality.mul(0.5).add(0.35)).mul(snowMask.mul(0.8).oneMinus()).clamp(0, 1);
   const mossyColor = mix(picture ? texture(picture).rgb : vertexColor().rgb, color("#627858"), mossMask.mul(0.48));
   const canopyLight = foliageWeight
@@ -499,7 +496,7 @@ function createTerrainPropMaterial(
   const foliageColor = mix(mossyColor, color(CANOPY_LIGHT.colour), canopyLight);
   const rim = normalView.dot(positionViewDirection).clamp(0, 1).oneMinus().pow(3).mul(foliageWeight).mul(0.4);
   const rimmedColor = mix(foliageColor, color("#d6ee8c"), rim);
-  material.colorNode = mix(rimmedColor, color("#d8e0df"), snowMask.mul(0.78));
+  material.colorNode = mix(rimmedColor, color("#d8e0df"), snowMask.mul(0.78).clamp(0, 1));
   material.emissiveNode = attribute<"vec3">(TERRAIN_PROP_GLOW_ATTRIBUTE, "vec3")
     .mul(plant.w.clamp(0, 1))
     .mul(GLOW_INTENSITY);

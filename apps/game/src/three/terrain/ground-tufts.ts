@@ -8,15 +8,10 @@ export interface Relief {
   slope: Node<"vec2">;
 }
 
-const FINE_TUFTS = 0.45;
-
 export function tufts(at: Node<"vec2">): Relief {
-  const broad = groundNoiseWithLean(at.mul(3.2));
+  const broad = groundNoiseWithLean(at.mul(2.4));
   const fine = groundNoiseWithLean(at.mul(7.4).add(3.7));
-  const height = broad.height.abs().add(fine.height.abs().mul(FINE_TUFTS)).mul(1.5).oneMinus().toVar();
-  const slope = broad.lean
-    .mul(broad.height.sign().mul(3.2))
-    .add(fine.lean.mul(fine.height.sign().mul(7.4 * FINE_TUFTS)))
-    .mul(-1.5);
-  return { height: height.clamp(0, 1).toVar(), slope: slope.mul(step(0, height)) };
+  const height = broad.height.mul(0.6).add(fine.height.mul(0.26)).add(0.5).toVar();
+  const slope = broad.lean.mul(2.4 * 0.6).add(fine.lean.mul(7.4 * 0.26));
+  return { height: height.clamp(0, 1).toVar(), slope: slope.mul(step(0, height)).mul(step(height, 1)) };
 }

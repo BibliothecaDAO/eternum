@@ -7,7 +7,7 @@ import { nonEmpty } from "@/testing/non-empty";
 import { evaluateTsl } from "@/testing/terrain/tsl-evaluate";
 import { TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
 import { prepareTerrainPage } from "./terrain-page-builder";
-import { BORDER_SWAYS_AT_MOST, distanceToSea, SHORE_ANSWERS } from "./terrain-shore";
+import { standsOnLand, SHORE_ANSWERS } from "./terrain-shore";
 import { isTerrainWaterBiome } from "./terrain-water";
 import { farthestWave, foamOf, waveLateness, wash } from "./terrain-water-node";
 
@@ -114,8 +114,13 @@ it.each(COAST_BIOMES)("roots nothing in the sea beside %s, and hangs nothing ove
     settlementAnchors: [],
     strictBiomeParity: false,
   });
-  const toSea = nonEmpty(page.propInstances).map(({ worldX, worldZ }) =>
-    distanceToSea({ x: worldX, z: worldZ }, (col, row) => sea.has(`${col}:${row}`)),
-  );
-  expect(Math.min(...toSea)).toBeGreaterThan(BORDER_SWAYS_AT_MOST);
+  for (const { worldX: x, worldZ: z } of nonEmpty(page.propInstances)) {
+    expect(standsOnLand({ x, z }, (col, row) => sea.has(`${col}:${row}`))).toBe(true);
+  }
+});
+
+it("leaves the rounded corners of a single island bare", () => {
+  const sea = (col: number, row: number) => col !== 0 || row !== 0;
+  expect(standsOnLand({ x: 0, z: 0.73 }, sea, 0.05)).toBe(false);
+  expect(standsOnLand({ x: 0, z: 0.35 }, sea, 0.05)).toBe(true);
 });

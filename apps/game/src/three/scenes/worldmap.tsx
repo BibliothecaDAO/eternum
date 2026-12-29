@@ -115,6 +115,7 @@ import {
   expeditionSpires,
   isArmyCrossing,
   isExpeditionRealm,
+  hasTileOccupier,
   isOpenSpawnHex,
   isViewerOwner,
   NEUTRAL_BIOME_CLIMATE,
@@ -1330,7 +1331,6 @@ export default class WorldmapScene extends WarpTravel {
       if (changes.length === 0) return;
       this.syncProjectedStructurePathfinding(changes);
       this.reconcileHoverLabelsForProjectionChanges(changes);
-      this.refreshTerrainPropOccupancy();
       this.syncStructureMarkers(changes);
     });
     const unsubscribeTerrainEcology = bindWorldmapTerrainEcologyRefresh({
@@ -1349,11 +1349,21 @@ export default class WorldmapScene extends WarpTravel {
       this.handleProjectedArmyChanges(changes);
       this.syncArmyMarkers(changes);
     });
-    const unsubscribeSelectedArmyMap = this.worldSpatialProjection.subscribe((published) => {
-      if (projectionChangesForLayer(published, activeMapLayer()).length > 0) this.refreshSelectedArmyOrders();
+    const unsubscribeOccupiedTiles = this.worldSpatialProjection.subscribe((published) => {
+      const changes = projectionChangesForLayer(published, activeMapLayer());
+      if (!changes.length) return;
+      if (
+        changes.some(
+          (change) =>
+            change.kind !== "tile" ||
+            hasTileOccupier(change.current?.occupierType) !== hasTileOccupier(change.previous?.occupierType),
+        )
+      )
+        this.refreshTerrainPropOccupancy();
+      this.refreshSelectedArmyOrders();
     });
     this.unsubscribeWorldSpatialProjection = () => {
-      unsubscribeSelectedArmyMap();
+      unsubscribeOccupiedTiles();
       unsubscribeTiles();
       unsubscribeStructures();
       unsubscribeTerrainEcology();
@@ -4180,10 +4190,11 @@ export default class WorldmapScene extends WarpTravel {
   private refreshTerrainPropOccupancy(): void {
     this.proceduralTerrain.refreshPropOccupancy((col, row) => {
       const contract = Position.fromNormalized({ x: col, y: row }).getContract();
-      const hex = { col: contract.x, row: contract.y };
+      const hex = { col: contract.x, row: contract.y, alt: activeMapLayer() };
       return (
-        this.worldSpatialProjection.getStructuresAtHex({ ...hex, alt: activeMapLayer() }).length > 0 ||
-        this.worldSpatialProjection.getTileAtHex({ ...hex, alt: activeMapLayer() })?.occupierType === TileOccupier.Spire
+        hasTileOccupier(this.worldSpatialProjection.getTileAtHex(hex)?.occupierType) ||
+        this.worldSpatialProjection.getArmiesAtHex(hex).length > 0 ||
+        this.worldSpatialProjection.getStructuresAtHex(hex).length > 0
       );
     });
   }

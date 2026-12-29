@@ -1,10 +1,10 @@
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
-import { BiomeType, StructureType } from "@bibliothecadao/types";
+import { BiomeType, getHexesWithinRadius, StructureType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { nonEmpty } from "@/testing/non-empty";
 
 import { TerrainField, type TerrainPropDensityContext } from "./terrain-field";
-import { terrainHexToWorld, terrainNeighborCoordinates } from "./terrain-coordinates";
+import { TERRAIN_HEX_HORIZONTAL_SPACING, terrainHexToWorld, terrainNeighborCoordinates } from "./terrain-coordinates";
 import {
   getTerrainPropFootprintRadius,
   getTerrainPropSpacingRadius,
@@ -22,6 +22,55 @@ import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 describe("terrain prop placement", () => {
+  it.each([1, 2, 3, 4])("leaves the approach and plots clear of snow-covered firs at radius %i", (radius) => {
+    const village = { col: 7, row: 3, radius };
+    const surrounding = getHexesWithinRadius(village.col, village.row, 7).map(({ col, row }) =>
+      cell(col, row, BiomeType.Taiga),
+    );
+    const page = { ...request([...surrounding, cell(7, 3, BiomeType.Taiga, true)]), village };
+    const centre = terrainHexToWorld(village.col, village.row);
+    const props = prepareTerrainPropInstances(page, new TerrainField(page));
+    expect(props.filter((p) => p.archetype === "conifer")).toHaveLength(4);
+    expect(props.filter((p) => p.archetype === "boulder")).toHaveLength(1);
+    for (const prop of props) {
+      expect(prop.worldZ).toBeLessThan(centre.z);
+      expect(Math.hypot(prop.worldX - centre.x, prop.worldZ - centre.z)).toBeGreaterThan(
+        radius * TERRAIN_HEX_HORIZONTAL_SPACING + 1,
+      );
+      expect(prop.appearance.snow).toBeGreaterThan(0.8);
+    }
+  });
+
+  it("keeps the neighbouring scrub when the snow ends at the wall", () => {
+    const village = { col: 0, row: 0, radius: 4 };
+    const cells = getHexesWithinRadius(0, 0, 9).map(({ col, row }) =>
+      cell(col, row, row < 0 ? BiomeType.Ocean : BiomeType.Shrubland),
+    );
+    const page = { ...request([...cells, cell(0, 0, BiomeType.Taiga, true)]), village };
+    const field = new TerrainField(page);
+    const props = prepareTerrainPropInstances(page, field);
+    expect(props.some((p) => p.archetype === "shrub")).toBe(true);
+    for (const prop of props) {
+      expect(field.getCell(prop.ownerCol, prop.ownerRow)?.biome).toBe(BiomeType.Shrubland);
+      expect(prop.archetype).not.toBe("conifer");
+    }
+  });
+
+  it("keeps the largest palms and ferns and flowers on the rain forest edge", () => {
+    const village = { col: 0, row: 0, radius: 1 };
+    const cells = getHexesWithinRadius(0, 0, 6).map(({ col, row }) =>
+      cell(col, row, BiomeType.TemperateRainForest, Math.hypot(col, row) < 3),
+    );
+    const page = { ...request([cell(0, 0, BiomeType.TemperateRainForest, true), ...cells]), village };
+    const props = prepareTerrainPropInstances(page, new TerrainField(page));
+    expect(new Set(props.map((p) => p.archetype))).toEqual(new Set(["palm", "fern", "wildflower"]));
+    for (const prop of props) {
+      expect(Math.hypot(prop.worldX, prop.worldZ)).toBeGreaterThan(2);
+      if (prop.archetype === "palm") expect(prop.scale).toBeGreaterThan(0.87);
+      if (prop.archetype === "fern") expect(prop.scale).toBeGreaterThan(1.5);
+    }
+  });
+
   it("keeps stable prop bases off army destinations and center-to-neighbor routes", () => {
     for (const biome of [BiomeType.Scorched, BiomeType.TropicalRainForest, BiomeType.Grassland]) {
       const cells = Array.from({ length: 100 }, (_, index) =>
@@ -47,9 +96,7 @@ describe("terrain prop placement", () => {
   });
 
   it("keeps a tree under the mist from leaning over ground the player found", () => {
-    const land = Array.from({ length: 100 }, (_, index) =>
-      cell((index % 10) - 5, Math.floor(index / 10) - 5, BiomeType.TropicalRainForest),
-    );
+    const land = block(20, BiomeType.TropicalRainForest);
     const isFound = (col: number) => col < 0;
     const page = request(land.map((each) => (isFound(each.col) ? each : { ...each, underMist: true as const })));
     const canopies = (from: TerrainPageRequest) =>
@@ -350,15 +397,27 @@ describe("terrain prop placement", () => {
     }
   });
 
-  it("holds a taiga hex at least as thick with conifers as the authored kit did", () => {
-    let conifers = 0;
-    for (const seed of [11, 23, 37]) {
-      const page = seededRequest(block(12, BiomeType.Taiga), `taiga-${seed}`, seed);
-      conifers += prepareTerrainPropInstances(page, new TerrainField(page)).filter(
-        ({ archetype }) => archetype === "conifer",
-      ).length;
-    }
-    expect(conifers / (144 * 3)).toBeGreaterThanOrEqual(0.572);
+  it("leaves clearings between stands of firs", () => {
+    const cells = block(12, BiomeType.Taiga);
+    const page = seededRequest(cells, "taiga", 23);
+    const firs = prepareTerrainPropInstances(page, new TerrainField(page)).filter(
+      (prop) => prop.archetype === "conifer",
+    );
+    const counts = cells.map((c) => firs.filter((p) => p.ownerCol === c.col && p.ownerRow === c.row).length);
+    expect(counts.filter((n) => !n).length).toBeGreaterThan(cells.length / 2);
+    expect(counts.filter((n) => n > 1).length).toBeGreaterThan(2);
+  });
+
+  it("keeps the first belt beside snow clear of tropical plants", () => {
+    const cells = block(14, BiomeType.TemperateRainForest).map((c) =>
+      c.row === 0 ? cell(c.col, c.row, BiomeType.Snow) : c,
+    );
+    const page = request(cells);
+    const plants = prepareTerrainPropInstances(page, new TerrainField(page)).filter((p) =>
+      ["palm", "fern", "rainforest-canopy"].includes(p.archetype),
+    );
+    expect(plants.length).toBeGreaterThan(10);
+    expect(Math.min(...plants.map((p) => Math.abs(p.ownerRow)))).toBeGreaterThan(1);
   });
 
   it("grows larger mature crowns and biases regenerating gaps toward pioneer trees", () => {

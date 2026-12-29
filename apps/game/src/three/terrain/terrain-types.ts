@@ -53,6 +53,7 @@ export interface TerrainVillage {
 }
 
 export interface TerrainPageRequest {
+  village?: HexPosition & { radius: number };
   surfacePresentation?: "world" | "ethereal";
   cells: readonly TerrainCellInput[];
   climate: BiomeClimateConfig;

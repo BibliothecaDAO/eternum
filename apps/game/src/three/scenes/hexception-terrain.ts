@@ -99,6 +99,7 @@ export function createHexceptionTerrainRequest(
   const settled = settledCells(village, ordered, onMap);
   if (settled) for (const cell of ordered) cell.occupied ||= settled.has(`${cell.col}:${cell.row}`);
   return {
+    village: village ? { ...onMap(village.castle), radius: village.boardRadius } : undefined,
     cells: ordered,
     climate,
     halo: [],
