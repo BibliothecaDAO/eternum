@@ -162,6 +162,55 @@ it("restores Build on returning to the same Realm and opens its plot even with a
   }
 });
 
+it("keeps the Farm west of the Castle open to a tap on the Settlement board", async () => {
+  const { openMatchPage } = await import("@/testing/match-page");
+  const { drawInterfaceFrame } = await import("@/testing/drawn-frame");
+  const { WorldWords } = await import("../world-words");
+  const { words } = await import("@/ui/design-system/kit/words");
+  const modes = await import("@/config/game-modes");
+  vi.spyOn(modes, "getGameModeId").mockReturnValue("frontier");
+  vi.spyOn(configManager, "isGameOver").mockReturnValue(false);
+  vi.stubGlobal("matchMedia", (media: string) => ({ matches: false, media }));
+  vi.stubGlobal("innerHeight", 844);
+  vi.stubGlobal("innerWidth", 390);
+  view = realmView();
+  await view.setUp();
+  const page = openMatchPage(390);
+  const signs = new WorldWords();
+  const scene = view.scene;
+  const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
+  const farm = { ...castle, col: castle.col - 1 };
+  const workshop = { ...castle, col: castle.col + 1 };
+  const plot = { ...castle, row: castle.row + 1 };
+  const surfacePosition = LOCAL_HEX_SPACE.positionForHex;
+  const { CAMERA_CONFIG, LOCAL_CAMERA_ZOOM } = await import("@/three/constants");
+  const { defaultDistance, pitchRadians } = LOCAL_CAMERA_ZOOM;
+  const camera = new PerspectiveCamera(CAMERA_CONFIG.fov, 390 / 844, 0.1, 100);
+  const centre = surfacePosition(castle);
+  camera.position
+    .copy(centre)
+    .add(new Vector3(0, Math.sin(pitchRadians), Math.cos(pitchRadians)).multiplyScalar(defaultDistance));
+  camera.lookAt(centre);
+  try {
+    Object.assign(scene, {
+      isEntered: true,
+      words: signs,
+      highlights: [plot],
+      interactiveHexManager: { surfacePosition },
+      tileManager: { existingBuildings: () => [farm, castle, workshop] },
+    });
+    scene.showBuildSign();
+    signs.follow(camera);
+    drawInterfaceFrame();
+    const button = page.page.querySelector<HTMLElement>(`button[aria-label="${words.build}"]`)!;
+    const top = Number(/translate\([\d.]+px, ?([\d.]+)px\)/.exec(button.parentElement!.style.transform)![1]);
+    expect(top).toBeGreaterThan(844 / 2 + 44);
+  } finally {
+    signs.dispose();
+    page.close();
+  }
+});
+
 it("changes the Castle hearth on visiting a Village and clears it at an unlit structure", async () => {
   view = realmView();
   await view.setUp();

@@ -79,26 +79,27 @@ export const pausedFace: WordsFace = (look) =>
 export const buildFace =
   (label: string, press: () => void): WordsFace =>
   (look, pointer) => {
-    const { element, ...button } = kitOf(look).button(label, press, {
+    const kit = kitOf(look);
+    const { element, ...button } = kit.button(label, press, {
       kind: "primary",
       iconUrl: iconUrl("build"),
       spoken: label,
     });
-    const size = 20;
-    const arrow = (below: boolean) =>
-      row([image(iconUrl(below ? "chevron-up" : "chevron-down"), size)], {
-        view: () =>
-          pointer.below === below
-            ? {
-                x: Math.round(Math.max(-buttonWidth, Math.min(buttonWidth, pointer.x))),
-                y: below ? -size - (button.height ?? 0) : 0,
-                scale: 1,
-              }
-            : null,
+    const { width, height } = sizeWithin(button, Infinity);
+    const arrow = (points: typeof pointer.points) => {
+      const icon = kit.turnSign(points, look.tone.gold);
+      return row([icon], {
+        view: () => {
+          if (pointer.points !== points) return null;
+          const along = (at: number, length: number) =>
+            Math.round(Math.max(0, Math.min(length - icon.width, at - icon.width / 2)));
+          return {
+            x: points === "left" ? -icon.width : points === "right" ? width : along(pointer.x, width),
+            y: points === "up" ? -icon.width : points === "down" ? height : along(pointer.y, height),
+            scale: 1,
+          };
+        },
       });
-    const buttonWidth = sizeWithin(button, Infinity).width / 2 - size / 2;
-    return column([button, stack([arrow(false), arrow(true)], { width: size, height: size })], {
-      align: "center",
-      element,
-    });
+    };
+    return stack([button, arrow("up"), arrow("down"), arrow("left"), arrow("right")], { width, height, element });
   };

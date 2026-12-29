@@ -1,3 +1,4 @@
+import { HUD_NOTICE_MARK } from "@/three/utils/labels/hud-clearance";
 import { useEffect, useState } from "react";
 
 import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
@@ -27,6 +28,7 @@ export const FrameNotices = () => {
             column([undrawn && sceneNotDrawn(undrawn, look), reopened && openedAgain(reopened, look)], {
               width,
               gap: 6,
+              element: { tag: "div", attributes: HUD_NOTICE_MARK },
             }),
         }
       : null,

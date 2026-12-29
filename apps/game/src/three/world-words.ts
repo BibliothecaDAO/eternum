@@ -7,9 +7,11 @@ import { kitOf } from "./ui/ui-kit";
 import { sizeWithin } from "./ui/ui-layout";
 import { stack, type UiBox, type UiMove } from "./ui/ui-node";
 import type { Rect } from "./map-plates/map-plate-layout";
-import { centreBesideHud, hudRectsLabelsClear, openMapArea } from "./utils/labels/hud-clearance";
+import { centreBesideHud, followHudRoom, hudRectsLabelsClear, signObstacles } from "./utils/labels/hud-clearance";
 
-export type WordsFace = (look: HudLook, pointer: { x: number; below: boolean }) => UiBox;
+import { overlap, placeSign, signRect, type SignPlace } from "./utils/labels/sign-place";
+
+export type WordsFace = (look: HudLook, pointer: SignPlace) => UiBox;
 
 interface ScreenPoint {
   x: number;
@@ -22,6 +24,8 @@ interface WorldWord {
   lift: number;
   anchor: ScreenPoint | null;
   aside: number | null;
+  buildings: readonly Vector3[];
+  sign: ReturnType<typeof placeSign> | null;
 }
 
 const ASIDE_GAP = 4;
@@ -43,9 +47,15 @@ const isSamePoint = (one: ScreenPoint | null, other: ScreenPoint | null): boolea
 export class WorldWords {
   private readonly shown: ReturnType<typeof openGameView>;
   private readonly words = new Map<string, WorldWord>();
+  private camera?: Camera;
   private readonly projected = new Vector3();
   private columns: readonly DOMRect[] = [];
   private changed = false;
+  private moving = false;
+  private obstacles?: ReturnType<typeof signObstacles>;
+  private readonly stopFollowingRoom = followHudRoom(() => {
+    this.changed = true;
+  });
 
   constructor(
     layer: "labels" | "losses" = "labels",
@@ -58,9 +68,17 @@ export class WorldWords {
     return this.words.has(key);
   }
 
-  say(key: string, at: Vector3, face: WordsFace, lift = 0): void {
+  say(key: string, at: Vector3, face: WordsFace, lift = 0, buildings: readonly Vector3[] = []): void {
     const said = this.words.get(key);
-    this.words.set(key, { at: at.clone(), face, lift, anchor: said?.anchor ?? null, aside: said?.aside ?? null });
+    this.words.set(key, {
+      at: at.clone(),
+      face,
+      lift,
+      buildings,
+      sign: said?.sign ?? null,
+      anchor: said?.anchor ?? null,
+      aside: said?.aside ?? null,
+    });
     this.changed = true;
   }
 
@@ -78,17 +96,23 @@ export class WorldWords {
     this.shown.view.invalidate();
   }
 
-  follow(camera: Camera): void {
+  follow(camera: Camera, moving = false): void {
+    const refresh = this.changed || (this.moving && !moving);
+    this.moving = moving;
     if (this.changed) this.show();
     if (this.words.size === 0) return;
     camera.updateMatrixWorld();
-    if (!this.moveAnchors(camera)) return;
+    if (!this.moveAnchors(camera) && !refresh) return;
+    if (refresh || !moving) this.obstacles = undefined;
+    if (!moving) for (const word of this.words.values()) word.sign = null;
+    this.camera = camera;
     this.columns = hudRectsLabelsClear();
     this.shown.view.invalidate();
   }
 
   dispose(): void {
     this.words.clear();
+    this.stopFollowingRoom();
     this.shown.close();
   }
 
@@ -122,7 +146,7 @@ export class WorldWords {
   }
 
   private placed(key: string, word: WorldWord, look: HudLook, page: { width: number; height: number }): UiBox {
-    const pointer = { x: 0, below: false };
+    const pointer: SignPlace = { x: 0, y: 0, points: "down" };
     const face = word.face(look, pointer);
     const size = sizeWithin(face, Infinity);
     const pressable = Boolean(face.element?.press);
@@ -137,26 +161,22 @@ export class WorldWords {
         const top = word.anchor.y - word.lift - size.height / 2;
         if (pressable) {
           const { x, y } = word.anchor;
-          if (x < 0 || x > width || y < 0 || y > height) return null;
-          const area = openMapArea({ width, height });
-          const gap = 8;
-          const left = Math.max(gap, Math.min(x - size.width / 2, width - size.width - gap));
-          const bottom = area.bottom - gap - size.height;
-          const ceiling = Math.max(
-            gap,
-            area.top + gap,
-            ...this.columns
-              .filter((c) => c.right > left && c.left < left + size.width && c.top < height / 2)
-              .map((c) => c.bottom + gap),
-          );
-          pointer.x = x - left - size.width / 2;
-          pointer.below = top < ceiling;
-          const signTop = pointer.below ? y + word.lift - size.height / 2 : top;
-          return {
-            x: Math.round(left) / scale,
-            y: Math.round(Math.min(bottom, Math.max(ceiling, signTop))) / scale,
-            scale: 1 / scale,
-          };
+          if (this.obstacles === undefined) this.obstacles = signObstacles({ width, height });
+          if (!this.obstacles || x < 0 || x > width || y < 0 || y > height) return null;
+          const page = this.obstacles.room;
+          if (!word.sign) {
+            const camera = this.camera;
+            if (!camera) return null;
+            const middles = word.buildings.flatMap((position) => this.anchorOf(position, camera) ?? []);
+            word.sign = placeSign(word.anchor, word.lift, size, page, middles, this.obstacles.controls);
+          }
+          if (!word.sign.clear && !this.obstacles.lesson) return null;
+          const rect = signRect(word.anchor, word.sign, size, page);
+          if (this.obstacles.notices.some((notice) => overlap(rect, notice) > 0)) return null;
+          pointer.x = x - rect.x;
+          pointer.y = y - rect.y;
+          pointer.points = word.sign.points;
+          return { x: rect.x / scale, y: rect.y / scale, scale: 1 / scale };
         }
         const left = centreBesideHud(word.anchor, size.width, width, this.columns) - size.width / 2;
         word.aside ??= stepAside(
