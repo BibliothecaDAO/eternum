@@ -614,8 +614,8 @@ describe("a group's one line in the table of seats", () => {
     const movable = GROUPS.filter((group) => !["sheet", "realmCard", "today", "menu"].includes(group));
 
     it.each(movable.flatMap((group) => CORNERS.map((at) => [group, at] as const)))("moves %s to %s", (group, at) => {
-      const view = everythingOn(form);
-      if (group === "armies") view.groups.tray = null;
+      const all = everythingOn(form);
+      const view = group === "armies" ? { ...all, groups: { ...all.groups, tray: null } } : all;
       const place = placeOf(view, group, seatedAs(form, group, { at, line: 1, when: "always" }));
       expect(place && standsAt(at, place)).toBe(true);
     });
