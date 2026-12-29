@@ -2799,8 +2799,10 @@ export default class WorldmapScene extends WarpTravel {
 
     if (clickPlan.selection.type === "army") {
       // The plan selects an army only for the viewer who owns it, so a viewer is present here.
-      this.onArmySelection(clickPlan.selection.entityId, viewer!);
-      tellArmyPickedOnMap(clickPlan.selection.entityId);
+      const { entityId } = clickPlan.selection;
+      const openDetails = hudLayoutNow() !== "phone" || this.selectedArmyId() === entityId;
+      this.onArmySelection(entityId, viewer!);
+      if (openDetails) tellArmyPickedOnMap(entityId);
       this.logInteractionDebug("army_selected_via_left_click", {
         entityId: clickPlan.selection.entityId,
         hexCoords,
