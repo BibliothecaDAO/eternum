@@ -59,9 +59,11 @@ export const researchScreen = (view: ResearchView, { look, width, height }: Fram
     : text(words.researchTree.onItsWay, look.type.body, look.tone.muted);
   return kitOf(look).frame({
     title: words.research,
-    banner: nodes
-      ? { eyebrow: words.researchTree.ready(readyResearchCount(nodes)), painting: "research-desk" }
-      : undefined,
+    banner: {
+      eyebrow: nodes ? words.researchTree.ready(readyResearchCount(nodes)) : words.realm,
+      painting: "research-desk",
+      artUrl: iconUrl("research", 128),
+    },
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,

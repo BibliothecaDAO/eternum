@@ -90,7 +90,11 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
   const foot = orders && buildingFoot(next, orders, look, width);
   return kitOf(look).frame({
     title: name,
-    banner: { eyebrow: words.buildingFigures.standing(view.standing), artUrl: iconUrl(view.icon, 128) },
+    banner: {
+      eyebrow: words.buildingFigures.standing(view.standing),
+      artUrl: iconUrl(view.icon, 128),
+      painting: "rising-roofs",
+    },
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
     maxHeight: height,

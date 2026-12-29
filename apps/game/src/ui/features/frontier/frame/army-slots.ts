@@ -38,7 +38,7 @@ const armyDoor = (slot: ArmyView): SlotFrame => ({
     "data-side": slot.side,
     ...(slot.oathWaiting && { "data-oath-waiting": "" }),
     ...(slot.pick
-      ? { "aria-pressed": String(slot.selected) }
+      ? { "aria-pressed": String(slot.selected), "aria-expanded": String(!!slot.expanded) }
       : { role: "group", ...(slot.selected && { "data-selected": "" }) }),
   },
 });
@@ -53,6 +53,7 @@ const openDoor = (slot: OpenSlotView): SlotFrame => {
     disabled: isOnItsWay,
     attributes: {
       ...keptOathsMark(slot),
+      "aria-expanded": String(!!slot.expanded),
       ...(slot.lit && { "data-lit": "" }),
       ...(isOnItsWay && { "aria-busy": "true" }),
     },

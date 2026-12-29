@@ -39,7 +39,7 @@ export const prizesPage = (
 ): UiBox => {
   return kitOf(look).frame({
     title: words.prizes.title,
-    banner: { eyebrow: words.achievements.title, painting: "season-citadel" },
+    banner: { eyebrow: words.achievements.title, painting: "season-citadel", artUrl: iconUrl("reward-chest", 128) },
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
     maxHeight: height,

@@ -59,6 +59,13 @@ export interface ArmyPanelView {
 const NARROW_PHONE = 400;
 const STAMINA_HEIGHT = 6;
 
+const armyBanner = ({ army }: ArmyPanelView) =>
+  ({
+    eyebrow: layerName(army.ethereal ?? 0),
+    artUrl: army.category ? hudPortraitUrl(army.category) : iconUrl(army.art, 128),
+    painting: army.ethereal ? "frontier-mist" : "brooding-plains",
+  }) as const;
+
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
   if (view.combat && view.openWhole && look.phone) return lowArmyFight(view, view.combat(space), view.openWhole, space);
@@ -67,14 +74,7 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   return kitOf(look).frame({
     label: view.label,
     title: view.asking ? view.label : (view.army.kind ?? view.label),
-    banner:
-      view.asking || combat
-        ? undefined
-        : {
-            eyebrow: layerName(view.army.ethereal ?? 0),
-            artUrl: view.army.category ? hudPortraitUrl(view.army.category) : iconUrl(view.army.art, 128),
-            painting: view.army.ethereal ? "frontier-mist" : "brooding-plains",
-          },
+    banner: armyBanner(view),
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
@@ -88,24 +88,16 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
 const lowArmyFight = (view: ArmyPanelView, fight: UiChildren, openWhole: () => void, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
   return kitOf(look).frame({
-    title: { spoken: view.label },
-    cue: [
+    title: view.label,
+    banner: armyBanner(view),
+    over: [
       row(
         [
-          column(
-            [
-              text(view.label, look.windowTitle(width), look.tone.ink, {
-                element: { tag: "h2" },
-                lines: 1,
-                shrink: true,
-              }),
-              row([view.owner && ownerName(view.owner, look), relation(view.side, look)], { gap: 8, align: "center" }),
-            ],
-            { gap: 2, grow: 1 },
-          ),
+          view.owner && ownerName(view.owner, look),
+          relation(view.side, look),
           kitOf(look).iconButton(words.unitDetails.oaths, iconUrl("help"), openWhole, { size: "small" }),
         ],
-        { gap: 8, grow: 1, align: "center" },
+        { gap: 8, align: "center" },
       ),
     ],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },

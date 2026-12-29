@@ -29,6 +29,7 @@ export interface ArmyView {
   ethereal?: EtherealLayer;
   side: TroopSide;
   selected: boolean;
+  expanded?: boolean;
   oathWaiting: boolean;
   pick?: () => void;
 }
@@ -42,6 +43,7 @@ export interface OpenSlotView {
   oaths: readonly NamedMark[];
   keptOaths: number;
   lit: boolean;
+  expanded?: boolean;
   deploy: () => void;
 }
 

@@ -39,14 +39,11 @@ export const spireScreen = (own: OwnSpireView | null, close: () => void, space: 
   return kitOf(look).frame({
     label: spireName(own?.leadsTo),
     title: crossing ? layerName(crossing.depth) : spireName(own?.leadsTo),
-    banner: crossing
-      ? {
-          eyebrow: words.spire.title,
-          artUrl: iconUrl(reachMark(crossing.depth), 128),
-          painting: "frontier-mist",
-        }
-      : undefined,
-    iconUrl: own?.leadsTo !== undefined ? iconUrl(reachMark(own.leadsTo)) : undefined,
+    banner: {
+      eyebrow: crossing ? words.spire.title : words.mapView,
+      artUrl: iconUrl(crossing ? reachMark(crossing.depth) : own?.leadsTo ? reachMark(own.leadsTo) : "spire", 128),
+      painting: "frontier-mist",
+    },
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
     maxHeight: height,
