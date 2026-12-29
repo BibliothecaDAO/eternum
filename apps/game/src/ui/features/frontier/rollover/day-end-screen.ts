@@ -1,3 +1,4 @@
+import { type MatchPage, matchWindow } from "@/three/game-ui/frame-places";
 import { cubicBezier } from "framer-motion";
 
 import { DAY_END_TIMING, type DayEndPhase } from "@/hooks/store/use-day-end-store";
@@ -37,13 +38,6 @@ export interface ShownSummary extends DaySummaryView {
   takesPress: boolean;
 }
 
-interface DayEndPage {
-  width: number;
-  height: number;
-  headInset: number;
-  footInset: number;
-}
-
 export const blackAt = (phase: DayEndPhase, passedMs: number): number => {
   if (phase === "black") return 1;
   if (phase === "nightfall") return faded(passedMs, DAY_END_TIMING.nightfall);
@@ -63,12 +57,13 @@ export const dayEndScreen = (
   summary: ShownSummary | null,
   skip: () => void,
   look: HudLook,
-  page: DayEndPage,
+  page: MatchPage,
 ): UiBox | null => {
   if (phase === "day") return null;
   const marks = { "data-day-end": phase };
   if (phase === "summary" && summary) {
-    const over = overPage({ ...page, phone: look.phone }, daySummary(summary, look, page));
+    const room = matchWindow(page, look.phone);
+    const over = overPage(room.page, daySummary(summary, look, room.width, room.height));
     const layer = { modal: true, back: summary.takesPress ? summary.onContinue : () => {} };
     return { ...over, element: { ...over.element!, layer, attributes: marks } };
   }
@@ -79,7 +74,7 @@ export const dayEndScreen = (
   });
 };
 
-const skipButton = (skip: () => void, look: HudLook, { width, height, headInset, footInset }: DayEndPage): UiBox => {
+const skipButton = (skip: () => void, look: HudLook, { width, height, headInset, footInset }: MatchPage): UiBox => {
   const { phone } = look;
   return column([row([kitOf(look).button(words.skip, skip, {})], { justify: "end" })], {
     width,
@@ -89,13 +84,13 @@ const skipButton = (skip: () => void, look: HudLook, { width, height, headInset,
   });
 };
 
-const daySummary = (view: ShownSummary, look: HudLook, page: DayEndPage): UiBox => {
+const daySummary = (view: ShownSummary, look: HudLook, width: number, maxHeight: number): UiBox => {
   const { endedDay, onShare, takesPress } = view;
   const { frame, button } = kitOf(look);
   return frame({
     title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
-    width: Math.min(WIDEST, page.width - CLEAR_OF_THE_PAGE),
-    maxHeight: page.height - page.headInset - page.footInset - CLEAR_OF_THE_PAGE,
+    width: Math.min(WIDEST, width - CLEAR_OF_THE_PAGE),
+    maxHeight,
     body: [column([gainsOf(view.gains, look), unknownTotals(view, look), dayLines(view.lines, look)], { gap: 12 })],
     actions: [
       column(

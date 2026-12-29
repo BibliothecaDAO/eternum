@@ -11,7 +11,7 @@ import {
   openGameView,
   openGameWindow,
 } from "@/three/game-ui/game-layers";
-import { DESKTOP_RAIL } from "@/three/game-ui/frame-places";
+import { matchWindow } from "@/three/game-ui/frame-places";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { appViewStyle, PHONE_BAR_HEIGHT } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
@@ -108,10 +108,8 @@ export const usePlaceWindow = (
         const { top, foot } = roomOnBar(screen);
         return column([hungUnder(aboveKeyboard, dialog({ ...screen, height: foot - top }), underHead(false), close)]);
       }
-      const { top, edge, wide, tools } = DESKTOP_RAIL;
-      const width = Math.min(screen.width, wide);
-      const height = screen.height - top - tools - edge;
-      return column([hungUnder(aboveKeyboard, dialog({ ...screen, width, height }), { top, side: edge }, close)]);
+      const { page: rail, width, height } = matchWindow(aboveKeyboard, page.phone);
+      return column([overPage(rail, dialog({ ...screen, width, height }), close)]);
     },
     [dialog, close, keyboard, hang, onPhoneBar, layers],
   );

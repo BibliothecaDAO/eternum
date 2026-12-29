@@ -420,6 +420,7 @@ export const GUTTERS = {
 export const HUD_MAP_LEAST_SHARE = 25;
 
 export const DESKTOP_MIN_PX = 1024;
+export const DESKTOP_WINDOW_EDGE = 16;
 
 const TABLET_MIN_PX = 768;
 
