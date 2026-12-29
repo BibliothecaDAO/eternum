@@ -86,6 +86,7 @@ const hallOnBar = (
     {
       ways: frame.ways,
       inHall: !frame.isGuest,
+      leaveOnGround: frame.isGuest,
       purse: frame.purse,
       body: onceLanded(frame, body),
     },

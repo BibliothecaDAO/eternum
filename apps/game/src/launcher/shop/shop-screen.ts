@@ -45,6 +45,7 @@ const shopPlace = (
       purse,
       isSpending: true,
       chosen: ways.doors.shop.href,
+      leaveOnGround: true,
       body: (room) => (hasLanded ? body(room) : [loadedOnTheWay(body(room))]),
     },
     screen,

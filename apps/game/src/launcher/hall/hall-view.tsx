@@ -23,7 +23,7 @@ import { usePlaceDoors } from "../use-place-doors";
 import { useBuiltPlace, useHasLanded } from "../standing";
 import { usePlaceView } from "../use-place-view";
 import { usePressedThings } from "../use-pressed-things";
-import { GAMES_PATH } from "../places-route";
+import { GAMES_PATH, HOME_PATH } from "../places-route";
 import { usePurse } from "../use-purse";
 import { useChatWith } from "../windows/launcher-chat";
 import { LostCard } from "../windows/lost-card";
@@ -109,9 +109,18 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const signs = useStandingHall(won, player.aspect, tab === "achievements" ? chosen : "panel");
   const trophyRead = won?.trophies.find(({ place }) => tab === "achievements" && place === chosen);
   useSeenOnceLeft(trophyRead?.place ?? null, trophyRead ? freshLines(trophyRead) : []);
-  const { open, close: closePane } = useHallPanes(tab !== "achievements" || chosen !== null);
-  const chooseTrophy = useCallback((trophy: HallThing) => open(trophyPath(trophy)), [open]);
-  usePressedThings(useBuiltPlace("hall"), trophyWays(chooseTrophy));
+  const paneOpen = tab !== "achievements" || chosen !== null;
+  const { open, close: closePane } = useHallPanes(paneOpen);
+  const chooseTrophy = useCallback(
+    (trophy: HallThing) => (trophy === chosen ? closePane() : open(trophyPath(trophy))),
+    [open, chosen, closePane],
+  );
+  usePressedThings(
+    useBuiltPlace("hall"),
+    trophyWays(chooseTrophy),
+    undefined,
+    paneOpen ? closePane : () => navigate(HOME_PATH),
+  );
   const pages: Record<HallTab, HallPage> = {
     achievements: {
       tab: "achievements",
@@ -128,7 +137,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
     shown: OWN_TABS,
     fresh: (won?.trophies ?? []).reduce((count, { fresh }) => count + fresh.length, 0),
     lordsWaiting: wallet.reward?.status === "waiting" ? wallet.reward.lords : null,
-    choose: (next) => (next === "achievements" ? closePane() : open(HALL_TAB_PATH[next])),
+    choose: (next) => (next === "achievements" || next === tab ? closePane() : open(HALL_TAB_PATH[next])),
   };
   const links: HallLinks = {
     open: (path) => navigate(path),

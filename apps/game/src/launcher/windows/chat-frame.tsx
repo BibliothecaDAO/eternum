@@ -75,7 +75,7 @@ const StandingWindow = ({ window }: { window: SmallWindow }) => {
 const openChatHeight = (room: number): number => Math.min(DOCKED_CHAT.height, room - DOCKED_CHAT.strip - GAP);
 
 const useDockedChat = (content: ChatContent): ((width: number, room: number) => UiBox) => {
-  const { strip } = useContext(ChatStand);
+  const { strip, place } = useContext(ChatStand);
   const online = useOnlineCount();
   return (width, room) => {
     const under = strip!(width);
@@ -84,7 +84,13 @@ const useDockedChat = (content: ChatContent): ((width: number, room: number) => 
     const panel = isNarrow
       ? chatPanel(underItsCount(content, online), size, { inPlaceOfClose: false })
       : chatPanel(content, size, { inPlaceOfClose: online });
-    return column([panel, under], { gap: GAP });
+    return column([panel, under], {
+      gap: GAP,
+      element:
+        place === "launcher"
+          ? { tag: "div", layer: { modal: false, close: content.close, closesOutside: true } }
+          : undefined,
+    });
   };
 };
 
