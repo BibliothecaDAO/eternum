@@ -185,7 +185,7 @@ const cardPrice = (standing: BuildTile["standing"], look: HudLook): UiBox =>
     [
       row(
         [
-          pricesOf(standing.prices, look, { wraps: true }),
+          { ...pricesOf(standing.prices, look, { wraps: true }), shrink: true },
           standing.kind === "price" && standing.raised !== undefined && raisedMark(standing.raised, look),
         ],
         { gap: 4, align: "center" },

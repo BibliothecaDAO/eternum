@@ -5,6 +5,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
+import { formatCharge } from "@bibliothecadao/types";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { type BuildScreen, buildScreen, type BuildTile } from "./build-screen";
@@ -58,6 +59,27 @@ const open = (): (() => void) => {
   view = new UiView(surface, kitOf(look).viewStyle);
   return () => surface.remove();
 };
+
+it("wraps both charges inside a narrow phone building card", async () => {
+  const close = open();
+  const store = tileOf(9, "places");
+  store.standing = {
+    kind: "price",
+    prices: [
+      { of: "wheat", amount: 6000, short: false },
+      { of: "wood", amount: 1500, short: false },
+    ],
+  };
+  choose("tile-0", 640, { tiles: [...TILES, store] });
+  await vi.waitFor(() => {
+    const first = heightsOf(formatCharge(6000));
+    const second = heightsOf(formatCharge(1500));
+    expect(first).toHaveLength(1);
+    expect(second).toHaveLength(1);
+    expect(second[0]).toBeGreaterThan(first[0]!);
+  });
+  close();
+});
 
 it("brings the building picked into sight on a phone, between its heading and its gain, wherever the list stood", async () => {
   const close = open();
