@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { setViewport, VIEWPORT } from "./browser-session.mjs";
 import { shortPageStep } from "./steps/short-page.mjs";
+import { wordAt } from "../words-table.mjs";
 
 const PHONE = { width: 360, height: 740 };
 const SHORT = { width: 360, height: 590 };
@@ -13,6 +14,16 @@ const PLACE_BEHIND = {
   "/cosmetics": "skins",
   "/profile": "hall",
 };
+const LEADS_TO = {
+  [wordAt("app.play")]: "/play",
+  [wordAt("placeBar.season")]: "/season",
+  [wordAt("placeBar.shop")]: "/shop",
+  [wordAt("placeBar.skins")]: "/cosmetics",
+  [wordAt("placeBar.chat")]: "/chat",
+  [wordAt("hall.title")]: "/profile",
+  [wordAt("launcherVictory.home")]: "/",
+  [wordAt("close")]: "close",
+};
 const SHOWN = { controls: 14, covered: [], clear: 150 };
 
 const FLIGHT_MS = 1_200;
@@ -20,7 +31,7 @@ const FLIGHT_MS = 1_200;
 const launcher = ({ dead = [], shown = {}, breaksAt = null, flightMs = FLIGHT_MS } = {}) => {
   const page = { size: { ...PHONE }, path: "/", inWindow: false, landsAt: 0 };
   const click = (link) => {
-    const href = /href="([^"]+)"/.exec(link)?.[1] ?? "close";
+    const href = LEADS_TO[/aria-label\$?="(?:, )?([^"]+)"/.exec(link)[1]];
     if (dead.includes(href)) return;
     if (href === "close") page.inWindow = false;
     else if (href === "/chat") page.inWindow = true;

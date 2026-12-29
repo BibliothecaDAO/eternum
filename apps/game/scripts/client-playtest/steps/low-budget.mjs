@@ -2,6 +2,7 @@ import { ACHIEVEMENT_PLACES } from "@bibliothecadao/eternum/game-client";
 
 import { completed, failed } from "../evidence.mjs";
 import { wordAt, wordGroupAt } from "../../words-table.mjs";
+import { NAMEPLATE } from "../player-entry.mjs";
 import { DOORS, pressAndArrive, pressDrawn, standsAt, wayHome } from "./launcher.mjs";
 import { goTo, inScene } from "./shared.mjs";
 import { readUntil } from "../wait.mjs";
@@ -58,7 +59,6 @@ const HOME_AT_REST = restIn(HOME, async ({ browser }) => {
 });
 
 const HALL = "hall";
-const PLATE = 'a[href="/profile"]';
 const HALL_THINGS = [...Object.keys(ACHIEVEMENT_PLACES), "seasons"];
 const HALL_TABS = wordGroupAt("hall.tabs").filter((tab) => tab !== "achievements");
 
@@ -86,7 +86,7 @@ const restInTheHall = (state, press) => ({
 });
 
 const HALL_AT_REST = [
-  restIn(HALL, pressDrawn(PLATE, HALL)),
+  restIn(HALL, pressDrawn(NAMEPLATE, HALL)),
   ...HALL_THINGS.flatMap((thing) => [
     restInTheHall(thing, pressDrawn(`[data-trophy="${thing}"]`, HALL)),
     { name: `hall-from-${thing}`, ...backToTheTrophies },

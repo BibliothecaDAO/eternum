@@ -55,6 +55,8 @@ export const DEPLOY = wordAt("deployWord");
 
 const PLACE_WORDS = { Map: [wordAt("world"), layerName(0)], Realm: [wordAt("realm")] };
 
+const ONLY_LAYER = `[data-place-pill]:not([aria-expanded])[aria-label^="${wordAt("mapView")}, "]`;
+
 export const CONTROL_ROLES = { button: 'button, [role="button"]', tab: '[role="tab"]' };
 
 export const POLL_MS = 500;
@@ -585,7 +587,11 @@ function rerollOathStep() {
       const redraw = browser.read(elementAt('[data-reroll-oath="0"]'));
       if (!redraw) return { before, missing: true };
       browser.tap(redraw.offset);
-      const confirm = await readUntil(() => browser.read(elementAt(OATH_CONFIRM_VERB)), Boolean, SHEET_WAIT_MS);
+      const confirm = await readUntil(
+        () => browser.read(oathConfirm(`^${wordAt("oathPick.reroll")}$`)),
+        Boolean,
+        SHEET_WAIT_MS,
+      );
       if (!confirm) return { before, unasked: true };
       reportTheFirstFrame(
         browser,
@@ -697,7 +703,11 @@ export function oathPickSteps(full, layer = "Map") {
         const replaced = browser.read("Number(document.querySelector('[data-replace-oath]')?.dataset.replaceOath)");
         const expected = (held & ~(1 << (replaced - 1))) | (1 << (chosen - 1));
         browser.tap(replace.offset);
-        const confirm = await readUntil(() => browser.read(elementAt(OATH_CONFIRM_VERB)), Boolean, SHEET_WAIT_MS);
+        const confirm = await readUntil(
+          () => browser.read(oathConfirm(`^${wordTemplateAt("oathPick.replace", [""])}`)),
+          Boolean,
+          SHEET_WAIT_MS,
+        );
         if (!confirm) return { chosen, unasked: true };
         watchChoice(expected);
         browser.tap(confirm.offset);
@@ -1051,8 +1061,11 @@ export const isIn = (seen, place, scene) =>
 
 export async function pressPlace(browser, place) {
   const controls = PLACE_WORDS[place].flatMap((name) => ["tab", "button"].map((role) => ({ role, name })));
+  const standsAlone = () =>
+    place === "Map" && browser.read(`Boolean(document.querySelector(${JSON.stringify(ONLY_LAYER)}))`);
   const drawn = await readUntil(
     () => {
+      if (standsAlone()) return { selector: ONLY_LAYER };
       if (place === "Map") openThePlaceMenu(browser);
       return controls.find(({ role, name }) => browser.read(controlDrawn(role, name)));
     },
@@ -1061,7 +1074,8 @@ export async function pressPlace(browser, place) {
   );
   if (!drawn) throw new Error(`No ${PLACE_WORDS[place].join(" or ")} drawn to press`);
   await declineStandingPopup(browser);
-  pressControl(browser, drawn);
+  if (drawn.selector) browser.run(["click", drawn.selector]);
+  else pressControl(browser, drawn);
 }
 
 export async function pressOnceDrawn(browser, role, name, waitMs = PLAYABLE_WAIT_MS) {
@@ -2226,7 +2240,7 @@ export const OATH_PICK = "[data-oath-pick]";
 
 const OATH_WAITING = "[data-oath-waiting]";
 
-const OATH_CONFIRM_VERB = '[data-oath-pick] [role="alertdialog"] button:last-child';
+const oathConfirm = (verb) => sheetButton(verb, '[data-oath-pick] [role="alertdialog"]');
 
 export async function openTheWaitingOath(browser) {
   const token = await readUntil(() => browser.read(elementAt(OATH_WAITING)), Boolean, SHEET_WAIT_MS);

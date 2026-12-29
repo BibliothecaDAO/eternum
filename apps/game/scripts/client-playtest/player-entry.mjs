@@ -19,6 +19,12 @@ const isShown = (selector) => `Boolean(document.querySelector(${JSON.stringify(s
 
 export const inThePlace = (link) => `${OPEN_PLACE} ${link}`;
 
+const saying = (phrase) => `:is([aria-label="${phrase}"], [aria-label^="${phrase}, "])`;
+
+export const linkSaying = (phrase) => inThePlace(`a[href]${saying(phrase)}`);
+
+export const GAME_ENTRY = [wordAt("app.enter"), wordAt("homeStep.found")].map(linkSaying).join(", ");
+
 export async function signInIfSignedOut({ browser, owner, email, baseUrl, codeFile, requireExisting = false }) {
   browser.run(["open", new URL("/", baseUrl).href]);
   const before = await signInState(browser, owner, email, ["signed-in", "signed-out"]);
@@ -45,7 +51,7 @@ async function signInState(browser, owner, email, awaited) {
 const SESSION_READ = "/api/auth/get-session";
 const SESSION_APPLIED_MS = 1_000;
 
-const NAMEPLATE = 'a[href="/profile"]';
+export const NAMEPLATE = `a[href][aria-label$=", ${wordAt("hall.title")}"]`;
 
 const buttonNamed = (word) =>
   `[...document.querySelectorAll("button")].some((button) => button.textContent.trim() === ${JSON.stringify(word)})`;
@@ -161,8 +167,8 @@ const CLEAR_STORED_ZOOM_EXPRESSION = `JSON.stringify((() => {
   return stored;
 })())`;
 
-export const PLAY_LINK = inThePlace('a[href="/play"]');
-export const HOME_LINK = inThePlace('a[href="/"]:not([aria-current])');
+export const PLAY_LINK = linkSaying(wordAt("app.play"));
+export const HOME_LINK = linkSaying(wordAt("launcherVictory.home"));
 
 export const markGameEntryExpression = (game) => `JSON.stringify((() => {
   const namesGame = (link) => {
@@ -173,7 +179,7 @@ export const markGameEntryExpression = (game) => `JSON.stringify((() => {
       return false;
     }
   };
-  const link = [...document.querySelectorAll("a[href]")].find(namesGame);
+  const link = [...document.querySelectorAll(${JSON.stringify(GAME_ENTRY)})].find(namesGame);
   if (!link) return null;
   document.querySelectorAll("${ENTRY_BUTTON}").forEach((element) => delete element.dataset.playtestEntry);
   link.dataset.playtestEntry = "";

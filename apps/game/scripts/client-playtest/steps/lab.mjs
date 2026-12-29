@@ -24,7 +24,7 @@ import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
 import { untilClicked } from "../wallet-sheet.mjs";
-import { inThePlace, ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
+import { inThePlace, ENTRY_BUTTON, findGameEntry, linkSaying } from "../player-entry.mjs";
 import { boxOfFace, labelCount, labelFace, labelFaces, LABELS_LAYER, tileOfFace } from "../map-labels.mjs";
 import { FIGHT_PLACES, OFFERED_FIGHT } from "../offered-fight.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
@@ -1090,7 +1090,7 @@ const resumeWithSkin = (family, icon) => {
   };
 };
 
-const SKINS_DOOR = inThePlace('a[href="/cosmetics"]');
+const SKINS_DOOR = linkSaying(wordAt("placeBar.skins"));
 
 const equipFromHome =
   (skin, word, wornCards) =>

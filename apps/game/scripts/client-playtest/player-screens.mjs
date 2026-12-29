@@ -7,7 +7,7 @@ import { aspects, orders, sharedWords } from "@bibliothecadao/types";
 import { shopButton } from "../shop-button.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
-import { inThePlace, PLAY_LINK } from "./player-entry.mjs";
+import { GAME_ENTRY, inThePlace, PLAY_LINK } from "./player-entry.mjs";
 import { readUntil, watchFor } from "./wait.mjs";
 import { chooseHolding, openTheHoldings, SEND_TO, windowLines } from "./wallet-holdings.mjs";
 
@@ -186,8 +186,7 @@ export const aspectPreselectedStep = {
 
 async function openTheAspectStep({ browser, extraScreenshot }) {
   const entered =
-    (await until(() => clickSelector(browser, PLAY_LINK))) &&
-    (await until(() => clickSelector(browser, 'a[href^="/g/"]')));
+    (await until(() => clickSelector(browser, PLAY_LINK))) && (await until(() => clickSelector(browser, GAME_ENTRY)));
   if (!entered) return { failed: "the home page offers no way into the game" };
   const drawn = await until(
     () => browser.read(ASPECT_STEP) ?? (browser.read(HOLDS_A_REALM) ? { holdsRealm: true } : null),
@@ -239,7 +238,7 @@ async function enterEachGame({ browser, extraScreenshot }) {
     browser.run(["open", pageAt(browser, "/")]);
     if (!(await openGames(browser))) return { entered, failed: "Home did not lead to Games again" };
     if (!(await pickByTheArrow(browser, offered))) return { entered, failed: `${said} is gone from Games` };
-    browser.run(["click", GAME_LINK]);
+    browser.run(["click", GAME_ENTRY]);
     const arrived = await until(() => browser.read(OPEN_GAME));
     extraScreenshot(`game-${offered.split("/").at(-1)}`);
     if (!arrived) return { entered, failed: `${said} opened no game` };
@@ -248,12 +247,11 @@ async function enterEachGame({ browser, extraScreenshot }) {
   return { entered };
 }
 
-const GAME_LINK = inThePlace('a[href^="/g/"]');
 const NEXT_GAME = inThePlace('[data-step="right"]');
 const PICK_SHOWN_MS = 2_000;
 
 const PICKED_GAME = `JSON.stringify((() => {
-  const link = document.querySelector(${JSON.stringify(GAME_LINK)});
+  const link = document.querySelector(${JSON.stringify(GAME_ENTRY)});
   const said = document.querySelector("[data-stepped-to]")?.textContent ?? link?.textContent.trim();
   if (!said) return null;
   return { offered: link && new URL(link.href).pathname.split("/").slice(0, 4).join("/"), said };
