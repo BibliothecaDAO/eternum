@@ -137,6 +137,7 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
           {open !== null && SHEET_TABS.has(open) && (
             <section
               id="compact-hud-sheet"
+              data-kit-sheet=""
               aria-label="HUD sheet"
               className={cn("pointer-events-auto flex flex-col overflow-hidden", layout.sheet, OVERLAY_SURFACE_BASE)}
               style={layout.sheetStyle}

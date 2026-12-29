@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { HudPage } from "@/ui/design-system/kit/hud-elements";
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import type { SceneManager } from "../scene-manager";
@@ -72,8 +75,8 @@ function createMap() {
   const order = vi.fn();
   manager.addListener("click", click);
   manager.addListener("contextmenu", order);
-  const send = (type: string, id: number, x: number, y = 400) =>
-    surface.dispatchEvent(
+  const send = (type: string, id: number, x: number, y = 400, target: HTMLElement = surface) =>
+    target.dispatchEvent(
       new PointerEvent(type, {
         pointerId: id,
         pointerType: "touch",
@@ -98,7 +101,135 @@ function createMap() {
   return { surface, controls, camera, coordinator, manager, captured, send, distance, groundPoint, click, order };
 }
 
+function overlay(layer: string) {
+  const panel = document.createElement("div");
+  if (layer !== "dom") panel.dataset.gameLayer = layer;
+  const button = panel.appendChild(document.createElement("button"));
+  document.body.append(panel);
+  cleanups.push(() => panel.remove());
+  return button;
+}
+
+function expectWindowPinch(map: ReturnType<typeof createMap>, target: HTMLElement) {
+  const moved = vi.fn();
+  target.addEventListener("pointermove", moved);
+  map.send("pointerdown", 1, 120, 400, target);
+  map.send("pointerdown", 2, 200, 400, target);
+  map.send("pointermove", 2, 260, 400, target);
+  map.send("pointerup", 2, 260, 400, target);
+  map.send("pointerup", 1, 120, 400, target);
+  expect(moved).toHaveBeenCalledTimes(1);
+  expect(map.distance()).toBeCloseTo(20);
+  expect(map.click).not.toHaveBeenCalled();
+}
+
 describe("touch navigation with real MapControls and scene input", () => {
+  it.each([
+    ["Build sign", "labels", "surface"],
+    ["army slot", "frame", "frame"],
+    ["minimap", "frame", "labels"],
+    ["Blitz army slot", "dom", "surface"],
+    ["Blitz minimap", "dom", "dom"],
+  ])("takes over a pinch that starts on the %s without pressing it", (_, first, second) => {
+    const map = createMap();
+    const button = overlay(first);
+    const other = second === "surface" ? map.surface : overlay(second);
+    const press = vi.fn();
+    const cancel = vi.fn();
+    button.onclick = press;
+    button.parentElement!.onpointercancel = cancel;
+    const start = () => button.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, cancelable: true }));
+    map.send("pointerdown", 1, 100, 400, button);
+    expect(start()).toBe(true);
+    map.send("pointermove", 1, 120, 400, button);
+    map.send("pointerdown", 2, 200, 400, other);
+    expect(start()).toBe(false);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    map.send("pointermove", 2, 240, 400, other);
+    expect(map.distance()).toBeCloseTo((20 * 80) / 120);
+    map.send("pointerup", 1, 120, 400, button);
+    map.send("pointerup", 2, 240, 400, other);
+    expect(map.click).not.toHaveBeenCalled();
+    expect(map.order).not.toHaveBeenCalled();
+    expect(map.captured.size).toBe(0);
+    map.send("pointerdown", 3, 120, 400, button);
+    const nativeTap = start();
+    map.send("pointerup", 3, 120, 400, button);
+    if (nativeTap) button.click();
+    expect(press).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["frame", "sheet"])("forgets a removed %s when its finger lifts over the map", (layer) => {
+    const map = createMap();
+    const button = overlay(layer);
+    if (layer === "sheet") button.dataset.kitSheet = "";
+    map.send("pointerdown", 1, 120, 400, button);
+    button.parentElement!.remove();
+    map.send("lostpointercapture", 1, 120);
+    map.send("pointerup", 1, 120);
+    expect(map.click).not.toHaveBeenCalled();
+    map.send("pointerdown", 2, 200);
+    map.send("pointerup", 2, 200);
+    expect(map.click).toHaveBeenCalledTimes(1);
+    expect(map.captured.size).toBe(0);
+  });
+
+  it("takes the second finger over a HUD button when the first is on the map", () => {
+    const map = createMap();
+    const button = overlay("frame");
+    map.send("pointerdown", 1, 120);
+    map.send("pointerdown", 2, 200, 400, button);
+    map.send("pointermove", 1, 80);
+    map.send("pointerup", 2, 200, 400, button);
+    map.send("pointerup", 1, 80);
+    expect(map.distance()).toBeCloseTo((20 * 80) / 120);
+    expect(map.click).not.toHaveBeenCalled();
+  });
+
+  it.each(["data-kit-sheet", "role", "data-kit-modal"])(
+    "leaves two touches with the open window marked by %s",
+    (attribute) => {
+      const map = createMap();
+      const child = overlay("panel");
+      const panel = child.parentElement!;
+      panel.setAttribute(attribute, attribute === "role" ? "dialog" : "");
+      const target = attribute === "data-kit-modal" ? panel : child;
+      expectWindowPinch(map, target);
+    },
+  );
+
+  it("leaves a spread on the open HUD page with its content", async () => {
+    const map = createMap();
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      const page = createElement(HudPage, {
+        label: "Board",
+        icon: "menu",
+        onClose: vi.fn(),
+        children: createElement("ol"),
+      });
+      await act(async () => root.render(page));
+      expectWindowPinch(map, host.querySelector("ol")!);
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+    }
+  });
+
+  it("zooms the exposed map beside a sheet", () => {
+    const map = createMap();
+    overlay("panel").dataset.kitSheet = "";
+    map.send("pointerdown", 1, 120);
+    map.send("pointerdown", 2, 200);
+    map.send("pointermove", 2, 240);
+    map.send("pointerup", 2, 240);
+    map.send("pointerup", 1, 120);
+    expect(map.distance()).toBeCloseTo((20 * 80) / 120);
+    expect(map.click).not.toHaveBeenCalled();
+  });
+
   it("reserves both fingers for turning a placement, even as the span and midpoint change", () => {
     const map = createMap();
     const turn = vi.fn();

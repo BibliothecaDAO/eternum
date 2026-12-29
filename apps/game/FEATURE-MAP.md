@@ -777,16 +777,17 @@ migration.
 ## Life in the Realm
 
 Open a Realm or visit a friend’s. Drag the ground to pan up to two plots past the walls, pinch or use the wheel to zoom,
-and return from the map to start at the Castle. While placing, drag from the preview to add plots or from elsewhere to
-move the camera. Carts bring goods to the Castle from working plots. The timber carrier marks the nearest free plot.
-Small marks expand to plot outlines during placement. In your own Realm, tap the waiting pet at the Castle to send that
-pet to a Pasture. When there is no room, the build choice opens on a Pasture if land remains. Watch for travellers on
-the roads and pairs at liked places. Adjacent Pastures share one fenced run. Tap a grazing pet to make it hop, or tap
-the ground inside the fence to open its Pasture. Tap a Pond, Garden, Pasture, Farm or smoking chimney to see its
-reaction while the card opens. Pick an empty plot and a building with a door, then use Turn, R, a horizontal right drag
-or a two-finger twist to watch the preview rotate and its path move. While placing, two fingers only turn. A short right
-click cancels. On the map, win a site battle that frees a pet to see the Mist lift and the pet head home. Reduced motion
-keeps the figures still, turns the preview immediately and shows the freed pet in place.
+and return from the map to start at the Castle. A pinch can start over Build, an army slot or the minimap without
+pressing it. Open sheets and dialogs keep their own touches. While placing, drag from the preview to add plots or from
+elsewhere to move the camera. Carts bring goods to the Castle from working plots. The timber carrier marks the nearest
+free plot. Small marks expand to plot outlines during placement. In your own Realm, tap the waiting pet at the Castle to
+send that pet to a Pasture. When there is no room, the build choice opens on a Pasture if land remains. Watch for
+travellers on the roads and pairs at liked places. Adjacent Pastures share one fenced run. Tap a grazing pet to make it
+hop, or tap the ground inside the fence to open its Pasture. Tap a Pond, Garden, Pasture, Farm or smoking chimney to see
+its reaction while the card opens. Pick an empty plot and a building with a door, then use Turn, R, a horizontal right
+drag or a two-finger twist to watch the preview rotate and its path move. While placing, two fingers only turn. A short
+right click cancels. On the map, win a site battle that frees a pet to see the Mist lift and the pet head home. Reduced
+motion keeps the figures still, turns the preview immediately and shows the freed pet in place.
 
 Follow the main street from the gate to the Castle. Build on a vacant plot that the street crosses to see the route bend
 around the new building and a branch reach its door. Join two Ponds to see the street follow the shared shore. Where a

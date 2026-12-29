@@ -432,6 +432,7 @@ function attributesOf(element: HTMLElement, placed: UiPlaced): Readonly<Record<s
   const described = node.element;
   const wanted: Record<string, string> = { ...described?.attributes };
   if (described?.label !== undefined) wanted["aria-label"] = described.label;
+  if (described?.layer?.modal) wanted["data-kit-modal"] = "";
   if (isCut(placed)) wanted["data-cut-words"] = "";
   if (element.localName === "button") wanted.type = "button";
   if (node.kind === "input") wanted.type = "text";
