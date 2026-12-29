@@ -2,7 +2,7 @@ import { getContactShadowResources } from "../utils/contact-shadow";
 import { trianglesOf } from "../test-utils/triangles";
 import { nonEmpty } from "@/testing/non-empty";
 import { BUILDINGS_CENTER, BuildingType, PET_KINDS, petKindOf } from "@bibliothecadao/types";
-import { InstancedMesh, Line3, Matrix4, Mesh, Scene, Ray, Vector3 } from "three";
+import { InstancedMesh, Line3, Matrix4, Mesh, OrthographicCamera, Scene, Ray, Vector3 } from "three";
 import { expect, it } from "vitest";
 import { createHexceptionVillage, getLocalHexDisk } from "../scenes/hexception-terrain";
 import { latticeToWorld } from "../utils/hex-lattice";
@@ -750,6 +750,110 @@ it("leaves room for each wagon and puller all the way to the Castle", () => {
   }
   expect(closest).toBeGreaterThanOrEqual(VILLAGE_GATE_ROAD.halfWidth - FOOT_WIDTH / 2 - 0.01);
   expect(arrived).toEqual(new Set([0, 1]));
+  people.dispose();
+});
+
+it("submits only the figures on screen when panning and changing detail with motion off", () => {
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  const free = { col: castle.col + 3, row: castle.row };
+  const pasture = {
+    ...town(3).plots[0]!,
+    col: castle.col - 3,
+    row: castle.row,
+    pets: [{ id: 1n, kind: petKindOf(PET_KINDS[0]!), looks: 0n }],
+  };
+  const village = createHexceptionVillage({
+    castle,
+    boardRadius: 3,
+    built: [pasture],
+    paved: [castle],
+    wild: [pasture],
+    paving: 2,
+  });
+  people.setReducedMotion(true);
+  people.update(village, { plots: [pasture], ...identity, cart: false }, 3, free);
+  const mesh = scene.getObjectByName("Townsfolk") as Mesh;
+  const camera = new OrthographicCamera(-0.4, 0.4, 0.4, -0.4, 0.1, 10);
+  camera.rotation.x = -Math.PI / 2;
+  for (const zoom of [0, 150]) {
+    for (let i = 0; i < 30; i++) people.step(0, zoom);
+    const geometry = mesh.geometry;
+    const index = geometry.index!;
+    const slots = geometry.getAttribute("walker");
+    const all = Array.from(index.array);
+    const builder = slots.getX(slots.count - 1);
+    const view = (col: number) => {
+      const { x, z } = latticeToWorld(col, castle.row);
+      camera.position.set(x, 5, z);
+      camera.updateMatrixWorld();
+      mesh.onBeforeRender(null!, scene, camera, geometry, mesh.material as never, null!);
+      return Array.from(index.array.subarray(0, geometry.drawRange.count));
+    };
+    const worker = all.filter((vertex) => slots.getX(vertex) === builder);
+    const pet = all.filter((vertex) => slots.getX(vertex) === builder - 1);
+    expect(worker.length).toBeGreaterThan(0);
+    expect(pet.length).toBeGreaterThan(0);
+    expect(view(free.col)).toEqual(worker);
+    const version = index.version;
+    expect(view(free.col)).toEqual(worker);
+    expect(index.version).toBe(version);
+    expect(view(pasture.col)).toEqual(pet);
+    expect(view(free.col + 3)).toEqual([]);
+    expect(view(free.col)).toEqual(worker);
+  }
+  people.dispose();
+});
+
+it("keeps every wing, tool and load until the last vertex is a full stride beyond the screen", () => {
+  const { shops, plots } = openShops();
+  const pets = PET_KINDS.map((kind, i) => ({ id: BigInt(i + 1), kind: petKindOf(kind), looks: 0xffffffffffffffffn }));
+  const wild = [-1, 0, 1, 2].map((dx, i) => ({
+    ...plots[0]!,
+    col: castle.col + dx,
+    row: castle.row + 2,
+    pets: pets.slice(i * 4, i * 4 + 4),
+  }));
+  const village = createHexceptionVillage({ castle, boardRadius: 3, built: shops, paved: [castle], wild, paving: 2 });
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  people.update(village, { plots: [...shops, ...wild], ...identity, cart: false }, 3);
+  const mesh = scene.getObjectByName("Townsfolk") as Mesh;
+  const poses = [
+    ...people["places"],
+    ...people.pets.poses,
+    ...people["carts"].flatMap(({ wagon, goods }) => [wagon, goods]),
+  ];
+  expect(people.pets.poses).toHaveLength(pets.length);
+  expect(people["carts"].length).toBeGreaterThan(0);
+  const camera = new OrthographicCamera(0, 1, 40, -40, 0.1, 10);
+  camera.position.y = 5;
+  const vertex = new Vector3();
+  for (const zoom of [0, 150]) {
+    for (let i = 0; i <= poses.length; i++) people.step(0.05, zoom);
+    const geometry = mesh.geometry;
+    const positions = geometry.getAttribute("position");
+    const slots = geometry.getAttribute("walker");
+    const indices = geometry.index!.array;
+    for (let turn = 0; turn < 6; turn++) {
+      camera.rotation.set(-Math.PI / 2, (turn * Math.PI) / 3, 0, "YXZ");
+      camera.updateMatrixWorld();
+      const last = poses.map(() => -Infinity);
+      for (let i = 0; i < positions.count; i++) {
+        const slot = slots.getX(i);
+        vertex.fromBufferAttribute(positions, i).applyMatrix4(poses[slot]!).applyMatrix4(camera.matrixWorldInverse);
+        last[slot] = Math.max(last[slot]!, vertex.x);
+      }
+      const visible = [...last.entries()].filter(([slot]) => poses[slot]!.elements[13] >= 0);
+      for (const [slot, x] of nonEmpty(visible)) {
+        camera.left = x + 0.04;
+        camera.right = camera.left + 1;
+        camera.updateProjectionMatrix();
+        mesh.onBeforeRender(null!, scene, camera, geometry, mesh.material as never, null!);
+        expect(indices.subarray(0, geometry.drawRange.count).some((i) => slots.getX(i) === slot)).toBe(true);
+      }
+    }
+  }
   people.dispose();
 });
 

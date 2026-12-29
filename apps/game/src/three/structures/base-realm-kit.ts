@@ -810,11 +810,11 @@ function addPointyHexCurtainWall(
 
     parts.masonry.push(
       piece(cutStoneBlock(thickness, height, length + 0.02), wallColor, mx, height / 2, mz, yaw),
-      piece(cutStoneBlock(thickness + 0.03, 0.036, length + 0.03), capColor, mx, height + 0.012, mz, yaw),
+      piece(new BoxGeometry(thickness + 0.03, 0.036, length + 0.03), capColor, mx, height + 0.012, mz, yaw),
     );
     if (goldBandY !== undefined) {
       parts.masonry.push(
-        piece(cutStoneBlock(thickness + 0.024, 0.026, length + 0.02), BASE_PALETTE.gold, mx, goldBandY, mz, yaw),
+        piece(new BoxGeometry(thickness + 0.024, 0.026, length + 0.02), BASE_PALETTE.gold, mx, goldBandY, mz, yaw),
       );
     }
     const merlons = Math.max(3, Math.floor(length / 0.14));
@@ -823,8 +823,8 @@ function addPointyHexCurtainWall(
       const bx = from[0] + dx * t;
       const bz = from[1] + dz * t;
       parts.masonry.push(
-        piece(cutStoneBlock(thickness + 0.012, 0.068, 0.076), wallColor, bx, height + 0.058, bz, yaw),
-        piece(cutStoneBlock(thickness + 0.022, 0.022, 0.086), capColor, bx, height + 0.098, bz, yaw),
+        piece(new BoxGeometry(thickness + 0.012, 0.068, 0.076), wallColor, bx, height + 0.058, bz, yaw),
+        piece(new BoxGeometry(thickness + 0.022, 0.022, 0.086), capColor, bx, height + 0.098, bz, yaw),
       );
     }
   }
@@ -843,20 +843,20 @@ function addCornerTurrets(
   for (const [px, pz] of POINTY_HEX_PERIMETER) {
     parts.masonry.push(
       piece(cutStoneBlock(width, height, width), wallColor, px, height / 2, pz),
-      piece(cutStoneBlock(width + 0.034, 0.04, width + 0.034), capColor, px, height + 0.014, pz),
+      piece(new BoxGeometry(width + 0.034, 0.04, width + 0.034), capColor, px, height + 0.014, pz),
     );
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
         parts.masonry.push(
           piece(
-            cutStoneBlock(0.058, 0.068, 0.058),
+            new BoxGeometry(0.058, 0.068, 0.058),
             wallColor,
             px + sx * (width * 0.36),
             height + 0.06,
             pz + sz * (width * 0.36),
           ),
           piece(
-            cutStoneBlock(0.066, 0.02, 0.066),
+            new BoxGeometry(0.066, 0.02, 0.066),
             capColor,
             px + sx * (width * 0.36),
             height + 0.098,
@@ -1172,21 +1172,21 @@ function addEmpireCornerBastions(parts: KitParts): void {
     const width = pz > 0.3 ? 0.24 : 0.2;
     parts.masonry.push(
       piece(cutStoneBlock(width, height, width), BASE_PALETTE.imperialMarble, px, height / 2, pz),
-      piece(cutStoneBlock(width + 0.032, 0.028, width + 0.032), BASE_PALETTE.gold, px, height * 0.56, pz),
-      piece(cutStoneBlock(width + 0.04, 0.042, width + 0.04), BASE_PALETTE.imperialLight, px, height + 0.016, pz),
+      piece(new BoxGeometry(width + 0.032, 0.028, width + 0.032), BASE_PALETTE.gold, px, height * 0.56, pz),
+      piece(new BoxGeometry(width + 0.04, 0.042, width + 0.04), BASE_PALETTE.imperialLight, px, height + 0.016, pz),
     );
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
         parts.masonry.push(
           piece(
-            cutStoneBlock(0.062, 0.074, 0.062),
+            new BoxGeometry(0.062, 0.074, 0.062),
             BASE_PALETTE.imperialMarble,
             px + sx * (width * 0.36),
             height + 0.068,
             pz + sz * (width * 0.36),
           ),
           piece(
-            cutStoneBlock(0.07, 0.022, 0.07),
+            new BoxGeometry(0.07, 0.022, 0.07),
             BASE_PALETTE.imperialLight,
             px + sx * (width * 0.36),
             height + 0.108,

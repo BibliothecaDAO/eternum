@@ -290,10 +290,10 @@ it("leaves the gate disconnected when Gardens completely surround the Castle", (
   for (const { col, row } of nonEmpty(wild)) expect(village.allows(latticeToWorld(col, row))).toBe(false);
 });
 
-it("widens the Empire walkway within the existing wall triangle budget", () => {
+it("keeps the widened Empire walkway within the wall triangle budget", () => {
   const wall = resolveRealmViewKit(realmWallKitPath(baseRealmKitPath(RealmLevels.Empire), 4))!;
   expect(realmGateOffset(4).z).toBeCloseTo(7.65);
   const triangles = trianglesOf(wall.scene);
   expect(triangles).toBeGreaterThan(0);
-  expect(triangles).toBeLessThanOrEqual(33_400);
+  expect(triangles).toBeLessThanOrEqual(19_000);
 });

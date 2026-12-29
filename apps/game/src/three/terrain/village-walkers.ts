@@ -4,6 +4,8 @@ import {
   CircleGeometry,
   CylinderGeometry,
   Float32BufferAttribute,
+  Frustum,
+  Sphere,
   Matrix4,
   Mesh,
   OctahedronGeometry,
@@ -113,11 +115,40 @@ function walkingGeometry(figures: BufferGeometry[]) {
     figure.setAttribute("walker", new Float32BufferAttribute(new Float32Array(vertices).fill(index), 1));
   });
   const geometry = mergeGeometries(figures);
-  figures.forEach((part) => part.dispose());
-  return geometry;
+  const index = geometry.index!;
+  let offset = 0;
+  const slots = figures.map((figure) => {
+    if (!figure.boundingSphere) figure.computeBoundingSphere();
+    const bounds = figure.boundingSphere!;
+    bounds.radius += 0.05;
+    const end = offset + figure.index!.count;
+    const indices = index.array.slice(offset, end);
+    offset = end;
+    figure.dispose();
+    return { bounds, indices, visible: true };
+  });
+  const sphere = new Sphere();
+  function showIn(view: Frustum, places: Matrix4[]) {
+    let changed = false;
+    for (const [i, slot] of slots.entries()) {
+      const visible = view.intersectsSphere(sphere.copy(slot.bounds).applyMatrix4(places[i]!));
+      if (slot.visible !== visible) changed = true;
+      slot.visible = visible;
+    }
+    if (!changed) return;
+    let count = 0;
+    for (const { visible, indices } of slots) {
+      if (!visible) continue;
+      index.array.set(indices, count);
+      count += indices.length;
+    }
+    geometry.setDrawRange(0, count);
+    index.needsUpdate = true;
+  }
+  return Object.assign(geometry, { showIn });
 }
 
-function walkingMesh(places: Matrix4[], strides: number[], geometry: BufferGeometry) {
+function walkingMesh(places: Matrix4[], strides: number[], geometry: ReturnType<typeof walkingGeometry>) {
   const material = new MeshStandardNodeMaterial({ vertexColors: true });
   const walker = attribute<"float">("walker", "float").toInt();
   const place = uniformArray(places, "mat4").element(walker) as unknown as Node<"mat4">;
@@ -133,6 +164,13 @@ function walkingMesh(places: Matrix4[], strides: number[], geometry: BufferGeome
   const mesh = new Mesh(geometry, material);
   mesh.name = "Townsfolk";
   mesh.frustumCulled = false;
+  const view = new Frustum();
+  const projection = new Matrix4();
+  mesh.onBeforeRender = (_renderer, _scene, camera) => {
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld);
+    view.setFromProjectionMatrix(projection, camera.coordinateSystem);
+    mesh.geometry.showIn(view, places);
+  };
   return mesh;
 }
 
@@ -184,7 +222,7 @@ export class VillageWalkers {
   private goods?: ReturnType<typeof waitingGoods>;
   private mesh?: ReturnType<typeof walkingMesh>;
   private shadows?: ReturnType<typeof villageShadows>;
-  private otherDetail?: BufferGeometry;
+  private otherDetail?: ReturnType<typeof walkingGeometry>;
   private preparing?: { figures: Generator<BufferGeometry>; ready: BufferGeometry[] };
   private resting = 0;
   private planning?: ReturnType<VillageTraffic["update"]>;
