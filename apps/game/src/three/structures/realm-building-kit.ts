@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   BufferGeometry,
+  CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
   OctahedronGeometry,
@@ -900,17 +901,19 @@ function addBrickKiln(parts: AnimatedKitParts): void {
   const x = -0.31;
   const z = -0.07;
   parts.masonry.push(
-    piece(new CylinderGeometry(0.24, 0.26, 0.35, 12), PALETTE.terracottaShade, x, 0.175, z),
-    piece(new CylinderGeometry(0.14, 0.24, 0.26, 12), PALETTE.terracotta, x, 0.48, z),
-    piece(new CylinderGeometry(0.15, 0.15, 0.1, 12), PALETTE.terracottaLight, x, 0.66, z),
-    piece(new CylinderGeometry(0.11, 0.11, 0.012, 12), PALETTE.timberDark, x, 0.71, z),
-    piece(new CylinderGeometry(0.25, 0.25, 0.04, 12), PALETTE.iron, x, 0.34, z),
+    piece(new CylinderGeometry(0.24, 0.26, 0.35, 8, 1, true), PALETTE.terracottaShade, x, 0.175, z),
+    piece(new CylinderGeometry(0.14, 0.24, 0.26, 8, 1, true), PALETTE.terracotta, x, 0.48, z),
+    piece(new CylinderGeometry(0.15, 0.15, 0.1, 8, 1, true), PALETTE.terracottaLight, x, 0.66, z),
+    piece(new RingGeometry(0.11, 0.15, 8).rotateX(-Math.PI / 2), PALETTE.terracottaLight, x, 0.71, z),
+    piece(new RingGeometry(0.07, 0.11, 8).rotateX(-Math.PI / 2), PALETTE.timberDark, x, 0.71, z),
+    piece(new CylinderGeometry(0.25, 0.25, 0.04, 8, 1, true), PALETTE.iron, x, 0.34, z),
     piece(new BoxGeometry(0.18, 0.2, 0.04), PALETTE.iron, x, 0.1, z + 0.24),
   );
   parts.glow.push(
-    piece(new CylinderGeometry(0.07, 0.07, 0.01, 12), PALETTE.forgeEmber, x, 0.72, z),
+    piece(new CircleGeometry(0.07, 8).rotateX(-Math.PI / 2), PALETTE.forgeEmber, x, 0.71, z),
     piece(new BoxGeometry(0.12, 0.12, 0.035), PALETTE.forgeCore, x, 0.06, z + 0.25),
   );
+  addChimneySmoke(parts.masonry, x, 0.76, z);
 }
 
 function addWaterwheel(parts: AnimatedKitParts, x: number, y: number, z: number, radius: number): void {
