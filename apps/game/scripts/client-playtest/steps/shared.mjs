@@ -288,7 +288,10 @@ export function battleTargetSteps(
           BigInt(army.troops.count) === BigInt(attacker) * 1_000_000_000n &&
           BigInt(guard.troops.count) === BigInt(defender) * 1_000_000_000n &&
           played.forecast?.length === 2 &&
-          played.forecast[0].startsWith("Army ") &&
+          (kind === "Battle"
+            ? played.forecast[0].startsWith(sharedWords.frontierTroopNames[army.troops.category].other + " ") &&
+              played.forecast[1].startsWith(sharedWords.frontierTroopNames[guard.troops.category].other + " ")
+            : played.forecast[0].startsWith("Army ")) &&
           new RegExp(`→ ${attacker},(?!\\d)`).test(played.forecast[0]) &&
           new RegExp(`→ ${defender},(?!\\d)`).test(played.forecast[1])
           ? { watch: "fought" }

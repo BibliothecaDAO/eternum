@@ -33,6 +33,7 @@ export interface FoeDuel {
   duel: NonNullable<SiteCard["duel"]>;
   army: NonNullable<SiteCard["army"]>;
   site?: SiteCard;
+  defender: string;
   title: string;
   artUrl: string;
   close: () => void;
@@ -48,22 +49,25 @@ export const foeBlockOf = (card: SiteCard): FoeDuel | null => {
     duel,
     army,
     site: card,
+    defender:
+      beast?.name ??
+      (card.defenderCategory ? sharedWords.frontierTroopNames[card.defenderCategory].other : words.troops),
     title: siteTitle(card),
     close: card.onClose,
     artUrl: beast?.beast === "golem" ? hudPortraitUrl("golem") : iconUrl(guardIconOf(card), 128),
   };
 };
 
-const exchange = ({ facing, army, site }: FoeDuel, look: HudLook) => {
-  const foe = site?.beast?.name ?? words.troops;
+const exchange = ({ facing, army, site, defender }: FoeDuel, look: HudLook) => {
+  const attacker = army.category ? sharedWords.frontierTroopNames[army.category].other : words.army;
   return fightArena(
     {
-      label: words.army,
-      name: army.category ? sharedWords.frontierTroopNames[army.category].other : words.army,
+      label: site ? words.army : attacker,
+      name: attacker,
       before: army.troops,
       kept: armyLeft(facing),
     },
-    { label: foe, name: foe, before: facing.guard, kept: facing.fight.guardLeft },
+    { label: defender, name: defender, before: facing.guard, kept: facing.fight.guardLeft },
     look,
   );
 };
@@ -100,7 +104,7 @@ const ForecastSheet = (drawn: FoeDuel) => {
         title,
         width,
         maxHeight: height,
-        banner: { eyebrow: words.fight.forecast, artUrl },
+        banner: { eyebrow: words.fight.forecast, artUrl, titleTint: site ? undefined : look.tone.enemy },
         closing: { label: words.close, iconUrl: iconUrl("close"), close },
         attributes: { "data-kit-sheet": "" },
         body: [exchange(drawn, look), foot.line],

@@ -41,7 +41,7 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeOathConstants as oaths, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { nativeCommandBits } from "../../../../../../../contracts/l3/world-native/schema/commands.gen";
-import { aspectName, TileOccupier } from "@bibliothecadao/types";
+import { aspectName, sharedWords, TileOccupier } from "@bibliothecadao/types";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { useSelectionCard } from "../frontier-selection-sheet";
 import { campBeside, otherArmyAt } from "../sites/site-fixture";
@@ -228,7 +228,17 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
         .getState()
         .selectOnMap({ kind: "army", entityId: SPIRE_ARMY, tile: { col: rivalAt.col, row: rivalAt.row } }),
     );
-    expect(host.querySelector('[data-fight-side="theirs"]')?.getAttribute("aria-label")).toContain("1,000 →");
+    expect(host.querySelector("[data-kit-sheet] h2")?.textContent).toContain(words.armyInspect.relation.enemy);
+    for (const [side, id] of [
+      ["ours", SPIRE_ARMY],
+      ["theirs", RIVAL_DEEP_ARMY],
+    ] as const) {
+      const row = store.require("ExplorerTroops", { game_id: 1, explorer_id: id });
+      const name = sharedWords.frontierTroopNames[row.troops.category].other;
+      const column = host.querySelector(`[data-fight-side="${side}"]`);
+      expect(column?.textContent).toContain(name);
+      expect(column?.getAttribute("aria-label")).toContain(`${name} 1,000 →`);
+    }
     expect(host.querySelector("[data-fight-outcome]")?.textContent).toBe(words.fight.armyHolds);
     const attackBtn = buttonSeen(host, words.attack)!;
     expect(attackBtn.disabled).toBe(false);

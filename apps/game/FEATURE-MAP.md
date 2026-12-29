@@ -9,7 +9,9 @@ keeps the army's Oaths for the next one deployed there that day; the next day ev
 
 In Frontier, army labels show the owner, troop icon, strength and stamina. Zoom out to see compact counts and then side
 colours. Hover on desktop or tap a model on a phone for details. Select an army to mark attack targets. Pick a rival to
-compare survivors before attacking. Drag the map under the forecast or close it to return to the army.
+see the enemy owner in red and compare both troop types and their expected survivors. Drag the map under the forecast or
+close it to return to the army.
+
 `--steps lab-deep-army-battle` checks the drag and two exchanges. With an army beside the gate, **Enter the Veil**
 appears at the army with the warning that it cannot return.
 
