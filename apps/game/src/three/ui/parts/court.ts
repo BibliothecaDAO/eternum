@@ -1,3 +1,4 @@
+import { TOOL_PENNANT_SIZE } from "@/tokens";
 import { drawnUrl } from "./drawn";
 
 const banner = (top: string, edge: string, rim: number) =>
@@ -61,7 +62,13 @@ export const courtArt = {
   SUN,
   PENNANT: pennant(114, 117),
   PHONE_PENNANT: pennant(80, 98),
-  TOOL: supply("M0 0H92V70L46 86L0 70Z", "M.5 .5H91.5V70L46 85.5L.5 70Z", 92, 86),
+  ACTIVE_TOOL: pennant(TOOL_PENNANT_SIZE.width, TOOL_PENNANT_SIZE.height),
+  TOOL: supply(
+    "M0 0H92V70L46 86L0 70Z",
+    "M.5 .5H91.5V70L46 85.5L.5 70Z",
+    TOOL_PENNANT_SIZE.width,
+    TOOL_PENNANT_SIZE.height,
+  ),
   FOOT_GLOW: drawnUrl(
     100,
     64,

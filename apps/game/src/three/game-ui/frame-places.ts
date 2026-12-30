@@ -1,6 +1,6 @@
 import type { UiNode } from "@/three/ui/ui-node";
 
-import { DESKTOP_WINDOW_EDGE as EDGE } from "@/tokens";
+import { DESKTOP_WINDOW_EDGE as EDGE, TOOL_PENNANT_SIZE } from "@/tokens";
 import type { HudLook } from "@/three/ui/hud-look";
 
 const BAR = 68;
@@ -13,7 +13,7 @@ export const DESKTOP_RAIL = {
 } as const;
 
 export const CREST = { width: 114, height: 117 } as const;
-export const PENNANT = { width: 92, height: 86, gap: 4, daySpace: CREST.width + 36, top: 64 } as const;
+export const PENNANT = { ...TOOL_PENNANT_SIZE, gap: 4, daySpace: CREST.width + 36, top: 64 } as const;
 export const TOOL_FOOT = PENNANT.top + PENNANT.height;
 
 export const matchRailTop = (width: number) => {

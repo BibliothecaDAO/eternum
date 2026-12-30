@@ -495,6 +495,7 @@ export const HUD_MAP_LEAST_SHARE = 25;
 
 export const DESKTOP_MIN_PX = 1024;
 export const DESKTOP_WINDOW_EDGE = 16;
+export const TOOL_PENNANT_SIZE = { width: 92, height: 86 } as const;
 
 const TABLET_MIN_PX = 768;
 

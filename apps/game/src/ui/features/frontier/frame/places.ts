@@ -208,7 +208,7 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
       body: [
         stack(
           [
-            image(current ? courtArt.PENNANT : courtArt.TOOL, side, { height: TOOL_HEIGHT, fill: true }),
+            image(current ? courtArt.ACTIVE_TOOL : courtArt.TOOL, side, { height: TOOL_HEIGHT }),
             column(
               [
                 image(placeMarks[key], 27),
