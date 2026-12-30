@@ -91,7 +91,8 @@ import {
   claimShareCode,
   shareWorldOf,
 } from "./shares";
-import { REALM_MAPS, realmMap } from "./realm-maps";
+import { REALM_MAPS } from "./realm-map-path";
+import { realmMap } from "./realm-maps";
 import { identityProvider } from "./l2";
 import { readWalletEscape } from "./wallet-recovery";
 import {

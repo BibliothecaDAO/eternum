@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { realmMap, realmMapPath } from "./realm-maps";
+import { realmMapPath } from "./realm-map-path";
+import { realmMap } from "./realm-maps";
 
 const env = { ENVIRONMENT: "staging", MARKETPLACE_API_URL: "https://market.test/api/marketplace" } as const;
 const file = `${"a9".repeat(32)}.svg`;

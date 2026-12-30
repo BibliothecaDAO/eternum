@@ -1,24 +1,8 @@
-import { environmentL2 } from "@realms-world/chain";
-import type { IdentityEnv } from "./env";
 import { json, readBody } from "./http";
+import { MAP_FILE, mapDirectory, type MapSource, REALM_MAPS } from "./realm-map-path";
 
-type MapSource = Pick<IdentityEnv, "ENVIRONMENT" | "MARKETPLACE_API_URL">;
-export const REALM_MAPS = "/api/realm-maps/";
-const MAP_FILE = /^[0-9a-f]{64}\.svg$/;
 const MAX_MAP_BYTES = 2_000_000;
 const SVG = "image/svg+xml";
-
-const mapDirectory = (env: MapSource) =>
-  new URL(`${env.MARKETPLACE_API_URL}/v1/chains/${environmentL2(env.ENVIRONMENT).chain}/assets/`);
-
-export const realmMapPath = (env: MapSource, image?: string | null): string | null => {
-  if (!image) return null;
-  const directory = mapDirectory(env);
-  const name = image.split("/").at(-1)!;
-  if (!MAP_FILE.test(name)) return null;
-  const source = new URL(name, directory);
-  return image === source.pathname || image === source.href ? REALM_MAPS + name : null;
-};
 
 const readMap = async (url: URL): Promise<Response> => {
   const answer = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(3_000) });
