@@ -53,7 +53,9 @@ const clickOn = (target: Tile) => {
     game: { store: { get: () => undefined } },
     worldSpatialProjection: { getArmy: () => ({}), getStructuresAtHex: () => [] },
     pointerOrderTip: { take: () => {}, refresh: () => {}, dropRefusal: () => {} },
-    interactionAdapter: { selectHex: () => {} },
+    interactionAdapter: {
+      selectHex: () => useUIStore.getState().selectOnMap({ kind: "hex", hex: contract(TARGET) }),
+    },
     state: {
       selectOnMap: (intent: unknown) => selections.push(intent),
       updateEntityActionHoveredHex: () => {},
@@ -125,8 +127,8 @@ describe.each([
     expect([selections, armies, cleared]).toEqual(selected);
   });
 
-  it("their own army tells the HUD of the pick, and a rival's tells nothing", () => {
-    expect(clickOn({ army: { id: 9, owner: VIEWER } }).told).toEqual([9]);
+  it("their own army opens details immediately only on desktop", () => {
+    expect(clickOn({ army: { id: 9, owner: VIEWER } }).told).toEqual(desktop ? [9] : []);
     expect(clickOn({ army: { id: 8, owner: RIVAL } }).told).toEqual([]);
   });
 });
@@ -147,6 +149,15 @@ describe.each([
     useAccountStore.setState({ account: null });
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("the selected army opens details after its tile was dismissed", () => {
+    useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null });
+    expect(clickOn({ army: { id: ARMY, owner: VIEWER } }).told).toEqual([ARMY]);
+  });
+
+  it("a different army follows the first press rule", () => {
+    expect(clickOn({ army: { id: 9, owner: VIEWER } }).told).toEqual(desktop ? [9] : []);
   });
 
   it("the player's own supply post selects the post and opens its panel, letting the army go", () => {
