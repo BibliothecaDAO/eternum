@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { canonicalRealm, getBlockTimestamp } from "@bibliothecadao/eternum";
 import { IdentityRequestError } from "@realms-world/identity";
 import { aspectName, aspects, orders, ordersOfAspect, type AspectId } from "@bibliothecadao/types";
+import { stoodAt } from "@/testing/stood-at";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -333,8 +334,12 @@ describe("a season home's founding by a holder", () => {
     const { page, says, pickHome } = await openEntry({ width });
     const wonder = words.homeStep.wonder(canonicalRealm(538)!.wonder!);
     await says(wonder);
+    const panel = () => stoodAt(page.querySelector<HTMLElement>(`div[aria-label="${words.homeStep.title}"]`)!);
+    const owned = panel();
+    expect(owned.foot).toBeGreaterThan(owned.top);
     await press(page, freeRealm);
     await says(freeIsFinal.wonder);
+    expect(panel()).toEqual(owned);
     expect(page.textContent).not.toContain(wonder);
     await press(page, myRealm);
     await says(wonder);
