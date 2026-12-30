@@ -47,6 +47,8 @@ function platform(environment: keyof typeof environments = "dev", apply = true) 
   const store = new PrivateStore(join(base, "private"), join(base, "repository"), apply);
   const value = new Platform(environments[environment], input, store, apply);
   value.accountId = async () => "test-account";
+  const cfList = value.cfList.bind(value);
+  value.cfList = async (path, items) => (path.includes("/deployments?env=production") ? [] : cfList(path, items));
   return value;
 }
 function commands() {
@@ -98,6 +100,21 @@ test.each(["dev", "production"] as const)(
     expect(JSON.stringify(calls.map((call) => call.argv))).not.toContain(input.cloudflareToken);
   },
 );
+test("dev's client publish looks for the version before it, production's does not", async () => {
+  commands();
+  const looked: string[] = [];
+  for (const environment of ["dev", "production"] as const) {
+    const value = platform(environment);
+    value.cfList = async (path) => {
+      looked.push(path);
+      return [];
+    };
+    await publishClient(value, revision);
+  }
+  expect(looked).toEqual([
+    `/accounts/test-account/pages/projects/${environments.dev.pages}/deployments?env=production`,
+  ]);
+});
 test("the client build runs no tests, which the landing and CI ran on its commit: it builds, then checks the build", async () => {
   const value = platform();
   const calls = commands();

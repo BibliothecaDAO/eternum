@@ -129,14 +129,16 @@ const putPageBehind = (behind: string) => {
   const { state } = window.history;
   const { href } = window.location;
   window.history.replaceState({}, "", behind);
-  window.history.pushState(state, "", href);
+  window.history.pushState({ ...state, pageBehind: true }, "", href);
 };
 
 export function holdPage(input: { behind: string; isOnPage: () => boolean }): Close {
-  if (!heldOnEntry().pageBehind) putPageBehind(input.behind);
-  window.history.replaceState({ ...window.history.state, pageBehind: true }, "");
   const page = { address: window.location.href, isOnPage: input.isOnPage };
   heldPage = page;
+  if (!heldOnEntry().pageBehind)
+    onceOffClosedSheets(() => {
+      if (heldPage === page && page.isOnPage()) putPageBehind(input.behind);
+    });
   return () => {
     if (heldPage === page) heldPage = null;
   };
