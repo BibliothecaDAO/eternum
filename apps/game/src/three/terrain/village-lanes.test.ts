@@ -6,7 +6,8 @@ import { VillageWalkers } from "./village-walkers";
 import { FLAT_TERRAIN_SURFACE } from "./terrain-surface";
 import { seededRandom } from "../utils/seeded-random";
 import { nonEmpty } from "@/testing/non-empty";
-import { BuildingType, RealmLevels } from "@bibliothecadao/types";
+import { buildableRadius } from "@bibliothecadao/eternum";
+import { BuildingType, RealmLevels, REALM_LEVELS } from "@bibliothecadao/types";
 import gsap from "gsap";
 import { expect, it, vi } from "vitest";
 import { createHexceptionVillage, getLocalHexDisk } from "../scenes/hexception-terrain";
@@ -14,6 +15,16 @@ import { TERRAIN_HEX_CORNER_OFFSETS } from "./terrain-coordinates";
 import { TerrainVillageMap } from "./terrain-village-map";
 import { cornerKey, FOOT_WIDTH } from "./village-lanes";
 import { latticeToWorld } from "../utils/hex-lattice";
+
+it.each([...REALM_LEVELS.keys()])("leaves every open plot centre clear of traffic at Castle level %i", (level) => {
+  const castle = { col: 0, row: 0 };
+  const boardRadius = buildableRadius(level);
+  const village = createHexceptionVillage({ castle, boardRadius, built: [], paved: [castle], wild: [], paving: level });
+  for (const { col, row } of nonEmpty(getLocalHexDisk(castle, boardRadius).slice(1))) {
+    expect(village.allows(latticeToWorld(col, row))).toBe(false);
+  }
+  expect(village.gateDoor.links.length).toBeGreaterThan(0);
+});
 
 it("connects the gate and each door once without circling the plots", () => {
   const castle = { col: 0, row: 0 };
