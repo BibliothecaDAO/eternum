@@ -6,6 +6,11 @@ import { type BuildScreen, buildScreen } from "./build-screen";
 
 export const BuildView = (view: Omit<BuildScreen, "bane">) => {
   const bane = useBaneCut("Worker");
-  useFrameSheet({ label: words.build, close: view.onClose, build: (space) => buildScreen({ ...view, bane }, space) });
+  useFrameSheet({
+    label: words.build,
+    closesOutside: !view.folded || view.sending,
+    close: view.onClose,
+    build: (space) => buildScreen({ ...view, bane }, space),
+  });
   return null;
 };

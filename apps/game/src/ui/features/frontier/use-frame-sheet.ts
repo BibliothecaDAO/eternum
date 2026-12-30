@@ -9,6 +9,7 @@ interface FrameSheet {
   label: string;
   says?: string;
   isBesideTheMap?: boolean;
+  closesOutside?: boolean;
   place?: "sheet" | "underBar" | "page";
   size?: FramePart["size"];
   openSound?: SoundId;
@@ -20,6 +21,7 @@ export const useFrameSheet = ({
   label,
   says,
   isBesideTheMap,
+  closesOutside = true,
   place = "sheet",
   size,
   openSound,
@@ -31,7 +33,7 @@ export const useFrameSheet = ({
     build(space) {
       const sheet = build(space);
       if (!sheet.element) return sheet;
-      const layer = { modal: false, close, closesOutside: !space.look.phone };
+      const layer = { modal: false, close, closesOutside: closesOutside && !space.look.phone };
       return { ...sheet, element: { ...sheet.element, layer } };
     },
   });
