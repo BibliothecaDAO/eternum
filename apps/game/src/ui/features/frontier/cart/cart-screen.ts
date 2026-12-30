@@ -5,13 +5,16 @@ import { column, image, text, type UiBox } from "@/three/ui/ui-node";
 import { bannerIconUrl, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { RealmCart } from "@bibliothecadao/eternum/game-client";
-import { formatAmount, RESOURCE_PRECISION, resourceName } from "@bibliothecadao/types";
+import { formatAmount, RESOURCE_PRECISION, ResourcesIds, resourceName } from "@bibliothecadao/types";
+
+import { compactMarkUrl } from "../frame/silhouettes";
 
 const SIGN = 30;
+const DONKEY = resourceMeaning(ResourcesIds.Donkey);
 
 export const cartChip = (secondsLeft: number | undefined, open: boolean, press: () => void, look: HudLook): UiBox =>
   kitOf(look).chip(words.dayLeftCompact(secondsLeft), {
-    iconUrl: iconUrl("transfer"),
+    start: image(compactMarkUrl(DONKEY), look.chip.height - 2),
     tint: "bad",
     label: words.cart.title,
     press,
@@ -27,7 +30,7 @@ export const cartSheet = (
 ): UiBox =>
   kitOf(look).frame({
     title: words.cart.title,
-    banner: { eyebrow: words.realmCard.stores, artUrl: bannerIconUrl("transfer"), painting: "season-citadel" },
+    banner: { eyebrow: words.realmCard.stores, artUrl: bannerIconUrl(DONKEY), painting: "season-citadel" },
     closing: { label: words.close, close },
     width,
     maxHeight: height,

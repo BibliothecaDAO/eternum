@@ -135,7 +135,7 @@ it("keeps the distant gate in use when a second shop opens north of the Castle",
   );
 });
 
-it("keeps the first departures when the supply cart arrives during planning", () => {
+it("keeps the first departures when the donkeys arrive during planning", () => {
   const { village, plots } = town(3);
   const traffic = new VillageTraffic();
   const life = { ...identity, plots, cart: false };
@@ -234,7 +234,7 @@ it("draws more visits to a boosted plot without changing a walker's speed", () =
 });
 
 it.each([1, 2, 3, 4])(
-  "parks the waiting cart in the right lane clear of the opening desktop view at radius %i",
+  "grounds two pack donkeys outside the gate and keeps the approach open at radius %i",
   (radius) => {
     const { village, plots } = town(radius);
     const scene = new Scene();
@@ -244,16 +244,28 @@ it.each([1, 2, 3, 4])(
     geometry.computeBoundingBox();
     const { min, max } = geometry.boundingBox!;
     const { x, z } = village.gateDoor;
-    const { halfWidth } = VILLAGE_GATE_ROAD;
-    expect(min.x).toBeGreaterThan(x);
-    expect(max.x).toBeLessThan(x + halfWidth);
-    expect(min.z).toBeGreaterThan(z + 3 * halfWidth);
-    expect(max.z).toBeLessThan(z + 5 * halfWidth);
+    expect(min.z).toBeGreaterThan(z);
+    expect(max.z).toBeLessThan(z + VILLAGE_GATE_ROAD.length);
+    const positions = geometry.getAttribute("position");
+    const sides: [number[], number[]] = [[], []];
+    let clearance = Infinity;
+    for (let i = 0; i < positions.count; i++) {
+      const dx = positions.getX(i) - x;
+      clearance = Math.min(clearance, Math.abs(dx));
+      sides[dx < 0 ? 0 : 1].push(positions.getY(i));
+    }
+    expect(clearance).toBeGreaterThan(FOOT_WIDTH);
+    for (const heights of nonEmpty(sides)) {
+      expect(Math.min(...heights)).toBeCloseTo(0);
+      expect(Math.max(...heights)).toBeGreaterThan(0.8);
+      expect(Math.max(...heights)).toBeLessThan(1);
+    }
+    expect(trianglesOf(geometry)).toBeLessThan(2_000);
     people.dispose();
   },
 );
 
-it("combines crates and a waiting cart in one extra draw only while they are present", () => {
+it("combines crates and waiting donkeys in one extra draw only while they are present", () => {
   const { village, plots } = town(4);
   const scene = new Scene();
   const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
@@ -261,10 +273,12 @@ it("combines crates and a waiting cart in one extra draw only while they are pre
   people.update(village, { plots: full, ...identity, cart: true }, 4);
   expect(scene.children).toHaveLength(2);
   const goods = scene.getObjectByName("Waiting goods") as Mesh;
-  expect(goods.geometry.index?.count).toBe(396 * 3);
+  const loaded = trianglesOf(goods);
   expect(goods.geometry.groups).toEqual([]);
   people.update(village, { plots: full, ...identity, cart: false }, 4);
-  const crates = (scene.getObjectByName("Waiting goods") as Mesh).geometry.getAttribute("position");
+  const remaining = scene.getObjectByName("Waiting goods") as Mesh;
+  expect(trianglesOf(remaining)).toBeLessThan(loaded);
+  const crates = remaining.geometry.getAttribute("position");
 
   for (const i of nonEmpty(Array.from({ length: crates.count }, (_, i) => i)))
     expect(village.allows({ x: crates.getX(i), z: crates.getZ(i) })).toBe(false);

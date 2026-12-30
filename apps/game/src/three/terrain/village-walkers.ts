@@ -28,14 +28,14 @@ import {
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import type { Node } from "three/webgpu";
 import { SHARED_PROP_PALETTE } from "../structures/building-motion-material";
-import { addCrateStack, addSupplyCart } from "../structures/realm-support-kit";
+import { waitingDonkeys } from "../structures/pack-donkeys";
+import { addCrateStack } from "../structures/realm-support-kit";
 import { combineParts, piece, type KitPart } from "../structures/realm-kit-primitives";
 import type { TerrainSurface } from "./terrain-surface";
 import {
   cornerKey,
   FOOT_WIDTH,
   front,
-  VILLAGE_GATE_ROAD,
   type StreetCorner,
   type VillageLife,
   type WalkableVillage,
@@ -190,11 +190,7 @@ function waitingGoods({ gateDoor, bridges }: WalkableVillage, life: VillageLife,
       ),
     );
   }
-  if (life.cart) {
-    const x = gateDoor.x + VILLAGE_GATE_ROAD.halfWidth / 2;
-    const z = gateDoor.z + 4 * VILLAGE_GATE_ROAD.halfWidth;
-    addSupplyCart(parts, x, surface.sampleHeight(x, z), z, Math.PI);
-  }
+  if (life.cart) parts.push(...waitingDonkeys(gateDoor.x, gateDoor.z, surface));
   for (const plot of life.plots) {
     if (!plot.full) continue;
     const centre = latticeToWorld(plot.col, plot.row);

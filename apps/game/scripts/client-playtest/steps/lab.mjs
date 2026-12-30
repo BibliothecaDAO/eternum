@@ -106,6 +106,8 @@ import {
   openTheMerge,
   opensAPartBeyond,
   panInto,
+  panned,
+  panWithKeys,
   parkThePointer,
   pickTheSpireArmy,
   playFromHome,
@@ -2015,6 +2017,26 @@ function achievementsShown({ played }) {
 
 export const LAB_CART_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
+  {
+    name: "gate",
+    play: async ({ browser, extraScreenshot }) => {
+      const before = extraScreenshot("castle");
+      await panWithKeys(browser, ["KeyS"], 2_300);
+      return { before };
+    },
+    watchMs: 1_400,
+    verify: panned(inScene("hex")),
+  },
+  {
+    name: "gate-close",
+    play: async ({ browser }) => {
+      await zoomTheMap(browser, -100, 9);
+      await panWithKeys(browser, ["KeyS"], 1_200);
+    },
+    watchMs: 1_600,
+    verify: inScene("hex"),
+  },
   { name: "open-cart", play: openTheCart, watchMs: 0, verify: cartShown },
 ];
 

@@ -31,6 +31,9 @@ const emblems = {
   "hyperstructure-sign": courtMark("M5 18Q-2 27 14 22T27 8Q39 18 17 26T5 18M16 5a7 7 0 1 0 .01 0"),
   spire: courtMark("M16 1l7 14-4 9 10-6-4 7-9 5-9-5-4-7 10 6-4-9z"),
   portal: courtMark("M16 2a12 14 0 1 0 .01 0M16 7a7 9 0 1 0 .01 0M16 10l3 6-3 6-3-6z"),
+  donkey: courtMark(
+    "M3 30Q3 18 10 12Q3 9 2 1Q10 1 14 10L16 10Q14 4 19 0Q24 4 21 11L24 15L31 23L29 29L24 30L15 24L13 30ZM17 14L18 18L22 17L21 14ZM25 23V26H28V23Z",
+  ),
   fragment: STOCK_MARKS.fragments,
   pickaxe: courtMark("M6 6Q24 3 29 24l-10-9L8 28l-5-5 12-12z"),
   flame: courtMark("M13 29Q0 22 8 11l2 6Q17 10 13 1q10 5 9 14l4-5q7 13-7 19l-3-12z"),

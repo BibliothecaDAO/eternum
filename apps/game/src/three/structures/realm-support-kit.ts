@@ -802,7 +802,7 @@ function addLowYardPosts(parts: AnimatedKitPart[], radius: number): void {
   }
 }
 
-export function addSupplyCart(parts: AnimatedKitPart[], x: number, y: number, z: number, yaw: number): void {
+function addSupplyCart(parts: AnimatedKitPart[], x: number, y: number, z: number, yaw: number): void {
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
   const place = (geometry: BufferGeometry, color: string, lx: number, ly: number, lz: number) =>

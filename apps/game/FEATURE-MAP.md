@@ -43,8 +43,9 @@ and Fragments to their maximum. Tap the boss name with "?" to expand the rules a
 beaten, a badge above the armies (between the armies and the minimap on a computer) names the power won and the time it
 lasts. `--steps lab-veil-boss` plays all of it.
 
-Frontier's cart: when wheat or labor waits at the gate, a red chip with the time left stands under the phone's top row
-(in the computer's top row). Tap it for what waits and when it is lost. `--steps lab-cart`.
+Frontier's donkeys carry wheat or labor that will not fit in storage. Tap the red donkey timer to see what waits and
+when it is lost. In **Realm**, pan south past the gate to see the loaded pair. They leave when nothing remains.
+`--steps lab-cart`.
 
 Frontier's Achievements: **Menu**, then **Achievements**. **LORDS prizes** at its foot opens the three prize pools: what
 each holds, whether your Realm is in, and what it would pay now. `--steps lab-achievements` opens both.

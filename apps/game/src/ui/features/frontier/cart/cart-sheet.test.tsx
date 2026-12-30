@@ -6,11 +6,16 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { cartScenario } from "@/lab/game/cart-scenario";
 import { onChainClock } from "@/testing/chain-clock";
 import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
+import { picturesInFramePlace, picturesOf } from "@/testing/game-interface";
+import { hudLook } from "@/three/ui/hud-look";
+import { bannerIconUrl, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { dayOf, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { formatExact, ResourcesIds, resourceName } from "@bibliothecadao/types";
 
+import { compactMarkUrl } from "../frame/silhouettes";
+import { cartChip } from "./cart-screen";
 import { CartSheet } from "./cart-sheet";
 
 let host: HTMLDivElement;
@@ -49,6 +54,11 @@ const sheet = () => document.querySelector(`section[aria-label="${words.cart.tit
 
 it("lists what waits at the gate and says it is lost when the day ends", () => {
   openAt((end) => end - 3_600);
+  const donkey = resourceMeaning(ResourcesIds.Donkey);
+  const chip = cartChip(3600, false, vi.fn(), hudLook("frontier", true));
+  expect(picturesOf(chip)).toContain(compactMarkUrl(donkey));
+  expect(picturesOf(chip)).not.toContain(iconUrl(donkey));
+  expect(picturesInFramePlace("sheet", { phone: true })).toContain(bannerIconUrl(donkey));
   const said = sheet()!.textContent!;
   for (const [resource, amount] of [
     [ResourcesIds.Wheat, 1_200],
